@@ -1,3 +1,7 @@
+Current task: NOTIFY-01P. NOTIFY-01P adds a durable actor-scoped notification when a text AI job (strategy, content or scene) is committed FAILED by normal worker handling or stale-heartbeat recovery. A strict tenant-bound single-job API read and same-workspace notification link open the exact job, including older jobs outside the latest 50 and scene jobs hidden from normal history. No schema, migration, provider, credit-ledger, media-generation or deployment contract changed.
+
+Read docs/ACTIVE_HANDOFF.md, docs/NOTIFICATION_TEXT_AI_FAILURES.md, docs/qa/notify01p-evidence.json and PROJECT_CHECKPOINT.json. Local builds and focused notification unit/HTTP/browser tests pass; stale-worker recovery test and exact three-job CI are still pending. Current npm audits report one moderate Next.js advisory on exact pin 16.4.2 and recommend 16.4.6. Do not force-update or push while this security gate is unresolved. Ask whether to run the prescribed Next security upgrade in a separate Git worktree; after approval, review/merge it, rerun all required checks and exact all-three-job CI, then create the paired portable source ZIP and final external receipt. Preserve user data, services, credentials, migrations and Antigravity worktrees.
+
 <!-- NOTIFY01L_CURRENT_START -->
 ## Current: NOTIFY-01L focus containment and scroll isolation - 2026-11-15
 

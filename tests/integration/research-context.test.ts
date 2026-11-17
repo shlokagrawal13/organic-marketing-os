@@ -68,6 +68,13 @@ test("audience/community/seasonal/industry insights retain scoped assumptions in
   await queue.pause();const requested = await enqueue(w, "audience-community");
   const saved = await db.aIJob.findUniqueOrThrow({ where: { id: requested.job.id } });
   assert.equal((saved.brandContext as any).researchSnapshot.evidence.length, 4);
+  const exact = await w.owner.call(w.root + `/ai/jobs/${saved.id}`);
+  assert.equal(exact.status, 200);
+  assert.equal(exact.body.id, saved.id);
+  assert.equal("runToken" in exact.body, false);
+  assert.equal("brandContext" in exact.body, false);
+  assert.equal((await other.owner.call(w.root + `/ai/jobs/${saved.id}`)).status, 404);
+  assert.equal((await w.owner.call(w.root + "/ai/jobs/not-a-uuid")).status, 400);
   assert.equal((await w.owner.call(w.root + "/ai/jobs", "POST", requested.data)).body.id, requested.job.id);
   await queue.resume();const done = await result(w, requested.job.id, requested.data.prompt);
   for (const source of sources) assert.deepEqual(done.sent.research.evidence.find((e: any) => e.id === source.id).insight, source.insight);

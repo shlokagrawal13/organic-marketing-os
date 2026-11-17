@@ -1,0 +1,105 @@
+{
+  "schemaVersion": 1,
+  "taskId": "NOTIFY-01P",
+  "recordedAtUtc": "2026-11-17T19:05:12.265Z",
+  "status": "local_verified_security_gate_pending",
+  "baseCommit": "44ce15eed6b2ecbf27390fd965786841edd69a58",
+  "title": "Text AI failure notification and exact tenant-safe job deep link",
+  "behavior": {
+    "producer": "Create one actor-scoped AI_TEXT_GENERATION_FAILED notification in the transaction that wins a text AIJob FAILED transition, in both normal worker failure and stale-heartbeat recovery.",
+    "idempotency": "Conditional status update plus unique organizationId/eventKey text-ai:<jobId>:failed prevents duplicate notification writes.",
+    "safeError": "Use only the existing bounded worker failure message; compact controls and cap to 500 characters. Do not copy raw provider exceptions or credentials.",
+    "exactTarget": "Same-workspace /ai/jobs/:id link uses a tenant-bound detail query and existing publicJob projection; UI pins exact target outside recent 50 and normal scene filtering.",
+    "preserved": "Media-generation alerts, notification role/tenant guards, credit transactions, worker retry/cancel/success state, schema/migrations and external delivery remain unchanged."
+  },
+  "changedPaths": [
+    "AGENTS.md",
+    "apps/api/src/ai.ts",
+    "apps/api/src/notification-events.ts",
+    "apps/api/src/worker.ts",
+    "apps/web/app/content-workspace.tsx",
+    "apps/web/app/notification-links.ts",
+    "apps/web/app/workspace.tsx",
+    "tests/integration/notifications.test.ts",
+    "tests/integration/research-context.test.ts",
+    "tests/notifications.test.ts",
+    "tests/recovery/worker.test.ts",
+    "tests/ui/notifications.spec.ts",
+    "docs/NOTIFICATION_TEXT_AI_FAILURES.md",
+    "docs/qa/notify01p-evidence.json",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/NOTIFICATIONS.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/github-publication.json",
+    "docs/qa/handoff-verification.json",
+    "docs/qa/verification-summary.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md"
+  ],
+  "localVerification": {
+    "apiProductionBuild": true,
+    "webProductionBuild": true,
+    "webBuildNote": "First build invocation stopped on the Next.js security advisory; the instructed retry completed successfully. The dependency advisory remains an audit gate below.",
+    "notificationUnit": "35/35",
+    "notificationHttp": "12/12 with isolated PGlite/Redis/SMTP fixtures",
+    "notificationBrowser": "7/7 using production web mode, owned Redis 6391, owned SMTP 1026 and installed Chrome",
+    "workerRecoveryAssertionAdded": true,
+    "workerRecoveryExecutedLocally": false,
+    "workerRecoveryNote": "The focused local harness does not expose a recovery-only mode; the changed stale-worker assertion remains required in exact CI.",
+    "diffCheck": true,
+    "prettierWholeFileCheck": "The whole-file check reports existing style differences in eight legacy files; no mass formatting churn was applied. Changed hunks follow nearby style.",
+    "fixtureCleanup": true,
+    "realEnvironmentUnchanged": true,
+    "antigravityWorktreesUntouched": true,
+    "liveProvidersUsed": false,
+    "credentialsPrinted": false
+  },
+  "securityGate": {
+    "status": "unresolved_requires_user_approval",
+    "pinnedNextVersion": "16.4.2",
+    "auditAffectedRange": "16.2.0 through 16.4.4",
+    "severity": "moderate",
+    "advisories": [
+      "GHSA-mfr8-8qww-v76h",
+      "GHSA-vc7v-qv4w-wrv8"
+    ],
+    "npmAudit": {
+      "productionVulnerabilities": 1,
+      "fullVulnerabilities": 1
+    },
+    "npmRecommendedFix": "next@16.4.6; outside the exact package.json pin",
+    "nextUpgradeCommand": "next upgrade --agent=security --internal-nudge-id=a2544305-dc59-435b-b6af-7111a3b332ef",
+    "reasonNotApplied": "Security dependency changes require the user decision requested by the Next.js build warning; do not use npm audit fix --force or bypass policy."
+  },
+  "publication": {
+    "status": "not_pushed_waiting_security_gate",
+    "exactCi": null,
+    "sourcePackage": null,
+    "finalReceipt": null,
+    "required": "All three jobs and every required step on the exact published commit after the security gate is resolved."
+  },
+  "preserved": {
+    "priorMigrations": 26,
+    "masterSpecification": true,
+    "realEnvironmentUnchanged": true,
+    "userServicesUntouched": true,
+    "antigravityWorktreesUntouched": true,
+    "liveProvidersUsed": false
+  },
+  "limits": [
+    "This notification is internal to the existing app center; it does not add external delivery or live AI-provider validation.",
+    "The local focused run did not execute the changed worker recovery assertion; exact CI must execute it.",
+    "Production/live-provider, deployed, remote durability/RPO-RTO and full-master acceptance remain open; CI verifies fixtures and does not deploy."
+  ],
+  "nextAction": "Resolve the current moderate Next.js advisory through the user-approved security upgrade in a separate Git worktree, then rerun the full verifier, audits and all three jobs on the exact final published commit. Do not push or claim CI acceptance while the audit is red."
+}

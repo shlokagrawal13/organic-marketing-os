@@ -176,6 +176,9 @@ export default function Workspace({
   const [researchDirty, setResearchDirty] = useState(false);
   const [searchTarget, setSearchTarget] = useState<SearchResult | null>(null);
   const [notificationContentId, setNotificationContentId] = useState<string | null>(null);
+  const [notificationAiJobId, setNotificationAiJobId] = useState<
+    string | null
+  >(null);
   const [notificationRenderId, setNotificationRenderId] = useState<string | null>(null);
   const [orgId, setOrgId] = useState(session.memberships[0].organizationId),
     [view, setView] = useState("dashboard"),
@@ -399,6 +402,7 @@ export default function Workspace({
     setSettingsDirty(false);
     setSearchTarget(null);
     setNotificationContentId(null);
+    setNotificationAiJobId(null);
     setNotificationRenderId(null);
     setNavVersion((v) => v + 1);
     setView(next);
@@ -424,6 +428,11 @@ export default function Workspace({
     if (target.kind === "content") {
       go("content");
       setNotificationContentId(target.id);
+      return;
+    }
+    if (target.kind === "ai") {
+      go("create");
+      setNotificationAiJobId(target.id);
       return;
     }
     if (target.kind === "render") {
@@ -783,6 +792,7 @@ export default function Workspace({
                       ? searchTarget.id
                       : notificationContentId || undefined
                   }
+                  initialAiJobId={notificationAiJobId || undefined}
                   initialCampaignId={
                     searchTarget?.kind === "campaign"
                       ? searchTarget.id

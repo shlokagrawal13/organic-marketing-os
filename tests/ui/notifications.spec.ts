@@ -417,6 +417,85 @@ test("notification deep links open the current workspace view", async ({
   ).toBeVisible();
 });
 
+test("AI failure notification opens its exact job outside recent history", async ({
+  page,
+}) => {
+  test.setTimeout(90000);
+  await resetFixtureRateBudget();
+  const org = await db.organization.create({
+    data: { name: "AI failure notification workspace" },
+  });
+  organizations.push(org.id);
+  const user = await actor(org.id, "OWNER");
+  users.push(user.id);
+  const job = await db.aIJob.create({
+    data: {
+      organizationId: org.id,
+      actorId: user.id,
+      requestKey: randomUUID(),
+      task: "scene",
+      input: { prompt: "Recover this exact older scene-generation request" },
+      status: "FAILED",
+      error: "Generation or usage recording failed. Review provider usage before retrying.",
+      runToken: "private-run-token",
+      brandContext: { privateMarker: "must not appear in the API response" },
+      createdAt: new Date(Date.now() - 60 * 60 * 1000),
+    },
+  });
+  await db.aIJob.createMany({
+    data: Array.from({ length: 50 }, (_, index) => ({
+      organizationId: org.id,
+      actorId: user.id,
+      requestKey: randomUUID(),
+      task: "content",
+      input: { prompt: `Recent synthetic request ${index}` },
+      status: "SUCCEEDED",
+      createdAt: new Date(Date.now() + index + 1),
+    })),
+  });
+  await db.notification.create({
+    data: {
+      organizationId: org.id,
+      userId: user.id,
+      type: "AI_TEXT_GENERATION_FAILED",
+      category: "AI",
+      title: "Scene generation failed",
+      body: "Generation was interrupted. Review provider usage before retrying.",
+      link: `/workspaces/${org.id}/ai/jobs/${job.id}`,
+      entityType: "AI_JOB",
+      entityId: job.id,
+      eventKey: `text-ai:${job.id}:failed`,
+    },
+  });
+  await page.context().addCookies([
+    {
+      name: "mos_session",
+      value: user.headers.cookie.split("=")[1],
+      domain: "localhost",
+      path: "/",
+      httpOnly: true,
+      sameSite: "Lax",
+    },
+  ]);
+
+  await page.goto("/");
+  await page.getByRole("button", { name: /Notifications/ }).click();
+  await page
+    .getByRole("button", { name: /Scene generation failed/ })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Create with AI" }),
+  ).toBeVisible();
+  const target = page.locator(`#ai-job-${job.id}`);
+  await expect(target).toBeVisible();
+  await expect(target).toContainText(
+    "Recover this exact older scene-generation request",
+  );
+  await expect(target).toContainText("Generation or usage recording failed");
+  await expect(target).not.toContainText("private-run-token");
+  await expect(target).not.toContainText("must not appear in the API response");
+});
+
 test("notification deep links stay open when acknowledgement fails", async ({
   page,
 }) => {

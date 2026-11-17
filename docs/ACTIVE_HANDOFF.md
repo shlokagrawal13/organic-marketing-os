@@ -1,3 +1,12 @@
+# Active handoff - NOTIFY-01P
+
+NOTIFY-01P adds a durable actor-scoped notification when a text AI job (strategy, content or scene) is committed FAILED by normal worker handling or stale-heartbeat recovery. A strict tenant-bound single-job API read and same-workspace notification link open the exact job, including older jobs outside the latest 50 and scene jobs hidden from normal history. No schema, migration, provider, credit-ledger, media-generation or deployment contract changed.
+
+Implementation paths are recorded in [QA evidence](qa/notify01p-evidence.json). Local API/web builds, 35/35 notification units, 12/12 focused notification HTTP cases and 7/7 browser cases pass. The new worker stale-recovery assertion has not run locally; exact CI must cover it.
+
+**Publication gate:** both production and full npm audits find one moderate vulnerability in exact Next.js 16.4.2 (GHSA-mfr8-8qww-v76h and GHSA-vc7v-qv4w-wrv8); npm recommends 16.4.6 outside the exact pin. The web build passed after its instructed retry, but the security warning also stopped one local dev-server run. Do not use `npm audit fix --force` or publish yet. The Next security upgrade needs the user's requested worktree decision. After approval, inspect the dependency diff, rerun builds/tests/audits and require all three jobs/every required step on the exact pushed final commit.
+
+No migration/schema/provider/external-delivery/deployment contract changed. Previous 26 migrations, user services/data, private runtime files and Antigravity worktrees remain untouched. CI verifies fixtures and does not deploy. Production/live-provider, external delivery, remote durability/RPO-RTO, deployed and full-master acceptance remain open.
 <!-- NOTIFY01O_CURRENT_START -->
 ## Current: NOTIFY-01O server-declared notification stream error recovery - 2026-11-16
 

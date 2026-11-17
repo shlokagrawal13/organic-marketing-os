@@ -1,6 +1,6 @@
 {
   "release": "0.9.2",
-  "verifiedDate": "2026-11-04",
+  "verifiedDate": "2026-11-18",
   "builds": [
     "API TypeScript (isolated UX-01H fixture)",
     "Next.js 16.4.2 production build (UX-01H local)"
@@ -13,7 +13,7 @@
     "schemaMigrations": 25,
     "readabilitySamples": 44
   },
-  "environment": "UX-01J exact-source three-job CI passed. UX-01K first run failed a stale five-branch tenant-parameter unit assertion; focused follow-up3 unit pass. K new exact-source CI pending; no first-run acceptance.",
+  "environment": "Previous verified counts remain tied to their own commits. Current NOTIFY-01P local builds and focused notification unit/HTTP/browser checks pass; exact recovery CI is pending. npm production and full audits now report one moderate Next.js vulnerability, so no current-task CI/publication is claimed.",
   "requirements": {
     "headings": 161,
     "labels": {
@@ -15770,5 +15770,18 @@
     "productionAuditVulnerabilities": 0,
     "formatAndDiffCheck": true,
     "focusedUnitFollowupPassed": 3
+  },
+  "currentLocalIncrement": {
+    "taskId": "NOTIFY-01P",
+    "status": "local_verified_security_gate_pending",
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "notificationUnit": "35/35",
+    "notificationHttp": "12/12",
+    "notificationBrowser": "7/7",
+    "workerRecoveryExecutedLocally": false,
+    "npmAuditModerateVulnerabilities": 1,
+    "nextVersion": "16.4.2",
+    "requiredSecurityReview": true
   }
 }

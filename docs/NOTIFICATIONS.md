@@ -1,4 +1,6 @@
-# In-App Notifications (NOTIFY-01A through NOTIFY-01O)
+# In-App Notifications (NOTIFY-01A through NOTIFY-01P)
+
+> NOTIFY-01P adds durable actor-scoped failure alerts for strategy/content/scene AI jobs and exact tenant-safe links that reopen even older jobs outside the recent list. Local 35/35 notification unit, 12/12 HTTP and 7/7 browser cases pass. Exact worker recovery CI is pending; publication is held for the current moderate Next.js 16.4.2 advisory and user decision. See [design](NOTIFICATION_TEXT_AI_FAILURES.md) and [evidence](qa/notify01p-evidence.json).
 
 > NOTIFY-01O handles the existing server-declared `notification-error` SSE event. Numeric retry hints are clamped to the bounded 1–30 second window, malformed hints use attempt backoff, and duplicate reconnect timers are prevented while the existing polling fallback remains active. Local 35/35 focused notification units and 6/6 browser cases pass; implementation `d4681ba`/run `43881394742`, continuity `463585b`/run `43885421548` and final `071e8ea`/run `43891569037` passed all three jobs and 41 required steps. The final package and external receipt are paired outside the repository; artifact bytes/reports remain blocked by proxy/auth routes. See [stream error recovery design](NOTIFICATION_STREAM_ERROR_RECOVERY.md).
 
@@ -313,3 +315,10 @@ Muted categories, explicit category reads, read/unread toggles, pagination,
 preferences, focus containment, scroll isolation, reconnect and deep links
 remain unchanged. See [the filtered acknowledgement design](NOTIFICATION_FILTERED_ACKNOWLEDGEMENT.md)
 and [QA evidence](qa/notify01m-evidence.json). Implementation commit 00f97432fe1459b54dbe42378c9e21da8f47ce3 passed exact run 43752790194; continuity commit fd1f025938c197279e9bfc7ec21df39403d9a7f5 passed exact run 43755578622; final reconciliation c47f18baf2dd9c8c5a9ea1ad9b44f16ac37427cd passed exact run 43757868315 across all three jobs and 41 required steps. The portable source package and external receipt are paired outside the repository.
+
+
+## NOTIFY-01P text AI job failure alerts
+
+Normal text generation failures and stale-heartbeat recovery now create one durable notification for the job actor in the winning FAILED transaction. The event key is organization-scoped and idempotent. The link resolves through a tenant-bound detail endpoint using the existing public job projection. The Create with AI view pins exact older jobs beyond its 50-row history and includes a targeted scene even though ordinary history hides scene jobs. Worker errors are bounded and provider exceptions are not copied.
+
+No schema, migration, provider, media-generation or external-delivery contract changed. Local builds, 35/35 notification units, 12/12 focused HTTP cases and 7/7 focused browser cases pass. Exact recovery CI and all three jobs on the final published commit are pending the user-approved security upgrade for moderate Next.js advisories.

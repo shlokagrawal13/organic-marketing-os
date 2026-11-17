@@ -120,6 +120,31 @@ export class AIController {
       })
     ).map(publicJob);
   }
+  @Get("jobs/:id") async get(
+    @Req() req: AuthedRequest,
+    @Param("id") id: string,
+  ) {
+    idSchema.parse(id);
+    const job = await this.db.aIJob.findFirst({
+      where: { id, organizationId: req.organizationId },
+      include: {
+        agentRun: {
+          select: {
+            id: true,
+            graphVersion: true,
+            state: true,
+            finalReview: true,
+            reviewedBy: true,
+            reviewNote: true,
+            reviewedAt: true,
+            _count: { select: { steps: true } },
+          },
+        },
+      },
+    });
+    if (!job) throw new NotFoundException("AI job not found.");
+    return publicJob(job);
+  }
   @Get("jobs/:id/trace") async trace(
     @Req() req: AuthedRequest,
     @Param("id") id: string,

@@ -60,7 +60,7 @@
     },
     "receipt": "docs/qa/ux01j-final-ci-receipt.json"
   },
-  "currentUnpublishedTask": "UX-01K",
+  "currentUnpublishedTask": "NOTIFY-01P",
   "priorPublicationRecord": {
     "recordedAtUtc": "2026-10-05T07:24:09Z",
     "repository": "https://github.com/shlokagrawal13/organic-marketing-os",
@@ -1121,5 +1121,48 @@
       "coreJobLogSha256": "c18a85585332ec1360d9b565f7130782f70297ef01adab03de4c1a53fb35e06b",
       "next": "New exact final commit must pass all three jobs and every required step; first run is not acceptance."
     }
+  },
+  "notify01p": {
+    "taskId": "NOTIFY-01P",
+    "status": "local_verified_security_gate_pending",
+    "baseCommit": "44ce15eed6b2ecbf27390fd965786841edd69a58",
+    "local": {
+      "apiProductionBuild": true,
+      "webProductionBuild": true,
+      "webBuildNote": "First build invocation stopped on the Next.js security advisory; the instructed retry completed successfully. The dependency advisory remains an audit gate below.",
+      "notificationUnit": "35/35",
+      "notificationHttp": "12/12 with isolated PGlite/Redis/SMTP fixtures",
+      "notificationBrowser": "7/7 using production web mode, owned Redis 6391, owned SMTP 1026 and installed Chrome",
+      "workerRecoveryAssertionAdded": true,
+      "workerRecoveryExecutedLocally": false,
+      "workerRecoveryNote": "The focused local harness does not expose a recovery-only mode; the changed stale-worker assertion remains required in exact CI.",
+      "diffCheck": true,
+      "prettierWholeFileCheck": "The whole-file check reports existing style differences in eight legacy files; no mass formatting churn was applied. Changed hunks follow nearby style.",
+      "fixtureCleanup": true,
+      "realEnvironmentUnchanged": true,
+      "antigravityWorktreesUntouched": true,
+      "liveProvidersUsed": false,
+      "credentialsPrinted": false
+    },
+    "securityGate": {
+      "status": "unresolved_requires_user_approval",
+      "pinnedNextVersion": "16.4.2",
+      "auditAffectedRange": "16.2.0 through 16.4.4",
+      "severity": "moderate",
+      "advisories": [
+        "GHSA-mfr8-8qww-v76h",
+        "GHSA-vc7v-qv4w-wrv8"
+      ],
+      "npmAudit": {
+        "productionVulnerabilities": 1,
+        "fullVulnerabilities": 1
+      },
+      "npmRecommendedFix": "next@16.4.6; outside the exact package.json pin",
+      "nextUpgradeCommand": "next upgrade --agent=security --internal-nudge-id=a2544305-dc59-435b-b6af-7111a3b332ef",
+      "reasonNotApplied": "Security dependency changes require the user decision requested by the Next.js build warning; do not use npm audit fix --force or bypass policy."
+    },
+    "exactCi": null,
+    "sourcePackage": null,
+    "finalReceipt": null
   }
 }

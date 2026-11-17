@@ -1,3 +1,12 @@
+<!-- NOTIFY01P_CURRENT_START -->
+## Current: NOTIFY-01P text AI failure notification - 2026-11-18
+
+NOTIFY-01P adds a durable actor-scoped notification when a text AI job (strategy, content or scene) is committed FAILED by normal worker handling or stale-heartbeat recovery. A strict tenant-bound single-job API read and same-workspace notification link open the exact job, including older jobs outside the latest 50 and scene jobs hidden from normal history. No schema, migration, provider, credit-ledger, media-generation or deployment contract changed. Local API/web production builds, 35/35 notification units, 12/12 focused notification HTTP cases and 7/7 focused browser cases pass on owned fixtures. The changed stale-worker recovery assertion still needs exact CI.
+
+The local production and full npm audits each report one moderate Next.js vulnerability: pinned 16.4.2 is affected by GHSA-mfr8-8qww-v76h and GHSA-vc7v-qv4w-wrv8; npm recommends 16.4.6 outside the exact pin. No dependency update or public push was made. Resolve the security upgrade decision first; then run full local checks and all three jobs on the exact final published commit. See [design](docs/NOTIFICATION_TEXT_AI_FAILURES.md) and [evidence](docs/qa/notify01p-evidence.json). Preserve real services, volumes, credentials, user data and Antigravity worktrees. CI verifies fixtures and does not deploy.
+<!-- NOTIFY01P_CURRENT_END -->
+Master traceability: NOTIFY-01P is a bounded implementation continuation for internal AI-job failure visibility and exact history navigation. It does not change provider, authorization or persistence schema requirements.
+
 <!-- NOTIFY01O_CURRENT_START -->
 ## Current: NOTIFY-01O server-declared notification stream error recovery - 2026-11-16
 

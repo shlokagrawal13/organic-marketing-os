@@ -126,6 +126,7 @@ export default function ContentWorkspace({
   onDirtyChange,
   initialContentId,
   initialCampaignId,
+  initialAiJobId,
 }: {
   base: string;
   view: string;
@@ -134,6 +135,7 @@ export default function ContentWorkspace({
   onDirtyChange: (v: boolean) => void;
   initialContentId?: string;
   initialCampaignId?: string;
+  initialAiJobId?: string;
 }) {
   const [items, setItems] = useState<Any[]>([]),
     [assets, setAssets] = useState<Any[]>([]),
@@ -165,6 +167,11 @@ export default function ContentWorkspace({
   const [researchSelection, setResearchSelection] = useState<ResearchSelection>({ categories: [], market: "", language: "" });
   const campaignDialog = useRef<HTMLDialogElement>(null);
   const selectionGeneration = useRef(0);
+  const [notificationAiJob, setNotificationAiJob] = useState<{
+    base: string;
+    id: string;
+    job: Any;
+  } | null>(null);
   const editable = ["OWNER", "ADMIN", "EDITOR", "CREATOR"].includes(role),
     approver = ["OWNER", "ADMIN", "EDITOR"].includes(role);
   const persistence = useDraftPersistence({
@@ -253,6 +260,38 @@ export default function ContentWorkspace({
     }).catch(e => { if (active && generation === selectionGeneration.current) setError((e as Error).message); });
     return () => { active = false; };
   }, [base, initialContentId]);
+  useEffect(() => {
+    if (!initialAiJobId) return;
+    let active = true;
+    api(base + "/ai/jobs/" + initialAiJobId)
+      .then((job) => {
+        if (active)
+          setNotificationAiJob({ base, id: initialAiJobId, job });
+      })
+      .catch((e) => {
+        if (active) setError((e as Error).message);
+      });
+    return () => {
+      active = false;
+    };
+  }, [base, initialAiJobId]);
+  const hasNotificationAiJob =
+    !!initialAiJobId &&
+    (jobs.some((job) => job.id === initialAiJobId) ||
+      (notificationAiJob?.base === base &&
+        notificationAiJob.id === initialAiJobId));
+  const historyJobs =
+    initialAiJobId &&
+    !jobs.some((job) => job.id === initialAiJobId) &&
+    notificationAiJob?.base === base &&
+    notificationAiJob.id === initialAiJobId
+      ? [notificationAiJob.job, ...jobs]
+      : jobs;
+  useEffect(() => {
+    if (!hasNotificationAiJob || !initialAiJobId) return;
+    const card = document.getElementById(`ai-job-${initialAiJobId}`);
+    card?.scrollIntoView({ block: "center" });
+  }, [base, hasNotificationAiJob, initialAiJobId]);
   useEffect(() => {
     if (!jobs.some((j) => ["QUEUED", "RUNNING"].includes(j.status))) return;
     const timer = setInterval(async () => {
@@ -1966,20 +2005,26 @@ export default function ContentWorkspace({
               </section>
               <div className="section-heading">
                 <h2>Generation history</h2>
-                <span className="muted">{jobs.length} recent requests</span>
+                <span className="muted">{historyJobs.length} requests</span>
               </div>
               <div className="job-list">
-                {jobs
-                  .filter((j) => j.task !== "scene")
+                {historyJobs
+                  .filter((j) => j.task !== "scene" || j.id === initialAiJobId)
                   .map((j) => (
-                    <section className="panel job-card" key={j.id}>
+                    <section
+                      className="panel job-card"
+                      id={`ai-job-${j.id}`}
+                      key={j.id}
+                    >
                       <div className="section-top">
                         <div>
                           <h3>
                             {j.output?.title ||
                               (j.task === "strategy"
                                 ? "Marketing strategy"
-                                : "Content generation")}
+                                : j.task === "scene"
+                                  ? "Scene generation"
+                                  : "Content generation")}
                           </h3>
                           <small className="muted">
                             {new Date(j.createdAt).toLocaleString()} · {j.task}

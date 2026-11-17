@@ -714,3 +714,51 @@ test("GET/PUT /preferences: manages notification muting preferences with tenant 
   assert.equal(refetched.status, 200);
   assert.deepEqual(refetched.body.mutedCategories, ["BILLING"]);
 });
+
+test("GET /ai/jobs/:id returns one tenant-scoped public job for exact notification links", async () => {
+  await resetFixtureRateBudget();
+  const orgA = await db.organization.create({ data: { name: "AI job detail tenant A" } });
+  const orgB = await db.organization.create({ data: { name: "AI job detail tenant B" } });
+  orgs.push(orgA.id, orgB.id);
+  const ownerA = await actor(orgA.id, "OWNER");
+  const ownerB = await actor(orgB.id, "OWNER");
+  const outsider = await actor(null);
+  users.push(ownerA.id, ownerB.id, outsider.id);
+  const job = await db.aIJob.create({
+    data: {
+      organizationId: orgA.id,
+      actorId: ownerA.id,
+      requestKey: randomUUID(),
+      task: "content",
+      input: { prompt: "A tenant-scoped historical failure detail" },
+      status: "FAILED",
+      error: "Synthetic fixture failure",
+      runToken: "private-run-token",
+      brandContext: { revision: 7, privateMarker: "private context" },
+    },
+  });
+
+  const visible = await ownerA.call(`/workspaces/${orgA.id}/ai/jobs/${job.id}`);
+  assert.equal(visible.status, 200);
+  assert.equal(visible.body.id, job.id);
+  assert.equal(visible.body.brandRevision, 7);
+  assert.deepEqual(visible.body.input, job.input);
+  assert.equal("runToken" in visible.body, false);
+  assert.equal("brandContext" in visible.body, false);
+  assert.equal(
+    (await ownerB.call(`/workspaces/${orgA.id}/ai/jobs/${job.id}`)).status,
+    404,
+  );
+  assert.equal(
+    (await outsider.call(`/workspaces/${orgA.id}/ai/jobs/${job.id}`)).status,
+    404,
+  );
+  assert.equal(
+    (await ownerA.call(`/workspaces/${orgA.id}/ai/jobs/not-a-uuid`)).status,
+    400,
+  );
+  assert.equal(
+    (await ownerA.call(`/workspaces/${orgA.id}/ai/jobs/${randomUUID()}`)).status,
+    404,
+  );
+});

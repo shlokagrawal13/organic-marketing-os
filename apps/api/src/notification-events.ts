@@ -171,6 +171,72 @@ export async function createAiNotification(
   });
 }
 
+type TextAiTask = "strategy" | "content" | "scene";
+
+const textAiTaskLabels: Record<TextAiTask, string> = {
+  strategy: "Strategy",
+  content: "Content",
+  scene: "Scene",
+};
+
+function notificationError(error?: string | null) {
+  if (!error) return null;
+  const compact = error.replace(/[\u0000-\u001f\u007f]+/g, " ").trim();
+  return compact ? compact.slice(0, 500) : null;
+}
+
+/**
+ * Durable actor-scoped failure notification for the text AI job worker.
+ * Media-generation jobs use createAiNotification above and keep their
+ * existing media destination/type. This event is intentionally separate so
+ * the same AIJob cannot collide with a media-generation event key.
+ */
+export async function createTextAiFailureNotification(
+  client: PrismaClient | Prisma.TransactionClient,
+  params: {
+    organizationId: string;
+    jobId: string;
+    actorId: string;
+    task: string;
+    error?: string | null;
+  },
+) {
+  if (!Object.hasOwn(textAiTaskLabels, params.task)) return null;
+  const eventKey = `text-ai:${params.jobId}:failed`;
+  const task = params.task as TextAiTask;
+  const taskLabel = textAiTaskLabels[task];
+  const reason = notificationError(params.error);
+  return client.notification.upsert({
+    where: {
+      organizationId_eventKey: {
+        organizationId: params.organizationId,
+        eventKey,
+      },
+    },
+    create: {
+      organizationId: params.organizationId,
+      userId: params.actorId,
+      type: "AI_TEXT_GENERATION_FAILED",
+      category: "AI",
+      title: `${taskLabel} generation failed`,
+      body: reason
+        ? `${taskLabel} generation failed: ${reason}`
+        : `${taskLabel} generation failed. Review the request before retrying.`,
+      link: `/workspaces/${params.organizationId}/ai/jobs/${params.jobId}`,
+      entityType: "AI_JOB",
+      entityId: params.jobId,
+      eventKey,
+      data: {
+        jobId: params.jobId,
+        task,
+        status: "FAILED",
+        ...(reason ? { error: reason } : {}),
+      },
+    },
+    update: {},
+  });
+}
+
 export async function createCreditsLowNotification(
   client: PrismaClient | Prisma.TransactionClient,
   params: {

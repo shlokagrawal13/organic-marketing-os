@@ -1,5 +1,6 @@
 export type NotificationLinkTarget =
   | { kind: "content"; id: string }
+  | { kind: "ai"; id: string }
   | { kind: "render"; id: string }
   | { kind: "review"; id: string }
   | { kind: "publications" }
@@ -31,6 +32,8 @@ export function resolveNotificationLink(
 
   if (segments.length === 2 && segments[0] === "content")
     return { kind: "content", id: segments[1] };
+  if (segments.length === 3 && segments[0] === "ai" && segments[1] === "jobs")
+    return { kind: "ai", id: segments[2] };
   if (segments.length === 2 && segments[0] === "renders")
     return { kind: "render", id: segments[1] };
   if (segments.length === 2 && segments[0] === "reviews")

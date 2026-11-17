@@ -113,6 +113,28 @@ test(
       ).status,
       "FAILED",
     );
+    const staleFailure = await db.notification.findUniqueOrThrow({
+      where: {
+        organizationId_eventKey: {
+          organizationId: org.id,
+          eventKey: `text-ai:${stale.id}:failed`,
+        },
+      },
+    });
+    assert.equal(staleFailure.userId, a.id);
+    assert.equal(staleFailure.type, "AI_TEXT_GENERATION_FAILED");
+    assert.equal(staleFailure.category, "AI");
+    assert.equal(staleFailure.entityId, stale.id);
+    assert.equal(
+      staleFailure.link,
+      `/workspaces/${org.id}/ai/jobs/${stale.id}`,
+    );
+    assert.match(staleFailure.body, /Worker was interrupted/);
+    assert.doesNotMatch(
+      staleFailure.body,
+      /Never replay this uncertain provider call/,
+    );
+    assert.equal((staleFailure.data as any).jobId, stale.id);
     const sceneJob = await a.call(root + "/ai/jobs", "POST", {
       task: "scene",
       requestKey: randomUUID(),

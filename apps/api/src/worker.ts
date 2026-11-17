@@ -26,6 +26,7 @@ import {
   freezeAgentContext,
   reviewAgentOutput,
 } from "../../../packages/core/agents";
+import { createTextAiFailureNotification } from "./notification-events";
 
 const db = new PrismaClient();
 const connection = new Redis(
@@ -69,18 +70,26 @@ async function dispatch() {
     for (const row of stale)
       await db.$transaction(async (tx) => {
         await tx.$queryRaw`SELECT id FROM "Organization" WHERE id = ${row.organizationId} FOR UPDATE`;
+        const failureError =
+          "Worker was interrupted. Provider usage may have been incurred. Review it before creating a new request.";
         const changed = await tx.aIJob.updateMany({
           where: { ...staleWhere, id: row.id },
           data: {
             status: "FAILED",
             completedAt: new Date(),
-            error:
-              "Worker was interrupted. Provider usage may have been incurred. Review it before creating a new request.",
+            error: failureError,
           },
         });
         if (changed.count && row.creditReservationId)
           await reviewCredits(tx, row.organizationId, row.creditReservationId);
         if (changed.count) {
+          await createTextAiFailureNotification(tx, {
+            organizationId: row.organizationId,
+            jobId: row.id,
+            actorId: row.actorId,
+            task: row.task,
+            error: failureError,
+          });
           const run = await tx.aIAgentRun.findUnique({
             where: { jobId: row.id },
             select: { id: true },
@@ -343,32 +352,45 @@ const worker = new Worker(
     } catch (error) {
       await db.$transaction(async (tx) => {
         await tx.$queryRaw`SELECT id FROM "Organization" WHERE id = ${row.organizationId} FOR UPDATE`;
+        const failureError =
+          error instanceof ResearchContextChangedError
+            ? error.message
+            : abort.signal.aborted
+              ? "Generation was interrupted. Review provider usage before creating a new request."
+              : "Generation or usage recording failed. Review provider usage before retrying.";
         const changed = await tx.aIJob.updateMany({
           where: ownership,
           data: {
             status: "FAILED",
             completedAt: new Date(),
-            error: error instanceof ResearchContextChangedError ? error.message : abort.signal.aborted
-              ? "Generation was interrupted. Review provider usage before creating a new request."
-              : "Generation or usage recording failed. Review provider usage before retrying.",
+            error: failureError,
           },
         });
-        if (changed.count && row.creditReservationId) {
-          if (providerStarted)
-            await reviewCredits(
-              tx,
-              row.organizationId,
-              row.creditReservationId,
-            );
-          else
-            await settleCredits(
-              tx,
-              row.organizationId,
-              row.creditReservationId,
-              0,
-              "Generation stopped before any provider request",
-              row.actorId,
-            );
+        if (changed.count) {
+          await createTextAiFailureNotification(tx, {
+            organizationId: row.organizationId,
+            jobId: row.id,
+            actorId: row.actorId,
+            task: row.task,
+            error: failureError,
+          });
+          if (row.creditReservationId) {
+            if (providerStarted)
+              await reviewCredits(
+                tx,
+                row.organizationId,
+                row.creditReservationId,
+              );
+            else
+              await settleCredits(
+                tx,
+                row.organizationId,
+                row.creditReservationId,
+                0,
+                "Generation stopped before any provider request",
+                row.actorId,
+              );
+          }
         }
         if (agentRunId) {
           if (generatorStepId)

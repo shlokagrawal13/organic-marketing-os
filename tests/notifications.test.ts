@@ -95,6 +95,10 @@ describe("Notifications - Unit & Idempotent Event Contracts", () => {
       { kind: "content", id: "content-a" },
     );
     assert.deepEqual(
+      resolveNotificationLink(base, "/workspaces/org-a/ai/jobs/job-a"),
+      { kind: "ai", id: "job-a" },
+    );
+    assert.deepEqual(
       resolveNotificationLink(base, "/workspaces/org-a/renders/render-a"),
       { kind: "render", id: "render-a" },
     );
@@ -108,6 +112,14 @@ describe("Notifications - Unit & Idempotent Event Contracts", () => {
     );
     assert.equal(
       resolveNotificationLink(base, "/workspaces/org-b/content/content-a"),
+      null,
+    );
+    assert.equal(
+      resolveNotificationLink(base, "/workspaces/org-b/ai/jobs/job-a"),
+      null,
+    );
+    assert.equal(
+      resolveNotificationLink(base, "/workspaces/org-a/ai/jobs/job-a/trace"),
       null,
     );
     assert.equal(resolveNotificationLink(base, "https://evil.example/path"), null);
