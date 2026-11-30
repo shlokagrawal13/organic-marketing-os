@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "taskId": "NOTIFY-01P",
   "recordedAtUtc": "2026-11-30T12:10:06.734Z",
-  "status": "source_exact_ci_verified_docs_closure_ci_pending",
+  "status": "final_published_commit_ci_verified_package_paired",
   "baseCommit": "44ce15eed6b2ecbf27390fd965786841edd69a58",
   "title": "Text AI failure notification and exact tenant-safe job deep link",
   "behavior": {
@@ -90,7 +90,7 @@
     "resolution": "Same-major Next security upgrade and safe effect 3.x override; Prisma was not downgraded. Exact run 46410378156 passed all CI audits with zero vulnerabilities."
   },
   "publication": {
-    "status": "source_exact_ci_verified_docs_closure_ci_pending",
+    "status": "final_published_commit_ci_verified_package_paired",
     "exactCi": {
       "runId": 46410378156,
       "runNumber": 280,
@@ -160,9 +160,97 @@
       ],
       "artifactInspectionLimit": "Artifact names, sizes and API digests were recorded; ZIP bytes and embedded reports remain uninspected because configured artifact/log routes returned proxy/auth 401/403. No policy bypass was used."
     },
-    "sourcePackage": null,
-    "finalReceipt": null,
-    "required": "A fresh documentation closure commit must pass all three jobs/every required step on its own exact published commit; then create one portable source ZIP and paired external receipt."
+    "sourcePackage": {
+      "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-notify01p-final.zip",
+      "sourceCommit": "684af7062b71067a583f843a8949e8fcf90d3e4c",
+      "bytes": 16628214,
+      "sha256": "15c3a24c4c0684ed10122b5ecf2d0059493fb8449f29ec122cd02c39ec467aed",
+      "zipEntries": 745,
+      "crcCheck": "PASS",
+      "uniquePaths": true,
+      "credentialsAndRuntimeDataExcluded": true,
+      "note": "The packager created a fresh package-time checkpoint manifest. The tracked repository manifest was restored to the exact committed version afterward; working tree is clean."
+    },
+    "finalReceipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/notify01p-final-ci-receipt.json",
+    "required": "Closed by the paired external receipt after exact run 46417489926 passed all three jobs and all 41 required steps.",
+    "finalCommitCi": {
+      "runId": 46417489926,
+      "runNumber": 281,
+      "commit": "684af7062b71067a583f843a8949e8fcf90d3e4c",
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46417489926",
+      "startedAtUtc": "2026-11-30T12:19:19Z",
+      "completedAtUtc": "2026-11-30T12:39:07Z",
+      "duration": "19m 48s",
+      "status": "completed",
+      "conclusion": "success",
+      "allThreeJobsAndEveryRequiredStepPassed": true,
+      "requiredSteps": 41,
+      "jobs": [
+        {
+          "name": "Native populated upgrade and migration recovery",
+          "id": 141843799287,
+          "requiredSteps": 11,
+          "conclusion": "success",
+          "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46417489926/job/141843799287"
+        },
+        {
+          "name": "Native application verification",
+          "id": 141843799699,
+          "requiredSteps": 22,
+          "conclusion": "success",
+          "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46417489926/job/141843799699"
+        },
+        {
+          "name": "Disposable Compose and native restore",
+          "id": 141843799784,
+          "requiredSteps": 8,
+          "conclusion": "success",
+          "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46417489926/job/141843799784"
+        }
+      ],
+      "allJobStepsConcludedSuccess": true,
+      "artifacts": [
+        {
+          "name": "browser-evidence",
+          "id": 15378144864,
+          "sizeBytes": 15167701,
+          "digest": "sha256:c2bf4a0092fc939a2cdfa18d2524ac5848fcc813c514919e26a983ab9ef2bb45",
+          "bytesInspected": false
+        },
+        {
+          "name": "compose-evidence",
+          "id": 15377589439,
+          "sizeBytes": 16946,
+          "digest": "sha256:a1e0963a460c68cf72779d7418402a239cf409d617c11f4691b8fc312b12c165",
+          "bytesInspected": false
+        },
+        {
+          "name": "native-upgrade-evidence",
+          "id": 15377047615,
+          "sizeBytes": 936,
+          "digest": "sha256:02a0e51bbf3da44e6f09b354d2885b03843f784fba57d6599dd7606de3292ab7",
+          "bytesInspected": false
+        },
+        {
+          "name": "postgres-pitr-evidence",
+          "id": 15376288731,
+          "sizeBytes": 3019,
+          "digest": "sha256:7c3d4c684ca41ffcbd7c97dcd74cab44b2505fa0d59f89f443fe7bd8540e72f6",
+          "bytesInspected": false
+        }
+      ],
+      "artifactBytesInspected": false,
+      "jobLogs": {
+        "inspected": false,
+        "officialApiStatusByJob": {
+          "141843799287": 403,
+          "141843799699": 403,
+          "141843799784": 403
+        },
+        "note": "The official GitHub job-log endpoints returned 403. Run/job metadata, every step conclusion, and artifact names/sizes/API digests were inspected. Artifact ZIP bytes and embedded reports remain uninspected; no alternate route or policy bypass was used."
+      },
+      "allThreeJobsAndRequiredStepsPassed": true
+    }
   },
   "preserved": {
     "priorMigrations": 26,
@@ -184,5 +272,102 @@
   "securityCommit": "3e452dfecab06c47b5e22943b68f93a8fcabfb75",
   "sourceCommitBeforeContinuity": "3e452dfecab06c47b5e22943b68f93a8fcabfb75",
   "sourceCommit": "7f2ac0bbe4586fd5e12428b5f7c4974a06f4b498",
-  "sourceTree": "4d7775486a4f6d77b04a336de91995f80914480d"
+  "sourceTree": "4d7775486a4f6d77b04a336de91995f80914480d",
+  "finalClosure": {
+    "taskId": "NOTIFY-01P",
+    "status": "final_published_commit_ci_verified_package_paired",
+    "finalCommit": "684af7062b71067a583f843a8949e8fcf90d3e4c",
+    "finalCi": {
+      "runId": 46417489926,
+      "runNumber": 281,
+      "commit": "684af7062b71067a583f843a8949e8fcf90d3e4c",
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46417489926",
+      "startedAtUtc": "2026-11-30T12:19:19Z",
+      "completedAtUtc": "2026-11-30T12:39:07Z",
+      "duration": "19m 48s",
+      "status": "completed",
+      "conclusion": "success",
+      "allThreeJobsAndEveryRequiredStepPassed": true,
+      "requiredSteps": 41,
+      "jobs": [
+        {
+          "name": "Native populated upgrade and migration recovery",
+          "id": 141843799287,
+          "requiredSteps": 11,
+          "conclusion": "success",
+          "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46417489926/job/141843799287"
+        },
+        {
+          "name": "Native application verification",
+          "id": 141843799699,
+          "requiredSteps": 22,
+          "conclusion": "success",
+          "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46417489926/job/141843799699"
+        },
+        {
+          "name": "Disposable Compose and native restore",
+          "id": 141843799784,
+          "requiredSteps": 8,
+          "conclusion": "success",
+          "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46417489926/job/141843799784"
+        }
+      ],
+      "allJobStepsConcludedSuccess": true,
+      "artifacts": [
+        {
+          "name": "browser-evidence",
+          "id": 15378144864,
+          "sizeBytes": 15167701,
+          "digest": "sha256:c2bf4a0092fc939a2cdfa18d2524ac5848fcc813c514919e26a983ab9ef2bb45",
+          "bytesInspected": false
+        },
+        {
+          "name": "compose-evidence",
+          "id": 15377589439,
+          "sizeBytes": 16946,
+          "digest": "sha256:a1e0963a460c68cf72779d7418402a239cf409d617c11f4691b8fc312b12c165",
+          "bytesInspected": false
+        },
+        {
+          "name": "native-upgrade-evidence",
+          "id": 15377047615,
+          "sizeBytes": 936,
+          "digest": "sha256:02a0e51bbf3da44e6f09b354d2885b03843f784fba57d6599dd7606de3292ab7",
+          "bytesInspected": false
+        },
+        {
+          "name": "postgres-pitr-evidence",
+          "id": 15376288731,
+          "sizeBytes": 3019,
+          "digest": "sha256:7c3d4c684ca41ffcbd7c97dcd74cab44b2505fa0d59f89f443fe7bd8540e72f6",
+          "bytesInspected": false
+        }
+      ],
+      "artifactBytesInspected": false,
+      "jobLogs": {
+        "inspected": false,
+        "officialApiStatusByJob": {
+          "141843799287": 403,
+          "141843799699": 403,
+          "141843799784": 403
+        },
+        "note": "The official GitHub job-log endpoints returned 403. Run/job metadata, every step conclusion, and artifact names/sizes/API digests were inspected. Artifact ZIP bytes and embedded reports remain uninspected; no alternate route or policy bypass was used."
+      },
+      "allThreeJobsAndRequiredStepsPassed": true
+    },
+    "sourcePackage": {
+      "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-notify01p-final.zip",
+      "sourceCommit": "684af7062b71067a583f843a8949e8fcf90d3e4c",
+      "bytes": 16628214,
+      "sha256": "15c3a24c4c0684ed10122b5ecf2d0059493fb8449f29ec122cd02c39ec467aed",
+      "zipEntries": 745,
+      "crcCheck": "PASS",
+      "uniquePaths": true,
+      "credentialsAndRuntimeDataExcluded": true,
+      "note": "The packager created a fresh package-time checkpoint manifest. The tracked repository manifest was restored to the exact committed version afterward; working tree is clean."
+    },
+    "externalReceipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/notify01p-final-ci-receipt.json",
+    "artifactBytesInspected": false,
+    "artifactInspectionLimit": "Final job-log routes returned 403; artifact names, sizes and API digests are recorded, while ZIP bytes and embedded reports remain uninspected."
+  }
 }

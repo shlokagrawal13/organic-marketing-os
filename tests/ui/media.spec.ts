@@ -267,6 +267,28 @@ test("inspect workspace pages, upload private media, render and approve a playab
   await expect(
     page.getByText(/Standard portrait text can be covered/),
   ).toHaveCount(0);
+  await page.setViewportSize({ width: 320, height: 740 });
+  await expect(placement).toBeVisible();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(320);
+  await placement.selectOption("");
+  await expect(
+    page.getByText(/Standard portrait text can be covered/),
+  ).toBeVisible();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(320);
+  await placement.selectOption("device-safe-v1");
+  await expect(
+    page.getByText(/Standard portrait text can be covered/),
+  ).toHaveCount(0);
+  await expect(guides).toContainText("Device safe");
+  await page.screenshot({
+    path: "test-results/video-studio-320-placement.png",
+    fullPage: true,
+  });
+  await page.setViewportSize(desktopViewport);
   await expect(guides.locator("svg")).toHaveAttribute(
     "viewBox",
     "0 0 720 1280",

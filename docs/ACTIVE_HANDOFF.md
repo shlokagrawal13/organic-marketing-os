@@ -1,12 +1,22 @@
-# Active handoff - NOTIFY-01P
+# Active handoff - EDITOR-01AF
 
-NOTIFY-01P adds a durable actor-scoped notification when a text AI job (strategy, content or scene) is committed FAILED by normal worker handling or stale-heartbeat recovery. A strict tenant-bound single-job API read and same-workspace notification link open the exact job, including older jobs outside the latest 50 and scene jobs hidden from normal history. No schema, migration, provider, credit-ledger, media-generation or deployment contract changed.
+<!-- EDITOR01AF_CURRENT_START -->
+## Current: EDITOR-01AF 320px mobile composer safety - 2026-11-30
 
-Implementation paths are recorded in [QA evidence](qa/notify01p-evidence.json). Local Prisma generation, API/web production builds, 35/35 focused notification units, 12/12 HTTP cases and 7/7 browser cases pass. A clean npm ci and production/full npm audits report zero vulnerabilities after upgrading Next.js to 16.4.6 and pinning transitive effect 3.22.5 under @prisma/config; Prisma remains 6.19.3. The complete Windows unit run had 310/434 passing; 124 local failures relate to unavailable fonts, FFmpeg/librsvg and Python renderer support. The changed stale-worker recovery assertion passed exact native application CI run 46410378156, which passed all three jobs and 41 required steps.
+The media workspace browser flow now checks the portrait text-placement controls at a 320 CSS-pixel viewport. It verifies the default Device safe state, the explicit Standard-placement warning, return to Device safe, and no horizontal document overflow. Existing 390px mobile, render, save, review and download assertions remain in place. This is browser viewport coverage; it does not claim physical-device or social-platform acceptance, and it changes no renderer, API, schema, saved-render default or migration.
 
-**Publication gate:** source commit 7f2ac0bbe4586fd5e12428b5f7c4974a06f4b498 is published and exact [run 46410378156](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46410378156) passed all three jobs and 41 required steps, including the stale-worker recovery assertion, 74 browser tests, 26 migrations and zero audit vulnerabilities. The official python scripts/package_handoff.py --check passed for 744 files with no included-file drift. This docs reconciliation still needs its own exact three-job CI. Create the paired portable source ZIP and external receipt only after that final commit passes all required steps.
+Local API and web production builds, Prettier and diff checks pass. The owned Windows media verifier exited during FFmpeg fixture setup with code 3221225477 before reaching browser assertions, even after a local Fontconfig config made a standalone FFmpeg probe pass. The added 320px assertion therefore requires exact published native CI; no local browser pass is claimed. See docs/qa/editor01af-evidence.json and docs/DEVICE_ACCEPTANCE.md.
 
-No migration/schema/provider/external-delivery/deployment contract changed. Previous 26 migrations, user services/data, private runtime files and Antigravity worktrees remain untouched. CI verifies fixtures and does not deploy. Production/live-provider, external delivery, remote durability/RPO-RTO, deployed and full-master acceptance remain open.
+NOTIFY-01P is closed at published commit 684af7062b71067a583f843a8949e8fcf90d3e4c, exact run 46417489926 (#281), which passed the native-upgrade, Compose/restore and native-application jobs (11/11, 8/8 and 22/22 required steps). Its portable ZIP and external receipt are paired outside the repository. Artifact bytes/reports remain uninspected because official job-log routes returned 403.
+
+EDITOR-01 remains partial. Wider real-content/device/platform/language acceptance, ASR/audio, custom effects, native PostgreSQL/private-media restore, live providers, deployed behavior and full-master acceptance remain open. CI verifies fixtures and does not deploy.
+<!-- EDITOR01AF_CURRENT_END -->
+<!-- NOTIFY01P_HISTORY_START -->
+## Completed: NOTIFY-01P text AI failure notification - 2026-11-30
+
+NOTIFY-01P records an actor-scoped notification for committed FAILED text AI jobs in normal failure handling and stale-heartbeat recovery. A strict tenant-bound detail read and same-workspace link open the exact older or scene job. The final published commit and exact three-job CI are recorded in the paired external receipt; the source ZIP passed CRC and SHA-256 verification. Production/live-provider, external delivery, remote durability/RPO-RTO, deployed and full-master acceptance remain open.
+<!-- NOTIFY01P_HISTORY_END -->
+
 <!-- NOTIFY01O_CURRENT_START -->
 ## Current: NOTIFY-01O server-declared notification stream error recovery - 2026-11-16
 

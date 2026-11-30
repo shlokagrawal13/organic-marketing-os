@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "taskId": "EDITOR-01AF",
+  "title": "320px mobile video composer placement regression",
+  "recordedAtUtc": "2026-11-30T16:48:41.279Z",
+  "status": "source_local_builds_pass_exact_ci_pending",
+  "baseCommit": "684af7062b71067a583f843a8949e8fcf90d3e4c",
+  "behavior": {
+    "covered": [
+      "The portrait composer defaults to the existing Device safe placement at a 320 CSS-pixel browser width.",
+      "The explicit Standard selection displays the existing Reels/Shorts overlap warning without horizontal document overflow.",
+      "Returning to Device safe removes the warning and keeps the composition guide visible."
+    ],
+    "preserved": [
+      "Existing 390px mobile, render, saved-snapshot, approval and download assertions remain unchanged.",
+      "No renderer, API, schema, default serialization, migration or dependency changed."
+    ]
+  },
+  "changedPaths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "START_HERE.md",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/DEVICE_ACCEPTANCE.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/VIDEO_PIPELINE.md",
+    "docs/qa/editor01af-evidence.json",
+    "docs/qa/notify01p-evidence.json",
+    "tests/ui/media.spec.ts"
+  ],
+  "localVerification": {
+    "apiProductionBuild": true,
+    "webProductionBuild": true,
+    "prettier": true,
+    "diffCheck": true,
+    "ownedBrowserVerifier": "Blocked before test assertions: FFmpeg exited 3221225477 during Windows fixture setup using owned Redis 6394 and SMTP 1028. A standalone FFmpeg drawtext probe passed with a local Fontconfig file, but the verifier still exited before the browser suite. No browser pass is claimed.",
+    "liveProvidersUsed": false,
+    "userServicesOrVolumesUsedAsFixtures": false
+  },
+  "publication": {
+    "status": "pending_exact_published_commit_ci",
+    "exactCi": null,
+    "sourcePackage": null,
+    "finalReceipt": null
+  },
+  "limits": [
+    "The 320 CSS-pixel browser viewport is not physical-device or social-platform acceptance.",
+    "Exact CI must run the changed browser assertion on the published commit; previous green runs do not verify this change.",
+    "Production/deployed, real-content/platform-device/language, native cross-store restore and full-master acceptance remain open."
+  ],
+  "nextAction": "Commit and publish the reviewed source, inspect all three jobs and required steps on that exact commit, then close the final receipt and source package."
+}

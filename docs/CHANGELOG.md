@@ -1,3 +1,7 @@
+## EDITOR-01AF 320px mobile composer placement regression - 2026-11-30
+
+Added production-browser checks for the safe portrait placement, the explicit Standard warning and horizontal overflow at 320 CSS pixels. Existing 390px mobile and render assertions remain. NOTIFY-01P final CI/package continuity is reconciled against exact run 46417489926 and its paired external receipt. The new EDITOR-01AF source still requires its own exact published CI.
+
 ## NOTIFY-01P text AI failure notification - 2026-11-30
 
 NOTIFY-01P adds a durable actor-scoped notification when a text AI job (strategy, content or scene) is committed FAILED by normal worker handling or stale-heartbeat recovery. A strict tenant-bound single-job API read and same-workspace notification link open the exact job, including older jobs outside the latest 50 and scene jobs hidden from normal history. No schema, migration, provider, credit-ledger, media-generation or deployment contract changed.
