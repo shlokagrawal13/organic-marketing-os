@@ -2549,6 +2549,18 @@ details > .form-grid {
   display: grid;
   gap: 1rem;
 }
+.scene-card.scene-drop-before {
+  box-shadow: inset 0 3px 0 var(--accent);
+}
+.scene-card.scene-drop-after {
+  box-shadow: inset 0 -3px 0 var(--accent);
+}
+.scene-drag-handle {
+  cursor: grab;
+}
+.scene-drag-handle:active {
+  cursor: grabbing;
+}
 .scene-card .section-top {
   border-bottom: 1px solid var(--line);
   padding-bottom: 0.5rem;

@@ -1,14 +1,14 @@
-<!-- EDITOR01AF_CURRENT_START -->
-## Current: EDITOR-01AF 320px mobile composer safety - 2026-11-30
+<!-- EDITOR01AG_CURRENT_START -->
+## Current: EDITOR-01AG accessible storyboard scene reordering - 2026-11-30
 
-The media workspace browser flow now checks the portrait text-placement controls at a 320 CSS-pixel viewport. It verifies the default Device safe state, the explicit Standard-placement warning, return to Device safe, and no horizontal document overflow. Existing 390px mobile, render, save, review and download assertions remain. This is browser viewport coverage, not physical-device or social-platform acceptance; renderer, API, schema, saved-render defaults and migrations are unchanged.
+EDITOR-01AF is closed: implementation commit 2fc21e8 passed exact source CI run 46467089164, and final continuity commit 324a5f1 passed exact run 46471952440 across all three jobs and 41/41 steps. Its portable source package and external receipt are paired in organic-marketing-os-project-files; see docs/qa/editor01af-evidence.json and the external receipt.
 
-Source commit 2fc21e8de2f97c17fcf6331b04bfdc279cdd005f passed exact [run 46467089164](<https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46467089164>) across all three jobs and all 41 required steps: native populated upgrade/recovery 11/11, Compose/native restore 8/8 and native application verification 22/22. The changed browser assertion ran within the successful native application flow step. Local API/web production builds, Prettier, diff checks and package handoff verification pass. The owned Windows media verifier still exits in FFmpeg fixture setup before its browser assertions (3221225477); no local browser pass is claimed. Artifact names, sizes and API digests are recorded; ZIP bytes/reports remain uninspected.
+EDITOR-01AG adds pointer drag-and-drop reordering through a dedicated scene grip. Dropping above or below a scene moves the source relative to it; the same existing draft edit path marks changes dirty and resets approval. The user still explicitly saves. Stable scene IDs, saved snapshots, tenant/revision checks, renderer/API/schema and migrations are unchanged. Move earlier/later buttons remain available for keyboard and touch users.
 
-NOTIFY-01P is closed at published commit 684af7062b71067a583f843a8949e8fcf90d3e4c, exact run 46417489926 (#281), with its portable ZIP and external receipt paired. EDITOR-01AF's final continuity commit still needs its own exact three-job CI before a final source ZIP and receipt are issued.
+Local API/web production builds and 3/3 focused scene-order units pass; scoped Prettier and diff checks pass. The full local unit suite is not green: 313/437 passed; failures include unavailable configured render fonts, FFmpeg librsvg support and Python/HarfBuzz test prerequisites. The owned Windows media UI verifier stopped before browser assertions because Fontconfig had no default config and FFmpeg exited 3221225477 using owned Redis 6394 and SMTP 1028; no local browser pass is claimed and no existing service was contacted. Exact published CI remains pending.
 
 EDITOR-01 remains partial. Wider real-content/device/platform/language acceptance, ASR/audio, custom effects, native PostgreSQL/private-media restore, live providers, deployed behavior and full-master acceptance remain open. CI verifies fixtures and does not deploy.
-<!-- EDITOR01AF_CURRENT_END -->
+<!-- EDITOR01AG_CURRENT_END -->
 <!-- NOTIFY01P_HISTORY_START -->
 ## Completed: NOTIFY-01P text AI failure notification - 2026-11-30
 

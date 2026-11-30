@@ -3,7 +3,7 @@
   "taskId": "EDITOR-01AF",
   "title": "320px mobile video composer placement regression",
   "recordedAtUtc": "2026-11-30T16:48:41.279Z",
-  "status": "source_exact_ci_verified_handoff_ci_pending",
+  "status": "final_published_commit_ci_verified_package_paired",
   "baseCommit": "684af7062b71067a583f843a8949e8fcf90d3e4c",
   "behavior": {
     "covered": [
@@ -48,7 +48,7 @@
     "userServicesOrVolumesUsedAsFixtures": false
   },
   "publication": {
-    "status": "source_exact_ci_verified_handoff_ci_pending",
+    "status": "final_published_commit_ci_verified_package_paired",
     "exactCi": {
       "status": "success",
       "sourceCommit": "2fc21e8de2f97c17fcf6331b04bfdc279cdd005f",
@@ -128,16 +128,88 @@
       ],
       "artifactInspectionLimit": "The official run/job API exposed step conclusions and artifact names, sizes and digests. Artifact ZIP bytes and embedded reports were not downloaded or inspected."
     },
-    "sourcePackage": null,
-    "finalReceipt": null,
-    "finalHandoffRequired": "A continuity commit that records this exact source CI must pass all three jobs/every required step; then create one portable source ZIP and paired external receipt for that final commit."
+    "sourcePackage": {
+      "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01af-final.zip",
+      "sourceCommit": "324a5f11edca60b7b6b535b4101ce24f9a4ab3b3",
+      "bytes": 16637763,
+      "sha256": "08c50ad3be79785024dd925c7f2fe723b2b333afce83b96e1d57937360cb058d",
+      "zipEntries": 746,
+      "crcCheck": "PASS"
+    },
+    "finalReceipt": {
+      "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/editor01af-final-ci-receipt.json",
+      "sha256": "01d46d4e8d88048c6a1973df7a7b88cc9df9eb8c2abbfe6c6a9a3a8389a7f8bd",
+      "sourceCommit": "324a5f11edca60b7b6b535b4101ce24f9a4ab3b3"
+    },
+    "finalHandoffRequired": null,
+    "finalCommitCi": {
+      "runId": 46471952440,
+      "runNumber": 283,
+      "commit": "324a5f11edca60b7b6b535b4101ce24f9a4ab3b3",
+      "tree": "8ac74841b4a3087016cc7109b7f074b075895abe",
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46471952440",
+      "conclusion": "success",
+      "allThreeJobsAndEveryRequiredStepPassed": true,
+      "requiredSteps": 41,
+      "jobs": [
+        {
+          "name": "Native populated upgrade and migration recovery",
+          "id": 142035874663,
+          "steps": 11,
+          "conclusion": "success"
+        },
+        {
+          "name": "Disposable Compose and native restore",
+          "id": 142035874508,
+          "steps": 8,
+          "conclusion": "success"
+        },
+        {
+          "name": "Native application verification",
+          "id": 142035873881,
+          "steps": 22,
+          "conclusion": "success"
+        }
+      ],
+      "artifacts": [
+        {
+          "name": "browser-evidence",
+          "id": 15404772175,
+          "sizeBytes": 15676523,
+          "digest": "sha256:27e02dd6c25d20dc640614dc7fc3e409b9d57ba28c6492b1d385fd4466215d3c",
+          "bytesInspected": false
+        },
+        {
+          "name": "compose-evidence",
+          "id": 15404058917,
+          "sizeBytes": 16939,
+          "digest": "sha256:a64e4c2f05ea593ed8a6cec524afbc4d9fa31d500723a976eb6901429944cfd3",
+          "bytesInspected": false
+        },
+        {
+          "name": "postgres-pitr-evidence",
+          "id": 15402733312,
+          "sizeBytes": 3016,
+          "digest": "sha256:aec8586c7bd9f0564625d76737675b55177ed59ec1338b843cd1c3321dae99b2",
+          "bytesInspected": false
+        },
+        {
+          "name": "native-upgrade-evidence",
+          "id": 15402104057,
+          "sizeBytes": 938,
+          "digest": "sha256:a387f3766355794c35d215483263c03a2f50fedffa4fb8171b4a7c83d2811f16",
+          "bytesInspected": false
+        }
+      ],
+      "artifactBytesAndReportsInspected": false
+    }
   },
   "limits": [
     "The 320 CSS-pixel browser viewport is not physical-device or social-platform acceptance.",
     "Exact CI must run the changed browser assertion on the published commit; previous green runs do not verify this change.",
     "Production/deployed, real-content/platform-device/language, native cross-store restore and full-master acceptance remain open."
   ],
-  "nextAction": "Commit and publish the continuity update, inspect all three jobs and every required step on that exact commit, then create the paired portable source ZIP and external final receipt.",
+  "nextAction": "EDITOR-01AF closed. Continue with EDITOR-01AG drag-and-drop storyboard reordering.",
   "implementationCommit": "2fc21e8de2f97c17fcf6331b04bfdc279cdd005f",
   "implementationTree": "b07cccbe0130095d1547a98d20789d8080cf6842"
 }

@@ -178,6 +178,32 @@ test("inspect workspace pages, upload private media, render and approve a playab
   await expect(
     page.locator(".scene-card").first().getByLabel("Scene purpose"),
   ).toHaveValue("Close with one clear action");
+  const sceneCards = page.locator(".scene-card");
+  await page
+    .getByRole("button", { name: "Drag scene 2 to reorder", exact: true })
+    .dragTo(sceneCards.first(), { targetPosition: { x: 24, y: 4 } });
+  await expect(
+    sceneCards.first().getByLabel("Scene purpose", { exact: true }),
+  ).toHaveValue("Introduce the brand");
+  await expect(page.locator(".scene-reorder-status")).toHaveText(
+    "Scene moved to position 1. Save the draft to keep the new order.",
+  );
+  const lastSceneBox = await sceneCards.nth(1).boundingBox();
+  expect(lastSceneBox).not.toBeNull();
+  await page
+    .getByRole("button", { name: "Drag scene 1 to reorder", exact: true })
+    .dragTo(sceneCards.nth(1), {
+      targetPosition: { x: 24, y: lastSceneBox!.height - 4 },
+    });
+  await expect(
+    sceneCards.first().getByLabel("Scene purpose", { exact: true }),
+  ).toHaveValue("Close with one clear action");
+  await expect(
+    sceneCards.nth(1).getByLabel("Scene purpose", { exact: true }),
+  ).toHaveValue("Introduce the brand");
+  await expect(page.locator(".scene-reorder-status")).toHaveText(
+    "Scene moved to position 2. Save the draft to keep the new order.",
+  );
   await page
     .getByRole("button", { name: "Duplicate scene 1", exact: true })
     .click();
@@ -206,7 +232,14 @@ test("inspect workspace pages, upload private media, render and approve a playab
   await page
     .getByText("A brand story, ready to share", { exact: true })
     .click();
-  const savedScene = page.locator(".scene-card").nth(1);
+  const savedSceneCards = page.locator(".scene-card");
+  await expect(
+    savedSceneCards.first().getByLabel("Scene purpose", { exact: true }),
+  ).toHaveValue("Close with one clear action");
+  const savedScene = savedSceneCards.nth(1);
+  await expect(
+    savedScene.getByLabel("Scene purpose", { exact: true }),
+  ).toHaveValue("Introduce the brand");
   await expect(
     savedScene.getByRole("combobox", { name: "Camera motion", exact: true }),
   ).toHaveValue("slow-zoom");

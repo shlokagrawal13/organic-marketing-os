@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "project": "Organic Marketing OS",
   "applicationVersion": "0.9.2",
-  "checkpointRevision": "editor01af-source-ci-verified-handoff-pending-20261130",
-  "savedAtUtc": "2026-11-30T17:16:02.077Z",
-  "currentMilestone": "## Current: EDITOR-01AF 320px mobile composer safety - 2026-11-30\n\nThe media workspace browser flow now checks the portrait text-placement controls at a 320 CSS-pixel viewport. It verifies the default Device safe state, the explicit Standard-placement warning, return to Device safe, and no horizontal document overflow. Existing 390px mobile, render, save, review and download assertions remain. This is browser viewport coverage, not physical-device or social-platform acceptance; renderer, API, schema, saved-render defaults and migrations are unchanged.\n\nSource commit 2fc21e8de2f97c17fcf6331b04bfdc279cdd005f passed exact [run 46467089164](<https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46467089164>) across all three jobs and all 41 required steps: native populated upgrade/recovery 11/11, Compose/native restore 8/8 and native application verification 22/22. The changed browser assertion ran within the successful native application flow step. Local API/web production builds, Prettier, diff checks and package handoff verification pass. The owned Windows media verifier still exits in FFmpeg fixture setup before its browser assertions (3221225477); no local browser pass is claimed. Artifact names, sizes and API digests are recorded; ZIP bytes/reports remain uninspected.\n\nNOTIFY-01P is closed at published commit 684af7062b71067a583f843a8949e8fcf90d3e4c, exact run 4",
-  "activeTaskId": "EDITOR-01AF",
+  "checkpointRevision": "editor01ag-accessible-scene-reorder-local-verified-20261130",
+  "savedAtUtc": "2026-11-30T18:21:16.659Z",
+  "currentMilestone": "## Current: EDITOR-01AG accessible storyboard scene reordering - 2026-11-30\n\nEDITOR-01AF is closed: implementation commit 2fc21e8 passed exact source CI run 46467089164, and final continuity commit 324a5f1 passed exact run 46471952440 across all three jobs and 41/41 steps. Its portable source package and external receipt are paired in organic-marketing-os-project-files; see docs/qa/editor01af-evidence.json and the external receipt.\n\nEDITOR-01AG adds pointer drag-and-drop reordering through a dedicated scene grip. Dropping above or below a scene moves the source relative to it; the same existing draft edit path marks changes dirty and resets approval. The user still explicitly saves. Stable scene IDs, saved snapshots, tenant/revision checks, renderer/API/schema and migrations are unchanged. Move earlier/later buttons remain available for keyboard and touch users.\n\nLocal API/web production builds and 3/3 focused scene-order units pass; scoped Prettier and diff checks pass. The full local unit suite is not green: 313/437 passed; failures include unavailable configured render fonts, FFmpeg librsvg support and Python/HarfBuzz test prerequisites. The owned Windows media UI verifier stopped before browser assertions because Fontconfig had no default config and FFmpeg exited 3221225477 using owned Redis 6394 and SMTP 1028; no local browser pass is claimed and no existing service was contacted. Exact published CI remains pending.\n\nEDITOR-01 remains partial. Wider real-content/device/platform/language acceptance, ASR/audio, custom effects, native PostgreSQL/private-media restore, live providers, deployed behavior and full-master acceptance remain open. CI verifies fixtures and does not deploy.",
+  "activeTaskId": "EDITOR-01AG",
   "workInProgress": true,
   "policy01bRecovery": {
     "baseCommit": "d1fe69b6b0ac4af3c36f3045e4df8434bd7d7938",
@@ -74,8 +74,8 @@
     "publicCommit": "da352cb78355ca98a985288d82ca84995018b382",
     "publicTree": "71563c7c27216d0ffc3ef32233998821881b157f"
   },
-  "nextTaskId": "EDITOR-01AF",
-  "nextAction": "Commit and publish the continuity update, inspect all three jobs and every required step on that exact commit, then create the paired portable source ZIP and external final receipt.",
+  "nextTaskId": "EDITOR-01AG",
+  "nextAction": "Commit and publish the reviewed EDITOR-01AG source, inspect every step in all three jobs on that exact commit, then create the paired portable source ZIP and external final receipt.",
   "userIntent": [
     "Build the full supplied V3 specification while preserving the existing architecture.",
     "Do routine implementation and verification independently; do not assign routine testing to the user.",
@@ -85,25 +85,29 @@
   ],
   "localChangedPaths": [
     "AGENTS.md",
-    "CHECKPOINT_MANIFEST.json",
+    "START_HERE.md",
     "PROJECT_CHECKPOINT.json",
     "PROJECT_STATUS.md",
     "REQUIREMENTS_MATRIX.md",
-    "START_HERE.md",
     "docs/ACTIVE_HANDOFF.md",
-    "docs/CHANGELOG.md",
-    "docs/DEVICE_ACCEPTANCE.md",
     "docs/HANDOFF.md",
     "docs/PROJECT_STATUS.md",
     "docs/REQUIREMENTS_MATRIX.md",
     "docs/RESUME_CONTEXT.md",
-    "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
-    "docs/VERIFICATION_REPORT.md",
     "docs/VIDEO_PIPELINE.md",
+    "docs/DEVICE_ACCEPTANCE.md",
+    "docs/CHANGELOG.md",
+    "docs/SESSION_LOG.md",
+    "docs/VERIFICATION_REPORT.md",
     "docs/qa/editor01af-evidence.json",
-    "docs/qa/notify01p-evidence.json",
-    "tests/ui/media.spec.ts"
+    "docs/qa/editor01ag-evidence.json",
+    "apps/web/app/content-workspace.tsx",
+    "apps/web/app/globals.css",
+    "packages/core/scene-order.ts",
+    "tests/scene-order.test.ts",
+    "tests/ui/media.spec.ts",
+    "CHECKPOINT_MANIFEST.json"
   ],
   "sourceOfTruth": {
     "spec": "docs/MASTER_SPEC.md",
@@ -8137,11 +8141,20 @@
     },
     {
       "id": "EDITOR-01AF",
-      "state": "source_exact_ci_verified_handoff_ci_pending",
+      "state": "completed_published_ci_verified_package_paired",
       "title": "320px mobile video composer placement regression",
-      "currentBlocker": "The final continuity commit still requires all three exact CI jobs and a paired portable source package/receipt.",
-      "nextAction": "Commit and publish the continuity update, inspect all three jobs and every required step on that exact commit, then create the paired portable source ZIP and external final receipt.",
-      "currentEvidence": "docs/qa/editor01af-evidence.json"
+      "currentBlocker": null,
+      "nextAction": "Closed by exact run 46471952440 and paired portable source package/final receipt.",
+      "currentEvidence": "docs/qa/editor01af-evidence.json",
+      "finalCiRunId": 46471952440
+    },
+    {
+      "id": "EDITOR-01AG",
+      "state": "source_local_checks_passed_exact_ci_pending",
+      "title": "Accessible storyboard scene drag reordering",
+      "currentBlocker": "Exact three-job CI on the published source is pending; the owned Windows browser verifier exits before assertions during Fontconfig/FFmpeg fixture setup.",
+      "nextAction": "Commit and publish the reviewed EDITOR-01AG source, inspect every step in all three jobs on that exact commit, then create the paired portable source ZIP and external final receipt.",
+      "currentEvidence": "docs/qa/editor01ag-evidence.json"
     }
   ],
   "lastChanges": [
@@ -8272,7 +8285,8 @@
       "commit": "946d79bdac162b18f2075adbe969b42809843c98",
       "runId": 43720943323,
       "summary": "Published local verifier portability closure passed all three exact CI jobs and all 41 required steps; four artifact names, sizes and API digests are recorded, artifact bytes/reports remain blocked by proxy/auth routes, and the final source package plus receipt are paired."
-    }
+    },
+    "2026-11-30 EDITOR-01AF final continuity run 46471952440 and portable package/receipt closed; started EDITOR-01AG accessible scene drag reordering with 3/3 local order units and web production build. Exact AG CI pending."
   ],
   "nextAgentProtocol": [
     "Verify manifest or inspect changes before overwriting anything.",
@@ -8310,262 +8324,85 @@
     "prisma/migrations/202610180002_research_insight/migration.sql": "d2a34db75ff259354558fb777a55801ca37ebfd8221c67ce65b5be59501c0b57",
     "prisma/migrations/202610310001_workspace_settings_revision/migration.sql": "138149c9a946a6580db74b53f0c04ee131fd2de6dade526cd2d31c0ae8ee36ae"
   },
-  "checkpointVerificationEvidence": "docs/qa/editor01af-evidence.json",
+  "checkpointVerificationEvidence": "docs/qa/editor01ag-evidence.json",
   "latestStatus": {
-    "taskId": "EDITOR-01AF",
-    "status": "source_exact_ci_verified_handoff_ci_pending",
-    "sourceCommit": "2fc21e8de2f97c17fcf6331b04bfdc279cdd005f",
-    "sourceTree": "b07cccbe0130095d1547a98d20789d8080cf6842",
-    "exactCi": {
-      "status": "success",
-      "sourceCommit": "2fc21e8de2f97c17fcf6331b04bfdc279cdd005f",
-      "sourceTree": "b07cccbe0130095d1547a98d20789d8080cf6842",
-      "runId": 46467089164,
-      "runNumber": 282,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46467089164",
-      "startedAtUtc": "2026-11-30T16:53:37Z",
-      "completedAtUtc": "2026-11-30T17:12:09Z",
-      "duration": "18m 32s",
-      "allThreeJobsAndEveryRequiredStepPassed": true,
-      "requiredSteps": 41,
-      "jobs": [
-        {
-          "name": "Native populated upgrade and migration recovery",
-          "id": 142018610653,
-          "requiredSteps": 11,
-          "conclusion": "success",
-          "allStepsSucceeded": true
-        },
-        {
-          "name": "Disposable Compose and native restore",
-          "id": 142018610106,
-          "requiredSteps": 8,
-          "conclusion": "success",
-          "allStepsSucceeded": true
-        },
-        {
-          "name": "Native application verification",
-          "id": 142018610755,
-          "requiredSteps": 22,
-          "conclusion": "success",
-          "allStepsSucceeded": true,
-          "changedBrowserAssertionStep": "Verify native application flows"
-        }
-      ],
-      "results": {
-        "unitTests": "success",
-        "boundedSmallScreenReadability": "success",
-        "productionAuditVulnerabilities": 0,
-        "fullAuditVulnerabilities": 0,
-        "populatedUpgrade": "success",
-        "changedBrowserAssertionIncludedInNativeApplicationFlow": true,
-        "nativeApplicationFlows": "success",
-        "nativePostgresPhysicalBackupAndWalPitr": "success",
-        "composeAndNativeCrossStoreRestore": "success"
-      },
-      "artifacts": [
-        {
-          "name": "browser-evidence",
-          "id": 15403131393,
-          "sizeBytes": 15692127,
-          "digest": "sha256:95220d6ce25c6d751f4f61fc3795db05f53fa688a9052ba52800080e89b4f75d",
-          "bytesInspected": false
-        },
-        {
-          "name": "compose-evidence",
-          "id": 15402077341,
-          "sizeBytes": 16958,
-          "digest": "sha256:c18ffb0550181a66eb55a85a7b4d49a42eccb393b654f6cfab70824c5b92e67a",
-          "bytesInspected": false
-        },
-        {
-          "name": "postgres-pitr-evidence",
-          "id": 15401930898,
-          "sizeBytes": 3017,
-          "digest": "sha256:c2f556e6c769f6e28e85b92dbe7c22098e9a117728984cc163bb82696a513908",
-          "bytesInspected": false
-        },
-        {
-          "name": "native-upgrade-evidence",
-          "id": 15400649709,
-          "sizeBytes": 932,
-          "digest": "sha256:a95b32e3e04d04849049ffb24af52d2354bdd70c92e03d922def29eec87ff1cc",
-          "bytesInspected": false
-        }
-      ],
-      "artifactInspectionLimit": "The official run/job API exposed step conclusions and artifact names, sizes and digests. Artifact ZIP bytes and embedded reports were not downloaded or inspected."
-    },
+    "taskId": "EDITOR-01AG",
+    "status": "source_local_checks_passed_exact_ci_pending",
+    "baseCommit": "324a5f11edca60b7b6b535b4101ce24f9a4ab3b3",
     "changedPaths": [
       "AGENTS.md",
-      "CHECKPOINT_MANIFEST.json",
+      "START_HERE.md",
       "PROJECT_CHECKPOINT.json",
       "PROJECT_STATUS.md",
       "REQUIREMENTS_MATRIX.md",
-      "START_HERE.md",
       "docs/ACTIVE_HANDOFF.md",
-      "docs/CHANGELOG.md",
-      "docs/DEVICE_ACCEPTANCE.md",
       "docs/HANDOFF.md",
       "docs/PROJECT_STATUS.md",
       "docs/REQUIREMENTS_MATRIX.md",
       "docs/RESUME_CONTEXT.md",
-      "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
-      "docs/VERIFICATION_REPORT.md",
       "docs/VIDEO_PIPELINE.md",
+      "docs/DEVICE_ACCEPTANCE.md",
+      "docs/CHANGELOG.md",
+      "docs/SESSION_LOG.md",
+      "docs/VERIFICATION_REPORT.md",
       "docs/qa/editor01af-evidence.json",
-      "docs/qa/notify01p-evidence.json",
-      "tests/ui/media.spec.ts"
+      "docs/qa/editor01ag-evidence.json",
+      "apps/web/app/content-workspace.tsx",
+      "apps/web/app/globals.css",
+      "packages/core/scene-order.ts",
+      "tests/scene-order.test.ts",
+      "tests/ui/media.spec.ts",
+      "CHECKPOINT_MANIFEST.json"
     ],
-    "nextAction": "Commit and publish the continuity update, inspect all three jobs and every required step on that exact commit, then create the paired portable source ZIP and external final receipt."
+    "localVerification": {
+      "webProductionBuild": true,
+      "focusedSceneOrderUnits": "3/3 passed",
+      "formatting": "Prettier checks pass for changed standalone files; changed component blocks reviewed; diff check passes.",
+      "ownedBrowserVerifier": "Blocked before browser assertions: Fontconfig could not load the default config and FFmpeg exited 3221225477 during Windows media fixture setup using owned Redis 6394 and SMTP 1028. No local browser pass is claimed.",
+      "liveProvidersUsed": false,
+      "userServicesOrVolumesUsedAsFixtures": false,
+      "antigravityWorktreesTouched": false,
+      "apiProductionBuild": true,
+      "fullUnitSuite": "313/437 passed, 124 failed; observed failures include local render-font, FFmpeg librsvg and Python/HarfBuzz prerequisites."
+    },
+    "exactCi": null,
+    "publication": {
+      "status": "pending_exact_published_commit_ci",
+      "exactCi": null,
+      "sourcePackage": null,
+      "finalReceipt": null
+    },
+    "nextAction": "Commit and publish the reviewed EDITOR-01AG source, inspect every step in all three jobs on that exact commit, then create the paired portable source ZIP and external final receipt."
   },
   "previousLatestStatus": {
-    "taskId": "NOTIFY-01M",
-    "status": "ci_verified_integrated",
-    "commit": "c47f18baf2dd9c8c5a9ea1ad9b44f16ac37427cd",
-    "runId": 43757868315,
-    "allThreeJobsAndRequiredStepsPassed": true,
-    "evidence": [
-      "docs/qa/notify01m-evidence.json"
-    ],
-    "local": "Prisma generation, API/web production builds, 34/34 focused notification unit tests, formatting and 4/4 focused notification browser cases pass; the focused browser run used owned Redis 6380 and existing Chrome while preserving other services.",
-    "exactCi": {
-      "status": "success",
-      "sourceCommit": "00f97432fe1459b54dbe42378c9e21da8f47ce3",
-      "runId": 43752790194,
-      "runNumber": 263,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/43752790194",
-      "allThreeJobsAndRequiredStepsPassed": true,
-      "requiredSteps": 41,
-      "jobBreakdown": {
-        "nativeUpgrade": {
-          "jobId": 132930245229,
-          "requiredSteps": 11,
-          "status": "success"
-        },
-        "composeRestore": {
-          "jobId": 132930244965,
-          "requiredSteps": 8,
-          "status": "success"
-        },
-        "nativeApplication": {
-          "jobId": 132930245188,
-          "requiredSteps": 22,
-          "status": "success"
-        }
-      },
-      "artifacts": [
-        {
-          "name": "browser-evidence",
-          "artifactId": 14176979910,
-          "size": "14.5 MB",
-          "digest": "sha256:6816fbfff84bdd5421e697ec8b92c4775e14cbaf029c6c1c233b45cebd8869c6"
-        },
-        {
-          "name": "compose-evidence",
-          "artifactId": 14177601301,
-          "size": "16.6 KB",
-          "digest": "sha256:80d397356999589e704b3df82458e1baa9ab84641e80b1a11a4666bdcccb5ef"
-        },
-        {
-          "name": "native-upgrade-evidence",
-          "artifactId": 14176313621,
-          "size": "933 Bytes",
-          "digest": "sha256:c0045857ab36ad606e0fb00897a3416059e3b3ddecb2dfc865c21e45f07afd8e"
-        },
-        {
-          "name": "postgres-pitr-evidence",
-          "artifactId": 14175979886,
-          "size": "3.0 KB",
-          "digest": "sha256:0e137dd04e931e1b9cc0574a2403662c7c385f86d7f451efa024ea1d582bc55b"
-        }
-      ],
-      "artifactByteInspection": "blocked_artifact_api_401_and_job_logs_403"
+    "taskId": "EDITOR-01AF",
+    "status": "completed_published_ci_verified_package_paired",
+    "sourceCommit": "324a5f11edca60b7b6b535b4101ce24f9a4ab3b3",
+    "sourceTree": "8ac74841b4a3087016cc7109b7f074b075895abe",
+    "finalCi": {
+      "runId": 46471952440,
+      "runNumber": 283,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46471952440",
+      "conclusion": "success",
+      "allThreeJobsAndEveryRequiredStepPassed": true,
+      "requiredSteps": 41
     },
-    "nextAction": "Review the next separately scoped NOTIFY-01 increment while preserving all existing notification, tenant, role, migration, recovery, credit, accessibility and transport assertions.",
-    "publishedCommit": "fd1f025938c197279e9bfc7ec21df39403d9a7f5",
-    "exactRunId": 43755578622,
-    "exactRunNumber": 264,
-    "exactRunUrl": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/43755578622",
-    "runNumber": 265,
-    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/43757868315",
     "sourcePackage": {
-      "status": "paired_external_receipt",
-      "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-notify01m-final.zip",
-      "externalReceipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/notify01m-final-ci-receipt.json",
-      "runtimeDataCredentialsExcluded": true,
-      "hashAndByteReceipt": "Recorded in the external final receipt; source package is regenerated from this closure tree.",
-      "sourceCommit": "c47f18baf2dd9c8c5a9ea1ad9b44f16ac37427cd",
-      "sourceCiRunId": 43757868315
+      "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01af-final.zip",
+      "bytes": 16637763,
+      "sha256": "08c50ad3be79785024dd925c7f2fe723b2b333afce83b96e1d57937360cb058d",
+      "zipEntries": 746
     },
-    "finalReconciliationCi": {
-      "status": "success",
-      "sourceCommit": "c47f18baf2dd9c8c5a9ea1ad9b44f16ac37427cd",
-      "runId": 43757868315,
-      "runNumber": 265,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/43757868315",
-      "duration": "17m 29s",
-      "allThreeJobsAndRequiredStepsPassed": true,
-      "requiredSteps": 41,
-      "jobBreakdown": {
-        "nativeUpgrade": {
-          "jobId": 132945824237,
-          "requiredSteps": 11,
-          "status": "success"
-        },
-        "composeRestore": {
-          "jobId": 132945824096,
-          "requiredSteps": 8,
-          "status": "success"
-        },
-        "nativeApplication": {
-          "jobId": 132945824253,
-          "requiredSteps": 22,
-          "status": "success"
-        }
-      },
-      "artifacts": [
-        {
-          "artifactId": 14179329017,
-          "name": "browser-evidence",
-          "size": "14.5 MB",
-          "digest": "sha256:29dcfff588b9ec8bcbf12dccff1898282147b41dc1414c7571142df51c9e0074"
-        },
-        {
-          "artifactId": 14179133119,
-          "name": "compose-evidence",
-          "size": "16.5 KB",
-          "digest": "sha256:80d7d4e537cdbd06325144570fef12ca4a3545853dbaeec5ce7085f5f99c6dc5"
-        },
-        {
-          "artifactId": 14178917046,
-          "name": "native-upgrade-evidence",
-          "size": "934 Bytes",
-          "digest": "sha256:07416680c51ee0c77350d571b2e26fbff599bb4f70202416df01abc0d9c08b03"
-        },
-        {
-          "artifactId": 14178622584,
-          "name": "postgres-pitr-evidence",
-          "size": "2.95 KB",
-          "digest": "sha256:b33f2ededddfc3bae5c313178fdc3503484214fdf62fcdd519cc3af54928e880"
-        }
-      ],
-      "artifactByteInspection": "blocked_artifact_api_401_and_job_logs_403"
-    },
-    "package": {
-      "status": "pending_final_reconciliation",
-      "path": null,
-      "externalReceipt": null,
-      "runtimeDataCredentialsExcluded": true,
-      "hashAndByteReceipt": null,
-      "sourceCommit": "58ef05d",
-      "sourceCiRunId": null
+    "finalReceipt": {
+      "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/editor01af-final-ci-receipt.json",
+      "sha256": "01d46d4e8d88048c6a1973df7a7b88cc9df9eb8c2abbfe6c6a9a3a8389a7f8bd"
     }
   },
   "activeTask": {
-    "id": "EDITOR-01AF",
-    "title": "320px mobile video composer placement regression",
-    "status": "source_exact_ci_verified_handoff_ci_pending"
+    "id": "EDITOR-01AG",
+    "title": "Accessible storyboard scene drag reordering",
+    "status": "source_local_checks_passed_exact_ci_pending"
   },
   "workspaceRecovery": {
     "status": "POLICY01B_exact_source_recovered_and_freshly_verified",
@@ -9294,209 +9131,53 @@
     "liveGoogleGrantOrPost": false
   },
   "currentVerification": {
-    "taskId": "EDITOR-01AF",
-    "status": "source_exact_ci_verified_handoff_ci_pending",
-    "baseCommit": "684af7062b71067a583f843a8949e8fcf90d3e4c",
+    "taskId": "EDITOR-01AG",
+    "status": "source_local_checks_passed_exact_ci_pending",
+    "baseCommit": "324a5f11edca60b7b6b535b4101ce24f9a4ab3b3",
     "changedPaths": [
       "AGENTS.md",
-      "CHECKPOINT_MANIFEST.json",
+      "START_HERE.md",
       "PROJECT_CHECKPOINT.json",
       "PROJECT_STATUS.md",
       "REQUIREMENTS_MATRIX.md",
-      "START_HERE.md",
       "docs/ACTIVE_HANDOFF.md",
-      "docs/CHANGELOG.md",
-      "docs/DEVICE_ACCEPTANCE.md",
       "docs/HANDOFF.md",
       "docs/PROJECT_STATUS.md",
       "docs/REQUIREMENTS_MATRIX.md",
       "docs/RESUME_CONTEXT.md",
-      "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
-      "docs/VERIFICATION_REPORT.md",
       "docs/VIDEO_PIPELINE.md",
+      "docs/DEVICE_ACCEPTANCE.md",
+      "docs/CHANGELOG.md",
+      "docs/SESSION_LOG.md",
+      "docs/VERIFICATION_REPORT.md",
       "docs/qa/editor01af-evidence.json",
-      "docs/qa/notify01p-evidence.json",
-      "tests/ui/media.spec.ts"
+      "docs/qa/editor01ag-evidence.json",
+      "apps/web/app/content-workspace.tsx",
+      "apps/web/app/globals.css",
+      "packages/core/scene-order.ts",
+      "tests/scene-order.test.ts",
+      "tests/ui/media.spec.ts",
+      "CHECKPOINT_MANIFEST.json"
     ],
     "local": {
-      "apiProductionBuild": true,
       "webProductionBuild": true,
-      "prettier": true,
-      "diffCheck": true,
-      "focusedBrowser": "Not reached: the owned Windows verifier exited during FFmpeg fixture setup with 3221225477 before browser assertions, using owned Redis 6394 and SMTP 1028. No existing service was contacted.",
-      "standaloneFfmpegProbeWithLocalFontconfig": true,
+      "focusedSceneOrderUnits": "3/3 passed",
+      "formatting": "Prettier checks pass for changed standalone files; changed component blocks reviewed; diff check passes.",
+      "ownedBrowserVerifier": "Blocked before browser assertions: Fontconfig could not load the default config and FFmpeg exited 3221225477 during Windows media fixture setup using owned Redis 6394 and SMTP 1028. No local browser pass is claimed.",
       "liveProvidersUsed": false,
       "userServicesOrVolumesUsedAsFixtures": false,
-      "antigravityWorktreesUntouched": true
+      "antigravityWorktreesTouched": false,
+      "apiProductionBuild": true,
+      "fullUnitSuite": "313/437 passed, 124 failed; observed failures include local render-font, FFmpeg librsvg and Python/HarfBuzz prerequisites."
     },
     "publication": {
-      "status": "source_exact_ci_verified_handoff_ci_pending",
-      "exactCi": {
-        "status": "success",
-        "sourceCommit": "2fc21e8de2f97c17fcf6331b04bfdc279cdd005f",
-        "sourceTree": "b07cccbe0130095d1547a98d20789d8080cf6842",
-        "runId": 46467089164,
-        "runNumber": 282,
-        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46467089164",
-        "startedAtUtc": "2026-11-30T16:53:37Z",
-        "completedAtUtc": "2026-11-30T17:12:09Z",
-        "duration": "18m 32s",
-        "allThreeJobsAndEveryRequiredStepPassed": true,
-        "requiredSteps": 41,
-        "jobs": [
-          {
-            "name": "Native populated upgrade and migration recovery",
-            "id": 142018610653,
-            "requiredSteps": 11,
-            "conclusion": "success",
-            "allStepsSucceeded": true
-          },
-          {
-            "name": "Disposable Compose and native restore",
-            "id": 142018610106,
-            "requiredSteps": 8,
-            "conclusion": "success",
-            "allStepsSucceeded": true
-          },
-          {
-            "name": "Native application verification",
-            "id": 142018610755,
-            "requiredSteps": 22,
-            "conclusion": "success",
-            "allStepsSucceeded": true,
-            "changedBrowserAssertionStep": "Verify native application flows"
-          }
-        ],
-        "results": {
-          "unitTests": "success",
-          "boundedSmallScreenReadability": "success",
-          "productionAuditVulnerabilities": 0,
-          "fullAuditVulnerabilities": 0,
-          "populatedUpgrade": "success",
-          "changedBrowserAssertionIncludedInNativeApplicationFlow": true,
-          "nativeApplicationFlows": "success",
-          "nativePostgresPhysicalBackupAndWalPitr": "success",
-          "composeAndNativeCrossStoreRestore": "success"
-        },
-        "artifacts": [
-          {
-            "name": "browser-evidence",
-            "id": 15403131393,
-            "sizeBytes": 15692127,
-            "digest": "sha256:95220d6ce25c6d751f4f61fc3795db05f53fa688a9052ba52800080e89b4f75d",
-            "bytesInspected": false
-          },
-          {
-            "name": "compose-evidence",
-            "id": 15402077341,
-            "sizeBytes": 16958,
-            "digest": "sha256:c18ffb0550181a66eb55a85a7b4d49a42eccb393b654f6cfab70824c5b92e67a",
-            "bytesInspected": false
-          },
-          {
-            "name": "postgres-pitr-evidence",
-            "id": 15401930898,
-            "sizeBytes": 3017,
-            "digest": "sha256:c2f556e6c769f6e28e85b92dbe7c22098e9a117728984cc163bb82696a513908",
-            "bytesInspected": false
-          },
-          {
-            "name": "native-upgrade-evidence",
-            "id": 15400649709,
-            "sizeBytes": 932,
-            "digest": "sha256:a95b32e3e04d04849049ffb24af52d2354bdd70c92e03d922def29eec87ff1cc",
-            "bytesInspected": false
-          }
-        ],
-        "artifactInspectionLimit": "The official run/job API exposed step conclusions and artifact names, sizes and digests. Artifact ZIP bytes and embedded reports were not downloaded or inspected."
-      },
+      "status": "pending_exact_published_commit_ci",
+      "exactCi": null,
       "sourcePackage": null,
-      "finalReceipt": null,
-      "finalHandoffRequired": "A continuity commit that records this exact source CI must pass all three jobs/every required step; then create one portable source ZIP and paired external receipt for that final commit."
+      "finalReceipt": null
     },
-    "nextAction": "Commit and publish the continuity update, inspect all three jobs and every required step on that exact commit, then create the paired portable source ZIP and external final receipt.",
-    "sourceCommit": "2fc21e8de2f97c17fcf6331b04bfdc279cdd005f",
-    "sourceTree": "b07cccbe0130095d1547a98d20789d8080cf6842",
-    "exactCi": {
-      "status": "success",
-      "sourceCommit": "2fc21e8de2f97c17fcf6331b04bfdc279cdd005f",
-      "sourceTree": "b07cccbe0130095d1547a98d20789d8080cf6842",
-      "runId": 46467089164,
-      "runNumber": 282,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46467089164",
-      "startedAtUtc": "2026-11-30T16:53:37Z",
-      "completedAtUtc": "2026-11-30T17:12:09Z",
-      "duration": "18m 32s",
-      "allThreeJobsAndEveryRequiredStepPassed": true,
-      "requiredSteps": 41,
-      "jobs": [
-        {
-          "name": "Native populated upgrade and migration recovery",
-          "id": 142018610653,
-          "requiredSteps": 11,
-          "conclusion": "success",
-          "allStepsSucceeded": true
-        },
-        {
-          "name": "Disposable Compose and native restore",
-          "id": 142018610106,
-          "requiredSteps": 8,
-          "conclusion": "success",
-          "allStepsSucceeded": true
-        },
-        {
-          "name": "Native application verification",
-          "id": 142018610755,
-          "requiredSteps": 22,
-          "conclusion": "success",
-          "allStepsSucceeded": true,
-          "changedBrowserAssertionStep": "Verify native application flows"
-        }
-      ],
-      "results": {
-        "unitTests": "success",
-        "boundedSmallScreenReadability": "success",
-        "productionAuditVulnerabilities": 0,
-        "fullAuditVulnerabilities": 0,
-        "populatedUpgrade": "success",
-        "changedBrowserAssertionIncludedInNativeApplicationFlow": true,
-        "nativeApplicationFlows": "success",
-        "nativePostgresPhysicalBackupAndWalPitr": "success",
-        "composeAndNativeCrossStoreRestore": "success"
-      },
-      "artifacts": [
-        {
-          "name": "browser-evidence",
-          "id": 15403131393,
-          "sizeBytes": 15692127,
-          "digest": "sha256:95220d6ce25c6d751f4f61fc3795db05f53fa688a9052ba52800080e89b4f75d",
-          "bytesInspected": false
-        },
-        {
-          "name": "compose-evidence",
-          "id": 15402077341,
-          "sizeBytes": 16958,
-          "digest": "sha256:c18ffb0550181a66eb55a85a7b4d49a42eccb393b654f6cfab70824c5b92e67a",
-          "bytesInspected": false
-        },
-        {
-          "name": "postgres-pitr-evidence",
-          "id": 15401930898,
-          "sizeBytes": 3017,
-          "digest": "sha256:c2f556e6c769f6e28e85b92dbe7c22098e9a117728984cc163bb82696a513908",
-          "bytesInspected": false
-        },
-        {
-          "name": "native-upgrade-evidence",
-          "id": 15400649709,
-          "sizeBytes": 932,
-          "digest": "sha256:a95b32e3e04d04849049ffb24af52d2354bdd70c92e03d922def29eec87ff1cc",
-          "bytesInspected": false
-        }
-      ],
-      "artifactInspectionLimit": "The official run/job API exposed step conclusions and artifact names, sizes and digests. Artifact ZIP bytes and embedded reports were not downloaded or inspected."
-    }
+    "nextAction": "Commit and publish the reviewed EDITOR-01AG source, inspect every step in all three jobs on that exact commit, then create the paired portable source ZIP and external final receipt."
   },
   "social01PolicyReview": {
     "status": "local_verified_not_published",

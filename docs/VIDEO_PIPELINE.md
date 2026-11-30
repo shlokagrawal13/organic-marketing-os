@@ -1,8 +1,15 @@
 # Video pipeline — 0.9.2
 
+## EDITOR-01AG accessible scene drag reordering - 2026-11-30
+
+Video storyboard scenes can be reordered by dragging a dedicated grip and dropping on the upper or lower half of another scene. A live status announces the saved-draft position. The existing Move earlier/later controls remain the keyboard and touch path. Reordering goes through the current draft edit state, so it marks the content dirty, clears approval acknowledgement and requires the existing explicit save; scene IDs and per-scene content stay attached. Non-editors, archived drafts and active saves cannot start or commit a drag. No API, renderer, schema, migration or provider behavior changes.
+
+Local API/web production builds and the isolated scene-order helper test (3/3) pass; scoped formatting and diff checks pass. Full local unit suite: 313/437 passed, with failures involving configured fonts, FFmpeg librsvg and Python/HarfBuzz prerequisites. The browser test covers both before/after drops and asserts persisted order after reopening the saved draft. The owned Windows media verifier stopped before browser assertions: Fontconfig could not load a default config and FFmpeg exited 3221225477 with owned Redis 6394 and SMTP 1028. Exact published CI is still required; no local browser pass is claimed.
+
 ## EDITOR-01AF 320px mobile composer placement check - 2026-11-30
 
-The production browser flow checks the existing portrait text-placement controls at 320 CSS pixels: Device safe is selected by default, selecting Standard shows the existing platform-overlap warning, switching back clears that warning, and the page never exceeds the viewport width. The earlier 390px mobile, render and saved-state assertions remain. This adds responsive browser coverage only; it does not certify a physical device or platform app. Exact source commit 2fc21e8de2f97c17fcf6331b04bfdc279cdd005f passed [run 46467089164](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46467089164) across all three jobs/41 required steps. The native application flow containing this assertion succeeded. The Windows fixture harness still exits during FFmpeg setup before browser assertions, so no local pass is claimed. See docs/qa/editor01af-evidence.json.
+The production browser flow checks Device safe, the explicit Standard warning, return to Device safe and horizontal overflow at 320 CSS pixels. Existing 390px mobile, render and saved-state assertions remain. Source commit 2fc21e8 passed exact run 46467089164 across all three jobs and 41 steps. Final continuity commit 324a5f1 passed exact run 46471952440 across all three jobs and all 41 steps. The paired source ZIP is organic-marketing-os-editor01af-final.zip (16,637,763 bytes; SHA-256 08c50ad3be79785024dd925c7f2fe723b2b333afce83b96e1d57937360cb058d); receipt: editor01af-final-ci-receipt.json. Artifact names/sizes/digests are recorded; artifact bytes/reports were not inspected. See docs/qa/editor01af-evidence.json.
+
 
 ## EDITOR-01AC safe initial portrait placement — 2026-10-09 UTC
 
@@ -526,7 +533,7 @@ Real FFmpeg, private upload/download, byte ranges, non-silent decoded audio, all
 
 Generated image/video/voice presets, private ingestion and explicit targeted attachment are implemented in 0.9; see GENERATED_MEDIA.md. Voiceover text never starts speech automatically.
 
-Missing: live generated-media acceptance, remaining provider-specific reference modes, ASR/word timing, camera panning/custom motion, arbitrary transitions/effects/SFX tracks, drag/drop timeline editing, automatic platform-specific composition/text variants and policy validation, visual/semantic quality models, render-specific financial pricing, CDN/signed sharing, cache/output retention and full operational recovery. Rendering limits are resource guards, not a billing system.
+Missing: live generated-media acceptance, remaining provider-specific reference modes, ASR/word timing, camera panning/custom motion, arbitrary transitions/effects/SFX tracks, automatic platform-specific composition/text variants and policy validation, visual/semantic quality models, render-specific financial pricing, CDN/signed sharing, cache/output retention and full operational recovery. Rendering limits are resource guards, not a billing system.
 
 
 ## Optional Devanagari overlays

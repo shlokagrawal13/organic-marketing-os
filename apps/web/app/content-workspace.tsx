@@ -7,6 +7,7 @@ import {
   ArrowRight,
   ArrowUp,
   ArrowDown,
+  GripVertical,
   Copy,
   Sparkles,
   Search,
@@ -39,6 +40,7 @@ import {
   sceneTimeline as timeline,
   timelineTime,
 } from "../../../packages/core/captions";
+import { moveSceneRelative } from "../../../packages/core/scene-order";
 type Any = Record<string, any>;
 type ClaimResolutionState = {
   disposition: "EVIDENCE" | "OWNER_OVERRIDE";
@@ -167,6 +169,14 @@ export default function ContentWorkspace({
   const [researchSelection, setResearchSelection] = useState<ResearchSelection>({ categories: [], market: "", language: "" });
   const campaignDialog = useRef<HTMLDialogElement>(null);
   const selectionGeneration = useRef(0);
+  const draggedSceneId = useRef<string | null>(null);
+  const [sceneDropTarget, setSceneDropTarget] = useState<{
+    id: string;
+    position: "before" | "after";
+  } | null>(null);
+  const [sceneReorderAnnouncement, setSceneReorderAnnouncement] = useState(
+    "",
+  );
   const [notificationAiJob, setNotificationAiJob] = useState<{
     base: string;
     id: string;
@@ -329,6 +339,36 @@ export default function ContentWorkspace({
     setDraft((d) => ({ ...d, [k]: v }));
     setDirty(true);
     setAck(false);
+  }
+  function reorderSceneAtDropTarget(
+    targetId: string,
+    position: "before" | "after",
+  ) {
+    const sourceId = draggedSceneId.current;
+    draggedSceneId.current = null;
+    setSceneDropTarget(null);
+    if (
+      !sourceId ||
+      !detail ||
+      busy ||
+      !editable ||
+      detail.item.status === "ARCHIVED"
+    )
+      return;
+
+    const scenes = moveSceneRelative(
+      draft.scenes,
+      sourceId,
+      targetId,
+      position,
+    );
+    if (scenes === draft.scenes) return;
+    edit("scenes", scenes);
+    const nextPosition =
+      scenes.findIndex((scene: Any) => scene.id === sourceId) + 1;
+    setSceneReorderAnnouncement(
+      `Scene moved to position ${nextPosition}. Save the draft to keep the new order.`,
+    );
   }
   function hydrateClaimResolutions(data: Any) {
     const saved = new Map(
@@ -733,6 +773,14 @@ export default function ContentWorkspace({
                       Edit one scene at a time. Select uploaded media, save the
                       storyboard, then render your video below.
                     </p>
+                    <p className="small-copy">
+                      Drag scenes by their grip to reorder them. The Move
+                      earlier and Move later buttons also work with a keyboard
+                      or touch.
+                    </p>
+                    <p className="sr-only scene-reorder-status" role="status">
+                      {sceneReorderAnnouncement}
+                    </p>
                     <div className="scene-timeline">
                       {timeline<Any & { duration: number }>(draft.scenes).map(
                         ({ scene, index, start, end }) => (
@@ -753,9 +801,57 @@ export default function ContentWorkspace({
                         );
                       return (
                         <div
-                          className="scene-card"
+                          className={`scene-card${
+                            sceneDropTarget && sceneDropTarget.id === s.id
+                              ? ` scene-drop-${sceneDropTarget.position}`
+                              : ""
+                          }`}
                           id={`scene-${s.id}`}
                           key={s.id}
+                          onDragOver={(event) => {
+                            if (
+                              !draggedSceneId.current ||
+                              draggedSceneId.current === s.id
+                            )
+                              return;
+                            event.preventDefault();
+                            event.dataTransfer.dropEffect = "move";
+                            const bounds =
+                              event.currentTarget.getBoundingClientRect();
+                            const position =
+                              event.clientY < bounds.top + bounds.height / 2
+                                ? "before"
+                                : "after";
+                            setSceneDropTarget((previous) =>
+                              previous &&
+                              previous.id === s.id &&
+                              previous.position === position
+                                ? previous
+                                : { id: s.id, position },
+                            );
+                          }}
+                          onDragLeave={(event) => {
+                            if (
+                              event.relatedTarget instanceof Node &&
+                              event.currentTarget.contains(event.relatedTarget)
+                            )
+                              return;
+                            setSceneDropTarget((previous) =>
+                              previous?.id === s.id ? null : previous,
+                            );
+                          }}
+                          onDrop={(event) => {
+                            if (!draggedSceneId.current) return;
+                            event.preventDefault();
+                            const bounds =
+                              event.currentTarget.getBoundingClientRect();
+                            reorderSceneAtDropTarget(
+                              s.id,
+                              event.clientY < bounds.top + bounds.height / 2
+                                ? "before"
+                                : "after",
+                            );
+                          }}
                         >
                           <div className="section-top">
                             <div>
@@ -774,6 +870,38 @@ export default function ContentWorkspace({
                               </small>
                             </div>
                             <div className="scene-actions">
+                              <button
+                                type="button"
+                                className="icon-button scene-drag-handle"
+                                aria-label={`Drag scene ${index + 1} to reorder`}
+                                title="Drag to reorder scenes"
+                                draggable={
+                                  editable &&
+                                  !busy &&
+                                  detail.item.status !== "ARCHIVED"
+                                }
+                                disabled={
+                                  !editable ||
+                                  busy ||
+                                  detail.item.status === "ARCHIVED"
+                                }
+                                onDragStart={(event) => {
+                                  draggedSceneId.current = s.id;
+                                  setSceneDropTarget(null);
+                                  setSceneReorderAnnouncement("");
+                                  event.dataTransfer.effectAllowed = "move";
+                                  event.dataTransfer.setData(
+                                    "text/plain",
+                                    s.id,
+                                  );
+                                }}
+                                onDragEnd={() => {
+                                  draggedSceneId.current = null;
+                                  setSceneDropTarget(null);
+                                }}
+                              >
+                                <GripVertical size={16} />
+                              </button>
                               <button
                                 type="button"
                                 className="icon-button"

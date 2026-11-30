@@ -1,3 +1,11 @@
+## EDITOR-01AG accessible storyboard scene reordering - 2026-11-30
+
+Added a dedicated drag grip for moving storyboard scenes before or after another scene, a visible drop indicator, and a polite live announcement. Existing earlier/later controls remain the keyboard and touch path. Drag edits use the existing dirty/approval/save contract; no scene data or backend contracts change. API/web builds and 3/3 order units pass. Full local unit run was 313/437; failures include render-font, FFmpeg librsvg and Python/HarfBuzz prerequisites. Windows media browser verification stopped before assertions at Fontconfig/FFmpeg setup; exact CI is pending.
+
+## EDITOR-01AF final CI and package closure - 2026-11-30
+
+Final continuity commit 324a5f1 passed run 46471952440 across all three jobs and 41/41 steps. The paired portable source ZIP and external receipt are recorded in organic-marketing-os-project-files and docs/qa/editor01af-evidence.json.
+
 ## EDITOR-01AF 320px mobile composer placement regression - 2026-11-30
 
 Added production-browser checks for the safe portrait placement, the explicit Standard warning and horizontal overflow at 320 CSS pixels. Existing 390px mobile and render assertions remain. NOTIFY-01P final CI/package continuity is reconciled against exact run 46417489926 and its paired external receipt. EDITOR-01AF source 2fc21e8 passed exact run 46467089164 across all three jobs/41 steps; its final continuity commit still requires its own CI.

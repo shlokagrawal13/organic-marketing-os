@@ -1,0 +1,87 @@
+{
+  "schemaVersion": 1,
+  "taskId": "EDITOR-01AG",
+  "title": "Accessible storyboard scene drag reordering",
+  "recordedAtUtc": "2026-11-30T18:11:22.602Z",
+  "status": "source_local_checks_passed_exact_ci_pending",
+  "baseCommit": "324a5f11edca60b7b6b535b4101ce24f9a4ab3b3",
+  "behavior": {
+    "added": [
+      "Dedicated scene grip supports pointer drag-and-drop before or after another scene.",
+      "Drop highlight and polite status announcement show the new scene position.",
+      "Existing Move earlier/later buttons remain available for keyboard and touch input.",
+      "Scene order changes stay in the existing draft, mark it dirty, reset approval acknowledgement and require explicit save.",
+      "Dragging is disabled for non-editable or archived drafts and while a save/action is busy."
+    ],
+    "preserved": [
+      "Scene IDs and all per-scene content remain unchanged during reordering.",
+      "Existing tenant, revision, approval, render snapshot and save contracts remain unchanged.",
+      "No API, renderer, schema, migration, dependency, provider or external delivery changes."
+    ]
+  },
+  "changedPaths": [
+    "AGENTS.md",
+    "START_HERE.md",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/TASK_BOARD.md",
+    "docs/VIDEO_PIPELINE.md",
+    "docs/DEVICE_ACCEPTANCE.md",
+    "docs/CHANGELOG.md",
+    "docs/SESSION_LOG.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/editor01af-evidence.json",
+    "docs/qa/editor01ag-evidence.json",
+    "apps/web/app/content-workspace.tsx",
+    "apps/web/app/globals.css",
+    "packages/core/scene-order.ts",
+    "tests/scene-order.test.ts",
+    "tests/ui/media.spec.ts",
+    "CHECKPOINT_MANIFEST.json"
+  ],
+  "localVerification": {
+    "webProductionBuild": true,
+    "focusedSceneOrderUnits": "3/3 passed",
+    "prettierCheckedFiles": [
+      "apps/web/app/globals.css",
+      "tests/ui/media.spec.ts",
+      "tests/scene-order.test.ts",
+      "packages/core/scene-order.ts"
+    ],
+    "diffCheck": true,
+    "ownedBrowserVerifier": "Blocked before browser assertions: Fontconfig could not load the default config and FFmpeg exited 3221225477 during Windows media fixture setup using owned Redis 6394 and SMTP 1028. No local browser pass is claimed.",
+    "liveProvidersUsed": false,
+    "userServicesOrVolumesUsedAsFixtures": false,
+    "antigravityWorktreesTouched": false,
+    "apiProductionBuild": true,
+    "fullUnitSuite": {
+      "tests": 437,
+      "passed": 313,
+      "failed": 124,
+      "status": "failed_environment_prerequisites",
+      "failureSamples": [
+        "Configured render font unavailable at the Linux default path",
+        "FFmpeg build lacks the librsvg SVG decoder",
+        "Python/HarfBuzz helper invocation is unavailable in the local test process"
+      ]
+    }
+  },
+  "publication": {
+    "status": "pending_exact_published_commit_ci",
+    "exactCi": null,
+    "sourcePackage": null,
+    "finalReceipt": null
+  },
+  "limits": [
+    "Exact published CI must pass all three jobs and every required step; source CI does not deploy.",
+    "Pointer drag-and-drop is unavailable on some touch devices; the existing move buttons remain the touch and keyboard path.",
+    "EDITOR-01 remains partial; broader device, platform, language, ASR/audio, effects, live-provider and full-master acceptance remain open."
+  ],
+  "nextAction": "Commit and publish the reviewed source, inspect every step in all three jobs on that exact commit, then create the paired portable source ZIP and external final receipt."
+}
