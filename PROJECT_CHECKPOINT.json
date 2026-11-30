@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "project": "Organic Marketing OS",
   "applicationVersion": "0.9.2",
-  "checkpointRevision": "editor01ag-accessible-scene-reorder-local-verified-20261130",
-  "savedAtUtc": "2026-11-30T19:06:22.228Z",
-  "currentMilestone": "## Current: EDITOR-01AG accessible storyboard scene reordering - 2026-11-30\n\nEDITOR-01AF is closed: implementation commit 2fc21e8 passed exact source CI run 46467089164, and final continuity commit 324a5f1 passed exact run 46471952440 across all three jobs and 41/41 steps. Its portable source package and external receipt are paired in organic-marketing-os-project-files; see docs/qa/editor01af-evidence.json and the external receipt.\n\nEDITOR-01AG adds pointer drag-and-drop reordering through a dedicated scene grip. Dropping above or below a scene moves the source relative to it; the same existing draft edit path marks changes dirty and resets approval. The user still explicitly saves. Stable scene IDs, saved snapshots, tenant/revision checks, renderer/API/schema and migrations are unchanged. Move earlier/later buttons remain available for keyboard and touch users.\n\nLocal API/web production builds and 3/3 focused scene-order units pass; scoped Prettier and diff checks pass. The full local unit suite is not green: 313/437 passed; failures include unavailable configured render fonts, FFmpeg librsvg support and Python/HarfBuzz test prerequisites. The owned Windows media UI verifier stopped before browser assertions because Fontconfig had no default config and FFmpeg exited 3221225477 using owned Redis 6394 and SMTP 1028; no local browser pass is claimed and no existing service was contacted. Exact CI attempt #284 on 6b5859a passed native populated-upgrade/recovery (11/11) and Compose/restore (8/8), but the native application-flow step failed. The GitHub job-log endpoint returned HTTP 403, so the failing assertion is not confirmed. The browser test now uses interior drop targets and multi-step pointer movement; fresh exact CI is pending.\n\nEDITOR-01 remains partial. Wider real-content/device/platform/language acceptance, ASR/audio, custom effects, native PostgreSQL/private-media restore, live providers, deployed behavior and full-master acceptance remain open. CI verifies fixtures and does not deploy.",
+  "checkpointRevision": "editor01ag-autosave-drag-race-local-verified-20261201",
+  "savedAtUtc": "2026-11-30T20:01:55.642Z",
+  "currentMilestone": "## Current: EDITOR-01AG accessible storyboard scene reordering - 2026-12-01\n\nEDITOR-01AF is closed: implementation commit 2fc21e8 passed exact source CI run 46467089164, and final continuity commit 324a5f1 passed exact run 46471952440 across all three jobs and 41/41 steps. Its portable source package and external receipt are paired in organic-marketing-os-project-files; see docs/qa/editor01af-evidence.json and the external receipt.\n\nEDITOR-01AG adds pointer drag-and-drop reordering through a dedicated scene grip. Dropping above or below a scene moves the source relative to it; scene IDs and per-scene data stay attached, and existing keyboard/touch Move earlier/later controls remain. Draft edits keep the current revision/approval/save contract. A focused race fix pauses the saved-draft autosave debounce only while a scene drag is active, then resumes it after drop or cancellation; this prevents a save starting mid-gesture from making the drop guard discard the reorder.\n\nExact CI #284 on 6b5859a passed populated-upgrade/recovery (11/11) and Compose/restore (8/8), but failed native application flows. Exact retry #285 on 51bc2b9 passed those same two jobs, but the browser suite reported 73 passed and 1 failed: the first reorder assertion in tests/ui/media.spec.ts:195 did not observe “Introduce the brand” in position one. The user supplied a screenshot of that failure; the official log API still returns HTTP 403. The test now checks the live reorder status before the resulting order. API inspection confirms the content update stores scenes in the submitted array order without a server-side sort.\n\nLocal API/web production builds, 6/6 focused scene-order/autosave units, scoped Prettier checks, Playwright test discovery and diff checks pass. The last full local suite before adding the three focused autosave tests was 313/437; the 124 failures involved unavailable render fonts, FFmpeg librsvg and Python/HarfBuzz prerequisites. The owned Windows media verifier previously stopped before browser assertions at Fontconfig/FFmpeg setup using owned Redis 6394 and SMTP 1028; no local browser pass is claimed. Fresh exact three-job CI for the autosave-during-drag fix is pending.\n\nEDITOR-01 remains partial. Wider real-content/device/platform/language acceptance, ASR/audio, custom effects, native PostgreSQL/private-media restore, live providers, deployed behavior and full-master acceptance remain open. CI verifies fixtures and does not deploy.",
   "activeTaskId": "EDITOR-01AG",
   "workInProgress": true,
   "policy01bRecovery": {
@@ -75,7 +75,7 @@
     "publicTree": "71563c7c27216d0ffc3ef32233998821881b157f"
   },
   "nextTaskId": "EDITOR-01AG",
-  "nextAction": "Review and commit the more robust interior-target, multi-step drag test; inspect every step in a fresh exact three-job CI run, then prepare the final source package and external receipt.",
+  "nextAction": "Run fresh exact three-job CI for the autosave-during-drag fix; inspect all jobs and required steps, then reconcile the final receipt and portable source package.",
   "userIntent": [
     "Build the full supplied V3 specification while preserving the existing architecture.",
     "Do routine implementation and verification independently; do not assign routine testing to the user.",
@@ -107,7 +107,10 @@
     "packages/core/scene-order.ts",
     "tests/scene-order.test.ts",
     "tests/ui/media.spec.ts",
-    "CHECKPOINT_MANIFEST.json"
+    "CHECKPOINT_MANIFEST.json",
+    "apps/web/app/use-draft-persistence.ts",
+    "apps/web/app/use-revision-persistence.ts",
+    "tests/revision-persistence.test.ts"
   ],
   "sourceOfTruth": {
     "spec": "docs/MASTER_SPEC.md",
@@ -8150,10 +8153,10 @@
     },
     {
       "id": "EDITOR-01AG",
-      "state": "source_local_checks_passed_exact_ci_retry_pending",
+      "state": "source_fix_local_checks_passed_exact_ci_pending",
       "title": "Accessible storyboard scene drag reordering",
-      "currentBlocker": "Run #284 failed the native application-flow step; the GitHub job-log endpoint returned HTTP 403, so the failing assertion is unconfirmed. A test robustness adjustment is ready for fresh exact CI.",
-      "nextAction": "Review and commit the more robust interior-target, multi-step drag test; inspect every step in a fresh exact three-job CI run, then prepare the final source package and external receipt.",
+      "currentBlocker": "Exact CI #284/#285 failed native application flows; the user-provided #285 screenshot identifies the first reorder assertion at tests/ui/media.spec.ts:195. The fix pauses draft autosave during drag; fresh exact three-job CI remains pending.",
+      "nextAction": "Run fresh exact three-job CI for the autosave-during-drag fix; inspect all jobs and required steps, then reconcile the final receipt and portable source package.",
       "currentEvidence": "docs/qa/editor01ag-evidence.json"
     }
   ],
@@ -8287,7 +8290,9 @@
       "summary": "Published local verifier portability closure passed all three exact CI jobs and all 41 required steps; four artifact names, sizes and API digests are recorded, artifact bytes/reports remain blocked by proxy/auth routes, and the final source package plus receipt are paired."
     },
     "2026-11-30 EDITOR-01AF final continuity run 46471952440 and portable package/receipt closed; started EDITOR-01AG accessible scene drag reordering with 3/3 local order units and web production build. Exact AG CI pending.",
-    "2026-12-01 local date: EDITOR-01AG run 46487114152 (#284) passed native recovery 11/11 and Compose 8/8 but failed native application flows; log API returned 403. Recorded artifact metadata without downloading bytes; revised drag test target points and steps, fresh CI pending."
+    "2026-12-01 local date: EDITOR-01AG run 46487114152 (#284) passed native recovery 11/11 and Compose 8/8 but failed native application flows; log API returned 403. Recorded artifact metadata without downloading bytes; revised drag test target points and steps, fresh CI pending.",
+    "2026-12-01 EDITOR-01AG exact run 46491904129 (#285) passed recovery and Compose; native application flow reported 73 browser checks passed and 1 first-drop order assertion failed at tests/ui/media.spec.ts:195. User screenshot recorded; API log route was 403.",
+    "2026-12-01 EDITOR-01AG pauses draft autosave during active scene drags to prevent a busy-save drop rejection. API/web production builds, 6/6 focused units, scoped formatting, Playwright test listing and diff checks pass; fresh exact three-job CI is pending."
   ],
   "nextAgentProtocol": [
     "Verify manifest or inspect changes before overwriting anything.",
@@ -8328,8 +8333,8 @@
   "checkpointVerificationEvidence": "docs/qa/editor01ag-evidence.json",
   "latestStatus": {
     "taskId": "EDITOR-01AG",
-    "status": "source_ci_attempt_failed_retry_pending",
-    "baseCommit": "324a5f11edca60b7b6b535b4101ce24f9a4ab3b3",
+    "status": "source_fix_local_checks_passed_exact_ci_pending",
+    "baseCommit": "51bc2b95a4a466a95d140d2512407fd1dd200064",
     "changedPaths": [
       "AGENTS.md",
       "START_HERE.md",
@@ -8354,27 +8359,79 @@
       "packages/core/scene-order.ts",
       "tests/scene-order.test.ts",
       "tests/ui/media.spec.ts",
-      "CHECKPOINT_MANIFEST.json"
+      "CHECKPOINT_MANIFEST.json",
+      "apps/web/app/use-draft-persistence.ts",
+      "apps/web/app/use-revision-persistence.ts",
+      "tests/revision-persistence.test.ts"
     ],
     "localVerification": {
       "webProductionBuild": true,
-      "focusedSceneOrderUnits": "3/3 passed",
-      "formatting": "Prettier checks pass for changed standalone files; changed component blocks reviewed; diff check passes.",
-      "ownedBrowserVerifier": "Blocked before browser assertions: Fontconfig could not load the default config and FFmpeg exited 3221225477 during Windows media fixture setup using owned Redis 6394 and SMTP 1028. No local browser pass is claimed.",
+      "focusedSceneOrderUnits": "6/6 passed (3 autosave eligibility, 3 scene-order helper)",
+      "formatting": "Scoped Prettier checks, Playwright test discovery and diff check pass; component change only pauses autosave during a drag.",
+      "ownedBrowserVerifier": "Blocked before browser assertions: Fontconfig/FFmpeg setup failure on Windows; no local browser pass is claimed.",
       "liveProvidersUsed": false,
       "userServicesOrVolumesUsedAsFixtures": false,
       "antigravityWorktreesTouched": false,
       "apiProductionBuild": true,
-      "fullUnitSuite": "313/437 passed, 124 failed; observed failures include local render-font, FFmpeg librsvg and Python/HarfBuzz prerequisites."
+      "fullUnitSuite": "Last full local run before three new focused cases: 313/437 passed; observed environment failures include configured fonts, FFmpeg librsvg and Python/HarfBuzz."
     },
     "exactCi": null,
     "publication": {
       "status": "pending_exact_published_commit_ci",
       "exactCi": null,
       "sourcePackage": null,
-      "finalReceipt": null
+      "finalReceipt": null,
+      "attempts": [
+        {
+          "runId": 46491904129,
+          "runNumber": 285,
+          "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46491904129",
+          "sourceCommit": "51bc2b95a4a466a95d140d2512407fd1dd200064",
+          "sourceTree": "ff8bd0a7f0dba88a63c9ac93ae500163c50cbd5a",
+          "conclusion": "failure",
+          "jobs": [
+            {
+              "name": "Native populated upgrade and migration recovery",
+              "steps": 11,
+              "conclusion": "success"
+            },
+            {
+              "name": "Disposable Compose and native restore",
+              "steps": 8,
+              "conclusion": "success"
+            },
+            {
+              "id": 142106410765,
+              "name": "Native application verification",
+              "steps": 22,
+              "conclusion": "failure",
+              "failedStep": "Verify native application flows",
+              "browser": {
+                "passed": 73,
+                "failed": 1
+              },
+              "failedAssertion": "tests/ui/media.spec.ts:195 expected the first scene purpose to be Introduce the brand after the first drag"
+            }
+          ],
+          "failureDetail": "User-provided GitHub screenshot shows the first scene reorder assertion failed after the drag; the browser suite reports 73 passed and 1 failed.",
+          "jobLogs": {
+            "httpStatus": 403,
+            "downloaded": false,
+            "alternateRouteUsed": false,
+            "userScreenshotProvided": true
+          },
+          "artifacts": [],
+          "sourcePackage": {
+            "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01ag-attempt2.zip",
+            "bytes": 16647255,
+            "sha256": "f5b5b96894e40a10453d2bd057a232799b18a56173c86abab5a933bb60e4dbd4",
+            "zipEntries": 749,
+            "crcCheck": "PASS"
+          }
+        }
+      ]
     },
-    "nextAction": "Review and commit the more robust interior-target, multi-step drag test; inspect every step in a fresh exact three-job CI run, then prepare the final source package and external receipt.",
+    "nextAction": "Run fresh exact three-job CI for the autosave-during-drag fix; inspect all jobs and required steps, then reconcile the final receipt and portable source package.",
     "ciAttempts": [
       {
         "runId": 46487114152,
@@ -8449,6 +8506,53 @@
           "zipEntries": 749,
           "crcCheck": "PASS"
         }
+      },
+      {
+        "runId": 46491904129,
+        "runNumber": 285,
+        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46491904129",
+        "sourceCommit": "51bc2b95a4a466a95d140d2512407fd1dd200064",
+        "sourceTree": "ff8bd0a7f0dba88a63c9ac93ae500163c50cbd5a",
+        "conclusion": "failure",
+        "jobs": [
+          {
+            "name": "Native populated upgrade and migration recovery",
+            "steps": 11,
+            "conclusion": "success"
+          },
+          {
+            "name": "Disposable Compose and native restore",
+            "steps": 8,
+            "conclusion": "success"
+          },
+          {
+            "id": 142106410765,
+            "name": "Native application verification",
+            "steps": 22,
+            "conclusion": "failure",
+            "failedStep": "Verify native application flows",
+            "browser": {
+              "passed": 73,
+              "failed": 1
+            },
+            "failedAssertion": "tests/ui/media.spec.ts:195 expected the first scene purpose to be Introduce the brand after the first drag"
+          }
+        ],
+        "failureDetail": "User-provided GitHub screenshot shows the first scene reorder assertion failed after the drag; the browser suite reports 73 passed and 1 failed.",
+        "jobLogs": {
+          "httpStatus": 403,
+          "downloaded": false,
+          "alternateRouteUsed": false,
+          "userScreenshotProvided": true
+        },
+        "artifacts": [],
+        "sourcePackage": {
+          "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01ag-attempt2.zip",
+          "bytes": 16647255,
+          "sha256": "f5b5b96894e40a10453d2bd057a232799b18a56173c86abab5a933bb60e4dbd4",
+          "zipEntries": 749,
+          "crcCheck": "PASS"
+        }
       }
     ]
   },
@@ -8479,7 +8583,7 @@
   "activeTask": {
     "id": "EDITOR-01AG",
     "title": "Accessible storyboard scene drag reordering",
-    "status": "source_ci_attempt_failed_retry_pending"
+    "status": "source_fix_local_checks_passed_exact_ci_pending"
   },
   "workspaceRecovery": {
     "status": "POLICY01B_exact_source_recovered_and_freshly_verified",
@@ -9209,8 +9313,8 @@
   },
   "currentVerification": {
     "taskId": "EDITOR-01AG",
-    "status": "source_ci_attempt_failed_retry_pending",
-    "baseCommit": "324a5f11edca60b7b6b535b4101ce24f9a4ab3b3",
+    "status": "source_fix_local_checks_passed_exact_ci_pending",
+    "baseCommit": "51bc2b95a4a466a95d140d2512407fd1dd200064",
     "changedPaths": [
       "AGENTS.md",
       "START_HERE.md",
@@ -9235,21 +9339,24 @@
       "packages/core/scene-order.ts",
       "tests/scene-order.test.ts",
       "tests/ui/media.spec.ts",
-      "CHECKPOINT_MANIFEST.json"
+      "CHECKPOINT_MANIFEST.json",
+      "apps/web/app/use-draft-persistence.ts",
+      "apps/web/app/use-revision-persistence.ts",
+      "tests/revision-persistence.test.ts"
     ],
     "local": {
       "webProductionBuild": true,
-      "focusedSceneOrderUnits": "3/3 passed",
-      "formatting": "Prettier checks pass for changed standalone files; changed component blocks reviewed; diff check passes.",
-      "ownedBrowserVerifier": "Blocked before browser assertions: Fontconfig could not load the default config and FFmpeg exited 3221225477 during Windows media fixture setup using owned Redis 6394 and SMTP 1028. No local browser pass is claimed.",
+      "focusedSceneOrderUnits": "6/6 passed (3 autosave eligibility, 3 scene-order helper)",
+      "formatting": "Scoped Prettier checks, Playwright test discovery and diff check pass; component change only pauses autosave during a drag.",
+      "ownedBrowserVerifier": "Blocked before browser assertions: Fontconfig/FFmpeg setup failure on Windows; no local browser pass is claimed.",
       "liveProvidersUsed": false,
       "userServicesOrVolumesUsedAsFixtures": false,
       "antigravityWorktreesTouched": false,
       "apiProductionBuild": true,
-      "fullUnitSuite": "313/437 passed, 124 failed; observed failures include local render-font, FFmpeg librsvg and Python/HarfBuzz prerequisites."
+      "fullUnitSuite": "Last full local run before three new focused cases: 313/437 passed; observed environment failures include configured fonts, FFmpeg librsvg and Python/HarfBuzz."
     },
     "publication": {
-      "status": "retry_exact_published_commit_ci_pending",
+      "status": "pending_exact_published_commit_ci",
       "exactCi": null,
       "sourcePackage": null,
       "finalReceipt": null,
@@ -9327,10 +9434,57 @@
             "zipEntries": 749,
             "crcCheck": "PASS"
           }
+        },
+        {
+          "runId": 46491904129,
+          "runNumber": 285,
+          "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46491904129",
+          "sourceCommit": "51bc2b95a4a466a95d140d2512407fd1dd200064",
+          "sourceTree": "ff8bd0a7f0dba88a63c9ac93ae500163c50cbd5a",
+          "conclusion": "failure",
+          "jobs": [
+            {
+              "name": "Native populated upgrade and migration recovery",
+              "steps": 11,
+              "conclusion": "success"
+            },
+            {
+              "name": "Disposable Compose and native restore",
+              "steps": 8,
+              "conclusion": "success"
+            },
+            {
+              "id": 142106410765,
+              "name": "Native application verification",
+              "steps": 22,
+              "conclusion": "failure",
+              "failedStep": "Verify native application flows",
+              "browser": {
+                "passed": 73,
+                "failed": 1
+              },
+              "failedAssertion": "tests/ui/media.spec.ts:195 expected the first scene purpose to be Introduce the brand after the first drag"
+            }
+          ],
+          "failureDetail": "User-provided GitHub screenshot shows the first scene reorder assertion failed after the drag; the browser suite reports 73 passed and 1 failed.",
+          "jobLogs": {
+            "httpStatus": 403,
+            "downloaded": false,
+            "alternateRouteUsed": false,
+            "userScreenshotProvided": true
+          },
+          "artifacts": [],
+          "sourcePackage": {
+            "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01ag-attempt2.zip",
+            "bytes": 16647255,
+            "sha256": "f5b5b96894e40a10453d2bd057a232799b18a56173c86abab5a933bb60e4dbd4",
+            "zipEntries": 749,
+            "crcCheck": "PASS"
+          }
         }
       ]
     },
-    "nextAction": "Review and commit the more robust interior-target, multi-step drag test; inspect every step in a fresh exact three-job CI run, then prepare the final source package and external receipt."
+    "nextAction": "Run fresh exact three-job CI for the autosave-during-drag fix; inspect all jobs and required steps, then reconcile the final receipt and portable source package."
   },
   "social01PolicyReview": {
     "status": "local_verified_not_published",
@@ -25184,6 +25338,53 @@
         "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01ag-attempt1.zip",
         "bytes": 16641892,
         "sha256": "14a85da0828e0b822e0c0e1c234f2f9756d4459f9441affe05dd3905201a8259",
+        "zipEntries": 749,
+        "crcCheck": "PASS"
+      }
+    },
+    {
+      "runId": 46491904129,
+      "runNumber": 285,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46491904129",
+      "sourceCommit": "51bc2b95a4a466a95d140d2512407fd1dd200064",
+      "sourceTree": "ff8bd0a7f0dba88a63c9ac93ae500163c50cbd5a",
+      "conclusion": "failure",
+      "jobs": [
+        {
+          "name": "Native populated upgrade and migration recovery",
+          "steps": 11,
+          "conclusion": "success"
+        },
+        {
+          "name": "Disposable Compose and native restore",
+          "steps": 8,
+          "conclusion": "success"
+        },
+        {
+          "id": 142106410765,
+          "name": "Native application verification",
+          "steps": 22,
+          "conclusion": "failure",
+          "failedStep": "Verify native application flows",
+          "browser": {
+            "passed": 73,
+            "failed": 1
+          },
+          "failedAssertion": "tests/ui/media.spec.ts:195 expected the first scene purpose to be Introduce the brand after the first drag"
+        }
+      ],
+      "failureDetail": "User-provided GitHub screenshot shows the first scene reorder assertion failed after the drag; the browser suite reports 73 passed and 1 failed.",
+      "jobLogs": {
+        "httpStatus": 403,
+        "downloaded": false,
+        "alternateRouteUsed": false,
+        "userScreenshotProvided": true
+      },
+      "artifacts": [],
+      "sourcePackage": {
+        "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01ag-attempt2.zip",
+        "bytes": 16647255,
+        "sha256": "f5b5b96894e40a10453d2bd057a232799b18a56173c86abab5a933bb60e4dbd4",
         "zipEntries": 749,
         "crcCheck": "PASS"
       }

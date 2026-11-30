@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "taskId": "EDITOR-01AG",
   "title": "Accessible storyboard scene drag reordering",
-  "recordedAtUtc": "2026-11-30T19:06:22.131Z",
-  "status": "source_ci_attempt_failed_retry_pending",
+  "recordedAtUtc": "2026-11-30T19:58:00.829Z",
+  "status": "source_fix_local_checks_passed_exact_ci_pending",
   "baseCommit": "6b5859a01052624fd14a7dbcfddc730e38e72e3e",
   "behavior": {
     "added": [
@@ -11,7 +11,8 @@
       "Drop highlight and polite status announcement show the new scene position.",
       "Existing Move earlier/later buttons remain available for keyboard and touch input.",
       "Scene order changes stay in the existing draft, mark it dirty, reset approval acknowledgement and require explicit save.",
-      "Dragging is disabled for non-editable or archived drafts and while a save/action is busy."
+      "Dragging is disabled for non-editable or archived drafts and while a save/action is busy.",
+      "Pause saved-draft autosave for the duration of an active scene drag so a save cannot make the drop guard discard the reorder."
     ],
     "preserved": [
       "Scene IDs and all per-scene content remain unchanged during reordering.",
@@ -43,16 +44,19 @@
     "packages/core/scene-order.ts",
     "tests/scene-order.test.ts",
     "tests/ui/media.spec.ts",
-    "CHECKPOINT_MANIFEST.json"
+    "CHECKPOINT_MANIFEST.json",
+    "apps/web/app/use-draft-persistence.ts",
+    "apps/web/app/use-revision-persistence.ts",
+    "tests/revision-persistence.test.ts"
   ],
   "localVerification": {
     "webProductionBuild": true,
-    "focusedSceneOrderUnits": "3/3 passed",
+    "focusedSceneOrderUnits": "6/6 passed (3 autosave eligibility, 3 scene-order helper)",
     "prettierCheckedFiles": [
-      "apps/web/app/globals.css",
+      "apps/web/app/use-draft-persistence.ts",
+      "apps/web/app/use-revision-persistence.ts",
       "tests/ui/media.spec.ts",
-      "tests/scene-order.test.ts",
-      "packages/core/scene-order.ts"
+      "tests/revision-persistence.test.ts"
     ],
     "diffCheck": true,
     "ownedBrowserVerifier": "Blocked before browser assertions: Fontconfig could not load the default config and FFmpeg exited 3221225477 during Windows media fixture setup using owned Redis 6394 and SMTP 1028. No local browser pass is claimed.",
@@ -70,10 +74,12 @@
         "FFmpeg build lacks the librsvg SVG decoder",
         "Python/HarfBuzz helper invocation is unavailable in the local test process"
       ]
-    }
+    },
+    "playwrightTestListing": "media.spec.ts discovered 1 test; listing only, not execution",
+    "browserReproduction": "Standalone headless Chrome native drag/drop delivered dragstart/drop, but full app browser flow remains unrun locally because the owned Windows media fixture fails at Fontconfig/FFmpeg setup."
   },
   "publication": {
-    "status": "retry_exact_published_commit_ci_pending",
+    "status": "source_fix_exact_published_commit_ci_pending",
     "exactCi": null,
     "sourcePackage": null,
     "finalReceipt": null,
@@ -151,6 +157,53 @@
           "zipEntries": 749,
           "crcCheck": "PASS"
         }
+      },
+      {
+        "runId": 46491904129,
+        "runNumber": 285,
+        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46491904129",
+        "sourceCommit": "51bc2b95a4a466a95d140d2512407fd1dd200064",
+        "sourceTree": "ff8bd0a7f0dba88a63c9ac93ae500163c50cbd5a",
+        "conclusion": "failure",
+        "jobs": [
+          {
+            "name": "Native populated upgrade and migration recovery",
+            "steps": 11,
+            "conclusion": "success"
+          },
+          {
+            "name": "Disposable Compose and native restore",
+            "steps": 8,
+            "conclusion": "success"
+          },
+          {
+            "id": 142106410765,
+            "name": "Native application verification",
+            "steps": 22,
+            "conclusion": "failure",
+            "failedStep": "Verify native application flows",
+            "browser": {
+              "passed": 73,
+              "failed": 1
+            },
+            "failedAssertion": "tests/ui/media.spec.ts:195 expected the first scene purpose to be Introduce the brand after the first drag"
+          }
+        ],
+        "failureDetail": "User-provided GitHub screenshot shows the first scene reorder assertion failed after the drag; the browser suite reports 73 passed and 1 failed.",
+        "jobLogs": {
+          "httpStatus": 403,
+          "downloaded": false,
+          "alternateRouteUsed": false,
+          "userScreenshotProvided": true
+        },
+        "artifacts": [],
+        "sourcePackage": {
+          "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01ag-attempt2.zip",
+          "bytes": 16647255,
+          "sha256": "f5b5b96894e40a10453d2bd057a232799b18a56173c86abab5a933bb60e4dbd4",
+          "zipEntries": 749,
+          "crcCheck": "PASS"
+        }
       }
     ]
   },
@@ -159,5 +212,5 @@
     "Pointer drag-and-drop is unavailable on some touch devices; the existing move buttons remain the touch and keyboard path.",
     "EDITOR-01 remains partial; broader device, platform, language, ASR/audio, effects, live-provider and full-master acceptance remain open."
   ],
-  "nextAction": "Review and commit the more robust interior-target, multi-step drag test; inspect every step in a fresh exact three-job CI run, then prepare the final source package and external receipt."
+  "nextAction": "Run fresh exact three-job CI for the autosave-during-drag fix; inspect all jobs and required steps, then reconcile the final receipt and portable source package."
 }

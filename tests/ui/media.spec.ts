@@ -190,12 +190,12 @@ test("inspect workspace pages, upload private media, render and approve a playab
       },
       steps: 8,
     });
-  await expect(
-    sceneCards.first().getByLabel("Scene purpose", { exact: true }),
-  ).toHaveValue("Introduce the brand");
   await expect(page.locator(".scene-reorder-status")).toHaveText(
     "Scene moved to position 1. Save the draft to keep the new order.",
   );
+  await expect(
+    sceneCards.first().getByLabel("Scene purpose", { exact: true }),
+  ).toHaveValue("Introduce the brand");
   const lastSceneBox = await sceneCards.nth(1).boundingBox();
   expect(lastSceneBox).not.toBeNull();
   await page

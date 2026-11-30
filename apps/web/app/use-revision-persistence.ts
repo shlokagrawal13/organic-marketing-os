@@ -16,6 +16,7 @@ type Options<Payload, Saved> = {
   dirty: boolean;
   canSave: boolean;
   automatic: boolean;
+  pauseAutomatic?: boolean;
   creation: boolean;
   busy: boolean;
   write: (
@@ -25,6 +26,26 @@ type Options<Payload, Saved> = {
   ) => Promise<Saved | undefined>;
   onSaved: (saved: Saved, unchanged: boolean) => void;
 };
+
+type AutomaticSaveEligibility = {
+  automatic: boolean;
+  pauseAutomatic?: boolean;
+  dirty: boolean;
+  busy: boolean;
+  saving: boolean;
+  failed: boolean;
+};
+
+export function shouldAutomaticallySave({
+  automatic,
+  pauseAutomatic,
+  dirty,
+  busy,
+  saving,
+  failed,
+}: AutomaticSaveEligibility) {
+  return automatic && !pauseAutomatic && dirty && !busy && !saving && !failed;
+}
 
 // Shared serialization and failure policy; transports retain their own tenant,
 // revision and state checks. Cancellation discards responses, never assumes rollback.
@@ -63,7 +84,18 @@ export function useRevisionPersistence<Payload, Saved>(
       failure?.kind === "uncertain"
     )
       return;
-    if (automatic && (!current.dirty || !current.automatic || failure)) return;
+    if (
+      automatic &&
+      !shouldAutomaticallySave({
+        automatic: current.automatic,
+        pauseAutomatic: current.pauseAutomatic,
+        dirty: current.dirty,
+        busy: current.busy,
+        saving: flight.current !== null,
+        failed: Boolean(failure),
+      })
+    )
+      return;
     const ticket = {};
     flight.current = ticket;
     const scope = current.scope;
@@ -113,11 +145,14 @@ export function useRevisionPersistence<Payload, Saved>(
   }
   useEffect(() => {
     if (
-      !options.automatic ||
-      !options.dirty ||
-      options.busy ||
-      saving ||
-      failure
+      !shouldAutomaticallySave({
+        automatic: options.automatic,
+        pauseAutomatic: options.pauseAutomatic,
+        dirty: options.dirty,
+        busy: options.busy,
+        saving,
+        failed: Boolean(failure),
+      })
     )
       return;
     const timer = setTimeout(() => {
@@ -130,6 +165,7 @@ export function useRevisionPersistence<Payload, Saved>(
     options.dirty,
     options.busy,
     options.automatic,
+    options.pauseAutomatic,
     saving,
     failure,
   ]);

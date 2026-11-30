@@ -13,6 +13,7 @@ type Options = {
   dirty: boolean;
   editable: boolean;
   busy: boolean;
+  pauseAutomatic?: boolean;
   onSaved: (detail: Draft, unchanged: boolean) => void;
 };
 export function useDraftPersistence(options: Options) {
@@ -25,6 +26,7 @@ export function useDraftPersistence(options: Options) {
     canSave:
       options.editable && !!options.item && options.item.status !== "ARCHIVED",
     automatic: eligible,
+    pauseAutomatic: options.pauseAutomatic,
     creation: !options.item?.id,
     busy: options.busy,
     onSaved: options.onSaved,

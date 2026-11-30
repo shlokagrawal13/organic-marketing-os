@@ -1,3 +1,7 @@
+## 2026-12-01 - EDITOR-01AG drag/autosave race fix
+
+Reviewed exact CI #285 after the user shared the failing application-step screenshot: recovery and Compose passed; the browser flow had 73 passed and 1 failed at the first scene reorder assertion (tests/ui/media.spec.ts:195). Source inspection found that a two-second draft autosave can start while a native drag is active, making the drop handler reject the reorder when it sees a busy save. Draft autosave now pauses during the drag and resumes after drop/cancel; a focused eligibility helper has 3 tests, and the existing before/after order helper has 3 tests. The browser assertion now checks the live reorder announcement before scene order. API/web production builds, all 6 focused units, scoped formatting, Playwright discovery and diff checks pass. The local Windows media verifier still stops before browser assertions on Fontconfig/FFmpeg setup; no user services or volumes were used. Fresh exact three-job CI is pending.
+
 ## NOTIFY-01P text AI failure notification - 2026-11-30
 
 NOTIFY-01P adds a durable actor-scoped notification when a text AI job (strategy, content or scene) is committed FAILED by normal worker handling or stale-heartbeat recovery. A strict tenant-bound single-job API read and same-workspace notification link open the exact job, including older jobs outside the latest 50 and scene jobs hidden from normal history. No schema, migration, provider, credit-ledger, media-generation or deployment contract changed.

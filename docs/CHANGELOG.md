@@ -1,6 +1,6 @@
-## EDITOR-01AG accessible storyboard scene reordering - 2026-11-30
+## EDITOR-01AG accessible storyboard scene reordering - 2026-12-01
 
-Added a dedicated drag grip for moving storyboard scenes before or after another scene, a visible drop indicator, and a polite live announcement. Existing earlier/later controls remain the keyboard and touch path. Drag edits use the existing dirty/approval/save contract; no scene data or backend contracts change. API/web builds and 3/3 order units pass. Full local unit run was 313/437; failures include render-font, FFmpeg librsvg and Python/HarfBuzz prerequisites. Windows media browser verification stopped before assertions at Fontconfig/FFmpeg setup. First exact CI #284 passed native recovery and Compose but failed the native application-flow step; the job-log endpoint returned 403, so the assertion is unconfirmed. The retry uses interior drop targets and multi-step pointer movement.
+Added a race-safe draft autosave pause during scene drag, preserving the existing tenant/revision, dirty-state and approval/save contracts. The browser flow now checks the live reorder announcement before the order assertion; focused autosave eligibility coverage was added. API/web production builds and 6/6 focused scene-order/autosave units pass, along with scoped Prettier checks, Playwright test discovery and diff checks. Exact CI #284 and #285 passed recovery and Compose but failed native application flows. The user-provided #285 screenshot shows the first reorder assertion failed at tests/ui/media.spec.ts:195 (73 browser checks passed, 1 failed). Fresh exact CI for the fix is pending.
 
 ## EDITOR-01AF final CI and package closure - 2026-11-30
 

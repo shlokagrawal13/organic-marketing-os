@@ -170,6 +170,7 @@ export default function ContentWorkspace({
   const campaignDialog = useRef<HTMLDialogElement>(null);
   const selectionGeneration = useRef(0);
   const draggedSceneId = useRef<string | null>(null);
+  const [sceneDragActive, setSceneDragActive] = useState(false);
   const [sceneDropTarget, setSceneDropTarget] = useState<{
     id: string;
     position: "before" | "after";
@@ -192,6 +193,7 @@ export default function ContentWorkspace({
     dirty,
     editable,
     busy: actionBusy,
+    pauseAutomatic: sceneDragActive,
     onSaved(data, unchanged) {
       setDetail(data);
       if (unchanged) {
@@ -346,6 +348,7 @@ export default function ContentWorkspace({
   ) {
     const sourceId = draggedSceneId.current;
     draggedSceneId.current = null;
+    setSceneDragActive(false);
     setSceneDropTarget(null);
     if (
       !sourceId ||
@@ -887,6 +890,7 @@ export default function ContentWorkspace({
                                 }
                                 onDragStart={(event) => {
                                   draggedSceneId.current = s.id;
+                                  setSceneDragActive(true);
                                   setSceneDropTarget(null);
                                   setSceneReorderAnnouncement("");
                                   event.dataTransfer.effectAllowed = "move";
@@ -897,6 +901,7 @@ export default function ContentWorkspace({
                                 }}
                                 onDragEnd={() => {
                                   draggedSceneId.current = null;
+                                  setSceneDragActive(false);
                                   setSceneDropTarget(null);
                                 }}
                               >
