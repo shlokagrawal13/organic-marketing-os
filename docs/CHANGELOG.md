@@ -1,6 +1,6 @@
 ## EDITOR-01AF 320px mobile composer placement regression - 2026-11-30
 
-Added production-browser checks for the safe portrait placement, the explicit Standard warning and horizontal overflow at 320 CSS pixels. Existing 390px mobile and render assertions remain. NOTIFY-01P final CI/package continuity is reconciled against exact run 46417489926 and its paired external receipt. The new EDITOR-01AF source still requires its own exact published CI.
+Added production-browser checks for the safe portrait placement, the explicit Standard warning and horizontal overflow at 320 CSS pixels. Existing 390px mobile and render assertions remain. NOTIFY-01P final CI/package continuity is reconciled against exact run 46417489926 and its paired external receipt. EDITOR-01AF source 2fc21e8 passed exact run 46467089164 across all three jobs/41 steps; its final continuity commit still requires its own CI.
 
 ## NOTIFY-01P text AI failure notification - 2026-11-30
 

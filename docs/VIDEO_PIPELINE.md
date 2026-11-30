@@ -2,7 +2,7 @@
 
 ## EDITOR-01AF 320px mobile composer placement check - 2026-11-30
 
-The production browser flow checks the existing portrait text-placement controls at 320 CSS pixels: Device safe is selected by default, selecting Standard shows the existing platform-overlap warning, switching back clears that warning, and the page never exceeds the viewport width. The earlier 390px mobile, render and saved-state assertions remain. This adds responsive browser coverage only; it does not certify a physical device or platform app. The Windows fixture harness exited during FFmpeg setup before this assertion, so exact CI on the published commit is required. See docs/qa/editor01af-evidence.json.
+The production browser flow checks the existing portrait text-placement controls at 320 CSS pixels: Device safe is selected by default, selecting Standard shows the existing platform-overlap warning, switching back clears that warning, and the page never exceeds the viewport width. The earlier 390px mobile, render and saved-state assertions remain. This adds responsive browser coverage only; it does not certify a physical device or platform app. Exact source commit 2fc21e8de2f97c17fcf6331b04bfdc279cdd005f passed [run 46467089164](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46467089164) across all three jobs/41 required steps. The native application flow containing this assertion succeeded. The Windows fixture harness still exits during FFmpeg setup before browser assertions, so no local pass is claimed. See docs/qa/editor01af-evidence.json.
 
 ## EDITOR-01AC safe initial portrait placement — 2026-10-09 UTC
 
