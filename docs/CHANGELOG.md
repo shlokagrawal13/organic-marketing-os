@@ -1,6 +1,6 @@
 ## EDITOR-01AG accessible storyboard scene reordering - 2026-11-30
 
-Added a dedicated drag grip for moving storyboard scenes before or after another scene, a visible drop indicator, and a polite live announcement. Existing earlier/later controls remain the keyboard and touch path. Drag edits use the existing dirty/approval/save contract; no scene data or backend contracts change. API/web builds and 3/3 order units pass. Full local unit run was 313/437; failures include render-font, FFmpeg librsvg and Python/HarfBuzz prerequisites. Windows media browser verification stopped before assertions at Fontconfig/FFmpeg setup; exact CI is pending.
+Added a dedicated drag grip for moving storyboard scenes before or after another scene, a visible drop indicator, and a polite live announcement. Existing earlier/later controls remain the keyboard and touch path. Drag edits use the existing dirty/approval/save contract; no scene data or backend contracts change. API/web builds and 3/3 order units pass. Full local unit run was 313/437; failures include render-font, FFmpeg librsvg and Python/HarfBuzz prerequisites. Windows media browser verification stopped before assertions at Fontconfig/FFmpeg setup. First exact CI #284 passed native recovery and Compose but failed the native application-flow step; the job-log endpoint returned 403, so the assertion is unconfirmed. The retry uses interior drop targets and multi-step pointer movement.
 
 ## EDITOR-01AF final CI and package closure - 2026-11-30
 

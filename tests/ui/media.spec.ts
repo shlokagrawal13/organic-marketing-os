@@ -179,9 +179,17 @@ test("inspect workspace pages, upload private media, render and approve a playab
     page.locator(".scene-card").first().getByLabel("Scene purpose"),
   ).toHaveValue("Close with one clear action");
   const sceneCards = page.locator(".scene-card");
+  const firstSceneBox = await sceneCards.first().boundingBox();
+  expect(firstSceneBox).not.toBeNull();
   await page
     .getByRole("button", { name: "Drag scene 2 to reorder", exact: true })
-    .dragTo(sceneCards.first(), { targetPosition: { x: 24, y: 4 } });
+    .dragTo(sceneCards.first(), {
+      targetPosition: {
+        x: Math.min(48, firstSceneBox!.width / 2),
+        y: firstSceneBox!.height / 4,
+      },
+      steps: 8,
+    });
   await expect(
     sceneCards.first().getByLabel("Scene purpose", { exact: true }),
   ).toHaveValue("Introduce the brand");
@@ -193,7 +201,11 @@ test("inspect workspace pages, upload private media, render and approve a playab
   await page
     .getByRole("button", { name: "Drag scene 1 to reorder", exact: true })
     .dragTo(sceneCards.nth(1), {
-      targetPosition: { x: 24, y: lastSceneBox!.height - 4 },
+      targetPosition: {
+        x: Math.min(48, lastSceneBox!.width / 2),
+        y: lastSceneBox!.height * 0.75,
+      },
+      steps: 8,
     });
   await expect(
     sceneCards.first().getByLabel("Scene purpose", { exact: true }),

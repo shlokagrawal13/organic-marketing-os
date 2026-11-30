@@ -3,8 +3,8 @@
   "project": "Organic Marketing OS",
   "applicationVersion": "0.9.2",
   "checkpointRevision": "editor01ag-accessible-scene-reorder-local-verified-20261130",
-  "savedAtUtc": "2026-11-30T18:21:16.659Z",
-  "currentMilestone": "## Current: EDITOR-01AG accessible storyboard scene reordering - 2026-11-30\n\nEDITOR-01AF is closed: implementation commit 2fc21e8 passed exact source CI run 46467089164, and final continuity commit 324a5f1 passed exact run 46471952440 across all three jobs and 41/41 steps. Its portable source package and external receipt are paired in organic-marketing-os-project-files; see docs/qa/editor01af-evidence.json and the external receipt.\n\nEDITOR-01AG adds pointer drag-and-drop reordering through a dedicated scene grip. Dropping above or below a scene moves the source relative to it; the same existing draft edit path marks changes dirty and resets approval. The user still explicitly saves. Stable scene IDs, saved snapshots, tenant/revision checks, renderer/API/schema and migrations are unchanged. Move earlier/later buttons remain available for keyboard and touch users.\n\nLocal API/web production builds and 3/3 focused scene-order units pass; scoped Prettier and diff checks pass. The full local unit suite is not green: 313/437 passed; failures include unavailable configured render fonts, FFmpeg librsvg support and Python/HarfBuzz test prerequisites. The owned Windows media UI verifier stopped before browser assertions because Fontconfig had no default config and FFmpeg exited 3221225477 using owned Redis 6394 and SMTP 1028; no local browser pass is claimed and no existing service was contacted. Exact published CI remains pending.\n\nEDITOR-01 remains partial. Wider real-content/device/platform/language acceptance, ASR/audio, custom effects, native PostgreSQL/private-media restore, live providers, deployed behavior and full-master acceptance remain open. CI verifies fixtures and does not deploy.",
+  "savedAtUtc": "2026-11-30T19:06:22.228Z",
+  "currentMilestone": "## Current: EDITOR-01AG accessible storyboard scene reordering - 2026-11-30\n\nEDITOR-01AF is closed: implementation commit 2fc21e8 passed exact source CI run 46467089164, and final continuity commit 324a5f1 passed exact run 46471952440 across all three jobs and 41/41 steps. Its portable source package and external receipt are paired in organic-marketing-os-project-files; see docs/qa/editor01af-evidence.json and the external receipt.\n\nEDITOR-01AG adds pointer drag-and-drop reordering through a dedicated scene grip. Dropping above or below a scene moves the source relative to it; the same existing draft edit path marks changes dirty and resets approval. The user still explicitly saves. Stable scene IDs, saved snapshots, tenant/revision checks, renderer/API/schema and migrations are unchanged. Move earlier/later buttons remain available for keyboard and touch users.\n\nLocal API/web production builds and 3/3 focused scene-order units pass; scoped Prettier and diff checks pass. The full local unit suite is not green: 313/437 passed; failures include unavailable configured render fonts, FFmpeg librsvg support and Python/HarfBuzz test prerequisites. The owned Windows media UI verifier stopped before browser assertions because Fontconfig had no default config and FFmpeg exited 3221225477 using owned Redis 6394 and SMTP 1028; no local browser pass is claimed and no existing service was contacted. Exact CI attempt #284 on 6b5859a passed native populated-upgrade/recovery (11/11) and Compose/restore (8/8), but the native application-flow step failed. The GitHub job-log endpoint returned HTTP 403, so the failing assertion is not confirmed. The browser test now uses interior drop targets and multi-step pointer movement; fresh exact CI is pending.\n\nEDITOR-01 remains partial. Wider real-content/device/platform/language acceptance, ASR/audio, custom effects, native PostgreSQL/private-media restore, live providers, deployed behavior and full-master acceptance remain open. CI verifies fixtures and does not deploy.",
   "activeTaskId": "EDITOR-01AG",
   "workInProgress": true,
   "policy01bRecovery": {
@@ -75,7 +75,7 @@
     "publicTree": "71563c7c27216d0ffc3ef32233998821881b157f"
   },
   "nextTaskId": "EDITOR-01AG",
-  "nextAction": "Commit and publish the reviewed EDITOR-01AG source, inspect every step in all three jobs on that exact commit, then create the paired portable source ZIP and external final receipt.",
+  "nextAction": "Review and commit the more robust interior-target, multi-step drag test; inspect every step in a fresh exact three-job CI run, then prepare the final source package and external receipt.",
   "userIntent": [
     "Build the full supplied V3 specification while preserving the existing architecture.",
     "Do routine implementation and verification independently; do not assign routine testing to the user.",
@@ -8150,10 +8150,10 @@
     },
     {
       "id": "EDITOR-01AG",
-      "state": "source_local_checks_passed_exact_ci_pending",
+      "state": "source_local_checks_passed_exact_ci_retry_pending",
       "title": "Accessible storyboard scene drag reordering",
-      "currentBlocker": "Exact three-job CI on the published source is pending; the owned Windows browser verifier exits before assertions during Fontconfig/FFmpeg fixture setup.",
-      "nextAction": "Commit and publish the reviewed EDITOR-01AG source, inspect every step in all three jobs on that exact commit, then create the paired portable source ZIP and external final receipt.",
+      "currentBlocker": "Run #284 failed the native application-flow step; the GitHub job-log endpoint returned HTTP 403, so the failing assertion is unconfirmed. A test robustness adjustment is ready for fresh exact CI.",
+      "nextAction": "Review and commit the more robust interior-target, multi-step drag test; inspect every step in a fresh exact three-job CI run, then prepare the final source package and external receipt.",
       "currentEvidence": "docs/qa/editor01ag-evidence.json"
     }
   ],
@@ -8286,7 +8286,8 @@
       "runId": 43720943323,
       "summary": "Published local verifier portability closure passed all three exact CI jobs and all 41 required steps; four artifact names, sizes and API digests are recorded, artifact bytes/reports remain blocked by proxy/auth routes, and the final source package plus receipt are paired."
     },
-    "2026-11-30 EDITOR-01AF final continuity run 46471952440 and portable package/receipt closed; started EDITOR-01AG accessible scene drag reordering with 3/3 local order units and web production build. Exact AG CI pending."
+    "2026-11-30 EDITOR-01AF final continuity run 46471952440 and portable package/receipt closed; started EDITOR-01AG accessible scene drag reordering with 3/3 local order units and web production build. Exact AG CI pending.",
+    "2026-12-01 local date: EDITOR-01AG run 46487114152 (#284) passed native recovery 11/11 and Compose 8/8 but failed native application flows; log API returned 403. Recorded artifact metadata without downloading bytes; revised drag test target points and steps, fresh CI pending."
   ],
   "nextAgentProtocol": [
     "Verify manifest or inspect changes before overwriting anything.",
@@ -8327,7 +8328,7 @@
   "checkpointVerificationEvidence": "docs/qa/editor01ag-evidence.json",
   "latestStatus": {
     "taskId": "EDITOR-01AG",
-    "status": "source_local_checks_passed_exact_ci_pending",
+    "status": "source_ci_attempt_failed_retry_pending",
     "baseCommit": "324a5f11edca60b7b6b535b4101ce24f9a4ab3b3",
     "changedPaths": [
       "AGENTS.md",
@@ -8373,7 +8374,83 @@
       "sourcePackage": null,
       "finalReceipt": null
     },
-    "nextAction": "Commit and publish the reviewed EDITOR-01AG source, inspect every step in all three jobs on that exact commit, then create the paired portable source ZIP and external final receipt."
+    "nextAction": "Review and commit the more robust interior-target, multi-step drag test; inspect every step in a fresh exact three-job CI run, then prepare the final source package and external receipt.",
+    "ciAttempts": [
+      {
+        "runId": 46487114152,
+        "runNumber": 284,
+        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46487114152",
+        "sourceCommit": "6b5859a01052624fd14a7dbcfddc730e38e72e3e",
+        "sourceTree": "5a7e5a86d2872200a1f0ac1cddd4bb7789aef938",
+        "createdAtUtc": "2026-11-30T18:41:47Z",
+        "completedAtUtc": "2026-11-30T18:57:11Z",
+        "conclusion": "failure",
+        "jobs": [
+          {
+            "id": 142089536428,
+            "name": "Native populated upgrade and migration recovery",
+            "steps": 11,
+            "conclusion": "success"
+          },
+          {
+            "id": 142089536296,
+            "name": "Disposable Compose and native restore",
+            "steps": 8,
+            "conclusion": "success"
+          },
+          {
+            "id": 142089535772,
+            "name": "Native application verification",
+            "steps": 22,
+            "conclusion": "failure",
+            "failedStep": "Verify native application flows"
+          }
+        ],
+        "failureDetail": "Workflow annotation only reports process exit code 1; exact failing browser assertion is unknown.",
+        "jobLogs": {
+          "httpStatus": 403,
+          "downloaded": false,
+          "alternateRouteUsed": false
+        },
+        "artifacts": [
+          {
+            "name": "compose-evidence",
+            "id": 15412055684,
+            "sizeBytes": 16955,
+            "digest": "sha256:f607dfd8b1a57671b30bb5ed1db7e6771eb5d6bbff781e2c0a86f0fa9e6b2dec",
+            "bytesInspected": false
+          },
+          {
+            "name": "browser-evidence",
+            "id": 15411487129,
+            "sizeBytes": 14194292,
+            "digest": "sha256:041611e56b01c84702eb576bb7f80131b17ab25beead722c04552f6cadc44f8e",
+            "bytesInspected": false
+          },
+          {
+            "name": "postgres-pitr-evidence",
+            "id": 15410272703,
+            "sizeBytes": 3019,
+            "digest": "sha256:7bec930ef7324d310cba716bd9147df75d21e2b0c93ac5444d7492c35fe9e7c0",
+            "bytesInspected": false
+          },
+          {
+            "name": "native-upgrade-evidence",
+            "id": 15410033142,
+            "sizeBytes": 934,
+            "digest": "sha256:9206c85b85742349ac644446dc8c694d014125f59bab8157aeb618c6d02b780c",
+            "bytesInspected": false
+          }
+        ],
+        "sourcePackage": {
+          "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01ag-attempt1.zip",
+          "bytes": 16641892,
+          "sha256": "14a85da0828e0b822e0c0e1c234f2f9756d4459f9441affe05dd3905201a8259",
+          "zipEntries": 749,
+          "crcCheck": "PASS"
+        }
+      }
+    ]
   },
   "previousLatestStatus": {
     "taskId": "EDITOR-01AF",
@@ -8402,7 +8479,7 @@
   "activeTask": {
     "id": "EDITOR-01AG",
     "title": "Accessible storyboard scene drag reordering",
-    "status": "source_local_checks_passed_exact_ci_pending"
+    "status": "source_ci_attempt_failed_retry_pending"
   },
   "workspaceRecovery": {
     "status": "POLICY01B_exact_source_recovered_and_freshly_verified",
@@ -9132,7 +9209,7 @@
   },
   "currentVerification": {
     "taskId": "EDITOR-01AG",
-    "status": "source_local_checks_passed_exact_ci_pending",
+    "status": "source_ci_attempt_failed_retry_pending",
     "baseCommit": "324a5f11edca60b7b6b535b4101ce24f9a4ab3b3",
     "changedPaths": [
       "AGENTS.md",
@@ -9172,12 +9249,88 @@
       "fullUnitSuite": "313/437 passed, 124 failed; observed failures include local render-font, FFmpeg librsvg and Python/HarfBuzz prerequisites."
     },
     "publication": {
-      "status": "pending_exact_published_commit_ci",
+      "status": "retry_exact_published_commit_ci_pending",
       "exactCi": null,
       "sourcePackage": null,
-      "finalReceipt": null
+      "finalReceipt": null,
+      "attempts": [
+        {
+          "runId": 46487114152,
+          "runNumber": 284,
+          "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46487114152",
+          "sourceCommit": "6b5859a01052624fd14a7dbcfddc730e38e72e3e",
+          "sourceTree": "5a7e5a86d2872200a1f0ac1cddd4bb7789aef938",
+          "createdAtUtc": "2026-11-30T18:41:47Z",
+          "completedAtUtc": "2026-11-30T18:57:11Z",
+          "conclusion": "failure",
+          "jobs": [
+            {
+              "id": 142089536428,
+              "name": "Native populated upgrade and migration recovery",
+              "steps": 11,
+              "conclusion": "success"
+            },
+            {
+              "id": 142089536296,
+              "name": "Disposable Compose and native restore",
+              "steps": 8,
+              "conclusion": "success"
+            },
+            {
+              "id": 142089535772,
+              "name": "Native application verification",
+              "steps": 22,
+              "conclusion": "failure",
+              "failedStep": "Verify native application flows"
+            }
+          ],
+          "failureDetail": "Workflow annotation only reports process exit code 1; exact failing browser assertion is unknown.",
+          "jobLogs": {
+            "httpStatus": 403,
+            "downloaded": false,
+            "alternateRouteUsed": false
+          },
+          "artifacts": [
+            {
+              "name": "compose-evidence",
+              "id": 15412055684,
+              "sizeBytes": 16955,
+              "digest": "sha256:f607dfd8b1a57671b30bb5ed1db7e6771eb5d6bbff781e2c0a86f0fa9e6b2dec",
+              "bytesInspected": false
+            },
+            {
+              "name": "browser-evidence",
+              "id": 15411487129,
+              "sizeBytes": 14194292,
+              "digest": "sha256:041611e56b01c84702eb576bb7f80131b17ab25beead722c04552f6cadc44f8e",
+              "bytesInspected": false
+            },
+            {
+              "name": "postgres-pitr-evidence",
+              "id": 15410272703,
+              "sizeBytes": 3019,
+              "digest": "sha256:7bec930ef7324d310cba716bd9147df75d21e2b0c93ac5444d7492c35fe9e7c0",
+              "bytesInspected": false
+            },
+            {
+              "name": "native-upgrade-evidence",
+              "id": 15410033142,
+              "sizeBytes": 934,
+              "digest": "sha256:9206c85b85742349ac644446dc8c694d014125f59bab8157aeb618c6d02b780c",
+              "bytesInspected": false
+            }
+          ],
+          "sourcePackage": {
+            "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01ag-attempt1.zip",
+            "bytes": 16641892,
+            "sha256": "14a85da0828e0b822e0c0e1c234f2f9756d4459f9441affe05dd3905201a8259",
+            "zipEntries": 749,
+            "crcCheck": "PASS"
+          }
+        }
+      ]
     },
-    "nextAction": "Commit and publish the reviewed EDITOR-01AG source, inspect every step in all three jobs on that exact commit, then create the paired portable source ZIP and external final receipt."
+    "nextAction": "Review and commit the more robust interior-target, multi-step drag test; inspect every step in a fresh exact three-job CI run, then prepare the final source package and external receipt."
   },
   "social01PolicyReview": {
     "status": "local_verified_not_published",
@@ -24959,5 +25112,81 @@
       }
     ],
     "artifactInspectionLimit": "The official run/job API exposed step conclusions and artifact names, sizes and digests. Artifact ZIP bytes and embedded reports were not downloaded or inspected."
-  }
+  },
+  "editor01agCiAttempts": [
+    {
+      "runId": 46487114152,
+      "runNumber": 284,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46487114152",
+      "sourceCommit": "6b5859a01052624fd14a7dbcfddc730e38e72e3e",
+      "sourceTree": "5a7e5a86d2872200a1f0ac1cddd4bb7789aef938",
+      "createdAtUtc": "2026-11-30T18:41:47Z",
+      "completedAtUtc": "2026-11-30T18:57:11Z",
+      "conclusion": "failure",
+      "jobs": [
+        {
+          "id": 142089536428,
+          "name": "Native populated upgrade and migration recovery",
+          "steps": 11,
+          "conclusion": "success"
+        },
+        {
+          "id": 142089536296,
+          "name": "Disposable Compose and native restore",
+          "steps": 8,
+          "conclusion": "success"
+        },
+        {
+          "id": 142089535772,
+          "name": "Native application verification",
+          "steps": 22,
+          "conclusion": "failure",
+          "failedStep": "Verify native application flows"
+        }
+      ],
+      "failureDetail": "Workflow annotation only reports process exit code 1; exact failing browser assertion is unknown.",
+      "jobLogs": {
+        "httpStatus": 403,
+        "downloaded": false,
+        "alternateRouteUsed": false
+      },
+      "artifacts": [
+        {
+          "name": "compose-evidence",
+          "id": 15412055684,
+          "sizeBytes": 16955,
+          "digest": "sha256:f607dfd8b1a57671b30bb5ed1db7e6771eb5d6bbff781e2c0a86f0fa9e6b2dec",
+          "bytesInspected": false
+        },
+        {
+          "name": "browser-evidence",
+          "id": 15411487129,
+          "sizeBytes": 14194292,
+          "digest": "sha256:041611e56b01c84702eb576bb7f80131b17ab25beead722c04552f6cadc44f8e",
+          "bytesInspected": false
+        },
+        {
+          "name": "postgres-pitr-evidence",
+          "id": 15410272703,
+          "sizeBytes": 3019,
+          "digest": "sha256:7bec930ef7324d310cba716bd9147df75d21e2b0c93ac5444d7492c35fe9e7c0",
+          "bytesInspected": false
+        },
+        {
+          "name": "native-upgrade-evidence",
+          "id": 15410033142,
+          "sizeBytes": 934,
+          "digest": "sha256:9206c85b85742349ac644446dc8c694d014125f59bab8157aeb618c6d02b780c",
+          "bytesInspected": false
+        }
+      ],
+      "sourcePackage": {
+        "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01ag-attempt1.zip",
+        "bytes": 16641892,
+        "sha256": "14a85da0828e0b822e0c0e1c234f2f9756d4459f9441affe05dd3905201a8259",
+        "zipEntries": 749,
+        "crcCheck": "PASS"
+      }
+    }
+  ]
 }

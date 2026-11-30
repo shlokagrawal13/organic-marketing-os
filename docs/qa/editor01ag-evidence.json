@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "taskId": "EDITOR-01AG",
   "title": "Accessible storyboard scene drag reordering",
-  "recordedAtUtc": "2026-11-30T18:11:22.602Z",
-  "status": "source_local_checks_passed_exact_ci_pending",
-  "baseCommit": "324a5f11edca60b7b6b535b4101ce24f9a4ab3b3",
+  "recordedAtUtc": "2026-11-30T19:06:22.131Z",
+  "status": "source_ci_attempt_failed_retry_pending",
+  "baseCommit": "6b5859a01052624fd14a7dbcfddc730e38e72e3e",
   "behavior": {
     "added": [
       "Dedicated scene grip supports pointer drag-and-drop before or after another scene.",
@@ -73,15 +73,91 @@
     }
   },
   "publication": {
-    "status": "pending_exact_published_commit_ci",
+    "status": "retry_exact_published_commit_ci_pending",
     "exactCi": null,
     "sourcePackage": null,
-    "finalReceipt": null
+    "finalReceipt": null,
+    "attempts": [
+      {
+        "runId": 46487114152,
+        "runNumber": 284,
+        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46487114152",
+        "sourceCommit": "6b5859a01052624fd14a7dbcfddc730e38e72e3e",
+        "sourceTree": "5a7e5a86d2872200a1f0ac1cddd4bb7789aef938",
+        "createdAtUtc": "2026-11-30T18:41:47Z",
+        "completedAtUtc": "2026-11-30T18:57:11Z",
+        "conclusion": "failure",
+        "jobs": [
+          {
+            "id": 142089536428,
+            "name": "Native populated upgrade and migration recovery",
+            "steps": 11,
+            "conclusion": "success"
+          },
+          {
+            "id": 142089536296,
+            "name": "Disposable Compose and native restore",
+            "steps": 8,
+            "conclusion": "success"
+          },
+          {
+            "id": 142089535772,
+            "name": "Native application verification",
+            "steps": 22,
+            "conclusion": "failure",
+            "failedStep": "Verify native application flows"
+          }
+        ],
+        "failureDetail": "Workflow annotation only reports process exit code 1; exact failing browser assertion is unknown.",
+        "jobLogs": {
+          "httpStatus": 403,
+          "downloaded": false,
+          "alternateRouteUsed": false
+        },
+        "artifacts": [
+          {
+            "name": "compose-evidence",
+            "id": 15412055684,
+            "sizeBytes": 16955,
+            "digest": "sha256:f607dfd8b1a57671b30bb5ed1db7e6771eb5d6bbff781e2c0a86f0fa9e6b2dec",
+            "bytesInspected": false
+          },
+          {
+            "name": "browser-evidence",
+            "id": 15411487129,
+            "sizeBytes": 14194292,
+            "digest": "sha256:041611e56b01c84702eb576bb7f80131b17ab25beead722c04552f6cadc44f8e",
+            "bytesInspected": false
+          },
+          {
+            "name": "postgres-pitr-evidence",
+            "id": 15410272703,
+            "sizeBytes": 3019,
+            "digest": "sha256:7bec930ef7324d310cba716bd9147df75d21e2b0c93ac5444d7492c35fe9e7c0",
+            "bytesInspected": false
+          },
+          {
+            "name": "native-upgrade-evidence",
+            "id": 15410033142,
+            "sizeBytes": 934,
+            "digest": "sha256:9206c85b85742349ac644446dc8c694d014125f59bab8157aeb618c6d02b780c",
+            "bytesInspected": false
+          }
+        ],
+        "sourcePackage": {
+          "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01ag-attempt1.zip",
+          "bytes": 16641892,
+          "sha256": "14a85da0828e0b822e0c0e1c234f2f9756d4459f9441affe05dd3905201a8259",
+          "zipEntries": 749,
+          "crcCheck": "PASS"
+        }
+      }
+    ]
   },
   "limits": [
     "Exact published CI must pass all three jobs and every required step; source CI does not deploy.",
     "Pointer drag-and-drop is unavailable on some touch devices; the existing move buttons remain the touch and keyboard path.",
     "EDITOR-01 remains partial; broader device, platform, language, ASR/audio, effects, live-provider and full-master acceptance remain open."
   ],
-  "nextAction": "Commit and publish the reviewed source, inspect every step in all three jobs on that exact commit, then create the paired portable source ZIP and external final receipt."
+  "nextAction": "Review and commit the more robust interior-target, multi-step drag test; inspect every step in a fresh exact three-job CI run, then prepare the final source package and external receipt."
 }
