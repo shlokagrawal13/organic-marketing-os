@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "project": "Organic Marketing OS",
   "applicationVersion": "0.9.2",
-  "checkpointRevision": "editor01ag-autosave-drag-race-local-verified-20261201",
-  "savedAtUtc": "2026-11-30T20:01:55.642Z",
-  "currentMilestone": "## Current: EDITOR-01AG accessible storyboard scene reordering - 2026-12-01\n\nEDITOR-01AF is closed: implementation commit 2fc21e8 passed exact source CI run 46467089164, and final continuity commit 324a5f1 passed exact run 46471952440 across all three jobs and 41/41 steps. Its portable source package and external receipt are paired in organic-marketing-os-project-files; see docs/qa/editor01af-evidence.json and the external receipt.\n\nEDITOR-01AG adds pointer drag-and-drop reordering through a dedicated scene grip. Dropping above or below a scene moves the source relative to it; scene IDs and per-scene data stay attached, and existing keyboard/touch Move earlier/later controls remain. Draft edits keep the current revision/approval/save contract. A focused race fix pauses the saved-draft autosave debounce only while a scene drag is active, then resumes it after drop or cancellation; this prevents a save starting mid-gesture from making the drop guard discard the reorder.\n\nExact CI #284 on 6b5859a passed populated-upgrade/recovery (11/11) and Compose/restore (8/8), but failed native application flows. Exact retry #285 on 51bc2b9 passed those same two jobs, but the browser suite reported 73 passed and 1 failed: the first reorder assertion in tests/ui/media.spec.ts:195 did not observe “Introduce the brand” in position one. The user supplied a screenshot of that failure; the official log API still returns HTTP 403. The test now checks the live reorder status before the resulting order. API inspection confirms the content update stores scenes in the submitted array order without a server-side sort.\n\nLocal API/web production builds, 6/6 focused scene-order/autosave units, scoped Prettier checks, Playwright test discovery and diff checks pass. The last full local suite before adding the three focused autosave tests was 313/437; the 124 failures involved unavailable render fonts, FFmpeg librsvg and Python/HarfBuzz prerequisites. The owned Windows media verifier previously stopped before browser assertions at Fontconfig/FFmpeg setup using owned Redis 6394 and SMTP 1028; no local browser pass is claimed. Fresh exact three-job CI for the autosave-during-drag fix is pending.\n\nEDITOR-01 remains partial. Wider real-content/device/platform/language acceptance, ASR/audio, custom effects, native PostgreSQL/private-media restore, live providers, deployed behavior and full-master acceptance remain open. CI verifies fixtures and does not deploy.",
+  "checkpointRevision": "editor01ag-pointer-fallback-mobile-overflow-local-verified-20261201",
+  "savedAtUtc": "2026-11-30T21:26:19.419Z",
+  "currentMilestone": "## Current: EDITOR-01AG accessible storyboard scene reordering - 2026-12-01\n\nEDITOR-01AF is closed: implementation commit 2fc21e8 passed exact source CI run 46467089164, and final continuity commit 324a5f1 passed exact run 46471952440 across all three jobs and 41/41 steps. Its portable source package and external receipt are paired in organic-marketing-os-project-files; see docs/qa/editor01af-evidence.json.\n\nEDITOR-01AG keeps native HTML drag-and-drop and adds a bounded pointer fallback from the scene grip. It starts only for the primary pointer, waits for 6px of movement, uses the scene card's raw scene ID, determines before/after from the target midpoint, and clears on cancel or window blur. This fixes the observed Playwright path where pointer/mouse events arrived without native dragstart/drop, and the raw UUID mismatch that otherwise made a drop a no-op. Existing keyboard/touch Move earlier/later controls, per-scene IDs/data, explicit save, revision and approval behavior remain. The 320px mobile overflow is also fixed by constraining the editor grid tracks with min-width:0/minmax(0,1fr). No API, schema, migration, renderer, provider or dependency contract changed.\n\nExact CI #284 (6b5859a) and #285 (51bc2b9) passed populated-upgrade/recovery (11/11) and Compose/restore (8/8), but failed native application verification. The #285 screenshot shows 73 browser checks passed and the first reorder assertion failed at tests/ui/media.spec.ts:195. Exact run #286 on 0477b221 also passed those two jobs (11/11 and 8/8) and failed only the 22-step native application job at Verify native application flows; its exact assertion is unknown because the official logs return HTTP 403. Four artifact names, sizes and API digests are recorded for #286; artifact bytes/reports are uninspected because download access is blocked. Do not infer a #286 assertion from the earlier screenshot.\n\nLocal API/web production builds and 6/6 focused scene-order/autosave units pass; CSS Prettier, git diff --check and Playwright media test discovery pass. A focused local browser reproduction exercised reorder, save/reopen and the 320px overflow check, then stopped at rendering: the worker returned a generic error with local Redis 3.0.504, so a complete media browser pass is not claimed. The standard Windows media verifier also stops at Fontconfig/FFmpeg setup. The separate service on Redis 6379, project/user volumes, credentials and Antigravity worktrees were left untouched.\n\nThe pointer fallback and 320px fix still require fresh exact three-job CI on the new published commit. EDITOR-01 remains partial; broader devices/platforms/languages, ASR/audio, custom effects, live providers, deployed behavior and full-master acceptance remain open. CI verifies fixtures and does not deploy.",
   "activeTaskId": "EDITOR-01AG",
   "workInProgress": true,
   "policy01bRecovery": {
@@ -75,7 +75,7 @@
     "publicTree": "71563c7c27216d0ffc3ef32233998821881b157f"
   },
   "nextTaskId": "EDITOR-01AG",
-  "nextAction": "Run fresh exact three-job CI for the autosave-during-drag fix; inspect all jobs and required steps, then reconcile the final receipt and portable source package.",
+  "nextAction": "Publish the pointer-reorder and 320px layout fixes, run and inspect all three jobs and all required steps on that exact commit, then reconcile the final source package and receipt.",
   "userIntent": [
     "Build the full supplied V3 specification while preserving the existing architecture.",
     "Do routine implementation and verification independently; do not assign routine testing to the user.",
@@ -8155,8 +8155,8 @@
       "id": "EDITOR-01AG",
       "state": "source_fix_local_checks_passed_exact_ci_pending",
       "title": "Accessible storyboard scene drag reordering",
-      "currentBlocker": "Exact CI #284/#285 failed native application flows; the user-provided #285 screenshot identifies the first reorder assertion at tests/ui/media.spec.ts:195. The fix pauses draft autosave during drag; fresh exact three-job CI remains pending.",
-      "nextAction": "Run fresh exact three-job CI for the autosave-during-drag fix; inspect all jobs and required steps, then reconcile the final receipt and portable source package.",
+      "currentBlocker": "Exact CI #284-#286 passed recovery and Compose but failed native application verification; #285 screenshot identifies the first reorder assertion, while #286 assertion is unknown because logs returned HTTP 403. Pointer fallback and 320px grid fixes are local-verified; fresh exact CI remains pending.",
+      "nextAction": "Publish the pointer-reorder and 320px layout fixes, run and inspect all three jobs and all required steps on that exact commit, then reconcile the final source package and receipt.",
       "currentEvidence": "docs/qa/editor01ag-evidence.json"
     }
   ],
@@ -8292,7 +8292,8 @@
     "2026-11-30 EDITOR-01AF final continuity run 46471952440 and portable package/receipt closed; started EDITOR-01AG accessible scene drag reordering with 3/3 local order units and web production build. Exact AG CI pending.",
     "2026-12-01 local date: EDITOR-01AG run 46487114152 (#284) passed native recovery 11/11 and Compose 8/8 but failed native application flows; log API returned 403. Recorded artifact metadata without downloading bytes; revised drag test target points and steps, fresh CI pending.",
     "2026-12-01 EDITOR-01AG exact run 46491904129 (#285) passed recovery and Compose; native application flow reported 73 browser checks passed and 1 first-drop order assertion failed at tests/ui/media.spec.ts:195. User screenshot recorded; API log route was 403.",
-    "2026-12-01 EDITOR-01AG pauses draft autosave during active scene drags to prevent a busy-save drop rejection. API/web production builds, 6/6 focused units, scoped formatting, Playwright test listing and diff checks pass; fresh exact three-job CI is pending."
+    "2026-12-01 EDITOR-01AG pauses draft autosave during active scene drags to prevent a busy-save drop rejection. API/web production builds, 6/6 focused units, scoped formatting, Playwright test listing and diff checks pass; fresh exact three-job CI is pending.",
+    "2026-12-01 EDITOR-01AG local reproduction found native drag events were absent and the scene card ID did not match the raw scene UUID; pointer fallback and 320px grid constraints now address both. Web/API builds, 6/6 focused units, CSS Prettier, diff check and test discovery pass; focused browser path advanced through reorder/save/reopen and 320px before local render environment failed."
   ],
   "nextAgentProtocol": [
     "Verify manifest or inspect changes before overwriting anything.",
@@ -8334,7 +8335,7 @@
   "latestStatus": {
     "taskId": "EDITOR-01AG",
     "status": "source_fix_local_checks_passed_exact_ci_pending",
-    "baseCommit": "51bc2b95a4a466a95d140d2512407fd1dd200064",
+    "baseCommit": "0477b221013324d28e417355bccc7c131dcffaad",
     "changedPaths": [
       "AGENTS.md",
       "START_HERE.md",
@@ -8366,14 +8367,15 @@
     ],
     "localVerification": {
       "webProductionBuild": true,
+      "apiProductionBuild": true,
       "focusedSceneOrderUnits": "6/6 passed (3 autosave eligibility, 3 scene-order helper)",
-      "formatting": "Scoped Prettier checks, Playwright test discovery and diff check pass; component change only pauses autosave during a drag.",
-      "ownedBrowserVerifier": "Blocked before browser assertions: Fontconfig/FFmpeg setup failure on Windows; no local browser pass is claimed.",
+      "formatting": "CSS Prettier, git diff --check and Playwright media test discovery pass. The component file is not file-wide reformatted because that would add unrelated style churn; changed code was reviewed in the local diff.",
+      "ownedBrowserVerifier": "The standard Windows media verifier stops before browser assertions at Fontconfig/FFmpeg setup. A separate focused local browser reproduction exercised reorder, save/reopen and the 320px overflow check, then stopped at render with a generic worker error under local Redis 3.0.504; no complete media browser pass is claimed.",
+      "focusedBrowserReproduction": "Pointer tracing reproduced pointer/mouse events without native dragstart/drop and exposed a prefixed DOM ID versus raw scene UUID mismatch. After the pointer fallback/ID fix, reorder, save/reopen and the 320px overflow assertion advanced; the later render did not complete in this local Redis environment.",
       "liveProvidersUsed": false,
       "userServicesOrVolumesUsedAsFixtures": false,
       "antigravityWorktreesTouched": false,
-      "apiProductionBuild": true,
-      "fullUnitSuite": "Last full local run before three new focused cases: 313/437 passed; observed environment failures include configured fonts, FFmpeg librsvg and Python/HarfBuzz."
+      "fullUnitSuite": "Last full local run before three focused autosave cases: 313/437 passed; observed environment failures include configured fonts, FFmpeg librsvg and Python/HarfBuzz."
     },
     "exactCi": null,
     "publication": {
@@ -8431,7 +8433,7 @@
         }
       ]
     },
-    "nextAction": "Run fresh exact three-job CI for the autosave-during-drag fix; inspect all jobs and required steps, then reconcile the final receipt and portable source package.",
+    "nextAction": "Publish the pointer-reorder and 320px layout fixes, run and inspect all three jobs and all required steps on that exact commit, then reconcile the final source package and receipt.",
     "ciAttempts": [
       {
         "runId": 46487114152,
@@ -8553,6 +8555,73 @@
           "zipEntries": 749,
           "crcCheck": "PASS"
         }
+      },
+      {
+        "runId": 46501801211,
+        "runNumber": 286,
+        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46501801211",
+        "sourceCommit": "0477b221013324d28e417355bccc7c131dcffaad",
+        "sourceTree": "f2b0760bd487be7fc0b7d82738e4623ccb30c8fc",
+        "createdAtUtc": "2026-11-30T20:02:43Z",
+        "completedAtUtc": "2026-11-30T20:18:22Z",
+        "conclusion": "failure",
+        "jobs": [
+          {
+            "id": 142141492500,
+            "name": "Native populated upgrade and migration recovery",
+            "steps": 11,
+            "conclusion": "success"
+          },
+          {
+            "id": 142141492933,
+            "name": "Disposable Compose and native restore",
+            "steps": 8,
+            "conclusion": "success"
+          },
+          {
+            "id": 142141492052,
+            "name": "Native application verification",
+            "steps": 22,
+            "conclusion": "failure",
+            "failedStep": "Verify native application flows"
+          }
+        ],
+        "failureDetail": "GitHub Actions run/job metadata identifies the failed step but not the failing browser assertion; the official logs route returned HTTP 403.",
+        "jobLogs": {
+          "httpStatus": 403,
+          "downloaded": false,
+          "alternateRouteUsed": false
+        },
+        "artifacts": [
+          {
+            "name": "browser-evidence",
+            "id": 15420210784,
+            "sizeBytes": 14189880,
+            "digest": "sha256:02d64d88245ec2cae3c4d3b70843e7f0ad545a05a8261f7756fb9817499fcf9f",
+            "bytesInspected": false
+          },
+          {
+            "name": "native-upgrade-evidence",
+            "id": 15419181211,
+            "sizeBytes": 935,
+            "digest": "sha256:e7f049662ffcbee9588737c320a59915ef6d1782d96d05e23e1a81257550dc2e",
+            "bytesInspected": false
+          },
+          {
+            "name": "postgres-pitr-evidence",
+            "id": 15418676905,
+            "sizeBytes": 3017,
+            "digest": "sha256:33010aebd1e02976296b380d9abded3b16e0f041a10e092e22e6ab6a79fa0f17",
+            "bytesInspected": false
+          },
+          {
+            "name": "compose-evidence",
+            "id": 15418519902,
+            "sizeBytes": 16948,
+            "digest": "sha256:d7b8e83ecd6b4a195ed05721dc3623bc0fec66698ea0402d6494d59084f8599d",
+            "bytesInspected": false
+          }
+        ]
       }
     ]
   },
@@ -9314,7 +9383,7 @@
   "currentVerification": {
     "taskId": "EDITOR-01AG",
     "status": "source_fix_local_checks_passed_exact_ci_pending",
-    "baseCommit": "51bc2b95a4a466a95d140d2512407fd1dd200064",
+    "baseCommit": "0477b221013324d28e417355bccc7c131dcffaad",
     "changedPaths": [
       "AGENTS.md",
       "START_HERE.md",
@@ -9346,14 +9415,15 @@
     ],
     "local": {
       "webProductionBuild": true,
+      "apiProductionBuild": true,
       "focusedSceneOrderUnits": "6/6 passed (3 autosave eligibility, 3 scene-order helper)",
-      "formatting": "Scoped Prettier checks, Playwright test discovery and diff check pass; component change only pauses autosave during a drag.",
-      "ownedBrowserVerifier": "Blocked before browser assertions: Fontconfig/FFmpeg setup failure on Windows; no local browser pass is claimed.",
+      "formatting": "CSS Prettier, git diff --check and Playwright media test discovery pass. The component file is not file-wide reformatted because that would add unrelated style churn; changed code was reviewed in the local diff.",
+      "ownedBrowserVerifier": "The standard Windows media verifier stops before browser assertions at Fontconfig/FFmpeg setup. A separate focused local browser reproduction exercised reorder, save/reopen and the 320px overflow check, then stopped at render with a generic worker error under local Redis 3.0.504; no complete media browser pass is claimed.",
+      "focusedBrowserReproduction": "Pointer tracing reproduced pointer/mouse events without native dragstart/drop and exposed a prefixed DOM ID versus raw scene UUID mismatch. After the pointer fallback/ID fix, reorder, save/reopen and the 320px overflow assertion advanced; the later render did not complete in this local Redis environment.",
       "liveProvidersUsed": false,
       "userServicesOrVolumesUsedAsFixtures": false,
       "antigravityWorktreesTouched": false,
-      "apiProductionBuild": true,
-      "fullUnitSuite": "Last full local run before three new focused cases: 313/437 passed; observed environment failures include configured fonts, FFmpeg librsvg and Python/HarfBuzz."
+      "fullUnitSuite": "Last full local run before three focused autosave cases: 313/437 passed; observed environment failures include configured fonts, FFmpeg librsvg and Python/HarfBuzz."
     },
     "publication": {
       "status": "pending_exact_published_commit_ci",
@@ -9481,10 +9551,77 @@
             "zipEntries": 749,
             "crcCheck": "PASS"
           }
+        },
+        {
+          "runId": 46501801211,
+          "runNumber": 286,
+          "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46501801211",
+          "sourceCommit": "0477b221013324d28e417355bccc7c131dcffaad",
+          "sourceTree": "f2b0760bd487be7fc0b7d82738e4623ccb30c8fc",
+          "createdAtUtc": "2026-11-30T20:02:43Z",
+          "completedAtUtc": "2026-11-30T20:18:22Z",
+          "conclusion": "failure",
+          "jobs": [
+            {
+              "id": 142141492500,
+              "name": "Native populated upgrade and migration recovery",
+              "steps": 11,
+              "conclusion": "success"
+            },
+            {
+              "id": 142141492933,
+              "name": "Disposable Compose and native restore",
+              "steps": 8,
+              "conclusion": "success"
+            },
+            {
+              "id": 142141492052,
+              "name": "Native application verification",
+              "steps": 22,
+              "conclusion": "failure",
+              "failedStep": "Verify native application flows"
+            }
+          ],
+          "failureDetail": "GitHub Actions run/job metadata identifies the failed step but not the failing browser assertion; the official logs route returned HTTP 403.",
+          "jobLogs": {
+            "httpStatus": 403,
+            "downloaded": false,
+            "alternateRouteUsed": false
+          },
+          "artifacts": [
+            {
+              "name": "browser-evidence",
+              "id": 15420210784,
+              "sizeBytes": 14189880,
+              "digest": "sha256:02d64d88245ec2cae3c4d3b70843e7f0ad545a05a8261f7756fb9817499fcf9f",
+              "bytesInspected": false
+            },
+            {
+              "name": "native-upgrade-evidence",
+              "id": 15419181211,
+              "sizeBytes": 935,
+              "digest": "sha256:e7f049662ffcbee9588737c320a59915ef6d1782d96d05e23e1a81257550dc2e",
+              "bytesInspected": false
+            },
+            {
+              "name": "postgres-pitr-evidence",
+              "id": 15418676905,
+              "sizeBytes": 3017,
+              "digest": "sha256:33010aebd1e02976296b380d9abded3b16e0f041a10e092e22e6ab6a79fa0f17",
+              "bytesInspected": false
+            },
+            {
+              "name": "compose-evidence",
+              "id": 15418519902,
+              "sizeBytes": 16948,
+              "digest": "sha256:d7b8e83ecd6b4a195ed05721dc3623bc0fec66698ea0402d6494d59084f8599d",
+              "bytesInspected": false
+            }
+          ]
         }
       ]
     },
-    "nextAction": "Run fresh exact three-job CI for the autosave-during-drag fix; inspect all jobs and required steps, then reconcile the final receipt and portable source package."
+    "nextAction": "Publish the pointer-reorder and 320px layout fixes, run and inspect all three jobs and all required steps on that exact commit, then reconcile the final source package and receipt."
   },
   "social01PolicyReview": {
     "status": "local_verified_not_published",
@@ -25388,6 +25525,73 @@
         "zipEntries": 749,
         "crcCheck": "PASS"
       }
+    },
+    {
+      "runId": 46501801211,
+      "runNumber": 286,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46501801211",
+      "sourceCommit": "0477b221013324d28e417355bccc7c131dcffaad",
+      "sourceTree": "f2b0760bd487be7fc0b7d82738e4623ccb30c8fc",
+      "createdAtUtc": "2026-11-30T20:02:43Z",
+      "completedAtUtc": "2026-11-30T20:18:22Z",
+      "conclusion": "failure",
+      "jobs": [
+        {
+          "id": 142141492500,
+          "name": "Native populated upgrade and migration recovery",
+          "steps": 11,
+          "conclusion": "success"
+        },
+        {
+          "id": 142141492933,
+          "name": "Disposable Compose and native restore",
+          "steps": 8,
+          "conclusion": "success"
+        },
+        {
+          "id": 142141492052,
+          "name": "Native application verification",
+          "steps": 22,
+          "conclusion": "failure",
+          "failedStep": "Verify native application flows"
+        }
+      ],
+      "failureDetail": "GitHub Actions run/job metadata identifies the failed step but not the failing browser assertion; the official logs route returned HTTP 403.",
+      "jobLogs": {
+        "httpStatus": 403,
+        "downloaded": false,
+        "alternateRouteUsed": false
+      },
+      "artifacts": [
+        {
+          "name": "browser-evidence",
+          "id": 15420210784,
+          "sizeBytes": 14189880,
+          "digest": "sha256:02d64d88245ec2cae3c4d3b70843e7f0ad545a05a8261f7756fb9817499fcf9f",
+          "bytesInspected": false
+        },
+        {
+          "name": "native-upgrade-evidence",
+          "id": 15419181211,
+          "sizeBytes": 935,
+          "digest": "sha256:e7f049662ffcbee9588737c320a59915ef6d1782d96d05e23e1a81257550dc2e",
+          "bytesInspected": false
+        },
+        {
+          "name": "postgres-pitr-evidence",
+          "id": 15418676905,
+          "sizeBytes": 3017,
+          "digest": "sha256:33010aebd1e02976296b380d9abded3b16e0f041a10e092e22e6ab6a79fa0f17",
+          "bytesInspected": false
+        },
+        {
+          "name": "compose-evidence",
+          "id": 15418519902,
+          "sizeBytes": 16948,
+          "digest": "sha256:d7b8e83ecd6b4a195ed05721dc3623bc0fec66698ea0402d6494d59084f8599d",
+          "bytesInspected": false
+        }
+      ]
     }
   ]
 }

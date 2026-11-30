@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "taskId": "EDITOR-01AG",
   "title": "Accessible storyboard scene drag reordering",
-  "recordedAtUtc": "2026-11-30T19:58:00.829Z",
+  "recordedAtUtc": "2026-11-30T21:26:19.421Z",
   "status": "source_fix_local_checks_passed_exact_ci_pending",
-  "baseCommit": "6b5859a01052624fd14a7dbcfddc730e38e72e3e",
+  "baseCommit": "0477b221013324d28e417355bccc7c131dcffaad",
   "behavior": {
     "added": [
       "Dedicated scene grip supports pointer drag-and-drop before or after another scene.",
@@ -56,10 +56,11 @@
       "apps/web/app/use-draft-persistence.ts",
       "apps/web/app/use-revision-persistence.ts",
       "tests/ui/media.spec.ts",
-      "tests/revision-persistence.test.ts"
+      "tests/revision-persistence.test.ts",
+      "apps/web/app/globals.css"
     ],
     "diffCheck": true,
-    "ownedBrowserVerifier": "Blocked before browser assertions: Fontconfig could not load the default config and FFmpeg exited 3221225477 during Windows media fixture setup using owned Redis 6394 and SMTP 1028. No local browser pass is claimed.",
+    "ownedBrowserVerifier": "The standard Windows media verifier stops before browser assertions at Fontconfig/FFmpeg setup. A separate focused local browser reproduction exercised reorder, save/reopen and the 320px overflow check, then stopped at render with a generic worker error under local Redis 3.0.504; no complete media browser pass is claimed.",
     "liveProvidersUsed": false,
     "userServicesOrVolumesUsedAsFixtures": false,
     "antigravityWorktreesTouched": false,
@@ -75,8 +76,8 @@
         "Python/HarfBuzz helper invocation is unavailable in the local test process"
       ]
     },
-    "playwrightTestListing": "media.spec.ts discovered 1 test; listing only, not execution",
-    "browserReproduction": "Standalone headless Chrome native drag/drop delivered dragstart/drop, but full app browser flow remains unrun locally because the owned Windows media fixture fails at Fontconfig/FFmpeg setup."
+    "playwrightTestListing": "media.spec.ts discovered 1 test; focused reproduction reached reorder/save/reopen and the 320px layout assertion, then stopped at rendering. No complete local media pass.",
+    "browserReproduction": "Pointer tracing reproduced pointer/mouse events without native dragstart/drop and exposed a prefixed DOM ID versus raw scene UUID mismatch. After the pointer fallback/ID fix, reorder, save/reopen and the 320px overflow assertion advanced; the later render did not complete in this local Redis environment."
   },
   "publication": {
     "status": "source_fix_exact_published_commit_ci_pending",
@@ -204,6 +205,73 @@
           "zipEntries": 749,
           "crcCheck": "PASS"
         }
+      },
+      {
+        "runId": 46501801211,
+        "runNumber": 286,
+        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46501801211",
+        "sourceCommit": "0477b221013324d28e417355bccc7c131dcffaad",
+        "sourceTree": "f2b0760bd487be7fc0b7d82738e4623ccb30c8fc",
+        "createdAtUtc": "2026-11-30T20:02:43Z",
+        "completedAtUtc": "2026-11-30T20:18:22Z",
+        "conclusion": "failure",
+        "jobs": [
+          {
+            "id": 142141492500,
+            "name": "Native populated upgrade and migration recovery",
+            "steps": 11,
+            "conclusion": "success"
+          },
+          {
+            "id": 142141492933,
+            "name": "Disposable Compose and native restore",
+            "steps": 8,
+            "conclusion": "success"
+          },
+          {
+            "id": 142141492052,
+            "name": "Native application verification",
+            "steps": 22,
+            "conclusion": "failure",
+            "failedStep": "Verify native application flows"
+          }
+        ],
+        "failureDetail": "GitHub Actions run/job metadata identifies the failed step but not the failing browser assertion; the official logs route returned HTTP 403.",
+        "jobLogs": {
+          "httpStatus": 403,
+          "downloaded": false,
+          "alternateRouteUsed": false
+        },
+        "artifacts": [
+          {
+            "name": "browser-evidence",
+            "id": 15420210784,
+            "sizeBytes": 14189880,
+            "digest": "sha256:02d64d88245ec2cae3c4d3b70843e7f0ad545a05a8261f7756fb9817499fcf9f",
+            "bytesInspected": false
+          },
+          {
+            "name": "native-upgrade-evidence",
+            "id": 15419181211,
+            "sizeBytes": 935,
+            "digest": "sha256:e7f049662ffcbee9588737c320a59915ef6d1782d96d05e23e1a81257550dc2e",
+            "bytesInspected": false
+          },
+          {
+            "name": "postgres-pitr-evidence",
+            "id": 15418676905,
+            "sizeBytes": 3017,
+            "digest": "sha256:33010aebd1e02976296b380d9abded3b16e0f041a10e092e22e6ab6a79fa0f17",
+            "bytesInspected": false
+          },
+          {
+            "name": "compose-evidence",
+            "id": 15418519902,
+            "sizeBytes": 16948,
+            "digest": "sha256:d7b8e83ecd6b4a195ed05721dc3623bc0fec66698ea0402d6494d59084f8599d",
+            "bytesInspected": false
+          }
+        ]
       }
     ]
   },
@@ -212,5 +280,5 @@
     "Pointer drag-and-drop is unavailable on some touch devices; the existing move buttons remain the touch and keyboard path.",
     "EDITOR-01 remains partial; broader device, platform, language, ASR/audio, effects, live-provider and full-master acceptance remain open."
   ],
-  "nextAction": "Run fresh exact three-job CI for the autosave-during-drag fix; inspect all jobs and required steps, then reconcile the final receipt and portable source package."
+  "nextAction": "Publish the pointer-reorder and 320px layout fixes, run and inspect all three jobs and all required steps on that exact commit, then reconcile the final source package and receipt."
 }

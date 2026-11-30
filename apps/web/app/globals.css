@@ -2359,6 +2359,9 @@ details > .form-grid {
   align-items: start;
   gap: 1.5rem;
 }
+.editor-layout > * {
+  min-width: 0;
+}
 .editor-fields fieldset {
   padding: 0;
   margin: 0;
@@ -2369,6 +2372,8 @@ details > .form-grid {
 }
 .editor-fields .panel {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
   gap: 1.25rem;
 }
 .editor-fields input,
@@ -2557,6 +2562,8 @@ details > .form-grid {
 }
 .scene-drag-handle {
   cursor: grab;
+  touch-action: none;
+  user-select: none;
 }
 .scene-drag-handle:active {
   cursor: grabbing;
@@ -2898,7 +2905,7 @@ details > .form-grid {
 }
 @media (max-width: 1000px) {
   .editor-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .editor-aside {
     grid-template-columns: 1fr 1fr;
@@ -2939,7 +2946,7 @@ details > .form-grid {
     padding: 1.25rem;
   }
   .editor-fields .form-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .library-toolbar {
     padding: 1rem;

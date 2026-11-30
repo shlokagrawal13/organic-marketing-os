@@ -170,6 +170,13 @@ export default function ContentWorkspace({
   const campaignDialog = useRef<HTMLDialogElement>(null);
   const selectionGeneration = useRef(0);
   const draggedSceneId = useRef<string | null>(null);
+  const scenePointerDrag = useRef<{
+    id: string;
+    pointerId: number;
+    startX: number;
+    startY: number;
+    active: boolean;
+  } | null>(null);
   const [sceneDragActive, setSceneDragActive] = useState(false);
   const [sceneDropTarget, setSceneDropTarget] = useState<{
     id: string;
@@ -347,6 +354,7 @@ export default function ContentWorkspace({
     position: "before" | "after",
   ) {
     const sourceId = draggedSceneId.current;
+    scenePointerDrag.current = null;
     draggedSceneId.current = null;
     setSceneDragActive(false);
     setSceneDropTarget(null);
@@ -373,6 +381,77 @@ export default function ContentWorkspace({
       `Scene moved to position ${nextPosition}. Save the draft to keep the new order.`,
     );
   }
+  const reorderSceneAtDropTargetRef = useRef(reorderSceneAtDropTarget);
+  reorderSceneAtDropTargetRef.current = reorderSceneAtDropTarget;
+  useEffect(() => {
+    function clearPointerDrag() {
+      scenePointerDrag.current = null;
+      draggedSceneId.current = null;
+      setSceneDragActive(false);
+      setSceneDropTarget(null);
+    }
+    function dropTargetAt(x: number, y: number, sourceId: string) {
+      const target = document
+        .elementFromPoint(x, y)
+        ?.closest<HTMLElement>(".scene-card");
+      const targetId = target?.dataset.sceneId;
+      if (!target || !targetId || targetId === sourceId) return null;
+      const bounds = target.getBoundingClientRect();
+      return {
+        id: targetId,
+        position: (y < bounds.top + bounds.height / 2
+          ? "before"
+          : "after") as "before" | "after",
+      };
+    }
+    function onPointerMove(event: PointerEvent) {
+      const drag = scenePointerDrag.current;
+      if (!drag || event.pointerId !== drag.pointerId) return;
+      if (!drag.active) {
+        if (
+          Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) <
+          6
+        )
+          return;
+        drag.active = true;
+      }
+      event.preventDefault();
+      const target = dropTargetAt(event.clientX, event.clientY, drag.id);
+      setSceneDropTarget((previous) =>
+        previous?.id === target?.id &&
+        previous?.position === target?.position
+          ? previous
+          : target,
+      );
+    }
+    function onPointerUp(event: PointerEvent) {
+      const drag = scenePointerDrag.current;
+      if (!drag || event.pointerId !== drag.pointerId) return;
+      const target = drag.active
+        ? dropTargetAt(event.clientX, event.clientY, drag.id)
+        : null;
+      if (target)
+        reorderSceneAtDropTargetRef.current(target.id, target.position);
+      else clearPointerDrag();
+    }
+    function onPointerCancel(event: PointerEvent) {
+      if (scenePointerDrag.current?.pointerId === event.pointerId)
+        clearPointerDrag();
+    }
+    window.addEventListener("pointermove", onPointerMove, {
+      capture: true,
+      passive: false,
+    });
+    window.addEventListener("pointerup", onPointerUp, true);
+    window.addEventListener("pointercancel", onPointerCancel, true);
+    window.addEventListener("blur", clearPointerDrag);
+    return () => {
+      window.removeEventListener("pointermove", onPointerMove, true);
+      window.removeEventListener("pointerup", onPointerUp, true);
+      window.removeEventListener("pointercancel", onPointerCancel, true);
+      window.removeEventListener("blur", clearPointerDrag);
+    };
+  }, []);
   function hydrateClaimResolutions(data: Any) {
     const saved = new Map(
       (data.claimReview?.resolutions || []).map((resolution: Any) => [
@@ -810,6 +889,7 @@ export default function ContentWorkspace({
                               : ""
                           }`}
                           id={`scene-${s.id}`}
+                          data-scene-id={s.id}
                           key={s.id}
                           onDragOver={(event) => {
                             if (
@@ -888,7 +968,29 @@ export default function ContentWorkspace({
                                   busy ||
                                   detail.item.status === "ARCHIVED"
                                 }
+                                onPointerDown={(event) => {
+                                  if (
+                                    event.button !== 0 ||
+                                    !event.isPrimary ||
+                                    !editable ||
+                                    busy ||
+                                    detail.item.status === "ARCHIVED"
+                                  )
+                                    return;
+                                  scenePointerDrag.current = {
+                                    id: s.id,
+                                    pointerId: event.pointerId,
+                                    startX: event.clientX,
+                                    startY: event.clientY,
+                                    active: false,
+                                  };
+                                  draggedSceneId.current = s.id;
+                                  setSceneDragActive(true);
+                                  setSceneDropTarget(null);
+                                  setSceneReorderAnnouncement("");
+                                }}
                                 onDragStart={(event) => {
+                                  scenePointerDrag.current = null;
                                   draggedSceneId.current = s.id;
                                   setSceneDragActive(true);
                                   setSceneDropTarget(null);

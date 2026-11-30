@@ -1,6 +1,8 @@
 ## EDITOR-01AG accessible storyboard scene reordering - 2026-12-01
 
-Added a race-safe draft autosave pause during scene drag, preserving the existing tenant/revision, dirty-state and approval/save contracts. The browser flow now checks the live reorder announcement before the order assertion; focused autosave eligibility coverage was added. API/web production builds and 6/6 focused scene-order/autosave units pass, along with scoped Prettier checks, Playwright test discovery and diff checks. Exact CI #284 and #285 passed recovery and Compose but failed native application flows. The user-provided #285 screenshot shows the first reorder assertion failed at tests/ui/media.spec.ts:195 (73 browser checks passed, 1 failed). Fresh exact CI for the fix is pending.
+Added a pointer fallback for scene reordering while retaining native drag-and-drop, 6px movement threshold, stable raw scene IDs, cancellation cleanup and existing keyboard/touch move buttons. The saved-draft autosave pause remains active only for a drag. Constrained editor grid tracks fix the 320px horizontal overflow found during browser reproduction. Existing tenant/revision, dirty-state, approval and save contracts remain.
+
+Runs #284, #285 and #286 passed populated-upgrade/recovery (11/11) and Compose/restore (8/8), but failed native application verification. The #285 screenshot identifies the first reorder assertion (73 passed, 1 failed); #286's exact assertion is unknown because official logs return HTTP 403. Local tracing reproduced missing native dragstart/drop and a raw scene-ID mismatch; the focused browser flow then exercised reorder/save/reopen and 320px layout before local rendering stalled with a generic worker error under Redis 3.0.504. API/web builds, 6/6 focused units, CSS Prettier, Playwright discovery and diff check pass. No full local media pass is claimed; fresh exact three-job CI is pending.
 
 ## EDITOR-01AF final CI and package closure - 2026-11-30
 
