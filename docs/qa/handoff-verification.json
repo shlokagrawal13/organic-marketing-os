@@ -1,7 +1,7 @@
 {
-  "checkpointRevision": "notify01p-local-verified-security-pending-20261118",
+  "checkpointRevision": "notify01p-source-ci-verified-docs-closure-pending-20261130",
   "applicationVersion": "0.9.2",
-  "verifiedDate": "2026-11-04",
+  "verifiedDate": "2026-11-30",
   "lastVerifiedPublication": {
     "taskId": "UX-01J",
     "commit": "bea0036f24706b82ef2999fc1d892c235a7c6e4f",
@@ -1174,8 +1174,10 @@
   },
   "currentVerification": {
     "taskId": "NOTIFY-01P",
-    "status": "local_verified_ci_pending",
+    "status": "source_exact_ci_verified_docs_closure_ci_pending",
     "baseCommit": "44ce15eed6b2ecbf27390fd965786841edd69a58",
+    "sourceCommit": "7f2ac0bbe4586fd5e12428b5f7c4974a06f4b498",
+    "sourceTree": "4d7775486a4f6d77b04a336de91995f80914480d",
     "local": {
       "apiProductionBuild": true,
       "webProductionBuild": true,
@@ -1185,7 +1187,7 @@
       "notificationBrowser": "7/7 using production web mode, owned Redis 6391, owned SMTP 1026 and installed Chrome",
       "workerRecoveryAssertionAdded": true,
       "workerRecoveryExecutedLocally": false,
-      "workerRecoveryNote": "Focused harness has no recovery-only mode; exact CI must execute the changed stale-worker recovery assertion.",
+      "workerRecoveryNote": "The focused harness has no recovery-only mode; the changed stale-worker recovery assertion passed in exact native application CI run 46410378156.",
       "diffCheck": true,
       "prettierWholeFileCheck": "The whole-file check reports existing style differences in eight legacy files; no mass formatting churn was applied. Changed hunks follow nearby style.",
       "fixtureCleanup": true,
@@ -1200,11 +1202,11 @@
       "prismaVersion": "6.19.3",
       "effectOverride": "3.22.5 under @prisma/config",
       "prismaGenerate": true,
-      "fullWindowsUnit": "310/434 passed; 124 environment-dependent failures (unavailable fonts, FFmpeg/librsvg decoding and Python renderer support)",
-      "officialPackageHandoffCheck": "pending; configurePythonEnvironment returns Unsupported dynamic tool namespace: null"
+      "fullWindowsUnit": "310/434 passed; 124 environment-dependent failures (unavailable fonts, FFmpeg/librsvg decoding and Python renderer support); exact Linux CI suite passed.",
+      "officialPackageHandoffCheck": "PASS: python scripts/package_handoff.py --check using C:\\Python314\\python.exe after docs reconciliation and manifest regeneration; 744 source/context/evidence files, no included-file drift."
     },
     "securityGate": {
-      "status": "resolved_locally",
+      "status": "resolved_in_exact_source_ci",
       "pinnedNextVersion": "16.4.6",
       "prismaVersion": "6.19.3",
       "effectOverride": "3.22.5 under @prisma/config",
@@ -1217,21 +1219,157 @@
         "fullVulnerabilities": 0,
         "cleanNpmCi": true
       },
-      "resolution": "Same-major Next security upgrade and safe effect 3.x override; Prisma was not downgraded."
+      "resolution": "Same-major Next security upgrade and safe effect 3.x override; Prisma was not downgraded. Exact run 46410378156 passed all CI audits with zero vulnerabilities."
     },
-    "exactCi": null,
+    "exactCi": {
+      "runId": 46410378156,
+      "runNumber": 280,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46410378156",
+      "sourceCommit": "7f2ac0bbe4586fd5e12428b5f7c4974a06f4b498",
+      "status": "completed",
+      "conclusion": "success",
+      "allThreeJobsAndEveryRequiredStepPassed": true,
+      "requiredSteps": 41,
+      "jobs": [
+        {
+          "name": "Native application verification",
+          "id": 141819432903,
+          "requiredSteps": 22,
+          "conclusion": "success"
+        },
+        {
+          "name": "Disposable Compose and native restore",
+          "id": 141819432867,
+          "requiredSteps": 8,
+          "conclusion": "success"
+        },
+        {
+          "name": "Native populated upgrade and migration recovery",
+          "id": 141819432525,
+          "requiredSteps": 11,
+          "conclusion": "success"
+        }
+      ],
+      "results": {
+        "browser": 74,
+        "migrations": 26,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0,
+        "changedStaleWorkerRecoveryAssertionPassed": true,
+        "exactCoreLogConclusion": "Verification passed against configured native PostgreSQL and Redis."
+      },
+      "artifacts": [
+        {
+          "name": "compose-evidence",
+          "id": 15375665925,
+          "sizeBytes": 16930,
+          "digest": "sha256:b21b49a6a458c9923402cd26c918de7a804cd35a401d21bd48c04d39bc98cd51",
+          "bytesInspected": false
+        },
+        {
+          "name": "browser-evidence",
+          "id": 15374763042,
+          "sizeBytes": 15243312,
+          "digest": "sha256:0e6d43afc5e9f791773f58e603b73f0a3d7a77b71faab5e62fd372601c046700",
+          "bytesInspected": false
+        },
+        {
+          "name": "postgres-pitr-evidence",
+          "id": 15374385254,
+          "sizeBytes": 3016,
+          "digest": "sha256:d30218505a33ad43ef09e8a26e418939d3afb81d72ae4206cf263ef4ca2e58fb",
+          "bytesInspected": false
+        },
+        {
+          "name": "native-upgrade-evidence",
+          "id": 15373349027,
+          "sizeBytes": 932,
+          "digest": "sha256:17795a2d9b7f978055efdb2d00520dfd1c1038ca782e68f6a379ad121b544fdb",
+          "bytesInspected": false
+        }
+      ],
+      "artifactInspectionLimit": "Artifact names, sizes and API digests were recorded; ZIP bytes and embedded reports remain uninspected because configured artifact/log routes returned proxy/auth 401/403. No policy bypass was used."
+    },
     "publication": {
-      "status": "not_pushed_waiting_exact_ci",
-      "exactCi": null,
+      "status": "source_exact_ci_verified_docs_closure_ci_pending",
+      "exactCi": {
+        "runId": 46410378156,
+        "runNumber": 280,
+        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46410378156",
+        "sourceCommit": "7f2ac0bbe4586fd5e12428b5f7c4974a06f4b498",
+        "status": "completed",
+        "conclusion": "success",
+        "allThreeJobsAndEveryRequiredStepPassed": true,
+        "requiredSteps": 41,
+        "jobs": [
+          {
+            "name": "Native application verification",
+            "id": 141819432903,
+            "requiredSteps": 22,
+            "conclusion": "success"
+          },
+          {
+            "name": "Disposable Compose and native restore",
+            "id": 141819432867,
+            "requiredSteps": 8,
+            "conclusion": "success"
+          },
+          {
+            "name": "Native populated upgrade and migration recovery",
+            "id": 141819432525,
+            "requiredSteps": 11,
+            "conclusion": "success"
+          }
+        ],
+        "results": {
+          "browser": 74,
+          "migrations": 26,
+          "productionAuditVulnerabilities": 0,
+          "fullAuditVulnerabilities": 0,
+          "changedStaleWorkerRecoveryAssertionPassed": true,
+          "exactCoreLogConclusion": "Verification passed against configured native PostgreSQL and Redis."
+        },
+        "artifacts": [
+          {
+            "name": "compose-evidence",
+            "id": 15375665925,
+            "sizeBytes": 16930,
+            "digest": "sha256:b21b49a6a458c9923402cd26c918de7a804cd35a401d21bd48c04d39bc98cd51",
+            "bytesInspected": false
+          },
+          {
+            "name": "browser-evidence",
+            "id": 15374763042,
+            "sizeBytes": 15243312,
+            "digest": "sha256:0e6d43afc5e9f791773f58e603b73f0a3d7a77b71faab5e62fd372601c046700",
+            "bytesInspected": false
+          },
+          {
+            "name": "postgres-pitr-evidence",
+            "id": 15374385254,
+            "sizeBytes": 3016,
+            "digest": "sha256:d30218505a33ad43ef09e8a26e418939d3afb81d72ae4206cf263ef4ca2e58fb",
+            "bytesInspected": false
+          },
+          {
+            "name": "native-upgrade-evidence",
+            "id": 15373349027,
+            "sizeBytes": 932,
+            "digest": "sha256:17795a2d9b7f978055efdb2d00520dfd1c1038ca782e68f6a379ad121b544fdb",
+            "bytesInspected": false
+          }
+        ],
+        "artifactInspectionLimit": "Artifact names, sizes and API digests were recorded; ZIP bytes and embedded reports remain uninspected because configured artifact/log routes returned proxy/auth 401/403. No policy bypass was used."
+      },
       "sourcePackage": null,
       "finalReceipt": null,
-      "required": "All three jobs and every required step on the exact final published commit; then create one portable source ZIP and paired external receipt."
+      "required": "A fresh documentation closure commit must pass all three jobs/every required step on its own exact published commit; then create one portable source ZIP and paired external receipt."
     },
-    "nextAction": "Finish local continuity reconciliation and handoff/manifest checks; publish the reviewed commit and inspect all three GitHub Actions jobs/every required step on that exact commit. Create the fresh portable source ZIP and paired external receipt after exact CI succeeds.",
+    "nextAction": "The published source commit 7f2ac0b passed exact run 46410378156 (all three jobs, 41 required steps). Handoff records and CHECKPOINT_MANIFEST now reconcile, and python scripts/package_handoff.py --check passes for 744 files with no drift. Commit/push this docs closure, inspect all three jobs/every required step on that exact commit, then create the paired source ZIP and external receipt.",
     "implementationCommit": "cd8db0fe98f15c0aa894a91463b51bacb86c9a67",
     "securityCommit": "3e452dfecab06c47b5e22943b68f93a8fcabfb75"
   },
-  "recordedAtUtc": "2026-11-17T19:05:12.265Z",
+  "recordedAtUtc": "2026-11-30T12:12:58.035Z",
   "ux01f": {
     "taskId": "UX-01F",
     "status": "exact_final_commit_verified_external_receipt_imported",

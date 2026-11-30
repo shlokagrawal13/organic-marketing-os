@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "project": "Organic Marketing OS",
   "applicationVersion": "0.9.2",
-  "checkpointRevision": "notify01p-local-verified-ci-pending-20261130",
-  "savedAtUtc": "2026-11-30T11:16:54.537Z",
-  "currentMilestone": "NOTIFY-01P adds a durable actor-scoped notification when a text AI job (strategy, content or scene) is committed FAILED by normal worker handling or stale-heartbeat recovery. A strict tenant-bound single-job API read and same-workspace notification link open the exact job, including older jobs outside the latest 50 and scene jobs hidden from normal history. No schema, migration, provider, credit-ledger, media-generation or deployment contract changed.",
+  "checkpointRevision": "notify01p-source-ci-verified-docs-closure-pending-20261130",
+  "savedAtUtc": "2026-11-30T12:16:40.090Z",
+  "currentMilestone": "NOTIFY-01P adds a durable actor-scoped notification when a text AI job (strategy, content or scene) is committed FAILED by normal worker handling or stale-heartbeat recovery. A strict tenant-bound single-job API read and same-workspace notification link open the exact job, including older jobs outside the latest 50 and scene jobs hidden from normal history. No schema, migration, provider, credit-ledger, media-generation or deployment contract changed. Source commit 7f2ac0bbe4586fd5e12428b5f7c4974a06f4b498 passed exact run 46410378156 across all three jobs and 41 required steps. The official package handoff check passed after docs reconciliation and manifest regeneration for 744 files with no drift. This checkpoint snapshot precedes the docs closure commit's own exact CI and paired external source package/receipt.",
   "activeTaskId": "NOTIFY-01P",
   "workInProgress": true,
   "policy01bRecovery": {
@@ -75,7 +75,7 @@
     "publicTree": "71563c7c27216d0ffc3ef32233998821881b157f"
   },
   "nextTaskId": "NOTIFY-01P",
-  "nextAction": "Finish local continuity reconciliation and handoff/manifest checks; publish the reviewed commit and inspect all three GitHub Actions jobs/every required step on that exact commit. Create the fresh portable source ZIP and paired external receipt after exact CI succeeds.",
+  "nextAction": "The published source commit 7f2ac0b passed exact run 46410378156 (all three jobs, 41 required steps). Handoff records and CHECKPOINT_MANIFEST now reconcile, and python scripts/package_handoff.py --check passes for 744 files with no drift. Commit/push this docs closure, inspect all three jobs/every required step on that exact commit, then create the paired source ZIP and external receipt.",
   "userIntent": [
     "Build the full supplied V3 specification while preserving the existing architecture.",
     "Do routine implementation and verification independently; do not assign routine testing to the user.",
@@ -6790,8 +6790,8 @@
   "repository": {
     "remote": "https://github.com/shlokagrawal13/organic-marketing-os.git",
     "branch": "main",
-    "commit": "3e452dfecab06c47b5e22943b68f93a8fcabfb75",
-    "status": "NOTIFY01P_SECURITY_RESOLVED_LOCAL_CI_PENDING",
+    "commit": "7f2ac0bbe4586fd5e12428b5f7c4974a06f4b498",
+    "status": "NOTIFY01P_SOURCE_EXACT_CI_VERIFIED_DOCS_CLOSURE_CI_PENDING",
     "excludedTarget": "https://github.com/shlokagrawal13/OrganicMarketing.git",
     "abandonedPreparation": {
       "localCommit": "3eb01d9d1588a5460e212014760873cffcb04863",
@@ -6804,11 +6804,11 @@
     },
     "visibility": "public",
     "id": 1389748509,
-    "sourceTree": "e25eaf5f1f947e0c7fd8d286e50117cb72d5bd3d",
+    "sourceTree": "4d7775486a4f6d77b04a336de91995f80914480d",
     "independentRootCommit": "40e552455688260db0c878b162535e41bb39bfb6",
     "commitMeaning": "NOTIFY-01G exact implementation commit a7c6e1c216678c36ba4ce225a4cb606dee321a49 passed run 43129027400; the continuity records and portable package are paired with this verified source.",
     "latestHeadCommand": "git rev-parse origin/main or GitHub branch main; latest 0.9.2 source commit is recorded explicitly here.",
-    "lastLocalCheckpointCommit": "3e452dfecab06c47b5e22943b68f93a8fcabfb75",
+    "lastLocalCheckpointCommit": "7f2ac0bbe4586fd5e12428b5f7c4974a06f4b498",
     "uploadGate": {
       "taskId": "UX-01E",
       "status": "local_verified_own_exact_commit_ci_pending",
@@ -8142,20 +8142,21 @@
     },
     {
       "id": "NOTIFY-01P",
-      "state": "local_verified_ci_pending",
-      "status": "local_verified_ci_pending",
+      "state": "source_exact_ci_verified_docs_closure_ci_pending",
+      "status": "source_exact_ci_verified_docs_closure_ci_pending",
       "title": "Text AI failure notification and exact tenant-safe job deep link",
-      "completedIncrement": "Next.js 16.4.6 and effect 3.22.5 override clear npm audits; clean install, Prisma/API/web builds and focused 35 unit/12 HTTP/7 browser checks pass. Full Windows suite has 124 environment failures; stale-worker assertion and exact CI remain pending.",
-      "currentBlocker": "No source blocker; official package handoff check, publication and exact three-job CI remain pending. Python environment setup tool currently errors.",
-      "nextAction": "Finish local continuity reconciliation and handoff/manifest checks; publish the reviewed commit and inspect all three GitHub Actions jobs/every required step on that exact commit. Create the fresh portable source ZIP and paired external receipt after exact CI succeeds.",
+      "completedIncrement": "Next.js/effect security updates, clean install, builds, focused 35 unit/12 HTTP/7 browser checks and exact source CI are verified. Run 46410378156 passed all three jobs and 41 required steps, including stale-worker recovery, 74 browser tests, 26 migrations and zero audits. The official package handoff check passed after docs reconciliation and manifest regeneration for 744 files with no drift.",
+      "currentBlocker": "Source CI, handoff records, manifest regeneration and the official package handoff check are complete. The documentation closure must now pass all three exact-commit CI jobs before the paired source ZIP and external receipt are created.",
+      "nextAction": "The published source commit 7f2ac0b passed exact run 46410378156 (all three jobs, 41 required steps). Handoff records and CHECKPOINT_MANIFEST now reconcile, and python scripts/package_handoff.py --check passes for 744 files with no drift. Commit/push this docs closure, inspect all three jobs/every required step on that exact commit, then create the paired source ZIP and external receipt.",
       "currentEvidence": "docs/qa/notify01p-evidence.json",
       "securityCommit": "3e452dfecab06c47b5e22943b68f93a8fcabfb75"
     }
   ],
   "lastChanges": [
+    "2026-11-30 NOTIFY-01P exact source CI: run 46410378156 passed all 3 jobs/41 required steps on 7f2ac0bbe4586fd5e12428b5f7c4974a06f4b498; 74 browser cases, 26 migrations, stale-worker recovery and zero audits verified.",
     "2026-11-30 NOTIFY-01P security gate resolved in 3e452dfecab06c47b5e22943b68f93a8fcabfb75: Next.js 16.4.6, Prisma 6.19.3 preserved, @prisma/config effect override 3.22.5; clean install and production/full audits have zero vulnerabilities.",
     "2026-11-30 NOTIFY-01P local verification: Prisma generation, API/web production builds, focused notification 35/35 unit, 12/12 HTTP, 7/7 browser pass; Windows full suite 310/434 with 124 environment failures; stale-worker recovery assertion remains for exact CI.",
-    "2026-11-30 NOTIFY-01P documentation/checkpoint reconciliation underway; exact publication CI, source package and external receipt remain pending.",
+    "2026-11-30 NOTIFY-01P source 7f2ac0bbe4586fd5e12428b5f7c4974a06f4b498 is published and exact run 46410378156 passed all three jobs/41 required steps. The official package handoff check passed for 744 files; final docs closure CI and external package/receipt remain pending.",
     "NOTIFY-01O implementation d4681ba3be43f907a547935b13aac9a42aee5507 passed exact run 43881394742; continuity 463585b5268cec10416287dd361de82c9ff1df89 passed 43885421548; final 071e8ea14f5fabda4f2a166b4aa3f656ff111ebc passed 43891569037. All three jobs and 41 required steps passed on each; final artifact names, sizes and digests are recorded, while artifact/report byte inspection remains blocked by proxy/auth routes.",
     "NOTIFY-01O final reconciliation used 071e8ea14f5fabda4f2a166b4aa3f656ff111ebc after superseded run 43889901466 stopped at pinned CJK-font installation; bounded retry/backoff fixed the environment failure without changing pinned bytes or checksums.",
     "NOTIFY-01O local verification passed Prisma generation, API/web production builds, 35/35 focused notification units, formatting/diff checks and 6/6 focused browser cases using owned Redis 6391 and SMTP 1026; project Compose containers/volumes were preserved and health-checked after verification.",
@@ -8320,10 +8321,18 @@
   "checkpointVerificationEvidence": "docs/qa/notify01p-evidence.json",
   "latestStatus": {
     "taskId": "NOTIFY-01P",
-    "status": "local_verified_ci_pending",
+    "status": "source_exact_ci_verified_docs_closure_ci_pending",
     "implementationCommit": "cd8db0fe98f15c0aa894a91463b51bacb86c9a67",
     "securityCommit": "3e452dfecab06c47b5e22943b68f93a8fcabfb75",
-    "nextAction": "Finish local continuity reconciliation and handoff/manifest checks; publish the reviewed commit and inspect all three GitHub Actions jobs/every required step on that exact commit. Create the fresh portable source ZIP and paired external receipt after exact CI succeeds."
+    "nextAction": "The published source commit 7f2ac0b passed exact run 46410378156 (all three jobs, 41 required steps). Handoff records and CHECKPOINT_MANIFEST now reconcile, and python scripts/package_handoff.py --check passes for 744 files with no drift. Commit/push this docs closure, inspect all three jobs/every required step on that exact commit, then create the paired source ZIP and external receipt.",
+    "exactCi": {
+      "runId": 46410378156,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46410378156",
+      "sourceCommit": "7f2ac0bbe4586fd5e12428b5f7c4974a06f4b498",
+      "conclusion": "success",
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "requiredSteps": 41
+    }
   },
   "previousLatestStatus": {
     "taskId": "NOTIFY-01M",
@@ -8471,7 +8480,7 @@
   "activeTask": {
     "id": "NOTIFY-01P",
     "title": "Text AI failure notification and exact tenant-safe job deep link",
-    "status": "local_verified_ci_pending"
+    "status": "source_exact_ci_verified_docs_closure_ci_pending"
   },
   "workspaceRecovery": {
     "status": "POLICY01B_exact_source_recovered_and_freshly_verified",
@@ -8485,7 +8494,7 @@
   },
   "pendingPublication": {
     "taskId": "NOTIFY-01P",
-    "status": "local_verified_ci_pending",
+    "status": "source_exact_ci_verified_docs_closure_ci_pending",
     "baseCommit": "44ce15eed6b2ecbf27390fd965786841edd69a58",
     "paths": [
       "AGENTS.md",
@@ -8524,9 +8533,16 @@
       "package-lock.json",
       "apps/web/next.config.mjs"
     ],
-    "required": "Finish continuity/handoff checks, then publish and inspect all three jobs/every required step on the exact final commit. Create the paired portable source ZIP and external receipt after exact CI succeeds.",
+    "required": "The docs closure must pass all three jobs/every required step on its exact published commit; then create one portable source ZIP and paired external receipt.",
     "implementationCommit": "cd8db0fe98f15c0aa894a91463b51bacb86c9a67",
-    "securityCommit": "3e452dfecab06c47b5e22943b68f93a8fcabfb75"
+    "securityCommit": "3e452dfecab06c47b5e22943b68f93a8fcabfb75",
+    "sourceCommit": "7f2ac0bbe4586fd5e12428b5f7c4974a06f4b498",
+    "sourceTree": "4d7775486a4f6d77b04a336de91995f80914480d",
+    "sourceExactCiRunId": 46410378156,
+    "sourceExactCiUrl": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46410378156",
+    "finalCommitCiRequired": true,
+    "finalSourcePackage": null,
+    "finalReceipt": null
   },
   "previousNotificationPublication": {
     "taskId": "NOTIFY-01M",
@@ -9194,8 +9210,10 @@
   },
   "currentVerification": {
     "taskId": "NOTIFY-01P",
-    "status": "local_verified_ci_pending",
+    "status": "source_exact_ci_verified_docs_closure_ci_pending",
     "baseCommit": "44ce15eed6b2ecbf27390fd965786841edd69a58",
+    "sourceCommit": "7f2ac0bbe4586fd5e12428b5f7c4974a06f4b498",
+    "sourceTree": "4d7775486a4f6d77b04a336de91995f80914480d",
     "local": {
       "apiProductionBuild": true,
       "webProductionBuild": true,
@@ -9205,7 +9223,7 @@
       "notificationBrowser": "7/7 using production web mode, owned Redis 6391, owned SMTP 1026 and installed Chrome",
       "workerRecoveryAssertionAdded": true,
       "workerRecoveryExecutedLocally": false,
-      "workerRecoveryNote": "Focused harness has no recovery-only mode; exact CI must execute the changed stale-worker recovery assertion.",
+      "workerRecoveryNote": "The focused harness has no recovery-only mode; the changed stale-worker recovery assertion passed in exact native application CI run 46410378156.",
       "diffCheck": true,
       "prettierWholeFileCheck": "The whole-file check reports existing style differences in eight legacy files; no mass formatting churn was applied. Changed hunks follow nearby style.",
       "fixtureCleanup": true,
@@ -9220,11 +9238,11 @@
       "prismaVersion": "6.19.3",
       "effectOverride": "3.22.5 under @prisma/config",
       "prismaGenerate": true,
-      "fullWindowsUnit": "310/434 passed; 124 environment-dependent failures (unavailable fonts, FFmpeg/librsvg decoding and Python renderer support)",
-      "officialPackageHandoffCheck": "pending; configurePythonEnvironment returns Unsupported dynamic tool namespace: null"
+      "fullWindowsUnit": "310/434 passed; 124 environment-dependent failures (unavailable fonts, FFmpeg/librsvg decoding and Python renderer support); exact Linux CI suite passed.",
+      "officialPackageHandoffCheck": "PASS: python scripts/package_handoff.py --check using C:\\Python314\\python.exe after docs reconciliation and manifest regeneration; 744 source/context/evidence files, no included-file drift."
     },
     "securityGate": {
-      "status": "resolved_locally",
+      "status": "resolved_in_exact_source_ci",
       "pinnedNextVersion": "16.4.6",
       "prismaVersion": "6.19.3",
       "effectOverride": "3.22.5 under @prisma/config",
@@ -9237,17 +9255,153 @@
         "fullVulnerabilities": 0,
         "cleanNpmCi": true
       },
-      "resolution": "Same-major Next security upgrade and safe effect 3.x override; Prisma was not downgraded."
+      "resolution": "Same-major Next security upgrade and safe effect 3.x override; Prisma was not downgraded. Exact run 46410378156 passed all CI audits with zero vulnerabilities."
     },
-    "exactCi": null,
+    "exactCi": {
+      "runId": 46410378156,
+      "runNumber": 280,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46410378156",
+      "sourceCommit": "7f2ac0bbe4586fd5e12428b5f7c4974a06f4b498",
+      "status": "completed",
+      "conclusion": "success",
+      "allThreeJobsAndEveryRequiredStepPassed": true,
+      "requiredSteps": 41,
+      "jobs": [
+        {
+          "name": "Native application verification",
+          "id": 141819432903,
+          "requiredSteps": 22,
+          "conclusion": "success"
+        },
+        {
+          "name": "Disposable Compose and native restore",
+          "id": 141819432867,
+          "requiredSteps": 8,
+          "conclusion": "success"
+        },
+        {
+          "name": "Native populated upgrade and migration recovery",
+          "id": 141819432525,
+          "requiredSteps": 11,
+          "conclusion": "success"
+        }
+      ],
+      "results": {
+        "browser": 74,
+        "migrations": 26,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0,
+        "changedStaleWorkerRecoveryAssertionPassed": true,
+        "exactCoreLogConclusion": "Verification passed against configured native PostgreSQL and Redis."
+      },
+      "artifacts": [
+        {
+          "name": "compose-evidence",
+          "id": 15375665925,
+          "sizeBytes": 16930,
+          "digest": "sha256:b21b49a6a458c9923402cd26c918de7a804cd35a401d21bd48c04d39bc98cd51",
+          "bytesInspected": false
+        },
+        {
+          "name": "browser-evidence",
+          "id": 15374763042,
+          "sizeBytes": 15243312,
+          "digest": "sha256:0e6d43afc5e9f791773f58e603b73f0a3d7a77b71faab5e62fd372601c046700",
+          "bytesInspected": false
+        },
+        {
+          "name": "postgres-pitr-evidence",
+          "id": 15374385254,
+          "sizeBytes": 3016,
+          "digest": "sha256:d30218505a33ad43ef09e8a26e418939d3afb81d72ae4206cf263ef4ca2e58fb",
+          "bytesInspected": false
+        },
+        {
+          "name": "native-upgrade-evidence",
+          "id": 15373349027,
+          "sizeBytes": 932,
+          "digest": "sha256:17795a2d9b7f978055efdb2d00520dfd1c1038ca782e68f6a379ad121b544fdb",
+          "bytesInspected": false
+        }
+      ],
+      "artifactInspectionLimit": "Artifact names, sizes and API digests were recorded; ZIP bytes and embedded reports remain uninspected because configured artifact/log routes returned proxy/auth 401/403. No policy bypass was used."
+    },
     "publication": {
-      "status": "not_pushed_waiting_exact_ci",
-      "exactCi": null,
+      "status": "source_exact_ci_verified_docs_closure_ci_pending",
+      "exactCi": {
+        "runId": 46410378156,
+        "runNumber": 280,
+        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46410378156",
+        "sourceCommit": "7f2ac0bbe4586fd5e12428b5f7c4974a06f4b498",
+        "status": "completed",
+        "conclusion": "success",
+        "allThreeJobsAndEveryRequiredStepPassed": true,
+        "requiredSteps": 41,
+        "jobs": [
+          {
+            "name": "Native application verification",
+            "id": 141819432903,
+            "requiredSteps": 22,
+            "conclusion": "success"
+          },
+          {
+            "name": "Disposable Compose and native restore",
+            "id": 141819432867,
+            "requiredSteps": 8,
+            "conclusion": "success"
+          },
+          {
+            "name": "Native populated upgrade and migration recovery",
+            "id": 141819432525,
+            "requiredSteps": 11,
+            "conclusion": "success"
+          }
+        ],
+        "results": {
+          "browser": 74,
+          "migrations": 26,
+          "productionAuditVulnerabilities": 0,
+          "fullAuditVulnerabilities": 0,
+          "changedStaleWorkerRecoveryAssertionPassed": true,
+          "exactCoreLogConclusion": "Verification passed against configured native PostgreSQL and Redis."
+        },
+        "artifacts": [
+          {
+            "name": "compose-evidence",
+            "id": 15375665925,
+            "sizeBytes": 16930,
+            "digest": "sha256:b21b49a6a458c9923402cd26c918de7a804cd35a401d21bd48c04d39bc98cd51",
+            "bytesInspected": false
+          },
+          {
+            "name": "browser-evidence",
+            "id": 15374763042,
+            "sizeBytes": 15243312,
+            "digest": "sha256:0e6d43afc5e9f791773f58e603b73f0a3d7a77b71faab5e62fd372601c046700",
+            "bytesInspected": false
+          },
+          {
+            "name": "postgres-pitr-evidence",
+            "id": 15374385254,
+            "sizeBytes": 3016,
+            "digest": "sha256:d30218505a33ad43ef09e8a26e418939d3afb81d72ae4206cf263ef4ca2e58fb",
+            "bytesInspected": false
+          },
+          {
+            "name": "native-upgrade-evidence",
+            "id": 15373349027,
+            "sizeBytes": 932,
+            "digest": "sha256:17795a2d9b7f978055efdb2d00520dfd1c1038ca782e68f6a379ad121b544fdb",
+            "bytesInspected": false
+          }
+        ],
+        "artifactInspectionLimit": "Artifact names, sizes and API digests were recorded; ZIP bytes and embedded reports remain uninspected because configured artifact/log routes returned proxy/auth 401/403. No policy bypass was used."
+      },
       "sourcePackage": null,
       "finalReceipt": null,
-      "required": "All three jobs and every required step on the exact final published commit; then create one portable source ZIP and paired external receipt."
+      "required": "A fresh documentation closure commit must pass all three jobs/every required step on its own exact published commit; then create one portable source ZIP and paired external receipt."
     },
-    "nextAction": "Finish local continuity reconciliation and handoff/manifest checks; publish the reviewed commit and inspect all three GitHub Actions jobs/every required step on that exact commit. Create the fresh portable source ZIP and paired external receipt after exact CI succeeds.",
+    "nextAction": "The published source commit 7f2ac0b passed exact run 46410378156 (all three jobs, 41 required steps). Handoff records and CHECKPOINT_MANIFEST now reconcile, and python scripts/package_handoff.py --check passes for 744 files with no drift. Commit/push this docs closure, inspect all three jobs/every required step on that exact commit, then create the paired source ZIP and external receipt.",
     "implementationCommit": "cd8db0fe98f15c0aa894a91463b51bacb86c9a67",
     "securityCommit": "3e452dfecab06c47b5e22943b68f93a8fcabfb75"
   },

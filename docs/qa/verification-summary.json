@@ -13,7 +13,7 @@
     "schemaMigrations": 25,
     "readabilitySamples": 44
   },
-  "environment": "NOTIFY-01P: clean npm ci and production/full audits report zero vulnerabilities after Next.js 16.4.6 and effect 3.22.5 override; Prisma generation, API/web builds, focused notification 35 unit/12 HTTP/7 browser pass. Full Windows suite: 310/434 pass, 124 environment-dependent failures (fonts, FFmpeg/librsvg, Python renderer). Worker recovery assertion and exact all-three-job CI remain pending.",
+  "environment": "NOTIFY-01P: exact published source commit 7f2ac0b passed run 46410378156 across all three jobs and all 41 required steps; the changed stale-worker recovery assertion, 74 browser cases, 26 migrations and zero-vulnerability audits passed. Official package_handoff --check passed for 744 files before docs closure; rerun after reconciliation. Full Windows suite remains limited by 124 environment-dependent failures.",
   "requirements": {
     "headings": 161,
     "labels": {
@@ -15776,7 +15776,7 @@
   },
   "currentLocalIncrement": {
     "taskId": "NOTIFY-01P",
-    "status": "local_verified_ci_pending",
+    "status": "source_exact_ci_verified_docs_closure_ci_pending",
     "implementationCommit": "cd8db0fe98f15c0aa894a91463b51bacb86c9a67",
     "securityCommit": "3e452dfecab06c47b5e22943b68f93a8fcabfb75",
     "apiBuild": true,
@@ -15793,8 +15793,79 @@
     "nextVersion": "16.4.6",
     "prismaVersion": "6.19.3",
     "effectOverride": "3.22.5 under @prisma/config",
-    "exactCi": null,
+    "exactCi": {
+      "runId": 46410378156,
+      "runNumber": 280,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46410378156",
+      "sourceCommit": "7f2ac0bbe4586fd5e12428b5f7c4974a06f4b498",
+      "status": "completed",
+      "conclusion": "success",
+      "allThreeJobsAndEveryRequiredStepPassed": true,
+      "requiredSteps": 41,
+      "jobs": [
+        {
+          "name": "Native application verification",
+          "id": 141819432903,
+          "requiredSteps": 22,
+          "conclusion": "success"
+        },
+        {
+          "name": "Disposable Compose and native restore",
+          "id": 141819432867,
+          "requiredSteps": 8,
+          "conclusion": "success"
+        },
+        {
+          "name": "Native populated upgrade and migration recovery",
+          "id": 141819432525,
+          "requiredSteps": 11,
+          "conclusion": "success"
+        }
+      ],
+      "results": {
+        "browser": 74,
+        "migrations": 26,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0,
+        "changedStaleWorkerRecoveryAssertionPassed": true,
+        "exactCoreLogConclusion": "Verification passed against configured native PostgreSQL and Redis."
+      },
+      "artifacts": [
+        {
+          "name": "compose-evidence",
+          "id": 15375665925,
+          "sizeBytes": 16930,
+          "digest": "sha256:b21b49a6a458c9923402cd26c918de7a804cd35a401d21bd48c04d39bc98cd51",
+          "bytesInspected": false
+        },
+        {
+          "name": "browser-evidence",
+          "id": 15374763042,
+          "sizeBytes": 15243312,
+          "digest": "sha256:0e6d43afc5e9f791773f58e603b73f0a3d7a77b71faab5e62fd372601c046700",
+          "bytesInspected": false
+        },
+        {
+          "name": "postgres-pitr-evidence",
+          "id": 15374385254,
+          "sizeBytes": 3016,
+          "digest": "sha256:d30218505a33ad43ef09e8a26e418939d3afb81d72ae4206cf263ef4ca2e58fb",
+          "bytesInspected": false
+        },
+        {
+          "name": "native-upgrade-evidence",
+          "id": 15373349027,
+          "sizeBytes": 932,
+          "digest": "sha256:17795a2d9b7f978055efdb2d00520dfd1c1038ca782e68f6a379ad121b544fdb",
+          "bytesInspected": false
+        }
+      ],
+      "artifactInspectionLimit": "Artifact names, sizes and API digests were recorded; ZIP bytes and embedded reports remain uninspected because configured artifact/log routes returned proxy/auth 401/403. No policy bypass was used."
+    },
     "sourcePackage": null,
-    "finalReceipt": null
+    "finalReceipt": null,
+    "sourceCommit": "7f2ac0bbe4586fd5e12428b5f7c4974a06f4b498",
+    "sourceTree": "4d7775486a4f6d77b04a336de91995f80914480d",
+    "nextAction": "The published source commit 7f2ac0b passed exact run 46410378156 (all three jobs, 41 required steps). Handoff records and CHECKPOINT_MANIFEST now reconcile, and python scripts/package_handoff.py --check passes for 744 files with no drift. Commit/push this docs closure, inspect all three jobs/every required step on that exact commit, then create the paired source ZIP and external receipt."
   }
 }
