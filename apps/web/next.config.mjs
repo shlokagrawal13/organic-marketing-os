@@ -2,6 +2,7 @@ const config = {
   poweredByHeader: false,
   // Allow the API's 25 MiB media limit plus multipart metadata through rewrites.
   experimental: {
+    agentUpgrade: "security",
     proxyClientMaxBodySize: "27mb",
     useTypeScriptCli: false,
   },
