@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "taskId": "EDITOR-01AG",
   "title": "Accessible storyboard scene drag reordering",
-  "recordedAtUtc": "2026-11-30T21:26:19.421Z",
-  "status": "source_fix_local_checks_passed_exact_ci_pending",
-  "baseCommit": "0477b221013324d28e417355bccc7c131dcffaad",
+  "recordedAtUtc": "2026-11-30T21:54:09.932Z",
+  "status": "source_ci_verified_final_handoff_ci_pending",
+  "baseCommit": "4736df3ef858b197cd77b4e1a19cd29c53527a11",
   "behavior": {
     "added": [
       "Dedicated scene grip supports pointer drag-and-drop before or after another scene.",
@@ -80,9 +80,84 @@
     "browserReproduction": "Pointer tracing reproduced pointer/mouse events without native dragstart/drop and exposed a prefixed DOM ID versus raw scene UUID mismatch. After the pointer fallback/ID fix, reorder, save/reopen and the 320px overflow assertion advanced; the later render did not complete in this local Redis environment."
   },
   "publication": {
-    "status": "source_fix_exact_published_commit_ci_pending",
-    "exactCi": null,
-    "sourcePackage": null,
+    "status": "source_ci_verified_final_handoff_ci_pending",
+    "exactCi": {
+      "status": "success",
+      "sourceCommit": "4736df3ef858b197cd77b4e1a19cd29c53527a11",
+      "sourceTree": "5685e5db7a5572e1d970c9128ad74ebae65ad16e",
+      "runId": 46517681126,
+      "runNumber": 287,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46517681126",
+      "startedAtUtc": "2026-11-30T21:31:46Z",
+      "completedAtUtc": "2026-11-30T21:50:02Z",
+      "duration": "18m 16s",
+      "allThreeJobsAndEveryRequiredStepPassed": true,
+      "requiredSteps": 41,
+      "jobs": [
+        {
+          "name": "Native application verification",
+          "id": 142197607850,
+          "requiredSteps": 22,
+          "conclusion": "success",
+          "allStepsSucceeded": true,
+          "changedStep": "Verify native application flows"
+        },
+        {
+          "name": "Native populated upgrade and migration recovery",
+          "id": 142197607320,
+          "requiredSteps": 11,
+          "conclusion": "success",
+          "allStepsSucceeded": true
+        },
+        {
+          "name": "Disposable Compose and native restore",
+          "id": 142197607904,
+          "requiredSteps": 8,
+          "conclusion": "success",
+          "allStepsSucceeded": true
+        }
+      ],
+      "artifacts": [
+        {
+          "name": "native-upgrade-evidence",
+          "id": 15426490007,
+          "sizeBytes": 933,
+          "digest": "sha256:75e2c4b298fcc6935ffd194ea4344034fd0d25c12d4c1d998dc81a1f49a96011",
+          "bytesInspected": false
+        },
+        {
+          "name": "compose-evidence",
+          "id": 15426274651,
+          "sizeBytes": 16949,
+          "digest": "sha256:fe24e20afdc443df7fa6411f0b2b6a9247819c0fef34cf8bc79f8b8adb5be2ba",
+          "bytesInspected": false
+        },
+        {
+          "name": "browser-evidence",
+          "id": 15425629316,
+          "sizeBytes": 15725623,
+          "digest": "sha256:174b5e1500f7141fc7f663a092251839c9f6c16f1ea65cf77089019743df3c8f",
+          "bytesInspected": false
+        },
+        {
+          "name": "postgres-pitr-evidence",
+          "id": 15424039434,
+          "sizeBytes": 3017,
+          "digest": "sha256:7691dc3e469f16422538336fddea7736a725b86633c3e04a4f91404d741e216d",
+          "bytesInspected": false
+        }
+      ],
+      "artifactBytesAndReportsInspected": false,
+      "artifactInspectionLimit": "Actions metadata provided names, sizes and SHA-256 digests; artifact bytes and embedded reports were not downloaded or inspected."
+    },
+    "sourcePackage": {
+      "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01ag-attempt4.zip",
+      "sourceCommit": "4736df3ef858b197cd77b4e1a19cd29c53527a11",
+      "bytes": 16658513,
+      "sha256": "efaf2ded4a4b9fa2facad4932e827a9053e10fc9eaaca5d1320e0e7a3e275f39",
+      "zipEntries": 750,
+      "crcCheck": "PASS"
+    },
     "finalReceipt": null,
     "attempts": [
       {
@@ -272,6 +347,67 @@
             "bytesInspected": false
           }
         ]
+      },
+      {
+        "runId": 46517681126,
+        "runNumber": 287,
+        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46517681126",
+        "sourceCommit": "4736df3ef858b197cd77b4e1a19cd29c53527a11",
+        "sourceTree": "5685e5db7a5572e1d970c9128ad74ebae65ad16e",
+        "createdAtUtc": "2026-11-30T21:31:46Z",
+        "completedAtUtc": "2026-11-30T21:50:02Z",
+        "conclusion": "success",
+        "jobs": [
+          {
+            "id": 142197607850,
+            "name": "Native application verification",
+            "steps": 22,
+            "conclusion": "success"
+          },
+          {
+            "id": 142197607320,
+            "name": "Native populated upgrade and migration recovery",
+            "steps": 11,
+            "conclusion": "success"
+          },
+          {
+            "id": 142197607904,
+            "name": "Disposable Compose and native restore",
+            "steps": 8,
+            "conclusion": "success"
+          }
+        ],
+        "artifacts": [
+          {
+            "name": "native-upgrade-evidence",
+            "id": 15426490007,
+            "sizeBytes": 933,
+            "digest": "sha256:75e2c4b298fcc6935ffd194ea4344034fd0d25c12d4c1d998dc81a1f49a96011",
+            "bytesInspected": false
+          },
+          {
+            "name": "compose-evidence",
+            "id": 15426274651,
+            "sizeBytes": 16949,
+            "digest": "sha256:fe24e20afdc443df7fa6411f0b2b6a9247819c0fef34cf8bc79f8b8adb5be2ba",
+            "bytesInspected": false
+          },
+          {
+            "name": "browser-evidence",
+            "id": 15425629316,
+            "sizeBytes": 15725623,
+            "digest": "sha256:174b5e1500f7141fc7f663a092251839c9f6c16f1ea65cf77089019743df3c8f",
+            "bytesInspected": false
+          },
+          {
+            "name": "postgres-pitr-evidence",
+            "id": 15424039434,
+            "sizeBytes": 3017,
+            "digest": "sha256:7691dc3e469f16422538336fddea7736a725b86633c3e04a4f91404d741e216d",
+            "bytesInspected": false
+          }
+        ],
+        "artifactBytesInspected": false
       }
     ]
   },
@@ -280,5 +416,74 @@
     "Pointer drag-and-drop is unavailable on some touch devices; the existing move buttons remain the touch and keyboard path.",
     "EDITOR-01 remains partial; broader device, platform, language, ASR/audio, effects, live-provider and full-master acceptance remain open."
   ],
-  "nextAction": "Publish the pointer-reorder and 320px layout fixes, run and inspect all three jobs and all required steps on that exact commit, then reconcile the final source package and receipt."
+  "nextAction": "Record run #287 and the paired implementation source package; publish the final continuity checkpoint/package and inspect every required step on its exact fresh three-job CI run.",
+  "exactCi": {
+    "status": "success",
+    "sourceCommit": "4736df3ef858b197cd77b4e1a19cd29c53527a11",
+    "sourceTree": "5685e5db7a5572e1d970c9128ad74ebae65ad16e",
+    "runId": 46517681126,
+    "runNumber": 287,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46517681126",
+    "startedAtUtc": "2026-11-30T21:31:46Z",
+    "completedAtUtc": "2026-11-30T21:50:02Z",
+    "duration": "18m 16s",
+    "allThreeJobsAndEveryRequiredStepPassed": true,
+    "requiredSteps": 41,
+    "jobs": [
+      {
+        "name": "Native application verification",
+        "id": 142197607850,
+        "requiredSteps": 22,
+        "conclusion": "success",
+        "allStepsSucceeded": true,
+        "changedStep": "Verify native application flows"
+      },
+      {
+        "name": "Native populated upgrade and migration recovery",
+        "id": 142197607320,
+        "requiredSteps": 11,
+        "conclusion": "success",
+        "allStepsSucceeded": true
+      },
+      {
+        "name": "Disposable Compose and native restore",
+        "id": 142197607904,
+        "requiredSteps": 8,
+        "conclusion": "success",
+        "allStepsSucceeded": true
+      }
+    ],
+    "artifacts": [
+      {
+        "name": "native-upgrade-evidence",
+        "id": 15426490007,
+        "sizeBytes": 933,
+        "digest": "sha256:75e2c4b298fcc6935ffd194ea4344034fd0d25c12d4c1d998dc81a1f49a96011",
+        "bytesInspected": false
+      },
+      {
+        "name": "compose-evidence",
+        "id": 15426274651,
+        "sizeBytes": 16949,
+        "digest": "sha256:fe24e20afdc443df7fa6411f0b2b6a9247819c0fef34cf8bc79f8b8adb5be2ba",
+        "bytesInspected": false
+      },
+      {
+        "name": "browser-evidence",
+        "id": 15425629316,
+        "sizeBytes": 15725623,
+        "digest": "sha256:174b5e1500f7141fc7f663a092251839c9f6c16f1ea65cf77089019743df3c8f",
+        "bytesInspected": false
+      },
+      {
+        "name": "postgres-pitr-evidence",
+        "id": 15424039434,
+        "sizeBytes": 3017,
+        "digest": "sha256:7691dc3e469f16422538336fddea7736a725b86633c3e04a4f91404d741e216d",
+        "bytesInspected": false
+      }
+    ],
+    "artifactBytesAndReportsInspected": false,
+    "artifactInspectionLimit": "Actions metadata provided names, sizes and SHA-256 digests; artifact bytes and embedded reports were not downloaded or inspected."
+  }
 }
