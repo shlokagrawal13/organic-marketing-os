@@ -18,6 +18,7 @@ const seeds = [
   ["Lao", "ກ", "", "ຳ", "່", "ຣ"],
 ] as const;
 export const CONTROL_FIXTURES = seeds.map(([name, a, h, b, v, ra]) => {
+  const renderStress = name === "Sinhala" ? ["ක්‍ෂ", "ක‍්ය", "න්‍ධි"] : [];
   const texts = [
     a + "\u200b" + a,
     a + "\u2060" + a,
@@ -55,7 +56,12 @@ export const CONTROL_FIXTURES = seeds.map(([name, a, h, b, v, ra]) => {
     ])
       for (const vowel of ["", "ි", "ී", "ෙ"]) texts.push(cluster + vowel);
   }
+  texts.push(...renderStress);
   const joined = a + h + "\u200d" + b;
+  const title =
+    [joined, ...renderStress].join(" ") + "\u200b" + a + "\u2060" + a;
+  const caption = a + h + "\u200c" + b + v + " " + joined + v;
+  texts.push(title, caption);
   return {
     name,
     a,
@@ -63,7 +69,7 @@ export const CONTROL_FIXTURES = seeds.map(([name, a, h, b, v, ra]) => {
     b,
     v,
     texts: [...new Set(texts)],
-    title: joined + "\u200b" + a + "\u2060" + a,
-    caption: a + h + "\u200c" + b + v + " " + joined + v,
+    title,
+    caption,
   };
 });

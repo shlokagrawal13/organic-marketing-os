@@ -1,0 +1,88 @@
+{
+  "schemaVersion": 1,
+  "taskId": "EDITOR-01AH",
+  "title": "Sinhala/Indic joiner and word-break render acceptance",
+  "recordedAtUtc": "2026-12-01T17:15:04.067Z",
+  "status": "implementation_verified_source_package_pending_exact_final_commit_ci",
+  "baseCommit": "9836fbaec81963d2828bbb65978c17c4a01a9596",
+  "review": {
+    "existingCoverage": [
+      "15-script curated control fixtures include independent HarfBuzz shaping checks for ZWJ/ZWNJ/ZWSP/WJ strings.",
+      "The FFmpeg export matrix rendered only the generic Sinhala conjunct; special Sinhala clusters were shaped by the oracle but were not included in rendered title/caption output.",
+      "Line-break preservation sampled representative joined strings rather than every accepted control-bearing fixture."
+    ],
+    "findings": [
+      "Add representative curated Sinhala ZWJ clusters to actual FFmpeg title output while retaining the existing 90-export/270-frame matrix.",
+      "Feed exact fixture title/caption strings to HarfBuzz so the rendered overlay inputs are referenced as complete strings.",
+      "Assert accepted control fixtures preserve Unicode and only break at render font-unit boundaries; retain pre-storage/cache fail-closed checks for malformed Sinhala sequences."
+    ],
+    "scope": "Test and fixture changes only; no renderer/runtime/API/schema/migration/dependency behavior changed."
+  },
+  "changedPaths": [
+    "AGENTS.md",
+    "START_HERE.md",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/VIDEO_PIPELINE.md",
+    "docs/CHANGELOG.md",
+    "docs/SESSION_LOG.md",
+    "docs/qa/editor01ag-evidence.json",
+    "docs/qa/editor01ah-evidence.json",
+    "tests/fixtures/render-controls.ts",
+    "tests/render-controls.test.ts",
+    "CHECKPOINT_MANIFEST.json"
+  ],
+  "behavior": {
+    "added": [
+      "Three curated Sinhala joiner cluster forms enter the Sinhala FFmpeg-rendered title across the existing aspect/resolution matrix.",
+      "Exact curated fixture titles/captions are included in independent HarfBuzz reference samples.",
+      "Every accepted control fixture checks exact Unicode preservation and shaping-unit-safe line-break boundaries.",
+      "Malformed standalone, repeated and cross-script Sinhala ZWJ inputs are rejected before storage/cache; original unburned SRT remains unchanged."
+    ],
+    "preserved": [
+      "Existing 15-script coverage, 90 exports and 270 timed frames remain.",
+      "No API, renderer, schema, migration, dependency, provider or external delivery behavior changed."
+    ]
+  },
+  "localVerification": {
+    "focusedTests": {
+      "command": "node --import tsx --test --test-concurrency=1 --test-reporter=spec --test-name-pattern=\"bounded control rejection|all accepted control fixtures\" tests/render-controls.test.ts",
+      "passed": 2,
+      "failed": 0,
+      "status": "passed"
+    },
+    "prettier": "passed for tests/fixtures/render-controls.ts and tests/render-controls.test.ts",
+    "diffCheck": "passed",
+    "fullFontAndFfmpegMatrix": {
+      "status": "not_run_local_environment_limit",
+      "reason": "The Windows checkout has no configured Linux /usr/share/fonts/truetype/noto font paths used by this matrix; no complete local FFmpeg render result is claimed."
+    },
+    "runtimeChanged": false,
+    "liveProvidersUsed": false,
+    "userServicesOrVolumesUsedAsFixtures": false,
+    "antigravityWorktreesTouched": false
+  },
+  "publication": {
+    "status": "source_package_pending_exact_final_commit_ci",
+    "exactCi": null,
+    "sourcePackage": {
+      "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01ah-source.zip",
+      "status": "created_before_publication_pending_exact_commit_ci"
+    },
+    "finalReceipt": {
+      "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/editor01ah-final-ci-receipt.json",
+      "status": "pending_exact_final_commit_ci"
+    },
+    "requiredJobs": 3,
+    "requiredSteps": 41
+  },
+  "nextAction": "Run the package handoff check, investigate its expected drift from this new increment, create the portable source ZIP outside the repo, publish the reviewed source, then inspect all three jobs and 41 required steps on the exact commit before pairing the final receipt."
+}

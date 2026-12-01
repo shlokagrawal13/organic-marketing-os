@@ -1,5 +1,9 @@
 # Video pipeline — 0.9.2
 
+## EDITOR-01AH Sinhala/Indic joiner and word-break render acceptance - 2026-12-01
+
+Review found the existing HarfBuzz fixture corpus covered many Indic/Sinhala joiner sequences, while the actual FFmpeg matrix rendered only the generic Sinhala sample and line-break preservation was checked on representative samples. Three existing Sinhala cluster forms now appear in the Sinhala render-matrix title and exact titles/captions enter the HarfBuzz reference set. All curated control-bearing strings are checked for Unicode preservation and shaping-unit-safe line breaks; malformed Sinhala joiners fail before storage/cache and original SRT text is retained. Local pure-control/rejection tests pass 2/2; Prettier and diff checks pass. The Windows checkout lacks the Linux Noto font paths needed for local FFmpeg matrix execution, so no complete local render pass is claimed. Runtime behavior, dependencies, API, schema and migrations are unchanged; exact final-source three-job CI is pending. Broader semantic/language/font/device acceptance remains open.
+
 ## EDITOR-01AG accessible scene drag reordering - 2026-12-01
 
 Storyboard scenes retain native drag-and-drop and add a pointer fallback from a dedicated grip. The fallback requires 6px movement, resolves the raw scene ID and drops before/after another scene using its midpoint; cancel/blur cleanup and existing keyboard/touch Move earlier/later controls remain. Draft autosave pauses during an active drag, then resumes. Constrained editor grid tracks prevent horizontal overflow at 320px. Dirty-state, revision, approval, scene data and explicit save behavior are unchanged. No API, renderer, schema, migration or provider behavior changes.

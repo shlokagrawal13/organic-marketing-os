@@ -1,3 +1,7 @@
+## EDITOR-01AH Sinhala/Indic joiner render acceptance - 2026-12-01
+
+Extended the Sinhala render fixture with three curated joiner clusters and added independent HarfBuzz coverage for exact title/caption strings. Added Unicode-preservation and shaping-unit-safe line-break checks across all accepted control fixtures plus fail-closed malformed Sinhala cases. Local focused cases pass 2/2; the complete font/FFmpeg matrix requires the hosted CI font environment. No application runtime changed. Exact three-job CI and paired final receipt remain pending.
+
 ## EDITOR-01AG scene reordering CI continuity - 2026-12-01
 
 Added a pointer fallback for scene reordering while retaining native drag-and-drop, stable raw scene IDs, cancellation cleanup and existing keyboard/touch move buttons. Autosave pauses only during the drag. Constrained editor grid tracks fix the 320px horizontal overflow found during browser reproduction. Existing tenant/revision, dirty-state, approval and save contracts remain.

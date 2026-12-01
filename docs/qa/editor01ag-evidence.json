@@ -3,7 +3,7 @@
   "taskId": "EDITOR-01AG",
   "title": "Accessible storyboard scene drag reordering",
   "recordedAtUtc": "2026-12-01T12:22:24.900Z",
-  "status": "continuity_ci_verified_final_commit_ci_pending",
+  "status": "final_published_commit_ci_verified_package_paired",
   "baseCommit": "8a2eff7b42fe83cde2cac92eb77ac53213536d8e",
   "behavior": {
     "added": [
@@ -80,7 +80,7 @@
     "browserReproduction": "Pointer tracing reproduced pointer/mouse events without native dragstart/drop and exposed a prefixed DOM ID versus raw scene UUID mismatch. After the pointer fallback/ID fix, reorder, save/reopen and the 320px overflow assertion advanced; the later render did not complete in this local Redis environment."
   },
   "publication": {
-    "status": "continuity_ci_verified_final_commit_ci_pending",
+    "status": "final_published_commit_ci_verified_package_paired",
     "exactCi": {
       "status": "success",
       "sourceCommit": "4736df3ef858b197cd77b4e1a19cd29c53527a11",
@@ -152,11 +152,19 @@
     },
     "sourcePackage": {
       "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01ag-final-v2.zip",
-      "status": "created_before_publication_pending_exact_commit_ci"
+      "pairedFinalCommit": "9836fbaec81963d2828bbb65978c17c4a01a9596",
+      "pairedFinalTree": "d7872a402ab4a1ed809c5810d4681fb1f6bb95d0",
+      "bytes": 16663145,
+      "sha256": "eca69c954f3a57a64b55c13d7b82707d22c782c04056486d0c5a1639af05919f",
+      "zipEntries": 750,
+      "crcAndIncludedFileDigestCheck": "PASS: package_handoff.py built and CRC-checked the ZIP; --check verified 749 source/context/evidence files with no included-file drift.",
+      "runtimeDataExcluded": true,
+      "trackedManifestRestoredToCommit": true
     },
     "finalReceipt": {
       "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/editor01ag-final-ci-receipt-v2.json",
-      "status": "pending_exact_final_commit_ci"
+      "sha256": "9530c6e571dfd4847ae0536069a680ea3944280763cb75b4dcd6cb14ea43d3ec",
+      "status": "final_published_commit_ci_verified_package_paired"
     },
     "attempts": [
       {
@@ -478,6 +486,83 @@
       ],
       "artifactBytesAndReportsInspected": false,
       "artifactInspectionLimit": "GitHub Actions public pages provided job-step conclusions, artifact names, IDs, displayed sizes and SHA-256 digests. Artifact bytes and embedded reports were not downloaded or inspected; no restricted-route bypass was used."
+    },
+    "finalCi": {
+      "runId": 46647054311,
+      "runNumber": 289,
+      "commit": "9836fbaec81963d2828bbb65978c17c4a01a9596",
+      "tree": "d7872a402ab4a1ed809c5810d4681fb1f6bb95d0",
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46647054311",
+      "startedAtUtc": "2026-12-01T12:31:54Z",
+      "completedAtUtc": "2026-12-01T12:51:05Z",
+      "duration": "19m 11s",
+      "status": "completed",
+      "conclusion": "success",
+      "allThreeJobsAndEveryRequiredStepPassed": true,
+      "requiredSteps": 41,
+      "allJobStepsConcludedSuccess": true,
+      "jobs": [
+        {
+          "name": "Native populated upgrade and migration recovery",
+          "id": 142640965105,
+          "stepCount": 11,
+          "conclusion": "success",
+          "allStepsSucceeded": true,
+          "startedAtUtc": "2026-12-01T12:31:57Z",
+          "completedAtUtc": "2026-12-01T12:33:09Z"
+        },
+        {
+          "name": "Disposable Compose and native restore",
+          "id": 142640964647,
+          "stepCount": 8,
+          "conclusion": "success",
+          "allStepsSucceeded": true,
+          "startedAtUtc": "2026-12-01T12:31:57Z",
+          "completedAtUtc": "2026-12-01T12:44:50Z"
+        },
+        {
+          "name": "Native application verification",
+          "id": 142640965222,
+          "stepCount": 22,
+          "conclusion": "success",
+          "allStepsSucceeded": true,
+          "startedAtUtc": "2026-12-01T12:31:57Z",
+          "completedAtUtc": "2026-12-01T12:51:04Z",
+          "changedBrowserAssertionStep": "Verify native application flows",
+          "changedBrowserAssertionConclusion": "success"
+        }
+      ],
+      "artifacts": [
+        {
+          "name": "browser-evidence",
+          "id": 15489492715,
+          "sizeBytes": 15688741,
+          "digest": "sha256:74a484edf491e6da7c0d88999a10b068298cdfa8d6db6f562630b42746a2af44",
+          "bytesInspected": false
+        },
+        {
+          "name": "compose-evidence",
+          "id": 15489346531,
+          "sizeBytes": 16934,
+          "digest": "sha256:bb7a0484585dda726042e9300e488f33b89e19377f25d8f4702d4e3ecd9a19f7",
+          "bytesInspected": false
+        },
+        {
+          "name": "postgres-pitr-evidence",
+          "id": 15487898997,
+          "sizeBytes": 3020,
+          "digest": "sha256:a805b591dbdf98daf9c6f04fc36a40abc107e4f514b5b699d1c4cf5be3bcaefe",
+          "bytesInspected": false
+        },
+        {
+          "name": "native-upgrade-evidence",
+          "id": 15487719043,
+          "sizeBytes": 934,
+          "digest": "sha256:af2295895c31be7d3d2e2b11a5b7afc44bed1fc9b8297977793f33f1ecd5657a",
+          "bytesInspected": false
+        }
+      ],
+      "artifactInspectionLimit": "GitHub Actions REST metadata confirmed artifact IDs, byte sizes and SHA-256 digests. Artifact ZIP bytes and embedded reports were not downloaded or inspected; no restricted-route bypass was used."
     }
   },
   "limits": [
@@ -485,7 +570,7 @@
     "Pointer drag-and-drop is unavailable on some touch devices; the existing move buttons remain the touch and keyboard path.",
     "EDITOR-01 remains partial; broader device, platform, language, ASR/audio, effects, live-provider and full-master acceptance remain open."
   ],
-  "nextAction": "Create the refreshed portable source package, publish the checkpoint/QA continuity update, then verify all three jobs and every required step on that exact new commit. After its paired receipt, begin the next bounded EDITOR-01 gap: review Sinhala/Indic joiner and word-break rendering acceptance against existing fixtures before adding tests.",
+  "nextAction": "EDITOR-01AG is closed. Continue EDITOR-01AH Sinhala/Indic joiner and word-break render acceptance; use the exact final-source three-job CI and pair its portable package and receipt.",
   "exactCi": {
     "status": "success",
     "sourceCommit": "4736df3ef858b197cd77b4e1a19cd29c53527a11",

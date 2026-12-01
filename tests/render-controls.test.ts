@@ -176,6 +176,9 @@ for (const sample of CONTROL_FIXTURES) {
 test("bounded control rejection happens before storage/cache while original unburned SRT is preserved", async (t) => {
   environment(t);
   const rejected = [
+    "\u200d\u0d9a",
+    "\u0d9a\u200d\u200d\u0dc2",
+    "\u0d9a\u200dA",
     "\u200dक",
     "क\u200d\u200dष",
     "क\u200dA",
@@ -222,6 +225,32 @@ test("bounded control rejection happens before storage/cache while original unbu
     assert.ok(captionSrt([cue]).includes(text));
   }
 });
+test("all accepted control fixtures preserve shaping units and Unicode through line breaking", () => {
+  for (const sample of CONTROL_FIXTURES) {
+    for (const text of sample.texts) {
+      const fontUnits = renderFontUnits(text);
+      assert.equal(fontUnits.join(""), text, sample.name + ": text changed");
+      const fontEnds = new Set<number>();
+      let fontOffset = 0;
+      for (const unit of fontUnits) {
+        fontOffset += unit.length;
+        fontEnds.add(fontOffset);
+      }
+      const lineUnits = renderLineBreakUnits(text);
+      assert.ok(lineUnits, sample.name + ": controls lost from line breaking");
+      assert.equal(lineUnits.join(""), text, sample.name + ": text changed");
+      let lineOffset = 0;
+      for (const unit of lineUnits) {
+        lineOffset += unit.length;
+        assert.ok(
+          fontEnds.has(lineOffset),
+          sample.name + ": line break splits a shaping unit",
+        );
+      }
+    }
+  }
+});
+
 test("wrapping preserves joiner font units, explicit ZWSP breaks and WJ words across mixed scripts", async (t) => {
   environment(t);
   const fonts = await Promise.all(
@@ -298,7 +327,10 @@ test(
   {
     timeout: Math.min(
       600000,
-      Math.max(360000, Number(process.env.MOS_CONTROL_EXPORT_TIMEOUT_MS) || 360000),
+      Math.max(
+        360000,
+        Number(process.env.MOS_CONTROL_EXPORT_TIMEOUT_MS) || 360000,
+      ),
     ),
   },
   async (t) => {
