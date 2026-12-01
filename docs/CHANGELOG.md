@@ -1,8 +1,8 @@
-## EDITOR-01AG accessible storyboard scene reordering - 2026-12-01
+## EDITOR-01AG scene reordering CI continuity - 2026-12-01
 
 Added a pointer fallback for scene reordering while retaining native drag-and-drop, stable raw scene IDs, cancellation cleanup and existing keyboard/touch move buttons. Autosave pauses only during the drag. Constrained editor grid tracks fix the 320px horizontal overflow found during browser reproduction. Existing tenant/revision, dirty-state, approval and save contracts remain.
 
-Source commit 4736df3 passed exact GitHub Actions run 46517681126 (#287) across all three jobs and all 41 required steps: native application 22/22, populated recovery 11/11 and Compose/restore 8/8. Earlier #284–#286 failures remain in the QA record; #286's exact assertion is unavailable because official logs returned HTTP 403. The four #287 artifact names/sizes/digests are recorded; bytes/reports were not inspected. Local API/web builds and 6/6 focused units pass; CSS Prettier, Playwright discovery and diff checks pass. The focused browser reproduction reached reorder/save/reopen and 320px checks before a local render worker error; this was not a full local media pass. The verified-source ZIP and final continuity package/receipt are tracked separately in organic-marketing-os-project-files.
+Implementation commit 4736df3 passed exact GitHub Actions run 46517681126 (#287) across all three jobs and 41 required steps. Final continuity commit 8a2eff7 passed exact run 46522298417 (#288): native application 22/22, populated recovery 11/11 and Compose/restore 8/8, with the changed browser flow passing. Artifact metadata is recorded; bytes/reports remain uninspected. Local API/web builds and 6/6 focused units pass; the local browser reproduction reached reorder/save/reopen and 320px checks before its render worker failed. The final continuity checkpoint, refreshed source ZIP, a fresh exact CI run and external receipt are being paired.
 
 ## EDITOR-01AF final CI and package closure - 2026-11-30
 

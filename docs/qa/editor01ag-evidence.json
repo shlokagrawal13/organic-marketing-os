@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "taskId": "EDITOR-01AG",
   "title": "Accessible storyboard scene drag reordering",
-  "recordedAtUtc": "2026-11-30T21:54:09.932Z",
-  "status": "source_ci_verified_final_handoff_ci_pending",
-  "baseCommit": "4736df3ef858b197cd77b4e1a19cd29c53527a11",
+  "recordedAtUtc": "2026-12-01T12:22:24.900Z",
+  "status": "continuity_ci_verified_final_commit_ci_pending",
+  "baseCommit": "8a2eff7b42fe83cde2cac92eb77ac53213536d8e",
   "behavior": {
     "added": [
       "Dedicated scene grip supports pointer drag-and-drop before or after another scene.",
@@ -80,7 +80,7 @@
     "browserReproduction": "Pointer tracing reproduced pointer/mouse events without native dragstart/drop and exposed a prefixed DOM ID versus raw scene UUID mismatch. After the pointer fallback/ID fix, reorder, save/reopen and the 320px overflow assertion advanced; the later render did not complete in this local Redis environment."
   },
   "publication": {
-    "status": "source_ci_verified_final_handoff_ci_pending",
+    "status": "continuity_ci_verified_final_commit_ci_pending",
     "exactCi": {
       "status": "success",
       "sourceCommit": "4736df3ef858b197cd77b4e1a19cd29c53527a11",
@@ -151,14 +151,13 @@
       "artifactInspectionLimit": "Actions metadata provided names, sizes and SHA-256 digests; artifact bytes and embedded reports were not downloaded or inspected."
     },
     "sourcePackage": {
-      "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01ag-attempt4.zip",
-      "sourceCommit": "4736df3ef858b197cd77b4e1a19cd29c53527a11",
-      "bytes": 16658513,
-      "sha256": "efaf2ded4a4b9fa2facad4932e827a9053e10fc9eaaca5d1320e0e7a3e275f39",
-      "zipEntries": 750,
-      "crcCheck": "PASS"
+      "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01ag-final-v2.zip",
+      "status": "created_before_publication_pending_exact_commit_ci"
     },
-    "finalReceipt": null,
+    "finalReceipt": {
+      "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/editor01ag-final-ci-receipt-v2.json",
+      "status": "pending_exact_final_commit_ci"
+    },
     "attempts": [
       {
         "runId": 46487114152,
@@ -409,14 +408,84 @@
         ],
         "artifactBytesInspected": false
       }
-    ]
+    ],
+    "continuityCi": {
+      "status": "success",
+      "sourceCommit": "8a2eff7b42fe83cde2cac92eb77ac53213536d8e",
+      "sourceTree": "2b13b2727e7b585401b1b7f4763a853c37d916c1",
+      "runId": 46522298417,
+      "runNumber": 288,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46522298417",
+      "startedAtUtc": "2026-11-30T21:58:36Z",
+      "completedAtUtc": "2026-11-30T22:17:09Z",
+      "duration": "18m 33s",
+      "allThreeJobsAndEveryRequiredStepPassed": true,
+      "requiredSteps": 41,
+      "jobs": [
+        {
+          "name": "Native populated upgrade and migration recovery",
+          "id": 142214025699,
+          "requiredSteps": 11,
+          "conclusion": "success",
+          "allStepsSucceeded": true
+        },
+        {
+          "name": "Disposable Compose and native restore",
+          "id": 142214025800,
+          "requiredSteps": 8,
+          "conclusion": "success",
+          "allStepsSucceeded": true
+        },
+        {
+          "name": "Native application verification",
+          "id": 142214025239,
+          "requiredSteps": 22,
+          "conclusion": "success",
+          "allStepsSucceeded": true,
+          "changedStep": "Verify native application flows",
+          "changedStepConclusion": "success"
+        }
+      ],
+      "artifacts": [
+        {
+          "name": "browser-evidence",
+          "id": 15429630695,
+          "sizeDisplayed": "15 MB",
+          "digest": "sha256:b627e1a9be4c0cfe01300478f51caa68f781252f24159ef9c620c2b183b878fc",
+          "bytesInspected": false
+        },
+        {
+          "name": "compose-evidence",
+          "id": 15428228942,
+          "sizeDisplayed": "16.5 KB",
+          "digest": "sha256:85b7cc3432700a5cebe88b5fdca32358479bf550ce0938c342c5d445596fad6b",
+          "bytesInspected": false
+        },
+        {
+          "name": "native-upgrade-evidence",
+          "id": 15427603065,
+          "sizeDisplayed": "934 Bytes",
+          "digest": "sha256:e8b476d4c0ac6ea605efb46bb625f8abd33ec3e088a5c8238a92ffcd68c712d2",
+          "bytesInspected": false
+        },
+        {
+          "name": "postgres-pitr-evidence",
+          "id": 15427608020,
+          "sizeDisplayed": "2.95 KB",
+          "digest": "sha256:c07e76bbf64f64aba0505b296ef1d87b08ba6bd74c140af3c0c36a49a5137680",
+          "bytesInspected": false
+        }
+      ],
+      "artifactBytesAndReportsInspected": false,
+      "artifactInspectionLimit": "GitHub Actions public pages provided job-step conclusions, artifact names, IDs, displayed sizes and SHA-256 digests. Artifact bytes and embedded reports were not downloaded or inspected; no restricted-route bypass was used."
+    }
   },
   "limits": [
     "Exact published CI must pass all three jobs and every required step; source CI does not deploy.",
     "Pointer drag-and-drop is unavailable on some touch devices; the existing move buttons remain the touch and keyboard path.",
     "EDITOR-01 remains partial; broader device, platform, language, ASR/audio, effects, live-provider and full-master acceptance remain open."
   ],
-  "nextAction": "Record run #287 and the paired implementation source package; publish the final continuity checkpoint/package and inspect every required step on its exact fresh three-job CI run.",
+  "nextAction": "Create the refreshed portable source package, publish the checkpoint/QA continuity update, then verify all three jobs and every required step on that exact new commit. After its paired receipt, begin the next bounded EDITOR-01 gap: review Sinhala/Indic joiner and word-break rendering acceptance against existing fixtures before adding tests.",
   "exactCi": {
     "status": "success",
     "sourceCommit": "4736df3ef858b197cd77b4e1a19cd29c53527a11",
