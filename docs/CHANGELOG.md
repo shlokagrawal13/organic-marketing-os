@@ -1,3 +1,7 @@
+## EDITOR-01AI CJK variation-sequence fail-closed acceptance - 2026-12-02
+
+Added focused regression coverage for BMP and supplementary CJK variation selectors in title and caption render preflight, including no side effects, captions-off behavior and unburned SRT preservation. No runtime behavior changed; burned variation-sequence rendering remains unsupported. Exact source CI is pending; the portable package is created and its final receipt will pair it with the published commit.
+
 ## EDITOR-01AH Sinhala/Indic joiner render acceptance - 2026-12-01
 
 Extended the Sinhala render fixture with three curated joiner clusters and added independent HarfBuzz coverage for exact title/caption strings. Added Unicode-preservation and shaping-unit-safe line-break checks across all accepted control fixtures plus fail-closed malformed Sinhala cases. Local focused cases pass 2/2; the complete font/FFmpeg matrix requires the hosted CI font environment. No application runtime changed. Exact three-job CI and paired final receipt remain pending.

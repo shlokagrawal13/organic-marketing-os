@@ -1,0 +1,89 @@
+{
+  "schemaVersion": 1,
+  "taskId": "EDITOR-01AI",
+  "title": "CJK variation-sequence fail-closed render acceptance",
+  "recordedAtUtc": "2026-12-01T18:38:25.000Z",
+  "status": "implementation_verified_source_package_pending_exact_final_commit_ci",
+  "baseCommit": "336f80427621e95cfa2e9725db60f03808ed3467",
+  "review": {
+    "existingCoverage": [
+      "cjkTextIssue rejects BMP and supplementary variation selectors when Han text has an explicit supported CJK locale, but prior tests only asserted a generic non-null issue.",
+      "Title and caption preflight, renderVideo no-side-effect ordering, captions-off semantics and exact SRT preservation for variation selectors were not directly covered together."
+    ],
+    "findings": [
+      "Assert the specific fail-closed variation-sequence message for on-screen title and rendered caption cue paths.",
+      "Prove renderVideo rejects before FFmpeg/font/storage/cache/progress work for selectors U+FE00, U+FE0F, U+E0100 and U+E01EF.",
+      "Preserve caption-off validation behavior and the exact unburned caption code points in SRT."
+    ],
+    "scope": "Test-only change; no renderer/runtime/API/schema/migration/dependency behavior changed. Variation-sequence rendering remains unsupported."
+  },
+  "changedPaths": [
+    "AGENTS.md",
+    "START_HERE.md",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/VIDEO_PIPELINE.md",
+    "docs/CJK_RENDERING.md",
+    "docs/CHANGELOG.md",
+    "docs/SESSION_LOG.md",
+    "docs/qa/editor01ag-evidence.json",
+    "docs/qa/editor01ah-evidence.json",
+    "docs/qa/editor01ai-evidence.json",
+    "tests/render-cjk-batch.test.ts",
+    "CHECKPOINT_MANIFEST.json"
+  ],
+  "behavior": {
+    "added": [
+      "The existing explicit-locale guard is asserted for BMP selectors U+FE00/U+FE0F and supplementary selectors U+E0100/U+E01EF in both title and caption validation.",
+      "renderVideo is asserted to fail with the exact variation-policy message before media, font, storage, cache or progress work.",
+      "Caption-off behavior remains unchanged and captionSrt preserves the original variation-selector code points."
+    ],
+    "preserved": [
+      "CJK variation-sequence rendering remains fail-closed and is not enabled by this increment.",
+      "No application/runtime behavior, API, schema, migration, dependency, provider or external delivery behavior changed."
+    ]
+  },
+  "localVerification": {
+    "focusedTests": {
+      "command": "node --import tsx --test --test-concurrency=1 --test-reporter=spec --test-name-pattern=\"CJK variation selectors fail closed\" tests/render-cjk-batch.test.ts",
+      "passed": 1,
+      "failed": 0,
+      "status": "passed",
+      "details": "Covers eight renderVideo paths (four selectors each in title and caption) plus validation-only captions-off and SRT preservation assertions."
+    },
+    "prettier": "passed for tests/render-cjk-batch.test.ts",
+    "diffCheck": "passed",
+    "fullFontAndFfmpegMatrix": {
+      "status": "not_required_for_fail_closed_preflight_test",
+      "reason": "The test exercises expected validation rejection before FFmpeg and fonts; it does not claim support or a rendered output for variation sequences."
+    },
+    "runtimeChanged": false,
+    "liveProvidersUsed": false,
+    "userServicesOrVolumesUsedAsFixtures": false,
+    "antigravityWorktreesTouched": false,
+    "packageHandoffCheck": "passed: 751 source/context/evidence files; no included-file drift"
+  },
+  "publication": {
+    "status": "source_package_created_pending_exact_final_commit_ci",
+    "exactCi": null,
+    "sourcePackage": {
+      "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01ai-source.zip",
+      "status": "created_before_publication_pending_exact_final_commit_ci"
+    },
+    "finalReceipt": {
+      "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/editor01ai-final-ci-receipt.json",
+      "status": "pending_exact_final_commit_ci"
+    },
+    "requiredJobs": 3,
+    "requiredSteps": 41
+  },
+  "nextAction": "Publish the reviewed source, inspect all three jobs and 41 required steps on the exact commit, and pair the external final receipt."
+}

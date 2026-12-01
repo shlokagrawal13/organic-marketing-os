@@ -1,8 +1,12 @@
 # Video pipeline — 0.9.2
 
+## EDITOR-01AI CJK variation-sequence fail-closed acceptance - 2026-12-02
+
+The existing CJK variation-sequence guard now has focused regressions for U+FE00, U+FE0F, U+E0100 and U+E01EF in both on-screen text and rendered caption cues. Tests assert the precise preflight error before FFmpeg/font/storage/cache/progress work, preserve unburned SRT code points and retain captions-off behavior. This is test-only coverage: runtime behavior is unchanged and variation-sequence rendering remains unsupported. Local focused test 1/1 and Prettier pass; exact published three-job CI is pending. See docs/qa/editor01ai-evidence.json.
+
 ## EDITOR-01AH Sinhala/Indic joiner and word-break render acceptance - 2026-12-01
 
-Review found the existing HarfBuzz fixture corpus covered many Indic/Sinhala joiner sequences, while the actual FFmpeg matrix rendered only the generic Sinhala sample and line-break preservation was checked on representative samples. Three existing Sinhala cluster forms now appear in the Sinhala render-matrix title and exact titles/captions enter the HarfBuzz reference set. All curated control-bearing strings are checked for Unicode preservation and shaping-unit-safe line breaks; malformed Sinhala joiners fail before storage/cache and original SRT text is retained. Local pure-control/rejection tests pass 2/2; Prettier and diff checks pass. The Windows checkout lacks the Linux Noto font paths needed for local FFmpeg matrix execution, so no complete local render pass is claimed. Runtime behavior, dependencies, API, schema and migrations are unchanged; exact final-source three-job CI is pending. Broader semantic/language/font/device acceptance remains open.
+Three curated Sinhala ZWJ clusters enter the existing FFmpeg title matrix and exact titles/captions enter HarfBuzz references. All curated control-bearing strings are checked for Unicode preservation and shaping-unit-safe line breaks; malformed joins fail before storage/cache and original SRT is preserved. Local focused tests passed 2/2. Final commit 336f804 passed exact run #290 across all three jobs and 41 required steps; the portable source package and external receipt are paired. The Windows host lacks Linux Noto font paths, so no complete local FFmpeg matrix pass is claimed. Broader script/font/device semantics remain open.
 
 ## EDITOR-01AG accessible scene drag reordering - 2026-12-01
 

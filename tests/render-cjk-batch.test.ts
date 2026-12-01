@@ -95,6 +95,54 @@ const getFonts = () =>
       ]),
     ].map((p) => readRenderFont(p)),
   );
+
+test("CJK variation selectors fail closed before render work and remain in SRT", async () => {
+  const selectors = ["\ufe00", "\ufe0f", "\u{e0100}", "\u{e01ef}"];
+  const options = renderOptions.parse({ captions: true, cjkLanguage: "ja" });
+  const unexpected = () => {
+    throw Error("Unexpected storage/cache/media work");
+  };
+
+  for (const selector of selectors) {
+    const text = `漢${selector}`;
+    for (const [label, scene] of [
+      ["on-screen text", { ...fixture, onScreenText: text }],
+      ["caption cue 1", { ...fixture, caption: text }],
+    ] as const) {
+      assert.throws(
+        () => validateRenderScenes([scene], options),
+        new RegExp(
+          `Scene cjk-batch ${label} contains CJK variation sequences outside current font acceptance`,
+        ),
+      );
+      await assert.rejects(
+        renderVideo({
+          organizationId: "cjk-qa",
+          id: "variation-sequence",
+          scenes: [scene],
+          options,
+          assets: [],
+          signal: new AbortController().signal,
+          store: new Proxy({} as ObjectStore, { get: unexpected }),
+          progress: async () => unexpected(),
+          cacheGet: async () => unexpected(),
+          cachePut: async () => unexpected(),
+        }),
+        new RegExp(
+          `Scene cjk-batch ${label} contains CJK variation sequences outside current font acceptance`,
+        ),
+      );
+    }
+  }
+
+  const caption = `漢${selectors.join("漢")}`;
+  const captionScene = { ...fixture, caption };
+  assert.ok(captionSrt([captionScene]).includes(caption));
+  assert.doesNotThrow(() =>
+    validateRenderScenes([captionScene], { ...options, captions: false }),
+  );
+});
+
 async function references(path: string, texts: string[]) {
   const result = { engine: "", version: "", unitsPerEm: 0, runs: [] as any[] };
   for (let i = 0; i < texts.length; i += 100) {

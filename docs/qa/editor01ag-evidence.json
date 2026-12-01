@@ -570,7 +570,7 @@
     "Pointer drag-and-drop is unavailable on some touch devices; the existing move buttons remain the touch and keyboard path.",
     "EDITOR-01 remains partial; broader device, platform, language, ASR/audio, effects, live-provider and full-master acceptance remain open."
   ],
-  "nextAction": "EDITOR-01AG is closed. Continue EDITOR-01AH Sinhala/Indic joiner and word-break render acceptance; use the exact final-source three-job CI and pair its portable package and receipt.",
+  "nextAction": "EDITOR-01AG and EDITOR-01AH are closed with exact three-job CI and paired packages/receipts. Continue EDITOR-01AI CJK variation-sequence fail-closed render acceptance.",
   "exactCi": {
     "status": "success",
     "sourceCommit": "4736df3ef858b197cd77b4e1a19cd29c53527a11",
