@@ -71,7 +71,7 @@ export default function SocialConnectionsPanel({ base, role }: { base: string; r
     {notice && <div className="inline-notice" role="status">{notice}</div>}
     {error && <div className="alert error" role="alert">{error}</div>}
     {!canRead ? <p>Only workspace owners, admins, editors and creators can view connected accounts.</p>
-      : loading ? <p className="page-loading">Loading channel status…</p>
+      : loading ? <p className="page-loading" role="status">Loading channel status…</p>
       : connections.length === 0 ? <p>No YouTube channel is connected to this workspace.</p>
       : connections.map((connection) => {
         const revoked = Boolean(connection.revokedAt);

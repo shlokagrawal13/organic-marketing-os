@@ -457,7 +457,7 @@ export default function WorkspaceSettings({
         the backup.
       </p>
       <form onSubmit={(event) => void save(event)}>
-        <label>
+        <label className="check-label">
           <input
             type="checkbox"
             checked={autosaveEnabled}

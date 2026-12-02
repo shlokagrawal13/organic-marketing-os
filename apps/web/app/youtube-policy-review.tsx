@@ -347,7 +347,7 @@ export default function YoutubePolicyReview({ base, contentId, revision, onNavig
     <p>Prepare the approved video and review its upload settings. Sending requires a separate explicit confirmation when live posting is enabled.</p>
     {error && <div className="alert error" role="alert">{error}</div>}
     {notice && <div className="inline-notice" role="status">{notice}</div>}
-    {loading ? <p>Loading approved renders and channels…</p> : <>
+    {loading ? <p role="status">Loading approved renders and channels…</p> : <>
       <label>Approved render for revision {revision}
         <select value={renderId} onChange={(event) => { setRenderId(event.target.value); setIntent(null); setPreview(null); setReview(null); }}>
           {renders.length === 0 && <option value="">No approved render available</option>}

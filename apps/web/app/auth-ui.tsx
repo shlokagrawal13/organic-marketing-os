@@ -66,13 +66,13 @@ export function AuthUI({
         </div>
         <div className="auth-story-main">
           <span className="eyebrow">FROM FIRST IDEA TO NEXT CHAPTER</span>
-          <h1>
+          <h2>
             A workspace for
             <br />
             your brand’s
             <br />
             <em>next move.</em>
-          </h1>
+          </h2>
           <p>
             Bring your brand, creative work and marketing decisions together.
           </p>
@@ -108,6 +108,7 @@ export function AuthUI({
         <div className="auth-top">
           <span>ALREADY HAVE A WORKSPACE?</span>
           <button
+            type="button"
             className="text-button"
             onClick={() => {
               setMode(mode === "login" ? "register" : "login");
@@ -124,7 +125,7 @@ export function AuthUI({
             <Layers3 size={24} />
           </div>
           <span className="eyebrow muted">LET’S GET TO WORK</span>
-          <h2>
+          <h1>
             {mode === "register"
               ? "Make room for better marketing."
               : mode === "login"
@@ -132,7 +133,7 @@ export function AuthUI({
                 : mode === "forgot"
                   ? "Reset your password."
                   : "Choose a new password."}
-          </h2>
+          </h1>
           <p>
             {mode === "register"
               ? "Create your account, then tell us about your business."
@@ -150,6 +151,8 @@ export function AuthUI({
                   minLength={2}
                   maxLength={100}
                   required
+                  aria-invalid={Boolean(error) || undefined}
+                  aria-describedby={error ? "auth-form-error" : undefined}
                   placeholder="Shyam Gupta"
                 />
               </label>
@@ -162,6 +165,8 @@ export function AuthUI({
                   type="email"
                   autoComplete="email"
                   required
+                  aria-invalid={Boolean(error) || undefined}
+                  aria-describedby={error ? "auth-form-error" : undefined}
                   placeholder="you@company.com"
                 />
               </label>
@@ -178,6 +183,8 @@ export function AuthUI({
                   minLength={mode === "login" ? 1 : 12}
                   maxLength={128}
                   required
+                  aria-invalid={Boolean(error) || undefined}
+                  aria-describedby={error ? "auth-form-error" : undefined}
                   placeholder={
                     mode === "login"
                       ? "Your password"
@@ -187,7 +194,7 @@ export function AuthUI({
               </label>
             )}
             {error && (
-              <div className="alert error" role="alert">
+              <div id="auth-form-error" className="alert error" role="alert">
                 {error}
               </div>
             )}
@@ -196,7 +203,7 @@ export function AuthUI({
                 {notice}
               </div>
             )}
-            <button className="button primary wide" disabled={busy}>
+            <button type="submit" className="button primary wide" disabled={busy}>
               {busy
                 ? "Please wait…"
                 : mode === "register"
@@ -269,6 +276,8 @@ export function WorkspaceSetup({ onDone }: { onDone: () => void }) {
               minLength={2}
               maxLength={100}
               required
+              aria-invalid={Boolean(error) || undefined}
+              aria-describedby={error ? "workspace-setup-error" : undefined}
               placeholder="Your business or brand"
             />
           </label>
@@ -299,11 +308,11 @@ export function WorkspaceSetup({ onDone }: { onDone: () => void }) {
             </select>
           </label>
           {error && (
-            <div role="alert" className="alert error">
+            <div id="workspace-setup-error" role="alert" className="alert error">
               {error}
             </div>
           )}
-          <button disabled={busy} className="button primary wide">
+          <button type="submit" disabled={busy} className="button primary wide">
             {busy ? "Creating…" : "Create workspace"}
             <ArrowRight size={18} />
           </button>

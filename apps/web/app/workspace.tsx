@@ -183,7 +183,70 @@ export default function Workspace({
   const [orgId, setOrgId] = useState(session.memberships[0].organizationId),
     [view, setView] = useState("dashboard"),
     [navOpen, setNavOpen] = useState(false),
+    [mobileViewport, setMobileViewport] = useState(false),
     [dark, setDark] = useState(false);
+  const sidebarRef = useRef<HTMLElement>(null);
+  const mobileMenuRef = useRef<HTMLButtonElement>(null);
+  const mobileCloseRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 760px)");
+    const update = () => {
+      setMobileViewport(mq.matches);
+      if (!mq.matches) setNavOpen(false);
+    };
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
+  const sidebarCollapsed = mobileViewport && !navOpen;
+  const sidebarTabIndex = sidebarCollapsed ? -1 : undefined;
+  const closeNav = useCallback((restoreFocus = false) => {
+    setNavOpen(false);
+    if (restoreFocus) {
+      requestAnimationFrame(() => mobileMenuRef.current?.focus());
+    }
+  }, []);
+  useEffect(() => {
+    if (!navOpen) return;
+    const focusTimer = requestAnimationFrame(() =>
+      mobileCloseRef.current?.focus(),
+    );
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeNav(true);
+        return;
+      }
+      if (event.key !== "Tab" || !sidebarRef.current) return;
+      const focusables = Array.from(
+        sidebarRef.current.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), select:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+      ).filter((el) => {
+        const style = getComputedStyle(el);
+        return (
+          style.visibility !== "hidden" &&
+          style.display !== "none" &&
+          el.getClientRects().length > 0
+        );
+      });
+      if (!focusables.length) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      cancelAnimationFrame(focusTimer);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [navOpen, closeNav]);
   const [brain, setBrain] = useState<Any | null>(null),
     [progress, setProgress] = useState<Any>({ percent: 0, steps: [] }),
     [activity, setActivity] = useState<Any[]>([]),
@@ -571,33 +634,43 @@ export default function Workspace({
         Skip to content
       </a>
       {navOpen && (
-        <button
+        <div
           className="nav-scrim"
-          aria-label="Close navigation"
-          onClick={() => setNavOpen(false)}
+          aria-hidden="true"
+          onClick={() => closeNav(true)}
         />
       )}
-      <aside className={`sidebar ${navOpen ? "open" : ""}`}>
+      <aside
+        id="workspace-sidebar"
+        ref={sidebarRef}
+        className={`sidebar ${navOpen ? "open" : ""}`}
+      >
         <div className="wordmark">
           <BrandMark />
           organic
           <button
+            ref={mobileCloseRef}
+            type="button"
             className="mobile-close icon-button"
             aria-label="Close navigation"
-            onClick={() => setNavOpen(false)}
+            tabIndex={sidebarTabIndex}
+            onClick={() => closeNav(true)}
           >
             <X size={20} />
           </button>
         </div>
         <div className="workspace-switch">
-          <span className="workspace-avatar">
+          <span className="workspace-avatar" aria-hidden="true">
             {org.name.slice(0, 1).toUpperCase()}
           </span>
-          <label>
-            <span className="sr-only">Active workspace</span>
-            <select
-              value={orgId}
-              disabled={navigationBusy}
+          <div className="workspace-switch-meta">
+            <label>
+              <span className="sr-only">Active workspace</span>
+              <select
+                value={orgId}
+                tabIndex={sidebarTabIndex}
+                disabled={navigationBusy}
+                aria-describedby="workspace-role-hint"
               onChange={(e) => {
                 if (e.target.value === orgId) return;
                 if (
@@ -629,14 +702,19 @@ export default function Workspace({
                 </option>
               ))}
             </select>
-            <small>{member.role.toLowerCase()} workspace</small>
-          </label>
+            </label>
+            <small id="workspace-role-hint">
+              {member.role.toLowerCase()} workspace
+            </small>
+          </div>
         </div>
         <span className="nav-label">WORKSPACE</span>
-        <nav aria-label="Main navigation">
+        <nav aria-label="Main navigation" aria-hidden={sidebarCollapsed || undefined}>
           {items.map(({ id, label, icon: Icon }) => (
             <button
               key={id}
+              type="button"
+              tabIndex={sidebarTabIndex}
               disabled={navigationBusy}
               className={`nav-item ${view === id ? "active" : ""}`}
               onClick={() => go(id)}
@@ -656,34 +734,53 @@ export default function Workspace({
               <span>Your brand foundation</span>
               <b>{progress.percent}%</b>
             </div>
-            <progress value={progress.percent} max={100} />
-            <button disabled={navigationBusy} onClick={() => go("brand")}>
+            <progress
+              value={progress.percent}
+              max={100}
+              aria-label="Brand foundation progress"
+            />
+            <button
+              type="button"
+              tabIndex={sidebarTabIndex}
+              disabled={navigationBusy}
+              onClick={() => go("brand")}
+            >
               Continue setup <ArrowRight size={14} />
             </button>
           </div>
           <button
+            type="button"
+            tabIndex={sidebarTabIndex}
             className={`nav-item ${view === "integrations" ? "active" : ""}`}
             disabled={navigationBusy}
+            aria-current={view === "integrations" ? "page" : undefined}
             onClick={() => go("integrations")}
           >
             <Plug size={19} />
             Connections
           </button>
           <button
+            type="button"
+            tabIndex={sidebarTabIndex}
             className={`nav-item ${view === "settings" ? "active" : ""}`}
             disabled={navigationBusy}
+            aria-current={view === "settings" ? "page" : undefined}
             onClick={() => go("settings")}
           >
             <Settings size={19} />
             Settings
           </button>
           <div className="sidebar-user">
-            <span className="user-avatar">{session.user.name.slice(0, 1)}</span>
+            <span className="user-avatar" aria-hidden="true">
+              {session.user.name.slice(0, 1)}
+            </span>
             <div>
               <b>{session.user.name}</b>
               <small>{session.user.email}</small>
             </div>
             <button
+              type="button"
+              tabIndex={sidebarTabIndex}
               className="icon-button"
               aria-label="Sign out"
               title="Sign out"
@@ -698,8 +795,12 @@ export default function Workspace({
       <div className="workspace-main">
         <header className="topbar">
           <button
+            ref={mobileMenuRef}
+            type="button"
             className="icon-button mobile-menu"
             aria-label="Open navigation"
+            aria-expanded={navOpen}
+            aria-controls="workspace-sidebar"
             onClick={() => setNavOpen(true)}
           >
             <Menu size={21} />
@@ -716,22 +817,27 @@ export default function Workspace({
               onOpenNotification={openNotification}
             />
             <button
+              type="button"
               className="icon-button"
               onClick={theme}
               aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
             >
               {dark ? <Sun size={19} /> : <Moon size={19} />}
             </button>
-            <span className="user-avatar small">
+            <span className="user-avatar small" aria-hidden="true">
               {session.user.name.slice(0, 1)}
             </span>
           </div>
         </header>
-        <main id="main" className="main-content">
+        <main id="main" className="main-content" tabIndex={-1}>
           {error && (
             <div className="alert error" role="alert">
               {error}
-              <button className="text-button" onClick={() => setError("")}>
+              <button
+                type="button"
+                className="text-button"
+                onClick={() => setError("")}
+              >
                 Dismiss
               </button>
             </div>
@@ -741,6 +847,7 @@ export default function Workspace({
               <CheckCircle2 size={18} />
               {notice}
               <button
+                type="button"
                 className="icon-button"
                 aria-label="Dismiss notification"
                 onClick={() => setNotice("")}
@@ -1200,28 +1307,30 @@ export default function Workspace({
                                 area
                                 placeholder="For example: qualified leads, awareness, community growth"
                               />
-                              <label>Focus platforms</label>
-                              <div className="platform-options">
-                                {platforms.map((p) => (
-                                  <label className="check-option" key={p}>
-                                    <input
-                                      type="checkbox"
-                                      checked={profile.platforms.includes(p)}
-                                      onChange={(e) =>
-                                        updateProfile(
-                                          "platforms",
-                                          e.target.checked
-                                            ? [...profile.platforms, p]
-                                            : profile.platforms.filter(
-                                                (v: string) => v !== p,
-                                              ),
-                                        )
-                                      }
-                                    />
-                                    {p}
-                                  </label>
-                                ))}
-                              </div>
+                              <fieldset className="field-group">
+                                <legend>Focus platforms</legend>
+                                <div className="platform-options">
+                                  {platforms.map((p) => (
+                                    <label className="check-option" key={p}>
+                                      <input
+                                        type="checkbox"
+                                        checked={profile.platforms.includes(p)}
+                                        onChange={(e) =>
+                                          updateProfile(
+                                            "platforms",
+                                            e.target.checked
+                                              ? [...profile.platforms, p]
+                                              : profile.platforms.filter(
+                                                  (v: string) => v !== p,
+                                                ),
+                                          )
+                                        }
+                                      />
+                                      {p}
+                                    </label>
+                                  ))}
+                                </div>
+                              </fieldset>
                             </section>
                           </>
                         ) : (
@@ -1307,8 +1416,8 @@ export default function Workspace({
                                   value={dna.typography}
                                   onChange={updateDna}
                                 />
-                                <label>
-                                  Brand colors
+                                <fieldset className="field-group">
+                                  <legend>Brand colors</legend>
                                   <div className="color-inputs">
                                     {[0, 1, 2].map((i) => (
                                       <input
@@ -1333,7 +1442,7 @@ export default function Workspace({
                                       />
                                     ))}
                                   </div>
-                                </label>
+                                </fieldset>
                                 <Field
                                   name="captionStyle"
                                   label="Caption style"

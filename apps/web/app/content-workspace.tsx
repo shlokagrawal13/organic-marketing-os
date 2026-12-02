@@ -168,6 +168,19 @@ export default function ContentWorkspace({
     );
   const [researchSelection, setResearchSelection] = useState<ResearchSelection>({ categories: [], market: "", language: "" });
   const campaignDialog = useRef<HTMLDialogElement>(null);
+  const campaignFormRef = useRef<HTMLFormElement>(null);
+  const newCampaignBtnRef = useRef<HTMLButtonElement>(null);
+  const addSceneBtnRef = useRef<HTMLButtonElement>(null);
+  const sceneActionRefs = useRef<
+    Record<
+      string,
+      {
+        earlier?: HTMLButtonElement | null;
+        later?: HTMLButtonElement | null;
+        remove?: HTMLButtonElement | null;
+      }
+    >
+  >({});
   const selectionGeneration = useRef(0);
   const draggedSceneId = useRef<string | null>(null);
   const scenePointerDrag = useRef<{
@@ -1010,6 +1023,12 @@ export default function ContentWorkspace({
                                 <GripVertical size={16} />
                               </button>
                               <button
+                                ref={(el) => {
+                                  sceneActionRefs.current[s.id] = {
+                                    ...sceneActionRefs.current[s.id],
+                                    earlier: el,
+                                  };
+                                }}
                                 type="button"
                                 className="icon-button"
                                 aria-label={`Move scene ${index + 1} earlier`}
@@ -1021,11 +1040,22 @@ export default function ContentWorkspace({
                                     scenes[index - 1],
                                   ];
                                   edit("scenes", scenes);
+                                  if (index - 1 === 0) {
+                                    requestAnimationFrame(() =>
+                                      sceneActionRefs.current[s.id]?.later?.focus(),
+                                    );
+                                  }
                                 }}
                               >
                                 <ArrowUp size={16} />
                               </button>
                               <button
+                                ref={(el) => {
+                                  sceneActionRefs.current[s.id] = {
+                                    ...sceneActionRefs.current[s.id],
+                                    later: el,
+                                  };
+                                }}
                                 type="button"
                                 className="icon-button"
                                 aria-label={`Move scene ${index + 1} later`}
@@ -1037,6 +1067,11 @@ export default function ContentWorkspace({
                                     scenes[index],
                                   ];
                                   edit("scenes", scenes);
+                                  if (index + 1 === scenes.length - 1) {
+                                    requestAnimationFrame(() =>
+                                      sceneActionRefs.current[s.id]?.earlier?.focus(),
+                                    );
+                                  }
                                 }}
                               >
                                 <ArrowDown size={16} />
@@ -1061,17 +1096,34 @@ export default function ContentWorkspace({
                                 <Copy size={16} />
                               </button>
                               <button
+                                ref={(el) => {
+                                  sceneActionRefs.current[s.id] = {
+                                    ...sceneActionRefs.current[s.id],
+                                    remove: el,
+                                  };
+                                }}
                                 type="button"
                                 className="icon-button"
                                 aria-label={`Remove scene ${index + 1}`}
-                                onClick={() =>
+                                onClick={() => {
+                                  const nextSceneId =
+                                    draft.scenes[index + 1]?.id ??
+                                    draft.scenes[index - 1]?.id;
+                                  delete sceneActionRefs.current[s.id];
                                   edit(
                                     "scenes",
                                     draft.scenes.filter(
                                       (_: any, i: number) => i !== index,
                                     ),
-                                  )
-                                }
+                                  );
+                                  requestAnimationFrame(() => {
+                                    if (nextSceneId) {
+                                      sceneActionRefs.current[nextSceneId]?.remove?.focus();
+                                    } else {
+                                      addSceneBtnRef.current?.focus();
+                                    }
+                                  });
+                                }}
                               >
                                 <X size={16} />
                               </button>
@@ -1365,6 +1417,7 @@ export default function ContentWorkspace({
                       );
                     })}
                     <button
+                      ref={addSceneBtnRef}
                       className="button"
                       type="button"
                       onClick={() =>
@@ -1809,17 +1862,19 @@ export default function ContentWorkspace({
                     </label>
                   </div>
                   {loading ? (
-                    <p className="page-loading">Loading content…</p>
+                    <p className="page-loading" role="status">
+                      Loading content…
+                    </p>
                   ) : visible.length ? (
                     <div className="content-table-wrap">
-                      <table className="content-table">
+                      <table className="content-table" aria-label="Content items">
                         <thead>
                           <tr>
-                            <th>Content</th>
-                            <th>Platform</th>
-                            <th>Status</th>
-                            <th>Planned for</th>
-                            <th>
+                            <th scope="col">Content</th>
+                            <th scope="col">Platform</th>
+                            <th scope="col">Status</th>
+                            <th scope="col">Planned for</th>
+                            <th scope="col">
                               <span className="sr-only">Open</span>
                             </th>
                           </tr>
@@ -1981,7 +2036,9 @@ export default function ContentWorkspace({
                               <span>{day.getDate()}</span>
                               {dayItems.map((item) => (
                                 <button
+                                  type="button"
                                   key={item.id}
+                                  aria-label={`${day.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })} — ${item.platform}: ${item.title}`}
                                   onClick={() => run(() => open(item.id))}
                                 >
                                   <small>{item.platform}</small>
@@ -2011,6 +2068,8 @@ export default function ContentWorkspace({
                   </p>
                 </div>
                 <button
+                  ref={newCampaignBtnRef}
+                  type="button"
                   className="button primary"
                   disabled={!editable}
                   onClick={() => campaignDialog.current?.showModal()}
@@ -2068,10 +2127,23 @@ export default function ContentWorkspace({
                   </Blank>
                 </section>
               )}
-              <dialog ref={campaignDialog} className="modal">
+              <dialog
+                ref={campaignDialog}
+                className="modal"
+                aria-labelledby="campaign-dialog-title"
+                onClose={() => {
+                  campaignFormRef.current?.reset();
+                  requestAnimationFrame(() => {
+                    if (newCampaignBtnRef.current?.isConnected) {
+                      newCampaignBtnRef.current.focus();
+                    }
+                  });
+                }}
+              >
                 <div className="section-top">
-                  <h2>Create a campaign</h2>
+                  <h2 id="campaign-dialog-title">Create a campaign</h2>
                   <button
+                    type="button"
                     className="icon-button"
                     aria-label="Close campaign dialog"
                     onClick={() => campaignDialog.current?.close()}
@@ -2080,6 +2152,7 @@ export default function ContentWorkspace({
                   </button>
                 </div>
                 <form
+                  ref={campaignFormRef}
                   onSubmit={(e) => {
                     e.preventDefault();
                     const values = Object.fromEntries(
@@ -2131,8 +2204,12 @@ export default function ContentWorkspace({
                       <input type="date" name="endsAt" />
                     </label>
                   </div>
-                  {error && <div className="alert error">{error}</div>}
-                  <button className="button primary" disabled={busy}>
+                  {error && (
+                    <div className="alert error" role="alert">
+                      {error}
+                    </div>
+                  )}
+                  <button type="submit" className="button primary" disabled={busy}>
                     Create campaign
                   </button>
                 </form>
@@ -2232,7 +2309,7 @@ export default function ContentWorkspace({
                   </div>
                 )}
                 {aiStatus.configured && !aiStatus.workerActive && (
-                  <div className="alert error">
+                  <div className="alert error" role="alert">
                     The generation worker is not responding. Queued requests
                     will wait until it restarts.
                   </div>
@@ -2276,7 +2353,11 @@ export default function ContentWorkspace({
                           <Status value={j.agentRun.state} />
                         </div>
                       )}
-                      {j.error && <div className="alert error">{j.error}</div>}
+                      {j.error && (
+                        <div className="alert error" role="alert">
+                          {j.error}
+                        </div>
+                      )}
                       {j.status === "QUEUED" && editable && (
                         <button
                           className="text-button"

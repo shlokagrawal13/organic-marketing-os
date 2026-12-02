@@ -1,4 +1,5 @@
 "use client";
+import { useId, useRef } from "react";
 import {
   captionCueSchema,
   captionTimingError,
@@ -15,6 +16,9 @@ export function CaptionEditor({
   cues: CaptionCue[];
   onChange: (cues: CaptionCue[]) => void;
 }) {
+  const errorId = useId();
+  const cueRemoveRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const addCueRef = useRef<HTMLButtonElement>(null);
   const lastEnd = cues.at(-1)?.end || 0;
   const shapeError = cues.some(
     (cue) => !captionCueSchema.safeParse(cue).success,
@@ -51,6 +55,8 @@ export function CaptionEditor({
                 max={duration}
                 step="0.001"
                 value={cue.start}
+                aria-invalid={error ? true : undefined}
+                aria-describedby={error ? errorId : undefined}
                 onChange={(event) =>
                   change(index, "start", Number(event.target.value))
                 }
@@ -64,6 +70,8 @@ export function CaptionEditor({
                 max={duration}
                 step="0.001"
                 value={cue.end}
+                aria-invalid={error ? true : undefined}
+                aria-describedby={error ? errorId : undefined}
                 onChange={(event) =>
                   change(index, "end", Number(event.target.value))
                 }
@@ -75,24 +83,41 @@ export function CaptionEditor({
             <textarea
               maxLength={300}
               value={cue.text}
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? errorId : undefined}
               onChange={(event) => change(index, "text", event.target.value)}
             />
           </label>
           <button
+            ref={(el) => {
+              cueRemoveRefs.current[index] = el;
+            }}
             type="button"
             className="button"
-            onClick={() => onChange(cues.filter((_, i) => i !== index))}
+            onClick={() => {
+              const nextCues = cues.filter((_, i) => i !== index);
+              const nextFocusIndex = Math.min(index, nextCues.length - 1);
+              onChange(nextCues);
+              requestAnimationFrame(() => {
+                if (nextCues.length > 0 && nextFocusIndex >= 0) {
+                  cueRemoveRefs.current[nextFocusIndex]?.focus();
+                } else {
+                  addCueRef.current?.focus();
+                }
+              });
+            }}
           >
             Remove caption cue {index + 1}
           </button>
         </fieldset>
       ))}
       {error && (
-        <p className="alert error" role="alert">
+        <p id={errorId} className="alert error" role="alert">
           {error}
         </p>
       )}
       <button
+        ref={addCueRef}
         type="button"
         className="button"
         disabled={cues.length >= MAX_CAPTION_CUES || lastEnd >= duration}

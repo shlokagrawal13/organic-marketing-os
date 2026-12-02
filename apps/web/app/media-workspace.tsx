@@ -100,7 +100,12 @@ function AssetLibrary({ base, role, initialAssetId }: { base: string; role: stri
     [editing, setEditing] = useState<Any | null>(null);
   const fileRef = useRef<HTMLInputElement>(null),
     dialog = useRef<HTMLDialogElement>(null),
+    editTriggerRef = useRef<HTMLButtonElement | null>(null),
     generation = useRef(0);
+  useEffect(() => {
+    if (!editing || !dialog.current || dialog.current.open) return;
+    dialog.current.showModal();
+  }, [editing]);
   const load = useCallback(async () => {
     const current = ++generation.current;
     setLoading(true);
@@ -411,16 +416,18 @@ function AssetLibrary({ base, role, initialAssetId }: { base: string; role: stri
                     {canWrite(role) && (
                       <>
                         <button
+                          type="button"
                           className="button"
-                          onClick={() => {
+                          onClick={(e) => {
+                            editTriggerRef.current = e.currentTarget;
                             setEditing(asset);
-                            dialog.current?.showModal();
                           }}
                           aria-label={`Edit ${asset.name}`}
                         >
                           Edit
                         </button>
                         <button
+                          type="button"
                           className="icon-button"
                           title={archived ? "Restore asset" : "Archive asset"}
                           aria-label={`${archived ? "Restore" : "Archive"} ${asset.name}`}
@@ -466,7 +473,15 @@ function AssetLibrary({ base, role, initialAssetId }: { base: string; role: stri
       <dialog
         ref={dialog}
         className="asset-dialog"
-        onCancel={() => setEditing(null)}
+        aria-labelledby="asset-edit-dialog-title"
+        onClose={() => {
+          setEditing(null);
+          requestAnimationFrame(() => {
+            if (editTriggerRef.current?.isConnected) {
+              editTriggerRef.current.focus();
+            }
+          });
+        }}
       >
         {editing && (
           <form
@@ -483,14 +498,13 @@ function AssetLibrary({ base, role, initialAssetId }: { base: string; role: stri
             }}
           >
             <div className="section-top">
-              <h2>Edit asset</h2>
+              <h2 id="asset-edit-dialog-title">Edit asset</h2>
               <button
                 type="button"
                 className="icon-button"
                 aria-label="Close asset editor"
                 onClick={() => {
                   dialog.current?.close();
-                  setEditing(null);
                 }}
               >
                 <X size={19} />
@@ -513,7 +527,7 @@ function AssetLibrary({ base, role, initialAssetId }: { base: string; role: stri
               {editing.rightsNote ||
                 "Usage rights were confirmed when this file was uploaded."}
             </p>
-            <button className="button primary" disabled={busy}>
+            <button type="submit" className="button primary" disabled={busy}>
               Save asset details
             </button>
           </form>
