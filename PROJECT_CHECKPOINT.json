@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "project": "Organic Marketing OS",
   "applicationVersion": "0.9.2",
-  "checkpointRevision": "editor01ai-cjk-variation-fail-closed-acceptance-pending-20261202",
-  "savedAtUtc": "2026-12-01T18:55:25.000Z",
-  "currentMilestone": "EDITOR-01AH closed by exact run #290 with paired source package and external receipt. EDITOR-01AI adds bounded CJK variation-sequence fail-closed render acceptance; exact published-source CI is pending.",
+  "checkpointRevision": "editor01ai-physical-restore-heartbeat-followup-ci-pending-20261202",
+  "savedAtUtc": "2026-12-02T08:09:15.440Z",
+  "currentMilestone": "EDITOR-01AH closed on exact run #290. EDITOR-01AI CJK preflight regression is implemented; run #291 follow-up fixes the Compose lease timing and 40-minute core timeout. Exact follow-up CI is pending.",
   "activeTaskId": "EDITOR-01AI",
   "workInProgress": true,
   "policy01bRecovery": {
@@ -75,7 +75,7 @@
     "publicTree": "71563c7c27216d0ffc3ef32233998821881b157f"
   },
   "nextTaskId": "EDITOR-01AI",
-  "nextAction": "Publish the reviewed source, inspect all three jobs and 41 required steps on the exact published commit, then pair the external receipt; the portable source ZIP and package check are complete.",
+  "nextAction": "Publish the reviewed follow-up, inspect all three jobs and 41 required steps on that exact commit, then record final continuity and require fresh CI on the exact final commit.",
   "userIntent": [
     "Build the full supplied V3 specification while preserving the existing architecture.",
     "Do routine implementation and verification independently; do not assign routine testing to the user.",
@@ -8164,14 +8164,16 @@
     },
     {
       "id": "EDITOR-01AI",
-      "state": "implementation_verified_exact_final_commit_ci_pending",
+      "state": "implementation_followup_verified_exact_commit_ci_pending",
       "title": "CJK variation-sequence fail-closed render acceptance",
-      "currentBlocker": "The exact published source commit still needs all three CI jobs and all 41 required steps.",
-      "nextAction": "Publish the reviewed source, inspect all three jobs and 41 required steps on the exact published commit, then pair the external receipt; the portable source ZIP and package check are complete.",
+      "currentBlocker": "Follow-up source and final continuity need all three exact-commit CI jobs and 41 required steps; refresh portable package first.",
+      "nextAction": "Publish the reviewed follow-up, inspect all three jobs and 41 required steps on that exact commit, then record final continuity and require fresh CI on the exact final commit.",
       "currentEvidence": "docs/qa/editor01ai-evidence.json"
     }
   ],
   "lastChanges": [
+    "2026-12-02 EDITOR-01AI refreshed portable source ZIP outside the repository; package_handoff.py --check passes for 752 source/context/evidence files with no drift.",
+    "2026-12-02 EDITOR-01AI run #291 failure diagnosed from Actions logs: physical capture paused workers past heartbeat lease; core job timed out before browser flows. Follow-up preserves workers until capture completes, adds deterministic regression, raises core timeout to 60 minutes; focused 15/15 and CJK 1/1 pass. Full local suite and Docker gaps recorded.",
     "2026-12-02 EDITOR-01AI portable source package created outside the repository; package_handoff.py --check passed with 751 source/context/evidence files and no drift.",
     "2026-12-02 EDITOR-01AI added focused CJK variation-selector title/caption preflight, no-side-effect, captions-off and SRT-preservation regression; local focused test 1/1 and Prettier passed; exact CI pending.",
     "2026-12-02 reconciled EDITOR-01AH from its external receipt: commit 336f804/run #290 passed all three jobs and 41 required steps; paired source ZIP and final receipt verified.",
@@ -8349,12 +8351,13 @@
     "prisma/migrations/202610180002_research_insight/migration.sql": "d2a34db75ff259354558fb777a55801ca37ebfd8221c67ce65b5be59501c0b57",
     "prisma/migrations/202610310001_workspace_settings_revision/migration.sql": "138149c9a946a6580db74b53f0c04ee131fd2de6dade526cd2d31c0ae8ee36ae"
   },
-  "checkpointVerificationEvidence": "docs/qa/editor01ag-evidence.json",
+  "checkpointVerificationEvidence": "docs/qa/editor01ai-evidence.json",
   "latestStatus": {
     "taskId": "EDITOR-01AI",
-    "status": "implementation_verified_source_package_pending_exact_final_commit_ci",
+    "status": "implementation_followup_verified_exact_commit_ci_pending",
     "baseCommit": "336f80427621e95cfa2e9725db60f03808ed3467",
     "changedPaths": [
+      ".github/workflows/ci.yml",
       "AGENTS.md",
       "START_HERE.md",
       "PROJECT_CHECKPOINT.json",
@@ -8375,31 +8378,37 @@
       "docs/qa/editor01ah-evidence.json",
       "docs/qa/editor01ai-evidence.json",
       "tests/render-cjk-batch.test.ts",
+      "scripts/physical-worker-interruption.mjs",
+      "tests/physical-worker-interruption.test.ts",
       "CHECKPOINT_MANIFEST.json"
     ],
     "localVerification": {
-      "focusedTests": "1/1 test passed, covering eight title/caption renderVideo preflight cases plus captions-off and SRT preservation.",
-      "formatting": "Prettier and git diff --check passed.",
-      "fullRender": "Not run locally: this increment tests intentional preflight rejection and SRT preservation; no variation-sequence rendering support is claimed.",
+      "physicalWorkerAndRecoveryFocusedTests": "15/15 passed",
+      "cjkVariationSelectorFocusedTest": "1/1 passed",
+      "apiWebProductionBuilds": "passed",
+      "prettierDiffCheck": "passed",
+      "fullWindowsUnitSuite": "319/443 passed; 124 failed because local render font, FFmpeg librsvg and Python launcher are unavailable",
+      "localCompose": "not run because Docker Desktop Linux engine is unavailable; no user services or volumes touched",
       "runtimeChanged": false,
       "liveProvidersUsed": false,
       "userServicesOrVolumesUsedAsFixtures": false,
       "antigravityWorktreesTouched": false,
-      "packageHandoffCheck": "Passed: 751 source/context/evidence files; no included-file drift."
+      "packageHandoffCheck": "Passed: 752 source/context/evidence files; no drift."
     },
     "publication": {
       "status": "source_package_created_pending_exact_final_commit_ci",
       "exactCi": null,
       "sourcePackage": {
         "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01ai-source.zip",
-        "status": "created_before_publication_pending_exact_final_commit_ci"
+        "status": "created_for_followup_pending_exact_commit_ci"
       },
       "finalReceipt": {
         "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/editor01ai-final-ci-receipt.json",
         "status": "pending_exact_final_commit_ci"
       }
     },
-    "nextAction": "Publish the reviewed source, inspect all three jobs and 41 required steps on the exact published commit, then pair the external receipt; the portable source ZIP and package check are complete."
+    "nextAction": "Publish the reviewed follow-up, inspect all three jobs and 41 required steps on that exact commit, then record final continuity and require fresh CI on the exact final commit.",
+    "packageHandoffCheck": "Passed: 752 source/context/evidence files; no drift."
   },
   "previousLatestStatus": {
     "taskId": "EDITOR-01AG",
@@ -8965,7 +8974,7 @@
   "activeTask": {
     "id": "EDITOR-01AI",
     "title": "CJK variation-sequence fail-closed render acceptance",
-    "status": "implementation_verified_source_package_pending_exact_final_commit_ci"
+    "status": "implementation_followup_verified_exact_commit_ci_pending"
   },
   "workspaceRecovery": {
     "status": "POLICY01B_exact_source_recovered_and_freshly_verified",
@@ -9644,9 +9653,10 @@
   },
   "currentVerification": {
     "taskId": "EDITOR-01AI",
-    "status": "implementation_verified_source_package_pending_exact_final_commit_ci",
+    "status": "implementation_followup_verified_exact_commit_ci_pending",
     "baseCommit": "336f80427621e95cfa2e9725db60f03808ed3467",
     "changedPaths": [
+      ".github/workflows/ci.yml",
       "AGENTS.md",
       "START_HERE.md",
       "PROJECT_CHECKPOINT.json",
@@ -9667,33 +9677,46 @@
       "docs/qa/editor01ah-evidence.json",
       "docs/qa/editor01ai-evidence.json",
       "tests/render-cjk-batch.test.ts",
+      "scripts/physical-worker-interruption.mjs",
+      "tests/physical-worker-interruption.test.ts",
       "CHECKPOINT_MANIFEST.json"
     ],
     "local": {
-      "focusedTests": "1/1 test passed, covering eight title/caption renderVideo preflight cases plus captions-off and SRT preservation.",
-      "formatting": "Prettier and git diff --check passed.",
-      "fullRender": "Not run locally: this increment tests intentional preflight rejection and SRT preservation; no variation-sequence rendering support is claimed.",
+      "physicalWorkerAndRecoveryFocusedTests": "15/15 passed",
+      "cjkVariationSelectorFocusedTest": "1/1 passed",
+      "apiWebProductionBuilds": "passed",
+      "prettierDiffCheck": "passed",
+      "fullWindowsUnitSuite": "319/443 passed; 124 failed because local render font, FFmpeg librsvg and Python launcher are unavailable",
+      "localCompose": "not run because Docker Desktop Linux engine is unavailable; no user services or volumes touched",
       "runtimeChanged": false,
       "liveProvidersUsed": false,
       "userServicesOrVolumesUsedAsFixtures": false,
       "antigravityWorktreesTouched": false,
-      "packageHandoffCheck": "Passed: 751 source/context/evidence files; no included-file drift."
+      "packageHandoffCheck": "Passed: 752 source/context/evidence files; no drift."
     },
     "publication": {
       "status": "source_package_created_pending_exact_final_commit_ci",
       "exactCi": null,
       "sourcePackage": {
         "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01ai-source.zip",
-        "status": "created_before_publication_pending_exact_final_commit_ci"
+        "status": "created_for_followup_pending_exact_commit_ci"
       },
       "finalReceipt": {
         "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/editor01ai-final-ci-receipt.json",
         "status": "pending_exact_final_commit_ci"
       }
     },
-    "nextAction": "Publish the reviewed source, inspect all three jobs and 41 required steps on the exact published commit, then pair the external receipt; the portable source ZIP and package check are complete.",
+    "nextAction": "Publish the reviewed follow-up, inspect all three jobs and 41 required steps on that exact commit, then record final continuity and require fresh CI on the exact final commit.",
     "exactCi": null,
-    "ciAttempts": []
+    "ciAttempts": [
+      {
+        "runNumber": 291,
+        "runId": 46721130184,
+        "headSha": "cc0515c2633e8c95c97081bc75081d7ab65a97be",
+        "conclusion": "failure",
+        "summary": "Run #291: migration recovery passed 11/11; Compose failed at physical-media-process-expiry after paused workers missed heartbeats during long physical capture; native application flows were cancelled by the 40-minute timeout after 27 minutes media setup. Follow-up keeps workers running behind barriers, adds deterministic orchestration coverage, and raises core timeout to 60 minutes."
+      }
+    ]
   },
   "social01PolicyReview": {
     "status": "local_verified_not_published",
@@ -26339,6 +26362,14 @@
     "evidence": "docs/qa/editor01ai-evidence.json",
     "baseCommit": "336f80427621e95cfa2e9725db60f03808ed3467",
     "localFocusedCasesPassed": 1,
+    "lastAttemptRunId": 46721130184,
+    "lastAttemptRunNumber": 291,
+    "lastAttemptHeadSha": "cc0515c2633e8c95c97081bc75081d7ab65a97be",
+    "lastAttemptConclusion": "failure",
+    "lastAttemptSummary": "Run #291: migration recovery passed 11/11; Compose failed at physical-media-process-expiry after paused workers missed heartbeats during long physical capture; native application flows were cancelled by the 40-minute timeout after 27 minutes media setup. Follow-up keeps workers running behind barriers, adds deterministic orchestration coverage, and raises core timeout to 60 minutes.",
+    "followupFocusedCasesPassed": 15,
+    "followupRegressionTest": "tests/physical-worker-interruption.test.ts",
+    "coreJobTimeoutMinutes": 60,
     "exactFinalCommitCiPending": true
   }
 }

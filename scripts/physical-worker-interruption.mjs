@@ -14,6 +14,7 @@ export async function interruptPhysicalWorkers({
   query,
   preparePoint,
   capturePoint,
+  snapshot = applicationSnapshot,
 }) {
   assertFixtureProject(project);
   assert.ok(project.endsWith("-restore"));
@@ -109,29 +110,13 @@ export async function interruptPhysicalWorkers({
     );
     let physicalPoint;
     if (capturePoint) {
-      const paused = [];
-      try {
-        for (const { name, kind } of names) {
-          const before = await inspect(name);
-          own(before, kind);
-          assert.equal(before.State.Running, true);
-          await command(["pause", name], { quiet: true });
-          paused.push({ name, kind });
-          const after = await inspect(name);
-          own(after, kind);
-          assert.equal(after.State.Paused, true);
-        }
-        physicalPoint = await capturePoint(barrier, preparedPoint);
-        physicalPoint.pausedActualWorkerProcesses = paused.length;
-      } finally {
-        for (const { name, kind } of paused.reverse()) {
-          const value = await inspect(name);
-          own(value, kind);
-          if (value.State.Paused)
-            await command(["unpause", name], { quiet: true });
-          assert.equal((await inspect(name)).State.Paused, false);
-        }
-      }
+      // The provider barriers already hold each worker at its exact in-flight
+      // boundary. Keep the processes running during physical capture so their
+      // independent heartbeat timers keep the persisted leases fresh. Pausing
+      // the containers here can outlast the 60-second lease; unpausing then lets
+      // a dispatcher recover a stale row before the process-kill assertion.
+      physicalPoint = await capturePoint(barrier, preparedPoint);
+      physicalPoint.heldActualWorkerProcesses = names.length;
     }
     for (const { name, kind } of names) {
       const before = await inspect(name);
@@ -153,7 +138,7 @@ export async function interruptPhysicalWorkers({
         },
       );
     }
-    const killedSnapshot = await applicationSnapshot(query);
+    const killedSnapshot = await snapshot(query);
     const expiry = await node(
       project,
       "physical-media-process-expiry",
@@ -161,7 +146,7 @@ export async function interruptPhysicalWorkers({
       false,
     );
     assert.deepEqual(
-      await applicationSnapshot(query),
+      await snapshot(query),
       killedSnapshot,
       "Rows changed while killed writers were absent",
     );
@@ -199,7 +184,7 @@ export async function interruptPhysicalWorkers({
       ).trim(),
       "0",
     );
-    assert.deepEqual(await applicationSnapshot(query), killedSnapshot);
+    assert.deepEqual(await snapshot(query), killedSnapshot);
     return {
       containers,
       barrier,

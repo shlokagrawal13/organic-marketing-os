@@ -1,6 +1,6 @@
 ## EDITOR-01AI CJK variation-sequence fail-closed acceptance - 2026-12-02
 
-Added focused regression coverage for BMP and supplementary CJK variation selectors in title and caption render preflight, including no side effects, captions-off behavior and unburned SRT preservation. No runtime behavior changed; burned variation-sequence rendering remains unsupported. Exact source CI is pending; the portable package is created and its final receipt will pair it with the published commit.
+Added focused regression coverage for BMP and supplementary CJK variation selectors in title and caption render preflight, including no side effects, captions-off behavior and unburned SRT preservation. Run #291 migration recovery passed, but Compose restore failed after paused worker heartbeats let a lease expire during physical capture; native application flows timed out after slow media setup. Follow-up keeps barrier-held workers live through capture, adds deterministic orchestration coverage, and raises only the core job timeout to 60 minutes. Focused physical/recovery tests pass 15/15; API/web builds and formatting pass. The Windows full suite is environment-limited (319/443 passed), and Docker was unavailable for local Compose. A fresh portable package and package_handoff check now pass for 752 files; exact source CI remains pending.
 
 ## EDITOR-01AH Sinhala/Indic joiner render acceptance - 2026-12-01
 

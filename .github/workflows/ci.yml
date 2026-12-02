@@ -74,7 +74,7 @@ jobs:
     # HarfBuzz 8.3.0. Keep this job on the matching runner while latest moves
     # between Ubuntu releases.
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 60
 
     services:
       postgres:
