@@ -8,8 +8,11 @@ import { applicationSnapshot } from "./application-pitr-fixture.mjs";
 import { physicalCaptureHash } from "./physical-object-binding.mjs";
 import { physicalMediaIds } from "./physical-media-review.mjs";
 import {
+  assertSameApplicationSnapshotExceptLeaseClocks,
   createInflightPointReview,
+  createLeaseClockWindow,
   assertInflightPointAdmission,
+  stableLiveWorkerSnapshot,
 } from "./physical-inflight-point.mjs";
 
 const archive = "/tmp/omos_fixture_archive";
@@ -229,13 +232,20 @@ export async function captureInflightWalPoint({
   );
   assert.ok(walBytes.length > 0 && walBytes.length < 512 * 1024 * 1024);
   const walArchiveSha256 = checksum(walBytes);
-  assert.deepEqual(await applicationSnapshot(sourceQuery), snapshot);
+  const afterWalCapture = await applicationSnapshot(sourceQuery);
+  assertSameApplicationSnapshotExceptLeaseClocks(
+    snapshot,
+    afterWalCapture,
+    "Source rows changed outside worker heartbeat clocks during WAL capture",
+  );
+  const leaseClockWindow = createLeaseClockWindow(snapshot, afterWalCapture);
   const review = createInflightPointReview({
     snapshot,
     objects,
     barrier,
     backupManifestSha256: prepared.manifestSha256,
     backupTarSha256: prepared.tarSha256,
+    leaseClockWindow,
   });
   const expectedReviewSha256 = physicalCaptureHash(review);
   const walReview = {
@@ -384,7 +394,11 @@ export async function captureInflightWalPoint({
         await sleep();
       }
     }
-    assert.deepEqual(restored, snapshot);
+    assertSameApplicationSnapshotExceptLeaseClocks(
+      snapshot,
+      restored,
+      "WAL target changed application rows outside worker heartbeat clocks",
+    );
     assert.equal(
       (
         await query(
@@ -491,8 +505,12 @@ export async function captureInflightWalPoint({
     return {
       passed: true,
       baseSnapshotSha256: prepared.snapshotSha256,
-      targetSnapshotSha256: physicalCaptureHash(snapshot),
-      restoredSnapshotSha256: physicalCaptureHash(restored),
+      targetSnapshotSha256: physicalCaptureHash(
+        stableLiveWorkerSnapshot(snapshot),
+      ),
+      restoredSnapshotSha256: physicalCaptureHash(
+        stableLiveWorkerSnapshot(restored),
+      ),
       targetName,
       targetLsn,
       sourceTimeline: timeline,
@@ -544,7 +562,11 @@ export async function captureInflightWalPoint({
       );
       for (let i = 0; i < 100; i++) {
         try {
-          assert.deepEqual(await applicationSnapshot(sourceQuery), snapshot);
+          assertSameApplicationSnapshotExceptLeaseClocks(
+            snapshot,
+            await applicationSnapshot(sourceQuery),
+            "Source rows changed outside worker heartbeat clocks after restart",
+          );
           break;
         } catch (error) {
           if (i === 99) throw error;

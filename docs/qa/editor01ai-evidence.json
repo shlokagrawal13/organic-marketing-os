@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "taskId": "EDITOR-01AI",
   "title": "CJK variation-sequence fail-closed render acceptance",
-  "recordedAtUtc": "2026-12-02T08:12:37.731Z",
-  "status": "followup_fix_verified_exact_final_commit_ci_pending",
+  "recordedAtUtc": "2026-12-02T08:49:18.855Z",
+  "status": "second_followup_verified_exact_commit_ci_pending",
   "baseCommit": "336f80427621e95cfa2e9725db60f03808ed3467",
   "review": {
     "existingCoverage": [
@@ -41,7 +41,10 @@
     "tests/render-cjk-batch.test.ts",
     "scripts/physical-worker-interruption.mjs",
     "tests/physical-worker-interruption.test.ts",
-    "CHECKPOINT_MANIFEST.json"
+    "CHECKPOINT_MANIFEST.json",
+    "scripts/physical-inflight-point.mjs",
+    "scripts/physical-inflight-wal.mjs",
+    "tests/physical-inflight-point.test.ts"
   ],
   "behavior": {
     "added": [
@@ -97,6 +100,24 @@
         "status": "not_run",
         "reason": "Docker Desktop Linux engine was not running; no project or user service was started or modified."
       }
+    },
+    "latestFollowup": {
+      "physicalWorkerAndRecoveryFocusedTests": {
+        "command": "node --import tsx --test tests/physical-inflight-point.test.ts tests/physical-inflight-wal.test.ts tests/physical-worker-interruption.test.ts tests/physical-worker-barrier.test.ts tests/postgres-pitr-verification.test.ts tests/retained-recovery-set.test.ts",
+        "passed": 30,
+        "failed": 0,
+        "status": "passed"
+      },
+      "cjkVariationSelectorFocusedTest": {
+        "passed": 1,
+        "failed": 0,
+        "status": "passed"
+      },
+      "prettier": "passed for scripts/physical-inflight-point.mjs, scripts/physical-inflight-wal.mjs and tests/physical-inflight-point.test.ts",
+      "nodeSyntax": "passed for both changed recovery scripts",
+      "diffCheck": "passed",
+      "localCompose": "not run because Docker Desktop Linux engine is unavailable; no project or user services were started or modified",
+      "runtimeChanged": false
     }
   },
   "ciAttempts": [
@@ -123,29 +144,57 @@
           "reason": "The 40-minute core job timeout expired after 27 minutes of media dependency setup; native application flows did not finish."
         }
       }
+    },
+    {
+      "runNumber": 292,
+      "runId": 46839375444,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46839375444",
+      "headSha": "5d651c47fdddbdcfbacebfe0d6848b339034cc88",
+      "conclusion": "failure",
+      "jobs": {
+        "nativeApplicationVerification": {
+          "conclusion": "success",
+          "passedSteps": 22,
+          "requiredSteps": 22
+        },
+        "nativePopulatedUpgradeAndMigrationRecovery": {
+          "conclusion": "success",
+          "passedSteps": 11,
+          "requiredSteps": 11
+        },
+        "disposableComposeAndNativeRestore": {
+          "conclusion": "failure",
+          "step": "Verify complete Compose and native cross-store restore",
+          "assertion": "In-flight source rows changed during online backup",
+          "rootCause": "Barrier-held workers correctly remained live during physical capture and advanced heartbeatAt/updatedAt lease clocks. The previous exact source snapshot comparison treated those expected clock updates as application-row drift."
+        }
+      }
     }
   ],
   "followupFix": {
     "changes": [
       "Keep provider-barrier-held worker processes running during physical capture so independent heartbeat timers keep their leases fresh; kill the actual processes immediately after capture and retain the row-preservation and natural-expiry assertions.",
       "Add deterministic orchestration regression coverage for capture-before-kill, no container pause, and lease-expiry probing only after both kills.",
-      "Raise only the native application verification job timeout from 40 to 60 minutes; no checks or required workflow steps were removed."
+      "Raise only the native application verification job timeout from 40 to 60 minutes; no checks or required workflow steps were removed.",
+      "Allow clock movement only for heartbeatAt and updatedAt on the exact three in-flight claims; bind the accepted values to the source capture start/end window and require monotonic movement.",
+      "Keep all other application rows and fields, run tokens, states, provider receipts, object bytes, Redis/writer checks and replay controls exact across physical and WAL restore."
     ],
     "exactPublishedCommitCiPending": true
   },
   "publication": {
-    "status": "source_package_created_pending_exact_final_commit_ci",
+    "status": "source_package_refreshed_pending_exact_commit_ci",
     "exactCi": null,
     "sourcePackage": {
       "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01ai-source.zip",
-      "status": "created_for_followup_pending_exact_commit_ci"
+      "status": "refreshed_crc_sha_verified_pending_source_ci",
+      "verifiedSourceFiles": 752
     },
     "finalReceipt": {
       "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/editor01ai-final-ci-receipt.json",
-      "status": "pending_exact_final_commit_ci"
+      "status": "pending_new_exact_final_commit_ci"
     },
     "requiredJobs": 3,
     "requiredSteps": 41
   },
-  "nextAction": "Publish the reviewed follow-up, inspect all three jobs and 41 required steps on that exact commit, then record final continuity and require fresh CI on the exact final commit."
+  "nextAction": "Publish this reviewed fix and inspect all three jobs and 41 required steps on that exact commit. After source CI passes, publish final continuity and require a new exact three-job CI before pairing the external receipt."
 }

@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createHash } from "node:crypto";
 import {
+  assertSameApplicationSnapshotExceptLeaseClocks,
   createInflightPointReview,
+  createLeaseClockWindow,
   assertInflightPointAdmission,
 } from "../scripts/physical-inflight-point.mjs";
 import { physicalCaptureHash } from "../scripts/physical-object-binding.mjs";
@@ -33,12 +35,14 @@ const fixture = () => {
           state: "OUTPUT_READY",
           runToken: tokens[1],
           heartbeatAt: "2026-10-23T20:00:00",
+          updatedAt: "2026-10-23T20:00:00",
         },
         {
           id: physicalMediaIds.ambiguous,
           state: "SUBMITTING",
           runToken: tokens[2],
           heartbeatAt: "2026-10-23T20:00:00",
+          updatedAt: "2026-10-23T20:00:00",
         },
       ],
     },
@@ -121,6 +125,77 @@ test("in-flight point denies a changed physical row or object", () => {
       },
     }),
   );
+});
+
+test("in-flight point allows only bounded heartbeat clock movement", () => {
+  const f = fixture();
+  const after = JSON.parse(JSON.stringify(f.snapshot));
+  for (const row of [after.rows.RenderJob[0], ...after.rows.MediaGeneration]) {
+    row.heartbeatAt = "2026-10-23T20:00:01";
+    if (Object.hasOwn(row, "updatedAt")) row.updatedAt = "2026-10-23T20:00:01";
+  }
+  const review = createInflightPointReview({
+    snapshot: f.snapshot,
+    objects: f.objects,
+    barrier: f.barrier,
+    backupManifestSha256: f.backupManifestSha256,
+    backupTarSha256: f.backupTarSha256,
+    leaseClockWindow: createLeaseClockWindow(f.snapshot, after),
+  });
+  const evidence = {
+    ...f,
+    snapshot: after,
+    review,
+    expectedReviewSha256: physicalCaptureHash(review),
+  };
+  assert.equal(assertInflightPointAdmission(evidence), true);
+
+  const outsideWindow = JSON.parse(JSON.stringify(after));
+  outsideWindow.rows.RenderJob[0].heartbeatAt = "2026-10-23T20:00:02";
+  assert.throws(() =>
+    assertInflightPointAdmission({ ...evidence, snapshot: outsideWindow }),
+  );
+
+  const malformedWindowReview = JSON.parse(JSON.stringify(review));
+  malformedWindowReview.leaseClockWindow[0].heartbeatAtStart =
+    "not-a-timestamp";
+  assert.throws(() =>
+    assertInflightPointAdmission({
+      ...evidence,
+      review: malformedWindowReview,
+      expectedReviewSha256: physicalCaptureHash(malformedWindowReview),
+    }),
+  );
+
+  const updatedOutsideWindow = JSON.parse(JSON.stringify(after));
+  updatedOutsideWindow.rows.MediaGeneration[0].updatedAt =
+    "2026-10-23T20:00:02";
+  assert.throws(() =>
+    assertInflightPointAdmission({
+      ...evidence,
+      snapshot: updatedOutsideWindow,
+    }),
+  );
+
+  const changedStatus = JSON.parse(JSON.stringify(after));
+  changedStatus.rows.RenderJob[0].status = "QUEUED";
+  assert.throws(() =>
+    assertInflightPointAdmission({ ...evidence, snapshot: changedStatus }),
+  );
+
+  const changedToken = JSON.parse(JSON.stringify(after));
+  changedToken.rows.MediaGeneration[1].runToken = "different-claim-token";
+  assert.throws(() =>
+    assertSameApplicationSnapshotExceptLeaseClocks(
+      after,
+      changedToken,
+      "Only lease clocks may change",
+    ),
+  );
+
+  const backwardsHeartbeat = JSON.parse(JSON.stringify(f.snapshot));
+  backwardsHeartbeat.rows.RenderJob[0].heartbeatAt = "2026-10-23T19:59:59";
+  assert.throws(() => createLeaseClockWindow(f.snapshot, backwardsHeartbeat));
 });
 
 test("in-flight point denies changed provider receipt or replay approval", () => {
