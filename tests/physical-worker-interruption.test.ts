@@ -89,10 +89,17 @@ test("physical capture keeps barrier-held worker leases live until process kill"
     },
     query: async () => "",
     preparePoint: async () => ({ target: "synthetic" }),
-    capturePoint: async () => {
+    capturePoint: async (
+      _barrier,
+      _prepared,
+      killWorkersBeforeSourceRestart,
+    ) => {
       events.push("physical-capture");
       assert.equal(killed.size, 0);
       assert.equal(events.includes("worker-pause"), false);
+      assert.equal(typeof killWorkersBeforeSourceRestart, "function");
+      await killWorkersBeforeSourceRestart();
+      events.push("source-restart");
       return { captureSha256: "a".repeat(64) };
     },
     snapshot: async () => ({ rows: "unchanged" }),
@@ -101,9 +108,15 @@ test("physical capture keeps barrier-held worker leases live until process kill"
   const capture = events.indexOf("physical-capture");
   const firstKill = events.indexOf("worker-kill");
   const lastKill = events.lastIndexOf("worker-kill");
+  const sourceRestart = events.indexOf("source-restart");
   const expiry = events.indexOf("lease-expiry");
   assert.ok(capture >= 0 && capture < firstKill);
+  assert.ok(lastKill < sourceRestart);
   assert.ok(lastKill < expiry);
+  assert.equal(
+    events.filter((event) => event === "worker-kill").length,
+    names.length,
+  );
   assert.equal(result.physicalPoint?.heldActualWorkerProcesses, names.length);
   assert.equal(
     result.checks.actualWorkerProcessesKilledAtAcknowledgedBoundaries,

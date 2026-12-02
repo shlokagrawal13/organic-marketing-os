@@ -146,6 +146,7 @@ export async function captureInflightWalPoint({
   node,
   sourceQuery,
   recoverApplication,
+  beforeSourceRestart,
 }) {
   assertFixtureRestoreProject(source);
   assertFixtureRestoreProject(target);
@@ -555,22 +556,26 @@ export async function captureInflightWalPoint({
         { quiet: true },
       );
     if (sourceStopped) {
-      await compose(
-        source,
-        ["up", "-d", "--no-build", "--no-deps", "postgres", "storage"],
-        { quiet: true },
-      );
-      for (let i = 0; i < 100; i++) {
-        try {
-          assertSameApplicationSnapshotExceptLeaseClocks(
-            snapshot,
-            await applicationSnapshot(sourceQuery),
-            "Source rows changed outside worker heartbeat clocks after restart",
-          );
-          break;
-        } catch (error) {
-          if (i === 99) throw error;
-          await sleep();
+      try {
+        await beforeSourceRestart?.();
+      } finally {
+        await compose(
+          source,
+          ["up", "-d", "--no-build", "--no-deps", "postgres", "storage"],
+          { quiet: true },
+        );
+        for (let i = 0; i < 100; i++) {
+          try {
+            assertSameApplicationSnapshotExceptLeaseClocks(
+              snapshot,
+              await applicationSnapshot(sourceQuery),
+              "Source rows changed outside worker heartbeat clocks after restart",
+            );
+            break;
+          } catch (error) {
+            if (i === 99) throw error;
+            await sleep();
+          }
         }
       }
     }

@@ -1465,7 +1465,11 @@ try {
                             compose,
                             sourceQuery: query,
                           }),
-                        capturePoint: async (barrier, prepared) => {
+                        capturePoint: async (
+                          barrier,
+                          prepared,
+                          killWorkersBeforeSourceRestart,
+                        ) => {
                           const online = await captureInflightPhysicalPoint({
                             source: physical,
                             target: inflight,
@@ -1508,6 +1512,7 @@ try {
                             config,
                             node,
                             sourceQuery: query,
+                            beforeSourceRestart: killWorkersBeforeSourceRestart,
                             recoverApplication: async ({
                               snapshot,
                               barrier: capturedBarrier,

@@ -31,6 +31,32 @@ export async function interruptPhysicalWorkers({
     );
     assert.equal(value.HostConfig.RestartPolicy.Name, "no");
   };
+  const killedWorkers = new Set();
+  const killWorkers = async () => {
+    for (const { name, kind } of names) {
+      if (killedWorkers.has(name)) continue;
+      const before = await inspect(name);
+      own(before, kind);
+      if (before.State.Running) {
+        assert.ok(before.State.Pid > 0);
+        await command(["kill", "--signal", "KILL", name], { quiet: true });
+      }
+      const after = await inspect(name);
+      own(after, kind);
+      assert.equal(after.State.Running, false);
+      assert.equal(after.State.ExitCode, 137);
+      assert.equal(after.RestartCount, 0);
+      Object.assign(
+        containers.find((x) => x.kind === kind),
+        {
+          exitCode: after.State.ExitCode,
+          restartCount: after.RestartCount,
+          finishedAt: after.State.FinishedAt,
+        },
+      );
+      killedWorkers.add(name);
+    }
+  };
   try {
     const preparedPoint = preparePoint ? await preparePoint() : undefined;
     for (const kind of ["render", "media"]) {
@@ -115,29 +141,10 @@ export async function interruptPhysicalWorkers({
       // independent heartbeat timers keep the persisted leases fresh. Pausing
       // the containers here can outlast the 60-second lease; unpausing then lets
       // a dispatcher recover a stale row before the process-kill assertion.
-      physicalPoint = await capturePoint(barrier, preparedPoint);
+      physicalPoint = await capturePoint(barrier, preparedPoint, killWorkers);
       physicalPoint.heldActualWorkerProcesses = names.length;
     }
-    for (const { name, kind } of names) {
-      const before = await inspect(name);
-      own(before, kind);
-      assert.equal(before.State.Running, true);
-      assert.ok(before.State.Pid > 0);
-      await command(["kill", "--signal", "KILL", name], { quiet: true });
-      const after = await inspect(name);
-      own(after, kind);
-      assert.equal(after.State.Running, false);
-      assert.equal(after.State.ExitCode, 137);
-      assert.equal(after.RestartCount, 0);
-      Object.assign(
-        containers.find((x) => x.kind === kind),
-        {
-          exitCode: after.State.ExitCode,
-          restartCount: after.RestartCount,
-          finishedAt: after.State.FinishedAt,
-        },
-      );
-    }
+    await killWorkers();
     const killedSnapshot = await snapshot(query);
     const expiry = await node(
       project,

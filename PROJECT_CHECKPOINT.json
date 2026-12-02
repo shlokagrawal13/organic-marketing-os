@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "project": "Organic Marketing OS",
   "applicationVersion": "0.9.2",
-  "checkpointRevision": "editor01ai-source-ci293-continuity-ci-pending-20261202",
-  "savedAtUtc": "2026-12-02T10:35:11.094Z",
-  "currentMilestone": "EDITOR-01AI exact source commit 4cd3cf1 passed run #293 across all three jobs and 41/41 steps. Final continuity and package reconciliation are underway; that final commit needs fresh exact CI.",
+  "checkpointRevision": "editor01ai-source-fix-locally-verified-exact-ci-pending-20261202",
+  "savedAtUtc": "2026-12-02T11:16:01Z",
+  "currentMilestone": "EDITOR-01AI source commit 4cd3cf1 passed run #293 all three jobs/41 steps. Final continuity run #294 passed application and populated upgrade/PITR but Compose cleanup found a live claim gone after source PostgreSQL restarted before process kill. The third recovery follow-up kills the exact workers before source restart; recovery fixtures pass 30/30, CJK regression 1/1, syntax, code formatting, package and diff checks pass. Portable source ZIP is regenerated after checkpoint edits; package_handoff.py reports 752 files with no drift. Exact source CI is pending.",
   "activeTaskId": "EDITOR-01AI",
   "workInProgress": true,
   "policy01bRecovery": {
@@ -75,7 +75,7 @@
     "publicTree": "71563c7c27216d0ffc3ef32233998821881b157f"
   },
   "nextTaskId": "EDITOR-01AI",
-  "nextAction": "Publish final continuity/checkpoint/evidence, refresh the portable source ZIP outside the repository, verify package_handoff.py --check, and inspect all three jobs/41 required steps on that exact final continuity commit before pairing the external receipt.",
+  "nextAction": "Publish the reviewed third recovery follow-up and inspect all three jobs and 41 required steps on its exact commit; after source CI passes, update final continuity/package and require fresh exact three-job CI before pairing the external receipt.",
   "userIntent": [
     "Build the full supplied V3 specification while preserving the existing architecture.",
     "Do routine implementation and verification independently; do not assign routine testing to the user.",
@@ -84,27 +84,28 @@
     "Use a NEW repository for this project. The existing shlokagrawal13/OrganicMarketing is a different project and must not be reused (explicit correction 2026-09-27 IST)."
   ],
   "localChangedPaths": [
-    "scripts/physical-inflight-point.mjs",
-    "scripts/physical-inflight-wal.mjs",
-    "tests/physical-inflight-point.test.ts",
     "AGENTS.md",
-    "START_HERE.md",
+    "CHECKPOINT_MANIFEST.json",
     "PROJECT_CHECKPOINT.json",
     "PROJECT_STATUS.md",
     "REQUIREMENTS_MATRIX.md",
+    "START_HERE.md",
     "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/CJK_RENDERING.md",
     "docs/HANDOFF.md",
     "docs/PROJECT_STATUS.md",
     "docs/REQUIREMENTS_MATRIX.md",
     "docs/RESUME_CONTEXT.md",
-    "docs/VERIFICATION_REPORT.md",
-    "docs/TASK_BOARD.md",
     "docs/SESSION_LOG.md",
-    "docs/CHANGELOG.md",
-    "docs/qa/editor01ai-evidence.json",
-    "CHECKPOINT_MANIFEST.json",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
     "docs/VIDEO_PIPELINE.md",
-    "docs/CJK_RENDERING.md"
+    "docs/qa/editor01ai-evidence.json",
+    "scripts/physical-inflight-wal.mjs",
+    "scripts/physical-worker-interruption.mjs",
+    "scripts/verify-compose.mjs",
+    "tests/physical-worker-interruption.test.ts"
   ],
   "sourceOfTruth": {
     "spec": "docs/MASTER_SPEC.md",
@@ -8164,14 +8165,15 @@
     },
     {
       "id": "EDITOR-01AI",
-      "state": "source_commit_ci_verified_final_continuity_ci_pending",
+      "state": "third_recovery_followup_source_package_verified_exact_commit_ci_pending",
       "title": "CJK variation-sequence fail-closed render acceptance",
-      "currentBlocker": "Source commit 4cd3cf1 passed exact run #293; final continuity records, refreshed package and a separate exact three-job CI run on the continuity commit remain.",
-      "nextAction": "Publish final continuity/checkpoint/evidence, refresh the portable source ZIP outside the repository, verify package_handoff.py --check, and inspect all three jobs/41 required steps on that exact final continuity commit before pairing the external receipt.",
+      "currentBlocker": "The third recovery follow-up is locally verified and packaged; the exact source commit still needs all three CI jobs and 41 required steps.",
+      "nextAction": "Publish the third recovery follow-up and inspect all three jobs and 41 required steps on its exact commit; after source CI passes, update final continuity/package and require fresh exact three-job CI before pairing the external receipt.",
       "currentEvidence": "docs/qa/editor01ai-evidence.json"
     }
   ],
   "lastChanges": [
+    "2026-12-02 EDITOR-01AI run #294 on 700ac6b passed native application 22/22 and populated upgrade/PITR 11/11; Compose cleanup failed because source PostgreSQL restarted before outer SIGKILL and a live claim disappeared. Third follow-up invokes that same kill callback before source restart; recovery fixtures 30/30 and CJK 1/1 pass. Portable source ZIP and 752-file package check are current; fresh exact CI pending.",
     "2026-12-02 EDITOR-01AI exact source commit 4cd3cf12140fcee94c116b29c603a62be9122433 passed run #293: all three jobs and 41/41 steps (application 22, Compose 8, populated upgrade/PITR 11). Artifact metadata recorded, bytes/reports uninspected. Final continuity/package exact CI remains.",
     "2026-12-02 EDITOR-01AI exact source commit 4cd3cf12140fcee94c116b29c603a62be9122433 passed run #293: all three jobs and 41/41 steps (application 22, Compose 8, populated upgrade/PITR 11). Artifact names/IDs/sizes/digests recorded; bytes/reports uninspected. Final continuity/package exact CI remains.",
     "2026-12-02 EDITOR-01AI run #292 passed native application 22/22 and populated upgrade/PITR 11/11; Compose physical restore detected expected heartbeatAt/updatedAt movement. Bounded monotonic lease-clock handling is covered by 30/30 recovery fixture tests; CJK 1/1, syntax/format/diff pass. Refreshed source package checks clean for 752 files; exact source CI pending.",
@@ -8357,42 +8359,37 @@
   "checkpointVerificationEvidence": "docs/qa/editor01ai-evidence.json",
   "latestStatus": {
     "taskId": "EDITOR-01AI",
-    "status": "source_commit_ci_verified_final_continuity_ci_pending",
-    "baseCommit": "4cd3cf12140fcee94c116b29c603a62be9122433",
+    "status": "third_recovery_followup_source_package_verified_exact_commit_ci_pending",
+    "baseCommit": "700ac6b09e4af042a09fa60e0a9491aab45877d3",
     "changedPaths": [
-      ".github/workflows/ci.yml",
       "AGENTS.md",
-      "START_HERE.md",
+      "CHECKPOINT_MANIFEST.json",
       "PROJECT_CHECKPOINT.json",
       "PROJECT_STATUS.md",
       "REQUIREMENTS_MATRIX.md",
+      "START_HERE.md",
       "docs/ACTIVE_HANDOFF.md",
+      "docs/CHANGELOG.md",
+      "docs/CJK_RENDERING.md",
       "docs/HANDOFF.md",
       "docs/PROJECT_STATUS.md",
       "docs/REQUIREMENTS_MATRIX.md",
       "docs/RESUME_CONTEXT.md",
+      "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
       "docs/VIDEO_PIPELINE.md",
-      "docs/CJK_RENDERING.md",
-      "docs/CHANGELOG.md",
-      "docs/SESSION_LOG.md",
-      "docs/qa/editor01ag-evidence.json",
-      "docs/qa/editor01ah-evidence.json",
       "docs/qa/editor01ai-evidence.json",
-      "tests/render-cjk-batch.test.ts",
-      "scripts/physical-worker-interruption.mjs",
-      "tests/physical-worker-interruption.test.ts",
-      "CHECKPOINT_MANIFEST.json",
-      "scripts/physical-inflight-point.mjs",
       "scripts/physical-inflight-wal.mjs",
-      "tests/physical-inflight-point.test.ts"
+      "scripts/physical-worker-interruption.mjs",
+      "scripts/verify-compose.mjs",
+      "tests/physical-worker-interruption.test.ts"
     ],
     "localVerification": {
-      "physicalWorkerAndRecoveryFocusedTests": "15/15 passed",
+      "physicalWorkerAndRecoveryFocusedTests": "30/30 passed",
       "cjkVariationSelectorFocusedTest": "1/1 passed",
       "apiWebProductionBuilds": "passed",
-      "prettierDiffCheck": "passed",
+      "prettierDiffCheck": "Source/test/evidence Prettier and git diff checks passed.",
       "fullWindowsUnitSuite": "319/443 passed; 124 failed because local render font, FFmpeg librsvg and Python launcher are unavailable",
       "localCompose": "not run because Docker Desktop Linux engine is unavailable; no user services or volumes touched",
       "runtimeChanged": false,
@@ -8400,7 +8397,7 @@
       "userServicesOrVolumesUsedAsFixtures": false,
       "antigravityWorktreesTouched": false,
       "packageHandoffCheck": "Passed: 752 source/context/evidence files; no included-file drift.",
-      "latestFollowup": "Expanded recovery fixture suite 30/30 passed, including the focused in-flight point/WAL and worker orchestration cases; CJK regression 1/1; syntax, Prettier and diff checks pass.",
+      "latestFollowup": "Recovery fixture suite 30/30 and CJK 1/1 pass; syntax, source/test/evidence Prettier, package and git diff checks pass. Local Compose unavailable because Docker Desktop is off.",
       "exactSourceCi": {
         "runNumber": 293,
         "runId": 46846375444,
@@ -8415,25 +8412,19 @@
       }
     },
     "publication": {
-      "status": "source_ci_passed_final_continuity_ci_pending",
-      "exactCi": {
-        "commit": "4cd3cf12140fcee94c116b29c603a62be9122433",
-        "runId": 46846375444,
-        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46846375444",
-        "conclusion": "success",
-        "allThreeJobsAndRequiredStepsPassed": true
-      },
+      "status": "third_recovery_followup_source_package_generated_exact_ci_pending",
+      "exactCi": null,
       "sourcePackage": {
         "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01ai-source.zip",
-        "status": "refresh_after_source_ci_record_before_final_continuity_ci",
+        "status": "generated_after_third_followup_and_checkpoint_crc_and_source_digests_verified",
         "verifiedSourceFiles": 752
       },
       "finalReceipt": {
         "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/editor01ai-final-ci-receipt.json",
-        "status": "pending_final_continuity_exact_ci"
+        "status": "pending_new_exact_final_commit_ci"
       }
     },
-    "nextAction": "Publish final continuity/checkpoint/evidence, refresh the portable source ZIP outside the repository, verify package_handoff.py --check, and inspect all three jobs/41 required steps on that exact final continuity commit before pairing the external receipt.",
+      "nextAction": "Publish the third recovery follow-up and inspect all three jobs and 41 required steps on its exact commit; after source CI passes, update final continuity/package and require fresh exact three-job CI before pairing the external receipt.",
     "packageHandoffCheck": "Passed: 752 source/context/evidence files; no drift."
   },
   "previousLatestStatus": {
@@ -9000,7 +8991,7 @@
   "activeTask": {
     "id": "EDITOR-01AI",
     "title": "CJK variation-sequence fail-closed render acceptance",
-    "status": "source_commit_ci_verified_final_continuity_ci_pending"
+    "status": "third_recovery_followup_source_package_verified_exact_commit_ci_pending"
   },
   "workspaceRecovery": {
     "status": "POLICY01B_exact_source_recovered_and_freshly_verified",
@@ -9679,39 +9670,37 @@
   },
   "currentVerification": {
     "taskId": "EDITOR-01AI",
-    "status": "implementation_followup_verified_exact_commit_ci_pending",
+    "status": "third_recovery_followup_source_package_verified_exact_commit_ci_pending",
     "baseCommit": "336f80427621e95cfa2e9725db60f03808ed3467",
     "changedPaths": [
-      ".github/workflows/ci.yml",
       "AGENTS.md",
-      "START_HERE.md",
+      "CHECKPOINT_MANIFEST.json",
       "PROJECT_CHECKPOINT.json",
       "PROJECT_STATUS.md",
       "REQUIREMENTS_MATRIX.md",
+      "START_HERE.md",
       "docs/ACTIVE_HANDOFF.md",
+      "docs/CHANGELOG.md",
+      "docs/CJK_RENDERING.md",
       "docs/HANDOFF.md",
       "docs/PROJECT_STATUS.md",
       "docs/REQUIREMENTS_MATRIX.md",
       "docs/RESUME_CONTEXT.md",
+      "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
       "docs/VIDEO_PIPELINE.md",
-      "docs/CJK_RENDERING.md",
-      "docs/CHANGELOG.md",
-      "docs/SESSION_LOG.md",
-      "docs/qa/editor01ag-evidence.json",
-      "docs/qa/editor01ah-evidence.json",
       "docs/qa/editor01ai-evidence.json",
-      "tests/render-cjk-batch.test.ts",
+      "scripts/physical-inflight-wal.mjs",
       "scripts/physical-worker-interruption.mjs",
-      "tests/physical-worker-interruption.test.ts",
-      "CHECKPOINT_MANIFEST.json"
+      "scripts/verify-compose.mjs",
+      "tests/physical-worker-interruption.test.ts"
     ],
     "local": {
-      "physicalWorkerAndRecoveryFocusedTests": "15/15 passed",
+      "physicalWorkerAndRecoveryFocusedTests": "30/30 passed",
       "cjkVariationSelectorFocusedTest": "1/1 passed",
       "apiWebProductionBuilds": "passed",
-      "prettierDiffCheck": "passed",
+      "prettierDiffCheck": "Source/test/evidence Prettier and git diff checks passed.",
       "fullWindowsUnitSuite": "319/443 passed; 124 failed because local render font, FFmpeg librsvg and Python launcher are unavailable",
       "localCompose": "not run because Docker Desktop Linux engine is unavailable; no user services or volumes touched",
       "runtimeChanged": false,
@@ -9720,19 +9709,20 @@
       "antigravityWorktreesTouched": false,
       "packageHandoffCheck": "Passed: 752 source/context/evidence files; no drift."
     },
-    "publication": {
-      "status": "source_package_created_pending_exact_final_commit_ci",
+      "publication": {
+      "status": "third_recovery_followup_source_package_generated_exact_source_ci_pending",
       "exactCi": null,
       "sourcePackage": {
         "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01ai-source.zip",
-        "status": "created_for_followup_pending_exact_commit_ci"
+        "status": "generated_after_third_followup_and_checkpoint_crc_and_source_digests_verified",
+        "verifiedSourceFiles": 752
       },
       "finalReceipt": {
         "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/editor01ai-final-ci-receipt.json",
         "status": "pending_exact_final_commit_ci"
       }
     },
-    "nextAction": "Publish the reviewed follow-up, inspect all three jobs and 41 required steps on that exact commit, then record final continuity and require fresh CI on the exact final commit.",
+    "nextAction": "Publish the reviewed third recovery follow-up and inspect all three jobs and 41 required steps on its exact commit; after that succeeds, update final continuity/package and require fresh CI on the exact final commit.",
     "exactCi": null,
     "ciAttempts": [
       {
@@ -9741,6 +9731,27 @@
         "headSha": "cc0515c2633e8c95c97081bc75081d7ab65a97be",
         "conclusion": "failure",
         "summary": "Run #291: migration recovery passed 11/11; Compose failed at physical-media-process-expiry after paused workers missed heartbeats during long physical capture; native application flows were cancelled by the 40-minute timeout after 27 minutes media setup. Follow-up keeps workers running behind barriers, adds deterministic orchestration coverage, and raises core timeout to 60 minutes."
+      },
+      {
+        "runNumber": 292,
+        "runId": 46839375444,
+        "headSha": "5d651c47fdddbdcfbacebfe0d6848b339034cc88",
+        "conclusion": "failure",
+        "summary": "Native application and populated upgrade/PITR passed. Compose rejected only bounded heartbeatAt/updatedAt movement during online backup; the follow-up now admits those two clocks only for the exact three live claims and reviewed capture window."
+      },
+      {
+        "runNumber": 293,
+        "runId": 46846375444,
+        "headSha": "4cd3cf12140fcee94c116b29c603a62be9122433",
+        "conclusion": "success",
+        "summary": "All three jobs and all 41 required steps passed (application 22, Compose/native restore 8, populated upgrade/PITR 11)."
+      },
+      {
+        "runNumber": 294,
+        "runId": 46862793799,
+        "headSha": "700ac6b09e4af042a09fa60e0a9491aab45877d3",
+        "conclusion": "failure",
+        "summary": "Native application 22/22 and populated upgrade/PITR 11/11 passed. Compose cleanup failed because source PostgreSQL restarted before worker SIGKILL; the third follow-up now performs that existing kill before source restart and retains expiry checks."
       }
     ]
   },
@@ -26388,16 +26399,16 @@
     "evidence": "docs/qa/editor01ai-evidence.json",
     "baseCommit": "336f80427621e95cfa2e9725db60f03808ed3467",
     "localFocusedCasesPassed": 1,
-    "lastAttemptRunId": 46846375444,
-    "lastAttemptRunNumber": 293,
-    "lastAttemptHeadSha": "4cd3cf12140fcee94c116b29c603a62be9122433",
-    "lastAttemptConclusion": "success",
-    "lastAttemptSummary": "Run #293 on exact commit 4cd3cf1 passed all three jobs and all 41 required steps: native application 22/22, Compose/native restore 8/8, populated upgrade/PITR 11/11.",
+    "lastAttemptRunId": 46862793799,
+    "lastAttemptRunNumber": 294,
+    "lastAttemptHeadSha": "700ac6b09e4af042a09fa60e0a9491aab45877d3",
+    "lastAttemptConclusion": "failure",
+    "lastAttemptSummary": "Run #294: native application 22/22 and populated upgrade/PITR 11/11 passed; Compose cleanup failed because a live MediaGeneration claim was gone after source PostgreSQL restarted before source workers were SIGKILLed.",
     "followupFocusedCasesPassed": 30,
     "followupRegressionTest": "tests/physical-worker-interruption.test.ts",
     "coreJobTimeoutMinutes": 60,
     "exactFinalCommitCiPending": true,
-    "lastFollowupTests": "Expanded recovery fixture suite 30/30; focused in-flight point/WAL subset 10/10; CJK variation regression 1/1; syntax, Prettier and diff checks pass.",
+    "lastFollowupTests": "Recovery fixture suite 30/30; CJK variation regression 1/1; syntax, source/test/evidence Prettier, package and git diff checks pass. Third fix kills actual workers before source PostgreSQL restarts.",
     "sourceCommitSha": "4cd3cf12140fcee94c116b29c603a62be9122433",
     "sourceCommitRunId": 46846375444,
     "sourceCommitConclusion": "success",

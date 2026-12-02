@@ -1,6 +1,6 @@
 ## EDITOR-01AI CJK variation-sequence fail-closed acceptance - 2026-12-02
 
-Adds regression coverage for existing fail-closed CJK variation-sequence checks. After correcting paused-worker lease expiry and expected live heartbeat timestamp drift, source commit 4cd3cf1 passed exact run #293 across all three jobs and 41/41 steps (application 22, Compose/native restore 8, populated upgrade/PITR 11). Recovery fixture suite passes 30/30 and CJK regression 1/1 locally. Artifact metadata is recorded; bytes/reports remain uninspected. Final continuity commit still needs its own three-job CI. Variation-sequence rendering remains unsupported.
+Adds regression coverage for the existing fail-closed CJK variation-sequence guard. Source commit 4cd3cf1 passed run #293, all three jobs and 41/41 steps. Final continuity run #294 passed application 22/22 and upgrade/PITR 11/11; Compose cleanup found a live claim gone because source PostgreSQL restarted before the worker process kill. The follow-up now kills the exact source workers before DB restart and retains exit137/natural lease-expiry assertions. Recovery fixture tests pass 30/30; CJK regression 1/1. The portable source ZIP was regenerated after checkpoint edits and package_handoff.py reports 752 files with no drift. New exact CI is required; variation-sequence rendering remains unsupported.
 
 ## EDITOR-01AH Sinhala/Indic joiner render acceptance - 2026-12-01
 
