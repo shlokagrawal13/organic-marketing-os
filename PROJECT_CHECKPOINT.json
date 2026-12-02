@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "project": "Organic Marketing OS",
   "applicationVersion": "0.9.2",
-  "checkpointRevision": "editor01ai-source-ci-passed-final-continuity-ci-pending-20261202",
-  "savedAtUtc": "2026-12-02T11:52:30Z",
-  "currentMilestone": "EDITOR-01AI recovery follow-up source commit 5c29085 passed run #295 attempt 2 across all three jobs and 41/41 required steps. Attempt 1 stopped before Compose recovery on a transient npm registry idle timeout; the failed Compose job passed on retry. Update continuity records/package and require fresh exact CI on that final commit.",
-  "activeTaskId": "EDITOR-01AI",
+  "checkpointRevision": "media01e-bounded-response-cancellation-20261202",
+  "savedAtUtc": "2026-12-02T18:12:17Z",
+  "currentMilestone": "EDITOR-01AI closed on exact final commit 5dc4898/run #296 (all three jobs, 41/41 required steps; paired source package and receipt). MEDIA-01E adds regression coverage for exactly-once body cancellation on declared and streamed provider-response size limits; focused adapter tests pass 6/6, API build passes, full Windows unit suite is environment-limited at 320/444 by missing render fonts and FFmpeg/librsvg. Publish and require exact three-job CI for MEDIA-01E.",
+  "activeTaskId": "MEDIA-01E",
   "workInProgress": true,
   "policy01bRecovery": {
     "baseCommit": "d1fe69b6b0ac4af3c36f3045e4df8434bd7d7938",
@@ -74,8 +74,8 @@
     "publicCommit": "da352cb78355ca98a985288d82ca84995018b382",
     "publicTree": "71563c7c27216d0ffc3ef32233998821881b157f"
   },
-  "nextTaskId": "EDITOR-01AI",
-  "nextAction": "Reconcile checkpoint, status, taskboard, session log, changelog and QA evidence; regenerate the portable source ZIP outside the repository and pass package_handoff.py --check; publish the continuity commit and inspect all three jobs and 41 required steps on that exact commit, then write the external final receipt.",
+  "nextTaskId": "MEDIA-01E",
+  "nextAction": "Complete MEDIA-01E continuity/package checks, publish the isolated feature branch and inspect all three jobs and every required step on its exact commit. MEDIA-01D, live-provider and master acceptance remain open.",
   "userIntent": [
     "Build the full supplied V3 specification while preserving the existing architecture.",
     "Do routine implementation and verification independently; do not assign routine testing to the user.",
@@ -92,7 +92,7 @@
     "START_HERE.md",
     "docs/ACTIVE_HANDOFF.md",
     "docs/CHANGELOG.md",
-    "docs/CJK_RENDERING.md",
+    "docs/GENERATED_MEDIA.md",
     "docs/HANDOFF.md",
     "docs/PROJECT_STATUS.md",
     "docs/REQUIREMENTS_MATRIX.md",
@@ -100,8 +100,10 @@
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/VIDEO_PIPELINE.md",
-    "docs/qa/editor01ai-evidence.json"
+    "docs/qa/editor01ai-evidence.json",
+    "docs/qa/media01e-evidence.json",
+    "packages/core/openai-media.ts",
+    "tests/openai-media.test.ts"
   ],
   "sourceOfTruth": {
     "spec": "docs/MASTER_SPEC.md",
@@ -8161,14 +8163,26 @@
     },
     {
       "id": "EDITOR-01AI",
-      "state": "source_ci_passed_final_continuity_ci_pending",
+      "state": "completed_published_ci_verified_package_paired",
       "title": "CJK variation-sequence fail-closed render acceptance",
-      "currentBlocker": "The source fix is green on run #295; the continuity documentation/checkpoint/package commit still needs all three jobs and 41 required steps on its exact SHA.",
-      "nextAction": "Reconcile checkpoint, status, taskboard, session log, changelog and QA evidence; regenerate the portable source ZIP outside the repository and pass package_handoff.py --check; publish the continuity commit and inspect all three jobs and 41 required steps on that exact commit, then write the external final receipt.",
-      "currentEvidence": "docs/qa/editor01ai-evidence.json"
+      "currentBlocker": null,
+      "nextAction": "Closed by exact run #296 on final commit 5dc4898 and paired source ZIP/external receipt.",
+      "currentEvidence": "docs/qa/editor01ai-evidence.json",
+      "completedIncrement": "Final published commit 5dc4898b766bb179f9f8bf3c08976358d7c1f2c0 passed run #296: all three jobs and 41/41 required steps."
+    },
+    {
+      "id": "MEDIA-01E",
+      "state": "local_source_verified_ci_pending",
+      "title": "Bounded provider-response cancellation regression",
+      "completedIncrement": "Added exactly-once body-cancellation assertions for declared Content-Length and streamed-size limit failures. Existing runtime behavior already met the contract; test hardening only.",
+      "currentEvidence": "docs/qa/media01e-evidence.json",
+      "currentBlocker": "Exact published three-job CI and paired package/receipt are pending.",
+      "nextAction": "Finish continuity records, pass package_handoff.py --check, publish the isolated branch and verify every required step on its exact commit."
     }
   ],
   "lastChanges": [
+    "2026-12-02 MEDIA-01E clean package_handoff.py check passed for 753 source/context/evidence files; generated source ZIP outside the repository. Repeated focused OpenAI media tests 6/6, API and web production builds, Prisma generation, relevant Prettier checks and git diff --check pass.",
+    "2026-12-02 MEDIA-01E added exact-once response-body cancellation regression assertions for declared Content-Length and streamed-size rejection. Existing finally cleanup already satisfied the contract; runtime behavior is unchanged. Focused OpenAI media 6/6, Prisma generation and API build pass; full Windows unit run is 320/444 with 124 font/FFmpeg/librsvg-dependent failures. Antigravity A11Y worktree remains separate.",
     "2026-12-02 EDITOR-01AI source commit 5c2908596f3fc354f8800d7bda47de4c6408f8f4 passed run #295 attempt 2: all three jobs and 41/41 required steps (22 application, 8 Compose/native restore, 11 populated upgrade/PITR). Attempt 1 hit registry.npmjs.org EIDLETIMEOUT during image build before Compose recovery; attempt 2 passed the failed Compose job. Artifact bytes/reports remain uninspected; final continuity CI and receipt remain pending.",
     "2026-12-02 EDITOR-01AI run #294 on 700ac6b passed native application 22/22 and populated upgrade/PITR 11/11; Compose cleanup failed because source PostgreSQL restarted before outer SIGKILL and a live claim disappeared. Third follow-up invokes that same kill callback before source restart; recovery fixtures 30/30 and CJK 1/1 pass. Portable source ZIP and 752-file package check are current; fresh exact CI pending.",
     "2026-12-02 EDITOR-01AI exact source commit 4cd3cf12140fcee94c116b29c603a62be9122433 passed run #293: all three jobs and 41/41 steps (application 22, Compose 8, populated upgrade/PITR 11). Artifact metadata recorded, bytes/reports uninspected. Final continuity/package exact CI remains.",
@@ -8355,9 +8369,9 @@
   },
   "checkpointVerificationEvidence": "docs/qa/editor01ai-evidence.json",
   "latestStatus": {
-    "taskId": "EDITOR-01AI",
-    "status": "source_ci_passed_final_continuity_ci_pending",
-    "baseCommit": "5c2908596f3fc354f8800d7bda47de4c6408f8f4",
+    "taskId": "MEDIA-01E",
+    "status": "local_source_and_package_verified_exact_ci_pending",
+    "baseCommit": "5dc4898b766bb179f9f8bf3c08976358d7c1f2c0",
     "changedPaths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -8367,7 +8381,7 @@
       "START_HERE.md",
       "docs/ACTIVE_HANDOFF.md",
       "docs/CHANGELOG.md",
-      "docs/CJK_RENDERING.md",
+      "docs/GENERATED_MEDIA.md",
       "docs/HANDOFF.md",
       "docs/PROJECT_STATUS.md",
       "docs/REQUIREMENTS_MATRIX.md",
@@ -8375,56 +8389,34 @@
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/VIDEO_PIPELINE.md",
-      "docs/qa/editor01ai-evidence.json"
+      "docs/qa/editor01ai-evidence.json",
+      "docs/qa/media01e-evidence.json",
+      "packages/core/openai-media.ts",
+      "tests/openai-media.test.ts"
     ],
     "localVerification": {
-      "physicalWorkerAndRecoveryFocusedTests": "30/30 passed",
-      "cjkVariationSelectorFocusedTest": "1/1 passed",
-      "apiWebProductionBuilds": "passed",
-      "prettierDiffCheck": "Source/test/evidence Prettier and git diff checks passed.",
-      "fullWindowsUnitSuite": "319/443 passed; 124 failed because local render font, FFmpeg librsvg and Python launcher are unavailable",
-      "localCompose": "not run because Docker Desktop Linux engine is unavailable; no user services or volumes touched",
+      "cleanNpmCi": "269 packages installed; zero audit vulnerabilities",
+      "prismaGenerate": "passed",
+      "apiBuild": "passed",
+      "focusedOpenAIMediaTests": "6/6 passed",
+      "fullWindowsUnitSuite": "320/444 passed; 124 render-dependent cases fail because local fonts and FFmpeg/librsvg are unavailable",
       "runtimeChanged": false,
-      "liveProvidersUsed": false,
+      "providerCalls": false,
       "userServicesOrVolumesUsedAsFixtures": false,
-      "antigravityWorktreesTouched": false,
-      "packageHandoffCheck": "Passed: 752 source/context/evidence files; no included-file drift.",
-      "summary": "Recovery fixtures 30/30 and CJK regression 1/1 pass; API/web production builds, syntax, source/test/evidence formatting, package and diff checks pass. Full Windows suite remains prerequisite-limited (319/443; local fonts, FFmpeg/librsvg, Python missing). Docker Desktop unavailable; local Compose not run and no user services/volumes were touched."
+      "antigravityWorktreeTouched": false,
+      "packageHandoffCheck": "passed: 753 source/context/evidence files; no included-file drift",
+      "prettierAndDiffCheck": "passed for source, focused tests and QA evidence; git diff --check passed for all changes",
+      "webBuild": "passed"
     },
     "publication": {
-      "status": "source_ci_passed_final_continuity_ci_pending",
-      "exactCi": {
-        "runNumber": 295,
-        "runId": 46869908987,
-        "runAttempt": 2,
-        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46869908987",
-        "headSha": "5c2908596f3fc354f8800d7bda47de4c6408f8f4",
-        "conclusion": "success",
-        "allThreeJobsAndRequiredStepsPassed": true,
-        "requiredStepsPassed": 41,
-        "jobs": {
-          "nativeApplicationVerification": "22/22 (attempt 1)",
-          "disposableComposeAndNativeRestore": "8/8 (attempt 2)",
-          "nativePopulatedUpgradeAndMigrationRecovery": "11/11 (attempt 1)"
-        },
-        "artifactBytesInspected": false
-      },
-      "sourcePackage": {
-        "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01ai-source.zip",
-        "status": "generated_after_source_ci_and_continuity_reconciliation_crc_and_source_digests_verified",
-        "verifiedSourceFiles": 752,
-        "archiveFiles": 753
-      },
-      "finalReceipt": {
-        "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/editor01ai-final-ci-receipt.json",
-        "status": "pending_exact_final_commit_ci"
-      },
+      "status": "exact_ci_pending",
       "requiredJobs": 3,
-      "requiredSteps": 41
+      "requiredSteps": 41,
+      "exactCi": null,
+      "sourcePackage": null,
+      "finalReceipt": null
     },
-    "nextAction": "Reconcile checkpoint, status, taskboard, session log, changelog and QA evidence; regenerate the portable source ZIP outside the repository and pass package_handoff.py --check; publish the continuity commit and inspect all three jobs and 41 required steps on that exact commit, then write the external final receipt.",
-    "packageHandoffCheck": "passed: 752 source/context/evidence files; no included-file drift"
+    "nextAction": "Run formatting and package checks, publish the isolated feature branch, inspect all three jobs and every required step on the exact commit, then pair the source ZIP and external receipt."
   },
   "previousLatestStatus": {
     "taskId": "EDITOR-01AG",
@@ -8988,9 +8980,9 @@
     ]
   },
   "activeTask": {
-    "id": "EDITOR-01AI",
-    "title": "CJK variation-sequence fail-closed render acceptance",
-    "status": "source_ci_passed_final_continuity_ci_pending"
+    "id": "MEDIA-01E",
+    "title": "Bounded provider-response cancellation regression",
+    "status": "local_source_and_package_verified_exact_ci_pending"
   },
   "workspaceRecovery": {
     "status": "POLICY01B_exact_source_recovered_and_freshly_verified",
@@ -9668,9 +9660,9 @@
     "liveGoogleGrantOrPost": false
   },
   "currentVerification": {
-    "taskId": "EDITOR-01AI",
-    "status": "source_ci_passed_final_continuity_ci_pending",
-    "baseCommit": "5c2908596f3fc354f8800d7bda47de4c6408f8f4",
+    "taskId": "MEDIA-01E",
+    "status": "local_source_and_package_verified_exact_ci_pending",
+    "baseCommit": "5dc4898b766bb179f9f8bf3c08976358d7c1f2c0",
     "changedPaths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -9680,7 +9672,7 @@
       "START_HERE.md",
       "docs/ACTIVE_HANDOFF.md",
       "docs/CHANGELOG.md",
-      "docs/CJK_RENDERING.md",
+      "docs/GENERATED_MEDIA.md",
       "docs/HANDOFF.md",
       "docs/PROJECT_STATUS.md",
       "docs/REQUIREMENTS_MATRIX.md",
@@ -9688,118 +9680,34 @@
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/VIDEO_PIPELINE.md",
-      "docs/qa/editor01ai-evidence.json"
+      "docs/qa/editor01ai-evidence.json",
+      "docs/qa/media01e-evidence.json",
+      "packages/core/openai-media.ts",
+      "tests/openai-media.test.ts"
     ],
     "local": {
-      "physicalWorkerAndRecoveryFocusedTests": "30/30 passed",
-      "cjkVariationSelectorFocusedTest": "1/1 passed",
-      "apiWebProductionBuilds": "passed",
-      "prettierDiffCheck": "Source/test/evidence Prettier and git diff checks passed.",
-      "fullWindowsUnitSuite": "319/443 passed; 124 failed because local render font, FFmpeg librsvg and Python launcher are unavailable",
-      "localCompose": "not run because Docker Desktop Linux engine is unavailable; no user services or volumes touched",
+      "cleanNpmCi": "269 packages installed; zero audit vulnerabilities",
+      "prismaGenerate": "passed",
+      "apiBuild": "passed",
+      "focusedOpenAIMediaTests": "6/6 passed",
+      "fullWindowsUnitSuite": "320/444 passed; 124 render-dependent cases fail because local fonts and FFmpeg/librsvg are unavailable",
       "runtimeChanged": false,
-      "liveProvidersUsed": false,
+      "providerCalls": false,
       "userServicesOrVolumesUsedAsFixtures": false,
-      "antigravityWorktreesTouched": false,
-      "packageHandoffCheck": "Passed: 752 source/context/evidence files; no included-file drift.",
-      "summary": "Recovery fixtures 30/30 and CJK regression 1/1 pass; API/web production builds, syntax, source/test/evidence formatting, package and diff checks pass. Full Windows suite remains prerequisite-limited (319/443; local fonts, FFmpeg/librsvg, Python missing). Docker Desktop unavailable; local Compose not run and no user services/volumes were touched."
+      "antigravityWorktreeTouched": false,
+      "packageHandoffCheck": "passed: 753 source/context/evidence files; no included-file drift",
+      "prettierAndDiffCheck": "passed for source, focused tests and QA evidence; git diff --check passed for all changes",
+      "webBuild": "passed"
     },
     "publication": {
-      "status": "source_ci_passed_final_continuity_ci_pending",
-      "exactCi": {
-        "runNumber": 295,
-        "runId": 46869908987,
-        "runAttempt": 2,
-        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46869908987",
-        "headSha": "5c2908596f3fc354f8800d7bda47de4c6408f8f4",
-        "conclusion": "success",
-        "allThreeJobsAndRequiredStepsPassed": true,
-        "requiredStepsPassed": 41,
-        "jobs": {
-          "nativeApplicationVerification": "22/22 (attempt 1)",
-          "disposableComposeAndNativeRestore": "8/8 (attempt 2)",
-          "nativePopulatedUpgradeAndMigrationRecovery": "11/11 (attempt 1)"
-        },
-        "artifactBytesInspected": false
-      },
-      "sourcePackage": {
-        "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01ai-source.zip",
-        "status": "generated_after_source_ci_and_continuity_reconciliation_crc_and_source_digests_verified",
-        "verifiedSourceFiles": 752,
-        "archiveFiles": 753
-      },
-      "finalReceipt": {
-        "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/editor01ai-final-ci-receipt.json",
-        "status": "pending_exact_final_commit_ci"
-      },
+      "status": "exact_ci_pending",
       "requiredJobs": 3,
-      "requiredSteps": 41
+      "requiredSteps": 41,
+      "exactCi": null,
+      "sourcePackage": null,
+      "finalReceipt": null
     },
-    "nextAction": "Reconcile checkpoint, status, taskboard, session log, changelog and QA evidence; regenerate the portable source ZIP outside the repository and pass package_handoff.py --check; publish the continuity commit and inspect all three jobs and 41 required steps on that exact commit, then write the external final receipt.",
-    "exactCi": {
-      "runNumber": 295,
-      "runId": 46869908987,
-      "runAttempt": 2,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46869908987",
-      "headSha": "5c2908596f3fc354f8800d7bda47de4c6408f8f4",
-      "conclusion": "success",
-      "allThreeJobsAndRequiredStepsPassed": true,
-      "requiredStepsPassed": 41,
-      "jobs": {
-        "nativeApplicationVerification": "22/22 (attempt 1)",
-        "disposableComposeAndNativeRestore": "8/8 (attempt 2)",
-        "nativePopulatedUpgradeAndMigrationRecovery": "11/11 (attempt 1)"
-      },
-      "artifactBytesInspected": false
-    },
-    "ciAttempts": [
-      {
-        "runNumber": 291,
-        "runId": 46721130184,
-        "headSha": "cc0515c2633e8c95c97081bc75081d7ab65a97be",
-        "conclusion": "failure",
-        "summary": "Run #291: migration recovery passed 11/11; Compose failed at physical-media-process-expiry after paused workers missed heartbeats during long physical capture; native application flows were cancelled by the 40-minute timeout after 27 minutes media setup. Follow-up keeps workers running behind barriers, adds deterministic orchestration coverage, and raises core timeout to 60 minutes."
-      },
-      {
-        "runNumber": 292,
-        "runId": 46839375444,
-        "headSha": "5d651c47fdddbdcfbacebfe0d6848b339034cc88",
-        "conclusion": "failure",
-        "summary": "Native application and populated upgrade/PITR passed. Compose rejected only bounded heartbeatAt/updatedAt movement during online backup; the follow-up now admits those two clocks only for the exact three live claims and reviewed capture window."
-      },
-      {
-        "runNumber": 293,
-        "runId": 46846375444,
-        "headSha": "4cd3cf12140fcee94c116b29c603a62be9122433",
-        "conclusion": "success",
-        "summary": "All three jobs and all 41 required steps passed (application 22, Compose/native restore 8, populated upgrade/PITR 11)."
-      },
-      {
-        "runNumber": 294,
-        "runId": 46862793799,
-        "headSha": "700ac6b09e4af042a09fa60e0a9491aab45877d3",
-        "conclusion": "failure",
-        "summary": "Native application 22/22 and populated upgrade/PITR 11/11 passed. Compose cleanup failed because source PostgreSQL restarted before worker SIGKILL; the third follow-up now performs that existing kill before source restart and retains expiry checks."
-      },
-      {
-        "runNumber": 295,
-        "runId": 46869908987,
-        "runAttempt": 1,
-        "headSha": "5c2908596f3fc354f8800d7bda47de4c6408f8f4",
-        "conclusion": "failure",
-        "summary": "Application 22/22 and populated upgrade/PITR 11/11 passed; Compose image build failed before recovery with npm registry EIDLETIMEOUT."
-      },
-      {
-        "runNumber": 295,
-        "runId": 46869908987,
-        "runAttempt": 2,
-        "headSha": "5c2908596f3fc354f8800d7bda47de4c6408f8f4",
-        "conclusion": "success",
-        "summary": "Compose/native restore passed 8/8 on retry; all three same-SHA jobs are green for 41/41 required steps."
-      }
-    ],
-    "packageHandoffCheck": "passed: 752 source/context/evidence files; no included-file drift"
+    "nextAction": "Run formatting and package checks, publish the isolated feature branch, inspect all three jobs and every required step on the exact commit, then pair the source ZIP and external receipt."
   },
   "social01PolicyReview": {
     "status": "local_verified_not_published",
@@ -26453,13 +26361,13 @@
     "followupFocusedCasesPassed": 30,
     "followupRegressionTest": "tests/physical-worker-interruption.test.ts",
     "coreJobTimeoutMinutes": 60,
-    "exactFinalCommitCiPending": true,
+    "exactFinalCommitCiPending": false,
     "lastFollowupTests": "Recovery fixture suite 30/30; CJK variation regression 1/1; syntax, source/test/evidence Prettier, package and git diff checks pass. Third fix kills actual workers before source PostgreSQL restarts.",
     "sourceCommitSha": "5c2908596f3fc354f8800d7bda47de4c6408f8f4",
     "sourceCommitRunId": 46869908987,
     "sourceCommitConclusion": "success",
     "sourceCommitAllThreeJobsAnd41StepsPassed": true,
-    "status": "source_ci_passed_final_continuity_ci_pending",
+    "status": "final_published_commit_ci_verified_package_paired",
     "lastAttemptRunAttempt": 2,
     "sourceCommitRunAttempt": 2,
     "sourceCommitCi": {
@@ -26480,6 +26388,68 @@
     },
     "sourcePackageVerifiedFiles": 752,
     "sourcePackageArchiveFiles": 753,
-    "packageHandoffCheck": "passed: 752 source/context/evidence files; no included-file drift"
+    "packageHandoffCheck": "passed: 752 source/context/evidence files; no included-file drift",
+    "finalCommit": "5dc4898b766bb179f9f8bf3c08976358d7c1f2c0",
+    "finalCiRunId": 46877776229,
+    "finalCiRunNumber": 296,
+    "finalCiUrl": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46877776229",
+    "finalCiConclusion": "success",
+    "finalCiRequiredStepsPassed": 41,
+    "finalCiJobs": {
+      "nativeApplicationVerification": "22/22 success",
+      "disposableComposeAndNativeRestore": "8/8 success",
+      "nativePopulatedUpgradeAndMigrationRecovery": "11/11 success"
+    },
+    "finalSourcePackage": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01ai-source.zip",
+    "finalSourcePackageBytes": 16680734,
+    "finalSourcePackageSha256": "b4950acf4f51ccf5eeb0749e14f6eb0ad392689f50829fe4711f4aaa06bc7ff5",
+    "finalExternalReceipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/editor01ai-final-ci-receipt.json"
+  },
+  "media01eEvidence": {
+    "taskId": "MEDIA-01E",
+    "title": "Bounded provider-response body cancellation regression",
+    "status": "local_source_and_package_verified_exact_ci_pending",
+    "branch": "media01e-bounded-response-cleanup",
+    "baseCommit": "5dc4898b766bb179f9f8bf3c08976358d7c1f2c0",
+    "changedPaths": [
+      "AGENTS.md",
+      "CHECKPOINT_MANIFEST.json",
+      "PROJECT_CHECKPOINT.json",
+      "PROJECT_STATUS.md",
+      "REQUIREMENTS_MATRIX.md",
+      "START_HERE.md",
+      "docs/ACTIVE_HANDOFF.md",
+      "docs/CHANGELOG.md",
+      "docs/GENERATED_MEDIA.md",
+      "docs/HANDOFF.md",
+      "docs/PROJECT_STATUS.md",
+      "docs/REQUIREMENTS_MATRIX.md",
+      "docs/RESUME_CONTEXT.md",
+      "docs/SESSION_LOG.md",
+      "docs/TASK_BOARD.md",
+      "docs/VERIFICATION_REPORT.md",
+      "docs/qa/editor01ai-evidence.json",
+      "docs/qa/media01e-evidence.json",
+      "packages/core/openai-media.ts",
+      "tests/openai-media.test.ts"
+    ],
+    "runtimeBehaviorChanged": false,
+    "focusedOpenAIMediaTests": "6/6 passed",
+    "apiPrismaGenerate": "passed",
+    "apiBuild": "passed",
+    "cleanNpmInstall": "269 packages; zero audit vulnerabilities",
+    "fullUnitSuite": "320/444 passed; 124 failures due local render font and FFmpeg/librsvg prerequisites",
+    "sourcePackage": {
+      "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-media01e-source.zip",
+      "status": "generated_after_local_context_reconciliation; final digest is paired in the external receipt"
+    },
+    "finalCiRunId": null,
+    "pending": [
+      "Publish reviewed changes and verify all three jobs/every required step on the exact final commit",
+      "Pair the final source package with an external receipt after exact CI"
+    ],
+    "prettierAndDiffCheck": "passed for source, focused tests and QA evidence; git diff --check passed for all changes",
+    "packageHandoffCheck": "passed: 753 source/context/evidence files; no included-file drift",
+    "webBuild": "passed"
   }
 }

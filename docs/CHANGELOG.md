@@ -1,6 +1,10 @@
+## MEDIA-01E bounded provider-response cancellation regression - 2026-12-02
+
+Added regression checks that an over-limit declared Content-Length and a response stream exceeding its byte cap each cancel the body exactly once. The existing finally block already implemented this cleanup; runtime behavior is unchanged. Focused media adapter tests pass 6/6 and API build passes after Prisma generation. Full Windows unit results are 320/444; the other 124 rendering cases require unavailable local fonts and FFmpeg/librsvg. Publication and exact three-job CI remain pending.
+
 ## EDITOR-01AI CJK variation-sequence fail-closed acceptance - 2026-12-02
 
-Adds regression coverage for the existing fail-closed CJK variation-sequence guard; runtime behavior remains unchanged and burned variation-sequence rendering remains unsupported. Source fix 5c29085 passed exact run #295 attempt 2, all three jobs and 41/41 required steps (22 application, 8 Compose/native restore, 11 populated upgrade/PITR). Attempt 1 hit a transient npm registry idle timeout during Compose image build; the failed Compose job passed on retry. Recovery fixtures pass 30/30; CJK regression 1/1. Artifact metadata is recorded but artifact bytes/reports were not inspected. The final continuity commit and its own exact CI plus external receipt remain pending.
+Adds regression coverage for the existing fail-closed CJK variation-sequence guard; runtime behavior remains unchanged and burned variation-sequence rendering remains unsupported. Source fix 5c29085 passed exact run #295 attempt 2, all three jobs and 41/41 required steps (22 application, 8 Compose/native restore, 11 populated upgrade/PITR). Final continuity commit 5dc4898 passed exact run #296, all three jobs and all 41 steps. Recovery fixtures pass 30/30; CJK regression 1/1. Artifact metadata is recorded; bytes/reports remain uninspected. The external package and receipt are paired.
 
 ## EDITOR-01AH Sinhala/Indic joiner render acceptance - 2026-12-01
 

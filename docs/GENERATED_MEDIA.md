@@ -1,5 +1,11 @@
 # Generated media — 0.9.2
 
+## MEDIA-01E bounded provider-response cancellation regression — 2026-12-02
+
+Added regression assertions that both an oversized declared `Content-Length` and an oversized streamed response cancel the provider body exactly once. Inspection confirmed the existing `boundedResponse` `finally` block already performed cancellation, so production behavior remains unchanged; the source edit only clarifies that invariant. Focused provider adapter tests pass 6/6 and the API build passes after Prisma generation. The full Windows unit suite reports 320/444 passing; the remaining 124 rendering cases need the configured font and FFmpeg/librsvg environment and are not claimed as passing locally. The portable source package and package_handoff.py --check are verified; exact three-job CI and the final external receipt are pending.
+
+This does not close MEDIA-01D or MEDIA-LIVE-01: additional provider/reference contracts, live quality/billing/redirect acceptance, native cross-store recovery and full-master acceptance remain open.
+
 ## EDITOR-01P recovery-follow-up publication closure — 2026-10-06
 
 EDITOR-01P recovery-test hardening and its approved 16-file recovery-fix/evidence payload are published and CI-verified. Public main 981dd237c4a4d30bc7ed6b6a897c6617c09255f7, tree 312e5ce9efa1f78fef47a4a06d1037beb6eebbbb; Actions run 37484095477 attempt 1 completed successfully at 2026-10-06T15:10:34Z. Logs confirm 59 unit, 7 HTTP, 7 production-browser and 5 recovery/configuration cases, API/web builds, 12 migrations, populated PGlite upgrade/archive restore and zero-vulnerability production/full npm audits. The deterministic interrupted poll left an active Redis queue job with 119834ms lock remaining; natural expiry/recovery completed the case in 158.4s with the same provider receipt, private output, completed queue job and exactly one video submission. All 200 remote blob paths/modes/SHAs match the approved local source.

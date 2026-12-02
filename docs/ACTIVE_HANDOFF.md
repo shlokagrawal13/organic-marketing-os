@@ -1,20 +1,24 @@
-# Active handoff - EDITOR-01AI
+# Active handoff - MEDIA-01E
 
 <!-- EDITOR01AI_CURRENT_START -->
-## Current: EDITOR-01AI CJK variation-sequence fail-closed acceptance - 2026-12-02
+## Completed: EDITOR-01AI CJK variation-sequence fail-closed acceptance - 2026-12-02
 
-EDITOR-01AH is closed: final commit 336f80427621e95cfa2e9725db60f03808ed3467 passed exact GitHub Actions run [#290](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46701633247), all three jobs and all 41 required steps. Its portable source ZIP and external final receipt are paired in organic-marketing-os-project-files; see docs/qa/editor01ah-evidence.json. Artifact metadata is recorded; artifact bytes and reports remain uninspected.
+Final published commit 5dc4898b766bb179f9f8bf3c08976358d7c1f2c0 passed exact GitHub Actions run [#296](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46877776229): all three jobs and all 41 required steps (native application 22/22, Compose/restore 8/8, populated upgrade/PITR 11/11). The source ZIP and external receipt are paired at organic-marketing-os-project-files; the ZIP is 16,680,734 bytes with SHA-256 b4950acf4f51ccf5eeb0749e14f6eb0ad392689f50829fe4711f4aaa06bc7ff5. Artifact metadata is recorded; artifact bytes/reports remain uninspected.
 
-EDITOR-01AI adds regression coverage for the existing CJK variation-sequence guard; it does not enable variation-sequence rendering or change runtime behavior. BMP selectors U+FE00/U+FE0F and supplementary selectors U+E0100/U+E01EF are checked in both on-screen title and caption paths. Validation and renderVideo must return the specific fail-closed message before FFmpeg, font loading, storage, cache or progress work. Caption-off behavior remains unchanged, and unburned caption SRT preserves the original code points.
+EDITOR-01AI adds regression coverage for the existing CJK variation-sequence guard; it does not enable variation-sequence rendering or change runtime behavior. BMP selectors U+FE00/U+FE0F and supplementary selectors U+E0100/U+E01EF are checked in both on-screen title and caption paths. Validation and renderVideo fail with the specific message before FFmpeg, font loading, storage, cache or progress work; caption-off behavior and original unburned SRT code points remain unchanged. Runs #291-#295 and their causes remain in docs/qa/editor01ai-evidence.json.
 
-Runs #291-#294 and their causes remain in docs/qa/editor01ai-evidence.json. The verified fix invokes the worker SIGKILL callback after WAL target recovery and target-writer cleanup but before source PostgreSQL restarts; the same worker PIDs must exit 137 exactly once, then natural lease expiry is checked without database edits. Only monotonic heartbeatAt/updatedAt movement for the three named live claims within the reviewed capture window is tolerated; all other application rows/fields, tokens, states, objects, receipts, Redis/writer state and replay assertions remain exact.
-
-Source fix commit [5c29085](https://github.com/shlokagrawal13/organic-marketing-os/commit/5c2908596f3fc354f8800d7bda47de4c6408f8f4) passed exact run [#295, attempt 2](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46869908987): all three jobs and all 41 required steps (native application 22/22, Compose/native restore 8/8, populated upgrade/PITR 11/11). Attempt 1 on the same SHA passed application and populated upgrade/PITR but stopped before Compose recovery because npm could not reach registry.npmjs.org before its idle timeout; the retry reran the failed Compose job and passed. Artifact names, IDs, sizes and API digests are recorded; artifact bytes and embedded reports remain uninspected.
-
-Local recovery fixtures pass 30/30 and the CJK regression passes 1/1; API/web production builds, syntax, formatting, package and diff checks pass. Local Compose was not run because Docker Desktop's Linux engine was unavailable. The full Windows suite remains environment-limited (319/443 passed; local font, FFmpeg/librsvg and Python prerequisites are missing). No application/runtime, API, schema, migration, dependency or provider behavior changed; CJK variation sequences remain unsupported for burned text.
-
-The source fix is green. This continuity update still needs its own exact three-job CI; regenerate the portable source ZIP outside the repository, pass package_handoff.py --check, publish the documentation/checkpoint commit, then require all three jobs and all 41 steps on that exact final commit before writing the external receipt. Production/live-provider, external delivery, remote durability/RPO-RTO, deployed and full-master acceptance remain open. Preserve real services, credentials, volumes and Antigravity worktrees; CI verifies fixtures and does not deploy.
+The source recovery fix passed run #295 attempt 2; continuity closure passed exact run #296. Local recovery fixtures pass 30/30 and the CJK regression passes 1/1. Docker Desktop Linux engine was unavailable for local Compose; the Windows full suite remains environment-limited by local fonts, FFmpeg/librsvg and Python prerequisites. Production/live-provider, external delivery, remote durability/RPO-RTO, deployed and full-master acceptance remain open; CI verifies fixtures and does not deploy.
 <!-- EDITOR01AI_CURRENT_END -->
+
+<!-- MEDIA01E_CURRENT_START -->
+## Current: MEDIA-01E bounded provider-response cancellation regression - 2026-12-02
+
+MEDIA-01E locks in the existing bounded response cleanup contract: provider output over the declared Content-Length limit and output that crosses the streamed byte limit must each cancel the response body exactly once. Inspection confirmed boundedResponse already performs cancellation in finally; runtime behavior is unchanged, with only a clarifying comment and the new assertions added.
+
+Local clean npm ci installed 269 packages and reported zero audit vulnerabilities. Prisma generation and API build pass; focused OpenAI media adapter tests pass 6/6. The complete Windows unit run reports 320/444 passed and 124 font/FFmpeg/librsvg-dependent failures because the required render environment is unavailable locally; this is recorded as an environment limitation, not accepted as a passing full suite. No live provider, credentials, database, Redis, schema, migration or dependency behavior changed.
+
+The implementation and focused tests are isolated on media01e-bounded-response-cleanup, separate from Antigravity's a11y-01 worktree. Task records/evidence are updated. The portable source ZIP is generated outside the repository and package_handoff.py --check passes for 753 source/context/evidence files. Publication and all-three-job exact-commit CI remain pending. Next: publish this branch and inspect every required step on the exact commit. MEDIA-01D, live media provider, native cross-store recovery, deployed and full-master acceptance remain open; CI verifies fixtures and does not deploy.
+<!-- MEDIA01E_CURRENT_END -->
 <!-- NOTIFY01P_HISTORY_START -->
 ## Completed: NOTIFY-01P text AI failure notification - 2026-11-30
 
