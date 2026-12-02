@@ -1,6 +1,6 @@
-## MEDIA-01E bounded provider-response cancellation regression - 2026-12-02
+## MEDIA-01E bounded provider-response cancellation regression - 2026-12-03
 
-Added regression checks that an over-limit declared Content-Length and a response stream exceeding its byte cap each cancel the body exactly once. The existing finally block already implemented this cleanup; runtime behavior is unchanged. Focused media adapter tests pass 6/6 and API build passes after Prisma generation. Full Windows unit results are 320/444; the other 124 rendering cases require unavailable local fonts and FFmpeg/librsvg. Publication and exact three-job CI remain pending.
+Added regression checks that an over-limit declared Content-Length and a response stream exceeding its byte cap each cancel the body exactly once. The existing finally block already implemented this cleanup; runtime behavior is unchanged. Source commit 1722c3b passed exact run #297 with all three jobs and all 41 required steps. Local focused media tests pass 6/6 and API/web builds pass after Prisma generation. Full Windows unit results are 320/444; the other 124 rendering cases require unavailable local fonts and FFmpeg/librsvg. Final continuity commit CI and its paired external receipt remain pending; details are in docs/qa/media01e-evidence.json.
 
 ## EDITOR-01AI CJK variation-sequence fail-closed acceptance - 2026-12-02
 

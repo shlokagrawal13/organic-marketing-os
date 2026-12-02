@@ -1,3 +1,7 @@
+## 2026-12-03 - MEDIA-01E exact source CI closure
+
+Published source commit 1722c3b023b642fcb600596a666c74fae1fa3446 passed exact Actions run #297 (46936949028): all three jobs and all 41 required steps passed (application 22/22, Compose/native restore 8/8, populated upgrade/PITR 11/11). Four artifact names, IDs, sizes and API SHA-256 digests are recorded in docs/qa/media01e-evidence.json; artifact bytes/reports remain uninspected. Source behavior is unchanged; this is regression coverage for existing exactly-once response-body cancellation. Local focused adapter tests pass 6/6, API/web builds and package checks pass; full Windows units remain environment-limited at 320/444. Docker Desktop was unavailable for local Compose. Final continuity commit CI and paired external receipt remain.
+
 ## 2026-12-02 - EDITOR-01AI exact source CI and continuity
 
 Published recovery-order fix 5c29085. Run #295 attempt 1 passed native application 22/22 and populated upgrade/PITR 11/11, but Compose stopped during disposable image build on npm registry EIDLETIMEOUT before recovery verification. Attempt 2 reran the failed Compose job and passed 8/8; together the exact same-SHA run is green across all three jobs and 41 required steps. Artifact names, IDs, sizes and API digests are recorded; bytes/reports remain uninspected.

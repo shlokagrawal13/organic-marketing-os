@@ -9,13 +9,15 @@ The source recovery fix passed run #295 attempt 2; continuity closure passed exa
 <!-- EDITOR01AI_CURRENT_END -->
 
 <!-- MEDIA01E_CURRENT_START -->
-## Current: MEDIA-01E bounded provider-response cancellation regression - 2026-12-02
+## Completed: MEDIA-01E bounded provider-response cancellation regression - 2026-12-03
 
-MEDIA-01E locks in the existing bounded response cleanup contract: provider output over the declared Content-Length limit and output that crosses the streamed byte limit must each cancel the response body exactly once. Inspection confirmed boundedResponse already performs cancellation in finally; runtime behavior is unchanged, with only a clarifying comment and the new assertions added.
+MEDIA-01E adds regression coverage requiring response-body cancellation exactly once for an over-limit declared Content-Length and a streamed body over the byte cap. Review confirmed existing boundedResponse already cancels the reader in finally; runtime behavior is unchanged.
 
-Local clean npm ci installed 269 packages and reported zero audit vulnerabilities. Prisma generation and API build pass; focused OpenAI media adapter tests pass 6/6. The complete Windows unit run reports 320/444 passed and 124 font/FFmpeg/librsvg-dependent failures because the required render environment is unavailable locally; this is recorded as an environment limitation, not accepted as a passing full suite. No live provider, credentials, database, Redis, schema, migration or dependency behavior changed.
+Source commit 1722c3b023b642fcb600596a666c74fae1fa3446 passed exact GitHub Actions run #297 (46936949028): all three jobs and all 41 required steps passed (native application 22/22, Compose/native restore 8/8, populated upgrade/PITR 11/11). Artifact names, sizes and API digests are recorded in docs/qa/media01e-evidence.json; artifact ZIP bytes and embedded reports remain uninspected.
 
-The implementation and focused tests are isolated on media01e-bounded-response-cleanup, separate from Antigravity's a11y-01 worktree. Task records/evidence are updated. The portable source ZIP is generated outside the repository and package_handoff.py --check passes for 753 source/context/evidence files. Publication and all-three-job exact-commit CI remain pending. Next: publish this branch and inspect every required step on the exact commit. MEDIA-01D, live media provider, native cross-store recovery, deployed and full-master acceptance remain open; CI verifies fixtures and does not deploy.
+Local checks: clean npm ci installed 269 packages with zero audit vulnerabilities; Prisma generation, API/web production builds and focused media tests 6/6 pass. Prettier and git diff --check pass. The full Windows unit suite remains environment-limited at 320/444: 124 render cases require local fonts and FFmpeg/librsvg that are unavailable, and are not counted as passing. Local Compose was not run because Docker Desktop was unavailable. No live provider, credentials, user services/volumes, schema, migration, dependency or runtime behavior changed; the Antigravity a11y-01 worktree remains separate.
+
+The portable source ZIP was regenerated after the continuity edits; package_handoff.py --check passed for 753 source/context/evidence files. The final documentation commit must pass fresh exact three-job CI and be paired with the external receipt. MEDIA-01D, MEDIA-LIVE-01, broader native cross-store recovery, deployed and full-master acceptance remain open; CI verifies fixtures and does not deploy.
 <!-- MEDIA01E_CURRENT_END -->
 <!-- NOTIFY01P_HISTORY_START -->
 ## Completed: NOTIFY-01P text AI failure notification - 2026-11-30

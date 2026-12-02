@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "project": "Organic Marketing OS",
   "applicationVersion": "0.9.2",
-  "checkpointRevision": "media01e-bounded-response-cancellation-20261202",
-  "savedAtUtc": "2026-12-02T18:12:17Z",
-  "currentMilestone": "EDITOR-01AI closed on exact final commit 5dc4898/run #296 (all three jobs, 41/41 required steps; paired source package and receipt). MEDIA-01E adds regression coverage for exactly-once body cancellation on declared and streamed provider-response size limits; focused adapter tests pass 6/6, API build passes, full Windows unit suite is environment-limited at 320/444 by missing render fonts and FFmpeg/librsvg. Publish and require exact three-job CI for MEDIA-01E.",
+  "checkpointRevision": "media01e-source-ci-closure-20261203",
+  "savedAtUtc": "2026-12-02T18:30:43Z",
+  "currentMilestone": "MEDIA-01E source commit 1722c3b passed exact run #297 (46936949028): all three jobs and all 41 required steps passed. The final continuity records, refreshed source package and exact CI on the final documentation commit remain.",
   "activeTaskId": "MEDIA-01E",
   "workInProgress": true,
   "policy01bRecovery": {
@@ -75,7 +75,7 @@
     "publicTree": "71563c7c27216d0ffc3ef32233998821881b157f"
   },
   "nextTaskId": "MEDIA-01E",
-  "nextAction": "Complete MEDIA-01E continuity/package checks, publish the isolated feature branch and inspect all three jobs and every required step on its exact commit. MEDIA-01D, live-provider and master acceptance remain open.",
+  "nextAction": "Finish MEDIA-01E continuity records, run package_handoff.py --check and regenerate the portable source ZIP, publish the final documentation commit, inspect all three jobs and every required step on that exact commit, and pair the external receipt. MEDIA-01D, MEDIA-LIVE-01, deployed and full-master acceptance remain open.",
   "userIntent": [
     "Build the full supplied V3 specification while preserving the existing architecture.",
     "Do routine implementation and verification independently; do not assign routine testing to the user.",
@@ -8172,15 +8172,16 @@
     },
     {
       "id": "MEDIA-01E",
-      "state": "local_source_verified_ci_pending",
+      "state": "source_commit_ci_verified_final_continuity_ci_pending",
       "title": "Bounded provider-response cancellation regression",
       "completedIncrement": "Added exactly-once body-cancellation assertions for declared Content-Length and streamed-size limit failures. Existing runtime behavior already met the contract; test hardening only.",
       "currentEvidence": "docs/qa/media01e-evidence.json",
-      "currentBlocker": "Exact published three-job CI and paired package/receipt are pending.",
-      "nextAction": "Finish continuity records, pass package_handoff.py --check, publish the isolated branch and verify every required step on its exact commit."
+      "currentBlocker": "Final continuity commit exact CI, refreshed source ZIP and paired external receipt are pending.",
+      "nextAction": "Finish records, generate/check the portable package, publish the documentation commit and verify its exact three-job CI."
     }
   ],
   "lastChanges": [
+    "2026-12-03 MEDIA-01E source commit 1722c3b023b642fcb600596a666c74fae1fa3446 passed exact run #297 (46936949028): all three jobs and 41/41 steps (application 22, Compose 8, populated upgrade/PITR 11). Artifact names, IDs, sizes and API digests are recorded; bytes/reports remain uninspected. Final continuity commit CI and external receipt remain.",
     "2026-12-02 MEDIA-01E clean package_handoff.py check passed for 753 source/context/evidence files; generated source ZIP outside the repository. Repeated focused OpenAI media tests 6/6, API and web production builds, Prisma generation, relevant Prettier checks and git diff --check pass.",
     "2026-12-02 MEDIA-01E added exact-once response-body cancellation regression assertions for declared Content-Length and streamed-size rejection. Existing finally cleanup already satisfied the contract; runtime behavior is unchanged. Focused OpenAI media 6/6, Prisma generation and API build pass; full Windows unit run is 320/444 with 124 font/FFmpeg/librsvg-dependent failures. Antigravity A11Y worktree remains separate.",
     "2026-12-02 EDITOR-01AI source commit 5c2908596f3fc354f8800d7bda47de4c6408f8f4 passed run #295 attempt 2: all three jobs and 41/41 required steps (22 application, 8 Compose/native restore, 11 populated upgrade/PITR). Attempt 1 hit registry.npmjs.org EIDLETIMEOUT during image build before Compose recovery; attempt 2 passed the failed Compose job. Artifact bytes/reports remain uninspected; final continuity CI and receipt remain pending.",
@@ -8367,10 +8368,10 @@
     "prisma/migrations/202610180002_research_insight/migration.sql": "d2a34db75ff259354558fb777a55801ca37ebfd8221c67ce65b5be59501c0b57",
     "prisma/migrations/202610310001_workspace_settings_revision/migration.sql": "138149c9a946a6580db74b53f0c04ee131fd2de6dade526cd2d31c0ae8ee36ae"
   },
-  "checkpointVerificationEvidence": "docs/qa/editor01ai-evidence.json",
+  "checkpointVerificationEvidence": "docs/qa/media01e-evidence.json",
   "latestStatus": {
     "taskId": "MEDIA-01E",
-    "status": "local_source_and_package_verified_exact_ci_pending",
+    "status": "source_commit_ci_verified_final_continuity_ci_pending",
     "baseCommit": "5dc4898b766bb179f9f8bf3c08976358d7c1f2c0",
     "changedPaths": [
       "AGENTS.md",
@@ -8409,14 +8410,52 @@
       "webBuild": "passed"
     },
     "publication": {
-      "status": "exact_ci_pending",
+      "status": "source_commit_ci_verified_final_continuity_ci_pending",
       "requiredJobs": 3,
       "requiredSteps": 41,
-      "exactCi": null,
-      "sourcePackage": null,
-      "finalReceipt": null
+      "exactCi": {
+        "runId": 46936949028,
+        "runNumber": 297,
+        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46936949028",
+        "commit": "1722c3b023b642fcb600596a666c74fae1fa3446",
+        "conclusion": "success",
+        "requiredJobs": 3,
+        "requiredSteps": 41,
+        "passedSteps": 41,
+        "failedSteps": 0,
+        "jobs": [
+          {
+            "id": 143660965721,
+            "name": "Native application verification",
+            "conclusion": "success",
+            "stepsPassed": 22,
+            "stepFailures": 0
+          },
+          {
+            "id": 143660966197,
+            "name": "Disposable Compose and native restore",
+            "conclusion": "success",
+            "stepsPassed": 8,
+            "stepFailures": 0
+          },
+          {
+            "id": 143660965274,
+            "name": "Native populated upgrade and migration recovery",
+            "conclusion": "success",
+            "stepsPassed": 11,
+            "stepFailures": 0
+          }
+        ],
+        "artifactMetadataRecorded": true,
+        "artifactBytesAndReportsInspected": false
+      },
+      "sourcePackage": {
+        "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-media01e-source.zip",
+        "status": "generated_after_final_continuity_edits; ZIP size, SHA-256 and CRC are paired in the external final receipt"
+      },
+      "finalReceipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media01e-final-ci-receipt.json"
     },
-    "nextAction": "Run formatting and package checks, publish the isolated feature branch, inspect all three jobs and every required step on the exact commit, then pair the source ZIP and external receipt."
+    "nextAction": "Finish MEDIA-01E continuity records, run package_handoff.py --check and regenerate the portable source ZIP, publish the final documentation commit, inspect all three jobs and every required step on that exact commit, and pair the external receipt. MEDIA-01D, MEDIA-LIVE-01, deployed and full-master acceptance remain open."
   },
   "previousLatestStatus": {
     "taskId": "EDITOR-01AG",
@@ -8982,7 +9021,7 @@
   "activeTask": {
     "id": "MEDIA-01E",
     "title": "Bounded provider-response cancellation regression",
-    "status": "local_source_and_package_verified_exact_ci_pending"
+    "status": "source_commit_ci_verified_final_continuity_ci_pending"
   },
   "workspaceRecovery": {
     "status": "POLICY01B_exact_source_recovered_and_freshly_verified",
@@ -9661,7 +9700,7 @@
   },
   "currentVerification": {
     "taskId": "MEDIA-01E",
-    "status": "local_source_and_package_verified_exact_ci_pending",
+    "status": "source_commit_ci_verified_final_continuity_ci_pending",
     "baseCommit": "5dc4898b766bb179f9f8bf3c08976358d7c1f2c0",
     "changedPaths": [
       "AGENTS.md",
@@ -9700,14 +9739,52 @@
       "webBuild": "passed"
     },
     "publication": {
-      "status": "exact_ci_pending",
+      "status": "source_commit_ci_verified_final_continuity_ci_pending",
       "requiredJobs": 3,
       "requiredSteps": 41,
-      "exactCi": null,
-      "sourcePackage": null,
-      "finalReceipt": null
+      "exactCi": {
+        "runId": 46936949028,
+        "runNumber": 297,
+        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46936949028",
+        "commit": "1722c3b023b642fcb600596a666c74fae1fa3446",
+        "conclusion": "success",
+        "requiredJobs": 3,
+        "requiredSteps": 41,
+        "passedSteps": 41,
+        "failedSteps": 0,
+        "jobs": [
+          {
+            "id": 143660965721,
+            "name": "Native application verification",
+            "conclusion": "success",
+            "stepsPassed": 22,
+            "stepFailures": 0
+          },
+          {
+            "id": 143660966197,
+            "name": "Disposable Compose and native restore",
+            "conclusion": "success",
+            "stepsPassed": 8,
+            "stepFailures": 0
+          },
+          {
+            "id": 143660965274,
+            "name": "Native populated upgrade and migration recovery",
+            "conclusion": "success",
+            "stepsPassed": 11,
+            "stepFailures": 0
+          }
+        ],
+        "artifactMetadataRecorded": true,
+        "artifactBytesAndReportsInspected": false
+      },
+      "sourcePackage": {
+        "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-media01e-source.zip",
+        "status": "generated_after_final_continuity_edits; ZIP size, SHA-256 and CRC are paired in the external final receipt"
+      },
+      "finalReceipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media01e-final-ci-receipt.json"
     },
-    "nextAction": "Run formatting and package checks, publish the isolated feature branch, inspect all three jobs and every required step on the exact commit, then pair the source ZIP and external receipt."
+    "nextAction": "Finish MEDIA-01E continuity records, run package_handoff.py --check and regenerate the portable source ZIP, publish the final documentation commit, inspect all three jobs and every required step on that exact commit, and pair the external receipt. MEDIA-01D, MEDIA-LIVE-01, deployed and full-master acceptance remain open."
   },
   "social01PolicyReview": {
     "status": "local_verified_not_published",
@@ -26408,7 +26485,7 @@
   "media01eEvidence": {
     "taskId": "MEDIA-01E",
     "title": "Bounded provider-response body cancellation regression",
-    "status": "local_source_and_package_verified_exact_ci_pending",
+    "status": "source_commit_ci_verified_final_continuity_ci_pending",
     "branch": "media01e-bounded-response-cleanup",
     "baseCommit": "5dc4898b766bb179f9f8bf3c08976358d7c1f2c0",
     "changedPaths": [
@@ -26441,15 +26518,52 @@
     "fullUnitSuite": "320/444 passed; 124 failures due local render font and FFmpeg/librsvg prerequisites",
     "sourcePackage": {
       "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-media01e-source.zip",
-      "status": "generated_after_local_context_reconciliation; final digest is paired in the external receipt"
+      "status": "generated_after_final_continuity_edits; ZIP size, SHA-256 and CRC are paired in the external final receipt"
     },
-    "finalCiRunId": null,
+    "finalCiRunId": 46936949028,
     "pending": [
-      "Publish reviewed changes and verify all three jobs/every required step on the exact final commit",
-      "Pair the final source package with an external receipt after exact CI"
+      "Commit the final continuity records and regenerate/check the portable source ZIP.",
+      "Verify all three jobs and every required step on the exact final documentation commit, then create the paired external receipt."
     ],
     "prettierAndDiffCheck": "passed for source, focused tests and QA evidence; git diff --check passed for all changes",
     "packageHandoffCheck": "passed: 753 source/context/evidence files; no included-file drift",
-    "webBuild": "passed"
+    "webBuild": "passed",
+    "sourceCi": {
+      "runId": 46936949028,
+      "runNumber": 297,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46936949028",
+      "commit": "1722c3b023b642fcb600596a666c74fae1fa3446",
+      "conclusion": "success",
+      "requiredJobs": 3,
+      "requiredSteps": 41,
+      "passedSteps": 41,
+      "failedSteps": 0,
+      "jobs": [
+        {
+          "id": 143660965721,
+          "name": "Native application verification",
+          "conclusion": "success",
+          "stepsPassed": 22,
+          "stepFailures": 0
+        },
+        {
+          "id": 143660966197,
+          "name": "Disposable Compose and native restore",
+          "conclusion": "success",
+          "stepsPassed": 8,
+          "stepFailures": 0
+        },
+        {
+          "id": 143660965274,
+          "name": "Native populated upgrade and migration recovery",
+          "conclusion": "success",
+          "stepsPassed": 11,
+          "stepFailures": 0
+        }
+      ],
+      "artifactMetadataRecorded": true,
+      "artifactBytesAndReportsInspected": false
+    },
+    "externalReceipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media01e-final-ci-receipt.json"
   }
 }
