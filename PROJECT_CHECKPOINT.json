@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "project": "Organic Marketing OS",
   "applicationVersion": "0.9.2",
-  "checkpointRevision": "media01e-source-ci-closure-20261203",
-  "savedAtUtc": "2026-12-02T18:30:43Z",
-  "currentMilestone": "MEDIA-01E source commit 1722c3b passed exact run #297 (46936949028): all three jobs and all 41 required steps passed. The final continuity records, refreshed source package and exact CI on the final documentation commit remain.",
+  "checkpointRevision": "media01e-continuity-reconciliation-20261203",
+  "savedAtUtc": "2026-12-03T09:35:18.099Z",
+  "currentMilestone": "MEDIA-01E continuity records are reconciled. Prior commit 0dcbb21 passed exact runs #300/#302/#303 (three jobs, 41/41 steps); refreshed 753-file package passes package_handoff.py --check. This documentation commit still needs fresh exact three-job CI and receipt.",
   "activeTaskId": "MEDIA-01E",
   "workInProgress": true,
   "policy01bRecovery": {
@@ -75,7 +75,7 @@
     "publicTree": "71563c7c27216d0ffc3ef32233998821881b157f"
   },
   "nextTaskId": "MEDIA-01E",
-  "nextAction": "Finish MEDIA-01E continuity records, run package_handoff.py --check and regenerate the portable source ZIP, publish the final documentation commit, inspect all three jobs and every required step on that exact commit, and pair the external receipt. MEDIA-01D, MEDIA-LIVE-01, deployed and full-master acceptance remain open.",
+  "nextAction": "Publish this reconciled documentation commit and inspect its exact three-job CI/all 41 required steps; then refresh the external receipt paired with the regenerated source ZIP. After closure, continue A11Y-01 review follow-up in Antigravity's separate worktree; preserve MEDIA-01D, MEDIA-LIVE-01, deployed and full-master acceptance as open.",
   "userIntent": [
     "Build the full supplied V3 specification while preserving the existing architecture.",
     "Do routine implementation and verification independently; do not assign routine testing to the user.",
@@ -8172,16 +8172,16 @@
     },
     {
       "id": "MEDIA-01E",
-      "state": "source_commit_ci_verified_final_continuity_ci_pending",
+      "state": "continuity_records_reconciled_ci_pending",
       "title": "Bounded provider-response cancellation regression",
-      "completedIncrement": "Added exactly-once body-cancellation assertions for declared Content-Length and streamed-size limit failures. Existing runtime behavior already met the contract; test hardening only.",
+      "completedIncrement": "Added exactly-once body-cancellation assertions for declared Content-Length and streamed-size limit failures. Existing runtime behavior already met the contract; test hardening only. Prior published continuity commit 0dcbb21 passed exact run #300 and same-SHA runs #302/#303 across all three jobs and 41/41 steps; this record reconciliation needs fresh exact CI.",
       "currentEvidence": "docs/qa/media01e-evidence.json",
-      "currentBlocker": "Final continuity commit exact CI, refreshed source ZIP and paired external receipt are pending.",
-      "nextAction": "Finish records, generate/check the portable package, publish the documentation commit and verify its exact three-job CI."
+      "currentBlocker": "The reconciled documentation commit still needs exact three-job CI and a refreshed portable source ZIP/external receipt.",
+      "nextAction": "Publish this reconciled documentation commit and inspect its exact three-job CI/all 41 required steps; then refresh the external receipt paired with the regenerated source ZIP. After closure, continue A11Y-01 review follow-up in Antigravity's separate worktree; preserve MEDIA-01D, MEDIA-LIVE-01, deployed and full-master acceptance as open."
     }
   ],
   "lastChanges": [
-    "2026-12-03 MEDIA-01E source commit 1722c3b023b642fcb600596a666c74fae1fa3446 passed exact run #297 (46936949028): all three jobs and 41/41 steps (application 22, Compose 8, populated upgrade/PITR 11). Artifact names, IDs, sizes and API digests are recorded; bytes/reports remain uninspected. Final continuity commit CI and external receipt remain.",
+    "2026-12-03 MEDIA-01E continuity reconciliation and package verification: prior commit 0dcbb21204da872c84038878cd3f23c1114fa1d2 passed runs #300/#302/#303 (all three jobs, 41/41 steps). Reconciled stale fields, regenerated the portable source ZIP and passed package_handoff.py --check for 753 files. This docs commit's exact CI and refreshed external receipt remain pending.",
     "2026-12-02 MEDIA-01E clean package_handoff.py check passed for 753 source/context/evidence files; generated source ZIP outside the repository. Repeated focused OpenAI media tests 6/6, API and web production builds, Prisma generation, relevant Prettier checks and git diff --check pass.",
     "2026-12-02 MEDIA-01E added exact-once response-body cancellation regression assertions for declared Content-Length and streamed-size rejection. Existing finally cleanup already satisfied the contract; runtime behavior is unchanged. Focused OpenAI media 6/6, Prisma generation and API build pass; full Windows unit run is 320/444 with 124 font/FFmpeg/librsvg-dependent failures. Antigravity A11Y worktree remains separate.",
     "2026-12-02 EDITOR-01AI source commit 5c2908596f3fc354f8800d7bda47de4c6408f8f4 passed run #295 attempt 2: all three jobs and 41/41 required steps (22 application, 8 Compose/native restore, 11 populated upgrade/PITR). Attempt 1 hit registry.npmjs.org EIDLETIMEOUT during image build before Compose recovery; attempt 2 passed the failed Compose job. Artifact bytes/reports remain uninspected; final continuity CI and receipt remain pending.",
@@ -8371,7 +8371,7 @@
   "checkpointVerificationEvidence": "docs/qa/media01e-evidence.json",
   "latestStatus": {
     "taskId": "MEDIA-01E",
-    "status": "source_commit_ci_verified_final_continuity_ci_pending",
+    "status": "continuity_records_reconciled_ci_pending",
     "baseCommit": "5dc4898b766bb179f9f8bf3c08976358d7c1f2c0",
     "changedPaths": [
       "AGENTS.md",
@@ -8405,12 +8405,12 @@
       "providerCalls": false,
       "userServicesOrVolumesUsedAsFixtures": false,
       "antigravityWorktreeTouched": false,
-      "packageHandoffCheck": "passed: 753 source/context/evidence files; no included-file drift",
-      "prettierAndDiffCheck": "passed for source, focused tests and QA evidence; git diff --check passed for all changes",
+      "packageHandoffCheck": "passed after reconciliation: 753 source/context/evidence files; no included-file drift.",
+      "prettierAndDiffCheck": "Source/test Prettier checks passed on the implementation; docs-only diff passes git diff --check. Prettier --check also reports the same baseline formatting issue on unmodified handoff Markdown; no broad reformat was applied.",
       "webBuild": "passed"
     },
     "publication": {
-      "status": "source_commit_ci_verified_final_continuity_ci_pending",
+      "status": "continuity_records_reconciled_ci_pending",
       "requiredJobs": 3,
       "requiredSteps": 41,
       "exactCi": {
@@ -8451,11 +8451,17 @@
       },
       "sourcePackage": {
         "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-media01e-source.zip",
-        "status": "generated_after_final_continuity_edits; ZIP size, SHA-256 and CRC are paired in the external final receipt"
+        "status": "Regenerated after the continuity reconciliation; package_handoff.py --check passed for 753 source/context/evidence files with no included-file drift. Pair with refreshed receipt after this commit's exact CI."
       },
-      "finalReceipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media01e-final-ci-receipt.json"
+      "finalReceipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media01e-final-ci-receipt.json",
+      "pending": [
+        "Publish this reconciled documentation commit and verify all three CI jobs/all 41 required steps on the exact SHA.",
+        "Refresh the external receipt and pair it with the regenerated source ZIP; keep artifact byte/report gap explicit."
+      ],
+      "externalReceiptStatus": "Prior receipt is for commit 0dcbb21; replace after exact CI on this commit."
     },
-    "nextAction": "Finish MEDIA-01E continuity records, run package_handoff.py --check and regenerate the portable source ZIP, publish the final documentation commit, inspect all three jobs and every required step on that exact commit, and pair the external receipt. MEDIA-01D, MEDIA-LIVE-01, deployed and full-master acceptance remain open."
+    "nextAction": "Publish this reconciled documentation commit and inspect its exact three-job CI/all 41 required steps; then refresh the external receipt paired with the regenerated source ZIP. After closure, continue A11Y-01 review follow-up in Antigravity's separate worktree; preserve MEDIA-01D, MEDIA-LIVE-01, deployed and full-master acceptance as open.",
+    "priorContinuitySummary": "Prior continuity commit 0dcbb21204da872c84038878cd3f23c1114fa1d2 passed runs #300, #302 and #303, all three jobs and 41/41 steps; full run details are stored once under media01eEvidence.priorPublishedContinuity."
   },
   "previousLatestStatus": {
     "taskId": "EDITOR-01AG",
@@ -9021,7 +9027,8 @@
   "activeTask": {
     "id": "MEDIA-01E",
     "title": "Bounded provider-response cancellation regression",
-    "status": "source_commit_ci_verified_final_continuity_ci_pending"
+    "status": "continuity_records_reconciled_ci_pending",
+    "nextAction": "Publish this reconciled documentation commit and inspect its exact three-job CI/all 41 required steps; then refresh the external receipt paired with the regenerated source ZIP. After closure, continue A11Y-01 review follow-up in Antigravity's separate worktree; preserve MEDIA-01D, MEDIA-LIVE-01, deployed and full-master acceptance as open."
   },
   "workspaceRecovery": {
     "status": "POLICY01B_exact_source_recovered_and_freshly_verified",
@@ -9700,7 +9707,7 @@
   },
   "currentVerification": {
     "taskId": "MEDIA-01E",
-    "status": "source_commit_ci_verified_final_continuity_ci_pending",
+    "status": "continuity_records_reconciled_ci_pending",
     "baseCommit": "5dc4898b766bb179f9f8bf3c08976358d7c1f2c0",
     "changedPaths": [
       "AGENTS.md",
@@ -9734,12 +9741,12 @@
       "providerCalls": false,
       "userServicesOrVolumesUsedAsFixtures": false,
       "antigravityWorktreeTouched": false,
-      "packageHandoffCheck": "passed: 753 source/context/evidence files; no included-file drift",
+      "packageHandoffCheck": "passed after reconciliation: 753 source/context/evidence files; no included-file drift.",
       "prettierAndDiffCheck": "passed for source, focused tests and QA evidence; git diff --check passed for all changes",
       "webBuild": "passed"
     },
     "publication": {
-      "status": "source_commit_ci_verified_final_continuity_ci_pending",
+      "status": "continuity_records_reconciled_ci_pending",
       "requiredJobs": 3,
       "requiredSteps": 41,
       "exactCi": {
@@ -9780,11 +9787,17 @@
       },
       "sourcePackage": {
         "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-media01e-source.zip",
-        "status": "generated_after_final_continuity_edits; ZIP size, SHA-256 and CRC are paired in the external final receipt"
+        "status": "Regenerated after the continuity reconciliation; package_handoff.py --check passed for 753 source/context/evidence files with no included-file drift. Pair with refreshed receipt after this commit's exact CI."
       },
-      "finalReceipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media01e-final-ci-receipt.json"
+      "finalReceipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media01e-final-ci-receipt.json",
+      "pending": [
+        "Publish this reconciled documentation commit and verify all three CI jobs/all 41 required steps on the exact SHA.",
+        "Refresh the external receipt and pair it with the regenerated source ZIP; keep artifact byte/report gap explicit."
+      ],
+      "externalReceiptStatus": "Prior receipt is for commit 0dcbb21; replace after exact CI on this commit."
     },
-    "nextAction": "Finish MEDIA-01E continuity records, run package_handoff.py --check and regenerate the portable source ZIP, publish the final documentation commit, inspect all three jobs and every required step on that exact commit, and pair the external receipt. MEDIA-01D, MEDIA-LIVE-01, deployed and full-master acceptance remain open."
+    "nextAction": "Publish this reconciled documentation commit and inspect its exact three-job CI/all 41 required steps; then refresh the external receipt paired with the regenerated source ZIP. After closure, continue A11Y-01 review follow-up in Antigravity's separate worktree; preserve MEDIA-01D, MEDIA-LIVE-01, deployed and full-master acceptance as open.",
+    "priorContinuitySummary": "Prior continuity commit 0dcbb21204da872c84038878cd3f23c1114fa1d2 passed runs #300, #302 and #303, all three jobs and 41/41 steps; full run details are stored once under media01eEvidence.priorPublishedContinuity."
   },
   "social01PolicyReview": {
     "status": "local_verified_not_published",
@@ -26485,7 +26498,7 @@
   "media01eEvidence": {
     "taskId": "MEDIA-01E",
     "title": "Bounded provider-response body cancellation regression",
-    "status": "source_commit_ci_verified_final_continuity_ci_pending",
+    "status": "continuity_records_reconciled_ci_pending",
     "branch": "media01e-bounded-response-cleanup",
     "baseCommit": "5dc4898b766bb179f9f8bf3c08976358d7c1f2c0",
     "changedPaths": [
@@ -26518,15 +26531,15 @@
     "fullUnitSuite": "320/444 passed; 124 failures due local render font and FFmpeg/librsvg prerequisites",
     "sourcePackage": {
       "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-media01e-source.zip",
-      "status": "generated_after_final_continuity_edits; ZIP size, SHA-256 and CRC are paired in the external final receipt"
+      "status": "Regenerated after the continuity reconciliation; package_handoff.py --check passed for 753 source/context/evidence files with no included-file drift. Pair with refreshed receipt after this commit's exact CI."
     },
-    "finalCiRunId": 46936949028,
+    "finalCiRunId": null,
     "pending": [
-      "Commit the final continuity records and regenerate/check the portable source ZIP.",
-      "Verify all three jobs and every required step on the exact final documentation commit, then create the paired external receipt."
+      "Publish this reconciled documentation commit and verify all three CI jobs/all 41 required steps on the exact SHA.",
+      "Refresh the external receipt and pair it with the regenerated source ZIP; keep artifact byte/report gap explicit."
     ],
-    "prettierAndDiffCheck": "passed for source, focused tests and QA evidence; git diff --check passed for all changes",
-    "packageHandoffCheck": "passed: 753 source/context/evidence files; no included-file drift",
+    "prettierAndDiffCheck": "Source/test Prettier checks passed on the implementation; docs-only diff passes git diff --check. Prettier --check also reports the same baseline formatting issue on unmodified handoff Markdown; no broad reformat was applied.",
+    "packageHandoffCheck": "passed after continuity reconciliation: 753 source/context/evidence files; no included-file drift.",
     "webBuild": "passed",
     "sourceCi": {
       "runId": 46936949028,
@@ -26564,6 +26577,51 @@
       "artifactMetadataRecorded": true,
       "artifactBytesAndReportsInspected": false
     },
-    "externalReceipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media01e-final-ci-receipt.json"
+    "externalReceipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media01e-final-ci-receipt.json",
+    "priorPublishedContinuity": {
+      "finalCommit": "0dcbb21204da872c84038878cd3f23c1114fa1d2",
+      "runs": [
+        {
+          "runNumber": 300,
+          "runId": 46946629971,
+          "event": "workflow_dispatch",
+          "headSha": "0dcbb21204da872c84038878cd3f23c1114fa1d2",
+          "conclusion": "success",
+          "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46946629971",
+          "jobs": {
+            "nativeApplicationVerification": "22/22 success",
+            "disposableComposeAndNativeRestore": "8/8 success",
+            "nativePopulatedUpgradeAndMigrationRecovery": "11/11 success"
+          },
+          "requiredStepsPassed": 41
+        },
+        {
+          "runNumber": 302,
+          "runId": 46948316094,
+          "event": "pull_request",
+          "headSha": "0dcbb21204da872c84038878cd3f23c1114fa1d2",
+          "conclusion": "success",
+          "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46948316094",
+          "requiredStepsPassed": 41
+        },
+        {
+          "runNumber": 303,
+          "runId": 46949880227,
+          "event": "push",
+          "headSha": "0dcbb21204da872c84038878cd3f23c1114fa1d2",
+          "conclusion": "success",
+          "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46949880227",
+          "requiredStepsPassed": 41
+        }
+      ],
+      "package": {
+        "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-media01e-source.zip",
+        "bytes": 16685173,
+        "sha256": "1a78f164f9a14d80f27147d33377f90212a35d3f64c3c636177cdf363b41da6f",
+        "note": "Paired with the previous external receipt; predates this reconciliation."
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media01e-final-ci-receipt.json"
+    },
+    "nextAction": "Publish this reconciled documentation commit and inspect its exact three-job CI/all 41 required steps; then refresh the external receipt paired with the regenerated source ZIP. After closure, continue A11Y-01 review follow-up in Antigravity's separate worktree; preserve MEDIA-01D, MEDIA-LIVE-01, deployed and full-master acceptance as open."
   }
 }
