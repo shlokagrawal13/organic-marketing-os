@@ -60,12 +60,35 @@ test("media configuration requires explicit prices; presets reject unsupported r
   );
 });
 test("bounded provider reads enforce declared and streamed size without trusting headers", async () => {
-  await assert.rejects(
-    boundedResponse(
-      new Response("abc", { headers: { "content-length": "100" } }),
-      4,
-    ),
+  let declaredBodyCancelCalls = 0;
+  const declaredOversize = new Response(
+    new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(Buffer.from("abc"));
+      },
+      cancel() {
+        declaredBodyCancelCalls++;
+      },
+    }),
+    { headers: { "content-length": "100" } },
   );
+  await assert.rejects(boundedResponse(declaredOversize, 4), /too large/);
+  assert.equal(declaredBodyCancelCalls, 1);
+
+  let streamedBodyCancelCalls = 0;
+  const streamedOversize = new Response(
+    new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(Buffer.from("12345"));
+      },
+      cancel() {
+        streamedBodyCancelCalls++;
+      },
+    }),
+  );
+  await assert.rejects(boundedResponse(streamedOversize, 4), /too large/);
+  assert.equal(streamedBodyCancelCalls, 1);
+
   await assert.rejects(boundedResponse(new Response("12345"), 4));
   await assert.rejects(boundedResponse(new Response(""), 4));
   assert.equal(
@@ -116,9 +139,7 @@ test("image editing uses a separately quoted preset and sends owned bytes as mul
       validateMediaPreset(
         {
           ...editRequest,
-          sourceAssetIds: Array.from({ length: 5 }, () =>
-            crypto.randomUUID(),
-          ),
+          sourceAssetIds: Array.from({ length: 5 }, () => crypto.randomUUID()),
         },
         editConfig,
       ),
@@ -138,13 +159,15 @@ test("image editing uses a separately quoted preset and sends owned bytes as mul
       assert.equal(form.get("quality"), "medium");
       const files = form.getAll("image[]") as File[];
       assert.equal(files.length, 2);
-      assert.deepEqual(files.map((file) => file.name), [
-        "source-1.png",
-        "source-2.webp",
-      ]);
+      assert.deepEqual(
+        files.map((file) => file.name),
+        ["source-1.png", "source-2.webp"],
+      );
       assert.deepEqual(
         await Promise.all(
-          files.map(async (file) => Buffer.from(await file.arrayBuffer()).toString()),
+          files.map(async (file) =>
+            Buffer.from(await file.arrayBuffer()).toString(),
+          ),
         ),
         ["owned-image", "second-image"],
       );

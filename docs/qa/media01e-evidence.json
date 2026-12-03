@@ -1,0 +1,181 @@
+{
+  "schemaVersion": 1,
+  "taskId": "MEDIA-01E",
+  "title": "Bounded provider-response cancellation regression",
+  "recordedAtUtc": "2026-12-03T09:35:18.099Z",
+  "status": "continuity_records_reconciled_ci_pending",
+  "baseCommit": "5dc4898b766bb179f9f8bf3c08976358d7c1f2c0",
+  "branch": "media01e-bounded-response-cleanup",
+  "sourceCommit": "1722c3b023b642fcb600596a666c74fae1fa3446",
+  "review": {
+    "finding": "The initial response-body cleanup concern was not a product bug: boundedResponse already cancels its reader in finally on both declared-length and streamed-size rejection paths.",
+    "scope": "Regression hardening only. The test requires exactly-once body cancellation for each rejection path; production behavior and provider contracts remain unchanged.",
+    "changedPaths": [
+      "packages/core/openai-media.ts",
+      "tests/openai-media.test.ts"
+    ]
+  },
+  "localVerification": {
+    "cleanNpmCiPackages": 269,
+    "productionAuditVulnerabilities": 0,
+    "prismaGenerate": "passed",
+    "apiBuild": "passed",
+    "webBuild": "passed",
+    "focusedOpenAIMediaUnitCases": {
+      "passed": 6,
+      "failed": 0,
+      "skipped": 0,
+      "cancelled": 0,
+      "todo": 0
+    },
+    "fullUnitSuite": {
+      "passed": 320,
+      "failed": 124,
+      "total": 444,
+      "status": "environment_limited",
+      "limitation": "The 124 failing render cases require configured local fonts and FFmpeg/librsvg, which are unavailable in this Windows environment. They are not counted as a pass."
+    },
+    "prettierAndDiffCheck": "Source/test Prettier checks passed on the implementation; current docs-only diff passes git diff --check. Prettier --check also reports the same baseline formatting issue on unmodified handoff Markdown; no broad reformat was applied.",
+    "packageHandoffCheck": "passed after continuity reconciliation: 753 source/context/evidence files; no included-file drift.",
+    "localCompose": {
+      "status": "not_run",
+      "reason": "Docker Desktop was unavailable; no local Compose services or user volumes were started or changed."
+    },
+    "providerCalls": false,
+    "schemaOrMigrationChange": false,
+    "dependencyChange": false,
+    "applicationBehaviorChange": false,
+    "userServicesOrVolumesUsedAsFixtures": false,
+    "antigravityWorktreeTouched": false
+  },
+  "sourceCommitCi": {
+    "runId": 46936949028,
+    "runNumber": 297,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46936949028",
+    "headSha": "1722c3b023b642fcb600596a666c74fae1fa3446",
+    "status": "completed",
+    "conclusion": "success",
+    "allThreeJobsPassed": true,
+    "requiredStepsPassed": 41,
+    "requiredStepFailures": 0,
+    "jobs": [
+      {
+        "id": 143660965721,
+        "name": "Native application verification",
+        "conclusion": "success",
+        "stepsPassed": 22,
+        "stepFailures": 0
+      },
+      {
+        "id": 143660966197,
+        "name": "Disposable Compose and native restore",
+        "conclusion": "success",
+        "stepsPassed": 8,
+        "stepFailures": 0
+      },
+      {
+        "id": 143660965274,
+        "name": "Native populated upgrade and migration recovery",
+        "conclusion": "success",
+        "stepsPassed": 11,
+        "stepFailures": 0
+      }
+    ],
+    "artifacts": [
+      {
+        "id": 15637663147,
+        "name": "browser-evidence",
+        "sizeInBytes": 15692958,
+        "apiDigest": "sha256:c99847d7319660b3b04dd7b89cf61add2f964b65627c34556d21d203399e35bb",
+        "bytesAndReportsInspected": false
+      },
+      {
+        "id": 15638938405,
+        "name": "compose-evidence",
+        "sizeInBytes": 17222,
+        "apiDigest": "sha256:7441d1b7a28531ba52e622dfd49f0680416aaeff27286638a67d7125a6b225b6",
+        "bytesAndReportsInspected": false
+      },
+      {
+        "id": 15639530118,
+        "name": "native-upgrade-evidence",
+        "sizeInBytes": 935,
+        "apiDigest": "sha256:5aa89de98b2eb2b467e385674f24b0023167525e18da91430db0dc7a6a7cf9f0",
+        "bytesAndReportsInspected": false
+      },
+      {
+        "id": 15634879889,
+        "name": "postgres-pitr-evidence",
+        "sizeInBytes": 3017,
+        "apiDigest": "sha256:9d6ca2764fa1539381aa801aca812de8d3b462cea5851161b721952e8739b201",
+        "bytesAndReportsInspected": false
+      }
+    ],
+    "note": "GitHub Actions verifies fixtures; it does not deploy. Artifact bytes and embedded reports remain uninspected."
+  },
+  "publication": {
+    "finalContinuityCommit": null,
+    "finalContinuityCiRunId": null,
+    "finalContinuityCiStatus": "pending_for_reconciled_documentation_commit",
+    "sourcePackage": {
+      "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-media01e-source.zip",
+      "status": "Regenerated after the continuity reconciliation; package_handoff.py --check passed for 753 source/context/evidence files with no included-file drift. Pair with refreshed receipt after this commit's exact CI."
+    },
+    "externalReceipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media01e-final-ci-receipt.json",
+    "pending": [
+      "Publish this reconciled documentation commit and verify all three CI jobs/all 41 required steps on the exact SHA.",
+      "Refresh the external receipt and pair it with the regenerated source ZIP; keep artifact byte/report gap explicit."
+    ],
+    "externalReceiptStatus": "Prior receipt is for commit 0dcbb21; replace after exact CI on this commit."
+  },
+  "remainingMediaAcceptance": [
+    "MEDIA-01D additional provider and video-reference contract work",
+    "MEDIA-LIVE-01 authorized live-provider quality, billing and redirect/download acceptance",
+    "Native PostgreSQL/Compose concurrency and cross-store restore beyond CI fixtures",
+    "Deployed and full-master acceptance"
+  ],
+  "priorPublishedContinuity": {
+    "finalCommit": "0dcbb21204da872c84038878cd3f23c1114fa1d2",
+    "runs": [
+      {
+        "runNumber": 300,
+        "runId": 46946629971,
+        "event": "workflow_dispatch",
+        "headSha": "0dcbb21204da872c84038878cd3f23c1114fa1d2",
+        "conclusion": "success",
+        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46946629971",
+        "jobs": {
+          "nativeApplicationVerification": "22/22 success",
+          "disposableComposeAndNativeRestore": "8/8 success",
+          "nativePopulatedUpgradeAndMigrationRecovery": "11/11 success"
+        },
+        "requiredStepsPassed": 41
+      },
+      {
+        "runNumber": 302,
+        "runId": 46948316094,
+        "event": "pull_request",
+        "headSha": "0dcbb21204da872c84038878cd3f23c1114fa1d2",
+        "conclusion": "success",
+        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46948316094",
+        "requiredStepsPassed": 41
+      },
+      {
+        "runNumber": 303,
+        "runId": 46949880227,
+        "event": "push",
+        "headSha": "0dcbb21204da872c84038878cd3f23c1114fa1d2",
+        "conclusion": "success",
+        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46949880227",
+        "requiredStepsPassed": 41
+      }
+    ],
+    "package": {
+      "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-media01e-source.zip",
+      "bytes": 16685173,
+      "sha256": "1a78f164f9a14d80f27147d33377f90212a35d3f64c3c636177cdf363b41da6f",
+      "note": "Paired with the previous external receipt; predates this reconciliation."
+    },
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media01e-final-ci-receipt.json"
+  }
+}
