@@ -1,6 +1,10 @@
+## 2026-12-03 - EDITOR-01AI CI receipt reconciliation
+
+Reconciled the checkpoint, publication fields and handoff records against the supplied external receipt: continuity commit 5dc4898 passed exact run #296 across all three jobs and 41/41 required steps. The prior source ZIP/receipt pair and artifact metadata are recorded; artifact bytes/reports remain uninspected. Regenerated the portable ZIP after these docs updates. No runtime code changed. At packaging time this refreshed documentation commit still requires its own exact CI and paired receipt.
+
 ## EDITOR-01AI CJK variation-sequence fail-closed acceptance - 2026-12-02
 
-Adds regression coverage for the existing fail-closed CJK variation-sequence guard; runtime behavior remains unchanged and burned variation-sequence rendering remains unsupported. Source fix 5c29085 passed exact run #295 attempt 2, all three jobs and 41/41 required steps (22 application, 8 Compose/native restore, 11 populated upgrade/PITR). Attempt 1 hit a transient npm registry idle timeout during Compose image build; the failed Compose job passed on retry. Recovery fixtures pass 30/30; CJK regression 1/1. Artifact metadata is recorded but artifact bytes/reports were not inspected. The final continuity commit and its own exact CI plus external receipt remain pending.
+Adds regression coverage for the existing fail-closed CJK variation-sequence guard; runtime behavior remains unchanged and burned variation-sequence rendering remains unsupported. Source fix 5c29085 passed exact run #295 attempt 2, all three jobs and 41/41 required steps (22 application, 8 Compose/native restore, 11 populated upgrade/PITR). Attempt 1 hit a transient npm registry idle timeout during Compose image build; the failed Compose job passed on retry. Recovery fixtures pass 30/30; CJK regression 1/1. Artifact metadata is recorded but artifact bytes/reports were not inspected. Published continuity commit 5dc4898 passed exact run #296 across all three jobs and 41/41 steps. Its external source ZIP and receipt are paired; artifact bytes and embedded reports remain uninspected. The refreshed docs/checkpoint package requires fresh exact CI and a new paired receipt.
 
 ## EDITOR-01AH Sinhala/Indic joiner render acceptance - 2026-12-01
 

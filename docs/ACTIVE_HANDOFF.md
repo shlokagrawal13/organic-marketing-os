@@ -1,7 +1,7 @@
-# Active handoff - EDITOR-01AI
+# Active handoff - EDITOR-01AI continuity closure
 
 <!-- EDITOR01AI_CURRENT_START -->
-## Current: EDITOR-01AI CJK variation-sequence fail-closed acceptance - 2026-12-02
+## Current: EDITOR-01AI final CI and handoff reconciliation - 2026-12-03
 
 EDITOR-01AH is closed: final commit 336f80427621e95cfa2e9725db60f03808ed3467 passed exact GitHub Actions run [#290](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46701633247), all three jobs and all 41 required steps. Its portable source ZIP and external final receipt are paired in organic-marketing-os-project-files; see docs/qa/editor01ah-evidence.json. Artifact metadata is recorded; artifact bytes and reports remain uninspected.
 
@@ -13,7 +13,7 @@ Source fix commit [5c29085](https://github.com/shlokagrawal13/organic-marketing-
 
 Local recovery fixtures pass 30/30 and the CJK regression passes 1/1; API/web production builds, syntax, formatting, package and diff checks pass. Local Compose was not run because Docker Desktop's Linux engine was unavailable. The full Windows suite remains environment-limited (319/443 passed; local font, FFmpeg/librsvg and Python prerequisites are missing). No application/runtime, API, schema, migration, dependency or provider behavior changed; CJK variation sequences remain unsupported for burned text.
 
-The source fix is green. This continuity update still needs its own exact three-job CI; regenerate the portable source ZIP outside the repository, pass package_handoff.py --check, publish the documentation/checkpoint commit, then require all three jobs and all 41 steps on that exact final commit before writing the external receipt. Production/live-provider, external delivery, remote durability/RPO-RTO, deployed and full-master acceptance remain open. Preserve real services, credentials, volumes and Antigravity worktrees; CI verifies fixtures and does not deploy.
+Published continuity commit [5dc4898](https://github.com/shlokagrawal13/organic-marketing-os/commit/5dc4898b766bb179f9f8bf3c08976358d7c1f2c0) passed exact GitHub Actions run [#296](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46877776229): all three jobs and all 41 required steps (native application 22/22, Compose/native restore 8/8, populated upgrade/PITR 11/11). Run #295 source CI remains separately recorded. Artifact names, IDs, sizes and API SHA-256 digests are recorded; artifact bytes and embedded reports remain uninspected. The supplied receipt records the prior portable ZIP for 5dc4898 at `C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01ai-source.zip` (16,680,734 bytes; SHA-256 `b4950acf4f51ccf5eeb0749e14f6eb0ad392689f50829fe4711f4aaa06bc7ff5`; 752 source/context files and 753 ZIP entries) and closes that package's own-CI notice. The ZIP has been refreshed from these reconciled records at the same external path; this docs/checkpoint commit still needs fresh exact three-job CI (41/41) and its paired external receipt. Production/live-provider, external delivery, remote durability/RPO-RTO, deployed and full-master acceptance remain open. Preserve real services, credentials, volumes and Antigravity worktrees; CI verifies fixtures and does not deploy.
 <!-- EDITOR01AI_CURRENT_END -->
 <!-- NOTIFY01P_HISTORY_START -->
 ## Completed: NOTIFY-01P text AI failure notification - 2026-11-30

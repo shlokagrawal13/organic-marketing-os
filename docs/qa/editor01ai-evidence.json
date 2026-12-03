@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "taskId": "EDITOR-01AI",
   "title": "CJK variation-sequence fail-closed render acceptance",
-  "recordedAtUtc": "2026-12-02T11:52:30Z",
-  "status": "source_ci_passed_final_continuity_ci_pending",
+  "recordedAtUtc": "2026-12-03T11:15:29Z",
+  "status": "continuity_ci_verified_final_docs_reconciliation_pending",
   "baseCommit": "336f80427621e95cfa2e9725db60f03808ed3467",
   "review": {
     "existingCoverage": [
@@ -464,8 +464,39 @@
     }
   },
   "publication": {
-    "status": "source_ci_passed_final_continuity_ci_pending",
+    "status": "continuity_ci_verified_final_docs_reconciliation_pending",
     "exactCi": {
+      "runNumber": 296,
+      "runId": 46877776229,
+      "runAttempt": 1,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46877776229",
+      "headSha": "5dc4898b766bb179f9f8bf3c08976358d7c1f2c0",
+      "tree": "d121cd6bca0dab4e309d3e6b199596f1c58e81f5",
+      "conclusion": "success",
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "requiredStepsPassed": 41,
+      "jobs": {
+        "nativeApplicationVerification": "22/22",
+        "disposableComposeAndNativeRestore": "8/8",
+        "nativePopulatedUpgradeAndMigrationRecovery": "11/11"
+      },
+      "artifactBytesInspected": false,
+      "branch": "main"
+    },
+    "sourcePackage": {
+      "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01ai-source.zip",
+      "status": "generated_after_checkpoint_reconciliation_crc_and_included_file_digests_verified",
+      "verifiedSourceFiles": 752,
+      "archiveFiles": 753
+    },
+    "finalReceipt": {
+      "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/editor01ai-final-ci-receipt.json",
+      "status": "previous receipt verified for 5dc4898/run 296; refreshed docs-commit receipt pending exact CI"
+    },
+    "requiredJobs": 3,
+    "requiredSteps": 41,
+    "packageHandoffCheck": "Passed: 752 source/context/evidence files; no included-file drift after handoff reconciliation.",
+    "sourceCommitCiDetails": {
       "runNumber": 295,
       "runId": 46869908987,
       "runAttempt": 2,
@@ -542,22 +573,9 @@
         }
       ],
       "artifactByteInspection": "Artifact names, IDs, sizes and API SHA-256 digests recorded. Artifact ZIP bytes and embedded reports were not downloaded or inspected."
-    },
-    "sourcePackage": {
-      "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01ai-source.zip",
-      "status": "generated_after_source_ci_and_continuity_reconciliation_crc_and_source_digests_verified",
-      "verifiedSourceFiles": 752,
-      "archiveFiles": 753
-    },
-    "finalReceipt": {
-      "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/editor01ai-final-ci-receipt.json",
-      "status": "pending_final_continuity_commit_exact_ci"
-    },
-    "requiredJobs": 3,
-    "requiredSteps": 41,
-    "packageHandoffCheck": "passed: 752 source/context/evidence files; no included-file drift"
+    }
   },
-  "nextAction": "Reconcile checkpoint, status, taskboard, session log, changelog and QA evidence; regenerate the portable source ZIP outside the repository and pass package_handoff.py --check; publish the continuity commit and inspect all three jobs and 41 required steps on that exact commit, then write the external final receipt.",
+  "nextAction": "Publish the reconciled docs/checkpoint source package; inspect all three jobs and all 41 required steps on that exact commit, then refresh the paired external final receipt. After the receipt closes this package CI, select the next bounded EDITOR-01 increment from docs/TASK_BOARD.md; keep Antigravity-owned A11Y-01 in its separate worktree.",
   "sourceCommit": {
     "sha": "5c2908596f3fc354f8800d7bda47de4c6408f8f4",
     "shortSha": "5c29085",
@@ -619,5 +637,31 @@
       }
     ],
     "artifactByteInspection": "Artifact names, IDs, sizes and API SHA-256 digests recorded. Artifact ZIP bytes and embedded reports were not downloaded or inspected."
-  }
+  },
+  "publishedContinuityCommit": {
+    "sha": "5dc4898b766bb179f9f8bf3c08976358d7c1f2c0",
+    "tree": "d121cd6bca0dab4e309d3e6b199596f1c58e81f5",
+    "runNumber": 296,
+    "runId": 46877776229,
+    "runAttempt": 1,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46877776229",
+    "conclusion": "success",
+    "allThreeJobsAnd41StepsPassed": true,
+    "jobs": {
+      "nativeApplicationVerification": "22/22",
+      "disposableComposeAndNativeRestore": "8/8",
+      "nativePopulatedUpgradeAndMigrationRecovery": "11/11"
+    },
+    "artifactBytesInspected": false
+  },
+  "previousPairedSourcePackage": {
+    "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01ai-source.zip",
+    "commit": "5dc4898b766bb179f9f8bf3c08976358d7c1f2c0",
+    "bytes": 16680734,
+    "sha256": "b4950acf4f51ccf5eeb0749e14f6eb0ad392689f50829fe4711f4aaa06bc7ff5",
+    "zipEntries": 753,
+    "sourceContextFiles": 752,
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/editor01ai-final-ci-receipt.json"
+  },
+  "reconciliationCommitCiPending": true
 }
