@@ -620,3 +620,154 @@ test("dialogs, dynamic storyboard/caption removal, calendar button labels, table
     ),
   ).toBe(true);
 });
+
+test("320px narrow reflow, 200% zoom, and forced-colors preserve layout and active states", async ({
+  page,
+}) => {
+  const { org, user } = await setupWorkspace(page);
+  await db.notification.create({
+    data: {
+      organizationId: org.id,
+      userId: user.id,
+      type: "CONTENT_REVIEW",
+      category: "CONTENT",
+      title: "320px Popover Reflow Check",
+      body: "Ensures notifications popover fits cleanly inside 320px viewport and scrolls at 400px height.",
+      eventKey: `a11y-320-${randomUUID()}`,
+    },
+  });
+  const planned = new Date();
+  await db.contentItem.create({
+    data: {
+      ...draft,
+      organizationId: org.id,
+      createdBy: user.id,
+      plannedAt: planned,
+      title: "A11Y Forced Colors Calendar Item",
+    },
+  });
+
+  await page.goto("/");
+  await expect(page.locator(".focus-panel")).toBeVisible();
+
+  // 1. 320px narrow mobile reflow across topbar-dense secondary views + notifications popover + long email row
+  await page.setViewportSize({ width: 320, height: 568 });
+  for (const label of [
+    "Command center",
+    "Performance",
+    "Connections",
+    "Settings",
+  ]) {
+    if (label !== "Command center") {
+      await page.getByRole("button", { name: "Open navigation" }).click();
+      await page
+        .locator("#workspace-sidebar")
+        .getByRole("button", { name: label, exact: true })
+        .click();
+    }
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= 320),
+    ).toBe(true);
+  }
+
+  // Settings "Email" label stays single-line beside long wrapped email
+  const emailLabelRect = await page
+    .locator(".account-row span", { hasText: "Email" })
+    .first()
+    .boundingBox();
+  expect(emailLabelRect?.height ?? 999).toBeLessThan(30);
+
+  // Notifications popover fits horizontally within 320px (no left clipping)
+  await page.locator(".notification-trigger").click();
+  await expect(page.locator(".notification-popover")).toBeVisible();
+  const popBox320 = await page.locator(".notification-popover").boundingBox();
+  expect(popBox320).not.toBeNull();
+  expect(popBox320!.x).toBeGreaterThanOrEqual(0);
+  expect(popBox320!.x + popBox320!.width).toBeLessThanOrEqual(320.5);
+  await page.keyboard.press("Escape");
+
+  // 2. 200% zoom short viewport (640x400): popover flex layout does not clip container
+  await page.setViewportSize({ width: 640, height: 400 });
+  await page.locator(".notification-trigger").click();
+  await expect(page.locator(".notification-popover")).toBeVisible();
+  const popNoClip400 = await page
+    .locator(".notification-popover")
+    .evaluate((el) => el.scrollHeight <= el.clientHeight + 1);
+  expect(popNoClip400).toBe(true);
+  await page.keyboard.press("Escape");
+
+  // 200% text-only zoom on 1280x800: Command center "75% complete" / progress pill stays inside 1280px
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page
+    .locator("#workspace-sidebar")
+    .getByRole("button", { name: "Command center", exact: true })
+    .click();
+  await page.addStyleTag({ content: ":root { font-size: 32px !important; }" });
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
+  expect(
+    await page.locator(".setup-checklist .pill").evaluate((el) => {
+      const p = el.closest(".panel");
+      if (!p) return false;
+      const er = el.getBoundingClientRect();
+      const pr = p.getBoundingClientRect();
+      return er.right <= pr.right + 1 && er.right <= window.innerWidth;
+    }),
+  ).toBe(true);
+  await page.addStyleTag({ content: ":root { font-size: 16px !important; }" });
+
+  // 3. Windows High Contrast / forced-colors: active preserves active nav, tabs, today badge, progress & mobile drawer seam
+  await page.emulateMedia({ forcedColors: "active" });
+  expect(
+    await page
+      .locator(".nav-item.active")
+      .evaluate((el) => getComputedStyle(el).forcedColorAdjust),
+  ).toBe("none");
+  expect(
+    await page
+      .locator(".nav-item.active")
+      .evaluate((el) => getComputedStyle(el).borderTopWidth),
+  ).toBe("2px");
+  expect(
+    await page
+      .locator(".brand-progress progress")
+      .evaluate((el) => getComputedStyle(el).borderTopWidth),
+  ).toBe("1px");
+  expect(
+    await page
+      .locator(".notification-count")
+      .evaluate((el) => getComputedStyle(el).borderTopWidth),
+  ).toBe("2px");
+
+  await page
+    .locator("#workspace-sidebar")
+    .getByRole("button", { name: "Content library", exact: true })
+    .click();
+  expect(
+    await page
+      .locator(".filter-tabs button.selected")
+      .evaluate((el) => getComputedStyle(el).borderTopWidth),
+  ).toBe("2px");
+
+  await page
+    .locator("#workspace-sidebar")
+    .getByRole("button", { name: "Calendar", exact: true })
+    .click();
+  expect(
+    await page
+      .locator(".calendar-day.today > span")
+      .evaluate((el) => getComputedStyle(el).borderTopWidth),
+  ).toBe("2px");
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("button", { name: "Open navigation" }).click();
+  await expect(page.locator(".sidebar.open")).toBeVisible();
+  expect(
+    await page
+      .locator(".sidebar.open")
+      .evaluate((el) => getComputedStyle(el).borderRightWidth),
+  ).toBe("2px");
+});
