@@ -3,14 +3,18 @@
   --surface: #fff;
   --surface-alt: #f8f9fb;
   --ink: #1c2432;
-  --muted: #687385;
+  --muted: #596374;
   --line: #e2e7ed;
+  --control-line: #838ea0;
+  --placeholder: #626c7d;
+  --focus-ring: #254ad6;
   --accent: #335be7;
   --accent-soft: #edf1ff;
   --lime: #c8f34d;
   --nav: #19221f;
   --nav-muted: #9fac9f;
   --danger: #b92f40;
+  --danger-solid: #b92f40;
   --shadow: 0 8px 32px #14203908;
   color-scheme: light;
   font-family:
@@ -53,9 +57,20 @@ button:focus-visible,
 a:focus-visible,
 input:focus-visible,
 select:focus-visible,
-textarea:focus-visible {
-  outline: 3px solid #6d90ff;
-  outline-offset: 3px;
+textarea:focus-visible,
+summary:focus-visible,
+[tabindex]:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.sidebar button:focus-visible,
+.sidebar a:focus-visible,
+.sidebar input:focus-visible,
+.sidebar select:focus-visible,
+.auth-story button:focus-visible,
+.auth-story a:focus-visible {
+  outline: 3px solid var(--lime);
+  outline-offset: 2px;
 }
 a {
   color: var(--accent);
@@ -100,13 +115,34 @@ input,
 textarea,
 select {
   width: 100%;
-  border: 1px solid var(--line);
+  border: 1px solid var(--control-line);
   border-radius: 8px;
   padding: 0.85rem 0.95rem;
   background: var(--surface);
   color: var(--ink);
   font-size: 1rem;
   min-width: 0;
+}
+input[aria-invalid="true"],
+textarea[aria-invalid="true"],
+select[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+fieldset.field-group {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+fieldset.field-group legend {
+  padding: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.form-main fieldset.field-group legend {
+  font-weight: 500;
 }
 textarea {
   resize: vertical;
@@ -115,7 +151,8 @@ textarea {
 }
 input::placeholder,
 textarea::placeholder {
-  color: #8b94a2;
+  color: var(--placeholder);
+  opacity: 1;
 }
 form {
   display: grid;
@@ -227,13 +264,13 @@ form {
   margin: auto 0;
   padding: 4rem 0;
 }
-.auth-story h1 {
+.auth-story h2 {
   font-size: clamp(2.8rem, 4.2vw, 4.5rem);
   font-weight: 500;
   line-height: 1.08;
   margin: 1.5rem 0;
 }
-.auth-story h1 em {
+.auth-story h2 em {
   color: var(--lime);
   font-style: normal;
 }
@@ -312,6 +349,7 @@ form {
   place-items: center;
   margin-bottom: 1.75rem;
 }
+.auth-form-wrap h1,
 .auth-form-wrap h2 {
   font-size: 2rem;
   max-width: 360px;
@@ -411,6 +449,12 @@ form {
   }
   .auth-top button {
     color: var(--lime);
+    background: var(--nav);
+    padding: 0.4rem 0.75rem;
+    border-radius: 7px;
+  }
+  .auth-top button:focus-visible {
+    outline-color: var(--lime);
   }
   .auth-form-wrap {
     padding: 2.5rem 0;
@@ -435,10 +479,37 @@ form {
   --ink: #edf3ed;
   --muted: #a1afa4;
   --line: #344039;
+  --control-line: #6d7f74;
+  --placeholder: #93a396;
+  --focus-ring: #91aaff;
   --accent: #91aaff;
   --accent-soft: #29334a;
+  --danger: #ff8f9b;
   --shadow: none;
   color-scheme: dark;
+}
+:root[data-theme="dark"] .alert {
+  border-color: #465882;
+}
+:root[data-theme="dark"] .alert.error {
+  background: #3a1a20;
+  border-color: #8b3b49;
+  color: #ffd9de;
+}
+:root[data-theme="dark"] .inline-notice {
+  background: #1c3222;
+  border-color: #3d6b47;
+  color: #d6f0d0;
+}
+:root[data-theme="dark"] .calendar-day.today > span {
+  color: #14233b;
+}
+:root[data-theme="dark"] .calendar-day > button {
+  border-color: #465882;
+}
+:root[data-theme="dark"] .format-icon.video {
+  background: #35243b;
+  color: #e2b5eb;
 }
 .sr-only {
   position: absolute;
@@ -917,7 +988,7 @@ progress::-webkit-progress-value {
 .sidebar {
   position: fixed;
   inset: 0 auto 0 0;
-  width: 252px;
+  width: min(26vw, max(252px, 15.75rem));
   background: var(--nav);
   color: #f0f5ef;
   padding: 1.75rem 1rem 1rem;
@@ -945,18 +1016,28 @@ progress::-webkit-progress-value {
   padding: 0.8rem;
   margin-bottom: 1.8rem;
 }
+.workspace-switch-meta {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+}
 .workspace-switch label {
   gap: 0.2rem;
   min-width: 0;
   flex: 1;
 }
 .workspace-switch select {
+  width: 100%;
+  min-width: 0;
   font-size: 0.85rem;
   padding: 0 1rem 0 0;
   color: #eaf0e9;
   background: none;
   border: 0;
   font-weight: 600;
+  text-overflow: ellipsis;
 }
 .workspace-switch option {
   color: var(--ink);
@@ -995,7 +1076,7 @@ progress::-webkit-progress-value {
   gap: 0.8rem;
   align-items: center;
   padding: 0.8rem 0.85rem;
-  border: 0;
+  border: 1px solid transparent;
   border-radius: 7px;
   color: #aab9ad;
   background: none;
@@ -1127,7 +1208,7 @@ progress::-webkit-progress-value {
   background: #88888815;
 }
 .workspace-main {
-  margin-left: 252px;
+  margin-left: min(26vw, max(252px, 15.75rem));
   min-width: 0;
   flex: 1;
   display: flex;
@@ -1175,7 +1256,7 @@ progress::-webkit-progress-value {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: var(--danger);
+  background: var(--danger-solid);
   color: #fff;
   font-size: 0.65rem;
   line-height: 1;
@@ -1187,6 +1268,8 @@ progress::-webkit-progress-value {
   right: 0;
   width: min(410px, calc(100vw - 2rem));
   max-height: min(620px, calc(100vh - 100px));
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
   z-index: 60;
   border: 1px solid var(--line);
@@ -1196,6 +1279,7 @@ progress::-webkit-progress-value {
   overscroll-behavior: contain;
 }
 .notification-popover-head {
+  flex-shrink: 0;
   display: flex;
   justify-content: space-between;
   gap: 1rem;
@@ -1215,10 +1299,12 @@ progress::-webkit-progress-value {
   gap: 0.2rem;
 }
 .notification-read-all {
+  flex-shrink: 0;
   margin: 0.45rem 1rem 0.25rem;
   padding: 0.35rem 0;
 }
 .notification-filter-row {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1238,6 +1324,8 @@ progress::-webkit-progress-value {
   font: inherit;
 }
 .notification-list {
+  flex: 1 1 auto;
+  min-height: 0;
   max-height: 470px;
   overflow-y: auto;
   padding: 0.25rem 0.5rem 0.6rem;
@@ -1331,6 +1419,9 @@ progress::-webkit-progress-value {
   line-height: 1.4;
 }
 .notification-preferences {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
   padding: 0.75rem 1rem 1rem;
 }
 .notification-stream-status {
@@ -1462,7 +1553,7 @@ progress::-webkit-progress-value {
   gap: 0.5rem;
   font-size: 0.7rem;
   letter-spacing: 0.08em;
-  color: #5d7357;
+  color: #3d5038;
   font-weight: 600;
 }
 .section-label > span {
@@ -1480,7 +1571,7 @@ progress::-webkit-progress-value {
 }
 .focus-panel > p {
   font-size: 0.875rem;
-  color: #60745a;
+  color: #3d5038;
   max-width: 430px;
 }
 .focus-panel .button {
@@ -1494,13 +1585,14 @@ progress::-webkit-progress-value {
   gap: 0.4rem;
   align-items: center;
   font-size: 0.7rem;
-  color: #6b7d64;
+  color: #3d5038;
   margin-top: 1.8rem;
 }
 .section-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 0.7rem;
   margin-bottom: 1rem;
 }
@@ -1517,6 +1609,7 @@ progress::-webkit-progress-value {
   font-size: 0.7rem;
   color: var(--muted);
   white-space: nowrap;
+  max-width: 100%;
   background: var(--surface-alt);
 }
 .setup-checklist > p {
@@ -1757,7 +1850,7 @@ progress::-webkit-progress-value {
   flex-direction: row;
   align-items: center;
   gap: 0.4rem;
-  border: 1px solid var(--line);
+  border: 1px solid var(--control-line);
   border-radius: 7px;
   padding: 0.6rem 0.75rem;
   font-size: 0.8rem;
@@ -1831,7 +1924,9 @@ details > .form-grid {
 .account-row {
   display: flex;
   justify-content: space-between;
-  gap: 1rem;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
   font-size: 0.8rem;
   padding: 1rem 0;
   border-bottom: 1px solid var(--line);
@@ -1839,9 +1934,14 @@ details > .form-grid {
 }
 .account-row span {
   color: var(--muted);
+  flex-shrink: 0;
+  white-space: nowrap;
+  overflow-wrap: normal;
 }
 .account-row b {
   font-weight: 500;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .settings-grid .panel > .button {
   margin: 1.5rem 0;
@@ -1935,10 +2035,10 @@ details > .form-grid {
 }
 @media (max-width: 1200px) {
   .sidebar {
-    width: 222px;
+    width: min(28vw, max(222px, 13.875rem));
   }
   .workspace-main {
-    margin-left: 222px;
+    margin-left: min(28vw, max(222px, 13.875rem));
   }
   .main-content {
     padding: 2rem 1.5rem;
@@ -2011,10 +2111,19 @@ details > .form-grid {
   .sidebar {
     transform: translateX(-100%);
     width: 252px;
-    transition: transform 0.18s;
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+      transform 0.18s,
+      visibility 0s linear 0.18s;
   }
   .sidebar.open {
     transform: translateX(0);
+    visibility: visible;
+    pointer-events: auto;
+    transition:
+      transform 0.18s,
+      visibility 0s;
   }
   .workspace-main {
     margin-left: 0;
@@ -2035,21 +2144,37 @@ details > .form-grid {
     border: 0;
   }
   .topbar {
-    height: 62px;
-    padding: 0 1rem;
+    position: relative;
+    min-height: 62px;
+    height: auto;
+    padding: 0.45rem 1rem;
     gap: 0.5rem;
   }
   .topbar-right {
-    gap: 0.5rem;
+    gap: 0.4rem;
+    flex-shrink: 0;
+  }
+  .notification-center {
+    position: static;
   }
   .notification-popover {
-    right: -0.5rem;
+    top: calc(100% + 0.5rem);
+    right: 0.625rem;
     width: min(410px, calc(100vw - 1.25rem));
+    max-height: calc(100vh - 84px);
   }
   .breadcrumb {
-    margin-right: auto;
+    min-width: 0;
+    flex: 1;
+    flex-wrap: wrap;
+    row-gap: 0.1rem;
+    margin-right: 0;
     font-size: 0.75rem;
-    gap: 0.4rem;
+    gap: 0.35rem;
+  }
+  .breadcrumb strong {
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
   .main-content {
     padding: 1.5rem 1rem;
@@ -2216,7 +2341,7 @@ details > .form-grid {
   flex-wrap: wrap;
 }
 .filter-tabs button {
-  border: 0;
+  border: 1px solid transparent;
   background: none;
   padding: 0.55rem 0.7rem;
   border-radius: 6px;
@@ -2232,7 +2357,7 @@ details > .form-grid {
   flex-direction: row;
   gap: 0.5rem;
   align-items: center;
-  border: 1px solid var(--line);
+  border: 1px solid var(--control-line);
   border-radius: 7px;
   padding: 0 0.7rem;
   color: var(--muted);
@@ -2668,8 +2793,8 @@ details > .form-grid {
 }
 .calendar-grid {
   display: grid;
-  grid-template-columns: repeat(7, minmax(90px, 1fr));
-  min-width: 660px;
+  grid-template-columns: repeat(7, minmax(6.25rem, 1fr));
+  min-width: 44rem;
   border-left: 1px solid var(--line);
   border-top: 1px solid var(--line);
   margin: 1.5rem 0 1rem;
@@ -2716,21 +2841,25 @@ details > .form-grid {
   padding: 0.45rem;
   margin-bottom: 0.35rem;
   color: var(--ink);
-  overflow: hidden;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .calendar-day small {
   display: block;
   font-size: 0.65rem;
   color: var(--accent);
   margin-bottom: 0.25rem;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 .calendar-day b {
+  display: block;
   font-size: 0.75rem;
   font-weight: 500;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 .ai-composer {
   padding: 1.75rem;
@@ -3553,7 +3682,7 @@ details > .form-grid {
   gap: 12px;
   min-width: 0;
   margin: 16px 0;
-  border: 1px solid var(--border);
+  border: 1px solid var(--line);
   border-radius: 12px;
   padding: 16px;
 }
@@ -3632,4 +3761,86 @@ details > .form-grid {
 .workspace-search-panel dd,
 .workspace-search-panel h2 {
   overflow-wrap: anywhere;
+}
+@media (max-width: 480px) {
+  .account-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.3rem;
+  }
+}
+@media (max-width: 420px) {
+  .topbar {
+    padding: 0.4rem 0.65rem;
+    gap: 0.35rem;
+  }
+  .topbar-right {
+    gap: 0.25rem;
+  }
+  .main-content {
+    padding: 1.25rem 0.85rem;
+  }
+}
+@media (forced-colors: active) {
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  summary:focus-visible,
+  [tabindex]:focus-visible,
+  .sidebar button:focus-visible,
+  .sidebar a:focus-visible,
+  .sidebar input:focus-visible,
+  .sidebar select:focus-visible,
+  .auth-story button:focus-visible,
+  .auth-story a:focus-visible {
+    outline: 3px solid Highlight;
+    outline-offset: 2px;
+  }
+  .nav-item.active,
+  .filter-tabs button.selected,
+  .calendar-day.today > span,
+  .notification-count,
+  .step-check.done {
+    forced-color-adjust: none;
+    border: 2px solid Highlight;
+    background: Highlight;
+    color: HighlightText;
+  }
+  .nav-item.active *,
+  .filter-tabs button.selected * {
+    forced-color-adjust: none;
+    background: transparent;
+    color: HighlightText;
+  }
+  .calendar-day > button {
+    border: 1px solid ButtonBorder;
+  }
+  .brandmark,
+  .workspace-avatar,
+  .user-avatar,
+  .step-check,
+  .toast,
+  .alert,
+  .inline-notice,
+  .pill,
+  .status {
+    border: 1px solid CanvasText;
+  }
+  progress,
+  progress::-webkit-progress-bar,
+  progress::-webkit-progress-value {
+    appearance: auto;
+    forced-color-adjust: auto;
+    border: 1px solid CanvasText;
+  }
+  .sidebar.open {
+    border-right: 2px solid CanvasText;
+  }
+  .nav-scrim {
+    background: Canvas;
+    opacity: 0.75;
+    border: 0;
+  }
 }

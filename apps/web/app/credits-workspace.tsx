@@ -435,11 +435,11 @@ export default function CreditsWorkspace({
                 <table className="content-table" aria-label="Credit history">
                   <thead>
                     <tr>
-                      <th>Time</th>
-                      <th>Action</th>
-                      <th>Available change</th>
-                      <th>Reserved change</th>
-                      <th>Reason</th>
+                      <th scope="col">Time</th>
+                      <th scope="col">Action</th>
+                      <th scope="col">Available change</th>
+                      <th scope="col">Reserved change</th>
+                      <th scope="col">Reason</th>
                     </tr>
                   </thead>
                   <tbody>

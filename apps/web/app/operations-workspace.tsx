@@ -176,15 +176,15 @@ export default function OperationsWorkspace({ base }: { base: string }) {
               . Review individual jobs in Asset library → Generate with AI.
             </p>
             <div className="content-table-wrap">
-              <table className="content-table">
+              <table className="content-table" aria-label="Workflow status counts">
                 <thead>
                   <tr>
-                    <th>Workflow</th>
-                    <th>Queued</th>
-                    <th>Running</th>
-                    <th>Succeeded</th>
-                    <th>Failed</th>
-                    <th>Canceled</th>
+                    <th scope="col">Workflow</th>
+                    <th scope="col">Queued</th>
+                    <th scope="col">Running</th>
+                    <th scope="col">Succeeded</th>
+                    <th scope="col">Failed</th>
+                    <th scope="col">Canceled</th>
                   </tr>
                 </thead>
                 <tbody>
