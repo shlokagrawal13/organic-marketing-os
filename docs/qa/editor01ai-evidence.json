@@ -3,7 +3,7 @@
   "taskId": "EDITOR-01AI",
   "title": "CJK variation-sequence fail-closed render acceptance",
   "recordedAtUtc": "2026-12-03T11:15:29Z",
-  "status": "continuity_ci_verified_final_docs_reconciliation_pending",
+  "status": "completed_published_ci_verified_package_paired",
   "baseCommit": "336f80427621e95cfa2e9725db60f03808ed3467",
   "review": {
     "existingCoverage": [
@@ -464,38 +464,88 @@
     }
   },
   "publication": {
-    "status": "continuity_ci_verified_final_docs_reconciliation_pending",
+    "status": "completed_published_ci_verified_package_paired",
     "exactCi": {
-      "runNumber": 296,
-      "runId": 46877776229,
+      "runNumber": 307,
+      "runId": 47094322587,
       "runAttempt": 1,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46877776229",
-      "headSha": "5dc4898b766bb179f9f8bf3c08976358d7c1f2c0",
-      "tree": "d121cd6bca0dab4e309d3e6b199596f1c58e81f5",
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/47094322587",
+      "headSha": "9ef85dc1b3434e795f40244b610e28ec8503b2d7",
+      "tree": "00f335bbc22f068949e5cb2b7388ad479adc8df7",
+      "branch": "main",
+      "event": "push",
       "conclusion": "success",
       "allThreeJobsAndRequiredStepsPassed": true,
       "requiredStepsPassed": 41,
       "jobs": {
-        "nativeApplicationVerification": "22/22",
-        "disposableComposeAndNativeRestore": "8/8",
-        "nativePopulatedUpgradeAndMigrationRecovery": "11/11"
+        "nativeApplicationVerification": {
+          "id": 144211134161,
+          "conclusion": "success",
+          "passedSteps": 22,
+          "requiredSteps": 22
+        },
+        "disposableComposeAndNativeRestore": {
+          "id": 144211134493,
+          "conclusion": "success",
+          "passedSteps": 8,
+          "requiredSteps": 8
+        },
+        "nativePopulatedUpgradeAndMigrationRecovery": {
+          "id": 144211133877,
+          "conclusion": "success",
+          "passedSteps": 11,
+          "requiredSteps": 11
+        }
       },
-      "artifactBytesInspected": false,
-      "branch": "main"
+      "artifacts": [
+        {
+          "name": "browser-evidence",
+          "id": 15713117724,
+          "sizeBytes": 15654048,
+          "digest": "sha256:fff3ae1a8b10a8759e518992adb850ad1a486a4be5d5c1ee9143c1f021d460be",
+          "bytesInspected": false
+        },
+        {
+          "name": "compose-evidence",
+          "id": 15712792880,
+          "sizeBytes": 17202,
+          "digest": "sha256:5adb17cf5017f35062fe177efb8d0e3cb3d2f32f821f7d919510af8ec2af21fe",
+          "bytesInspected": false
+        },
+        {
+          "name": "postgres-pitr-evidence",
+          "id": 15712582640,
+          "sizeBytes": 3020,
+          "digest": "sha256:56b63d008ec07e2b3efb9770fe832bba5126f21801e74eacbcfff98239ac6e97",
+          "bytesInspected": false
+        },
+        {
+          "name": "native-upgrade-evidence",
+          "id": 15712068289,
+          "sizeBytes": 936,
+          "digest": "sha256:343ec3df31441e862584d723628e5ffcb964ea36093da5a324917095fec0359a",
+          "bytesInspected": false
+        }
+      ],
+      "artifactBytesAndReportsInspected": false
     },
     "sourcePackage": {
       "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01ai-source.zip",
-      "status": "generated_after_checkpoint_reconciliation_crc_and_included_file_digests_verified",
+      "status": "generated after final docs reconciliation; CRC and included-file SHA-256 verified",
+      "commit": "9ef85dc1b3434e795f40244b610e28ec8503b2d7",
+      "tree": "00f335bbc22f068949e5cb2b7388ad479adc8df7",
+      "bytes": 16684599,
+      "sha256": "c82b489e4fb2f846d285b0b0be2a81048752a59cfa919bb99e3e2258e8b7140f",
       "verifiedSourceFiles": 752,
       "archiveFiles": 753
     },
     "finalReceipt": {
       "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/editor01ai-final-ci-receipt.json",
-      "status": "previous receipt verified for 5dc4898/run 296; refreshed docs-commit receipt pending exact CI"
+      "status": "verified; paired with commit 9ef85dc and exact run #307"
     },
     "requiredJobs": 3,
     "requiredSteps": 41,
-    "packageHandoffCheck": "Passed: 752 source/context/evidence files; no included-file drift after handoff reconciliation.",
+    "packageHandoffCheck": "Passed: 752 source/context/evidence files; no included-file drift.",
     "sourceCommitCiDetails": {
       "runNumber": 295,
       "runId": 46869908987,
@@ -575,7 +625,7 @@
       "artifactByteInspection": "Artifact names, IDs, sizes and API SHA-256 digests recorded. Artifact ZIP bytes and embedded reports were not downloaded or inspected."
     }
   },
-  "nextAction": "Publish the reconciled docs/checkpoint source package; inspect all three jobs and all 41 required steps on that exact commit, then refresh the paired external final receipt. After the receipt closes this package CI, select the next bounded EDITOR-01 increment from docs/TASK_BOARD.md; keep Antigravity-owned A11Y-01 in its separate worktree.",
+  "nextAction": "EDITOR-01AI is closed by run #307 and the paired external receipt. EDITOR-01AJ is active; see docs/qa/editor01aj-evidence.json.",
   "sourceCommit": {
     "sha": "5c2908596f3fc354f8800d7bda47de4c6408f8f4",
     "shortSha": "5c29085",
@@ -663,5 +713,71 @@
     "sourceContextFiles": 752,
     "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/editor01ai-final-ci-receipt.json"
   },
-  "reconciliationCommitCiPending": true
+  "reconciliationCommitCiPending": false,
+  "finalCommit": "9ef85dc1b3434e795f40244b610e28ec8503b2d7",
+  "finalTree": "00f335bbc22f068949e5cb2b7388ad479adc8df7",
+  "finalCiRun": {
+    "runNumber": 307,
+    "runId": 47094322587,
+    "runAttempt": 1,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/47094322587",
+    "headSha": "9ef85dc1b3434e795f40244b610e28ec8503b2d7",
+    "tree": "00f335bbc22f068949e5cb2b7388ad479adc8df7",
+    "branch": "main",
+    "event": "push",
+    "conclusion": "success",
+    "allThreeJobsAndRequiredStepsPassed": true,
+    "requiredStepsPassed": 41,
+    "jobs": {
+      "nativeApplicationVerification": {
+        "id": 144211134161,
+        "conclusion": "success",
+        "passedSteps": 22,
+        "requiredSteps": 22
+      },
+      "disposableComposeAndNativeRestore": {
+        "id": 144211134493,
+        "conclusion": "success",
+        "passedSteps": 8,
+        "requiredSteps": 8
+      },
+      "nativePopulatedUpgradeAndMigrationRecovery": {
+        "id": 144211133877,
+        "conclusion": "success",
+        "passedSteps": 11,
+        "requiredSteps": 11
+      }
+    },
+    "artifacts": [
+      {
+        "name": "browser-evidence",
+        "id": 15713117724,
+        "sizeBytes": 15654048,
+        "digest": "sha256:fff3ae1a8b10a8759e518992adb850ad1a486a4be5d5c1ee9143c1f021d460be",
+        "bytesInspected": false
+      },
+      {
+        "name": "compose-evidence",
+        "id": 15712792880,
+        "sizeBytes": 17202,
+        "digest": "sha256:5adb17cf5017f35062fe177efb8d0e3cb3d2f32f821f7d919510af8ec2af21fe",
+        "bytesInspected": false
+      },
+      {
+        "name": "postgres-pitr-evidence",
+        "id": 15712582640,
+        "sizeBytes": 3020,
+        "digest": "sha256:56b63d008ec07e2b3efb9770fe832bba5126f21801e74eacbcfff98239ac6e97",
+        "bytesInspected": false
+      },
+      {
+        "name": "native-upgrade-evidence",
+        "id": 15712068289,
+        "sizeBytes": 936,
+        "digest": "sha256:343ec3df31441e862584d723628e5ffcb964ea36093da5a324917095fec0359a",
+        "bytesInspected": false
+      }
+    ],
+    "artifactBytesAndReportsInspected": false
+  }
 }

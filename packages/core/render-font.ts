@@ -205,18 +205,17 @@ export function createRenderFontPlan(
                   : runs.at(-1)?.script || "latn");
         const previous = runs.at(-1);
         const preferred = previous?.script === script ? previous.fontIndex : -1;
-        const covers = (font: InspectedFont) =>
-          Array.from(
-            segment.replace(
-              /[\u0e33\u0eb3]/gu,
-              (am) =>
-                am +
-                String.fromCodePoint(
-                  am.codePointAt(0)! + 0x1a,
-                  am.codePointAt(0)! - 1,
-                ),
+        const coverageText = segment.replace(
+          /[\u0e33\u0eb3]/gu,
+          (am) =>
+            am +
+            String.fromCodePoint(
+              am.codePointAt(0)! + 0x1a,
+              am.codePointAt(0)! - 1,
             ),
-          ).every(
+        );
+        const covers = (font: InspectedFont) =>
+          Array.from(coverageText).every(
             (character) =>
               RENDER_CONTROLS.test(character) ||
               hasGlyph(font, character.codePointAt(0)!),
@@ -225,10 +224,28 @@ export function createRenderFontPlan(
           preferred >= 0 && covers(fonts[preferred])
             ? preferred
             : fonts.findIndex(covers);
-        if (index < 0)
+        if (index < 0) {
+          const missing = new Set<number>();
+          for (const character of coverageText) {
+            const point = character.codePointAt(0)!;
+            if (
+              RENDER_CONTROLS.test(character) ||
+              fonts.some((font) => hasGlyph(font, point))
+            )
+              continue;
+            missing.add(point);
+          }
+          const codes = [...missing]
+            .sort((a, b) => a - b)
+            .map(
+              (point) =>
+                `U+${point.toString(16).toUpperCase().padStart(4, "0")}`,
+            )
+            .join(", ");
           throw new RenderFontError(
-            "The text uses a grapheme with glyphs missing from the configured render fonts. Configure a font covering the complete grapheme.",
+            `The text uses a grapheme with glyphs missing from the configured render fonts (${codes}). Configure a font covering the complete grapheme.`,
           );
+        }
         if (previous?.fontIndex === index && previous.script === script)
           previous.text += segment;
         else runs.push({ text: segment, fontIndex: index, script });

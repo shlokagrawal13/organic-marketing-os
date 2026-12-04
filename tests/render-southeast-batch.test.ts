@@ -37,6 +37,10 @@ const LEGACY_OUTLINE_SCRIPTS = OUTLINE_SCRIPTS.filter(
 const fontPathFor = (script: (typeof LEGACY_OUTLINE_SCRIPTS)[number]) =>
   process.env[script.testFontEnvironment] ||
   `/usr/share/fonts/truetype/noto/${script.fontFile}`;
+const MISSING_LAO_TEST_FONT_CODE_POINTS = new Set<number>([
+  0x0e86, 0x0e89, 0x0e8c, 0x0e8e, 0x0e8f, 0x0e90, 0x0e91, 0x0e92, 0x0e93,
+  0x0e98, 0x0ea0, 0x0ea8, 0x0ea9, 0x0eac,
+]);
 const fixture = sceneSchema.parse({
   id: "southeast-batch",
   purpose: "",
@@ -94,16 +98,12 @@ const generatedTexts = (name: string) => {
   const texts: string[] = [];
   if (name === "Thai" || name === "Lao") {
     const shift = name === "Thai" ? 0 : 0x80;
-    // The pinned Lao test font predates these 14 modern letters. Test their
-    // missing-font rejection separately rather than using .notdef as acceptance.
-    const absentLao = new Set([
-      3718, 3721, 3724, 3726, 3727, 3728, 3729, 3730, 3731, 3736, 3744, 3752,
-      3753, 3756,
-    ]);
+    // Keep font-missing Lao letters out of the HarfBuzz match corpus; their
+    // explicit fail-closed contract is tested separately below.
     for (let b = 0xe01 + shift; b < 0xe2f + shift; b++) {
       if (
         !/\p{Letter}/u.test(String.fromCodePoint(b)) ||
-        (shift && absentLao.has(b))
+        (shift && MISSING_LAO_TEST_FONT_CODE_POINTS.has(b))
       )
         continue;
       for (const suffix of [
@@ -161,6 +161,44 @@ const generatedTexts = (name: string) => {
   }
   return texts;
 };
+
+test("Modern Lao letters either shape from real glyphs or fail closed by code point", async (t) => {
+  environment(
+    t,
+    SOUTHEAST_BATCH_FIXTURES.find((sample) => sample.name === "Lao")!,
+  );
+  const script = LEGACY_OUTLINE_SCRIPTS.find((item) => item.name === "Lao")!;
+  const bytes = await readRenderFont(fontPathFor(script));
+  const { create } = await import("fontkit");
+  const face = create(bytes);
+
+  for (const codePoint of MISSING_LAO_TEST_FONT_CODE_POINTS) {
+    const text = String.fromCodePoint(codePoint);
+    const code = `U+${codePoint.toString(16).toUpperCase().padStart(4, "0")}`;
+    for (const field of ["onScreenText", "caption"] as const) {
+      const scene = { ...fixture, [field]: text };
+      const options = { captions: field === "caption" };
+      const createPlan = () => createRenderFontPlan(bytes, [scene], options);
+
+      if (!face.hasGlyphForCodePoint(codePoint)) {
+        assert.throws(createPlan, (error: unknown) => {
+          assert.ok(error instanceof Error);
+          assert.match(error.message, /glyphs missing/);
+          assert.ok(error.message.includes(code));
+          return true;
+        });
+        continue;
+      }
+
+      const plan = createPlan();
+      assert.ok(
+        plan.shapeText(text, plan.selectFontIndex(text)).paths.length > 0,
+        `${field} ${code} must emit a real outline when the configured font covers it`,
+      );
+    }
+  }
+});
+
 for (const sample of SOUTHEAST_BATCH_FIXTURES) {
   const script = LEGACY_OUTLINE_SCRIPTS.find(
     (item) => item.name === sample.name,

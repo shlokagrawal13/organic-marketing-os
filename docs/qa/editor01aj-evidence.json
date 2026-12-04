@@ -1,0 +1,101 @@
+{
+  "schemaVersion": 1,
+  "taskId": "EDITOR-01AJ",
+  "title": "Modern Lao missing-glyph diagnostics",
+  "status": "local_implementation_verified_publication_pending",
+  "recordedLocalDate": "2026-12-04",
+  "previousIncrement": {
+    "taskId": "EDITOR-01AI",
+    "finalCommit": "9ef85dc1b3434e795f40244b610e28ec8503b2d7",
+    "exactCiRun": 47094322587,
+    "exactCiRunNumber": 307,
+    "allThreeJobsAnd41StepsPassed": true,
+    "sourcePackage": {
+      "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01ai-source.zip",
+      "bytes": 16684599,
+      "sha256": "c82b489e4fb2f846d285b0b0be2a81048752a59cfa919bb99e3e2258e8b7140f"
+    },
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/editor01ai-final-ci-receipt.json"
+  },
+  "scope": {
+    "codePoints": [
+      "U+0E86",
+      "U+0E89",
+      "U+0E8C",
+      "U+0E8E",
+      "U+0E8F",
+      "U+0E90",
+      "U+0E91",
+      "U+0E92",
+      "U+0E93",
+      "U+0E98",
+      "U+0EA0",
+      "U+0EA8",
+      "U+0EA9",
+      "U+0EAC"
+    ],
+    "renderPaths": ["onScreenText", "caption"],
+    "contract": "If the selected configured font contains a listed code point, shaping must emit a non-empty outline. If no configured font contains it, preflight must reject the grapheme and report the missing code point. .notdef is never accepted.",
+    "runtimeChange": "Only the fail-closed missing-grapheme diagnostic includes missing Unicode code points; no font, shaping algorithm, opt-in flag, API, schema, migration or dependency changed.",
+    "supportClaim": "No new Lao character rendering support is claimed. Characters absent from configured fonts remain rejected."
+  },
+  "changedPaths": [
+    "packages/core/render-font.ts",
+    "tests/render-southeast-batch.test.ts",
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "START_HERE.md",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/CJK_RENDERING.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/VIDEO_PIPELINE.md",
+    "docs/qa/editor01ai-evidence.json",
+    "docs/qa/editor01aj-evidence.json"
+  ],
+  "localVerification": {
+    "test": {
+      "command": "node --import tsx --test --test-name-pattern='Modern Lao letters either shape from real glyphs or fail closed by code point' tests/render-southeast-batch.test.ts",
+      "passed": 1,
+      "failed": 0,
+      "fontBytes": 31340,
+      "fontSha256": "4a64d40850990992913d4be44b2e87a93d52f76882c1f0c0755edcb12ec57aa2"
+    },
+    "apiProductionBuild": "passed",
+    "webProductionBuild": "passed",
+    "prettierFocusedFiles": "passed",
+    "gitDiffCheck": "passed",
+    "relatedRenderVideoRegression": {
+      "status": "environment_limited_before_font_preflight",
+      "detail": "The local Windows FFmpeg does not provide the librsvg SVG decoder required by the outline shaping runtime. No storage/cache/progress acceptance is claimed from this attempt; native CI remains required."
+    },
+    "localCompose": "not_run; Docker Desktop Linux engine unavailable in the existing checkpoint",
+    "fullWindowsSuite": "environment_limited; existing checkpoint records 319/443 passed because local font, FFmpeg/librsvg and Python prerequisites are incomplete",
+    "packageHandoffCheck": "Passed: 753 source/context/evidence files; no included-file drift. Portable ZIP CRC and included-file SHA-256 checks passed."
+  },
+  "publication": {
+    "status": "pending_exact_commit_ci",
+    "requiredJobs": 3,
+    "requiredSteps": 41,
+    "sourceZipPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01aj-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/editor01aj-final-ci-receipt.json",
+    "artifactBytesAndReportsInspected": false,
+    "sourcePackageVerifiedFiles": 753,
+    "sourcePackageArchiveEntries": 754,
+    "sourcePackageCrcAndIncludedFileDigestsVerified": true
+  },
+  "openGates": [
+    "Supported CJK variation-sequence rendering remains intentionally unsupported.",
+    "Broader script/language semantics, physical-device/font/readability acceptance, ASR/audio, custom effects, platform composition and semantic asset reuse remain open.",
+    "Live-provider, external-delivery, deployed, remote durability/RPO-RTO and full-master acceptance remain open; CI verifies fixtures and does not deploy."
+  ]
+}

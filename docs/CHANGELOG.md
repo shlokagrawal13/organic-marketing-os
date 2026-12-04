@@ -1,3 +1,7 @@
+## EDITOR-01AJ modern Lao missing-glyph diagnostics - 2026-12-04
+
+Added explicit title and caption coverage for fourteen modern Lao letters absent from the recorded test font. Covered characters must emit real outlines; uncovered characters fail closed with their exact Unicode code point. No new Lao rendering support or font was enabled. The only runtime change improves the missing-font error. Focused coverage passes 1/1 with the SHA-verified test font, and API/web production builds and focused formatting pass. A related existing renderVideo check is locally blocked before font preflight because Windows FFmpeg lacks librsvg; exact three-job CI is pending. See docs/qa/editor01aj-evidence.json.
+
 ## 2026-12-03 - EDITOR-01AI CI receipt reconciliation
 
 Reconciled the checkpoint, publication fields and handoff records against the supplied external receipt: continuity commit 5dc4898 passed exact run #296 across all three jobs and 41/41 required steps. The prior source ZIP/receipt pair and artifact metadata are recorded; artifact bytes/reports remain uninspected. Regenerated the portable ZIP after these docs updates. No runtime code changed. At packaging time this refreshed documentation commit still requires its own exact CI and paired receipt.

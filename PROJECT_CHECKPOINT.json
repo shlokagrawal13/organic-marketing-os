@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "project": "Organic Marketing OS",
   "applicationVersion": "0.9.2",
-  "checkpointRevision": "editor01ai-continuity-ci-verified-docs-reconciliation-pending-20261203",
-  "savedAtUtc": "2026-12-03T11:15:29Z",
-  "currentMilestone": "EDITOR-01AI source fix 5c29085 passed exact run #295 attempt 2; published continuity commit 5dc4898 passed exact run #296 across all three jobs and all 41 required steps. Reconcile the stale in-repository verification/handoff records, regenerate the portable source package, publish this docs-only update and verify its own exact CI before refreshing the external receipt.",
-  "activeTaskId": "EDITOR-01AI",
+  "checkpointRevision": "editor01aj-modern-lao-font-diagnostic-publication-pending-20261204",
+  "savedAtUtc": "2026-12-04T08:44:50.768Z",
+  "currentMilestone": "EDITOR-01AI is fully closed by exact run #307 on 9ef85dc with its portable ZIP and external receipt paired. EDITOR-01AJ adds codepoint-specific fail-closed font diagnostics and title/caption coverage for fourteen modern Lao characters; focused test and API/web builds pass, but this commit needs its own exact three-job CI.",
+  "activeTaskId": "EDITOR-01AJ",
   "workInProgress": true,
   "policy01bRecovery": {
     "baseCommit": "d1fe69b6b0ac4af3c36f3045e4df8434bd7d7938",
@@ -74,8 +74,8 @@
     "publicCommit": "da352cb78355ca98a985288d82ca84995018b382",
     "publicTree": "71563c7c27216d0ffc3ef32233998821881b157f"
   },
-  "nextTaskId": "EDITOR-01AI",
-  "nextAction": "Publish the reconciled docs/checkpoint source package; inspect all three jobs and all 41 required steps on that exact commit, then refresh the paired external final receipt. After the receipt closes this package CI, select the next bounded EDITOR-01 increment from docs/TASK_BOARD.md; keep Antigravity-owned A11Y-01 in its separate worktree.",
+  "nextTaskId": "EDITOR-01AJ",
+  "nextAction": "Finish EDITOR-01AJ continuity, regenerate and verify the portable source package, publish and inspect all three jobs/41 required steps on the exact commit, then pair the external receipt. Keep Antigravity-owned A11Y-01 in its separate worktree.",
   "userIntent": [
     "Build the full supplied V3 specification while preserving the existing architecture.",
     "Do routine implementation and verification independently; do not assign routine testing to the user.",
@@ -101,7 +101,10 @@
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
     "docs/VIDEO_PIPELINE.md",
-    "docs/qa/editor01ai-evidence.json"
+    "docs/qa/editor01ai-evidence.json",
+    "docs/qa/editor01aj-evidence.json",
+    "packages/core/render-font.ts",
+    "tests/render-southeast-batch.test.ts"
   ],
   "sourceOfTruth": {
     "spec": "docs/MASTER_SPEC.md",
@@ -449,18 +452,9 @@
         "square-feed-v1"
       ],
       "outputDimensions": [
-        [
-          1080,
-          1920
-        ],
-        [
-          1920,
-          1080
-        ],
-        [
-          1080,
-          1080
-        ]
+        [1080, 1920],
+        [1920, 1080],
+        [1080, 1080]
       ],
       "strictPresetAndDimensionValidation": true,
       "legacySerializedOptionsUnchanged": true,
@@ -470,10 +464,7 @@
       "tenantRoleAndRevisionGuards": true,
       "customGeometryCacheReuse": true,
       "browserSelectionCustomResetAndSavedHistory": true,
-      "browserDecodedDimensions": [
-        1080,
-        1080
-      ],
+      "browserDecodedDimensions": [1080, 1080],
       "apiBuild": true,
       "webProductionBuild": true,
       "unitTestsPassed": 36,
@@ -665,15 +656,8 @@
       "safeHistoryOverflowErrors": true,
       "captionsOffSrtAndCueOverridesPreserved": true,
       "cacheVersion": "mos-render-6-font-layout",
-      "aspects": [
-        "9:16",
-        "16:9",
-        "1:1"
-      ],
-      "resolutions": [
-        "720",
-        "1080"
-      ],
+      "aspects": ["9:16", "16:9", "1:1"],
+      "resolutions": ["720", "1080"],
       "decodedFrames": 18,
       "decodedTitleAndCaptionBandsVerified": true,
       "representativeFramesVisuallyReviewed": true,
@@ -744,15 +728,8 @@
       "musicLoopingAndZeroSelectedVolume": true,
       "invalidMono44100CacheRebuilt": true,
       "validCacheAndMusicOnlyReuse": true,
-      "inputSampleRates": [
-        32000,
-        44100,
-        48000
-      ],
-      "inputChannels": [
-        1,
-        2
-      ],
+      "inputSampleRates": [32000, 44100, 48000],
+      "inputChannels": [1, 2],
       "unitTestsPassed": 49,
       "httpScenariosPassed": 7,
       "browserScenariosPassed": 6,
@@ -833,10 +810,7 @@
       "mixedBidiRejected": true,
       "pureHindiAndMixedDecodedFrames": 36,
       "outputGeometriesEach": 6,
-      "visualReview": [
-        "mixed 1920x1080",
-        "mixed 720x1280"
-      ],
+      "visualReview": ["mixed 1920x1080", "mixed 720x1280"],
       "fontChangeInvalidatesCache": true,
       "unchangedSceneReusesCache": true,
       "unitTestsPassed": 56,
@@ -871,14 +845,8 @@
       "textScenesRebuiltAndEmptyScenesReused": true,
       "decodedFrames": 36,
       "outputGeometries": 6,
-      "scriptCases": [
-        "Latin",
-        "mixed Latin/Devanagari"
-      ],
-      "visualReview": [
-        "1080x1920 mixed",
-        "1280x720 mixed"
-      ],
+      "scriptCases": ["Latin", "mixed Latin/Devanagari"],
+      "visualReview": ["1080x1920 mixed", "1280x720 mixed"],
       "unitTestsPassed": 59,
       "httpScenariosPassed": 7,
       "browserScenariosPassed": 6,
@@ -1221,10 +1189,7 @@
       "decodedFrames": 36,
       "renderExports": 12,
       "outputGeometries": 6,
-      "textPlacements": [
-        "standard",
-        "inset-v1"
-      ],
+      "textPlacements": ["standard", "inset-v1"],
       "fontConfiguration": "Existing DejaVu Sans plus Noto Sans Devanagari; no new font/dependency",
       "fontPathsBundled": false,
       "scriptFontRuns": true,
@@ -1372,25 +1337,15 @@
       "migrationsApplied": 12,
       "harfbuzzReferenceEngine": "HarfBuzz 8.3.0",
       "harfbuzzReferenceStrings": 12,
-      "referenceNodeExports": [
-        "CJS",
-        "ESM"
-      ],
+      "referenceNodeExports": ["CJS", "ESM"],
       "referenceGlyphOrderAdvancesOffsetsAndOutlinePositionsMatched": true,
       "decodedFrames": 54,
       "renderExports": 18,
       "outputGeometries": 6,
-      "textPlacements": [
-        "standard",
-        "inset-v1"
-      ],
+      "textPlacements": ["standard", "inset-v1"],
       "fontkitPatch": {
         "version": "2.0.4",
-        "nullGposAttachmentTypes": [
-          4,
-          5,
-          6
-        ],
+        "nullGposAttachmentTypes": [4, 5, 6],
         "upstreamNodeExportHashesGuarded": true,
         "idempotent": true,
         "cleanNpmCi": true,
@@ -1487,18 +1442,12 @@
       "harfbuzzReferenceEngine": "HarfBuzz 8.3.0",
       "harfbuzzGujaratiReferenceStrings": 19,
       "independentlyReferencedMixedScriptRuns": 6,
-      "referenceNodeExports": [
-        "CJS",
-        "ESM"
-      ],
+      "referenceNodeExports": ["CJS", "ESM"],
       "referenceGlyphOrderAdvancesOffsetsAndOutlinePositionsMatched": true,
       "decodedFrames": 54,
       "renderExports": 18,
       "outputGeometries": 6,
-      "textPlacements": [
-        "standard",
-        "inset-v1"
-      ],
+      "textPlacements": ["standard", "inset-v1"],
       "enabledFlag": "RENDER_GUJARATI_ENABLED",
       "defaultEnabled": false,
       "devaAndBengaliOptInsIndependent": true,
@@ -1585,18 +1534,12 @@
           "defaultEnabled": false,
           "curatedReferenceStrings": 16,
           "generatedReferenceStrings": 0,
-          "referenceExports": [
-            "CJS",
-            "ESM"
-          ],
+          "referenceExports": ["CJS", "ESM"],
           "glyphsAdvancesOffsetsAndRuntimeOutlinesMatched": true,
           "renderExports": 18,
           "decodedTimedFrames": 54,
           "outputGeometries": 6,
-          "textPlacements": [
-            "standard",
-            "inset-v1"
-          ],
+          "textPlacements": ["standard", "inset-v1"],
           "independentOptInChecksPassed": true,
           "wholeGraphemeWrappingAndMissingCoverageChecksPassed": true,
           "truncatedFontTableRejected": true,
@@ -1620,18 +1563,12 @@
           "defaultEnabled": false,
           "curatedReferenceStrings": 12,
           "generatedReferenceStrings": 0,
-          "referenceExports": [
-            "CJS",
-            "ESM"
-          ],
+          "referenceExports": ["CJS", "ESM"],
           "glyphsAdvancesOffsetsAndRuntimeOutlinesMatched": true,
           "renderExports": 18,
           "decodedTimedFrames": 54,
           "outputGeometries": 6,
-          "textPlacements": [
-            "standard",
-            "inset-v1"
-          ],
+          "textPlacements": ["standard", "inset-v1"],
           "independentOptInChecksPassed": true,
           "wholeGraphemeWrappingAndMissingCoverageChecksPassed": true,
           "truncatedFontTableRejected": true,
@@ -1655,18 +1592,12 @@
           "defaultEnabled": false,
           "curatedReferenceStrings": 12,
           "generatedReferenceStrings": 0,
-          "referenceExports": [
-            "CJS",
-            "ESM"
-          ],
+          "referenceExports": ["CJS", "ESM"],
           "glyphsAdvancesOffsetsAndRuntimeOutlinesMatched": true,
           "renderExports": 18,
           "decodedTimedFrames": 54,
           "outputGeometries": 6,
-          "textPlacements": [
-            "standard",
-            "inset-v1"
-          ],
+          "textPlacements": ["standard", "inset-v1"],
           "independentOptInChecksPassed": true,
           "wholeGraphemeWrappingAndMissingCoverageChecksPassed": true,
           "truncatedFontTableRejected": true,
@@ -1690,18 +1621,12 @@
           "defaultEnabled": false,
           "curatedReferenceStrings": 12,
           "generatedReferenceStrings": 0,
-          "referenceExports": [
-            "CJS",
-            "ESM"
-          ],
+          "referenceExports": ["CJS", "ESM"],
           "glyphsAdvancesOffsetsAndRuntimeOutlinesMatched": true,
           "renderExports": 18,
           "decodedTimedFrames": 54,
           "outputGeometries": 6,
-          "textPlacements": [
-            "standard",
-            "inset-v1"
-          ],
+          "textPlacements": ["standard", "inset-v1"],
           "independentOptInChecksPassed": true,
           "wholeGraphemeWrappingAndMissingCoverageChecksPassed": true,
           "truncatedFontTableRejected": true,
@@ -1725,18 +1650,12 @@
           "defaultEnabled": false,
           "curatedReferenceStrings": 12,
           "generatedReferenceStrings": 0,
-          "referenceExports": [
-            "CJS",
-            "ESM"
-          ],
+          "referenceExports": ["CJS", "ESM"],
           "glyphsAdvancesOffsetsAndRuntimeOutlinesMatched": true,
           "renderExports": 18,
           "decodedTimedFrames": 54,
           "outputGeometries": 6,
-          "textPlacements": [
-            "standard",
-            "inset-v1"
-          ],
+          "textPlacements": ["standard", "inset-v1"],
           "independentOptInChecksPassed": true,
           "wholeGraphemeWrappingAndMissingCoverageChecksPassed": true,
           "truncatedFontTableRejected": true,
@@ -1760,18 +1679,12 @@
           "defaultEnabled": false,
           "curatedReferenceStrings": 17,
           "generatedReferenceStrings": 0,
-          "referenceExports": [
-            "CJS",
-            "ESM"
-          ],
+          "referenceExports": ["CJS", "ESM"],
           "glyphsAdvancesOffsetsAndRuntimeOutlinesMatched": true,
           "renderExports": 18,
           "decodedTimedFrames": 54,
           "outputGeometries": 6,
-          "textPlacements": [
-            "standard",
-            "inset-v1"
-          ],
+          "textPlacements": ["standard", "inset-v1"],
           "independentOptInChecksPassed": true,
           "wholeGraphemeWrappingAndMissingCoverageChecksPassed": true,
           "truncatedFontTableRejected": true,
@@ -1795,18 +1708,12 @@
           "defaultEnabled": false,
           "curatedReferenceStrings": 19,
           "generatedReferenceStrings": 656,
-          "referenceExports": [
-            "CJS",
-            "ESM"
-          ],
+          "referenceExports": ["CJS", "ESM"],
           "glyphsAdvancesOffsetsAndRuntimeOutlinesMatched": true,
           "renderExports": 18,
           "decodedTimedFrames": 54,
           "outputGeometries": 6,
-          "textPlacements": [
-            "standard",
-            "inset-v1"
-          ],
+          "textPlacements": ["standard", "inset-v1"],
           "independentOptInChecksPassed": true,
           "wholeGraphemeWrappingAndMissingCoverageChecksPassed": true,
           "truncatedFontTableRejected": true,
@@ -1828,20 +1735,14 @@
       "curatedReferenceStrings": 100,
       "generatedSinhalaReferenceStrings": 656,
       "harfbuzzReferenceEngine": "HarfBuzz 8.3.0",
-      "referenceExports": [
-        "CJS",
-        "ESM"
-      ],
+      "referenceExports": ["CJS", "ESM"],
       "runtimeEmittedOutlinesMatched": true,
       "independentlyReferencedMixedRuns": 13,
       "mixedIndicScripts": 10,
       "renderExports": 126,
       "decodedTimedFrames": 378,
       "outputGeometries": 6,
-      "textPlacements": [
-        "standard",
-        "inset-v1"
-      ],
+      "textPlacements": ["standard", "inset-v1"],
       "unitPassed": 113,
       "httpScenariosPassed": 7,
       "browserScenariosPassed": 7,
@@ -2153,13 +2054,7 @@
     },
     "editor01uEvidence": {
       "status": "ci_fix_published_and_own_native_ci_verified",
-      "scripts": [
-        "Thai",
-        "Lao",
-        "Khmer",
-        "Myanmar",
-        "Tibetan"
-      ],
+      "scripts": ["Thai", "Lao", "Khmer", "Myanmar", "Tibetan"],
       "evidence": "docs/qa/southeast-batch-evidence.json",
       "unitCaseReceipts": "docs/qa/editor01u-unit-receipts.json",
       "referenceEngine": "HarfBuzz 8.3.0",
@@ -4598,12 +4493,7 @@
         ]
       },
       "localeContract": {
-        "savedOptions": [
-          "zh-Hans",
-          "zh-Hant",
-          "ja",
-          "ko"
-        ],
+        "savedOptions": ["zh-Hans", "zh-Hant", "ja", "ko"],
         "flags": [
           "RENDER_HAN_ENABLED",
           "RENDER_HIRAGANA_ENABLED",
@@ -5367,15 +5257,8 @@
         "bothFontSetsDecodedFrames": 432,
         "geometries": "720/1080 x 9:16/16:9/1:1",
         "modes": "pure standard; mixed standard/inset-v1",
-        "timedFramesSeconds": [
-          0.1,
-          0.5,
-          0.9
-        ],
-        "cueIntervalSeconds": [
-          0.3,
-          0.8
-        ],
+        "timedFramesSeconds": [0.1, 0.5, 0.9],
+        "cueIntervalSeconds": [0.3, 0.8],
         "boundsAndCueTimingAsserted": true,
         "unicodeSrtAsserted": true,
         "frameHashes": [
@@ -6617,10 +6500,7 @@
       "selectedUnitTotal": 16,
       "productionBrowserPassed": 1,
       "productionBrowserTotal": 1,
-      "builds": [
-        "API TypeScript",
-        "Next.js production"
-      ],
+      "builds": ["API TypeScript", "Next.js production"],
       "evidence": "docs/qa/editor01ad-audio-peak-evidence.json",
       "nativeOwnCiVerified": false
     },
@@ -6647,18 +6527,12 @@
       "selectedUnitTotal": 16,
       "productionBrowserPassed": 1,
       "productionBrowserTotal": 1,
-      "builds": [
-        "API TypeScript",
-        "Next.js production"
-      ],
+      "builds": ["API TypeScript", "Next.js production"],
       "evidence": "docs/qa/editor01ae-busy-readability-evidence.json",
       "nativeOwnCiVerified": false
     },
     "latestLocalUi": {
-      "builds": [
-        "API TypeScript",
-        "Next.js production"
-      ],
+      "builds": ["API TypeScript", "Next.js production"],
       "http": 1,
       "browser": 3,
       "migrations": 17,
@@ -6842,11 +6716,7 @@
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0,
         "sourceJobId": 122709212612,
-        "observedPassCounts": [
-          379,
-          48,
-          5
-        ],
+        "observedPassCounts": [379, 48, 5],
         "auditLogLines": [
           "2026-10-28T08:26:02.2329994Z found 0 vulnerabilities",
           "2026-10-28T08:33:15.7293466Z found 0 vulnerabilities",
@@ -7781,11 +7651,7 @@
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0,
         "sourceJobId": 126105720334,
-        "observedPassCounts": [
-          379,
-          49,
-          5
-        ],
+        "observedPassCounts": [379, 49, 5],
         "auditLogLines": [
           "2026-11-03T18:03:29.2893990Z found 0 vulnerabilities",
           "2026-11-03T18:12:26.0911396Z found 0 vulnerabilities",
@@ -8161,11 +8027,19 @@
     },
     {
       "id": "EDITOR-01AI",
-      "state": "continuity_ci_verified_final_docs_reconciliation_pending",
+      "state": "completed_published_ci_verified_package_paired",
       "title": "CJK variation-sequence fail-closed render acceptance",
-      "currentBlocker": "Published continuity commit 5dc4898 passed exact run #296 across all three jobs and 41/41 steps; reconcile and publish the refreshed docs/package, then verify that exact new commit and pair its receipt.",
-      "nextAction": "Generate the refreshed portable source ZIP, pass package_handoff.py --check, publish the docs-only reconciliation and inspect all three jobs/41 steps on its exact SHA; then update the paired external receipt.",
+      "currentBlocker": "None for EDITOR-01AI: final docs commit 9ef85dc passed exact run #307 (all three jobs/41 steps) and its external source ZIP/receipt are paired.",
+      "nextAction": "Closed. Continue with EDITOR-01AJ; keep broader variation rendering and device/language/master acceptance open.",
       "currentEvidence": "docs/qa/editor01ai-evidence.json"
+    },
+    {
+      "id": "EDITOR-01AJ",
+      "state": "local_implementation_verified_publication_pending",
+      "title": "Fourteen modern Lao characters: real glyph outlines when covered; codepoint-specific fail-closed diagnostics otherwise, for titles and captions.",
+      "currentBlocker": "Focused test 1/1 and API/web builds pass; this exact source commit still requires all three CI jobs/41 required steps and a paired external receipt.",
+      "nextAction": "Finish EDITOR-01AJ continuity, regenerate and verify the portable source package, publish and inspect all three jobs/41 required steps on the exact commit, then pair the external receipt. Keep Antigravity-owned A11Y-01 in its separate worktree.",
+      "currentEvidence": "docs/qa/editor01aj-evidence.json"
     }
   ],
   "lastChanges": [
@@ -8353,11 +8227,11 @@
     "prisma/migrations/202610180002_research_insight/migration.sql": "d2a34db75ff259354558fb777a55801ca37ebfd8221c67ce65b5be59501c0b57",
     "prisma/migrations/202610310001_workspace_settings_revision/migration.sql": "138149c9a946a6580db74b53f0c04ee131fd2de6dade526cd2d31c0ae8ee36ae"
   },
-  "checkpointVerificationEvidence": "docs/qa/editor01ai-evidence.json",
+  "checkpointVerificationEvidence": "docs/qa/editor01aj-evidence.json",
   "latestStatus": {
-    "taskId": "EDITOR-01AI",
-    "status": "continuity_ci_verified_final_docs_reconciliation_pending",
-    "baseCommit": "5dc4898b766bb179f9f8bf3c08976358d7c1f2c0",
+    "taskId": "EDITOR-01AJ",
+    "status": "local_implementation_verified_publication_pending",
+    "baseCommit": "9ef85dc1b3434e795f40244b610e28ec8503b2d7",
     "changedPaths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -8376,73 +8250,109 @@
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
       "docs/VIDEO_PIPELINE.md",
-      "docs/qa/editor01ai-evidence.json"
+      "docs/qa/editor01ai-evidence.json",
+      "docs/qa/editor01aj-evidence.json",
+      "packages/core/render-font.ts",
+      "tests/render-southeast-batch.test.ts"
     ],
     "localVerification": {
-      "physicalWorkerAndRecoveryFocusedTests": "30/30 passed",
-      "cjkVariationSelectorFocusedTest": "1/1 passed",
-      "apiWebProductionBuilds": "passed",
-      "prettierDiffCheck": "Source/test/evidence Prettier and git diff checks passed.",
-      "fullWindowsUnitSuite": "319/443 passed; 124 failed because local render font, FFmpeg librsvg and Python launcher are unavailable",
-      "localCompose": "not run because Docker Desktop Linux engine is unavailable; no user services or volumes touched",
-      "runtimeChanged": false,
+      "focusedTest": "1/1 passed using 31,340-byte Lao font SHA-256 4a64d40850990992913d4be44b2e87a93d52f76882c1f0c0755edcb12ec57aa2",
+      "apiBuild": "passed",
+      "webBuild": "passed",
+      "prettier": "passed for changed TypeScript files",
+      "gitDiffCheck": "passed",
+      "relatedRenderVideoTest": "environment-limited before font preflight: local Windows FFmpeg lacks librsvg; no pass claimed",
+      "fullWindowsSuite": "not rerun; previous checkpoint 319/443 with local font/FFmpeg-librsvg/Python prerequisites missing",
+      "localCompose": "not run; Docker Desktop Linux engine unavailable",
       "liveProvidersUsed": false,
       "userServicesOrVolumesUsedAsFixtures": false,
       "antigravityWorktreesTouched": false,
-      "packageHandoffCheck": "Passed: 752 source/context/evidence files; no included-file drift after handoff reconciliation.",
-      "summary": "Recovery fixtures 30/30 and CJK regression 1/1 pass; API/web production builds, syntax, source/test/evidence formatting, package and diff checks passed on the source fix. Full Windows suite remains prerequisite-limited (319/443; local fonts, FFmpeg/librsvg, Python missing). Docker Desktop unavailable; local Compose not run and no user services/volumes were touched."
+      "packageHandoffCheck": "Passed: 753 source/context/evidence files; no included-file drift. Portable ZIP CRC and included-file SHA-256 checks passed."
     },
     "publication": {
-      "status": "continuity_ci_verified_final_docs_reconciliation_pending",
-      "exactCi": {
-        "runNumber": 296,
-        "runId": 46877776229,
+      "status": "pending_exact_commit_ci",
+      "previousVerifiedCi": {
+        "runNumber": 307,
+        "runId": 47094322587,
         "runAttempt": 1,
-        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46877776229",
-        "headSha": "5dc4898b766bb179f9f8bf3c08976358d7c1f2c0",
-        "tree": "d121cd6bca0dab4e309d3e6b199596f1c58e81f5",
+        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/47094322587",
+        "headSha": "9ef85dc1b3434e795f40244b610e28ec8503b2d7",
+        "tree": "00f335bbc22f068949e5cb2b7388ad479adc8df7",
+        "branch": "main",
+        "event": "push",
         "conclusion": "success",
         "allThreeJobsAndRequiredStepsPassed": true,
         "requiredStepsPassed": 41,
         "jobs": {
-          "nativeApplicationVerification": "22/22",
-          "disposableComposeAndNativeRestore": "8/8",
-          "nativePopulatedUpgradeAndMigrationRecovery": "11/11"
+          "nativeApplicationVerification": {
+            "id": 144211134161,
+            "conclusion": "success",
+            "passedSteps": 22,
+            "requiredSteps": 22
+          },
+          "disposableComposeAndNativeRestore": {
+            "id": 144211134493,
+            "conclusion": "success",
+            "passedSteps": 8,
+            "requiredSteps": 8
+          },
+          "nativePopulatedUpgradeAndMigrationRecovery": {
+            "id": 144211133877,
+            "conclusion": "success",
+            "passedSteps": 11,
+            "requiredSteps": 11
+          }
         },
-        "artifactBytesInspected": false
+        "artifacts": [
+          {
+            "name": "browser-evidence",
+            "id": 15713117724,
+            "sizeBytes": 15654048,
+            "digest": "sha256:fff3ae1a8b10a8759e518992adb850ad1a486a4be5d5c1ee9143c1f021d460be",
+            "bytesInspected": false
+          },
+          {
+            "name": "compose-evidence",
+            "id": 15712792880,
+            "sizeBytes": 17202,
+            "digest": "sha256:5adb17cf5017f35062fe177efb8d0e3cb3d2f32f821f7d919510af8ec2af21fe",
+            "bytesInspected": false
+          },
+          {
+            "name": "postgres-pitr-evidence",
+            "id": 15712582640,
+            "sizeBytes": 3020,
+            "digest": "sha256:56b63d008ec07e2b3efb9770fe832bba5126f21801e74eacbcfff98239ac6e97",
+            "bytesInspected": false
+          },
+          {
+            "name": "native-upgrade-evidence",
+            "id": 15712068289,
+            "sizeBytes": 936,
+            "digest": "sha256:343ec3df31441e862584d723628e5ffcb964ea36093da5a324917095fec0359a",
+            "bytesInspected": false
+          }
+        ],
+        "artifactBytesAndReportsInspected": false
       },
       "sourcePackage": {
-        "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01ai-source.zip",
-        "status": "generated_after_checkpoint_reconciliation_crc_and_included_file_digests_verified",
-        "verifiedSourceFiles": 752,
-        "archiveFiles": 753
+        "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01aj-source.zip",
+        "status": "generated_crc_and_included_file_sha256_verified_pending_exact_ci",
+        "verifiedSourceFiles": 753,
+        "archiveEntries": 754,
+        "bytes": null,
+        "sha256": null
       },
       "finalReceipt": {
-        "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/editor01ai-final-ci-receipt.json",
-        "status": "previous receipt verified for 5dc4898/run 296; refreshed docs-commit receipt pending exact CI"
+        "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/editor01aj-final-ci-receipt.json",
+        "status": "pending exact final commit CI"
       },
       "requiredJobs": 3,
-      "requiredSteps": 41
-    },
-    "nextAction": "Publish the reconciled docs/checkpoint source package; inspect all three jobs and all 41 required steps on that exact commit, then refresh the paired external final receipt. After the receipt closes this package CI, select the next bounded EDITOR-01 increment from docs/TASK_BOARD.md; keep Antigravity-owned A11Y-01 in its separate worktree.",
-    "packageHandoffCheck": "Passed: 752 source/context/evidence files; no included-file drift after handoff reconciliation.",
-    "exactCi": {
-      "runNumber": 296,
-      "runId": 46877776229,
-      "runAttempt": 1,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46877776229",
-      "headSha": "5dc4898b766bb179f9f8bf3c08976358d7c1f2c0",
-      "tree": "d121cd6bca0dab4e309d3e6b199596f1c58e81f5",
-      "conclusion": "success",
-      "allThreeJobsAndRequiredStepsPassed": true,
-      "requiredStepsPassed": 41,
-      "jobs": {
-        "nativeApplicationVerification": "22/22",
-        "disposableComposeAndNativeRestore": "8/8",
-        "nativePopulatedUpgradeAndMigrationRecovery": "11/11"
-      },
+      "requiredSteps": 41,
       "artifactBytesInspected": false
-    }
+    },
+    "nextAction": "Finish EDITOR-01AJ continuity, regenerate and verify the portable source package, publish and inspect all three jobs/41 required steps on the exact commit, then pair the external receipt. Keep Antigravity-owned A11Y-01 in its separate worktree.",
+    "packageHandoffCheck": "Passed: 753 source/context/evidence files; no included-file drift. Portable ZIP CRC and included-file SHA-256 checks passed."
   },
   "previousLatestStatus": {
     "taskId": "EDITOR-01AG",
@@ -9006,9 +8916,9 @@
     ]
   },
   "activeTask": {
-    "id": "EDITOR-01AI",
-    "title": "CJK variation-sequence fail-closed render acceptance",
-    "status": "continuity_ci_verified_final_docs_reconciliation_pending"
+    "id": "EDITOR-01AJ",
+    "title": "Modern Lao missing-glyph diagnostics",
+    "status": "local_implementation_verified_publication_pending"
   },
   "workspaceRecovery": {
     "status": "POLICY01B_exact_source_recovered_and_freshly_verified",
@@ -9455,10 +9365,7 @@
     "basePublicCommit": "62eb9393dfc68d6b15e4f1da2dbe296c772dd5ee",
     "priorLocalZCommit": "a39c072127e07efaea5292ab29dd5af8e6b7cd6d",
     "sourceRecordings": 6,
-    "platforms": [
-      "YouTube Shorts",
-      "Instagram Reels"
-    ],
+    "platforms": ["YouTube Shorts", "Instagram Reels"],
     "report": "docs/qa/editor01aa-platform-review-evidence.json",
     "standardPortrait": "failed captured UI overlap in both apps",
     "extraMarginsPortrait": "no overlap in sampled playback",
@@ -9555,11 +9462,7 @@
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0,
       "sourceJobId": 122428422775,
-      "observedPassCounts": [
-        379,
-        45,
-        5
-      ],
+      "observedPassCounts": [379, 45, 5],
       "auditLogLines": [
         "2026-10-27T19:46:29.5952520Z found 0 vulnerabilities",
         "2026-10-27T19:55:07.9716781Z found 0 vulnerabilities",
@@ -9686,9 +9589,9 @@
     "liveGoogleGrantOrPost": false
   },
   "currentVerification": {
-    "taskId": "EDITOR-01AI",
-    "status": "continuity_ci_verified_final_docs_reconciliation_pending",
-    "baseCommit": "5dc4898b766bb179f9f8bf3c08976358d7c1f2c0",
+    "taskId": "EDITOR-01AJ",
+    "status": "local_implementation_verified_publication_pending",
+    "baseCommit": "9ef85dc1b3434e795f40244b610e28ec8503b2d7",
     "changedPaths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -9707,119 +9610,109 @@
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
       "docs/VIDEO_PIPELINE.md",
-      "docs/qa/editor01ai-evidence.json"
+      "docs/qa/editor01ai-evidence.json",
+      "docs/qa/editor01aj-evidence.json",
+      "packages/core/render-font.ts",
+      "tests/render-southeast-batch.test.ts"
     ],
     "local": {
-      "physicalWorkerAndRecoveryFocusedTests": "30/30 passed",
-      "cjkVariationSelectorFocusedTest": "1/1 passed",
-      "apiWebProductionBuilds": "passed",
-      "prettierDiffCheck": "Source/test/evidence Prettier and git diff checks passed.",
-      "fullWindowsUnitSuite": "319/443 passed; 124 failed because local render font, FFmpeg librsvg and Python launcher are unavailable",
-      "localCompose": "not run because Docker Desktop Linux engine is unavailable; no user services or volumes touched",
-      "runtimeChanged": false,
+      "focusedTest": "1/1 passed using 31,340-byte Lao font SHA-256 4a64d40850990992913d4be44b2e87a93d52f76882c1f0c0755edcb12ec57aa2",
+      "apiBuild": "passed",
+      "webBuild": "passed",
+      "prettier": "passed for changed TypeScript files",
+      "gitDiffCheck": "passed",
+      "relatedRenderVideoTest": "environment-limited before font preflight: local Windows FFmpeg lacks librsvg; no pass claimed",
+      "fullWindowsSuite": "not rerun; previous checkpoint 319/443 with local font/FFmpeg-librsvg/Python prerequisites missing",
+      "localCompose": "not run; Docker Desktop Linux engine unavailable",
       "liveProvidersUsed": false,
       "userServicesOrVolumesUsedAsFixtures": false,
       "antigravityWorktreesTouched": false,
-      "packageHandoffCheck": "Passed: 752 source/context/evidence files; no included-file drift after handoff reconciliation.",
-      "summary": "Recovery fixtures 30/30 and CJK regression 1/1 pass; API/web production builds, syntax, source/test/evidence formatting, package and diff checks passed on the source fix. Full Windows suite remains prerequisite-limited (319/443; local fonts, FFmpeg/librsvg, Python missing). Docker Desktop unavailable; local Compose not run and no user services/volumes were touched."
+      "packageHandoffCheck": "Passed: 753 source/context/evidence files; no included-file drift. Portable ZIP CRC and included-file SHA-256 checks passed."
     },
     "publication": {
-      "status": "continuity_ci_verified_final_docs_reconciliation_pending",
-      "exactCi": {
-        "runNumber": 296,
-        "runId": 46877776229,
+      "status": "pending_exact_commit_ci",
+      "previousVerifiedCi": {
+        "runNumber": 307,
+        "runId": 47094322587,
         "runAttempt": 1,
-        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46877776229",
-        "headSha": "5dc4898b766bb179f9f8bf3c08976358d7c1f2c0",
-        "tree": "d121cd6bca0dab4e309d3e6b199596f1c58e81f5",
+        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/47094322587",
+        "headSha": "9ef85dc1b3434e795f40244b610e28ec8503b2d7",
+        "tree": "00f335bbc22f068949e5cb2b7388ad479adc8df7",
+        "branch": "main",
+        "event": "push",
         "conclusion": "success",
         "allThreeJobsAndRequiredStepsPassed": true,
         "requiredStepsPassed": 41,
         "jobs": {
-          "nativeApplicationVerification": "22/22",
-          "disposableComposeAndNativeRestore": "8/8",
-          "nativePopulatedUpgradeAndMigrationRecovery": "11/11"
+          "nativeApplicationVerification": {
+            "id": 144211134161,
+            "conclusion": "success",
+            "passedSteps": 22,
+            "requiredSteps": 22
+          },
+          "disposableComposeAndNativeRestore": {
+            "id": 144211134493,
+            "conclusion": "success",
+            "passedSteps": 8,
+            "requiredSteps": 8
+          },
+          "nativePopulatedUpgradeAndMigrationRecovery": {
+            "id": 144211133877,
+            "conclusion": "success",
+            "passedSteps": 11,
+            "requiredSteps": 11
+          }
         },
-        "artifactBytesInspected": false
+        "artifacts": [
+          {
+            "name": "browser-evidence",
+            "id": 15713117724,
+            "sizeBytes": 15654048,
+            "digest": "sha256:fff3ae1a8b10a8759e518992adb850ad1a486a4be5d5c1ee9143c1f021d460be",
+            "bytesInspected": false
+          },
+          {
+            "name": "compose-evidence",
+            "id": 15712792880,
+            "sizeBytes": 17202,
+            "digest": "sha256:5adb17cf5017f35062fe177efb8d0e3cb3d2f32f821f7d919510af8ec2af21fe",
+            "bytesInspected": false
+          },
+          {
+            "name": "postgres-pitr-evidence",
+            "id": 15712582640,
+            "sizeBytes": 3020,
+            "digest": "sha256:56b63d008ec07e2b3efb9770fe832bba5126f21801e74eacbcfff98239ac6e97",
+            "bytesInspected": false
+          },
+          {
+            "name": "native-upgrade-evidence",
+            "id": 15712068289,
+            "sizeBytes": 936,
+            "digest": "sha256:343ec3df31441e862584d723628e5ffcb964ea36093da5a324917095fec0359a",
+            "bytesInspected": false
+          }
+        ],
+        "artifactBytesAndReportsInspected": false
       },
       "sourcePackage": {
-        "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01ai-source.zip",
-        "status": "generated_after_checkpoint_reconciliation_crc_and_included_file_digests_verified",
-        "verifiedSourceFiles": 752,
-        "archiveFiles": 753
+        "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01aj-source.zip",
+        "status": "generated_crc_and_included_file_sha256_verified_pending_exact_ci",
+        "verifiedSourceFiles": 753,
+        "archiveEntries": 754,
+        "bytes": null,
+        "sha256": null
       },
       "finalReceipt": {
-        "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/editor01ai-final-ci-receipt.json",
-        "status": "previous receipt verified for 5dc4898/run 296; refreshed docs-commit receipt pending exact CI"
+        "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/editor01aj-final-ci-receipt.json",
+        "status": "pending exact final commit CI"
       },
       "requiredJobs": 3,
-      "requiredSteps": 41
-    },
-    "nextAction": "Publish the reconciled docs/checkpoint source package; inspect all three jobs and all 41 required steps on that exact commit, then refresh the paired external final receipt. After the receipt closes this package CI, select the next bounded EDITOR-01 increment from docs/TASK_BOARD.md; keep Antigravity-owned A11Y-01 in its separate worktree.",
-    "exactCi": {
-      "runNumber": 296,
-      "runId": 46877776229,
-      "runAttempt": 1,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46877776229",
-      "headSha": "5dc4898b766bb179f9f8bf3c08976358d7c1f2c0",
-      "tree": "d121cd6bca0dab4e309d3e6b199596f1c58e81f5",
-      "conclusion": "success",
-      "allThreeJobsAndRequiredStepsPassed": true,
-      "requiredStepsPassed": 41,
-      "jobs": {
-        "nativeApplicationVerification": "22/22",
-        "disposableComposeAndNativeRestore": "8/8",
-        "nativePopulatedUpgradeAndMigrationRecovery": "11/11"
-      },
+      "requiredSteps": 41,
       "artifactBytesInspected": false
     },
-    "ciAttempts": [
-      {
-        "runNumber": 291,
-        "runId": 46721130184,
-        "headSha": "cc0515c2633e8c95c97081bc75081d7ab65a97be",
-        "conclusion": "failure",
-        "summary": "Run #291: migration recovery passed 11/11; Compose failed at physical-media-process-expiry after paused workers missed heartbeats during long physical capture; native application flows were cancelled by the 40-minute timeout after 27 minutes media setup. Follow-up keeps workers running behind barriers, adds deterministic orchestration coverage, and raises core timeout to 60 minutes."
-      },
-      {
-        "runNumber": 292,
-        "runId": 46839375444,
-        "headSha": "5d651c47fdddbdcfbacebfe0d6848b339034cc88",
-        "conclusion": "failure",
-        "summary": "Native application and populated upgrade/PITR passed. Compose rejected only bounded heartbeatAt/updatedAt movement during online backup; the follow-up now admits those two clocks only for the exact three live claims and reviewed capture window."
-      },
-      {
-        "runNumber": 293,
-        "runId": 46846375444,
-        "headSha": "4cd3cf12140fcee94c116b29c603a62be9122433",
-        "conclusion": "success",
-        "summary": "All three jobs and all 41 required steps passed (application 22, Compose/native restore 8, populated upgrade/PITR 11)."
-      },
-      {
-        "runNumber": 294,
-        "runId": 46862793799,
-        "headSha": "700ac6b09e4af042a09fa60e0a9491aab45877d3",
-        "conclusion": "failure",
-        "summary": "Native application 22/22 and populated upgrade/PITR 11/11 passed. Compose cleanup failed because source PostgreSQL restarted before worker SIGKILL; the third follow-up now performs that existing kill before source restart and retains expiry checks."
-      },
-      {
-        "runNumber": 295,
-        "runId": 46869908987,
-        "runAttempt": 1,
-        "headSha": "5c2908596f3fc354f8800d7bda47de4c6408f8f4",
-        "conclusion": "failure",
-        "summary": "Application 22/22 and populated upgrade/PITR 11/11 passed; Compose image build failed before recovery with npm registry EIDLETIMEOUT."
-      },
-      {
-        "runNumber": 295,
-        "runId": 46869908987,
-        "runAttempt": 2,
-        "headSha": "5c2908596f3fc354f8800d7bda47de4c6408f8f4",
-        "conclusion": "success",
-        "summary": "Compose/native restore passed 8/8 on retry; all three same-SHA jobs are green for 41/41 required steps."
-      }
-    ],
-    "packageHandoffCheck": "Passed: 752 source/context/evidence files; no included-file drift after handoff reconciliation."
+    "nextAction": "Finish EDITOR-01AJ continuity, regenerate and verify the portable source package, publish and inspect all three jobs/41 required steps on the exact commit, then pair the external receipt. Keep Antigravity-owned A11Y-01 in its separate worktree.",
+    "packageHandoffCheck": "Passed: 753 source/context/evidence files; no included-file drift. Portable ZIP CRC and included-file SHA-256 checks passed."
   },
   "social01PolicyReview": {
     "status": "local_verified_not_published",
@@ -14977,12 +14870,7 @@
       "nativeReceipt": "docs/qa/recovery01b-native-upgrade-evidence.json",
       "postgresVersion": "postgres (PostgreSQL) 17.11",
       "prismaVersion": "6.19.3",
-      "predecessorBoundaries": [
-        4,
-        7,
-        23,
-        24
-      ],
+      "predecessorBoundaries": [4, 7, 23, 24],
       "legacyTables": 8,
       "actualInterruptedMigrationCases": 2,
       "bothBatchesVisibleProbeTablesAfterTermination": 0,
@@ -17319,11 +17207,7 @@
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0,
       "sourceJobId": 126562871997,
-      "observedPassCounts": [
-        379,
-        50,
-        5
-      ],
+      "observedPassCounts": [379, 50, 5],
       "auditLogLines": [
         "2026-11-04T12:08:30.6502944Z found 0 vulnerabilities",
         "2026-11-04T12:15:54.2206301Z found 0 vulnerabilities",
@@ -21458,9 +21342,7 @@
       "unrelatedSqlErrorsFailImmediately": true
     },
     "runtimeApplicationChanged": true,
-    "runtimeChangedPaths": [
-      "apps/api/src/render-worker.ts"
-    ],
+    "runtimeChangedPaths": ["apps/api/src/render-worker.ts"],
     "migrationsChanged": false,
     "dependenciesChanged": false,
     "workflowChanged": false,
@@ -22045,11 +21927,7 @@
           },
           "expiry": {
             "elapsedMs": 55910,
-            "leaseAgeMilliseconds": [
-              60914,
-              60857,
-              60730
-            ],
+            "leaseAgeMilliseconds": [60914, 60857, 60730],
             "claimsUnchanged": true,
             "providerReceiptUnchanged": true
           },
@@ -22136,12 +22014,7 @@
         "reportSha256": "97c171fd7e7fa527d9740f66f7233f8cee282319f3d7373410d301e359359c44",
         "nativeReportSha256": "beaf01724e110f7d0f8edb016a79e756c9b899a199ee40ef3bb2545967037951",
         "logSha256": "b9816afac5c1d3f30440f58bc3db70d3d596fe9221f02943e16ced0277717f16",
-        "predecessorPhysicalPhasesPassed": [
-          "I",
-          "J",
-          "K",
-          "L"
-        ],
+        "predecessorPhysicalPhasesPassed": ["I", "J", "K", "L"],
         "fixtureCleanup": true,
         "realEnvironmentUnchanged": true
       },
@@ -23024,12 +22897,7 @@
     ],
     "review": {
       "tenantBoundBranches": 4,
-      "frozenSnapshotFieldsOnly": [
-        "title",
-        "body",
-        "hook",
-        "platform"
-      ],
+      "frozenSnapshotFieldsOnly": ["title", "body", "hook", "platform"],
       "searchResultFieldsUnchanged": true,
       "existingReadAndUploadApprovalRolesPreserved": true,
       "detailCancellationOnBackAndWorkspaceChange": true,
@@ -23175,11 +23043,7 @@
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0,
         "sourceJobId": 122238957996,
-        "observedPassCounts": [
-          379,
-          43,
-          5
-        ],
+        "observedPassCounts": [379, 43, 5],
         "auditLogLines": [
           "2026-10-27T14:11:09.5870308Z found 0 vulnerabilities",
           "2026-10-27T14:19:28.4998798Z found 0 vulnerabilities",
@@ -23338,11 +23202,7 @@
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0,
         "sourceJobId": 122238957996,
-        "observedPassCounts": [
-          379,
-          43,
-          5
-        ],
+        "observedPassCounts": [379, 43, 5],
         "auditLogLines": [
           "2026-10-27T14:11:09.5870308Z found 0 vulnerabilities",
           "2026-10-27T14:19:28.4998798Z found 0 vulnerabilities",
@@ -23468,11 +23328,7 @@
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0,
         "sourceJobId": 122428422775,
-        "observedPassCounts": [
-          379,
-          45,
-          5
-        ],
+        "observedPassCounts": [379, 45, 5],
         "auditLogLines": [
           "2026-10-27T19:46:29.5952520Z found 0 vulnerabilities",
           "2026-10-27T19:55:07.9716781Z found 0 vulnerabilities",
@@ -23535,11 +23391,7 @@
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0,
         "sourceJobId": 122428422775,
-        "observedPassCounts": [
-          379,
-          45,
-          5
-        ],
+        "observedPassCounts": [379, 45, 5],
         "auditLogLines": [
           "2026-10-27T19:46:29.5952520Z found 0 vulnerabilities",
           "2026-10-27T19:55:07.9716781Z found 0 vulnerabilities",
@@ -23662,11 +23514,7 @@
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0,
         "sourceJobId": 122709212612,
-        "observedPassCounts": [
-          379,
-          48,
-          5
-        ],
+        "observedPassCounts": [379, 48, 5],
         "auditLogLines": [
           "2026-10-28T08:26:02.2329994Z found 0 vulnerabilities",
           "2026-10-28T08:33:15.7293466Z found 0 vulnerabilities",
@@ -23797,11 +23645,7 @@
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0,
         "sourceJobId": 124088334629,
-        "observedPassCounts": [
-          379,
-          48,
-          5
-        ],
+        "observedPassCounts": [379, 48, 5],
         "auditLogLines": [
           "2026-10-30T13:27:41.6428070Z found 0 vulnerabilities",
           "2026-10-30T13:33:55.6570435Z found 0 vulnerabilities",
@@ -23856,11 +23700,7 @@
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0,
         "sourceJobId": 124088334629,
-        "observedPassCounts": [
-          379,
-          48,
-          5
-        ],
+        "observedPassCounts": [379, 48, 5],
         "auditLogLines": [
           "2026-10-30T13:27:41.6428070Z found 0 vulnerabilities",
           "2026-10-30T13:33:55.6570435Z found 0 vulnerabilities",
@@ -23958,11 +23798,7 @@
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0,
         "sourceJobId": 124847641138,
-        "observedPassCounts": [
-          379,
-          49,
-          5
-        ],
+        "observedPassCounts": [379, 49, 5],
         "auditLogLines": [
           "2026-11-01T12:26:11.6154261Z found 0 vulnerabilities",
           "2026-11-01T12:33:53.8207065Z found 0 vulnerabilities",
@@ -24011,11 +23847,7 @@
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0,
         "sourceJobId": 124847641138,
-        "observedPassCounts": [
-          379,
-          49,
-          5
-        ],
+        "observedPassCounts": [379, 49, 5],
         "auditLogLines": [
           "2026-11-01T12:26:11.6154261Z found 0 vulnerabilities",
           "2026-11-01T12:33:53.8207065Z found 0 vulnerabilities",
@@ -24098,11 +23930,7 @@
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0,
         "sourceJobId": 124943313078,
-        "observedPassCounts": [
-          379,
-          49,
-          5
-        ],
+        "observedPassCounts": [379, 49, 5],
         "auditLogLines": [
           "2026-11-01T18:49:13.6875735Z found 0 vulnerabilities",
           "2026-11-01T18:57:48.7358344Z found 0 vulnerabilities",
@@ -24151,11 +23979,7 @@
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0,
         "sourceJobId": 124943313078,
-        "observedPassCounts": [
-          379,
-          49,
-          5
-        ],
+        "observedPassCounts": [379, 49, 5],
         "auditLogLines": [
           "2026-11-01T18:49:13.6875735Z found 0 vulnerabilities",
           "2026-11-01T18:57:48.7358344Z found 0 vulnerabilities",
@@ -24238,11 +24062,7 @@
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0,
         "sourceJobId": 125482799615,
-        "observedPassCounts": [
-          379,
-          49,
-          5
-        ],
+        "observedPassCounts": [379, 49, 5],
         "auditLogLines": [
           "2026-11-02T18:56:59.1169792Z found 0 vulnerabilities",
           "2026-11-02T19:03:18.2488676Z found 0 vulnerabilities",
@@ -24293,11 +24113,7 @@
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0,
         "sourceJobId": 125482799615,
-        "observedPassCounts": [
-          379,
-          49,
-          5
-        ],
+        "observedPassCounts": [379, 49, 5],
         "auditLogLines": [
           "2026-11-02T18:56:59.1169792Z found 0 vulnerabilities",
           "2026-11-02T19:03:18.2488676Z found 0 vulnerabilities",
@@ -24382,11 +24198,7 @@
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0,
         "sourceJobId": 125502748362,
-        "observedPassCounts": [
-          379,
-          49,
-          5
-        ],
+        "observedPassCounts": [379, 49, 5],
         "auditLogLines": [
           "2026-11-02T19:34:23.4010114Z found 0 vulnerabilities",
           "2026-11-02T19:43:06.5103250Z found 0 vulnerabilities",
@@ -24439,11 +24251,7 @@
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0,
         "sourceJobId": 125502748362,
-        "observedPassCounts": [
-          379,
-          49,
-          5
-        ],
+        "observedPassCounts": [379, 49, 5],
         "auditLogLines": [
           "2026-11-02T19:34:23.4010114Z found 0 vulnerabilities",
           "2026-11-02T19:43:06.5103250Z found 0 vulnerabilities",
@@ -24530,11 +24338,7 @@
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0,
         "sourceJobId": 126105720334,
-        "observedPassCounts": [
-          379,
-          49,
-          5
-        ],
+        "observedPassCounts": [379, 49, 5],
         "auditLogLines": [
           "2026-11-03T18:03:29.2893990Z found 0 vulnerabilities",
           "2026-11-03T18:12:26.0911396Z found 0 vulnerabilities",
@@ -24590,11 +24394,7 @@
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0,
         "sourceJobId": 126105720334,
-        "observedPassCounts": [
-          379,
-          49,
-          5
-        ],
+        "observedPassCounts": [379, 49, 5],
         "auditLogLines": [
           "2026-11-03T18:03:29.2893990Z found 0 vulnerabilities",
           "2026-11-03T18:12:26.0911396Z found 0 vulnerabilities",
@@ -24732,11 +24532,7 @@
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0,
         "sourceJobId": 126562871997,
-        "observedPassCounts": [
-          379,
-          50,
-          5
-        ],
+        "observedPassCounts": [379, 50, 5],
         "auditLogLines": [
           "2026-11-04T12:08:30.6502944Z found 0 vulnerabilities",
           "2026-11-04T12:15:54.2206301Z found 0 vulnerabilities",
@@ -24781,11 +24577,7 @@
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0,
         "sourceJobId": 126562871997,
-        "observedPassCounts": [
-          379,
-          50,
-          5
-        ],
+        "observedPassCounts": [379, 50, 5],
         "auditLogLines": [
           "2026-11-04T12:08:30.6502944Z found 0 vulnerabilities",
           "2026-11-04T12:15:54.2206301Z found 0 vulnerabilities",
@@ -24905,11 +24697,7 @@
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0,
         "sourceJobId": 126562871997,
-        "observedPassCounts": [
-          379,
-          50,
-          5
-        ],
+        "observedPassCounts": [379, 50, 5],
         "auditLogLines": [
           "2026-11-04T12:08:30.6502944Z found 0 vulnerabilities",
           "2026-11-04T12:15:54.2206301Z found 0 vulnerabilities",
@@ -25353,10 +25141,7 @@
       "pinnedNextVersion": "16.4.6",
       "prismaVersion": "6.19.3",
       "effectOverride": "3.22.5 under @prisma/config",
-      "priorAdvisoriesResolved": [
-        "GHSA-mfr8-8qww-v76h",
-        "GHSA-vc7v-qv4w-wrv8"
-      ],
+      "priorAdvisoriesResolved": ["GHSA-mfr8-8qww-v76h", "GHSA-vc7v-qv4w-wrv8"],
       "npmAudit": {
         "productionVulnerabilities": 0,
         "fullVulnerabilities": 0,
@@ -26441,17 +26226,23 @@
   },
   "recentPublicationClosure": {
     "taskId": "EDITOR-01AI",
-    "status": "published_continuity_commit_ci_verified_prior_package_receipt_paired_refreshed_docs_ci_pending",
-    "finalCommit": "5dc4898b766bb179f9f8bf3c08976358d7c1f2c0",
-    "runId": 46877776229,
-    "runNumber": 296,
+    "status": "final_docs_reconciliation_ci_verified_external_receipt_paired",
+    "finalCommit": "9ef85dc1b3434e795f40244b610e28ec8503b2d7",
+    "runId": 47094322587,
+    "runNumber": 307,
     "priorSourcePackage": {
       "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01ai-source.zip",
       "sha256": "b4950acf4f51ccf5eeb0749e14f6eb0ad392689f50829fe4711f4aaa06bc7ff5",
       "bytes": 16680734
     },
     "refreshedSourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01ai-source.zip",
-    "externalReceipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/editor01ai-final-ci-receipt.json"
+    "externalReceipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/editor01ai-final-ci-receipt.json",
+    "finalTree": "00f335bbc22f068949e5cb2b7388ad479adc8df7",
+    "refreshedSourcePackage": {
+      "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01ai-source.zip",
+      "sha256": "c82b489e4fb2f846d285b0b0be2a81048752a59cfa919bb99e3e2258e8b7140f",
+      "bytes": 16684599
+    }
   },
   "editor01aiEvidence": {
     "taskId": "EDITOR-01AI",
@@ -26472,7 +26263,7 @@
     "sourceCommitRunId": 46869908987,
     "sourceCommitConclusion": "success",
     "sourceCommitAllThreeJobsAnd41StepsPassed": true,
-    "status": "continuity_ci_verified_final_docs_reconciliation_pending",
+    "status": "completed_published_ci_verified_package_paired",
     "lastAttemptRunAttempt": 2,
     "sourceCommitRunAttempt": 2,
     "sourceCommitCi": {
@@ -26519,7 +26310,322 @@
       "sourceContextFiles": 752,
       "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/editor01ai-final-ci-receipt.json"
     },
+    "nextAction": "EDITOR-01AI is closed by run #307 and the paired external receipt. EDITOR-01AJ is active; see docs/qa/editor01aj-evidence.json.",
+    "reconciliationCommitCiPending": false,
+    "documentationReconciliationCommit": {
+      "runNumber": 307,
+      "runId": 47094322587,
+      "runAttempt": 1,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/47094322587",
+      "headSha": "9ef85dc1b3434e795f40244b610e28ec8503b2d7",
+      "tree": "00f335bbc22f068949e5cb2b7388ad479adc8df7",
+      "branch": "main",
+      "event": "push",
+      "conclusion": "success",
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "requiredStepsPassed": 41,
+      "jobs": {
+        "nativeApplicationVerification": {
+          "id": 144211134161,
+          "conclusion": "success",
+          "passedSteps": 22,
+          "requiredSteps": 22
+        },
+        "disposableComposeAndNativeRestore": {
+          "id": 144211134493,
+          "conclusion": "success",
+          "passedSteps": 8,
+          "requiredSteps": 8
+        },
+        "nativePopulatedUpgradeAndMigrationRecovery": {
+          "id": 144211133877,
+          "conclusion": "success",
+          "passedSteps": 11,
+          "requiredSteps": 11
+        }
+      },
+      "artifacts": [
+        {
+          "name": "browser-evidence",
+          "id": 15713117724,
+          "sizeBytes": 15654048,
+          "digest": "sha256:fff3ae1a8b10a8759e518992adb850ad1a486a4be5d5c1ee9143c1f021d460be",
+          "bytesInspected": false
+        },
+        {
+          "name": "compose-evidence",
+          "id": 15712792880,
+          "sizeBytes": 17202,
+          "digest": "sha256:5adb17cf5017f35062fe177efb8d0e3cb3d2f32f821f7d919510af8ec2af21fe",
+          "bytesInspected": false
+        },
+        {
+          "name": "postgres-pitr-evidence",
+          "id": 15712582640,
+          "sizeBytes": 3020,
+          "digest": "sha256:56b63d008ec07e2b3efb9770fe832bba5126f21801e74eacbcfff98239ac6e97",
+          "bytesInspected": false
+        },
+        {
+          "name": "native-upgrade-evidence",
+          "id": 15712068289,
+          "sizeBytes": 936,
+          "digest": "sha256:343ec3df31441e862584d723628e5ffcb964ea36093da5a324917095fec0359a",
+          "bytesInspected": false
+        }
+      ],
+      "artifactBytesAndReportsInspected": false
+    },
+    "finalSourcePackage": {
+      "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01ai-source.zip",
+      "commit": "9ef85dc1b3434e795f40244b610e28ec8503b2d7",
+      "tree": "00f335bbc22f068949e5cb2b7388ad479adc8df7",
+      "bytes": 16684599,
+      "sha256": "c82b489e4fb2f846d285b0b0be2a81048752a59cfa919bb99e3e2258e8b7140f",
+      "verifiedSourceFiles": 752,
+      "zipEntries": 753,
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/editor01ai-final-ci-receipt.json"
+    }
+  },
+  "previousLatestStatusBeforeEditor01AJ": {
+    "taskId": "EDITOR-01AI",
+    "status": "continuity_ci_verified_final_docs_reconciliation_pending",
+    "baseCommit": "5dc4898b766bb179f9f8bf3c08976358d7c1f2c0",
+    "changedPaths": [
+      "AGENTS.md",
+      "CHECKPOINT_MANIFEST.json",
+      "PROJECT_CHECKPOINT.json",
+      "PROJECT_STATUS.md",
+      "REQUIREMENTS_MATRIX.md",
+      "START_HERE.md",
+      "docs/ACTIVE_HANDOFF.md",
+      "docs/CHANGELOG.md",
+      "docs/CJK_RENDERING.md",
+      "docs/HANDOFF.md",
+      "docs/PROJECT_STATUS.md",
+      "docs/REQUIREMENTS_MATRIX.md",
+      "docs/RESUME_CONTEXT.md",
+      "docs/SESSION_LOG.md",
+      "docs/TASK_BOARD.md",
+      "docs/VERIFICATION_REPORT.md",
+      "docs/VIDEO_PIPELINE.md",
+      "docs/qa/editor01ai-evidence.json"
+    ],
+    "localVerification": {
+      "physicalWorkerAndRecoveryFocusedTests": "30/30 passed",
+      "cjkVariationSelectorFocusedTest": "1/1 passed",
+      "apiWebProductionBuilds": "passed",
+      "prettierDiffCheck": "Source/test/evidence Prettier and git diff checks passed.",
+      "fullWindowsUnitSuite": "319/443 passed; 124 failed because local render font, FFmpeg librsvg and Python launcher are unavailable",
+      "localCompose": "not run because Docker Desktop Linux engine is unavailable; no user services or volumes touched",
+      "runtimeChanged": false,
+      "liveProvidersUsed": false,
+      "userServicesOrVolumesUsedAsFixtures": false,
+      "antigravityWorktreesTouched": false,
+      "packageHandoffCheck": "Passed: 752 source/context/evidence files; no included-file drift after handoff reconciliation.",
+      "summary": "Recovery fixtures 30/30 and CJK regression 1/1 pass; API/web production builds, syntax, source/test/evidence formatting, package and diff checks passed on the source fix. Full Windows suite remains prerequisite-limited (319/443; local fonts, FFmpeg/librsvg, Python missing). Docker Desktop unavailable; local Compose not run and no user services/volumes were touched."
+    },
+    "publication": {
+      "status": "continuity_ci_verified_final_docs_reconciliation_pending",
+      "exactCi": {
+        "runNumber": 296,
+        "runId": 46877776229,
+        "runAttempt": 1,
+        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46877776229",
+        "headSha": "5dc4898b766bb179f9f8bf3c08976358d7c1f2c0",
+        "tree": "d121cd6bca0dab4e309d3e6b199596f1c58e81f5",
+        "conclusion": "success",
+        "allThreeJobsAndRequiredStepsPassed": true,
+        "requiredStepsPassed": 41,
+        "jobs": {
+          "nativeApplicationVerification": "22/22",
+          "disposableComposeAndNativeRestore": "8/8",
+          "nativePopulatedUpgradeAndMigrationRecovery": "11/11"
+        },
+        "artifactBytesInspected": false
+      },
+      "sourcePackage": {
+        "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01ai-source.zip",
+        "status": "generated_after_checkpoint_reconciliation_crc_and_included_file_digests_verified",
+        "verifiedSourceFiles": 752,
+        "archiveFiles": 753
+      },
+      "finalReceipt": {
+        "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/editor01ai-final-ci-receipt.json",
+        "status": "previous receipt verified for 5dc4898/run 296; refreshed docs-commit receipt pending exact CI"
+      },
+      "requiredJobs": 3,
+      "requiredSteps": 41
+    },
     "nextAction": "Publish the reconciled docs/checkpoint source package; inspect all three jobs and all 41 required steps on that exact commit, then refresh the paired external final receipt. After the receipt closes this package CI, select the next bounded EDITOR-01 increment from docs/TASK_BOARD.md; keep Antigravity-owned A11Y-01 in its separate worktree.",
-    "reconciliationCommitCiPending": true
+    "packageHandoffCheck": "Passed: 752 source/context/evidence files; no included-file drift after handoff reconciliation.",
+    "exactCi": {
+      "runNumber": 296,
+      "runId": 46877776229,
+      "runAttempt": 1,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46877776229",
+      "headSha": "5dc4898b766bb179f9f8bf3c08976358d7c1f2c0",
+      "tree": "d121cd6bca0dab4e309d3e6b199596f1c58e81f5",
+      "conclusion": "success",
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "requiredStepsPassed": 41,
+      "jobs": {
+        "nativeApplicationVerification": "22/22",
+        "disposableComposeAndNativeRestore": "8/8",
+        "nativePopulatedUpgradeAndMigrationRecovery": "11/11"
+      },
+      "artifactBytesInspected": false
+    }
+  },
+  "previousCurrentVerificationBeforeEditor01AJ": {
+    "taskId": "EDITOR-01AI",
+    "status": "continuity_ci_verified_final_docs_reconciliation_pending",
+    "baseCommit": "5dc4898b766bb179f9f8bf3c08976358d7c1f2c0",
+    "changedPaths": [
+      "AGENTS.md",
+      "CHECKPOINT_MANIFEST.json",
+      "PROJECT_CHECKPOINT.json",
+      "PROJECT_STATUS.md",
+      "REQUIREMENTS_MATRIX.md",
+      "START_HERE.md",
+      "docs/ACTIVE_HANDOFF.md",
+      "docs/CHANGELOG.md",
+      "docs/CJK_RENDERING.md",
+      "docs/HANDOFF.md",
+      "docs/PROJECT_STATUS.md",
+      "docs/REQUIREMENTS_MATRIX.md",
+      "docs/RESUME_CONTEXT.md",
+      "docs/SESSION_LOG.md",
+      "docs/TASK_BOARD.md",
+      "docs/VERIFICATION_REPORT.md",
+      "docs/VIDEO_PIPELINE.md",
+      "docs/qa/editor01ai-evidence.json"
+    ],
+    "local": {
+      "physicalWorkerAndRecoveryFocusedTests": "30/30 passed",
+      "cjkVariationSelectorFocusedTest": "1/1 passed",
+      "apiWebProductionBuilds": "passed",
+      "prettierDiffCheck": "Source/test/evidence Prettier and git diff checks passed.",
+      "fullWindowsUnitSuite": "319/443 passed; 124 failed because local render font, FFmpeg librsvg and Python launcher are unavailable",
+      "localCompose": "not run because Docker Desktop Linux engine is unavailable; no user services or volumes touched",
+      "runtimeChanged": false,
+      "liveProvidersUsed": false,
+      "userServicesOrVolumesUsedAsFixtures": false,
+      "antigravityWorktreesTouched": false,
+      "packageHandoffCheck": "Passed: 752 source/context/evidence files; no included-file drift after handoff reconciliation.",
+      "summary": "Recovery fixtures 30/30 and CJK regression 1/1 pass; API/web production builds, syntax, source/test/evidence formatting, package and diff checks passed on the source fix. Full Windows suite remains prerequisite-limited (319/443; local fonts, FFmpeg/librsvg, Python missing). Docker Desktop unavailable; local Compose not run and no user services/volumes were touched."
+    },
+    "publication": {
+      "status": "continuity_ci_verified_final_docs_reconciliation_pending",
+      "exactCi": {
+        "runNumber": 296,
+        "runId": 46877776229,
+        "runAttempt": 1,
+        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46877776229",
+        "headSha": "5dc4898b766bb179f9f8bf3c08976358d7c1f2c0",
+        "tree": "d121cd6bca0dab4e309d3e6b199596f1c58e81f5",
+        "conclusion": "success",
+        "allThreeJobsAndRequiredStepsPassed": true,
+        "requiredStepsPassed": 41,
+        "jobs": {
+          "nativeApplicationVerification": "22/22",
+          "disposableComposeAndNativeRestore": "8/8",
+          "nativePopulatedUpgradeAndMigrationRecovery": "11/11"
+        },
+        "artifactBytesInspected": false
+      },
+      "sourcePackage": {
+        "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01ai-source.zip",
+        "status": "generated_after_checkpoint_reconciliation_crc_and_included_file_digests_verified",
+        "verifiedSourceFiles": 752,
+        "archiveFiles": 753
+      },
+      "finalReceipt": {
+        "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/editor01ai-final-ci-receipt.json",
+        "status": "previous receipt verified for 5dc4898/run 296; refreshed docs-commit receipt pending exact CI"
+      },
+      "requiredJobs": 3,
+      "requiredSteps": 41
+    },
+    "nextAction": "Publish the reconciled docs/checkpoint source package; inspect all three jobs and all 41 required steps on that exact commit, then refresh the paired external final receipt. After the receipt closes this package CI, select the next bounded EDITOR-01 increment from docs/TASK_BOARD.md; keep Antigravity-owned A11Y-01 in its separate worktree.",
+    "exactCi": {
+      "runNumber": 296,
+      "runId": 46877776229,
+      "runAttempt": 1,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46877776229",
+      "headSha": "5dc4898b766bb179f9f8bf3c08976358d7c1f2c0",
+      "tree": "d121cd6bca0dab4e309d3e6b199596f1c58e81f5",
+      "conclusion": "success",
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "requiredStepsPassed": 41,
+      "jobs": {
+        "nativeApplicationVerification": "22/22",
+        "disposableComposeAndNativeRestore": "8/8",
+        "nativePopulatedUpgradeAndMigrationRecovery": "11/11"
+      },
+      "artifactBytesInspected": false
+    },
+    "ciAttempts": [
+      {
+        "runNumber": 291,
+        "runId": 46721130184,
+        "headSha": "cc0515c2633e8c95c97081bc75081d7ab65a97be",
+        "conclusion": "failure",
+        "summary": "Run #291: migration recovery passed 11/11; Compose failed at physical-media-process-expiry after paused workers missed heartbeats during long physical capture; native application flows were cancelled by the 40-minute timeout after 27 minutes media setup. Follow-up keeps workers running behind barriers, adds deterministic orchestration coverage, and raises core timeout to 60 minutes."
+      },
+      {
+        "runNumber": 292,
+        "runId": 46839375444,
+        "headSha": "5d651c47fdddbdcfbacebfe0d6848b339034cc88",
+        "conclusion": "failure",
+        "summary": "Native application and populated upgrade/PITR passed. Compose rejected only bounded heartbeatAt/updatedAt movement during online backup; the follow-up now admits those two clocks only for the exact three live claims and reviewed capture window."
+      },
+      {
+        "runNumber": 293,
+        "runId": 46846375444,
+        "headSha": "4cd3cf12140fcee94c116b29c603a62be9122433",
+        "conclusion": "success",
+        "summary": "All three jobs and all 41 required steps passed (application 22, Compose/native restore 8, populated upgrade/PITR 11)."
+      },
+      {
+        "runNumber": 294,
+        "runId": 46862793799,
+        "headSha": "700ac6b09e4af042a09fa60e0a9491aab45877d3",
+        "conclusion": "failure",
+        "summary": "Native application 22/22 and populated upgrade/PITR 11/11 passed. Compose cleanup failed because source PostgreSQL restarted before worker SIGKILL; the third follow-up now performs that existing kill before source restart and retains expiry checks."
+      },
+      {
+        "runNumber": 295,
+        "runId": 46869908987,
+        "runAttempt": 1,
+        "headSha": "5c2908596f3fc354f8800d7bda47de4c6408f8f4",
+        "conclusion": "failure",
+        "summary": "Application 22/22 and populated upgrade/PITR 11/11 passed; Compose image build failed before recovery with npm registry EIDLETIMEOUT."
+      },
+      {
+        "runNumber": 295,
+        "runId": 46869908987,
+        "runAttempt": 2,
+        "headSha": "5c2908596f3fc354f8800d7bda47de4c6408f8f4",
+        "conclusion": "success",
+        "summary": "Compose/native restore passed 8/8 on retry; all three same-SHA jobs are green for 41/41 required steps."
+      }
+    ],
+    "packageHandoffCheck": "Passed: 752 source/context/evidence files; no included-file drift after handoff reconciliation."
+  },
+  "editor01ajEvidence": {
+    "taskId": "EDITOR-01AJ",
+    "status": "local_implementation_verified_publication_pending",
+    "evidence": "docs/qa/editor01aj-evidence.json",
+    "focusedTestPassed": 1,
+    "apiProductionBuild": "passed",
+    "webProductionBuild": "passed",
+    "packageHandoffCheck": "Passed: 753 source/context/evidence files; no included-file drift. Portable ZIP CRC and included-file SHA-256 checks passed.",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01aj-source.zip",
+    "sourcePackageVerifiedFiles": 753,
+    "sourcePackageArchiveEntries": 754,
+    "requiredCiJobs": 3,
+    "requiredCiSteps": 41,
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/editor01aj-final-ci-receipt.json"
   }
 }
