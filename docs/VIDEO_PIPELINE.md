@@ -2,7 +2,7 @@
 
 ## EDITOR-01AL independent CJK Cmap14 HarfBuzz parity - 2026-12-04
 
-The new regression compares Fontkit CJS/ESM glyph IDs, advances and offsets with the independent HarfBuzz oracle for default and mapped alternate BMP/supplementary selector sequences in the pinned Japanese font. This is test-only; variation-sequence rendering remains fail-closed. The Windows Python alias prevents local oracle execution; native CI installs Python and libharfbuzz0b. Exact AL CI is pending. See docs/qa/editor01al-evidence.json.
+The new regression compares Fontkit CJS/ESM glyph IDs, advances and offsets with the independent HarfBuzz oracle for default and mapped alternate BMP/supplementary selector sequences in the pinned Japanese font. This is test-only; variation-sequence rendering remains fail-closed. The Windows Python alias prevents local oracle execution; native CI installs Python and libharfbuzz0b. Exact source run #315 (47329289677) passed the unfiltered npm test suite; final continuity package CI is pending. See docs/qa/editor01al-evidence.json.
 
 ## EDITOR-01AK Cmap format 14 lookup prerequisite - 2026-12-04
 

@@ -3,13 +3,17 @@
 <!-- EDITOR01AL_CURRENT_START -->
 ## Current: EDITOR-01AL independent CJK variation-selector shaping parity - 2026-12-04
 
-EDITOR-01AK is closed: final continuity commit `7a226636b6976457511ce8c675f1659286ca3d5c` passed exact run #314 (`47317454898`), all three jobs and 41 required steps. Its paired source ZIP is 16,690,186 bytes with SHA-256 `922f5ca2f1a80b87ee2c1e291e8e1868a3b086336af23839e682306832019c6d`; the external receipt is `organic-marketing-os-project-files/editor01ak-final-ci-receipt.json`. Artifact metadata is recorded; artifact bytes/reports remain uninspected.
+EDITOR-01AK is closed: final continuity commit 7a226636b6976457511ce8c675f1659286ca3d5c passed exact run #314 (47317454898), all three jobs and 41 required steps. Its paired source ZIP and external receipt are recorded in docs/qa/editor01ak-evidence.json; artifact metadata is recorded and bytes/reports remain uninspected.
 
-EDITOR-01AL adds a test-only comparison between Fontkit's CJS/ESM layout results and the independent HarfBuzz oracle for default and mapped non-default BMP/supplementary selector sequences in the pinned Japanese font. It checks glyph IDs, advances and offsets. No runtime, dependency or rendering policy changes; CJK variation sequences remain fail-closed.
+EDITOR-01AL adds a test-only comparison between Fontkit CJS/ESM layout results and the independent HarfBuzz oracle for default and mapped non-default BMP/supplementary selector sequences in the pinned Japanese font. It checks glyph IDs, advances and offsets. No runtime, dependency or rendering policy changes; CJK variation sequences remain fail-closed.
 
-Local Fontkit patch/Cmap14 tests pass 2/2 and the existing CJK fail-closed test passes 1/1. The new HarfBuzz oracle test reaches its subprocess but is environment-limited because Windows `python3` resolves to the Microsoft Store alias; CI installs Python and `libharfbuzz0b` and must verify the oracle on the exact commit. See `docs/qa/editor01al-evidence.json`.
+Local Fontkit patch/Cmap14 tests pass 2/2 and the existing CJK fail-closed test passes 1/1. The independent oracle could not run locally because Windows python3 resolves to the Microsoft Store alias. The published application job ran the unfiltered npm test suite over tests/*.test.ts, which includes this regression, and passed.
 
-Next: validate the independent parity test in exact CI, then pair the final source ZIP and receipt. Preserve A11Y-01 in its separate Antigravity worktree. Font fallback rejection, selector-aware grapheme/layout and cache behavior, decoded-frame review, broader script/font/device readability, live-provider, deployed and full-master gates remain open; CI verifies fixtures and does not deploy.
+Implementation commit b03a8946725403fdc0556f4836dc6b0e44d7be82 passed exact GitHub Actions run #315 (47329289677): native application 22/22, Compose/restore 8/8 and populated migration/PITR 11/11, all 41 required steps. Artifact names, IDs and sizes are recorded in docs/qa/editor01al-evidence.json; artifact bytes and reports remain uninspected.
+
+Next: reconcile checkpoint, evidence, task board and session log; regenerate the portable source package and run package_handoff.py --check; then publish the continuity update and inspect all three jobs and 41 required steps on its exact commit. Keep A11Y-01 in its separate Antigravity worktree.
+
+Font fallback rejection, selector-aware grapheme/layout and cache behavior, decoded-frame review, broader script/font/device readability, live-provider, deployed and full-master acceptance remain open. CI verifies fixtures and does not deploy.
 <!-- EDITOR01AL_CURRENT_END -->
 <!-- NOTIFY01P_HISTORY_START -->
 ## Completed: NOTIFY-01P text AI failure notification - 2026-11-30
