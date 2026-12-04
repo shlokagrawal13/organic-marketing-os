@@ -1,0 +1,118 @@
+{
+  "schemaVersion": 1,
+  "taskId": "EDITOR-01AK",
+  "title": "Fontkit Cmap format 14 variation-selector lookup prerequisite",
+  "status": "local_implementation_verified_publication_pending",
+  "recordedLocalDate": "2026-12-04",
+  "previousIncrement": {
+    "taskId": "EDITOR-01AJ",
+    "finalCommit": "af9060b1d1560f2d166a857674f6a4ac8f155f34",
+    "exactCiRun": 47301027836,
+    "exactCiRunNumber": 310,
+    "allThreeJobsAnd41StepsPassed": true,
+    "sourcePackage": {
+      "path": "C:\\Users\\shlok\\Desktop\\organic-marketing-os-project-files\\organic-marketing-os-editor01aj-source.zip",
+      "bytes": 16683825,
+      "sha256": "7f0e9f469f694b6ffaed52cf6263194c48c9cbd7eaef47d490fa2fbfe72e3749",
+      "verifiedFiles": 753,
+      "archiveEntries": 754,
+      "crcAndIncludedFileDigestsVerified": true,
+      "packageHandoffCheck": "passed; 753 source/context/evidence files; no included-file drift"
+    }
+  },
+  "review": {
+    "nextBacklogAction": "Review pinned-font and independent shaping-oracle coverage before proposing CJK variation-sequence rendering.",
+    "pinnedFont": {
+      "path": "tests/fixtures/cjk-fonts.json: jp",
+      "file": "NotoSansCJKjp-Regular.otf",
+      "bytes": 16467736,
+      "sha256": "68a3fc98800b2a27b371f2fb79991daf3633bd89309d4ffaa6946fd587f375b5",
+      "cmapFormat14": true,
+      "selectorRecords": 17
+    },
+    "observedFontkitIssue": {
+      "version": "2.0.4",
+      "detail": "getVariationSelector overwrote the selector-record index with the default-UVS lookup result; a mapped non-default UVS then exited before searching its non-default mapping. The pinned font had distinct mapped alternates for both U+FE00 and U+E0100, but the unpatched CJS/ESM layout returned the base glyph.",
+      "upstreamReference": "https://github.com/foliojs/fontkit/pull/349"
+    }
+  },
+  "scope": {
+    "patch": "Apply the narrow Cmap14 early-return fix through the existing exact-version and upstream-distribution-hash-guarded Fontkit postinstall patch.",
+    "test": "Use the pinned Japanese CJK font to assert default and non-default BMP and supplementary selector glyph IDs through both CommonJS and ES module Fontkit exports.",
+    "rendererContract": "Keep CJK variation selectors fail-closed before font loading, cache, storage, progress and FFmpeg. No variation-sequence renderer support is enabled."
+  },
+  "changedPaths": [
+    "scripts/patch-fontkit.mjs",
+    "tests/fontkit-patch.test.ts",
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "START_HERE.md",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/CJK_RENDERING.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/VIDEO_PIPELINE.md",
+    "docs/qa/editor01aj-evidence.json",
+    "docs/qa/editor01ak-evidence.json"
+  ],
+  "localVerification": {
+    "fontkitPostinstallPatch": {
+      "command": "node scripts/patch-fontkit.mjs",
+      "status": "passed",
+      "scope": "CJS and ESM builds patched only after Fontkit 2.0.4 and exact pristine distribution hashes are confirmed."
+    },
+    "focusedFontkitTests": {
+      "command": "node --import tsx --test --test-concurrency=1 --test-reporter=spec --test-name-pattern='Fontkit postinstall is idempotent|Fontkit Cmap 14 resolves' tests/fontkit-patch.test.ts",
+      "passed": 2,
+      "failed": 0
+    },
+    "existingCjkFailClosedTest": {
+      "command": "node --import tsx --test --test-concurrency=1 --test-reporter=spec --test-name-pattern='CJK variation selectors fail closed' tests/render-cjk-batch.test.ts",
+      "passed": 1,
+      "failed": 0
+    },
+    "apiProductionBuild": "passed",
+    "webProductionBuild": "passed",
+    "prettier": "passed after formatting the changed test",
+    "gitDiffCheck": "passed before continuity updates; rerun before package",
+    "renderedFrameAcceptance": "not claimed; renderer remains fail-closed and the Windows FFmpeg environment lacks librsvg for the related render path",
+    "localCompose": "not run; no project Compose services or volumes were used",
+    "liveProvidersUsed": false,
+    "userServicesOrVolumesUsedAsFixtures": false,
+    "antigravityWorktreesTouched": false,
+    "packageHandoffCheck": "Passed: 754 source/context/evidence files; no included-file drift. Portable ZIP CRC and included-file SHA-256 checks passed."
+  },
+  "publication": {
+    "status": "pending_exact_commit_ci",
+    "requiredJobs": 3,
+    "requiredSteps": 41,
+    "sourceZipPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01ak-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/editor01ak-final-ci-receipt.json",
+    "artifactBytesAndReportsInspected": false,
+    "sourcePackageVerifiedFiles": 754,
+    "sourcePackageArchiveEntries": 755,
+    "sourcePackageCrcAndIncludedFileDigestsVerified": true,
+    "sourcePackageStatus": "generated_crc_and_included_file_sha256_verified_pending_exact_ci"
+  },
+  "acceptanceNeededBeforeRenderingSupport": [
+    "Independent HarfBuzz parity on representative default and non-default BMP/supplementary CJK variation sequences.",
+    "Verified font fallback selection rejects missing UVS mappings instead of silently rendering the base glyph.",
+    "Grapheme, wrapping and layout correctness with selector-containing clusters.",
+    "Cache identity/revision behavior for changed UVS glyph output.",
+    "Decoded render-frame review for multiple locale fonts and deterministic failure before side effects when coverage is absent."
+  ],
+  "openGates": [
+    "CJK variation-sequence burned rendering remains unsupported.",
+    "Broader script/language semantics and physical device/font readability remain open.",
+    "Live-provider, external-delivery, deployed, remote durability/RPO-RTO and full-master acceptance remain open; CI verifies fixtures and does not deploy."
+  ]
+}

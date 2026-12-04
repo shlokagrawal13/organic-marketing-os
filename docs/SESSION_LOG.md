@@ -1,3 +1,13 @@
+## 2026-12-04 - EDITOR-01AJ closure and EDITOR-01AK Cmap14 prerequisite
+
+Read the paired AJ final receipt and verified exact commit af9060b / run #310 (47301027836): all three jobs and 41/41 required steps passed. The external AJ ZIP is 16,683,825 bytes with SHA-256 7f0e9f469f694b6ffaed52cf6263194c48c9cbd7eaef47d490fa2fbfe72e3749; package_handoff.py --check confirms 753 included source/context/evidence files with no drift. Recorded CI artifact metadata only; ZIP bytes and embedded reports remain uninspected under the existing proxy-403 policy.
+
+The next explicit CJK backlog action was to review pinned-font and independent-shaper coverage before proposing variation-sequence rendering. The pinned Noto Sans CJK JP font has cmap format 14 mappings, but Fontkit 2.0.4 returns the base glyph for mapped non-default BMP and supplementary sequences. Its upstream PR #349 describes this lookup defect. Added a narrow CJS/ESM postinstall patch guarded by exact Fontkit version and source digests, plus a regression covering default/non-default mappings in both module exports. Existing render preflight still rejects CJK variation sequences before font/storage/cache/media work; no render support was enabled.
+
+Focused Fontkit patch/Cmap14 tests pass 2/2; the existing CJK fail-closed regression passes 1/1; API/web production builds, focused formatting and diff checks pass. The previously observed Windows FFmpeg/librsvg limitation remains; no local rendered-frame claim is made. No populated services, credentials, volumes, or Antigravity A11Y worktree were touched.
+
+The handoff check verified 754 source/context/evidence files with no drift. Next: commit and publish EDITOR-01AK, inspect all three jobs/41 steps on its exact commit, then pair the external receipt.
+
 ## 2026-12-04 - EDITOR-01AI closure and EDITOR-01AJ modern Lao diagnostics
 
 Fetched origin/main and confirmed the EDITOR-01AI receipt pairs commit 9ef85dc with exact run #307; all three jobs and 41/41 steps passed. The source ZIP and receipt are paired outside the repository, and its recorded hash/size match the local ZIP.

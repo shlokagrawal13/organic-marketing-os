@@ -13,6 +13,7 @@ import { join } from "node:path";
 import { createRequire } from "node:module";
 import { runProcess } from "../packages/core/media";
 import { readRenderFont } from "../packages/core/render-font";
+import { cjkFontPath } from "./fixtures/cjk-batch";
 
 test("Fontkit postinstall is idempotent and rejects partial/unknown/version inputs without modifying another export", async (t) => {
   const dir = await mkdtemp(join(tmpdir(), "mos-fontkit-patch-"));
@@ -73,6 +74,82 @@ test("Fontkit postinstall is idempotent and rejects partial/unknown/version inpu
     await Promise.all(paths.map((path) => readFile(path, "utf8"))),
     originals,
   );
+});
+
+test("Fontkit Cmap 14 resolves non-default BMP and supplementary glyphs while preserving default UVS in CJS/ESM", async () => {
+  const bytes = await readRenderFont(cjkFontPath("jp"));
+  const { create } = await import("fontkit");
+  for (const face of [
+    create(bytes),
+    createRequire(import.meta.url)("fontkit").create(bytes),
+  ] as any[]) {
+    for (const selectorCodePoint of [0xfe00, 0xe0100]) {
+      const selector = face._cmapProcessor.uvs.varSelectors
+        .toArray()
+        .find((record: any) => record.varSelector === selectorCodePoint);
+      assert.ok(
+        selector,
+        `pinned Japanese font covers U+${selectorCodePoint.toString(16)}`,
+      );
+      const alternate = selector.nonDefaultUVS.find((entry: any) => {
+        const baseGlyph = face.glyphForCodePoint(entry.unicodeValue);
+        return (
+          entry.glyphID > 0 &&
+          baseGlyph.id > 0 &&
+          entry.glyphID !== baseGlyph.id
+        );
+      });
+      assert.ok(
+        alternate,
+        "fixture provides a non-default glyph distinct from the base",
+      );
+      const sequence = String.fromCodePoint(
+        alternate.unicodeValue,
+        selectorCodePoint,
+      );
+      assert.deepEqual(
+        face.glyphsForString(sequence).map((glyph: any) => glyph.id),
+        [alternate.glyphID],
+      );
+      assert.deepEqual(
+        face.layout(sequence).glyphs.map((glyph: any) => glyph.id),
+        [alternate.glyphID],
+      );
+
+      let defaultCodePoint: number | undefined;
+      for (const range of selector.defaultUVS || []) {
+        for (
+          let codePoint = range.startUnicodeValue;
+          codePoint <= range.startUnicodeValue + range.additionalCount;
+          codePoint++
+        ) {
+          if (face.glyphForCodePoint(codePoint).id > 0) {
+            defaultCodePoint = codePoint;
+            break;
+          }
+        }
+        if (defaultCodePoint !== undefined) break;
+      }
+      assert.notEqual(
+        defaultCodePoint,
+        undefined,
+        "fixture provides a default UVS",
+      );
+      const defaultSequence = String.fromCodePoint(
+        defaultCodePoint!,
+        selectorCodePoint,
+      );
+      const defaultGlyph = face.glyphForCodePoint(defaultCodePoint!).id;
+      assert.deepEqual(
+        face.glyphsForString(defaultSequence).map((glyph: any) => glyph.id),
+        [defaultGlyph],
+      );
+      assert.deepEqual(
+        face.layout(defaultSequence).glyphs.map((glyph: any) => glyph.id),
+        [defaultGlyph],
+      );
+    }
+  }
 });
 
 test("OpenType mark filtering supports both coverage formats, supersedes attachment class and respects IgnoreMarks in CJS/ESM", async () => {

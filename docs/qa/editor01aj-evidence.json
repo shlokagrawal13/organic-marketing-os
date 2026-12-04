@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "taskId": "EDITOR-01AJ",
   "title": "Modern Lao missing-glyph diagnostics",
-  "status": "local_implementation_verified_publication_pending",
+  "status": "final_published_commit_ci_verified_package_paired",
   "recordedLocalDate": "2026-12-04",
   "previousIncrement": {
     "taskId": "EDITOR-01AI",
@@ -34,7 +34,10 @@
       "U+0EA9",
       "U+0EAC"
     ],
-    "renderPaths": ["onScreenText", "caption"],
+    "renderPaths": [
+      "onScreenText",
+      "caption"
+    ],
     "contract": "If the selected configured font contains a listed code point, shaping must emit a non-empty outline. If no configured font contains it, preflight must reject the grapheme and report the missing code point. .notdef is never accepted.",
     "runtimeChange": "Only the fail-closed missing-grapheme diagnostic includes missing Unicode code points; no font, shaping algorithm, opt-in flag, API, schema, migration or dependency changed.",
     "supportClaim": "No new Lao character rendering support is claimed. Characters absent from configured fonts remain rejected."
@@ -83,15 +86,272 @@
     "packageHandoffCheck": "Passed: 753 source/context/evidence files; no included-file drift. Portable ZIP CRC and included-file SHA-256 checks passed."
   },
   "publication": {
-    "status": "pending_exact_commit_ci",
+    "status": "final_published_commit_ci_verified_package_paired",
     "requiredJobs": 3,
     "requiredSteps": 41,
     "sourceZipPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01aj-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/editor01aj-final-ci-receipt.json",
     "artifactBytesAndReportsInspected": false,
     "sourcePackageVerifiedFiles": 753,
     "sourcePackageArchiveEntries": 754,
-    "sourcePackageCrcAndIncludedFileDigestsVerified": true
+    "sourcePackageCrcAndIncludedFileDigestsVerified": true,
+    "finalCommit": "af9060b1d1560f2d166a857674f6a4ac8f155f34",
+    "finalTree": "753fea7af8d34c28f0cdb53fc21420272801e32d",
+    "finalCommitCi": {
+      "runId": 47301027836,
+      "runNumber": 310,
+      "runAttempt": 1,
+      "commit": "af9060b1d1560f2d166a857674f6a4ac8f155f34",
+      "tree": "753fea7af8d34c28f0cdb53fc21420272801e32d",
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/47301027836",
+      "event": "push",
+      "startedAtUtc": "2026-12-04T08:50:21Z",
+      "completedAtUtc": null,
+      "conclusion": "success",
+      "allThreeJobsAndEveryRequiredStepPassed": true,
+      "requiredSteps": 41,
+      "jobs": [
+        {
+          "name": "Native populated upgrade and migration recovery",
+          "id": 144932318545,
+          "requiredSteps": 11,
+          "conclusion": "success",
+          "allStepsSucceeded": true,
+          "steps": [
+            {
+              "name": "Set up job",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check out source",
+              "conclusion": "success"
+            },
+            {
+              "name": "Set up Node.js",
+              "conclusion": "success"
+            },
+            {
+              "name": "Install dependencies",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify populated native Prisma upgrades and interrupted migration recovery",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify physical PostgreSQL backup and WAL point-in-time recovery",
+              "conclusion": "success"
+            },
+            {
+              "name": "Upload sanitized PostgreSQL PITR evidence",
+              "conclusion": "success"
+            },
+            {
+              "name": "Upload sanitized native upgrade evidence",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Set up Node.js",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Check out source",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "conclusion": "success"
+            }
+          ]
+        },
+        {
+          "name": "Disposable Compose and native restore",
+          "id": 144932317949,
+          "requiredSteps": 8,
+          "conclusion": "success",
+          "allStepsSucceeded": true,
+          "steps": [
+            {
+              "name": "Set up job",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check out source",
+              "conclusion": "success"
+            },
+            {
+              "name": "Set up Node.js",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify complete Compose and native cross-store restore",
+              "conclusion": "success"
+            },
+            {
+              "name": "Upload sanitized Compose evidence",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Set up Node.js",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Check out source",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "conclusion": "success"
+            }
+          ]
+        },
+        {
+          "name": "Native application verification",
+          "id": 144932318321,
+          "requiredSteps": 22,
+          "conclusion": "success",
+          "allStepsSucceeded": true,
+          "steps": [
+            {
+              "name": "Set up job",
+              "conclusion": "success"
+            },
+            {
+              "name": "Initialize containers",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check out source",
+              "conclusion": "success"
+            },
+            {
+              "name": "Set up Node.js",
+              "conclusion": "success"
+            },
+            {
+              "name": "Install dependencies",
+              "conclusion": "success"
+            },
+            {
+              "name": "Set up Java",
+              "conclusion": "success"
+            },
+            {
+              "name": "Install test object storage",
+              "conclusion": "success"
+            },
+            {
+              "name": "Install media dependencies",
+              "conclusion": "success"
+            },
+            {
+              "name": "Install pinned test CJK fonts",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run unit tests",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify bounded small-screen English readability",
+              "conclusion": "success"
+            },
+            {
+              "name": "Audit production dependencies",
+              "conclusion": "success"
+            },
+            {
+              "name": "Audit all dependencies",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify populated upgrade",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify native application flows",
+              "conclusion": "success"
+            },
+            {
+              "name": "Upload browser evidence",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Set up Java",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Set up Node.js",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Check out source",
+              "conclusion": "success"
+            },
+            {
+              "name": "Stop containers",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "conclusion": "success"
+            }
+          ]
+        }
+      ]
+    },
+    "sourcePackage": {
+      "path": "C:\\Users\\shlok\\Desktop\\organic-marketing-os-project-files\\organic-marketing-os-editor01aj-source.zip",
+      "bytes": 16683825,
+      "sha256": "7f0e9f469f694b6ffaed52cf6263194c48c9cbd7eaef47d490fa2fbfe72e3749",
+      "verifiedFiles": 753,
+      "archiveEntries": 754,
+      "crcAndIncludedFileDigestsVerified": true,
+      "packageHandoffCheck": "passed; 753 source/context/evidence files; no included-file drift"
+    },
+    "artifacts": {
+      "count": 4,
+      "metadataFromGitHubActionsApi": [
+        {
+          "id": 15826090844,
+          "name": "browser-evidence",
+          "sizeBytes": 15733758,
+          "digest": "sha256:1dbdbf0e00f1647176ee019a0ea45f6bfbc0bfd0850de6958e85237c732f362c",
+          "expired": false,
+          "createdAtUtc": "2026-12-04T09:07:06Z"
+        },
+        {
+          "id": 15824912401,
+          "name": "compose-evidence",
+          "sizeBytes": 17223,
+          "digest": "sha256:d8a18399a3f64f270666e9e287967bf9c422227b2e1f439b542e80c90d82d1b8",
+          "expired": false,
+          "createdAtUtc": "2026-12-04T09:00:55Z"
+        },
+        {
+          "id": 15823937049,
+          "name": "native-upgrade-evidence",
+          "sizeBytes": 934,
+          "digest": "sha256:9cd6546d3be11eea2de366dda678d931ff0ddc6c110e23bae6b09af4b2c08758",
+          "expired": false,
+          "createdAtUtc": "2026-12-04T08:51:30Z"
+        },
+        {
+          "id": 15823553180,
+          "name": "postgres-pitr-evidence",
+          "sizeBytes": 3017,
+          "digest": "sha256:c9c7fffb7231ad7f737355f0283976822a929661c8ed898e4a0ea17efb9ca44f",
+          "expired": false,
+          "createdAtUtc": "2026-12-04T08:51:29Z"
+        }
+      ],
+      "artifactBytesAndEmbeddedReportsInspected": false,
+      "inspectionGap": "Artifact metadata and upload digests were recorded. Artifact ZIP bytes and embedded reports were not downloaded or inspected; prior artifact-byte routes were proxy-403 blocked, so no policy bypass was attempted."
+    },
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/editor01aj-final-ci-receipt.json"
   },
   "openGates": [
     "Supported CJK variation-sequence rendering remains intentionally unsupported.",

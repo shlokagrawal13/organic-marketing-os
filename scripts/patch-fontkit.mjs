@@ -9,6 +9,9 @@
 // Sinhala retains Indic GSUB; zero GDEF-mark advances before GPOS, matching the
 // HarfBuzz 8.3.0 USE mark-width policy, without a broad shaper replacement:
 // https://github.com/harfbuzz/harfbuzz/blob/8.3.0/src/hb-ot-shaper-use.cc
+// Cmap 14 lookup follows the upstream Fontkit fix described in PR #349. Keep
+// variation sequences blocked in the renderer until full render acceptance.
+// https://github.com/foliojs/fontkit/pull/349
 // Exact upstream hashes make upgrades fail for explicit review.
 import { readFile, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
@@ -65,11 +68,62 @@ const replacements = [
     "(this.shaper.zeroMarkWidths === 'BEFORE_GPOS' || this.plan.script === 'sinh')",
   ],
 ];
+const cmap14Replacements = (source) => {
+  const startMarker =
+      "    getVariationSelector(codepoint, variationSelector) {",
+    endMarker = "    getCharacterSet() {",
+    start = source.indexOf(startMarker),
+    end = source.indexOf(endMarker, start),
+    currentMethod = start >= 0 && end > start ? source.slice(start, end) : "",
+    search = currentMethod.match(
+      /let i = (\(0, [^)]*\))\(selectors, \(x\)=>variationSelector - x\.varSelector\);/,
+    );
+  if (
+    start < 0 ||
+    source.indexOf(startMarker, start + startMarker.length) !== -1 ||
+    end <= start ||
+    !search
+  )
+    throw new Error("Fontkit Cmap 14 variation lookup shape changed.");
+  const binarySearch = search[1];
+  const before = `    getVariationSelector(codepoint, variationSelector) {
+        if (!this.uvs) return 0;
+        let selectors = this.uvs.varSelectors.toArray();
+        let i = ${binarySearch}(selectors, (x)=>variationSelector - x.varSelector);
+        let sel = selectors[i];
+        if (i !== -1 && sel.defaultUVS) i = ${binarySearch}(sel.defaultUVS, (x)=>codepoint < x.startUnicodeValue ? -1 : codepoint > x.startUnicodeValue + x.additionalCount ? 1 : 0);
+        if (i !== -1 && sel.nonDefaultUVS) {
+            i = ${binarySearch}(sel.nonDefaultUVS, (x)=>codepoint - x.unicodeValue);
+            if (i !== -1) return sel.nonDefaultUVS[i].glyphID;
+        }
+        return 0;
+    }
+`;
+  const after = `    getVariationSelector(codepoint, variationSelector) {
+        if (!this.uvs) return 0;
+        const selectors = this.uvs.varSelectors.toArray();
+        let i = ${binarySearch}(selectors, (x)=>variationSelector - x.varSelector);
+        if (i === -1) return 0;
+        const sel = selectors[i];
+        if (sel.defaultUVS) {
+            i = ${binarySearch}(sel.defaultUVS, (x)=>codepoint < x.startUnicodeValue ? -1 : codepoint > x.startUnicodeValue + x.additionalCount ? 1 : 0);
+            if (i !== -1) return 0;
+        }
+        if (sel.nonDefaultUVS) {
+            i = ${binarySearch}(sel.nonDefaultUVS, (x)=>codepoint - x.unicodeValue);
+            if (i !== -1) return sel.nonDefaultUVS[i].glyphID;
+        }
+        return 0;
+    }
+`;
+  return [[before, after]];
+};
 const digest = (s) => createHash("sha256").update(s).digest("hex");
 const pending = [];
 for (const [path, hash] of Object.entries(upstream)) {
   const url = new URL(path, root);
   const current = await readFile(url, "utf8");
+  const cmap14 = cmap14Replacements(current);
   const controls = controlReplacements(current);
   const additions = southeastReplacements(current);
   const previousUAdditions = southeastReplacements(current, {
@@ -78,6 +132,8 @@ for (const [path, hash] of Object.entries(upstream)) {
   let original;
   for (const candidate of [additions, previousUAdditions]) {
     let input = current;
+    for (const [before, after] of [...cmap14].reverse())
+      input = input.split(after).join(before);
     for (const [before, after] of [...controls].reverse())
       input = input.split(after).join(before);
     for (const [before, after] of [...candidate].reverse())
@@ -126,10 +182,22 @@ for (const [path, hash] of Object.entries(upstream)) {
       );
     patched = patched.split(before).join(after);
   }
+  const previousW = patched;
+  for (const [before, after] of cmap14) {
+    if (patched.split(before).length !== 2)
+      throw new Error(`Fontkit Cmap 14 patch target changed: ${path}`);
+    patched = patched.replace(before, after);
+  }
   if (
-    ![original, legacy, previous, previousU, previousV, patched].includes(
-      current,
-    )
+    ![
+      original,
+      legacy,
+      previous,
+      previousU,
+      previousV,
+      previousW,
+      patched,
+    ].includes(current)
   )
     throw new Error(`Fontkit has an unexpected partial patch: ${path}`);
   pending.push({ url, patched, changed: current !== patched });
@@ -138,5 +206,5 @@ for (const [path, hash] of Object.entries(upstream)) {
 for (const { url, patched, changed } of pending)
   if (changed) await writeFile(fileURLToPath(url), patched);
 console.log(
-  "Fontkit 2.0.4 Node shaping patches verified (CJS/ESM: null anchors, mark filtering, Sinhala, Southeast Asian/Tibetan and bounded control shaping).",
+  "Fontkit 2.0.4 Node shaping patches verified (CJS/ESM: null anchors, mark filtering, Sinhala, Southeast Asian/Tibetan, bounded controls and Cmap 14 lookup).",
 );

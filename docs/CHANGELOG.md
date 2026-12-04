@@ -1,3 +1,7 @@
+## EDITOR-01AK Cmap format 14 lookup prerequisite - 2026-12-04
+
+Fixed Fontkit 2.0.4's non-default Unicode variation-selector lookup using the existing version- and SHA-guarded postinstall patch. Regression coverage verifies default and alternate glyph IDs for BMP and supplementary selectors in both CJS and ESM. The renderer remains fail-closed for CJK variation sequences; no rendering support was enabled. Focused patch/Cmap14 tests pass 2/2 and the existing fail-closed test passes 1/1. See docs/qa/editor01ak-evidence.json and https://github.com/foliojs/fontkit/pull/349.
+
 ## EDITOR-01AJ modern Lao missing-glyph diagnostics - 2026-12-04
 
 Added explicit title and caption coverage for fourteen modern Lao letters absent from the recorded test font. Covered characters must emit real outlines; uncovered characters fail closed with their exact Unicode code point. No new Lao rendering support or font was enabled. The only runtime change improves the missing-font error. Focused coverage passes 1/1 with the SHA-verified test font, and API/web production builds and focused formatting pass. A related existing renderVideo check is locally blocked before font preflight because Windows FFmpeg lacks librsvg; exact three-job CI is pending. See docs/qa/editor01aj-evidence.json.
