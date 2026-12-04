@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "taskId": "EDITOR-01AK",
   "title": "Fontkit Cmap format 14 variation-selector lookup prerequisite",
-  "status": "implementation_exact_ci_verified_final_continuity_pending",
+  "status": "completed_published_ci_verified_package_paired",
   "recordedLocalDate": "2026-12-04",
   "previousIncrement": {
     "taskId": "EDITOR-01AJ",
@@ -83,16 +83,16 @@
     "apiProductionBuild": "passed",
     "webProductionBuild": "passed",
     "prettier": "passed after formatting the changed test",
-    "gitDiffCheck": "passed before continuity updates; rerun before package",
+    "gitDiffCheck": "Passed before publication; final continuity commit was clean and package_handoff.py --check passed.",
     "renderedFrameAcceptance": "not claimed; renderer remains fail-closed and the Windows FFmpeg environment lacks librsvg for the related render path",
     "localCompose": "not run; no project Compose services or volumes were used",
     "liveProvidersUsed": false,
     "userServicesOrVolumesUsedAsFixtures": false,
     "antigravityWorktreesTouched": false,
-    "packageHandoffCheck": "Passed after continuity update: 754 source/context/evidence files; no included-file drift. Portable ZIP CRC and included-file SHA-256 checks passed."
+    "packageHandoffCheck": "Passed after final continuity package generation: 754 source/context/evidence files, no included-file drift; ZIP CRC and included-file SHA-256 verified."
   },
   "publication": {
-    "status": "implementation_exact_commit_ci_passed_final_continuity_pending",
+    "status": "completed_published_exact_ci_verified_package_paired",
     "requiredJobs": 3,
     "requiredSteps": 41,
     "sourceZipPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01ak-source.zip",
@@ -101,7 +101,7 @@
     "sourcePackageVerifiedFiles": 754,
     "sourcePackageArchiveEntries": 755,
     "sourcePackageCrcAndIncludedFileDigestsVerified": true,
-    "sourcePackageStatus": "generated_crc_and_included_file_sha256_verified_pending_final_commit_ci",
+    "sourcePackageStatus": "paired_crc_and_sha256_verified",
     "implementationCi": {
       "runNumber": 313,
       "runId": 47312938381,
@@ -138,34 +138,78 @@
     "artifacts": [
       {
         "name": "browser-evidence",
-        "id": 15831081133,
+        "id": 15832322375,
         "displayedSize": "15 MB",
-        "digest": "sha256:b905c84d6236081ea084b0f70918953bd1e47707763ae351bafbfe91d22cac9e",
+        "digest": "sha256:ce2283b7d2aced08a9cc1c745791cd3a03a915ce424303577208d8ac6a53c459",
         "bytesInspected": false
       },
       {
         "name": "compose-evidence",
-        "id": 15829089964,
+        "id": 15832238598,
         "displayedSize": "16.8 KB",
-        "digest": "sha256:f1f68085b8cf275dd678f9affb090dede72d8f91e216199ceafd87881be1ca1e",
+        "digest": "sha256:f2d54e104ae6d5d14173a2628cd3a21455974b6cedc1a74d45f66e7dd0714b05",
         "bytesInspected": false
       },
       {
         "name": "native-upgrade-evidence",
-        "id": 15829332024,
-        "displayedSize": "933 Bytes",
-        "digest": "sha256:469043a7061cad0ea2cd2c136a9c48dbffb48c2964a1729f7a46d22f523bfb7f",
+        "id": 15832445696,
+        "displayedSize": "935 Bytes",
+        "digest": "sha256:dc69ea11a8a1fbdf75a70ffc62af7d6470e46caf8e62554748ed88cc480698ed",
         "bytesInspected": false
       },
       {
         "name": "postgres-pitr-evidence",
-        "id": 15829766617,
+        "id": 15832280929,
         "displayedSize": "2.95 KB",
-        "digest": "sha256:abda905bde7fc17441fd36fe2123edddd8eb0b99f4ec3771b9e7350ed08157af",
+        "digest": "sha256:22cec53740e979c8a199d70cd1c25a5a94c729cc5de1114aa1bab056653d8dca",
         "bytesInspected": false
       }
     ],
-    "finalReceiptStatus": "pending_final_continuity_commit_exact_ci"
+    "finalReceiptStatus": "paired_and_verified",
+    "finalContinuity": {
+      "commit": "7a226636b6976457511ce8c675f1659286ca3d5c",
+      "tree": "5566c230e0fd1ddfcd83d7df50d3eceb537f7d15",
+      "exactCiRunNumber": 314,
+      "exactCiRunId": 47317454898,
+      "exactCiRunAttempt": 1,
+      "exactCiUrl": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/47317454898",
+      "conclusion": "success",
+      "branch": "main",
+      "event": "push",
+      "allThreeJobsAnd41RequiredStepsPassed": true,
+      "requiredStepsPassed": 41,
+      "jobs": [
+        {
+          "name": "Native application verification",
+          "id": 144988015513,
+          "conclusion": "success",
+          "stepsPassed": 22,
+          "requiredSteps": 22
+        },
+        {
+          "name": "Disposable Compose and native restore",
+          "id": 144988015618,
+          "conclusion": "success",
+          "stepsPassed": 8,
+          "requiredSteps": 8
+        },
+        {
+          "name": "Native populated upgrade and migration recovery",
+          "id": 144988015047,
+          "conclusion": "success",
+          "stepsPassed": 11,
+          "requiredSteps": 11
+        }
+      ]
+    },
+    "sourcePackage": {
+      "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01ak-source.zip",
+      "bytes": 16690186,
+      "sha256": "922f5ca2f1a80b87ee2c1e291e8e1868a3b086336af23839e682306832019c6d",
+      "verifiedSourceFiles": 754,
+      "archiveEntries": 755,
+      "crcAndIncludedFileSha256Verified": true
+    }
   },
   "acceptanceNeededBeforeRenderingSupport": [
     "Independent HarfBuzz parity on representative default and non-default BMP/supplementary CJK variation sequences.",
@@ -178,5 +222,7 @@
     "CJK variation-sequence burned rendering remains unsupported.",
     "Broader script/language semantics and physical device/font readability remain open.",
     "Live-provider, external-delivery, deployed, remote durability/RPO-RTO and full-master acceptance remain open; CI verifies fixtures and does not deploy."
-  ]
+  ],
+  "nextTaskId": "EDITOR-01AL",
+  "nextAction": "Complete the independent HarfBuzz parity verification, refresh the portable source ZIP, publish and inspect all three jobs/41 required steps on the exact commit, then pair the external final receipt. Keep variation rendering fail-closed."
 }

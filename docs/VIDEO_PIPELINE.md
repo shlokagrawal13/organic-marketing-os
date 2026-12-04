@@ -1,8 +1,12 @@
 # Video pipeline — 0.9.2
 
+## EDITOR-01AL independent CJK Cmap14 HarfBuzz parity - 2026-12-04
+
+The new regression compares Fontkit CJS/ESM glyph IDs, advances and offsets with the independent HarfBuzz oracle for default and mapped alternate BMP/supplementary selector sequences in the pinned Japanese font. This is test-only; variation-sequence rendering remains fail-closed. The Windows Python alias prevents local oracle execution; native CI installs Python and libharfbuzz0b. Exact AL CI is pending. See docs/qa/editor01al-evidence.json.
+
 ## EDITOR-01AK Cmap format 14 lookup prerequisite - 2026-12-04
 
-The exact-version/hash-guarded Fontkit 2.0.4 postinstall patch now resolves non-default Cmap format 14 glyph mappings while preserving default UVS fallback. The pinned Japanese font regression verifies BMP and supplementary selectors in CJS and ESM. This does not enable variation-sequence rendering: the existing render preflight guard remains unchanged until independent HarfBuzz parity, font fallback, layout/cache and decoded-frame visual checks are accepted. Local focused tests pass 2/2 plus the fail-closed render test 1/1; API/web builds pass. See docs/qa/editor01ak-evidence.json.
+The exact-version/hash-guarded Fontkit 2.0.4 postinstall patch resolves non-default Cmap format 14 glyph mappings while preserving default UVS fallback. The pinned Japanese font regression verifies BMP and supplementary selectors in CJS and ESM. Final continuity commit 7a22663 passed exact run #314 across all three jobs/41 steps; its portable package and external receipt are paired. This does not enable variation-sequence rendering. See docs/qa/editor01ak-evidence.json.
 
 ## EDITOR-01AI CJK variation-sequence fail-closed acceptance - 2026-12-02
 

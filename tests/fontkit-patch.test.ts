@@ -152,6 +152,134 @@ test("Fontkit Cmap 14 resolves non-default BMP and supplementary glyphs while pr
   }
 });
 
+test("Fontkit Cmap 14 default and non-default BMP/supplementary shaping matches independent HarfBuzz", async (t) => {
+  const path = cjkFontPath("jp");
+  const bytes = await readRenderFont(path);
+  const { create } = await import("fontkit");
+  const faces = [
+    create(bytes),
+    createRequire(import.meta.url)("fontkit").create(bytes),
+  ] as any[];
+  const cases: { text: string; label: string }[] = [];
+  const face = faces[0];
+
+  for (const selectorCodePoint of [0xfe00, 0xe0100]) {
+    const selector = face._cmapProcessor.uvs.varSelectors
+      .toArray()
+      .find((record: any) => record.varSelector === selectorCodePoint);
+    assert.ok(
+      selector,
+      `pinned font includes selector U+${selectorCodePoint.toString(16)}`,
+    );
+    const nonDefault = selector.nonDefaultUVS.find((entry: any) => {
+      const base = face.glyphForCodePoint(entry.unicodeValue);
+      return entry.glyphID > 0 && base.id > 0 && entry.glyphID !== base.id;
+    });
+    assert.ok(
+      nonDefault,
+      "pinned font includes a mapped alternate distinct from its base glyph",
+    );
+    cases.push({
+      text: String.fromCodePoint(nonDefault.unicodeValue, selectorCodePoint),
+      label: `non-default U+${selectorCodePoint.toString(16)}`,
+    });
+
+    let defaultCodePoint: number | undefined;
+    for (const range of selector.defaultUVS || []) {
+      for (
+        let codePoint = range.startUnicodeValue;
+        codePoint <= range.startUnicodeValue + range.additionalCount;
+        codePoint++
+      ) {
+        if (face.glyphForCodePoint(codePoint).id > 0) {
+          defaultCodePoint = codePoint;
+          break;
+        }
+      }
+      if (defaultCodePoint !== undefined) break;
+    }
+    assert.notEqual(
+      defaultCodePoint,
+      undefined,
+      "pinned font includes a default UVS mapping",
+    );
+    cases.push({
+      text: String.fromCodePoint(defaultCodePoint!, selectorCodePoint),
+      label: `default U+${selectorCodePoint.toString(16)}`,
+    });
+  }
+
+  const previousScript = process.env.TEST_HB_SCRIPT;
+  const previousLanguage = process.env.TEST_HB_LANGUAGE;
+  process.env.TEST_HB_SCRIPT = "hani";
+  process.env.TEST_HB_LANGUAGE = "ja";
+  let reference: {
+    engine: string;
+    version: string;
+    unitsPerEm: number;
+    runs: any[];
+  };
+  try {
+    reference = JSON.parse(
+      await runProcess(
+        process.env.TEST_HARFBUZZ_PYTHON || "python3",
+        [
+          "tests/fixtures/shaping-reference.py",
+          path,
+          ...cases.map((item) => item.text),
+        ],
+        { timeout: 30000 },
+      ),
+    );
+  } finally {
+    if (previousScript === undefined) delete process.env.TEST_HB_SCRIPT;
+    else process.env.TEST_HB_SCRIPT = previousScript;
+    if (previousLanguage === undefined) delete process.env.TEST_HB_LANGUAGE;
+    else process.env.TEST_HB_LANGUAGE = previousLanguage;
+  }
+
+  assert.equal(reference.engine, "HarfBuzz");
+  assert.ok(reference.version);
+  assert.equal(reference.unitsPerEm, face.unitsPerEm);
+  assert.equal(reference.runs.length, cases.length);
+  for (const shapedFace of faces) {
+    for (let index = 0; index < cases.length; index++) {
+      const sample = cases[index];
+      const expected = reference.runs[index];
+      const actual = shapedFace.layout(sample.text, undefined, "hani", "JAN");
+      assert.deepEqual(
+        actual.glyphs.map((glyph: any) => glyph.id),
+        expected.glyphs.map((glyph: any) => glyph.id),
+        `${sample.label} glyph IDs match HarfBuzz ${reference.version}`,
+      );
+      assert.deepEqual(
+        actual.positions.map((position: any) => ({
+          xAdvance: position.xAdvance,
+          xOffset: position.xOffset,
+          yOffset: position.yOffset,
+        })),
+        expected.glyphs.map((glyph: any) => ({
+          xAdvance: glyph.advance,
+          xOffset: glyph.xOffset,
+          yOffset: glyph.yOffset,
+        })),
+        `${sample.label} advances and offsets match HarfBuzz ${reference.version}`,
+      );
+      assert.equal(
+        actual.advanceWidth,
+        expected.glyphs.reduce(
+          (sum: number, glyph: any) => sum + glyph.advance,
+          0,
+        ),
+        `${sample.label} total advance matches HarfBuzz ${reference.version}`,
+      );
+    }
+  }
+  t.diagnostic(
+    `Cmap 14 matched HarfBuzz ${reference.version}: ${cases.map((item) => item.label).join(", ")} in CJS and ESM.`,
+  );
+});
+
 test("OpenType mark filtering supports both coverage formats, supersedes attachment class and respects IgnoreMarks in CJS/ESM", async () => {
   const path =
     process.env.TEST_KANNADA_FONT_PATH ||

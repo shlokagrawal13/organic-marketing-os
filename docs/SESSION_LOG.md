@@ -1,3 +1,9 @@
+## 2026-12-04 - EDITOR-01AK receipt reconciliation and EDITOR-01AL HarfBuzz parity
+
+Verified the external EDITOR-01AK final receipt: final continuity commit 7a226636b6976457511ce8c675f1659286ca3d5c passed exact run #314 (47317454898), all three jobs and 41/41 steps; its 754-file source package is CRC/SHA verified and paired. Updated the checkpoint and task board to close AK.
+
+Started EDITOR-01AL as a test-only independent HarfBuzz parity check for default and non-default Cmap14 sequences in BMP and supplementary selector ranges, through both Fontkit exports. The existing renderer guard stays unchanged. The two local Fontkit checks pass and the existing fail-closed test passes. The new oracle test cannot run locally because `python3` resolves to the Microsoft Store alias; CI installs Python/libharfbuzz0b. Next: exact own CI on the final AL commit and a paired source ZIP/receipt.
+
 ## 2026-12-04 - EDITOR-01AJ closure and EDITOR-01AK Cmap14 prerequisite
 
 Read the paired AJ final receipt and verified exact commit af9060b / run #310 (47301027836): all three jobs and 41/41 required steps passed. The external AJ ZIP is 16,683,825 bytes with SHA-256 7f0e9f469f694b6ffaed52cf6263194c48c9cbd7eaef47d490fa2fbfe72e3749; package_handoff.py --check confirms 753 included source/context/evidence files with no drift. Recorded CI artifact metadata only; ZIP bytes and embedded reports remain uninspected under the existing proxy-403 policy.
@@ -6,7 +12,7 @@ The next explicit CJK backlog action was to review pinned-font and independent-s
 
 Focused Fontkit patch/Cmap14 tests pass 2/2; the existing CJK fail-closed regression passes 1/1; API/web production builds, focused formatting and diff checks pass. The previously observed Windows FFmpeg/librsvg limitation remains; no local rendered-frame claim is made. No populated services, credentials, volumes, or Antigravity A11Y worktree were touched.
 
-Implementation commit `1c788c7d21b513c5d6d5a0bb8ac9ded1eabc6804` passed exact run #313 (47312938381): all three jobs and 41/41 steps. The earlier package check covered 754 source/context/evidence files; continuity edits now require a fresh package/check, followed by CI on the exact record commit. Artifact metadata is recorded; artifact bytes/reports remain uninspected.
+Implementation commit `1c788c7d21b513c5d6d5a0bb8ac9ded1eabc6804` passed exact run #313 (47312938381). Final continuity commit 7a226636b6976457511ce8c675f1659286ca3d5c passed exact run #314 across all three jobs and 41/41 steps; the final receipt closes its source package. Artifact metadata is recorded; artifact bytes/reports remain uninspected. Continue with EDITOR-01AL.
 
 ## 2026-12-04 - EDITOR-01AI closure and EDITOR-01AJ modern Lao diagnostics
 

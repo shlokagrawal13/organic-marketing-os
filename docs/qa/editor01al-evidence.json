@@ -1,0 +1,111 @@
+{
+  "schemaVersion": 1,
+  "taskId": "EDITOR-01AL",
+  "title": "Independent CJK Cmap14 shaping parity against HarfBuzz",
+  "status": "local_oracle_environment_limited_publication_pending",
+  "recordedLocalDate": "2026-12-04",
+  "previousIncrement": {
+    "taskId": "EDITOR-01AK",
+    "finalCommit": "7a226636b6976457511ce8c675f1659286ca3d5c",
+    "exactCiRun": 47317454898,
+    "exactCiRunNumber": 314,
+    "allThreeJobsAnd41StepsPassed": true,
+    "sourcePackage": {
+      "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01ak-source.zip",
+      "bytes": 16690186,
+      "sha256": "922f5ca2f1a80b87ee2c1e291e8e1868a3b086336af23839e682306832019c6d",
+      "verifiedFiles": 754,
+      "archiveEntries": 755,
+      "crcAndIncludedFileDigestsVerified": true
+    },
+    "finalReceipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/editor01ak-final-ci-receipt.json"
+  },
+  "scope": {
+    "test": "Compare Fontkit CommonJS and ES module layout glyph IDs, xAdvance, x/y offsets and total advance against tests/fixtures/shaping-reference.py using the pinned Japanese font.",
+    "coverage": "Default and mapped non-default Cmap14 sequences for BMP U+FE00 and supplementary U+E0100 selectors.",
+    "rendererContract": "Test-only. CJK variation selectors remain rejected before rendering side effects; no runtime or rendering policy change."
+  },
+  "fixture": {
+    "font": "NotoSansCJKjp-Regular.otf",
+    "bytes": 16467736,
+    "sha256": "68a3fc98800b2a27b371f2fb79991daf3633bd89309d4ffaa6946fd587f375b5",
+    "selectors": ["U+FE00", "U+E0100"],
+    "expectedCases": 4,
+    "exports": ["CommonJS", "ES module"],
+    "oracle": "HarfBuzz through tests/fixtures/shaping-reference.py",
+    "ciProvisioning": "Install media dependencies includes libharfbuzz0b; Python 3 is available in the native CI runner."
+  },
+  "changedPaths": [
+    "tests/fontkit-patch.test.ts",
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "START_HERE.md",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/CJK_RENDERING.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/VIDEO_PIPELINE.md",
+    "docs/qa/editor01ak-evidence.json",
+    "docs/qa/editor01al-evidence.json"
+  ],
+  "localVerification": {
+    "focusedFontkitPatchAndCmap14": {
+      "passed": 2,
+      "failed": 0,
+      "command": "node --import tsx --test --test-concurrency=1 --test-reporter=spec --test-name-pattern='Fontkit postinstall is idempotent|Fontkit Cmap 14 resolves non-default' tests/fontkit-patch.test.ts"
+    },
+    "existingCjkFailClosed": {
+      "passed": 1,
+      "failed": 0,
+      "command": "node --import tsx --test --test-concurrency=1 --test-reporter=spec --test-name-pattern='CJK variation selectors fail closed' tests/render-cjk-batch.test.ts"
+    },
+    "independentHarfBuzzParity": {
+      "status": "environment_limited_not_passed_locally",
+      "command": "node --import tsx --test --test-concurrency=1 --test-reporter=spec --test-name-pattern='Fontkit Cmap 14 default and non-default' tests/fontkit-patch.test.ts",
+      "detail": "The test reaches runProcess, but Windows python3 resolves to the Microsoft Store execution alias and Python reports it is not installed. Independent oracle assertions did not run locally."
+    },
+    "prettier": "passed for scripts/patch-fontkit.mjs, tests/fontkit-patch.test.ts, PROJECT_CHECKPOINT.json and EDITOR QA evidence.",
+    "gitDiffCheck": "passed after final edits before packaging.",
+    "apiWebBuilds": {
+      "api": "passed",
+      "web": "passed"
+    },
+    "liveProvidersUsed": false,
+    "userServicesOrVolumesUsedAsFixtures": false,
+    "antigravityWorktreesTouched": false,
+    "localCompose": "not run; no project services or volumes used",
+    "packageHandoffCheck": "Passed: 755 source/context/evidence files; no included-file drift. Portable ZIP CRC and each included-file SHA-256 passed."
+  },
+  "publication": {
+    "status": "pending_exact_commit_ci",
+    "requiredJobs": 3,
+    "requiredSteps": 41,
+    "sourceZipPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01al-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/editor01al-final-ci-receipt.json",
+    "sourcePackageStatus": "generated_crc_and_included_file_sha256_verified_pending_exact_commit_ci",
+    "artifactBytesAndReportsInspected": false,
+    "sourcePackage": {
+      "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01al-source.zip",
+      "status": "generated_crc_and_included_file_sha256_verified_pending_exact_commit_ci",
+      "verifiedSourceFiles": 755,
+      "archiveEntries": 756,
+      "crcAndIncludedFileSha256Verified": true
+    }
+  },
+  "openGates": [
+    "Exact native CI must execute the HarfBuzz oracle and pass this regression.",
+    "CJK variation rendering remains unsupported and fail-closed.",
+    "Missing-UVS fallback rejection, grapheme/layout, cache identity and decoded-frame visual acceptance remain open.",
+    "Broader script/font/device readability, live-provider, deployed and full-master acceptance remain open."
+  ],
+  "nextAction": "Publish the reviewed EDITOR-01AL changes and inspect all three jobs and 41 required steps on the exact commit; confirm the HarfBuzz parity test runs and passes, then pair the external source ZIP and final receipt."
+}

@@ -1,8 +1,14 @@
+## EDITOR-01AL independent CJK Cmap14 HarfBuzz parity - 2026-12-04
+
+Added a test-only comparison of Fontkit CJS/ESM glyph IDs, advances and offsets against the pinned independent HarfBuzz oracle for default and mapped alternate BMP/supplementary variation-selector sequences. The render policy remains fail-closed. Local oracle execution is blocked because Windows `python3` resolves to the Microsoft Store alias; exact CI installs Python and libharfbuzz0b. EDITOR-01AL awaits its own exact three-job CI and paired source package/receipt.
+
 ## EDITOR-01AK Cmap format 14 lookup prerequisite - 2026-12-04
 
 Fixed Fontkit 2.0.4's non-default Unicode variation-selector lookup using the existing version- and SHA-guarded postinstall patch. Regression coverage verifies default and alternate glyph IDs for BMP and supplementary selectors in both CJS and ESM. The renderer remains fail-closed for CJK variation sequences; no rendering support was enabled. Focused patch/Cmap14 tests pass 2/2 and the existing fail-closed test passes 1/1. See docs/qa/editor01ak-evidence.json and https://github.com/foliojs/fontkit/pull/349.
 
 Implementation commit `1c788c7d21b513c5d6d5a0bb8ac9ded1eabc6804` passed exact GitHub Actions run [#313](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/47312938381), all three jobs and all 41 required steps. The final continuity tree/package and its own exact CI are being prepared; variation rendering remains unsupported.
+
+EDITOR-01AK is now closed: final continuity commit `7a226636b6976457511ce8c675f1659286ca3d5c` passed exact run [#314](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/47317454898), all three jobs and 41/41 steps. Its portable ZIP and external final receipt are paired; artifact metadata is recorded and artifact bytes/reports remain uninspected.
 
 ## EDITOR-01AJ modern Lao missing-glyph diagnostics - 2026-12-04
 
