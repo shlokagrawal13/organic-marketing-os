@@ -7,8 +7,8 @@ Status: **Automated browser/UI fixes implemented and verified in isolated fixtur
 1. **Keyboard Navigation & Focus Management**
    - **`apps/web/app/workspace.tsx`**:
      - Added `tabIndex={-1}` on `<main id="main">` so activating the `"Skip to content"` link transfers keyboard focus to the main landmark.
-     - Added mobile navigation drawer focus management (`aria-expanded`, `aria-controls="workspace-sidebar"`, initial focus movement to `"Close navigation"` on open, `Tab`/`Shift+Tab` focus containment while open, `Escape`/backdrop dismissal, and focus restoration to `"Open navigation"`).
-     - Kept closed off-screen mobile sidebar controls (`<= 760px`) out of keyboard `Tab` order via `tabIndex={-1}` and hid the collapsed `<nav>` via `aria-hidden` while keeping the `Active workspace` `<select>` accessible for responsive tests and layout bounds (`getBoundingClientRect().right <= 0`).
+     - Added mobile navigation drawer focus management (`aria-expanded`, `aria-controls="workspace-sidebar"`, initial focus movement to `"Close navigation"` on open, `Tab`/`Shift+Tab` focus containment while open, `Escape`/backdrop dismissal restoring focus to `"Open navigation"`, and moving focus outside `#workspace-sidebar` to `#main` before closing when a mobile nav item is activated or viewport shrinks below `760px`).
+     - Made the entire collapsed mobile sidebar (`<= 760px`) non-interactive and excluded from the accessibility tree (`inert` + `aria-hidden="true"` on `#workspace-sidebar` plus CSS `visibility: hidden` when collapsed and `tabIndex={-1}` on controls) while restoring full semantics when opened.
    - **`apps/web/app/media-workspace.tsx`**:
      - Fixed the `"Edit asset"` `<dialog>` opening timing so `showModal()` runs in `useEffect` after `editing` mounts content, added `aria-labelledby`, and restored focus to the triggering `"Edit ..."` button on close when connected.
    - **`apps/web/app/content-workspace.tsx` & `apps/web/app/caption-editor.tsx`**:
@@ -31,8 +31,8 @@ Status: **Automated browser/UI fixes implemented and verified in isolated fixtur
      - Applied `className="check-label"` to the settings autosave checkbox label so checkbox alignment matches surrounding checkboxes.
 
 3. **Error States & Live Regions**
-   - **`apps/web/app/auth-ui.tsx`, `workspace-youtube-policy-panel.tsx`, `research-workspace.tsx`, `caption-editor.tsx`**:
-     - Added `aria-invalid` and `aria-describedby` associations linking form inputs to their help text and validation/submission `role="alert"` messages.
+   - **`apps/web/app/auth-ui.tsx`, `apps/web/app/api-client.ts`, `workspace-youtube-policy-panel.tsx`, `research-workspace.tsx`, `caption-editor.tsx`**:
+     - Propagated API `issues` field errors and set `aria-invalid` on auth/workspace setup fields only for matching field validation or duplicate-email conflict errors (leaving generic/transient server errors at the `role="alert"` form level without falsely flagging unrelated inputs), while keeping `aria-describedby` alert associations intact.
    - **`apps/web/app/content-workspace.tsx`, `generated-media-panel.tsx`, `social-connections-panel.tsx`, `youtube-policy-review.tsx`**:
      - Added missing `role="alert"` attributes on campaign dialog, worker offline, AI job, and media-generation job error boxes, and `role="status"` on loading states.
 

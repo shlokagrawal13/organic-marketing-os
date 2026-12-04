@@ -2111,10 +2111,19 @@ details > .form-grid {
   .sidebar {
     transform: translateX(-100%);
     width: 252px;
-    transition: transform 0.18s;
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+      transform 0.18s,
+      visibility 0s linear 0.18s;
   }
   .sidebar.open {
     transform: translateX(0);
+    visibility: visible;
+    pointer-events: auto;
+    transition:
+      transform 0.18s,
+      visibility 0s;
   }
   .workspace-main {
     margin-left: 0;

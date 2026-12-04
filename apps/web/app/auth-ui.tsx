@@ -15,6 +15,7 @@ export function BrandMark() {
     </span>
   );
 }
+type AuthField = "name" | "email" | "password";
 export function AuthUI({
   onDone,
   initialMode = "register",
@@ -27,11 +28,21 @@ export function AuthUI({
   const [mode, setMode] = useState(resetToken ? "reset" : initialMode),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
-    [notice, setNotice] = useState("");
+    [notice, setNotice] = useState(""),
+    [fieldErrors, setFieldErrors] = useState<
+      Partial<Record<AuthField, boolean>>
+    >({});
+  function clearFieldError(field: AuthField) {
+    setFieldErrors((prev) =>
+      prev[field] ? { ...prev, [field]: false } : prev,
+    );
+  }
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setBusy(true);
     setError("");
+    setNotice("");
+    setFieldErrors({});
     const values = Object.fromEntries(new FormData(e.currentTarget));
     try {
       if (mode === "forgot") {
@@ -52,7 +63,23 @@ export function AuthUI({
         onDone();
       }
     } catch (err) {
-      setError((err as Error).message);
+      const apiErr = err as Error & {
+        status?: number;
+        issues?: { fieldErrors?: Record<string, string[] | undefined> };
+      };
+      setError(apiErr.message);
+      const serverFields = apiErr.issues?.fieldErrors;
+      if (serverFields) {
+        setFieldErrors({
+          name: Boolean(serverFields.name?.length),
+          email: Boolean(serverFields.email?.length),
+          password: Boolean(serverFields.password?.length),
+        });
+      } else if (apiErr.status === 409 && mode === "register") {
+        setFieldErrors({ email: true });
+      } else if (apiErr.status === 401 && mode === "login") {
+        setFieldErrors({ email: true, password: true });
+      }
     } finally {
       setBusy(false);
     }
@@ -114,6 +141,7 @@ export function AuthUI({
               setMode(mode === "login" ? "register" : "login");
               setError("");
               setNotice("");
+              setFieldErrors({});
             }}
           >
             {mode === "login" ? "Create account" : "Sign in"}{" "}
@@ -151,8 +179,12 @@ export function AuthUI({
                   minLength={2}
                   maxLength={100}
                   required
-                  aria-invalid={Boolean(error) || undefined}
+                  aria-invalid={fieldErrors.name || undefined}
                   aria-describedby={error ? "auth-form-error" : undefined}
+                  onInvalid={() =>
+                    setFieldErrors((prev) => ({ ...prev, name: true }))
+                  }
+                  onChange={() => clearFieldError("name")}
                   placeholder="Shyam Gupta"
                 />
               </label>
@@ -165,8 +197,12 @@ export function AuthUI({
                   type="email"
                   autoComplete="email"
                   required
-                  aria-invalid={Boolean(error) || undefined}
+                  aria-invalid={fieldErrors.email || undefined}
                   aria-describedby={error ? "auth-form-error" : undefined}
+                  onInvalid={() =>
+                    setFieldErrors((prev) => ({ ...prev, email: true }))
+                  }
+                  onChange={() => clearFieldError("email")}
                   placeholder="you@company.com"
                 />
               </label>
@@ -183,8 +219,12 @@ export function AuthUI({
                   minLength={mode === "login" ? 1 : 12}
                   maxLength={128}
                   required
-                  aria-invalid={Boolean(error) || undefined}
+                  aria-invalid={fieldErrors.password || undefined}
                   aria-describedby={error ? "auth-form-error" : undefined}
+                  onInvalid={() =>
+                    setFieldErrors((prev) => ({ ...prev, password: true }))
+                  }
+                  onChange={() => clearFieldError("password")}
                   placeholder={
                     mode === "login"
                       ? "Your password"
@@ -203,7 +243,11 @@ export function AuthUI({
                 {notice}
               </div>
             )}
-            <button type="submit" className="button primary wide" disabled={busy}>
+            <button
+              type="submit"
+              className="button primary wide"
+              disabled={busy}
+            >
               {busy
                 ? "Please wait…"
                 : mode === "register"
@@ -223,6 +267,7 @@ export function AuthUI({
                   setMode("forgot");
                   setNotice("");
                   setError("");
+                  setFieldErrors({});
                 }}
               >
                 Forgot password?
@@ -239,10 +284,13 @@ export function AuthUI({
 }
 export function WorkspaceSetup({ onDone }: { onDone: () => void }) {
   const [busy, setBusy] = useState(false),
-    [error, setError] = useState("");
+    [error, setError] = useState(""),
+    [nameInvalid, setNameInvalid] = useState(false);
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setBusy(true);
+    setError("");
+    setNameInvalid(false);
     try {
       await api(
         "/organizations",
@@ -251,7 +299,11 @@ export function WorkspaceSetup({ onDone }: { onDone: () => void }) {
       );
       onDone();
     } catch (err) {
-      setError((err as Error).message);
+      const apiErr = err as Error & {
+        issues?: { fieldErrors?: Record<string, string[] | undefined> };
+      };
+      setError(apiErr.message);
+      setNameInvalid(Boolean(apiErr.issues?.fieldErrors?.name?.length));
     } finally {
       setBusy(false);
     }
@@ -276,8 +328,10 @@ export function WorkspaceSetup({ onDone }: { onDone: () => void }) {
               minLength={2}
               maxLength={100}
               required
-              aria-invalid={Boolean(error) || undefined}
+              aria-invalid={nameInvalid || undefined}
               aria-describedby={error ? "workspace-setup-error" : undefined}
+              onInvalid={() => setNameInvalid(true)}
+              onChange={() => setNameInvalid(false)}
               placeholder="Your business or brand"
             />
           </label>
@@ -308,7 +362,11 @@ export function WorkspaceSetup({ onDone }: { onDone: () => void }) {
             </select>
           </label>
           {error && (
-            <div id="workspace-setup-error" role="alert" className="alert error">
+            <div
+              id="workspace-setup-error"
+              role="alert"
+              className="alert error"
+            >
               {error}
             </div>
           )}

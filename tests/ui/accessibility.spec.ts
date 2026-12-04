@@ -171,10 +171,73 @@ test("auth screen preserves visible H1 on desktop/mobile and links form errors w
 
   await page.getByLabel("Email address").fill("missing-user@example.test");
   await page.getByLabel("Password").fill("wrong-password-123");
-  await page.locator("form").getByRole("button", { name: "Sign in" }).click();
 
+  // Generic/transient server errors stay at form level without flagging unrelated inputs aria-invalid
+  await page.route("**/api/auth/login", (route) =>
+    route.fulfill({
+      status: 500,
+      contentType: "application/json",
+      body: JSON.stringify({
+        error: { message: "Something went wrong. Please try again." },
+      }),
+    }),
+  );
+  await page.locator("form").getByRole("button", { name: "Sign in" }).click();
   const alert = page.locator("#auth-form-error");
   await expect(alert).toHaveAttribute("role", "alert");
+  await expect(alert).toContainText("Something went wrong. Please try again.");
+  await expect(page.getByLabel("Email address")).toHaveAttribute(
+    "aria-describedby",
+    "auth-form-error",
+  );
+  await expect(page.getByLabel("Email address")).not.toHaveAttribute(
+    "aria-invalid",
+  );
+  await expect(page.getByLabel("Password")).not.toHaveAttribute("aria-invalid");
+  await page.unroute("**/api/auth/login");
+
+  // Register conflict flags only Email address as aria-invalid, leaving Your name and Password valid
+  const existingEmail = `a11y-dup-${randomUUID()}@example.test`;
+  await page.getByRole("button", { name: "Create account" }).click();
+  await page.getByLabel("Your name").fill("A11Y Duplicate Check");
+  await page.getByLabel("Email address").fill(existingEmail);
+  await page.getByLabel("Password").fill("a11y-strong-password-123");
+  await page.route("**/api/auth/register", (route) =>
+    route.fulfill({
+      status: 409,
+      contentType: "application/json",
+      body: JSON.stringify({
+        error: { message: "An account already exists for this email." },
+      }),
+    }),
+  );
+  await page
+    .locator("form")
+    .getByRole("button", { name: "Create your account" })
+    .click();
+  await expect(alert).toContainText(
+    "An account already exists for this email.",
+  );
+  await expect(page.getByLabel("Email address")).toHaveAttribute(
+    "aria-invalid",
+    "true",
+  );
+  await expect(page.getByLabel("Your name")).not.toHaveAttribute(
+    "aria-invalid",
+  );
+  await expect(page.getByLabel("Password")).not.toHaveAttribute("aria-invalid");
+  await page.getByLabel("Email address").fill(`other-${existingEmail}`);
+  await expect(page.getByLabel("Email address")).not.toHaveAttribute(
+    "aria-invalid",
+  );
+  await page.unroute("**/api/auth/register");
+
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByLabel("Email address").fill("missing-user@example.test");
+  await page.getByLabel("Password").fill("wrong-password-123");
+  await page.locator("form").getByRole("button", { name: "Sign in" }).click();
+  await expect(alert).toHaveAttribute("role", "alert");
+  await expect(alert).toContainText("Email or password is incorrect.");
   await expect(page.getByLabel("Email address")).toHaveAttribute(
     "aria-invalid",
     "true",
@@ -273,6 +336,17 @@ test("skip link, single navigation landmark, aria-current, progress label, group
   await expect(colorsGroup).toBeVisible();
   await expect(colorsGroup.getByLabel("Brand color 1")).toBeVisible();
 
+  // Focus inside desktop sidebar must move outside before sidebar collapses on mobile viewport shrink
+  await page
+    .locator("#workspace-sidebar")
+    .getByRole("button", { name: "Brand Brain", exact: true })
+    .focus();
+  await expect(
+    page
+      .locator("#workspace-sidebar")
+      .getByRole("button", { name: "Brand Brain", exact: true }),
+  ).toBeFocused();
+
   await page.setViewportSize({ width: 390, height: 844 });
   await expect
     .poll(() =>
@@ -281,16 +355,36 @@ test("skip link, single navigation landmark, aria-current, progress label, group
         .evaluate((el) => el.getBoundingClientRect().right),
     )
     .toBeLessThanOrEqual(0);
-  expect(
-    await page
-      .locator("#workspace-sidebar")
-      .getByLabel("Active workspace")
-      .evaluate((el) => el.getAttribute("tabindex")),
-  ).toBe("-1");
-  await expect(page.locator("#workspace-sidebar nav")).toHaveAttribute(
+  await expect(page.locator("#workspace-sidebar")).toHaveAttribute(
     "aria-hidden",
     "true",
   );
+  await expect(page.locator("#workspace-sidebar")).toHaveAttribute("inert", "");
+  expect((await page.locator("#workspace-sidebar").ariaSnapshot()).trim()).toBe(
+    "",
+  );
+  await expect(
+    page.getByRole("complementary", { name: "Workspace navigation" }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("navigation", { name: "Main navigation" }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("combobox", { name: /Active workspace/ }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Close navigation" }),
+  ).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Sign out" })).toHaveCount(0);
+  expect(
+    await page.evaluate(
+      () =>
+        !document
+          .getElementById("workspace-sidebar")
+          ?.contains(document.activeElement),
+    ),
+  ).toBe(true);
+  await expect(page.locator("#main")).toBeFocused();
 
   const menuTrigger = page.getByRole("button", {
     name: "Open navigation",
@@ -305,6 +399,12 @@ test("skip link, single navigation landmark, aria-current, progress label, group
   await page.keyboard.press("Enter");
 
   await expect(menuTrigger).toHaveAttribute("aria-expanded", "true");
+  await expect(
+    page.getByRole("complementary", { name: "Workspace navigation" }),
+  ).toHaveCount(1);
+  await expect(
+    page.getByRole("navigation", { name: "Main navigation" }),
+  ).toHaveCount(1);
   const closeNavBtn = page.getByRole("button", {
     name: "Close navigation",
     exact: true,
@@ -324,6 +424,31 @@ test("skip link, single navigation landmark, aria-current, progress label, group
   await page.keyboard.press("Escape");
   await expect(menuTrigger).toHaveAttribute("aria-expanded", "false");
   await expect(menuTrigger).toBeFocused();
+  await expect(
+    page.getByRole("complementary", { name: "Workspace navigation" }),
+  ).toHaveCount(0);
+
+  // Activating a mobile navigation item closes the drawer and moves focus out onto the main destination
+  await page.keyboard.press("Enter");
+  await expect(closeNavBtn).toBeFocused();
+  const brandNavItem = page
+    .locator("#workspace-sidebar")
+    .getByRole("button", { name: "Brand Brain", exact: true });
+  await brandNavItem.focus();
+  await page.keyboard.press("Enter");
+  await expect(menuTrigger).toHaveAttribute("aria-expanded", "false");
+  await expect(page.locator("#workspace-sidebar")).toHaveAttribute(
+    "aria-hidden",
+    "true",
+  );
+  await expect(page.locator("#workspace-sidebar")).toHaveAttribute("inert", "");
+  await expect(
+    page.getByRole("complementary", { name: "Workspace navigation" }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("heading", { level: 1, name: /Brand Brain/ }),
+  ).toBeVisible();
+  await expect(page.locator("#main")).toBeFocused();
 });
 
 test("dialogs, dynamic storyboard/caption removal, calendar button labels, table headers, and dark/light contrast pass", async ({

@@ -175,37 +175,66 @@ export default function Workspace({
   const [policyDirty, setPolicyDirty] = useState(false);
   const [researchDirty, setResearchDirty] = useState(false);
   const [searchTarget, setSearchTarget] = useState<SearchResult | null>(null);
-  const [notificationContentId, setNotificationContentId] = useState<string | null>(null);
-  const [notificationAiJobId, setNotificationAiJobId] = useState<
+  const [notificationContentId, setNotificationContentId] = useState<
     string | null
   >(null);
-  const [notificationRenderId, setNotificationRenderId] = useState<string | null>(null);
+  const [notificationAiJobId, setNotificationAiJobId] = useState<string | null>(
+    null,
+  );
+  const [notificationRenderId, setNotificationRenderId] = useState<
+    string | null
+  >(null);
   const [orgId, setOrgId] = useState(session.memberships[0].organizationId),
     [view, setView] = useState("dashboard"),
     [navOpen, setNavOpen] = useState(false),
     [mobileViewport, setMobileViewport] = useState(false),
     [dark, setDark] = useState(false);
   const sidebarRef = useRef<HTMLElement>(null);
+  const mainRef = useRef<HTMLElement>(null);
   const mobileMenuRef = useRef<HTMLButtonElement>(null);
   const mobileCloseRef = useRef<HTMLButtonElement>(null);
+  const moveFocusOutOfSidebar = useCallback((preferMenuTrigger = false) => {
+    const sidebar = sidebarRef.current;
+    const active = document.activeElement;
+    const activeInSidebar =
+      sidebar && active instanceof HTMLElement && sidebar.contains(active);
+    if (!preferMenuTrigger && !activeInSidebar) return;
+    if (preferMenuTrigger && mobileMenuRef.current) {
+      mobileMenuRef.current.focus();
+    } else {
+      mainRef.current?.focus();
+    }
+    if (
+      sidebar &&
+      document.activeElement instanceof HTMLElement &&
+      sidebar.contains(document.activeElement)
+    ) {
+      mainRef.current?.focus();
+    }
+  }, []);
   useEffect(() => {
     const mq = window.matchMedia("(max-width: 760px)");
     const update = () => {
+      if (mq.matches) {
+        moveFocusOutOfSidebar(false);
+      } else {
+        setNavOpen(false);
+      }
       setMobileViewport(mq.matches);
-      if (!mq.matches) setNavOpen(false);
     };
     update();
     mq.addEventListener("change", update);
     return () => mq.removeEventListener("change", update);
-  }, []);
+  }, [moveFocusOutOfSidebar]);
   const sidebarCollapsed = mobileViewport && !navOpen;
   const sidebarTabIndex = sidebarCollapsed ? -1 : undefined;
-  const closeNav = useCallback((restoreFocus = false) => {
-    setNavOpen(false);
-    if (restoreFocus) {
-      requestAnimationFrame(() => mobileMenuRef.current?.focus());
-    }
-  }, []);
+  const closeNav = useCallback(
+    (restoreFocus = false) => {
+      moveFocusOutOfSidebar(restoreFocus);
+      setNavOpen(false);
+    },
+    [moveFocusOutOfSidebar],
+  );
   useEffect(() => {
     if (!navOpen) return;
     const focusTimer = requestAnimationFrame(() =>
@@ -469,6 +498,12 @@ export default function Workspace({
     setNotificationRenderId(null);
     setNavVersion((v) => v + 1);
     setView(next);
+    const activeInSidebar =
+      document.activeElement instanceof HTMLElement &&
+      Boolean(sidebarRef.current?.contains(document.activeElement));
+    if (navOpen || (mobileViewport && activeInSidebar)) {
+      mainRef.current?.focus();
+    }
     setNavOpen(false);
     setError("");
     setNotice("");
@@ -643,7 +678,10 @@ export default function Workspace({
       <aside
         id="workspace-sidebar"
         ref={sidebarRef}
+        aria-label="Workspace navigation"
         className={`sidebar ${navOpen ? "open" : ""}`}
+        inert={sidebarCollapsed}
+        aria-hidden={sidebarCollapsed || undefined}
       >
         <div className="wordmark">
           <BrandMark />
@@ -671,37 +709,37 @@ export default function Workspace({
                 tabIndex={sidebarTabIndex}
                 disabled={navigationBusy}
                 aria-describedby="workspace-role-hint"
-              onChange={(e) => {
-                if (e.target.value === orgId) return;
-                if (
-                  (dirty ||
-                    contentDirty ||
-                    policyDirty ||
-                    researchDirty ||
-                    settingsDirty) &&
-                  !confirm("Discard unsaved workspace changes?")
-                )
-                  return;
-                setOrgId(e.target.value);
-                go("dashboard", true);
-                setKnowledgeEpoch((value) => value + 1);
-                loadGeneration.current++;
-                setLoading(true);
-                setBusy(false);
-                setDirty(false);
-                setBrain(null);
-                setProgress({ percent: 0, steps: [] });
-                setVersions([]);
-                setActivity([]);
-              }}
-            >
-              {session.memberships.map((m: Any) => (
-                <option key={m.organizationId} value={m.organizationId}>
-                  {settingsOverrides[m.organizationId]?.name ||
-                    m.organization.name}
-                </option>
-              ))}
-            </select>
+                onChange={(e) => {
+                  if (e.target.value === orgId) return;
+                  if (
+                    (dirty ||
+                      contentDirty ||
+                      policyDirty ||
+                      researchDirty ||
+                      settingsDirty) &&
+                    !confirm("Discard unsaved workspace changes?")
+                  )
+                    return;
+                  setOrgId(e.target.value);
+                  go("dashboard", true);
+                  setKnowledgeEpoch((value) => value + 1);
+                  loadGeneration.current++;
+                  setLoading(true);
+                  setBusy(false);
+                  setDirty(false);
+                  setBrain(null);
+                  setProgress({ percent: 0, steps: [] });
+                  setVersions([]);
+                  setActivity([]);
+                }}
+              >
+                {session.memberships.map((m: Any) => (
+                  <option key={m.organizationId} value={m.organizationId}>
+                    {settingsOverrides[m.organizationId]?.name ||
+                      m.organization.name}
+                  </option>
+                ))}
+              </select>
             </label>
             <small id="workspace-role-hint">
               {member.role.toLowerCase()} workspace
@@ -709,7 +747,10 @@ export default function Workspace({
           </div>
         </div>
         <span className="nav-label">WORKSPACE</span>
-        <nav aria-label="Main navigation" aria-hidden={sidebarCollapsed || undefined}>
+        <nav
+          aria-label="Main navigation"
+          aria-hidden={sidebarCollapsed || undefined}
+        >
           {items.map(({ id, label, icon: Icon }) => (
             <button
               key={id}
@@ -829,7 +870,7 @@ export default function Workspace({
             </span>
           </div>
         </header>
-        <main id="main" className="main-content" tabIndex={-1}>
+        <main id="main" ref={mainRef} className="main-content" tabIndex={-1}>
           {error && (
             <div className="alert error" role="alert">
               {error}

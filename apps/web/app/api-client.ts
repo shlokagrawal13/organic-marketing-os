@@ -20,6 +20,7 @@ export async function api(
       value.error?.message || "Cannot connect. Please try again.",
     );
     (error as any).status = res.status;
+    (error as any).issues = value.error?.issues;
     throw error;
   }
   return value;
