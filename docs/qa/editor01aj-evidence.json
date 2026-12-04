@@ -34,10 +34,7 @@
       "U+0EA9",
       "U+0EAC"
     ],
-    "renderPaths": [
-      "onScreenText",
-      "caption"
-    ],
+    "renderPaths": ["onScreenText", "caption"],
     "contract": "If the selected configured font contains a listed code point, shaping must emit a non-empty outline. If no configured font contains it, preflight must reject the grapheme and report the missing code point. .notdef is never accepted.",
     "runtimeChange": "Only the fail-closed missing-grapheme diagnostic includes missing Unicode code points; no font, shaping algorithm, opt-in flag, API, schema, migration or dependency changed.",
     "supportClaim": "No new Lao character rendering support is claimed. Characters absent from configured fonts remain rejected."
