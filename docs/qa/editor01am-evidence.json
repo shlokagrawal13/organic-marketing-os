@@ -1,0 +1,85 @@
+{
+  "schemaVersion": 1,
+  "taskId": "EDITOR-01AM",
+  "title": "CJK variation-selector grapheme and line-break integrity",
+  "status": "local_verified_publication_pending",
+  "recordedLocalDate": "2026-12-05",
+  "previousIncrement": {
+    "taskId": "EDITOR-01AL",
+    "finalCommit": "4839562d13fec86bbe91a501e82f868fe6a238ef",
+    "exactCiRun": 47382796863,
+    "allThreeJobsAnd41StepsPassed": true,
+    "sourcePackage": {
+      "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01al-source.zip",
+      "bytes": 16698850,
+      "sha256": "8727bc0d59af7e53b2d8b7db41e6d7a6adbcd85c3110e7fdda722aa1e44531ff"
+    },
+    "finalReceipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/editor01al-final-ci-receipt.json"
+  },
+  "scope": {
+    "test": "Verify that renderFontUnits and renderLineBreakUnits keep a base CJK character with each BMP or supplementary variation selector and preserve original text.",
+    "selectors": ["U+FE00", "U+FE0F", "U+E0100", "U+E01EF"],
+    "lineBoundaryOracle": "Intl.Segmenter grapheme boundaries",
+    "runtimeContract": "Test-only. Does not permit variation-sequence rendering or change the existing fail-closed renderer guard."
+  },
+  "changedPaths": [
+    "tests/render-cjk-variation-linebreak.test.ts",
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "START_HERE.md",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/CJK_RENDERING.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/VIDEO_PIPELINE.md",
+    "docs/qa/editor01al-evidence.json",
+    "docs/qa/editor01am-evidence.json"
+  ],
+  "localVerification": {
+    "focusedRegression": {
+      "passed": 1,
+      "failed": 0,
+      "command": "node --import tsx --test --test-concurrency=1 --test-reporter=spec tests/render-cjk-variation-linebreak.test.ts"
+    },
+    "prettier": "passed for the focused test and both QA evidence JSON files; checkpoint JSON parses and retains its pre-existing formatting, which also fails the baseline Prettier check.",
+    "gitDiffCheck": "passed after documentation/checkpoint reconciliation.",
+    "apiOrWebBuild": "not rerun because no runtime/application file changed",
+    "localCompose": "not run; no project service, credential, volume or user data was used",
+    "liveProvidersUsed": false,
+    "userServicesOrVolumesUsedAsFixtures": false,
+    "antigravityWorktreesTouched": false,
+    "packageHandoffCheck": "Passed: 757 source/context/evidence files; no included-file drift. Portable ZIP CRC and each included-file SHA-256 passed (758 archive entries)."
+  },
+  "publication": {
+    "status": "local_verified_publication_pending",
+    "requiredJobs": 3,
+    "requiredSteps": 41,
+    "sourceZipPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01am-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/editor01am-final-ci-receipt.json",
+    "sourcePackageStatus": "generated_crc_and_source_sha_verified_pending_exact_ci_and_external_receipt",
+    "artifactBytesAndReportsInspected": false,
+    "sourcePackage": {
+      "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01am-source.zip",
+      "verifiedSourceFiles": 757,
+      "archiveEntries": 758,
+      "crcAndIncludedFileSha256Verified": true
+    },
+    "packageHandoffCheck": "Passed: 757 source/context/evidence files; no included-file drift. Portable ZIP CRC and each included-file SHA-256 passed (758 archive entries)."
+  },
+  "openGates": [
+    "The exact published EDITOR-01AM commit must pass all three CI jobs and all 41 required steps.",
+    "Variation-sequence rendering remains unsupported and fail-closed.",
+    "Missing-selector font fallback rejection, full layout/cache identity and decoded-frame visual review remain open.",
+    "Broader script/font/device readability, live-provider, deployed and full-master acceptance remain open; CI verifies fixtures and does not deploy."
+  ],
+  "nextAction": "Package check is current. Publish EDITOR-01AM and inspect all three jobs and all 41 required steps on that exact commit; then pair the portable source ZIP with an external final receipt. Keep CJK variation rendering fail-closed."
+}

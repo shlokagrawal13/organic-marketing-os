@@ -1,8 +1,8 @@
 # Video pipeline — 0.9.2
 
-## EDITOR-01AL independent CJK Cmap14 HarfBuzz parity - 2026-12-04
+## EDITOR-01AM CJK variation-selector grapheme and line-break integrity - 2026-12-05
 
-The new regression compares Fontkit CJS/ESM glyph IDs, advances and offsets with the independent HarfBuzz oracle for default and mapped alternate BMP/supplementary selector sequences in the pinned Japanese font. This is test-only; variation-sequence rendering remains fail-closed. The Windows Python alias prevents local oracle execution; native CI installs Python and libharfbuzz0b. Exact source run #315 (47329289677) passed the unfiltered npm test suite; final continuity package CI is pending. See docs/qa/editor01al-evidence.json.
+The new test-only regression verifies that renderFontUnits and renderLineBreakUnits preserve CJK variation-selector graphemes for U+FE00, U+FE0F, U+E0100 and U+E01EF. This is test-only; variation-sequence rendering remains fail-closed. The focused EDITOR-01AM test passes 1/1, and EDITOR-01AL source run #315 plus final continuity run #316 passed all three jobs and 41/41 steps. The AL source ZIP and receipt are paired. See docs/qa/editor01am-evidence.json.
 
 ## EDITOR-01AK Cmap format 14 lookup prerequisite - 2026-12-04
 

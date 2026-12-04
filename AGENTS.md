@@ -1,18 +1,16 @@
-<!-- EDITOR01AL_CURRENT_START -->
-## Current: EDITOR-01AL independent CJK variation-selector shaping parity - 2026-12-04
+<!-- EDITOR01AM_CURRENT_START -->
+## Current: EDITOR-01AM CJK variation-selector grapheme and line-break integrity - 2026-12-05
 
-EDITOR-01AK is closed: final continuity commit 7a226636b6976457511ce8c675f1659286ca3d5c passed exact run #314 (47317454898), all three jobs and 41 required steps. Its paired source ZIP and external receipt are recorded in docs/qa/editor01ak-evidence.json; artifact metadata is recorded and bytes/reports remain uninspected.
+EDITOR-01AL is closed: implementation b03a8946725403fdc0556f4836dc6b0e44d7be82 passed exact run #315 (47329289677), and final continuity commit 4839562d13fec86bbe91a501e82f868fe6a238ef passed exact run #316 (47382796863), all three jobs and 41/41 steps. Its 16,698,850-byte portable ZIP (SHA-256 8727bc0d59af7e53b2d8b7db41e6d7a6adbcd85c3110e7fdda722aa1e44531ff) and external receipt editor01al-final-ci-receipt.json are paired. Artifact metadata is recorded; bytes and reports remain uninspected.
 
-EDITOR-01AL adds a test-only comparison between Fontkit CJS/ESM layout results and the independent HarfBuzz oracle for default and mapped non-default BMP/supplementary selector sequences in the pinned Japanese font. It checks glyph IDs, advances and offsets. No runtime, dependency or rendering policy changes; CJK variation sequences remain fail-closed.
+EDITOR-01AM adds a test-only check that CJK font units and line-break units keep each BMP or supplementary variation selector attached to its base grapheme. It covers U+FE00, U+FE0F, U+E0100 and U+E01EF, checks legal grapheme boundaries, and preserves the original text. No runtime or rendering behavior changes; CJK variation rendering remains fail-closed.
 
-Local Fontkit patch/Cmap14 tests pass 2/2 and the existing CJK fail-closed test passes 1/1. The independent oracle could not run locally because Windows python3 resolves to the Microsoft Store alias. The published application job ran the unfiltered npm test suite over tests/*.test.ts, which includes this regression, and passed.
+The focused EDITOR-01AM regression passes 1/1, and Prettier and diff checks pass for the changed test. API/web behavior, schemas, migrations, dependencies, services, providers and user data are untouched. The new source still requires its own exact three-job/41-step CI and paired package/receipt.
 
-Implementation commit b03a8946725403fdc0556f4836dc6b0e44d7be82 passed exact GitHub Actions run #315 (47329289677): native application 22/22, Compose/restore 8/8 and populated migration/PITR 11/11, all 41 required steps. Artifact names, IDs and sizes are recorded in docs/qa/editor01al-evidence.json; artifact bytes and reports remain uninspected.
+Next: finish EDITOR-01AM QA/checkpoint reconciliation, run package_handoff.py --check, then publish and inspect all three jobs on the exact EDITOR-01AM commit. Pair the portable source package and external receipt after green CI; preserve A11Y-01 in its separate Antigravity worktree.
 
-Next: reconcile checkpoint, evidence, task board and session log; regenerate the portable source package and run package_handoff.py --check; then publish the continuity update and inspect all three jobs and 41 required steps on its exact commit. Keep A11Y-01 in its separate Antigravity worktree.
-
-Font fallback rejection, selector-aware grapheme/layout and cache behavior, decoded-frame review, broader script/font/device readability, live-provider, deployed and full-master acceptance remain open. CI verifies fixtures and does not deploy.
-<!-- EDITOR01AL_CURRENT_END -->
+Variation-sequence rendering remains unsupported. Missing-UVS fallback rejection, broader selector-aware layout/cache behavior, decoded-frame review, wider script/font/device readability, live-provider, deployed and full-master acceptance remain open; CI verifies fixtures and does not deploy.
+<!-- EDITOR01AM_CURRENT_END -->
 <!-- NOTIFY01P_HISTORY_START -->
 ## Completed: NOTIFY-01P text AI failure notification - 2026-11-30
 

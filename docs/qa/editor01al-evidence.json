@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "taskId": "EDITOR-01AL",
   "title": "Independent CJK Cmap14 shaping parity against HarfBuzz",
-  "status": "implementation_ci_verified_continuity_pending",
-  "recordedLocalDate": "2026-12-04",
+  "status": "completed_published_ci_verified_package_paired",
+  "recordedLocalDate": "2026-12-05",
   "previousIncrement": {
     "taskId": "EDITOR-01AK",
     "finalCommit": "7a226636b6976457511ce8c675f1659286ca3d5c",
@@ -86,19 +86,21 @@
     "packageHandoffCheck": "Passed: 755 source/context/evidence files; no included-file drift. Portable ZIP CRC and each included-file SHA-256 passed."
   },
   "publication": {
-    "status": "implementation_ci_verified_continuity_pending",
+    "status": "completed_published_ci_verified_package_paired",
     "requiredJobs": 3,
     "requiredSteps": 41,
     "sourceZipPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01al-source.zip",
     "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/editor01al-final-ci-receipt.json",
-    "sourcePackageStatus": "generated_crc_and_included_file_sha256_verified_pending_final_continuity_ci",
+    "sourcePackageStatus": "crc_and_sha256_verified_paired_with_external_final_receipt",
     "artifactBytesAndReportsInspected": false,
     "sourcePackage": {
       "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01al-source.zip",
-      "status": "generated_crc_and_included_file_sha256_verified_pending_final_continuity_ci",
+      "bytes": 16698850,
+      "sha256": "8727bc0d59af7e53b2d8b7db41e6d7a6adbcd85c3110e7fdda722aa1e44531ff",
       "verifiedSourceFiles": 755,
       "archiveEntries": 756,
-      "crcAndIncludedFileSha256Verified": true
+      "crcAndIncludedFileSha256Verified": true,
+      "packageHandoffCheck": "Passed after publication: 755 source/context/evidence files; no included-file drift."
     },
     "implementationCi": {
       "runNumber": 315,
@@ -194,16 +196,71 @@
     ],
     "finalReceipt": {
       "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/editor01al-final-ci-receipt.json",
-      "status": "pending_final_continuity_ci"
+      "sha256": "45797573c3b240df3594002e8fd3f4f7d569de261a801c5c18c6109aee97ca55",
+      "status": "verified_and_paired"
     },
-    "packageHandoffCheck": "Passed: 755 source/context/evidence files; no included-file drift. Portable ZIP CRC and each included-file SHA-256 passed."
+    "packageHandoffCheck": "Passed: 755 source/context/evidence files; no included-file drift. Portable ZIP CRC and each included-file SHA-256 passed.",
+    "finalContinuity": {
+      "commit": "4839562d13fec86bbe91a501e82f868fe6a238ef",
+      "exactCiRunNumber": 316,
+      "exactCiRunId": 47382796863,
+      "exactCiUrl": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/47382796863",
+      "branch": "main",
+      "jobs": [
+        {
+          "name": "Native application verification",
+          "id": 145215085125,
+          "stepsPassed": 22,
+          "requiredSteps": 22
+        },
+        {
+          "name": "Disposable Compose and native restore",
+          "id": 145215085077,
+          "stepsPassed": 8,
+          "requiredSteps": 8
+        },
+        {
+          "name": "Native populated upgrade and migration recovery",
+          "id": 145215084499,
+          "stepsPassed": 11,
+          "requiredSteps": 11
+        }
+      ],
+      "allThreeJobsAnd41RequiredStepsPassed": true,
+      "artifactMetadata": [
+        {
+          "name": "browser-evidence",
+          "id": 15868615633,
+          "sizeBytes": 15689398,
+          "expired": false
+        },
+        {
+          "name": "compose-evidence",
+          "id": 15865374500,
+          "sizeBytes": 17203,
+          "expired": false
+        },
+        {
+          "name": "native-upgrade-evidence",
+          "id": 15864252036,
+          "sizeBytes": 934,
+          "expired": false
+        },
+        {
+          "name": "postgres-pitr-evidence",
+          "id": 15864162242,
+          "sizeBytes": 3017,
+          "expired": false
+        }
+      ],
+      "artifactBytesAndReportsInspected": false
+    }
   },
   "openGates": [
-    "Final continuity update and portable package still require exact three-job CI; implementation run #315 passed.",
-    "CJK variation rendering remains unsupported and fail-closed.",
-    "Missing-UVS fallback rejection, grapheme/layout, cache identity and decoded-frame visual acceptance remain open.",
+    "CJK variation-sequence rendering remains unsupported and fail-closed.",
+    "Missing-UVS font fallback rejection, selector-aware grapheme/layout and cache identity, and decoded-frame visual review remain open.",
     "Broader script/font/device readability, live-provider, deployed and full-master acceptance remain open."
   ],
-  "nextAction": "Update final continuity checkpoint/evidence, regenerate the portable source ZIP and run package_handoff.py --check, then publish the documentation commit and inspect all three jobs and 41 required steps on that exact commit. Pair the external receipt after its CI succeeds. Keep CJK variation rendering fail-closed.",
+  "nextAction": "Closed by final continuity commit 4839562d13fec86bbe91a501e82f868fe6a238ef and exact run #316 (47382796863), all three jobs and 41/41 steps, with the portable source ZIP and external receipt paired. Continue EDITOR-01AM; keep CJK variation rendering fail-closed.",
   "implementationCommit": "b03a8946725403fdc0556f4836dc6b0e44d7be82"
 }

@@ -1,6 +1,10 @@
+## EDITOR-01AM CJK selector grapheme and line-break integrity - 2026-12-05
+
+Added a test-only regression proving CJK font units and line-break units keep BMP and supplementary variation selectors attached to the base grapheme and preserve the original code points. The four tested selectors are U+FE00, U+FE0F, U+E0100 and U+E01EF. The focused test passes 1/1; runtime and rendering policy are unchanged, and CJK variation rendering remains fail-closed. Exact source CI and the paired final package/receipt remain pending.
+
 ## EDITOR-01AL independent CJK Cmap14 HarfBuzz parity - 2026-12-04
 
-Added a test-only comparison of Fontkit CJS/ESM glyph IDs, advances and offsets against the pinned independent HarfBuzz oracle for default and mapped alternate BMP/supplementary variation-selector sequences. The render policy remains fail-closed. Local oracle execution is blocked because Windows `python3` resolves to the Microsoft Store alias; exact CI installs Python and libharfbuzz0b. Implementation b03a8946725403fdc0556f4836dc6b0e44d7be82 passed exact run #315 (47329289677): application 22/22, Compose 8/8 and populated migration/PITR 11/11. The unfiltered npm test step passed; artifact metadata is recorded and bytes/reports remain uninspected. The final continuity package and receipt still need their own exact three-job CI.
+Added a test-only comparison of Fontkit CJS/ESM glyph IDs, advances and offsets against the pinned independent HarfBuzz oracle for default and mapped alternate BMP/supplementary variation-selector sequences. The render policy remains fail-closed. Local oracle execution is blocked because Windows `python3` resolves to the Microsoft Store alias; exact CI installs Python and libharfbuzz0b. Implementation b03a8946725403fdc0556f4836dc6b0e44d7be82 passed exact run #315 (47329289677): application 22/22, Compose 8/8 and populated migration/PITR 11/11. The unfiltered npm test step passed; artifact metadata is recorded and bytes/reports remain uninspected. Final continuity commit 4839562 passed exact run #316 across all three jobs and 41/41 steps. The external package and receipt are paired.
 
 ## EDITOR-01AK Cmap format 14 lookup prerequisite - 2026-12-04
 

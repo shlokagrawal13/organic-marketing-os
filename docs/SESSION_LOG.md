@@ -1,3 +1,9 @@
+## 2026-12-05 - EDITOR-01AL closure and EDITOR-01AM start
+
+EDITOR-01AL source b03a894 passed exact run #315 and final continuity commit 4839562 passed exact run #316, all three jobs and 41/41 steps. The paired portable ZIP is 16,698,850 bytes, SHA-256 8727bc0d59af7e53b2d8b7db41e6d7a6adbcd85c3110e7fdda722aa1e44531ff; external receipt editor01al-final-ci-receipt.json closes its pending own-CI status. Artifact metadata is recorded; bytes and reports remain uninspected.
+
+Started EDITOR-01AM as a test-only CJK variation-selector grapheme/line-break preservation regression for BMP and supplementary selectors. The focused test passes 1/1; CJK variation rendering remains fail-closed. Exact CI and paired package/receipt are pending.
+
 ## 2026-12-04 - EDITOR-01AK receipt reconciliation and EDITOR-01AL HarfBuzz parity
 
 Verified the external EDITOR-01AK final receipt: final continuity commit 7a226636b6976457511ce8c675f1659286ca3d5c passed exact run #314 (47317454898), all three jobs and 41/41 steps; its 754-file source package is CRC/SHA verified and paired. Updated the checkpoint and task board to close AK.

@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "project": "Organic Marketing OS",
   "applicationVersion": "0.9.2",
-  "checkpointRevision": "editor01al-implementation-ci-verified-continuity-pending-20261204",
-  "savedAtUtc": "2026-12-04T17:01:23Z",
-  "currentMilestone": "EDITOR-01AK closed by exact run #314 and paired package. EDITOR-01AL implementation b03a894 passed exact run #315, all three jobs and 41 steps; continuity package verification remains in progress. CJK variation rendering remains fail-closed.",
-  "activeTaskId": "EDITOR-01AL",
+  "checkpointRevision": "editor01am-local-verified-publication-pending-20261205",
+  "savedAtUtc": "2026-12-04T19:00:07Z",
+  "currentMilestone": "EDITOR-01AL is closed by exact runs #315 and #316 with its paired source ZIP and receipt. EDITOR-01AM adds test-only CJK variation-selector grapheme/line-break coverage (focused 1/1); its exact three-job CI and paired package are pending. Variation rendering remains fail-closed.",
+  "activeTaskId": "EDITOR-01AM",
   "workInProgress": true,
   "policy01bRecovery": {
     "baseCommit": "d1fe69b6b0ac4af3c36f3045e4df8434bd7d7938",
@@ -74,8 +74,8 @@
     "publicCommit": "da352cb78355ca98a985288d82ca84995018b382",
     "publicTree": "71563c7c27216d0ffc3ef32233998821881b157f"
   },
-  "nextTaskId": "EDITOR-01AL",
-  "nextAction": "Update final continuity checkpoint/evidence, regenerate the portable source ZIP and run package_handoff.py --check, then publish the documentation commit and inspect all three jobs and 41 required steps on that exact commit. Pair the external receipt after its CI succeeds. Keep CJK variation rendering fail-closed.",
+  "nextTaskId": "EDITOR-01AM",
+  "nextAction": "Package check is current. Publish EDITOR-01AM and inspect all three jobs and all 41 required steps on that exact commit; then pair the portable source ZIP with an external final receipt. Keep CJK variation rendering fail-closed.",
   "userIntent": [
     "Build the full supplied V3 specification while preserving the existing architecture.",
     "Do routine implementation and verification independently; do not assign routine testing to the user.",
@@ -84,7 +84,7 @@
     "Use a NEW repository for this project. The existing shlokagrawal13/OrganicMarketing is a different project and must not be reused (explicit correction 2026-09-27 IST)."
   ],
   "localChangedPaths": [
-    "tests/fontkit-patch.test.ts",
+    "tests/render-cjk-variation-linebreak.test.ts",
     "AGENTS.md",
     "CHECKPOINT_MANIFEST.json",
     "PROJECT_CHECKPOINT.json",
@@ -102,8 +102,8 @@
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
     "docs/VIDEO_PIPELINE.md",
-    "docs/qa/editor01ak-evidence.json",
-    "docs/qa/editor01al-evidence.json"
+    "docs/qa/editor01al-evidence.json",
+    "docs/qa/editor01am-evidence.json"
   ],
   "sourceOfTruth": {
     "spec": "docs/MASTER_SPEC.md",
@@ -7736,7 +7736,7 @@
       "id": "EDITOR-01",
       "state": "ready_for_local_work",
       "title": "Advanced production editing",
-      "completedIncrement": "EDITOR-01A through AH are published and exact native CI verified. EDITOR-01AI adds bounded CJK variation-sequence fail-closed test coverage; broader editor scope remains partial, including variation-sequence rendering support, other scripts/semantics, fonts/devices, ASR/audio, custom effects, platform text and semantic asset reuse."
+      "completedIncrement": "EDITOR-01A through EDITOR-01AL are published and exact native CI verified. EDITOR-01AM adds a test-only CJK variation-selector grapheme and line-break preservation regression, locally verified 1/1 and awaiting exact CI/package. Broader editor scope remains partial, including variation-sequence rendering support, other scripts/semantics, fonts/devices, ASR/audio, custom effects, platform text and semantic asset reuse."
     },
     {
       "id": "RESEARCH-01",
@@ -8066,14 +8066,24 @@
     },
     {
       "id": "EDITOR-01AL",
-      "state": "implementation_ci_verified_continuity_pending",
+      "state": "completed_published_ci_verified_package_paired",
       "title": "Test-only independent HarfBuzz parity for default and mapped alternate Cmap14 BMP/supplementary sequences through Fontkit CJS/ESM.",
-      "currentBlocker": "Implementation run #315 passed all three jobs and 41 steps; final continuity CI and the paired package/receipt remain pending.",
-      "nextAction": "Reconcile checkpoint and evidence, regenerate the portable ZIP, publish the continuity update, and inspect all three jobs and 41 required steps on that exact commit.",
+      "currentBlocker": null,
+      "nextAction": "Closed by final continuity commit 4839562d13fec86bbe91a501e82f868fe6a238ef and exact run #316 (47382796863), all three jobs and 41/41 steps, with the paired portable ZIP and external receipt.",
       "currentEvidence": "docs/qa/editor01al-evidence.json"
+    },
+    {
+      "id": "EDITOR-01AM",
+      "state": "local_verified_publication_pending",
+      "title": "CJK variation-selector grapheme and line-break integrity",
+      "currentBlocker": "Awaiting exact three-job/41-step CI and paired portable source package/final receipt.",
+      "completedIncrement": "Test-only regression covers BMP and supplementary variation selectors in renderFontUnits and renderLineBreakUnits, preserves source code points and asserts grapheme-safe boundaries; focused test passes 1/1.",
+      "currentEvidence": "docs/qa/editor01am-evidence.json",
+      "nextAction": "Package check is current. Publish EDITOR-01AM and inspect all three jobs and all 41 required steps on that exact commit; then pair the portable source ZIP with an external final receipt. Keep CJK variation rendering fail-closed."
     }
   ],
   "lastChanges": [
+    "2026-12-05 EDITOR-01AL closed by exact run #316 and paired external source ZIP/receipt. Started EDITOR-01AM as test-only CJK variation-selector grapheme/line-break coverage for four BMP/supplementary selectors; focused 1/1 passes. Exact AM CI and package receipt are pending; variation rendering remains fail-closed.",
     "2026-12-02 EDITOR-01AI source commit 5c2908596f3fc354f8800d7bda47de4c6408f8f4 passed run #295 attempt 2: all three jobs and 41/41 required steps (22 application, 8 Compose/native restore, 11 populated upgrade/PITR). Attempt 1 hit registry.npmjs.org EIDLETIMEOUT during image build before Compose recovery; attempt 2 passed the failed Compose job. Artifact bytes/reports remain uninspected; final continuity CI and receipt remain pending.",
     "2026-12-02 EDITOR-01AI run #294 on 700ac6b passed native application 22/22 and populated upgrade/PITR 11/11; Compose cleanup failed because source PostgreSQL restarted before outer SIGKILL and a live claim disappeared. Third follow-up invokes that same kill callback before source restart; recovery fixtures 30/30 and CJK 1/1 pass. Portable source ZIP and 752-file package check are current; fresh exact CI pending.",
     "2026-12-02 EDITOR-01AI exact source commit 4cd3cf12140fcee94c116b29c603a62be9122433 passed run #293: all three jobs and 41/41 steps (application 22, Compose 8, populated upgrade/PITR 11). Artifact metadata recorded, bytes/reports uninspected. Final continuity/package exact CI remains.",
@@ -8260,11 +8270,11 @@
   },
   "checkpointVerificationEvidence": "docs/qa/editor01al-evidence.json",
   "latestStatus": {
-    "taskId": "EDITOR-01AL",
-    "status": "implementation_ci_verified_continuity_pending",
-    "baseCommit": "7a226636b6976457511ce8c675f1659286ca3d5c",
+    "taskId": "EDITOR-01AM",
+    "status": "local_verified_publication_pending",
+    "baseCommit": "4839562d13fec86bbe91a501e82f868fe6a238ef",
     "changedPaths": [
-      "tests/fontkit-patch.test.ts",
+      "tests/render-cjk-variation-linebreak.test.ts",
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
       "PROJECT_CHECKPOINT.json",
@@ -8282,24 +8292,21 @@
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
       "docs/VIDEO_PIPELINE.md",
-      "docs/qa/editor01ak-evidence.json",
-      "docs/qa/editor01al-evidence.json"
+      "docs/qa/editor01al-evidence.json",
+      "docs/qa/editor01am-evidence.json"
     ],
     "localVerification": {
-      "focusedFontkitPatchAndCmap14": "passed 2/2",
-      "existingCjkFailClosed": "passed 1/1",
-      "independentHarfBuzzParity": "not passed locally; python3 resolves to Microsoft Store alias, exact native CI must execute oracle",
-      "apiBuild": "passed",
-      "webBuild": "passed",
-      "prettier": "passed for changed code/checkpoint/evidence files",
-      "gitDiffCheck": "passed",
-      "packageHandoffCheck": "Passed: 755 source/context/evidence files; no included-file drift. Portable ZIP CRC and each included-file SHA-256 passed.",
+      "focusedRegression": "passed 1/1: tests/render-cjk-variation-linebreak.test.ts",
+      "prettier": "passed for the focused test and both QA evidence JSON files; checkpoint JSON parses and retains its pre-existing formatting, which also fails the baseline Prettier check.",
+      "gitDiffCheck": "passed after documentation/checkpoint reconciliation.",
+      "packageHandoffCheck": "Passed: 757 source/context/evidence files; no included-file drift. Portable ZIP CRC and each included-file SHA-256 passed (758 archive entries).",
+      "apiOrWebBuild": "not rerun; this increment changes tests/docs only",
       "localCompose": "not run; no project services or volumes used",
       "liveProvidersUsed": false,
       "userServicesOrVolumesUsedAsFixtures": false,
       "antigravityWorktreesTouched": false
     },
-    "nextAction": "Update final continuity checkpoint/evidence, regenerate the portable source ZIP and run package_handoff.py --check, then publish the documentation commit and inspect all three jobs and 41 required steps on that exact commit. Pair the external receipt after its CI succeeds. Keep CJK variation rendering fail-closed."
+    "nextAction": "Package check is current. Publish EDITOR-01AM and inspect all three jobs and all 41 required steps on that exact commit; then pair the portable source ZIP with an external final receipt. Keep CJK variation rendering fail-closed."
   },
   "previousLatestStatus": {
     "taskId": "EDITOR-01AG",
@@ -8863,9 +8870,9 @@
     ]
   },
   "activeTask": {
-    "id": "EDITOR-01AL",
-    "title": "Independent CJK Cmap14 shaping parity against HarfBuzz",
-    "status": "implementation_ci_verified_continuity_pending"
+    "id": "EDITOR-01AM",
+    "title": "CJK variation-selector grapheme and line-break integrity",
+    "status": "local_verified_publication_pending"
   },
   "workspaceRecovery": {
     "status": "POLICY01B_exact_source_recovered_and_freshly_verified",
@@ -9536,11 +9543,11 @@
     "liveGoogleGrantOrPost": false
   },
   "currentVerification": {
-    "taskId": "EDITOR-01AL",
-    "status": "implementation_ci_verified_continuity_pending",
-    "baseCommit": "7a226636b6976457511ce8c675f1659286ca3d5c",
+    "taskId": "EDITOR-01AM",
+    "status": "local_verified_publication_pending",
+    "baseCommit": "4839562d13fec86bbe91a501e82f868fe6a238ef",
     "changedPaths": [
-      "tests/fontkit-patch.test.ts",
+      "tests/render-cjk-variation-linebreak.test.ts",
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
       "PROJECT_CHECKPOINT.json",
@@ -9558,78 +9565,29 @@
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
       "docs/VIDEO_PIPELINE.md",
-      "docs/qa/editor01ak-evidence.json",
-      "docs/qa/editor01al-evidence.json"
+      "docs/qa/editor01al-evidence.json",
+      "docs/qa/editor01am-evidence.json"
     ],
     "local": {
-      "focusedFontkitPatchAndCmap14": "passed 2/2",
-      "existingCjkFailClosed": "passed 1/1",
-      "independentHarfBuzzParity": "not passed locally; python3 resolves to Microsoft Store alias, exact native CI must execute oracle",
-      "apiBuild": "passed",
-      "webBuild": "passed",
-      "prettier": "passed for changed code/checkpoint/evidence files",
-      "gitDiffCheck": "passed",
-      "packageHandoffCheck": "Passed: 755 source/context/evidence files; no included-file drift. Portable ZIP CRC and each included-file SHA-256 passed.",
+      "focusedRegression": "passed 1/1: tests/render-cjk-variation-linebreak.test.ts",
+      "prettier": "passed for the focused test and both QA evidence JSON files; checkpoint JSON parses and retains its pre-existing formatting, which also fails the baseline Prettier check.",
+      "gitDiffCheck": "passed after documentation/checkpoint reconciliation.",
+      "packageHandoffCheck": "Passed: 757 source/context/evidence files; no included-file drift. Portable ZIP CRC and each included-file SHA-256 passed (758 archive entries).",
+      "apiOrWebBuild": "not rerun; this increment changes tests/docs only",
       "localCompose": "not run; no project services or volumes used",
       "liveProvidersUsed": false,
       "userServicesOrVolumesUsedAsFixtures": false,
       "antigravityWorktreesTouched": false
     },
     "publication": {
-      "status": "implementation_ci_verified_continuity_pending",
-      "previousVerifiedCi": {
-        "commit": "7a226636b6976457511ce8c675f1659286ca3d5c",
-        "tree": "5566c230e0fd1ddfcd83d7df50d3eceb537f7d15",
-        "exactCiRunNumber": 314,
-        "exactCiRunId": 47317454898,
-        "exactCiRunAttempt": 1,
-        "exactCiUrl": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/47317454898",
-        "conclusion": "success",
-        "branch": "main",
-        "event": "push",
-        "allThreeJobsAnd41RequiredStepsPassed": true,
-        "requiredStepsPassed": 41,
-        "jobs": [
-          {
-            "name": "Native application verification",
-            "id": 144988015513,
-            "conclusion": "success",
-            "stepsPassed": 22,
-            "requiredSteps": 22
-          },
-          {
-            "name": "Disposable Compose and native restore",
-            "id": 144988015618,
-            "conclusion": "success",
-            "stepsPassed": 8,
-            "requiredSteps": 8
-          },
-          {
-            "name": "Native populated upgrade and migration recovery",
-            "id": 144988015047,
-            "conclusion": "success",
-            "stepsPassed": 11,
-            "requiredSteps": 11
-          }
-        ]
-      },
-      "sourcePackage": {
-        "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01al-source.zip",
-        "status": "generated_crc_and_included_file_sha256_verified_pending_final_continuity_ci",
-        "verifiedSourceFiles": 755,
-        "archiveEntries": 756,
-        "crcAndIncludedFileSha256Verified": true
-      },
-      "finalReceipt": {
-        "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/editor01al-final-ci-receipt.json",
-        "status": "pending_final_continuity_ci"
-      },
+      "status": "local_verified_publication_pending",
       "requiredJobs": 3,
       "requiredSteps": 41,
-      "artifactBytesInspected": false
+      "sourceZipPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01am-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/editor01am-final-ci-receipt.json",
+      "artifactBytesAndReportsInspected": false
     },
-    "nextAction": "Update final continuity checkpoint/evidence, regenerate the portable source ZIP and run package_handoff.py --check, then publish the documentation commit and inspect all three jobs and 41 required steps on that exact commit. Pair the external receipt after its CI succeeds. Keep CJK variation rendering fail-closed.",
-    "packageHandoffCheck": "Passed: 755 source/context/evidence files; no included-file drift. Portable ZIP CRC and each included-file SHA-256 passed."
+    "nextAction": "Package check is current. Publish EDITOR-01AM and inspect all three jobs and all 41 required steps on that exact commit; then pair the portable source ZIP with an external final receipt. Keep CJK variation rendering fail-closed."
   },
   "social01PolicyReview": {
     "status": "local_verified_not_published",
@@ -26940,7 +26898,7 @@
   },
   "editor01alEvidence": {
   "taskId": "EDITOR-01AL",
-  "status": "implementation_ci_verified_continuity_pending",
+  "status": "completed_published_ci_verified_package_paired",
   "evidence": "docs/qa/editor01al-evidence.json",
   "baseCommit": "7a226636b6976457511ce8c675f1659286ca3d5c",
   "implementationCommit": "b03a8946725403fdc0556f4836dc6b0e44d7be82",
@@ -27039,13 +26997,63 @@
   },
   "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01al-source.zip",
   "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/editor01al-final-ci-receipt.json",
-  "nextAction": "Update final continuity checkpoint/evidence, regenerate the portable source ZIP and run package_handoff.py --check, then publish the documentation commit and inspect all three jobs and 41 required steps on that exact commit. Pair the external receipt after its CI succeeds. Keep CJK variation rendering fail-closed.",
+  "nextAction": "Closed by final continuity commit 4839562d13fec86bbe91a501e82f868fe6a238ef and exact run #316 (47382796863), all three jobs and 41/41 steps, with the paired portable ZIP and external receipt.",
   "packageHandoffCheck": "Passed: 755 source/context/evidence files; no included-file drift. Portable ZIP CRC and each included-file SHA-256 passed.",
-  "sourcePackageStatus": "generated_crc_and_included_file_sha256_verified_pending_final_continuity_ci",
+  "sourcePackageStatus": "crc_and_sha_verified_paired_with_external_final_receipt",
   "artifactBytesAndReportsInspected": false
 ,
     "sourcePackageVerifiedFiles": 755
   ,
-    "sourcePackageArchiveEntries": 756
+    "sourcePackageArchiveEntries": 756,
+  "finalContinuityCommit": "4839562d13fec86bbe91a501e82f868fe6a238ef",
+  "finalCiRunId": 47382796863,
+  "finalCiAllThreeJobsAnd41StepsPassed": true,
+  "finalReceiptSha256": "45797573c3b240df3594002e8fd3f4f7d569de261a801c5c18c6109aee97ca55"
+  },
+  "editor01amEvidence": {
+    "taskId": "EDITOR-01AM",
+    "status": "local_verified_publication_pending",
+    "title": "CJK variation-selector grapheme and line-break integrity",
+    "evidence": "docs/qa/editor01am-evidence.json",
+    "baseCommit": "4839562d13fec86bbe91a501e82f868fe6a238ef",
+    "changedPaths": [
+      "tests/render-cjk-variation-linebreak.test.ts",
+      "AGENTS.md",
+      "CHECKPOINT_MANIFEST.json",
+      "PROJECT_CHECKPOINT.json",
+      "PROJECT_STATUS.md",
+      "REQUIREMENTS_MATRIX.md",
+      "START_HERE.md",
+      "docs/ACTIVE_HANDOFF.md",
+      "docs/CHANGELOG.md",
+      "docs/CJK_RENDERING.md",
+      "docs/HANDOFF.md",
+      "docs/PROJECT_STATUS.md",
+      "docs/REQUIREMENTS_MATRIX.md",
+      "docs/RESUME_CONTEXT.md",
+      "docs/SESSION_LOG.md",
+      "docs/TASK_BOARD.md",
+      "docs/VERIFICATION_REPORT.md",
+      "docs/VIDEO_PIPELINE.md",
+      "docs/qa/editor01al-evidence.json",
+      "docs/qa/editor01am-evidence.json"
+    ],
+    "localVerification": {
+      "focusedRegression": "passed 1/1: tests/render-cjk-variation-linebreak.test.ts",
+      "prettier": "passed for the focused test and both QA evidence JSON files; checkpoint JSON parses and retains its pre-existing formatting, which also fails the baseline Prettier check.",
+      "gitDiffCheck": "passed after documentation/checkpoint reconciliation.",
+      "packageHandoffCheck": "Passed: 757 source/context/evidence files; no included-file drift. Portable ZIP CRC and each included-file SHA-256 passed (758 archive entries).",
+      "apiOrWebBuild": "not rerun; this increment changes tests/docs only",
+      "localCompose": "not run; no project services or volumes used",
+      "liveProvidersUsed": false,
+      "userServicesOrVolumesUsedAsFixtures": false,
+      "antigravityWorktreesTouched": false
+    },
+    "requiredCiJobs": 3,
+    "requiredCiSteps": 41,
+    "variationSequenceRendererRemainsFailClosed": true,
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01am-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/editor01am-final-ci-receipt.json",
+    "nextAction": "Package check is current. Publish EDITOR-01AM and inspect all three jobs and all 41 required steps on that exact commit; then pair the portable source ZIP with an external final receipt. Keep CJK variation rendering fail-closed."
   }
 }
