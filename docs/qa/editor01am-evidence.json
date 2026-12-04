@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "taskId": "EDITOR-01AM",
   "title": "CJK variation-selector grapheme and line-break integrity",
-  "status": "local_verified_publication_pending",
+  "status": "implementation_exact_commit_ci_passed_final_continuity_pending",
   "recordedLocalDate": "2026-12-05",
   "previousIncrement": {
     "taskId": "EDITOR-01AL",
@@ -15,6 +15,62 @@
       "sha256": "8727bc0d59af7e53b2d8b7db41e6d7a6adbcd85c3110e7fdda722aa1e44531ff"
     },
     "finalReceipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/editor01al-final-ci-receipt.json"
+  },
+  "implementationCi": {
+    "commit": "906eea59cbf3267018e7884038cf448002737858",
+    "branch": "main",
+    "runNumber": 317,
+    "runId": 47405462243,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/47405462243",
+    "conclusion": "success",
+    "allThreeJobsAnd41RequiredStepsPassed": true,
+    "jobs": [
+      {
+        "name": "Native application verification",
+        "id": 145294710880,
+        "stepsPassed": 22,
+        "requiredSteps": 22
+      },
+      {
+        "name": "Disposable Compose and native restore",
+        "id": 145294710825,
+        "stepsPassed": 8,
+        "requiredSteps": 8
+      },
+      {
+        "name": "Native populated upgrade and migration recovery",
+        "id": 145294710119,
+        "stepsPassed": 11,
+        "requiredSteps": 11
+      }
+    ],
+    "artifactMetadata": [
+      {
+        "name": "browser-evidence",
+        "id": 15879629389,
+        "sizeBytes": 15701362,
+        "digest": "sha256:604b2ab22a7c12dce89138e051da349f1e5227ccdfb790b74a11e183d66624f9"
+      },
+      {
+        "name": "compose-evidence",
+        "id": 15879054409,
+        "sizeBytes": 17229,
+        "digest": "sha256:8a3ae7d14ca08580ab80dfbd2ee348fe1c1496c6a096f4e83d8f0b202ac8268a"
+      },
+      {
+        "name": "native-upgrade-evidence",
+        "id": 15879659042,
+        "sizeBytes": 936,
+        "digest": "sha256:31685eb4ad21c6dddc6a3c17f7c269e39898e0b5adde45314c6bd9bc4cd2fd23"
+      },
+      {
+        "name": "postgres-pitr-evidence",
+        "id": 15880256562,
+        "sizeBytes": 3017,
+        "digest": "sha256:8936292dda2f7b331341c88b8341cfdc26ccfeb5ff84ed61f22995d19a0fb4c5"
+      }
+    ],
+    "artifactBytesAndReportsInspected": false
   },
   "scope": {
     "test": "Verify that renderFontUnits and renderLineBreakUnits keep a base CJK character with each BMP or supplementary variation selector and preserve original text.",
@@ -60,12 +116,12 @@
     "packageHandoffCheck": "Passed: 757 source/context/evidence files; no included-file drift. Portable ZIP CRC and each included-file SHA-256 passed (758 archive entries)."
   },
   "publication": {
-    "status": "local_verified_publication_pending",
+    "status": "implementation_exact_commit_ci_passed_final_continuity_pending",
     "requiredJobs": 3,
     "requiredSteps": 41,
     "sourceZipPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01am-source.zip",
     "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/editor01am-final-ci-receipt.json",
-    "sourcePackageStatus": "generated_crc_and_source_sha_verified_pending_exact_ci_and_external_receipt",
+    "sourcePackageStatus": "refreshed_continuity_package_generated_crc_and_included_file_sha_verified_pending_own_exact_ci_and_external_receipt",
     "artifactBytesAndReportsInspected": false,
     "sourcePackage": {
       "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01am-source.zip",
@@ -76,10 +132,10 @@
     "packageHandoffCheck": "Passed: 757 source/context/evidence files; no included-file drift. Portable ZIP CRC and each included-file SHA-256 passed (758 archive entries)."
   },
   "openGates": [
-    "The exact published EDITOR-01AM commit must pass all three CI jobs and all 41 required steps.",
+    "The reconciled continuity/checkpoint commit must pass its own all-three-job/41-step CI and be paired with a refreshed external final receipt.",
     "Variation-sequence rendering remains unsupported and fail-closed.",
     "Missing-selector font fallback rejection, full layout/cache identity and decoded-frame visual review remain open.",
     "Broader script/font/device readability, live-provider, deployed and full-master acceptance remain open; CI verifies fixtures and does not deploy."
   ],
-  "nextAction": "Package check is current. Publish EDITOR-01AM and inspect all three jobs and all 41 required steps on that exact commit; then pair the portable source ZIP with an external final receipt. Keep CJK variation rendering fail-closed."
+  "nextAction": "Publish the reconciled checkpoint/evidence and refreshed source package, inspect all three jobs and 41 required steps on that exact commit, then pair the external final receipt. Keep CJK variation rendering fail-closed."
 }

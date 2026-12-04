@@ -1,6 +1,6 @@
 ## EDITOR-01AM CJK selector grapheme and line-break integrity - 2026-12-05
 
-Added a test-only regression proving CJK font units and line-break units keep BMP and supplementary variation selectors attached to the base grapheme and preserve the original code points. The four tested selectors are U+FE00, U+FE0F, U+E0100 and U+E01EF. The focused test passes 1/1; runtime and rendering policy are unchanged, and CJK variation rendering remains fail-closed. Exact source CI and the paired final package/receipt remain pending.
+Added a test-only regression proving CJK font units and line-break units keep BMP and supplementary variation selectors attached to the base grapheme and preserve the original code points. The four tested selectors are U+FE00, U+FE0F, U+E0100 and U+E01EF. The focused test passes 1/1; runtime and rendering policy are unchanged, and CJK variation rendering remains fail-closed. Implementation commit `906eea59cbf3267018e7884038cf448002737858` passed exact run [#317](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/47405462243), all three jobs and 41/41 steps. Artifact metadata is recorded; bytes/reports remain uninspected. The checkpoint/receipt reconciliation requires its own exact CI and paired refreshed package/receipt.
 
 ## EDITOR-01AL independent CJK Cmap14 HarfBuzz parity - 2026-12-04
 

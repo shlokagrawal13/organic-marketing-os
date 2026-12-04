@@ -5,9 +5,9 @@ EDITOR-01AL is closed: implementation b03a8946725403fdc0556f4836dc6b0e44d7be82 p
 
 EDITOR-01AM adds a test-only check that CJK font units and line-break units keep each BMP or supplementary variation selector attached to its base grapheme. It covers U+FE00, U+FE0F, U+E0100 and U+E01EF, checks legal grapheme boundaries, and preserves the original text. No runtime or rendering behavior changes; CJK variation rendering remains fail-closed.
 
-The focused EDITOR-01AM regression passes 1/1, and Prettier and diff checks pass for the changed test. API/web behavior, schemas, migrations, dependencies, services, providers and user data are untouched. The new source still requires its own exact three-job/41-step CI and paired package/receipt.
+The EDITOR-01AM implementation commit `906eea59cbf3267018e7884038cf448002737858` passed exact GitHub Actions run [#317](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/47405462243), all three jobs and all 41 required steps (22 application, 8 Compose/restore and 11 populated-upgrade/PITR). The focused regression passes 1/1. Artifact metadata is recorded; artifact bytes/reports remain uninspected. This continuity reconciliation and refreshed source package require their own exact three-job/41-step CI and paired external receipt. No runtime, schema, migration, dependency, provider or user-data behavior changed.
 
-Next: finish EDITOR-01AM QA/checkpoint reconciliation, run package_handoff.py --check, then publish and inspect all three jobs on the exact EDITOR-01AM commit. Pair the portable source package and external receipt after green CI; preserve A11Y-01 in its separate Antigravity worktree.
+Next: refresh the checkpoint/evidence and portable source package, publish this continuity update, inspect all three jobs and 41 steps on its exact commit, then pair the external final receipt. Preserve A11Y-01 in its separate Antigravity worktree and keep CJK variation rendering fail-closed.
 
 Variation-sequence rendering remains unsupported. Missing-UVS fallback rejection, broader selector-aware layout/cache behavior, decoded-frame review, wider script/font/device readability, live-provider, deployed and full-master acceptance remain open; CI verifies fixtures and does not deploy.
 <!-- EDITOR01AM_CURRENT_END -->
@@ -1212,7 +1212,7 @@ incrementally with independent implementation and verification.
    `docs/TASK_BOARD.md` and the relevant domain document.
 2. Run `python3 scripts/package_handoff.py --check`. Preserve and inspect any drift
    before editing. Do not overwrite user changes, `.env` or populated volumes.
-3. Use the recorded `nextTaskId`/`nextAction`. EDITOR-01AK is closed by final continuity commit 7a22663 and exact run #314, paired with its external ZIP/receipt. EDITOR-01AL is active for independent HarfBuzz parity checks; variation rendering remains fail-closed. Keep Antigravity-owned A11Y-01 work in its separate worktree.
+3. Use the recorded `nextTaskId`/`nextAction`. EDITOR-01AM implementation commit 906eea5 passed exact run #317; finish the continuity/checkpoint package and verify its own three-job CI before selecting the next bounded editor gap. CJK variation rendering remains fail-closed. Keep Antigravity-owned A11Y-01 work in its separate worktree.
    MEDIA-01D and MEDIA-LIVE-01 retain their separate follow-up scope.
 4. Keep Next.js, NestJS, PostgreSQL/Prisma, Redis/BullMQ, private S3 and FFmpeg.
    `docs/MASTER_SPEC.md` and all prior migrations are preserved.
