@@ -1,18 +1,16 @@
 # Active handoff - EDITOR-01AM CJK variation-selector grapheme and line-break integrity
 
-<!-- EDITOR01AM_CURRENT_START -->
-## Current: EDITOR-01AM CJK variation-selector grapheme and line-break integrity - 2026-12-05
+<!-- EDITOR01AN_CURRENT_START -->
+## Current: EDITOR-01AN CJK missing-UVS fallback rejection - 2026-12-06
 
-EDITOR-01AL is closed: implementation b03a8946725403fdc0556f4836dc6b0e44d7be82 passed exact run #315 (47329289677), and final continuity commit 4839562d13fec86bbe91a501e82f868fe6a238ef passed exact run #316 (47382796863), all three jobs and 41/41 steps. Its 16,698,850-byte portable ZIP (SHA-256 8727bc0d59af7e53b2d8b7db41e6d7a6adbcd85c3110e7fdda722aa1e44531ff) and external receipt editor01al-final-ci-receipt.json are paired. Artifact metadata is recorded; bytes and reports remain uninspected.
+EDITOR-01AM is closed: final commit b186ee563eba99242473ecef567d5de42d8d2d53 passed exact GitHub Actions run [#318](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/47412212279), all three jobs and all 41 required steps (22 application, 8 Compose/restore, 11 populated-upgrade/PITR). Its 16,704,043-byte portable source ZIP (SHA-256 0a21774969eb76965e9b4add36744f3dbf948f21832833f6e19ca7094fb9a645) and external receipt editor01am-final-ci-receipt.json are paired in organic-marketing-os-project-files. Artifact metadata is recorded; artifact bytes/reports remain uninspected.
 
-EDITOR-01AM adds a test-only check that CJK font units and line-break units keep each BMP or supplementary variation selector attached to its base grapheme. It covers U+FE00, U+FE0F, U+E0100 and U+E01EF, checks legal grapheme boundaries, and preserves the original text. No runtime or rendering behavior changes; CJK variation rendering remains fail-closed.
+EDITOR-01AN makes the patched Fontkit Cmap 14 lookup return .notdef for a selector/base pair that has neither a default nor an explicit non-default mapping, instead of silently using the base glyph. Default UVS still uses the base cmap glyph, and explicitly mapped non-default UVS still uses its mapped glyph. CJS and ESM regressions cover BMP U+FE00 and supplementary U+E0100. The product renderer still rejects all CJK variation sequences before rendering; this work does not enable variation output.
 
-The EDITOR-01AM implementation commit `906eea59cbf3267018e7884038cf448002737858` passed exact GitHub Actions run [#317](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/47405462243), all three jobs and all 41 required steps (22 application, 8 Compose/restore and 11 populated-upgrade/PITR). The focused regression passes 1/1. Artifact metadata is recorded; artifact bytes/reports remain uninspected. This continuity reconciliation and refreshed source package require their own exact three-job/41-step CI and paired external receipt. No runtime, schema, migration, dependency, provider or user-data behavior changed.
+Local verification: Fontkit postinstall idempotence plus mapped/default and missing-selector Cmap 14 regressions pass; the CJK fail-closed render guard and grapheme-safe line-break regression pass. Node syntax, Prettier and diff checks pass. A broader selected Fontkit batch could not run four unrelated font cases because the local environment lacks their Kannada fixture fonts; those cases remain covered by CI. No application build or Compose run was needed for this patch-level change, and no user services, volumes, credentials or Antigravity worktrees were used. No schema, migration, lockfile, provider or saved user data changed.
 
-Next: refresh the checkpoint/evidence and portable source package, publish this continuity update, inspect all three jobs and 41 steps on its exact commit, then pair the external final receipt. Preserve A11Y-01 in its separate Antigravity worktree and keep CJK variation rendering fail-closed.
-
-Variation-sequence rendering remains unsupported. Missing-UVS fallback rejection, broader selector-aware layout/cache behavior, decoded-frame review, wider script/font/device readability, live-provider, deployed and full-master acceptance remain open; CI verifies fixtures and does not deploy.
-<!-- EDITOR01AM_CURRENT_END -->
+EDITOR-01AN is locally verified and awaits publication, a fresh exact-commit run of all three CI jobs/41 required steps, and its paired external source package/receipt. Keep CJK variation rendering fail-closed. Full selector-aware layout/cache identity, decoded-frame visual review, broader script/font/device readability, live-provider, deployed and full-master acceptance remain open; CI verifies fixtures and does not deploy.
+<!-- EDITOR01AN_CURRENT_END -->
 <!-- NOTIFY01P_HISTORY_START -->
 ## Completed: NOTIFY-01P text AI failure notification - 2026-11-30
 

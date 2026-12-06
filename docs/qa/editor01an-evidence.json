@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "taskId": "EDITOR-01AN",
+  "title": "CJK missing-UVS fallback rejection",
+  "status": "implementation_locally_verified_native_ci_pending",
+  "recordedLocalDate": "2026-12-06",
+  "baseCommit": "b186ee563eba99242473ecef567d5de42d8d2d53",
+  "behavior": {
+    "missingVariationPair": "Cmap 14 returns .notdef for a base/selector pair absent from both defaultUVS and nonDefaultUVS, preventing silent base-glyph fallback.",
+    "defaultVariationPair": "A declared default UVS continues through the base cmap mapping.",
+    "explicitVariationPair": "A declared non-default UVS continues to return the exact mapped glyph ID.",
+    "renderer": "CJK variation sequences remain rejected by product preflight before render work; variation rendering is not enabled.",
+    "cases": ["BMP U+FE00", "Supplementary U+E0100"],
+    "moduleExports": ["CJS", "ESM"]
+  },
+  "localVerification": {
+    "redReproduction": "Before the patch, U+4E00+U+FE00 returned base glyph 9481 instead of .notdef.",
+    "fontkitPostinstallIdempotence": "passed",
+    "mappedDefaultAndMissingCmap14": "2/2 passed in CJS and ESM",
+    "rendererFailClosed": "1/1 passed; no render/storage/cache work was reached",
+    "graphemeLineBreak": "1/1 passed",
+    "nodeSyntax": "passed",
+    "prettier": "passed for scripts/patch-fontkit.mjs and tests/fontkit-patch.test.ts",
+    "gitDiffCheck": "passed",
+    "packageHandoffCheck": "Passed after final checkpoint/evidence edits: 758 source/context/evidence files; ZIP CRC and all included-file SHA-256 values were verified.",
+    "environmentLimit": "A broader selected Fontkit run had four unrelated cases unable to load the missing local Kannada fixture fonts. The CJK and postinstall tests passed; full CI installs the pinned font fixtures.",
+    "apiOrWebBuild": "not run; CI will run full required application verification",
+    "localCompose": "not run; no project services or volumes used",
+    "liveProvidersUsed": false,
+    "userServicesOrVolumesUsedAsFixtures": false,
+    "antigravityWorktreesTouched": false
+  },
+  "requiredCiJobs": 3,
+  "requiredCiSteps": 41,
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01an-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/editor01an-final-ci-receipt.json",
+  "artifactBytesAndReportsInspected": false,
+  "openGates": [
+    "This exact EDITOR-01AN commit still requires all three CI jobs and 41 required steps.",
+    "CJK variation rendering remains fail-closed until complete selector-aware layout/cache and decoded-frame acceptance passes.",
+    "Broader script/font/device readability, live-provider, deployed and full-master acceptance remain open; CI verifies fixtures and does not deploy."
+  ],
+  "nextAction": "Finish continuity evidence and source packaging, publish the reviewed commit, inspect all three jobs/41 steps on that exact commit, then pair the external final receipt.",
+  "publication": {
+    "status": "source_package_generated_crc_and_file_sha_verified_exact_ci_pending",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01an-source.zip",
+    "verifiedSourceFiles": 758,
+    "archiveEntries": 759,
+    "packageHandoffCheck": "Passed after final checkpoint/evidence edits: 758 source/context/evidence files; ZIP CRC and all included-file SHA-256 values were verified."
+  }
+}

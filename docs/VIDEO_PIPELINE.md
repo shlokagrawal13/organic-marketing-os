@@ -1,8 +1,8 @@
 # Video pipeline — 0.9.2
 
-## EDITOR-01AM CJK variation-selector grapheme and line-break integrity - 2026-12-05
+## EDITOR-01AN CJK missing-UVS fallback rejection - 2026-12-06
 
-The new test-only regression verifies that renderFontUnits and renderLineBreakUnits preserve CJK variation-selector graphemes for U+FE00, U+FE0F, U+E0100 and U+E01EF. This is test-only; variation-sequence rendering remains fail-closed. The focused EDITOR-01AM test passes 1/1, and EDITOR-01AL source run #315 plus final continuity run #316 passed all three jobs and 41/41 steps. The AL source ZIP and receipt are paired. See docs/qa/editor01am-evidence.json.
+The Fontkit Cmap 14 patch now returns .notdef when a selector/base pair has no default or explicit non-default entry, preserving base-glyph fallback only for declared default UVS. CJS/ESM tests cover mapped, default and missing BMP/supplementary cases. Application render preflight continues to reject CJK variation sequences, and no output is newly enabled. See docs/qa/editor01an-evidence.json.
 
 ## EDITOR-01AK Cmap format 14 lookup prerequisite - 2026-12-04
 

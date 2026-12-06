@@ -99,7 +99,7 @@ const cmap14Replacements = (source) => {
         return 0;
     }
 `;
-  const after = `    getVariationSelector(codepoint, variationSelector) {
+  const previousAfter = `    getVariationSelector(codepoint, variationSelector) {
         if (!this.uvs) return 0;
         const selectors = this.uvs.varSelectors.toArray();
         let i = ${binarySearch}(selectors, (x)=>variationSelector - x.varSelector);
@@ -116,7 +116,43 @@ const cmap14Replacements = (source) => {
         return 0;
     }
 `;
-  return [[before, after]];
+  const after = `    getVariationSelector(codepoint, variationSelector) {
+        if (!this.uvs) return null;
+        const selectors = this.uvs.varSelectors.toArray();
+        let i = ${binarySearch}(selectors, (x)=>variationSelector - x.varSelector);
+        if (i === -1) return null;
+        const sel = selectors[i];
+        if (sel.defaultUVS) {
+            i = ${binarySearch}(sel.defaultUVS, (x)=>codepoint < x.startUnicodeValue ? -1 : codepoint > x.startUnicodeValue + x.additionalCount ? 1 : 0);
+            if (i !== -1) return 0;
+        }
+        if (sel.nonDefaultUVS) {
+            i = ${binarySearch}(sel.nonDefaultUVS, (x)=>codepoint - x.unicodeValue);
+            if (i !== -1) return sel.nonDefaultUVS[i].glyphID || null;
+        }
+        return null;
+    }
+`;
+  const lookupLine = source.match(
+    /^(\s*)let gid = this\.getVariationSelector\(codepoint, variationSelector\);$/m,
+  );
+  if (!lookupLine)
+    throw new Error("Fontkit Cmap 14 lookup fallback shape changed.");
+  const lookupIndent = lookupLine[1];
+  const lookupBefore = `${lookupIndent}let gid = this.getVariationSelector(codepoint, variationSelector);\n${lookupIndent}if (gid) return gid;`;
+  const lookupAfter = `${lookupIndent}let gid = this.getVariationSelector(codepoint, variationSelector);\n${lookupIndent}if (gid === null) return 0;\n${lookupIndent}if (gid) return gid;`;
+  const lookupBeforeCount = source.split(lookupBefore).length - 1;
+  const lookupAfterCount = source.split(lookupAfter).length - 1;
+  if (!(
+    (lookupBeforeCount === 1 && lookupAfterCount === 0) ||
+    (lookupBeforeCount === 0 && lookupAfterCount === 1)
+  ))
+    throw new Error("Fontkit Cmap 14 lookup fallback shape changed.");
+  return [
+    [before, previousAfter],
+    [previousAfter, after],
+    [lookupBefore, lookupAfter],
+  ];
 };
 const digest = (s) => createHash("sha256").update(s).digest("hex");
 const pending = [];
@@ -183,6 +219,13 @@ for (const [path, hash] of Object.entries(upstream)) {
     patched = patched.split(before).join(after);
   }
   const previousW = patched;
+  let previousX = patched;
+  {
+    const [before, after] = cmap14[0];
+    if (previousX.split(before).length !== 2)
+      throw new Error(`Fontkit Cmap 14 patch target changed: ${path}`);
+    previousX = previousX.replace(before, after);
+  }
   for (const [before, after] of cmap14) {
     if (patched.split(before).length !== 2)
       throw new Error(`Fontkit Cmap 14 patch target changed: ${path}`);
@@ -196,6 +239,7 @@ for (const [path, hash] of Object.entries(upstream)) {
       previousU,
       previousV,
       previousW,
+      previousX,
       patched,
     ].includes(current)
   )

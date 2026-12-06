@@ -1,6 +1,7 @@
 # Chinese, Japanese and Korean render text
 
-EDITOR-01AM tests selector-aware grapheme and line-break preservation for U+FE00, U+FE0F, U+E0100 and U+E01EF. EDITOR-01AL is closed by exact runs #315 and #316, and its portable ZIP/receipt are paired. Fontkit Cmap14 lookup is fixed, but the renderer's fail-closed guard is unchanged; variation-sequence output remains unsupported until full fallback, layout/cache and decoded-frame acceptance passes. See docs/qa/editor01am-evidence.json.
+EDITOR-01AN makes the patched Fontkit Cmap 14 lookup reject unlisted base/selector pairs as .notdef rather than silently reusing the base glyph. Default and explicitly mapped sequences remain covered. The product renderer continues to reject every CJK variation sequence before rendering; no variation rendering support is enabled. See docs/qa/editor01an-evidence.json. EDITOR-01AM is closed by exact run #318 and its paired external source ZIP/receipt.
+
 
 ## EDITOR-01V publication and own native CI closure — 2026-10-07 (IST)
 

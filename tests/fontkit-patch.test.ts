@@ -152,6 +152,72 @@ test("Fontkit Cmap 14 resolves non-default BMP and supplementary glyphs while pr
   }
 });
 
+test("Fontkit Cmap 14 rejects missing BMP and supplementary UVS instead of falling back to the base glyph in CJS/ESM", async () => {
+  const bytes = await readRenderFont(cjkFontPath("jp"));
+  const { create } = await import("fontkit");
+  const cases = [
+    {
+      baseCodePoint: 0x4e00,
+      selectorCodePoint: 0xfe00,
+      selectorRecordPresent: true,
+    },
+    {
+      baseCodePoint: 0x4e06,
+      selectorCodePoint: 0xe0100,
+      selectorRecordPresent: true,
+    },
+    {
+      baseCodePoint: 0x4e00,
+      selectorCodePoint: 0xfe0f,
+      selectorRecordPresent: false,
+    },
+  ];
+
+  for (const face of [
+    create(bytes),
+    createRequire(import.meta.url)("fontkit").create(bytes),
+  ] as any[]) {
+    const selectors = face._cmapProcessor.uvs.varSelectors.toArray();
+    for (const {
+      baseCodePoint,
+      selectorCodePoint,
+      selectorRecordPresent,
+    } of cases) {
+      const selector = selectors.find(
+        (record: any) => record.varSelector === selectorCodePoint,
+      );
+      assert.equal(Boolean(selector), selectorRecordPresent);
+      if (selector) {
+        const isDefaultSequence = (selector.defaultUVS || []).some(
+          (range: any) =>
+            baseCodePoint >= range.startUnicodeValue &&
+            baseCodePoint <= range.startUnicodeValue + range.additionalCount,
+        );
+        const isNonDefaultSequence = (selector.nonDefaultUVS || []).some(
+          (entry: any) => entry.unicodeValue === baseCodePoint,
+        );
+        assert.equal(isDefaultSequence || isNonDefaultSequence, false);
+      }
+      assert.ok(face.glyphForCodePoint(baseCodePoint).id > 0);
+
+      const sequence = String.fromCodePoint(baseCodePoint, selectorCodePoint);
+      assert.equal(
+        face._cmapProcessor.lookup(baseCodePoint, selectorCodePoint),
+        0,
+        "an unlisted base-selector pair must resolve to .notdef",
+      );
+      assert.deepEqual(
+        face.glyphsForString(sequence).map((glyph: any) => glyph.id),
+        [0],
+      );
+      assert.deepEqual(
+        face.layout(sequence).glyphs.map((glyph: any) => glyph.id),
+        [0],
+      );
+    }
+  }
+});
+
 test("Fontkit Cmap 14 default and non-default BMP/supplementary shaping matches independent HarfBuzz", async (t) => {
   const path = cjkFontPath("jp");
   const bytes = await readRenderFont(path);
