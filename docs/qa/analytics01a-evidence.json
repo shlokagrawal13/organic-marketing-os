@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 3,
+  "taskId": "ANALYTICS-01A",
+  "recordedAtUtc": "2026-12-11T15:58:00Z",
+  "status": "local_verified_ready_for_ci",
+  "scope": {
+    "title": "Tenant-scoped internal production, AI usage, campaign, and drill-down analytics API",
+    "routes": [
+      "GET /api/workspaces/:organizationId/analytics/overview",
+      "GET /api/workspaces/:organizationId/analytics/campaigns",
+      "GET /api/workspaces/:organizationId/analytics/ai-usage",
+      "GET /api/workspaces/:organizationId/analytics/drilldown"
+    ],
+    "changedFiles": [
+      "packages/core/analytics.ts",
+      "apps/api/src/analytics.ts",
+      "apps/api/src/main.ts",
+      "tests/analytics.test.ts",
+      "tests/integration/analytics.test.ts",
+      "docs/ANALYTICS.md",
+      "docs/qa/analytics01a-evidence.json"
+    ]
+  },
+  "behavior": {
+    "tenantAndRoleGuards": "Enforces AuthGuard + TenantGuard on all analytics endpoints. Class-level @Roles allows OWNER, ADMIN, EDITOR, CREATOR, and ANALYST on overview/campaigns/drilldown while denying CLIENT with 403 and cross-tenant callers with 404. Method-level @Roles restricts /ai-usage to OWNER, ADMIN, and ANALYST.",
+    "windowAndQueryValidation": "Strict Zod validation enforces ISO-8601 timezone-offset startDate/endDate bounds, startDate <= endDate, bounded pagination (take 1..100 defaulting to 25), UUID cursors, valid domain/status pairs, campaignId domain scope plus tenant ownership checks (404 on cross-tenant/missing campaign), and strict unknown-key rejection.",
+    "honestyAndRedaction": "Reports only real workspace PostgreSQL aggregates, sets externalAnalyticsAvailable=false with explicit externalMetricsNotice, uses null instead of synthetic zeros for undefined denominators, and never returns prompts, content hooks/bodies/scenes, render snapshots, storage object keys, run tokens, request hashes, providerRequestIds, routingMetadata, or OAuth/upload ciphertexts."
+  },
+  "local": {
+    "taskId": "ANALYTICS-01A",
+    "unitFocused": {
+      "files": [
+        "tests/analytics.test.ts",
+        "tests/workspace-search.test.ts",
+        "tests/security.test.ts",
+        "tests/data-governance.test.ts"
+      ],
+      "passed": 29,
+      "failed": 0,
+      "skipped": 0
+    },
+    "httpIsolated": {
+      "file": "tests/integration/analytics.test.ts",
+      "database": "isolated PGlite WASM socket on ephemeral loopback port with full migrations",
+      "redis": "isolated local redis-server on ephemeral loopback port",
+      "passed": 1,
+      "failed": 0
+    },
+    "prismaGenerate": true,
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "diffCheck": true,
+    "productionAuditVulnerabilities": 0
+  },
+  "preserved": {
+    "admin01aAndPr14Untouched": true,
+    "a11y01AndPr13Untouched": true,
+    "editorAndFontkitUntouched": true,
+    "sharedHandoffFilesUntouched": true,
+    "realEnvironmentAndDockerServicesUntouched": true,
+    "liveProvidersUsed": false
+  },
+  "limitations": [
+    "Internal PostgreSQL workflow and usage metrics only; external social platform analytics, attribution, and time-saved estimates remain unavailable in ANALYTICS-01A.",
+    "Read-only endpoints do not mutate state or emit AuditLog entries.",
+    "Windows Docker services occupy 3000/4000/5433/6380; full Playwright UI, recovery, native upgrade, and Compose verification run on Linux GitHub Actions CI."
+  ]
+}
