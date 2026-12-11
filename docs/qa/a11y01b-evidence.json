@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "taskId": "A11Y-01B",
   "title": "Media preview accessible names",
-  "status": "implementation_ci_verified_continuity_pending",
+  "status": "automated_ci_verified_manual_gates_open",
   "recordedLocalDate": "2026-12-11",
   "baseCommit": "bb5c67c7189c260da0f82aa7f3cb47d03f834ef1",
   "changes": [
@@ -24,7 +24,6 @@
   "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/a11y01b-final-ci-receipt.json",
   "artifactBytesAndReportsInspected": true,
   "openGates": [
-    "Final continuity commit needs its own all-three-job/41-step CI and paired source ZIP/external receipt.",
     "Real screen readers, physical devices, native OS High Contrast and human zoom review remain open.",
     "Deployment and full-master acceptance remain open; CI verifies fixtures and does not deploy."
   ],
@@ -108,5 +107,18 @@
       }
     ],
     "reportInspection": "Unit receipt 449 passed/0 failed; 36 readability samples and negative control passed; Compose report passed with no false checks; physical PITR and populated migration upgrade reports passed. Browser screenshot image pixels were not individually reviewed."
+  },
+  "finalCi": {
+    "finalCommit": "b2c22a71b09b7e1f747c641f640f8941e2445740",
+    "runId": 48820909029,
+    "runNumber": 327,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/48820909029",
+    "conclusion": "success",
+    "requiredJobsPassed": 3,
+    "requiredStepsPassed": 41,
+    "unitPassed": 449,
+    "browserPassed": 78,
+    "artifactBytesAndReportsInspected": true,
+    "externalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/a11y01b-final-ci-receipt.json"
   }
 }

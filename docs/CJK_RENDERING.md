@@ -1,6 +1,6 @@
 # Chinese, Japanese and Korean render text
 
-EDITOR-01AN makes the patched Fontkit Cmap 14 lookup reject unlisted base/selector pairs as .notdef rather than silently reusing the base glyph. Default and explicitly mapped sequences remain covered. The product renderer continues to reject every CJK variation sequence before rendering; no variation rendering support is enabled. See docs/qa/editor01an-evidence.json. EDITOR-01AM is closed by exact run #318 and its paired external source ZIP/receipt.
+EDITOR-01AN makes the patched Fontkit Cmap 14 lookup reject unlisted base/selector pairs as .notdef rather than silently reusing the base glyph. Default and explicitly mapped sequences remain covered. The product renderer continues to reject every CJK variation sequence before rendering; no variation rendering support is enabled. EDITOR-01AN is closed by final commit 3337b47/run #320 and paired ZIP/receipt; see docs/qa/editor01an-evidence.json. EDITOR-01AM is closed by exact run #318 and its paired external source ZIP/receipt.
 
 
 ## EDITOR-01V publication and own native CI closure — 2026-10-07 (IST)

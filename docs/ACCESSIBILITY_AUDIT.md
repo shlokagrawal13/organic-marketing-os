@@ -49,7 +49,7 @@ Status: **Automated browser/UI fixes implemented and verified in isolated fixtur
 
 ## A11Y-01B media preview naming
 
-Asset-library video/audio controls now expose asset-specific names; storyboard video controls expose their scene number. Existing media browser coverage checks the audio name. Manual screen-reader and device gates below remain open.
+Asset-library video/audio controls now expose asset-specific names; storyboard video controls expose their scene number. Existing media browser coverage checks the audio name. The asset edit dialog now restores focus after closed state commits, so immediate Escape/reopen works. Final A11Y-01B commit b2c22a7/run #327 passed 78 browser cases and all three CI jobs/41 steps. Manual screen-reader and device gates below remain open.
 
 ## Automated Verification (`tests/ui/accessibility.spec.ts`)
 

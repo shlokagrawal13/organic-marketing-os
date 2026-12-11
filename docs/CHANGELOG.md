@@ -1,3 +1,5 @@
+Closed A11Y-01B from exact final b2c22a7/run #327 and EDITOR-01AN from 3337b47/run #320 in current checkpoint, task board and QA evidence. Runtime behavior is unchanged in this continuity correction.
+
 A11Y-01B corrected implementation dea1bca passed exact CI run #325: all three jobs/41 steps, 78 browser and 449 unit cases; four artifact ZIP SHA-256/CRC and embedded reports verified. Final continuity CI pending.
 
 A11Y-01B CI follow-up: native UI found an asset editor Escape/reopen race; restore focus after the editing state commits. Attempt #324 passed the other two jobs; corrected exact CI pending.
