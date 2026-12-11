@@ -47,6 +47,10 @@ Status: **Automated browser/UI fixes implemented and verified in isolated fixtur
    - **Windows High Contrast (`@media (forced-colors: active)`)**:
      - Added `forced-color-adjust: none` with explicit system `Highlight` / `HighlightText` borders and fills for `.nav-item.active`, `.filter-tabs button.selected`, `.calendar-day.today > span`, `.notification-count`, and `.step-check.done` (preventing Chromium's opaque `Canvas` text backplate over `Highlight` backgrounds), `:focus-visible` outlines, restored native `progress` borders, `ButtonBorder` on `.calendar-day > button`, `CanvasText` borders on avatars/badges/alerts/pills/status indicators and open mobile drawer (`border-right: 2px solid CanvasText`), and preserved backdrop distinction on `.nav-scrim`.
 
+## A11Y-01B media preview naming
+
+Asset-library video/audio controls now expose asset-specific names; storyboard video controls expose their scene number. Existing media browser coverage checks the audio name. Manual screen-reader and device gates below remain open.
+
 ## Automated Verification (`tests/ui/accessibility.spec.ts`)
 
 - Desktop (`1280x800`), mobile (`390x844`), narrow reflow (`320x568`), 200% zoom (`640x400` and 200% root font scaling on `1280x800`), and Chromium `forced-colors: active` emulation tests verify keyboard skip links, single `<nav>` landmark, `aria-current`, grouped controls, mobile drawer keyboard containment/Escape/return focus, dialog open/dismiss/focus restore, dynamic scene/cue removal focus preservation, calendar button labels, table `scope="col"`, error `aria-invalid`/`aria-describedby`/`role="alert"`, light/dark computed WCAG contrast ratios, zero `320px` topbar/popover/account-row overflow, and forced-colors borders/active indicators.

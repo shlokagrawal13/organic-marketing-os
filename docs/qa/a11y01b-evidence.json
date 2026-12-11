@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "taskId": "A11Y-01B",
+  "title": "Media preview accessible names",
+  "status": "implementation_locally_verified_native_ci_pending",
+  "recordedLocalDate": "2026-12-11",
+  "baseCommit": "bb5c67c7189c260da0f82aa7f3cb47d03f834ef1",
+  "changes": [
+    "Asset library video uses the media filename in its accessible name.",
+    "Asset library audio uses the media filename in its accessible name.",
+    "Storyboard video uses its scene number in its accessible name.",
+    "Existing media browser flow asserts the audio player name."
+  ],
+  "localVerification": {
+    "webProductionBuild": "passed",
+    "gitDiffCheck": "passed",
+    "prettier": "Existing unrelated formatting drift in media-workspace.tsx and content-workspace.tsx; modified lines reviewed without whole-file rewrite.",
+    "browserFlow": "Focused assertion added; exact CI execution pending."
+  },
+  "requiredCiJobs": 3,
+  "requiredCiSteps": 41,
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-a11y01b-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/a11y01b-final-ci-receipt.json",
+  "artifactBytesAndReportsInspected": false,
+  "openGates": [
+    "This exact A11Y-01B commit needs all three CI jobs and 41 required steps.",
+    "Real screen readers, physical devices, native OS High Contrast and human zoom review remain open.",
+    "Deployment and full-master acceptance remain open; CI verifies fixtures and does not deploy."
+  ]
+}

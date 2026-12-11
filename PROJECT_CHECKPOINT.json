@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "project": "Organic Marketing OS",
   "applicationVersion": "0.9.2",
-  "checkpointRevision": "a11y01-integration-ci-pending-20261211",
-  "savedAtUtc": "2026-12-11T11:25:04.498Z",
-  "currentMilestone": "A11Y-01 PR #13 at 60fc993 was reviewed against main 3337b47 and integrated locally. Branch CI is green; exact combined main CI and source package/receipt are pending. Manual assistive-tech and device acceptance remains open.",
-  "activeTaskId": "A11Y-01",
+  "checkpointRevision": "a11y01b-local-ci-pending-20261211",
+  "savedAtUtc": "2026-12-11T15:04:00.808Z",
+  "currentMilestone": "A11Y-01 merge bb5c67c passed exact run #321 (48773687328), three jobs/41 steps, with paired external ZIP/receipt. A11Y-01B names media preview controls; web production build passed; own exact CI/package receipt pending. Manual assistive-tech/device acceptance remains open.",
+  "activeTaskId": "A11Y-01B",
   "workInProgress": true,
   "policy01bRecovery": {
     "baseCommit": "d1fe69b6b0ac4af3c36f3045e4df8434bd7d7938",
@@ -74,8 +74,8 @@
     "publicCommit": "da352cb78355ca98a985288d82ca84995018b382",
     "publicTree": "71563c7c27216d0ffc3ef32233998821881b157f"
   },
-  "nextTaskId": "A11Y-01",
-  "nextAction": "Publish A11Y-01 integration with its portable source package, verify all three jobs/41 steps on exact main commit, then pair external receipt. Preserve manual device/screen-reader gates.",
+  "nextTaskId": "A11Y-01B",
+  "nextAction": "Publish A11Y-01B with portable source ZIP; inspect all three jobs/41 steps on exact commit, then pair external receipt. Preserve manual accessibility gates.",
   "userIntent": [
     "Build the full supplied V3 specification while preserving the existing architecture.",
     "Do routine implementation and verification independently; do not assign routine testing to the user.",
@@ -7955,7 +7955,7 @@
     },
     {
       "id": "A11Y-01",
-      "state": "automated_integration_ci_pending_manual_gates_open",
+      "state": "automated_integrated_ci_verified_manual_gates_open",
       "title": "Full accessibility and device/media QA",
       "currentEvidence": "docs/qa/a11y01-integration-evidence.json",
       "nextAction": "Publish A11Y-01 integration with its portable source package, verify all three jobs/41 steps on exact main commit, then pair external receipt. Preserve manual device/screen-reader gates."
@@ -8230,9 +8230,18 @@
       "currentBlocker": "Continuity commit exact CI and paired final receipt are pending.",
       "currentEvidence": "docs/qa/editor01an-evidence.json",
       "nextAction": "Publish the refreshed continuity package, inspect all three jobs/41 required steps on its exact commit, and pair its external receipt."
+    },
+    {
+      "id": "A11Y-01B",
+      "state": "implementation_locally_verified_native_ci_pending",
+      "title": "Media preview accessible names",
+      "scope": "Asset library video uses the media filename in its accessible name. Asset library audio uses the media filename in its accessible name. Storyboard video uses its scene number in its accessible name. Existing media browser flow asserts the audio player name.",
+      "currentEvidence": "docs/qa/a11y01b-evidence.json",
+      "nextAction": "Publish A11Y-01B with portable source ZIP; inspect all three jobs/41 steps on exact commit, then pair external receipt. Preserve manual accessibility gates."
     }
   ],
   "lastChanges": [
+    "2026-12-11 A11Y-01 merge bb5c67c passed exact run #321, three jobs/41 steps, with paired ZIP/receipt. A11Y-01B media preview accessible names added; own CI pending.",
     "2026-12-11 A11Y-01 PR #13 source 60fc993 reviewed against main 3337b47; previous review issues addressed; integration prepared. Exact combined CI, package/receipt and manual assistive-tech/device acceptance remain open.",
     "2026-12-11 EDITOR-01AN implementation 1221d85eb8f98a4aab165975414749374790faa0 passed exact run #319 (47643253235), all three jobs/41 steps. Continuity records and source ZIP are being refreshed; their own exact CI and final receipt remain pending.",
     "2026-12-05 EDITOR-01AL closed by exact run #316 and paired external source ZIP/receipt. EDITOR-01AM implementation commit 906eea59cbf3267018e7884038cf448002737858 passed exact run #317 (47405462243), all three jobs and 41/41 steps; the focused regression passes 1/1. Reconciled stale current handoff/checkpoint/evidence and refreshed portable package are being prepared for their own exact CI; artifact bytes/reports remain uninspected and CJK variation rendering remains fail-closed.",
@@ -8420,13 +8429,19 @@
     "prisma/migrations/202610180002_research_insight/migration.sql": "d2a34db75ff259354558fb777a55801ca37ebfd8221c67ce65b5be59501c0b57",
     "prisma/migrations/202610310001_workspace_settings_revision/migration.sql": "138149c9a946a6580db74b53f0c04ee131fd2de6dade526cd2d31c0ae8ee36ae"
   },
-  "checkpointVerificationEvidence": "docs/qa/a11y01-integration-evidence.json",
+  "checkpointVerificationEvidence": "docs/qa/a11y01b-evidence.json",
   "latestStatus": {
-    "taskId": "A11Y-01",
-    "status": "automated_integration_ci_pending_manual_gates_open",
-    "baseCommit": "3337b4708aa96c9d90c8bcddd1a5849990b3d343",
-    "sourceHead": "60fc99339618262f9d721c3fd5a102794cdfdaf3",
-    "nextAction": "Publish A11Y-01 integration with its portable source package, verify all three jobs/41 steps on exact main commit, then pair external receipt. Preserve manual device/screen-reader gates."
+    "taskId": "A11Y-01B",
+    "status": "implementation_locally_verified_native_ci_pending",
+    "baseCommit": "bb5c67c7189c260da0f82aa7f3cb47d03f834ef1",
+    "changedPaths": [
+      "apps/web/app/media-workspace.tsx",
+      "apps/web/app/content-workspace.tsx",
+      "tests/ui/media.spec.ts",
+      "docs/ACCESSIBILITY_AUDIT.md",
+      "docs/qa/a11y01b-evidence.json"
+    ],
+    "nextAction": "Publish A11Y-01B with portable source ZIP; inspect all three jobs/41 steps on exact commit, then pair external receipt. Preserve manual accessibility gates."
   },
   "previousLatestStatus": {
     "taskId": "EDITOR-01AG",
@@ -8990,9 +9005,9 @@
     ]
   },
   "activeTask": {
-    "id": "A11Y-01",
-    "title": "Automated accessibility integration",
-    "status": "automated_integration_ci_pending_manual_gates_open"
+    "id": "A11Y-01B",
+    "title": "Media preview accessible names",
+    "status": "implementation_locally_verified_native_ci_pending"
   },
   "workspaceRecovery": {
     "status": "POLICY01B_exact_source_recovered_and_freshly_verified",
@@ -9670,18 +9685,30 @@
     "liveGoogleGrantOrPost": false
   },
   "currentVerification": {
-    "taskId": "A11Y-01",
-    "status": "automated_integration_ci_pending_manual_gates_open",
-    "baseCommit": "3337b4708aa96c9d90c8bcddd1a5849990b3d343",
-    "sourceHead": "60fc99339618262f9d721c3fd5a102794cdfdaf3",
-    "nextAction": "Publish A11Y-01 integration with its portable source package, verify all three jobs/41 steps on exact main commit, then pair external receipt. Preserve manual device/screen-reader gates.",
-    "branchCi": {
-      "pushRunId": 47306697985,
-      "prRunId": 47306709298,
-      "jobsPassed": 3
+    "taskId": "A11Y-01B",
+    "status": "implementation_locally_verified_native_ci_pending",
+    "baseCommit": "bb5c67c7189c260da0f82aa7f3cb47d03f834ef1",
+    "changedPaths": [
+      "apps/web/app/media-workspace.tsx",
+      "apps/web/app/content-workspace.tsx",
+      "tests/ui/media.spec.ts",
+      "docs/ACCESSIBILITY_AUDIT.md",
+      "docs/qa/a11y01b-evidence.json"
+    ],
+    "nextAction": "Publish A11Y-01B with portable source ZIP; inspect all three jobs/41 steps on exact commit, then pair external receipt. Preserve manual accessibility gates.",
+    "local": {
+      "webProductionBuild": "passed",
+      "gitDiffCheck": "passed",
+      "prettier": "Existing unrelated formatting drift in media-workspace.tsx and content-workspace.tsx; modified lines reviewed without whole-file rewrite.",
+      "browserFlow": "Focused assertion added; exact CI execution pending."
     },
-    "combinedMainCi": "pending",
-    "manualAcceptance": "open"
+    "publication": {
+      "status": "source_package_pending_exact_ci_pending",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-a11y01b-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/a11y01b-final-ci-receipt.json",
+      "requiredCiJobs": 3,
+      "requiredCiSteps": 41
+    }
   },
   "social01PolicyReview": {
     "status": "local_verified_not_published",
@@ -27614,5 +27641,35 @@
       "gitDiffCheck": "passed",
       "mergeTreeConflictFree": true
     }
+  },
+  "a11y01bEvidence": {
+    "schemaVersion": 1,
+    "taskId": "A11Y-01B",
+    "title": "Media preview accessible names",
+    "status": "implementation_locally_verified_native_ci_pending",
+    "recordedLocalDate": "2026-12-11",
+    "baseCommit": "bb5c67c7189c260da0f82aa7f3cb47d03f834ef1",
+    "changes": [
+      "Asset library video uses the media filename in its accessible name.",
+      "Asset library audio uses the media filename in its accessible name.",
+      "Storyboard video uses its scene number in its accessible name.",
+      "Existing media browser flow asserts the audio player name."
+    ],
+    "localVerification": {
+      "webProductionBuild": "passed",
+      "gitDiffCheck": "passed",
+      "prettier": "Existing unrelated formatting drift in media-workspace.tsx and content-workspace.tsx; modified lines reviewed without whole-file rewrite.",
+      "browserFlow": "Focused assertion added; exact CI execution pending."
+    },
+    "requiredCiJobs": 3,
+    "requiredCiSteps": 41,
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-a11y01b-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/a11y01b-final-ci-receipt.json",
+    "artifactBytesAndReportsInspected": false,
+    "openGates": [
+      "This exact A11Y-01B commit needs all three CI jobs and 41 required steps.",
+      "Real screen readers, physical devices, native OS High Contrast and human zoom review remain open.",
+      "Deployment and full-master acceptance remain open; CI verifies fixtures and does not deploy."
+    ]
   }
 }

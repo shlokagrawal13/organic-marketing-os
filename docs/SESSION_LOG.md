@@ -1,3 +1,7 @@
+## 2026-12-11 - A11Y-01B media preview names
+
+Closed A11Y-01 integration from merge bb5c67c/run #321 (three jobs, 41/41 steps) and paired external source ZIP/receipt. Added distinct media preview names and a focused browser assertion. Web production build passed; exact A11Y-01B CI and package/receipt remain pending. Manual screen-reader and device acceptance stays open.
+
 ## 2026-12-11 - A11Y-01 PR review and integration
 
 Reviewed PR #13 head 60fc993 against main 3337b47. The previous three focus/field-error review comments are addressed, branch CI is green, and merge-tree reports no conflict. Integrated the branch without modifying its worktree. Automated combined-tree CI and source package/receipt remain pending; screen-reader and physical-device acceptance remains open.

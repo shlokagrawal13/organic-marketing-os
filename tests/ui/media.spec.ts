@@ -78,6 +78,7 @@ test("inspect workspace pages, upload private media, render and approve a playab
   await expect(page.getByRole("heading", { name: "tone.wav" })).toBeVisible({
     timeout: 15000,
   });
+  await expect(page.getByLabel("Audio preview: tone.wav")).toBeVisible();
   await page.screenshot({
     path: "test-results/asset-library-desktop.png",
     fullPage: true,

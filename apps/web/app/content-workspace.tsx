@@ -1276,6 +1276,7 @@ export default function ContentWorkspace({
                               ) : (
                                 <video
                                   src={`/api${base}/assets/${s.visualAssetId}/file`}
+                                  aria-label={`Visual video for scene ${index + 1}`}
                                   controls
                                   preload="metadata"
                                 />

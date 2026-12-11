@@ -374,6 +374,7 @@ function AssetLibrary({ base, role, initialAssetId }: { base: string; role: stri
                   ) : asset.kind === "VIDEO" ? (
                     <video
                       src={assetUrl(base, asset.id)}
+                      aria-label={`Video preview: ${asset.name}`}
                       controls
                       preload="metadata"
                     />
@@ -382,6 +383,7 @@ function AssetLibrary({ base, role, initialAssetId }: { base: string; role: stri
                       <Music2 size={38} />
                       <audio
                         src={assetUrl(base, asset.id)}
+                        aria-label={`Audio preview: ${asset.name}`}
                         controls
                         preload="none"
                       />

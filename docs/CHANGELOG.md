@@ -1,3 +1,7 @@
+## A11Y-01B media preview names - 2026-12-11
+
+Named asset-library video/audio players and storyboard scene video players for assistive technology. Web production build passed; exact CI pending.
+
 ## A11Y-01 automated accessibility integration - 2026-12-11
 
 Integrated PR #13's keyboard focus, semantic, error announcement, contrast, reflow and forced-colors fixes with focused browser coverage. Branch CI passed; combined main CI and package/receipt remain pending. Manual screen-reader and device acceptance stays open.
