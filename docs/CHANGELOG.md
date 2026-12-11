@@ -1,3 +1,5 @@
+A11Y-01B corrected implementation dea1bca passed exact CI run #325: all three jobs/41 steps, 78 browser and 449 unit cases; four artifact ZIP SHA-256/CRC and embedded reports verified. Final continuity CI pending.
+
 A11Y-01B CI follow-up: native UI found an asset editor Escape/reopen race; restore focus after the editing state commits. Attempt #324 passed the other two jobs; corrected exact CI pending.
 
 ## A11Y-01B media preview names - 2026-12-11

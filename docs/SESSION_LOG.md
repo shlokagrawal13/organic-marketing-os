@@ -1,3 +1,5 @@
+2026-12-11 A11Y-01B corrected implementation dea1bca/run #325 passed all three jobs/41 steps; 78 browser and 449 unit cases. All four artifact ZIPs matched API digests and passed CRC; unit/readability/Compose/PITR/upgrade reports inspected. Reconciled checkpoint/evidence and refreshed portable source; final continuity commit still needs its own exact CI and external receipt.
+
 2026-12-11 A11Y-01B CI attempt #324 (6bea57a): migration/PITR and Compose/restore green; native browser 77 pass/1 fail on immediate asset edit Escape/reopen. Authenticated job log and browser error context inspected. Moved focus restoration into the committed editing-state effect; build and exact CI recheck pending.
 
 ## 2026-12-11 - A11Y-01B media preview names

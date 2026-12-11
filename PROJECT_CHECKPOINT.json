@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "project": "Organic Marketing OS",
   "applicationVersion": "0.9.2",
-  "checkpointRevision": "a11y01b-ci-followup-20261211",
-  "savedAtUtc": "2026-12-11T15:28:46.738Z",
-  "currentMilestone": "A11Y-01B first published commit 6bea57a/run #324 passed migration/PITR and Compose/restore but failed native UI asset editor Escape/reopen (77 other browser cases passed). Focus restoration now waits for committed closed state; corrected exact CI pending.",
+  "checkpointRevision": "a11y01b-implementation-ci-verified-continuity-pending-20261211",
+  "savedAtUtc": "2026-12-11T16:03:06.672Z",
+  "currentMilestone": "A11Y-01B corrected implementation dea1bca passed exact run #325, all three jobs/41 steps; 78 browser and 449 unit cases. Four artifact ZIPs and embedded reports verified. Final continuity commit and paired source ZIP/external receipt pending.",
   "activeTaskId": "A11Y-01B",
   "workInProgress": true,
   "policy01bRecovery": {
@@ -75,7 +75,7 @@
     "publicTree": "71563c7c27216d0ffc3ef32233998821881b157f"
   },
   "nextTaskId": "A11Y-01B",
-  "nextAction": "Publish corrected A11Y-01B package/commit and inspect all three jobs/41 steps on exact commit; pair external final receipt after success.",
+  "nextAction": "Publish final A11Y-01B continuity checkpoint/source ZIP; inspect all three jobs/41 steps on its exact commit and pair external receipt. Preserve open manual assistive-tech/device and deployed/full-master gates.",
   "userIntent": [
     "Build the full supplied V3 specification while preserving the existing architecture.",
     "Do routine implementation and verification independently; do not assign routine testing to the user.",
@@ -8233,14 +8233,15 @@
     },
     {
       "id": "A11Y-01B",
-      "state": "implementation_locally_verified_native_ci_pending",
+      "state": "implementation_ci_verified_continuity_pending",
       "title": "Media preview accessible names",
       "scope": "Asset library video uses the media filename in its accessible name. Asset library audio uses the media filename in its accessible name. Storyboard video uses its scene number in its accessible name. Existing media browser flow asserts the audio player name.",
       "currentEvidence": "docs/qa/a11y01b-evidence.json",
-      "nextAction": "Publish A11Y-01B with portable source ZIP; inspect all three jobs/41 steps on exact commit, then pair external receipt. Preserve manual accessibility gates."
+      "nextAction": "Publish final A11Y-01B continuity checkpoint/source ZIP; inspect all three jobs/41 steps on its exact commit and pair external receipt. Preserve open manual assistive-tech/device and deployed/full-master gates."
     }
   ],
   "lastChanges": [
+    "2026-12-11 A11Y-01B corrected implementation dea1bca passed exact CI run #325, all three jobs/41 steps; artifact ZIP bytes/CRC/reports verified. Final continuity CI pending.",
     "2026-12-11 A11Y-01B first CI run #324 failed the existing asset dialog keyboard reopen case; follow-up delays focus restoration until React commits closed state.",
     "2026-12-11 A11Y-01 merge bb5c67c passed exact run #321, three jobs/41 steps, with paired ZIP/receipt. A11Y-01B media preview accessible names added; own CI pending.",
     "2026-12-11 A11Y-01 PR #13 source 60fc993 reviewed against main 3337b47; previous review issues addressed; integration prepared. Exact combined CI, package/receipt and manual assistive-tech/device acceptance remain open.",
@@ -8433,7 +8434,7 @@
   "checkpointVerificationEvidence": "docs/qa/a11y01b-evidence.json",
   "latestStatus": {
     "taskId": "A11Y-01B",
-    "status": "implementation_locally_verified_native_ci_pending",
+    "status": "implementation_ci_verified_continuity_pending",
     "baseCommit": "bb5c67c7189c260da0f82aa7f3cb47d03f834ef1",
     "changedPaths": [
       "apps/web/app/media-workspace.tsx",
@@ -8442,7 +8443,7 @@
       "docs/ACCESSIBILITY_AUDIT.md",
       "docs/qa/a11y01b-evidence.json"
     ],
-    "nextAction": "Publish corrected A11Y-01B package/commit and inspect all three jobs/41 steps on exact commit; pair external final receipt after success."
+    "nextAction": "Publish final A11Y-01B continuity checkpoint/source ZIP; inspect all three jobs/41 steps on its exact commit and pair external receipt. Preserve open manual assistive-tech/device and deployed/full-master gates."
   },
   "previousLatestStatus": {
     "taskId": "EDITOR-01AG",
@@ -9008,7 +9009,7 @@
   "activeTask": {
     "id": "A11Y-01B",
     "title": "Media preview accessible names",
-    "status": "implementation_locally_verified_native_ci_pending"
+    "status": "implementation_ci_verified_continuity_pending"
   },
   "workspaceRecovery": {
     "status": "POLICY01B_exact_source_recovered_and_freshly_verified",
@@ -9687,7 +9688,7 @@
   },
   "currentVerification": {
     "taskId": "A11Y-01B",
-    "status": "ci_attempt1_failed_followup_pending",
+    "status": "implementation_ci_verified_continuity_pending",
     "baseCommit": "bb5c67c7189c260da0f82aa7f3cb47d03f834ef1",
     "changedPaths": [
       "apps/web/app/media-workspace.tsx",
@@ -9704,7 +9705,7 @@
       "browserFlow": "Focused assertion added; exact CI execution pending."
     },
     "publication": {
-      "status": "ci_attempt1_failed_followup_pending",
+      "status": "implementation_ci_verified_final_continuity_ci_pending",
       "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-a11y01b-source.zip",
       "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/a11y01b-final-ci-receipt.json",
       "requiredCiJobs": 3,
@@ -9718,6 +9719,78 @@
       "browser": "77 passed, 1 failed. Existing accessibility.spec.ts dialog keyboard reopen after Escape could not find Edit asset dialog.",
       "diagnosis": "The dialog close handler scheduled focus in requestAnimationFrame while cleared React editing state could still be pending; immediate Enter could reuse the old editing value.",
       "evidence": "Authenticated GitHub job log and downloaded browser artifact error-context.md inspected."
+    },
+    "implementationCi": {
+      "commit": "dea1bcac80e3d5246b0b68a4678545ef8c7bbe5e",
+      "runId": 48814416472,
+      "runNumber": 325,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/48814416472",
+      "status": "completed",
+      "conclusion": "success",
+      "jobs": [
+        {
+          "name": "Native application verification",
+          "id": 150086104143,
+          "passedSteps": 22,
+          "requiredSteps": 22
+        },
+        {
+          "name": "Disposable Compose and native restore",
+          "id": 150086105087,
+          "passedSteps": 8,
+          "requiredSteps": 8
+        },
+        {
+          "name": "Native populated upgrade and migration recovery",
+          "id": 150086104914,
+          "passedSteps": 11,
+          "requiredSteps": 11
+        }
+      ],
+      "results": {
+        "browserPassed": 78,
+        "browserFailed": 0,
+        "unitPassed": 449,
+        "unitFailed": 0,
+        "migrations": 26,
+        "productionAuditVulnerabilities": 0,
+        "allAuditVulnerabilities": 0,
+        "readabilitySamples": 36,
+        "composePassed": true,
+        "pitrPassed": true,
+        "populatedUpgradePassed": true
+      },
+      "artifactMetadata": [
+        {
+          "name": "browser-evidence",
+          "id": 16538109928,
+          "sizeBytes": 15678377,
+          "digest": "sha256:c01851bd50f0e69667be1f7c6ebafaaa9e2445e4ed83be747e131a64b8b96487",
+          "zipSha256AndCrcVerified": true
+        },
+        {
+          "name": "compose-evidence",
+          "id": 16539616484,
+          "sizeBytes": 17209,
+          "digest": "sha256:793bf1c5da9e88a449a28bc10e9f2ba8148bfe846dfa21291a110b5c23251b92",
+          "zipSha256AndCrcVerified": true
+        },
+        {
+          "name": "postgres-pitr-evidence",
+          "id": 16536199563,
+          "sizeBytes": 3016,
+          "digest": "sha256:6438db6a14dbe1ee569f3a4b1fb67d360fe37d696bd2660315c8bb30bbf508c0",
+          "zipSha256AndCrcVerified": true
+        },
+        {
+          "name": "native-upgrade-evidence",
+          "id": 16535954734,
+          "sizeBytes": 934,
+          "digest": "sha256:b82316c8faa431bc3468564ff7f6153c91f11cfad07fca2cc6981901d253951d",
+          "zipSha256AndCrcVerified": true
+        }
+      ],
+      "reportInspection": "Unit receipt 449 passed/0 failed; 36 readability samples and negative control passed; Compose report passed with no false checks; physical PITR and populated migration upgrade reports passed. Browser screenshot image pixels were not individually reviewed."
     }
   },
   "social01PolicyReview": {
@@ -27656,7 +27729,7 @@
     "schemaVersion": 1,
     "taskId": "A11Y-01B",
     "title": "Media preview accessible names",
-    "status": "implementation_locally_verified_native_ci_pending",
+    "status": "implementation_ci_verified_continuity_pending",
     "recordedLocalDate": "2026-12-11",
     "baseCommit": "bb5c67c7189c260da0f82aa7f3cb47d03f834ef1",
     "changes": [
@@ -27667,18 +27740,18 @@
       "Asset edit dialog returns focus only after closed state commits, allowing immediate keyboard reopen."
     ],
     "localVerification": {
-      "webProductionBuild": "passed",
+      "webProductionBuild": "passed after CI follow-up",
       "gitDiffCheck": "passed",
       "prettier": "Existing unrelated formatting drift in media-workspace.tsx and content-workspace.tsx; modified lines reviewed without whole-file rewrite.",
-      "browserFlow": "Media flow passed in CI attempt #324; the existing accessibility keyboard reopen case is the corrected regression gate. Owned local browser fixture is unavailable because ports 3000/4000 and 5432/6379 are in use by other services; exact CI pending."
+      "browserFlow": "Owned local browser fixture unavailable because ports 3000/4000 and 5432/6379 are occupied. Exact implementation CI passed 78/78 browser cases, including immediate asset editor Escape/reopen and the media name assertion."
     },
     "requiredCiJobs": 3,
     "requiredCiSteps": 41,
     "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-a11y01b-source.zip",
     "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/a11y01b-final-ci-receipt.json",
-    "artifactBytesAndReportsInspected": false,
+    "artifactBytesAndReportsInspected": true,
     "openGates": [
-      "This exact A11Y-01B commit needs all three CI jobs and 41 required steps.",
+      "Final continuity commit needs its own all-three-job/41-step CI and paired source ZIP/external receipt.",
       "Real screen readers, physical devices, native OS High Contrast and human zoom review remain open.",
       "Deployment and full-master acceptance remain open; CI verifies fixtures and does not deploy."
     ],
@@ -27690,6 +27763,78 @@
       "browser": "77 passed, 1 failed. Existing accessibility.spec.ts dialog keyboard reopen after Escape could not find Edit asset dialog.",
       "diagnosis": "The dialog close handler scheduled focus in requestAnimationFrame while cleared React editing state could still be pending; immediate Enter could reuse the old editing value.",
       "evidence": "Authenticated GitHub job log and downloaded browser artifact error-context.md inspected."
+    },
+    "implementationCi": {
+      "commit": "dea1bcac80e3d5246b0b68a4678545ef8c7bbe5e",
+      "runId": 48814416472,
+      "runNumber": 325,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/48814416472",
+      "status": "completed",
+      "conclusion": "success",
+      "jobs": [
+        {
+          "name": "Native application verification",
+          "id": 150086104143,
+          "passedSteps": 22,
+          "requiredSteps": 22
+        },
+        {
+          "name": "Disposable Compose and native restore",
+          "id": 150086105087,
+          "passedSteps": 8,
+          "requiredSteps": 8
+        },
+        {
+          "name": "Native populated upgrade and migration recovery",
+          "id": 150086104914,
+          "passedSteps": 11,
+          "requiredSteps": 11
+        }
+      ],
+      "results": {
+        "browserPassed": 78,
+        "browserFailed": 0,
+        "unitPassed": 449,
+        "unitFailed": 0,
+        "migrations": 26,
+        "productionAuditVulnerabilities": 0,
+        "allAuditVulnerabilities": 0,
+        "readabilitySamples": 36,
+        "composePassed": true,
+        "pitrPassed": true,
+        "populatedUpgradePassed": true
+      },
+      "artifactMetadata": [
+        {
+          "name": "browser-evidence",
+          "id": 16538109928,
+          "sizeBytes": 15678377,
+          "digest": "sha256:c01851bd50f0e69667be1f7c6ebafaaa9e2445e4ed83be747e131a64b8b96487",
+          "zipSha256AndCrcVerified": true
+        },
+        {
+          "name": "compose-evidence",
+          "id": 16539616484,
+          "sizeBytes": 17209,
+          "digest": "sha256:793bf1c5da9e88a449a28bc10e9f2ba8148bfe846dfa21291a110b5c23251b92",
+          "zipSha256AndCrcVerified": true
+        },
+        {
+          "name": "postgres-pitr-evidence",
+          "id": 16536199563,
+          "sizeBytes": 3016,
+          "digest": "sha256:6438db6a14dbe1ee569f3a4b1fb67d360fe37d696bd2660315c8bb30bbf508c0",
+          "zipSha256AndCrcVerified": true
+        },
+        {
+          "name": "native-upgrade-evidence",
+          "id": 16535954734,
+          "sizeBytes": 934,
+          "digest": "sha256:b82316c8faa431bc3468564ff7f6153c91f11cfad07fca2cc6981901d253951d",
+          "zipSha256AndCrcVerified": true
+        }
+      ],
+      "reportInspection": "Unit receipt 449 passed/0 failed; 36 readability samples and negative control passed; Compose report passed with no false checks; physical PITR and populated migration upgrade reports passed. Browser screenshot image pixels were not individually reviewed."
     }
   }
 }
