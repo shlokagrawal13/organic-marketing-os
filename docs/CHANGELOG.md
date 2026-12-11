@@ -2,6 +2,8 @@
 
 Fontkit no longer substitutes a base glyph when a Cmap 14 selector/base pair has no default or explicit mapping. Default and non-default mapped sequences remain unchanged. Application rendering still rejects CJK variation sequences.
 
+Implementation commit 1221d85eb8f98a4aab165975414749374790faa0 passed exact run #319 (47643253235), all three CI jobs and 41/41 required steps. Artifact metadata is recorded; artifact bytes and reports remain uninspected. The continuity package commit still requires its own exact CI and external receipt.
+
 ## EDITOR-01AM CJK selector grapheme and line-break integrity - 2026-12-05
 
 Added a test-only regression proving CJK font units and line-break units keep BMP and supplementary variation selectors attached to the base grapheme and preserve the original code points. The four tested selectors are U+FE00, U+FE0F, U+E0100 and U+E01EF. The focused test passes 1/1; runtime and rendering policy are unchanged, and CJK variation rendering remains fail-closed. Implementation commit `906eea59cbf3267018e7884038cf448002737858` passed exact run [#317](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/47405462243), all three jobs and 41/41 steps. Artifact metadata is recorded; bytes/reports remain uninspected. The checkpoint/receipt reconciliation requires its own exact CI and paired refreshed package/receipt.
