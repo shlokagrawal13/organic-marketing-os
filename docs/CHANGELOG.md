@@ -1,3 +1,5 @@
+A11Y-01B CI follow-up: native UI found an asset editor Escape/reopen race; restore focus after the editing state commits. Attempt #324 passed the other two jobs; corrected exact CI pending.
+
 ## A11Y-01B media preview names - 2026-12-11
 
 Named asset-library video/audio players and storyboard scene video players for assistive technology. Web production build passed; exact CI pending.

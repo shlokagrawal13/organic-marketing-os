@@ -103,8 +103,11 @@ function AssetLibrary({ base, role, initialAssetId }: { base: string; role: stri
     editTriggerRef = useRef<HTMLButtonElement | null>(null),
     generation = useRef(0);
   useEffect(() => {
-    if (!editing || !dialog.current || dialog.current.open) return;
-    dialog.current.showModal();
+    if (editing) {
+      if (dialog.current && !dialog.current.open) dialog.current.showModal();
+    } else if (editTriggerRef.current?.isConnected) {
+      editTriggerRef.current.focus();
+    }
   }, [editing]);
   const load = useCallback(async () => {
     const current = ++generation.current;
@@ -478,11 +481,6 @@ function AssetLibrary({ base, role, initialAssetId }: { base: string; role: stri
         aria-labelledby="asset-edit-dialog-title"
         onClose={() => {
           setEditing(null);
-          requestAnimationFrame(() => {
-            if (editTriggerRef.current?.isConnected) {
-              editTriggerRef.current.focus();
-            }
-          });
         }}
       >
         {editing && (

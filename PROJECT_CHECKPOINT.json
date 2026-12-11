@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "project": "Organic Marketing OS",
   "applicationVersion": "0.9.2",
-  "checkpointRevision": "a11y01b-local-ci-pending-20261211",
-  "savedAtUtc": "2026-12-11T15:04:00.808Z",
-  "currentMilestone": "A11Y-01 merge bb5c67c passed exact run #321 (48773687328), three jobs/41 steps, with paired external ZIP/receipt. A11Y-01B names media preview controls; web production build passed; own exact CI/package receipt pending. Manual assistive-tech/device acceptance remains open.",
+  "checkpointRevision": "a11y01b-ci-followup-20261211",
+  "savedAtUtc": "2026-12-11T15:28:46.738Z",
+  "currentMilestone": "A11Y-01B first published commit 6bea57a/run #324 passed migration/PITR and Compose/restore but failed native UI asset editor Escape/reopen (77 other browser cases passed). Focus restoration now waits for committed closed state; corrected exact CI pending.",
   "activeTaskId": "A11Y-01B",
   "workInProgress": true,
   "policy01bRecovery": {
@@ -75,7 +75,7 @@
     "publicTree": "71563c7c27216d0ffc3ef32233998821881b157f"
   },
   "nextTaskId": "A11Y-01B",
-  "nextAction": "Publish A11Y-01B with portable source ZIP; inspect all three jobs/41 steps on exact commit, then pair external receipt. Preserve manual accessibility gates.",
+  "nextAction": "Publish corrected A11Y-01B package/commit and inspect all three jobs/41 steps on exact commit; pair external final receipt after success.",
   "userIntent": [
     "Build the full supplied V3 specification while preserving the existing architecture.",
     "Do routine implementation and verification independently; do not assign routine testing to the user.",
@@ -8241,6 +8241,7 @@
     }
   ],
   "lastChanges": [
+    "2026-12-11 A11Y-01B first CI run #324 failed the existing asset dialog keyboard reopen case; follow-up delays focus restoration until React commits closed state.",
     "2026-12-11 A11Y-01 merge bb5c67c passed exact run #321, three jobs/41 steps, with paired ZIP/receipt. A11Y-01B media preview accessible names added; own CI pending.",
     "2026-12-11 A11Y-01 PR #13 source 60fc993 reviewed against main 3337b47; previous review issues addressed; integration prepared. Exact combined CI, package/receipt and manual assistive-tech/device acceptance remain open.",
     "2026-12-11 EDITOR-01AN implementation 1221d85eb8f98a4aab165975414749374790faa0 passed exact run #319 (47643253235), all three jobs/41 steps. Continuity records and source ZIP are being refreshed; their own exact CI and final receipt remain pending.",
@@ -8441,7 +8442,7 @@
       "docs/ACCESSIBILITY_AUDIT.md",
       "docs/qa/a11y01b-evidence.json"
     ],
-    "nextAction": "Publish A11Y-01B with portable source ZIP; inspect all three jobs/41 steps on exact commit, then pair external receipt. Preserve manual accessibility gates."
+    "nextAction": "Publish corrected A11Y-01B package/commit and inspect all three jobs/41 steps on exact commit; pair external final receipt after success."
   },
   "previousLatestStatus": {
     "taskId": "EDITOR-01AG",
@@ -9686,7 +9687,7 @@
   },
   "currentVerification": {
     "taskId": "A11Y-01B",
-    "status": "implementation_locally_verified_native_ci_pending",
+    "status": "ci_attempt1_failed_followup_pending",
     "baseCommit": "bb5c67c7189c260da0f82aa7f3cb47d03f834ef1",
     "changedPaths": [
       "apps/web/app/media-workspace.tsx",
@@ -9703,11 +9704,20 @@
       "browserFlow": "Focused assertion added; exact CI execution pending."
     },
     "publication": {
-      "status": "source_package_pending_exact_ci_pending",
+      "status": "ci_attempt1_failed_followup_pending",
       "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-a11y01b-source.zip",
       "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/a11y01b-final-ci-receipt.json",
       "requiredCiJobs": 3,
       "requiredCiSteps": 41
+    },
+    "ciAttempt1": {
+      "commit": "6bea57ad700fcc7912653cf499d7f95c8d5f3642",
+      "runId": 48809538643,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/48809538643",
+      "outcome": "Migration/PITR and Compose/restore jobs passed; native application job failed in Verify native application flows.",
+      "browser": "77 passed, 1 failed. Existing accessibility.spec.ts dialog keyboard reopen after Escape could not find Edit asset dialog.",
+      "diagnosis": "The dialog close handler scheduled focus in requestAnimationFrame while cleared React editing state could still be pending; immediate Enter could reuse the old editing value.",
+      "evidence": "Authenticated GitHub job log and downloaded browser artifact error-context.md inspected."
     }
   },
   "social01PolicyReview": {
@@ -27653,13 +27663,14 @@
       "Asset library video uses the media filename in its accessible name.",
       "Asset library audio uses the media filename in its accessible name.",
       "Storyboard video uses its scene number in its accessible name.",
-      "Existing media browser flow asserts the audio player name."
+      "Existing media browser flow asserts the audio player name.",
+      "Asset edit dialog returns focus only after closed state commits, allowing immediate keyboard reopen."
     ],
     "localVerification": {
       "webProductionBuild": "passed",
       "gitDiffCheck": "passed",
       "prettier": "Existing unrelated formatting drift in media-workspace.tsx and content-workspace.tsx; modified lines reviewed without whole-file rewrite.",
-      "browserFlow": "Focused assertion added; exact CI execution pending."
+      "browserFlow": "Media flow passed in CI attempt #324; the existing accessibility keyboard reopen case is the corrected regression gate. Owned local browser fixture is unavailable because ports 3000/4000 and 5432/6379 are in use by other services; exact CI pending."
     },
     "requiredCiJobs": 3,
     "requiredCiSteps": 41,
@@ -27670,6 +27681,15 @@
       "This exact A11Y-01B commit needs all three CI jobs and 41 required steps.",
       "Real screen readers, physical devices, native OS High Contrast and human zoom review remain open.",
       "Deployment and full-master acceptance remain open; CI verifies fixtures and does not deploy."
-    ]
+    ],
+    "ciAttempt1": {
+      "commit": "6bea57ad700fcc7912653cf499d7f95c8d5f3642",
+      "runId": 48809538643,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/48809538643",
+      "outcome": "Migration/PITR and Compose/restore jobs passed; native application job failed in Verify native application flows.",
+      "browser": "77 passed, 1 failed. Existing accessibility.spec.ts dialog keyboard reopen after Escape could not find Edit asset dialog.",
+      "diagnosis": "The dialog close handler scheduled focus in requestAnimationFrame while cleared React editing state could still be pending; immediate Enter could reuse the old editing value.",
+      "evidence": "Authenticated GitHub job log and downloaded browser artifact error-context.md inspected."
+    }
   }
 }

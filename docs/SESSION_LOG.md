@@ -1,3 +1,5 @@
+2026-12-11 A11Y-01B CI attempt #324 (6bea57a): migration/PITR and Compose/restore green; native browser 77 pass/1 fail on immediate asset edit Escape/reopen. Authenticated job log and browser error context inspected. Moved focus restoration into the committed editing-state effect; build and exact CI recheck pending.
+
 ## 2026-12-11 - A11Y-01B media preview names
 
 Closed A11Y-01 integration from merge bb5c67c/run #321 (three jobs, 41/41 steps) and paired external source ZIP/receipt. Added distinct media preview names and a focused browser assertion. Web production build passed; exact A11Y-01B CI and package/receipt remain pending. Manual screen-reader and device acceptance stays open.

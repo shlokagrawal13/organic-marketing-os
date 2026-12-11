@@ -9,13 +9,14 @@
     "Asset library video uses the media filename in its accessible name.",
     "Asset library audio uses the media filename in its accessible name.",
     "Storyboard video uses its scene number in its accessible name.",
-    "Existing media browser flow asserts the audio player name."
+    "Existing media browser flow asserts the audio player name.",
+    "Asset edit dialog returns focus only after closed state commits, allowing immediate keyboard reopen."
   ],
   "localVerification": {
     "webProductionBuild": "passed",
     "gitDiffCheck": "passed",
     "prettier": "Existing unrelated formatting drift in media-workspace.tsx and content-workspace.tsx; modified lines reviewed without whole-file rewrite.",
-    "browserFlow": "Focused assertion added; exact CI execution pending."
+    "browserFlow": "Media flow passed in CI attempt #324; the existing accessibility keyboard reopen case is the corrected regression gate. Owned local browser fixture is unavailable because ports 3000/4000 and 5432/6379 are in use by other services; exact CI pending."
   },
   "requiredCiJobs": 3,
   "requiredCiSteps": 41,
@@ -26,5 +27,14 @@
     "This exact A11Y-01B commit needs all three CI jobs and 41 required steps.",
     "Real screen readers, physical devices, native OS High Contrast and human zoom review remain open.",
     "Deployment and full-master acceptance remain open; CI verifies fixtures and does not deploy."
-  ]
+  ],
+  "ciAttempt1": {
+    "commit": "6bea57ad700fcc7912653cf499d7f95c8d5f3642",
+    "runId": 48809538643,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/48809538643",
+    "outcome": "Migration/PITR and Compose/restore jobs passed; native application job failed in Verify native application flows.",
+    "browser": "77 passed, 1 failed. Existing accessibility.spec.ts dialog keyboard reopen after Escape could not find Edit asset dialog.",
+    "diagnosis": "The dialog close handler scheduled focus in requestAnimationFrame while cleared React editing state could still be pending; immediate Enter could reuse the old editing value.",
+    "evidence": "Authenticated GitHub job log and downloaded browser artifact error-context.md inspected."
+  }
 }
