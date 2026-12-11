@@ -1,0 +1,523 @@
+import { test, describe, before, after } from "node:test";
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { PGlite } from "@electric-sql/pglite";
+import { PGLiteSocketServer } from "@electric-sql/pglite-socket";
+import { PrismaClient } from "@prisma/client";
+import { fileURLToPath } from "node:url";
+import { applicationMigrations } from "../scripts/application-pitr-fixture.mjs";
+import {
+  DEFAULT_ANALYTICS_TAKE,
+  EXTERNAL_ANALYTICS_UNAVAILABLE_NOTICE,
+  MAX_ANALYTICS_TAKE,
+  aggregateAiUsageRows,
+  buildCreatedAtFilter,
+  computeRatePercent,
+  findForbiddenAnalyticsFields,
+  parseAnalyticsCampaignsQuery,
+  parseAnalyticsDrilldownQuery,
+  parseAnalyticsWindowQuery,
+  roundUsd,
+} from "../packages/core/analytics";
+import { AnalyticsService } from "../dist/apps/api/src/analytics";
+
+describe("ANALYTICS-01A Workspace Analytics - Unit & DB Contracts", () => {
+  test("query parsers validate ISO-8601 offsets, date ordering, pagination bounds, domain statuses, and strict keys", () => {
+    const emptyWindow = parseAnalyticsWindowQuery({});
+    assert.equal(emptyWindow.startDate, undefined);
+    assert.equal(emptyWindow.endDate, undefined);
+
+    const validWindow = parseAnalyticsWindowQuery({
+      startDate: "2026-12-01T00:00:00.000Z",
+      endDate: "2026-12-10T23:59:59.000Z",
+    });
+    assert.equal(validWindow.startDate, "2026-12-01T00:00:00.000Z");
+    assert.ok(buildCreatedAtFilter(validWindow)?.gte instanceof Date);
+    assert.ok(buildCreatedAtFilter(validWindow)?.lte instanceof Date);
+
+    assert.throws(() => parseAnalyticsWindowQuery({ startDate: "2026-12-01" }));
+    assert.throws(() =>
+      parseAnalyticsWindowQuery({
+        startDate: "2026-12-10T00:00:00Z",
+        endDate: "2026-12-01T00:00:00Z",
+      }),
+    );
+    assert.throws(() =>
+      parseAnalyticsWindowQuery({
+        startDate: "2026-12-01T00:00:00Z",
+        extra: "bad",
+      }),
+    );
+
+    const campaignsDefault = parseAnalyticsCampaignsQuery({});
+    assert.equal(campaignsDefault.take, DEFAULT_ANALYTICS_TAKE);
+    assert.throws(() => parseAnalyticsCampaignsQuery({ take: "0" }));
+    assert.throws(() =>
+      parseAnalyticsCampaignsQuery({ take: String(MAX_ANALYTICS_TAKE + 1) }),
+    );
+    assert.throws(() => parseAnalyticsCampaignsQuery({ cursor: "not-a-uuid" }));
+
+    const validDrilldown = parseAnalyticsDrilldownQuery({
+      domain: "content",
+      status: "APPROVED",
+      campaignId: "00000000-0000-4000-8000-000000000001",
+      take: "10",
+    });
+    assert.equal(validDrilldown.domain, "content");
+    assert.equal(validDrilldown.status, "APPROVED");
+    assert.equal(validDrilldown.take, 10);
+
+    assert.throws(() =>
+      parseAnalyticsDrilldownQuery({ domain: "content", status: "SUCCEEDED" }),
+    );
+    assert.throws(() =>
+      parseAnalyticsDrilldownQuery({ domain: "ai", status: "APPROVED" }),
+    );
+    assert.throws(() =>
+      parseAnalyticsDrilldownQuery({
+        domain: "renders",
+        campaignId: "00000000-0000-4000-8000-000000000001",
+      }),
+    );
+    assert.throws(() =>
+      parseAnalyticsDrilldownQuery({ domain: "unknown" as any }),
+    );
+  });
+
+  test("rate, USD rounding, AI usage aggregation, and forbidden-field scanner work deterministically", () => {
+    assert.equal(computeRatePercent(0, 0), null);
+    assert.equal(computeRatePercent(2, 3), 66.7);
+    assert.equal(roundUsd(0.1 + 0.2), 0.3);
+
+    const agg = aggregateAiUsageRows([
+      {
+        provider: "openai",
+        model: "gpt-4.1",
+        qualityTier: "premium",
+        inputTokens: 1000,
+        outputTokens: 500,
+        estimatedCostUsd: 0.0125,
+        latencyMs: 900,
+        success: true,
+        fallback: false,
+        unknownOutcome: false,
+      },
+      {
+        provider: "openai",
+        model: "gpt-4.1",
+        qualityTier: "premium",
+        inputTokens: 400,
+        outputTokens: 0,
+        estimatedCostUsd: 0.005,
+        latencyMs: 1100,
+        success: false,
+        fallback: true,
+        unknownOutcome: true,
+      },
+      {
+        provider: "anthropic",
+        model: "claude-sonnet",
+        qualityTier: "standard",
+        inputTokens: 600,
+        outputTokens: 300,
+        estimatedCostUsd: 0.004,
+        latencyMs: 700,
+        success: true,
+        fallback: false,
+        unknownOutcome: false,
+      },
+    ]);
+
+    assert.equal(agg.totals.events, 3);
+    assert.equal(agg.totals.succeeded, 2);
+    assert.equal(agg.totals.failed, 1);
+    assert.equal(agg.totals.fallbackCount, 1);
+    assert.equal(agg.totals.unknownOutcomeCount, 1);
+    assert.equal(agg.totals.inputTokens, 2000);
+    assert.equal(agg.totals.outputTokens, 800);
+    assert.equal(agg.totals.estimatedCostUsd, 0.0215);
+    assert.equal(agg.totals.avgLatencyMs, 900);
+    assert.equal(agg.byProviderModel[0].provider, "openai");
+    assert.equal(agg.byProviderModel[0].events, 2);
+    assert.equal(agg.byProviderModel[1].provider, "anthropic");
+
+    assert.deepEqual(
+      findForbiddenAnalyticsFields({ safe: { count: 1 }, list: [{ id: "1" }] }),
+      [],
+    );
+    assert.deepEqual(
+      findForbiddenAnalyticsFields({
+        items: [{ id: "1", uploadSessionCiphertext: "leak", hook: "secret" }],
+      }),
+      ["$.items[0].uploadSessionCiphertext", "$.items[0].hook"],
+    );
+  });
+
+  describe("PostgreSQL AnalyticsService Contracts (PGlite)", () => {
+    let pg: PGlite;
+    let socketServer: PGLiteSocketServer;
+    let prisma: PrismaClient;
+    let service: AnalyticsService;
+
+    before(async () => {
+      pg = await PGlite.create();
+      for (const migration of applicationMigrations(
+        fileURLToPath(new URL("..", import.meta.url)),
+      )) {
+        await pg.exec(migration.sql);
+      }
+      socketServer = new PGLiteSocketServer({
+        db: pg,
+        host: "127.0.0.1",
+        port: 0,
+      });
+      await socketServer.start();
+      const rawUrl = socketServer.getServerConn();
+      const baseUrl = rawUrl.startsWith("postgresql://")
+        ? rawUrl
+        : `postgresql://postgres:postgres@${rawUrl}/postgres`;
+      const connUrl = `${baseUrl}${baseUrl.includes("?") ? "&" : "?"}connection_limit=1&schema=public`;
+      prisma = new PrismaClient({
+        datasources: { db: { url: connUrl } },
+      });
+      await prisma.$connect();
+      service = new AnalyticsService(prisma as any);
+    });
+
+    after(async () => {
+      await prisma?.$disconnect();
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      await socketServer?.stop();
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      await pg?.close();
+    });
+
+    test("aggregates multi-domain tenant metrics within strict ISO windows while isolating cross-tenant data and redacting secrets", async () => {
+      const owner = await prisma.user.create({
+        data: {
+          name: "Analytics Owner",
+          email: "analytics-unit-owner@example.test",
+          passwordHash: "scrypt:unit:owner",
+          verifiedAt: new Date(),
+        },
+      });
+      const orgAlpha = await prisma.organization.create({
+        data: { name: "Alpha Analytics Org" },
+      });
+      const orgBeta = await prisma.organization.create({
+        data: { name: "Beta Analytics Org" },
+      });
+
+      const camp1 = await prisma.campaign.create({
+        data: {
+          organizationId: orgAlpha.id,
+          name: "Launch Campaign",
+          goal: "Educate audience",
+          audience: "Creators",
+          createdAt: new Date("2026-12-05T10:00:00.000Z"),
+        },
+      });
+      const camp2 = await prisma.campaign.create({
+        data: {
+          organizationId: orgAlpha.id,
+          name: "Evergreen Campaign",
+          goal: "Consistency",
+          audience: "Teams",
+          createdAt: new Date("2026-12-06T10:00:00.000Z"),
+        },
+      });
+      const betaCamp = await prisma.campaign.create({
+        data: {
+          organizationId: orgBeta.id,
+          name: "Beta Secret Campaign",
+          goal: "Hidden goal",
+          audience: "Beta only",
+          createdAt: new Date("2026-12-05T10:00:00.000Z"),
+        },
+      });
+
+      const cApproved = await prisma.contentItem.create({
+        data: {
+          organizationId: orgAlpha.id,
+          campaignId: camp1.id,
+          title: "Approved YouTube Post",
+          platform: "YouTube",
+          format: "Video",
+          status: "APPROVED",
+          hook: "secret-hook-alpha",
+          body: "secret-body-alpha",
+          createdBy: owner.id,
+          createdAt: new Date("2026-12-05T12:00:00.000Z"),
+          approvedAt: new Date("2026-12-05T13:00:00.000Z"),
+        },
+      });
+      await prisma.contentItem.create({
+        data: {
+          organizationId: orgAlpha.id,
+          campaignId: camp1.id,
+          title: "Draft LinkedIn Post",
+          platform: "LinkedIn",
+          format: "Text",
+          status: "DRAFT",
+          createdBy: owner.id,
+          createdAt: new Date("2026-12-06T12:00:00.000Z"),
+        },
+      });
+      await prisma.contentItem.create({
+        data: {
+          organizationId: orgAlpha.id,
+          campaignId: camp2.id,
+          title: "Out-of-window Archived Post",
+          platform: "YouTube",
+          format: "Short",
+          status: "ARCHIVED",
+          createdBy: owner.id,
+          createdAt: new Date("2026-11-20T12:00:00.000Z"),
+        },
+      });
+      await prisma.contentItem.create({
+        data: {
+          organizationId: orgBeta.id,
+          campaignId: betaCamp.id,
+          title: "Beta Confidential Content",
+          platform: "YouTube",
+          format: "Video",
+          status: "APPROVED",
+          createdBy: owner.id,
+          createdAt: new Date("2026-12-05T12:00:00.000Z"),
+        },
+      });
+
+      await prisma.asset.createMany({
+        data: [
+          {
+            organizationId: orgAlpha.id,
+            name: "clip.mp4",
+            kind: "VIDEO",
+            mimeType: "video/mp4",
+            bytes: 2048,
+            sha256: "sha-alpha-1",
+            objectKey: "secret-object-key-1",
+            createdBy: owner.id,
+            createdAt: new Date("2026-12-05T12:00:00.000Z"),
+          },
+          {
+            organizationId: orgAlpha.id,
+            name: "old.png",
+            kind: "IMAGE",
+            mimeType: "image/png",
+            bytes: 1024,
+            sha256: "sha-alpha-2",
+            objectKey: "secret-object-key-2",
+            archivedAt: new Date("2026-12-06T12:00:00.000Z"),
+            createdBy: owner.id,
+            createdAt: new Date("2026-12-05T12:00:00.000Z"),
+          },
+        ],
+      });
+
+      const aiJob = await prisma.aIJob.create({
+        data: {
+          organizationId: orgAlpha.id,
+          actorId: owner.id,
+          requestKey: randomUUID(),
+          task: "strategy",
+          input: { secretPrompt: "never-expose-ai-prompt" },
+          output: { draft: "never-expose-ai-output" },
+          runToken: "secret-ai-run-token",
+          status: "SUCCEEDED",
+          attempts: 1,
+          createdAt: new Date("2026-12-05T14:00:00.000Z"),
+        },
+      });
+      await prisma.aIUsage.create({
+        data: {
+          organizationId: orgAlpha.id,
+          jobId: aiJob.id,
+          provider: "openai",
+          model: "gpt-4.1",
+          qualityTier: "premium",
+          inputTokens: 1200,
+          outputTokens: 600,
+          estimatedCostUsd: 0.024,
+          latencyMs: 850,
+          success: true,
+          providerRequestId: "req_secret_provider_id",
+          routingMetadata: { internalEndpoint: "secret-url" },
+          createdAt: new Date("2026-12-05T14:00:00.000Z"),
+        },
+      });
+      await prisma.renderJob.create({
+        data: {
+          organizationId: orgAlpha.id,
+          contentId: cApproved.id,
+          contentRevision: 1,
+          actorId: owner.id,
+          requestKey: randomUUID(),
+          requestHash: "render-req-hash-secret",
+          snapshot: { secretSnapshot: "hidden-render-snapshot" },
+          options: { preset: "landscape" },
+          status: "SUCCEEDED",
+          totalScenes: 3,
+          reusedScenes: 1,
+          runToken: "secret-render-run-token",
+          outputKey: "secret-render-output-key",
+          outputBytes: 4096,
+          duration: 12.5,
+          approvedAt: new Date("2026-12-05T15:00:00.000Z"),
+          createdAt: new Date("2026-12-05T14:30:00.000Z"),
+        },
+      });
+
+      const conn = await prisma.socialConnection.create({
+        data: {
+          organizationId: orgAlpha.id,
+          provider: "YOUTUBE",
+          externalAccountId: "secret-yt-account-id",
+          accountLabel: "Secret Channel Label",
+          scopes: ["upload"],
+          accessTokenCiphertext: "secret-access-cipher",
+        },
+      });
+      const intent = await prisma.publicationIntent.create({
+        data: {
+          organizationId: orgAlpha.id,
+          contentId: cApproved.id,
+          contentRevision: 1,
+          platform: "YOUTUBE",
+          snapshot: { secretPubSnapshot: "hidden" },
+          requestKey: "secret-pub-req-key",
+          requestHash: "secret-pub-req-hash",
+          status: "PREPARED",
+          createdBy: owner.id,
+          createdAt: new Date("2026-12-05T16:00:00.000Z"),
+        },
+      });
+      await prisma.publicationAttempt.create({
+        data: {
+          organizationId: orgAlpha.id,
+          intentId: intent.id,
+          connectionId: conn.id,
+          contentId: cApproved.id,
+          contentRevision: 1,
+          requestKey: "secret-attempt-key",
+          requestHash: "secret-attempt-hash",
+          status: "CONFIRMED",
+          uploadSessionCiphertext: "secret-upload-cipher",
+          createdAt: new Date("2026-12-05T16:05:00.000Z"),
+        },
+      });
+
+      const fullOverview = await service.getOverview(orgAlpha.id, {});
+      assert.equal(fullOverview.readOnly, true);
+      assert.equal(fullOverview.externalAnalyticsAvailable, false);
+      assert.equal(
+        fullOverview.externalMetricsNotice,
+        EXTERNAL_ANALYTICS_UNAVAILABLE_NOTICE,
+      );
+      assert.equal(fullOverview.content.total, 3);
+      assert.equal(fullOverview.content.byStatus.APPROVED, 1);
+      assert.equal(fullOverview.content.byStatus.DRAFT, 1);
+      assert.equal(fullOverview.content.byStatus.ARCHIVED, 1);
+      assert.equal(fullOverview.content.approvalRatePercent, 50);
+      assert.equal(fullOverview.campaigns.total, 2);
+      assert.equal(fullOverview.assets.total, 2);
+      assert.equal(fullOverview.assets.active, 1);
+      assert.equal(fullOverview.assets.archived, 1);
+      assert.equal(fullOverview.assets.totalBytes, 3072);
+      assert.equal(fullOverview.production.renderJobs.approved, 1);
+      assert.equal(fullOverview.production.renderJobs.totalOutputBytes, 4096);
+      assert.equal(fullOverview.production.renderJobs.avgDurationSeconds, 12.5);
+      assert.equal(fullOverview.publishing.activeConnections, 1);
+      assert.equal(fullOverview.publishing.attempts.confirmed, 1);
+
+      const windowedOverview = await service.getOverview(orgAlpha.id, {
+        startDate: "2026-12-01T00:00:00.000Z",
+        endDate: "2026-12-10T00:00:00.000Z",
+      });
+      assert.equal(windowedOverview.content.total, 2);
+      assert.equal(windowedOverview.content.byStatus.ARCHIVED, 0);
+
+      const campaignPage1 = await service.getCampaigns(orgAlpha.id, {
+        take: "1",
+      });
+      assert.equal(campaignPage1.totalCount, 2);
+      assert.equal(campaignPage1.items.length, 1);
+      assert.equal(campaignPage1.items[0].id, camp2.id);
+      assert.ok(campaignPage1.nextCursor);
+
+      const campaignPage2 = await service.getCampaigns(orgAlpha.id, {
+        take: "1",
+        cursor: campaignPage1.nextCursor,
+      });
+      assert.equal(campaignPage2.items.length, 1);
+      assert.equal(campaignPage2.items[0].id, camp1.id);
+      assert.equal(campaignPage2.items[0].contentTotal, 2);
+      assert.equal(campaignPage2.items[0].publicationIntentCount, 1);
+      assert.equal(campaignPage2.items[0].confirmedPublicationCount, 1);
+      assert.equal(campaignPage2.nextCursor, null);
+
+      const aiUsage = await service.getAiUsage(orgAlpha.id, {});
+      assert.equal(aiUsage.totals.events, 1);
+      assert.equal(aiUsage.totals.estimatedCostUsd, 0.024);
+      assert.equal(aiUsage.byTask[0].task, "strategy");
+      assert.equal(aiUsage.byTask[0].succeeded, 1);
+
+      const pubDrilldown = await service.getDrilldown(orgAlpha.id, {
+        domain: "publications",
+        campaignId: camp1.id,
+      });
+      assert.equal(pubDrilldown.totalCount, 1);
+      assert.equal(pubDrilldown.items[0].attemptStatus, "CONFIRMED");
+
+      await assert.rejects(
+        () =>
+          service.getDrilldown(orgAlpha.id, {
+            domain: "content",
+            campaignId: betaCamp.id,
+          }),
+        /Campaign not found/,
+      );
+
+      const serialized = JSON.stringify({
+        fullOverview,
+        windowedOverview,
+        campaignPage1,
+        campaignPage2,
+        aiUsage,
+        pubDrilldown,
+      });
+      for (const secret of [
+        "Beta Confidential Content",
+        "Beta Secret Campaign",
+        "secret-hook-alpha",
+        "secret-body-alpha",
+        "secret-object-key-1",
+        "never-expose-ai-prompt",
+        "never-expose-ai-output",
+        "secret-ai-run-token",
+        "req_secret_provider_id",
+        "secret-render-run-token",
+        "secret-render-output-key",
+        "hidden-render-snapshot",
+        "secret-yt-account-id",
+        "Secret Channel Label",
+        "secret-access-cipher",
+        "secret-upload-cipher",
+      ]) {
+        assert.equal(serialized.includes(secret), false, `Leaked ${secret}`);
+      }
+      assert.deepEqual(
+        findForbiddenAnalyticsFields({
+          fullOverview,
+          windowedOverview,
+          campaignPage1,
+          campaignPage2,
+          aiUsage,
+          pubDrilldown,
+        }),
+        [],
+      );
+    });
+  });
+});

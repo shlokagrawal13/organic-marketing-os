@@ -4,4 +4,26 @@ The UI reports only database content counts and actual logged AI provider attemp
 
 Reach, followers, engagement, watch time, conversions and revenue are unavailable because no external source is connected. There are no invented growth charts, time-saved estimates or attribution claims.
 
-Pending: asynchronous official-platform ingestion, raw/source/timestamp metadata, metric normalization, stable reporting windows, cumulative-vs-incremental semantics, deduplication, campaign/platform/post drill-down, provenance, insights, experiments, attribution and report exports beyond JSON.
+Pending: asynchronous official-platform ingestion, raw/source/timestamp metadata, metric normalization, cumulative-vs-incremental semantics, provenance, insights, experiments, attribution and report exports beyond JSON.
+
+## ANALYTICS-01A Workspace Internal Analytics & Drill-Down API
+
+Bounded backend increment adding read-only, tenant- and role-guarded operational analytics over existing workspace database records under `/api/workspaces/:organizationId/analytics`:
+
+- `GET /api/workspaces/:organizationId/analytics/overview`
+  - Roles: `OWNER`, `ADMIN`, `EDITOR`, `CREATOR`, `ANALYST` (`CLIENT` denied with `403`, cross-tenant callers denied with `404`).
+  - Optional ISO-8601 timezone-offset `startDate` / `endDate` filters (inverted windows or malformed dates return `400 Bad Request`).
+  - Aggregates content workflow status counts and approval rate, campaign totals, active/archived asset totals and bytes, AI/render/media job status rollups, active social connection count, and publication intent/schedule/attempt state counts.
+  - Explicitly sets `externalAnalyticsAvailable: false` with `externalMetricsNotice` confirming no external social engagement, followers, revenue, or attribution metrics are claimed.
+- `GET /api/workspaces/:organizationId/analytics/campaigns`
+  - Cursor-paginated (`cursor` UUID, `take` `1..100` defaulting to `25`) campaign rollout summary with linked content status breakdown, approval rate, publication intent count, and confirmed attempt count.
+- `GET /api/workspaces/:organizationId/analytics/ai-usage`
+  - Restricted to `OWNER`, `ADMIN`, and `ANALYST` (`CREATOR` / `EDITOR` / `CLIENT` denied with `403`).
+  - Aggregates `AIUsage` totals (events, succeeded/failed/fallback/unknown outcome counts, input/output tokens, estimated cost USD, average latency), deterministic `(provider, model, qualityTier)` breakdown, `AIJob` task breakdown, and `MediaGeneration` credit/cost totals without exposing prompts, provider request IDs, or routing internals.
+- `GET /api/workspaces/:organizationId/analytics/drilldown`
+  - Bounded cursor-paginated read-only summary views across `domain` ∈ `content | renders | ai | media | publications` with domain-checked `status` filters and tenant-verified `campaignId` filtering for `content` / `publications` (`404` for cross-tenant/missing campaign IDs, `400` for unsupported status/campaign combinations).
+  - Never returns private prompts, hooks, bodies, scenes, snapshots, storage keys, run tokens, request hashes, or OAuth/upload ciphertexts.
+
+### Integration Handoff Note
+
+Shared continuity files (`PROJECT_CHECKPOINT.json`, `docs/TASK_BOARD.md`, `PROJECT_STATUS.md`, `REQUIREMENTS_MATRIX.md`) are left untouched on `analytics-01a` for Codex integration reconciliation.
