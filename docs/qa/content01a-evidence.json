@@ -1,0 +1,66 @@
+{
+  "schemaVersion": 3,
+  "taskId": "CONTENT-01A",
+  "recordedAtUtc": "2026-12-11T18:55:00Z",
+  "status": "local_verified_ready_for_ci",
+  "scope": {
+    "title": "Workspace Content Calendar Window and Approval-Readiness Summary API",
+    "routes": ["GET /api/workspaces/:organizationId/content/calendar"],
+    "changedFiles": [
+      "packages/core/content-calendar.ts",
+      "apps/api/src/content-calendar.ts",
+      "apps/api/src/content.ts",
+      "tests/content-calendar.test.ts",
+      "tests/integration/content-calendar.test.ts",
+      "docs/CONTENT_CALENDAR.md",
+      "docs/qa/content01a-evidence.json"
+    ]
+  },
+  "behavior": {
+    "calendarWindowAndRouting": "Registered static @Get(\"calendar\") before @Get(\":id\") inside ContentController without modifying apps/api/src/main.ts. Matches workspace content items whose plannedAt OR tenant-scoped PublicationSchedule.dueAt falls inside a bounded ISO-8601 window (default 30 days, maximum 93 days).",
+    "tenantIsolationAndFiltering": "Protected by TenantGuard (401 unauthenticated, 404 cross-tenant) and accessible read-only to OWNER, CREATOR, and ANALYST workspace members. Verifies optional campaignId ownership in :organizationId (404 otherwise), scopes cursor lookups to the filtered tenant window, and supports platform, status, and bounded take (1..100) filters.",
+    "approvalAndPublishReadiness": "Computes structuralChecksPassed via checkContent(...), current revision claim-review status via currentClaimPolicy(...) (NO_CLAIMS, COMPLETE, REQUIRED_MISSING, EXPIRED_OR_INVALID), render approval status for current revision, PREPARED publication intent presence, schedule status, approvalReady, publishReady, and deterministic blockingReasons.",
+    "redactionAndReadOnlySafety": "Excludes raw draft copy (hook, body, cta, scenes), snapshots, request hashes/keys, ciphertext tokens, render storage keys, and claim review resolutions via explicit allowlisted projections guarded by findForbiddenContentCalendarFields; writes zero AuditLog rows and rejects write HTTP verbs."
+  },
+  "local": {
+    "taskId": "CONTENT-01A",
+    "unitFocused": {
+      "files": [
+        "tests/content-calendar.test.ts",
+        "tests/data-governance.test.ts",
+        "tests/workspace-search.test.ts",
+        "tests/claim-policy.test.ts",
+        "tests/security.test.ts"
+      ],
+      "passed": 32,
+      "failed": 0,
+      "skipped": 0
+    },
+    "httpIsolated": {
+      "file": "tests/integration/content-calendar.test.ts",
+      "database": "isolated PGlite WASM socket on ephemeral loopback port with full migrations",
+      "redis": "isolated local redis-server on ephemeral loopback port",
+      "passed": 1,
+      "failed": 0
+    },
+    "prismaGenerate": true,
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "diffCheck": true,
+    "productionAuditVulnerabilities": 0
+  },
+  "preserved": {
+    "admin01aAndPr14Untouched": true,
+    "analytics01aAndPr15Untouched": true,
+    "security01aAndPr16Untouched": true,
+    "a11y01AndPr13Untouched": true,
+    "editorAndFontkitUntouched": true,
+    "sharedHandoffFilesUntouched": true,
+    "realEnvironmentAndDockerServicesUntouched": true,
+    "liveProvidersUsed": false
+  },
+  "limitations": [
+    "No Prisma schema migration or frontend UI calendar view added in CONTENT-01A.",
+    "Windows Docker services occupy 3000/4000/5433/6380; full Playwright/native upgrade/Compose/recovery suite runs on Linux GitHub Actions CI."
+  ]
+}
