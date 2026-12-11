@@ -1,3 +1,7 @@
+## A11Y-01 automated accessibility integration - 2026-12-11
+
+Integrated PR #13's keyboard focus, semantic, error announcement, contrast, reflow and forced-colors fixes with focused browser coverage. Branch CI passed; combined main CI and package/receipt remain pending. Manual screen-reader and device acceptance stays open.
+
 ## EDITOR-01AN CJK missing-UVS fallback rejection - 2026-12-06
 
 Fontkit no longer substitutes a base glyph when a Cmap 14 selector/base pair has no default or explicit mapping. Default and non-default mapped sequences remain unchanged. Application rendering still rejects CJK variation sequences.

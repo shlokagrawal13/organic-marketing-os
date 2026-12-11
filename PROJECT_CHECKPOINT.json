@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "project": "Organic Marketing OS",
   "applicationVersion": "0.9.2",
-  "checkpointRevision": "editor01an-implementation-ci-verified-continuity-pending-20261211",
-  "savedAtUtc": "2026-12-11T10:25:59.586Z",
-  "currentMilestone": "EDITOR-01AN implementation 1221d85eb8f98a4aab165975414749374790faa0 passed exact run #319 (47643253235), all three jobs and 41/41 required steps. The final continuity package commit still requires its own exact CI and paired external receipt. CJK variation rendering remains fail-closed.",
-  "activeTaskId": "EDITOR-01AN",
+  "checkpointRevision": "a11y01-integration-ci-pending-20261211",
+  "savedAtUtc": "2026-12-11T11:25:04.498Z",
+  "currentMilestone": "A11Y-01 PR #13 at 60fc993 was reviewed against main 3337b47 and integrated locally. Branch CI is green; exact combined main CI and source package/receipt are pending. Manual assistive-tech and device acceptance remains open.",
+  "activeTaskId": "A11Y-01",
   "workInProgress": true,
   "policy01bRecovery": {
     "baseCommit": "d1fe69b6b0ac4af3c36f3045e4df8434bd7d7938",
@@ -74,8 +74,8 @@
     "publicCommit": "da352cb78355ca98a985288d82ca84995018b382",
     "publicTree": "71563c7c27216d0ffc3ef32233998821881b157f"
   },
-  "nextTaskId": "EDITOR-01AN",
-  "nextAction": "Publish the refreshed continuity package, inspect all three jobs/41 required steps on its exact commit, and pair its external receipt.",
+  "nextTaskId": "A11Y-01",
+  "nextAction": "Publish A11Y-01 integration with its portable source package, verify all three jobs/41 steps on exact main commit, then pair external receipt. Preserve manual device/screen-reader gates.",
   "userIntent": [
     "Build the full supplied V3 specification while preserving the existing architecture.",
     "Do routine implementation and verification independently; do not assign routine testing to the user.",
@@ -7955,8 +7955,10 @@
     },
     {
       "id": "A11Y-01",
-      "state": "ready_for_local_work",
-      "title": "Full accessibility and device/media QA"
+      "state": "automated_integration_ci_pending_manual_gates_open",
+      "title": "Full accessibility and device/media QA",
+      "currentEvidence": "docs/qa/a11y01-integration-evidence.json",
+      "nextAction": "Publish A11Y-01 integration with its portable source package, verify all three jobs/41 steps on exact main commit, then pair external receipt. Preserve manual device/screen-reader gates."
     },
     {
       "id": "MASTER-01",
@@ -8231,6 +8233,7 @@
     }
   ],
   "lastChanges": [
+    "2026-12-11 A11Y-01 PR #13 source 60fc993 reviewed against main 3337b47; previous review issues addressed; integration prepared. Exact combined CI, package/receipt and manual assistive-tech/device acceptance remain open.",
     "2026-12-11 EDITOR-01AN implementation 1221d85eb8f98a4aab165975414749374790faa0 passed exact run #319 (47643253235), all three jobs/41 steps. Continuity records and source ZIP are being refreshed; their own exact CI and final receipt remain pending.",
     "2026-12-05 EDITOR-01AL closed by exact run #316 and paired external source ZIP/receipt. EDITOR-01AM implementation commit 906eea59cbf3267018e7884038cf448002737858 passed exact run #317 (47405462243), all three jobs and 41/41 steps; the focused regression passes 1/1. Reconciled stale current handoff/checkpoint/evidence and refreshed portable package are being prepared for their own exact CI; artifact bytes/reports remain uninspected and CJK variation rendering remains fail-closed.",
     "2026-12-02 EDITOR-01AI source commit 5c2908596f3fc354f8800d7bda47de4c6408f8f4 passed run #295 attempt 2: all three jobs and 41/41 required steps (22 application, 8 Compose/native restore, 11 populated upgrade/PITR). Attempt 1 hit registry.npmjs.org EIDLETIMEOUT during image build before Compose recovery; attempt 2 passed the failed Compose job. Artifact bytes/reports remain uninspected; final continuity CI and receipt remain pending.",
@@ -8417,51 +8420,13 @@
     "prisma/migrations/202610180002_research_insight/migration.sql": "d2a34db75ff259354558fb777a55801ca37ebfd8221c67ce65b5be59501c0b57",
     "prisma/migrations/202610310001_workspace_settings_revision/migration.sql": "138149c9a946a6580db74b53f0c04ee131fd2de6dade526cd2d31c0ae8ee36ae"
   },
-  "checkpointVerificationEvidence": "docs/qa/editor01an-evidence.json",
+  "checkpointVerificationEvidence": "docs/qa/a11y01-integration-evidence.json",
   "latestStatus": {
-    "taskId": "EDITOR-01AN",
-    "status": "implementation_ci_verified_continuity_ci_pending",
-    "baseCommit": "b186ee563eba99242473ecef567d5de42d8d2d53",
-    "changedPaths": [
-      "scripts/patch-fontkit.mjs",
-      "tests/fontkit-patch.test.ts",
-      "AGENTS.md",
-      "PROJECT_CHECKPOINT.json",
-      "PROJECT_STATUS.md",
-      "REQUIREMENTS_MATRIX.md",
-      "START_HERE.md",
-      "docs/ACTIVE_HANDOFF.md",
-      "docs/CHANGELOG.md",
-      "docs/CJK_RENDERING.md",
-      "docs/HANDOFF.md",
-      "docs/PROJECT_STATUS.md",
-      "docs/REQUIREMENTS_MATRIX.md",
-      "docs/RESUME_CONTEXT.md",
-      "docs/SESSION_LOG.md",
-      "docs/TASK_BOARD.md",
-      "docs/VERIFICATION_REPORT.md",
-      "docs/VIDEO_PIPELINE.md",
-      "docs/qa/editor01am-evidence.json",
-      "docs/qa/editor01an-evidence.json"
-    ],
-    "localVerification": {
-      "redReproduction": "Before the patch, U+4E00+U+FE00 returned base glyph 9481 instead of .notdef.",
-      "fontkitPostinstallIdempotence": "passed",
-      "mappedDefaultAndMissingCmap14": "2/2 passed in CJS and ESM",
-      "rendererFailClosed": "1/1 passed; no render/storage/cache work was reached",
-      "graphemeLineBreak": "1/1 passed",
-      "nodeSyntax": "passed",
-      "prettier": "passed for scripts/patch-fontkit.mjs and tests/fontkit-patch.test.ts",
-      "gitDiffCheck": "passed",
-      "packageHandoffCheck": "Passed after final checkpoint/evidence edits: 758 source/context/evidence files; ZIP CRC and all included-file SHA-256 values were verified.",
-      "environmentLimit": "A broader selected Fontkit run had four unrelated cases unable to load the missing local Kannada fixture fonts. The CJK and postinstall tests passed; full CI installs the pinned font fixtures.",
-      "apiOrWebBuild": "not run; CI will run full required application verification",
-      "localCompose": "not run; no project services or volumes used",
-      "liveProvidersUsed": false,
-      "userServicesOrVolumesUsedAsFixtures": false,
-      "antigravityWorktreesTouched": false
-    },
-    "nextAction": "Publish the refreshed continuity package, inspect all three jobs/41 required steps on its exact commit, and pair its external receipt."
+    "taskId": "A11Y-01",
+    "status": "automated_integration_ci_pending_manual_gates_open",
+    "baseCommit": "3337b4708aa96c9d90c8bcddd1a5849990b3d343",
+    "sourceHead": "60fc99339618262f9d721c3fd5a102794cdfdaf3",
+    "nextAction": "Publish A11Y-01 integration with its portable source package, verify all three jobs/41 steps on exact main commit, then pair external receipt. Preserve manual device/screen-reader gates."
   },
   "previousLatestStatus": {
     "taskId": "EDITOR-01AG",
@@ -9025,9 +8990,9 @@
     ]
   },
   "activeTask": {
-    "id": "EDITOR-01AN",
-    "title": "CJK missing-UVS fallback rejection",
-    "status": "implementation_ci_verified_continuity_ci_pending"
+    "id": "A11Y-01",
+    "title": "Automated accessibility integration",
+    "status": "automated_integration_ci_pending_manual_gates_open"
   },
   "workspaceRecovery": {
     "status": "POLICY01B_exact_source_recovered_and_freshly_verified",
@@ -9705,61 +9670,18 @@
     "liveGoogleGrantOrPost": false
   },
   "currentVerification": {
-    "taskId": "EDITOR-01AN",
-    "status": "implementation_ci_verified_continuity_ci_pending",
-    "baseCommit": "b186ee563eba99242473ecef567d5de42d8d2d53",
-    "changedPaths": [
-      "scripts/patch-fontkit.mjs",
-      "tests/fontkit-patch.test.ts",
-      "AGENTS.md",
-      "PROJECT_CHECKPOINT.json",
-      "PROJECT_STATUS.md",
-      "REQUIREMENTS_MATRIX.md",
-      "START_HERE.md",
-      "docs/ACTIVE_HANDOFF.md",
-      "docs/CHANGELOG.md",
-      "docs/CJK_RENDERING.md",
-      "docs/HANDOFF.md",
-      "docs/PROJECT_STATUS.md",
-      "docs/REQUIREMENTS_MATRIX.md",
-      "docs/RESUME_CONTEXT.md",
-      "docs/SESSION_LOG.md",
-      "docs/TASK_BOARD.md",
-      "docs/VERIFICATION_REPORT.md",
-      "docs/VIDEO_PIPELINE.md",
-      "docs/qa/editor01am-evidence.json",
-      "docs/qa/editor01an-evidence.json"
-    ],
-    "local": {
-      "redReproduction": "Before the patch, U+4E00+U+FE00 returned base glyph 9481 instead of .notdef.",
-      "fontkitPostinstallIdempotence": "passed",
-      "mappedDefaultAndMissingCmap14": "2/2 passed in CJS and ESM",
-      "rendererFailClosed": "1/1 passed; no render/storage/cache work was reached",
-      "graphemeLineBreak": "1/1 passed",
-      "nodeSyntax": "passed",
-      "prettier": "passed for scripts/patch-fontkit.mjs and tests/fontkit-patch.test.ts",
-      "gitDiffCheck": "passed",
-      "packageHandoffCheck": "Passed after final checkpoint/evidence edits: 758 source/context/evidence files; ZIP CRC and all included-file SHA-256 values were verified.",
-      "environmentLimit": "A broader selected Fontkit run had four unrelated cases unable to load the missing local Kannada fixture fonts. The CJK and postinstall tests passed; full CI installs the pinned font fixtures.",
-      "apiOrWebBuild": "not run; CI will run full required application verification",
-      "localCompose": "not run; no project services or volumes used",
-      "liveProvidersUsed": false,
-      "userServicesOrVolumesUsedAsFixtures": false,
-      "antigravityWorktreesTouched": false
+    "taskId": "A11Y-01",
+    "status": "automated_integration_ci_pending_manual_gates_open",
+    "baseCommit": "3337b4708aa96c9d90c8bcddd1a5849990b3d343",
+    "sourceHead": "60fc99339618262f9d721c3fd5a102794cdfdaf3",
+    "nextAction": "Publish A11Y-01 integration with its portable source package, verify all three jobs/41 steps on exact main commit, then pair external receipt. Preserve manual device/screen-reader gates.",
+    "branchCi": {
+      "pushRunId": 47306697985,
+      "prRunId": 47306709298,
+      "jobsPassed": 3
     },
-    "publication": {
-      "status": "implementation_ci_verified_continuity_ci_pending",
-      "requiredCiJobs": 3,
-      "requiredCiSteps": 41,
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01an-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/editor01an-final-ci-receipt.json",
-      "verifiedSourceFiles": 758,
-      "archiveEntries": 759,
-      "packageHandoffCheck": "Passed after final checkpoint/evidence edits: 758 source/context/evidence files; ZIP CRC and all included-file SHA-256 values were verified.",
-      "implementationCommit": "1221d85eb8f98a4aab165975414749374790faa0",
-      "implementationRunId": 47643253235
-    },
-    "nextAction": "Publish the refreshed continuity package, inspect all three jobs/41 required steps on its exact commit, and pair its external receipt."
+    "combinedMainCi": "pending",
+    "manualAcceptance": "open"
   },
   "social01PolicyReview": {
     "status": "local_verified_not_published",
@@ -27657,6 +27579,40 @@
         }
       ],
       "artifactBytesAndReportsInspected": false
+    }
+  },
+  "a11y01IntegrationEvidence": {
+    "schemaVersion": 1,
+    "taskId": "A11Y-01",
+    "status": "automated_integration_ci_pending_manual_gates_open",
+    "recordedLocalDate": "2026-12-11",
+    "source": {
+      "pullRequest": 13,
+      "branch": "a11y-01",
+      "headSha": "60fc99339618262f9d721c3fd5a102794cdfdaf3",
+      "baseMainSha": "3337b4708aa96c9d90c8bcddd1a5849990b3d343",
+      "branchPushRunId": 47306697985,
+      "branchPrRunId": 47306709298,
+      "branchJobsPassed": 3,
+      "reviewCommentsAddressed": 3,
+      "mergeTreeConflictFree": true
+    },
+    "scope": "Keyboard/focus, semantics, errors, contrast, reflow, zoom and forced-colors automated fixes",
+    "requiredFinalCi": {
+      "jobs": 3,
+      "steps": 41,
+      "status": "pending"
+    },
+    "artifactBytesAndReportsInspected": false,
+    "openGates": [
+      "Exact integrated main commit needs three-job/41-step CI and paired source ZIP/receipt.",
+      "Real NVDA, JAWS, VoiceOver, TalkBack, physical mobile, native OS High Contrast and human zoom review remain open.",
+      "Deployment and full-master acceptance remain open; CI verifies fixtures and does not deploy."
+    ],
+    "localVerification": {
+      "webProductionBuild": "passed on merged tree",
+      "gitDiffCheck": "passed",
+      "mergeTreeConflictFree": true
     }
   }
 }

@@ -593,7 +593,7 @@ export default function GeneratedMediaPanel({
                   ? "not reported"
                   : `$${job.actualCostUsd.toFixed(4)}`}
               </p>
-              {job.error && <p className="alert">{job.error}</p>}
+              {job.error && <p className="alert error" role="alert">{job.error}</p>}
               {job.cancellationNotice && (
                 <p className="field-help">{job.cancellationNotice}</p>
               )}

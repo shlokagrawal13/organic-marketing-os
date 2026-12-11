@@ -54,11 +54,15 @@ export default function WorkspaceYoutubePolicyPanel({ base, role, onDirtyChange 
   useEffect(() => () => { onDirtyChange?.(false); }, [onDirtyChange]);
   if (!canManage) return null;
   let validation = "";
+  let titleInvalid = false;
+  let descriptionInvalid = false;
   if (policy && draft) {
     const title = Number(draft.title), description = Number(draft.description);
-    if (!Number.isInteger(title) || title < 1 || title > policy.deploymentRules.titleMaxCharacters)
+    titleInvalid = !Number.isInteger(title) || title < 1 || title > policy.deploymentRules.titleMaxCharacters;
+    descriptionInvalid = !Number.isInteger(description) || description < 1 || description > policy.deploymentRules.descriptionMaxUtf8Bytes;
+    if (titleInvalid)
       validation = `Title limit must be a whole number from 1 to ${policy.deploymentRules.titleMaxCharacters}.`;
-    else if (!Number.isInteger(description) || description < 1 || description > policy.deploymentRules.descriptionMaxUtf8Bytes)
+    else if (descriptionInvalid)
       validation = `Description limit must be a whole number from 1 to ${policy.deploymentRules.descriptionMaxUtf8Bytes}.`;
     else if (!draft.visibility.length) validation = "Allow at least one visibility option.";
   }
@@ -115,13 +119,17 @@ export default function WorkspaceYoutubePolicyPanel({ base, role, onDirtyChange 
         <div className="form-grid">
           <label>Title length limit
             <input type="number" min={1} max={policy.deploymentRules.titleMaxCharacters} step={1} required
+              aria-invalid={titleInvalid || undefined}
+              aria-describedby={titleInvalid ? "youtube-policy-title-help youtube-policy-validation" : "youtube-policy-title-help"}
               value={draft.title} onChange={(event) => edit({ title: event.target.value })} />
-            <small>Deployment maximum: {policy.deploymentRules.titleMaxCharacters}.</small>
+            <small id="youtube-policy-title-help">Deployment maximum: {policy.deploymentRules.titleMaxCharacters}.</small>
           </label>
           <label>Description size limit (UTF-8 bytes)
             <input type="number" min={1} max={policy.deploymentRules.descriptionMaxUtf8Bytes} step={1} required
+              aria-invalid={descriptionInvalid || undefined}
+              aria-describedby={descriptionInvalid ? "youtube-policy-description-help youtube-policy-validation" : "youtube-policy-description-help"}
               value={draft.description} onChange={(event) => edit({ description: event.target.value })} />
-            <small>Deployment maximum: {policy.deploymentRules.descriptionMaxUtf8Bytes}. Some characters use multiple bytes.</small>
+            <small id="youtube-policy-description-help">Deployment maximum: {policy.deploymentRules.descriptionMaxUtf8Bytes}. Some characters use multiple bytes.</small>
           </label>
         </div>
         <fieldset className="youtube-policy-visibility"><legend>Allowed visibility</legend>
@@ -141,7 +149,7 @@ export default function WorkspaceYoutubePolicyPanel({ base, role, onDirtyChange 
         </label>
         <p>Declarations must stay accurate. When enabled, videos without that declaration cannot proceed.
           {policy.deploymentRules.requireSyntheticMediaDeclaration && " This restriction is required by the deployment."}</p>
-        {validation && <p className="alert error" role="alert">{validation}</p>}
+        {validation && <p id="youtube-policy-validation" className="alert error" role="alert">{validation}</p>}
         <label className="review-ack"><input type="checkbox" checked={acknowledged} disabled={!dirty || !!validation || conflict}
           onChange={(event) => setAcknowledged(event.target.checked)} />
           I reviewed these rules and understand existing upload reviews and scheduled posts may need review again.

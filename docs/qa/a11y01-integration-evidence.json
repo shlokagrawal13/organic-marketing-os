@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "taskId": "A11Y-01",
+  "status": "automated_integration_ci_pending_manual_gates_open",
+  "recordedLocalDate": "2026-12-11",
+  "source": {
+    "pullRequest": 13,
+    "branch": "a11y-01",
+    "headSha": "60fc99339618262f9d721c3fd5a102794cdfdaf3",
+    "baseMainSha": "3337b4708aa96c9d90c8bcddd1a5849990b3d343",
+    "branchPushRunId": 47306697985,
+    "branchPrRunId": 47306709298,
+    "branchJobsPassed": 3,
+    "reviewCommentsAddressed": 3,
+    "mergeTreeConflictFree": true
+  },
+  "scope": "Keyboard/focus, semantics, errors, contrast, reflow, zoom and forced-colors automated fixes",
+  "requiredFinalCi": {
+    "jobs": 3,
+    "steps": 41,
+    "status": "pending"
+  },
+  "artifactBytesAndReportsInspected": false,
+  "openGates": [
+    "Exact integrated main commit needs three-job/41-step CI and paired source ZIP/receipt.",
+    "Real NVDA, JAWS, VoiceOver, TalkBack, physical mobile, native OS High Contrast and human zoom review remain open.",
+    "Deployment and full-master acceptance remain open; CI verifies fixtures and does not deploy."
+  ],
+  "localVerification": {
+    "webProductionBuild": "passed on merged tree",
+    "gitDiffCheck": "passed",
+    "mergeTreeConflictFree": true
+  }
+}

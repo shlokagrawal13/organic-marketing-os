@@ -1,3 +1,10 @@
+<!-- A11Y01_INTEGRATION_START -->
+## Current: A11Y-01 automated accessibility integration - 2026-12-11
+
+Reviewed draft PR #13 from branch a11y-01 at 60fc99339618262f9d721c3fd5a102794cdfdaf3 against current main. Its branch push and PR checks passed all three CI jobs. The three recorded review issues were addressed in the final branch commit: the collapsed mobile drawer is inert/hidden, focus moves out before it closes, and authentication fields use field-specific aria-invalid. The merge-tree check found no conflict with current main.
+
+The integrated source adds keyboard focus handling, dialog and field semantics, error announcements, contrast, narrow-width/zoom and forced-colors improvements with focused browser coverage. The combined main commit still requires its own three-job/41-step CI and paired source package/receipt. Real NVDA, JAWS, VoiceOver, TalkBack, physical mobile, native OS High Contrast and human zoom review remain open. CI verifies fixtures and does not deploy. See docs/ACCESSIBILITY_AUDIT.md and docs/qa/a11y01-integration-evidence.json.
+<!-- A11Y01_INTEGRATION_END -->
 # Active handoff - EDITOR-01AN CJK missing-UVS fallback rejection
 
 <!-- EDITOR01AN_CURRENT_START -->

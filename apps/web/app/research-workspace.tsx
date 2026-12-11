@@ -170,10 +170,14 @@ export default function ResearchWorkspace({ base, role, onDirtyChange, initialRe
     setItems((current) => [saved, ...current.filter((item) => item.id !== saved.id)].slice(0, 100));
     clearForms();
   }
+  let observedInvalid = false;
   let validation = "";
   if (draft?.observedAt) {
     const observed = new Date(draft.observedAt).getTime();
-    if (!Number.isFinite(observed) || observed > Date.now()) validation = "Observed time must be a valid time in the past.";
+    if (!Number.isFinite(observed) || observed > Date.now()) {
+      observedInvalid = true;
+      validation = "Observed time must be a valid time in the past.";
+    }
   }
   if (draft?.insight) {
     try { parseResearchInsight(draft.insight, draft.category); }
@@ -255,13 +259,16 @@ export default function ResearchWorkspace({ base, role, onDirtyChange, initialRe
             <label>Observation summary<textarea required maxLength={5000} rows={5} value={draft.summary} onChange={(event) => edit({ summary: event.target.value })} /></label>
             <label>Source URL<input type="url" maxLength={2048} value={draft.sourceUrl} placeholder="https://…" onChange={(event) => edit({ sourceUrl: event.target.value })} /></label>
             <label>Source label<input maxLength={200} value={draft.sourceLabel} placeholder="Publisher, report or page name" onChange={(event) => edit({ sourceLabel: event.target.value })} /></label>
-            <label>Observed at (your local time)<input type="datetime-local" step={1} value={draft.observedAt} onChange={(event) => edit({ observedAt: event.target.value })} />
-              <small>When you observed this evidence. The server separately records when it was collected.</small></label>
+            <label>Observed at (your local time)<input type="datetime-local" step={1} value={draft.observedAt}
+              aria-invalid={observedInvalid || undefined}
+              aria-describedby={observedInvalid ? "research-observed-help research-form-validation" : "research-observed-help"}
+              onChange={(event) => edit({ observedAt: event.target.value })} />
+              <small id="research-observed-help">When you observed this evidence. The server separately records when it was collected.</small></label>
             <div className="form-grid"><label>Market<input maxLength={100} value={draft.market} onChange={(event) => edit({ market: event.target.value })} /></label>
               <label>Language<input maxLength={80} value={draft.language} onChange={(event) => edit({ language: event.target.value })} /></label></div>
             <p className="small-copy">A source URL, source label and observed time are required for acceptance. Evidence needs a fresh observation after 30 days; historical records remain historical context.</p>
             <ResearchInsightEditor category={draft.category} value={draft.insight} onChange={insight => edit({ insight })} />
-            {validation && <p className="alert error" role="alert">{validation}</p>}
+            {validation && <p id="research-form-validation" className="alert error" role="alert">{validation}</p>}
             <label className="review-ack"><input type="checkbox" checked={draft.authorizedSource} onChange={(event) => edit({ authorizedSource: event.target.checked })} />I am authorized to record this information and source.</label>
             <button className="button primary" type="submit" disabled={!draft.authorizedSource || !!validation || unchanged}>Save research</button>
           </fieldset>

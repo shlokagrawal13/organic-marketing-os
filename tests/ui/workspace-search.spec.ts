@@ -553,6 +553,7 @@ test("research search opens an exact older record without writing and respects w
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBe(true);
+  await page.getByRole("button", { name: "Open navigation" }).click();
   await page.getByLabel("Active workspace").selectOption(other.id);
   await expect(detail.getByRole("heading", { name: older.title })).toHaveCount(
     0,
