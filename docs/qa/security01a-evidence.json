@@ -1,0 +1,66 @@
+{
+  "schemaVersion": 3,
+  "taskId": "SECURITY-01A",
+  "recordedAtUtc": "2026-12-11T17:51:00Z",
+  "status": "local_verified_ready_for_ci",
+  "scope": {
+    "title": "Authenticated session management, single/bulk session revocation, and password rotation session hygiene",
+    "routes": [
+      "GET /api/auth/sessions",
+      "DELETE /api/auth/sessions/:sessionId",
+      "POST /api/auth/sessions/revoke-others",
+      "POST /api/auth/change-password"
+    ],
+    "changedFiles": [
+      "packages/core/security.ts",
+      "apps/api/src/auth.ts",
+      "tests/security.test.ts",
+      "tests/integration/security-sessions.test.ts",
+      "docs/SECURITY.md",
+      "docs/qa/security01a-evidence.json"
+    ]
+  },
+  "behavior": {
+    "sessionInventoryAndRevocation": "GET /api/auth/sessions returns paginated non-expired sessions owned by req.userId with current marker and no tokenHash/passwordHash exposure. DELETE /api/auth/sessions/:sessionId enforces UUID syntax (400), rejects self-revocation (400), and returns identical 404 for missing, expired, or cross-user sessions. POST /api/auth/sessions/revoke-others atomically revokes active peer sessions while purging expired rows and returning active revokedCount.",
+    "passwordRotationHygiene": "POST /api/auth/change-password verifies currentPassword before difference checking to avoid a password equality oracle, enforces 12-128 character lengths, and inside a single transaction verifies active current session consumption, updates passwordHash, purges peer/expired sessions returning active revokedOtherSessions, deletes pending reset AuthTokens, and issues a fresh rotated HttpOnly session cookie.",
+    "csrfAndRateLimiting": "All mutating session and password routes remain protected by AuthGuard, X-Requested-With and WEB_ORIGIN checks, and /api/auth Redis rate limits."
+  },
+  "local": {
+    "taskId": "SECURITY-01A",
+    "unitFocused": {
+      "files": [
+        "tests/security.test.ts",
+        "tests/data-governance.test.ts",
+        "tests/workspace-search.test.ts"
+      ],
+      "passed": 29,
+      "failed": 0,
+      "skipped": 0
+    },
+    "httpIsolated": {
+      "file": "tests/integration/security-sessions.test.ts",
+      "database": "isolated PGlite WASM socket on ephemeral loopback port with full migrations",
+      "redis": "isolated local redis-server on ephemeral loopback port",
+      "passed": 1,
+      "failed": 0
+    },
+    "prismaGenerate": true,
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "diffCheck": true,
+    "productionAuditVulnerabilities": 0
+  },
+  "preserved": {
+    "admin01aAndPr14Untouched": true,
+    "analytics01aAndPr15Untouched": true,
+    "a11y01AndPr13Untouched": true,
+    "editorAndFontkitUntouched": true,
+    "sharedHandoffFilesUntouched": true,
+    "realEnvironmentAndDockerServicesUntouched": true,
+    "liveProvidersUsed": false
+  },
+  "limitations": [
+    "No MFA/TOTP, lockout thresholds, or dedicated AuditLog auth-event persistence added in SECURITY-01A.",
+    "Windows Docker services occupy 3000/4000/5433/6380; full Playwright/native upgrade/Compose/recovery suite runs on Linux GitHub Actions CI."
+  ]
+}

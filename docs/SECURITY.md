@@ -35,3 +35,14 @@ The lockfile updates nodemailer to 10.0.10 and overrides multer to 2.4.0 and dee
 Removed S3rver and its vulnerable npm chain. Current production and full npm audits each returned 0 known advisories. Verification uses official S3Proxy 4.1.1 pinned by SHA-256, Java 17+, loopback binding and newly generated SigV4 credentials per run. Anonymous and wrong-signature access were rejected; real private upload/range/render cases passed. The jar's Java dependencies are outside npm audit scope. Native MinIO/cloud policy remains unverified.
 
 Credit mutations require a configured platform-user allowlist and verified email, independently of tenant roles; adjustment and resolution are audited. An append-only SQL ledger, unique operation keys and transaction-scoped organization locks protect ordinary API accounting. The ledger trigger does not defend against database-superuser tampering. Native locking/race verification remains open. Unknown provider outcomes hold credits for review rather than being reported as free calls.
+
+## SECURITY-01A active session management & password rotation
+
+Authenticated account session controls added under `/api/auth`:
+
+- `GET /api/auth/sessions` — returns paginated (`cursor` UUID, `take` `1..50` defaulting to `25`) non-expired sessions owned by `req.userId` with `{ id, createdAt, expiresAt, current }`. Never returns `tokenHash` or `passwordHash`.
+- `DELETE /api/auth/sessions/:sessionId` — validates UUID and revokes a single non-current active session scoped strictly to `{ id, userId: req.userId }`; returns `400` if targeting the current session (`POST /api/auth/logout` should be used) and `404` for missing, expired, or cross-user session IDs.
+- `POST /api/auth/sessions/revoke-others` — revokes all non-current sessions belonging to `req.userId` except `req.sessionId`, purging expired rows while returning `revokedCount` of active peer sessions removed.
+- `POST /api/auth/change-password` — verifies `currentPassword` against `passwordHash` before checking password difference, validates the new password (`12..128` chars), and inside a single Prisma transaction consumes the active current session, updates `passwordHash`, revokes all peer sessions (purging expired rows and returning active `revokedOtherSessions`), deletes pending `reset` `AuthToken`s, and issues a fresh rotated `HttpOnly` `mos_session` cookie.
+
+All new `DELETE`/`POST` endpoints inherit `installSecurity` (`X-Requested-With: MarketingOS` and `WEB_ORIGIN` checks), `AuthGuard`, and `/api/auth` rate limits (`40` requests/min/IP). Shared checkpoint/handoff files remain untouched for Codex integration.
