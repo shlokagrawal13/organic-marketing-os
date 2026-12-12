@@ -1,0 +1,866 @@
+import {
+  Controller,
+  Get,
+  Injectable,
+  Module,
+  NotFoundException,
+  Query,
+  Req,
+  UseGuards,
+} from "@nestjs/common";
+import {
+  ContentStatus,
+  JobStatus,
+  MediaGenerationState,
+  PublicationAttemptStatus,
+  PublicationIntentStatus,
+  PublicationScheduleStatus,
+} from "@prisma/client";
+import { AuthedRequest, Db, Roles, TenantGuard, parse } from "./common";
+import {
+  ANALYTICS_ROLES,
+  ANALYTICS_USAGE_ROLES,
+  EXTERNAL_ANALYTICS_UNAVAILABLE_NOTICE,
+  aggregateAiUsageRows,
+  analyticsCampaignsQuerySchema,
+  analyticsDrilldownQuerySchema,
+  analyticsWindowQuerySchema,
+  buildCreatedAtFilter,
+  computeRatePercent,
+  roundUsd,
+} from "../../../packages/core/analytics";
+
+@Injectable()
+export class AnalyticsService {
+  constructor(private db: Db) {}
+
+  async getOverview(organizationId: string, rawQuery: unknown) {
+    const query = parse(analyticsWindowQuerySchema, rawQuery);
+    const createdAt = buildCreatedAtFilter(query);
+    const orgFilter = { organizationId, ...(createdAt ? { createdAt } : {}) };
+
+    const [
+      contentByStatus,
+      contentByPlatform,
+      campaignTotal,
+      assetTotal,
+      assetArchived,
+      assetBytes,
+      aiByStatus,
+      renderByStatus,
+      renderApproved,
+      renderAgg,
+      mediaByState,
+      intentByStatus,
+      scheduleByStatus,
+      attemptByStatus,
+      activeConnections,
+    ] = await Promise.all([
+      this.db.contentItem.groupBy({
+        by: ["status"],
+        where: orgFilter,
+        _count: { _all: true },
+      }),
+      this.db.contentItem.groupBy({
+        by: ["platform"],
+        where: orgFilter,
+        _count: { _all: true },
+      }),
+      this.db.campaign.count({ where: orgFilter }),
+      this.db.asset.count({ where: orgFilter }),
+      this.db.asset.count({
+        where: { ...orgFilter, archivedAt: { not: null } },
+      }),
+      this.db.asset.aggregate({
+        where: orgFilter,
+        _sum: { bytes: true },
+      }),
+      this.db.aIJob.groupBy({
+        by: ["status"],
+        where: orgFilter,
+        _count: { _all: true },
+      }),
+      this.db.renderJob.groupBy({
+        by: ["status"],
+        where: orgFilter,
+        _count: { _all: true },
+      }),
+      this.db.renderJob.count({
+        where: { ...orgFilter, approvedAt: { not: null } },
+      }),
+      this.db.renderJob.aggregate({
+        where: orgFilter,
+        _sum: { outputBytes: true },
+        _avg: { duration: true },
+      }),
+      this.db.mediaGeneration.groupBy({
+        by: ["state"],
+        where: orgFilter,
+        _count: { _all: true },
+      }),
+      this.db.publicationIntent.groupBy({
+        by: ["status"],
+        where: orgFilter,
+        _count: { _all: true },
+      }),
+      this.db.publicationSchedule.groupBy({
+        by: ["status"],
+        where: orgFilter,
+        _count: { _all: true },
+      }),
+      this.db.publicationAttempt.groupBy({
+        by: ["status"],
+        where: orgFilter,
+        _count: { _all: true },
+      }),
+      this.db.socialConnection.count({
+        where: { organizationId, revokedAt: null },
+      }),
+    ]);
+
+    const contentStatusMap = {
+      DRAFT: 0,
+      REVIEW: 0,
+      APPROVED: 0,
+      ARCHIVED: 0,
+    };
+    let contentTotal = 0;
+    for (const row of contentByStatus) {
+      contentStatusMap[row.status] = row._count._all;
+      contentTotal += row._count._all;
+    }
+
+    const aiStatusMap = {
+      QUEUED: 0,
+      RUNNING: 0,
+      SUCCEEDED: 0,
+      FAILED: 0,
+      CANCELED: 0,
+    };
+    let aiTotal = 0;
+    for (const row of aiByStatus) {
+      aiStatusMap[row.status] = row._count._all;
+      aiTotal += row._count._all;
+    }
+
+    const renderStatusMap = {
+      QUEUED: 0,
+      RUNNING: 0,
+      SUCCEEDED: 0,
+      FAILED: 0,
+      CANCELED: 0,
+    };
+    let renderTotal = 0;
+    for (const row of renderByStatus) {
+      renderStatusMap[row.status] = row._count._all;
+      renderTotal += row._count._all;
+    }
+
+    const mediaStateMap = {
+      QUEUED: 0,
+      SUBMITTING: 0,
+      PENDING: 0,
+      OUTPUT_READY: 0,
+      SUCCEEDED: 0,
+      FAILED: 0,
+      CANCELED: 0,
+      UNKNOWN: 0,
+    };
+    let mediaTotal = 0;
+    for (const row of mediaByState) {
+      mediaStateMap[row.state] = row._count._all;
+      mediaTotal += row._count._all;
+    }
+
+    const intentStatusMap = {
+      PREPARED: 0,
+      INVALIDATED: 0,
+      CANCELED: 0,
+    };
+    let intentTotal = 0;
+    for (const row of intentByStatus) {
+      intentStatusMap[row.status] = row._count._all;
+      intentTotal += row._count._all;
+    }
+
+    const scheduleStatusMap = {
+      SCHEDULED: 0,
+      CLAIMED: 0,
+      CANCELED: 0,
+      NEEDS_REVIEW: 0,
+      CONFIRMED: 0,
+      REJECTED: 0,
+    };
+    let scheduleTotal = 0;
+    for (const row of scheduleByStatus) {
+      scheduleStatusMap[row.status] = row._count._all;
+      scheduleTotal += row._count._all;
+    }
+
+    const attemptStatusMap = {
+      RESERVED: 0,
+      SUBMITTING: 0,
+      UNKNOWN: 0,
+      CONFIRMED: 0,
+      REJECTED: 0,
+      BLOCKED: 0,
+    };
+    let attemptTotal = 0;
+    for (const row of attemptByStatus) {
+      attemptStatusMap[row.status] = row._count._all;
+      attemptTotal += row._count._all;
+    }
+
+    return {
+      readOnly: true,
+      externalAnalyticsAvailable: false,
+      externalMetricsNotice: EXTERNAL_ANALYTICS_UNAVAILABLE_NOTICE,
+      window: {
+        startDate: query.startDate ?? null,
+        endDate: query.endDate ?? null,
+      },
+      content: {
+        total: contentTotal,
+        byStatus: contentStatusMap,
+        approvalRatePercent: computeRatePercent(
+          contentStatusMap.APPROVED,
+          contentTotal - contentStatusMap.ARCHIVED,
+        ),
+        byPlatform: contentByPlatform
+          .map((row) => ({ platform: row.platform, count: row._count._all }))
+          .sort(
+            (a, b) => b.count - a.count || a.platform.localeCompare(b.platform),
+          ),
+      },
+      campaigns: {
+        total: campaignTotal,
+      },
+      assets: {
+        total: assetTotal,
+        active: assetTotal - assetArchived,
+        archived: assetArchived,
+        totalBytes: assetBytes._sum.bytes ?? 0,
+      },
+      production: {
+        aiJobs: {
+          total: aiTotal,
+          queued: aiStatusMap.QUEUED,
+          running: aiStatusMap.RUNNING,
+          succeeded: aiStatusMap.SUCCEEDED,
+          failed: aiStatusMap.FAILED,
+          canceled: aiStatusMap.CANCELED,
+          completionRatePercent: computeRatePercent(
+            aiStatusMap.SUCCEEDED,
+            aiStatusMap.SUCCEEDED + aiStatusMap.FAILED,
+          ),
+        },
+        renderJobs: {
+          total: renderTotal,
+          queued: renderStatusMap.QUEUED,
+          running: renderStatusMap.RUNNING,
+          succeeded: renderStatusMap.SUCCEEDED,
+          failed: renderStatusMap.FAILED,
+          canceled: renderStatusMap.CANCELED,
+          approved: renderApproved,
+          completionRatePercent: computeRatePercent(
+            renderStatusMap.SUCCEEDED,
+            renderStatusMap.SUCCEEDED + renderStatusMap.FAILED,
+          ),
+          totalOutputBytes: renderAgg._sum.outputBytes ?? 0,
+          avgDurationSeconds:
+            renderAgg._avg.duration === null
+              ? null
+              : Math.round(renderAgg._avg.duration * 100) / 100,
+        },
+        mediaGenerations: {
+          total: mediaTotal,
+          queued: mediaStateMap.QUEUED,
+          submitting: mediaStateMap.SUBMITTING,
+          pending: mediaStateMap.PENDING,
+          outputReady: mediaStateMap.OUTPUT_READY,
+          succeeded: mediaStateMap.SUCCEEDED,
+          failed: mediaStateMap.FAILED,
+          canceled: mediaStateMap.CANCELED,
+          unknown: mediaStateMap.UNKNOWN,
+        },
+      },
+      publishing: {
+        activeConnections,
+        intents: {
+          total: intentTotal,
+          prepared: intentStatusMap.PREPARED,
+          invalidated: intentStatusMap.INVALIDATED,
+          canceled: intentStatusMap.CANCELED,
+        },
+        schedules: {
+          total: scheduleTotal,
+          scheduled: scheduleStatusMap.SCHEDULED,
+          claimed: scheduleStatusMap.CLAIMED,
+          canceled: scheduleStatusMap.CANCELED,
+          needsReview: scheduleStatusMap.NEEDS_REVIEW,
+          confirmed: scheduleStatusMap.CONFIRMED,
+          rejected: scheduleStatusMap.REJECTED,
+        },
+        attempts: {
+          total: attemptTotal,
+          reserved: attemptStatusMap.RESERVED,
+          submitting: attemptStatusMap.SUBMITTING,
+          unknown: attemptStatusMap.UNKNOWN,
+          confirmed: attemptStatusMap.CONFIRMED,
+          rejected: attemptStatusMap.REJECTED,
+          blocked: attemptStatusMap.BLOCKED,
+        },
+      },
+    };
+  }
+
+  async getCampaigns(organizationId: string, rawQuery: unknown) {
+    const query = parse(analyticsCampaignsQuerySchema, rawQuery);
+    const createdAt = buildCreatedAtFilter(query);
+    const where = { organizationId, ...(createdAt ? { createdAt } : {}) };
+
+    const [totalCount, rows] = await Promise.all([
+      this.db.campaign.count({ where }),
+      this.db.campaign.findMany({
+        where,
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        take: query.take + 1,
+        ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
+        select: {
+          id: true,
+          name: true,
+          goal: true,
+          audience: true,
+          startsAt: true,
+          endsAt: true,
+          createdAt: true,
+        },
+      }),
+    ]);
+
+    const hasMore = rows.length > query.take;
+    const pageRows = hasMore ? rows.slice(0, query.take) : rows;
+    const campaignIds = pageRows.map((c) => c.id);
+
+    const [contentGroups, intentRows] =
+      campaignIds.length === 0
+        ? [[], []]
+        : await Promise.all([
+            this.db.contentItem.groupBy({
+              by: ["campaignId", "status"],
+              where: {
+                organizationId,
+                campaignId: { in: campaignIds },
+                ...(createdAt ? { createdAt } : {}),
+              },
+              _count: { _all: true },
+            }),
+            this.db.publicationIntent.findMany({
+              where: {
+                organizationId,
+                ...(createdAt ? { createdAt } : {}),
+                content: { campaignId: { in: campaignIds } },
+              },
+              select: {
+                status: true,
+                content: { select: { campaignId: true } },
+                attempt: { select: { status: true } },
+              },
+            }),
+          ]);
+
+    const contentCountsByCampaign = new Map<
+      string,
+      { DRAFT: number; REVIEW: number; APPROVED: number; ARCHIVED: number }
+    >();
+    for (const row of contentGroups) {
+      if (!row.campaignId) continue;
+      const bucket = contentCountsByCampaign.get(row.campaignId) ?? {
+        DRAFT: 0,
+        REVIEW: 0,
+        APPROVED: 0,
+        ARCHIVED: 0,
+      };
+      bucket[row.status] = row._count._all;
+      contentCountsByCampaign.set(row.campaignId, bucket);
+    }
+
+    const pubCountsByCampaign = new Map<
+      string,
+      { intents: number; confirmed: number }
+    >();
+    for (const row of intentRows) {
+      const cId = row.content.campaignId;
+      if (!cId) continue;
+      const bucket = pubCountsByCampaign.get(cId) ?? {
+        intents: 0,
+        confirmed: 0,
+      };
+      bucket.intents += 1;
+      if (row.attempt?.status === "CONFIRMED") bucket.confirmed += 1;
+      pubCountsByCampaign.set(cId, bucket);
+    }
+
+    const items = pageRows.map((campaign) => {
+      const statusCounts = contentCountsByCampaign.get(campaign.id) ?? {
+        DRAFT: 0,
+        REVIEW: 0,
+        APPROVED: 0,
+        ARCHIVED: 0,
+      };
+      const contentTotal =
+        statusCounts.DRAFT +
+        statusCounts.REVIEW +
+        statusCounts.APPROVED +
+        statusCounts.ARCHIVED;
+      const pubCounts = pubCountsByCampaign.get(campaign.id) ?? {
+        intents: 0,
+        confirmed: 0,
+      };
+      return {
+        id: campaign.id,
+        name: campaign.name,
+        goal: campaign.goal,
+        audience: campaign.audience,
+        startsAt: campaign.startsAt ? campaign.startsAt.toISOString() : null,
+        endsAt: campaign.endsAt ? campaign.endsAt.toISOString() : null,
+        createdAt: campaign.createdAt.toISOString(),
+        contentTotal,
+        statusCounts,
+        approvalRatePercent: computeRatePercent(
+          statusCounts.APPROVED,
+          contentTotal - statusCounts.ARCHIVED,
+        ),
+        publicationIntentCount: pubCounts.intents,
+        confirmedPublicationCount: pubCounts.confirmed,
+      };
+    });
+
+    return {
+      readOnly: true,
+      externalAnalyticsAvailable: false,
+      window: {
+        startDate: query.startDate ?? null,
+        endDate: query.endDate ?? null,
+      },
+      totalCount,
+      take: query.take,
+      nextCursor: hasMore ? items[items.length - 1].id : null,
+      items,
+    };
+  }
+
+  async getAiUsage(organizationId: string, rawQuery: unknown) {
+    const query = parse(analyticsWindowQuerySchema, rawQuery);
+    const createdAt = buildCreatedAtFilter(query);
+    const orgFilter = { organizationId, ...(createdAt ? { createdAt } : {}) };
+
+    const [usageRows, jobTaskGroups, mediaAggregate] = await Promise.all([
+      this.db.aIUsage.findMany({
+        where: orgFilter,
+        select: {
+          provider: true,
+          model: true,
+          qualityTier: true,
+          inputTokens: true,
+          outputTokens: true,
+          estimatedCostUsd: true,
+          latencyMs: true,
+          success: true,
+          fallback: true,
+          unknownOutcome: true,
+        },
+      }),
+      this.db.aIJob.groupBy({
+        by: ["task", "status"],
+        where: orgFilter,
+        _count: { _all: true },
+      }),
+      this.db.mediaGeneration.aggregate({
+        where: orgFilter,
+        _count: { _all: true },
+        _sum: {
+          quotedCredits: true,
+          quotedCostUsd: true,
+          actualCostUsd: true,
+        },
+      }),
+    ]);
+
+    const aggregated = aggregateAiUsageRows(usageRows);
+    const taskMap = new Map<
+      string,
+      {
+        task: string;
+        total: number;
+        queued: number;
+        running: number;
+        succeeded: number;
+        failed: number;
+        canceled: number;
+      }
+    >();
+
+    for (const row of jobTaskGroups) {
+      const bucket = taskMap.get(row.task) ?? {
+        task: row.task,
+        total: 0,
+        queued: 0,
+        running: 0,
+        succeeded: 0,
+        failed: 0,
+        canceled: 0,
+      };
+      const count = row._count._all;
+      bucket.total += count;
+      if (row.status === "QUEUED") bucket.queued += count;
+      else if (row.status === "RUNNING") bucket.running += count;
+      else if (row.status === "SUCCEEDED") bucket.succeeded += count;
+      else if (row.status === "FAILED") bucket.failed += count;
+      else if (row.status === "CANCELED") bucket.canceled += count;
+      taskMap.set(row.task, bucket);
+    }
+
+    const byTask = [...taskMap.values()]
+      .map((entry) => ({
+        ...entry,
+        completionRatePercent: computeRatePercent(
+          entry.succeeded,
+          entry.succeeded + entry.failed,
+        ),
+      }))
+      .sort((a, b) => b.total - a.total || a.task.localeCompare(b.task));
+
+    return {
+      readOnly: true,
+      window: {
+        startDate: query.startDate ?? null,
+        endDate: query.endDate ?? null,
+      },
+      totals: {
+        ...aggregated.totals,
+        mediaGenerations: mediaAggregate._count._all,
+        mediaQuotedCredits: mediaAggregate._sum.quotedCredits ?? 0,
+        mediaQuotedCostUsd: roundUsd(mediaAggregate._sum.quotedCostUsd ?? 0),
+        mediaActualCostUsd: roundUsd(mediaAggregate._sum.actualCostUsd ?? 0),
+      },
+      byProviderModel: aggregated.byProviderModel,
+      byTask,
+    };
+  }
+
+  private buildDrilldownPage<Row, Item extends { id: string }>(
+    query: {
+      domain: string;
+      startDate?: string;
+      endDate?: string;
+      take: number;
+    },
+    totalCount: number,
+    rows: readonly Row[],
+    mapRow: (row: Row) => Item,
+  ) {
+    const hasMore = rows.length > query.take;
+    const items = (hasMore ? rows.slice(0, query.take) : rows).map(mapRow);
+    return {
+      readOnly: true,
+      domain: query.domain,
+      window: {
+        startDate: query.startDate ?? null,
+        endDate: query.endDate ?? null,
+      },
+      totalCount,
+      take: query.take,
+      nextCursor: hasMore ? items[items.length - 1].id : null,
+      items,
+    };
+  }
+
+  async getDrilldown(organizationId: string, rawQuery: unknown) {
+    const query = parse(analyticsDrilldownQuerySchema, rawQuery);
+    const createdAt = buildCreatedAtFilter(query);
+
+    if (query.campaignId) {
+      const ownedCampaign = await this.db.campaign.findFirst({
+        where: { id: query.campaignId, organizationId },
+        select: { id: true },
+      });
+      if (!ownedCampaign) throw new NotFoundException("Campaign not found.");
+    }
+
+    const orderBy = [{ createdAt: "desc" as const }, { id: "desc" as const }];
+
+    if (query.domain === "content") {
+      const where = {
+        organizationId,
+        ...(createdAt ? { createdAt } : {}),
+        ...(query.status ? { status: query.status as ContentStatus } : {}),
+        ...(query.campaignId ? { campaignId: query.campaignId } : {}),
+      };
+      const [totalCount, rows] = await Promise.all([
+        this.db.contentItem.count({ where }),
+        this.db.contentItem.findMany({
+          where,
+          orderBy,
+          take: query.take + 1,
+          ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
+          select: {
+            id: true,
+            title: true,
+            platform: true,
+            format: true,
+            status: true,
+            revision: true,
+            campaignId: true,
+            plannedAt: true,
+            approvedAt: true,
+            createdAt: true,
+            updatedAt: true,
+            campaign: { select: { name: true } },
+          },
+        }),
+      ]);
+      return this.buildDrilldownPage(query, totalCount, rows, (row) => ({
+        id: row.id,
+        title: row.title,
+        platform: row.platform,
+        format: row.format,
+        status: row.status,
+        revision: row.revision,
+        campaignId: row.campaignId,
+        campaignName: row.campaign?.name ?? null,
+        plannedAt: row.plannedAt ? row.plannedAt.toISOString() : null,
+        approvedAt: row.approvedAt ? row.approvedAt.toISOString() : null,
+        createdAt: row.createdAt.toISOString(),
+        updatedAt: row.updatedAt.toISOString(),
+      }));
+    }
+
+    if (query.domain === "renders") {
+      const where = {
+        organizationId,
+        ...(createdAt ? { createdAt } : {}),
+        ...(query.status ? { status: query.status as JobStatus } : {}),
+      };
+      const [totalCount, rows] = await Promise.all([
+        this.db.renderJob.count({ where }),
+        this.db.renderJob.findMany({
+          where,
+          orderBy,
+          take: query.take + 1,
+          ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
+          select: {
+            id: true,
+            contentId: true,
+            contentRevision: true,
+            status: true,
+            totalScenes: true,
+            reusedScenes: true,
+            outputBytes: true,
+            width: true,
+            height: true,
+            duration: true,
+            approvedAt: true,
+            createdAt: true,
+            completedAt: true,
+            content: { select: { title: true, platform: true } },
+          },
+        }),
+      ]);
+      return this.buildDrilldownPage(query, totalCount, rows, (row) => ({
+        id: row.id,
+        contentId: row.contentId,
+        contentTitle: row.content.title,
+        contentPlatform: row.content.platform,
+        contentRevision: row.contentRevision,
+        status: row.status,
+        totalScenes: row.totalScenes,
+        reusedScenes: row.reusedScenes,
+        outputBytes: row.outputBytes,
+        width: row.width,
+        height: row.height,
+        durationSeconds: row.duration,
+        approvedAt: row.approvedAt ? row.approvedAt.toISOString() : null,
+        createdAt: row.createdAt.toISOString(),
+        completedAt: row.completedAt ? row.completedAt.toISOString() : null,
+      }));
+    }
+
+    if (query.domain === "ai") {
+      const where = {
+        organizationId,
+        ...(createdAt ? { createdAt } : {}),
+        ...(query.status ? { status: query.status as JobStatus } : {}),
+      };
+      const [totalCount, rows] = await Promise.all([
+        this.db.aIJob.count({ where }),
+        this.db.aIJob.findMany({
+          where,
+          orderBy,
+          take: query.take + 1,
+          ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
+          select: {
+            id: true,
+            task: true,
+            status: true,
+            attempts: true,
+            createdAt: true,
+            startedAt: true,
+            completedAt: true,
+          },
+        }),
+      ]);
+      return this.buildDrilldownPage(query, totalCount, rows, (row) => ({
+        id: row.id,
+        task: row.task,
+        status: row.status,
+        attempts: row.attempts,
+        createdAt: row.createdAt.toISOString(),
+        startedAt: row.startedAt ? row.startedAt.toISOString() : null,
+        completedAt: row.completedAt ? row.completedAt.toISOString() : null,
+      }));
+    }
+
+    if (query.domain === "media") {
+      const where = {
+        organizationId,
+        ...(createdAt ? { createdAt } : {}),
+        ...(query.status
+          ? { state: query.status as MediaGenerationState }
+          : {}),
+      };
+      const [totalCount, rows] = await Promise.all([
+        this.db.mediaGeneration.count({ where }),
+        this.db.mediaGeneration.findMany({
+          where,
+          orderBy,
+          take: query.take + 1,
+          ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
+          select: {
+            id: true,
+            state: true,
+            quotedCredits: true,
+            quotedCostUsd: true,
+            actualCostUsd: true,
+            attachedRevision: true,
+            createdAt: true,
+            completedAt: true,
+          },
+        }),
+      ]);
+      return this.buildDrilldownPage(query, totalCount, rows, (row) => ({
+        id: row.id,
+        state: row.state,
+        quotedCredits: row.quotedCredits,
+        quotedCostUsd: row.quotedCostUsd,
+        actualCostUsd: row.actualCostUsd,
+        attachedRevision: row.attachedRevision,
+        createdAt: row.createdAt.toISOString(),
+        completedAt: row.completedAt ? row.completedAt.toISOString() : null,
+      }));
+    }
+
+    const where = {
+      organizationId,
+      ...(createdAt ? { createdAt } : {}),
+      ...(query.status
+        ? { status: query.status as PublicationIntentStatus }
+        : {}),
+      ...(query.campaignId
+        ? { content: { campaignId: query.campaignId } }
+        : {}),
+    };
+    const [totalCount, rows] = await Promise.all([
+      this.db.publicationIntent.count({ where }),
+      this.db.publicationIntent.findMany({
+        where,
+        orderBy,
+        take: query.take + 1,
+        ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
+        select: {
+          id: true,
+          contentId: true,
+          contentRevision: true,
+          platform: true,
+          status: true,
+          createdAt: true,
+          content: { select: { title: true, campaignId: true } },
+          schedule: {
+            select: {
+              status: true,
+              dueAt: true,
+            },
+          },
+          attempt: {
+            select: {
+              status: true,
+              outcomeCode: true,
+              completedAt: true,
+            },
+          },
+        },
+      }),
+    ]);
+    return this.buildDrilldownPage(query, totalCount, rows, (row) => ({
+      id: row.id,
+      contentId: row.contentId,
+      contentTitle: row.content.title,
+      contentRevision: row.contentRevision,
+      campaignId: row.content.campaignId,
+      platform: row.platform,
+      status: row.status,
+      scheduleStatus:
+        (row.schedule?.status as PublicationScheduleStatus | undefined) ?? null,
+      scheduleDueAt: row.schedule?.dueAt
+        ? row.schedule.dueAt.toISOString()
+        : null,
+      attemptStatus:
+        (row.attempt?.status as PublicationAttemptStatus | undefined) ?? null,
+      attemptOutcomeCode: row.attempt?.outcomeCode ?? null,
+      attemptCompletedAt: row.attempt?.completedAt
+        ? row.attempt.completedAt.toISOString()
+        : null,
+      createdAt: row.createdAt.toISOString(),
+    }));
+  }
+}
+
+@Controller("workspaces/:organizationId/analytics")
+@UseGuards(TenantGuard)
+@Roles(...ANALYTICS_ROLES)
+export class AnalyticsController {
+  constructor(private service: AnalyticsService) {}
+
+  @Get("overview")
+  overview(@Req() req: AuthedRequest, @Query() query: Record<string, unknown>) {
+    return this.service.getOverview(req.organizationId, query);
+  }
+
+  @Get("campaigns")
+  campaigns(
+    @Req() req: AuthedRequest,
+    @Query() query: Record<string, unknown>,
+  ) {
+    return this.service.getCampaigns(req.organizationId, query);
+  }
+
+  @Get("ai-usage")
+  @Roles(...ANALYTICS_USAGE_ROLES)
+  aiUsage(@Req() req: AuthedRequest, @Query() query: Record<string, unknown>) {
+    return this.service.getAiUsage(req.organizationId, query);
+  }
+
+  @Get("drilldown")
+  drilldown(
+    @Req() req: AuthedRequest,
+    @Query() query: Record<string, unknown>,
+  ) {
+    return this.service.getDrilldown(req.organizationId, query);
+  }
+}
+
+@Module({
+  controllers: [AnalyticsController],
+  providers: [AnalyticsService, TenantGuard],
+})
+export class AnalyticsModule {}

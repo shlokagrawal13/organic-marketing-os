@@ -35,6 +35,7 @@ import { ResearchModule } from "./research";
 import { SearchModule } from "./search";
 import { NotificationsModule } from "./notifications";
 import { PlatformAdminModule } from "./platform-admin";
+import { AnalyticsModule } from "./analytics";
 import { creditPolicy } from "../../../packages/core/credits";
 import { stripeBillingConfiguration } from "../../../packages/core/billing";
 
@@ -77,6 +78,7 @@ class HealthController {
     SearchModule,
     NotificationsModule,
     PlatformAdminModule,
+    AnalyticsModule,
   ],
   controllers: [HealthController],
   providers: [{ provide: APP_GUARD, useClass: AuthGuard }],

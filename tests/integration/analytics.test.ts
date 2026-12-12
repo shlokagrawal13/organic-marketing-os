@@ -1,0 +1,450 @@
+import "../support/isolated";
+import { test, after } from "node:test";
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { actor, base, db } from "../support/http";
+import { resetFixtureRateBudget } from "../support/fixture-rate-budget";
+import {
+  EXTERNAL_ANALYTICS_UNAVAILABLE_NOTICE,
+  findForbiddenAnalyticsFields,
+} from "../../packages/core/analytics";
+
+const createdOrgIds: string[] = [];
+const createdUserIds: string[] = [];
+
+after(async () => {
+  if (createdOrgIds.length > 0) {
+    await db.organization.deleteMany({
+      where: { id: { in: createdOrgIds } },
+    });
+  }
+  if (createdUserIds.length > 0) {
+    await db.user.deleteMany({
+      where: { id: { in: createdUserIds } },
+    });
+  }
+  await db.$disconnect();
+});
+
+test("ANALYTICS-01A: workspace analytics enforces role and tenant isolation, window filtering, pagination, negative validation, and zero secret exposure", async () => {
+  await resetFixtureRateBudget();
+
+  const orgAlpha = await db.organization.create({
+    data: { name: "Analytics HTTP Alpha" },
+  });
+  const orgBeta = await db.organization.create({
+    data: { name: "Analytics HTTP Beta" },
+  });
+  createdOrgIds.push(orgAlpha.id, orgBeta.id);
+
+  const owner = await actor(orgAlpha.id, "OWNER");
+  const analyst = await actor(orgAlpha.id, "ANALYST");
+  const creator = await actor(orgAlpha.id, "CREATOR");
+  const clientRole = await actor(orgAlpha.id, "CLIENT");
+  const betaOwner = await actor(orgBeta.id, "OWNER");
+  createdUserIds.push(
+    owner.id,
+    analyst.id,
+    creator.id,
+    clientRole.id,
+    betaOwner.id,
+  );
+
+  // 1. Unauthenticated (401), cross-tenant caller (404), and CLIENT role (403)
+  for (const endpoint of [
+    `/workspaces/${orgAlpha.id}/analytics/overview`,
+    `/workspaces/${orgAlpha.id}/analytics/campaigns`,
+    `/workspaces/${orgAlpha.id}/analytics/ai-usage`,
+    `/workspaces/${orgAlpha.id}/analytics/drilldown?domain=content`,
+  ]) {
+    const anonRes = await fetch(`${base}${endpoint}`);
+    assert.equal(anonRes.status, 401, `Anonymous must get 401 on ${endpoint}`);
+
+    const badCookieRes = await fetch(`${base}${endpoint}`, {
+      headers: { cookie: "mos_session=invalid" },
+    });
+    assert.equal(
+      badCookieRes.status,
+      401,
+      `Bad cookie must get 401 on ${endpoint}`,
+    );
+
+    const crossTenant = await betaOwner.call(endpoint);
+    assert.equal(
+      crossTenant.status,
+      404,
+      `Cross-tenant caller must get 404 on ${endpoint}`,
+    );
+
+    const clientAttempt = await clientRole.call(endpoint);
+    assert.equal(
+      clientAttempt.status,
+      403,
+      `CLIENT role must get 403 on ${endpoint}`,
+    );
+  }
+
+  // CREATOR can read workflow analytics, but cannot read raw AI cost/usage analytics
+  assert.equal(
+    (await creator.call(`/workspaces/${orgAlpha.id}/analytics/overview`))
+      .status,
+    200,
+  );
+  assert.equal(
+    (await creator.call(`/workspaces/${orgAlpha.id}/analytics/ai-usage`))
+      .status,
+    403,
+  );
+
+  // Empty workspace baseline checks
+  const emptyOverview = await analyst.call(
+    `/workspaces/${orgAlpha.id}/analytics/overview`,
+  );
+  assert.equal(emptyOverview.status, 200);
+  assert.equal(emptyOverview.body.readOnly, true);
+  assert.equal(emptyOverview.body.externalAnalyticsAvailable, false);
+  assert.equal(
+    emptyOverview.body.externalMetricsNotice,
+    EXTERNAL_ANALYTICS_UNAVAILABLE_NOTICE,
+  );
+  assert.equal(emptyOverview.body.content.total, 0);
+  assert.equal(emptyOverview.body.content.approvalRatePercent, null);
+  assert.equal(
+    emptyOverview.body.production.renderJobs.avgDurationSeconds,
+    null,
+  );
+
+  // 2. Seed populated data in Alpha and isolated data + secrets in Beta
+  const campA1 = await db.campaign.create({
+    data: {
+      organizationId: orgAlpha.id,
+      name: "Campaign Alpha One",
+      goal: "Authority",
+      audience: "Operators",
+      createdAt: new Date("2026-12-03T10:00:00.000Z"),
+    },
+  });
+  const campA2 = await db.campaign.create({
+    data: {
+      organizationId: orgAlpha.id,
+      name: "Campaign Alpha Two",
+      goal: "Education",
+      audience: "Teams",
+      createdAt: new Date("2026-12-04T10:00:00.000Z"),
+    },
+  });
+  const campBeta = await db.campaign.create({
+    data: {
+      organizationId: orgBeta.id,
+      name: "Campaign Beta Isolated",
+      goal: "Beta Goal",
+      audience: "Beta Users",
+      createdAt: new Date("2026-12-04T10:00:00.000Z"),
+    },
+  });
+
+  const cAlphaApproved = await db.contentItem.create({
+    data: {
+      organizationId: orgAlpha.id,
+      campaignId: campA1.id,
+      title: "Alpha Video Approved",
+      platform: "YouTube",
+      format: "Video",
+      status: "APPROVED",
+      hook: "alpha-secret-hook-value",
+      body: "alpha-secret-body-value",
+      createdBy: owner.id,
+      createdAt: new Date("2026-12-04T11:00:00.000Z"),
+      approvedAt: new Date("2026-12-04T11:30:00.000Z"),
+    },
+  });
+  await db.contentItem.create({
+    data: {
+      organizationId: orgAlpha.id,
+      campaignId: campA2.id,
+      title: "Alpha Outside Window Draft",
+      platform: "LinkedIn",
+      format: "Text",
+      status: "DRAFT",
+      createdBy: owner.id,
+      createdAt: new Date("2026-11-15T11:00:00.000Z"),
+    },
+  });
+  await db.contentItem.create({
+    data: {
+      organizationId: orgBeta.id,
+      campaignId: campBeta.id,
+      title: "Beta Private Content",
+      platform: "YouTube",
+      format: "Video",
+      status: "APPROVED",
+      createdBy: betaOwner.id,
+      createdAt: new Date("2026-12-04T11:00:00.000Z"),
+    },
+  });
+
+  const aiJob = await db.aIJob.create({
+    data: {
+      organizationId: orgAlpha.id,
+      actorId: owner.id,
+      requestKey: randomUUID(),
+      task: "content",
+      input: { secretInputPrompt: "alpha-ai-prompt-secret" },
+      output: { secretOutput: "alpha-ai-output-secret" },
+      runToken: "alpha-ai-run-token-secret",
+      status: "SUCCEEDED",
+      attempts: 1,
+      createdAt: new Date("2026-12-04T12:00:00.000Z"),
+    },
+  });
+  await db.aIUsage.create({
+    data: {
+      organizationId: orgAlpha.id,
+      jobId: aiJob.id,
+      provider: "openai",
+      model: "gpt-4.1",
+      qualityTier: "premium",
+      inputTokens: 800,
+      outputTokens: 400,
+      estimatedCostUsd: 0.015,
+      latencyMs: 650,
+      success: true,
+      providerRequestId: "alpha-provider-req-secret",
+      routingMetadata: { internalHeader: "alpha-routing-secret" },
+      createdAt: new Date("2026-12-04T12:00:00.000Z"),
+    },
+  });
+  await db.renderJob.create({
+    data: {
+      organizationId: orgAlpha.id,
+      contentId: cAlphaApproved.id,
+      contentRevision: 1,
+      actorId: owner.id,
+      requestKey: randomUUID(),
+      requestHash: "alpha-render-req-hash-secret",
+      snapshot: { secretSnap: "alpha-render-snapshot-secret" },
+      options: { preset: "landscape" },
+      status: "SUCCEEDED",
+      totalScenes: 2,
+      reusedScenes: 1,
+      runToken: "alpha-render-run-token-secret",
+      outputKey: "alpha-render-output-key-secret",
+      outputBytes: 8192,
+      duration: 15,
+      approvedAt: new Date("2026-12-04T12:20:00.000Z"),
+      createdAt: new Date("2026-12-04T12:10:00.000Z"),
+    },
+  });
+  await db.mediaGeneration.create({
+    data: {
+      organizationId: orgAlpha.id,
+      actorId: owner.id,
+      requestKey: randomUUID(),
+      requestHash: "alpha-media-hash-secret",
+      request: { prompt: "alpha-media-prompt-secret" },
+      configuration: { apiKey: "alpha-media-config-secret" },
+      state: "SUCCEEDED",
+      quotedCredits: 2,
+      quotedCostUsd: 0.1,
+      actualCostUsd: 0.08,
+      outputKey: "alpha-media-output-key-secret",
+      createdAt: new Date("2026-12-04T12:30:00.000Z"),
+    },
+  });
+
+  const conn = await db.socialConnection.create({
+    data: {
+      organizationId: orgAlpha.id,
+      provider: "YOUTUBE",
+      externalAccountId: "alpha-yt-channel-secret",
+      accountLabel: "Alpha Secret Channel",
+      scopes: ["upload"],
+      accessTokenCiphertext: "alpha-oauth-access-secret",
+    },
+  });
+  const intent = await db.publicationIntent.create({
+    data: {
+      organizationId: orgAlpha.id,
+      contentId: cAlphaApproved.id,
+      contentRevision: 1,
+      platform: "YOUTUBE",
+      snapshot: { secretTitle: "alpha-pub-snapshot-secret" },
+      requestKey: "alpha-intent-req-key",
+      requestHash: "alpha-intent-req-hash",
+      status: "PREPARED",
+      createdBy: owner.id,
+      createdAt: new Date("2026-12-04T13:00:00.000Z"),
+    },
+  });
+  await db.publicationAttempt.create({
+    data: {
+      organizationId: orgAlpha.id,
+      intentId: intent.id,
+      connectionId: conn.id,
+      contentId: cAlphaApproved.id,
+      contentRevision: 1,
+      requestKey: "alpha-attempt-req-key",
+      requestHash: "alpha-attempt-req-hash",
+      status: "CONFIRMED",
+      uploadSessionCiphertext: "alpha-upload-cipher-secret",
+      createdAt: new Date("2026-12-04T13:05:00.000Z"),
+    },
+  });
+
+  // 3. Verify positive analytics metrics & ISO date-window slicing
+  const fullAlphaOverview = await analyst.call(
+    `/workspaces/${orgAlpha.id}/analytics/overview`,
+  );
+  assert.equal(fullAlphaOverview.status, 200);
+  assert.equal(fullAlphaOverview.body.content.total, 2);
+  assert.equal(fullAlphaOverview.body.campaigns.total, 2);
+  assert.equal(fullAlphaOverview.body.production.aiJobs.succeeded, 1);
+  assert.equal(fullAlphaOverview.body.production.renderJobs.approved, 1);
+  assert.equal(fullAlphaOverview.body.production.mediaGenerations.succeeded, 1);
+  assert.equal(fullAlphaOverview.body.publishing.attempts.confirmed, 1);
+
+  const windowedOverview = await analyst.call(
+    `/workspaces/${orgAlpha.id}/analytics/overview?startDate=${encodeURIComponent("2026-12-01T00:00:00Z")}&endDate=${encodeURIComponent("2026-12-10T00:00:00Z")}`,
+  );
+  assert.equal(windowedOverview.status, 200);
+  assert.equal(windowedOverview.body.content.total, 1);
+  assert.equal(windowedOverview.body.content.byStatus.APPROVED, 1);
+  assert.equal(windowedOverview.body.content.byStatus.DRAFT, 0);
+
+  // Campaign pagination
+  const campaignsP1 = await analyst.call(
+    `/workspaces/${orgAlpha.id}/analytics/campaigns?take=1`,
+  );
+  assert.equal(campaignsP1.status, 200);
+  assert.equal(campaignsP1.body.totalCount, 2);
+  assert.equal(campaignsP1.body.items.length, 1);
+  assert.equal(campaignsP1.body.items[0].id, campA2.id);
+  assert.ok(campaignsP1.body.nextCursor);
+
+  const campaignsP2 = await analyst.call(
+    `/workspaces/${orgAlpha.id}/analytics/campaigns?take=1&cursor=${campaignsP1.body.nextCursor}`,
+  );
+  assert.equal(campaignsP2.status, 200);
+  assert.equal(campaignsP2.body.items[0].id, campA1.id);
+  assert.equal(campaignsP2.body.items[0].confirmedPublicationCount, 1);
+  assert.equal(campaignsP2.body.nextCursor, null);
+
+  // AI usage analytics
+  const usageRes = await analyst.call(
+    `/workspaces/${orgAlpha.id}/analytics/ai-usage`,
+  );
+  assert.equal(usageRes.status, 200);
+  assert.equal(usageRes.body.totals.events, 1);
+  assert.equal(usageRes.body.totals.inputTokens, 800);
+  assert.equal(usageRes.body.totals.estimatedCostUsd, 0.015);
+  assert.equal(usageRes.body.totals.mediaQuotedCredits, 2);
+  assert.equal(usageRes.body.totals.mediaActualCostUsd, 0.08);
+  assert.equal(usageRes.body.byProviderModel[0].model, "gpt-4.1");
+  assert.equal(usageRes.body.byTask[0].task, "content");
+
+  // Drilldowns across all 5 supported domains
+  const drillResponses = [];
+  for (const domain of ["content", "renders", "ai", "media", "publications"]) {
+    const res = await analyst.call(
+      `/workspaces/${orgAlpha.id}/analytics/drilldown?domain=${domain}&take=10`,
+    );
+    assert.equal(res.status, 200, `Drilldown ${domain} failed`);
+    assert.equal(res.body.domain, domain);
+    assert.ok(res.body.items.length >= 1);
+    drillResponses.push(res);
+  }
+
+  // Secret/cross-tenant redaction audit across every payload
+  const allPayloads = [
+    fullAlphaOverview,
+    windowedOverview,
+    campaignsP1,
+    campaignsP2,
+    usageRes,
+    ...drillResponses,
+  ];
+  for (const res of allPayloads) {
+    assert.deepEqual(findForbiddenAnalyticsFields(res.body), []);
+    const serialized = JSON.stringify(res.body);
+    for (const secret of [
+      "Campaign Beta Isolated",
+      "Beta Private Content",
+      "alpha-secret-hook-value",
+      "alpha-secret-body-value",
+      "alpha-ai-prompt-secret",
+      "alpha-ai-output-secret",
+      "alpha-ai-run-token-secret",
+      "alpha-provider-req-secret",
+      "alpha-routing-secret",
+      "alpha-render-req-hash-secret",
+      "alpha-render-snapshot-secret",
+      "alpha-render-run-token-secret",
+      "alpha-render-output-key-secret",
+      "alpha-media-hash-secret",
+      "alpha-media-prompt-secret",
+      "alpha-media-config-secret",
+      "alpha-media-output-key-secret",
+      "alpha-yt-channel-secret",
+      "Alpha Secret Channel",
+      "alpha-oauth-access-secret",
+      "alpha-pub-snapshot-secret",
+      "alpha-upload-cipher-secret",
+    ]) {
+      assert.equal(serialized.includes(secret), false, `Leaked ${secret}`);
+    }
+  }
+
+  // 4. Cross-tenant campaignId probe -> 404, invalid queries -> 400, missing cursor -> empty page
+  assert.equal(
+    (
+      await analyst.call(
+        `/workspaces/${orgAlpha.id}/analytics/drilldown?domain=content&campaignId=${campBeta.id}`,
+      )
+    ).status,
+    404,
+  );
+
+  for (const badEndpoint of [
+    `/workspaces/${orgAlpha.id}/analytics/overview?startDate=2026-12-01`,
+    `/workspaces/${orgAlpha.id}/analytics/overview?startDate=2026-12-10T00:00:00Z&endDate=2026-12-01T00:00:00Z`,
+    `/workspaces/${orgAlpha.id}/analytics/overview?extra=1`,
+    `/workspaces/${orgAlpha.id}/analytics/campaigns?take=0`,
+    `/workspaces/${orgAlpha.id}/analytics/campaigns?take=101`,
+    `/workspaces/${orgAlpha.id}/analytics/campaigns?cursor=not-uuid`,
+    `/workspaces/${orgAlpha.id}/analytics/drilldown?domain=unknown`,
+    `/workspaces/${orgAlpha.id}/analytics/drilldown?domain=content&status=SUCCEEDED`,
+    `/workspaces/${orgAlpha.id}/analytics/drilldown?domain=renders&campaignId=${campA1.id}`,
+    `/workspaces/${orgAlpha.id}/analytics/drilldown?domain=content&campaignId=not-uuid`,
+  ]) {
+    assert.equal(
+      (await analyst.call(badEndpoint)).status,
+      400,
+      `Expected 400 on ${badEndpoint}`,
+    );
+  }
+
+  const missingCursorRes = await analyst.call(
+    `/workspaces/${orgAlpha.id}/analytics/drilldown?domain=content&cursor=${randomUUID()}`,
+  );
+  assert.equal(missingCursorRes.status, 200);
+  assert.deepEqual(missingCursorRes.body.items, []);
+  assert.equal(missingCursorRes.body.nextCursor, null);
+
+  // 5. Read-only guarantee
+  for (const method of ["POST", "PATCH", "DELETE"]) {
+    assert.equal(
+      (
+        await analyst.call(
+          `/workspaces/${orgAlpha.id}/analytics/overview`,
+          method,
+          { mutate: true },
+        )
+      ).status,
+      404,
+    );
+  }
+  assert.equal(
+    await db.auditLog.count({ where: { organizationId: orgAlpha.id } }),
+    0,
+  );
+});
