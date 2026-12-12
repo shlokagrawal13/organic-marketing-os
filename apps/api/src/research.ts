@@ -11,6 +11,7 @@ import {
   Post,
   Put,
   Req,
+  Query,
   UseGuards,
 } from "@nestjs/common";
 import { Prisma, ResearchRecord, Role } from "@prisma/client";
@@ -31,6 +32,10 @@ import {
   researchInputSchema,
   researchRevisionSchema,
 } from "../../../packages/core/research";
+import {
+  getWorkspaceStrategyJobLineage,
+  queryWorkspaceStrategyLineage,
+} from "./research-lineage";
 
 const editInput = researchInputSchema
   .extend({ expectedRevision: researchRevisionSchema })
@@ -52,9 +57,18 @@ export class ResearchController {
   private view(record: ResearchRecord, now = new Date()) {
     const state = researchEvidenceState(record, now);
     let insightIssue: string | null = null;
-    try { parseResearchInsight(record.insight, record.category); }
-    catch { insightIssue = "Correct the structured insight before accepting or using this evidence."; }
-    return { ...record, ...state, insightIssue, eligibleForStrategy: state.eligibleForStrategy && !insightIssue };
+    try {
+      parseResearchInsight(record.insight, record.category);
+    } catch {
+      insightIssue =
+        "Correct the structured insight before accepting or using this evidence.";
+    }
+    return {
+      ...record,
+      ...state,
+      insightIssue,
+      eligibleForStrategy: state.eligibleForStrategy && !insightIssue,
+    };
   }
 
   private input(body: unknown, now = new Date()) {
@@ -140,6 +154,20 @@ export class ResearchController {
     });
     const now = new Date();
     return { items: items.map((record) => this.view(record, now)) };
+  }
+
+  @Get("strategy-lineage") async strategyLineage(
+    @Req() req: AuthedRequest,
+    @Query() query: unknown,
+  ) {
+    return queryWorkspaceStrategyLineage(this.db, req.organizationId, query);
+  }
+
+  @Get("strategy-lineage/:jobId") async strategyLineageDetail(
+    @Req() req: AuthedRequest,
+    @Param("jobId") jobId: string,
+  ) {
+    return getWorkspaceStrategyJobLineage(this.db, req.organizationId, jobId);
   }
 
   @Get(":id") async detail(@Req() req: AuthedRequest, @Param("id") id: string) {
@@ -228,8 +256,13 @@ export class ResearchController {
           "Acceptance requires a complete citation and an observation less than 30 days old, without expired classification or an ended declared event window.",
         );
       if (input.decision === "ACCEPTED") {
-        try { parseResearchInsight(current.insight, current.category); }
-        catch { throw new BadRequestException("Correct the structured insight before accepting this evidence."); }
+        try {
+          parseResearchInsight(current.insight, current.category);
+        } catch {
+          throw new BadRequestException(
+            "Correct the structured insight before accepting this evidence.",
+          );
+        }
       }
       const record = await tx.researchRecord.update({
         where: {
