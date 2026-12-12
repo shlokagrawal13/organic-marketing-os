@@ -70,6 +70,18 @@
     "result": "Compose/restore 8/8 and populated upgrade/PITR 11/11 passed. Native application reached HTTP analytics test and failed: existing missing-cursor assertion expected 200 empty page, integration guard returned 404. Browser and recovery assertions in that step did not complete.",
     "followup": "Preserve the existing 200 empty-page contract for missing and foreign analytics cursors while preventing cross-tenant pagination."
   },
+  "ciAttempt2": {
+    "commit": "f1cac77390c71e85af088d289854ff5151665f75",
+    "runId": 49002701189,
+    "runNumber": 335,
+    "result": "Populated upgrade/PITR 11/11 and Compose/restore 8/8 passed. Native application passed 464/464 unit and 83/83 HTTP cases, then 77/78 browser cases; the asset editor failed to reopen immediately after Escape in the accessibility case. Recovery assertions in that step did not complete.",
+    "causeAndFollowup": "Native dialog Escape returns focus before its asynchronous close event clears React editing state. An immediate Enter can reuse the same asset object and be ignored. Clear editing in the synchronous cancel handler and explicit close button, then reverify the retained browser case on a new exact commit.",
+    "browserArtifact": {
+      "id": 16629471775,
+      "digest": "sha256:a96937b7aade6357c7a51df6522aa043a396874f017202770516ffcddb8ffe7e",
+      "errorContextInspected": true
+    }
+  },
   "artifactByteInspection": null,
   "liveProvidersCalled": false,
   "publicDeployment": false,

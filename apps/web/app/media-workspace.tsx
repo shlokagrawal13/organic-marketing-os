@@ -59,7 +59,10 @@ export default function MediaWorkspace({
   initialAssetId?: string;
   initialRenderId?: string;
 }) {
-  if (view === "assets") return <AssetLibrary base={base} role={role} initialAssetId={initialAssetId} />;
+  if (view === "assets")
+    return (
+      <AssetLibrary base={base} role={role} initialAssetId={initialAssetId} />
+    );
   return (
     <>
       <div className="page-heading">
@@ -73,15 +76,19 @@ export default function MediaWorkspace({
           Open content library
         </button>
       </div>
-      <RenderPanel
-        base={base}
-        role={role}
-        initialRenderId={initialRenderId}
-      />
+      <RenderPanel base={base} role={role} initialRenderId={initialRenderId} />
     </>
   );
 }
-function AssetLibrary({ base, role, initialAssetId }: { base: string; role: string; initialAssetId?: string }) {
+function AssetLibrary({
+  base,
+  role,
+  initialAssetId,
+}: {
+  base: string;
+  role: string;
+  initialAssetId?: string;
+}) {
   const [focusedId, setFocusedId] = useState(initialAssetId);
   const [showGeneration, setShowGeneration] = useState(false);
   const [items, setItems] = useState<Any[]>([]),
@@ -114,9 +121,14 @@ function AssetLibrary({ base, role, initialAssetId }: { base: string; role: stri
     setLoading(true);
     try {
       const [data, s] = await Promise.all([
-        focusedId ? api(`${base}/assets/${focusedId}`).then(item => ({ items: [item], total: 1 })) : api(
-          `${base}/assets?take=100&archived=${archived}&q=${encodeURIComponent(query)}${kind ? `&kind=${kind}` : ""}`,
-        ),
+        focusedId
+          ? api(`${base}/assets/${focusedId}`).then((item) => ({
+              items: [item],
+              total: 1,
+            }))
+          : api(
+              `${base}/assets?take=100&archived=${archived}&q=${encodeURIComponent(query)}${kind ? `&kind=${kind}` : ""}`,
+            ),
         api(base + "/assets/status"),
       ]);
       if (current === generation.current) {
@@ -328,7 +340,10 @@ function AssetLibrary({ base, role, initialAssetId }: { base: string; role: stri
               aria-label="Search assets"
               placeholder="Search name or exact tag"
               value={query}
-              onChange={(e) => { setFocusedId(undefined); setQuery(e.target.value); }}
+              onChange={(e) => {
+                setFocusedId(undefined);
+                setQuery(e.target.value);
+              }}
             />
           </label>
           <label>
@@ -336,7 +351,10 @@ function AssetLibrary({ base, role, initialAssetId }: { base: string; role: stri
             <select
               aria-label="Asset type"
               value={kind}
-              onChange={(e) => { setFocusedId(undefined); setKind(e.target.value); }}
+              onChange={(e) => {
+                setFocusedId(undefined);
+                setKind(e.target.value);
+              }}
             >
               <option value="">All media</option>
               <option value="IMAGE">Images</option>
@@ -348,7 +366,10 @@ function AssetLibrary({ base, role, initialAssetId }: { base: string; role: stri
             <input
               type="checkbox"
               checked={archived}
-              onChange={(e) => { setFocusedId(undefined); setArchived(e.target.checked); }}
+              onChange={(e) => {
+                setFocusedId(undefined);
+                setArchived(e.target.checked);
+              }}
             />
             Archived
           </label>
@@ -356,7 +377,11 @@ function AssetLibrary({ base, role, initialAssetId }: { base: string; role: stri
             {items.length} shown · {total} total
           </span>
         </div>
-        {focusedId && <button className="button" onClick={() => setFocusedId(undefined)}>Show all assets</button>}
+        {focusedId && (
+          <button className="button" onClick={() => setFocusedId(undefined)}>
+            Show all assets
+          </button>
+        )}
         {loading ? (
           <p className="page-loading" role="status">
             Loading assets…
@@ -479,7 +504,8 @@ function AssetLibrary({ base, role, initialAssetId }: { base: string; role: stri
         ref={dialog}
         className="asset-dialog"
         aria-labelledby="asset-edit-dialog-title"
-        onClose={() => {
+        onCancel={() => {
+          // Clear the editor before native focus returns to its trigger.
           setEditing(null);
         }}
       >
@@ -505,6 +531,7 @@ function AssetLibrary({ base, role, initialAssetId }: { base: string; role: stri
                 aria-label="Close asset editor"
                 onClick={() => {
                   dialog.current?.close();
+                  setEditing(null);
                 }}
               >
                 <X size={19} />
@@ -566,7 +593,8 @@ export function RenderPanel({
     aspect: "9:16",
     resolution: "720",
     captions: true,
-    textPlacement: DEVICE_SAFE_TEXT_PLACEMENT as RenderTextPlacement | undefined,
+    textPlacement: DEVICE_SAFE_TEXT_PLACEMENT as
+      RenderTextPlacement | undefined,
     cjkLanguage: undefined as CjkLanguage | undefined,
     musicAssetId: null as string | null,
     musicVolume: 0.12,
@@ -616,7 +644,8 @@ export function RenderPanel({
     setReviewed(false);
   }, [loadJobs, content?.revision, content?.status]);
   useEffect(() => {
-    if (!targetRenderId || !items.some((job) => job.id === targetRenderId)) return;
+    if (!targetRenderId || !items.some((job) => job.id === targetRenderId))
+      return;
     setActiveId(targetRenderId);
     setTargetRenderId("");
   }, [items, targetRenderId]);
