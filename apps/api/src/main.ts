@@ -34,6 +34,7 @@ import { WorkspaceYoutubePolicyModule } from "./workspace-youtube-policy-control
 import { ResearchModule } from "./research";
 import { SearchModule } from "./search";
 import { NotificationsModule } from "./notifications";
+import { PlatformAdminModule } from "./platform-admin";
 import { creditPolicy } from "../../../packages/core/credits";
 import { stripeBillingConfiguration } from "../../../packages/core/billing";
 
@@ -75,6 +76,7 @@ class HealthController {
     ResearchModule,
     SearchModule,
     NotificationsModule,
+    PlatformAdminModule,
   ],
   controllers: [HealthController],
   providers: [{ provide: APP_GUARD, useClass: AuthGuard }],

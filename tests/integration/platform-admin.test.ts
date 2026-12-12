@@ -1,0 +1,713 @@
+import "../support/isolated";
+import { test, after } from "node:test";
+import assert from "node:assert/strict";
+import { spawn, type ChildProcess } from "node:child_process";
+import { createServer } from "node:net";
+import { randomUUID } from "node:crypto";
+import { db } from "../support/http";
+import { resetFixtureRateBudget } from "../support/fixture-rate-budget";
+import { digest, hashPassword, token } from "../../packages/core/security";
+import {
+  ERASED_WORKSPACE_NAME,
+  LEGAL_HOLD_ENABLED_ACTION,
+  LEGAL_HOLD_RELEASED_ACTION,
+  WORKSPACE_ERASED_ACTION,
+  findForbiddenPlatformFields,
+} from "../../packages/core/platform-admin";
+
+const createdUserIds: string[] = [];
+const createdOrgIds: string[] = [];
+const createdPlanIds: string[] = [];
+let apiProcess: ChildProcess | null = null;
+
+async function findFreePort(): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const server = createServer();
+    server.unref();
+    server.on("error", reject);
+    server.listen(0, "127.0.0.1", () => {
+      const address = server.address();
+      if (!address || typeof address === "string") {
+        server.close(() => reject(new Error("Could not allocate local port.")));
+        return;
+      }
+      const { port } = address;
+      server.close((err) => (err ? reject(err) : resolve(port)));
+    });
+  });
+}
+
+async function waitForHealth(apiRoot: string, proc: ChildProcess) {
+  for (let i = 0; i < 60; i += 1) {
+    if (proc.exitCode !== null) {
+      throw new Error(
+        `Isolated admin test API exited early with ${proc.exitCode}.`,
+      );
+    }
+    try {
+      const response = await fetch(`${apiRoot}/health`);
+      if (response.ok) return;
+    } catch {}
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  throw new Error("Timed out waiting for isolated platform admin API.");
+}
+
+async function createSessionActor(options: {
+  name: string;
+  email: string;
+  password: string;
+  verifiedAt?: Date | null;
+  organizationId?: string;
+  role?: "OWNER" | "ADMIN" | "EDITOR" | "CREATOR" | "ANALYST" | "CLIENT";
+}) {
+  const user = await db.user.create({
+    data: {
+      name: options.name,
+      email: options.email,
+      passwordHash: await hashPassword(options.password),
+      verifiedAt:
+        options.verifiedAt === undefined ? new Date() : options.verifiedAt,
+    },
+  });
+  createdUserIds.push(user.id);
+  if (options.organizationId) {
+    await db.membership.create({
+      data: {
+        userId: user.id,
+        organizationId: options.organizationId,
+        role: options.role || "OWNER",
+      },
+    });
+  }
+  const rawToken = token();
+  await db.session.create({
+    data: {
+      userId: user.id,
+      tokenHash: digest(rawToken),
+      expiresAt: new Date(Date.now() + 3600000),
+    },
+  });
+  return {
+    id: user.id,
+    email: user.email,
+    cookie: `mos_session=${rawToken}`,
+  };
+}
+
+async function httpCall(
+  apiRoot: string,
+  cookie: string | null,
+  path: string,
+  method = "GET",
+  body?: unknown,
+) {
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    "X-Requested-With": "MarketingOS",
+  };
+  if (cookie) headers.cookie = cookie;
+  const response = await fetch(`${apiRoot}${path}`, {
+    method,
+    headers,
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+  return {
+    status: response.status,
+    raw: await response.text(),
+    get json() {
+      return JSON.parse(this.raw);
+    },
+  };
+}
+
+after(async () => {
+  if (apiProcess && apiProcess.exitCode === null) {
+    const done = new Promise((resolve) => apiProcess!.once("close", resolve));
+    apiProcess.kill("SIGTERM");
+    const force = setTimeout(() => {
+      if (apiProcess && apiProcess.exitCode === null)
+        apiProcess.kill("SIGKILL");
+    }, 3000);
+    await done;
+    clearTimeout(force);
+  }
+  if (createdOrgIds.length > 0) {
+    await db.billingInvoice.deleteMany({
+      where: { organizationId: { in: createdOrgIds } },
+    });
+    await db.billingEvent.deleteMany({
+      where: { organizationId: { in: createdOrgIds } },
+    });
+    await db.billingSubscription.deleteMany({
+      where: { organizationId: { in: createdOrgIds } },
+    });
+    await db.creditReservation.deleteMany({
+      where: { organizationId: { in: createdOrgIds } },
+    });
+    await db.creditAccount.deleteMany({
+      where: { organizationId: { in: createdOrgIds } },
+    });
+    await db.organization.deleteMany({
+      where: { id: { in: createdOrgIds } },
+    });
+  }
+  if (createdPlanIds.length > 0) {
+    await db.billingPlan.deleteMany({
+      where: { id: { in: createdPlanIds } },
+    });
+  }
+  if (createdUserIds.length > 0) {
+    await db.user.deleteMany({
+      where: { id: { in: createdUserIds } },
+    });
+  }
+  await db.$disconnect();
+});
+
+test("ADMIN-01A: platform overview enforces verified platform authority, multi-tenant visibility, strict pagination, negative inputs, and secret redaction", async () => {
+  await resetFixtureRateBudget();
+  const marker = token().slice(0, 8);
+  const passwordFixture = `SecretPass-${marker}-123456`;
+
+  const unverifiedAdmin = await createSessionActor({
+    name: `Platform Admin ${marker}`,
+    email: `platform-admin-${marker}@example.test`,
+    password: passwordFixture,
+    verifiedAt: null,
+  });
+
+  const port = await findFreePort();
+  const apiRoot = `http://127.0.0.1:${port}/api`;
+  apiProcess = spawn("node", ["dist/apps/api/src/main.js"], {
+    env: {
+      ...process.env,
+      API_PORT: String(port),
+      PLATFORM_ADMIN_USER_IDS: unverifiedAdmin.id,
+    },
+    stdio: "ignore",
+  });
+  await waitForHealth(apiRoot, apiProcess);
+
+  const seedOrg = await db.organization.create({
+    data: { name: `TenantSeed-${marker}`, timezone: "UTC" },
+  });
+  const betaSeedOrg = await db.organization.create({
+    data: { name: `BetaSeed-${marker}`, timezone: "America/New_York" },
+  });
+  createdOrgIds.push(seedOrg.id, betaSeedOrg.id);
+
+  const tenantOwner = await createSessionActor({
+    name: `Tenant Owner ${marker}`,
+    email: `tenant-owner-${marker}@example.test`,
+    password: passwordFixture,
+    verifiedAt: new Date(),
+    organizationId: seedOrg.id,
+    role: "OWNER",
+  });
+  const tenantAdmin = await createSessionActor({
+    name: `Tenant Admin ${marker}`,
+    email: `tenant-admin-${marker}@example.test`,
+    password: passwordFixture,
+    verifiedAt: new Date(),
+    organizationId: betaSeedOrg.id,
+    role: "ADMIN",
+  });
+  const outsider = await createSessionActor({
+    name: `Outsider ${marker}`,
+    email: `outsider-${marker}@example.test`,
+    password: passwordFixture,
+    verifiedAt: new Date(),
+  });
+
+  const protectedRoutes = [
+    "/platform/overview/summary",
+    "/platform/overview/organizations",
+    `/platform/overview/organizations/${seedOrg.id}`,
+    "/platform/overview/users",
+    `/platform/overview/users/${tenantOwner.id}`,
+  ];
+
+  // 1. Unauthenticated (401), bad cookie (401), outsider (403), tenant OWNER (403),
+  // tenant ADMIN (403), and unverified platform admin (403) must all be rejected.
+  for (const route of protectedRoutes) {
+    assert.equal(
+      (await httpCall(apiRoot, null, route)).status,
+      401,
+      `Unauthenticated request must fail on ${route}`,
+    );
+    assert.equal(
+      (await httpCall(apiRoot, "mos_session=invalid-token", route)).status,
+      401,
+      `Malformed session cookie must fail on ${route}`,
+    );
+    assert.equal(
+      (await httpCall(apiRoot, outsider.cookie, route)).status,
+      403,
+      `Outsider must get 403 on ${route}`,
+    );
+    assert.equal(
+      (await httpCall(apiRoot, tenantOwner.cookie, route)).status,
+      403,
+      `Tenant OWNER must get 403 on ${route}`,
+    );
+    assert.equal(
+      (await httpCall(apiRoot, tenantAdmin.cookie, route)).status,
+      403,
+      `Tenant ADMIN must get 403 on ${route}`,
+    );
+    const unverifiedRes = await httpCall(
+      apiRoot,
+      unverifiedAdmin.cookie,
+      route,
+    );
+    assert.equal(
+      unverifiedRes.status,
+      403,
+      `Unverified platform admin must get 403 on ${route}`,
+    );
+    assert.match(
+      unverifiedRes.json.error.message,
+      /Verified platform administrator access is required/,
+    );
+  }
+
+  // 2. Verify platform admin user and inspect baseline summary.
+  await db.user.update({
+    where: { id: unverifiedAdmin.id },
+    data: { verifiedAt: new Date() },
+  });
+  const accessCheck = await httpCall(
+    apiRoot,
+    unverifiedAdmin.cookie,
+    "/platform/access",
+  );
+  assert.equal(accessCheck.status, 200);
+  assert.equal(accessCheck.json.allowed, true);
+
+  const summaryBefore = await httpCall(
+    apiRoot,
+    unverifiedAdmin.cookie,
+    "/platform/overview/summary",
+  );
+  assert.equal(summaryBefore.status, 200);
+  assert.equal(summaryBefore.json.readOnly, true);
+
+  // 3. Populate isolated multi-tenant data containing sensitive secrets that
+  // MUST NOT leak anywhere in platform overview responses.
+  const secretPlanId = `plan-${marker}`;
+  createdPlanIds.push(secretPlanId);
+  await db.billingPlan.create({
+    data: {
+      id: secretPlanId,
+      name: `Overview Plan ${marker}`,
+      monthlyCredits: 250,
+    },
+  });
+
+  const orgPage1 = await db.organization.create({
+    data: {
+      name: `OverviewPag-${marker}-1`,
+      timezone: "UTC",
+      createdAt: new Date("2026-12-01T10:01:00.000Z"),
+    },
+  });
+  const orgPage2 = await db.organization.create({
+    data: {
+      name: `OverviewPag-${marker}-2`,
+      timezone: "UTC",
+      createdAt: new Date("2026-12-01T10:02:00.000Z"),
+    },
+  });
+  const orgPage3 = await db.organization.create({
+    data: {
+      name: `OverviewPag-${marker}-3`,
+      timezone: "Asia/Kolkata",
+      createdAt: new Date("2026-12-01T10:03:00.000Z"),
+    },
+  });
+  const orgErased = await db.organization.create({
+    data: {
+      name: ERASED_WORKSPACE_NAME,
+      timezone: "UTC",
+      createdAt: new Date("2026-12-01T10:04:00.000Z"),
+    },
+  });
+  createdOrgIds.push(orgPage1.id, orgPage2.id, orgPage3.id, orgErased.id);
+
+  await db.membership.createMany({
+    data: [
+      { userId: tenantOwner.id, organizationId: orgPage3.id, role: "OWNER" },
+      { userId: tenantAdmin.id, organizationId: orgPage3.id, role: "EDITOR" },
+    ],
+  });
+  await db.creditAccount.create({
+    data: {
+      organizationId: orgPage3.id,
+      available: 88,
+      reserved: 12,
+      revision: 4,
+    },
+  });
+  const secretStripeCust = `cus_secret_${marker}`;
+  const secretStripeSub = `sub_secret_${marker}`;
+  await db.billingSubscription.create({
+    data: {
+      organizationId: orgPage3.id,
+      planId: secretPlanId,
+      provider: "stripe",
+      externalCustomerId: secretStripeCust,
+      externalSubscriptionId: secretStripeSub,
+      status: "ACTIVE",
+    },
+  });
+  const secretBrandHook = `secret-brand-strategy-${marker}`;
+  await db.brandBrain.create({
+    data: {
+      organizationId: orgPage3.id,
+      profile: { secret: secretBrandHook },
+      creativeDna: { tone: `private-dna-${marker}` },
+      revision: 1,
+    },
+  });
+  const secretContentBody = `private-draft-body-${marker}`;
+  await db.contentItem.create({
+    data: {
+      organizationId: orgPage3.id,
+      title: `Draft ${marker}`,
+      platform: "YOUTUBE",
+      format: "SHORT",
+      hook: `private-hook-${marker}`,
+      body: secretContentBody,
+      createdBy: tenantOwner.id,
+    },
+  });
+  const secretChannelId = `yt-chan-secret-${marker}`;
+  const secretAccessCipher = `cipher-access-secret-${marker}`;
+  const secretRefreshCipher = `cipher-refresh-secret-${marker}`;
+  await db.socialConnection.create({
+    data: {
+      organizationId: orgPage3.id,
+      provider: "YOUTUBE",
+      externalAccountId: secretChannelId,
+      accountLabel: `Secret Channel ${marker}`,
+      scopes: ["upload"],
+      accessTokenCiphertext: secretAccessCipher,
+      refreshTokenCiphertext: secretRefreshCipher,
+    },
+  });
+  const secretInviteEmail = `private-invite-${marker}@example.test`;
+  const secretInviteHash = `invite-hash-secret-${marker}`;
+  await db.invitation.create({
+    data: {
+      organizationId: orgPage3.id,
+      email: secretInviteEmail,
+      role: "CLIENT",
+      tokenHash: secretInviteHash,
+      expiresAt: new Date(Date.now() + 86400000),
+    },
+  });
+  const secretLegalNote = `confidential-legal-hold-detail-${marker}`;
+  await db.auditLog.createMany({
+    data: [
+      {
+        organizationId: orgPage3.id,
+        actorId: tenantOwner.id,
+        action: LEGAL_HOLD_ENABLED_ACTION,
+        detail: { reason: secretLegalNote, caseReference: `CASE-${marker}` },
+      },
+      {
+        organizationId: orgPage2.id,
+        actorId: tenantOwner.id,
+        action: LEGAL_HOLD_ENABLED_ACTION,
+        createdAt: new Date("2026-12-01T10:05:00.000Z"),
+        detail: { reason: "Initial hold" },
+      },
+      {
+        organizationId: orgPage2.id,
+        actorId: tenantOwner.id,
+        action: LEGAL_HOLD_RELEASED_ACTION,
+        createdAt: new Date("2026-12-01T10:06:00.000Z"),
+        detail: { releaseReason: "Released" },
+      },
+      {
+        organizationId: orgErased.id,
+        actorId: tenantOwner.id,
+        action: WORKSPACE_ERASED_ACTION,
+        detail: { erasedBy: tenantOwner.id },
+      },
+    ],
+  });
+
+  // 4. Verify platform summary increments & strict no-secrets compliance.
+  const summaryAfter = await httpCall(
+    apiRoot,
+    unverifiedAdmin.cookie,
+    "/platform/overview/summary",
+  );
+  assert.equal(summaryAfter.status, 200);
+  assert.equal(
+    summaryAfter.json.totals.organizations -
+      summaryBefore.json.totals.organizations,
+    4,
+  );
+  assert.equal(
+    summaryAfter.json.totals.erasedOrganizations -
+      summaryBefore.json.totals.erasedOrganizations,
+    1,
+  );
+  assert.equal(
+    summaryAfter.json.totals.organizationsWithActiveLegalHold -
+      summaryBefore.json.totals.organizationsWithActiveLegalHold,
+    1,
+  );
+  assert.equal(
+    summaryAfter.json.totals.credits.totalAvailable -
+      summaryBefore.json.totals.credits.totalAvailable,
+    88,
+  );
+  assert.equal(
+    summaryAfter.json.totals.credits.totalReserved -
+      summaryBefore.json.totals.credits.totalReserved,
+    12,
+  );
+  assert.equal(
+    summaryAfter.json.totals.subscriptions.active -
+      summaryBefore.json.totals.subscriptions.active,
+    1,
+  );
+  assert.deepEqual(findForbiddenPlatformFields(summaryAfter.json), []);
+
+  // 5. Verify deterministic paginated organization listing & filtering.
+  const orgPageOneRes = await httpCall(
+    apiRoot,
+    unverifiedAdmin.cookie,
+    `/platform/overview/organizations?take=2&search=${encodeURIComponent(`OverviewPag-${marker}`)}`,
+  );
+  assert.equal(orgPageOneRes.status, 200);
+  assert.equal(orgPageOneRes.json.totalCount, 3);
+  assert.equal(orgPageOneRes.json.take, 2);
+  assert.equal(orgPageOneRes.json.items.length, 2);
+  assert.ok(orgPageOneRes.json.nextCursor);
+
+  const orgPageTwoRes = await httpCall(
+    apiRoot,
+    unverifiedAdmin.cookie,
+    `/platform/overview/organizations?take=2&search=${encodeURIComponent(`OverviewPag-${marker}`)}&cursor=${orgPageOneRes.json.nextCursor}`,
+  );
+  assert.equal(orgPageTwoRes.status, 200);
+  assert.equal(orgPageTwoRes.json.totalCount, 3);
+  assert.equal(orgPageTwoRes.json.items.length, 1);
+  assert.equal(orgPageTwoRes.json.nextCursor, null);
+
+  const pagedOrgIds = [
+    ...orgPageOneRes.json.items.map((o: any) => o.id),
+    ...orgPageTwoRes.json.items.map((o: any) => o.id),
+  ];
+  assert.deepEqual(pagedOrgIds, [orgPage3.id, orgPage2.id, orgPage1.id]);
+  assert.equal(orgPageOneRes.json.items[0].activeLegalHold, true);
+  assert.equal(orgPageOneRes.json.items[1].activeLegalHold, false);
+  assert.equal(orgPageOneRes.json.items[0].credits.available, 88);
+  assert.equal(orgPageOneRes.json.items[0].subscription.planId, secretPlanId);
+
+  const erasedFilterRes = await httpCall(
+    apiRoot,
+    unverifiedAdmin.cookie,
+    "/platform/overview/organizations?take=100&erased=true",
+  );
+  assert.equal(erasedFilterRes.status, 200);
+  assert.ok(
+    erasedFilterRes.json.items.some(
+      (o: any) => o.id === orgErased.id && o.erased === true,
+    ),
+  );
+
+  const nonErasedFilterRes = await httpCall(
+    apiRoot,
+    unverifiedAdmin.cookie,
+    `/platform/overview/organizations?erased=false&search=${encodeURIComponent(`OverviewPag-${marker}`)}`,
+  );
+  assert.equal(nonErasedFilterRes.status, 200);
+  assert.equal(nonErasedFilterRes.json.totalCount, 3);
+
+  // 6. Verify organization detail view across tenant boundaries.
+  const orgDetailRes = await httpCall(
+    apiRoot,
+    unverifiedAdmin.cookie,
+    `/platform/overview/organizations/${orgPage3.id}`,
+  );
+  assert.equal(orgDetailRes.status, 200);
+  const detailOrg = orgDetailRes.json.organization;
+  assert.equal(detailOrg.id, orgPage3.id);
+  assert.equal(detailOrg.legalHold.active, true);
+  assert.equal(detailOrg.pendingInvitationCount, 1);
+  assert.equal(detailOrg.counts.members, 2);
+  assert.equal(detailOrg.counts.contentItems, 1);
+  assert.equal(detailOrg.counts.activeSocialConnections, 1);
+  assert.equal(detailOrg.memberListTruncated, false);
+  assert.deepEqual(
+    detailOrg.members.map((m: any) => m.userId).sort(),
+    [tenantAdmin.id, tenantOwner.id].sort(),
+  );
+
+  // 7. Verify user overview listing, filtering, pagination, and user detail.
+  const usersPageOne = await httpCall(
+    apiRoot,
+    unverifiedAdmin.cookie,
+    `/platform/overview/users?take=2&search=${encodeURIComponent(marker)}`,
+  );
+  assert.equal(usersPageOne.status, 200);
+  assert.equal(usersPageOne.json.totalCount, 4);
+  assert.equal(usersPageOne.json.items.length, 2);
+  assert.ok(usersPageOne.json.nextCursor);
+
+  const usersPageTwo = await httpCall(
+    apiRoot,
+    unverifiedAdmin.cookie,
+    `/platform/overview/users?take=2&search=${encodeURIComponent(marker)}&cursor=${usersPageOne.json.nextCursor}`,
+  );
+  assert.equal(usersPageTwo.status, 200);
+  assert.equal(usersPageTwo.json.items.length, 2);
+  assert.equal(usersPageTwo.json.nextCursor, null);
+
+  const allTestUsers = [...usersPageOne.json.items, ...usersPageTwo.json.items];
+  const adminOverviewRow = allTestUsers.find(
+    (u: any) => u.id === unverifiedAdmin.id,
+  );
+  assert.equal(adminOverviewRow.platformAdminConfigured, true);
+  assert.equal(adminOverviewRow.platformAdminEligible, true);
+  assert.equal(adminOverviewRow.verified, true);
+
+  const verifiedUsersOnly = await httpCall(
+    apiRoot,
+    unverifiedAdmin.cookie,
+    `/platform/overview/users?verified=true&search=${encodeURIComponent(marker)}`,
+  );
+  assert.equal(verifiedUsersOnly.status, 200);
+  assert.equal(verifiedUsersOnly.json.totalCount, 4);
+
+  const userDetailRes = await httpCall(
+    apiRoot,
+    unverifiedAdmin.cookie,
+    `/platform/overview/users/${tenantOwner.id}`,
+  );
+  assert.equal(userDetailRes.status, 200);
+  assert.equal(userDetailRes.json.user.id, tenantOwner.id);
+  assert.equal(userDetailRes.json.user.membershipCount, 2);
+  assert.equal(userDetailRes.json.user.activeSessionCount, 1);
+  assert.equal(userDetailRes.json.user.platformAdminConfigured, false);
+
+  // 8. Verify structural and raw-text secret redaction across every response.
+  const allResponses = [
+    summaryAfter,
+    orgPageOneRes,
+    orgPageTwoRes,
+    erasedFilterRes,
+    orgDetailRes,
+    usersPageOne,
+    usersPageTwo,
+    userDetailRes,
+  ];
+  for (const res of allResponses) {
+    assert.deepEqual(findForbiddenPlatformFields(res.json), []);
+    for (const forbiddenSecret of [
+      passwordFixture,
+      secretStripeCust,
+      secretStripeSub,
+      secretBrandHook,
+      secretContentBody,
+      secretChannelId,
+      secretAccessCipher,
+      secretRefreshCipher,
+      secretInviteEmail,
+      secretInviteHash,
+      secretLegalNote,
+      `private-dna-${marker}`,
+      `private-hook-${marker}`,
+      `Secret Channel ${marker}`,
+      `CASE-${marker}`,
+    ]) {
+      assert.equal(
+        res.raw.includes(forbiddenSecret),
+        false,
+        `Response leaked forbidden string "${forbiddenSecret}"`,
+      );
+    }
+  }
+
+  // 9. Negative parameter, UUID, 404, non-existent cursor, and read-only checks.
+  for (const invalidRoute of [
+    "/platform/overview/organizations?take=0",
+    "/platform/overview/organizations?take=101",
+    "/platform/overview/organizations?take=not-a-number",
+    "/platform/overview/organizations?cursor=not-a-uuid",
+    "/platform/overview/organizations?erased=maybe",
+    "/platform/overview/organizations?unknownParam=1",
+    "/platform/overview/users?take=0",
+    "/platform/overview/users?take=101",
+    "/platform/overview/users?verified=invalid",
+    "/platform/overview/users?cursor=not-a-uuid",
+    "/platform/overview/users?passwordHash=1",
+    "/platform/overview/organizations/not-a-uuid",
+    "/platform/overview/users/not-a-uuid",
+  ]) {
+    assert.equal(
+      (await httpCall(apiRoot, unverifiedAdmin.cookie, invalidRoute)).status,
+      400,
+      `Expected 400 Bad Request for ${invalidRoute}`,
+    );
+  }
+
+  const missingUuid = randomUUID();
+  assert.equal(
+    (
+      await httpCall(
+        apiRoot,
+        unverifiedAdmin.cookie,
+        `/platform/overview/organizations/${missingUuid}`,
+      )
+    ).status,
+    404,
+  );
+  assert.equal(
+    (
+      await httpCall(
+        apiRoot,
+        unverifiedAdmin.cookie,
+        `/platform/overview/users/${missingUuid}`,
+      )
+    ).status,
+    404,
+  );
+
+  const missingCursorRes = await httpCall(
+    apiRoot,
+    unverifiedAdmin.cookie,
+    `/platform/overview/organizations?cursor=${missingUuid}`,
+  );
+  assert.equal(missingCursorRes.status, 200);
+  assert.deepEqual(missingCursorRes.json.items, []);
+  assert.equal(missingCursorRes.json.nextCursor, null);
+
+  for (const writeMethod of ["POST", "PATCH", "DELETE"]) {
+    assert.equal(
+      (
+        await httpCall(
+          apiRoot,
+          unverifiedAdmin.cookie,
+          "/platform/overview/organizations",
+          writeMethod,
+          { name: "Mutate Attempt" },
+        )
+      ).status,
+      404,
+      `Expected 404 read-only rejection for ${writeMethod}`,
+    );
+  }
+
+  // Confirm all overview calls caused zero database mutations.
+  assert.equal(
+    await db.auditLog.count({ where: { organizationId: orgPage3.id } }),
+    1,
+  );
+});
