@@ -1,8 +1,12 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
+  NotFoundException,
+  Param,
   Post,
+  Query,
   Req,
   Res,
   Injectable,
@@ -15,12 +19,23 @@ import {
 import { Response } from "express";
 import { z } from "zod";
 import nodemailer from "nodemailer";
-import { AuthedRequest, Db, Public, parse, safeUser, origin } from "./common";
+import {
+  AuthedRequest,
+  Db,
+  Public,
+  parse,
+  safeUser,
+  origin,
+  idSchema,
+} from "./common";
 import {
   token,
   digest,
   hashPassword,
   verifyPassword,
+  sessionListQuerySchema,
+  changePasswordSchema,
+  sanitizeActiveSession,
 } from "../../../packages/core/security";
 const email = z
   .string()
@@ -196,6 +211,141 @@ export class AuthController {
     await this.db.session.deleteMany({ where: { userId: req.userId } });
     this.cookie(res, "", 0);
     return { ok: true };
+  }
+  @Get("sessions")
+  async sessions(@Req() req: AuthedRequest, @Query() rawQuery: unknown) {
+    const query = parse(sessionListQuerySchema, rawQuery ?? {});
+    const now = new Date();
+    const where = { userId: req.userId, expiresAt: { gt: now } };
+    const [totalCount, rows] = await Promise.all([
+      this.db.session.count({ where }),
+      this.db.session.findMany({
+        where,
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        take: query.take + 1,
+        ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
+        select: { id: true, createdAt: true, expiresAt: true },
+      }),
+    ]);
+    const hasMore = rows.length > query.take;
+    const pageRows = hasMore ? rows.slice(0, query.take) : rows;
+    const items = pageRows.map((row) =>
+      sanitizeActiveSession(row, req.sessionId),
+    );
+    return {
+      totalCount,
+      take: query.take,
+      nextCursor: hasMore ? items[items.length - 1].id : null,
+      items,
+    };
+  }
+  @Delete("sessions/:sessionId")
+  async revokeSession(
+    @Req() req: AuthedRequest,
+    @Param("sessionId") sessionId: string,
+  ) {
+    const validId = idSchema.parse(sessionId);
+    if (validId === req.sessionId)
+      throw new BadRequestException(
+        "Use POST /api/auth/logout to end your current session.",
+      );
+    const deleted = await this.db.session.deleteMany({
+      where: {
+        id: validId,
+        userId: req.userId,
+        expiresAt: { gt: new Date() },
+      },
+    });
+    if (!deleted.count)
+      throw new NotFoundException("Active session not found.");
+    return { ok: true, revokedSessionId: validId };
+  }
+  private async purgeOtherSessions(
+    tx: Pick<Db, "session">,
+    userId: string,
+    now: Date,
+    excludeSessionId?: string,
+  ) {
+    const scope = {
+      userId,
+      ...(excludeSessionId ? { id: { not: excludeSessionId } } : {}),
+    };
+    const active = await tx.session.deleteMany({
+      where: { ...scope, expiresAt: { gt: now } },
+    });
+    await tx.session.deleteMany({
+      where: { ...scope, expiresAt: { lte: now } },
+    });
+    return active.count;
+  }
+  @Post("sessions/revoke-others")
+  async revokeOtherSessions(@Req() req: AuthedRequest) {
+    const now = new Date();
+    const revokedCount = await this.db.$transaction((tx) =>
+      this.purgeOtherSessions(tx, req.userId, now, req.sessionId),
+    );
+    return { ok: true, revokedCount };
+  }
+  @Post("change-password")
+  async changePassword(
+    @Req() req: AuthedRequest,
+    @Body() body: unknown,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const data = parse(changePasswordSchema, body);
+    const user = await this.db.user.findUnique({
+      where: { id: req.userId },
+      select: { id: true, passwordHash: true },
+    });
+    if (!user) throw new UnauthorizedException("Please sign in.");
+    const matchesCurrent = await verifyPassword(
+      data.currentPassword,
+      user.passwordHash,
+    );
+    if (!matchesCurrent)
+      throw new UnauthorizedException("Current password is incorrect.");
+    if (data.newPassword === data.currentPassword)
+      throw new BadRequestException(
+        "Choose a new password that differs from your current password.",
+      );
+    const nextPasswordHash = await hashPassword(data.newPassword);
+    const raw = token();
+    const { revokedCount } = await this.db.$transaction(async (tx) => {
+      const now = new Date();
+      const consumed = await tx.session.deleteMany({
+        where: {
+          id: req.sessionId,
+          userId: req.userId,
+          expiresAt: { gt: now },
+        },
+      });
+      if (!consumed.count)
+        throw new UnauthorizedException(
+          "Your session expired. Please sign in again.",
+        );
+      await tx.user.update({
+        where: { id: req.userId },
+        data: { passwordHash: nextPasswordHash },
+      });
+      const revokedCount = await this.purgeOtherSessions(tx, req.userId, now);
+      await tx.authToken.deleteMany({
+        where: { userId: req.userId, purpose: "reset" },
+      });
+      await tx.session.create({
+        data: {
+          userId: req.userId,
+          tokenHash: digest(raw),
+          expiresAt: new Date(Date.now() + sessionMs),
+        },
+      });
+      return { revokedCount };
+    });
+    this.cookie(res, raw);
+    return {
+      ok: true,
+      rotatedCurrentSession: true,
+      revokedOtherSessions: revokedCount,
+    };
   }
   @Public()
   @Post("forgot-password")
