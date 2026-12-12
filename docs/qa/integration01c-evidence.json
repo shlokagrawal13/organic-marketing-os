@@ -46,7 +46,10 @@
   ],
   "localVerification": {
     "productionBuild": "passed: Prisma generation, API TypeScript and Next.js production build",
-    "focusedUnitAndPglite": { "passed": 18, "failed": 0 },
+    "focusedUnitAndPglite": {
+      "passed": 18,
+      "failed": 0
+    },
     "productionDependencyAuditVulnerabilities": 0,
     "allDependencyAuditVulnerabilities": 0,
     "gitDiffCheck": "passed",
@@ -62,7 +65,19 @@
     },
     "ownedLocalHttp": "Blocked before fixture startup: existing service owns 127.0.0.1:3000; no existing service contacted."
   },
-  "combinedMainCi": null,
+  "combinedMainCi": {
+    "implementationCommit": "ab3b21f663e38cfead7bc325cd46ea3887bdbf6d",
+    "runId": 49005227703,
+    "runNumber": 336,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49005227703",
+    "conclusion": "success",
+    "jobsPassed": 3,
+    "requiredStepsPassed": 41,
+    "unitPassed": 464,
+    "httpPassed": 83,
+    "browserPassed": 78,
+    "recoveryPassed": 5
+  },
   "ciAttempt1": {
     "commit": "1e94214deea046fc446faa9ba0713775d2f558a6",
     "runId": 49000730998,
@@ -75,7 +90,7 @@
     "runId": 49002701189,
     "runNumber": 335,
     "result": "Populated upgrade/PITR 11/11 and Compose/restore 8/8 passed. Native application passed 464/464 unit and 83/83 HTTP cases, then 77/78 browser cases; the asset editor failed to reopen immediately after Escape in the accessibility case. Recovery assertions in that step did not complete.",
-    "causeAndFollowup": "Native dialog Escape returns focus before its asynchronous close event clears React editing state. An immediate Enter can reuse the same asset object and be ignored. Clear editing in the synchronous cancel handler and explicit close button, then reverify the retained browser case on a new exact commit.",
+    "causeAndFollowup": "The captured page has the edit trigger but no dialog. Code review suggests a race: native dialog Escape can return focus before the asynchronous close event clears React editing state, so immediate Enter may reuse the same asset object and be ignored. Clear editing in the cancel handler and explicit close button, then reverify the retained browser case on a new exact commit.",
     "browserArtifact": {
       "id": 16629471775,
       "digest": "sha256:a96937b7aade6357c7a51df6522aa043a396874f017202770516ffcddb8ffe7e",
@@ -85,9 +100,37 @@
   "artifactByteInspection": null,
   "liveProvidersCalled": false,
   "publicDeployment": false,
+  "portableSourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-integration01c-source.zip",
+  "externalFinalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration01c-final-ci-receipt.json",
   "openGates": [
-    "All three CI jobs and every required step on the exact integrated main commit.",
+    "The final continuity commit requires its own exact three-job/41-step CI and paired external source ZIP/receipt.",
     "ADMIN, ANALYTICS, SECURITY and CONTENT remain partial product tracks; no UI or live-provider acceptance is claimed by these backend increments.",
     "Manual/device, external provider, deployed, production durability and full-master acceptance remain open."
+  ],
+  "implementationArtifactMetadata": [
+    {
+      "name": "browser-evidence",
+      "id": 16630887244,
+      "sizeBytes": 15674746,
+      "digest": "sha256:115dc2edbef80936e64cf2789df2a091aeea81bc86bfe08d72d1cd76c6031ac2"
+    },
+    {
+      "name": "postgres-pitr-evidence",
+      "id": 16630420063,
+      "sizeBytes": 3017,
+      "digest": "sha256:0d207689b0483e869dd0d3d215bffc3c8038b54b4a543c11aa62c6538931de08"
+    },
+    {
+      "name": "compose-evidence",
+      "id": 16630282220,
+      "sizeBytes": 17201,
+      "digest": "sha256:4a3e6eb22be811ca22495a846c4e8654bc66e46ffe6ba680bc422325f5d9a225"
+    },
+    {
+      "name": "native-upgrade-evidence",
+      "id": 16628979904,
+      "sizeBytes": 934,
+      "digest": "sha256:bd0fd7511e868bdccf598a756d11becdbae765cbbe7777a5ddd09293dff20b75"
+    }
   ]
 }

@@ -1,3 +1,5 @@
+2026-12-12 INTEGRATION-01C: reviewed and merged Antigravity PRs #14–#17 into main, preserving branch heads/worktrees. Combined implementation ab3b21f/run #336 passed all three jobs and 41 steps. Resolved dual module wiring; fixed tenant-owned session/analytics cursors, old-revision calendar schedule display, AI usage aggregation and asset-editor rapid reopen. Runs #334/#335 were nonacceptance attempts with exact failures retained in QA evidence. Local production build, focused 18/18 and zero audits passed; 126 full-Windows unit failures are all missing font/librsvg/Python fixtures. Owned HTTP fixture refused occupied port 3000. Continuity source/package/own CI follows.
+
 Closed A11Y-01B from exact final b2c22a7/run #327 and EDITOR-01AN from 3337b47/run #320 in current checkpoint, task board and QA evidence. Runtime behavior is unchanged in this continuity correction.
 
 A11Y-01B corrected implementation dea1bca passed exact CI run #325: all three jobs/41 steps, 78 browser and 449 unit cases; four artifact ZIP SHA-256/CRC and embedded reports verified. Final continuity CI pending.

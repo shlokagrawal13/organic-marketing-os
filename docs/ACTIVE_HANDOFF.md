@@ -1,3 +1,14 @@
+<!-- INTEGRATION01C_CURRENT_START -->
+## Current: ADMIN, ANALYTICS, SECURITY and CONTENT backend integration - 2026-12-12
+
+Draft PRs #14–#17 were reviewed and integrated without editing their Antigravity worktrees. Merge commits retain all four branch heads as ancestors; combined implementation ab3b21f passed exact [run #336](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49005227703) across all three jobs and 41 required steps. The integration registers both platform-admin and analytics modules and adds targeted tenant/revision safeguards: active owned session cursors, workspace/domain-owned analytics cursors, current-revision calendar schedules, and PostgreSQL-grouped AI usage. The original backend APIs remain read-only where specified and retain role, tenant and secret redaction guards.
+
+Local Prisma/API/web production build, 18 focused unit/PGlite tests, formatting and both zero-vulnerability audits passed. A full Windows unit attempt had 338 pass/126 environment failures: 74 missing render fonts, 45 missing FFmpeg librsvg and 7 missing Python/HarfBuzz command; no other failure category. The owned HTTP verifier refused occupied port 3000 before contacting existing services. Run #334 exposed an existing missing-cursor HTTP assertion, and #335 exposed a rapid asset-editor reopen race; both fixes retain the original assertions. Exact Linux CI supplies the pinned fixtures and verifies full native application, Compose and migration/PITR jobs. The separate continuity commit and portable source package/final receipt require their own exact CI; inspect the paired external receipt for closure. No provider or deployment acceptance is claimed.
+
+ADMIN-01, ANALYTICS-01, SECURITY-01 and CONTENT remain partial product tracks. Admin write tools, external analytics/attribution, frontend calendar, live providers, real devices, deployed acceptance, production durability and full-master acceptance remain open. Preserve real credentials, databases, media, volumes and Antigravity research worktree.
+<!-- INTEGRATION01C_CURRENT_END -->
+
+
 <!-- A11Y01B_CURRENT_START -->
 ## Completed: A11Y-01B media preview names and asset editor keyboard reopen - 2026-12-11
 
@@ -8,7 +19,7 @@ Asset-library video/audio players use asset-specific accessible names and the st
 
 PR #13 at 60fc993 was reviewed and merged into main at bb5c67c7189c260da0f82aa7f3cb47d03f834ef1. Exact [run #321](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/48773687328) passed all three jobs/41 steps, and its portable source ZIP/external receipt are paired. The branch's mobile drawer, focus and field-specific aria-invalid review issues were addressed. Automated keyboard, semantic, contrast, zoom and forced-colors coverage is integrated; real screen-reader/device and deployed acceptance remains open.
 <!-- A11Y01_INTEGRATION_END -->
-# Active handoff - verified A11Y and editor continuity
+# Active handoff - integrated backend lanes
 
 <!-- EDITOR01AN_CURRENT_START -->
 ## Completed: EDITOR-01AN CJK missing-UVS fallback rejection - 2026-12-11

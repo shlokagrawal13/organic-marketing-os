@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "project": "Organic Marketing OS",
   "applicationVersion": "0.9.2",
-  "checkpointRevision": "a11y01b-editor01an-final-receipt-reconciled-20261211",
-  "savedAtUtc": "2026-12-11T16:44:50.146Z",
-  "currentMilestone": "A11Y-01B final b2c22a7/run #327 and EDITOR-01AN final 3337b47/run #320 passed exact three-job/41-step CI; paired external source ZIPs/receipts close their pending continuity fields. Manual/device, deployed/live-provider and full-master acceptance remain open.",
-  "activeTaskId": "EDITOR-01",
+  "checkpointRevision": "integration01c-implementation-ci-reconciled-20261212",
+  "savedAtUtc": "2026-12-12T18:05:51.497Z",
+  "currentMilestone": "Four Antigravity backend lanes integrated on main ab3b21f; exact run #336 passed three jobs/41 steps. Continuity commit, source ZIP and final external receipt need their own exact CI. Product/live/deployed/full-master gates remain open.",
+  "activeTaskId": "INTEGRATION-01C",
   "workInProgress": true,
   "policy01bRecovery": {
     "baseCommit": "d1fe69b6b0ac4af3c36f3045e4df8434bd7d7938",
@@ -74,8 +74,8 @@
     "publicCommit": "da352cb78355ca98a985288d82ca84995018b382",
     "publicTree": "71563c7c27216d0ffc3ef32233998821881b157f"
   },
-  "nextTaskId": "EDITOR-01",
-  "nextAction": "Review the next concrete independently scoped editor/render acceptance gap; preserve CJK variation rendering fail-closed and Antigravity ADMIN/ANALYTICS worktrees. Run exact CI on any published increment.",
+  "nextTaskId": "INTEGRATION-01C",
+  "nextAction": "Publish and verify the continuity commit on exact three-job/41-step CI, pair a portable source ZIP and final receipt, then review next independent EDITOR-01 gap and Antigravity research PR.",
   "userIntent": [
     "Build the full supplied V3 specification while preserving the existing architecture.",
     "Do routine implementation and verification independently; do not assign routine testing to the user.",
@@ -84,16 +84,14 @@
     "Use a NEW repository for this project. The existing shlokagrawal13/OrganicMarketing is a different project and must not be reused (explicit correction 2026-09-27 IST)."
   ],
   "localChangedPaths": [
-    "scripts/patch-fontkit.mjs",
-    "tests/fontkit-patch.test.ts",
     "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
     "PROJECT_CHECKPOINT.json",
     "PROJECT_STATUS.md",
     "REQUIREMENTS_MATRIX.md",
     "START_HERE.md",
     "docs/ACTIVE_HANDOFF.md",
     "docs/CHANGELOG.md",
-    "docs/CJK_RENDERING.md",
     "docs/HANDOFF.md",
     "docs/PROJECT_STATUS.md",
     "docs/REQUIREMENTS_MATRIX.md",
@@ -101,9 +99,7 @@
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/VIDEO_PIPELINE.md",
-    "docs/qa/editor01am-evidence.json",
-    "docs/qa/editor01an-evidence.json"
+    "docs/qa/integration01c-evidence.json"
   ],
   "sourceOfTruth": {
     "spec": "docs/MASTER_SPEC.md",
@@ -7824,6 +7820,14 @@
   "runtimeDatabaseOrMediaIncluded": false,
   "remainingTasks": [
     {
+      "id": "INTEGRATION-01C",
+      "state": "implementation_ci_verified_continuity_pending",
+      "title": "Review and integrate ADMIN, ANALYTICS, SECURITY and CONTENT backend PRs",
+      "completedIncrement": "PRs #14–#17 merged; combined implementation ab3b21f passed exact run #336 across three jobs and 41 steps.",
+      "nextAction": "Verify the continuity commit on its own exact CI and pair source ZIP with external receipt.",
+      "currentEvidence": "docs/qa/integration01c-evidence.json"
+    },
+    {
       "id": "DEP-01",
       "state": "completed",
       "title": "Remove development dependency advisories"
@@ -7890,7 +7894,9 @@
     {
       "id": "ANALYTICS-01",
       "state": "pending_dependency",
-      "title": "External analytics, attribution and reporting"
+      "title": "External analytics, attribution and reporting",
+      "completedIncrement": "ANALYTICS-01A tenant-scoped internal overview, campaign, drill-down and AI usage APIs are integrated on ab3b21f/run #336; external metrics and attribution remain open.",
+      "currentEvidence": "docs/qa/analytics01a-evidence.json"
     },
     {
       "id": "GROWTH-01",
@@ -7907,7 +7913,15 @@
       "id": "ADMIN-01",
       "state": "ready_for_local_work",
       "title": "Platform administration and support",
-      "completedIncrement": "Verified platform credit authority and scoped adjustment/review forms; full platform management remains."
+      "completedIncrement": "Verified platform credit authority and scoped adjustment/review forms; ADMIN-01A read-only platform summary is integrated on ab3b21f/run #336. Full write management remains.",
+      "currentEvidence": "docs/qa/admin01a-evidence.json"
+    },
+    {
+      "id": "CONTENT-01",
+      "state": "ready_for_local_work",
+      "title": "Content planning, calendar and approval experience",
+      "completedIncrement": "CONTENT-01A read-only tenant calendar/readiness endpoint is integrated on ab3b21f/run #336; frontend calendar and broader workflow remain open.",
+      "currentEvidence": "docs/qa/content01a-evidence.json"
     },
     {
       "id": "NOTIFY-01",
@@ -7951,14 +7965,16 @@
     {
       "id": "SECURITY-01",
       "state": "pending_dependency",
-      "title": "Production security and load verification"
+      "title": "Production security and load verification",
+      "completedIncrement": "SECURITY-01A tenant-scoped active-session listing and revocation are integrated on ab3b21f/run #336; production load and security acceptance remain open.",
+      "currentEvidence": "docs/qa/security01a-evidence.json"
     },
     {
       "id": "A11Y-01",
       "state": "automated_integrated_ci_verified_manual_gates_open",
       "title": "Full accessibility and device/media QA",
       "currentEvidence": "docs/qa/a11y01-integration-evidence.json",
-      "nextAction": "Publish A11Y-01 integration with its portable source package, verify all three jobs/41 steps on exact main commit, then pair external receipt. Preserve manual device/screen-reader gates."
+      "nextAction": "Automated integration and A11Y-01B are closed with paired source ZIPs/receipts. Complete real screen-reader, physical-device and deployed acceptance separately."
     },
     {
       "id": "MASTER-01",
@@ -8437,20 +8453,44 @@
     "prisma/migrations/202610180002_research_insight/migration.sql": "d2a34db75ff259354558fb777a55801ca37ebfd8221c67ce65b5be59501c0b57",
     "prisma/migrations/202610310001_workspace_settings_revision/migration.sql": "138149c9a946a6580db74b53f0c04ee131fd2de6dade526cd2d31c0ae8ee36ae"
   },
-  "checkpointVerificationEvidence": "docs/qa/a11y01b-evidence.json",
+  "checkpointVerificationEvidence": "docs/qa/integration01c-evidence.json",
   "latestStatus": {
-    "taskId": "A11Y-01B",
-    "status": "automated_ci_verified_manual_gates_open",
-    "finalCommit": "b2c22a71b09b7e1f747c641f640f8941e2445740",
-    "finalCiRunId": 48820909029,
+    "taskId": "INTEGRATION-01C",
+    "status": "implementation_exact_ci_verified_continuity_pending",
+    "finalImplementationCommit": "ab3b21f663e38cfead7bc325cd46ea3887bdbf6d",
+    "finalImplementationCiRunId": 49005227703,
     "changedPaths": [
+      "apps/api/src/analytics.ts",
+      "apps/api/src/auth.ts",
+      "apps/api/src/content-calendar.ts",
+      "apps/api/src/content.ts",
+      "apps/api/src/credits.ts",
+      "apps/api/src/main.ts",
+      "apps/api/src/platform-admin.ts",
       "apps/web/app/media-workspace.tsx",
-      "apps/web/app/content-workspace.tsx",
-      "tests/ui/media.spec.ts",
-      "docs/ACCESSIBILITY_AUDIT.md",
-      "docs/qa/a11y01b-evidence.json"
+      "packages/core/analytics.ts",
+      "docs/ANALYTICS.md",
+      "docs/CONTENT_CALENDAR.md",
+      "docs/PLATFORM_ADMIN.md",
+      "docs/SECURITY.md",
+      "docs/qa/admin01a-evidence.json",
+      "docs/qa/analytics01a-evidence.json",
+      "docs/qa/content01a-evidence.json",
+      "docs/qa/integration01c-evidence.json",
+      "docs/qa/security01a-evidence.json",
+      "packages/core/content-calendar.ts",
+      "packages/core/platform-admin.ts",
+      "packages/core/security.ts",
+      "tests/analytics.test.ts",
+      "tests/content-calendar.test.ts",
+      "tests/platform-admin.test.ts",
+      "tests/security.test.ts",
+      "tests/integration/analytics.test.ts",
+      "tests/integration/content-calendar.test.ts",
+      "tests/integration/platform-admin.test.ts",
+      "tests/integration/security-sessions.test.ts"
     ],
-    "nextAction": "Review the next concrete independently scoped editor/render acceptance gap; preserve CJK variation rendering fail-closed and Antigravity ADMIN/ANALYTICS worktrees. Run exact CI on any published increment."
+    "nextAction": "Publish and verify the continuity commit on exact three-job/41-step CI, pair a portable source ZIP and final receipt, then review next independent EDITOR-01 gap and Antigravity research PR."
   },
   "previousLatestStatus": {
     "taskId": "EDITOR-01AG",
@@ -9694,33 +9734,25 @@
     "liveGoogleGrantOrPost": false
   },
   "currentVerification": {
-    "taskId": "A11Y-01B",
-    "status": "automated_ci_verified_manual_gates_open",
-    "finalCi": {
-      "finalCommit": "b2c22a71b09b7e1f747c641f640f8941e2445740",
-      "runId": 48820909029,
-      "runNumber": 327,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/48820909029",
+    "taskId": "INTEGRATION-01C",
+    "status": "implementation_exact_ci_verified_continuity_pending",
+    "implementationCommit": "ab3b21f663e38cfead7bc325cd46ea3887bdbf6d",
+    "exactCi": {
+      "runId": 49005227703,
+      "runNumber": 336,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49005227703",
       "conclusion": "success",
-      "requiredJobsPassed": 3,
-      "requiredStepsPassed": 41,
-      "unitPassed": 449,
-      "browserPassed": 78,
-      "artifactBytesAndReportsInspected": true,
-      "externalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/a11y01b-final-ci-receipt.json"
+      "jobsPassed": 3,
+      "requiredStepsPassed": 41
     },
     "local": {
-      "webProductionBuild": "passed after CI follow-up",
-      "gitDiffCheck": "passed",
-      "prettier": "Existing unrelated formatting drift in media-workspace.tsx and content-workspace.tsx; modified lines reviewed without whole-file rewrite.",
-      "browserFlow": "Owned local browser fixture unavailable because ports 3000/4000 and 5432/6379 are occupied. Exact implementation CI passed 78/78 browser cases, including immediate asset editor Escape/reopen and the media name assertion."
+      "productionBuild": "passed",
+      "focusedUnitAndPglite": "18 passed, 0 failed",
+      "fullWindowsUnitAttempt": "338 passed, 126 environment failures (fonts 74, FFmpeg librsvg 45, Python/HarfBuzz 7)",
+      "ownedHttp": "failed closed before fixture startup on occupied port 3000",
+      "productionAndAllDependencyAudits": "zero vulnerabilities"
     },
-    "publication": {
-      "status": "final_exact_ci_verified_package_receipt_paired",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-a11y01b-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/a11y01b-final-ci-receipt.json",
-      "artifactBytesAndReportsInspected": true
-    }
+    "evidence": "docs/qa/integration01c-evidence.json"
   },
   "social01PolicyReview": {
     "status": "local_verified_not_published",
@@ -10036,24 +10068,8 @@
     "closurePublicationNativeCi": true
   },
   "lastPublishedFiles": [
-    "AGENTS.md",
-    "CHECKPOINT_MANIFEST.json",
-    "PROJECT_CHECKPOINT.json",
-    "PROJECT_STATUS.md",
-    "REQUIREMENTS_MATRIX.md",
-    "START_HERE.md",
-    "docs/ACTIVE_HANDOFF.md",
-    "docs/CHANGELOG.md",
-    "docs/CJK_RENDERING.md",
-    "docs/HANDOFF.md",
-    "docs/PROJECT_STATUS.md",
-    "docs/REQUIREMENTS_MATRIX.md",
-    "docs/RESUME_CONTEXT.md",
-    "docs/SESSION_LOG.md",
-    "docs/TASK_BOARD.md",
-    "docs/VERIFICATION_REPORT.md",
-    "docs/VIDEO_PIPELINE.md",
-    "docs/qa/editor01ai-evidence.json"
+    "apps/web/app/media-workspace.tsx",
+    "docs/qa/integration01c-evidence.json"
   ],
   "priorPendingPublicationBeforeCaptureRunner": {
     "scope": "SOCIAL-01 manual posting guidance native CI closure docs/evidence only",
@@ -27789,5 +27805,65 @@
       "artifactBytesAndReportsInspected": true,
       "externalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/a11y01b-final-ci-receipt.json"
     }
-  }
+  },
+  "previousCurrentVerificationBeforeIntegration01C": {
+    "taskId": "A11Y-01B",
+    "status": "automated_ci_verified_manual_gates_open",
+    "finalCi": {
+      "finalCommit": "b2c22a71b09b7e1f747c641f640f8941e2445740",
+      "runId": 48820909029,
+      "runNumber": 327,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/48820909029",
+      "conclusion": "success",
+      "requiredJobsPassed": 3,
+      "requiredStepsPassed": 41,
+      "unitPassed": 449,
+      "browserPassed": 78,
+      "artifactBytesAndReportsInspected": true,
+      "externalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/a11y01b-final-ci-receipt.json"
+    },
+    "local": {
+      "webProductionBuild": "passed after CI follow-up",
+      "gitDiffCheck": "passed",
+      "prettier": "Existing unrelated formatting drift in media-workspace.tsx and content-workspace.tsx; modified lines reviewed without whole-file rewrite.",
+      "browserFlow": "Owned local browser fixture unavailable because ports 3000/4000 and 5432/6379 are occupied. Exact implementation CI passed 78/78 browser cases, including immediate asset editor Escape/reopen and the media name assertion."
+    },
+    "publication": {
+      "status": "final_exact_ci_verified_package_receipt_paired",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-a11y01b-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/a11y01b-final-ci-receipt.json",
+      "artifactBytesAndReportsInspected": true
+    }
+  },
+  "previousLatestStatusBeforeIntegration01C": {
+    "taskId": "A11Y-01B",
+    "status": "automated_ci_verified_manual_gates_open",
+    "finalCommit": "b2c22a71b09b7e1f747c641f640f8941e2445740",
+    "finalCiRunId": 48820909029,
+    "changedPaths": [
+      "apps/web/app/media-workspace.tsx",
+      "apps/web/app/content-workspace.tsx",
+      "tests/ui/media.spec.ts",
+      "docs/ACCESSIBILITY_AUDIT.md",
+      "docs/qa/a11y01b-evidence.json"
+    ],
+    "nextAction": "Review the next concrete independently scoped editor/render acceptance gap; preserve CJK variation rendering fail-closed and Antigravity ADMIN/ANALYTICS worktrees. Run exact CI on any published increment."
+  },
+  "integration01cEvidence": {
+    "sourcePrs": [
+      14,
+      15,
+      16,
+      17
+    ],
+    "implementationCommit": "ab3b21f663e38cfead7bc325cd46ea3887bdbf6d",
+    "implementationCiRunId": 49005227703,
+    "implementationCiPassed": true,
+    "allFourSourcePrsMerged": true,
+    "antigravityWorktreesPreserved": true,
+    "continuityCiPending": true,
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-integration01c-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration01c-final-ci-receipt.json"
+  },
+  "lastPublishedCommit": "ab3b21f663e38cfead7bc325cd46ea3887bdbf6d"
 }
