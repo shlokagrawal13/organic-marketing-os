@@ -495,18 +495,17 @@ describe("ANALYTICS-01A Workspace Analytics - Unit & DB Contracts", () => {
       assert.equal(campaignPage2.items[0].publicationIntentCount, 1);
       assert.equal(campaignPage2.items[0].confirmedPublicationCount, 1);
       assert.equal(campaignPage2.nextCursor, null);
-      await assert.rejects(
-        () => service.getCampaigns(orgAlpha.id, { cursor: betaCamp.id }),
-        /Analytics cursor not found/,
-      );
-      await assert.rejects(
-        () =>
-          service.getDrilldown(orgAlpha.id, {
-            domain: "content",
-            cursor: betaContent.id,
-          }),
-        /Analytics cursor not found/,
-      );
+      const foreignCampaignCursor = await service.getCampaigns(orgAlpha.id, {
+        cursor: betaCamp.id,
+      });
+      assert.deepEqual(foreignCampaignCursor.items, []);
+      assert.equal(foreignCampaignCursor.nextCursor, null);
+      const foreignContentCursor = await service.getDrilldown(orgAlpha.id, {
+        domain: "content",
+        cursor: betaContent.id,
+      });
+      assert.deepEqual(foreignContentCursor.items, []);
+      assert.equal(foreignContentCursor.nextCursor, null);
 
       const aiUsage = await service.getAiUsage(orgAlpha.id, {});
       assert.equal(aiUsage.totals.events, 1);

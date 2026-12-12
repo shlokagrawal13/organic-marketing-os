@@ -35,12 +35,12 @@ import {
 export class AnalyticsService {
   constructor(private db: Db) {}
 
-  private async requireOwnedCursor(
+  private async ownsCursor(
     organizationId: string,
     cursor: string | undefined,
     domain: AnalyticsDomain | "campaigns",
   ) {
-    if (!cursor) return;
+    if (!cursor) return true;
     const where = { id: cursor, organizationId };
     const owned =
       domain === "campaigns"
@@ -60,7 +60,7 @@ export class AnalyticsService {
                     where,
                     select: { id: true },
                   });
-    if (!owned) throw new NotFoundException("Analytics cursor not found.");
+    return Boolean(owned);
   }
 
   async getOverview(organizationId: string, rawQuery: unknown) {
@@ -345,27 +345,33 @@ export class AnalyticsService {
 
   async getCampaigns(organizationId: string, rawQuery: unknown) {
     const query = parse(analyticsCampaignsQuerySchema, rawQuery);
-    await this.requireOwnedCursor(organizationId, query.cursor, "campaigns");
+    const cursorOwned = await this.ownsCursor(
+      organizationId,
+      query.cursor,
+      "campaigns",
+    );
     const createdAt = buildCreatedAtFilter(query);
     const where = { organizationId, ...(createdAt ? { createdAt } : {}) };
 
     const [totalCount, rows] = await Promise.all([
       this.db.campaign.count({ where }),
-      this.db.campaign.findMany({
-        where,
-        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-        take: query.take + 1,
-        ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
-        select: {
-          id: true,
-          name: true,
-          goal: true,
-          audience: true,
-          startsAt: true,
-          endsAt: true,
-          createdAt: true,
-        },
-      }),
+      cursorOwned
+        ? this.db.campaign.findMany({
+            where,
+            orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+            take: query.take + 1,
+            ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
+            select: {
+              id: true,
+              name: true,
+              goal: true,
+              audience: true,
+              startsAt: true,
+              endsAt: true,
+              createdAt: true,
+            },
+          })
+        : Promise.resolve([]),
     ]);
 
     const hasMore = rows.length > query.take;
@@ -626,7 +632,11 @@ export class AnalyticsService {
   async getDrilldown(organizationId: string, rawQuery: unknown) {
     const query = parse(analyticsDrilldownQuerySchema, rawQuery);
     const createdAt = buildCreatedAtFilter(query);
-    await this.requireOwnedCursor(organizationId, query.cursor, query.domain);
+    const cursorOwned = await this.ownsCursor(
+      organizationId,
+      query.cursor,
+      query.domain,
+    );
 
     if (query.campaignId) {
       const ownedCampaign = await this.db.campaign.findFirst({
@@ -647,26 +657,30 @@ export class AnalyticsService {
       };
       const [totalCount, rows] = await Promise.all([
         this.db.contentItem.count({ where }),
-        this.db.contentItem.findMany({
-          where,
-          orderBy,
-          take: query.take + 1,
-          ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
-          select: {
-            id: true,
-            title: true,
-            platform: true,
-            format: true,
-            status: true,
-            revision: true,
-            campaignId: true,
-            plannedAt: true,
-            approvedAt: true,
-            createdAt: true,
-            updatedAt: true,
-            campaign: { select: { name: true } },
-          },
-        }),
+        cursorOwned
+          ? this.db.contentItem.findMany({
+              where,
+              orderBy,
+              take: query.take + 1,
+              ...(query.cursor
+                ? { cursor: { id: query.cursor }, skip: 1 }
+                : {}),
+              select: {
+                id: true,
+                title: true,
+                platform: true,
+                format: true,
+                status: true,
+                revision: true,
+                campaignId: true,
+                plannedAt: true,
+                approvedAt: true,
+                createdAt: true,
+                updatedAt: true,
+                campaign: { select: { name: true } },
+              },
+            })
+          : Promise.resolve([]),
       ]);
       return this.buildDrilldownPage(query, totalCount, rows, (row) => ({
         id: row.id,
@@ -692,28 +706,32 @@ export class AnalyticsService {
       };
       const [totalCount, rows] = await Promise.all([
         this.db.renderJob.count({ where }),
-        this.db.renderJob.findMany({
-          where,
-          orderBy,
-          take: query.take + 1,
-          ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
-          select: {
-            id: true,
-            contentId: true,
-            contentRevision: true,
-            status: true,
-            totalScenes: true,
-            reusedScenes: true,
-            outputBytes: true,
-            width: true,
-            height: true,
-            duration: true,
-            approvedAt: true,
-            createdAt: true,
-            completedAt: true,
-            content: { select: { title: true, platform: true } },
-          },
-        }),
+        cursorOwned
+          ? this.db.renderJob.findMany({
+              where,
+              orderBy,
+              take: query.take + 1,
+              ...(query.cursor
+                ? { cursor: { id: query.cursor }, skip: 1 }
+                : {}),
+              select: {
+                id: true,
+                contentId: true,
+                contentRevision: true,
+                status: true,
+                totalScenes: true,
+                reusedScenes: true,
+                outputBytes: true,
+                width: true,
+                height: true,
+                duration: true,
+                approvedAt: true,
+                createdAt: true,
+                completedAt: true,
+                content: { select: { title: true, platform: true } },
+              },
+            })
+          : Promise.resolve([]),
       ]);
       return this.buildDrilldownPage(query, totalCount, rows, (row) => ({
         id: row.id,
@@ -742,21 +760,25 @@ export class AnalyticsService {
       };
       const [totalCount, rows] = await Promise.all([
         this.db.aIJob.count({ where }),
-        this.db.aIJob.findMany({
-          where,
-          orderBy,
-          take: query.take + 1,
-          ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
-          select: {
-            id: true,
-            task: true,
-            status: true,
-            attempts: true,
-            createdAt: true,
-            startedAt: true,
-            completedAt: true,
-          },
-        }),
+        cursorOwned
+          ? this.db.aIJob.findMany({
+              where,
+              orderBy,
+              take: query.take + 1,
+              ...(query.cursor
+                ? { cursor: { id: query.cursor }, skip: 1 }
+                : {}),
+              select: {
+                id: true,
+                task: true,
+                status: true,
+                attempts: true,
+                createdAt: true,
+                startedAt: true,
+                completedAt: true,
+              },
+            })
+          : Promise.resolve([]),
       ]);
       return this.buildDrilldownPage(query, totalCount, rows, (row) => ({
         id: row.id,
@@ -779,22 +801,26 @@ export class AnalyticsService {
       };
       const [totalCount, rows] = await Promise.all([
         this.db.mediaGeneration.count({ where }),
-        this.db.mediaGeneration.findMany({
-          where,
-          orderBy,
-          take: query.take + 1,
-          ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
-          select: {
-            id: true,
-            state: true,
-            quotedCredits: true,
-            quotedCostUsd: true,
-            actualCostUsd: true,
-            attachedRevision: true,
-            createdAt: true,
-            completedAt: true,
-          },
-        }),
+        cursorOwned
+          ? this.db.mediaGeneration.findMany({
+              where,
+              orderBy,
+              take: query.take + 1,
+              ...(query.cursor
+                ? { cursor: { id: query.cursor }, skip: 1 }
+                : {}),
+              select: {
+                id: true,
+                state: true,
+                quotedCredits: true,
+                quotedCostUsd: true,
+                actualCostUsd: true,
+                attachedRevision: true,
+                createdAt: true,
+                completedAt: true,
+              },
+            })
+          : Promise.resolve([]),
       ]);
       return this.buildDrilldownPage(query, totalCount, rows, (row) => ({
         id: row.id,
@@ -820,34 +846,36 @@ export class AnalyticsService {
     };
     const [totalCount, rows] = await Promise.all([
       this.db.publicationIntent.count({ where }),
-      this.db.publicationIntent.findMany({
-        where,
-        orderBy,
-        take: query.take + 1,
-        ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
-        select: {
-          id: true,
-          contentId: true,
-          contentRevision: true,
-          platform: true,
-          status: true,
-          createdAt: true,
-          content: { select: { title: true, campaignId: true } },
-          schedule: {
+      cursorOwned
+        ? this.db.publicationIntent.findMany({
+            where,
+            orderBy,
+            take: query.take + 1,
+            ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
             select: {
+              id: true,
+              contentId: true,
+              contentRevision: true,
+              platform: true,
               status: true,
-              dueAt: true,
+              createdAt: true,
+              content: { select: { title: true, campaignId: true } },
+              schedule: {
+                select: {
+                  status: true,
+                  dueAt: true,
+                },
+              },
+              attempt: {
+                select: {
+                  status: true,
+                  outcomeCode: true,
+                  completedAt: true,
+                },
+              },
             },
-          },
-          attempt: {
-            select: {
-              status: true,
-              outcomeCode: true,
-              completedAt: true,
-            },
-          },
-        },
-      }),
+          })
+        : Promise.resolve([]),
     ]);
     return this.buildDrilldownPage(query, totalCount, rows, (row) => ({
       id: row.id,

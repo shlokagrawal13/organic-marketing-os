@@ -183,22 +183,16 @@ test("ANALYTICS-01A: workspace analytics enforces role and tenant isolation, win
     },
   });
 
-  assert.equal(
-    (
-      await analyst.call(
-        `/workspaces/${orgAlpha.id}/analytics/campaigns?cursor=${campBeta.id}`,
-      )
-    ).status,
-    404,
+  const foreignCampaignCursor = await analyst.call(
+    `/workspaces/${orgAlpha.id}/analytics/campaigns?cursor=${campBeta.id}`,
   );
-  assert.equal(
-    (
-      await analyst.call(
-        `/workspaces/${orgAlpha.id}/analytics/drilldown?domain=content&cursor=${betaContent.id}`,
-      )
-    ).status,
-    404,
+  assert.equal(foreignCampaignCursor.status, 200);
+  assert.deepEqual(foreignCampaignCursor.body.items, []);
+  const foreignContentCursor = await analyst.call(
+    `/workspaces/${orgAlpha.id}/analytics/drilldown?domain=content&cursor=${betaContent.id}`,
   );
+  assert.equal(foreignContentCursor.status, 200);
+  assert.deepEqual(foreignContentCursor.body.items, []);
 
   const aiJob = await db.aIJob.create({
     data: {

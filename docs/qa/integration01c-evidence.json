@@ -40,7 +40,7 @@
   "integrationCorrections": [
     "Register both PlatformAdminModule and AnalyticsModule after resolving their main.ts conflict.",
     "Require a session pagination cursor to be active and owned by the authenticated user; cross-user and expired cursors return 404.",
-    "Require analytics campaign and drill-down cursor IDs to belong to the requested workspace and domain.",
+    "Require analytics campaign and drill-down cursor IDs to belong to the requested workspace and domain, preserving the existing empty-page response for invalid cursors.",
     "Exclude schedules from older content revisions from current calendar item readiness and schedule display.",
     "Aggregate AI usage with PostgreSQL groupBy before the API process receives rows; retain weighted counts, token/cost sums and latency averages."
   ],
@@ -63,6 +63,13 @@
     "ownedLocalHttp": "Blocked before fixture startup: existing service owns 127.0.0.1:3000; no existing service contacted."
   },
   "combinedMainCi": null,
+  "ciAttempt1": {
+    "commit": "1e94214deea046fc446faa9ba0713775d2f558a6",
+    "runId": 49000730998,
+    "runNumber": 334,
+    "result": "Compose/restore 8/8 and populated upgrade/PITR 11/11 passed. Native application reached HTTP analytics test and failed: existing missing-cursor assertion expected 200 empty page, integration guard returned 404. Browser and recovery assertions in that step did not complete.",
+    "followup": "Preserve the existing 200 empty-page contract for missing and foreign analytics cursors while preventing cross-tenant pagination."
+  },
   "artifactByteInspection": null,
   "liveProvidersCalled": false,
   "publicDeployment": false,
