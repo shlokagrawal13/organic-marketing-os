@@ -36,6 +36,7 @@ import {
   validateClaimReviewSubmission,
 } from "./claim-reviews";
 import { createContentReadyNotification } from "./notification-events";
+import { queryWorkspaceContentCalendar } from "./content-calendar";
 const change = z.object({ revision: z.number().int().positive() }).strict();
 @Controller("workspaces/:organizationId/content")
 @UseGuards(TenantGuard)
@@ -97,6 +98,12 @@ export class ContentController {
       this.db.contentItem.count({ where }),
     ]);
     return { items, total };
+  }
+  @Get("calendar") async calendar(
+    @Req() req: AuthedRequest,
+    @Query() query: unknown,
+  ) {
+    return queryWorkspaceContentCalendar(this.db, req.organizationId, query);
   }
   @Post() @Roles(...writerRoles) async create(
     @Req() req: AuthedRequest,
