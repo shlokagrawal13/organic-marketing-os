@@ -205,6 +205,11 @@ test("SECURITY-01A: authenticated session listing, single/bulk revocation, cross
   assert.equal(sessionsB.status, 200);
   const bSessionId = sessionsB.json.items[0].id;
   assert.equal(
+    (await device1.call(`/auth/sessions?cursor=${bSessionId}`)).status,
+    404,
+    "A session cursor must belong to the authenticated user",
+  );
+  assert.equal(
     (await device1.call(`/auth/sessions/${bSessionId}`, "DELETE")).status,
     404,
   );

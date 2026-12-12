@@ -30,7 +30,7 @@ Each calendar entry computes deterministic server-side workflow signals without 
 - `detectedClaimCount` & `claimReviewStatus` (`NO_CLAIMS`, `COMPLETE`, `REQUIRED_MISSING`, `EXPIRED_OR_INVALID`): evaluated via `currentClaimPolicy(...)` against the item's active revision and claim review window.
 - `hasApprovedRenderForRevision`: whether a `SUCCEEDED` render with non-null `approvedAt` exists for the item's current `revision`.
 - `hasPreparedIntent`: whether a `PREPARED` `PublicationIntent` exists for the current `revision`.
-- `scheduledFor` & `scheduleStatus`: earliest active/confirmed/review-needed `PublicationSchedule` inside the requested window.
+- `scheduledFor` & `scheduleStatus`: earliest active/confirmed/review-needed `PublicationSchedule` for the current content revision inside the requested window. Historical revision schedules do not confer current readiness.
 - `approvalReady`, `publishReady`, and `blockingReasons`: ordered blocker list (`ARCHIVED_CONTENT`, `STRUCTURAL_CHECKS_FAILED`, `CLAIM_REVIEW_REQUIRED`, `CONTENT_NOT_APPROVED`, `NO_PREPARED_PUBLICATION_INTENT`, `NO_ACTIVE_SCHEDULE`).
 
 ## Sensitive Field & Copy Redaction

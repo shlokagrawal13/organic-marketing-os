@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "taskId": "INTEGRATION-01C",
+  "recordedLocalDate": "2026-12-12",
+  "scope": "Integrate independent ADMIN-01A, ANALYTICS-01A, SECURITY-01A and CONTENT-01A backend increments without editing their worktrees.",
+  "sourceBranches": [
+    {
+      "taskId": "ADMIN-01A",
+      "pr": 14,
+      "head": "0a1284b7de3b64ad3d3653afdae7ab593448e2d7",
+      "prCiRunId": 48782640298,
+      "jobsPassed": 3,
+      "requiredStepsPassed": 41
+    },
+    {
+      "taskId": "ANALYTICS-01A",
+      "pr": 15,
+      "head": "3dad1a738355789b0d0cc96590ae5fc2054a898a",
+      "prCiRunId": 48825509173,
+      "jobsPassed": 3,
+      "requiredStepsPassed": 41
+    },
+    {
+      "taskId": "SECURITY-01A",
+      "pr": 16,
+      "head": "b1f8127d968a498933e861c89112a3c43b02300f",
+      "prCiRunId": 48846729047,
+      "jobsPassed": 3,
+      "requiredStepsPassed": 41
+    },
+    {
+      "taskId": "CONTENT-01A",
+      "pr": 17,
+      "head": "4e2ca0d15506711a5d6373e5aa6fddc1b66bf8f4",
+      "prCiRunId": 48857078633,
+      "jobsPassed": 3,
+      "requiredStepsPassed": 41
+    }
+  ],
+  "integrationCorrections": [
+    "Register both PlatformAdminModule and AnalyticsModule after resolving their main.ts conflict.",
+    "Require a session pagination cursor to be active and owned by the authenticated user; cross-user and expired cursors return 404.",
+    "Require analytics campaign and drill-down cursor IDs to belong to the requested workspace and domain.",
+    "Exclude schedules from older content revisions from current calendar item readiness and schedule display.",
+    "Aggregate AI usage with PostgreSQL groupBy before the API process receives rows; retain weighted counts, token/cost sums and latency averages."
+  ],
+  "localVerification": {
+    "productionBuild": "passed: Prisma generation, API TypeScript and Next.js production build",
+    "focusedUnitAndPglite": { "passed": 18, "failed": 0 },
+    "productionDependencyAuditVulnerabilities": 0,
+    "allDependencyAuditVulnerabilities": 0,
+    "gitDiffCheck": "passed",
+    "fullWindowsUnitAttempt": {
+      "passed": 338,
+      "failed": 126,
+      "environmentFailureCategories": {
+        "missingRenderFontFixtures": 74,
+        "missingFfmpegLibrsvgDecoder": 45,
+        "missingPythonHarfBuzzCommand": 7
+      },
+      "note": "No other failure category in unit receipts; exact CI must run the full suite with pinned Linux fixtures."
+    },
+    "ownedLocalHttp": "Blocked before fixture startup: existing service owns 127.0.0.1:3000; no existing service contacted."
+  },
+  "combinedMainCi": null,
+  "artifactByteInspection": null,
+  "liveProvidersCalled": false,
+  "publicDeployment": false,
+  "openGates": [
+    "All three CI jobs and every required step on the exact integrated main commit.",
+    "ADMIN, ANALYTICS, SECURITY and CONTENT remain partial product tracks; no UI or live-provider acceptance is claimed by these backend increments.",
+    "Manual/device, external provider, deployed, production durability and full-master acceptance remain open."
+  ]
+}

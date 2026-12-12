@@ -264,7 +264,31 @@ export interface AiProviderModelBreakdown {
   avgLatencyMs: number | null;
 }
 
-export function aggregateAiUsageRows(rows: readonly AiUsageRecordInput[]): {
+export interface AiUsageGroupInput {
+  provider: string;
+  model: string;
+  qualityTier: string;
+  success: boolean;
+  fallback: boolean;
+  unknownOutcome: boolean;
+  events: number;
+  inputTokens: number | null;
+  outputTokens: number | null;
+  estimatedCostUsd: number | null;
+  totalLatencyMs: number | null;
+}
+
+export function aggregateAiUsageRows(rows: readonly AiUsageRecordInput[]) {
+  return aggregateAiUsageGroups(
+    rows.map((row) => ({
+      ...row,
+      events: 1,
+      totalLatencyMs: row.latencyMs,
+    })),
+  );
+}
+
+export function aggregateAiUsageGroups(rows: readonly AiUsageGroupInput[]): {
   totals: {
     events: number;
     succeeded: number;
@@ -307,18 +331,18 @@ export function aggregateAiUsageRows(rows: readonly AiUsageRecordInput[]): {
   >();
 
   for (const row of rows) {
-    events += 1;
-    if (row.success) succeeded += 1;
-    else failed += 1;
-    if (row.fallback) fallbackCount += 1;
-    if (row.unknownOutcome) unknownOutcomeCount += 1;
+    events += row.events;
+    if (row.success) succeeded += row.events;
+    else failed += row.events;
+    if (row.fallback) fallbackCount += row.events;
+    if (row.unknownOutcome) unknownOutcomeCount += row.events;
     const inTok = row.inputTokens ?? 0;
     const outTok = row.outputTokens ?? 0;
     const cost = row.estimatedCostUsd ?? 0;
     inputTokens += inTok;
     outputTokens += outTok;
     estimatedCostUsd += cost;
-    totalLatency += row.latencyMs;
+    totalLatency += row.totalLatencyMs ?? 0;
 
     const key = `${row.provider}\u0000${row.model}\u0000${row.qualityTier}`;
     const existing = grouped.get(key) ?? {
@@ -335,15 +359,15 @@ export function aggregateAiUsageRows(rows: readonly AiUsageRecordInput[]): {
       estimatedCostUsd: 0,
       totalLatency: 0,
     };
-    existing.events += 1;
-    if (row.success) existing.succeeded += 1;
-    else existing.failed += 1;
-    if (row.fallback) existing.fallbackCount += 1;
-    if (row.unknownOutcome) existing.unknownOutcomeCount += 1;
+    existing.events += row.events;
+    if (row.success) existing.succeeded += row.events;
+    else existing.failed += row.events;
+    if (row.fallback) existing.fallbackCount += row.events;
+    if (row.unknownOutcome) existing.unknownOutcomeCount += row.events;
     existing.inputTokens += inTok;
     existing.outputTokens += outTok;
     existing.estimatedCostUsd += cost;
-    existing.totalLatency += row.latencyMs;
+    existing.totalLatency += row.totalLatencyMs ?? 0;
     grouped.set(key, existing);
   }
 

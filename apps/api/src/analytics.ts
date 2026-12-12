@@ -21,18 +21,47 @@ import {
   ANALYTICS_ROLES,
   ANALYTICS_USAGE_ROLES,
   EXTERNAL_ANALYTICS_UNAVAILABLE_NOTICE,
-  aggregateAiUsageRows,
+  aggregateAiUsageGroups,
   analyticsCampaignsQuerySchema,
   analyticsDrilldownQuerySchema,
   analyticsWindowQuerySchema,
   buildCreatedAtFilter,
   computeRatePercent,
   roundUsd,
+  type AnalyticsDomain,
 } from "../../../packages/core/analytics";
 
 @Injectable()
 export class AnalyticsService {
   constructor(private db: Db) {}
+
+  private async requireOwnedCursor(
+    organizationId: string,
+    cursor: string | undefined,
+    domain: AnalyticsDomain | "campaigns",
+  ) {
+    if (!cursor) return;
+    const where = { id: cursor, organizationId };
+    const owned =
+      domain === "campaigns"
+        ? await this.db.campaign.findFirst({ where, select: { id: true } })
+        : domain === "content"
+          ? await this.db.contentItem.findFirst({ where, select: { id: true } })
+          : domain === "renders"
+            ? await this.db.renderJob.findFirst({ where, select: { id: true } })
+            : domain === "ai"
+              ? await this.db.aIJob.findFirst({ where, select: { id: true } })
+              : domain === "media"
+                ? await this.db.mediaGeneration.findFirst({
+                    where,
+                    select: { id: true },
+                  })
+                : await this.db.publicationIntent.findFirst({
+                    where,
+                    select: { id: true },
+                  });
+    if (!owned) throw new NotFoundException("Analytics cursor not found.");
+  }
 
   async getOverview(organizationId: string, rawQuery: unknown) {
     const query = parse(analyticsWindowQuerySchema, rawQuery);
@@ -316,6 +345,7 @@ export class AnalyticsService {
 
   async getCampaigns(organizationId: string, rawQuery: unknown) {
     const query = parse(analyticsCampaignsQuerySchema, rawQuery);
+    await this.requireOwnedCursor(organizationId, query.cursor, "campaigns");
     const createdAt = buildCreatedAtFilter(query);
     const where = { organizationId, ...(createdAt ? { createdAt } : {}) };
 
@@ -455,20 +485,23 @@ export class AnalyticsService {
     const createdAt = buildCreatedAtFilter(query);
     const orgFilter = { organizationId, ...(createdAt ? { createdAt } : {}) };
 
-    const [usageRows, jobTaskGroups, mediaAggregate] = await Promise.all([
-      this.db.aIUsage.findMany({
+    const [usageGroups, jobTaskGroups, mediaAggregate] = await Promise.all([
+      this.db.aIUsage.groupBy({
+        by: [
+          "provider",
+          "model",
+          "qualityTier",
+          "success",
+          "fallback",
+          "unknownOutcome",
+        ],
         where: orgFilter,
-        select: {
-          provider: true,
-          model: true,
-          qualityTier: true,
+        _count: { _all: true },
+        _sum: {
           inputTokens: true,
           outputTokens: true,
           estimatedCostUsd: true,
           latencyMs: true,
-          success: true,
-          fallback: true,
-          unknownOutcome: true,
         },
       }),
       this.db.aIJob.groupBy({
@@ -487,7 +520,21 @@ export class AnalyticsService {
       }),
     ]);
 
-    const aggregated = aggregateAiUsageRows(usageRows);
+    const aggregated = aggregateAiUsageGroups(
+      usageGroups.map((row) => ({
+        provider: row.provider,
+        model: row.model,
+        qualityTier: row.qualityTier,
+        success: row.success,
+        fallback: row.fallback,
+        unknownOutcome: row.unknownOutcome,
+        events: row._count._all,
+        inputTokens: row._sum.inputTokens,
+        outputTokens: row._sum.outputTokens,
+        estimatedCostUsd: row._sum.estimatedCostUsd,
+        totalLatencyMs: row._sum.latencyMs,
+      })),
+    );
     const taskMap = new Map<
       string,
       {
@@ -579,6 +626,7 @@ export class AnalyticsService {
   async getDrilldown(organizationId: string, rawQuery: unknown) {
     const query = parse(analyticsDrilldownQuerySchema, rawQuery);
     const createdAt = buildCreatedAtFilter(query);
+    await this.requireOwnedCursor(organizationId, query.cursor, query.domain);
 
     if (query.campaignId) {
       const ownedCampaign = await this.db.campaign.findFirst({

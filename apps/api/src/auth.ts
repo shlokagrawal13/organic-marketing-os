@@ -217,6 +217,13 @@ export class AuthController {
     const query = parse(sessionListQuerySchema, rawQuery ?? {});
     const now = new Date();
     const where = { userId: req.userId, expiresAt: { gt: now } };
+    if (query.cursor) {
+      const cursor = await this.db.session.findFirst({
+        where: { ...where, id: query.cursor },
+        select: { id: true },
+      });
+      if (!cursor) throw new NotFoundException("Active session not found.");
+    }
     const [totalCount, rows] = await Promise.all([
       this.db.session.count({ where }),
       this.db.session.findMany({

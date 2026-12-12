@@ -175,7 +175,7 @@ export async function queryWorkspaceContentCalendar(
       const hasPreparedIntent = currentIntents.some(
         (intent) => intent.status === "PREPARED",
       );
-      const schedules = row.publicationIntents
+      const schedules = currentIntents
         .map((intent) => intent.schedule)
         .filter((schedule): schedule is NonNullable<typeof schedule> =>
           Boolean(schedule),

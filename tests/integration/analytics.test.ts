@@ -170,7 +170,7 @@ test("ANALYTICS-01A: workspace analytics enforces role and tenant isolation, win
       createdAt: new Date("2026-11-15T11:00:00.000Z"),
     },
   });
-  await db.contentItem.create({
+  const betaContent = await db.contentItem.create({
     data: {
       organizationId: orgBeta.id,
       campaignId: campBeta.id,
@@ -182,6 +182,23 @@ test("ANALYTICS-01A: workspace analytics enforces role and tenant isolation, win
       createdAt: new Date("2026-12-04T11:00:00.000Z"),
     },
   });
+
+  assert.equal(
+    (
+      await analyst.call(
+        `/workspaces/${orgAlpha.id}/analytics/campaigns?cursor=${campBeta.id}`,
+      )
+    ).status,
+    404,
+  );
+  assert.equal(
+    (
+      await analyst.call(
+        `/workspaces/${orgAlpha.id}/analytics/drilldown?domain=content&cursor=${betaContent.id}`,
+      )
+    ).status,
+    404,
+  );
 
   const aiJob = await db.aIJob.create({
     data: {

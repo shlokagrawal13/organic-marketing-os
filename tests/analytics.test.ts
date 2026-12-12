@@ -10,6 +10,7 @@ import {
   DEFAULT_ANALYTICS_TAKE,
   EXTERNAL_ANALYTICS_UNAVAILABLE_NOTICE,
   MAX_ANALYTICS_TAKE,
+  aggregateAiUsageGroups,
   aggregateAiUsageRows,
   buildCreatedAtFilter,
   computeRatePercent,
@@ -140,6 +141,44 @@ describe("ANALYTICS-01A Workspace Analytics - Unit & DB Contracts", () => {
     assert.equal(agg.byProviderModel[0].provider, "openai");
     assert.equal(agg.byProviderModel[0].events, 2);
     assert.equal(agg.byProviderModel[1].provider, "anthropic");
+
+    const weighted = aggregateAiUsageGroups([
+      {
+        provider: "openai",
+        model: "gpt-4.1",
+        qualityTier: "premium",
+        success: true,
+        fallback: false,
+        unknownOutcome: false,
+        events: 2,
+        inputTokens: 2000,
+        outputTokens: 1000,
+        estimatedCostUsd: 0.025,
+        totalLatencyMs: 1800,
+      },
+      {
+        provider: "openai",
+        model: "gpt-4.1",
+        qualityTier: "premium",
+        success: false,
+        fallback: true,
+        unknownOutcome: true,
+        events: 1,
+        inputTokens: 400,
+        outputTokens: 0,
+        estimatedCostUsd: 0.005,
+        totalLatencyMs: 1100,
+      },
+    ]);
+    assert.equal(weighted.totals.events, 3);
+    assert.equal(weighted.totals.succeeded, 2);
+    assert.equal(weighted.totals.failed, 1);
+    assert.equal(weighted.totals.fallbackCount, 1);
+    assert.equal(weighted.totals.unknownOutcomeCount, 1);
+    assert.equal(weighted.totals.inputTokens, 2400);
+    assert.equal(weighted.totals.estimatedCostUsd, 0.03);
+    assert.equal(weighted.totals.avgLatencyMs, 967);
+    assert.equal(weighted.byProviderModel[0].events, 3);
 
     assert.deepEqual(
       findForbiddenAnalyticsFields({ safe: { count: 1 }, list: [{ id: "1" }] }),
@@ -275,7 +314,7 @@ describe("ANALYTICS-01A Workspace Analytics - Unit & DB Contracts", () => {
           createdAt: new Date("2026-11-20T12:00:00.000Z"),
         },
       });
-      await prisma.contentItem.create({
+      const betaContent = await prisma.contentItem.create({
         data: {
           organizationId: orgBeta.id,
           campaignId: betaCamp.id,
@@ -456,6 +495,18 @@ describe("ANALYTICS-01A Workspace Analytics - Unit & DB Contracts", () => {
       assert.equal(campaignPage2.items[0].publicationIntentCount, 1);
       assert.equal(campaignPage2.items[0].confirmedPublicationCount, 1);
       assert.equal(campaignPage2.nextCursor, null);
+      await assert.rejects(
+        () => service.getCampaigns(orgAlpha.id, { cursor: betaCamp.id }),
+        /Analytics cursor not found/,
+      );
+      await assert.rejects(
+        () =>
+          service.getDrilldown(orgAlpha.id, {
+            domain: "content",
+            cursor: betaContent.id,
+          }),
+        /Analytics cursor not found/,
+      );
 
       const aiUsage = await service.getAiUsage(orgAlpha.id, {});
       assert.equal(aiUsage.totals.events, 1);

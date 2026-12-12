@@ -17,11 +17,14 @@ Bounded backend increment adding read-only, tenant- and role-guarded operational
   - Explicitly sets `externalAnalyticsAvailable: false` with `externalMetricsNotice` confirming no external social engagement, followers, revenue, or attribution metrics are claimed.
 - `GET /api/workspaces/:organizationId/analytics/campaigns`
   - Cursor-paginated (`cursor` UUID, `take` `1..100` defaulting to `25`) campaign rollout summary with linked content status breakdown, approval rate, publication intent count, and confirmed attempt count.
+  - Cursor IDs must belong to the requested workspace; missing or cross-tenant cursors return `404`.
 - `GET /api/workspaces/:organizationId/analytics/ai-usage`
   - Restricted to `OWNER`, `ADMIN`, and `ANALYST` (`CREATOR` / `EDITOR` / `CLIENT` denied with `403`).
   - Aggregates `AIUsage` totals (events, succeeded/failed/fallback/unknown outcome counts, input/output tokens, estimated cost USD, average latency), deterministic `(provider, model, qualityTier)` breakdown, `AIJob` task breakdown, and `MediaGeneration` credit/cost totals without exposing prompts, provider request IDs, or routing internals.
+  - AI usage is grouped and summed in PostgreSQL before the rows reach the API process; individual usage events are not loaded into memory for this overview.
 - `GET /api/workspaces/:organizationId/analytics/drilldown`
   - Bounded cursor-paginated read-only summary views across `domain` ∈ `content | renders | ai | media | publications` with domain-checked `status` filters and tenant-verified `campaignId` filtering for `content` / `publications` (`404` for cross-tenant/missing campaign IDs, `400` for unsupported status/campaign combinations).
+  - Drill-down cursors are checked against the requested workspace and domain before pagination.
   - Never returns private prompts, hooks, bodies, scenes, snapshots, storage keys, run tokens, request hashes, or OAuth/upload ciphertexts.
 
 ### Integration Handoff Note

@@ -575,6 +575,31 @@ describe("CONTENT-01A Workspace Content Calendar - Unit & DB Contracts", () => {
           ),
         NotFoundException,
       );
+
+      // A schedule from an older content revision remains historical context,
+      // but cannot make the current revision appear scheduled or publish-ready.
+      await prisma.contentItem.update({
+        where: { id: approvedScheduled.id },
+        data: { revision: 2 },
+      });
+      const revised = await queryWorkspaceContentCalendar(
+        prisma as any,
+        orgA.id,
+        { startDate: windowStart, endDate: windowEnd },
+        now,
+      );
+      const revisedRow = revised.items.find(
+        (item) => item.id === approvedScheduled.id,
+      );
+      assert.ok(revisedRow);
+      assert.equal(revisedRow.scheduledFor, null);
+      assert.equal(revisedRow.scheduleStatus, null);
+      assert.equal(revisedRow.hasPreparedIntent, false);
+      assert.equal(revisedRow.publishReady, false);
+      assert.equal(
+        revisedRow.blockingReasons.includes("NO_ACTIVE_SCHEDULE"),
+        true,
+      );
     });
   });
 });
