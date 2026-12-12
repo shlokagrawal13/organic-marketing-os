@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 3,
+  "taskId": "ADMIN-01A",
+  "recordedAtUtc": "2026-12-11T11:52:00Z",
+  "status": "local_verified_ready_for_ci",
+  "scope": {
+    "title": "Read-only platform organization and user overview API",
+    "routes": [
+      "GET /api/platform/overview/summary",
+      "GET /api/platform/overview/organizations",
+      "GET /api/platform/overview/organizations/:organizationId",
+      "GET /api/platform/overview/users",
+      "GET /api/platform/overview/users/:userId"
+    ],
+    "changedFiles": [
+      "packages/core/platform-admin.ts",
+      "apps/api/src/credits.ts",
+      "apps/api/src/platform-admin.ts",
+      "apps/api/src/main.ts",
+      "tests/platform-admin.test.ts",
+      "tests/integration/platform-admin.test.ts",
+      "docs/PLATFORM_ADMIN.md",
+      "docs/qa/admin01a-evidence.json"
+    ]
+  },
+  "behavior": {
+    "authority": "All /api/platform/overview/* routes require an authenticated session plus PlatformGuard (userId listed in PLATFORM_ADMIN_USER_IDS AND User.verifiedAt non-null in PostgreSQL). Tenant OWNER/ADMIN roles, unverified allowlisted accounts, and outsiders receive HTTP 403; unauthenticated or malformed sessions receive HTTP 401.",
+    "paginationAndFiltering": "Organization and user list endpoints enforce strict Zod query validation (cursor UUID, take 1..100 defaulting to 25, trimmed search up to 120 chars, explicit true/false boolean flags) and deterministic cursor pagination ordered by (createdAt desc, id desc). Unknown query params and invalid IDs return HTTP 400; missing target entities return HTTP 404; non-existent valid UUID cursors return an empty page.",
+    "sensitiveFieldRedaction": "Explicit Prisma select clauses and allowlisted DTO sanitizers exclude passwordHash, sessions, AuthTokens, Invitation emails/tokenHash, SocialConnection ciphertexts/externalAccountId/accountLabel, BillingSubscription provider/externalCustomerId/externalSubscriptionId/lastEventId, BrandBrain profiles/DNA, ContentItem hooks/bodies/scenes, and AuditLog detail payloads.",
+    "readOnlyGuarantee": "Controller exposes HTTP GET routes only; write attempts do not route or mutate database state."
+  },
+  "local": {
+    "taskId": "ADMIN-01A",
+    "unitFocused": {
+      "files": [
+        "tests/platform-admin.test.ts",
+        "tests/data-governance.test.ts",
+        "tests/security.test.ts",
+        "tests/workspace-search.test.ts"
+      ],
+      "passed": 31,
+      "failed": 0,
+      "skipped": 0
+    },
+    "httpIsolated": {
+      "file": "tests/integration/platform-admin.test.ts",
+      "database": "isolated PGlite WASM socket on ephemeral loopback port with full migrations",
+      "redis": "isolated local redis-server on ephemeral loopback port",
+      "passed": 1,
+      "failed": 0
+    },
+    "prismaGenerate": true,
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "diffCheck": true,
+    "productionAuditVulnerabilities": 0
+  },
+  "preserved": {
+    "a11y01AndPr13Untouched": true,
+    "editorAndFontkitUntouched": true,
+    "sharedHandoffFilesUntouched": true,
+    "realEnvironmentAndDockerServicesUntouched": true,
+    "liveProvidersUsed": false
+  },
+  "limitations": [
+    "Read-only overview only; platform mutations, support actions, feature flags, and web admin UI screens remain out of scope for ADMIN-01A.",
+    "Overview reads do not append AuditLog entries; access relies on HTTP request logging.",
+    "Windows workstation Docker services occupy ports 3000/4000/5433/6380, so full scripts/verify-local.mjs (including Playwright UI, recovery, native upgrade, and Compose) requires Linux GitHub Actions CI."
+  ]
+}

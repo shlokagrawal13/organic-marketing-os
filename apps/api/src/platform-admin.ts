@@ -1,0 +1,592 @@
+import {
+  Controller,
+  Get,
+  Injectable,
+  Module,
+  NotFoundException,
+  Param,
+  Query,
+  UseGuards,
+} from "@nestjs/common";
+import { Db, idSchema, parse } from "./common";
+import {
+  CreditsModule,
+  PlatformGuard,
+  configuredPlatformAdmin,
+} from "./credits";
+import {
+  ERASED_WORKSPACE_NAME,
+  LEGAL_HOLD_ENABLED_ACTION,
+  LEGAL_HOLD_RELEASED_ACTION,
+  MAX_MEMBER_OVERVIEW_ITEMS,
+  MAX_USER_MEMBERSHIP_PREVIEW,
+  WORKSPACE_ERASED_ACTION,
+  parseConfiguredPlatformAdminIds,
+  platformOrgOverviewQuerySchema,
+  platformUserOverviewQuerySchema,
+  resolveLegalHoldMap,
+  sanitizePlatformOrganizationDetail,
+  sanitizePlatformOrganizationSummary,
+  sanitizePlatformUserDetail,
+  sanitizePlatformUserSummary,
+} from "../../../packages/core/platform-admin";
+
+@Injectable()
+export class PlatformAdminService {
+  constructor(private db: Db) {}
+
+  async getSummary() {
+    const [
+      organizations,
+      erasedOrganizations,
+      legalHoldAudits,
+      users,
+      verifiedUsers,
+      activeMemberships,
+      totalSubscriptions,
+      activeSubscriptions,
+      creditAggregate,
+      aiJobs,
+      renderJobs,
+      mediaGenerations,
+    ] = await Promise.all([
+      this.db.organization.count(),
+      this.db.organization.count({
+        where: {
+          OR: [
+            { name: ERASED_WORKSPACE_NAME },
+            { audits: { some: { action: WORKSPACE_ERASED_ACTION } } },
+          ],
+        },
+      }),
+      this.db.auditLog.findMany({
+        where: {
+          action: {
+            in: [LEGAL_HOLD_ENABLED_ACTION, LEGAL_HOLD_RELEASED_ACTION],
+          },
+        },
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        distinct: ["organizationId"],
+        select: { organizationId: true, action: true, createdAt: true },
+      }),
+      this.db.user.count(),
+      this.db.user.count({ where: { verifiedAt: { not: null } } }),
+      this.db.membership.count(),
+      this.db.billingSubscription.count(),
+      this.db.billingSubscription.count({
+        where: { status: { in: ["ACTIVE", "TRIALING"] } },
+      }),
+      this.db.creditAccount.aggregate({
+        _sum: { available: true, reserved: true },
+      }),
+      this.db.aIJob.count(),
+      this.db.renderJob.count(),
+      this.db.mediaGeneration.count(),
+    ]);
+
+    const holdMap = resolveLegalHoldMap(legalHoldAudits);
+    let organizationsWithActiveLegalHold = 0;
+    for (const hold of holdMap.values()) {
+      if (hold.active) organizationsWithActiveLegalHold += 1;
+    }
+
+    return {
+      generatedAt: new Date().toISOString(),
+      readOnly: true,
+      totals: {
+        organizations,
+        erasedOrganizations,
+        organizationsWithActiveLegalHold,
+        users,
+        verifiedUsers,
+        unverifiedUsers: users - verifiedUsers,
+        activeMemberships,
+        subscriptions: {
+          total: totalSubscriptions,
+          active: activeSubscriptions,
+        },
+        credits: {
+          totalAvailable: creditAggregate._sum.available ?? 0,
+          totalReserved: creditAggregate._sum.reserved ?? 0,
+        },
+        jobs: {
+          ai: aiJobs,
+          render: renderJobs,
+          media: mediaGenerations,
+        },
+      },
+    };
+  }
+
+  async listOrganizations(rawQuery: Record<string, unknown>) {
+    const query = parse(platformOrgOverviewQuerySchema, rawQuery);
+    const clauses: Record<string, unknown>[] = [];
+    if (query.search) {
+      clauses.push({
+        name: { contains: query.search, mode: "insensitive" as const },
+      });
+    }
+    if (query.erased === true) {
+      clauses.push({
+        OR: [
+          { name: ERASED_WORKSPACE_NAME },
+          { audits: { some: { action: WORKSPACE_ERASED_ACTION } } },
+        ],
+      });
+    } else if (query.erased === false) {
+      clauses.push({
+        AND: [
+          { name: { not: ERASED_WORKSPACE_NAME } },
+          { audits: { none: { action: WORKSPACE_ERASED_ACTION } } },
+        ],
+      });
+    }
+    const where = clauses.length > 0 ? { AND: clauses } : {};
+
+    const [totalCount, rows] = await Promise.all([
+      this.db.organization.count({ where }),
+      this.db.organization.findMany({
+        where,
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        take: query.take + 1,
+        ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
+        select: {
+          id: true,
+          name: true,
+          timezone: true,
+          settingsRevision: true,
+          createdAt: true,
+          creditAccount: {
+            select: { available: true, reserved: true, revision: true },
+          },
+          billingSubscription: {
+            select: {
+              planId: true,
+              status: true,
+              cancelAtPeriodEnd: true,
+              currentPeriodStart: true,
+              currentPeriodEnd: true,
+              plan: { select: { name: true } },
+            },
+          },
+          _count: {
+            select: {
+              memberships: true,
+              content: true,
+              campaigns: true,
+              assets: true,
+              renders: true,
+              jobs: true,
+              mediaGenerations: true,
+            },
+          },
+        },
+      }),
+    ]);
+
+    const hasMore = rows.length > query.take;
+    const pageRows = hasMore ? rows.slice(0, query.take) : rows;
+    const orgIds = pageRows.map((row) => row.id);
+
+    const [legalHoldAudits, erasedAudits, activeSocialCounts] =
+      orgIds.length === 0
+        ? [[], [], []]
+        : await Promise.all([
+            this.db.auditLog.findMany({
+              where: {
+                organizationId: { in: orgIds },
+                action: {
+                  in: [LEGAL_HOLD_ENABLED_ACTION, LEGAL_HOLD_RELEASED_ACTION],
+                },
+              },
+              orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+              distinct: ["organizationId"],
+              select: { organizationId: true, action: true, createdAt: true },
+            }),
+            this.db.auditLog.findMany({
+              where: {
+                organizationId: { in: orgIds },
+                action: WORKSPACE_ERASED_ACTION,
+              },
+              distinct: ["organizationId"],
+              select: { organizationId: true },
+            }),
+            this.db.socialConnection.groupBy({
+              by: ["organizationId"],
+              where: { organizationId: { in: orgIds }, revokedAt: null },
+              _count: { _all: true },
+            }),
+          ]);
+
+    const holdMap = resolveLegalHoldMap(legalHoldAudits);
+    const erasedSet = new Set(erasedAudits.map((row) => row.organizationId));
+    const socialCountMap = new Map(
+      activeSocialCounts.map((row) => [row.organizationId, row._count._all]),
+    );
+
+    const items = pageRows.map((row) =>
+      sanitizePlatformOrganizationSummary({
+        id: row.id,
+        name: row.name,
+        timezone: row.timezone,
+        settingsRevision: row.settingsRevision,
+        createdAt: row.createdAt,
+        hasErasedAudit: erasedSet.has(row.id),
+        legalHold: holdMap.get(row.id) ?? null,
+        counts: {
+          members: row._count.memberships,
+          contentItems: row._count.content,
+          campaigns: row._count.campaigns,
+          assets: row._count.assets,
+          renderJobs: row._count.renders,
+          aiJobs: row._count.jobs,
+          mediaGenerations: row._count.mediaGenerations,
+          activeSocialConnections: socialCountMap.get(row.id) ?? 0,
+        },
+        credits: row.creditAccount,
+        subscription: row.billingSubscription
+          ? {
+              planId: row.billingSubscription.planId,
+              planName: row.billingSubscription.plan.name,
+              status: row.billingSubscription.status,
+              cancelAtPeriodEnd: row.billingSubscription.cancelAtPeriodEnd,
+              currentPeriodStart: row.billingSubscription.currentPeriodStart,
+              currentPeriodEnd: row.billingSubscription.currentPeriodEnd,
+            }
+          : null,
+      }),
+    );
+
+    const nextCursor = hasMore ? items[items.length - 1].id : null;
+    return {
+      totalCount,
+      take: query.take,
+      nextCursor,
+      items,
+    };
+  }
+
+  async getOrganization(organizationId: string) {
+    const validId = idSchema.parse(organizationId);
+    const now = new Date();
+    const row = await this.db.organization.findUnique({
+      where: { id: validId },
+      select: {
+        id: true,
+        name: true,
+        timezone: true,
+        settingsRevision: true,
+        createdAt: true,
+        creditAccount: {
+          select: { available: true, reserved: true, revision: true },
+        },
+        billingSubscription: {
+          select: {
+            planId: true,
+            status: true,
+            cancelAtPeriodEnd: true,
+            currentPeriodStart: true,
+            currentPeriodEnd: true,
+            plan: { select: { name: true } },
+          },
+        },
+        memberships: {
+          take: MAX_MEMBER_OVERVIEW_ITEMS,
+          orderBy: [{ role: "asc" }, { createdAt: "asc" }, { userId: "asc" }],
+          select: {
+            role: true,
+            createdAt: true,
+            user: {
+              select: {
+                id: true,
+                name: true,
+                email: true,
+                verifiedAt: true,
+              },
+            },
+          },
+        },
+        _count: {
+          select: {
+            memberships: true,
+            content: true,
+            campaigns: true,
+            assets: true,
+            renders: true,
+            jobs: true,
+            mediaGenerations: true,
+          },
+        },
+      },
+    });
+    if (!row) throw new NotFoundException("Organization not found.");
+
+    const [
+      legalHoldAudits,
+      erasedAudit,
+      activeSocialConnections,
+      pendingInvitationCount,
+    ] = await Promise.all([
+      this.db.auditLog.findMany({
+        where: {
+          organizationId: validId,
+          action: {
+            in: [LEGAL_HOLD_ENABLED_ACTION, LEGAL_HOLD_RELEASED_ACTION],
+          },
+        },
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        take: 1,
+        select: { organizationId: true, action: true, createdAt: true },
+      }),
+      this.db.auditLog.findFirst({
+        where: { organizationId: validId, action: WORKSPACE_ERASED_ACTION },
+        select: { id: true },
+      }),
+      this.db.socialConnection.count({
+        where: { organizationId: validId, revokedAt: null },
+      }),
+      this.db.invitation.count({
+        where: { organizationId: validId, expiresAt: { gt: now } },
+      }),
+    ]);
+
+    const legalHold = resolveLegalHoldMap(legalHoldAudits).get(validId) ?? {
+      active: false,
+      updatedAt: null,
+    };
+
+    return {
+      organization: sanitizePlatformOrganizationDetail({
+        id: row.id,
+        name: row.name,
+        timezone: row.timezone,
+        settingsRevision: row.settingsRevision,
+        createdAt: row.createdAt,
+        hasErasedAudit: Boolean(erasedAudit),
+        legalHold,
+        pendingInvitationCount,
+        counts: {
+          members: row._count.memberships,
+          contentItems: row._count.content,
+          campaigns: row._count.campaigns,
+          assets: row._count.assets,
+          renderJobs: row._count.renders,
+          aiJobs: row._count.jobs,
+          mediaGenerations: row._count.mediaGenerations,
+          activeSocialConnections,
+        },
+        credits: row.creditAccount,
+        subscription: row.billingSubscription
+          ? {
+              planId: row.billingSubscription.planId,
+              planName: row.billingSubscription.plan.name,
+              status: row.billingSubscription.status,
+              cancelAtPeriodEnd: row.billingSubscription.cancelAtPeriodEnd,
+              currentPeriodStart: row.billingSubscription.currentPeriodStart,
+              currentPeriodEnd: row.billingSubscription.currentPeriodEnd,
+            }
+          : null,
+        members: row.memberships.map((membership) => ({
+          userId: membership.user.id,
+          name: membership.user.name,
+          email: membership.user.email,
+          verifiedAt: membership.user.verifiedAt,
+          role: membership.role,
+          joinedAt: membership.createdAt,
+        })),
+      }),
+    };
+  }
+
+  async listUsers(rawQuery: Record<string, unknown>) {
+    const query = parse(platformUserOverviewQuerySchema, rawQuery);
+    const clauses: Record<string, unknown>[] = [];
+    if (query.search) {
+      clauses.push({
+        OR: [
+          { email: { contains: query.search, mode: "insensitive" as const } },
+          { name: { contains: query.search, mode: "insensitive" as const } },
+        ],
+      });
+    }
+    if (query.verified === true) {
+      clauses.push({ verifiedAt: { not: null } });
+    } else if (query.verified === false) {
+      clauses.push({ verifiedAt: null });
+    }
+    const where = clauses.length > 0 ? { AND: clauses } : {};
+
+    const [totalCount, rows] = await Promise.all([
+      this.db.user.count({ where }),
+      this.db.user.findMany({
+        where,
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        take: query.take + 1,
+        ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          verifiedAt: true,
+          createdAt: true,
+          _count: { select: { memberships: true } },
+          memberships: {
+            take: MAX_USER_MEMBERSHIP_PREVIEW,
+            orderBy: [{ createdAt: "desc" }, { organizationId: "asc" }],
+            select: {
+              organizationId: true,
+              role: true,
+              createdAt: true,
+              organization: {
+                select: {
+                  name: true,
+                  audits: {
+                    where: { action: WORKSPACE_ERASED_ACTION },
+                    take: 1,
+                    select: { id: true },
+                  },
+                },
+              },
+            },
+          },
+        },
+      }),
+    ]);
+
+    const configuredAdminSet = new Set(
+      parseConfiguredPlatformAdminIds(process.env.PLATFORM_ADMIN_USER_IDS),
+    );
+    const hasMore = rows.length > query.take;
+    const pageRows = hasMore ? rows.slice(0, query.take) : rows;
+    const items = pageRows.map((row) =>
+      sanitizePlatformUserSummary({
+        id: row.id,
+        name: row.name,
+        email: row.email,
+        verifiedAt: row.verifiedAt,
+        createdAt: row.createdAt,
+        platformAdminConfigured: configuredAdminSet.has(row.id),
+        membershipCount: row._count.memberships,
+        memberships: row.memberships.map((membership) => ({
+          organizationId: membership.organizationId,
+          organizationName: membership.organization.name,
+          organizationErased:
+            membership.organization.audits.length > 0 ||
+            membership.organization.name === ERASED_WORKSPACE_NAME,
+          role: membership.role,
+          joinedAt: membership.createdAt,
+        })),
+      }),
+    );
+
+    const nextCursor = hasMore ? items[items.length - 1].id : null;
+    return {
+      totalCount,
+      take: query.take,
+      nextCursor,
+      items,
+    };
+  }
+
+  async getUser(userId: string) {
+    const validId = idSchema.parse(userId);
+    const now = new Date();
+    const [row, activeSessionCount] = await Promise.all([
+      this.db.user.findUnique({
+        where: { id: validId },
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          verifiedAt: true,
+          createdAt: true,
+          _count: { select: { memberships: true } },
+          memberships: {
+            take: MAX_MEMBER_OVERVIEW_ITEMS,
+            orderBy: [{ createdAt: "desc" }, { organizationId: "asc" }],
+            select: {
+              organizationId: true,
+              role: true,
+              createdAt: true,
+              organization: {
+                select: {
+                  name: true,
+                  audits: {
+                    where: { action: WORKSPACE_ERASED_ACTION },
+                    take: 1,
+                    select: { id: true },
+                  },
+                },
+              },
+            },
+          },
+        },
+      }),
+      this.db.session.count({
+        where: { userId: validId, expiresAt: { gt: now } },
+      }),
+    ]);
+
+    if (!row) throw new NotFoundException("User not found.");
+
+    return {
+      user: sanitizePlatformUserDetail({
+        id: row.id,
+        name: row.name,
+        email: row.email,
+        verifiedAt: row.verifiedAt,
+        createdAt: row.createdAt,
+        platformAdminConfigured: configuredPlatformAdmin(row.id),
+        membershipCount: row._count.memberships,
+        activeSessionCount,
+        memberships: row.memberships.map((membership) => ({
+          organizationId: membership.organizationId,
+          organizationName: membership.organization.name,
+          organizationErased:
+            membership.organization.audits.length > 0 ||
+            membership.organization.name === ERASED_WORKSPACE_NAME,
+          role: membership.role,
+          joinedAt: membership.createdAt,
+        })),
+      }),
+    };
+  }
+}
+
+@Controller("platform/overview")
+@UseGuards(PlatformGuard)
+export class PlatformAdminController {
+  constructor(private service: PlatformAdminService) {}
+
+  @Get("summary")
+  summary() {
+    return this.service.getSummary();
+  }
+
+  @Get("organizations")
+  organizations(@Query() query: Record<string, unknown>) {
+    return this.service.listOrganizations(query);
+  }
+
+  @Get("organizations/:organizationId")
+  organization(@Param("organizationId") organizationId: string) {
+    return this.service.getOrganization(organizationId);
+  }
+
+  @Get("users")
+  users(@Query() query: Record<string, unknown>) {
+    return this.service.listUsers(query);
+  }
+
+  @Get("users/:userId")
+  user(@Param("userId") userId: string) {
+    return this.service.getUser(userId);
+  }
+}
+
+@Module({
+  imports: [CreditsModule],
+  controllers: [PlatformAdminController],
+  providers: [PlatformAdminService],
+})
+export class PlatformAdminModule {}

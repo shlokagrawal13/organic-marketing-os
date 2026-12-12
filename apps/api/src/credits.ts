@@ -68,7 +68,7 @@ export function configuredPlatformAdmin(userId: string) {
     .includes(userId);
 }
 @Injectable()
-class PlatformGuard implements CanActivate {
+export class PlatformGuard implements CanActivate {
   constructor(private db: Db) {}
   async canActivate(context: ExecutionContext) {
     const req = context.switchToHttp().getRequest<AuthedRequest>();
@@ -437,7 +437,9 @@ class BillingWebhookController {
               });
           } else if (input.type === "subscription.canceled") {
             const subscription = await tx.billingSubscription.findUnique({
-              where: { externalSubscriptionId: input.data.externalSubscriptionId },
+              where: {
+                externalSubscriptionId: input.data.externalSubscriptionId,
+              },
               include: { plan: true },
             });
             if (subscription)
@@ -646,5 +648,6 @@ class PlatformCreditController {
     PlatformCreditController,
   ],
   providers: [TenantGuard, PlatformGuard],
+  exports: [PlatformGuard],
 })
 export class CreditsModule {}
