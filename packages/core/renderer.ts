@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { ObjectStore } from "./object-store";
 import { sceneCaptionCues } from "./captions";
+import { renderSegmentCacheKey } from "./render-cache";
 import { readRenderFonts, createRenderFontPlan } from "./render-font";
 import { renderTextAreas } from "./render-text-placement";
 import { glyphOverlaySvg } from "./render-glyph-overlay";
@@ -171,40 +172,17 @@ export async function renderVideo(ctx: RenderContext) {
         audio = scene.audioAssetId ? inputs.get(scene.audioAssetId) : undefined;
       const segment = `segment-${i}.mp4`,
         segmentPath = join(dir, segment);
-      const key = sha256(
-        JSON.stringify({
-          version: "mos-render-10-joiner-controls",
-          fonts: fontPlan.fontHashes,
-          shapingRuntime: sceneOverlays[i].some((overlay) =>
-            hasIndicOutlineText(overlay.text),
-          )
-            ? shapingRuntime
-            : undefined,
-          width,
-          height,
-          background: options.background,
-          textPlacement: sceneOverlays[i].length
-            ? options.textPlacement
-            : undefined,
-          textBackdrop: sceneOverlays[i].length ? "black-0.85-v1" : undefined,
-          captions: options.captions ? sceneCaptionCues(scene) : [],
-          cjkLanguage: sceneOverlays[i].some((overlay) =>
-            hasIndicOutlineText(overlay.text),
-          )
-            ? options.cjkLanguage
-            : undefined,
-          text: scene.onScreenText,
-          duration: scene.duration,
-          transition: scene.transition.toLowerCase().trim(),
-          visual: visual?.asset.sha256 || null,
-          visualFit: visual ? scene.visualFit || "contain" : null,
-          cameraMotion:
-            visual?.asset.kind === "IMAGE"
-              ? scene.cameraMotion || "static"
-              : null,
-          audio: audio?.asset.sha256 || null,
-        }),
-      );
+      const key = renderSegmentCacheKey({
+        scene,
+        options,
+        fontHashes: fontPlan.fontHashes,
+        shapingRuntime,
+        width,
+        height,
+        overlays: sceneOverlays[i],
+        visual: visual?.asset,
+        audioSha: audio?.asset.sha256,
+      });
       const cached = await ctx.cacheGet(key);
       let cacheHit = false;
       if (cached) {

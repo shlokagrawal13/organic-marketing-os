@@ -1,5 +1,9 @@
 # Video pipeline — 0.9.2
 
+## EDITOR-01AO selector layout and cache prerequisite - 2026-12-13
+
+Scene cache identity is now independently testable without changing its serialized fields or version. Tests cover BMP/supplementary CJK selector distinctions in on-screen text and captions, plus font/locale/runtime changes and the unchanged ordinary-scene key. The pinned Japanese font fixture tests default and mapped selector pairs through shaping, measurement and line layout, while missing mappings reject. Product render preflight remains fail-closed for all CJK variation sequences; no rendered output is newly accepted. Windows local FFmpeg lacks librsvg, so the existing render/cache integration assertion awaits the exact Linux CI result. See docs/qa/editor01ao-evidence.json.
+
 ## EDITOR-01AN CJK missing-UVS fallback rejection - 2026-12-06
 
 The Fontkit Cmap 14 patch now returns .notdef when a selector/base pair has no default or explicit non-default entry, preserving base-glyph fallback only for declared default UVS. CJS/ESM tests cover mapped, default and missing BMP/supplementary cases. Application render preflight continues to reject CJK variation sequences, and no output is newly enabled. See docs/qa/editor01an-evidence.json.

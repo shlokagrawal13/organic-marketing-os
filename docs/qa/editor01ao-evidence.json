@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "taskId": "EDITOR-01AO",
+  "title": "CJK selector layout and scene-cache prerequisite",
+  "recordedLocalDate": "2026-12-13",
+  "status": "implementation_local_verified_ci_pending",
+  "baseCommit": "1fcb7d19dce84b80e518d3d5037dc80e8cc6bd0e",
+  "scope": "Extract unchanged scene-cache serialization for direct regression coverage; verify declared and absent CJK variation-selector glyph behavior through shaping, measurement and line layout. Keep production variation rendering fail-closed.",
+  "localVerification": {
+    "selectorLayoutAndCache": "2/2 passed",
+    "fontkitCmap14AndLinebreak": "3/3 focused cases passed",
+    "productVariationPreflight": "1/1 passed before render/cache/storage work",
+    "existingRenderCacheIntegration": "Blocked locally by Windows FFmpeg without librsvg; unchanged assertion requires Linux CI",
+    "apiProductionBuild": "passed",
+    "webProductionBuild": "passed",
+    "npmAuditOmitDev": "zero vulnerabilities",
+    "npmAuditFull": "zero vulnerabilities",
+    "prettier": "passed for changed source and tests",
+    "gitDiffCheck": "passed"
+  },
+  "safety": {
+    "variationRenderingEnabled": false,
+    "schemaOrMigrationChanged": false,
+    "realServicesOrVolumesUsedAsFixtures": false,
+    "credentialsUsed": false,
+    "antigravityWorktreesTouched": false
+  },
+  "openGates": [
+    "Exact published implementation and continuity commits need all three CI jobs and 41 required steps.",
+    "Decoded-frame and device acceptance must precede any change to the fail-closed CJK variation render gate.",
+    "Live-provider, deployed and full-master acceptance remain open; CI verifies fixtures and does not deploy."
+  ]
+}
