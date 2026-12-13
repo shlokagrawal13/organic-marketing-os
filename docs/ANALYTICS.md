@@ -30,3 +30,14 @@ Bounded backend increment adding read-only, tenant- and role-guarded operational
 ### Integration Handoff Note
 
 Shared continuity files (`PROJECT_CHECKPOINT.json`, `docs/TASK_BOARD.md`, `PROJECT_STATUS.md`, `REQUIREMENTS_MATRIX.md`) are left untouched on `analytics-01a` for Codex integration reconciliation.
+
+## ANALYTICS-01B Workspace Performance & Drill-Down UI
+
+Bounded frontend increment wiring the workspace **Performance & usage** view (`apps/web/app/analytics-panel.tsx`, `apps/web/app/analytics-helpers.ts`, `apps/web/app/content-workspace.tsx`, and `apps/web/app/globals.css`) to the tenant- and role-guarded `ANALYTICS-01A` endpoints:
+
+- Replaces client-side latest-100 summaries with workspace-wide database aggregates from `GET /api/workspaces/:organizationId/analytics/overview`, cursor-paginated `campaigns` (`Load more campaigns`), `ai-usage` (gated by role), and cursor-paginated `drilldown` across `content`, `renders`, `ai`, `media`, and `publications`.
+- Adds quick presets (`All time`, `Last 7 days`, `Last 30 days`) and accessible date-window inputs (`aria-invalid` / `aria-describedby` validation against inverted or malformed calendar dates).
+- Supports keyboard-accessible campaign-to-drilldown filtering (moving focus to `Record drill-down` with live status announcements) while clearing `campaignId` automatically on non-campaign domains (`renders`, `ai`, `media`).
+- Avoids client-triggered `403` requests for `CREATOR`/`EDITOR` on `/ai-usage` and `CLIENT` across internal `/analytics/*` endpoints, displaying explicit role notices while retaining `"Channel data is unavailable"` until external connectors are built.
+- Preserves JSON report export (`workspace-report.json`) with `generatedAt`, window bounds, and explicit pagination limits.
+- Shared continuity files remain untouched on `analytics-01b` for Codex integration reconciliation; QA evidence is recorded in `docs/qa/analytics01b-evidence.json`.

@@ -27,9 +27,9 @@ import {
   X,
   Play,
   Layers3,
-  BarChart3,
 } from "lucide-react";
 import { api, download } from "./api-client";
+import AnalyticsPanel from "./analytics-panel";
 import { useDraftPersistence } from "./use-draft-persistence";
 import { RenderPanel } from "./media-workspace";
 import YoutubePolicyReview from "./youtube-policy-review";
@@ -2543,143 +2543,7 @@ export default function ContentWorkspace({
             </>
           )}
           {view === "analytics" && (
-            <>
-              <div className="page-heading">
-                <div>
-                  <h1>Performance & usage</h1>
-                  <p>
-                    Real workspace activity. External channel performance
-                    appears only when a source is connected.
-                  </p>
-                </div>
-                <button
-                  className="button"
-                  onClick={() =>
-                    download("workspace-report.json", {
-                      content: items,
-                      aiUsage: aiStatus.usage,
-                      generatedAt: new Date().toISOString(),
-                      limit: 100,
-                    })
-                  }
-                >
-                  <Download size={16} />
-                  Export report
-                </button>
-              </div>
-              <div className="metrics">
-                <section className="metric">
-                  <span>Content in workspace</span>
-                  <b>{total}</b>
-                  <small>Excludes archived content</small>
-                </section>
-                <section className="metric">
-                  <span>Approved drafts</span>
-                  <b>{items.filter((i) => i.status === "APPROVED").length}</b>
-                  <small>Among the latest 100 items</small>
-                </section>
-                <section className="metric">
-                  <span>AI provider calls</span>
-                  <b>{aiStatus.usage.length}</b>
-                  <small>Latest 100 logged attempts</small>
-                </section>
-              </div>
-              <div className="dashboard-grid">
-                <section className="panel">
-                  <h3>Content workflow</h3>
-                  {items.length ? (
-                    <div className="workflow-chart">
-                      {["DRAFT", "REVIEW", "APPROVED"].map((s) => {
-                        const n = items.filter((i) => i.status === s).length;
-                        return (
-                          <div key={s}>
-                            <span>{s.toLowerCase()}</span>
-                            <div>
-                              <i
-                                style={{
-                                  width: `${(n / items.length) * 100}%`,
-                                }}
-                              />
-                            </div>
-                            <b>{n}</b>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  ) : (
-                    <Blank title="No content activity yet">
-                      Create your first draft to see your workflow here.
-                    </Blank>
-                  )}
-                </section>
-                <section className="panel">
-                  <Blank title="Channel data is unavailable">
-                    Connect an authorized analytics source before tracking
-                    reach, engagement, followers or revenue.
-                  </Blank>
-                </section>
-              </div>
-              <section className="panel usage-panel">
-                <h3>AI usage history</h3>
-                {aiStatus.usage.length ? (
-                  <div className="content-table-wrap">
-                    <table className="content-table">
-                      <thead>
-                        <tr>
-                          <th>Provider / model</th>
-                          <th>Route policy</th>
-                          <th>Tokens in / out</th>
-                          <th>Result</th>
-                          <th>Estimated cost</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {aiStatus.usage.map((u: Any) => (
-                          <tr key={u.id}>
-                            <td>
-                              {u.provider} / {u.model}
-                              {u.fallback && <small> · fallback</small>}
-                            </td>
-                            <td>
-                              {u.qualityTier || "legacy"}
-                              {u.retryCount > 0 && (
-                                <small> · retry {u.retryCount}</small>
-                              )}
-                            </td>
-                            <td>
-                              {u.inputTokens ?? "—"} / {u.outputTokens ?? "—"}
-                            </td>
-                            <td>
-                              {u.success ? "Succeeded" : "Failed"}
-                              {u.failureCode && (
-                                <small> · {u.failureCode}</small>
-                              )}
-                              {u.unknownOutcome && (
-                                <small>
-                                  {" "}
-                                  · provider charge requires review
-                                </small>
-                              )}
-                            </td>
-                            <td>
-                              {u.estimatedCostUsd == null
-                                ? "Rates unavailable"
-                                : `$${u.estimatedCostUsd.toFixed(5)}`}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                ) : (
-                  <p>No provider calls have been recorded.</p>
-                )}
-                <p className="field-help">
-                  Cost estimates use configured model rates and returned token
-                  counts. Your provider invoice is authoritative.
-                </p>
-              </section>
-            </>
+            <AnalyticsPanel base={base} role={role} />
           )}
         </>
       )}

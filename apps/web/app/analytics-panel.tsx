@@ -1,0 +1,1360 @@
+"use client";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { CalendarDays, Download, Layers3, RefreshCw } from "lucide-react";
+import { api, download } from "./api-client";
+import {
+  ANALYTICS_DOMAINS,
+  ANALYTICS_DOMAIN_LABELS,
+  EXTERNAL_ANALYTICS_UNAVAILABLE_NOTICE,
+  buildAnalyticsQueryString,
+  buildAnalyticsReportPayload,
+  buildPresetDateRange,
+  canReadAiUsageAnalytics,
+  canReadInternalAnalytics,
+  formatBytes,
+  formatDateRangeSummary,
+  formatDurationSeconds,
+  formatEnumLabel,
+  formatLatencyMs,
+  formatPercent,
+  formatTimestamp,
+  formatUsd,
+  getDomainStatuses,
+  supportsCampaignFilter,
+  validateAnalyticsDateRange,
+  type AnalyticsAiUsageResponse,
+  type AnalyticsCampaignsResponse,
+  type AnalyticsDomain,
+  type AnalyticsDrilldownResponse,
+  type AnalyticsOverview,
+} from "./analytics-helpers";
+
+const CAMPAIGNS_PAGE_TAKE = 10;
+const DRILLDOWN_PAGE_TAKE = 15;
+
+function EmptyCard({
+  title,
+  children,
+}: {
+  title: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="empty">
+      <div className="empty-icon" aria-hidden="true">
+        <Layers3 size={23} />
+      </div>
+      <h3>{title}</h3>
+      <p>{children}</p>
+    </div>
+  );
+}
+
+function DrilldownTable({
+  domain,
+  items,
+}: {
+  domain: AnalyticsDomain;
+  items: Array<Record<string, any>>;
+}) {
+  if (!items.length) {
+    return (
+      <EmptyCard title="No matching records">
+        No {ANALYTICS_DOMAIN_LABELS[domain].toLowerCase()} records matched the
+        selected filters.
+      </EmptyCard>
+    );
+  }
+
+  return (
+    <div className="content-table-wrap">
+      <table
+        className="content-table"
+        aria-label={`${ANALYTICS_DOMAIN_LABELS[domain]} drill-down records`}
+      >
+        <thead>
+          <tr>
+            {domain === "content" && (
+              <>
+                <th scope="col">Title</th>
+                <th scope="col">Platform & format</th>
+                <th scope="col">Campaign</th>
+                <th scope="col">Status</th>
+                <th scope="col">Planned / updated</th>
+              </>
+            )}
+            {domain === "renders" && (
+              <>
+                <th scope="col">Content</th>
+                <th scope="col">Revision & scenes</th>
+                <th scope="col">Status</th>
+                <th scope="col">Output & duration</th>
+                <th scope="col">Approved / completed</th>
+              </>
+            )}
+            {domain === "ai" && (
+              <>
+                <th scope="col">Task</th>
+                <th scope="col">Status</th>
+                <th scope="col">Attempts</th>
+                <th scope="col">Created / completed</th>
+              </>
+            )}
+            {domain === "media" && (
+              <>
+                <th scope="col">Generation</th>
+                <th scope="col">State</th>
+                <th scope="col">Quoted credits</th>
+                <th scope="col">Quoted / actual cost</th>
+                <th scope="col">Created / completed</th>
+              </>
+            )}
+            {domain === "publications" && (
+              <>
+                <th scope="col">Content</th>
+                <th scope="col">Platform & revision</th>
+                <th scope="col">Intent / schedule</th>
+                <th scope="col">Attempt outcome</th>
+                <th scope="col">Due / completed</th>
+              </>
+            )}
+          </tr>
+        </thead>
+        <tbody>
+          {items.map((item) => {
+            if (domain === "content") {
+              return (
+                <tr key={item.id}>
+                  <td>
+                    <b>{item.title}</b>
+                    <small>Revision {item.revision}</small>
+                  </td>
+                  <td>
+                    {item.platform}
+                    <small>{item.format}</small>
+                  </td>
+                  <td>{item.campaignName || "Unassigned"}</td>
+                  <td>{formatEnumLabel(item.status)}</td>
+                  <td>
+                    {formatTimestamp(item.plannedAt || item.updatedAt)}
+                    <small>Created {formatTimestamp(item.createdAt)}</small>
+                  </td>
+                </tr>
+              );
+            }
+            if (domain === "renders") {
+              return (
+                <tr key={item.id}>
+                  <td>
+                    <b>{item.contentTitle}</b>
+                    <small>{item.contentPlatform}</small>
+                  </td>
+                  <td>
+                    Rev {item.contentRevision}
+                    <small>
+                      {item.totalScenes} scenes ({item.reusedScenes} reused)
+                    </small>
+                  </td>
+                  <td>{formatEnumLabel(item.status)}</td>
+                  <td>
+                    {formatBytes(item.outputBytes)}
+                    <small>{formatDurationSeconds(item.durationSeconds)}</small>
+                  </td>
+                  <td>
+                    {formatTimestamp(item.approvedAt || item.completedAt)}
+                    <small>Created {formatTimestamp(item.createdAt)}</small>
+                  </td>
+                </tr>
+              );
+            }
+            if (domain === "ai") {
+              return (
+                <tr key={item.id}>
+                  <td>
+                    <b>{formatEnumLabel(item.task)}</b>
+                    <small>{item.id.slice(0, 8)}</small>
+                  </td>
+                  <td>{formatEnumLabel(item.status)}</td>
+                  <td>{item.attempts}</td>
+                  <td>
+                    {formatTimestamp(item.createdAt)}
+                    <small>
+                      {item.completedAt
+                        ? `Completed ${formatTimestamp(item.completedAt)}`
+                        : item.startedAt
+                          ? `Started ${formatTimestamp(item.startedAt)}`
+                          : "Not started"}
+                    </small>
+                  </td>
+                </tr>
+              );
+            }
+            if (domain === "media") {
+              return (
+                <tr key={item.id}>
+                  <td>
+                    <b>Asset job {item.id.slice(0, 8)}</b>
+                    <small>
+                      {item.attachedRevision !== null &&
+                      item.attachedRevision !== undefined
+                        ? `Attached rev ${item.attachedRevision}`
+                        : "Unattached"}
+                    </small>
+                  </td>
+                  <td>{formatEnumLabel(item.state)}</td>
+                  <td>{item.quotedCredits}</td>
+                  <td>
+                    {formatUsd(item.quotedCostUsd)}
+                    <small>Actual: {formatUsd(item.actualCostUsd)}</small>
+                  </td>
+                  <td>
+                    {formatTimestamp(item.createdAt)}
+                    <small>
+                      {item.completedAt
+                        ? `Completed ${formatTimestamp(item.completedAt)}`
+                        : "In progress"}
+                    </small>
+                  </td>
+                </tr>
+              );
+            }
+            return (
+              <tr key={item.id}>
+                <td>
+                  <b>{item.contentTitle}</b>
+                  <small>{item.id.slice(0, 8)}</small>
+                </td>
+                <td>
+                  {item.platform}
+                  <small>Rev {item.contentRevision}</small>
+                </td>
+                <td>
+                  Intent: {formatEnumLabel(item.status)}
+                  <small>
+                    Schedule: {formatEnumLabel(item.scheduleStatus)}
+                  </small>
+                </td>
+                <td>
+                  {formatEnumLabel(item.attemptStatus)}
+                  {item.attemptOutcomeCode && (
+                    <small>{item.attemptOutcomeCode}</small>
+                  )}
+                </td>
+                <td>
+                  {formatTimestamp(
+                    item.scheduleDueAt ||
+                      item.attemptCompletedAt ||
+                      item.createdAt,
+                  )}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function AiUsageSection({
+  headingId,
+  canViewUsage,
+  aiUsage,
+  loading,
+}: {
+  headingId: string;
+  canViewUsage: boolean;
+  aiUsage: AnalyticsAiUsageResponse | null;
+  loading: boolean;
+}) {
+  return (
+    <section
+      className="panel usage-panel analytics-panel"
+      aria-labelledby={headingId}
+    >
+      <div className="analytics-section-head">
+        <h2 id={headingId}>AI & media usage</h2>
+        {aiUsage && (
+          <span className="pill">
+            {aiUsage.totals.events} AI call
+            {aiUsage.totals.events === 1 ? "" : "s"} ·{" "}
+            {aiUsage.totals.mediaGenerations} media job
+            {aiUsage.totals.mediaGenerations === 1 ? "" : "s"}
+          </span>
+        )}
+      </div>
+
+      {!canViewUsage ? (
+        <div className="inline-notice" role="status">
+          Provider cost and token usage analytics are restricted to Owner,
+          Admin, and Analyst roles.
+        </div>
+      ) : loading && !aiUsage ? (
+        <p className="muted" role="status">
+          Loading AI and media usage rollups…
+        </p>
+      ) : aiUsage ? (
+        <>
+          <dl className="analytics-summary-strip">
+            <div>
+              <dt>Logged calls</dt>
+              <dd>{aiUsage.totals.events}</dd>
+            </div>
+            <div>
+              <dt>Succeeded / failed</dt>
+              <dd>
+                {aiUsage.totals.succeeded} / {aiUsage.totals.failed}
+              </dd>
+            </div>
+            <div>
+              <dt>Tokens (in / out)</dt>
+              <dd>
+                {aiUsage.totals.inputTokens} / {aiUsage.totals.outputTokens}
+              </dd>
+            </div>
+            <div>
+              <dt>Estimated AI cost</dt>
+              <dd>{formatUsd(aiUsage.totals.estimatedCostUsd)}</dd>
+            </div>
+            <div>
+              <dt>Average latency</dt>
+              <dd>{formatLatencyMs(aiUsage.totals.avgLatencyMs)}</dd>
+            </div>
+            <div>
+              <dt>Media credits / actual cost</dt>
+              <dd>
+                {aiUsage.totals.mediaQuotedCredits} cr ·{" "}
+                {formatUsd(aiUsage.totals.mediaActualCostUsd)}
+              </dd>
+            </div>
+          </dl>
+
+          {aiUsage.byProviderModel.length ? (
+            <div className="content-table-wrap">
+              <table
+                className="content-table"
+                aria-label="AI usage breakdown by provider and model"
+              >
+                <thead>
+                  <tr>
+                    <th scope="col">Provider / model</th>
+                    <th scope="col">Quality tier</th>
+                    <th scope="col">Calls (ok / fail)</th>
+                    <th scope="col">Tokens (in / out)</th>
+                    <th scope="col">Avg latency</th>
+                    <th scope="col">Estimated cost</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {aiUsage.byProviderModel.map((row) => (
+                    <tr key={`${row.provider}:${row.model}:${row.qualityTier}`}>
+                      <td>
+                        <b>
+                          {row.provider} / {row.model}
+                        </b>
+                        {row.fallbackCount > 0 && (
+                          <small>{row.fallbackCount} fallback</small>
+                        )}
+                      </td>
+                      <td>{row.qualityTier || "default"}</td>
+                      <td>
+                        {row.events} ({row.succeeded} / {row.failed})
+                        {row.unknownOutcomeCount > 0 && (
+                          <small>
+                            {row.unknownOutcomeCount} unknown outcome
+                          </small>
+                        )}
+                      </td>
+                      <td>
+                        {row.inputTokens} / {row.outputTokens}
+                      </td>
+                      <td>{formatLatencyMs(row.avgLatencyMs)}</td>
+                      <td>{formatUsd(row.estimatedCostUsd)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p className="muted">
+              No AI provider calls were logged in this date range.
+            </p>
+          )}
+
+          {aiUsage.byTask.length > 0 && (
+            <div className="analytics-subsection">
+              <h3>AI jobs by task</h3>
+              <div className="content-table-wrap">
+                <table
+                  className="content-table"
+                  aria-label="AI jobs grouped by task"
+                >
+                  <thead>
+                    <tr>
+                      <th scope="col">Task</th>
+                      <th scope="col">Total</th>
+                      <th scope="col">Succeeded</th>
+                      <th scope="col">Failed</th>
+                      <th scope="col">Queued / running</th>
+                      <th scope="col">Completion rate</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {aiUsage.byTask.map((row) => (
+                      <tr key={row.task}>
+                        <td>
+                          <b>{formatEnumLabel(row.task)}</b>
+                        </td>
+                        <td>{row.total}</td>
+                        <td>{row.succeeded}</td>
+                        <td>{row.failed}</td>
+                        <td>
+                          {row.queued} / {row.running}
+                        </td>
+                        <td>{formatPercent(row.completionRatePercent)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          <p className="field-help">
+            Cost estimates use configured model rates and returned token counts.
+            Your provider invoice is authoritative.
+          </p>
+        </>
+      ) : (
+        <p className="muted">No AI usage summary is available yet.</p>
+      )}
+    </section>
+  );
+}
+
+export default function AnalyticsPanel({
+  base,
+  role,
+}: {
+  base: string;
+  role: string;
+}) {
+  const canRead = canReadInternalAnalytics(role);
+  const canViewUsage = canReadAiUsageAnalytics(role);
+
+  const [draftRange, setDraftRange] = useState({ startDate: "", endDate: "" });
+  const [appliedRange, setAppliedRange] = useState({
+    startDate: "",
+    endDate: "",
+  });
+  const [activePreset, setActivePreset] = useState<
+    "all" | "7d" | "30d" | "custom"
+  >("all");
+  const [dateError, setDateError] = useState("");
+
+  const [overview, setOverview] = useState<AnalyticsOverview | null>(null);
+  const [campaigns, setCampaigns] = useState<AnalyticsCampaignsResponse | null>(
+    null,
+  );
+  const [aiUsage, setAiUsage] = useState<AnalyticsAiUsageResponse | null>(null);
+  const [drilldown, setDrilldown] = useState<AnalyticsDrilldownResponse | null>(
+    null,
+  );
+
+  const [drilldownDomain, setDrilldownDomain] =
+    useState<AnalyticsDomain>("content");
+  const [drilldownStatus, setDrilldownStatus] = useState("");
+  const [drilldownCampaignId, setDrilldownCampaignId] = useState("");
+
+  const [loadingCore, setLoadingCore] = useState(canRead);
+  const [loadingDrilldown, setLoadingDrilldown] = useState(canRead);
+  const [loadingMoreCampaigns, setLoadingMoreCampaigns] = useState(false);
+  const [loadingMoreDrilldown, setLoadingMoreDrilldown] = useState(false);
+
+  const [coreError, setCoreError] = useState("");
+  const [drilldownError, setDrilldownError] = useState("");
+  const [announcement, setAnnouncement] = useState("");
+
+  const coreGeneration = useRef(0);
+  const drilldownGeneration = useRef(0);
+  const coreController = useRef<AbortController | null>(null);
+  const drilldownController = useRef<AbortController | null>(null);
+  const campaignMoreController = useRef<AbortController | null>(null);
+  const drilldownMoreController = useRef<AbortController | null>(null);
+
+  const drilldownHeadingRef = useRef<HTMLHeadingElement>(null);
+
+  const startInputId = useId();
+  const endInputId = useId();
+  const dateErrorId = useId();
+  const workflowHeadingId = useId();
+  const externalHeadingId = useId();
+  const campaignsHeadingId = useId();
+  const drilldownHeadingId = useId();
+  const drilldownStatusId = useId();
+  const drilldownCampaignFilterId = useId();
+  const aiUsageHeadingId = useId();
+
+  useEffect(() => {
+    setDraftRange({ startDate: "", endDate: "" });
+    setAppliedRange({ startDate: "", endDate: "" });
+    setActivePreset("all");
+    setDateError("");
+    setDrilldownDomain("content");
+    setDrilldownStatus("");
+    setDrilldownCampaignId("");
+    setOverview(null);
+    setCampaigns(null);
+    setAiUsage(null);
+    setDrilldown(null);
+    setCoreError("");
+    setDrilldownError("");
+    setAnnouncement("");
+  }, [base]);
+
+  const loadCoreAnalytics = useCallback(async () => {
+    if (!canRead) {
+      setLoadingCore(false);
+      return;
+    }
+    const generation = ++coreGeneration.current;
+    coreController.current?.abort();
+    campaignMoreController.current?.abort();
+    const controller = new AbortController();
+    coreController.current = controller;
+
+    setLoadingCore(true);
+    setCoreError("");
+    const windowQuery = buildAnalyticsQueryString(appliedRange);
+    const campaignsQuery = buildAnalyticsQueryString({
+      ...appliedRange,
+      take: CAMPAIGNS_PAGE_TAKE,
+    });
+
+    try {
+      const [nextOverview, nextCampaigns, nextAiUsage] = await Promise.all([
+        api(
+          `${base}/analytics/overview${windowQuery}`,
+          "GET",
+          undefined,
+          controller.signal,
+        ),
+        api(
+          `${base}/analytics/campaigns${campaignsQuery}`,
+          "GET",
+          undefined,
+          controller.signal,
+        ),
+        canViewUsage
+          ? api(
+              `${base}/analytics/ai-usage${windowQuery}`,
+              "GET",
+              undefined,
+              controller.signal,
+            )
+          : Promise.resolve(null),
+      ]);
+      if (generation !== coreGeneration.current) return;
+      setOverview(nextOverview);
+      setCampaigns(nextCampaigns);
+      setAiUsage(nextAiUsage);
+    } catch (err) {
+      if (
+        (err as Error)?.name === "AbortError" ||
+        generation !== coreGeneration.current
+      ) {
+        return;
+      }
+      setCoreError(
+        (err as Error).message || "Unable to load internal analytics.",
+      );
+    } finally {
+      if (generation === coreGeneration.current) setLoadingCore(false);
+    }
+  }, [appliedRange, base, canRead, canViewUsage]);
+
+  const loadDrilldown = useCallback(async () => {
+    if (!canRead) {
+      setLoadingDrilldown(false);
+      return;
+    }
+    const generation = ++drilldownGeneration.current;
+    drilldownController.current?.abort();
+    drilldownMoreController.current?.abort();
+    const controller = new AbortController();
+    drilldownController.current = controller;
+
+    setLoadingDrilldown(true);
+    setDrilldownError("");
+    const query = buildAnalyticsQueryString({
+      ...appliedRange,
+      domain: drilldownDomain,
+      status: drilldownStatus || undefined,
+      campaignId: drilldownCampaignId || undefined,
+      take: DRILLDOWN_PAGE_TAKE,
+    });
+
+    try {
+      const next = await api(
+        `${base}/analytics/drilldown${query}`,
+        "GET",
+        undefined,
+        controller.signal,
+      );
+      if (generation !== drilldownGeneration.current) return;
+      setDrilldown(next);
+    } catch (err) {
+      if (
+        (err as Error)?.name === "AbortError" ||
+        generation !== drilldownGeneration.current
+      ) {
+        return;
+      }
+      setDrilldownError(
+        (err as Error).message || "Unable to load drill-down records.",
+      );
+    } finally {
+      if (generation === drilldownGeneration.current) {
+        setLoadingDrilldown(false);
+      }
+    }
+  }, [
+    appliedRange,
+    base,
+    canRead,
+    drilldownCampaignId,
+    drilldownDomain,
+    drilldownStatus,
+  ]);
+
+  useEffect(() => {
+    void loadCoreAnalytics();
+    return () => {
+      coreGeneration.current++;
+      coreController.current?.abort();
+      campaignMoreController.current?.abort();
+    };
+  }, [loadCoreAnalytics]);
+
+  useEffect(() => {
+    void loadDrilldown();
+    return () => {
+      drilldownGeneration.current++;
+      drilldownController.current?.abort();
+      drilldownMoreController.current?.abort();
+    };
+  }, [loadDrilldown]);
+
+  async function loadMoreCampaigns() {
+    if (!campaigns?.nextCursor || loadingMoreCampaigns) return;
+    const generation = coreGeneration.current;
+    campaignMoreController.current?.abort();
+    const controller = new AbortController();
+    campaignMoreController.current = controller;
+    setLoadingMoreCampaigns(true);
+    try {
+      const query = buildAnalyticsQueryString({
+        ...appliedRange,
+        cursor: campaigns.nextCursor,
+        take: CAMPAIGNS_PAGE_TAKE,
+      });
+      const next: AnalyticsCampaignsResponse = await api(
+        `${base}/analytics/campaigns${query}`,
+        "GET",
+        undefined,
+        controller.signal,
+      );
+      if (generation !== coreGeneration.current) return;
+      setCampaigns((previous) =>
+        previous
+          ? {
+              ...next,
+              items: [...previous.items, ...next.items],
+            }
+          : next,
+      );
+    } catch (err) {
+      if (
+        (err as Error)?.name !== "AbortError" &&
+        generation === coreGeneration.current
+      ) {
+        setCoreError((err as Error).message);
+      }
+    } finally {
+      if (generation === coreGeneration.current) {
+        setLoadingMoreCampaigns(false);
+      }
+    }
+  }
+
+  async function loadMoreDrilldown() {
+    if (!drilldown?.nextCursor || loadingMoreDrilldown) return;
+    const generation = drilldownGeneration.current;
+    drilldownMoreController.current?.abort();
+    const controller = new AbortController();
+    drilldownMoreController.current = controller;
+    setLoadingMoreDrilldown(true);
+    try {
+      const query = buildAnalyticsQueryString({
+        ...appliedRange,
+        domain: drilldownDomain,
+        status: drilldownStatus || undefined,
+        campaignId: drilldownCampaignId || undefined,
+        cursor: drilldown.nextCursor,
+        take: DRILLDOWN_PAGE_TAKE,
+      });
+      const next: AnalyticsDrilldownResponse = await api(
+        `${base}/analytics/drilldown${query}`,
+        "GET",
+        undefined,
+        controller.signal,
+      );
+      if (generation !== drilldownGeneration.current) return;
+      setDrilldown((previous) =>
+        previous
+          ? {
+              ...next,
+              items: [...previous.items, ...next.items],
+            }
+          : next,
+      );
+    } catch (err) {
+      if (
+        (err as Error)?.name !== "AbortError" &&
+        generation === drilldownGeneration.current
+      ) {
+        setDrilldownError((err as Error).message);
+      }
+    } finally {
+      if (generation === drilldownGeneration.current) {
+        setLoadingMoreDrilldown(false);
+      }
+    }
+  }
+
+  function applyDateWindow(e: React.FormEvent) {
+    e.preventDefault();
+    const validation = validateAnalyticsDateRange(
+      draftRange.startDate,
+      draftRange.endDate,
+    );
+    if (validation) {
+      setDateError(validation);
+      return;
+    }
+    setDateError("");
+    setActivePreset(
+      !draftRange.startDate && !draftRange.endDate ? "all" : "custom",
+    );
+    setAppliedRange({
+      startDate: draftRange.startDate,
+      endDate: draftRange.endDate,
+    });
+    setAnnouncement(
+      `Applied date filter: ${formatDateRangeSummary(draftRange.startDate, draftRange.endDate)}.`,
+    );
+  }
+
+  function selectPreset(preset: "all" | "7d" | "30d") {
+    setDateError("");
+    setActivePreset(preset);
+    if (preset === "all") {
+      const empty = { startDate: "", endDate: "" };
+      setDraftRange(empty);
+      setAppliedRange(empty);
+      setAnnouncement("Showing all recorded workspace activity.");
+      return;
+    }
+    const next = buildPresetDateRange(preset === "7d" ? 7 : 30);
+    setDraftRange(next);
+    setAppliedRange(next);
+    setAnnouncement(
+      `Applied preset range: ${formatDateRangeSummary(next.startDate, next.endDate)}.`,
+    );
+  }
+
+  function selectDrilldownDomain(domain: AnalyticsDomain) {
+    setDrilldownDomain(domain);
+    setDrilldownStatus("");
+    if (!supportsCampaignFilter(domain)) {
+      setDrilldownCampaignId("");
+    }
+  }
+
+  function inspectCampaign(
+    campaignId: string,
+    campaignName: string,
+    domain: "content" | "publications",
+  ) {
+    setDrilldownDomain(domain);
+    setDrilldownStatus("");
+    setDrilldownCampaignId(campaignId);
+    setAnnouncement(
+      `Filtered ${ANALYTICS_DOMAIN_LABELS[domain].toLowerCase()} drill-down to campaign ${campaignName}.`,
+    );
+    requestAnimationFrame(() => {
+      drilldownHeadingRef.current?.focus();
+    });
+  }
+
+  const availableStatuses = getDomainStatuses(drilldownDomain);
+  const campaignFilterEnabled = supportsCampaignFilter(drilldownDomain);
+  const workflowTotal = overview?.content.total ?? 0;
+
+  return (
+    <div className="analytics-workspace">
+      <div className="sr-only" role="status" aria-live="polite">
+        {announcement}
+      </div>
+
+      <div className="page-heading">
+        <div>
+          <h1>Performance & usage</h1>
+          <p>
+            Internal workspace production metrics across content, campaigns,
+            renders, AI jobs, and publication state. External channel
+            performance appears only when a source is connected.
+          </p>
+        </div>
+        <div className="button-row">
+          {canRead && (
+            <button
+              type="button"
+              className="button"
+              disabled={loadingCore}
+              onClick={() => {
+                void loadCoreAnalytics();
+                void loadDrilldown();
+              }}
+            >
+              <RefreshCw size={16} aria-hidden="true" />
+              Refresh
+            </button>
+          )}
+          <button
+            type="button"
+            className="button"
+            onClick={() =>
+              download(
+                "workspace-report.json",
+                buildAnalyticsReportPayload({
+                  role,
+                  appliedRange,
+                  overview,
+                  campaigns,
+                  aiUsage,
+                  drilldown,
+                }),
+              )
+            }
+          >
+            <Download size={16} aria-hidden="true" />
+            Export report
+          </button>
+        </div>
+      </div>
+
+      {!canRead ? (
+        <>
+          <div className="inline-notice" role="status">
+            Internal workspace production analytics are restricted to Owner,
+            Admin, Editor, Creator, and Analyst roles.
+          </div>
+          <section className="panel analytics-panel">
+            <EmptyCard title="Channel data is unavailable">
+              {EXTERNAL_ANALYTICS_UNAVAILABLE_NOTICE}
+            </EmptyCard>
+          </section>
+        </>
+      ) : (
+        <>
+          <section
+            className="panel analytics-filters"
+            aria-label="Date range filter"
+          >
+            <div className="analytics-section-head">
+              <div className="analytics-window-label">
+                <CalendarDays size={16} aria-hidden="true" />
+                <span>
+                  Window:{" "}
+                  <strong>
+                    {formatDateRangeSummary(
+                      appliedRange.startDate,
+                      appliedRange.endDate,
+                    )}
+                  </strong>
+                </span>
+              </div>
+              <div
+                className="filter-tabs"
+                role="group"
+                aria-label="Quick date range presets"
+              >
+                <button
+                  type="button"
+                  className={activePreset === "all" ? "selected" : undefined}
+                  aria-pressed={activePreset === "all"}
+                  onClick={() => selectPreset("all")}
+                >
+                  All time
+                </button>
+                <button
+                  type="button"
+                  className={activePreset === "7d" ? "selected" : undefined}
+                  aria-pressed={activePreset === "7d"}
+                  onClick={() => selectPreset("7d")}
+                >
+                  Last 7 days
+                </button>
+                <button
+                  type="button"
+                  className={activePreset === "30d" ? "selected" : undefined}
+                  aria-pressed={activePreset === "30d"}
+                  onClick={() => selectPreset("30d")}
+                >
+                  Last 30 days
+                </button>
+              </div>
+            </div>
+
+            <form
+              className="analytics-date-form"
+              onSubmit={applyDateWindow}
+              noValidate
+            >
+              <div className="analytics-date-grid">
+                <label htmlFor={startInputId}>
+                  Start date
+                  <input
+                    id={startInputId}
+                    type="date"
+                    value={draftRange.startDate}
+                    aria-invalid={dateError ? "true" : undefined}
+                    aria-describedby={dateError ? dateErrorId : undefined}
+                    onChange={(e) => {
+                      setDateError("");
+                      setDraftRange((prev) => ({
+                        ...prev,
+                        startDate: e.target.value,
+                      }));
+                    }}
+                  />
+                </label>
+                <label htmlFor={endInputId}>
+                  End date
+                  <input
+                    id={endInputId}
+                    type="date"
+                    value={draftRange.endDate}
+                    aria-invalid={dateError ? "true" : undefined}
+                    aria-describedby={dateError ? dateErrorId : undefined}
+                    onChange={(e) => {
+                      setDateError("");
+                      setDraftRange((prev) => ({
+                        ...prev,
+                        endDate: e.target.value,
+                      }));
+                    }}
+                  />
+                </label>
+                <div className="button-row">
+                  <button type="submit" className="button">
+                    Apply range
+                  </button>
+                  {(appliedRange.startDate || appliedRange.endDate) && (
+                    <button
+                      type="button"
+                      className="button"
+                      onClick={() => selectPreset("all")}
+                    >
+                      Reset
+                    </button>
+                  )}
+                </div>
+              </div>
+              {dateError && (
+                <p id={dateErrorId} className="alert error" role="alert">
+                  {dateError}
+                </p>
+              )}
+            </form>
+          </section>
+
+          {coreError && (
+            <div className="alert error analytics-error-banner" role="alert">
+              <span>{coreError}</span>
+              <button
+                type="button"
+                className="button"
+                onClick={() => void loadCoreAnalytics()}
+              >
+                Retry analytics
+              </button>
+            </div>
+          )}
+
+          {loadingCore && !overview ? (
+            <p className="muted" role="status">
+              Loading internal workspace analytics…
+            </p>
+          ) : (
+            overview && (
+              <>
+                <div
+                  className="metrics"
+                  aria-label="Workspace overview metrics"
+                >
+                  <section className="metric">
+                    <span>Total content</span>
+                    <b>{overview.content.total}</b>
+                    <small>
+                      Approval rate:{" "}
+                      {formatPercent(overview.content.approvalRatePercent)} ·{" "}
+                      {overview.content.byStatus.ARCHIVED} archived
+                    </small>
+                  </section>
+                  <section className="metric">
+                    <span>Campaigns</span>
+                    <b>{overview.campaigns.total}</b>
+                    <small>Internal rollout plans in window</small>
+                  </section>
+                  <section className="metric">
+                    <span>Active assets</span>
+                    <b>{overview.assets.active}</b>
+                    <small>
+                      {overview.assets.total} total ·{" "}
+                      {formatBytes(overview.assets.totalBytes)}
+                    </small>
+                  </section>
+                  <section className="metric">
+                    <span>Renders approved</span>
+                    <b>{overview.production.renderJobs.approved}</b>
+                    <small>
+                      {overview.production.renderJobs.succeeded} succeeded of{" "}
+                      {overview.production.renderJobs.total} (
+                      {formatPercent(
+                        overview.production.renderJobs.completionRatePercent,
+                      )}
+                      )
+                    </small>
+                  </section>
+                  <section className="metric">
+                    <span>AI generation jobs</span>
+                    <b>{overview.production.aiJobs.total}</b>
+                    <small>
+                      {overview.production.aiJobs.succeeded} succeeded ·{" "}
+                      {formatPercent(
+                        overview.production.aiJobs.completionRatePercent,
+                      )}{" "}
+                      completion
+                    </small>
+                  </section>
+                  <section className="metric">
+                    <span>Publishing pipeline</span>
+                    <b>{overview.publishing.intents.total}</b>
+                    <small>
+                      {overview.publishing.schedules.total} scheduled ·{" "}
+                      {overview.publishing.attempts.confirmed} confirmed ·{" "}
+                      {overview.publishing.activeConnections} connection
+                      {overview.publishing.activeConnections === 1 ? "" : "s"}
+                    </small>
+                  </section>
+                </div>
+
+                <div className="dashboard-grid">
+                  <section
+                    className="panel analytics-panel"
+                    aria-labelledby={workflowHeadingId}
+                  >
+                    <h2 id={workflowHeadingId}>Content workflow</h2>
+                    {workflowTotal > 0 ? (
+                      <>
+                        <div className="workflow-chart">
+                          {(
+                            ["DRAFT", "REVIEW", "APPROVED", "ARCHIVED"] as const
+                          ).map((statusKey) => {
+                            const count = overview.content.byStatus[statusKey];
+                            const pct = Math.round(
+                              (count / workflowTotal) * 100,
+                            );
+                            return (
+                              <div key={statusKey}>
+                                <span>{statusKey.toLowerCase()}</span>
+                                <div aria-hidden="true">
+                                  <i style={{ width: `${pct}%` }} />
+                                </div>
+                                <b>{count}</b>
+                              </div>
+                            );
+                          })}
+                        </div>
+                        {overview.content.byPlatform.length > 0 && (
+                          <div className="analytics-subsection">
+                            <h3>Content by platform</h3>
+                            <ul className="analytics-platform-list">
+                              {overview.content.byPlatform.map((entry) => (
+                                <li key={entry.platform}>
+                                  <span className="pill">
+                                    {entry.platform}: {entry.count}
+                                  </span>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+                      </>
+                    ) : (
+                      <EmptyCard title="No content activity yet">
+                        Create your first draft to see your workflow here.
+                      </EmptyCard>
+                    )}
+                  </section>
+
+                  <section
+                    className="panel analytics-panel"
+                    aria-labelledby={externalHeadingId}
+                  >
+                    <div className="analytics-section-head">
+                      <h2 id={externalHeadingId}>External channels</h2>
+                      <span className="pill">Not connected</span>
+                    </div>
+                    <EmptyCard title="Channel data is unavailable">
+                      {overview.externalMetricsNotice ||
+                        EXTERNAL_ANALYTICS_UNAVAILABLE_NOTICE}
+                    </EmptyCard>
+                  </section>
+                </div>
+              </>
+            )
+          )}
+
+          <section
+            className="panel usage-panel analytics-panel"
+            aria-labelledby={campaignsHeadingId}
+          >
+            <div className="analytics-section-head">
+              <h2 id={campaignsHeadingId}>Campaign performance</h2>
+              {campaigns && (
+                <span className="pill">
+                  Showing {campaigns.items.length} of {campaigns.totalCount}
+                </span>
+              )}
+            </div>
+            {campaigns?.items.length ? (
+              <>
+                <div className="content-table-wrap">
+                  <table
+                    className="content-table"
+                    aria-label="Campaign rollout breakdown"
+                  >
+                    <thead>
+                      <tr>
+                        <th scope="col">Campaign</th>
+                        <th scope="col">Content items</th>
+                        <th scope="col">Approval rate</th>
+                        <th scope="col">Publishing</th>
+                        <th scope="col">Drill-down</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {campaigns.items.map((c) => (
+                        <tr key={c.id}>
+                          <td>
+                            <b>{c.name}</b>
+                            <small>{c.goal}</small>
+                          </td>
+                          <td>
+                            {c.contentTotal}
+                            <small>
+                              {c.statusCounts.DRAFT} draft ·{" "}
+                              {c.statusCounts.REVIEW} review ·{" "}
+                              {c.statusCounts.APPROVED} approved
+                            </small>
+                          </td>
+                          <td>{formatPercent(c.approvalRatePercent)}</td>
+                          <td>
+                            {c.publicationIntentCount} intent
+                            {c.publicationIntentCount === 1 ? "" : "s"}
+                            <small>
+                              {c.confirmedPublicationCount} confirmed
+                            </small>
+                          </td>
+                          <td>
+                            <div className="button-row">
+                              <button
+                                type="button"
+                                className="button"
+                                onClick={() =>
+                                  inspectCampaign(c.id, c.name, "content")
+                                }
+                              >
+                                Inspect content
+                              </button>
+                              <button
+                                type="button"
+                                className="button"
+                                onClick={() =>
+                                  inspectCampaign(c.id, c.name, "publications")
+                                }
+                              >
+                                Inspect publishing
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                {campaigns.nextCursor && (
+                  <div className="analytics-load-more">
+                    <button
+                      type="button"
+                      className="button"
+                      disabled={loadingMoreCampaigns}
+                      onClick={() => void loadMoreCampaigns()}
+                    >
+                      {loadingMoreCampaigns
+                        ? "Loading more campaigns…"
+                        : "Load more campaigns"}
+                    </button>
+                  </div>
+                )}
+              </>
+            ) : (
+              <p className="muted">
+                No campaigns recorded in the selected window.
+              </p>
+            )}
+          </section>
+
+          <section
+            className="panel usage-panel analytics-panel"
+            aria-labelledby={drilldownHeadingId}
+          >
+            <div className="analytics-section-head">
+              <h2
+                id={drilldownHeadingId}
+                ref={drilldownHeadingRef}
+                tabIndex={-1}
+              >
+                Record drill-down
+              </h2>
+              {drilldown && (
+                <span className="pill">
+                  Showing {drilldown.items.length} of {drilldown.totalCount}
+                </span>
+              )}
+            </div>
+
+            <div
+              className="filter-tabs"
+              role="group"
+              aria-label="Analytics drill-down domain"
+            >
+              {ANALYTICS_DOMAINS.map((domainKey) => (
+                <button
+                  key={domainKey}
+                  type="button"
+                  className={
+                    drilldownDomain === domainKey ? "selected" : undefined
+                  }
+                  aria-pressed={drilldownDomain === domainKey}
+                  onClick={() => selectDrilldownDomain(domainKey)}
+                >
+                  {ANALYTICS_DOMAIN_LABELS[domainKey]}
+                </button>
+              ))}
+            </div>
+
+            <div className="analytics-drilldown-filters">
+              <label htmlFor={drilldownStatusId}>
+                Status filter
+                <select
+                  id={drilldownStatusId}
+                  value={drilldownStatus}
+                  onChange={(e) => setDrilldownStatus(e.target.value)}
+                >
+                  <option value="">All statuses</option>
+                  {availableStatuses.map((statusOption) => (
+                    <option key={statusOption} value={statusOption}>
+                      {formatEnumLabel(statusOption)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              {campaignFilterEnabled && (
+                <label htmlFor={drilldownCampaignFilterId}>
+                  Campaign filter
+                  <select
+                    id={drilldownCampaignFilterId}
+                    value={drilldownCampaignId}
+                    onChange={(e) => setDrilldownCampaignId(e.target.value)}
+                  >
+                    <option value="">All campaigns</option>
+                    {campaigns?.items.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+            </div>
+
+            {drilldownError && (
+              <div className="alert error analytics-error-banner" role="alert">
+                <span>{drilldownError}</span>
+                <button
+                  type="button"
+                  className="button"
+                  onClick={() => void loadDrilldown()}
+                >
+                  Retry drill-down
+                </button>
+              </div>
+            )}
+
+            {loadingDrilldown && !drilldown ? (
+              <p className="muted" role="status">
+                Loading {ANALYTICS_DOMAIN_LABELS[drilldownDomain].toLowerCase()}{" "}
+                records…
+              </p>
+            ) : (
+              drilldown && (
+                <>
+                  <DrilldownTable
+                    domain={drilldownDomain}
+                    items={drilldown.items}
+                  />
+                  {drilldown.nextCursor && (
+                    <div className="analytics-load-more">
+                      <button
+                        type="button"
+                        className="button"
+                        disabled={loadingMoreDrilldown}
+                        onClick={() => void loadMoreDrilldown()}
+                      >
+                        {loadingMoreDrilldown
+                          ? "Loading more records…"
+                          : "Load more records"}
+                      </button>
+                    </div>
+                  )}
+                </>
+              )
+            )}
+          </section>
+
+          <AiUsageSection
+            headingId={aiUsageHeadingId}
+            canViewUsage={canViewUsage}
+            aiUsage={aiUsage}
+            loading={loadingCore}
+          />
+        </>
+      )}
+    </div>
+  );
+}
