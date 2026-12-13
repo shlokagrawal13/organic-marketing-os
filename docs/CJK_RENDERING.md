@@ -1,5 +1,9 @@
 # Chinese, Japanese and Korean render text
 
+## EDITOR-01AP test-only decoded variation frames — 2026-12-13
+
+The pinned Japanese font's declared Cmap 14 mappings now have a test-only decoded-video check. It shapes a visibly different non-default glyph for BMP U+FE00 and supplementary U+E0100, rasterizes the trusted glyph-outline SVG with Sharp, encodes a short H.264 video using FFmpeg, and verifies that the decoded alternate frame differs from the base. Declared default pairs decode identically to their base glyph. The test also checks that the product render preflight still rejects the alternate sequences. This is a prerequisite check of the outline/video path, not a production render: it does not exercise the full scene renderer, cache, captions, application UI or physical devices. No variation rendering support is enabled. See `docs/qa/editor01ap-evidence.json`.
+
 ## EDITOR-01AO selector layout and scene-cache prerequisite — 2026-12-13
 
 The existing scene cache serialization now has a directly testable helper. Its version and field order remain unchanged. Focused tests distinguish title and caption text containing U+FE00, U+FE0F, U+E0100 and U+E01EF, as well as font hash, CJK locale and shaping runtime. The pinned Japanese font fixture exercises declared default and explicitly mapped BMP/supplementary selector pairs through shaping, measurement and line layout; undeclared pairs still reject. Product render preflight continues to reject all CJK variation sequences before cache, media or storage work. This prerequisite does not enable variation rendering or establish decoded-frame/device acceptance. See `docs/qa/editor01ao-evidence.json`.

@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "taskId": "EDITOR-01AP",
+  "title": "Test-only decoded CJK variation frames",
+  "recordedLocalDate": "2026-12-13",
+  "status": "implementation_local_verified_ci_pending",
+  "baseCommit": "db8403e85850eb4e32a4b6b8dd7c6efe321e5433",
+  "scope": "Use the pinned Japanese CJK font to verify declared Cmap 14 default and mapped BMP/supplementary variation glyphs through outline SVG, Sharp rasterization, H.264 encode and decoded frames, without enabling product variation rendering.",
+  "localVerification": {
+    "decodedFrameCases": "1/1 passed, covering U+FE00 and U+E0100 across eight short encoded videos",
+    "mappedPairs": "Declared alternate glyph path matches Cmap 14 mapping and decoded frame differs from base by more than 80 pixels at a luminance difference over 24.",
+    "defaultPairs": "Declared default path and decoded frame match the base glyph exactly.",
+    "productVariationPreflight": "same test confirms production render validation rejects both selector pairs",
+    "renderCacheAndLayout": "EDITOR-01AO exact final run #344 remains prior evidence; no cache or layout code changed in AP.",
+    "focusedUnitRegressions": "4/4 AP/AO/linebreak cases passed and existing product fail-closed case passed 1/1",
+    "apiProductionBuild": "passed",
+    "webProductionBuild": "passed",
+    "npmAuditOmitDev": "zero vulnerabilities",
+    "npmAuditFull": "zero vulnerabilities",
+    "prettier": "passed for new test and QA evidence",
+    "gitDiffCheck": "passed"
+  },
+  "safety": {
+    "productVariationRenderingEnabled": false,
+    "applicationRendererBypassed": false,
+    "schemaOrMigrationChanged": false,
+    "realServicesOrVolumesUsedAsFixtures": false,
+    "credentialsOrLiveProvidersUsed": false,
+    "antigravityWorktreesTouched": false
+  },
+  "openGates": [
+    "Exact implementation and final continuity commits require all three CI jobs and all 41 required steps.",
+    "Full-scene render, captions, scene cache, additional fonts/locales and physical-device review remain prerequisites before product variation rendering can be enabled.",
+    "Live-provider, deployed and full-master acceptance remain open; CI verifies fixtures and does not deploy."
+  ]
+}

@@ -1,5 +1,9 @@
 # Video pipeline — 0.9.2
 
+## EDITOR-01AP test-only decoded CJK variation frames - 2026-12-13
+
+The pinned Japanese CJK font fixture now drives declared default and mapped BMP/supplementary variation pairs through the existing glyph-outline SVG path, Sharp rasterization, H.264 encode and FFmpeg frame decode. Tests assert a mapped alternate is visibly distinct from the base and a declared default decodes identically. Product render preflight remains fail-closed for the same variation text. The fixture does not bypass that gate in application code or claim full-scene, caption, cache, device or font-matrix acceptance. See docs/qa/editor01ap-evidence.json.
+
 ## EDITOR-01AO selector layout and cache prerequisite - 2026-12-13
 
 Scene cache identity is now independently testable without changing its serialized fields or version. Tests cover BMP/supplementary CJK selector distinctions in on-screen text and captions, plus font/locale/runtime changes and the unchanged ordinary-scene key. The pinned Japanese font fixture tests default and mapped selector pairs through shaping, measurement and line layout, while missing mappings reject. Product render preflight remains fail-closed for all CJK variation sequences; no rendered output is newly accepted. Windows local FFmpeg lacks librsvg, so the existing render/cache integration assertion awaits the exact Linux CI result. See docs/qa/editor01ao-evidence.json.
