@@ -3,7 +3,7 @@
   "taskId": "EDITOR-01AO",
   "title": "CJK selector layout and scene-cache prerequisite",
   "recordedLocalDate": "2026-12-13",
-  "status": "implementation_exact_ci_verified_continuity_pending",
+  "status": "completed_published_ci_verified_package_paired",
   "baseCommit": "1fcb7d19dce84b80e518d3d5037dc80e8cc6bd0e",
   "scope": "Extract unchanged scene-cache serialization for direct regression coverage; verify declared and absent CJK variation-selector glyph behavior through shaping, measurement and line layout. Keep production variation rendering fail-closed.",
   "localVerification": {
@@ -26,7 +26,7 @@
     "antigravityWorktreesTouched": false
   },
   "openGates": [
-    "Continuity commit needs its own all-three-job/41-step CI and paired external final receipt.",
+    "Full-scene/caption/cache and physical-device CJK variation acceptance remains open; product render gate stays closed.",
     "Decoded-frame and device acceptance must precede any change to the fail-closed CJK variation render gate.",
     "Live-provider, deployed and full-master acceptance remain open; CI verifies fixtures and does not deploy."
   ],
@@ -41,5 +41,17 @@
     "requiredStepsPassed": 41
   },
   "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01ao-source.zip",
-  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/editor01ao-final-ci-receipt.json"
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/editor01ao-final-ci-receipt.json",
+  "finalClosure": {
+    "finalCommit": "db8403e85850eb4e32a4b6b8dd7c6efe321e5433",
+    "finalRunId": 49138091229,
+    "finalRunNumber": 344,
+    "finalRunUrl": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49138091229",
+    "requiredJobsPassed": 3,
+    "requiredStepsPassed": 41,
+    "artifactMetadataRecorded": 4,
+    "artifactBytesAndReportsInspected": false,
+    "sourcePackageAndExternalReceiptPaired": true,
+    "externalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/editor01ao-final-ci-receipt.json"
+  }
 }

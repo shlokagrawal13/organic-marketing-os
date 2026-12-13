@@ -1,7 +1,13 @@
-<!-- EDITOR01AO_CURRENT_START -->
-## Current: EDITOR-01AO CJK selector layout and scene-cache prerequisite - 2026-12-13
+<!-- EDITOR01AP_CURRENT_START -->
+## Current: EDITOR-01AP test-only decoded CJK variation frames - 2026-12-13
 
-Implementation 422fb3c/[run #340](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49131405740) passed all three CI jobs and 41 required steps. The scene-cache key now has an independently testable helper with unchanged serialization; focused checks distinguish BMP/supplementary selectors in titles/captions and verify declared/missing selector pairs through shaping, measurement and layout. Product CJK variation rendering remains fail-closed. Local focused 2/2, preflight 1/1, Fontkit/linebreak 3/3, API/web builds and both zero-vulnerability audits passed. Windows FFmpeg lacks librsvg, so the unchanged full render/cache assertion is covered by Linux CI. The continuity commit and paired external source ZIP/receipt still need their own exact CI; inspect C:/Users/shlok/Desktop/organic-marketing-os-project-files/editor01ao-final-ci-receipt.json for final closure. Decoded frames, real devices, live providers, deployed and full-master acceptance remain open. CI verifies fixtures and does not deploy.
+Implementation ffc6772/[run #346](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49142234104) passed all three jobs and 41 required steps. A test-only pinned Japanese font fixture shapes declared mapped and default BMP/supplementary selectors, rasterizes glyph-outline SVG, encodes short H.264 videos and checks decoded frames. Alternate mapped frames differ from base, while declared defaults match; product render preflight still rejects variation text. Local 4/4 focused tests, 1/1 fail-closed regression, API/web builds, formatting and both zero-vulnerability audits pass. This does not enable variation rendering or prove full-scene/caption/cache/device acceptance. The continuity commit and paired external source ZIP/receipt still need their own exact CI. Live-provider, deployed and full-master acceptance remain open; CI verifies fixtures and does not deploy.
+<!-- EDITOR01AP_CURRENT_END -->
+
+<!-- EDITOR01AO_CURRENT_START -->
+## Completed: EDITOR-01AO CJK selector layout and scene-cache prerequisite - 2026-12-13
+
+Implementation 422fb3c/run #340 and final continuity db8403e/[run #344](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49138091229) each passed all three jobs and 41 required steps. The unchanged scene-cache key has direct BMP/supplementary selector identity tests for title/captions, and pinned Japanese default/mapped/missing pairs pass shaping, measurement and layout checks. The external portable source ZIP and final receipt are paired in organic-marketing-os-project-files. Four final artifact names/sizes/digests were recorded; artifact bytes and embedded reports were not inspected because download returned HTTP 401. Product CJK variation rendering remains fail-closed. Decoded frames, full-scene/caption/cache/device acceptance, live providers, deployment and full-master acceptance remain open. CI verifies fixtures and does not deploy.
 <!-- EDITOR01AO_CURRENT_END -->
 
 <!-- INTEGRATION01C_CURRENT_START -->

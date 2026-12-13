@@ -3,7 +3,7 @@
   "taskId": "EDITOR-01AP",
   "title": "Test-only decoded CJK variation frames",
   "recordedLocalDate": "2026-12-13",
-  "status": "implementation_local_verified_ci_pending",
+  "status": "implementation_exact_ci_verified_continuity_pending",
   "baseCommit": "db8403e85850eb4e32a4b6b8dd7c6efe321e5433",
   "scope": "Use the pinned Japanese CJK font to verify declared Cmap 14 default and mapped BMP/supplementary variation glyphs through outline SVG, Sharp rasterization, H.264 encode and decoded frames, without enabling product variation rendering.",
   "localVerification": {
@@ -29,8 +29,20 @@
     "antigravityWorktreesTouched": false
   },
   "openGates": [
-    "Exact implementation and final continuity commits require all three CI jobs and all 41 required steps.",
+    "Continuity commit needs its own all-three-job/41-step CI and paired external final receipt.",
     "Full-scene render, captions, scene cache, additional fonts/locales and physical-device review remain prerequisites before product variation rendering can be enabled.",
     "Live-provider, deployed and full-master acceptance remain open; CI verifies fixtures and does not deploy."
-  ]
+  ],
+  "implementationCommit": "ffc6772cd55105aa71322e2f5d08833007433771",
+  "implementationCi": {
+    "runNumber": 346,
+    "runId": 49142234104,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49142234104",
+    "headSha": "ffc6772cd55105aa71322e2f5d08833007433771",
+    "conclusion": "success",
+    "requiredJobsPassed": 3,
+    "requiredStepsPassed": 41
+  },
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01ap-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/editor01ap-final-ci-receipt.json"
 }
