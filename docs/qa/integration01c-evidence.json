@@ -132,5 +132,16 @@
       "sizeBytes": 934,
       "digest": "sha256:bd0fd7511e868bdccf598a756d11becdbae765cbbe7777a5ddd09293dff20b75"
     }
-  ]
+  ],
+  "finalClosure": {
+    "finalCommit": "1fcb7d19dce84b80e518d3d5037dc80e8cc6bd0e",
+    "finalRunId": 49008825299,
+    "finalRunNumber": 339,
+    "finalRunUrl": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49008825299",
+    "requiredJobsPassed": 3,
+    "requiredStepsPassed": 41,
+    "artifactZipBytesDigestsCrcsReportsVerified": true,
+    "sourcePackageAndExternalReceiptPaired": true,
+    "externalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration01c-final-ci-receipt.json"
+  }
 }
