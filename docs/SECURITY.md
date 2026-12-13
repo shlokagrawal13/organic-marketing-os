@@ -46,3 +46,10 @@ Authenticated account session controls added under `/api/auth`:
 - `POST /api/auth/change-password` — verifies `currentPassword` against `passwordHash` before checking password difference, validates the new password (`12..128` chars), and inside a single Prisma transaction consumes the active current session, updates `passwordHash`, revokes all peer sessions (purging expired rows and returning active `revokedOtherSessions`), deletes pending `reset` `AuthToken`s, and issues a fresh rotated `HttpOnly` `mos_session` cookie.
 
 All new `DELETE`/`POST` endpoints inherit `installSecurity` (`X-Requested-With: MarketingOS` and `WEB_ORIGIN` checks), `AuthGuard`, and `/api/auth` rate limits (`40` requests/min/IP). Shared checkpoint/handoff files remain untouched for Codex integration.
+
+## SECURITY-01B active session & password rotation UI
+
+Added an accessible account-security section (`apps/web/app/account-security-panel.tsx` and `apps/web/app/account-security-helpers.ts`) inside the Settings workspace (`apps/web/app/workspace.tsx`) for all authenticated workspace roles:
+
+- **Active session management (`GET /api/auth/sessions`, `DELETE /api/auth/sessions/:sessionId`, `POST /api/auth/sessions/revoke-others`)**: lists server-tracked active sessions (`createdAt`, `expiresAt`, and `This browser` badge on the current session) with cursor pagination (`Load more sessions`), disables invalid revocation against the current session, revokes individual peer sessions or all peer sessions cleanly, and preserves keyboard focus when rows unmount.
+- **Password rotation (`POST /api/auth/change-password`)**: validates `12–128` characters, different new password, and matching confirmation with `aria-invalid`, `aria-describedby`, `role="alert"`, and `role="status"` announcements; clears sensitive inputs immediately after rotation, never persists password values to `localStorage`, refreshes the rotated active session list, and supports `200%` text zoom, `320px` mobile reflow, light/dark contrast, and `forced-colors`.

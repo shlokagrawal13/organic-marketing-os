@@ -1950,6 +1950,71 @@ details > .form-grid {
   display: flex;
   margin-top: 1rem;
 }
+.security-panel {
+  margin-top: 1.5rem;
+}
+.security-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  margin-bottom: 1.25rem;
+}
+.security-header h3 {
+  margin: 0 0 0.35rem;
+}
+.security-header p {
+  margin: 0;
+}
+.security-split {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 1.75rem;
+  align-items: start;
+}
+.security-split h4 {
+  margin: 0 0 0.75rem;
+  font-size: 0.95rem;
+}
+.security-sessions-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin-bottom: 0.75rem;
+}
+.security-sessions-head h4 {
+  margin: 0;
+}
+.security-session-row {
+  align-items: center;
+}
+.security-session-row .pill {
+  white-space: normal;
+}
+.security-session-main {
+  display: grid;
+  gap: 0.3rem;
+  min-width: 0;
+}
+.security-session-title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+.security-session-meta {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.security-load-more {
+  margin-top: 0.85rem;
+}
+.security-form {
+  margin-top: 0.75rem;
+}
 .connection-list {
   margin-top: 1.5rem;
   padding-top: 0;
@@ -2100,7 +2165,8 @@ details > .form-grid {
   .page-heading {
     flex-wrap: wrap;
   }
-  .settings-grid {
+  .settings-grid,
+  .security-split {
     grid-template-columns: 1fr;
   }
   .timezone {

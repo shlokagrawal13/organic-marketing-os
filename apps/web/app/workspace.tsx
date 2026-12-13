@@ -51,6 +51,7 @@ import BrandSaveStatus from "./brand-save-status";
 import WorkspaceSettings from "./workspace-settings";
 import NotificationsPanel from "./notifications-panel";
 import { resolveNotificationLink } from "./notification-links";
+import AccountSecurityPanel from "./account-security-panel";
 type Any = Record<string, any>;
 const initialProfile = {
   name: "",
@@ -1784,6 +1785,7 @@ export default function Workspace({
                       </button>
                     </section>
                   </div>
+                  <AccountSecurityPanel onSessionExpired={onReload} />
                   {admin && (
                     <Team base={base} owner={member.role === "OWNER"} />
                   )}
