@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 3,
+  "taskId": "SECURITY-01B",
+  "recordedAtUtc": "2026-12-13T16:15:00Z",
+  "status": "local_verified_ready_for_ci",
+  "scope": {
+    "title": "Accessible Account Sessions & Password Rotation UI over SECURITY-01A API",
+    "routesConsumed": [
+      "GET /api/auth/sessions",
+      "DELETE /api/auth/sessions/:sessionId",
+      "POST /api/auth/sessions/revoke-others",
+      "POST /api/auth/change-password"
+    ],
+    "changedFiles": [
+      "apps/web/app/account-security-helpers.ts",
+      "apps/web/app/account-security-panel.tsx",
+      "apps/web/app/workspace.tsx",
+      "apps/web/app/globals.css",
+      "tests/security-ui.test.ts",
+      "tests/ui/security.spec.ts",
+      "docs/SECURITY.md",
+      "docs/qa/security01b-evidence.json"
+    ]
+  },
+  "behavior": {
+    "sessionsManagementUi": "Renders AccountSecurityPanel inside Settings (apps/web/app/workspace.tsx) for all authenticated workspace roles. Displays total active session count, server-recorded createdAt/expiresAt timestamps, current-browser indicator without invalid self-revoke control, cursor pagination via Load more sessions, single peer session revocation, and bulk Revoke all other sessions with keyboard focus retention when rows unmount.",
+    "passwordRotationUi": "Provides labelled Current password, New password, and Confirm new password inputs with autocomplete hints, aria-describedby policy hint, client and server field-level aria-invalid mapping, role=alert error banners, role=status rotation announcements, immediate clearing of password state after rotation, zero localStorage persistence of credentials, and live refresh of the rotated session inventory.",
+    "accessibilityAndResponsive": "Meets WCAG AA contrast in light and dark themes inside the panel, supports 200% text zoom and 320px viewport reflow without horizontal overflow, and preserves explicit focus and pill borders under forced-colors."
+  },
+  "local": {
+    "taskId": "SECURITY-01B",
+    "unitFocused": {
+      "files": ["tests/security-ui.test.ts", "tests/security.test.ts"],
+      "passed": 8,
+      "failed": 0,
+      "skipped": 0
+    },
+    "browserIsolated": {
+      "file": "tests/ui/security.spec.ts",
+      "browser": "Chrome headless via isolated PGlite WASM socket + Redis + Next.js loopback ports",
+      "passed": 3,
+      "failed": 0
+    },
+    "prismaGenerate": true,
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "diffCheck": true,
+    "productionAuditVulnerabilities": 0,
+    "allDependencyAuditVulnerabilities": 0
+  },
+  "preserved": {
+    "pr13Through18AndWorktreesUntouched": true,
+    "backendAuthRoutesUnchanged": true,
+    "sharedHandoffFilesUntouched": true,
+    "realEnvironmentAndDockerServicesUntouched": true
+  },
+  "limitations": [
+    "Real screen-reader assistive-tech narration, MFA/SSO, password strength zxcvbn heuristics, and device IP/GeoIP tracking remain outside SECURITY-01B.",
+    "Windows Docker services occupy 3000/4000/5433/6380; full Linux Playwright regression, native upgrades, Compose, and PITR recovery run on GitHub Actions CI."
+  ]
+}
