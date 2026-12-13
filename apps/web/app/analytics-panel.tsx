@@ -8,7 +8,10 @@ import {
   EXTERNAL_ANALYTICS_UNAVAILABLE_NOTICE,
   buildAnalyticsQueryString,
   buildAnalyticsReportPayload,
+  buildCoreAnalyticsScopeKey,
+  buildDrilldownAnalyticsScopeKey,
   buildPresetDateRange,
+  canExportAnalyticsReport,
   canReadAiUsageAnalytics,
   canReadInternalAnalytics,
   formatBytes,
@@ -439,8 +442,13 @@ export default function AnalyticsPanel({
   base: string;
   role: string;
 }) {
-  const canRead = canReadInternalAnalytics(role);
-  const canViewUsage = canReadAiUsageAnalytics(role);
+  const roleCanRead = canReadInternalAnalytics(role);
+  const roleCanViewUsage = canReadAiUsageAnalytics(role);
+
+  const [accessRevoked, setAccessRevoked] = useState(false);
+  const [aiUsageRevoked, setAiUsageRevoked] = useState(false);
+  const canRead = roleCanRead && !accessRevoked;
+  const canViewUsage = roleCanViewUsage && !aiUsageRevoked && canRead;
 
   const [draftRange, setDraftRange] = useState({ startDate: "", endDate: "" });
   const [appliedRange, setAppliedRange] = useState({
@@ -452,14 +460,16 @@ export default function AnalyticsPanel({
   >("all");
   const [dateError, setDateError] = useState("");
 
-  const [overview, setOverview] = useState<AnalyticsOverview | null>(null);
-  const [campaigns, setCampaigns] = useState<AnalyticsCampaignsResponse | null>(
-    null,
-  );
-  const [aiUsage, setAiUsage] = useState<AnalyticsAiUsageResponse | null>(null);
-  const [drilldown, setDrilldown] = useState<AnalyticsDrilldownResponse | null>(
-    null,
-  );
+  const [coreSnapshot, setCoreSnapshot] = useState<{
+    scopeKey: string;
+    overview: AnalyticsOverview;
+    campaigns: AnalyticsCampaignsResponse;
+    aiUsage: AnalyticsAiUsageResponse | null;
+  } | null>(null);
+  const [drilldownSnapshot, setDrilldownSnapshot] = useState<{
+    scopeKey: string;
+    data: AnalyticsDrilldownResponse;
+  } | null>(null);
 
   const [drilldownDomain, setDrilldownDomain] =
     useState<AnalyticsDomain>("content");
@@ -473,6 +483,8 @@ export default function AnalyticsPanel({
 
   const [coreError, setCoreError] = useState("");
   const [drilldownError, setDrilldownError] = useState("");
+  const [campaignMoreError, setCampaignMoreError] = useState("");
+  const [drilldownMoreError, setDrilldownMoreError] = useState("");
   const [announcement, setAnnouncement] = useState("");
 
   const coreGeneration = useRef(0);
@@ -481,6 +493,7 @@ export default function AnalyticsPanel({
   const drilldownController = useRef<AbortController | null>(null);
   const campaignMoreController = useRef<AbortController | null>(null);
   const drilldownMoreController = useRef<AbortController | null>(null);
+  const previousBase = useRef(base);
 
   const drilldownHeadingRef = useRef<HTMLHeadingElement>(null);
 
@@ -495,43 +508,132 @@ export default function AnalyticsPanel({
   const drilldownCampaignFilterId = useId();
   const aiUsageHeadingId = useId();
 
-  useEffect(() => {
-    setDraftRange({ startDate: "", endDate: "" });
-    setAppliedRange({ startDate: "", endDate: "" });
-    setActivePreset("all");
-    setDateError("");
-    setDrilldownDomain("content");
-    setDrilldownStatus("");
-    setDrilldownCampaignId("");
-    setOverview(null);
-    setCampaigns(null);
-    setAiUsage(null);
-    setDrilldown(null);
+  const appliedStartDate = appliedRange.startDate;
+  const appliedEndDate = appliedRange.endDate;
+
+  const currentCoreScopeKey = buildCoreAnalyticsScopeKey(base, role, {
+    startDate: appliedStartDate,
+    endDate: appliedEndDate,
+  });
+  const currentDrilldownScopeKey = buildDrilldownAnalyticsScopeKey({
+    base,
+    role,
+    appliedRange: { startDate: appliedStartDate, endDate: appliedEndDate },
+    domain: drilldownDomain,
+    status: drilldownStatus,
+    campaignId: drilldownCampaignId,
+  });
+
+  const overview =
+    canRead && coreSnapshot?.scopeKey === currentCoreScopeKey
+      ? coreSnapshot.overview
+      : null;
+  const campaigns =
+    canRead && coreSnapshot?.scopeKey === currentCoreScopeKey
+      ? coreSnapshot.campaigns
+      : null;
+  const aiUsage =
+    canViewUsage && coreSnapshot?.scopeKey === currentCoreScopeKey
+      ? coreSnapshot.aiUsage
+      : null;
+  const drilldown =
+    canRead && drilldownSnapshot?.scopeKey === currentDrilldownScopeKey
+      ? drilldownSnapshot.data
+      : null;
+
+  const cancelAllInFlight = useCallback(() => {
+    coreController.current?.abort();
+    coreController.current = null;
+    drilldownController.current?.abort();
+    drilldownController.current = null;
+    campaignMoreController.current?.abort();
+    campaignMoreController.current = null;
+    drilldownMoreController.current?.abort();
+    drilldownMoreController.current = null;
+    setLoadingMoreCampaigns(false);
+    setLoadingMoreDrilldown(false);
+  }, []);
+
+  const revokeAccessState = useCallback(() => {
+    coreGeneration.current++;
+    drilldownGeneration.current++;
+    cancelAllInFlight();
+    setAccessRevoked(true);
+    setAiUsageRevoked(true);
+    setCoreSnapshot(null);
+    setDrilldownSnapshot(null);
+    setLoadingCore(false);
+    setLoadingDrilldown(false);
     setCoreError("");
     setDrilldownError("");
-    setAnnouncement("");
-  }, [base]);
+    setCampaignMoreError("");
+    setDrilldownMoreError("");
+  }, [cancelAllInFlight]);
+
+  useEffect(() => {
+    const baseChanged = previousBase.current !== base;
+    previousBase.current = base;
+    cancelAllInFlight();
+    setAccessRevoked(false);
+    setAiUsageRevoked(false);
+    setCoreSnapshot(null);
+    setDrilldownSnapshot(null);
+    setCoreError("");
+    setDrilldownError("");
+    setCampaignMoreError("");
+    setDrilldownMoreError("");
+    if (baseChanged) {
+      setDraftRange({ startDate: "", endDate: "" });
+      setAppliedRange({ startDate: "", endDate: "" });
+      setActivePreset("all");
+      setDateError("");
+      setDrilldownDomain("content");
+      setDrilldownStatus("");
+      setDrilldownCampaignId("");
+      setAnnouncement("");
+    }
+  }, [base, cancelAllInFlight, role]);
 
   const loadCoreAnalytics = useCallback(async () => {
-    if (!canRead) {
+    if (!roleCanRead || accessRevoked) {
+      campaignMoreController.current?.abort();
+      campaignMoreController.current = null;
+      setLoadingMoreCampaigns(false);
       setLoadingCore(false);
+      setCoreSnapshot(null);
       return;
     }
     const generation = ++coreGeneration.current;
     coreController.current?.abort();
     campaignMoreController.current?.abort();
+    campaignMoreController.current = null;
     const controller = new AbortController();
     coreController.current = controller;
 
+    const scopeKey = buildCoreAnalyticsScopeKey(base, role, {
+      startDate: appliedStartDate,
+      endDate: appliedEndDate,
+    });
+    const fetchUsage = roleCanViewUsage && !aiUsageRevoked;
+
+    setLoadingMoreCampaigns(false);
+    setCampaignMoreError("");
+    setCoreSnapshot(null);
     setLoadingCore(true);
     setCoreError("");
-    const windowQuery = buildAnalyticsQueryString(appliedRange);
+
+    const windowQuery = buildAnalyticsQueryString({
+      startDate: appliedStartDate,
+      endDate: appliedEndDate,
+    });
     const campaignsQuery = buildAnalyticsQueryString({
-      ...appliedRange,
+      startDate: appliedStartDate,
+      endDate: appliedEndDate,
       take: CAMPAIGNS_PAGE_TAKE,
     });
 
     try {
+      let usageForbiddenDuringFetch = false;
       const [nextOverview, nextCampaigns, nextAiUsage] = await Promise.all([
         api(
           `${base}/analytics/overview${windowQuery}`,
@@ -545,49 +647,103 @@ export default function AnalyticsPanel({
           undefined,
           controller.signal,
         ),
-        canViewUsage
+        fetchUsage
           ? api(
               `${base}/analytics/ai-usage${windowQuery}`,
               "GET",
               undefined,
               controller.signal,
-            )
+            ).catch((err) => {
+              if ((err as { status?: number })?.status === 403) {
+                usageForbiddenDuringFetch = true;
+                return null;
+              }
+              throw err;
+            })
           : Promise.resolve(null),
       ]);
-      if (generation !== coreGeneration.current) return;
-      setOverview(nextOverview);
-      setCampaigns(nextCampaigns);
-      setAiUsage(nextAiUsage);
+      if (controller.signal.aborted || generation !== coreGeneration.current) {
+        return;
+      }
+      if (usageForbiddenDuringFetch) {
+        setAiUsageRevoked(true);
+      }
+      setCoreSnapshot({
+        scopeKey,
+        overview: nextOverview,
+        campaigns: nextCampaigns,
+        aiUsage: usageForbiddenDuringFetch ? null : nextAiUsage,
+      });
     } catch (err) {
       if (
         (err as Error)?.name === "AbortError" ||
+        controller.signal.aborted ||
         generation !== coreGeneration.current
       ) {
+        return;
+      }
+      const status = (err as { status?: number })?.status;
+      if (status === 403 || status === 404) {
+        revokeAccessState();
         return;
       }
       setCoreError(
         (err as Error).message || "Unable to load internal analytics.",
       );
     } finally {
-      if (generation === coreGeneration.current) setLoadingCore(false);
+      if (coreController.current === controller) {
+        coreController.current = null;
+      }
+      if (generation === coreGeneration.current) {
+        setLoadingCore(false);
+      }
     }
-  }, [appliedRange, base, canRead, canViewUsage]);
+  }, [
+    accessRevoked,
+    aiUsageRevoked,
+    appliedEndDate,
+    appliedStartDate,
+    base,
+    revokeAccessState,
+    role,
+    roleCanRead,
+    roleCanViewUsage,
+  ]);
 
   const loadDrilldown = useCallback(async () => {
-    if (!canRead) {
+    if (!roleCanRead || accessRevoked) {
+      drilldownMoreController.current?.abort();
+      drilldownMoreController.current = null;
+      setLoadingMoreDrilldown(false);
       setLoadingDrilldown(false);
+      setDrilldownSnapshot(null);
       return;
     }
     const generation = ++drilldownGeneration.current;
     drilldownController.current?.abort();
     drilldownMoreController.current?.abort();
+    drilldownMoreController.current = null;
     const controller = new AbortController();
     drilldownController.current = controller;
 
+    const scopeKey = buildDrilldownAnalyticsScopeKey({
+      base,
+      role,
+      appliedRange: { startDate: appliedStartDate, endDate: appliedEndDate },
+      domain: drilldownDomain,
+      status: drilldownStatus,
+      campaignId: drilldownCampaignId,
+    });
+
+    setLoadingMoreDrilldown(false);
+    setDrilldownMoreError("");
+    setDrilldownSnapshot(null);
     setLoadingDrilldown(true);
     setDrilldownError("");
+
     const query = buildAnalyticsQueryString({
-      ...appliedRange,
+      startDate: appliedStartDate,
+      endDate: appliedEndDate,
       domain: drilldownDomain,
       status: drilldownStatus || undefined,
       campaignId: drilldownCampaignId || undefined,
@@ -601,30 +757,48 @@ export default function AnalyticsPanel({
         undefined,
         controller.signal,
       );
-      if (generation !== drilldownGeneration.current) return;
-      setDrilldown(next);
+      if (
+        controller.signal.aborted ||
+        generation !== drilldownGeneration.current
+      ) {
+        return;
+      }
+      setDrilldownSnapshot({ scopeKey, data: next });
     } catch (err) {
       if (
         (err as Error)?.name === "AbortError" ||
+        controller.signal.aborted ||
         generation !== drilldownGeneration.current
       ) {
+        return;
+      }
+      const status = (err as { status?: number })?.status;
+      if (status === 403 || status === 404) {
+        revokeAccessState();
         return;
       }
       setDrilldownError(
         (err as Error).message || "Unable to load drill-down records.",
       );
     } finally {
+      if (drilldownController.current === controller) {
+        drilldownController.current = null;
+      }
       if (generation === drilldownGeneration.current) {
         setLoadingDrilldown(false);
       }
     }
   }, [
-    appliedRange,
+    accessRevoked,
+    appliedEndDate,
+    appliedStartDate,
     base,
-    canRead,
     drilldownCampaignId,
     drilldownDomain,
     drilldownStatus,
+    revokeAccessState,
+    role,
+    roleCanRead,
   ]);
 
   useEffect(() => {
@@ -632,7 +806,10 @@ export default function AnalyticsPanel({
     return () => {
       coreGeneration.current++;
       coreController.current?.abort();
+      coreController.current = null;
       campaignMoreController.current?.abort();
+      campaignMoreController.current = null;
+      setLoadingMoreCampaigns(false);
     };
   }, [loadCoreAnalytics]);
 
@@ -641,20 +818,32 @@ export default function AnalyticsPanel({
     return () => {
       drilldownGeneration.current++;
       drilldownController.current?.abort();
+      drilldownController.current = null;
       drilldownMoreController.current?.abort();
+      drilldownMoreController.current = null;
+      setLoadingMoreDrilldown(false);
     };
   }, [loadDrilldown]);
 
   async function loadMoreCampaigns() {
-    if (!campaigns?.nextCursor || loadingMoreCampaigns) return;
+    if (
+      !canRead ||
+      !campaigns?.nextCursor ||
+      loadingMoreCampaigns ||
+      loadingCore
+    )
+      return;
     const generation = coreGeneration.current;
+    const expectedScopeKey = currentCoreScopeKey;
     campaignMoreController.current?.abort();
     const controller = new AbortController();
     campaignMoreController.current = controller;
     setLoadingMoreCampaigns(true);
+    setCampaignMoreError("");
     try {
       const query = buildAnalyticsQueryString({
-        ...appliedRange,
+        startDate: appliedStartDate,
+        endDate: appliedEndDate,
         cursor: campaigns.nextCursor,
         take: CAMPAIGNS_PAGE_TAKE,
       });
@@ -664,39 +853,68 @@ export default function AnalyticsPanel({
         undefined,
         controller.signal,
       );
-      if (generation !== coreGeneration.current) return;
-      setCampaigns((previous) =>
-        previous
+      if (
+        controller.signal.aborted ||
+        generation !== coreGeneration.current ||
+        campaignMoreController.current !== controller
+      ) {
+        return;
+      }
+      setCoreSnapshot((previous) =>
+        previous && previous.scopeKey === expectedScopeKey
           ? {
-              ...next,
-              items: [...previous.items, ...next.items],
+              ...previous,
+              campaigns: {
+                ...next,
+                items: [...previous.campaigns.items, ...next.items],
+              },
             }
-          : next,
+          : previous,
       );
     } catch (err) {
       if (
-        (err as Error)?.name !== "AbortError" &&
-        generation === coreGeneration.current
+        (err as Error)?.name === "AbortError" ||
+        controller.signal.aborted ||
+        generation !== coreGeneration.current ||
+        campaignMoreController.current !== controller
       ) {
-        setCoreError((err as Error).message);
+        return;
       }
+      const status = (err as { status?: number })?.status;
+      if (status === 403 || status === 404) {
+        revokeAccessState();
+        return;
+      }
+      setCampaignMoreError(
+        (err as Error).message || "Unable to load more campaigns.",
+      );
     } finally {
-      if (generation === coreGeneration.current) {
+      if (campaignMoreController.current === controller) {
+        campaignMoreController.current = null;
         setLoadingMoreCampaigns(false);
       }
     }
   }
 
   async function loadMoreDrilldown() {
-    if (!drilldown?.nextCursor || loadingMoreDrilldown) return;
+    if (
+      !canRead ||
+      !drilldown?.nextCursor ||
+      loadingMoreDrilldown ||
+      loadingDrilldown
+    )
+      return;
     const generation = drilldownGeneration.current;
+    const expectedScopeKey = currentDrilldownScopeKey;
     drilldownMoreController.current?.abort();
     const controller = new AbortController();
     drilldownMoreController.current = controller;
     setLoadingMoreDrilldown(true);
+    setDrilldownMoreError("");
     try {
       const query = buildAnalyticsQueryString({
-        ...appliedRange,
+        startDate: appliedStartDate,
+        endDate: appliedEndDate,
         domain: drilldownDomain,
         status: drilldownStatus || undefined,
         campaignId: drilldownCampaignId || undefined,
@@ -709,24 +927,44 @@ export default function AnalyticsPanel({
         undefined,
         controller.signal,
       );
-      if (generation !== drilldownGeneration.current) return;
-      setDrilldown((previous) =>
-        previous
+      if (
+        controller.signal.aborted ||
+        generation !== drilldownGeneration.current ||
+        drilldownMoreController.current !== controller
+      ) {
+        return;
+      }
+      setDrilldownSnapshot((previous) =>
+        previous && previous.scopeKey === expectedScopeKey
           ? {
-              ...next,
-              items: [...previous.items, ...next.items],
+              ...previous,
+              data: {
+                ...next,
+                items: [...previous.data.items, ...next.items],
+              },
             }
-          : next,
+          : previous,
       );
     } catch (err) {
       if (
-        (err as Error)?.name !== "AbortError" &&
-        generation === drilldownGeneration.current
+        (err as Error)?.name === "AbortError" ||
+        controller.signal.aborted ||
+        generation !== drilldownGeneration.current ||
+        drilldownMoreController.current !== controller
       ) {
-        setDrilldownError((err as Error).message);
+        return;
       }
+      const status = (err as { status?: number })?.status;
+      if (status === 403 || status === 404) {
+        revokeAccessState();
+        return;
+      }
+      setDrilldownMoreError(
+        (err as Error).message || "Unable to load more records.",
+      );
     } finally {
-      if (generation === drilldownGeneration.current) {
+      if (drilldownMoreController.current === controller) {
+        drilldownMoreController.current = null;
         setLoadingMoreDrilldown(false);
       }
     }
@@ -800,6 +1038,42 @@ export default function AnalyticsPanel({
   const availableStatuses = getDomainStatuses(drilldownDomain);
   const campaignFilterEnabled = supportsCampaignFilter(drilldownDomain);
   const workflowTotal = overview?.content.total ?? 0;
+  const canExport = canExportAnalyticsReport({
+    role,
+    accessRevoked,
+    aiUsagePermitted: canViewUsage,
+    appliedRange: { startDate: appliedStartDate, endDate: appliedEndDate },
+    drilldownDomain,
+    loadingCore,
+    loadingDrilldown,
+    loadingMoreCampaigns,
+    loadingMoreDrilldown,
+    coreError,
+    drilldownError,
+    campaignMoreError,
+    drilldownMoreError,
+    dateError,
+    overview,
+    campaigns,
+    aiUsage,
+    drilldown,
+  });
+
+  function handleExportReport() {
+    if (!canExport) return;
+    const payload = buildAnalyticsReportPayload({
+      role,
+      accessRevoked,
+      aiUsagePermitted: canViewUsage,
+      appliedRange: { startDate: appliedStartDate, endDate: appliedEndDate },
+      drilldownDomain,
+      overview,
+      campaigns,
+      aiUsage,
+      drilldown,
+    });
+    download("workspace-report.json", payload);
+  }
 
   return (
     <div className="analytics-workspace">
@@ -816,8 +1090,8 @@ export default function AnalyticsPanel({
             performance appears only when a source is connected.
           </p>
         </div>
-        <div className="button-row">
-          {canRead && (
+        {canRead && (
+          <div className="button-row">
             <button
               type="button"
               className="button"
@@ -830,28 +1104,17 @@ export default function AnalyticsPanel({
               <RefreshCw size={16} aria-hidden="true" />
               Refresh
             </button>
-          )}
-          <button
-            type="button"
-            className="button"
-            onClick={() =>
-              download(
-                "workspace-report.json",
-                buildAnalyticsReportPayload({
-                  role,
-                  appliedRange,
-                  overview,
-                  campaigns,
-                  aiUsage,
-                  drilldown,
-                }),
-              )
-            }
-          >
-            <Download size={16} aria-hidden="true" />
-            Export report
-          </button>
-        </div>
+            <button
+              type="button"
+              className="button"
+              disabled={!canExport}
+              onClick={handleExportReport}
+            >
+              <Download size={16} aria-hidden="true" />
+              Export report
+            </button>
+          </div>
+        )}
       </div>
 
       {!canRead ? (
@@ -1206,12 +1469,28 @@ export default function AnalyticsPanel({
                     </tbody>
                   </table>
                 </div>
+                {campaignMoreError && (
+                  <div
+                    className="alert error analytics-error-banner"
+                    role="alert"
+                  >
+                    <span>{campaignMoreError}</span>
+                    <button
+                      type="button"
+                      className="button"
+                      disabled={loadingMoreCampaigns}
+                      onClick={() => void loadMoreCampaigns()}
+                    >
+                      Retry load more campaigns
+                    </button>
+                  </div>
+                )}
                 {campaigns.nextCursor && (
                   <div className="analytics-load-more">
                     <button
                       type="button"
                       className="button"
-                      disabled={loadingMoreCampaigns}
+                      disabled={loadingMoreCampaigns || loadingCore}
                       onClick={() => void loadMoreCampaigns()}
                     >
                       {loadingMoreCampaigns
@@ -1328,12 +1607,28 @@ export default function AnalyticsPanel({
                     domain={drilldownDomain}
                     items={drilldown.items}
                   />
+                  {drilldownMoreError && (
+                    <div
+                      className="alert error analytics-error-banner"
+                      role="alert"
+                    >
+                      <span>{drilldownMoreError}</span>
+                      <button
+                        type="button"
+                        className="button"
+                        disabled={loadingMoreDrilldown}
+                        onClick={() => void loadMoreDrilldown()}
+                      >
+                        Retry load more records
+                      </button>
+                    </div>
+                  )}
                   {drilldown.nextCursor && (
                     <div className="analytics-load-more">
                       <button
                         type="button"
                         className="button"
-                        disabled={loadingMoreDrilldown}
+                        disabled={loadingMoreDrilldown || loadingDrilldown}
                         onClick={() => void loadMoreDrilldown()}
                       >
                         {loadingMoreDrilldown

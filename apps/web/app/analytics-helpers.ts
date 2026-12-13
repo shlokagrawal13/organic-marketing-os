@@ -384,14 +384,193 @@ export function formatDateRangeSummary(
   return `Through ${end}`;
 }
 
-export function buildAnalyticsReportPayload(input: {
+export function toExpectedAnalyticsWindow(appliedRange: {
+  startDate: string;
+  endDate: string;
+}): AnalyticsWindow {
+  return {
+    startDate: appliedRange.startDate
+      ? (toIsoWindowBoundary(appliedRange.startDate, "start") ?? null)
+      : null,
+    endDate: appliedRange.endDate
+      ? (toIsoWindowBoundary(appliedRange.endDate, "end") ?? null)
+      : null,
+  };
+}
+
+function isoDatesEqual(
+  a: string | null | undefined,
+  b: string | null,
+): boolean {
+  const normA = a ?? null;
+  if (normA === b) return true;
+  if (normA === null || b === null) return false;
+  const parsedA = Date.parse(normA);
+  const parsedB = Date.parse(b);
+  return (
+    Number.isFinite(parsedA) && Number.isFinite(parsedB) && parsedA === parsedB
+  );
+}
+
+export function analyticsWindowsMatch(
+  actual: AnalyticsWindow | undefined,
+  expected: AnalyticsWindow,
+): boolean {
+  if (!actual) return false;
+  return (
+    isoDatesEqual(actual.startDate, expected.startDate) &&
+    isoDatesEqual(actual.endDate, expected.endDate)
+  );
+}
+
+export function buildCoreAnalyticsScopeKey(
+  base: string,
+  role: string,
+  appliedRange: { startDate: string; endDate: string },
+): string {
+  return `${base}\u0000${role}\u0000${appliedRange.startDate}\u0000${appliedRange.endDate}`;
+}
+
+export function buildDrilldownAnalyticsScopeKey(params: {
+  base: string;
   role: string;
   appliedRange: { startDate: string; endDate: string };
+  domain: AnalyticsDomain;
+  status: string;
+  campaignId: string;
+}): string {
+  const effectiveCampaignId = supportsCampaignFilter(params.domain)
+    ? params.campaignId
+    : "";
+  return [
+    params.base,
+    params.role,
+    params.appliedRange.startDate,
+    params.appliedRange.endDate,
+    params.domain,
+    params.status,
+    effectiveCampaignId,
+  ].join("\u0000");
+}
+
+export interface AnalyticsExportCheckInput {
+  role: string;
+  accessRevoked?: boolean;
+  aiUsagePermitted?: boolean;
+  appliedRange: { startDate: string; endDate: string };
+  drilldownDomain: AnalyticsDomain;
+  loadingCore: boolean;
+  loadingDrilldown: boolean;
+  loadingMoreCampaigns: boolean;
+  loadingMoreDrilldown: boolean;
+  coreError: string;
+  drilldownError: string;
+  campaignMoreError?: string;
+  drilldownMoreError?: string;
+  dateError: string;
+  overview: AnalyticsOverview | null;
+  campaigns: AnalyticsCampaignsResponse | null;
+  aiUsage: AnalyticsAiUsageResponse | null;
+  drilldown: AnalyticsDrilldownResponse | null;
+}
+
+export function canExportAnalyticsReport(
+  input: AnalyticsExportCheckInput,
+): boolean {
+  if (!canReadInternalAnalytics(input.role) || input.accessRevoked) {
+    return false;
+  }
+  if (
+    input.loadingCore ||
+    input.loadingDrilldown ||
+    input.loadingMoreCampaigns ||
+    input.loadingMoreDrilldown
+  ) {
+    return false;
+  }
+  if (
+    input.coreError ||
+    input.drilldownError ||
+    input.campaignMoreError ||
+    input.drilldownMoreError ||
+    input.dateError
+  ) {
+    return false;
+  }
+  if (!input.overview || !input.campaigns || !input.drilldown) {
+    return false;
+  }
+  const usageAllowed =
+    canReadAiUsageAnalytics(input.role) && input.aiUsagePermitted !== false;
+  if (usageAllowed && !input.aiUsage) {
+    return false;
+  }
+  const expectedWindow = toExpectedAnalyticsWindow(input.appliedRange);
+  if (
+    !analyticsWindowsMatch(input.overview.window, expectedWindow) ||
+    !analyticsWindowsMatch(input.campaigns.window, expectedWindow) ||
+    !analyticsWindowsMatch(input.drilldown.window, expectedWindow)
+  ) {
+    return false;
+  }
+  if (
+    usageAllowed &&
+    !analyticsWindowsMatch(input.aiUsage?.window, expectedWindow)
+  ) {
+    return false;
+  }
+  if (input.drilldown.domain !== input.drilldownDomain) {
+    return false;
+  }
+  return true;
+}
+
+export function buildAnalyticsReportPayload(input: {
+  role: string;
+  accessRevoked?: boolean;
+  aiUsagePermitted?: boolean;
+  appliedRange: { startDate: string; endDate: string };
+  drilldownDomain?: AnalyticsDomain;
   overview: AnalyticsOverview | null;
   campaigns: AnalyticsCampaignsResponse | null;
   aiUsage: AnalyticsAiUsageResponse | null;
   drilldown: AnalyticsDrilldownResponse | null;
 }) {
+  if (!canReadInternalAnalytics(input.role) || input.accessRevoked) {
+    throw new Error("Analytics export is not permitted for this role.");
+  }
+  const expectedWindow = toExpectedAnalyticsWindow(input.appliedRange);
+  const usageAllowed =
+    canReadAiUsageAnalytics(input.role) && input.aiUsagePermitted !== false;
+
+  if (
+    !input.overview ||
+    !input.campaigns ||
+    !input.drilldown ||
+    (usageAllowed && !input.aiUsage)
+  ) {
+    throw new Error(
+      "Analytics report is incomplete for the current selection.",
+    );
+  }
+  if (
+    !analyticsWindowsMatch(input.overview.window, expectedWindow) ||
+    !analyticsWindowsMatch(input.campaigns.window, expectedWindow) ||
+    !analyticsWindowsMatch(input.drilldown.window, expectedWindow) ||
+    (usageAllowed &&
+      !analyticsWindowsMatch(input.aiUsage?.window, expectedWindow))
+  ) {
+    throw new Error("Analytics data does not match the selected date window.");
+  }
+  if (
+    input.drilldownDomain &&
+    input.drilldown.domain !== input.drilldownDomain
+  ) {
+    throw new Error(
+      "Drill-down data does not match the selected analytics domain.",
+    );
+  }
+
   return {
     readOnly: true,
     scope: "internal-workspace-analytics",
@@ -399,25 +578,18 @@ export function buildAnalyticsReportPayload(input: {
     role: input.role,
     externalAnalyticsAvailable: false,
     externalMetricsNotice:
-      input.overview?.externalMetricsNotice ??
+      input.overview.externalMetricsNotice ??
       EXTERNAL_ANALYTICS_UNAVAILABLE_NOTICE,
-    window: {
-      startDate: input.appliedRange.startDate
-        ? (toIsoWindowBoundary(input.appliedRange.startDate, "start") ?? null)
-        : null,
-      endDate: input.appliedRange.endDate
-        ? (toIsoWindowBoundary(input.appliedRange.endDate, "end") ?? null)
-        : null,
-    },
+    window: expectedWindow,
     limits: {
-      campaignsPageTake: input.campaigns?.take ?? 25,
-      drilldownPageTake: input.drilldown?.take ?? 15,
-      campaignsLoaded: input.campaigns?.items.length ?? 0,
-      drilldownLoaded: input.drilldown?.items.length ?? 0,
+      campaignsPageTake: input.campaigns.take ?? 25,
+      drilldownPageTake: input.drilldown.take ?? 15,
+      campaignsLoaded: input.campaigns.items.length,
+      drilldownLoaded: input.drilldown.items.length,
     },
     overview: input.overview,
     campaigns: input.campaigns,
-    aiUsage: input.aiUsage,
+    aiUsage: usageAllowed ? input.aiUsage : null,
     drilldown: input.drilldown,
   };
 }

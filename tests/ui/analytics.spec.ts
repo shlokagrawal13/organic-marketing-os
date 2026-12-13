@@ -33,6 +33,23 @@ async function setupUserSession(
   return user;
 }
 
+async function readDownloadedReport(page: Page) {
+  const downloadPromise = page.waitForEvent("download");
+  await page
+    .getByRole("button", { name: "Export report", exact: true })
+    .click();
+  const downloaded = await downloadPromise;
+  expect(downloaded.suggestedFilename()).toBe("workspace-report.json");
+  const stream = await downloaded.createReadStream();
+  const chunks: Buffer[] = [];
+  if (stream) {
+    for await (const chunk of stream) {
+      chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+    }
+  }
+  return JSON.parse(Buffer.concat(chunks).toString("utf8"));
+}
+
 async function openPerformanceView(page: Page, mobile = false) {
   await page.goto("/");
   if (mobile) {
@@ -416,21 +433,8 @@ test("ANALYTICS-01B: interactive overview, campaign pagination, drill-down focus
   await expect(startInput).not.toHaveAttribute("aria-invalid", "true");
   await page.getByRole("button", { name: "All time" }).click();
 
-  // Report download & zero-secret DOM/export assertion
-  const downloadPromise = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Export report" }).click();
-  const downloaded = await downloadPromise;
-  expect(downloaded.suggestedFilename()).toBe("workspace-report.json");
-  const stream = await downloaded.createReadStream();
-  const chunks: Buffer[] = [];
-  if (stream) {
-    for await (const chunk of stream) {
-      chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
-    }
-  }
-  const reportJson = Buffer.concat(chunks).toString("utf8");
-  expect(reportJson).not.toContain(secretMarker);
-  const parsedReport = JSON.parse(reportJson);
+  const parsedReport = await readDownloadedReport(page);
+  expect(JSON.stringify(parsedReport)).not.toContain(secretMarker);
   expect(parsedReport.readOnly).toBe(true);
   expect(parsedReport.externalAnalyticsAvailable).toBe(false);
   expect(parsedReport.overview.campaigns.total).toBe(12);
@@ -512,8 +516,11 @@ test("ANALYTICS-01B: honors role gating for CREATOR/CLIENT and empty workspace s
     ),
   ).toBeVisible();
   await expect(page.locator("main .alert.error")).toHaveCount(0);
+  const creatorReport = await readDownloadedReport(page);
+  expect(creatorReport.aiUsage).toBeNull();
+  expect(creatorReport.role).toBe("CREATOR");
 
-  // 3. CLIENT sees notice cleanly with zero failed analytics requests
+  // 3. CLIENT sees notice cleanly with zero failed analytics requests and no Export button
   await setupUserSession(page, org.id, "CLIENT");
   await openPerformanceView(page);
   await expect(
@@ -524,6 +531,338 @@ test("ANALYTICS-01B: honors role gating for CREATOR/CLIENT and empty workspace s
   await expect(
     page.getByRole("heading", { name: "Channel data is unavailable" }),
   ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Export report", exact: true }),
+  ).toHaveCount(0);
   await expect(page.locator("main .alert.error")).toHaveCount(0);
   expect(forbiddenResponses).toEqual([]);
+});
+
+test("ANALYTICS-01B regression: clears stale data on delayed/failed filters, blocks stale export, and resets cancelled pagination", async ({
+  page,
+}) => {
+  test.setTimeout(120000);
+  await resetFixtureRateBudget();
+
+  const org = await db.organization.create({
+    data: { name: "Analytics Regression QA Org", timezone: "UTC" },
+  });
+  orgs.push(org.id);
+
+  const owner = await setupUserSession(page, org.id, "OWNER");
+
+  for (let i = 1; i <= 12; i += 1) {
+    await db.campaign.create({
+      data: {
+        organizationId: org.id,
+        name: `Regression Campaign ${String(i).padStart(2, "0")}`,
+        goal: `Regression goal ${i}`,
+        audience: "Creators",
+        createdAt: new Date(Date.now() - i * 30_000),
+      },
+    });
+  }
+
+  for (let i = 1; i <= 16; i += 1) {
+    await db.contentItem.create({
+      data: {
+        ...draft,
+        organizationId: org.id,
+        title: `Recent Regression Item ${String(i).padStart(2, "0")}`,
+        platform: "LinkedIn",
+        format: "Text",
+        status: i % 2 === 0 ? "APPROVED" : "DRAFT",
+        createdBy: owner.id,
+        createdAt: new Date(Date.now() - i * 15_000),
+      },
+    });
+  }
+
+  await db.contentItem.create({
+    data: {
+      ...draft,
+      organizationId: org.id,
+      title: "Historical Legacy Post",
+      platform: "YouTube",
+      format: "Video",
+      status: "APPROVED",
+      createdBy: owner.id,
+      createdAt: new Date(Date.now() - 25 * 86_400_000),
+    },
+  });
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await openPerformanceView(page);
+
+  const exportBtn = page.getByRole("button", {
+    name: "Export report",
+    exact: true,
+  });
+  await expect(exportBtn).toBeEnabled();
+  await expect(page.getByLabel("Workspace overview metrics")).toContainText(
+    "17",
+  );
+  await expect(page.getByText("Showing 10 of 12")).toBeVisible();
+
+  // Hold campaign page-2 cursor fetch, then interrupt via "Last 7 days"
+  let releaseCursorRoute: (() => void) | null = null;
+  let stallCampaignCursor = true;
+  await page.route(
+    "**/api/workspaces/*/analytics/campaigns*",
+    async (route) => {
+      const url = route.request().url();
+      if (stallCampaignCursor && url.includes("cursor=")) {
+        stallCampaignCursor = false;
+        await new Promise<void>((resolve) => {
+          releaseCursorRoute = resolve;
+        });
+        try {
+          await route.abort();
+        } catch {}
+        return;
+      }
+      await route.continue();
+    },
+  );
+
+  let releaseOverviewRoute: (() => void) | null = null;
+  let failFilteredOverview = true;
+  await page.route("**/api/workspaces/*/analytics/overview*", async (route) => {
+    const url = route.request().url();
+    if (failFilteredOverview && url.includes("startDate=")) {
+      failFilteredOverview = false;
+      await new Promise<void>((resolve) => {
+        releaseOverviewRoute = resolve;
+      });
+      try {
+        await route.fulfill({
+          status: 500,
+          contentType: "application/json",
+          body: JSON.stringify({
+            error: { message: "Simulated filtered overview failure." },
+          }),
+        });
+      } catch {}
+      return;
+    }
+    await route.continue();
+  });
+
+  const loadMoreCampaignsBtn = page.getByRole("button", {
+    name: /Load more campaigns|Loading more campaigns/,
+  });
+  await loadMoreCampaignsBtn.click();
+  await expect(
+    page.getByRole("button", { name: "Loading more campaigns…" }),
+  ).toBeDisabled();
+  await expect(exportBtn).toBeDisabled();
+
+  // Trigger date filter while pagination is still open -> old data must clear & Export disabled
+  await page.getByRole("button", { name: "Last 7 days", exact: true }).click();
+  releaseCursorRoute?.();
+  await expect(page.getByLabel("Workspace overview metrics")).toHaveCount(0);
+  await expect(exportBtn).toBeDisabled();
+
+  // Release delayed overview failure -> alert renders, stale data stays cleared, Export disabled
+  releaseOverviewRoute?.();
+  await expect(
+    page.getByText("Simulated filtered overview failure."),
+  ).toBeVisible();
+  await expect(page.getByLabel("Workspace overview metrics")).toHaveCount(0);
+  await expect(page.getByText("Showing 10 of 12")).toHaveCount(0);
+  await expect(exportBtn).toBeDisabled();
+
+  // Retry succeeds -> recent-only metrics (16), cancelled pagination button is re-enabled and usable
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+  await page
+    .getByRole("button", { name: "Retry analytics", exact: true })
+    .click();
+  await expect(page.getByLabel("Workspace overview metrics")).toContainText(
+    "16",
+  );
+  await expect(exportBtn).toBeEnabled();
+
+  const refreshedLoadMoreCampaigns = page.getByRole("button", {
+    name: "Load more campaigns",
+    exact: true,
+  });
+  await expect(refreshedLoadMoreCampaigns).toBeEnabled();
+  await refreshedLoadMoreCampaigns.click();
+  await expect(page.getByText("Showing 12 of 12")).toBeVisible();
+
+  // Hold drill-down cursor pagination, cancel with status filter, then test failed pagination retry
+  let releaseDrilldownCursor: (() => void) | null = null;
+  let drilldownCursorMode: "stall" | "fail" | "pass" = "stall";
+  await page.route(
+    "**/api/workspaces/*/analytics/drilldown*",
+    async (route) => {
+      const url = route.request().url();
+      if (url.includes("cursor=")) {
+        if (drilldownCursorMode === "stall") {
+          drilldownCursorMode = "fail";
+          await new Promise<void>((resolve) => {
+            releaseDrilldownCursor = resolve;
+          });
+          try {
+            await route.abort();
+          } catch {}
+          return;
+        }
+        if (drilldownCursorMode === "fail") {
+          drilldownCursorMode = "pass";
+          await route.fulfill({
+            status: 500,
+            contentType: "application/json",
+            body: JSON.stringify({
+              error: { message: "Simulated drilldown page error." },
+            }),
+          });
+          return;
+        }
+      }
+      await route.continue();
+    },
+  );
+
+  await expect(page.getByText("Showing 15 of 16")).toBeVisible();
+  await page
+    .getByRole("button", { name: "Load more records", exact: true })
+    .click();
+  await expect(
+    page.getByRole("button", { name: "Loading more records…" }),
+  ).toBeDisabled();
+  await expect(exportBtn).toBeDisabled();
+
+  // Cancel by changing status filter -> stale content table disappears immediately during load
+  await page.getByLabel("Status filter").selectOption("DRAFT");
+  releaseDrilldownCursor?.();
+  await expect(page.getByText("Showing 8 of 8")).toBeVisible();
+  await page.getByLabel("Status filter").selectOption("");
+  await expect(page.getByText("Showing 15 of 16")).toBeVisible();
+
+  // Cancelled pagination must leave Load more records enabled; next attempt simulates HTTP 500
+  const loadMoreDrilldown = page.getByRole("button", {
+    name: "Load more records",
+    exact: true,
+  });
+  await expect(loadMoreDrilldown).toBeEnabled();
+  await loadMoreDrilldown.click();
+  await expect(page.getByText("Simulated drilldown page error.")).toBeVisible();
+  await expect(exportBtn).toBeDisabled();
+
+  // Retry succeeds -> shows 16 of 16 and re-enables Export report for the active Last 7 days window
+  await page
+    .getByRole("button", { name: "Retry load more records", exact: true })
+    .click();
+  await expect(page.getByText("Showing 16 of 16")).toBeVisible();
+  await expect(exportBtn).toBeEnabled();
+
+  const report = await readDownloadedReport(page);
+  expect(report.window.startDate).not.toBeNull();
+  expect(report.overview.content.total).toBe(16);
+  expect(report.campaigns.items).toHaveLength(12);
+  expect(report.drilldown.items).toHaveLength(16);
+});
+
+test("ANALYTICS-01B regression: live role downgrade clears stale AI usage, metrics, and export without reload", async ({
+  page,
+}) => {
+  test.setTimeout(120000);
+  await resetFixtureRateBudget();
+
+  const org = await db.organization.create({
+    data: { name: "Analytics Live Role QA Org", timezone: "UTC" },
+  });
+  orgs.push(org.id);
+
+  const owner = await setupUserSession(page, org.id, "OWNER");
+  await db.contentItem.create({
+    data: {
+      ...draft,
+      organizationId: org.id,
+      title: "Role Check Content",
+      platform: "LinkedIn",
+      format: "Text",
+      status: "APPROVED",
+      createdBy: owner.id,
+    },
+  });
+  const aiJob = await db.aIJob.create({
+    data: {
+      organizationId: org.id,
+      actorId: owner.id,
+      requestKey: randomUUID(),
+      task: "content",
+      input: { prompt: "role check" },
+      status: "SUCCEEDED",
+      attempts: 1,
+    },
+  });
+  await db.aIUsage.create({
+    data: {
+      organizationId: org.id,
+      jobId: aiJob.id,
+      provider: "openai",
+      model: "gpt-4.1",
+      qualityTier: "standard",
+      inputTokens: 200,
+      outputTokens: 100,
+      estimatedCostUsd: 0.005,
+      latencyMs: 300,
+      success: true,
+    },
+  });
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await openPerformanceView(page);
+
+  await expect(
+    page.getByRole("table", {
+      name: "AI usage breakdown by provider and model",
+    }),
+  ).toContainText("openai / gpt-4.1");
+  const exportBtn = page.getByRole("button", {
+    name: "Export report",
+    exact: true,
+  });
+  await expect(exportBtn).toBeEnabled();
+
+  // Downgrade OWNER -> CREATOR in PostgreSQL without leaving Performance or reloading page
+  await db.membership.update({
+    where: {
+      userId_organizationId: { userId: owner.id, organizationId: org.id },
+    },
+    data: { role: "CREATOR" },
+  });
+  await page.getByRole("button", { name: "Refresh", exact: true }).click();
+  await expect(
+    page.getByText(
+      "Provider cost and token usage analytics are restricted to Owner, Admin, and Analyst roles.",
+    ),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("table", {
+      name: "AI usage breakdown by provider and model",
+    }),
+  ).toHaveCount(0);
+
+  const downgradedCreatorReport = await readDownloadedReport(page);
+  expect(downgradedCreatorReport.aiUsage).toBeNull();
+  expect(downgradedCreatorReport.overview.content.total).toBe(1);
+
+  // Downgrade CREATOR -> CLIENT in PostgreSQL without reloading page
+  await db.membership.update({
+    where: {
+      userId_organizationId: { userId: owner.id, organizationId: org.id },
+    },
+    data: { role: "CLIENT" },
+  });
+  await page.getByRole("button", { name: "Refresh", exact: true }).click();
+  await expect(
+    page.getByText(
+      "Internal workspace production analytics are restricted to Owner, Admin, Editor, Creator, and Analyst roles.",
+    ),
+  ).toBeVisible();
+  await expect(page.getByLabel("Workspace overview metrics")).toHaveCount(0);
+  await expect(exportBtn).toHaveCount(0);
 });
