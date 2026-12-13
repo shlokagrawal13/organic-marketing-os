@@ -1,0 +1,76 @@
+{
+  "schemaVersion": 3,
+  "taskId": "RESEARCH-01J",
+  "recordedAtUtc": "2026-12-12T17:58:00Z",
+  "status": "local_verified_ready_for_ci",
+  "scope": {
+    "title": "Read-Only Strategy Recommendation Lineage & Stale Research-Context Summary API",
+    "routes": [
+      "GET /api/workspaces/:organizationId/research/strategy-lineage",
+      "GET /api/workspaces/:organizationId/research/strategy-lineage/:jobId"
+    ],
+    "requirementsBasis": [
+      "docs/MASTER_SPEC.md sections 17-19 (strategy explanations, research knowledge feeding strategy, never present stale information as current)",
+      "docs/REQUIREMENTS_MATRIX.md rows 17-18 and docs/TASK_BOARD.md RESEARCH-01 ready_for_local_work",
+      "docs/STRATEGY_REFERENCE_REVIEW.md and docs/RESEARCH_STRATEGY_CONTEXT.md (preserving frozen history and point-in-time human approvals while surfacing post-capture/post-approval source drift)"
+    ],
+    "changedFiles": [
+      "packages/core/research-lineage.ts",
+      "apps/api/src/research-lineage.ts",
+      "apps/api/src/research.ts",
+      "tests/research-lineage.test.ts",
+      "tests/integration/research-lineage.test.ts",
+      "docs/STRATEGY_RESEARCH_LINEAGE.md",
+      "docs/qa/research01j-evidence.json"
+    ]
+  },
+  "behavior": {
+    "routeOrderingAndSchema": "Registered static @Get(\"strategy-lineage\") and @Get(\"strategy-lineage/:jobId\") before @Get(\":id\") in ResearchController without modifying apps/api/src/main.ts, apps/api/src/ai.ts, or prisma/schema.prisma.",
+    "tenantRoleAndIsolation": "Guarded by TenantGuard (401 unauthenticated, 404 cross-tenant). Read-only access for workspace roles (OWNER, ADMIN, EDITOR, CREATOR, ANALYST) with zero AuditLog mutations and rejection of write methods. Non-strategy jobs and cross-tenant jobs return 404; foreign/missing cursors return empty results.",
+    "liveDriftAndLineageEvaluation": "Reconstructs validated frozen/queue research evidence, fails closed on tampered/foreign snapshots (INVALID_SNAPSHOT) and legacy pre-snapshot jobs (LEGACY_NOT_CAPTURED), re-evaluates captured and cited sources at read time against ResearchRecord rows (CURRENT, STALE_EXPIRED including 30-day age and ended inclusive local seasonal windows, REVISED_SINCE_CAPTURE, WITHDRAWN_OR_UNAUTHORIZED, HISTORICAL_SCOPE, UNREVIEWED, MODIFIED_OR_INVALID, MISSING_OR_DELETED), and maps per-recommendation lineage (CURRENT_VERIFIED_REFS, STALE_OR_DRIFTED_REFS, ASSUMPTION_NO_SOURCES, BLOCKED_REFERENCES) while keeping historical approvals unrevoked.",
+    "redactionAndBoundaries": "Excludes runToken, brandContext, frozenContext, passwordHash, tokenHash, ciphertexts, outputKey, creativeDna, approvedContent, and unapproved/edited live ResearchRecord bodies via explicit projections and findForbiddenStrategyLineageFields."
+  },
+  "local": {
+    "taskId": "RESEARCH-01J",
+    "unitFocused": {
+      "files": [
+        "tests/research-lineage.test.ts",
+        "tests/research.test.ts",
+        "tests/research-context.test.ts",
+        "tests/strategy-references.test.ts",
+        "tests/research-insight.test.ts",
+        "tests/research-seasonal.test.ts",
+        "tests/research-industry.test.ts",
+        "tests/workspace-search.test.ts"
+      ],
+      "passed": 58,
+      "failed": 0,
+      "skipped": 0
+    },
+    "httpIsolated": {
+      "file": "tests/integration/research-lineage.test.ts",
+      "database": "isolated PGlite WASM socket on ephemeral loopback port with full migrations",
+      "redis": "isolated local redis-server on ephemeral loopback port",
+      "passed": 1,
+      "failed": 0
+    },
+    "prismaGenerate": true,
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "diffCheck": true,
+    "productionAuditVulnerabilities": 0
+  },
+  "preserved": {
+    "pr13Through17AndWorktreesUntouched": true,
+    "editorAndFontkitUntouched": true,
+    "sharedHandoffFilesUntouched": true,
+    "realEnvironmentAndDockerServicesUntouched": true,
+    "liveProvidersUsed": false,
+    "factualQualityClaimed": false
+  },
+  "limitations": [
+    "No Prisma schema migration, live research ingestion adapter, frontend UI view, or automatic revocation of point-in-time historical human approvals.",
+    "Lexical excerpt matching and source freshness drift do not verify external URL reachability, factual truth, semantic entailment, relevance, or live-model quality.",
+    "Windows Docker services occupy 3000/4000/5433/6380; full Playwright/native upgrade/Compose/recovery suite runs on Linux GitHub Actions CI."
+  ]
+}
