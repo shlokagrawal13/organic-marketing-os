@@ -1,12 +1,18 @@
 {
   "schemaVersion": 1,
   "taskId": "CONTENT-01B",
-  "recordedAtUtc": "2026-12-14T22:30:00Z",
-  "status": "implementation_verified_locally_pending_ci_inspection",
+  "recordedAtUtc": "2026-12-14T22:52:00Z",
+  "status": "completed_published_exact_ci_verified",
   "scope": {
     "title": "Workspace Calendar & Approval-Readiness UI wired to CONTENT-01A",
     "baseCommit": "e71637f",
-    "branch": "content-01b",
+    "pullRequest": {
+      "number": 22,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/pull/22",
+      "branch": "content-01b",
+      "draft": true,
+      "merged": false
+    },
     "routesConsumed": ["GET /api/workspaces/:organizationId/content/calendar"],
     "changedFiles": [
       "apps/web/app/content-calendar-helpers.ts",
@@ -55,6 +61,69 @@
     "productionAuditVulnerabilities": 0,
     "totalAuditVulnerabilities": 0
   },
+  "ci": {
+    "implementationCi": {
+      "commit": "bf05819d449261e5522b421fc7ecad02f7b5512f",
+      "pushRun": {
+        "runId": 49409064875,
+        "runNumber": 361,
+        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49409064875",
+        "status": "completed",
+        "conclusion": "success",
+        "requiredJobsPassed": 3,
+        "requiredStepsPassed": 41,
+        "jobs": [
+          {
+            "name": "Native populated upgrade and migration recovery",
+            "id": 152079066278,
+            "passedSteps": 11,
+            "requiredSteps": 11
+          },
+          {
+            "name": "Disposable Compose and native restore",
+            "id": 152079066783,
+            "passedSteps": 8,
+            "requiredSteps": 8
+          },
+          {
+            "name": "Native application verification",
+            "id": 152079066903,
+            "passedSteps": 22,
+            "requiredSteps": 22
+          }
+        ]
+      },
+      "pullRequestRun": {
+        "runId": 49409078498,
+        "runNumber": 362,
+        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49409078498",
+        "status": "completed",
+        "conclusion": "success",
+        "requiredJobsPassed": 3,
+        "requiredStepsPassed": 41,
+        "jobs": [
+          {
+            "name": "Native populated upgrade and migration recovery",
+            "id": 152079114282,
+            "passedSteps": 11,
+            "requiredSteps": 11
+          },
+          {
+            "name": "Disposable Compose and native restore",
+            "id": 152079114894,
+            "passedSteps": 8,
+            "requiredSteps": 8
+          },
+          {
+            "name": "Native application verification",
+            "id": 152079114953,
+            "passedSteps": 22,
+            "requiredSteps": 22
+          }
+        ]
+      }
+    }
+  },
   "preserved": {
     "openDraftPr21Untouched": true,
     "mergedPrs13Through20Untouched": true,
@@ -65,6 +134,6 @@
   },
   "limitations": [
     "Real screen-reader and physical assistive-device testing remain manual gates.",
-    "Full cross-suite CI (native upgrade, compose restore, and full Playwright matrix) runs on GitHub Actions upon branch push and PR open."
+    "Windows Docker services remain untouched; full cross-suite native upgrade, Compose restore, and native application Playwright verification passed on GitHub Actions."
   ]
 }
