@@ -7,6 +7,8 @@ import { create } from "fontkit";
 import sharp from "sharp";
 import { sceneSchema } from "../packages/core/ai";
 import { glyphOverlaySvg } from "../packages/core/render-glyph-overlay";
+import { layoutRenderText } from "../packages/core/render-text-layout";
+import { renderTextAreas } from "../packages/core/render-text-placement";
 import {
   createRenderFontPlan,
   readRenderFont,
@@ -21,10 +23,18 @@ import { cjkFontPath } from "./fixtures/cjk-batch";
 const width = 256;
 const height = 256;
 const options = renderOptions.parse({ cjkLanguage: "ja" });
+const captionWidth = 720;
+const captionHeight = 1280;
+const captionOptions = renderOptions.parse({
+  aspect: "9:16",
+  captions: true,
+  cjkLanguage: "ja",
+  textPlacement: "device-safe-v1",
+});
 
 test(
   "declared CJK selector outlines survive video encode and decoded frames",
-  { timeout: 120000 },
+  { timeout: 180000 },
   async (t) => {
     const bytes = await readRenderFont(cjkFontPath("jp"));
     const face = create(bytes) as any;
@@ -33,8 +43,38 @@ test(
     t.after(() => rm(dir, { recursive: true, force: true }));
     const ffmpeg = process.env.FFMPEG_PATH || "ffmpeg";
 
-    async function decodedFrame(text: string, name: string) {
-      const svg = glyphOverlaySvg(text, plan, 0, 140, width, height, false);
+    async function decodedFrame(
+      text: string,
+      name: string,
+      placement: "title" | "caption" = "title",
+    ) {
+      const isCaption = placement === "caption";
+      const frameWidth = isCaption ? captionWidth : width;
+      const frameHeight = isCaption ? captionHeight : height;
+      const area = isCaption
+        ? renderTextAreas(captionOptions, frameWidth, frameHeight)?.caption
+        : undefined;
+      const fontSize = isCaption
+        ? layoutRenderText(
+            text,
+            "CJK caption fixture",
+            plan,
+            frameWidth,
+            frameHeight,
+            Math.round(Math.min(frameWidth, frameHeight) / 25),
+            area,
+          ).fontSize
+        : 140;
+      const svg = glyphOverlaySvg(
+        text,
+        plan,
+        0,
+        fontSize,
+        frameWidth,
+        frameHeight,
+        isCaption,
+        area,
+      );
       const png = join(dir, `${name}.png`);
       const video = join(dir, `${name}.mp4`);
       const frame = join(dir, `${name}.gray`);
@@ -80,11 +120,23 @@ test(
         { timeout: 30000 },
       );
       const pixels = await readFile(frame);
-      assert.equal(pixels.length, width * height);
+      assert.equal(pixels.length, frameWidth * frameHeight);
       assert.ok(
         pixels.some((value) => value > 210),
         `${name}: glyph not visible`,
       );
+      if (area) {
+        let inside = 0;
+        let outside = 0;
+        for (let index = 0; index < pixels.length; index++) {
+          if (pixels[index] <= 210) continue;
+          const y = Math.floor(index / frameWidth);
+          if (y >= area.top && y < area.bottom) inside++;
+          else outside++;
+        }
+        assert.ok(inside > 0, `${name}: caption glyph not visible in its area`);
+        assert.equal(outside, 0, `${name}: caption glyph escaped its area`);
+      }
       return pixels;
     }
 
@@ -123,6 +175,25 @@ test(
         differentPixels > 80,
         `U+${selector.toString(16)}: decoded alternate silently reused the base glyph`,
       );
+      const plainCaption = await decodedFrame(
+        baseText,
+        `caption-base-${selector}`,
+        "caption",
+      );
+      const alternateCaption = await decodedFrame(
+        alternateText,
+        `caption-mapped-${selector}`,
+        "caption",
+      );
+      const differentCaptionPixels = plainCaption.reduce(
+        (count, value, index) =>
+          count + Number(Math.abs(value - alternateCaption[index]) > 24),
+        0,
+      );
+      assert.ok(
+        differentCaptionPixels > 20,
+        `U+${selector.toString(16)}: decoded caption silently reused the base glyph`,
+      );
 
       const range = record.defaultUVS.find((item: any) =>
         Array.from(
@@ -148,6 +219,19 @@ test(
         await decodedFrame(defaultText, `default-base-${selector}`),
         "declared default pair has the same decoded frame",
       );
+      assert.deepEqual(
+        await decodedFrame(
+          defaultVariant,
+          `caption-default-${selector}`,
+          "caption",
+        ),
+        await decodedFrame(
+          defaultText,
+          `caption-default-base-${selector}`,
+          "caption",
+        ),
+        "declared default pair has the same decoded caption frame",
+      );
       const blockedScene = sceneSchema.parse({
         id: `selector-${selector}`,
         purpose: "",
@@ -165,6 +249,17 @@ test(
         () => validateRenderScenes([blockedScene], options),
         /CJK variation sequences outside current font acceptance/,
       );
+      for (const caption of [alternateText, defaultVariant]) {
+        assert.throws(
+          () =>
+            validateRenderScenes(
+              [{ ...blockedScene, onScreenText: "", caption }],
+              captionOptions,
+            ),
+          /CJK variation sequences outside current font acceptance/,
+          "product caption preflight remains fail-closed",
+        );
+      }
     }
   },
 );
