@@ -1,5 +1,8 @@
 "use client";
-import { strategyResearchCategories, ResearchSelection } from "../../../packages/core/research-selection";
+import {
+  strategyResearchCategories,
+  ResearchSelection,
+} from "../../../packages/core/research-selection";
 import { useState, useEffect, useCallback, useRef } from "react";
 import {
   Plus,
@@ -166,7 +169,9 @@ export default function ContentWorkspace({
     [month, setMonth] = useState(
       new Date(new Date().getFullYear(), new Date().getMonth(), 1),
     );
-  const [researchSelection, setResearchSelection] = useState<ResearchSelection>({ categories: [], market: "", language: "" });
+  const [researchSelection, setResearchSelection] = useState<ResearchSelection>(
+    { categories: [], market: "", language: "" },
+  );
   const campaignDialog = useRef<HTMLDialogElement>(null);
   const campaignFormRef = useRef<HTMLFormElement>(null);
   const newCampaignBtnRef = useRef<HTMLButtonElement>(null);
@@ -195,9 +200,7 @@ export default function ContentWorkspace({
     id: string;
     position: "before" | "after";
   } | null>(null);
-  const [sceneReorderAnnouncement, setSceneReorderAnnouncement] = useState(
-    "",
-  );
+  const [sceneReorderAnnouncement, setSceneReorderAnnouncement] = useState("");
   const [notificationAiJob, setNotificationAiJob] = useState<{
     base: string;
     id: string;
@@ -228,7 +231,9 @@ export default function ContentWorkspace({
         const updated = {
           ...data.item,
           campaign:
-            campaigns.find(campaign => campaign.id === data.item.campaignId) || null,
+            campaigns.find(
+              (campaign) => campaign.id === data.item.campaignId,
+            ) || null,
         };
         const exists = previous.some((item) => item.id === data.item.id);
         const next = exists
@@ -237,7 +242,8 @@ export default function ContentWorkspace({
             )
           : [updated, ...previous];
         return next.sort(
-          (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),
+          (a, b) =>
+            new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),
         );
       });
       if (!detail?.item.id) setTotal((total) => total + 1);
@@ -249,7 +255,9 @@ export default function ContentWorkspace({
     try {
       const [c, ca, j, s, a] = await Promise.all([
         api(base + "/content?take=100"),
-        initialCampaignId ? api(base + "/campaigns/" + initialCampaignId).then(c => [c]) : api(base + "/campaigns"),
+        initialCampaignId
+          ? api(base + "/campaigns/" + initialCampaignId).then((c) => [c])
+          : api(base + "/campaigns"),
         api(base + "/ai/jobs"),
         api(base + "/ai/status"),
         api(base + "/assets?take=100"),
@@ -286,19 +294,28 @@ export default function ContentWorkspace({
     if (!initialContentId) return;
     let active = true;
     const generation = ++selectionGeneration.current;
-    api(base + "/content/" + initialContentId).then(data => {
-      if (!active || generation !== selectionGeneration.current) return;
-      setDetail(data); setDraft(pick(data.item)); hydrateClaimResolutions(data); setDirty(false);
-    }).catch(e => { if (active && generation === selectionGeneration.current) setError((e as Error).message); });
-    return () => { active = false; };
+    api(base + "/content/" + initialContentId)
+      .then((data) => {
+        if (!active || generation !== selectionGeneration.current) return;
+        setDetail(data);
+        setDraft(pick(data.item));
+        hydrateClaimResolutions(data);
+        setDirty(false);
+      })
+      .catch((e) => {
+        if (active && generation === selectionGeneration.current)
+          setError((e as Error).message);
+      });
+    return () => {
+      active = false;
+    };
   }, [base, initialContentId]);
   useEffect(() => {
     if (!initialAiJobId) return;
     let active = true;
     api(base + "/ai/jobs/" + initialAiJobId)
       .then((job) => {
-        if (active)
-          setNotificationAiJob({ base, id: initialAiJobId, job });
+        if (active) setNotificationAiJob({ base, id: initialAiJobId, job });
       })
       .catch((e) => {
         if (active) setError((e as Error).message);
@@ -412,9 +429,8 @@ export default function ContentWorkspace({
       const bounds = target.getBoundingClientRect();
       return {
         id: targetId,
-        position: (y < bounds.top + bounds.height / 2
-          ? "before"
-          : "after") as "before" | "after",
+        position: (y < bounds.top + bounds.height / 2 ? "before" : "after") as
+          "before" | "after",
       };
     }
     function onPointerMove(event: PointerEvent) {
@@ -431,8 +447,7 @@ export default function ContentWorkspace({
       event.preventDefault();
       const target = dropTargetAt(event.clientX, event.clientY, drag.id);
       setSceneDropTarget((previous) =>
-        previous?.id === target?.id &&
-        previous?.position === target?.position
+        previous?.id === target?.id && previous?.position === target?.position
           ? previous
           : target,
       );
@@ -1042,7 +1057,9 @@ export default function ContentWorkspace({
                                   edit("scenes", scenes);
                                   if (index - 1 === 0) {
                                     requestAnimationFrame(() =>
-                                      sceneActionRefs.current[s.id]?.later?.focus(),
+                                      sceneActionRefs.current[
+                                        s.id
+                                      ]?.later?.focus(),
                                     );
                                   }
                                 }}
@@ -1069,7 +1086,9 @@ export default function ContentWorkspace({
                                   edit("scenes", scenes);
                                   if (index + 1 === scenes.length - 1) {
                                     requestAnimationFrame(() =>
-                                      sceneActionRefs.current[s.id]?.earlier?.focus(),
+                                      sceneActionRefs.current[
+                                        s.id
+                                      ]?.earlier?.focus(),
                                     );
                                   }
                                 }}
@@ -1118,7 +1137,9 @@ export default function ContentWorkspace({
                                   );
                                   requestAnimationFrame(() => {
                                     if (nextSceneId) {
-                                      sceneActionRefs.current[nextSceneId]?.remove?.focus();
+                                      sceneActionRefs.current[
+                                        nextSceneId
+                                      ]?.remove?.focus();
                                     } else {
                                       addSceneBtnRef.current?.focus();
                                     }
@@ -1479,9 +1500,9 @@ export default function ContentWorkspace({
                       <p className="small-copy">
                         Resolve every detected claim for this exact revision.
                         Evidence must use a public HTTPS source checked within
-                        the last 30 days.
-                        Source links are saved in the workspace but excluded
-                        from publication snapshots and audit details.
+                        the last 30 days. Source links are saved in the
+                        workspace but excluded from publication snapshots and
+                        audit details.
                       </p>
                       {detail.claimPolicy.claims.map(
                         (claim: Any, index: number) => {
@@ -1868,7 +1889,10 @@ export default function ContentWorkspace({
                     </p>
                   ) : visible.length ? (
                     <div className="content-table-wrap">
-                      <table className="content-table" aria-label="Content items">
+                      <table
+                        className="content-table"
+                        aria-label="Content items"
+                      >
                         <thead>
                           <tr>
                             <th scope="col">Content</th>
@@ -2080,7 +2104,14 @@ export default function ContentWorkspace({
                 </button>
               </div>
               <div className="campaign-grid">
-                {initialCampaignId && <button className="button" onClick={() => onNavigate("campaigns")}>Show all campaigns</button>}
+                {initialCampaignId && (
+                  <button
+                    className="button"
+                    onClick={() => onNavigate("campaigns")}
+                  >
+                    Show all campaigns
+                  </button>
+                )}
                 {campaigns.map((c) => (
                   <section className="panel campaign-card" key={c.id}>
                     <div className="section-top">
@@ -2210,7 +2241,11 @@ export default function ContentWorkspace({
                       {error}
                     </div>
                   )}
-                  <button type="submit" className="button primary" disabled={busy}>
+                  <button
+                    type="submit"
+                    className="button primary"
+                    disabled={busy}
+                  >
                     Create campaign
                   </button>
                 </form>
@@ -2261,17 +2296,84 @@ export default function ContentWorkspace({
                     required
                     placeholder="Create a 30-second Instagram Reel introducing our new product…"
                   />
-                  {task === "strategy" && <fieldset disabled={busy || !editable} className="research-selection">
-                    <legend>Research selection</legend>
-                    <p className="field-help">Blank filters include all values. Market and language match whole labels, ignoring case. Up to 10 eligible reviewed sources are captured from the latest 100 matching records; no matches means missing research.</p>
-                    <label>Research categories<select multiple aria-label="Research categories" value={researchSelection.categories}
-                      onChange={e => setResearchSelection({ ...researchSelection, categories: Array.from(e.target.selectedOptions, o => o.value) as ResearchSelection["categories"] })}>
-                      {strategyResearchCategories.map(category => <option key={category} value={category}>{category}</option>)}
-                    </select></label>
-                    <label>Research market<input maxLength={100} value={researchSelection.market} onChange={e => setResearchSelection({ ...researchSelection, market: e.target.value })} placeholder="All markets" /></label>
-                    <label>Research language<input maxLength={80} value={researchSelection.language} onChange={e => setResearchSelection({ ...researchSelection, language: e.target.value })} placeholder="All languages" /></label>
-                    <button type="button" className="button" onClick={() => setResearchSelection({ categories: [], market: "", language: "" })}>Clear research filters</button>
-                  </fieldset>}
+                  {task === "strategy" && (
+                    <fieldset
+                      disabled={busy || !editable}
+                      className="research-selection"
+                    >
+                      <legend>Research selection</legend>
+                      <p className="field-help">
+                        Blank filters include all values. Market and language
+                        match whole labels, ignoring case. Up to 10 eligible
+                        reviewed sources are captured from the latest 100
+                        matching records; no matches means missing research.
+                      </p>
+                      <label>
+                        Research categories
+                        <select
+                          multiple
+                          aria-label="Research categories"
+                          value={researchSelection.categories}
+                          onChange={(e) =>
+                            setResearchSelection({
+                              ...researchSelection,
+                              categories: Array.from(
+                                e.target.selectedOptions,
+                                (o) => o.value,
+                              ) as ResearchSelection["categories"],
+                            })
+                          }
+                        >
+                          {strategyResearchCategories.map((category) => (
+                            <option key={category} value={category}>
+                              {category}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <label>
+                        Research market
+                        <input
+                          maxLength={100}
+                          value={researchSelection.market}
+                          onChange={(e) =>
+                            setResearchSelection({
+                              ...researchSelection,
+                              market: e.target.value,
+                            })
+                          }
+                          placeholder="All markets"
+                        />
+                      </label>
+                      <label>
+                        Research language
+                        <input
+                          maxLength={80}
+                          value={researchSelection.language}
+                          onChange={(e) =>
+                            setResearchSelection({
+                              ...researchSelection,
+                              language: e.target.value,
+                            })
+                          }
+                          placeholder="All languages"
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        className="button"
+                        onClick={() =>
+                          setResearchSelection({
+                            categories: [],
+                            market: "",
+                            language: "",
+                          })
+                        }
+                      >
+                        Clear research filters
+                      </button>
+                    </fieldset>
+                  )}
                   <div className="ai-controls">
                     <label>
                       <span className="sr-only">Generation type</span>
@@ -2346,7 +2448,14 @@ export default function ContentWorkspace({
                         <Status value={j.status} />
                       </div>
                       <p>{j.input.prompt}</p>
-                      {j.task === "strategy" && <StrategyResearch key={`${base}:${j.id}`} base={base} jobId={j.id} available={!!j.agentRun} />}
+                      {j.task === "strategy" && (
+                        <StrategyResearch
+                          key={`${base}:${j.id}`}
+                          base={base}
+                          jobId={j.id}
+                          available={!!j.agentRun}
+                        />
+                      )}
                       {j.agentRun && (
                         <div className="field-help">
                           Agent graph {j.agentRun.graphVersion} ·{" "}
@@ -2396,7 +2505,10 @@ export default function ContentWorkspace({
                           )}
                           {j.task === "strategy" ? (
                             <div className="strategy-result">
-                              <StrategyRecommendations output={j.output} review={j.agentRun?.finalReview} />
+                              <StrategyRecommendations
+                                output={j.output}
+                                review={j.agentRun?.finalReview}
+                              />
                               <p>{j.output.positioning}</p>
                               <div className="pillar-grid">
                                 {j.output.pillars.map((p: Any) => (
@@ -2418,7 +2530,11 @@ export default function ContentWorkspace({
                                   </div>
                                   <button
                                     className="button"
-                                    disabled={!editable || j.agentRun?.state !== "APPROVED" || j.agentRun?.finalReview?.passed === false}
+                                    disabled={
+                                      !editable ||
+                                      j.agentRun?.state !== "APPROVED" ||
+                                      j.agentRun?.finalReview?.passed === false
+                                    }
                                     onClick={() =>
                                       create({
                                         ...emptyDraft,
@@ -2542,9 +2658,7 @@ export default function ContentWorkspace({
               )}
             </>
           )}
-          {view === "analytics" && (
-            <AnalyticsPanel base={base} role={role} />
-          )}
+          {view === "analytics" && <AnalyticsPanel base={base} role={role} />}
         </>
       )}
     </div>
