@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "project": "Organic Marketing OS",
   "applicationVersion": "0.9.2",
-  "checkpointRevision": "editor01ar-20261215",
-  "savedAtUtc": "2026-12-14T21:49:01.249Z",
-  "currentMilestone": "EDITOR-01AR tests Japanese titles and timed captions in the real renderer with an in-memory store. Changing only cue timing must rebuild the segment. Restoring its original timing must reuse the matching frames. Unsupported selectors must fail before cache lookup.",
-  "activeTaskId": "EDITOR-01AR",
+  "checkpointRevision": "editor01as-20261215",
+  "savedAtUtc": "2026-12-14T22:41:40.703Z",
+  "currentMilestone": "A two-second test video places an alternate glyph beside a declared default glyph for U+FE00 and U+E0100. Each pair switches to its plain text control. All 16 decoded frames must match the expected captions or gaps. Production still rejects variation sequences.",
+  "activeTaskId": "EDITOR-01AS",
   "workInProgress": true,
   "policy01bRecovery": {
     "baseCommit": "d1fe69b6b0ac4af3c36f3045e4df8434bd7d7938",
@@ -74,8 +74,8 @@
     "publicCommit": "da352cb78355ca98a985288d82ca84995018b382",
     "publicTree": "71563c7c27216d0ffc3ef32233998821881b157f"
   },
-  "nextTaskId": "EDITOR-01AR",
-  "nextAction": "Check editor01ar-final-ci-receipt.json for exact CI. Next verify mapped and default variation outlines together in a timed fixture before considering any production change.",
+  "nextTaskId": "EDITOR-01AS",
+  "nextAction": "Match editor01as-final-ci-receipt.json to the commit and source ZIP. After exact CI passes, add an editor warning that identifies the affected scene and title or cue before render submission. Respect cue overrides and captions-off exports. Preserve the original text and server validation.",
   "userIntent": [
     "Build the full supplied V3 specification while preserving the existing architecture.",
     "Do routine implementation and verification independently; do not assign routine testing to the user.",
@@ -89,9 +89,11 @@
     "PROJECT_CHECKPOINT.json",
     "PROJECT_STATUS.md",
     "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
     "START_HERE.md",
     "docs/ACTIVE_HANDOFF.md",
     "docs/CHANGELOG.md",
+    "docs/CJK_RENDERING.md",
     "docs/HANDOFF.md",
     "docs/PROJECT_STATUS.md",
     "docs/REQUIREMENTS_MATRIX.md",
@@ -99,8 +101,10 @@
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/editor01ao-evidence.json",
-    "docs/qa/editor01ap-evidence.json"
+    "docs/VIDEO_PIPELINE.md",
+    "docs/qa/editor01ar-evidence.json",
+    "docs/qa/editor01as-evidence.json",
+    "tests/render-cjk-variation-frames.test.ts"
   ],
   "sourceOfTruth": {
     "spec": "docs/MASTER_SPEC.md",
@@ -6687,8 +6691,8 @@
     "redis": "SOCIAL-01 configurable posting-policy own native Redis CI passed; local selected verifier used native Redis test tooling."
   },
   "accessState": {
-    "github": "Normal Git fetch/push and Actions API available; gh CLI absent; P exact-source receipt verified.",
-    "nativeExecution": "Windows Node22.22.2/Docker29.7.2, independent PostgreSQL17/Redis7 fixture with random loopback ports, local focused HTTP/browser passed.",
+    "github": "Git fetch, gh CLI and GitHub connector available. Check artifact access separately.",
+    "nativeExecution": "Docker engine offline and Windows FFmpeg lacks librsvg. Sharp rasterizes this isolated test. Linux CI runs the full suite and disposable restore jobs.",
     "userWindowsDeployment": "User reported earlier core working; installed version/current DB/media not inspected by agent",
     "paidTestSpend": "No product paid calls, Stripe sandbox charges, or real money movement performed by the agent.",
     "rechecked01J": {
@@ -6771,8 +6775,8 @@
   "repository": {
     "remote": "https://github.com/shlokagrawal13/organic-marketing-os.git",
     "branch": "main",
-    "commit": "ffc6772cd55105aa71322e2f5d08833007433771",
-    "status": "EDITOR01AP_IMPLEMENTATION_EXACT_CI_VERIFIED_CONTINUITY_PENDING",
+    "commit": "602cd0c1ff5718760bb6bbf713782ef5ff9fd7d9",
+    "status": "EDITOR01AR_VERIFIED_EDITOR01AS_AWAITING_EXACT_CI",
     "excludedTarget": "https://github.com/shlokagrawal13/OrganicMarketing.git",
     "abandonedPreparation": {
       "localCommit": "3eb01d9d1588a5460e212014760873cffcb04863",
@@ -6785,12 +6789,12 @@
     },
     "visibility": "public",
     "id": 1389748509,
-    "sourceTree": "4d7775486a4f6d77b04a336de91995f80914480d",
+    "sourceTree": "febae33c2565ae73074502842f07b7e225a8b85e",
     "independentRootCommit": "40e552455688260db0c878b162535e41bb39bfb6",
-    "commitMeaning": "NOTIFY-01G exact implementation commit a7c6e1c216678c36ba4ce225a4cb606dee321a49 passed run 43129027400; the continuity records and portable package are paired with this verified source.",
-    "latestHeadCommand": "git rev-parse origin/main or GitHub branch main; latest 0.9.2 source commit is recorded explicitly here.",
-    "lastLocalCheckpointCommit": "7f2ac0bbe4586fd5e12428b5f7c4974a06f4b498",
-    "uploadGate": {
+    "commitMeaning": "Last verified base before the AS package. Its successor is identified by the external AS receipt.",
+    "latestHeadCommand": "git rev-parse origin/main",
+    "lastLocalCheckpointCommit": "602cd0c1ff5718760bb6bbf713782ef5ff9fd7d9",
+    "beforeEditor01AS_uploadGate": {
       "taskId": "UX-01E",
       "status": "local_verified_own_exact_commit_ci_pending",
       "baseCommit": "a432d67113cec8e70df5334c57391214f92547d1",
@@ -6824,7 +6828,7 @@
       "requiresAllThreeJobsOnOwnCommit": true,
       "finalReceipt": "External ux01e-final-ci-receipt.json paired with portable source ZIP"
     },
-    "publication": {
+    "beforeEditor01AS_publication": {
       "taskId": "UX-01D",
       "commit": "a432d67113cec8e70df5334c57391214f92547d1",
       "tree": "47e2012a5db0d41eff26b33005155e95f638f0b5",
@@ -6890,7 +6894,7 @@
       },
       "receipt": "docs/qa/ux01d-final-ci-receipt.json"
     },
-    "currentUploadGate": {
+    "beforeEditor01AS_currentUploadGate": {
       "taskId": "UX-01E",
       "status": "local_verified_own_exact_commit_ci_pending",
       "baseCommit": "a432d67113cec8e70df5334c57391214f92547d1",
@@ -6924,7 +6928,7 @@
       "requiresAllThreeJobsOnOwnCommit": true,
       "finalReceipt": "External ux01e-final-ci-receipt.json paired with portable source ZIP"
     },
-    "publicationPreparation": {
+    "beforeEditor01AS_publicationPreparation": {
       "taskId": "UX-01E",
       "status": "local_verified_own_exact_commit_ci_pending",
       "baseCommit": "a432d67113cec8e70df5334c57391214f92547d1",
@@ -6979,7 +6983,7 @@
       "actionsConclusion": "success",
       "userApproval": "User explicitly approved publishing EDITOR-01E’s 21 verified source/docs files to public GitHub repo shlokagrawal13/organic-marketing-os main on 2026-10-04 IST."
     },
-    "docsEvidencePublicationGate": {
+    "beforeEditor01AS_docsEvidencePublicationGate": {
       "taskId": "UX-01E",
       "status": "local_verified_own_exact_commit_ci_pending",
       "baseCommit": "a432d67113cec8e70df5334c57391214f92547d1",
@@ -7013,7 +7017,7 @@
       "requiresAllThreeJobsOnOwnCommit": true,
       "finalReceipt": "External ux01e-final-ci-receipt.json paired with portable source ZIP"
     },
-    "nextPublication": {
+    "beforeEditor01AS_nextPublication": {
       "taskId": "UX-01E",
       "status": "local_verified_own_exact_commit_ci_pending",
       "baseCommit": "a432d67113cec8e70df5334c57391214f92547d1",
@@ -7062,7 +7066,7 @@
       "nativeTestsExecuted": false,
       "ciAttempt": 1
     },
-    "localEvidencePublication": {
+    "beforeEditor01AS_localEvidencePublication": {
       "taskId": "UX-01E",
       "status": "local_verified_own_exact_commit_ci_pending",
       "baseCommit": "a432d67113cec8e70df5334c57391214f92547d1",
@@ -7096,7 +7100,7 @@
       "requiresAllThreeJobsOnOwnCommit": true,
       "finalReceipt": "External ux01e-final-ci-receipt.json paired with portable source ZIP"
     },
-    "lastLocalCheckpointCommitMeaning": "D exact all-three-job acceptance; E own final CI required.",
+    "lastLocalCheckpointCommitMeaning": "Verified AR package and receipt",
     "editor01iUploadGate": {
       "slice": "EDITOR-01I CI portability follow-up",
       "initialRejected": false,
@@ -7175,7 +7179,7 @@
       "actionsRunId": 37317283904,
       "actionsConclusion": "success"
     },
-    "localClosureEvidencePublished": false,
+    "beforeEditor01AS_localClosureEvidencePublished": false,
     "editor01mUploadGate": {
       "slice": "EDITOR-01M",
       "destination": "public shlokagrawal13/organic-marketing-os main",
@@ -7727,7 +7731,7 @@
       "nativeTestsExecuted": true,
       "ciAttempt": 1
     },
-    "localClosure": {
+    "beforeEditor01AS_localClosure": {
       "taskId": "RECOVERY-01N",
       "paths": [
         "AGENTS.md",
@@ -7760,7 +7764,7 @@
       "requiresSeparatePublicScopeAuthorization": false,
       "standingAuthorization": "2026-10-18 normal commits/pushes/CI"
     },
-    "latestPublication": {
+    "beforeEditor01AS_latestPublication": {
       "taskId": "UX-01J",
       "commit": "bea0036f24706b82ef2999fc1d892c235a7c6e4f",
       "tree": "06159eea8a03fcbeb79295d128d536c2348b0d3c",
@@ -7814,19 +7818,116 @@
       },
       "receipt": "docs/qa/ux01j-final-ci-receipt.json"
     },
-    "latestApplicationSourceCommit": "a7c6e1c216678c36ba4ce225a4cb606dee321a49",
-    "localBranch": "main"
+    "latestApplicationSourceCommit": "312626c953e619cce1fc182c5cf8fa7859a1b123",
+    "localBranch": "main",
+    "publication": {
+      "taskId": "EDITOR-01AR",
+      "commit": "602cd0c1ff5718760bb6bbf713782ef5ff9fd7d9",
+      "tree": "febae33c2565ae73074502842f07b7e225a8b85e",
+      "runId": 49405358439,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49405358439",
+      "status": "completed",
+      "conclusion": "success",
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 479,
+        "http": 84,
+        "browser": 85,
+        "recovery": 5
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/editor01ar-final-ci-receipt.json"
+    },
+    "latestPublication": {
+      "taskId": "EDITOR-01AR",
+      "commit": "602cd0c1ff5718760bb6bbf713782ef5ff9fd7d9",
+      "tree": "febae33c2565ae73074502842f07b7e225a8b85e",
+      "runId": 49405358439,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49405358439",
+      "status": "completed",
+      "conclusion": "success",
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 479,
+        "http": 84,
+        "browser": 85,
+        "recovery": 5
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/editor01ar-final-ci-receipt.json"
+    },
+    "currentUploadGate": {
+      "taskId": "EDITOR-01AS",
+      "status": "awaiting_exact_ci",
+      "baseCommit": "602cd0c1ff5718760bb6bbf713782ef5ff9fd7d9",
+      "paths": [
+        "AGENTS.md",
+        "CHECKPOINT_MANIFEST.json",
+        "PROJECT_CHECKPOINT.json",
+        "PROJECT_STATUS.md",
+        "REQUIREMENTS_MATRIX.md",
+        "RESUME_PROMPT.txt",
+        "START_HERE.md",
+        "docs/ACTIVE_HANDOFF.md",
+        "docs/CHANGELOG.md",
+        "docs/CJK_RENDERING.md",
+        "docs/HANDOFF.md",
+        "docs/PROJECT_STATUS.md",
+        "docs/REQUIREMENTS_MATRIX.md",
+        "docs/RESUME_CONTEXT.md",
+        "docs/SESSION_LOG.md",
+        "docs/TASK_BOARD.md",
+        "docs/VERIFICATION_REPORT.md",
+        "docs/VIDEO_PIPELINE.md",
+        "docs/qa/editor01ar-evidence.json",
+        "docs/qa/editor01as-evidence.json",
+        "tests/render-cjk-variation-frames.test.ts"
+      ],
+      "evidence": "docs/qa/editor01as-evidence.json",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/editor01as-final-ci-receipt.json"
+    },
+    "nextPublication": {
+      "taskId": "EDITOR-01AS",
+      "status": "awaiting_exact_ci",
+      "baseCommit": "602cd0c1ff5718760bb6bbf713782ef5ff9fd7d9",
+      "paths": [
+        "AGENTS.md",
+        "CHECKPOINT_MANIFEST.json",
+        "PROJECT_CHECKPOINT.json",
+        "PROJECT_STATUS.md",
+        "REQUIREMENTS_MATRIX.md",
+        "RESUME_PROMPT.txt",
+        "START_HERE.md",
+        "docs/ACTIVE_HANDOFF.md",
+        "docs/CHANGELOG.md",
+        "docs/CJK_RENDERING.md",
+        "docs/HANDOFF.md",
+        "docs/PROJECT_STATUS.md",
+        "docs/REQUIREMENTS_MATRIX.md",
+        "docs/RESUME_CONTEXT.md",
+        "docs/SESSION_LOG.md",
+        "docs/TASK_BOARD.md",
+        "docs/VERIFICATION_REPORT.md",
+        "docs/VIDEO_PIPELINE.md",
+        "docs/qa/editor01ar-evidence.json",
+        "docs/qa/editor01as-evidence.json",
+        "tests/render-cjk-variation-frames.test.ts"
+      ],
+      "evidence": "docs/qa/editor01as-evidence.json",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/editor01as-final-ci-receipt.json"
+    }
   },
   "credentialsIncluded": false,
   "runtimeDatabaseOrMediaIncluded": false,
   "remainingTasks": [
     {
       "id": "EDITOR-01AP",
-      "state": "implementation_ci_verified_continuity_pending",
+      "state": "completed_published_exact_ci_verified_package_receipt_paired",
       "title": "Test-only decoded CJK variation frames",
       "completedIncrement": "Implementation ffc6772/run #346 passed three jobs/41 steps; product variation rendering remains fail-closed.",
-      "nextAction": "Publish continuity package, verify own exact CI and pair external final receipt.",
-      "currentEvidence": "docs/qa/editor01ap-evidence.json"
+      "nextAction": "Closed by #348 and paired receipt.",
+      "currentEvidence": "docs/qa/editor01ap-evidence.json",
+      "currentBlocker": null,
+      "finalCommit": "f6aa9c8a8718bb8f018c4977e5774362c317c0ce",
+      "finalCiRunId": 49144315256
     },
     {
       "id": "EDITOR-01AO",
@@ -7894,7 +7995,7 @@
       "id": "EDITOR-01",
       "state": "ready_for_local_work",
       "title": "Advanced production editing",
-      "completedIncrement": "EDITOR-01A through EDITOR-01AL are published and exact native CI verified. EDITOR-01AM is closed by final commit b186ee563eba99242473ecef567d5de42d8d2d53 / run #318 (47412212279), three jobs/41 steps, paired source ZIP and external receipt. EDITOR-01AN tightens Fontkit Cmap 14 handling so missing selector/base pairs resolve to .notdef while default and explicit mappings remain; product variation rendering stays fail-closed. Broader editor scope remains partial, including fonts/devices, ASR/audio, effects, platform text, semantic asset reuse and rendered-output acceptance."
+      "completedIncrement": "EDITOR-01A through EDITOR-01AL are published and exact native CI verified. EDITOR-01AM is closed by final commit b186ee563eba99242473ecef567d5de42d8d2d53 / run #318 (47412212279), three jobs/41 steps, paired source ZIP and external receipt. EDITOR-01AN tightens Fontkit Cmap 14 handling so missing selector/base pairs resolve to .notdef while default and explicit mappings remain; product variation rendering stays fail-closed. Broader editor scope remains partial, including fonts/devices, ASR/audio, effects, platform text, semantic asset reuse and rendered-output acceptance. AO through AR cover layout, scene identity, decoded glyphs, placement and timed scene reuse. AS adds a mixed variation fixture only."
     },
     {
       "id": "RESEARCH-01",
@@ -8290,14 +8391,26 @@
     },
     {
       "id": "EDITOR-01AR",
-      "state": "awaiting_exact_ci",
+      "state": "completed_published_exact_ci_verified_package_receipt_paired",
       "title": "Timed Japanese caption cache reuse",
       "scope": "EDITOR-01AR tests Japanese titles and timed captions in the real renderer with an in-memory store. Changing only cue timing must rebuild the segment. Restoring its original timing must reuse the matching frames. Unsupported selectors must fail before cache lookup.",
       "currentEvidence": "docs/qa/editor01ar-evidence.json",
-      "nextAction": "Check editor01ar-final-ci-receipt.json for exact CI. Next verify mapped and default variation outlines together in a timed fixture before considering any production change."
+      "nextAction": "Closed by #360 and paired receipt.",
+      "currentBlocker": null,
+      "finalCommit": "602cd0c1ff5718760bb6bbf713782ef5ff9fd7d9",
+      "finalCiRunId": 49405358439
+    },
+    {
+      "id": "EDITOR-01AS",
+      "state": "awaiting_exact_ci",
+      "title": "Timed Japanese captions with mapped and default glyphs",
+      "scope": "A two-second test video places an alternate glyph beside a declared default glyph for U+FE00 and U+E0100. Each pair switches to its plain text control. All 16 decoded frames must match the expected captions or gaps. Production still rejects variation sequences.",
+      "currentEvidence": "docs/qa/editor01as-evidence.json",
+      "nextAction": "Match editor01as-final-ci-receipt.json to the commit and source ZIP. After exact CI passes, add an editor warning that identifies the affected scene and title or cue before render submission. Respect cue overrides and captions-off exports. Preserve the original text and server validation."
     }
   ],
   "lastChanges": [
+    "2026-12-15 EDITOR-01AS. A two-second test video places an alternate glyph beside a declared default glyph for U+FE00 and U+E0100. Each pair switches to its plain text control. All 16 decoded frames must match the expected captions or gaps. Production still rejects variation sequences. AR passed #360. Check AS external receipt for final CI.",
     "2026-12-13 EDITOR-01AP implementation ffc6772/run #346 passed exact three-job/41-step CI; test-only decoded CJK variation frames pass, production gate stays closed. EDITOR-01AO final db8403e/run #344 and paired ZIP/receipt reconciled. AP continuity CI/package pending.",
     "2026-12-13 EDITOR-01AO implementation 422fb3c/run #340 passed exact three-job/41-step CI; selector cache/layout prerequisites verified, variation rendering stays fail-closed. INTEGRATION-01C final 1fcb7d1/run #339 and paired ZIP/receipt reconciled. AO continuity CI and package pending.",
     "2026-12-11 A11Y-01B final b2c22a7/run #327 and EDITOR-01AN final 3337b47/run #320 receipts reconciled; prior pending fields closed.",
@@ -8491,19 +8604,34 @@
     "prisma/migrations/202610180002_research_insight/migration.sql": "d2a34db75ff259354558fb777a55801ca37ebfd8221c67ce65b5be59501c0b57",
     "prisma/migrations/202610310001_workspace_settings_revision/migration.sql": "138149c9a946a6580db74b53f0c04ee131fd2de6dade526cd2d31c0ae8ee36ae"
   },
-  "checkpointVerificationEvidence": "docs/qa/editor01ap-evidence.json",
+  "checkpointVerificationEvidence": "docs/qa/editor01as-evidence.json",
   "latestStatus": {
-    "taskId": "EDITOR-01AP",
-    "status": "implementation_exact_ci_verified_continuity_pending",
-    "finalImplementationCommit": "ffc6772cd55105aa71322e2f5d08833007433771",
-    "finalImplementationCiRunId": 49142234104,
+    "taskId": "EDITOR-01AS",
+    "status": "awaiting_exact_ci",
     "changedPaths": [
-      "tests/render-cjk-variation-frames.test.ts",
+      "AGENTS.md",
+      "CHECKPOINT_MANIFEST.json",
+      "PROJECT_CHECKPOINT.json",
+      "PROJECT_STATUS.md",
+      "REQUIREMENTS_MATRIX.md",
+      "RESUME_PROMPT.txt",
+      "START_HERE.md",
+      "docs/ACTIVE_HANDOFF.md",
+      "docs/CHANGELOG.md",
       "docs/CJK_RENDERING.md",
+      "docs/HANDOFF.md",
+      "docs/PROJECT_STATUS.md",
+      "docs/REQUIREMENTS_MATRIX.md",
+      "docs/RESUME_CONTEXT.md",
+      "docs/SESSION_LOG.md",
+      "docs/TASK_BOARD.md",
+      "docs/VERIFICATION_REPORT.md",
       "docs/VIDEO_PIPELINE.md",
-      "docs/qa/editor01ap-evidence.json"
+      "docs/qa/editor01ar-evidence.json",
+      "docs/qa/editor01as-evidence.json",
+      "tests/render-cjk-variation-frames.test.ts"
     ],
-    "nextAction": "Verify EDITOR-01AP continuity commit on exact three-job/41-step CI, pair external source ZIP/receipt, then scope full-scene CJK variation acceptance without enabling product rendering prematurely."
+    "nextAction": "Match editor01as-final-ci-receipt.json to the commit and source ZIP. After exact CI passes, add an editor warning that identifies the affected scene and title or cue before render submission. Respect cue overrides and captions-off exports. Preserve the original text and server validation."
   },
   "previousLatestStatus": {
     "taskId": "EDITOR-01AG",
@@ -9067,9 +9195,9 @@
     ]
   },
   "activeTask": {
-    "id": "EDITOR-01",
-    "title": "Advanced production editing",
-    "status": "ready_for_local_work"
+    "id": "EDITOR-01AS",
+    "title": "Timed Japanese captions with mapped and default glyphs",
+    "status": "awaiting_exact_ci"
   },
   "workspaceRecovery": {
     "status": "POLICY01B_exact_source_recovered_and_freshly_verified",
@@ -9081,7 +9209,36 @@
     "priorLostResultsInvented": false,
     "evidence": "docs/qa/policy01b-evidence-source-evidence.json"
   },
-  "pendingPublication": null,
+  "pendingPublication": {
+    "taskId": "EDITOR-01AS",
+    "status": "awaiting_exact_ci",
+    "baseCommit": "602cd0c1ff5718760bb6bbf713782ef5ff9fd7d9",
+    "paths": [
+      "AGENTS.md",
+      "CHECKPOINT_MANIFEST.json",
+      "PROJECT_CHECKPOINT.json",
+      "PROJECT_STATUS.md",
+      "REQUIREMENTS_MATRIX.md",
+      "RESUME_PROMPT.txt",
+      "START_HERE.md",
+      "docs/ACTIVE_HANDOFF.md",
+      "docs/CHANGELOG.md",
+      "docs/CJK_RENDERING.md",
+      "docs/HANDOFF.md",
+      "docs/PROJECT_STATUS.md",
+      "docs/REQUIREMENTS_MATRIX.md",
+      "docs/RESUME_CONTEXT.md",
+      "docs/SESSION_LOG.md",
+      "docs/TASK_BOARD.md",
+      "docs/VERIFICATION_REPORT.md",
+      "docs/VIDEO_PIPELINE.md",
+      "docs/qa/editor01ar-evidence.json",
+      "docs/qa/editor01as-evidence.json",
+      "tests/render-cjk-variation-frames.test.ts"
+    ],
+    "evidence": "docs/qa/editor01as-evidence.json",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/editor01as-final-ci-receipt.json"
+  },
   "previousNotificationPublication": {
     "taskId": "NOTIFY-01M",
     "status": "ci_verified_integrated",
@@ -9747,20 +9904,84 @@
     "liveGoogleGrantOrPost": false
   },
   "currentVerification": {
-    "taskId": "EDITOR-01AR",
+    "schemaVersion": 1,
+    "taskId": "EDITOR-01AS",
+    "title": "Timed Japanese captions with mapped and default glyphs",
     "status": "awaiting_exact_ci",
-    "baseCommit": "e71637f9286a5339f8e4a40657ff69e2673b6adb",
-    "scope": "EDITOR-01AR tests Japanese titles and timed captions in the real renderer with an in-memory store. Changing only cue timing must rebuild the segment. Restoring its original timing must reuse the matching frames. Unsupported selectors must fail before cache lookup.",
-    "local": {
-      "preflight": "passed including second cue",
-      "render": "blocked by missing librsvg",
-      "build": "Prisma, API and web passed on retry",
-      "auditVulnerabilities": 0
+    "baseCommit": "602cd0c1ff5718760bb6bbf713782ef5ff9fd7d9",
+    "scope": "A two-second test video places an alternate glyph beside a declared default glyph for U+FE00 and U+E0100. Each pair switches to its plain text control. All 16 decoded frames must match the expected captions or gaps. Production still rejects variation sequences.",
+    "fixture": {
+      "file": "tests/render-cjk-variation-frames.test.ts",
+      "font": "Noto Sans CJK JP 2.004",
+      "mappedGlyphIds": [
+        58912,
+        61896
+      ],
+      "dimensions": [
+        720,
+        1280
+      ],
+      "framesPerSecond": 8,
+      "decodedFrames": 16,
+      "activeFrames": 12,
+      "blankFrames": [
+        0,
+        7,
+        8,
+        15
+      ],
+      "checks": [
+        "Exact Unicode SRT and half-open cue times",
+        "Declared alternate and base outlines in each mixed pair",
+        "Device-safe bounds and comparison against raster input within five grayscale levels",
+        "Alternate changes over 20 pixels by more than 24 levels and visible default half stays identical",
+        "Product validation rejects both mixed cues"
+      ]
     },
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01ar-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/editor01ar-final-ci-receipt.json",
-    "nextAction": "Check editor01ar-final-ci-receipt.json for exact CI. Next verify mapped and default variation outlines together in a timed fixture before considering any production change.",
-    "evidence": "docs/qa/editor01ar-evidence.json"
+    "local": {
+      "focusedTestsPassed": 6,
+      "focusedTestFailures": 0,
+      "commands": [
+        "node --import tsx --test --test-concurrency=2 tests/render-cjk-variation-frames.test.ts tests/render-cjk-variation-linebreak.test.ts tests/render-cjk-selector-layout-cache.test.ts",
+        "node --import tsx --test --test-name-pattern=\"CJK variation selectors fail closed\" tests/render-cjk-batch.test.ts"
+      ],
+      "negativeControls": [
+        "Inclusive end produced overlapping glyphs in frame 4",
+        "Extended second cue leaked into blank frame 7",
+        "Removing U+E0100 from the raster input reused the base glyph"
+      ],
+      "build": "Prisma generation, API and Next.js production builds passed",
+      "productionAuditVulnerabilities": 0,
+      "fullAuditVulnerabilities": 0,
+      "limitations": "Docker engine offline and Windows FFmpeg lacks librsvg. Sharp rasterizes this isolated test. Linux CI runs the full suite and disposable restore jobs."
+    },
+    "changedPaths": [
+      "AGENTS.md",
+      "CHECKPOINT_MANIFEST.json",
+      "PROJECT_CHECKPOINT.json",
+      "PROJECT_STATUS.md",
+      "REQUIREMENTS_MATRIX.md",
+      "RESUME_PROMPT.txt",
+      "START_HERE.md",
+      "docs/ACTIVE_HANDOFF.md",
+      "docs/CHANGELOG.md",
+      "docs/CJK_RENDERING.md",
+      "docs/HANDOFF.md",
+      "docs/PROJECT_STATUS.md",
+      "docs/REQUIREMENTS_MATRIX.md",
+      "docs/RESUME_CONTEXT.md",
+      "docs/SESSION_LOG.md",
+      "docs/TASK_BOARD.md",
+      "docs/VERIFICATION_REPORT.md",
+      "docs/VIDEO_PIPELINE.md",
+      "docs/qa/editor01ar-evidence.json",
+      "docs/qa/editor01as-evidence.json",
+      "tests/render-cjk-variation-frames.test.ts"
+    ],
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01as-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/editor01as-final-ci-receipt.json",
+    "nextAction": "Match editor01as-final-ci-receipt.json to the commit and source ZIP. After exact CI passes, add an editor warning that identifies the affected scene and title or cue before render submission. Respect cue overrides and captions-off exports. Preserve the original text and server validation.",
+    "evidence": "docs/qa/editor01as-evidence.json"
   },
   "social01PolicyReview": {
     "status": "local_verified_not_published",
@@ -10076,10 +10297,20 @@
     "closurePublicationNativeCi": true
   },
   "lastPublishedFiles": [
-    "tests/render-cjk-variation-frames.test.ts",
-    "docs/CJK_RENDERING.md",
-    "docs/VIDEO_PIPELINE.md",
-    "docs/qa/editor01ap-evidence.json"
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "START_HERE.md",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/qa/editor01aq-evidence.json",
+    "docs/qa/editor01ar-evidence.json",
+    "tests/render-cjk-batch.test.ts"
   ],
   "priorPendingPublicationBeforeCaptureRunner": {
     "scope": "SOCIAL-01 manual posting guidance native CI closure docs/evidence only",
@@ -10234,7 +10465,7 @@
     "sourceUnchanged": true,
     "requiresUserApprovalText": "I explicitly approve publishing POLICY-01A claim-evidence native-CI closure’s 15 verified docs/evidence/checkpoint files to public GitHub repo shlokagrawal13/organic-marketing-os main."
   },
-  "verification": {
+  "beforeEditor01AS_verification": {
     "taskId": "RECOVERY-01N",
     "status": "security_followup_local_verified_requires_new_exact_final_commit_all_three_jobs",
     "priorVerifiedPublication": {
@@ -17226,7 +17457,7 @@
       }
     }
   },
-  "lastVerifiedPublication": {
+  "beforeEditor01AS_lastVerifiedPublication": {
     "taskId": "UX-01K",
     "commit": "44cdc0193c88f296e73bc97ffa869642985b7f78",
     "tree": "a3556caa9eef41effc77259646609f9abf8c055a",
@@ -23164,37 +23395,26 @@
   },
   "incrementChangedPaths": [
     "AGENTS.md",
-    "apps/api/src/ai.ts",
-    "apps/api/src/notification-events.ts",
-    "apps/api/src/worker.ts",
-    "apps/web/app/content-workspace.tsx",
-    "apps/web/app/notification-links.ts",
-    "apps/web/app/workspace.tsx",
-    "tests/integration/notifications.test.ts",
-    "tests/integration/research-context.test.ts",
-    "tests/notifications.test.ts",
-    "tests/recovery/worker.test.ts",
-    "tests/ui/notifications.spec.ts",
-    "docs/NOTIFICATION_TEXT_AI_FAILURES.md",
-    "docs/qa/notify01p-evidence.json",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
     "docs/ACTIVE_HANDOFF.md",
     "docs/CHANGELOG.md",
+    "docs/CJK_RENDERING.md",
     "docs/HANDOFF.md",
-    "docs/NOTIFICATIONS.md",
     "docs/PROJECT_STATUS.md",
     "docs/REQUIREMENTS_MATRIX.md",
     "docs/RESUME_CONTEXT.md",
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/github-publication.json",
-    "docs/qa/handoff-verification.json",
-    "docs/qa/verification-summary.json",
-    "PROJECT_CHECKPOINT.json",
-    "PROJECT_STATUS.md",
-    "REQUIREMENTS_MATRIX.md",
-    "RESUME_PROMPT.txt",
-    "START_HERE.md"
+    "docs/VIDEO_PIPELINE.md",
+    "docs/qa/editor01ar-evidence.json",
+    "docs/qa/editor01as-evidence.json",
+    "tests/render-cjk-variation-frames.test.ts"
   ],
   "secondUx01bPublication": {
     "taskId": "UX-01B",
@@ -26366,7 +26586,7 @@
     "exactCiRunNumber": 290,
     "status": "completed_published_ci_verified_package_paired"
   },
-  "recentPublicationClosure": {
+  "beforeEditor01AS_recentPublicationClosure": {
     "taskId": "EDITOR-01AI",
     "status": "final_docs_reconciliation_ci_verified_external_receipt_paired",
     "finalCommit": "9ef85dc1b3434e795f40244b610e28ec8503b2d7",
@@ -27875,7 +28095,7 @@
     "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-integration01c-source.zip",
     "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration01c-final-ci-receipt.json"
   },
-  "lastPublishedCommit": "e71637f9286a5339f8e4a40657ff69e2673b6adb",
+  "lastPublishedCommit": "602cd0c1ff5718760bb6bbf713782ef5ff9fd7d9",
   "editor01ao": {
     "implementationCommit": "422fb3c8e3cb6174215167adf743f572c8213c0a",
     "implementationRunId": 49131405740,
@@ -28038,6 +28258,102 @@
       "conclusion": "success",
       "requiredStepsPassed": 41,
       "jobsPassed": 3
+    }
+  },
+  "previousCurrentVerificationBeforeEditor01AS": {
+    "taskId": "EDITOR-01AR",
+    "status": "completed_published_exact_ci_verified_package_receipt_paired",
+    "baseCommit": "e71637f9286a5339f8e4a40657ff69e2673b6adb",
+    "scope": "EDITOR-01AR tests Japanese titles and timed captions in the real renderer with an in-memory store. Changing only cue timing must rebuild the segment. Restoring its original timing must reuse the matching frames. Unsupported selectors must fail before cache lookup.",
+    "local": {
+      "preflight": "passed including second cue",
+      "render": "blocked by missing librsvg",
+      "build": "Prisma, API and web passed on retry",
+      "auditVulnerabilities": 0
+    },
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01ar-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/editor01ar-final-ci-receipt.json",
+    "nextAction": "Closed by #360 and paired receipt. Follow EDITOR-01AS.",
+    "evidence": "docs/qa/editor01ar-evidence.json",
+    "finalCommit": "602cd0c1ff5718760bb6bbf713782ef5ff9fd7d9",
+    "finalCi": {
+      "runId": 49405358439,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49405358439",
+      "conclusion": "success",
+      "requiredStepsPassed": 41,
+      "jobsPassed": 3,
+      "testsPassed": {
+        "unit": 479,
+        "http": 84,
+        "browser": 85,
+        "recovery": 5
+      }
+    },
+    "artifactInspectionGap": "API digests recorded. Direct Compose ZIP API returned HTTP 401. Connector provided a file reference. Artifact bytes and reports uninspected."
+  },
+  "verification": {
+    "taskId": "EDITOR-01AS",
+    "status": "awaiting_exact_ci",
+    "local": {
+      "focusedTestsPassed": 6,
+      "focusedTestFailures": 0,
+      "commands": [
+        "node --import tsx --test --test-concurrency=2 tests/render-cjk-variation-frames.test.ts tests/render-cjk-variation-linebreak.test.ts tests/render-cjk-selector-layout-cache.test.ts",
+        "node --import tsx --test --test-name-pattern=\"CJK variation selectors fail closed\" tests/render-cjk-batch.test.ts"
+      ],
+      "negativeControls": [
+        "Inclusive end produced overlapping glyphs in frame 4",
+        "Extended second cue leaked into blank frame 7",
+        "Removing U+E0100 from the raster input reused the base glyph"
+      ],
+      "build": "Prisma generation, API and Next.js production builds passed",
+      "productionAuditVulnerabilities": 0,
+      "fullAuditVulnerabilities": 0,
+      "limitations": "Docker engine offline and Windows FFmpeg lacks librsvg. Sharp rasterizes this isolated test. Linux CI runs the full suite and disposable restore jobs."
+    },
+    "evidence": "docs/qa/editor01as-evidence.json"
+  },
+  "lastVerifiedPublication": {
+    "taskId": "EDITOR-01AR",
+    "commit": "602cd0c1ff5718760bb6bbf713782ef5ff9fd7d9",
+    "tree": "febae33c2565ae73074502842f07b7e225a8b85e",
+    "runId": 49405358439,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49405358439",
+    "status": "completed",
+    "conclusion": "success",
+    "allThreeJobsAndRequiredStepsPassed": true,
+    "results": {
+      "unit": 479,
+      "http": 84,
+      "browser": 85,
+      "recovery": 5
+    },
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/editor01ar-final-ci-receipt.json"
+  },
+  "recentPublicationClosure": {
+    "taskId": "EDITOR-01AR",
+    "commit": "602cd0c1ff5718760bb6bbf713782ef5ff9fd7d9",
+    "tree": "febae33c2565ae73074502842f07b7e225a8b85e",
+    "runId": 49405358439,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49405358439",
+    "status": "completed",
+    "conclusion": "success",
+    "allThreeJobsAndRequiredStepsPassed": true,
+    "results": {
+      "unit": 479,
+      "http": 84,
+      "browser": 85,
+      "recovery": 5
+    },
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/editor01ar-final-ci-receipt.json",
+    "sourcePackage": {
+      "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01ar-source.zip",
+      "sha256": "7ea6b3616ef253a26cc173c94922ad67607fa989d4a45a1a3c54d27690212313",
+      "bytes": 16900747,
+      "archiveEntries": 808,
+      "sourceFiles": 807,
+      "crcCheck": "passed",
+      "manifestCheck": "passed"
     }
   }
 }

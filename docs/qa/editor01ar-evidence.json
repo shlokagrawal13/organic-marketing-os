@@ -1,6 +1,6 @@
 {
   "taskId": "EDITOR-01AR",
-  "status": "awaiting_exact_ci",
+  "status": "completed_published_exact_ci_verified_package_receipt_paired",
   "baseCommit": "e71637f9286a5339f8e4a40657ff69e2673b6adb",
   "scope": "EDITOR-01AR tests Japanese titles and timed captions in the real renderer with an in-memory store. Changing only cue timing must rebuild the segment. Restoring its original timing must reuse the matching frames. Unsupported selectors must fail before cache lookup.",
   "local": {
@@ -11,5 +11,20 @@
   },
   "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01ar-source.zip",
   "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/editor01ar-final-ci-receipt.json",
-  "nextAction": "Check editor01ar-final-ci-receipt.json for exact CI. Next verify mapped and default variation outlines together in a timed fixture before considering any production change."
+  "nextAction": "Closed by #360 and paired receipt. Follow EDITOR-01AS.",
+  "finalCommit": "602cd0c1ff5718760bb6bbf713782ef5ff9fd7d9",
+  "finalCi": {
+    "runId": 49405358439,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49405358439",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "jobsPassed": 3,
+    "testsPassed": {
+      "unit": 479,
+      "http": 84,
+      "browser": 85,
+      "recovery": 5
+    }
+  },
+  "artifactInspectionGap": "API digests recorded. Direct Compose ZIP API returned HTTP 401. Connector provided a file reference. Artifact bytes and reports uninspected."
 }

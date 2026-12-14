@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 1,
+  "taskId": "EDITOR-01AS",
+  "title": "Timed Japanese captions with mapped and default glyphs",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "602cd0c1ff5718760bb6bbf713782ef5ff9fd7d9",
+  "scope": "A two-second test video places an alternate glyph beside a declared default glyph for U+FE00 and U+E0100. Each pair switches to its plain text control. All 16 decoded frames must match the expected captions or gaps. Production still rejects variation sequences.",
+  "fixture": {
+    "file": "tests/render-cjk-variation-frames.test.ts",
+    "font": "Noto Sans CJK JP 2.004",
+    "mappedGlyphIds": [58912, 61896],
+    "dimensions": [720, 1280],
+    "framesPerSecond": 8,
+    "decodedFrames": 16,
+    "activeFrames": 12,
+    "blankFrames": [0, 7, 8, 15],
+    "checks": [
+      "Exact Unicode SRT and half-open cue times",
+      "Declared alternate and base outlines in each mixed pair",
+      "Device-safe bounds and comparison against raster input within five grayscale levels",
+      "Alternate changes over 20 pixels by more than 24 levels and visible default half stays identical",
+      "Product validation rejects both mixed cues"
+    ]
+  },
+  "local": {
+    "focusedTestsPassed": 6,
+    "focusedTestFailures": 0,
+    "commands": [
+      "node --import tsx --test --test-concurrency=2 tests/render-cjk-variation-frames.test.ts tests/render-cjk-variation-linebreak.test.ts tests/render-cjk-selector-layout-cache.test.ts",
+      "node --import tsx --test --test-name-pattern=\"CJK variation selectors fail closed\" tests/render-cjk-batch.test.ts"
+    ],
+    "negativeControls": [
+      "Inclusive end produced overlapping glyphs in frame 4",
+      "Extended second cue leaked into blank frame 7",
+      "Removing U+E0100 from the raster input reused the base glyph"
+    ],
+    "build": "Prisma generation, API and Next.js production builds passed",
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0,
+    "limitations": "Docker engine offline and Windows FFmpeg lacks librsvg. Sharp rasterizes this isolated test. Linux CI runs the full suite and disposable restore jobs."
+  },
+  "changedPaths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/CJK_RENDERING.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/VIDEO_PIPELINE.md",
+    "docs/qa/editor01ar-evidence.json",
+    "docs/qa/editor01as-evidence.json",
+    "tests/render-cjk-variation-frames.test.ts"
+  ],
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01as-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/editor01as-final-ci-receipt.json",
+  "nextAction": "Match editor01as-final-ci-receipt.json to the commit and source ZIP. After exact CI passes, add an editor warning that identifies the affected scene and title or cue before render submission. Respect cue overrides and captions-off exports. Preserve the original text and server validation."
+}

@@ -1,5 +1,13 @@
 # Chinese, Japanese and Korean render text
 
+## EDITOR-01AS timed Japanese captions - 2026-12-15
+
+A two-second test video places an alternate glyph beside a declared default glyph for U+FE00 and U+E0100. Each pair switches to its plain text control. All 16 decoded frames must match the expected captions or gaps. Production still rejects variation sequences.
+
+The test uses the pinned Noto Sans CJK JP 2.004 face and compares the first outline against glyphs 58912 and 61896. The second outline must match its base. Sharp rasterizes the overlays and FFmpeg composites the four cues on a black 720 x 1280 canvas at 8 fps. The lossless H.264 check covers both direct switches, four blank frames, all caption bounds and the original Unicode SRT. This isolated fixture leaves the production preflight, renderer and cache unchanged. Physical device and broader font acceptance remain open.
+
+EDITOR-01AR closed on [602cd0c, run #360](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49405358439) with all 41 steps across three jobs. The ZIP and receipt match. The real renderer test covers ordinary Japanese caption timing and scene reuse.
+
 ## EDITOR-01AP test-only decoded variation frames — 2026-12-13
 
 The pinned Japanese font's declared Cmap 14 mappings now have a test-only decoded-video check. It shapes a visibly different non-default glyph for BMP U+FE00 and supplementary U+E0100, rasterizes the trusted glyph-outline SVG with Sharp, encodes a short H.264 video using FFmpeg, and verifies that the decoded alternate frame differs from the base. Declared default pairs decode identically to their base glyph. The test also checks that the product render preflight still rejects the alternate sequences. This is a prerequisite check of the outline/video path, not a production render: it does not exercise the full scene renderer, cache, captions, application UI or physical devices. No variation rendering support is enabled. See `docs/qa/editor01ap-evidence.json`.

@@ -1,6 +1,12 @@
-## EDITOR-01AR timed captions and scene reuse - 2026-12-15
+## EDITOR-01AS timed Japanese captions - 2026-12-15
 
-EDITOR-01AR tests Japanese titles and timed captions in the real renderer with an in-memory store. Changing only cue timing must rebuild the segment. Restoring its original timing must reuse the matching frames. Unsupported selectors must fail before cache lookup. Windows lacks the FFmpeg librsvg decoder. Linux CI covers the full render. See docs/qa/editor01ar-evidence.json. Check editor01ar-final-ci-receipt.json for exact CI. Next verify mapped and default variation outlines together in a timed fixture before considering any production change.
+A two-second test video places an alternate glyph beside a declared default glyph for U+FE00 and U+E0100. Each pair switches to its plain text control. All 16 decoded frames must match the expected captions or gaps. Production still rejects variation sequences.
+
+Six focused checks, the production build and both audits passed locally. See docs/qa/editor01as-evidence.json and the paired external receipt for final CI.
+
+Match editor01as-final-ci-receipt.json to the commit and source ZIP. After exact CI passes, add an editor warning that identifies the affected scene and title or cue before render submission. Respect cue overrides and captions-off exports. Preserve the original text and server validation.
+
+EDITOR-01AR closed on [602cd0c, run #360](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49405358439) with all 41 steps across three jobs. The ZIP and receipt match. The real renderer test covers ordinary Japanese caption timing and scene reuse.
 
 ## EDITOR-01AQ completed
 

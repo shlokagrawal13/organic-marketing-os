@@ -1,5 +1,13 @@
 # Video pipeline — 0.9.2
 
+## EDITOR-01AS timed Japanese captions - 2026-12-15
+
+A two-second test video places an alternate glyph beside a declared default glyph for U+FE00 and U+E0100. Each pair switches to its plain text control. All 16 decoded frames must match the expected captions or gaps. Production still rejects variation sequences.
+
+The test uses the pinned Noto Sans CJK JP 2.004 face and compares the first outline against glyphs 58912 and 61896. The second outline must match its base. Sharp rasterizes the overlays and FFmpeg composites the four cues on a black 720 x 1280 canvas at 8 fps. The lossless H.264 check covers both direct switches, four blank frames, all caption bounds and the original Unicode SRT. This isolated fixture leaves the production preflight, renderer and cache unchanged. Physical device and broader font acceptance remain open.
+
+EDITOR-01AR closed on [602cd0c, run #360](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49405358439) with all 41 steps across three jobs. The ZIP and receipt match. The real renderer test covers ordinary Japanese caption timing and scene reuse.
+
 ## EDITOR-01AP test-only decoded CJK variation frames - 2026-12-13
 
 The pinned Japanese CJK font fixture now drives declared default and mapped BMP/supplementary variation pairs through the existing glyph-outline SVG path, Sharp rasterization, H.264 encode and FFmpeg frame decode. Tests assert a mapped alternate is visibly distinct from the base and a declared default decodes identically. Product render preflight remains fail-closed for the same variation text. The fixture does not bypass that gate in application code or claim full-scene, caption, cache, device or font-matrix acceptance. See docs/qa/editor01ap-evidence.json.

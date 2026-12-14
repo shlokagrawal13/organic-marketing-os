@@ -1,3 +1,11 @@
+EDITOR-01AS - 2026-12-15
+
+Read START_HERE.md, PROJECT_CHECKPOINT.json, docs/ACTIVE_HANDOFF.md and docs/qa/editor01as-evidence.json. Match editor01as-final-ci-receipt.json to the commit and source ZIP. After exact CI passes, add an editor warning that identifies the affected scene and title or cue before render submission. Respect cue overrides and captions-off exports. Preserve the original text and server validation.
+
+Keep the Antigravity worktrees and user data intact. CI runs disposable fixtures only. Live providers, device review, deployment and full acceptance are open.
+
+Historical prompts below are superseded.
+
 Current task: NOTIFY-01P. NOTIFY-01P adds a durable actor-scoped notification when a text AI job (strategy, content or scene) is committed FAILED by normal worker handling or stale-heartbeat recovery. A strict tenant-bound single-job API read and same-workspace notification link open the exact job, including older jobs outside the latest 50 and scene jobs hidden from normal history. No schema, migration, provider, credit-ledger, media-generation or deployment contract changed.
 
 Read docs/ACTIVE_HANDOFF.md, docs/NOTIFICATION_TEXT_AI_FAILURES.md, docs/qa/notify01p-evidence.json and PROJECT_CHECKPOINT.json. Security is resolved locally: Next.js 16.4.6, Prisma 6.19.3 with transitive effect 3.22.5 override, clean npm ci and zero production/full audit findings. Prisma generation, API/web production builds and focused notification checks (35 unit, 12 HTTP, 7 browser) pass. The full Windows suite had 310/434 pass and 124 failures from missing fonts, FFmpeg/librsvg and Python renderer support. The stale-worker recovery assertion passed exact source CI run 46410378156 (all three jobs/41 required steps).

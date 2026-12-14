@@ -1,8 +1,16 @@
-<!-- EDITOR01AP_CURRENT_START -->
-## Current: EDITOR-01AP test-only decoded CJK variation frames - 2026-12-13
+## EDITOR-01AS timed Japanese captions - 2026-12-15
 
-Implementation ffc6772/[run #346](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49142234104) passed all three jobs and 41 required steps. A test-only pinned Japanese font fixture shapes declared mapped and default BMP/supplementary selectors, rasterizes glyph-outline SVG, encodes short H.264 videos and checks decoded frames. Alternate mapped frames differ from base, while declared defaults match; product render preflight still rejects variation text. Local 4/4 focused tests, 1/1 fail-closed regression, API/web builds, formatting and both zero-vulnerability audits pass. This does not enable variation rendering or prove full-scene/caption/cache/device acceptance. The continuity commit and paired external source ZIP/receipt still need their own exact CI. Live-provider, deployed and full-master acceptance remain open; CI verifies fixtures and does not deploy.
-<!-- EDITOR01AP_CURRENT_END -->
+A two-second test video places an alternate glyph beside a declared default glyph for U+FE00 and U+E0100. Each pair switches to its plain text control. All 16 decoded frames must match the expected captions or gaps. Production still rejects variation sequences.
+
+Six focused checks, the production build and both audits passed locally. See docs/qa/editor01as-evidence.json and the paired external receipt for final CI.
+
+Temporary test copies confirmed that an inclusive end breaks frame 4, a late end leaks into frame 7 and dropping the supplementary selector loses the alternate glyph. The Windows test uses Sharp for rasterization. The full Linux suite and restore jobs require their own exact run.
+
+EDITOR-01AR closed on [602cd0c, run #360](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49405358439) with all 41 steps across three jobs. The ZIP and receipt match. The real renderer test covers ordinary Japanese caption timing and scene reuse.
+
+## EDITOR-01AP completed
+
+Decoded variation frames passed final run #348 at f6aa9c8. The ZIP and receipt are paired.
 
 <!-- EDITOR01AO_CURRENT_START -->
 ## Completed: EDITOR-01AO CJK selector layout and scene-cache prerequisite - 2026-12-13
