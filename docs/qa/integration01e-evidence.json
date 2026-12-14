@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "taskId": "INTEGRATION-01E",
+  "recordedLocalDate": "2026-12-15",
+  "status": "implementation_exact_ci_verified_continuity_pending",
+  "sourcePr": 20,
+  "sourceHead": "0756597e84a68d44aa61f2cbd832ebf226ebd160",
+  "mergeCommit": "a1fe14a66b32e21dbfd869e691006d520b93d14a",
+  "implementationCommit": "312626c953e619cce1fc182c5cf8fa7859a1b123",
+  "scope": "Integrate tenant-scoped internal Performance & usage UI over ANALYTICS-01A without claiming external social analytics or attribution.",
+  "local": {
+    "combinedFocusedUnitAndPglitePassed": 20,
+    "combinedFocusedUnitAndPgliteFailed": 0,
+    "productionBuild": "passed",
+    "fullAuditVulnerabilities": 0,
+    "formatting": "passed",
+    "diffCheck": "passed"
+  },
+  "exactCi": {
+    "runId": 49380156784,
+    "runNumber": 355,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49380156784",
+    "conclusion": "success",
+    "jobsPassed": 3,
+    "requiredStepsPassed": 41
+  },
+  "previousContinuity": {
+    "taskId": "INTEGRATION-01D",
+    "finalCommit": "62a39d4026effbc4805f78c74e4500b3273f6154",
+    "runId": 49377354817,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49377354817",
+    "sourceZipAndExternalReceiptPaired": true
+  },
+  "limitations": [
+    "Internal database workflow and usage metrics only; external social analytics and attribution remain unavailable.",
+    "CI verifies fixtures and does not deploy.",
+    "Real providers, physical devices, deployed and full-master acceptance remain open."
+  ]
+}

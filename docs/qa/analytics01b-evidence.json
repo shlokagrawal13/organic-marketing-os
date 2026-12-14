@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "taskId": "ANALYTICS-01B",
   "recordedAtUtc": "2026-12-13T19:16:00Z",
-  "status": "ci_verified_ready_for_codex_integration",
+  "status": "integrated_implementation_exact_ci_verified_continuity_pending",
   "scope": {
     "title": "Accessible Performance & usage dashboard and drill-down UI over ANALYTICS-01A",
     "baseCommit": "db8403e",
@@ -11,7 +11,7 @@
       "url": "https://github.com/shlokagrawal13/organic-marketing-os/pull/20",
       "branch": "analytics-01b",
       "draft": true,
-      "merged": false
+      "merged": true
     },
     "routesConsumed": [
       "GET /api/workspaces/:organizationId/analytics/overview",
@@ -156,5 +156,16 @@
     "Internal PostgreSQL workflow and usage metrics only; external social platform analytics, attribution, and time-saved estimates remain unavailable.",
     "Windows Docker services occupy 3000/4000/5433/6380; full cross-suite Playwright, native upgrade, and Compose CI verification run on GitHub Actions.",
     "Real screen-reader and physical assistive-device testing remain manual gates."
-  ]
+  ],
+  "integration": {
+    "mergeCommit": "a1fe14a66b32e21dbfd869e691006d520b93d14a",
+    "implementationCommit": "312626c953e619cce1fc182c5cf8fa7859a1b123",
+    "exactCiRunId": 49380156784,
+    "exactCiConclusion": "success",
+    "requiredJobsPassed": 3,
+    "requiredStepsPassed": 41,
+    "combinedFocusedUnitAndPglite": "20/20 passed",
+    "externalPackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-integration01e-source.zip",
+    "externalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration01e-final-ci-receipt.json"
+  }
 }
