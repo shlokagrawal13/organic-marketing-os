@@ -2,11 +2,11 @@
   "schemaVersion": 1,
   "project": "Organic Marketing OS",
   "applicationVersion": "0.9.2",
-  "checkpointRevision": "editor01ap-continuity-20261213",
-  "savedAtUtc": "2026-12-13T18:00:51.648Z",
-  "currentMilestone": "EDITOR-01AP test-only decoded variation frames: implementation ffc6772/run #346 passed three jobs/41 steps. EDITOR-01AO final db8403e/run #344 is closed with paired source ZIP/receipt. AP continuity CI and package follow; product variation rendering stays fail-closed.",
-  "activeTaskId": "EDITOR-01AP",
-  "workInProgress": true,
+  "checkpointRevision": "integration01d-verified-20261215",
+  "savedAtUtc": "2026-12-14T19:44:13.596Z",
+  "currentMilestone": "RESEARCH-01J and SECURITY-01B integrated at ff2be76; stale-only lineage scan pagination corrected. Exact three-job CI passed. EDITOR-01AP final receipt is paired; ANALYTICS-01B PR #20 remains separate.",
+  "activeTaskId": null,
+  "workInProgress": false,
   "policy01bRecovery": {
     "baseCommit": "d1fe69b6b0ac4af3c36f3045e4df8434bd7d7938",
     "status": "Exact source and 15-path native-CI closure published; exact remote trees and both native CI artifacts independently verified.",
@@ -74,8 +74,8 @@
     "publicCommit": "da352cb78355ca98a985288d82ca84995018b382",
     "publicTree": "71563c7c27216d0ffc3ef32233998821881b157f"
   },
-  "nextTaskId": "EDITOR-01AP",
-  "nextAction": "Verify EDITOR-01AP continuity commit on exact three-job/41-step CI, pair external source ZIP/receipt, then scope full-scene CJK variation acceptance without enabling product rendering prematurely.",
+  "nextTaskId": "ANALYTICS-01",
+  "nextAction": "Verify the INTEGRATION-01D continuity commit on its exact three-job/41-step CI, pair its external source ZIP and final receipt, then independently review ANALYTICS-01B PR #20 for integration.",
   "userIntent": [
     "Build the full supplied V3 specification while preserving the existing architecture.",
     "Do routine implementation and verification independently; do not assign routine testing to the user.",
@@ -9728,24 +9728,23 @@
     "liveGoogleGrantOrPost": false
   },
   "currentVerification": {
-    "taskId": "EDITOR-01AP",
+    "taskId": "INTEGRATION-01D",
     "status": "implementation_exact_ci_verified_continuity_pending",
-    "implementationCommit": "ffc6772cd55105aa71322e2f5d08833007433771",
+    "implementationCommit": "ff2be763075ca5ee8b5aecb19207707c91e0fb82",
     "exactCi": {
-      "runId": 49142234104,
-      "runNumber": 346,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49142234104",
+      "runId": 49372576501,
+      "runNumber": 353,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49372576501",
       "conclusion": "success",
       "jobsPassed": 3,
       "requiredStepsPassed": 41
     },
     "local": {
-      "focusedCjkFramesAndLayout": "4/4 passed",
-      "productPreflight": "1/1 passed",
-      "apiWebBuild": "passed",
-      "audits": "zero vulnerabilities"
+      "focusedUnitAndPglite": "11/11 passed",
+      "productionBuild": "passed",
+      "staleScanRegression": "101 newer jobs followed by older stale result"
     },
-    "evidence": "docs/qa/editor01ap-evidence.json"
+    "evidence": "docs/qa/integration01d-evidence.json"
   },
   "social01PolicyReview": {
     "status": "local_verified_not_published",
@@ -27860,7 +27859,7 @@
     "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-integration01c-source.zip",
     "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration01c-final-ci-receipt.json"
   },
-  "lastPublishedCommit": "ab3b21f663e38cfead7bc325cd46ea3887bdbf6d",
+  "lastPublishedCommit": "ff2be763075ca5ee8b5aecb19207707c91e0fb82",
   "editor01ao": {
     "implementationCommit": "422fb3c8e3cb6174215167adf743f572c8213c0a",
     "implementationRunId": 49131405740,
@@ -27879,6 +27878,45 @@
     "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01ap-source.zip",
     "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/editor01ap-final-ci-receipt.json",
     "variationRenderingEnabled": false,
+    "evidence": "docs/qa/editor01ap-evidence.json",
+    "finalCommit": "f6aa9c8a8718bb8f018c4977e5774362c317c0ce",
+    "finalRunId": 49144315256,
+    "status": "completed_published_exact_ci_verified_package_receipt_paired"
+  },
+  "previousCurrentVerificationBeforeIntegration01D": {
+    "taskId": "EDITOR-01AP",
+    "status": "implementation_exact_ci_verified_continuity_pending",
+    "implementationCommit": "ffc6772cd55105aa71322e2f5d08833007433771",
+    "exactCi": {
+      "runId": 49142234104,
+      "runNumber": 346,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49142234104",
+      "conclusion": "success",
+      "jobsPassed": 3,
+      "requiredStepsPassed": 41
+    },
+    "local": {
+      "focusedCjkFramesAndLayout": "4/4 passed",
+      "productPreflight": "1/1 passed",
+      "apiWebBuild": "passed",
+      "audits": "zero vulnerabilities"
+    },
     "evidence": "docs/qa/editor01ap-evidence.json"
+  },
+  "integration01dEvidence": {
+    "sourcePrs": [
+      18,
+      19
+    ],
+    "sourceHeads": [
+      "bca9af62f202f3cfe23e03a1a22fd441336e7708",
+      "356b975a661d1612eb391e324410d21c8cb4768b"
+    ],
+    "implementationCommit": "ff2be763075ca5ee8b5aecb19207707c91e0fb82",
+    "implementationCiRunId": 49372576501,
+    "implementationCiPassed": true,
+    "analyticsPr20Unmerged": true,
+    "externalPackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-integration01d-source.zip",
+    "externalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration01d-final-ci-receipt.json"
   }
 }

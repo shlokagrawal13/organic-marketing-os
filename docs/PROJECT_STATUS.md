@@ -1,7 +1,13 @@
-<!-- EDITOR01AP_CURRENT_START -->
-## Current: EDITOR-01AP test-only decoded CJK variation frames - 2026-12-13
+<!-- INTEGRATION01D_CURRENT_START -->
+## Current: RESEARCH-01J and SECURITY-01B integration - 2026-12-15
 
-Implementation ffc6772/[run #346](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49142234104) passed all three jobs and 41 required steps. A test-only pinned Japanese font fixture shapes declared mapped and default BMP/supplementary selectors, rasterizes glyph-outline SVG, encodes short H.264 videos and checks decoded frames. Alternate mapped frames differ from base, while declared defaults match; product render preflight still rejects variation text. Local 4/4 focused tests, 1/1 fail-closed regression, API/web builds, formatting and both zero-vulnerability audits pass. This does not enable variation rendering or prove full-scene/caption/cache/device acceptance. The continuity commit and paired external source ZIP/receipt still need their own exact CI. Live-provider, deployed and full-master acceptance remain open; CI verifies fixtures and does not deploy.
+Antigravity PRs #18 and #19 were merged into main, retaining both branch heads and worktrees. Research lineage is tenant-scoped and read-only; Account Security exposes the existing session inventory, peer revocation and password rotation. Integration fixed a bounded stale-only scan that previously stopped after 100 nonmatching jobs even when an older stale job remained. The 101-job PGlite regression, combined focused 11/11 unit/PGlite checks and Prisma/API/web production build pass. Exact main commit ff2be76 passed [run #353](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49372576501) across all three jobs and 41 required steps. The earlier EDITOR-01AP final f6aa9c8/[run #348](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49144315256) is closed with its paired external ZIP and receipt. PR #20 remains Antigravity-owned and unmerged pending independent integration review. CI verifies fixtures and does not deploy; live-provider, physical-device, production durability and full-master acceptance remain open.
+<!-- INTEGRATION01D_CURRENT_END -->
+
+<!-- EDITOR01AP_CURRENT_START -->
+## Completed: EDITOR-01AP test-only decoded CJK variation frames - 2026-12-15
+
+Implementation ffc6772/run #346 and final continuity f6aa9c8/[run #348](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49144315256) each passed three jobs and 41 required steps. The external portable source ZIP and final receipt are paired and CRC/manifest checked; artifact metadata is recorded but artifact bytes/reports were not inspected. Product CJK variation rendering remains fail-closed. Full-scene/caption/cache/device, live-provider, deployed and full-master acceptance remain open; CI does not deploy.
 <!-- EDITOR01AP_CURRENT_END -->
 
 <!-- EDITOR01AO_CURRENT_START -->

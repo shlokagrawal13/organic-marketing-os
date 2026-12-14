@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "taskId": "INTEGRATION-01D",
+  "recordedLocalDate": "2026-12-15",
+  "status": "implementation_exact_ci_verified_continuity_pending",
+  "sourcePrs": [18, 19],
+  "sourceHeads": [
+    "bca9af62f202f3cfe23e03a1a22fd441336e7708",
+    "356b975a661d1612eb391e324410d21c8cb4768b"
+  ],
+  "implementationCommit": "ff2be763075ca5ee8b5aecb19207707c91e0fb82",
+  "correction": "Continue staleOnly cursor after a bounded 100-job scan with no matches while older jobs remain.",
+  "local": {
+    "focusedUnitAndPglitePassed": 11,
+    "focusedUnitAndPgliteFailed": 0,
+    "productionBuild": "passed",
+    "productionAuditVulnerabilities": 0,
+    "allAuditVulnerabilities": 0,
+    "formatting": "passed",
+    "diffCheck": "passed"
+  },
+  "exactCi": {
+    "runId": 49372576501,
+    "runNumber": 353,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49372576501",
+    "status": "completed",
+    "conclusion": "success",
+    "jobsPassed": 3,
+    "requiredStepsPassed": 41
+  },
+  "limitations": [
+    "CI verifies fixtures and does not deploy.",
+    "Live providers, physical devices, production durability and full-master acceptance remain open.",
+    "PR #20 remains Antigravity-owned and unmerged."
+  ]
+}
