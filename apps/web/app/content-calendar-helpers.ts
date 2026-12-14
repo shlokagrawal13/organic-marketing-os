@@ -1,0 +1,377 @@
+import {
+  CONTENT_CALENDAR_PLATFORMS,
+  CONTENT_CALENDAR_STATUSES,
+  DEFAULT_CONTENT_CALENDAR_TAKE,
+  MAX_CONTENT_CALENDAR_WINDOW_DAYS,
+  type ContentCalendarBlockingReason,
+  type ContentCalendarClaimStatus,
+  type ContentCalendarPlatform,
+  type ContentCalendarStatus,
+} from "../../../packages/core/content-calendar";
+
+export {
+  CONTENT_CALENDAR_PLATFORMS,
+  CONTENT_CALENDAR_STATUSES,
+  DEFAULT_CONTENT_CALENDAR_TAKE,
+  MAX_CONTENT_CALENDAR_WINDOW_DAYS,
+  type ContentCalendarBlockingReason,
+  type ContentCalendarClaimStatus,
+  type ContentCalendarPlatform,
+  type ContentCalendarStatus,
+};
+
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
+export interface ContentCalendarItem {
+  id: string;
+  title: string;
+  platform: ContentCalendarPlatform;
+  format: string;
+  status: ContentCalendarStatus;
+  revision: number;
+  campaignId: string | null;
+  campaignName: string | null;
+  plannedAt: string | null;
+  scheduledFor: string | null;
+  scheduleStatus: string | null;
+  approvedAt: string | null;
+  structuralChecksPassed: boolean;
+  detectedClaimCount: number;
+  hasApprovedRenderForRevision: boolean;
+  hasPreparedIntent: boolean;
+  claimReviewStatus: ContentCalendarClaimStatus;
+  approvalReady: boolean;
+  publishReady: boolean;
+  blockingReasons: ContentCalendarBlockingReason[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ContentCalendarSummary {
+  totalInWindow: number;
+  scheduledInWindowCount: number;
+  byStatus: Record<ContentCalendarStatus, number>;
+}
+
+export interface ContentCalendarResponse {
+  readOnly: boolean;
+  window: {
+    startDate: string;
+    endDate: string;
+  };
+  summary: ContentCalendarSummary;
+  take: number;
+  nextCursor: string | null;
+  items: ContentCalendarItem[];
+}
+
+export interface ContentCalendarFilters {
+  status: ContentCalendarStatus | "";
+  platform: ContentCalendarPlatform | "";
+  campaignId: string;
+}
+
+export type CalendarDayEntryKind = "scheduled" | "planned" | "both";
+
+export interface CalendarDayEntry {
+  item: ContentCalendarItem;
+  kind: CalendarDayEntryKind;
+}
+
+export function normalizeMonthAnchor(date: Date): Date {
+  return new Date(date.getFullYear(), date.getMonth(), 1);
+}
+
+export function shiftMonth(month: Date, delta: number): Date {
+  return new Date(month.getFullYear(), month.getMonth() + delta, 1);
+}
+
+export function getMonthGridCells(month: Date): Date[] {
+  const anchor = normalizeMonthAnchor(month);
+  const daysInMonth = new Date(
+    anchor.getFullYear(),
+    anchor.getMonth() + 1,
+    0,
+  ).getDate();
+  const totalCells = Math.ceil((anchor.getDay() + daysInMonth) / 7) * 7;
+
+  return Array.from({ length: totalCells }, (_, index) => {
+    return new Date(
+      anchor.getFullYear(),
+      anchor.getMonth(),
+      index - anchor.getDay() + 1,
+    );
+  });
+}
+
+export function validateCalendarWindow(
+  startDate: string,
+  endDate: string,
+): string | null {
+  const startMs = Date.parse(startDate);
+  const endMs = Date.parse(endDate);
+  if (!Number.isFinite(startMs) || !Number.isFinite(endMs)) {
+    return "Calendar window dates must be valid timestamps.";
+  }
+  if (startMs > endMs) {
+    return "Calendar window start must be on or before end.";
+  }
+  if (endMs - startMs > MAX_CONTENT_CALENDAR_WINDOW_DAYS * MS_PER_DAY) {
+    return `Calendar window cannot exceed ${MAX_CONTENT_CALENDAR_WINDOW_DAYS} days.`;
+  }
+  return null;
+}
+
+export function getMonthGridWindow(month: Date): {
+  startDate: string;
+  endDate: string;
+  days: Date[];
+} {
+  const days = getMonthGridCells(month);
+  const first = days[0];
+  const last = days[days.length - 1];
+  const start = new Date(
+    first.getFullYear(),
+    first.getMonth(),
+    first.getDate(),
+    0,
+    0,
+    0,
+    0,
+  );
+  const end = new Date(
+    last.getFullYear(),
+    last.getMonth(),
+    last.getDate(),
+    23,
+    59,
+    59,
+    999,
+  );
+  return {
+    startDate: start.toISOString(),
+    endDate: end.toISOString(),
+    days,
+  };
+}
+
+export function localDateKey(value: Date | string | null | undefined): string {
+  if (!value) return "";
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
+export function getDayCalendarEntries(
+  items: ContentCalendarItem[],
+  day: Date,
+): CalendarDayEntry[] {
+  const dayKey = localDateKey(day);
+  if (!dayKey) return [];
+
+  const entries: CalendarDayEntry[] = [];
+  for (const item of items) {
+    const scheduledMatch = localDateKey(item.scheduledFor) === dayKey;
+    const plannedMatch = localDateKey(item.plannedAt) === dayKey;
+    if (scheduledMatch && plannedMatch) {
+      entries.push({ item, kind: "both" });
+    } else if (scheduledMatch) {
+      entries.push({ item, kind: "scheduled" });
+    } else if (plannedMatch) {
+      entries.push({ item, kind: "planned" });
+    }
+  }
+  return entries;
+}
+
+export function buildContentCalendarQuery(params: {
+  startDate: string;
+  endDate: string;
+  status?: ContentCalendarStatus | "";
+  platform?: ContentCalendarPlatform | "";
+  campaignId?: string;
+  cursor?: string | null;
+  take?: number;
+}): string {
+  const query = new URLSearchParams();
+  query.set("startDate", params.startDate);
+  query.set("endDate", params.endDate);
+  if (params.status) query.set("status", params.status);
+  if (params.platform) query.set("platform", params.platform);
+  if (params.campaignId) query.set("campaignId", params.campaignId);
+  if (params.cursor) query.set("cursor", params.cursor);
+  query.set("take", String(params.take ?? DEFAULT_CONTENT_CALENDAR_TAKE));
+  const encoded = query.toString();
+  return encoded ? `?${encoded}` : "";
+}
+
+export function buildCalendarScopeKey(params: {
+  base: string;
+  role: string;
+  startDate: string;
+  endDate: string;
+  status?: ContentCalendarStatus | "";
+  platform?: ContentCalendarPlatform | "";
+  campaignId?: string;
+}): string {
+  return JSON.stringify([
+    params.base,
+    params.role,
+    params.startDate,
+    params.endDate,
+    params.status ?? "",
+    params.platform ?? "",
+    params.campaignId ?? "",
+  ]);
+}
+
+export function mergeCalendarPages(
+  existing: ContentCalendarResponse,
+  nextPage: ContentCalendarResponse,
+): ContentCalendarResponse {
+  const seen = new Set(existing.items.map((item) => item.id));
+  const mergedItems = [...existing.items];
+  for (const item of nextPage.items) {
+    if (!seen.has(item.id)) {
+      seen.add(item.id);
+      mergedItems.push(item);
+    }
+  }
+  return {
+    readOnly: nextPage.readOnly,
+    window: nextPage.window,
+    summary: nextPage.summary,
+    take: nextPage.take,
+    nextCursor: nextPage.nextCursor,
+    items: mergedItems,
+  };
+}
+
+export function formatCalendarStatusLabel(
+  status: ContentCalendarStatus,
+): string {
+  switch (status) {
+    case "DRAFT":
+      return "Draft";
+    case "REVIEW":
+      return "In review";
+    case "APPROVED":
+      return "Approved";
+    case "ARCHIVED":
+      return "Archived";
+  }
+}
+
+export function formatClaimReviewStatusLabel(
+  status: ContentCalendarClaimStatus,
+): string {
+  switch (status) {
+    case "NO_CLAIMS":
+      return "No regulated claims";
+    case "COMPLETE":
+      return "Claim review complete";
+    case "REQUIRED_MISSING":
+      return "Claim evidence missing";
+    case "EXPIRED_OR_INVALID":
+      return "Claim review expired or stale";
+  }
+}
+
+export function formatScheduleStatusLabel(status: string | null): string {
+  if (!status) return "No schedule";
+  switch (status) {
+    case "SCHEDULED":
+      return "Scheduled";
+    case "CLAIMED":
+      return "Publishing claimed";
+    case "CONFIRMED":
+      return "Confirmed";
+    case "NEEDS_REVIEW":
+      return "Needs review";
+    case "REJECTED":
+      return "Rejected";
+    case "CANCELED":
+      return "Canceled";
+    default:
+      return status
+        .split("_")
+        .map((part) =>
+          part ? part[0].toUpperCase() + part.slice(1).toLowerCase() : "",
+        )
+        .join(" ");
+  }
+}
+
+export function formatBlockingReasonLabel(
+  reason: ContentCalendarBlockingReason,
+): string {
+  switch (reason) {
+    case "ARCHIVED_CONTENT":
+      return "Content is archived";
+    case "STRUCTURAL_CHECKS_FAILED":
+      return "Structural draft checks incomplete";
+    case "CLAIM_REVIEW_REQUIRED":
+      return "Claim review required before approval";
+    case "CONTENT_NOT_APPROVED":
+      return "Waiting for approval";
+    case "NO_PREPARED_PUBLICATION_INTENT":
+      return "No prepared publication intent";
+    case "NO_ACTIVE_SCHEDULE":
+      return "No active publication schedule";
+  }
+}
+
+export function formatCalendarButtonAriaLabel(
+  day: Date,
+  entry: CalendarDayEntry,
+): string {
+  const dateLabel = day.toLocaleDateString(undefined, {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+  const timingLabel =
+    entry.kind === "both"
+      ? "Planned and scheduled"
+      : entry.kind === "scheduled"
+        ? "Scheduled"
+        : "Planned";
+  const readinessLabel = entry.item.publishReady
+    ? "Publish ready"
+    : entry.item.approvalReady
+      ? "Approval ready"
+      : "Not ready";
+  return `${dateLabel} — ${entry.item.platform}: ${entry.item.title} (${timingLabel}, ${formatCalendarStatusLabel(entry.item.status)}, ${readinessLabel})`;
+}
+
+export function formatCalendarTimestamp(value: string | null): string {
+  if (!value) return "—";
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return "—";
+  return parsed.toLocaleString(undefined, {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
+}
+
+export function summarizeReadinessCounts(items: ContentCalendarItem[]): {
+  loadedCount: number;
+  approvalReadyCount: number;
+  publishReadyCount: number;
+  blockedCount: number;
+} {
+  let approvalReadyCount = 0;
+  let publishReadyCount = 0;
+  let blockedCount = 0;
+  for (const item of items) {
+    if (item.approvalReady) approvalReadyCount++;
+    if (item.publishReady) publishReadyCount++;
+    if (item.blockingReasons.length > 0) blockedCount++;
+  }
+  return {
+    loadedCount: items.length,
+    approvalReadyCount,
+    publishReadyCount,
+    blockedCount,
+  };
+}

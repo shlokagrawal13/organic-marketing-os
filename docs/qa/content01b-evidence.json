@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "taskId": "CONTENT-01B",
+  "recordedAtUtc": "2026-12-14T22:30:00Z",
+  "status": "implementation_verified_locally_pending_ci_inspection",
+  "scope": {
+    "title": "Workspace Calendar & Approval-Readiness UI wired to CONTENT-01A",
+    "baseCommit": "e71637f",
+    "branch": "content-01b",
+    "routesConsumed": ["GET /api/workspaces/:organizationId/content/calendar"],
+    "changedFiles": [
+      "apps/web/app/content-calendar-helpers.ts",
+      "apps/web/app/content-calendar-panel.tsx",
+      "apps/web/app/content-workspace.tsx",
+      "apps/web/app/globals.css",
+      "tests/content-calendar-ui.test.ts",
+      "tests/ui/content-calendar.spec.ts",
+      "docs/CONTENT_CALENDAR.md",
+      "docs/qa/content01b-evidence.json"
+    ]
+  },
+  "behavior": {
+    "serverBackedCalendarWindow": "Replaces client-only latest-100 month filtering in apps/web/app/content-workspace.tsx with ContentCalendarPanel querying GET /api/workspaces/:organizationId/content/calendar across bounded visible month grid windows (28-42 days, validated <= 93 days max).",
+    "filtersPaginationAndRaceSafety": "Supports status, platform, campaignId, and Reset filters controls alongside Load more items cursor pagination; keys snapshots cleanly by (base, role, startDate, endDate, status, platform, campaignId) and aborts in-flight cursor/window fetches on filter or month transitions so cancelled pagination resets cleanly and failed filters clear stale views.",
+    "approvalAndPublishReadiness": "Places items on both plannedAt and active scheduledFor dates with accessible labels preserving full-year aria-labels, renders summary metrics, and lists item-level structural checks, claimReviewStatus, approved render status, prepared intent state, scheduleStatus, approvalReady, publishReady, blockingReasons, and direct Open navigation.",
+    "redactionAndAccessibility": "Keeps copy fields (hook/body/cta/scenes) redacted, shows read-only non-publishing disclosure, passes >= 4.5:1 contrast checks in light and dark themes, reflows without overflow at 320px and 200% zoom (640x400), and supports forced-colors mode."
+  },
+  "local": {
+    "taskId": "CONTENT-01B",
+    "typecheck": true,
+    "prettierCheck": true,
+    "unitAndPgliteFocused": {
+      "files": [
+        "tests/content-calendar-ui.test.ts",
+        "tests/content-calendar.test.ts"
+      ],
+      "passed": 9,
+      "failed": 0,
+      "skipped": 0
+    },
+    "browserPlaywrightIsolated": {
+      "files": [
+        "tests/ui/content-calendar.spec.ts",
+        "tests/ui/accessibility.spec.ts"
+      ],
+      "browser": "Google Chrome via Playwright against isolated PGlite + Redis + Nest API + Next production start",
+      "passed": 6,
+      "failed": 0,
+      "skipped": 0
+    },
+    "prismaGenerate": true,
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "diffCheck": true,
+    "productionAuditVulnerabilities": 0,
+    "totalAuditVulnerabilities": 0
+  },
+  "preserved": {
+    "openDraftPr21Untouched": true,
+    "mergedPrs13Through20Untouched": true,
+    "editorAndFontkitUntouched": true,
+    "sharedHandoffFilesUntouched": true,
+    "realEnvironmentAndDockerServicesUntouched": true,
+    "liveProvidersUsed": false
+  },
+  "limitations": [
+    "Real screen-reader and physical assistive-device testing remain manual gates.",
+    "Full cross-suite CI (native upgrade, compose restore, and full Playwright matrix) runs on GitHub Actions upon branch push and PR open."
+  ]
+}
