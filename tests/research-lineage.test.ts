@@ -754,6 +754,39 @@ describe("RESEARCH-01J Strategy Recommendation Lineage & Stale Context - Unit & 
       assert.equal(page2.items[0]!.jobId, strategyJob2.id);
       assert.equal(page2.nextCursor, null);
 
+      // A bounded stale-only scan must keep a cursor when its first 100
+      // strategy jobs are current/legacy but an older stale job remains.
+      await prisma.aIJob.createMany({
+        data: Array.from({ length: 101 }, (_, index) => ({
+          organizationId: orgA.id,
+          actorId: owner.id,
+          requestKey: randomUUID(),
+          task: "strategy",
+          status: "SUCCEEDED",
+          input: { prompt: `Uncaptured strategy ${index}` },
+          createdAt: new Date("2026-12-03T10:00:00.000Z"),
+        })),
+      });
+      const emptyStaleScan = await queryWorkspaceStrategyLineage(
+        prisma as any,
+        orgA.id,
+        { staleOnly: "true", take: 1 },
+        new Date("2026-12-04T10:00:00.000Z"),
+      );
+      assert.equal(emptyStaleScan.items.length, 0);
+      assert.equal(emptyStaleScan.hasMore, true);
+      assert.ok(emptyStaleScan.nextCursor);
+      const olderStalePage = await queryWorkspaceStrategyLineage(
+        prisma as any,
+        orgA.id,
+        { staleOnly: "true", take: 1, cursor: emptyStaleScan.nextCursor! },
+        new Date("2026-12-04T10:00:00.000Z"),
+      );
+      assert.deepEqual(
+        olderStalePage.items.map((item) => item.jobId),
+        [strategyJob1.id],
+      );
+
       // Missing/cross-tenant cursor safely returns empty items
       const foreignCursor = await queryWorkspaceStrategyLineage(
         prisma as any,

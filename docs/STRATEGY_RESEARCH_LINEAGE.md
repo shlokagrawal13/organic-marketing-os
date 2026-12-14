@@ -17,6 +17,7 @@
 - Guarded by `TenantGuard`: unauthenticated callers receive `401`; non-members or callers from another organization receive `404`.
 - Accessible to all workspace members (`OWNER`, `ADMIN`, `EDITOR`, `CREATOR`, `ANALYST`) in read-only mode (`readOnly: true`, zero `AuditLog` mutations, write methods rejected).
 - Strict query validation (`strategyLineageQuerySchema`) rejects unknown parameters, invalid `agentState` values, invalid booleans, invalid UUID cursors, and out-of-range pagination (`take` bounded `1..50`, default `10`; `staleOnly` bounded scan max `100` jobs).
+- A `staleOnly` page may contain no matches while older jobs remain. In that case `hasMore` and `nextCursor` continue the bounded scan instead of claiming the entire history is exhausted; callers should follow the cursor to reach older stale records. The page summary counts jobs evaluated in that scan, not all workspace history.
 - Strategy-only enforcement on detail lookups: non-strategy AI jobs (`content`, `scene`) and cross-tenant jobs return `404`.
 - Foreign or tampered snapshots fail closed (`INVALID_SNAPSHOT`); legacy pre-snapshot jobs remain explicit (`LEGACY_NOT_CAPTURED`) without substituting current library sources.
 

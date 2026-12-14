@@ -177,7 +177,7 @@ export async function queryWorkspaceStrategyLineage(
   }
 
   const scanLimit = query.staleOnly
-    ? MAX_STRATEGY_LINEAGE_SCAN
+    ? MAX_STRATEGY_LINEAGE_SCAN + 1
     : query.take + 1;
   const rows = await db.aIJob.findMany({
     where,
@@ -186,11 +186,14 @@ export async function queryWorkspaceStrategyLineage(
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     select: strategyJobSelect,
   });
+  const scannedRows = query.staleOnly
+    ? rows.slice(0, MAX_STRATEGY_LINEAGE_SCAN)
+    : rows;
 
   const hydratedAll = await hydrateStrategyLineageRows(
     db,
     organizationId,
-    rows,
+    scannedRows,
     now,
   );
 
@@ -198,12 +201,15 @@ export async function queryWorkspaceStrategyLineage(
     ? hydratedAll.filter((item) => item.staleSummary.hasStaleOrChangedSources)
     : hydratedAll;
 
-  const hasMore = filtered.length > query.take;
+  const hasMore =
+    filtered.length > query.take ||
+    (Boolean(query.staleOnly) && rows.length > MAX_STRATEGY_LINEAGE_SCAN);
   const pageRecords = hasMore ? filtered.slice(0, query.take) : filtered;
-  const nextCursor =
-    hasMore && pageRecords.length > 0
+  const nextCursor = !hasMore
+    ? null
+    : filtered.length > query.take
       ? pageRecords[pageRecords.length - 1]!.jobId
-      : null;
+      : scannedRows[scannedRows.length - 1]!.id;
 
   const summary = {
     evaluatedJobs: hydratedAll.length,
