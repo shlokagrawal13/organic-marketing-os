@@ -1,0 +1,15 @@
+{
+  "taskId": "EDITOR-01AR",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "e71637f9286a5339f8e4a40657ff69e2673b6adb",
+  "scope": "EDITOR-01AR tests Japanese titles and timed captions in the real renderer with an in-memory store. Changing only cue timing must rebuild the segment. Restoring its original timing must reuse the matching frames. Unsupported selectors must fail before cache lookup.",
+  "local": {
+    "preflight": "passed including second cue",
+    "render": "blocked by missing librsvg",
+    "build": "Prisma, API and web passed on retry",
+    "auditVulnerabilities": 0
+  },
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01ar-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/editor01ar-final-ci-receipt.json",
+  "nextAction": "Check editor01ar-final-ci-receipt.json for exact CI. Next verify mapped and default variation outlines together in a timed fixture before considering any production change."
+}

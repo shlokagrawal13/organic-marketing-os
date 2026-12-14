@@ -108,6 +108,16 @@ test("CJK variation selectors fail closed before render work and remain in SRT",
     for (const [label, scene] of [
       ["on-screen text", { ...fixture, onScreenText: text }],
       ["caption cue 1", { ...fixture, caption: text }],
+      [
+        "caption cue 2",
+        {
+          ...fixture,
+          captionCues: [
+            { start: 0, end: 0.4, text: "First" },
+            { start: 0.5, end: 1, text },
+          ],
+        },
+      ],
     ] as const) {
       assert.throws(
         () => validateRenderScenes([scene], options),
@@ -804,8 +814,7 @@ test("CJK localized Han glyphs independently match across all four configured fo
   );
 });
 
-test("CJK saved locale and trusted font bytes separate scene caches while unchanged renders reuse them", async (t) => {
-  environment(t, CJK_BATCH_FIXTURES[0]);
+function sceneCacheFixture() {
   const entries = new Map<string, { objectKey: string; bytes: number }>(),
     objects = new Map<string, Buffer>();
   const context = {
@@ -839,6 +848,12 @@ test("CJK saved locale and trusted font bytes separate scene caches while unchan
       entries.set(key, entry);
     },
   };
+  return { context, objects, entries };
+}
+
+test("CJK saved locale and trusted font bytes separate scene caches while unchanged renders reuse them", async (t) => {
+  environment(t, CJK_BATCH_FIXTURES[0]);
+  const { context, entries } = sceneCacheFixture();
   assert.equal((await renderVideo(context)).reusedScenes, 0);
   assert.equal((await renderVideo(context)).reusedScenes, 1);
   context.options.cjkLanguage = "ja";
@@ -847,6 +862,103 @@ test("CJK saved locale and trusted font bytes separate scene caches while unchan
   process.env.RENDER_FONT_PATH = cjkFontPath("jp");
   assert.equal((await renderVideo(context)).reusedScenes, 0);
   assert.equal(entries.size, 3);
+});
+
+test("Japanese caption retiming rebuilds the segment and restores the original cached frames", async (t) => {
+  environment(
+    t,
+    CJK_BATCH_FIXTURES.find((s) => s.key === "jp")!,
+  );
+  const { context, objects, entries } = sceneCacheFixture();
+  const dir = await mkdtemp(join(tmpdir(), "mos-cjk-timed-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  context.options = renderOptions.parse({
+    aspect: "9:16",
+    resolution: "720",
+    captions: true,
+    cjkLanguage: "ja",
+    textPlacement: "device-safe-v1",
+  });
+  const cue = { start: 0.1, end: 0.4, text: "\u65e5\u672c\u8a9e" };
+  const scene = context.scenes[0];
+  scene.captionCues = [cue];
+
+  async function verify(reuse: number, early: boolean) {
+    const result = await renderVideo(context);
+    assert.equal(result.reusedScenes, reuse);
+    const { width, height } = result;
+    const video = join(dir, "scene.mp4");
+    await writeFile(video, objects.get(result.outputKey)!);
+    const srt = objects.get(result.captionsKey)!.toString("utf8");
+    assert.ok(
+      srt.includes(
+        early
+          ? "00:00:00,100 --> 00:00:00,400"
+          : "00:00:00,600 --> 00:00:00,900",
+      ),
+    );
+    assert.ok(srt.includes(cue.text));
+    const areas = renderTextAreas(context.options, width, height)!;
+    for (const time of [0.2, 0.5, 0.8]) {
+      const frame = join(dir, "frame.gray");
+      await runProcess(
+        process.env.FFMPEG_PATH || "ffmpeg",
+        [
+          "-v",
+          "error",
+          "-y",
+          "-ss",
+          String(time),
+          "-i",
+          video,
+          "-frames:v",
+          "1",
+          "-pix_fmt",
+          "gray",
+          "-f",
+          "rawvideo",
+          frame,
+        ],
+        { timeout: 30000 },
+      );
+      const pixels = await readFile(frame);
+      assert.equal(pixels.length, width * height);
+      function bright(area: typeof areas.title) {
+        let count = 0;
+        for (let y = Math.ceil(area.top); y < area.bottom; y++)
+          for (let x = Math.ceil(area.left); x < area.right; x++)
+            if (pixels[y * width + x] > 210) count++;
+        return count;
+      }
+      assert.ok(
+        bright(areas.title) > 150,
+        "title must persist across cue changes",
+      );
+      const visible = bright(areas.caption);
+      if (time === (early ? 0.2 : 0.8))
+        assert.ok(visible > 150, "missing active caption");
+      else assert.equal(visible, 0, "caption leaked outside its interval");
+    }
+  }
+  await verify(0, true);
+  scene.captionCues = [{ ...cue, start: 0.6, end: 0.9 }];
+  await verify(0, false);
+  assert.equal(entries.size, 2);
+  for (const selector of ["\ufe00", "\u{e0100}"]) {
+    await assert.rejects(
+      renderVideo({
+        ...context,
+        scenes: [
+          { ...scene, captionCues: [{ ...cue, text: cue.text + selector }] },
+        ],
+        cacheGet: async () => assert.fail("unsupported cue reached warm cache"),
+      }),
+      /caption cue 1 contains CJK variation sequences outside current font acceptance/,
+    );
+  }
+  scene.captionCues = [cue];
+  await verify(1, true);
+  assert.equal(entries.size, 2);
 });
 
 test("CJK mixed Latin Greek Cyrillic and three Indic font runs match independent HarfBuzz placement", async (t) => {

@@ -1,6 +1,6 @@
 {
   "taskId": "EDITOR-01AQ",
-  "status": "local_verified_exact_publication_ci_pending",
+  "status": "completed_published_exact_ci_verified_package_receipt_paired",
   "baseCommit": "fa954187e0550caa124162934b450cb9797c3907",
   "captionCommit": "dc9d5de7ffef0e9e9aece8ee83fccad2b001938d",
   "scope": "EDITOR-01AQ checks decoded 720x1280 device-safe Japanese caption frames for U+FE00 and U+E0100. Alternate glyphs differ from the base, declared defaults match, and bright glyph pixels stay within all four edges. Production preflight still rejects these sequences.",
@@ -14,5 +14,13 @@
   },
   "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01aq-source.zip",
   "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/editor01aq-final-ci-receipt.json",
-  "nextAction": "After checking the paired editor01aq-final-ci-receipt.json for exact publication CI, verify timed title and caption composition and cache reuse in a full scene. Keep production variation rendering disabled."
+  "nextAction": "Follow EDITOR-01AR timed cache verification.",
+  "finalCommit": "e71637f9286a5339f8e4a40657ff69e2673b6adb",
+  "finalCi": {
+    "runId": 49392237619,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49392237619",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "jobsPassed": 3
+  }
 }

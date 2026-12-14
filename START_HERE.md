@@ -1,6 +1,10 @@
-## EDITOR-01AQ decoded captions - 2026-12-15
+## EDITOR-01AR timed captions and scene reuse - 2026-12-15
 
-EDITOR-01AQ checks decoded 720x1280 device-safe Japanese caption frames for U+FE00 and U+E0100. Alternate glyphs differ from the base, declared defaults match, and bright glyph pixels stay within all four edges. Production preflight still rejects these sequences. Four focused tests passed. See [QA evidence](docs/qa/editor01aq-evidence.json). After checking the paired editor01aq-final-ci-receipt.json for exact publication CI, verify timed title and caption composition and cache reuse in a full scene. Keep production variation rendering disabled. Live providers, devices, deployment and full acceptance remain open.
+EDITOR-01AR tests Japanese titles and timed captions in the real renderer with an in-memory store. Changing only cue timing must rebuild the segment. Restoring its original timing must reuse the matching frames. Unsupported selectors must fail before cache lookup. Windows lacks the FFmpeg librsvg decoder. Linux CI covers the full render. See docs/qa/editor01ar-evidence.json. Check editor01ar-final-ci-receipt.json for exact CI. Next verify mapped and default variation outlines together in a timed fixture before considering any production change.
+
+## EDITOR-01AQ completed
+
+Japanese selector caption frames passed all four placement bounds. Final e71637f passed [run #357](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49392237619) with 41 steps across three jobs. The ZIP and receipt are paired. Product variation rendering remains disabled.
 
 ## Completed ANALYTICS-01B integration
 
