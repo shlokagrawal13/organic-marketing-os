@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "taskId": "INTEGRATION-01E",
   "recordedLocalDate": "2026-12-15",
-  "status": "implementation_exact_ci_verified_continuity_pending",
+  "status": "completed_published_exact_ci_verified_package_receipt_paired",
   "sourcePr": 20,
   "sourceHead": "0756597e84a68d44aa61f2cbd832ebf226ebd160",
   "mergeCommit": "a1fe14a66b32e21dbfd869e691006d520b93d14a",
@@ -35,5 +35,13 @@
     "Internal database workflow and usage metrics only; external social analytics and attribution remain unavailable.",
     "CI verifies fixtures and does not deploy.",
     "Real providers, physical devices, deployed and full-master acceptance remain open."
-  ]
+  ],
+  "finalCommit": "fa954187e0550caa124162934b450cb9797c3907",
+  "finalCi": {
+    "runId": 49384890605,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49384890605",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "jobsPassed": 3
+  }
 }

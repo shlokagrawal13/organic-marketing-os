@@ -1,0 +1,18 @@
+{
+  "taskId": "EDITOR-01AQ",
+  "status": "local_verified_exact_publication_ci_pending",
+  "baseCommit": "fa954187e0550caa124162934b450cb9797c3907",
+  "captionCommit": "dc9d5de7ffef0e9e9aece8ee83fccad2b001938d",
+  "scope": "EDITOR-01AQ checks decoded 720x1280 device-safe Japanese caption frames for U+FE00 and U+E0100. Alternate glyphs differ from the base, declared defaults match, and bright glyph pixels stay within all four edges. Production preflight still rejects these sequences.",
+  "local": {
+    "focusedPassed": 4,
+    "failed": 0,
+    "skipped": 0,
+    "videos": 16,
+    "productionBuild": "passed before horizontal test assertion",
+    "audits": 0
+  },
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01aq-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/editor01aq-final-ci-receipt.json",
+  "nextAction": "After checking the paired editor01aq-final-ci-receipt.json for exact publication CI, verify timed title and caption composition and cache reuse in a full scene. Keep production variation rendering disabled."
+}

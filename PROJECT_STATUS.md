@@ -1,8 +1,10 @@
-<!-- INTEGRATION01E_CURRENT_START -->
-## Current: ANALYTICS-01B UI integration - 2026-12-15
+## EDITOR-01AQ decoded captions - 2026-12-15
 
-Antigravity PR #20 was independently reviewed and merged into main at a1fe14a, retaining its head and worktree. The Performance & usage UI now uses tenant-scoped internal analytics APIs with date windows, cursor pages, drill-down and role-guarded export. Integration retained the stale-state, role-downgrade, validation, focus and responsive assertions; only combined workspace formatting changed after the merge. Local combined research/security/analytics unit and PGlite checks passed 20/20, Prisma/API/web production build passed, and the full dependency audit found zero vulnerabilities. Published implementation 312626c passed exact [run #355](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49380156784) across three jobs and 41 required steps. The preceding INTEGRATION-01D continuity 62a39d4 passed [run #354](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49377354817) with its paired external ZIP and receipt. This continuity commit and external source package still need their own exact CI and final receipt. Next Codex lane is EDITOR-01AQ, a bounded full-scene/caption/cache prerequisite review with product variation rendering still fail-closed. External social analytics, attribution, live providers, physical devices, deployment, production durability and full-master acceptance remain open; CI verifies fixtures and does not deploy.
-<!-- INTEGRATION01E_CURRENT_END -->
+EDITOR-01AQ checks decoded 720x1280 device-safe Japanese caption frames for U+FE00 and U+E0100. Alternate glyphs differ from the base, declared defaults match, and bright glyph pixels stay within all four edges. Production preflight still rejects these sequences. Four focused tests passed. See docs/qa/editor01aq-evidence.json. After checking the paired editor01aq-final-ci-receipt.json for exact publication CI, verify timed title and caption composition and cache reuse in a full scene. Keep production variation rendering disabled. Live providers, devices, deployment and full acceptance remain open.
+
+## Completed ANALYTICS-01B integration
+
+PR #20 added internal metrics, date filters, drill-down and role-guarded exports. Implementation 312626c (#355) and final fa95418 (#356) passed all three jobs and 41 steps each. Source ZIP and receipt paired. External metrics and attribution remain open.
 
 <!-- INTEGRATION01D_CURRENT_START -->
 ## Completed: RESEARCH-01J and SECURITY-01B integration - 2026-12-15

@@ -54,6 +54,7 @@ test(
       const area = isCaption
         ? renderTextAreas(captionOptions, frameWidth, frameHeight)?.caption
         : undefined;
+      if (isCaption) assert.ok(area, "Device-safe caption area is required");
       const fontSize = isCaption
         ? layoutRenderText(
             text,
@@ -131,7 +132,14 @@ test(
         for (let index = 0; index < pixels.length; index++) {
           if (pixels[index] <= 210) continue;
           const y = Math.floor(index / frameWidth);
-          if (y >= area.top && y < area.bottom) inside++;
+          const x = index % frameWidth;
+          if (
+            x >= area.left &&
+            x < area.right &&
+            y >= area.top &&
+            y < area.bottom
+          )
+            inside++;
           else outside++;
         }
         assert.ok(inside > 0, `${name}: caption glyph not visible in its area`);

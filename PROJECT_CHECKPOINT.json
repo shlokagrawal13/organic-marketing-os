@@ -2,11 +2,11 @@
   "schemaVersion": 1,
   "project": "Organic Marketing OS",
   "applicationVersion": "0.9.2",
-  "checkpointRevision": "integration01e-verified-20261215",
-  "savedAtUtc": "2026-12-14T20:24:49.692Z",
-  "currentMilestone": "ANALYTICS-01B PR #20 integrated at 312626c; exact run #355 passed three jobs/41 steps. INTEGRATION-01D final 62a39d4/run #354 and external ZIP/receipt are closed. ANALYTICS-01B continuity CI/package follow.",
-  "activeTaskId": null,
-  "workInProgress": false,
+  "checkpointRevision": "editor01aq-20261215",
+  "savedAtUtc": "2026-12-14T21:02:03.833Z",
+  "currentMilestone": "EDITOR-01AQ checks decoded 720x1280 device-safe Japanese caption frames for U+FE00 and U+E0100. Alternate glyphs differ from the base, declared defaults match, and bright glyph pixels stay within all four edges. Production preflight still rejects these sequences.",
+  "activeTaskId": "EDITOR-01AQ",
+  "workInProgress": true,
   "policy01bRecovery": {
     "baseCommit": "d1fe69b6b0ac4af3c36f3045e4df8434bd7d7938",
     "status": "Exact source and 15-path native-CI closure published; exact remote trees and both native CI artifacts independently verified.",
@@ -75,7 +75,7 @@
     "publicTree": "71563c7c27216d0ffc3ef32233998821881b157f"
   },
   "nextTaskId": "EDITOR-01AQ",
-  "nextAction": "Verify the ANALYTICS-01B integration continuity commit on its exact three-job/41-step CI and pair external source ZIP/final receipt; then scope the next editor CJK full-scene/caption/cache acceptance increment while product variation rendering remains fail-closed.",
+  "nextAction": "After checking the paired editor01aq-final-ci-receipt.json for exact publication CI, verify timed title and caption composition and cache reuse in a full scene. Keep production variation rendering disabled.",
   "userIntent": [
     "Build the full supplied V3 specification while preserving the existing architecture.",
     "Do routine implementation and verification independently; do not assign routine testing to the user.",
@@ -8279,11 +8279,12 @@
     },
     {
       "id": "EDITOR-01AQ",
-      "state": "planned",
-      "title": "CJK variation full-scene, caption and cache prerequisites",
-      "scope": "Review full-scene and caption decoded output plus cache identity before considering any product variation render gate change.",
+      "state": "local_verified_exact_publication_ci_pending",
+      "title": "Decoded CJK variation caption frames",
+      "scope": "EDITOR-01AQ checks decoded 720x1280 device-safe Japanese caption frames for U+FE00 and U+E0100. Alternate glyphs differ from the base, declared defaults match, and bright glyph pixels stay within all four edges. Production preflight still rejects these sequences.",
       "currentBlocker": "Product variation rendering remains fail-closed pending bounded acceptance evidence.",
-      "nextAction": "Select one narrow fixture-backed full-scene/caption/cache acceptance gap; preserve the fail-closed product preflight until all required gates pass."
+      "nextAction": "After checking the paired editor01aq-final-ci-receipt.json for exact publication CI, verify timed title and caption composition and cache reuse in a full scene. Keep production variation rendering disabled.",
+      "currentEvidence": "docs/qa/editor01aq-evidence.json"
     }
   ],
   "lastChanges": [
@@ -9736,24 +9737,23 @@
     "liveGoogleGrantOrPost": false
   },
   "currentVerification": {
-    "taskId": "INTEGRATION-01E",
-    "status": "implementation_exact_ci_verified_continuity_pending",
-    "implementationCommit": "312626c953e619cce1fc182c5cf8fa7859a1b123",
-    "exactCi": {
-      "runId": 49380156784,
-      "runNumber": 355,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49380156784",
-      "conclusion": "success",
-      "jobsPassed": 3,
-      "requiredStepsPassed": 41
-    },
+    "taskId": "EDITOR-01AQ",
+    "status": "local_verified_exact_publication_ci_pending",
+    "baseCommit": "fa954187e0550caa124162934b450cb9797c3907",
+    "captionCommit": "dc9d5de7ffef0e9e9aece8ee83fccad2b001938d",
+    "scope": "EDITOR-01AQ checks decoded 720x1280 device-safe Japanese caption frames for U+FE00 and U+E0100. Alternate glyphs differ from the base, declared defaults match, and bright glyph pixels stay within all four edges. Production preflight still rejects these sequences.",
     "local": {
-      "combinedFocusedUnitAndPglite": "20/20 passed",
-      "productionBuild": "passed",
-      "allAuditVulnerabilities": 0,
-      "formatting": "passed"
+      "focusedPassed": 4,
+      "failed": 0,
+      "skipped": 0,
+      "videos": 16,
+      "productionBuild": "passed before horizontal test assertion",
+      "audits": 0
     },
-    "evidence": "docs/qa/integration01e-evidence.json"
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01aq-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/editor01aq-final-ci-receipt.json",
+    "nextAction": "After checking the paired editor01aq-final-ci-receipt.json for exact publication CI, verify timed title and caption composition and cache reuse in a full scene. Keep production variation rendering disabled.",
+    "evidence": "docs/qa/editor01aq-evidence.json"
   },
   "social01PolicyReview": {
     "status": "local_verified_not_published",
@@ -27868,7 +27868,7 @@
     "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-integration01c-source.zip",
     "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration01c-final-ci-receipt.json"
   },
-  "lastPublishedCommit": "312626c953e619cce1fc182c5cf8fa7859a1b123",
+  "lastPublishedCommit": "fa954187e0550caa124162934b450cb9797c3907",
   "editor01ao": {
     "implementationCommit": "422fb3c8e3cb6174215167adf743f572c8213c0a",
     "implementationRunId": 49131405740,
@@ -27967,6 +27967,43 @@
     "implementationCiRunId": 49380156784,
     "implementationCiPassed": true,
     "externalPackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-integration01e-source.zip",
-    "externalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration01e-final-ci-receipt.json"
+    "externalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration01e-final-ci-receipt.json",
+    "status": "completed_published_exact_ci_verified_package_receipt_paired",
+    "finalCommit": "fa954187e0550caa124162934b450cb9797c3907",
+    "finalCi": {
+      "runId": 49384890605,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49384890605",
+      "conclusion": "success",
+      "requiredStepsPassed": 41,
+      "jobsPassed": 3
+    }
+  },
+  "previousCurrentVerificationBeforeEditor01AQ": {
+    "taskId": "INTEGRATION-01E",
+    "status": "completed_published_exact_ci_verified_package_receipt_paired",
+    "implementationCommit": "312626c953e619cce1fc182c5cf8fa7859a1b123",
+    "exactCi": {
+      "runId": 49380156784,
+      "runNumber": 355,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49380156784",
+      "conclusion": "success",
+      "jobsPassed": 3,
+      "requiredStepsPassed": 41
+    },
+    "local": {
+      "combinedFocusedUnitAndPglite": "20/20 passed",
+      "productionBuild": "passed",
+      "allAuditVulnerabilities": 0,
+      "formatting": "passed"
+    },
+    "evidence": "docs/qa/integration01e-evidence.json",
+    "finalCommit": "fa954187e0550caa124162934b450cb9797c3907",
+    "finalCi": {
+      "runId": 49384890605,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49384890605",
+      "conclusion": "success",
+      "requiredStepsPassed": 41,
+      "jobsPassed": 3
+    }
   }
 }
