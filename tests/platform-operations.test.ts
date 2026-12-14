@@ -1,0 +1,567 @@
+import { test, describe, before, after } from "node:test";
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { PGlite } from "@electric-sql/pglite";
+import { PGLiteSocketServer } from "@electric-sql/pglite-socket";
+import { PrismaClient } from "@prisma/client";
+import { fileURLToPath } from "node:url";
+import { applicationMigrations } from "../scripts/application-pitr-fixture.mjs";
+import {
+  DEFAULT_PLATFORM_OPS_TAKE,
+  MAX_PLATFORM_OPS_TAKE,
+  STALE_JOB_HEARTBEAT_MS,
+  aggregatePlatformAiSpend,
+  findForbiddenPlatformOpsFields,
+  isJobHeartbeatStale,
+  isWorkerHeartbeatFresh,
+  parsePlatformOpsAuditQuery,
+  parsePlatformOpsJobsQuery,
+  parsePlatformOpsWindowQuery,
+} from "../packages/core/platform-operations";
+import { hashPassword } from "../packages/core/security";
+import { PlatformOperationsService } from "../dist/apps/api/src/platform-operations";
+
+describe("ADMIN-01B Platform Operations & Audit Overview - Unit & DB Contracts", () => {
+  test("query parsers enforce ISO-8601 offsets, domain statuses, stuck filter guards, UUIDs, and strict keys", () => {
+    const defaultWindow = parsePlatformOpsWindowQuery({});
+    assert.equal(defaultWindow.startDate, undefined);
+    assert.equal(defaultWindow.endDate, undefined);
+
+    const validJobs = parsePlatformOpsJobsQuery({
+      domain: "ai",
+      status: "RUNNING",
+      onlyStuck: "true",
+      take: "10",
+      organizationId: "00000000-0000-4000-8000-000000000001",
+      startDate: "2026-12-01T00:00:00Z",
+      endDate: "2026-12-10T23:59:59Z",
+    });
+    assert.equal(validJobs.domain, "ai");
+    assert.equal(validJobs.onlyStuck, true);
+    assert.equal(validJobs.take, 10);
+
+    const defaultAudit = parsePlatformOpsAuditQuery({});
+    assert.equal(defaultAudit.take, DEFAULT_PLATFORM_OPS_TAKE);
+
+    const filteredAudit = parsePlatformOpsAuditQuery({
+      action: "  credits.  ",
+      actorId: "00000000-0000-4000-8000-000000000002",
+      take: String(MAX_PLATFORM_OPS_TAKE),
+    });
+    assert.equal(filteredAudit.action, "credits.");
+    assert.equal(filteredAudit.take, MAX_PLATFORM_OPS_TAKE);
+
+    assert.throws(() =>
+      parsePlatformOpsWindowQuery({ startDate: "2026-12-01" }),
+    );
+    assert.throws(() =>
+      parsePlatformOpsWindowQuery({
+        startDate: "2026-12-10T00:00:00Z",
+        endDate: "2026-12-01T00:00:00Z",
+      }),
+    );
+    assert.throws(() => parsePlatformOpsWindowQuery({ extra: "1" }));
+
+    assert.throws(() => parsePlatformOpsJobsQuery({}));
+    assert.throws(() => parsePlatformOpsJobsQuery({ domain: "invalid" }));
+    assert.throws(() =>
+      parsePlatformOpsJobsQuery({ domain: "ai", status: "OUTPUT_READY" }),
+    );
+    assert.throws(() =>
+      parsePlatformOpsJobsQuery({ domain: "publications", onlyStuck: "true" }),
+    );
+    assert.throws(() =>
+      parsePlatformOpsJobsQuery({ domain: "reservations", onlyStuck: "true" }),
+    );
+    assert.throws(() =>
+      parsePlatformOpsJobsQuery({
+        domain: "ai",
+        status: "FAILED",
+        onlyStuck: "true",
+      }),
+    );
+    assert.throws(() =>
+      parsePlatformOpsJobsQuery({
+        domain: "ai",
+        take: String(MAX_PLATFORM_OPS_TAKE + 1),
+      }),
+    );
+    assert.throws(() =>
+      parsePlatformOpsJobsQuery({ domain: "ai", organizationId: "bad-uuid" }),
+    );
+    assert.throws(() => parsePlatformOpsAuditQuery({ actorId: "not-a-uuid" }));
+    assert.throws(() => parsePlatformOpsAuditQuery({ detail: "leak" }));
+  });
+
+  test("worker heartbeat freshness, stale job detection, spend aggregation, and forbidden-field scanner work cleanly", () => {
+    const nowMs = Date.parse("2026-12-14T12:00:00.000Z");
+    const fresh = isWorkerHeartbeatFresh(String(nowMs - 5_000), nowMs);
+    assert.equal(fresh.alive, true);
+    assert.equal(fresh.ageMs, 5_000);
+
+    const stale = isWorkerHeartbeatFresh(String(nowMs - 45_000), nowMs);
+    assert.equal(stale.alive, false);
+    assert.equal(stale.ageMs, 45_000);
+
+    const invalid = isWorkerHeartbeatFresh("not-a-number", nowMs);
+    assert.equal(invalid.alive, false);
+    assert.equal(invalid.lastHeartbeatAt, null);
+
+    const cutoff = new Date(nowMs - STALE_JOB_HEARTBEAT_MS);
+    assert.equal(
+      isJobHeartbeatStale(
+        {
+          domain: "ai",
+          status: "RUNNING",
+          heartbeatAt: new Date(nowMs - STALE_JOB_HEARTBEAT_MS - 1_000),
+          startedAt: new Date(nowMs - 120_000),
+        },
+        cutoff,
+      ),
+      true,
+    );
+    assert.equal(
+      isJobHeartbeatStale(
+        {
+          domain: "ai",
+          status: "RUNNING",
+          heartbeatAt: new Date(nowMs - 5_000),
+          startedAt: new Date(nowMs - 120_000),
+        },
+        cutoff,
+      ),
+      false,
+    );
+    assert.equal(
+      isJobHeartbeatStale(
+        {
+          domain: "media",
+          status: "PENDING",
+          heartbeatAt: null,
+          startedAt: new Date(nowMs - 120_000),
+        },
+        cutoff,
+      ),
+      true,
+    );
+    assert.equal(
+      isJobHeartbeatStale(
+        {
+          domain: "renders",
+          status: "FAILED",
+          heartbeatAt: new Date(nowMs - 300_000),
+          startedAt: new Date(nowMs - 300_000),
+        },
+        cutoff,
+      ),
+      false,
+    );
+
+    const spend = aggregatePlatformAiSpend([
+      {
+        aiProvider: "primary",
+        model: "gpt-4.1",
+        qualityTier: "premium",
+        success: true,
+        fallback: false,
+        unknownOutcome: false,
+        events: 2,
+        inputTokens: 1000,
+        outputTokens: 500,
+        estimatedCostUsd: 0.03,
+        totalLatencyMs: 900,
+      },
+      {
+        aiProvider: "fallback",
+        model: "gpt-4.1-mini",
+        qualityTier: "standard",
+        success: false,
+        fallback: true,
+        unknownOutcome: true,
+        events: 1,
+        inputTokens: 200,
+        outputTokens: 0,
+        estimatedCostUsd: 0.002,
+        totalLatencyMs: 300,
+      },
+    ]);
+    assert.equal(spend.totals.events, 3);
+    assert.equal(spend.totals.succeeded, 2);
+    assert.equal(spend.totals.failed, 1);
+    assert.equal(spend.totals.fallbackCount, 1);
+    assert.equal(spend.totals.unknownOutcomeCount, 1);
+    assert.equal(spend.totals.estimatedCostUsd, 0.032);
+    assert.equal(spend.totals.avgLatencyMs, 400);
+    assert.equal(spend.byModel[0].aiProvider, "primary");
+
+    const hits = findForbiddenPlatformOpsFields({
+      safe: true,
+      nested: { prompt: "secret", item: { detail: "raw", error: "stack" } },
+    });
+    assert.deepEqual(hits, [
+      "$.nested.prompt",
+      "$.nested.item.detail",
+      "$.nested.item.error",
+    ]);
+  });
+
+  describe("PostgreSQL PlatformOperationsService Contracts (PGlite)", () => {
+    let db: PGlite;
+    let socketServer: PGLiteSocketServer;
+    let prisma: PrismaClient;
+    let service: PlatformOperationsService;
+
+    before(async () => {
+      db = await PGlite.create();
+      const repoRoot = fileURLToPath(new URL("..", import.meta.url));
+      for (const migration of applicationMigrations(repoRoot)) {
+        await db.exec(migration.sql);
+      }
+      socketServer = new PGLiteSocketServer({
+        db,
+        host: "127.0.0.1",
+        port: 0,
+        maxConnections: 5,
+      });
+      await socketServer.start();
+      const port = (socketServer.server?.address() as { port: number }).port;
+      prisma = new PrismaClient({
+        datasources: {
+          db: {
+            url: `postgresql://postgres:postgres@127.0.0.1:${port}/postgres?schema=public&connection_limit=1&pgbouncer=true`,
+          },
+        },
+      });
+
+      const store = new Map<string, string>([
+        ["worker:heartbeat", String(Date.now() - 2_000)],
+        ["render:heartbeat", String(Date.now() - 4_000)],
+        ["media-generation:heartbeat", String(Date.now() - 120_000)],
+      ]);
+      const mockCache = {
+        client: {
+          ping: async () => "PONG",
+          get: async (key: string) => store.get(key) ?? null,
+        },
+      };
+      service = new PlatformOperationsService(prisma as any, mockCache as any);
+    });
+
+    after(async () => {
+      await prisma?.$disconnect();
+      await socketServer?.stop();
+      await db?.close();
+    });
+
+    test("aggregates platform queues, worker heartbeats, AI spend, job cursors, and redacted audit logs safely", async () => {
+      const secretToken = "ops-secret-token-never-expose";
+      const actorUser = await prisma.user.create({
+        data: {
+          name: "Ops Seed User",
+          email: "ops-unit-seed@example.test",
+          passwordHash: await hashPassword("UnitTestPass-123"),
+          verifiedAt: new Date(),
+        },
+      });
+      const orgAlpha = await prisma.organization.create({
+        data: { name: "Ops Alpha Studio", timezone: "UTC" },
+      });
+      const orgBeta = await prisma.organization.create({
+        data: { name: "Ops Beta Studio", timezone: "UTC" },
+      });
+
+      const contentAlpha = await prisma.contentItem.create({
+        data: {
+          organizationId: orgAlpha.id,
+          title: "Ops Launch Video",
+          platform: "YouTube",
+          format: "Video",
+          status: "APPROVED",
+          hook: secretToken,
+          body: secretToken,
+          createdBy: actorUser.id,
+        },
+      });
+
+      const resAi = await prisma.creditReservation.create({
+        data: {
+          organizationId: orgAlpha.id,
+          reference: `ai:${randomUUID()}`,
+          credits: 5,
+          state: "REVIEW",
+          createdAt: new Date("2026-12-05T10:00:00.000Z"),
+        },
+      });
+
+      const oldTime = new Date(Date.now() - 10 * 60_000);
+      const aiStuck = await prisma.aIJob.create({
+        data: {
+          organizationId: orgAlpha.id,
+          actorId: actorUser.id,
+          requestKey: randomUUID(),
+          task: "strategy",
+          input: { prompt: secretToken },
+          output: { secret: secretToken },
+          runToken: secretToken,
+          status: "RUNNING",
+          heartbeatAt: oldTime,
+          startedAt: oldTime,
+          createdAt: new Date("2026-12-05T10:00:00.000Z"),
+        },
+      });
+      const aiFailed = await prisma.aIJob.create({
+        data: {
+          organizationId: orgBeta.id,
+          actorId: actorUser.id,
+          requestKey: randomUUID(),
+          task: "content",
+          input: { prompt: secretToken },
+          runToken: secretToken,
+          creditReservationId: resAi.id,
+          status: "FAILED",
+          error: `Upstream secret trace ${secretToken}`,
+          createdAt: new Date("2026-12-05T12:00:00.000Z"),
+        },
+      });
+
+      await prisma.aIUsage.create({
+        data: {
+          organizationId: orgAlpha.id,
+          jobId: aiStuck.id,
+          provider: "primary",
+          model: "gpt-4.1",
+          qualityTier: "premium",
+          inputTokens: 500,
+          outputTokens: 250,
+          estimatedCostUsd: 0.018,
+          latencyMs: 600,
+          success: true,
+          providerRequestId: secretToken,
+          routingMetadata: { header: secretToken },
+          createdAt: new Date("2026-12-05T10:05:00.000Z"),
+        },
+      });
+
+      const renderStuck = await prisma.renderJob.create({
+        data: {
+          organizationId: orgAlpha.id,
+          contentId: contentAlpha.id,
+          contentRevision: 1,
+          actorId: actorUser.id,
+          requestKey: randomUUID(),
+          requestHash: randomUUID(),
+          snapshot: { secret: secretToken },
+          options: { preset: "landscape" },
+          status: "RUNNING",
+          totalScenes: 2,
+          heartbeatAt: oldTime,
+          startedAt: oldTime,
+          runToken: secretToken,
+          outputKey: secretToken,
+          createdAt: new Date("2026-12-05T11:00:00.000Z"),
+        },
+      });
+
+      const mediaStuck = await prisma.mediaGeneration.create({
+        data: {
+          organizationId: orgBeta.id,
+          actorId: actorUser.id,
+          requestKey: randomUUID(),
+          requestHash: randomUUID(),
+          request: { prompt: secretToken },
+          configuration: { apiKey: secretToken },
+          state: "PENDING",
+          quotedCredits: 3,
+          quotedCostUsd: 0.15,
+          runToken: secretToken,
+          outputKey: secretToken,
+          heartbeatAt: oldTime,
+          startedAt: oldTime,
+          createdAt: new Date("2026-12-05T11:30:00.000Z"),
+        },
+      });
+
+      const conn = await prisma.socialConnection.create({
+        data: {
+          organizationId: orgAlpha.id,
+          provider: "YOUTUBE",
+          externalAccountId: secretToken,
+          accountLabel: secretToken,
+          scopes: ["upload"],
+          accessTokenCiphertext: secretToken,
+        },
+      });
+      const intent = await prisma.publicationIntent.create({
+        data: {
+          organizationId: orgAlpha.id,
+          contentId: contentAlpha.id,
+          contentRevision: 1,
+          platform: "YOUTUBE",
+          snapshot: { secret: secretToken },
+          requestKey: randomUUID(),
+          requestHash: randomUUID(),
+          status: "PREPARED",
+          createdBy: actorUser.id,
+        },
+      });
+      const attempt = await prisma.publicationAttempt.create({
+        data: {
+          organizationId: orgAlpha.id,
+          intentId: intent.id,
+          connectionId: conn.id,
+          contentId: contentAlpha.id,
+          contentRevision: 1,
+          requestKey: randomUUID(),
+          requestHash: randomUUID(),
+          status: "CONFIRMED",
+          providerRequestId: secretToken,
+          providerPostId: secretToken,
+          uploadSessionCiphertext: secretToken,
+          createdAt: new Date("2026-12-05T13:00:00.000Z"),
+        },
+      });
+
+      await prisma.billingPlan.create({
+        data: { id: "ops_unit_plan", name: "Ops Plan", monthlyCredits: 100 },
+      });
+      await prisma.billingSubscription.create({
+        data: {
+          organizationId: orgAlpha.id,
+          planId: "ops_unit_plan",
+          provider: "stripe",
+          externalCustomerId: secretToken,
+          externalSubscriptionId: secretToken,
+          status: "ACTIVE",
+        },
+      });
+      await prisma.billingEvent.create({
+        data: {
+          provider: "stripe",
+          externalId: `evt_${randomUUID()}`,
+          type: "invoice.payment_failed",
+          organizationId: orgAlpha.id,
+          providerCreatedAt: new Date("2026-12-05T09:00:00.000Z"),
+          payload: { rawSecret: secretToken },
+          payloadHash: randomUUID(),
+          status: "FAILED",
+          error: secretToken,
+          receivedAt: new Date("2026-12-05T09:05:00.000Z"),
+        },
+      });
+
+      const audit1 = await prisma.auditLog.create({
+        data: {
+          organizationId: orgAlpha.id,
+          actorId: actorUser.id,
+          action: "credits.review_resolved",
+          entityId: resAi.id,
+          detail: { privateNote: secretToken },
+          createdAt: new Date("2026-12-05T14:00:00.000Z"),
+        },
+      });
+      await prisma.auditLog.create({
+        data: {
+          organizationId: orgBeta.id,
+          actorId: actorUser.id,
+          action: "content.approved",
+          entityId: contentAlpha.id,
+          detail: {},
+          createdAt: new Date("2026-12-01T14:00:00.000Z"),
+        },
+      });
+
+      const health = await service.getHealth({});
+      assert.equal(health.readOnly, true);
+      assert.equal(health.liveProvidersVerified, false);
+      assert.equal(health.infrastructure.databaseReady, true);
+      assert.equal(health.infrastructure.redisReady, true);
+      assert.equal(health.infrastructure.workers.ai.alive, true);
+      assert.equal(health.infrastructure.workers.render.alive, true);
+      assert.equal(health.infrastructure.workers.media.alive, false);
+      assert.equal(health.queues.aiJobs.total, 2);
+      assert.equal(health.queues.aiJobs.stuckRunning, 1);
+      assert.equal(health.queues.aiJobs.byStatus.FAILED, 1);
+      assert.equal(health.queues.renderJobs.stuckRunning, 1);
+      assert.equal(health.queues.mediaGenerations.stuckActive, 1);
+      assert.equal(health.queues.creditReservations.openCreditsHeld, 5);
+      assert.equal(health.queues.creditReservations.byState.REVIEW, 1);
+      assert.equal(health.queues.billing.subscriptionsByStatus.ACTIVE, 1);
+      assert.equal(health.queues.billing.eventsByStatus.FAILED, 1);
+      assert.equal(health.aiSpend.totals.events, 1);
+      assert.equal(health.aiSpend.totals.estimatedCostUsd, 0.018);
+
+      const aiStuckPage = await service.listJobs({
+        domain: "ai",
+        onlyStuck: "true",
+      });
+      assert.equal(aiStuckPage.totalCount, 1);
+      assert.equal(aiStuckPage.items[0].id, aiStuck.id);
+      assert.equal(aiStuckPage.items[0].stuck, true);
+
+      const rendersList = await service.listJobs({
+        domain: "renders",
+        organizationId: orgAlpha.id,
+      });
+      assert.equal(rendersList.totalCount, 1);
+      assert.equal(rendersList.items[0].id, renderStuck.id);
+
+      const mediaList = await service.listJobs({
+        domain: "media",
+        onlyStuck: "true",
+      });
+      assert.equal(mediaList.totalCount, 1);
+      assert.equal(mediaList.items[0].id, mediaStuck.id);
+
+      const pubList = await service.listJobs({ domain: "publications" });
+      assert.equal(pubList.totalCount, 1);
+      assert.equal(pubList.items[0].id, attempt.id);
+
+      const resList = await service.listJobs({
+        domain: "reservations",
+        status: "REVIEW",
+      });
+      assert.equal(resList.totalCount, 1);
+      assert.equal(resList.items[0].linkedId, aiFailed.id);
+
+      // Foreign/wrong-org cursor returns empty page without exposing another tenant's rows
+      const foreignCursor = await service.listJobs({
+        domain: "ai",
+        organizationId: orgAlpha.id,
+        cursor: aiFailed.id,
+      });
+      assert.deepEqual(foreignCursor.items, []);
+      assert.equal(foreignCursor.nextCursor, null);
+
+      const auditPage = await service.listAudit({ action: "credits." });
+      assert.equal(auditPage.totalCount, 1);
+      assert.equal(auditPage.items[0].id, audit1.id);
+      assert.equal(auditPage.items[0].hasDetail, true);
+
+      await assert.rejects(
+        () =>
+          service.listJobs({
+            domain: "ai",
+            organizationId: randomUUID(),
+          }),
+        /Organization not found/,
+      );
+      await assert.rejects(
+        () => service.listAudit({ organizationId: randomUUID() }),
+        /Organization not found/,
+      );
+
+      const allPayloads = {
+        health,
+        aiStuckPage,
+        rendersList,
+        mediaList,
+        pubList,
+        resList,
+        auditPage,
+      };
+      const serialized = JSON.stringify(allPayloads);
+      assert.equal(serialized.includes(secretToken), false);
+      assert.deepEqual(findForbiddenPlatformOpsFields(allPayloads), []);
+    });
+  });
+});

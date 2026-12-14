@@ -47,3 +47,16 @@ All `ADMIN-01A` endpoints live under `/api/platform/overview` and accept HTTP `G
 - Read-only overview only: organization/user mutations (role/suspension changes, plan/flag toggles, platform-wide review queues, and web UI admin console screens) belong to subsequent `ADMIN-01*` increments.
 - Overview reads do not write entries to workspace `AuditLog`; platform read access relies on API request/HTTP logging.
 - Integration work note: update `PROJECT_CHECKPOINT.json` and `docs/TASK_BOARD.md` during Codex branch integration.
+
+## Platform Operations, Queues & Redacted Audit Overview (`ADMIN-01B`)
+
+Bounded **`ADMIN-01B`** read-only platform operations slice registered in `PlatformAdminModule` under `/api/platform/operations` behind `AuthGuard` and `PlatformGuard`:
+
+- `GET /api/platform/operations/health`
+  - Reports PostgreSQL/Redis readiness, live worker heartbeats (`worker:heartbeat`, `render:heartbeat`, `media-generation:heartbeat`, 30-second freshness window), configured AI provider roles/models with `RedisProviderHealthStore` circuit health (explicitly setting `liveProvidersVerified: false` without exposing secrets or provider URLs), cross-tenant queue totals and stale/stuck job counts (`60`-second heartbeat cutoff across `AIJob`, `RenderJob`, and `MediaGeneration`), `PublicationSchedule`/`PublicationAttempt` counts, open `CreditReservation` backlog (`RESERVED`/`REVIEW`), `BillingSubscription`/`BillingEvent` counts, `AuditLog` counts, and PostgreSQL-grouped `AIUsage` spend totals & `(aiProvider, model, qualityTier)` breakdown within optional ISO-8601 timezone-offset `startDate`/`endDate` bounds.
+- `GET /api/platform/operations/jobs`
+  - Cursor-paginated (`cursor` UUID, `take` `1..100` defaulting to `25`) operational inspector across `domain` ∈ `ai | renders | media | publications | reservations` with domain-checked `status` filters, `onlyStuck=true` filtering for `ai`/`renders`/`media`, optional `organizationId` filtering (`404 Not Found` if missing), and empty-page isolation for missing or cross-filter cursors.
+- `GET /api/platform/operations/audit`
+  - Cursor-paginated cross-tenant `AuditLog` metadata inspector filterable by `organizationId` (`404` on unknown org), `actorId`, `action` prefix, and `startDate`/`endDate`.
+- Sensitive-field redaction (`packages/core/platform-operations.ts` + `findForbiddenPlatformOpsFields`): omits prompts, hooks, bodies, inputs, outputs, render snapshots, storage object keys, run tokens, request hashes/keys, OAuth/upload ciphertexts, external Stripe IDs, webhook payloads, raw job error text, and raw `AuditLog.detail` text/JSON (`hasError` / `hasDetail` booleans only).
+- Read-only endpoints reject `POST`/`PATCH`/`DELETE` (`404`) and write zero `AuditLog` entries; UI console panels and write operations remain future `ADMIN-01*` increments. QA evidence is recorded in `docs/qa/admin01b-evidence.json`.

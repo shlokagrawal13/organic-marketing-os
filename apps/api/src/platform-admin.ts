@@ -15,6 +15,10 @@ import {
   configuredPlatformAdmin,
 } from "./credits";
 import {
+  PlatformOperationsController,
+  PlatformOperationsService,
+} from "./platform-operations";
+import {
   ERASED_WORKSPACE_NAME,
   LEGAL_HOLD_ENABLED_ACTION,
   LEGAL_HOLD_RELEASED_ACTION,
@@ -586,7 +590,7 @@ export class PlatformAdminController {
 
 @Module({
   imports: [CreditsModule],
-  controllers: [PlatformAdminController],
-  providers: [PlatformAdminService],
+  controllers: [PlatformAdminController, PlatformOperationsController],
+  providers: [PlatformAdminService, PlatformOperationsService],
 })
 export class PlatformAdminModule {}
