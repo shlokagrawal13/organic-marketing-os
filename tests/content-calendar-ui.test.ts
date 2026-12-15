@@ -1,0 +1,287 @@
+import { describe, test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  DEFAULT_CONTENT_CALENDAR_TAKE,
+  MAX_CONTENT_CALENDAR_WINDOW_DAYS,
+  buildCalendarScopeKey,
+  buildContentCalendarQuery,
+  formatBlockingReasonLabel,
+  formatCalendarButtonAriaLabel,
+  formatCalendarStatusLabel,
+  formatClaimReviewStatusLabel,
+  formatScheduleStatusLabel,
+  getDayCalendarEntries,
+  getMonthGridCells,
+  getMonthGridWindow,
+  localDateKey,
+  mergeCalendarPages,
+  shiftMonth,
+  summarizeReadinessCounts,
+  validateCalendarWindow,
+  type ContentCalendarItem,
+  type ContentCalendarResponse,
+} from "../apps/web/app/content-calendar-helpers";
+
+function makeItem(
+  overrides: Partial<ContentCalendarItem> = {},
+): ContentCalendarItem {
+  return {
+    id: "item-1",
+    title: "Q4 Launch Thread",
+    platform: "LinkedIn",
+    format: "Carousel",
+    status: "APPROVED",
+    revision: 2,
+    campaignId: null,
+    campaignName: null,
+    plannedAt: "2026-06-15T12:00:00.000Z",
+    scheduledFor: null,
+    scheduleStatus: null,
+    approvedAt: "2026-06-10T12:00:00.000Z",
+    structuralChecksPassed: true,
+    detectedClaimCount: 0,
+    hasApprovedRenderForRevision: true,
+    hasPreparedIntent: true,
+    claimReviewStatus: "NO_CLAIMS",
+    approvalReady: true,
+    publishReady: false,
+    blockingReasons: ["NO_ACTIVE_SCHEDULE"],
+    createdAt: "2026-06-01T00:00:00.000Z",
+    updatedAt: "2026-06-10T12:00:00.000Z",
+    ...overrides,
+  };
+}
+
+describe("content calendar UI helpers", () => {
+  test("month grid windows stay aligned to weeks and within max API days", () => {
+    const months = [
+      new Date(2026, 0, 1),
+      new Date(2026, 1, 1),
+      new Date(2026, 7, 1),
+      new Date(2024, 1, 1),
+    ];
+
+    for (const month of months) {
+      const cells = getMonthGridCells(month);
+      assert.equal(cells.length % 7, 0);
+      assert.ok(cells.length >= 28 && cells.length <= 42);
+      assert.equal(cells[0].getDay(), 0);
+      assert.equal(cells[cells.length - 1].getDay(), 6);
+
+      const window = getMonthGridWindow(month);
+      assert.equal(
+        validateCalendarWindow(window.startDate, window.endDate),
+        null,
+      );
+      const spanDays =
+        (Date.parse(window.endDate) - Date.parse(window.startDate)) /
+        (24 * 60 * 60 * 1000);
+      assert.ok(spanDays <= MAX_CONTENT_CALENDAR_WINDOW_DAYS);
+    }
+
+    const prevDec = shiftMonth(new Date(2026, 0, 15), -1);
+    assert.equal(prevDec.getFullYear(), 2025);
+    assert.equal(prevDec.getMonth(), 11);
+    assert.equal(prevDec.getDate(), 1);
+  });
+
+  test("validateCalendarWindow rejects malformed, inverted, and oversized ranges", () => {
+    assert.match(
+      validateCalendarWindow("bad", "2026-06-10T00:00:00.000Z") ?? "",
+      /valid/,
+    );
+    assert.match(
+      validateCalendarWindow(
+        "2026-06-15T00:00:00.000Z",
+        "2026-06-10T00:00:00.000Z",
+      ) ?? "",
+      /on or before/,
+    );
+    assert.match(
+      validateCalendarWindow(
+        "2026-01-01T00:00:00.000Z",
+        "2026-05-01T00:00:00.000Z",
+      ) ?? "",
+      new RegExp(String(MAX_CONTENT_CALENDAR_WINDOW_DAYS)),
+    );
+  });
+
+  test("getDayCalendarEntries classifies planned, scheduled, and combined items accurately", () => {
+    const dayTen = new Date(2026, 5, 10, 12, 0, 0, 0);
+    const dayFifteen = new Date(2026, 5, 15, 12, 0, 0, 0);
+    const dayTwenty = new Date(2026, 5, 20, 12, 0, 0, 0);
+
+    const items: ContentCalendarItem[] = [
+      makeItem({
+        id: "planned-only",
+        title: "Planned Draft",
+        plannedAt: dayTen.toISOString(),
+        scheduledFor: null,
+      }),
+      makeItem({
+        id: "both-same-day",
+        title: "Ready On Same Day",
+        plannedAt: dayFifteen.toISOString(),
+        scheduledFor: dayFifteen.toISOString(),
+        publishReady: true,
+        blockingReasons: [],
+      }),
+      makeItem({
+        id: "split-dates",
+        title: "Moved Schedule",
+        plannedAt: dayTen.toISOString(),
+        scheduledFor: dayTwenty.toISOString(),
+        scheduleStatus: "SCHEDULED",
+        publishReady: true,
+        blockingReasons: [],
+      }),
+    ];
+
+    const entriesDay10 = getDayCalendarEntries(items, dayTen);
+    assert.deepEqual(
+      entriesDay10.map((entry) => [entry.item.id, entry.kind]),
+      [
+        ["planned-only", "planned"],
+        ["split-dates", "planned"],
+      ],
+    );
+
+    const entriesDay15 = getDayCalendarEntries(items, dayFifteen);
+    assert.deepEqual(
+      entriesDay15.map((entry) => [entry.item.id, entry.kind]),
+      [["both-same-day", "both"]],
+    );
+
+    const entriesDay20 = getDayCalendarEntries(items, dayTwenty);
+    assert.deepEqual(
+      entriesDay20.map((entry) => [entry.item.id, entry.kind]),
+      [["split-dates", "scheduled"]],
+    );
+
+    const label = formatCalendarButtonAriaLabel(dayFifteen, entriesDay15[0]);
+    assert.ok(label.includes("LinkedIn"));
+    assert.ok(label.includes("Ready On Same Day"));
+    assert.match(label, /\b2026\b/);
+    assert.ok(label.includes("Publish ready"));
+  });
+
+  test("query builders, scope keys, and cursor pagination preserve isolation", () => {
+    const query = buildContentCalendarQuery({
+      startDate: "2026-06-01T00:00:00.000Z",
+      endDate: "2026-06-30T23:59:59.999Z",
+      status: "REVIEW",
+      platform: "YouTube",
+      campaignId: "camp-1",
+      cursor: "cursor-1",
+    });
+    const parsed = new URLSearchParams(query);
+    assert.equal(parsed.get("startDate"), "2026-06-01T00:00:00.000Z");
+    assert.equal(parsed.get("endDate"), "2026-06-30T23:59:59.999Z");
+    assert.equal(parsed.get("status"), "REVIEW");
+    assert.equal(parsed.get("platform"), "YouTube");
+    assert.equal(parsed.get("campaignId"), "camp-1");
+    assert.equal(parsed.get("cursor"), "cursor-1");
+    assert.equal(parsed.get("take"), String(DEFAULT_CONTENT_CALENDAR_TAKE));
+
+    const k1 = buildCalendarScopeKey({
+      base: "/workspaces/org-a",
+      role: "OWNER",
+      startDate: "2026-06-01T00:00:00.000Z",
+      endDate: "2026-06-30T23:59:59.999Z",
+      status: "",
+      platform: "",
+      campaignId: "",
+    });
+    const k2 = buildCalendarScopeKey({
+      base: "/workspaces/org-b",
+      role: "OWNER",
+      startDate: "2026-06-01T00:00:00.000Z",
+      endDate: "2026-06-30T23:59:59.999Z",
+      status: "",
+      platform: "",
+      campaignId: "",
+    });
+    const k3 = buildCalendarScopeKey({
+      base: "/workspaces/org-a",
+      role: "CLIENT",
+      startDate: "2026-06-01T00:00:00.000Z",
+      endDate: "2026-06-30T23:59:59.999Z",
+      status: "",
+      platform: "",
+      campaignId: "",
+    });
+    assert.notEqual(k1, k2);
+    assert.notEqual(k1, k3);
+
+    const page1: ContentCalendarResponse = {
+      readOnly: true,
+      window: {
+        startDate: "2026-06-01T00:00:00.000Z",
+        endDate: "2026-06-30T23:59:59.999Z",
+      },
+      summary: {
+        totalInWindow: 3,
+        scheduledInWindowCount: 1,
+        byStatus: { DRAFT: 1, REVIEW: 1, APPROVED: 1, ARCHIVED: 0 },
+      },
+      take: 2,
+      nextCursor: "c2",
+      items: [makeItem({ id: "a" }), makeItem({ id: "b" })],
+    };
+    const page2: ContentCalendarResponse = {
+      ...page1,
+      nextCursor: null,
+      items: [
+        makeItem({ id: "b" }),
+        makeItem({ id: "c", publishReady: true, blockingReasons: [] }),
+      ],
+    };
+    const merged = mergeCalendarPages(page1, page2);
+    assert.deepEqual(
+      merged.items.map((item) => item.id),
+      ["a", "b", "c"],
+    );
+    assert.equal(merged.nextCursor, null);
+  });
+
+  test("readiness labels and localDateKey format domain values safely", () => {
+    assert.equal(formatCalendarStatusLabel("REVIEW"), "In review");
+    assert.equal(
+      formatClaimReviewStatusLabel("EXPIRED_OR_INVALID"),
+      "Claim review expired or stale",
+    );
+    assert.equal(formatScheduleStatusLabel("NEEDS_REVIEW"), "Needs review");
+    assert.equal(
+      formatBlockingReasonLabel("CLAIM_REVIEW_REQUIRED"),
+      "Claim review required before approval",
+    );
+    assert.equal(localDateKey("not-a-date"), "");
+
+    const counts = summarizeReadinessCounts([
+      makeItem({
+        id: "1",
+        approvalReady: false,
+        publishReady: false,
+        blockingReasons: ["STRUCTURAL_CHECKS_FAILED"],
+      }),
+      makeItem({
+        id: "2",
+        approvalReady: true,
+        publishReady: false,
+        blockingReasons: ["NO_ACTIVE_SCHEDULE"],
+      }),
+      makeItem({
+        id: "3",
+        approvalReady: true,
+        publishReady: true,
+        blockingReasons: [],
+      }),
+    ]);
+    assert.deepEqual(counts, {
+      loadedCount: 3,
+      approvalReadyCount: 2,
+      publishReadyCount: 1,
+      blockedCount: 2,
+    });
+  });
+});

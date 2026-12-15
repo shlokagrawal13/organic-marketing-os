@@ -24,8 +24,6 @@ import {
   Download,
   RotateCcw,
   Archive,
-  ChevronLeft,
-  ChevronRight,
   TriangleAlert,
   X,
   Play,
@@ -33,6 +31,7 @@ import {
 } from "lucide-react";
 import { api, download } from "./api-client";
 import AnalyticsPanel from "./analytics-panel";
+import ContentCalendarPanel from "./content-calendar-panel";
 import { useDraftPersistence } from "./use-draft-persistence";
 import { RenderPanel } from "./media-workspace";
 import YoutubePolicyReview from "./youtube-policy-review";
@@ -1974,112 +1973,20 @@ export default function ContentWorkspace({
                   </div>
                 </section>
               ) : (
-                <section className="panel calendar-panel">
-                  <div className="section-top">
-                    <div className="button-row">
-                      <button
-                        className="icon-button"
-                        aria-label="Previous month"
-                        onClick={() =>
-                          setMonth(
-                            new Date(
-                              month.getFullYear(),
-                              month.getMonth() - 1,
-                              1,
-                            ),
-                          )
-                        }
-                      >
-                        <ChevronLeft size={19} />
-                      </button>
-                      <h2>
-                        {month.toLocaleDateString(undefined, {
-                          month: "long",
-                          year: "numeric",
-                        })}
-                      </h2>
-                      <button
-                        className="icon-button"
-                        aria-label="Next month"
-                        onClick={() =>
-                          setMonth(
-                            new Date(
-                              month.getFullYear(),
-                              month.getMonth() + 1,
-                              1,
-                            ),
-                          )
-                        }
-                      >
-                        <ChevronRight size={19} />
-                      </button>
-                    </div>
-                    <span className="pill">
-                      {Intl.DateTimeFormat().resolvedOptions().timeZone}
-                    </span>
-                  </div>
-                  <div className="calendar-scroll">
-                    <div className="calendar-grid">
-                      {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map(
-                        (d) => (
-                          <div className="day-label" key={d}>
-                            {d}
-                          </div>
-                        ),
-                      )}
-                      {Array.from(
-                        {
-                          length:
-                            Math.ceil(
-                              (month.getDay() +
-                                new Date(
-                                  month.getFullYear(),
-                                  month.getMonth() + 1,
-                                  0,
-                                ).getDate()) /
-                                7,
-                            ) * 7,
-                        },
-                        (_, i) => {
-                          const day = new Date(
-                            month.getFullYear(),
-                            month.getMonth(),
-                            i - month.getDay() + 1,
-                          );
-                          const same = day.getMonth() === month.getMonth();
-                          const dayItems = items.filter(
-                            (item) =>
-                              item.plannedAt &&
-                              new Date(item.plannedAt).toDateString() ===
-                                day.toDateString(),
-                          );
-                          return (
-                            <div
-                              className={`calendar-day ${same ? "" : "outside"} ${day.toDateString() === new Date().toDateString() ? "today" : ""}`}
-                              key={i}
-                            >
-                              <span>{day.getDate()}</span>
-                              {dayItems.map((item) => (
-                                <button
-                                  type="button"
-                                  key={item.id}
-                                  aria-label={`${day.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })} — ${item.platform}: ${item.title}`}
-                                  onClick={() => run(() => open(item.id))}
-                                >
-                                  <small>{item.platform}</small>
-                                  <b>{item.title}</b>
-                                </button>
-                              ))}
-                            </div>
-                          );
-                        },
-                      )}
-                    </div>
-                  </div>
-                  <p className="field-help">
-                    Add a planned date in any content draft to see it here.
-                  </p>
-                </section>
+                <ContentCalendarPanel
+                  base={base}
+                  role={role}
+                  campaigns={campaigns.map((campaign) => ({
+                    id: String(campaign.id),
+                    name: String(campaign.name || "Untitled campaign"),
+                    status: campaign.status
+                      ? String(campaign.status)
+                      : undefined,
+                  }))}
+                  month={month}
+                  onMonthChange={setMonth}
+                  onOpenItem={(id) => run(() => open(id))}
+                />
               )}
             </>
           )}

@@ -1,0 +1,690 @@
+import { expect, test, type Page } from "@playwright/test";
+import { randomUUID } from "node:crypto";
+import { claimPolicyForContent } from "../../apps/api/src/claim-reviews";
+import { actor, db, draft } from "../support/http";
+import { resetFixtureRateBudget } from "../support/fixture-rate-budget";
+
+const orgs: string[] = [];
+const users: string[] = [];
+
+test.afterAll(async () => {
+  await db.organization.deleteMany({ where: { id: { in: orgs } } });
+  await db.user.deleteMany({ where: { id: { in: users } } });
+  await db.$disconnect();
+});
+
+async function setupUserSession(
+  page: Page,
+  orgId: string,
+  role: "OWNER" | "ADMIN" | "EDITOR" | "CREATOR" | "ANALYST" | "CLIENT",
+) {
+  const user = await actor(orgId, role);
+  users.push(user.id);
+  await page.context().clearCookies();
+  await page.context().addCookies([
+    {
+      name: "mos_session",
+      value: user.headers.cookie.split("=")[1],
+      domain: "localhost",
+      path: "/",
+      httpOnly: true,
+      sameSite: "Lax",
+    },
+  ]);
+  return user;
+}
+
+async function openCalendarView(page: Page, mobile = false) {
+  await page.goto("/");
+  if (mobile) {
+    await page.getByRole("button", { name: "Open navigation" }).click();
+    await page
+      .locator("#workspace-sidebar")
+      .getByRole("button", { name: "Calendar", exact: true })
+      .click();
+  } else {
+    await page
+      .getByRole("navigation")
+      .getByRole("button", { name: "Calendar", exact: true })
+      .click();
+  }
+  await expect(
+    page.getByRole("heading", { name: "Your content calendar", exact: true }),
+  ).toBeVisible();
+}
+
+async function auditContrastInPage(page: Page, selectors: string[]) {
+  return page.evaluate((targetSelectors) => {
+    function parseRgba(value: string): [number, number, number, number] | null {
+      const match = value
+        .trim()
+        .match(
+          /rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*[,/]\s*([\d.]+))?\s*\)/,
+        );
+      if (!match) return null;
+      return [
+        Number(match[1]),
+        Number(match[2]),
+        Number(match[3]),
+        match[4] === undefined ? 1 : Number(match[4]),
+      ];
+    }
+    function composite(
+      fg: [number, number, number, number],
+      bg: [number, number, number, number],
+    ): [number, number, number, number] {
+      const a = fg[3];
+      return [
+        fg[0] * a + bg[0] * (1 - a),
+        fg[1] * a + bg[1] * (1 - a),
+        fg[2] * a + bg[2] * (1 - a),
+        1,
+      ];
+    }
+    function luminance([r, g, b]: [number, number, number, number]) {
+      const channel = (v: number) => {
+        const s = v / 255;
+        return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+      };
+      return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
+    }
+    function contrastRatio(
+      fg: [number, number, number, number],
+      bg: [number, number, number, number],
+    ) {
+      const opaqueFg = fg[3] < 1 ? composite(fg, bg) : fg;
+      const l1 = luminance(opaqueFg);
+      const l2 = luminance(bg);
+      return Number(
+        ((Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05)).toFixed(2),
+      );
+    }
+    function effectiveBackground(
+      el: Element,
+    ): [number, number, number, number] {
+      const chain: [number, number, number, number][] = [];
+      let cur: Element | null = el;
+      while (cur) {
+        const bg = parseRgba(getComputedStyle(cur).backgroundColor);
+        if (bg && bg[3] > 0) chain.unshift(bg);
+        cur = cur.parentElement;
+      }
+      let result: [number, number, number, number] = [255, 255, 255, 1];
+      for (const layer of chain) {
+        result = layer[3] >= 1 ? layer : composite(layer, result);
+      }
+      return result;
+    }
+
+    const failures: Array<{
+      selector: string;
+      text: string;
+      ratio: number;
+      fg: string;
+      bg: string;
+    }> = [];
+
+    for (const selector of targetSelectors) {
+      for (const el of document.querySelectorAll(selector)) {
+        const style = getComputedStyle(el);
+        if (style.display === "none" || style.visibility === "hidden") continue;
+        const rect = el.getBoundingClientRect();
+        if (rect.width === 0 || rect.height === 0) continue;
+        const fg = parseRgba(style.color);
+        if (!fg) continue;
+        const bg = effectiveBackground(el);
+        const ratio = contrastRatio(fg, bg);
+        if (ratio < 4.5) {
+          failures.push({
+            selector,
+            text: (el.textContent || "").trim().slice(0, 60),
+            ratio,
+            fg: style.color,
+            bg: `rgb(${bg[0]}, ${bg[1]}, ${bg[2]})`,
+          });
+        }
+      }
+    }
+    return failures;
+  }, selectors);
+}
+
+test("CONTENT-01B: calendar filters, readiness blockers, month navigation, open item, tenant isolation, contrast, reflow, and forced-colors", async ({
+  page,
+}) => {
+  test.setTimeout(120000);
+  await resetFixtureRateBudget();
+
+  const secretBodyMarker = `calendar-secret-body-${randomUUID()}`;
+  const tenantSecretTitle = `Beta Secret Calendar Item ${randomUUID().slice(0, 6)}`;
+
+  const orgA = await db.organization.create({
+    data: { name: "Calendar UI Alpha Org", timezone: "UTC" },
+  });
+  orgs.push(orgA.id);
+
+  const orgB = await db.organization.create({
+    data: { name: "Calendar UI Beta Org", timezone: "UTC" },
+  });
+  orgs.push(orgB.id);
+
+  const ownerA = await setupUserSession(page, orgA.id, "OWNER");
+  const ownerB = await actor(orgB.id, "OWNER");
+  users.push(ownerB.id);
+
+  const campAlpha = await db.campaign.create({
+    data: {
+      organizationId: orgA.id,
+      name: "Calendar Campaign Alpha",
+      goal: "Launch Q4",
+      audience: "Operators",
+    },
+  });
+  const campBeta = await db.campaign.create({
+    data: {
+      organizationId: orgA.id,
+      name: "Calendar Campaign Beta",
+      goal: "Video reach",
+      audience: "Creators",
+    },
+  });
+  await db.campaign.create({
+    data: {
+      organizationId: orgB.id,
+      name: "Foreign Tenant Campaign",
+      goal: "Private",
+      audience: "Private",
+    },
+  });
+
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = now.getMonth();
+  const dayFive = new Date(y, m, 5, 10, 0, 0, 0);
+  const dayTwelve = new Date(y, m, 12, 14, 0, 0, 0);
+  const nextMonthDay = new Date(y, m + 1, 18, 11, 0, 0, 0);
+
+  // 1. Draft planned in current month with unreviewed numeric claim
+  await db.contentItem.create({
+    data: {
+      ...draft,
+      organizationId: orgA.id,
+      campaignId: campAlpha.id,
+      title: "Claim Draft Calendar Item",
+      platform: "LinkedIn",
+      format: "Text",
+      hook: secretBodyMarker,
+      body: "Customers cut onboarding by 50% in week one.",
+      status: "DRAFT",
+      revision: 1,
+      plannedAt: dayFive,
+      createdBy: ownerA.id,
+    },
+  });
+
+  // 2. Approved item with plannedAt: null, matched via active PublicationSchedule.dueAt in current month
+  const scheduledSeed = {
+    title: "Publish Ready Scheduled Video",
+    platform: "YouTube" as const,
+    format: "Video" as const,
+    hook: secretBodyMarker,
+    body: "Step-by-step product walkthrough without unverified numbers.",
+    cta: "Read the docs",
+    scenes: [
+      {
+        id: "scene-1",
+        purpose: "Hook",
+        duration: 5,
+        voiceover: "Clear educational script.",
+        visual: "Diagram",
+        visualFit: "contain",
+        cameraMotion: "static",
+        onScreenText: "Key points",
+        caption: "Key points",
+        captionCues: [],
+        transition: "cut",
+        music: "subtle",
+        sfx: "none",
+        cta: "Read the docs.",
+        visualAssetId: null,
+        audioAssetId: null,
+      },
+    ],
+  };
+  const scheduledContent = await db.contentItem.create({
+    data: {
+      organizationId: orgA.id,
+      campaignId: campBeta.id,
+      ...scheduledSeed,
+      status: "APPROVED",
+      revision: 1,
+      plannedAt: null,
+      approvedAt: new Date(y, m, 2, 9, 0, 0, 0),
+      approvedBy: ownerA.id,
+      createdBy: ownerA.id,
+    },
+  });
+  const policy = claimPolicyForContent(scheduledSeed);
+  if (policy.claims.length > 0) {
+    await db.contentClaimReview.create({
+      data: {
+        organizationId: orgA.id,
+        contentId: scheduledContent.id,
+        contentRevision: 1,
+        policyVersion: policy.policyVersion,
+        claimSetFingerprint: policy.claimSetFingerprint,
+        resolutions: policy.claims.map((claim) => ({
+          claimId: claim.id,
+          disposition: "EVIDENCE",
+          sourceUrl: "https://example.org/study-2026",
+          sourceLabel: "Product Benchmark",
+          checkedAt: now.toISOString(),
+          acknowledged: true,
+        })),
+        reviewedBy: ownerA.id,
+        reviewedAt: now,
+      },
+    });
+  }
+  await db.renderJob.create({
+    data: {
+      organizationId: orgA.id,
+      contentId: scheduledContent.id,
+      contentRevision: 1,
+      actorId: ownerA.id,
+      requestKey: randomUUID(),
+      requestHash: randomUUID(),
+      snapshot: { prompt: "calendar readiness video" },
+      options: { preset: "landscape" },
+      status: "SUCCEEDED",
+      totalScenes: 1,
+      reusedScenes: 0,
+      runToken: randomUUID(),
+      outputKey: `org/${orgA.id}/renders/cal-ready.mp4`,
+      outputBytes: 512000,
+      duration: 5,
+      approvedAt: now,
+    },
+  });
+  const conn = await db.socialConnection.create({
+    data: {
+      organizationId: orgA.id,
+      provider: "YOUTUBE",
+      externalAccountId: `UC_cal_${randomUUID().slice(0, 8)}`,
+      accountLabel: "Alpha YT",
+      scopes: ["upload"],
+      accessTokenCiphertext: "cipher:access",
+      refreshTokenCiphertext: "cipher:refresh",
+      tokenExpiresAt: new Date("2027-01-01T00:00:00.000Z"),
+    },
+  });
+  const intent = await db.publicationIntent.create({
+    data: {
+      organizationId: orgA.id,
+      contentId: scheduledContent.id,
+      contentRevision: 1,
+      platform: "YouTube",
+      snapshot: { body: secretBodyMarker },
+      requestKey: `req-${randomUUID()}`,
+      requestHash: `hash-${randomUUID()}`,
+      status: "PREPARED",
+      createdBy: ownerA.id,
+    },
+  });
+  await db.publicationSchedule.create({
+    data: {
+      organizationId: orgA.id,
+      intentId: intent.id,
+      connectionId: conn.id,
+      actorId: ownerA.id,
+      requestKey: `sched-${randomUUID()}`,
+      dueAt: dayTwelve,
+      status: "SCHEDULED",
+    },
+  });
+
+  // 3. Item planned for NEXT month
+  await db.contentItem.create({
+    data: {
+      ...draft,
+      organizationId: orgA.id,
+      campaignId: campAlpha.id,
+      title: "Next Month Horizon Post",
+      platform: "LinkedIn",
+      format: "Carousel",
+      status: "REVIEW",
+      plannedAt: nextMonthDay,
+      createdBy: ownerA.id,
+    },
+  });
+
+  // 4. Other tenant item (must never appear in orgA calendar or filter options)
+  await db.contentItem.create({
+    data: {
+      ...draft,
+      organizationId: orgB.id,
+      title: tenantSecretTitle,
+      platform: "LinkedIn",
+      format: "Text",
+      status: "APPROVED",
+      plannedAt: dayFive,
+      createdBy: ownerB.id,
+    },
+  });
+
+  const calendarApiBodies: string[] = [];
+  page.on("response", async (res) => {
+    if (res.url().includes("/content/calendar") && res.status() === 200) {
+      try {
+        calendarApiBodies.push(await res.text());
+      } catch {}
+    }
+  });
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await openCalendarView(page);
+
+  const summary = page.getByLabel("Calendar window summary");
+  await expect(summary).toContainText("In window");
+  await expect(summary).toContainText("2");
+  await expect(summary).toContainText("Scheduled in window");
+  await expect(summary).toContainText("1");
+
+  const readinessTable = page.getByRole("table", {
+    name: "Calendar items readiness",
+  });
+  await expect(readinessTable).toContainText("Claim Draft Calendar Item");
+  await expect(readinessTable).toContainText("Publish Ready Scheduled Video");
+  await expect(readinessTable).not.toContainText(tenantSecretTitle);
+  await expect(readinessTable).toContainText(
+    "Claim review required before approval",
+  );
+  await expect(readinessTable).toContainText(
+    "Ready with an active schedule target.",
+  );
+
+  // Month grid buttons preserve existing accessibility contract + display scheduled/planned
+  const firstDayButton = page.locator(".calendar-day button").first();
+  await expect(firstDayButton).toBeVisible();
+  await expect(firstDayButton).toHaveAttribute("aria-label", /\b\d{4}\b/);
+  await expect(page.locator(".calendar-grid")).toContainText(
+    "Publish Ready Scheduled Video",
+  );
+  await expect(page.locator(".calendar-grid")).toContainText(
+    "Claim Draft Calendar Item",
+  );
+
+  // Verify no foreign campaign or secret copy leaks into API responses or DOM
+  await expect(page.getByLabel("Campaign")).not.toContainText(
+    "Foreign Tenant Campaign",
+  );
+  expect(await page.locator("body").innerText()).not.toContain(
+    secretBodyMarker,
+  );
+  for (const rawBody of calendarApiBodies) {
+    expect(rawBody).not.toContain(secretBodyMarker);
+    expect(rawBody).not.toContain(tenantSecretTitle);
+  }
+
+  // Filters: Status -> APPROVED
+  await page.getByLabel("Status").selectOption("APPROVED");
+  await expect(readinessTable).toContainText("Publish Ready Scheduled Video");
+  await expect(readinessTable).not.toContainText("Claim Draft Calendar Item");
+
+  // Combined filters: Status APPROVED + Platform LinkedIn -> empty state
+  await page.getByLabel("Platform").selectOption("LinkedIn");
+  await expect(
+    page.getByRole("heading", { name: "No items in this window" }),
+  ).toBeVisible();
+
+  // Reset filters -> both items return
+  await page.getByRole("button", { name: "Reset filters" }).click();
+  await expect(readinessTable).toContainText("Claim Draft Calendar Item");
+  await expect(readinessTable).toContainText("Publish Ready Scheduled Video");
+
+  // Filter by Campaign -> Calendar Campaign Alpha
+  await page.getByLabel("Campaign").selectOption(campAlpha.id);
+  await expect(readinessTable).toContainText("Claim Draft Calendar Item");
+  await expect(readinessTable).not.toContainText(
+    "Publish Ready Scheduled Video",
+  );
+  await page.getByRole("button", { name: "Reset filters" }).click();
+  await expect(readinessTable).toContainText("Publish Ready Scheduled Video");
+
+  // Month navigation -> Next month loads next month item and removes current month items
+  await page.getByRole("button", { name: "Next month" }).click();
+  await expect(readinessTable).toContainText("Next Month Horizon Post");
+  await expect(readinessTable).not.toContainText("Claim Draft Calendar Item");
+
+  await page.getByRole("button", { name: "Today" }).click();
+  await expect(readinessTable).toContainText("Claim Draft Calendar Item");
+
+  // Open an item cleanly from Calendar readiness list and navigate back preserving month
+  await page
+    .getByRole("button", { name: "Open Publish Ready Scheduled Video" })
+    .click();
+  await expect(page.getByLabel("Content title")).toHaveValue(
+    "Publish Ready Scheduled Video",
+  );
+  await page.getByRole("button", { name: "Back to content" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Your content calendar", exact: true }),
+  ).toBeVisible();
+  await expect(readinessTable).toContainText("Publish Ready Scheduled Video");
+
+  // Light and Dark theme WCAG contrast checks (>= 4.5:1)
+  const contrastTargets = [
+    ".calendar-workspace h2",
+    ".calendar-workspace .pill",
+    ".calendar-day.today > span",
+    ".calendar-day > button small",
+    ".calendar-day > button b",
+    ".calendar-day > button .calendar-entry-meta",
+    ".analytics-summary-strip dt",
+    ".analytics-summary-strip dd",
+    ".calendar-readiness-panel th",
+    ".calendar-readiness-panel td",
+    ".calendar-title-link",
+    ".calendar-blockers-list li",
+    ".calendar-workspace .button",
+  ];
+  expect(await auditContrastInPage(page, contrastTargets)).toEqual([]);
+
+  await page.getByRole("button", { name: "Switch to dark mode" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  expect(await auditContrastInPage(page, contrastTargets)).toEqual([]);
+  await page.getByRole("button", { name: "Switch to light mode" }).click();
+
+  // 320px narrow mobile reflow
+  await page.setViewportSize({ width: 320, height: 568 });
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth <= 320),
+  ).toBe(true);
+  const filterOverflow = await page.evaluate(() => {
+    const panel = document.querySelector(".calendar-panel");
+    const selects = Array.from(
+      document.querySelectorAll(".calendar-filters-grid select"),
+    );
+    if (!panel || selects.length === 0) return true;
+    const panelRect = panel.getBoundingClientRect();
+    return selects.some(
+      (select) => select.getBoundingClientRect().right > panelRect.right + 1,
+    );
+  });
+  expect(filterOverflow).toBe(false);
+
+  // 200% zoom (640x400) + forced-colors
+  await page.setViewportSize({ width: 640, height: 400 });
+  await page.emulateMedia({ forcedColors: "active" });
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth <= 640),
+  ).toBe(true);
+  expect(
+    await page
+      .locator(".calendar-day.today > span")
+      .evaluate((el) => getComputedStyle(el).borderTopWidth),
+  ).toBe("2px");
+  await page.emulateMedia({ forcedColors: "none" });
+});
+
+test("CONTENT-01B pagination, aborted cursor recovery, delayed/failed filter clearing, and read-only CLIENT role", async ({
+  page,
+}) => {
+  test.setTimeout(120000);
+  await resetFixtureRateBudget();
+
+  const org = await db.organization.create({
+    data: { name: "Calendar Pagination QA Org", timezone: "UTC" },
+  });
+  orgs.push(org.id);
+
+  const owner = await setupUserSession(page, org.id, "OWNER");
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = now.getMonth();
+
+  for (let i = 1; i <= 27; i += 1) {
+    const dayOfMonth = ((i - 1) % 27) + 1;
+    await db.contentItem.create({
+      data: {
+        ...draft,
+        organizationId: org.id,
+        title: `Paginated Calendar Item ${String(i).padStart(2, "0")}`,
+        platform: i % 2 === 0 ? "LinkedIn" : "Instagram",
+        format: "Text",
+        status: i <= 20 ? "APPROVED" : "DRAFT",
+        plannedAt: new Date(y, m, dayOfMonth, 12, i, 0, 0),
+        createdBy: owner.id,
+        updatedAt: new Date(Date.now() - i * 10_000),
+      },
+    });
+  }
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await openCalendarView(page);
+
+  await expect(
+    page.getByText("Showing 25 of 27 items matching this month grid window."),
+  ).toBeVisible();
+  const loadMoreBtn = page.getByRole("button", { name: "Load more items" });
+  await expect(loadMoreBtn).toBeEnabled();
+
+  // Hold page-2 cursor fetch, then interrupt it via filter change whose response fails late
+  let releaseCursorRoute: (() => void) | null = null;
+  let stallCursor = true;
+  let releaseFilteredRoute: (() => void) | null = null;
+  let failFiltered = true;
+
+  await page.route("**/api/workspaces/*/content/calendar*", async (route) => {
+    const url = route.request().url();
+    if (stallCursor && url.includes("cursor=")) {
+      stallCursor = false;
+      await new Promise<void>((resolve) => {
+        releaseCursorRoute = resolve;
+      });
+      try {
+        await route.abort();
+      } catch {}
+      return;
+    }
+    if (failFiltered && url.includes("status=APPROVED")) {
+      failFiltered = false;
+      await new Promise<void>((resolve) => {
+        releaseFilteredRoute = resolve;
+      });
+      try {
+        await route.fulfill({
+          status: 500,
+          contentType: "application/json",
+          body: JSON.stringify({
+            error: { message: "Simulated filtered calendar failure." },
+          }),
+        });
+      } catch {}
+      return;
+    }
+    await route.continue();
+  });
+
+  await loadMoreBtn.click();
+  await expect(
+    page.getByRole("button", { name: "Loading more…" }),
+  ).toBeDisabled();
+
+  // Interrupt in-flight pagination with filter change -> stale grid/table clears immediately
+  await page.getByLabel("Status").selectOption("APPROVED");
+  releaseCursorRoute?.();
+  await expect(
+    page.getByRole("table", { name: "Calendar items readiness" }),
+  ).toHaveCount(0);
+
+  // Release delayed filter error -> error banner renders, stale data stays cleared
+  releaseFilteredRoute?.();
+  await expect(
+    page.getByText("Simulated filtered calendar failure."),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("table", { name: "Calendar items readiness" }),
+  ).toHaveCount(0);
+
+  // Reset filters -> aborted pagination button must be re-enabled and usable
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+  await page
+    .getByRole("alert")
+    .getByRole("button", { name: "Reset filters" })
+    .click();
+  await expect(
+    page.getByText("Showing 25 of 27 items matching this month grid window."),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Load more items", exact: true }),
+  ).toBeEnabled();
+
+  // Now fail Load more and verify existing 25 rows stay visible + Retry load more works
+  let failLoadMoreOnce = true;
+  await page.route("**/api/workspaces/*/content/calendar*", async (route) => {
+    if (failLoadMoreOnce && route.request().url().includes("cursor=")) {
+      failLoadMoreOnce = false;
+      await route.fulfill({
+        status: 500,
+        contentType: "application/json",
+        body: JSON.stringify({
+          error: { message: "Simulated load-more failure." },
+        }),
+      });
+      return;
+    }
+    await route.continue();
+  });
+
+  await page
+    .getByRole("button", { name: "Load more items", exact: true })
+    .click();
+  await expect(page.getByText("Simulated load-more failure.")).toBeVisible();
+  await expect(
+    page.getByText("Showing 25 of 27 items matching this month grid window."),
+  ).toBeVisible();
+
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+  await page.getByRole("button", { name: "Retry load more" }).click();
+  await expect(
+    page.getByText("Showing 27 of 27 items matching this month grid window."),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /Load more items|Loading more/ }),
+  ).toHaveCount(0);
+
+  // CLIENT role retains read-only calendar access cleanly without forbidden errors
+  const forbiddenResponses: number[] = [];
+  page.on("response", (res) => {
+    if (res.url().includes("/content/calendar") && res.status() === 403) {
+      forbiddenResponses.push(res.status());
+    }
+  });
+  await setupUserSession(page, org.id, "CLIENT");
+  await openCalendarView(page);
+  await expect(
+    page.getByText("Showing 25 of 27 items matching this month grid window."),
+  ).toBeVisible();
+  expect(forbiddenResponses).toEqual([]);
+});

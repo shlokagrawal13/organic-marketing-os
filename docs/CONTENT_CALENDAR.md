@@ -36,3 +36,11 @@ Each calendar entry computes deterministic server-side workflow signals without 
 ## Sensitive Field & Copy Redaction
 
 Calendar responses project explicit metadata and readiness indicators only. Raw draft text and secrets (`hook`, `body`, `cta`, `scenes`, `snapshot`, `requestKey`, `requestHash`, token ciphertexts, render output keys, and raw claim review `resolutions`) are excluded and guarded via `findForbiddenContentCalendarFields`.
+
+## CONTENT-01B Workspace Calendar & Approval-Readiness UI
+
+- Replaces the client-only latest-100 month grid in `apps/web/app/content-workspace.tsx` with `ContentCalendarPanel` (`apps/web/app/content-calendar-panel.tsx` and `apps/web/app/content-calendar-helpers.ts`) backed by `GET /api/workspaces/:organizationId/content/calendar`.
+- Queries bounded visible month grid windows (at most 42 days, well within the API `93`-day cap) and places items across both `plannedAt` dates and active `PublicationSchedule.dueAt` (`scheduledFor`) targets while preserving existing keyboard navigation and accessibility semantics (`.calendar-day` full-year `aria-label`, today marker contrast, and `forced-colors` 2px border).
+- Supports tenant-safe filtering (`status`, `platform`, `campaignId`, and `Reset filters`), cursor-based pagination (`Load more items`), explicit `AbortController` / scope-key cancellation guards so late or failed filter transitions clear stale views and reset cancelled pagination state cleanly, and inline retry controls for failed primary or cursor requests.
+- Renders read-only approval and publish readiness summaries (`In window`, `Scheduled in window`, `Approval ready`, `Publish ready`) alongside item-level structural check, claim review currency, approved render revision, prepared intent, and human-readable `blockingReasons` breakdowns with direct `"Open"` navigation to the content editor.
+- Keeps calendar copy fields redacted, displays explicit read-only boundaries (`dates shown here do not trigger publishing`), reflows without horizontal overflow at `320px` and `200%` zoom (`640x400`), passes `>= 4.5:1` contrast checks in light and dark themes, and records browser/unit verification in `docs/qa/content01b-evidence.json`.
