@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import {
   Activity,
   ChartNoAxesColumn,
+  ReceiptText,
   ArrowUpRight,
   CheckCircle2,
   CircleAlert,
@@ -17,6 +18,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { PlatformPages, PageControls, type Paging } from "./platform-read";
+import { PlatformBilling } from "./platform-billing";
 import { PlatformSummary } from "./platform-summary";
 import { PlatformDirectory } from "./platform-directory";
 import { PlatformCreditReview } from "./platform-credit-review";
@@ -401,7 +403,7 @@ function Records({
   );
 }
 
-type View = Section | Directory | "credit" | "summary";
+type View = Section | Directory | "credit" | "summary" | "billing";
 const sections = [
   { id: "health", label: "Overview", icon: Activity },
   { id: "summary", label: "Totals", icon: ChartNoAxesColumn },
@@ -409,6 +411,7 @@ const sections = [
   { id: "audit", label: "Audit log", icon: ClipboardList },
   { id: "organizations", label: "Organizations", icon: Building2 },
   { id: "users", label: "Users", icon: Users },
+  { id: "billing", label: "Billing", icon: ReceiptText },
   { id: "credit", label: "Credit review", icon: Coins },
 ] as const;
 
@@ -477,6 +480,8 @@ export default function PlatformOperations({
           openDirectory={(kind, filter) => show(kind, {}, String(filter))}
           openJobs={(domain) => show("jobs", { ...defaults, domain })}
         />
+      ) : section === "billing" ? (
+        <PlatformBilling version={version} onDenied={onDenied} />
       ) : section === "credit" ? (
         <PlatformCreditReview version={version} onDenied={onDenied} />
       ) : directory ? (

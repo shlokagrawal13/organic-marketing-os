@@ -1,12 +1,12 @@
-## ADMIN-01F - 2026-12-16
+## ADMIN-01G - 2026-12-16
 
-Verified, allowlisted administrators can open Totals in Platform operations to review accounts, subscriptions, credits and job counts across all dates.
+Verified platform administrators can review current subscriptions and invoice history in Platform operations. Filter by organization, status and creation date or open all invoices for one organization.
 
-Match admin01f-final-ci-receipt.json to the main commit and source ZIP. After exact CI passes, recheck remote main and Antigravity ownership. Next add read-only platform billing investigation with bounded subscription and invoice history, status filters and provider identifier redaction.
+Match admin01g-final-ci-receipt.json to the published commit and ZIP. After exact CI passes, recheck remote main and Antigravity ownership. Next add daily admin analytics for new users, organizations and content volume from stored records with bounded UTC ranges and accessible charts.
 
-Preserve Antigravity worktrees, applied migrations, private media, real services and credentials. CI uses disposable fixtures only. See docs/PLATFORM_ADMIN.md, docs/qa/admin01f-evidence.json and the paired external receipt for exact main CI.
+Preserve Antigravity worktrees, applied migrations, private media, real services and credentials. CI uses disposable fixtures only. See docs/PLATFORM_ADMIN.md, docs/qa/admin01g-evidence.json and the paired external receipt for exact main CI.
 
-DATA-01G closed at [86d2bae, run #381](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49658870126). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
+ADMIN-01F closed at [6cb2a36, run #382](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49664313551). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
 
 ## EDITOR-01AQ completed
 

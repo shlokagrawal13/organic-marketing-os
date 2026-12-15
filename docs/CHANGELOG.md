@@ -1,3 +1,13 @@
+## ADMIN-01G - 2026-12-16
+
+Verified platform administrators can review current subscriptions and invoice history in Platform operations. Filter by organization, status and creation date or open all invoices for one organization.
+
+Billing reads use the verified platform allowlist and scoped cursors. Provider identifiers, payloads and payment links stay private. Zero and missing amounts remain distinct. No credits or payments change.
+
+Historical plan changes, live billing, refunds, admin analytics, audited management, real devices, deployment and full acceptance remain open.
+
+See docs/PLATFORM_ADMIN.md, docs/qa/admin01g-evidence.json and the paired external receipt for exact main CI.
+
 ## ADMIN-01F - 2026-12-16
 
 Verified, allowlisted administrators can open Totals in Platform operations to review accounts, subscriptions, credits and job counts across all dates.

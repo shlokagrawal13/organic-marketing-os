@@ -1,14 +1,14 @@
-## ADMIN-01F - 2026-12-16
+## ADMIN-01G - 2026-12-16
 
-Verified, allowlisted administrators can open Totals in Platform operations to review accounts, subscriptions, credits and job counts across all dates.
+Verified platform administrators can review current subscriptions and invoice history in Platform operations. Filter by organization, status and creation date or open all invoices for one organization.
 
-The view requests the guarded summary only when opened. Account links filter the directory. Job links clear prior dates and filters. Refresh discards old totals and access loss closes the panel.
+Billing reads use the verified platform allowlist and scoped cursors. Provider identifiers, payloads and payment links stay private. Zero and missing amounts remain distinct. No credits or payments change.
 
-Prisma generation, API and web builds, 18 focused unit and PGlite cases, one platform HTTP scenario, ten browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/PLATFORM_ADMIN.md, docs/qa/admin01f-evidence.json and the paired external receipt for exact main CI.
+Prisma generation, API and web builds, 21 focused unit and PGlite cases, one platform HTTP scenario, eleven browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/PLATFORM_ADMIN.md, docs/qa/admin01g-evidence.json and the paired external receipt for exact main CI.
 
-Billing investigation, admin analytics, audited management, live providers, physical devices, deployment and full product acceptance remain open. Match admin01f-final-ci-receipt.json to the main commit and source ZIP. After exact CI passes, recheck remote main and Antigravity ownership. Next add read-only platform billing investigation with bounded subscription and invoice history, status filters and provider identifier redaction.
+Historical plan changes, live billing, refunds, admin analytics, audited management, real devices, deployment and full acceptance remain open. Match admin01g-final-ci-receipt.json to the published commit and ZIP. After exact CI passes, recheck remote main and Antigravity ownership. Next add daily admin analytics for new users, organizations and content volume from stored records with bounded UTC ranges and accessible charts.
 
-DATA-01G closed at [86d2bae, run #381](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49658870126). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
+ADMIN-01F closed at [6cb2a36, run #382](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49664313551). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
 
 ## EDITOR-01AQ completed
 

@@ -1,0 +1,226 @@
+import { useRef, useState } from "react";
+import { ArrowUpRight, ReceiptText } from "lucide-react";
+import {
+  billingStates,
+  type BillingView,
+} from "../../../packages/core/platform-billing";
+import {
+  billingDefaults,
+  billingPath,
+  readBillingPage,
+  minorAmount,
+} from "./platform-billing-model";
+import { PlatformPages, PageControls } from "./platform-read";
+import { platformTime } from "./platform-time";
+import styles from "./platform-operations.module.css";
+
+const label = (status: string) =>
+  status[0] + status.slice(1).toLowerCase().replaceAll("_", " ");
+const when = (time: string | null) => (time ? platformTime(time) : "Unknown");
+
+export function PlatformBilling({
+  version,
+  onDenied,
+}: {
+  version: number;
+  onDenied: () => void;
+}) {
+  const [view, setView] = useState<BillingView>("subscriptions");
+  const [filters, set] = useState(billingDefaults);
+  const selector = useRef<HTMLSelectElement>(null);
+  const invoices = view === "invoices";
+  const { path, error } = billingPath(view, filters);
+  const title = invoices ? "Invoice history" : "Current subscriptions";
+  function openInvoices(organizationId: string) {
+    setView("invoices");
+    set({ ...billingDefaults, organizationId });
+    selector.current?.focus();
+  }
+  return (
+    <>
+      <div className={styles.filters} role="group" aria-label="Billing filters">
+        <label>
+          Billing view
+          <select
+            ref={selector}
+            value={view}
+            onChange={(e) => {
+              setView(e.target.value as BillingView);
+              set({ ...filters, status: "" });
+            }}
+          >
+            <option value="subscriptions">Subscriptions</option>
+            <option value="invoices">Invoices</option>
+          </select>
+        </label>
+        <label>
+          {invoices ? "Invoice status" : "Subscription status"}
+          <select
+            value={filters.status}
+            onChange={(e) => set({ ...filters, status: e.target.value })}
+          >
+            <option value="">All statuses</option>
+            {[...billingStates[view], "OTHER"].map((s) => (
+              <option key={s} value={s}>
+                {label(s)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className={styles.search}>
+          Organization ID
+          <input
+            autoComplete="off"
+            spellCheck={false}
+            placeholder="All organizations"
+            value={filters.organizationId}
+            onChange={(e) =>
+              set({ ...filters, organizationId: e.target.value })
+            }
+          />
+        </label>
+        <label>
+          Created from (UTC)
+          <input
+            type="date"
+            value={filters.start}
+            onChange={(e) => set({ ...filters, start: e.target.value })}
+          />
+        </label>
+        <label>
+          Created through (UTC)
+          <input
+            type="date"
+            value={filters.end}
+            onChange={(e) => set({ ...filters, end: e.target.value })}
+          />
+        </label>
+        <button className={styles.link} onClick={() => set(billingDefaults)}>
+          Reset filters
+        </button>
+      </div>
+      {!path ? (
+        <p role="alert" className="alert error">
+          {error}
+        </p>
+      ) : (
+        <PlatformPages
+          key={path + "#" + version}
+          path={path}
+          onDenied={onDenied}
+          delay={filters.organizationId ? 200 : 0}
+          parse={(raw) => readBillingPage(view, filters, raw)}
+        >
+          {(result, paging) => (
+            <section className={"panel " + styles.box} aria-label={title}>
+              <h2>
+                <ReceiptText size={18} aria-hidden="true" />
+                {title}
+              </h2>
+              <p>
+                Page {paging.page}. Newest records first.{" "}
+                {invoices
+                  ? "Amounts use the recorded minor units, such as cents for USD. Missing values are shown as unknown."
+                  : "Each organization has at most one current subscription. Open its invoice history to see all dates."}
+              </p>
+              {!result.items.length && <p role="status">No matching {view}.</p>}
+              {result.items.map((row) => (
+                <article className={styles.record} key={row.id}>
+                  <div className={styles.line}>
+                    <div className={styles.identity}>
+                      <strong>{row.organization.name}</strong>
+                      <small>
+                        {"plan" in row
+                          ? row.plan.name
+                          : "Recorded " + when(row.createdAt)}
+                      </small>
+                    </div>
+                    <span className={styles.tags}>
+                      <span>{label(row.status)}</span>
+                    </span>
+                    {"plan" in row ? (
+                      <button
+                        className={styles.link}
+                        onClick={() => openInvoices(row.organizationId)}
+                        aria-label={
+                          "View invoices for " + row.organization.name
+                        }
+                      >
+                        View invoices{" "}
+                        <ArrowUpRight size={15} aria-hidden="true" />
+                      </button>
+                    ) : (
+                      <div className={styles.amount}>
+                        <b>
+                          {row.amountPaid === null
+                            ? "Amount paid unknown"
+                            : "Paid " +
+                              minorAmount(row.amountPaid, row.currency)}
+                        </b>
+                        <small>
+                          Credits granted:{" "}
+                          {row.creditsGranted.toLocaleString("en-US")}
+                        </small>
+                      </div>
+                    )}
+                  </div>
+                  <details>
+                    <summary>
+                      {invoices ? "Invoice details" : "Subscription details"}
+                    </summary>
+                    <dl>
+                      <div>
+                        <dt>Organization ID</dt>
+                        <dd>{row.organizationId}</dd>
+                      </div>
+                      <div>
+                        <dt>Record ID</dt>
+                        <dd>{row.id}</dd>
+                      </div>
+                      {"plan" in row ? (
+                        <>
+                          <div>
+                            <dt>Created</dt>
+                            <dd>{when(row.createdAt)}</dd>
+                          </div>
+                          <div>
+                            <dt>Period start</dt>
+                            <dd>{when(row.currentPeriodStart)}</dd>
+                          </div>
+                          <div>
+                            <dt>Period end</dt>
+                            <dd>{when(row.currentPeriodEnd)}</dd>
+                          </div>
+                          <div>
+                            <dt>Cancel at period end</dt>
+                            <dd>{row.cancelAtPeriodEnd ? "Yes" : "No"}</dd>
+                          </div>
+                        </>
+                      ) : (
+                        <>
+                          <div>
+                            <dt>Period start</dt>
+                            <dd>{when(row.periodStart)}</dd>
+                          </div>
+                          <div>
+                            <dt>Period end</dt>
+                            <dd>{when(row.periodEnd)}</dd>
+                          </div>
+                          <div>
+                            <dt>Amount due</dt>
+                            <dd>{minorAmount(row.amountDue, row.currency)}</dd>
+                          </div>
+                        </>
+                      )}
+                    </dl>
+                  </details>
+                </article>
+              ))}
+              <PageControls {...paging} nextCursor={result.nextCursor} />
+            </section>
+          )}
+        </PlatformPages>
+      )}
+    </>
+  );
+}

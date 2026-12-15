@@ -8,6 +8,7 @@ import {
   Query,
   UseGuards,
 } from "@nestjs/common";
+import { PlatformBillingController } from "./platform-billing";
 import { Db, idSchema, parse } from "./common";
 import {
   CreditsModule,
@@ -599,7 +600,11 @@ export class PlatformAdminController {
 
 @Module({
   imports: [CreditsModule],
-  controllers: [PlatformAdminController, PlatformOperationsController],
+  controllers: [
+    PlatformAdminController,
+    PlatformOperationsController,
+    PlatformBillingController,
+  ],
   providers: [PlatformAdminService, PlatformOperationsService],
 })
 export class PlatformAdminModule {}

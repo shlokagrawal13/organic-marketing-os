@@ -1,10 +1,10 @@
-## ADMIN-01F - 2026-12-16
+## ADMIN-01G - 2026-12-16
 
-Verified, allowlisted administrators can open Totals in Platform operations to review accounts, subscriptions, credits and job counts across all dates.
+Verified platform administrators can review current subscriptions and invoice history in Platform operations. Filter by organization, status and creation date or open all invoices for one organization.
 
-Requirements 54 and 55 remain partial. Billing investigation, admin analytics, audited management, live providers, physical devices, deployment and full product acceptance remain open. See docs/PLATFORM_ADMIN.md, docs/qa/admin01f-evidence.json and the paired external receipt for exact main CI.
+Requirements 50 and 54 remain partial. Historical plan changes, live billing, refunds, admin analytics, audited management, real devices, deployment and full acceptance remain open. See docs/PLATFORM_ADMIN.md, docs/qa/admin01g-evidence.json and the paired external receipt for exact main CI.
 
-DATA-01G closed at [86d2bae, run #381](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49658870126). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
+ADMIN-01F closed at [6cb2a36, run #382](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49664313551). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
 
 ## EDITOR-01AP completed
 

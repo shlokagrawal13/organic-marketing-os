@@ -1,0 +1,106 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { billingQuery, billingState } from "../packages/core/platform-billing";
+import {
+  billingDefaults,
+  billingPath,
+  minorAmount,
+  readBillingPage,
+} from "../apps/web/app/platform-billing-model";
+
+test("platform billing bounds reads and keeps invoice and subscription filters distinct", () => {
+  const query = billingQuery("invoices");
+  assert.equal(query.parse({}).take, 20);
+  assert.equal(query.parse({ take: "50" }).take, 50);
+  for (const bad of [
+    { take: "51" },
+    { take: "1.5" },
+    { status: "ACTIVE" },
+    { status: ["OPEN"] },
+    { startDate: "2024-02-30T00:00:00Z" },
+    { startDate: "2024-01-02T00:00:00Z", endDate: "2024-01-01T00:00:00Z" },
+    { provider: "external" },
+  ])
+    assert.throws(() => query.parse(bad));
+  assert.equal(billingState("invoices", "Paid"), "PAID");
+  assert.equal(billingState("invoices", "provider-secret"), "OTHER");
+  assert.equal(billingState("subscriptions", "PAST_DUE"), "PAST_DUE");
+  const path = billingPath("invoices", {
+    ...billingDefaults,
+    start: "2024-02-29",
+    end: "2024-02-29",
+    status: "PAID",
+  }).path!;
+  const url = new URL(path, "https://example.test");
+  assert.equal(url.pathname, "/platform/billing/invoices");
+  assert.equal(url.searchParams.get("endDate"), "2024-02-29T23:59:59.999Z");
+  assert.equal(url.searchParams.get("status"), "PAID");
+  assert.ok(
+    billingPath("subscriptions", {
+      ...billingDefaults,
+      organizationId: "invalid",
+    }).error,
+  );
+});
+
+test("platform billing rejects wrong scope, malformed amounts and unrelated cursors before display", () => {
+  const organizationId = randomUUID();
+  const filters = {
+    ...billingDefaults,
+    organizationId,
+    status: "PAID",
+    start: "2024-01-01",
+    end: "2024-01-31",
+  };
+  const row = {
+    id: randomUUID(),
+    organizationId,
+    organization: { name: "Acme" },
+    createdAt: "2024-01-31T23:59:59.999Z",
+    periodStart: "2023-12-01T00:00:00Z",
+    periodEnd: "2024-01-01T00:00:00Z",
+    status: "PAID",
+    currency: "USD",
+    amountDue: null,
+    amountPaid: 0,
+    creditsGranted: 100,
+  };
+  const raw = {
+    readOnly: true,
+    view: "invoices",
+    nextCursor: null,
+    items: [row],
+  };
+  const read = (data: unknown) => readBillingPage("invoices", filters, data);
+  assert.deepEqual(
+    read({
+      ...raw,
+      items: [{ ...row, provider: "hidden", hostedInvoiceUrl: "private" }],
+    }),
+    raw,
+  );
+  for (const changes of [
+    { organizationId: randomUUID() },
+    { status: "OPEN" },
+    { amountPaid: -1 },
+    { createdAt: row.periodStart },
+    { createdAt: "2024-02-01T00:00:00Z" },
+    { status: "RAW TEXT" },
+  ])
+    assert.throws(() => read({ ...raw, items: [{ ...row, ...changes }] }));
+  for (const change of [
+    { readOnly: false },
+    { view: "subscriptions" },
+    { nextCursor: randomUUID() },
+    { items: Array(21).fill(row) },
+  ])
+    assert.throws(() => read({ ...raw, ...change }));
+});
+
+test("platform billing preserves recorded minor units without assuming a currency scale", () => {
+  assert.equal(minorAmount(null, "USD"), "Unknown");
+  assert.equal(minorAmount(0, "USD"), "0 US cents");
+  assert.equal(minorAmount(1500, "JPY"), "1,500 minor units (JPY)");
+  assert.equal(minorAmount(450, null), "450 minor units (currency unknown)");
+});

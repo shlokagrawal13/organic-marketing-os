@@ -105,3 +105,13 @@ Organizations include erased workspaces. Active memberships count relationships,
 Open verified users, unverified users or erased organizations to see the corresponding directory filter. Opening a job queue clears the previous date, organization and status filters. The destination button receives focus. The legal hold number is a count only.
 
 The view uses the existing guarded GET summary endpoint. It discards unknown fields, rejects inconsistent totals and shows Retry when a response cannot be used. A denied request closes the platform panel. The view has no write actions.
+
+## ADMIN-01G billing investigation
+
+Open **Platform operations** and select **Billing**. Subscriptions shows the current record per organization. Expand a row to inspect period dates and the cancellation flag. **View invoices** opens the organization's invoice history and clears date and status restrictions. Switching manually between views keeps the organization and dates and resets status.
+
+Filters apply to the record creation date in UTC, including the whole end day. A subscription may have changed since it was created. The stored record does not reconstruct past plan changes. Invoice history covers recorded invoices only. A failed payment notification may exist without an invoice record.
+
+Each amount uses the stored minor units. USD values are in cents. Unknown means no amount was recorded. The display preserves zero. A status outside the recognized set appears as Other. There are no payment, adjustment or refund actions.
+
+The GET endpoints `/api/platform/billing/subscriptions` and `/api/platform/billing/invoices` require the verified platform allowlist. The dashboard requests 20 rows. The API accepts 1 to 50. Both sort by creation time and ID descending, reject cursors outside the current filters and return private, non-cacheable responses. Invoice links, provider IDs, event bodies and errors are excluded from the projection. An expired session or lost access closes the panel.

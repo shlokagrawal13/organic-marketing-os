@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "taskId": "ADMIN-01F",
   "title": "Platform account and activity summary",
-  "status": "awaiting_exact_ci",
+  "status": "completed_published_exact_ci_verified_package_receipt_paired",
   "recordedLocalDate": "2026-12-16",
   "baseCommit": "86d2baed9935daeb7a206cf6e2806b42b6c0b053",
   "scope": "Verified, allowlisted administrators can open Totals in Platform operations to review accounts, subscriptions, credits and job counts across all dates.",
@@ -86,5 +86,20 @@
   ],
   "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01f-source.zip",
   "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01f-final-ci-receipt.json",
-  "nextAction": "Match admin01f-final-ci-receipt.json to the main commit and source ZIP. After exact CI passes, recheck remote main and Antigravity ownership. Next add read-only platform billing investigation with bounded subscription and invoice history, status filters and provider identifier redaction."
+  "nextAction": "Closed by #382 and the paired receipt. Continue with ADMIN-01G.",
+  "finalCommit": "6cb2a367856fb8ead7722538bd6db82b30344537",
+  "finalCi": {
+    "runId": 49664313551,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49664313551",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "jobsPassed": 3,
+    "testsPassed": {
+      "unit": 516,
+      "http": 89,
+      "browser": 100,
+      "recovery": 5
+    }
+  },
+  "sourcePackageSha256": "fa84c1c1fab93c3a79349b87837c28922dd6c3ada3ce834c260b53c517c6f315"
 }

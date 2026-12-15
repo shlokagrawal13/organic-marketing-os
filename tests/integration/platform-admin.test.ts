@@ -1,4 +1,6 @@
 import "../support/isolated";
+import { seedPlatformInvoices } from "../support/platform-billing";
+import { billingPage } from "../../packages/core/platform-billing";
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { spawn, type ChildProcess } from "node:child_process";
@@ -227,6 +229,8 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
   });
 
   const protectedRoutes = [
+    "/platform/billing/subscriptions",
+    "/platform/billing/invoices",
     "/platform/overview/summary",
     "/platform/overview/organizations",
     `/platform/overview/organizations/${seedOrg.id}`,
@@ -358,7 +362,7 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
   });
   const secretStripeCust = `cus_secret_${marker}`;
   const secretStripeSub = `sub_secret_${marker}`;
-  await db.billingSubscription.create({
+  const subscription = await db.billingSubscription.create({
     data: {
       organizationId: orgPage3.id,
       planId: secretPlanId,
@@ -748,6 +752,107 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
       `Expected 404 read-only rejection for ${writeMethod}`,
     );
   }
+
+  const billed = await seedPlatformInvoices(
+    orgPage3.id,
+    subscription.id,
+    secretStripeCust,
+  );
+  const billingGet = (path: string) =>
+    httpCall(apiRoot, unverifiedAdmin.cookie, "/platform/billing/" + path);
+  const subPath = "subscriptions?organizationId=" + orgPage3.id;
+  const invoicePath = "invoices?organizationId=" + orgPage3.id;
+  const subscriptions = await billingGet(subPath + "&status=ACTIVE");
+  assert.equal(subscriptions.status, 200);
+  assert.equal(subscriptions.cacheControl, "private, no-store");
+  assert.equal(
+    subscriptions.json.items[0].plan.name,
+    "Overview Plan " + marker,
+  );
+  assert.equal(subscriptions.json.items[0].id, subscription.id);
+  assert.deepEqual(
+    (await billingGet(subPath + "&status=PAST_DUE")).json.items,
+    [],
+  );
+  const paid =
+    invoicePath +
+    "&status=PAID&startDate=2025-02-03T00:00:00.000Z&endDate=2025-02-03T23:59:59.999Z";
+  const first = await billingGet(paid);
+  assert.equal(first.status, 200);
+  assert.equal(first.cacheControl, "private, no-store");
+  assert.equal(first.json.items.length, 20);
+  const cursor = first.json.nextCursor;
+  assert.equal(cursor, first.json.items.at(-1).id);
+  const second = await billingGet(paid + "&cursor=" + cursor);
+  assert.equal(second.json.nextCursor, null);
+  const invoices = [...first.json.items, ...second.json.items];
+  assert.deepEqual(
+    invoices.map((row) => row.id),
+    billed
+      .slice(0, 21)
+      .map((row) => row.id)
+      .sort()
+      .reverse(),
+  );
+  assert.ok(
+    invoices.every(
+      (row) =>
+        row.currency === "USD" &&
+        row.status === "PAID" &&
+        row.organizationId === orgPage3.id,
+    ),
+  );
+  assert.equal(invoices.find((row) => row.id === billed[0].id).amountPaid, 0);
+  const other = await billingGet(invoicePath + "&status=OTHER");
+  assert.deepEqual(
+    other.json.items.map((row: { status: string }) => row.status),
+    ["OTHER"],
+  );
+  assert.equal(other.json.items[0].amountPaid, null);
+  for (const response of [subscriptions, first, second, other]) {
+    assert.deepEqual(billingPage.parse(response.json), response.json);
+    assert.doesNotMatch(
+      response.raw,
+      /external|provider|Url|payload|billingEvent|lastEvent|customer|entitlements/i,
+    );
+    assert.ok(
+      !response.raw.includes(secretStripeCust) &&
+        !response.raw.includes(secretStripeSub),
+    );
+  }
+  for (const invalid of [
+    "subscriptions?cursor=" + cursor,
+    "invoices?organizationId=" + orgPage1.id + "&cursor=" + cursor,
+    "invoices?status=OTHER&cursor=" + cursor,
+    "invoices?endDate=2025-02-03T23:59:59.998Z&cursor=" + cursor,
+    "invoices?status=ACTIVE",
+    "subscriptions?status=PAID",
+    "invoices?take=51",
+    "invoices?take=0",
+    "invoices?status=PAID&status=OPEN",
+    "subscriptions?externalCustomerId=x",
+    "invoices?organizationId=invalid",
+  ])
+    assert.equal((await billingGet(invalid)).status, 400, invalid);
+  for (const path of ["subscriptions", "invoices"]) {
+    for (const method of ["POST", "PATCH", "DELETE"])
+      assert.equal(
+        (
+          await httpCall(
+            apiRoot,
+            unverifiedAdmin.cookie,
+            "/platform/billing/" + path,
+            method,
+            {},
+          )
+        ).status,
+        404,
+      );
+  }
+  assert.equal(
+    await db.billingInvoice.count({ where: { organizationId: orgPage3.id } }),
+    22,
+  );
 
   // Confirm all overview calls caused zero database mutations.
   assert.equal(

@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
+import { seedPlatformInvoices } from "../support/platform-billing";
 import { actor, db } from "../support/http";
 import { resetFixtureRateBudget } from "../support/fixture-rate-budget";
 import { digest, token } from "../../packages/core/security";
@@ -103,6 +104,9 @@ suite(
         expect((await page.request.get(overview + "summary")).status()).toBe(
           403,
         );
+        expect(
+          (await page.request.get("/api/platform/billing/invoices")).status(),
+        ).toBe(403);
         expect((await page.request.get(overview + "users")).status()).toBe(403);
         expect(
           (
@@ -393,6 +397,138 @@ suite(
 );
 
 const overview = "/api/platform/overview/";
+
+suite(
+  "platform billing scopes invoice history, preserves zero, and removes data on denial",
+  async ({ page, fixture }) => {
+    test.setTimeout(90000);
+    const org = fixture.org;
+    const planId = randomUUID();
+    const reads: string[] = [];
+    page.on("request", (r) => {
+      if (r.url().includes("/api/platform/billing/")) reads.push(r.method());
+    });
+    await db.billingPlan.create({
+      data: { id: planId, name: "Studio monthly", entitlements: { secret } },
+    });
+    try {
+      const sub = await db.billingSubscription.create({
+        data: {
+          organizationId: org,
+          planId,
+          status: "PAST_DUE",
+          cancelAtPeriodEnd: true,
+          provider: "fixture",
+          externalCustomerId: secret,
+          externalSubscriptionId: secret,
+        },
+      });
+      const rows = await seedPlatformInvoices(org, sub.id, secret);
+      await signIn(page, fixture.session);
+      await button(page, navName).click();
+      await button(page, "Billing").click();
+      const main = page.getByRole("main");
+      const records = main.getByRole("article");
+      const organization = page.getByLabel("Organization ID");
+      await organization.fill("invalid");
+      await expect(main.getByRole("alert")).toContainText("valid organization");
+      await organization.fill(org);
+      await page.getByLabel("Subscription status").selectOption("PAST_DUE");
+      await page.getByLabel("Created from (UTC)").fill("2025-02-04");
+      await expect(records).toHaveCount(1);
+      await expect(records).toContainText("Studio monthly");
+      await expect(records).toContainText("Past due");
+      await records.locator("summary").click();
+      await expect(records.getByText("Yes", { exact: true })).toBeVisible();
+      await expect(main).not.toContainText(secret);
+      await button(page, "View invoices for North Studio").press("Enter");
+      await expect(page.getByLabel("Billing view")).toBeFocused();
+      await expect(organization).toHaveValue(org);
+      await expect(page.getByLabel("Created from (UTC)")).toHaveValue("");
+      const status = page.getByLabel("Invoice status");
+      await expect(status).toHaveValue("");
+      await status.selectOption("PAID");
+      await page.getByLabel("Created from (UTC)").fill("2025-02-03");
+      await page.getByLabel("Created through (UTC)").fill("2025-02-03");
+      await expect(records).toHaveCount(20);
+      const ids = rows
+        .slice(0, 21)
+        .map((r) => r.id)
+        .sort()
+        .reverse();
+      await expect(records.first()).toContainText(ids[0]);
+      await records.first().locator("summary").click();
+      await expect(records.first().getByText("Amount due")).toBeVisible();
+      await page.screenshot({ path: "test-results/platform-billing.png" });
+      await button(page, "Next page").click();
+      await expect(records).toHaveCount(1);
+      await expect(records).toContainText(ids[20]);
+      await button(page, "Refresh").click();
+      await expect(records).toHaveCount(20);
+      await expect(status).toHaveValue("PAID");
+      await expect(organization).toHaveValue(org);
+      if (ids.indexOf(rows[0].id) === 20)
+        await button(page, "Next page").click();
+      await expect(
+        main.getByText("Paid 0 US cents", { exact: true }),
+      ).toBeVisible();
+      await status.selectOption("OTHER");
+      await expect(records).toHaveCount(1);
+      await expect(records).toContainText("Amount paid unknown");
+      await expect(main).not.toContainText(secret);
+      await expect(button(page, "Next page")).toHaveCount(0);
+      await page.setViewportSize({ width: 320, height: 800 });
+      await records.locator("summary").click();
+      await expect(records.getByText("Amount due")).toBeVisible();
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBeLessThanOrEqual(320);
+      await page.screenshot({
+        path: "test-results/platform-billing-mobile.png",
+        fullPage: true,
+      });
+      await page.route(
+        "**/api/platform/billing/invoices?*",
+        (route) => route.fulfill({ status: 503, json: { message: secret } }),
+        { times: 1 },
+      );
+      await button(page, "Refresh").click();
+      await expect(main.getByRole("alert")).toContainText("Could not load");
+      await expect(records).toHaveCount(0);
+      await expect(main).not.toContainText(secret);
+      await button(page, "Retry").click();
+      await expect(records).toContainText("Amount paid unknown");
+      await status.selectOption("OPEN");
+      await expect(main.getByText("No matching invoices.")).toBeVisible();
+      await db.user.update({
+        where: { id: platformId },
+        data: { verifiedAt: null },
+      });
+      const denied = page.waitForResponse(
+        (r) =>
+          r.url().includes("/api/platform/billing/invoices") &&
+          r.status() === 403,
+      );
+      await button(page, "Refresh").click();
+      await denied;
+      await expect(button(page, "Billing")).toHaveCount(0);
+      await expect(main.getByRole("alert")).toContainText(
+        "Platform access is unavailable",
+      );
+      expect(reads.length).toBeGreaterThan(4);
+      expect(new Set(reads)).toEqual(new Set(["GET"]));
+      expect(
+        await db.billingInvoice.count({ where: { organizationId: org } }),
+      ).toBe(22);
+    } finally {
+      const where = { organizationId: org };
+      await db.billingInvoice.deleteMany({ where });
+      await db.billingEvent.deleteMany({ where });
+      await db.billingSubscription.deleteMany({ where });
+      await db.billingPlan.delete({ where: { id: planId } });
+    }
+  },
+);
 
 suite(
   "platform totals match the guarded summary and open the correct directories and all-date jobs",
