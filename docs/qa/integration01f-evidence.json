@@ -39,22 +39,61 @@
     "build": "Prisma generation and API and Next.js production builds passed",
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "formatting": "Prettier on changed source and git diff --check passed",
+    "formatting": "Prettier passed on the implementation changes. The minimal timezone follow-up passed node --check and git diff --check.",
     "tests": [
       "node --import tsx --test --test-concurrency=1 tests/platform-operations.test.ts tests/content-calendar.test.ts tests/content-calendar-ui.test.ts tests/render-text-warnings.test.ts",
       "node --import tsx --test --test-name-pattern=\"CJK variation selectors fail closed\" tests/render-cjk-batch.test.ts",
       "node scripts/verify-local.mjs --production-web --redis-port=6391 --smtp-port=1026 --skip-recovery --http-spec=platform-operations.test.ts --ui-spec=render-text-warnings.spec.ts",
       "node scripts/verify-local.mjs --production-web --redis-port=6391 --smtp-port=1026 --skip-recovery --http-spec=platform-operations.test.ts --skip-ui",
-      "node scripts/verify-local.mjs --production-web --redis-port=6391 --smtp-port=1026 --skip-recovery --http-spec=content-calendar.test.ts --ui-spec=content-calendar.spec.ts"
+      "node scripts/verify-local.mjs --production-web --redis-port=6391 --smtp-port=1026 --skip-recovery --http-spec=content-calendar.test.ts --ui-spec=content-calendar.spec.ts",
+      "node --import tsx --test --test-concurrency=2 tests/render-cjk-variation-frames.test.ts tests/render-cjk-variation-linebreak.test.ts tests/render-cjk-selector-layout-cache.test.ts",
+      "node --check scripts/verify-upgrade.mjs",
+      "npm run verify:upgrade"
     ],
     "environment": "Windows with PGlite, Chrome and isolated Redis 5.0.14.1 on port 6391. BullMQ recommends Redis 6.2 or newer. CI supplies native PostgreSQL and Redis.",
     "failuresResolved": [
       "Generate Prisma and compile the API before the service test imports dist.",
       "The FFmpeg Windows build crashed loading the Linux font for the English fixture. Use the installed Arial file on Windows and keep the Linux drawtext fixture and all media validation.",
-      "A repeated health check caught active workers recovering the test jobs. Preload a clock offset only in the isolated inspector child, keeping the compiled main entrypoint. Check both job IDs, timestamps and stuck flags. The focused HTTP test passed twice after this change."
+      "A repeated health check caught active workers recovering the test jobs. Preload a clock offset only in the isolated inspector child, keeping the compiled main entrypoint. Check both job IDs, timestamps and stuck flags. The focused HTTP test passed twice after this change.",
+      "Before the fix, PGlite used Etc/GMT-5 on this workstation. The verifier interpreted local timestamps as UTC and discarded seven reviewed records as future evidence. The UTC control passed. Set the timezone only on the two isolated verifier connections. Keep all date, provenance and credit checks."
     ],
     "isolation": "Use a unique Redis snapshot filename to prevent reading an existing dump.rdb. Existing services and data were not used as fixtures.",
-    "limitations": "Local Docker engine unavailable and FFmpeg lacks librsvg. Full rendering, native application flows, Compose restore, migration recovery and physical PITR require Linux CI."
+    "limitations": "Local Docker engine unavailable and FFmpeg lacks librsvg. Full rendering, native application flows, Compose restore, migration recovery and physical PITR require Linux CI.",
+    "additionalCjkCasesPassed": 5,
+    "upgradeRuns": [
+      {
+        "tz": "workstation default",
+        "passed": true,
+        "migrations": 26,
+        "immutable": true,
+        "research": true,
+        "snapshot": true
+      },
+      {
+        "tz": "UTC",
+        "passed": true,
+        "migrations": 26,
+        "immutable": true,
+        "research": true,
+        "snapshot": true
+      },
+      {
+        "tz": "Pacific/Kiritimati",
+        "passed": true,
+        "migrations": 26,
+        "immutable": true,
+        "research": true,
+        "snapshot": true
+      },
+      {
+        "tz": "America/Los_Angeles",
+        "passed": true,
+        "migrations": 26,
+        "immutable": true,
+        "research": true,
+        "snapshot": true
+      }
+    ]
   },
   "previousContinuity": {
     "taskId": "EDITOR-01AS",
@@ -117,6 +156,7 @@
     "packages/core/platform-operations.ts",
     "packages/core/render-cjk.ts",
     "scripts/verify-local.mjs",
+    "scripts/verify-upgrade.mjs",
     "tests/content-calendar-ui.test.ts",
     "tests/content-calendar.test.ts",
     "tests/integration/platform-operations.test.ts",
@@ -128,5 +168,13 @@
   ],
   "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-integration01f-source.zip",
   "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration01f-final-ci-receipt.json",
-  "nextAction": "Match integration01f-final-ci-receipt.json to the main commit and source ZIP. After all three jobs pass, check open PRs and worktrees before starting the read-only Platform Operations UI. Restrict it to verified platform administrators and test denied roles, redaction, retry, filters and unknown costs."
+  "nextAction": "Match integration01f-final-ci-receipt.json to the main commit and source ZIP. After all three jobs pass, check open PRs and worktrees before starting the read-only Platform Operations UI. Restrict it to verified platform administrators and test denied roles, redaction, retry, filters and unknown costs.",
+  "implementationPublication": {
+    "taskId": "INTEGRATION-01F",
+    "commit": "203f82dfebadc8134c5edb240885e0a80615b312",
+    "tree": "4e5fa230c953e6cdf34c4cf3fc6f98caa8f09b73",
+    "runId": 49597314684,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49597314684",
+    "stage": "Implementation before local timezone correction. See the final receipt for both runs."
+  }
 }

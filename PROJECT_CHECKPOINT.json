@@ -3,7 +3,7 @@
   "project": "Organic Marketing OS",
   "applicationVersion": "0.9.2",
   "checkpointRevision": "integration01f-20261215",
-  "savedAtUtc": "2026-12-15T17:01:51.786Z",
+  "savedAtUtc": "2026-12-15T17:07:12.535Z",
   "currentMilestone": "ADMIN-01B adds read-only platform health, job queues, AI costs and redacted audit records for verified platform administrators. CONTENT-01B brings a filterable, paginated calendar and revision-aware readiness to the workspace. EDITOR-01AT identifies unsupported CJK character variants in Video studio before a render can be submitted.",
   "activeTaskId": "INTEGRATION-01F",
   "workInProgress": true,
@@ -121,6 +121,7 @@
     "packages/core/platform-operations.ts",
     "packages/core/render-cjk.ts",
     "scripts/verify-local.mjs",
+    "scripts/verify-upgrade.mjs",
     "tests/content-calendar-ui.test.ts",
     "tests/content-calendar.test.ts",
     "tests/integration/platform-operations.test.ts",
@@ -6799,7 +6800,7 @@
   "repository": {
     "remote": "https://github.com/shlokagrawal13/organic-marketing-os.git",
     "branch": "main",
-    "commit": "64eb60307de81db06e818141365b6cc133651a0f",
+    "commit": "203f82dfebadc8134c5edb240885e0a80615b312",
     "status": "EDITOR01AS_VERIFIED_INTEGRATION01F_AWAITING_EXACT_CI",
     "excludedTarget": "https://github.com/shlokagrawal13/OrganicMarketing.git",
     "abandonedPreparation": {
@@ -6813,11 +6814,11 @@
     },
     "visibility": "public",
     "id": 1389748509,
-    "sourceTree": "66585a4beb5c2445c29c4104319cd8d834b53c6c",
+    "sourceTree": "4e5fa230c953e6cdf34c4cf3fc6f98caa8f09b73",
     "independentRootCommit": "40e552455688260db0c878b162535e41bb39bfb6",
-    "commitMeaning": "Last verified base before INTEGRATION-01F. Match the final commit to integration01f-final-ci-receipt.json.",
+    "commitMeaning": "Published integration before the UTC fixture fix. The final receipt identifies the exact follow-up SHA.",
     "latestHeadCommand": "git rev-parse origin/main",
-    "lastLocalCheckpointCommit": "64eb60307de81db06e818141365b6cc133651a0f",
+    "lastLocalCheckpointCommit": "203f82dfebadc8134c5edb240885e0a80615b312",
     "beforeEditor01AS_uploadGate": {
       "taskId": "UX-01E",
       "status": "local_verified_own_exact_commit_ci_pending",
@@ -7124,7 +7125,7 @@
       "requiresAllThreeJobsOnOwnCommit": true,
       "finalReceipt": "External ux01e-final-ci-receipt.json paired with portable source ZIP"
     },
-    "lastLocalCheckpointCommitMeaning": "Last verified base before INTEGRATION-01F. Match the final commit to integration01f-final-ci-receipt.json.",
+    "lastLocalCheckpointCommitMeaning": "Published integration before the UTC fixture fix. The final receipt identifies the exact follow-up SHA.",
     "editor01iUploadGate": {
       "slice": "EDITOR-01I CI portability follow-up",
       "initialRejected": false,
@@ -7842,41 +7843,23 @@
       },
       "receipt": "docs/qa/ux01j-final-ci-receipt.json"
     },
-    "latestApplicationSourceCommit": "312626c953e619cce1fc182c5cf8fa7859a1b123",
+    "latestApplicationSourceCommit": "203f82dfebadc8134c5edb240885e0a80615b312",
     "localBranch": "main",
     "publication": {
-      "taskId": "EDITOR-01AS",
-      "commit": "64eb60307de81db06e818141365b6cc133651a0f",
-      "tree": "66585a4beb5c2445c29c4104319cd8d834b53c6c",
-      "runId": 49411659874,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49411659874",
-      "status": "completed",
-      "conclusion": "success",
-      "allThreeJobsAndRequiredStepsPassed": true,
-      "results": {
-        "unit": 480,
-        "http": 84,
-        "browser": 85,
-        "recovery": 5
-      },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/editor01as-final-ci-receipt.json"
+      "taskId": "INTEGRATION-01F",
+      "commit": "203f82dfebadc8134c5edb240885e0a80615b312",
+      "tree": "4e5fa230c953e6cdf34c4cf3fc6f98caa8f09b73",
+      "runId": 49597314684,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49597314684",
+      "stage": "Implementation before local timezone correction. See the final receipt for both runs."
     },
     "latestPublication": {
-      "taskId": "EDITOR-01AS",
-      "commit": "64eb60307de81db06e818141365b6cc133651a0f",
-      "tree": "66585a4beb5c2445c29c4104319cd8d834b53c6c",
-      "runId": 49411659874,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49411659874",
-      "status": "completed",
-      "conclusion": "success",
-      "allThreeJobsAndRequiredStepsPassed": true,
-      "results": {
-        "unit": 480,
-        "http": 84,
-        "browser": 85,
-        "recovery": 5
-      },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/editor01as-final-ci-receipt.json"
+      "taskId": "INTEGRATION-01F",
+      "commit": "203f82dfebadc8134c5edb240885e0a80615b312",
+      "tree": "4e5fa230c953e6cdf34c4cf3fc6f98caa8f09b73",
+      "runId": 49597314684,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49597314684",
+      "stage": "Implementation before local timezone correction. See the final receipt for both runs."
     },
     "currentUploadGate": {
       "taskId": "INTEGRATION-01F",
@@ -7920,6 +7903,7 @@
         "packages/core/platform-operations.ts",
         "packages/core/render-cjk.ts",
         "scripts/verify-local.mjs",
+        "scripts/verify-upgrade.mjs",
         "tests/content-calendar-ui.test.ts",
         "tests/content-calendar.test.ts",
         "tests/integration/platform-operations.test.ts",
@@ -7930,7 +7914,8 @@
         "tests/ui/render-text-warnings.spec.ts"
       ],
       "evidence": "docs/qa/integration01f-evidence.json",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration01f-final-ci-receipt.json"
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration01f-final-ci-receipt.json",
+      "previousPush": "203f82dfebadc8134c5edb240885e0a80615b312"
     },
     "nextPublication": {
       "taskId": "INTEGRATION-01F",
@@ -7974,6 +7959,7 @@
         "packages/core/platform-operations.ts",
         "packages/core/render-cjk.ts",
         "scripts/verify-local.mjs",
+        "scripts/verify-upgrade.mjs",
         "tests/content-calendar-ui.test.ts",
         "tests/content-calendar.test.ts",
         "tests/integration/platform-operations.test.ts",
@@ -7984,7 +7970,8 @@
         "tests/ui/render-text-warnings.spec.ts"
       ],
       "evidence": "docs/qa/integration01f-evidence.json",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration01f-final-ci-receipt.json"
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration01f-final-ci-receipt.json",
+      "previousPush": "203f82dfebadc8134c5edb240885e0a80615b312"
     }
   },
   "credentialsIncluded": false,
@@ -8491,6 +8478,7 @@
     }
   ],
   "lastChanges": [
+    "2026-12-15 INTEGRATION-01F. The first main push [203f82d, run #366](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49597314684) merged PRs #21 and #22. An extra local upgrade check exposed a timezone error in PGlite. Both disposable database sessions now use UTC. The 26 migrations, seven research records and immutable credit checks passed in the workstation timezone, UTC, Pacific/Kiritimati and America/Los_Angeles. The final receipt identifies the follow-up commit and its own CI.",
     "2026-12-15 INTEGRATION-01F. ADMIN-01B adds read-only platform health, job queues, AI costs and redacted audit records for verified platform administrators. CONTENT-01B brings a filterable, paginated calendar and revision-aware readiness to the workspace. EDITOR-01AT identifies unsupported CJK character variants in Video studio before a render can be submitted. Local checks passed for 15 focused unit and database cases, two HTTP cases and three browser cases. Prisma generation, API and web builds, formatting and both dependency audits passed. See docs/qa/integration01f-evidence.json and the paired external receipt for exact main CI. CI uses disposable fixtures. Live providers, real devices, deployment and full product acceptance remain open.",
     "2026-12-15 EDITOR-01AS. A two-second test video places an alternate glyph beside a declared default glyph for U+FE00 and U+E0100. Each pair switches to its plain text control. All 16 decoded frames must match the expected captions or gaps. Production still rejects variation sequences. AR passed #360. Check AS external receipt for final CI.",
     "2026-12-13 EDITOR-01AP implementation ffc6772/run #346 passed exact three-job/41-step CI; test-only decoded CJK variation frames pass, production gate stays closed. EDITOR-01AO final db8403e/run #344 and paired ZIP/receipt reconciled. AP continuity CI/package pending.",
@@ -8728,6 +8716,7 @@
       "packages/core/platform-operations.ts",
       "packages/core/render-cjk.ts",
       "scripts/verify-local.mjs",
+      "scripts/verify-upgrade.mjs",
       "tests/content-calendar-ui.test.ts",
       "tests/content-calendar.test.ts",
       "tests/integration/platform-operations.test.ts",
@@ -9357,6 +9346,7 @@
       "packages/core/platform-operations.ts",
       "packages/core/render-cjk.ts",
       "scripts/verify-local.mjs",
+      "scripts/verify-upgrade.mjs",
       "tests/content-calendar-ui.test.ts",
       "tests/content-calendar.test.ts",
       "tests/integration/platform-operations.test.ts",
@@ -9367,7 +9357,8 @@
       "tests/ui/render-text-warnings.spec.ts"
     ],
     "evidence": "docs/qa/integration01f-evidence.json",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration01f-final-ci-receipt.json"
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration01f-final-ci-receipt.json",
+    "previousPush": "203f82dfebadc8134c5edb240885e0a80615b312"
   },
   "previousNotificationPublication": {
     "taskId": "NOTIFY-01M",
@@ -9887,21 +9878,12 @@
     ]
   },
   "publishedIncrement": {
-    "taskId": "EDITOR-01AS",
-    "commit": "64eb60307de81db06e818141365b6cc133651a0f",
-    "tree": "66585a4beb5c2445c29c4104319cd8d834b53c6c",
-    "runId": 49411659874,
-    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49411659874",
-    "status": "completed",
-    "conclusion": "success",
-    "allThreeJobsAndRequiredStepsPassed": true,
-    "results": {
-      "unit": 480,
-      "http": 84,
-      "browser": 85,
-      "recovery": 5
-    },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/editor01as-final-ci-receipt.json"
+    "taskId": "INTEGRATION-01F",
+    "commit": "203f82dfebadc8134c5edb240885e0a80615b312",
+    "tree": "4e5fa230c953e6cdf34c4cf3fc6f98caa8f09b73",
+    "runId": 49597314684,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49597314684",
+    "stage": "Implementation before local timezone correction. See the final receipt for both runs."
   },
   "social01Evidence": {
     "slice": "SOCIAL-01 local foundation",
@@ -10037,22 +10019,61 @@
       "build": "Prisma generation and API and Next.js production builds passed",
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0,
-      "formatting": "Prettier on changed source and git diff --check passed",
+      "formatting": "Prettier passed on the implementation changes. The minimal timezone follow-up passed node --check and git diff --check.",
       "tests": [
         "node --import tsx --test --test-concurrency=1 tests/platform-operations.test.ts tests/content-calendar.test.ts tests/content-calendar-ui.test.ts tests/render-text-warnings.test.ts",
         "node --import tsx --test --test-name-pattern=\"CJK variation selectors fail closed\" tests/render-cjk-batch.test.ts",
         "node scripts/verify-local.mjs --production-web --redis-port=6391 --smtp-port=1026 --skip-recovery --http-spec=platform-operations.test.ts --ui-spec=render-text-warnings.spec.ts",
         "node scripts/verify-local.mjs --production-web --redis-port=6391 --smtp-port=1026 --skip-recovery --http-spec=platform-operations.test.ts --skip-ui",
-        "node scripts/verify-local.mjs --production-web --redis-port=6391 --smtp-port=1026 --skip-recovery --http-spec=content-calendar.test.ts --ui-spec=content-calendar.spec.ts"
+        "node scripts/verify-local.mjs --production-web --redis-port=6391 --smtp-port=1026 --skip-recovery --http-spec=content-calendar.test.ts --ui-spec=content-calendar.spec.ts",
+        "node --import tsx --test --test-concurrency=2 tests/render-cjk-variation-frames.test.ts tests/render-cjk-variation-linebreak.test.ts tests/render-cjk-selector-layout-cache.test.ts",
+        "node --check scripts/verify-upgrade.mjs",
+        "npm run verify:upgrade"
       ],
       "environment": "Windows with PGlite, Chrome and isolated Redis 5.0.14.1 on port 6391. BullMQ recommends Redis 6.2 or newer. CI supplies native PostgreSQL and Redis.",
       "failuresResolved": [
         "Generate Prisma and compile the API before the service test imports dist.",
         "The FFmpeg Windows build crashed loading the Linux font for the English fixture. Use the installed Arial file on Windows and keep the Linux drawtext fixture and all media validation.",
-        "A repeated health check caught active workers recovering the test jobs. Preload a clock offset only in the isolated inspector child, keeping the compiled main entrypoint. Check both job IDs, timestamps and stuck flags. The focused HTTP test passed twice after this change."
+        "A repeated health check caught active workers recovering the test jobs. Preload a clock offset only in the isolated inspector child, keeping the compiled main entrypoint. Check both job IDs, timestamps and stuck flags. The focused HTTP test passed twice after this change.",
+        "Before the fix, PGlite used Etc/GMT-5 on this workstation. The verifier interpreted local timestamps as UTC and discarded seven reviewed records as future evidence. The UTC control passed. Set the timezone only on the two isolated verifier connections. Keep all date, provenance and credit checks."
       ],
       "isolation": "Use a unique Redis snapshot filename to prevent reading an existing dump.rdb. Existing services and data were not used as fixtures.",
-      "limitations": "Local Docker engine unavailable and FFmpeg lacks librsvg. Full rendering, native application flows, Compose restore, migration recovery and physical PITR require Linux CI."
+      "limitations": "Local Docker engine unavailable and FFmpeg lacks librsvg. Full rendering, native application flows, Compose restore, migration recovery and physical PITR require Linux CI.",
+      "additionalCjkCasesPassed": 5,
+      "upgradeRuns": [
+        {
+          "tz": "workstation default",
+          "passed": true,
+          "migrations": 26,
+          "immutable": true,
+          "research": true,
+          "snapshot": true
+        },
+        {
+          "tz": "UTC",
+          "passed": true,
+          "migrations": 26,
+          "immutable": true,
+          "research": true,
+          "snapshot": true
+        },
+        {
+          "tz": "Pacific/Kiritimati",
+          "passed": true,
+          "migrations": 26,
+          "immutable": true,
+          "research": true,
+          "snapshot": true
+        },
+        {
+          "tz": "America/Los_Angeles",
+          "passed": true,
+          "migrations": 26,
+          "immutable": true,
+          "research": true,
+          "snapshot": true
+        }
+      ]
     },
     "previousContinuity": {
       "taskId": "EDITOR-01AS",
@@ -10115,6 +10136,7 @@
       "packages/core/platform-operations.ts",
       "packages/core/render-cjk.ts",
       "scripts/verify-local.mjs",
+      "scripts/verify-upgrade.mjs",
       "tests/content-calendar-ui.test.ts",
       "tests/content-calendar.test.ts",
       "tests/integration/platform-operations.test.ts",
@@ -10127,6 +10149,14 @@
     "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-integration01f-source.zip",
     "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration01f-final-ci-receipt.json",
     "nextAction": "Match integration01f-final-ci-receipt.json to the main commit and source ZIP. After all three jobs pass, check open PRs and worktrees before starting the read-only Platform Operations UI. Restrict it to verified platform administrators and test denied roles, redaction, retry, filters and unknown costs.",
+    "implementationPublication": {
+      "taskId": "INTEGRATION-01F",
+      "commit": "203f82dfebadc8134c5edb240885e0a80615b312",
+      "tree": "4e5fa230c953e6cdf34c4cf3fc6f98caa8f09b73",
+      "runId": 49597314684,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49597314684",
+      "stage": "Implementation before local timezone correction. See the final receipt for both runs."
+    },
     "evidence": "docs/qa/integration01f-evidence.json"
   },
   "social01PolicyReview": {
@@ -10450,10 +10480,21 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
+    "apps/api/src/content-calendar.ts",
+    "apps/api/src/platform-admin.ts",
+    "apps/api/src/platform-operations.ts",
+    "apps/web/app/content-calendar-helpers.ts",
+    "apps/web/app/content-calendar-panel.tsx",
+    "apps/web/app/content-workspace.tsx",
+    "apps/web/app/globals.css",
+    "apps/web/app/media-workspace.tsx",
+    "apps/web/app/render-text-warnings.ts",
     "docs/ACTIVE_HANDOFF.md",
     "docs/CHANGELOG.md",
     "docs/CJK_RENDERING.md",
+    "docs/CONTENT_CALENDAR.md",
     "docs/HANDOFF.md",
+    "docs/PLATFORM_ADMIN.md",
     "docs/PROJECT_STATUS.md",
     "docs/REQUIREMENTS_MATRIX.md",
     "docs/RESUME_CONTEXT.md",
@@ -10461,9 +10502,22 @@
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
     "docs/VIDEO_PIPELINE.md",
-    "docs/qa/editor01ar-evidence.json",
+    "docs/qa/admin01b-evidence.json",
+    "docs/qa/content01b-evidence.json",
     "docs/qa/editor01as-evidence.json",
-    "tests/render-cjk-variation-frames.test.ts"
+    "docs/qa/integration01f-evidence.json",
+    "packages/core/content-calendar.ts",
+    "packages/core/platform-operations.ts",
+    "packages/core/render-cjk.ts",
+    "scripts/verify-local.mjs",
+    "tests/content-calendar-ui.test.ts",
+    "tests/content-calendar.test.ts",
+    "tests/integration/platform-operations.test.ts",
+    "tests/platform-operations.test.ts",
+    "tests/render-text-warnings.test.ts",
+    "tests/support/platform-operations-clock.cjs",
+    "tests/ui/content-calendar.spec.ts",
+    "tests/ui/render-text-warnings.spec.ts"
   ],
   "priorPendingPublicationBeforeCaptureRunner": {
     "scope": "SOCIAL-01 manual posting guidance native CI closure docs/evidence only",
@@ -23584,6 +23638,7 @@
     "packages/core/platform-operations.ts",
     "packages/core/render-cjk.ts",
     "scripts/verify-local.mjs",
+    "scripts/verify-upgrade.mjs",
     "tests/content-calendar-ui.test.ts",
     "tests/content-calendar.test.ts",
     "tests/integration/platform-operations.test.ts",
@@ -28272,7 +28327,7 @@
     "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-integration01c-source.zip",
     "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration01c-final-ci-receipt.json"
   },
-  "lastPublishedCommit": "64eb60307de81db06e818141365b6cc133651a0f",
+  "lastPublishedCommit": "203f82dfebadc8134c5edb240885e0a80615b312",
   "editor01ao": {
     "implementationCommit": "422fb3c8e3cb6174215167adf743f572c8213c0a",
     "implementationRunId": 49131405740,
@@ -28479,22 +28534,61 @@
       "build": "Prisma generation and API and Next.js production builds passed",
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0,
-      "formatting": "Prettier on changed source and git diff --check passed",
+      "formatting": "Prettier passed on the implementation changes. The minimal timezone follow-up passed node --check and git diff --check.",
       "tests": [
         "node --import tsx --test --test-concurrency=1 tests/platform-operations.test.ts tests/content-calendar.test.ts tests/content-calendar-ui.test.ts tests/render-text-warnings.test.ts",
         "node --import tsx --test --test-name-pattern=\"CJK variation selectors fail closed\" tests/render-cjk-batch.test.ts",
         "node scripts/verify-local.mjs --production-web --redis-port=6391 --smtp-port=1026 --skip-recovery --http-spec=platform-operations.test.ts --ui-spec=render-text-warnings.spec.ts",
         "node scripts/verify-local.mjs --production-web --redis-port=6391 --smtp-port=1026 --skip-recovery --http-spec=platform-operations.test.ts --skip-ui",
-        "node scripts/verify-local.mjs --production-web --redis-port=6391 --smtp-port=1026 --skip-recovery --http-spec=content-calendar.test.ts --ui-spec=content-calendar.spec.ts"
+        "node scripts/verify-local.mjs --production-web --redis-port=6391 --smtp-port=1026 --skip-recovery --http-spec=content-calendar.test.ts --ui-spec=content-calendar.spec.ts",
+        "node --import tsx --test --test-concurrency=2 tests/render-cjk-variation-frames.test.ts tests/render-cjk-variation-linebreak.test.ts tests/render-cjk-selector-layout-cache.test.ts",
+        "node --check scripts/verify-upgrade.mjs",
+        "npm run verify:upgrade"
       ],
       "environment": "Windows with PGlite, Chrome and isolated Redis 5.0.14.1 on port 6391. BullMQ recommends Redis 6.2 or newer. CI supplies native PostgreSQL and Redis.",
       "failuresResolved": [
         "Generate Prisma and compile the API before the service test imports dist.",
         "The FFmpeg Windows build crashed loading the Linux font for the English fixture. Use the installed Arial file on Windows and keep the Linux drawtext fixture and all media validation.",
-        "A repeated health check caught active workers recovering the test jobs. Preload a clock offset only in the isolated inspector child, keeping the compiled main entrypoint. Check both job IDs, timestamps and stuck flags. The focused HTTP test passed twice after this change."
+        "A repeated health check caught active workers recovering the test jobs. Preload a clock offset only in the isolated inspector child, keeping the compiled main entrypoint. Check both job IDs, timestamps and stuck flags. The focused HTTP test passed twice after this change.",
+        "Before the fix, PGlite used Etc/GMT-5 on this workstation. The verifier interpreted local timestamps as UTC and discarded seven reviewed records as future evidence. The UTC control passed. Set the timezone only on the two isolated verifier connections. Keep all date, provenance and credit checks."
       ],
       "isolation": "Use a unique Redis snapshot filename to prevent reading an existing dump.rdb. Existing services and data were not used as fixtures.",
-      "limitations": "Local Docker engine unavailable and FFmpeg lacks librsvg. Full rendering, native application flows, Compose restore, migration recovery and physical PITR require Linux CI."
+      "limitations": "Local Docker engine unavailable and FFmpeg lacks librsvg. Full rendering, native application flows, Compose restore, migration recovery and physical PITR require Linux CI.",
+      "additionalCjkCasesPassed": 5,
+      "upgradeRuns": [
+        {
+          "tz": "workstation default",
+          "passed": true,
+          "migrations": 26,
+          "immutable": true,
+          "research": true,
+          "snapshot": true
+        },
+        {
+          "tz": "UTC",
+          "passed": true,
+          "migrations": 26,
+          "immutable": true,
+          "research": true,
+          "snapshot": true
+        },
+        {
+          "tz": "Pacific/Kiritimati",
+          "passed": true,
+          "migrations": 26,
+          "immutable": true,
+          "research": true,
+          "snapshot": true
+        },
+        {
+          "tz": "America/Los_Angeles",
+          "passed": true,
+          "migrations": 26,
+          "immutable": true,
+          "research": true,
+          "snapshot": true
+        }
+      ]
     },
     "evidence": "docs/qa/integration01f-evidence.json"
   },

@@ -2,6 +2,8 @@
 
 ADMIN-01B adds read-only platform health, job queues, AI costs and redacted audit records for verified platform administrators. CONTENT-01B brings a filterable, paginated calendar and revision-aware readiness to the workspace. EDITOR-01AT identifies unsupported CJK character variants in Video studio before a render can be submitted.
 
+The first main push [203f82d, run #366](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49597314684) merged PRs #21 and #22. An extra local upgrade check exposed a timezone error in PGlite. Both disposable database sessions now use UTC. The 26 migrations, seven research records and immutable credit checks passed in the workstation timezone, UTC, Pacific/Kiritimati and America/Los_Angeles. The final receipt identifies the follow-up commit and its own CI.
+
 Match integration01f-final-ci-receipt.json to the main commit and source ZIP. After all three jobs pass, check open PRs and worktrees before starting the read-only Platform Operations UI. Restrict it to verified platform administrators and test denied roles, redaction, retry, filters and unknown costs.
 
 Preserve the independent Antigravity worktrees, real credentials, databases, media and volumes. See docs/qa/integration01f-evidence.json and the paired external receipt for exact main CI. CI uses disposable fixtures. Live providers, real devices, deployment and full product acceptance remain open.

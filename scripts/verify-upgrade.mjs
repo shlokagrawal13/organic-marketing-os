@@ -6,6 +6,9 @@ import assert from "node:assert/strict";
 const db = await PGlite.create();
 let restored;
 try {
+  // The application stores UTC in timestamp columns without a time zone.
+  // A host-local now() would put reviewedAt in the future east of UTC.
+  await db.exec("SET TIME ZONE 'UTC'");
   const dirs = (await readdir("prisma/migrations"))
     .filter((n) => /^\d/.test(n))
     .sort();
@@ -207,6 +210,7 @@ try {
     0,
   );
   restored = await PGlite.create({ loadDataDir: backup });
+  await restored.exec("SET TIME ZONE 'UTC'");
   assert.deepEqual((await restored.query('SELECT row_to_json(r) AS row FROM "ResearchRecord" r WHERE id=$1', [legacyResearchId])).rows[0].row, upgradedResearch);
   assert.deepEqual(
     (

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "applicationVersion": "0.9.2",
   "checkpointRevision": "integration01f-20261215",
-  "createdAtUtc": "2026-12-15T17:02:30.958771+00:00",
+  "createdAtUtc": "2026-12-15T17:07:32.402184+00:00",
   "scope": "Portable source and saved project context; not runtime/database/media backup.",
   "hashAlgorithm": "sha256",
   "manifestIsSelfExcluded": true,
@@ -32,8 +32,8 @@
       "sha256": "b20ee65119784d7cfc9830e384f5dd260e89027aa7190d971debeb5c9fabb6c6"
     },
     "AGENTS.md": {
-      "bytes": 79934,
-      "sha256": "cf7bbcd900b0abc0e01929a9f01c4d67d0315cdedb53b7b12af9c5fd023dd086"
+      "bytes": 80413,
+      "sha256": "d06b3ccd3c51b5843fdc9042654cc95c5cf3a5dbcb4272f14d8b6d01a0a08043"
     },
     "Dockerfile": {
       "bytes": 1509,
@@ -44,12 +44,12 @@
       "sha256": "2c221af10b982fce1292eaa2896a4650635b5c70720da428f69ad043e32e8183"
     },
     "PROJECT_CHECKPOINT.json": {
-      "bytes": 1270062,
-      "sha256": "6348ead454468b875d828b93fd5b8b75db2663014365cc536b02a8e5ad6b8cd8"
+      "bytes": 1274735,
+      "sha256": "c2160109719c5f3439d30b093f25131a1e0773d7df40929e3620327aa2774442"
     },
     "PROJECT_STATUS.md": {
-      "bytes": 288195,
-      "sha256": "f72e6e7bdc5396f071913d81bf1f3ee74a7a69ac4cc7babe68d9ec4c322bf9a2"
+      "bytes": 288674,
+      "sha256": "0dccf1f84d027dde28de42b5a4ddd51f4edd5c54eeedcb96c1968e269bab93d4"
     },
     "README.md": {
       "bytes": 83344,
@@ -64,8 +64,8 @@
       "sha256": "13c7bd12ba93aed62840b2a5cc38b8df7ee32f86c70ba1fa144d7bae4d376cd5"
     },
     "START_HERE.md": {
-      "bytes": 265031,
-      "sha256": "013d115ac235e1724e96ddbf6b29348ea9f28ed0c320f4bf54cd465f7df0f767"
+      "bytes": 265510,
+      "sha256": "f0f7daf930bdd10eca5ee92a045d3a915a4b52d76615175b0ad2a20a723d8d08"
     },
     "apps/api/src/ai.ts": {
       "bytes": 15699,
@@ -404,8 +404,8 @@
       "sha256": "48455979b4d3c83f13a393f2966ed035608da9405c73784b644f3a8f7f446096"
     },
     "docs/ACTIVE_HANDOFF.md": {
-      "bytes": 41098,
-      "sha256": "35be6349b85a43ad91dbe1184c80b35786c90b095166c0a74287a6932fb8b0d9"
+      "bytes": 41577,
+      "sha256": "4bf7dc50078f905387ef62b72be52f7668129159e66c153ea05bcadecc475630"
     },
     "docs/AI_AGENTS.md": {
       "bytes": 2301,
@@ -444,8 +444,8 @@
       "sha256": "862f2fc9b59bd853c286d1e29f5be33653c6b29ee55ddbc63d66b0d8bd2eb3b3"
     },
     "docs/CHANGELOG.md": {
-      "bytes": 270970,
-      "sha256": "dae4f6992326ac3617f1265516d4d41f34e1e10f3761b69a933887b1a028c55f"
+      "bytes": 271449,
+      "sha256": "1a43e652e93ff8c991c840c65e70f3abec1f4c97e8f2fbc4f06e17ceaad33497"
     },
     "docs/CJK_RENDERING.md": {
       "bytes": 11162,
@@ -508,8 +508,8 @@
       "sha256": "b8c752cddf374e4fcefa95febb15923d76dba5d0f69ddfa8cd9bbf461c17feee"
     },
     "docs/HANDOFF.md": {
-      "bytes": 250999,
-      "sha256": "99cc6afc09432113bd03a50b32d95ad5dcb932f6e35b0596ae039b03ca1ecd83"
+      "bytes": 251478,
+      "sha256": "d68f3cbea5b4fc998075ea013211f79a8803648f45211242b9bc4361f70f246d"
     },
     "docs/HISTORICAL_OBJECT_RECOVERY.md": {
       "bytes": 5284,
@@ -648,8 +648,8 @@
       "sha256": "a23631f1f0891df57e4d594a845ac7d60d6ab7f0e98955c6d3fd251612f91c4d"
     },
     "docs/PROJECT_STATUS.md": {
-      "bytes": 288195,
-      "sha256": "f72e6e7bdc5396f071913d81bf1f3ee74a7a69ac4cc7babe68d9ec4c322bf9a2"
+      "bytes": 288674,
+      "sha256": "0dccf1f84d027dde28de42b5a4ddd51f4edd5c54eeedcb96c1968e269bab93d4"
     },
     "docs/PROVIDER_CATALOG.md": {
       "bytes": 2320,
@@ -676,8 +676,8 @@
       "sha256": "5d84fa5b357f8642b5e7e93f14b7370ba04f5ef5328901456229ec7085fe160c"
     },
     "docs/RESUME_CONTEXT.md": {
-      "bytes": 112081,
-      "sha256": "40ac8fe2a758aaf77d086a3548699d23c30fc98c6a40fde8f772c3fda0074033"
+      "bytes": 112560,
+      "sha256": "fb6692ac0042fe9d66c0fbc269c8e0d375fa1c6a30c6627c5f06a33ba84cf907"
     },
     "docs/SEASONAL_CALENDAR_INSIGHTS.md": {
       "bytes": 5591,
@@ -688,8 +688,8 @@
       "sha256": "efdc2e48ab167b10aaf93c26d0c100082db0520b6279b3c38c811ea1f47d5423"
     },
     "docs/SESSION_LOG.md": {
-      "bytes": 347679,
-      "sha256": "d3191e55b7970c637454a85dd09ac2e2295e310a48c575c64f466b3d9e3a07e3"
+      "bytes": 348158,
+      "sha256": "150106d07d79feb5f1fd4ba8a33a6aecaededc74160eb0be65903d3ef5415db6"
     },
     "docs/SETUP.md": {
       "bytes": 3847,
@@ -712,8 +712,8 @@
       "sha256": "dab843d62f64acefb82b817395d2d78b66d07854a35d46fa808e3d38cb5f8771"
     },
     "docs/TASK_BOARD.md": {
-      "bytes": 281516,
-      "sha256": "72212bbf5d95017dcf365efa81bd82f68ee1631b76598181a0e1e0d588522d7f"
+      "bytes": 282016,
+      "sha256": "be6e5f3704de7cd61d31f060e1fb677b9b2e297cfa4e5bb729159896f7cdbf21"
     },
     "docs/TEST_STRATEGY.md": {
       "bytes": 64040,
@@ -756,8 +756,8 @@
       "sha256": "4049fa10acac00b0353b9d3cc58a04729d7ef1fc66cde1c4859d1306a369f4d9"
     },
     "docs/VERIFICATION_REPORT.md": {
-      "bytes": 273095,
-      "sha256": "6c3c8a2efe1a8913b0958a8d08085a761947a2a1a83a39ea5dc359992ca67c9c"
+      "bytes": 273574,
+      "sha256": "408b3101958e4d0d844207bf728fd3c410ef7ff92b419ced8cd22dce0a9a7432"
     },
     "docs/VIDEO_PIPELINE.md": {
       "bytes": 88696,
@@ -1192,8 +1192,8 @@
       "sha256": "6bf0e0b369f0e7a86d547f17c99e0029bb1dfbb1ac42b3dd96b23ae476c8261f"
     },
     "docs/qa/integration01f-evidence.json": {
-      "bytes": 7517,
-      "sha256": "c309f851faf141e24751f1148b07ca082cebe57031fa2c08912fce6b41ccc81a"
+      "bytes": 9372,
+      "sha256": "3b6589a573c663679ca13ad75a494e2cbe5a2f65cb1e6e1a737f222a675d7a2d"
     },
     "docs/qa/ltr-mixed-landscape.png": {
       "bytes": 40131,
@@ -2748,8 +2748,8 @@
       "sha256": "b41156b6e044bcd992f2fa5cad9dbef7438cc1e10ac7009f5805744b0e6365dc"
     },
     "scripts/verify-upgrade.mjs": {
-      "bytes": 19800,
-      "sha256": "7e671d5c471816d668b0977b0492917fc7ce32c6096fa3148fddb2abd25146d7"
+      "bytes": 20032,
+      "sha256": "acf0f11564d47c7dfcbc2bb6e14e7ebf240d8204460ab3425d63c28af3215dfe"
     },
     "scripts/verify-youtube-live-readiness.ts": {
       "bytes": 247,
