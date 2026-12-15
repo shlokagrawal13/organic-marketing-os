@@ -3,7 +3,7 @@
   "taskId": "INTEGRATION-01F",
   "title": "Platform operations, workspace calendar and render warnings",
   "recordedLocalDate": "2026-12-15",
-  "status": "awaiting_exact_ci",
+  "status": "completed_published_exact_ci_verified_package_receipt_paired",
   "baseCommit": "64eb60307de81db06e818141365b6cc133651a0f",
   "scope": "ADMIN-01B adds read-only platform health, job queues, AI costs and redacted audit records for verified platform administrators. CONTENT-01B brings a filterable, paginated calendar and revision-aware readiness to the workspace. EDITOR-01AT identifies unsupported CJK character variants in Video studio before a render can be submitted.",
   "sourcePullRequests": [
@@ -168,7 +168,7 @@
   ],
   "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-integration01f-source.zip",
   "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration01f-final-ci-receipt.json",
-  "nextAction": "Match integration01f-final-ci-receipt.json to the main commit and source ZIP. After all three jobs pass, check open PRs and worktrees before starting the read-only Platform Operations UI. Restrict it to verified platform administrators and test denied roles, redaction, retry, filters and unknown costs.",
+  "nextAction": "Closed by #367 and the paired receipt. Continue with ADMIN-01C.",
   "implementationPublication": {
     "taskId": "INTEGRATION-01F",
     "commit": "203f82dfebadc8134c5edb240885e0a80615b312",
@@ -176,5 +176,20 @@
     "runId": 49597314684,
     "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49597314684",
     "stage": "Implementation before local timezone correction. See the final receipt for both runs."
-  }
+  },
+  "finalCommit": "8332a2b590560c9ed9eefcec38c4699a04fd6332",
+  "finalCi": {
+    "runId": 49598349980,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49598349980",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "jobsPassed": 3,
+    "testsPassed": {
+      "unit": 490,
+      "http": 85,
+      "browser": 88,
+      "recovery": 5
+    }
+  },
+  "sourcePackageSha256": "fde54f7ca6f79fdd22b980f0ac901cdeeb026fec12291bf571f62ec58f4745cf"
 }

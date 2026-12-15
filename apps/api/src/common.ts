@@ -168,6 +168,10 @@ export function installSecurity(app: any, cache: Cache) {
   app.use((req: AuthedRequest, res: Response, next: () => void) => {
     req.requestId = randomUUID();
     res.setHeader("X-Request-Id", req.requestId);
+    // A platform response can span tenants. Never reuse it across sessions,
+    // including access decisions and rejected requests.
+    if (/^\/api\/platform(?:\/|$)/i.test(req.path))
+      res.setHeader("Cache-Control", "private, no-store");
     if (req.path === "/api/social/youtube/callback") {
       // Also applies when authentication rejects before the callback controller.
       res.setHeader("Cache-Control", "no-store");

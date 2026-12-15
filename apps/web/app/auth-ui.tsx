@@ -282,7 +282,14 @@ export function AuthUI({
     </main>
   );
 }
-export function WorkspaceSetup({ onDone }: { onDone: () => void }) {
+export function WorkspaceSetup({
+  onDone,
+  platformPanel,
+}: {
+  onDone: () => void;
+  platformPanel: React.ReactNode;
+}) {
+  const [inspecting, setInspecting] = useState(false);
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [nameInvalid, setNameInvalid] = useState(false);
@@ -308,6 +315,15 @@ export function WorkspaceSetup({ onDone }: { onDone: () => void }) {
       setBusy(false);
     }
   }
+  if (inspecting)
+    return (
+      <main className="main-content">
+        <button className="button" onClick={() => setInspecting(false)}>
+          Back to workspace setup
+        </button>
+        {platformPanel ?? <p role="alert">Platform access is unavailable.</p>}
+      </main>
+    );
   return (
     <main className="setup">
       <div className="wordmark">
@@ -376,6 +392,16 @@ export function WorkspaceSetup({ onDone }: { onDone: () => void }) {
           </button>
         </form>
       </section>
+      {platformPanel && (
+        <button
+          type="button"
+          className="button"
+          disabled={busy}
+          onClick={() => setInspecting(true)}
+        >
+          <ShieldCheck size={18} aria-hidden="true" /> Platform operations
+        </button>
+      )}
     </main>
   );
 }

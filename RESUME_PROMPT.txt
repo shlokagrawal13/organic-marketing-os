@@ -1,6 +1,6 @@
-INTEGRATION-01F - 2026-12-15
+ADMIN-01C - 2026-12-16
 
-Read START_HERE.md, PROJECT_CHECKPOINT.json, docs/ACTIVE_HANDOFF.md and docs/qa/integration01f-evidence.json. Match integration01f-final-ci-receipt.json to the main commit and source ZIP. After all three jobs pass, check open PRs and worktrees before starting the read-only Platform Operations UI. Restrict it to verified platform administrators and test denied roles, redaction, retry, filters and unknown costs.
+Read START_HERE.md, PROJECT_CHECKPOINT.json, docs/ACTIVE_HANDOFF.md, docs/PLATFORM_ADMIN.md and docs/qa/admin01c-evidence.json. Match admin01c-final-ci-receipt.json to main and the source ZIP. After exact CI passes, check open PRs and worktrees, then add the platform organization and user directory using the existing read-only overview endpoints. Retain platform authority and test search, pagination and redaction.
 
 Keep the Antigravity worktrees and user data intact. CI runs disposable fixtures only. Live providers, device review, deployment and full acceptance are open.
 

@@ -8,6 +8,7 @@ import { db } from "../support/http";
 import { resetFixtureRateBudget } from "../support/fixture-rate-budget";
 import { digest, hashPassword, token } from "../../packages/core/security";
 import { findForbiddenPlatformOpsFields } from "../../packages/core/platform-operations";
+import { healthSchema } from "../../apps/web/app/platform-operations-model";
 
 const createdUserIds: string[] = [];
 const createdOrgIds: string[] = [];
@@ -108,6 +109,7 @@ async function httpCall(
   });
   return {
     status: response.status,
+    cacheControl: response.headers.get("cache-control"),
     raw: await response.text(),
     get json() {
       return JSON.parse(this.raw);
@@ -237,7 +239,9 @@ test("ADMIN-01B: platform operations enforces verified platform authority, multi
 
   // 1. Unauthenticated (401) and non-platform / unverified callers (403)
   for (const path of protectedRoutes) {
-    assert.equal((await httpCall(apiRoot, null, path)).status, 401);
+    const unauthenticated = await httpCall(apiRoot, null, path);
+    assert.equal(unauthenticated.status, 401);
+    assert.equal(unauthenticated.cacheControl, "private, no-store");
     for (const denied of [
       ownerActor,
       analystActor,
@@ -447,8 +451,10 @@ test("ADMIN-01B: platform operations enforces verified platform authority, multi
     "/platform/operations/health",
   );
   assert.equal(healthRes.status, 200);
+  assert.equal(healthRes.cacheControl, "private, no-store");
   assert.equal(healthRes.json.readOnly, true);
   assert.equal(healthRes.json.infrastructure.databaseReady, true);
+  assert.ok(healthSchema.parse(healthRes.json).queues.auditEventsInWindow >= 2);
   assert.ok(healthRes.json.queues.aiJobs.stuckRunning >= 1);
   assert.ok(healthRes.json.queues.mediaGenerations.stuckActive >= 1);
   assert.ok(healthRes.json.queues.creditReservations.openCreditsHeld >= 4);

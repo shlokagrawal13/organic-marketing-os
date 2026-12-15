@@ -1,3 +1,13 @@
+## ADMIN-01C - 2026-12-16
+
+Verified platform administrators can open Platform operations to inspect service and worker health, queues, provider history, estimated AI spend and audit metadata across workspaces. The screen supports five job domains, stalled and status filters, UTC dates, organization and actor IDs, action prefixes, pagination and retry.
+
+Workspace roles alone cannot grant platform access. Every read still uses the server guard. Changing filters discards earlier results. An expired or denied session clears the panel. Unpriced usage stays unknown, and raw errors, prompts and audit details stay hidden.
+
+The dashboard reads stored provider history. It makes no live calls. Management actions, real provider checks, device review, deployment and full product acceptance remain open.
+
+See docs/PLATFORM_ADMIN.md, docs/qa/admin01c-evidence.json and the external receipt for exact main CI.
+
 ## INTEGRATION-01F - 2026-12-15
 
 ADMIN-01B adds read-only platform health, job queues, AI costs and redacted audit records for verified platform administrators. CONTENT-01B brings a filterable, paginated calendar and revision-aware readiness to the workspace. EDITOR-01AT identifies unsupported CJK character variants in Video studio before a render can be submitted.

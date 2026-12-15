@@ -3,10 +3,14 @@ import { useState, useEffect } from "react";
 import { AuthUI, WorkspaceSetup } from "./auth-ui";
 import { api } from "./api-client";
 import Workspace from "./workspace";
+import { usePlatformPanel } from "./platform-access";
 export default function App() {
   const [state, setState] = useState<any>(null),
     [error, setError] = useState(""),
     [linkMessage, setLinkMessage] = useState("");
+  const platformPanel = usePlatformPanel(
+    state?.user?.verifiedAt ? state.user.id : undefined,
+  );
   async function load() {
     try {
       const me = await api("/auth/me");
@@ -79,7 +83,8 @@ export default function App() {
         <AuthUI onDone={load} resetToken={resetToken} />
       </>
     );
-  if (!state.memberships.length) return <WorkspaceSetup onDone={load} />;
+  if (!state.memberships.length)
+    return <WorkspaceSetup onDone={load} platformPanel={platformPanel} />;
   return (
     <>
       {linkMessage && (
@@ -88,7 +93,11 @@ export default function App() {
           <button onClick={() => setLinkMessage("")}>Dismiss</button>
         </div>
       )}
-      <Workspace session={state} onReload={load} />
+      <Workspace
+        session={state}
+        onReload={load}
+        platformPanel={platformPanel}
+      />
     </>
   );
 }

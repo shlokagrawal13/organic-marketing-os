@@ -1,16 +1,14 @@
-## INTEGRATION-01F - 2026-12-15
+## ADMIN-01C - 2026-12-16
 
-ADMIN-01B adds read-only platform health, job queues, AI costs and redacted audit records for verified platform administrators. CONTENT-01B brings a filterable, paginated calendar and revision-aware readiness to the workspace. EDITOR-01AT identifies unsupported CJK character variants in Video studio before a render can be submitted.
+Verified platform administrators can open Platform operations to inspect service and worker health, queues, provider history, estimated AI spend and audit metadata across workspaces. The screen supports five job domains, stalled and status filters, UTC dates, organization and actor IDs, action prefixes, pagination and retry.
 
-The first main push [203f82d, run #366](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49597314684) merged PRs #21 and #22. An extra local upgrade check exposed a timezone error in PGlite. Both disposable database sessions now use UTC. The 26 migrations, seven research records and immutable credit checks passed in the workstation timezone, UTC, Pacific/Kiritimati and America/Los_Angeles. The final receipt identifies the follow-up commit and its own CI.
+Workspace roles alone cannot grant platform access. Every read still uses the server guard. Changing filters discards earlier results. An expired or denied session clears the panel. Unpriced usage stays unknown, and raw errors, prompts and audit details stay hidden.
 
-Both PR heads are retained as ancestors. Only the current revision contributes to scheduled counts. Blockers prevent publish readiness. Job and audit cursors must match the entire filter. Unknown prices stay unknown. Caption cues override the scene caption and switching off burn-in keeps caption text in SRT. Title warnings and server validation still apply.
+Prisma generation, API and Next.js production builds, 12 focused unit and PGlite tests, one HTTP test, four browser tests, the populated upgrade check and both zero-vulnerability dependency audits passed locally. Linux CI runs the full application, Compose restore and physical recovery checks. See docs/PLATFORM_ADMIN.md, docs/qa/admin01c-evidence.json and the external receipt for exact main CI.
 
-Local checks passed for 15 focused unit and database cases, two HTTP cases and three browser cases. Prisma generation, API and web builds, formatting and both dependency audits passed. See docs/qa/integration01f-evidence.json and the paired external receipt for exact main CI. CI uses disposable fixtures. Live providers, real devices, deployment and full product acceptance remain open.
+The dashboard reads stored provider history. It makes no live calls. Management actions, real provider checks, device review, deployment and full product acceptance remain open. Match admin01c-final-ci-receipt.json to main and the source ZIP. After exact CI passes, check open PRs and worktrees, then add the platform organization and user directory using the existing read-only overview endpoints. Retain platform authority and test search, pagination and redaction.
 
-A repeated Admin API test exposed a race between the old heartbeat fixture and active recovery workers. Only the disposable inspector process observes time three minutes ahead. Both workers keep their normal leases. HTTP checks now match the exact job IDs and heartbeat timestamps as well as aggregate counts. Windows FFmpeg now uses the system Arial file for the English test image. Linux keeps DejaVu Sans. The standalone Redis fixture uses a fresh random RDB name to avoid loading local data.
-
-EDITOR-01AS passed [run #363](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49411659874) on 64eb603. The three jobs passed all 41 steps. The source ZIP matches its receipt.
+INTEGRATION-01F closed at [8332a2b, run #367](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49598349980). Both #366 and #367 passed all three jobs and 41 steps. The final ZIP and receipt match.
 
 ## EDITOR-01AP completed
 

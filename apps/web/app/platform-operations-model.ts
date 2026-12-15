@@ -1,0 +1,230 @@
+import { z } from "zod";
+import {
+  PLATFORM_JOB_DOMAINS,
+  PLATFORM_JOB_STATUS_MAP,
+  STUCK_STATUS_BY_DOMAIN,
+  type PlatformJobDomain,
+} from "../../../packages/core/platform-operations";
+
+export type Section = "health" | "jobs" | "audit";
+export const queues: Record<PlatformJobDomain, string> = {
+  ai: "Text AI",
+  renders: "Video renders",
+  media: "Media generation",
+  publications: "Publishing attempts",
+  reservations: "Credit reservations",
+};
+export const defaults = {
+  start: "",
+  end: "",
+  organizationId: "",
+  actorId: "",
+  action: "",
+  domain: "ai" as PlatformJobDomain,
+  status: "",
+  onlyStuck: false,
+};
+export type Filters = typeof defaults;
+
+export function jobStatuses(domain: PlatformJobDomain, onlyStuck: boolean) {
+  return onlyStuck
+    ? (STUCK_STATUS_BY_DOMAIN[domain] ?? [])
+    : PLATFORM_JOB_STATUS_MAP[domain];
+}
+
+// Date-only controls describe whole UTC calendar days, including the end day.
+export function operationsQuery(section: Section, values: Filters) {
+  const { start, end, domain, onlyStuck, status } = values;
+  if ([start, end].some((d) => d && !z.iso.date().safeParse(d).success))
+    return { error: "Choose valid calendar dates." };
+  if (start && end && start > end)
+    return { error: "The end date must be on or after the start date." };
+  const params = new URLSearchParams();
+  if (start) params.set("startDate", start + "T00:00:00.000Z");
+  if (end) params.set("endDate", end + "T23:59:59.999Z");
+  if (section !== "health") {
+    params.set("take", "20");
+    const ids =
+      section === "audit"
+        ? (["organizationId", "actorId"] as const)
+        : (["organizationId"] as const);
+    for (const key of ids) {
+      const id = values[key].trim();
+      if (!id) continue;
+      if (!z.uuid().safeParse(id).success)
+        return {
+          error:
+            key === "actorId"
+              ? "Enter a valid actor ID."
+              : "Enter a valid organization ID.",
+        };
+      params.set(key, id);
+    }
+  }
+  if (section === "jobs") {
+    params.set("domain", domain);
+    if (onlyStuck && !STUCK_STATUS_BY_DOMAIN[domain])
+      return { error: "This queue has no heartbeat filter." };
+    if (status && !jobStatuses(domain, onlyStuck).includes(status))
+      return { error: "Choose a status for this queue." };
+    if (status) params.set("status", status);
+    if (onlyStuck) params.set("onlyStuck", "true");
+  }
+  if (section === "audit" && values.action.trim())
+    params.set("action", values.action.trim());
+  return {
+    path:
+      "/platform/operations/" +
+      section +
+      (params.size ? "?" + params.toString() : ""),
+  };
+}
+
+const money = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+  maximumFractionDigits: 6,
+});
+export function estimatedCost(row: {
+  estimatedCostUsd: number | null;
+  unpricedEvents: number;
+}) {
+  return row.estimatedCostUsd === null || row.unpricedEvents > 0
+    ? "Unknown"
+    : money.format(row.estimatedCostUsd);
+}
+
+const count = z.number().int().nonnegative();
+const timestamp = z.iso.datetime({ offset: true });
+const heartbeat = z.object({
+  alive: z.boolean(),
+  lastHeartbeatAt: timestamp.nullable(),
+});
+const spend = z.object({
+  events: count,
+  estimatedCostUsd: z.number().nonnegative().nullable(),
+  unpricedEvents: count,
+});
+const failures = z.object({ FAILED: count });
+const processing = z.object({
+  total: count,
+  byStatus: failures,
+  stuckRunning: count,
+});
+
+// Parse only the fields the screen uses. Unrecognized server properties never
+// enter component state, including provider details and raw failure payloads.
+export const healthSchema = z.object({
+  readOnly: z.literal(true),
+  liveProvidersVerified: z.literal(false),
+  generatedAt: timestamp,
+  staleJobCutoffSeconds: count,
+  infrastructure: z.object({
+    databaseReady: z.boolean(),
+    redisReady: z.boolean(),
+    workers: z.object({ ai: heartbeat, render: heartbeat, media: heartbeat }),
+    configuredAiProviders: z.array(
+      z.object({
+        aiProviderRole: z.string(),
+        model: z.string(),
+        health: z
+          .object({
+            unavailableUntil: z.number(),
+            attempts: count,
+            failures: count,
+          })
+          .nullable(),
+      }),
+    ),
+  }),
+  queues: z.object({
+    auditEventsInWindow: count,
+    aiJobs: processing,
+    renderJobs: processing,
+    mediaGenerations: z.object({
+      total: count,
+      stuckActive: count,
+      byState: failures,
+    }),
+    publishing: z.object({
+      attemptsTotal: count,
+      attemptsByStatus: z.object({ BLOCKED: count }),
+      schedulesTotal: count,
+    }),
+    creditReservations: z.object({
+      total: count,
+      byState: z.object({ REVIEW: count }),
+      openCreditsHeld: count,
+    }),
+    billing: z.object({ subscriptionsTotal: count, eventsTotal: count }),
+  }),
+  aiSpend: z.object({
+    totals: spend,
+    byModel: z.array(
+      spend.extend({
+        aiProvider: z.string(),
+        model: z.string(),
+        qualityTier: z.string(),
+        failed: count,
+      }),
+    ),
+  }),
+});
+export type Health = z.infer<typeof healthSchema>;
+
+const record = z.object({
+  id: z.string(),
+  organizationId: z.string(),
+  organizationName: z.string(),
+  createdAt: timestamp,
+});
+const page = z.object({
+  readOnly: z.literal(true),
+  totalCount: count,
+  nextCursor: z.uuid().nullable(),
+});
+const jobPage = page.extend({
+  domain: z.enum(PLATFORM_JOB_DOMAINS),
+  items: z.array(
+    record.extend({
+      status: z.string().optional(),
+      state: z.string().optional(),
+      stuck: z.boolean().optional(),
+      hasError: z.boolean().optional(),
+      heartbeatAt: timestamp.nullable().optional(),
+    }),
+  ),
+});
+const auditPage = page.extend({
+  items: z.array(
+    record.extend({
+      action: z.string(),
+      actorId: z.string(),
+      entityId: z.string().nullable(),
+      hasDetail: z.boolean(),
+    }),
+  ),
+});
+export function parseOperations(
+  section: Section,
+  domain: PlatformJobDomain,
+  raw: unknown,
+) {
+  if (section === "health")
+    return { kind: "health" as const, data: healthSchema.parse(raw) };
+  if (section === "audit")
+    return { kind: "audit" as const, data: auditPage.parse(raw) };
+  const data = jobPage.parse(raw);
+  if (
+    data.domain !== domain ||
+    data.items.some(
+      (row) =>
+        !PLATFORM_JOB_STATUS_MAP[domain].includes(
+          row.status ?? row.state ?? "",
+        ),
+    )
+  )
+    throw new Error("Unexpected queue response.");
+  return { kind: "jobs" as const, data };
+}
+export type OperationsResult = ReturnType<typeof parseOperations>;

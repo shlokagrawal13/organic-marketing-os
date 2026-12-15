@@ -1,15 +1,15 @@
-# Platform Administration (`ADMIN-01A`)
+# Platform administration
 
-This document describes the bounded **`ADMIN-01A`** read-only platform overview slice added alongside [`docs/PRODUCT_OPERATIONS_GUIDE.md`](PRODUCT_OPERATIONS_GUIDE.md) and [`docs/BILLING.md`](BILLING.md).
+Read this alongside [`docs/PRODUCT_OPERATIONS_GUIDE.md`](PRODUCT_OPERATIONS_GUIDE.md) and [`docs/BILLING.md`](BILLING.md).
 
 ## Authority Model
 
-Platform overview endpoints reuse `PlatformGuard` from `apps/api/src/credits.ts` behind global `AuthGuard`:
+Platform overview and operations endpoints reuse `PlatformGuard` from `apps/api/src/credits.ts` behind global `AuthGuard`:
 
 - An authenticated session (`mos_session` cookie) is required (`401 Unauthorized` otherwise).
 - `req.userId` must appear in `PLATFORM_ADMIN_USER_IDS`.
 - The user record in PostgreSQL must have a non-null `verifiedAt` timestamp.
-- Tenant `OWNER`, tenant `ADMIN`, other workspace roles, zero-membership accounts, and unverified allowlisted accounts receive `403 Forbidden`. Tenant authority never grants platform authority.
+- A verified allowlisted account can use the platform endpoints even without workspace membership. Other callers, including workspace owners and administrators without platform authority and unverified allowlisted accounts, receive `403 Forbidden`.
 
 ## Read-Only Overview Endpoints
 
@@ -58,8 +58,19 @@ Bounded **`ADMIN-01B`** read-only platform operations slice registered in `Platf
 - `GET /api/platform/operations/audit`
   - Cursor-paginated cross-tenant `AuditLog` metadata inspector filterable by `organizationId` (`404` on unknown org), `actorId`, `action` prefix, and `startDate`/`endDate`.
 - Sensitive-field redaction (`packages/core/platform-operations.ts` + `findForbiddenPlatformOpsFields`): omits prompts, hooks, bodies, inputs, outputs, render snapshots, storage object keys, run tokens, request hashes/keys, OAuth/upload ciphertexts, external Stripe IDs, webhook payloads, raw job error text, and raw `AuditLog.detail` text/JSON (`hasError` / `hasDetail` booleans only).
-- Read-only endpoints reject `POST`/`PATCH`/`DELETE` (`404`) and write zero `AuditLog` entries; UI console panels and write operations remain future `ADMIN-01*` increments. QA evidence is recorded in `docs/qa/admin01b-evidence.json`.
+- Read-only endpoints reject `POST`/`PATCH`/`DELETE` (`404`) and write zero `AuditLog` entries; ADMIN-01C adds the read-only operations view. Management actions remain separate. QA evidence is recorded in `docs/qa/admin01b-evidence.json`.
 
 ### Integrated behavior in INTEGRATION-01F
 
 A cursor must match the requested domain and all active filters, including dates, status and stale-only selection for jobs, and actor and action filters for audit records. A mismatched cursor returns an empty page with no next cursor. Counts still describe the filtered set. Out-of-range heartbeat timestamps return an unavailable reading. If any AI usage entry in a group lacks a price, its model and the overall spend return a null estimatedCostUsd and report unpricedEvents. A known zero stays zero. See docs/qa/integration01f-evidence.json.
+
+## ADMIN-01C platform operations dashboard
+
+Open **Platform operations** from the sidebar or the first workspace setup screen. The entry appears only for a verified account after a positive `GET /api/platform/access` decision. The navigation entry is independent of the workspace role. The separate **Workspace health** view stays tenant-scoped.
+
+- **Overview** shows worker heartbeats and database and Redis readiness at check time. Queue, usage and audit counts cover the selected UTC dates. Credits currently held and current subscription totals always span all dates. Provider records describe stored attempts and cooldowns. Live connectivity remains unverified.
+- **Jobs** includes five domains. Select a queue, failure count or stalled count from Overview. A stalled filter only applies to eligible active states. A new domain resets incompatible filters.
+- **Audit log** accepts an organization UUID, actor UUID and action prefix. Record details include IDs for support. Raw audit details, prompts, storage keys, credentials and job errors stay hidden.
+- **From** and **Through** include the entire UTC day. The selected period follows navigation between views. The queue and audit lists display 20 rows per page. Changing filters or refreshing discards the cursor chain. Retry repeats the failed page.
+
+The API checks the verified allowlist on every operations request and sets private, no-store cache headers for platform routes. A 401 or 403 clears the entire panel. The UI stores no operational data in browser storage. The API remains read-only. The isolated browser harness supplies one random test user ID to its API process only and creates that account during the test. See docs/qa/admin01c-evidence.json.

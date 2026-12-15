@@ -27,6 +27,7 @@ import {
   Download,
   RotateCcw,
   ShieldCheck,
+  ServerCog,
   ChevronDown,
   CheckCircle2,
   Clock3,
@@ -159,9 +160,11 @@ export function Field({
 export default function Workspace({
   session,
   onReload,
+  platformPanel,
 }: {
   session: Any;
   onReload: () => void;
+  platformPanel: React.ReactNode;
 }) {
   const [navVersion, setNavVersion] = useState(0),
     [contentDirty, setContentDirty] = useState(false);
@@ -644,6 +647,9 @@ export default function Workspace({
           { id: "credits", label: "Credits & usage", icon: Activity },
         ]
       : []),
+    ...(platformPanel
+      ? [{ id: "platform", label: "Platform operations", icon: ServerCog }]
+      : []),
   ];
   const titles: Any = {
     dashboard: "Command center",
@@ -661,6 +667,7 @@ export default function Workspace({
     assets: "Asset library",
     video: "Video studio",
     operations: "Workspace health",
+    platform: "Platform operations",
     credits: "Credits & usage",
     research: "Research",
   };
@@ -978,6 +985,10 @@ export default function Workspace({
               {view === "operations" && admin && (
                 <OperationsWorkspace base={base} />
               )}
+              {view === "platform" &&
+                (platformPanel ?? (
+                  <p role="alert">Platform access is unavailable.</p>
+                ))}
               {view === "credits" && admin && (
                 <CreditsWorkspace
                   key={base}

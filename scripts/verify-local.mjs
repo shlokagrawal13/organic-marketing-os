@@ -83,6 +83,9 @@ process.env.RENDER_FONT_FALLBACK_PATHS ||= [
     resolve(".local/test-cjk-fonts/NotoSansCJKsc-Regular.otf"),
 ].join(delimiter);
 process.env.PLATFORM_ADMIN_USER_IDS = "";
+// This UUID has no account until the isolated platform browser test creates
+// one. Never pass the deployment allowlist into a fixture process.
+const browserPlatformUser = randomUUID();
 process.env.AI_STRATEGY_CREDITS = "5";
 process.env.AI_CONTENT_CREDITS = "3";
 process.env.AI_SCENE_CREDITS = "1";
@@ -570,7 +573,10 @@ try {
     "migrate",
     "deploy",
   ]);
-  start("node", ["dist/apps/api/src/main.js"], "api");
+  start("node", ["dist/apps/api/src/main.js"], "api", {
+    ...process.env,
+    PLATFORM_ADMIN_USER_IDS: browserPlatformUser,
+  });
   process.env.TEST_AI_WORKER_PID = String(
     start("node", ["dist/apps/api/src/worker.js"], "worker").pid,
   );
@@ -662,6 +668,7 @@ try {
       chmodSync(".local/chromium", 0o755);
       process.env.CHROMIUM_EXECUTABLE_PATH = process.cwd() + "/.local/chromium";
     }
+    process.env.MOS_TEST_PLATFORM_USER_ID = browserPlatformUser;
     await run("node", [
       "node_modules/playwright/cli.js",
       "test",

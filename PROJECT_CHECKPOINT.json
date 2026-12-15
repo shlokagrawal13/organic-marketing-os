@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "project": "Organic Marketing OS",
   "applicationVersion": "0.9.2",
-  "checkpointRevision": "integration01f-20261215",
-  "savedAtUtc": "2026-12-15T17:07:12.535Z",
-  "currentMilestone": "ADMIN-01B adds read-only platform health, job queues, AI costs and redacted audit records for verified platform administrators. CONTENT-01B brings a filterable, paginated calendar and revision-aware readiness to the workspace. EDITOR-01AT identifies unsupported CJK character variants in Video studio before a render can be submitted.",
-  "activeTaskId": "INTEGRATION-01F",
+  "checkpointRevision": "admin01c-20261216",
+  "savedAtUtc": "2026-12-15T19:04:55.554Z",
+  "currentMilestone": "Verified platform administrators can open Platform operations to inspect service and worker health, queues, provider history, estimated AI spend and audit metadata across workspaces. The screen supports five job domains, stalled and status filters, UTC dates, organization and actor IDs, action prefixes, pagination and retry.",
+  "activeTaskId": "ADMIN-01C",
   "workInProgress": true,
   "policy01bRecovery": {
     "baseCommit": "d1fe69b6b0ac4af3c36f3045e4df8434bd7d7938",
@@ -74,8 +74,8 @@
     "publicCommit": "da352cb78355ca98a985288d82ca84995018b382",
     "publicTree": "71563c7c27216d0ffc3ef32233998821881b157f"
   },
-  "nextTaskId": "INTEGRATION-01F",
-  "nextAction": "Match integration01f-final-ci-receipt.json to the main commit and source ZIP. After all three jobs pass, check open PRs and worktrees before starting the read-only Platform Operations UI. Restrict it to verified platform administrators and test denied roles, redaction, retry, filters and unknown costs.",
+  "nextTaskId": "ADMIN-01C",
+  "nextAction": "Match admin01c-final-ci-receipt.json to main and the source ZIP. After exact CI passes, check open PRs and worktrees, then add the platform organization and user directory using the existing read-only overview endpoints. Retain platform authority and test search, pagination and redaction.",
   "userIntent": [
     "Build the full supplied V3 specification while preserving the existing architecture.",
     "Do routine implementation and verification independently; do not assign routine testing to the user.",
@@ -91,19 +91,16 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
-    "apps/api/src/content-calendar.ts",
-    "apps/api/src/platform-admin.ts",
-    "apps/api/src/platform-operations.ts",
-    "apps/web/app/content-calendar-helpers.ts",
-    "apps/web/app/content-calendar-panel.tsx",
-    "apps/web/app/content-workspace.tsx",
-    "apps/web/app/globals.css",
-    "apps/web/app/media-workspace.tsx",
-    "apps/web/app/render-text-warnings.ts",
+    "apps/api/src/common.ts",
+    "apps/web/app/auth-ui.tsx",
+    "apps/web/app/page.tsx",
+    "apps/web/app/platform-access.tsx",
+    "apps/web/app/platform-operations-model.ts",
+    "apps/web/app/platform-operations.module.css",
+    "apps/web/app/platform-operations.tsx",
+    "apps/web/app/workspace.tsx",
     "docs/ACTIVE_HANDOFF.md",
     "docs/CHANGELOG.md",
-    "docs/CJK_RENDERING.md",
-    "docs/CONTENT_CALENDAR.md",
     "docs/HANDOFF.md",
     "docs/PLATFORM_ADMIN.md",
     "docs/PROJECT_STATUS.md",
@@ -112,24 +109,12 @@
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/VIDEO_PIPELINE.md",
-    "docs/qa/admin01b-evidence.json",
-    "docs/qa/content01b-evidence.json",
-    "docs/qa/editor01as-evidence.json",
+    "docs/qa/admin01c-evidence.json",
     "docs/qa/integration01f-evidence.json",
-    "packages/core/content-calendar.ts",
-    "packages/core/platform-operations.ts",
-    "packages/core/render-cjk.ts",
     "scripts/verify-local.mjs",
-    "scripts/verify-upgrade.mjs",
-    "tests/content-calendar-ui.test.ts",
-    "tests/content-calendar.test.ts",
     "tests/integration/platform-operations.test.ts",
-    "tests/platform-operations.test.ts",
-    "tests/render-text-warnings.test.ts",
-    "tests/support/platform-operations-clock.cjs",
-    "tests/ui/content-calendar.spec.ts",
-    "tests/ui/render-text-warnings.spec.ts"
+    "tests/platform-operations-ui.test.ts",
+    "tests/ui/platform-operations.spec.ts"
   ],
   "sourceOfTruth": {
     "spec": "docs/MASTER_SPEC.md",
@@ -6716,7 +6701,7 @@
     "redis": "SOCIAL-01 configurable posting-policy own native Redis CI passed; local selected verifier used native Redis test tooling."
   },
   "accessState": {
-    "github": "Git fetch, gh CLI and GitHub connector available. Check artifact access separately.",
+    "github": "Git fetch and authenticated GitHub CLI available. Verify each new exact SHA and artifact separately.",
     "nativeExecution": "Local Docker engine unavailable and FFmpeg lacks librsvg. Full rendering, native application flows, Compose restore, migration recovery and physical PITR require Linux CI.",
     "userWindowsDeployment": "User reported earlier core working; installed version/current DB/media not inspected by agent",
     "paidTestSpend": "No product paid calls, Stripe sandbox charges, or real money movement performed by the agent.",
@@ -6795,13 +6780,22 @@
       "credentialValuesPrinted": false,
       "dockerAvailable": true,
       "isolatedFixturesVerified": true
+    },
+    "recheckedAdmin01C": {
+      "normalFetchSucceeded": true,
+      "ghCliAvailable": true,
+      "liveProvidersUsed": false,
+      "credentialValuesPrinted": false,
+      "userPopulatedServicesPreserved": true,
+      "isolatedFixturesVerified": true,
+      "dockerEngineAvailable": false
     }
   },
   "repository": {
     "remote": "https://github.com/shlokagrawal13/organic-marketing-os.git",
     "branch": "main",
-    "commit": "203f82dfebadc8134c5edb240885e0a80615b312",
-    "status": "EDITOR01AS_VERIFIED_INTEGRATION01F_AWAITING_EXACT_CI",
+    "commit": "8332a2b590560c9ed9eefcec38c4699a04fd6332",
+    "status": "INTEGRATION01F_VERIFIED_ADMIN01C_AWAITING_EXACT_CI",
     "excludedTarget": "https://github.com/shlokagrawal13/OrganicMarketing.git",
     "abandonedPreparation": {
       "localCommit": "3eb01d9d1588a5460e212014760873cffcb04863",
@@ -6814,11 +6808,11 @@
     },
     "visibility": "public",
     "id": 1389748509,
-    "sourceTree": "4e5fa230c953e6cdf34c4cf3fc6f98caa8f09b73",
+    "sourceTree": "3958f9516a192bc1784159bdd8d205cc6d1011ce",
     "independentRootCommit": "40e552455688260db0c878b162535e41bb39bfb6",
-    "commitMeaning": "Published integration before the UTC fixture fix. The final receipt identifies the exact follow-up SHA.",
+    "commitMeaning": "Verified base for ADMIN-01C. The external receipt records the exact publication of this package.",
     "latestHeadCommand": "git rev-parse origin/main",
-    "lastLocalCheckpointCommit": "203f82dfebadc8134c5edb240885e0a80615b312",
+    "lastLocalCheckpointCommit": "8332a2b590560c9ed9eefcec38c4699a04fd6332",
     "beforeEditor01AS_uploadGate": {
       "taskId": "UX-01E",
       "status": "local_verified_own_exact_commit_ci_pending",
@@ -7125,7 +7119,7 @@
       "requiresAllThreeJobsOnOwnCommit": true,
       "finalReceipt": "External ux01e-final-ci-receipt.json paired with portable source ZIP"
     },
-    "lastLocalCheckpointCommitMeaning": "Published integration before the UTC fixture fix. The final receipt identifies the exact follow-up SHA.",
+    "lastLocalCheckpointCommitMeaning": "Verified base for ADMIN-01C. The external receipt records the exact publication of this package.",
     "editor01iUploadGate": {
       "slice": "EDITOR-01I CI portability follow-up",
       "initialRejected": false,
@@ -7847,24 +7841,42 @@
     "localBranch": "main",
     "publication": {
       "taskId": "INTEGRATION-01F",
-      "commit": "203f82dfebadc8134c5edb240885e0a80615b312",
-      "tree": "4e5fa230c953e6cdf34c4cf3fc6f98caa8f09b73",
-      "runId": 49597314684,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49597314684",
-      "stage": "Implementation before local timezone correction. See the final receipt for both runs."
+      "commit": "8332a2b590560c9ed9eefcec38c4699a04fd6332",
+      "tree": "3958f9516a192bc1784159bdd8d205cc6d1011ce",
+      "runId": 49598349980,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49598349980",
+      "status": "completed",
+      "conclusion": "success",
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 490,
+        "http": 85,
+        "browser": 88,
+        "recovery": 5
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration01f-final-ci-receipt.json"
     },
     "latestPublication": {
       "taskId": "INTEGRATION-01F",
-      "commit": "203f82dfebadc8134c5edb240885e0a80615b312",
-      "tree": "4e5fa230c953e6cdf34c4cf3fc6f98caa8f09b73",
-      "runId": 49597314684,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49597314684",
-      "stage": "Implementation before local timezone correction. See the final receipt for both runs."
+      "commit": "8332a2b590560c9ed9eefcec38c4699a04fd6332",
+      "tree": "3958f9516a192bc1784159bdd8d205cc6d1011ce",
+      "runId": 49598349980,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49598349980",
+      "status": "completed",
+      "conclusion": "success",
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 490,
+        "http": 85,
+        "browser": 88,
+        "recovery": 5
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration01f-final-ci-receipt.json"
     },
     "currentUploadGate": {
-      "taskId": "INTEGRATION-01F",
+      "taskId": "ADMIN-01C",
       "status": "awaiting_exact_ci",
-      "baseCommit": "64eb60307de81db06e818141365b6cc133651a0f",
+      "baseCommit": "8332a2b590560c9ed9eefcec38c4699a04fd6332",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7873,19 +7885,16 @@
         "REQUIREMENTS_MATRIX.md",
         "RESUME_PROMPT.txt",
         "START_HERE.md",
-        "apps/api/src/content-calendar.ts",
-        "apps/api/src/platform-admin.ts",
-        "apps/api/src/platform-operations.ts",
-        "apps/web/app/content-calendar-helpers.ts",
-        "apps/web/app/content-calendar-panel.tsx",
-        "apps/web/app/content-workspace.tsx",
-        "apps/web/app/globals.css",
-        "apps/web/app/media-workspace.tsx",
-        "apps/web/app/render-text-warnings.ts",
+        "apps/api/src/common.ts",
+        "apps/web/app/auth-ui.tsx",
+        "apps/web/app/page.tsx",
+        "apps/web/app/platform-access.tsx",
+        "apps/web/app/platform-operations-model.ts",
+        "apps/web/app/platform-operations.module.css",
+        "apps/web/app/platform-operations.tsx",
+        "apps/web/app/workspace.tsx",
         "docs/ACTIVE_HANDOFF.md",
         "docs/CHANGELOG.md",
-        "docs/CJK_RENDERING.md",
-        "docs/CONTENT_CALENDAR.md",
         "docs/HANDOFF.md",
         "docs/PLATFORM_ADMIN.md",
         "docs/PROJECT_STATUS.md",
@@ -7894,33 +7903,21 @@
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/VIDEO_PIPELINE.md",
-        "docs/qa/admin01b-evidence.json",
-        "docs/qa/content01b-evidence.json",
-        "docs/qa/editor01as-evidence.json",
+        "docs/qa/admin01c-evidence.json",
         "docs/qa/integration01f-evidence.json",
-        "packages/core/content-calendar.ts",
-        "packages/core/platform-operations.ts",
-        "packages/core/render-cjk.ts",
         "scripts/verify-local.mjs",
-        "scripts/verify-upgrade.mjs",
-        "tests/content-calendar-ui.test.ts",
-        "tests/content-calendar.test.ts",
         "tests/integration/platform-operations.test.ts",
-        "tests/platform-operations.test.ts",
-        "tests/render-text-warnings.test.ts",
-        "tests/support/platform-operations-clock.cjs",
-        "tests/ui/content-calendar.spec.ts",
-        "tests/ui/render-text-warnings.spec.ts"
+        "tests/platform-operations-ui.test.ts",
+        "tests/ui/platform-operations.spec.ts"
       ],
-      "evidence": "docs/qa/integration01f-evidence.json",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration01f-final-ci-receipt.json",
-      "previousPush": "203f82dfebadc8134c5edb240885e0a80615b312"
+      "evidence": "docs/qa/admin01c-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01c-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01c-final-ci-receipt.json"
     },
     "nextPublication": {
-      "taskId": "INTEGRATION-01F",
+      "taskId": "ADMIN-01C",
       "status": "awaiting_exact_ci",
-      "baseCommit": "64eb60307de81db06e818141365b6cc133651a0f",
+      "baseCommit": "8332a2b590560c9ed9eefcec38c4699a04fd6332",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7929,19 +7926,16 @@
         "REQUIREMENTS_MATRIX.md",
         "RESUME_PROMPT.txt",
         "START_HERE.md",
-        "apps/api/src/content-calendar.ts",
-        "apps/api/src/platform-admin.ts",
-        "apps/api/src/platform-operations.ts",
-        "apps/web/app/content-calendar-helpers.ts",
-        "apps/web/app/content-calendar-panel.tsx",
-        "apps/web/app/content-workspace.tsx",
-        "apps/web/app/globals.css",
-        "apps/web/app/media-workspace.tsx",
-        "apps/web/app/render-text-warnings.ts",
+        "apps/api/src/common.ts",
+        "apps/web/app/auth-ui.tsx",
+        "apps/web/app/page.tsx",
+        "apps/web/app/platform-access.tsx",
+        "apps/web/app/platform-operations-model.ts",
+        "apps/web/app/platform-operations.module.css",
+        "apps/web/app/platform-operations.tsx",
+        "apps/web/app/workspace.tsx",
         "docs/ACTIVE_HANDOFF.md",
         "docs/CHANGELOG.md",
-        "docs/CJK_RENDERING.md",
-        "docs/CONTENT_CALENDAR.md",
         "docs/HANDOFF.md",
         "docs/PLATFORM_ADMIN.md",
         "docs/PROJECT_STATUS.md",
@@ -7950,28 +7944,16 @@
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/VIDEO_PIPELINE.md",
-        "docs/qa/admin01b-evidence.json",
-        "docs/qa/content01b-evidence.json",
-        "docs/qa/editor01as-evidence.json",
+        "docs/qa/admin01c-evidence.json",
         "docs/qa/integration01f-evidence.json",
-        "packages/core/content-calendar.ts",
-        "packages/core/platform-operations.ts",
-        "packages/core/render-cjk.ts",
         "scripts/verify-local.mjs",
-        "scripts/verify-upgrade.mjs",
-        "tests/content-calendar-ui.test.ts",
-        "tests/content-calendar.test.ts",
         "tests/integration/platform-operations.test.ts",
-        "tests/platform-operations.test.ts",
-        "tests/render-text-warnings.test.ts",
-        "tests/support/platform-operations-clock.cjs",
-        "tests/ui/content-calendar.spec.ts",
-        "tests/ui/render-text-warnings.spec.ts"
+        "tests/platform-operations-ui.test.ts",
+        "tests/ui/platform-operations.spec.ts"
       ],
-      "evidence": "docs/qa/integration01f-evidence.json",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration01f-final-ci-receipt.json",
-      "previousPush": "203f82dfebadc8134c5edb240885e0a80615b312"
+      "evidence": "docs/qa/admin01c-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01c-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01c-final-ci-receipt.json"
     }
   },
   "credentialsIncluded": false,
@@ -8091,8 +8073,8 @@
       "id": "ADMIN-01",
       "state": "ready_for_local_work",
       "title": "Platform administration and support",
-      "completedIncrement": "ADMIN-01A summary and credit authority plus ADMIN-01B read-only health, queues, spend and audit API. Verified platform operations UI and broader management remain.",
-      "currentEvidence": "docs/qa/integration01f-evidence.json"
+      "completedIncrement": "ADMIN-01A overview, ADMIN-01B operations API and ADMIN-01C read-only operations dashboard. The organization and user directory and management tools remain.",
+      "currentEvidence": "docs/qa/admin01c-evidence.json"
     },
     {
       "id": "CONTENT-01",
@@ -8470,14 +8452,23 @@
     },
     {
       "id": "INTEGRATION-01F",
-      "state": "awaiting_exact_ci",
+      "state": "completed_published_exact_ci_verified_package_receipt_paired",
       "title": "Platform operations, workspace calendar and render warnings",
-      "nextAction": "Match integration01f-final-ci-receipt.json to the main commit and source ZIP. After all three jobs pass, check open PRs and worktrees before starting the read-only Platform Operations UI. Restrict it to verified platform administrators and test denied roles, redaction, retry, filters and unknown costs.",
+      "nextAction": "Closed by #367 and the paired receipt. Continue with ADMIN-01C.",
       "scope": "ADMIN-01B adds read-only platform health, job queues, AI costs and redacted audit records for verified platform administrators. CONTENT-01B brings a filterable, paginated calendar and revision-aware readiness to the workspace. EDITOR-01AT identifies unsupported CJK character variants in Video studio before a render can be submitted.",
       "currentEvidence": "docs/qa/integration01f-evidence.json"
+    },
+    {
+      "id": "ADMIN-01C",
+      "title": "Read-only Platform operations dashboard",
+      "state": "awaiting_exact_ci",
+      "nextAction": "Match admin01c-final-ci-receipt.json to main and the source ZIP. After exact CI passes, check open PRs and worktrees, then add the platform organization and user directory using the existing read-only overview endpoints. Retain platform authority and test search, pagination and redaction.",
+      "currentEvidence": "docs/qa/admin01c-evidence.json",
+      "scope": "Verified platform administrators can open Platform operations to inspect service and worker health, queues, provider history, estimated AI spend and audit metadata across workspaces. The screen supports five job domains, stalled and status filters, UTC dates, organization and actor IDs, action prefixes, pagination and retry."
     }
   ],
   "lastChanges": [
+    "2026-12-16 ADMIN-01C. Verified platform administrators can open Platform operations to inspect service and worker health, queues, provider history, estimated AI spend and audit metadata across workspaces. The screen supports five job domains, stalled and status filters, UTC dates, organization and actor IDs, action prefixes, pagination and retry. Workspace roles alone cannot grant platform access. Every read still uses the server guard. Changing filters discards earlier results. An expired or denied session clears the panel. Unpriced usage stays unknown, and raw errors, prompts and audit details stay hidden.",
     "2026-12-15 INTEGRATION-01F. The first main push [203f82d, run #366](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49597314684) merged PRs #21 and #22. An extra local upgrade check exposed a timezone error in PGlite. Both disposable database sessions now use UTC. The 26 migrations, seven research records and immutable credit checks passed in the workstation timezone, UTC, Pacific/Kiritimati and America/Los_Angeles. The final receipt identifies the follow-up commit and its own CI.",
     "2026-12-15 INTEGRATION-01F. ADMIN-01B adds read-only platform health, job queues, AI costs and redacted audit records for verified platform administrators. CONTENT-01B brings a filterable, paginated calendar and revision-aware readiness to the workspace. EDITOR-01AT identifies unsupported CJK character variants in Video studio before a render can be submitted. Local checks passed for 15 focused unit and database cases, two HTTP cases and three browser cases. Prisma generation, API and web builds, formatting and both dependency audits passed. See docs/qa/integration01f-evidence.json and the paired external receipt for exact main CI. CI uses disposable fixtures. Live providers, real devices, deployment and full product acceptance remain open.",
     "2026-12-15 EDITOR-01AS. A two-second test video places an alternate glyph beside a declared default glyph for U+FE00 and U+E0100. Each pair switches to its plain text control. All 16 decoded frames must match the expected captions or gaps. Production still rejects variation sequences. AR passed #360. Check AS external receipt for final CI.",
@@ -8674,10 +8665,50 @@
     "prisma/migrations/202610180002_research_insight/migration.sql": "d2a34db75ff259354558fb777a55801ca37ebfd8221c67ce65b5be59501c0b57",
     "prisma/migrations/202610310001_workspace_settings_revision/migration.sql": "138149c9a946a6580db74b53f0c04ee131fd2de6dade526cd2d31c0ae8ee36ae"
   },
-  "checkpointVerificationEvidence": "docs/qa/integration01f-evidence.json",
+  "checkpointVerificationEvidence": "docs/qa/admin01c-evidence.json",
   "latestStatus": {
-    "taskId": "INTEGRATION-01F",
+    "taskId": "ADMIN-01C",
     "status": "awaiting_exact_ci",
+    "changedPaths": [
+      "AGENTS.md",
+      "CHECKPOINT_MANIFEST.json",
+      "PROJECT_CHECKPOINT.json",
+      "PROJECT_STATUS.md",
+      "REQUIREMENTS_MATRIX.md",
+      "RESUME_PROMPT.txt",
+      "START_HERE.md",
+      "apps/api/src/common.ts",
+      "apps/web/app/auth-ui.tsx",
+      "apps/web/app/page.tsx",
+      "apps/web/app/platform-access.tsx",
+      "apps/web/app/platform-operations-model.ts",
+      "apps/web/app/platform-operations.module.css",
+      "apps/web/app/platform-operations.tsx",
+      "apps/web/app/workspace.tsx",
+      "docs/ACTIVE_HANDOFF.md",
+      "docs/CHANGELOG.md",
+      "docs/HANDOFF.md",
+      "docs/PLATFORM_ADMIN.md",
+      "docs/PROJECT_STATUS.md",
+      "docs/REQUIREMENTS_MATRIX.md",
+      "docs/RESUME_CONTEXT.md",
+      "docs/SESSION_LOG.md",
+      "docs/TASK_BOARD.md",
+      "docs/VERIFICATION_REPORT.md",
+      "docs/qa/admin01c-evidence.json",
+      "docs/qa/integration01f-evidence.json",
+      "scripts/verify-local.mjs",
+      "tests/integration/platform-operations.test.ts",
+      "tests/platform-operations-ui.test.ts",
+      "tests/ui/platform-operations.spec.ts"
+    ],
+    "nextAction": "Match admin01c-final-ci-receipt.json to main and the source ZIP. After exact CI passes, check open PRs and worktrees, then add the platform organization and user directory using the existing read-only overview endpoints. Retain platform authority and test search, pagination and redaction."
+  },
+  "previousLatestStatus": {
+    "taskId": "INTEGRATION-01F",
+    "status": "completed_published_exact_ci_verified_package_receipt_paired",
+    "evidence": "docs/qa/integration01f-evidence.json",
+    "commit": "8332a2b590560c9ed9eefcec38c4699a04fd6332",
     "changedPaths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -8725,573 +8756,11 @@
       "tests/support/platform-operations-clock.cjs",
       "tests/ui/content-calendar.spec.ts",
       "tests/ui/render-text-warnings.spec.ts"
-    ],
-    "nextAction": "Match integration01f-final-ci-receipt.json to the main commit and source ZIP. After all three jobs pass, check open PRs and worktrees before starting the read-only Platform Operations UI. Restrict it to verified platform administrators and test denied roles, redaction, retry, filters and unknown costs."
-  },
-  "previousLatestStatus": {
-    "taskId": "EDITOR-01AG",
-    "status": "continuity_ci_verified_final_commit_ci_pending",
-    "baseCommit": "8a2eff7b42fe83cde2cac92eb77ac53213536d8e",
-    "changedPaths": [
-      "AGENTS.md",
-      "START_HERE.md",
-      "PROJECT_CHECKPOINT.json",
-      "PROJECT_STATUS.md",
-      "REQUIREMENTS_MATRIX.md",
-      "docs/ACTIVE_HANDOFF.md",
-      "docs/CHANGELOG.md",
-      "docs/HANDOFF.md",
-      "docs/PROJECT_STATUS.md",
-      "docs/REQUIREMENTS_MATRIX.md",
-      "docs/RESUME_CONTEXT.md",
-      "docs/SESSION_LOG.md",
-      "docs/TASK_BOARD.md",
-      "docs/VERIFICATION_REPORT.md",
-      "docs/VIDEO_PIPELINE.md",
-      "docs/qa/editor01ag-evidence.json",
-      "CHECKPOINT_MANIFEST.json"
-    ],
-    "localVerification": {
-      "webProductionBuild": true,
-      "apiProductionBuild": true,
-      "focusedSceneOrderUnits": "6/6 passed (3 autosave eligibility, 3 scene-order helper)",
-      "formatting": "CSS Prettier, git diff --check and Playwright media test discovery pass. The component file is not file-wide reformatted because that would add unrelated style churn; changed code was reviewed in the local diff.",
-      "ownedBrowserVerifier": "The standard Windows media verifier stops before browser assertions at Fontconfig/FFmpeg setup. A separate focused local browser reproduction exercised reorder, save/reopen and the 320px overflow check, then stopped at render with a generic worker error under local Redis 3.0.504; no complete media browser pass is claimed.",
-      "focusedBrowserReproduction": "Pointer tracing reproduced pointer/mouse events without native dragstart/drop and exposed a prefixed DOM ID versus raw scene UUID mismatch. After the pointer fallback/ID fix, reorder, save/reopen and the 320px overflow assertion advanced; the later render did not complete in this local Redis environment.",
-      "liveProvidersUsed": false,
-      "userServicesOrVolumesUsedAsFixtures": false,
-      "antigravityWorktreesTouched": false,
-      "fullUnitSuite": "Last full local run before three focused autosave cases: 313/437 passed; observed environment failures include configured fonts, FFmpeg librsvg and Python/HarfBuzz."
-    },
-    "exactCi": {
-      "status": "success",
-      "sourceCommit": "8a2eff7b42fe83cde2cac92eb77ac53213536d8e",
-      "sourceTree": "2b13b2727e7b585401b1b7f4763a853c37d916c1",
-      "runId": 46522298417,
-      "runNumber": 288,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46522298417",
-      "startedAtUtc": "2026-11-30T21:58:36Z",
-      "completedAtUtc": "2026-11-30T22:17:09Z",
-      "duration": "18m 33s",
-      "allThreeJobsAndEveryRequiredStepPassed": true,
-      "requiredSteps": 41,
-      "jobs": [
-        {
-          "name": "Native populated upgrade and migration recovery",
-          "id": 142214025699,
-          "requiredSteps": 11,
-          "conclusion": "success",
-          "allStepsSucceeded": true
-        },
-        {
-          "name": "Disposable Compose and native restore",
-          "id": 142214025800,
-          "requiredSteps": 8,
-          "conclusion": "success",
-          "allStepsSucceeded": true
-        },
-        {
-          "name": "Native application verification",
-          "id": 142214025239,
-          "requiredSteps": 22,
-          "conclusion": "success",
-          "allStepsSucceeded": true,
-          "changedStep": "Verify native application flows",
-          "changedStepConclusion": "success"
-        }
-      ],
-      "artifacts": [
-        {
-          "name": "browser-evidence",
-          "id": 15429630695,
-          "sizeDisplayed": "15 MB",
-          "digest": "sha256:b627e1a9be4c0cfe01300478f51caa68f781252f24159ef9c620c2b183b878fc",
-          "bytesInspected": false
-        },
-        {
-          "name": "compose-evidence",
-          "id": 15428228942,
-          "sizeDisplayed": "16.5 KB",
-          "digest": "sha256:85b7cc3432700a5cebe88b5fdca32358479bf550ce0938c342c5d445596fad6b",
-          "bytesInspected": false
-        },
-        {
-          "name": "native-upgrade-evidence",
-          "id": 15427603065,
-          "sizeDisplayed": "934 Bytes",
-          "digest": "sha256:e8b476d4c0ac6ea605efb46bb625f8abd33ec3e088a5c8238a92ffcd68c712d2",
-          "bytesInspected": false
-        },
-        {
-          "name": "postgres-pitr-evidence",
-          "id": 15427608020,
-          "sizeDisplayed": "2.95 KB",
-          "digest": "sha256:c07e76bbf64f64aba0505b296ef1d87b08ba6bd74c140af3c0c36a49a5137680",
-          "bytesInspected": false
-        }
-      ],
-      "artifactBytesAndReportsInspected": false,
-      "artifactInspectionLimit": "GitHub Actions public pages provided job-step conclusions, artifact names, IDs, displayed sizes and SHA-256 digests. Artifact bytes and embedded reports were not downloaded or inspected; no restricted-route bypass was used."
-    },
-    "publication": {
-      "status": "continuity_ci_verified_final_commit_ci_pending",
-      "exactCi": null,
-      "sourcePackage": {
-        "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01ag-final-v2.zip",
-        "status": "created_before_publication_pending_exact_commit_ci"
-      },
-      "finalReceipt": {
-        "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/editor01ag-final-ci-receipt-v2.json",
-        "status": "pending_exact_final_commit_ci"
-      },
-      "attempts": [
-        {
-          "runId": 46491904129,
-          "runNumber": 285,
-          "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46491904129",
-          "sourceCommit": "51bc2b95a4a466a95d140d2512407fd1dd200064",
-          "sourceTree": "ff8bd0a7f0dba88a63c9ac93ae500163c50cbd5a",
-          "conclusion": "failure",
-          "jobs": [
-            {
-              "name": "Native populated upgrade and migration recovery",
-              "steps": 11,
-              "conclusion": "success"
-            },
-            {
-              "name": "Disposable Compose and native restore",
-              "steps": 8,
-              "conclusion": "success"
-            },
-            {
-              "id": 142106410765,
-              "name": "Native application verification",
-              "steps": 22,
-              "conclusion": "failure",
-              "failedStep": "Verify native application flows",
-              "browser": {
-                "passed": 73,
-                "failed": 1
-              },
-              "failedAssertion": "tests/ui/media.spec.ts:195 expected the first scene purpose to be Introduce the brand after the first drag"
-            }
-          ],
-          "failureDetail": "User-provided GitHub screenshot shows the first scene reorder assertion failed after the drag; the browser suite reports 73 passed and 1 failed.",
-          "jobLogs": {
-            "httpStatus": 403,
-            "downloaded": false,
-            "alternateRouteUsed": false,
-            "userScreenshotProvided": true
-          },
-          "artifacts": [],
-          "sourcePackage": {
-            "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01ag-attempt2.zip",
-            "bytes": 16647255,
-            "sha256": "f5b5b96894e40a10453d2bd057a232799b18a56173c86abab5a933bb60e4dbd4",
-            "zipEntries": 749,
-            "crcCheck": "PASS"
-          }
-        }
-      ],
-      "continuityCi": {
-        "status": "success",
-        "sourceCommit": "8a2eff7b42fe83cde2cac92eb77ac53213536d8e",
-        "sourceTree": "2b13b2727e7b585401b1b7f4763a853c37d916c1",
-        "runId": 46522298417,
-        "runNumber": 288,
-        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46522298417",
-        "startedAtUtc": "2026-11-30T21:58:36Z",
-        "completedAtUtc": "2026-11-30T22:17:09Z",
-        "duration": "18m 33s",
-        "allThreeJobsAndEveryRequiredStepPassed": true,
-        "requiredSteps": 41,
-        "jobs": [
-          {
-            "name": "Native populated upgrade and migration recovery",
-            "id": 142214025699,
-            "requiredSteps": 11,
-            "conclusion": "success",
-            "allStepsSucceeded": true
-          },
-          {
-            "name": "Disposable Compose and native restore",
-            "id": 142214025800,
-            "requiredSteps": 8,
-            "conclusion": "success",
-            "allStepsSucceeded": true
-          },
-          {
-            "name": "Native application verification",
-            "id": 142214025239,
-            "requiredSteps": 22,
-            "conclusion": "success",
-            "allStepsSucceeded": true,
-            "changedStep": "Verify native application flows",
-            "changedStepConclusion": "success"
-          }
-        ],
-        "artifacts": [
-          {
-            "name": "browser-evidence",
-            "id": 15429630695,
-            "sizeDisplayed": "15 MB",
-            "digest": "sha256:b627e1a9be4c0cfe01300478f51caa68f781252f24159ef9c620c2b183b878fc",
-            "bytesInspected": false
-          },
-          {
-            "name": "compose-evidence",
-            "id": 15428228942,
-            "sizeDisplayed": "16.5 KB",
-            "digest": "sha256:85b7cc3432700a5cebe88b5fdca32358479bf550ce0938c342c5d445596fad6b",
-            "bytesInspected": false
-          },
-          {
-            "name": "native-upgrade-evidence",
-            "id": 15427603065,
-            "sizeDisplayed": "934 Bytes",
-            "digest": "sha256:e8b476d4c0ac6ea605efb46bb625f8abd33ec3e088a5c8238a92ffcd68c712d2",
-            "bytesInspected": false
-          },
-          {
-            "name": "postgres-pitr-evidence",
-            "id": 15427608020,
-            "sizeDisplayed": "2.95 KB",
-            "digest": "sha256:c07e76bbf64f64aba0505b296ef1d87b08ba6bd74c140af3c0c36a49a5137680",
-            "bytesInspected": false
-          }
-        ],
-        "artifactBytesAndReportsInspected": false,
-        "artifactInspectionLimit": "GitHub Actions public pages provided job-step conclusions, artifact names, IDs, displayed sizes and SHA-256 digests. Artifact bytes and embedded reports were not downloaded or inspected; no restricted-route bypass was used."
-      }
-    },
-    "nextAction": "Build the refreshed portable source ZIP from this reconciled checkpoint, publish it, then inspect all three jobs and every required step on the new exact commit CI. Pair its final receipt after success; next review existing Sinhala/Indic joiner and word-break coverage before adding only missing render acceptance.",
-    "ciAttempts": [
-      {
-        "runId": 46487114152,
-        "runNumber": 284,
-        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46487114152",
-        "sourceCommit": "6b5859a01052624fd14a7dbcfddc730e38e72e3e",
-        "sourceTree": "5a7e5a86d2872200a1f0ac1cddd4bb7789aef938",
-        "createdAtUtc": "2026-11-30T18:41:47Z",
-        "completedAtUtc": "2026-11-30T18:57:11Z",
-        "conclusion": "failure",
-        "jobs": [
-          {
-            "id": 142089536428,
-            "name": "Native populated upgrade and migration recovery",
-            "steps": 11,
-            "conclusion": "success"
-          },
-          {
-            "id": 142089536296,
-            "name": "Disposable Compose and native restore",
-            "steps": 8,
-            "conclusion": "success"
-          },
-          {
-            "id": 142089535772,
-            "name": "Native application verification",
-            "steps": 22,
-            "conclusion": "failure",
-            "failedStep": "Verify native application flows"
-          }
-        ],
-        "failureDetail": "Workflow annotation only reports process exit code 1; exact failing browser assertion is unknown.",
-        "jobLogs": {
-          "httpStatus": 403,
-          "downloaded": false,
-          "alternateRouteUsed": false
-        },
-        "artifacts": [
-          {
-            "name": "compose-evidence",
-            "id": 15412055684,
-            "sizeBytes": 16955,
-            "digest": "sha256:f607dfd8b1a57671b30bb5ed1db7e6771eb5d6bbff781e2c0a86f0fa9e6b2dec",
-            "bytesInspected": false
-          },
-          {
-            "name": "browser-evidence",
-            "id": 15411487129,
-            "sizeBytes": 14194292,
-            "digest": "sha256:041611e56b01c84702eb576bb7f80131b17ab25beead722c04552f6cadc44f8e",
-            "bytesInspected": false
-          },
-          {
-            "name": "postgres-pitr-evidence",
-            "id": 15410272703,
-            "sizeBytes": 3019,
-            "digest": "sha256:7bec930ef7324d310cba716bd9147df75d21e2b0c93ac5444d7492c35fe9e7c0",
-            "bytesInspected": false
-          },
-          {
-            "name": "native-upgrade-evidence",
-            "id": 15410033142,
-            "sizeBytes": 934,
-            "digest": "sha256:9206c85b85742349ac644446dc8c694d014125f59bab8157aeb618c6d02b780c",
-            "bytesInspected": false
-          }
-        ],
-        "sourcePackage": {
-          "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01ag-attempt1.zip",
-          "bytes": 16641892,
-          "sha256": "14a85da0828e0b822e0c0e1c234f2f9756d4459f9441affe05dd3905201a8259",
-          "zipEntries": 749,
-          "crcCheck": "PASS"
-        }
-      },
-      {
-        "runId": 46491904129,
-        "runNumber": 285,
-        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46491904129",
-        "sourceCommit": "51bc2b95a4a466a95d140d2512407fd1dd200064",
-        "sourceTree": "ff8bd0a7f0dba88a63c9ac93ae500163c50cbd5a",
-        "conclusion": "failure",
-        "jobs": [
-          {
-            "name": "Native populated upgrade and migration recovery",
-            "steps": 11,
-            "conclusion": "success"
-          },
-          {
-            "name": "Disposable Compose and native restore",
-            "steps": 8,
-            "conclusion": "success"
-          },
-          {
-            "id": 142106410765,
-            "name": "Native application verification",
-            "steps": 22,
-            "conclusion": "failure",
-            "failedStep": "Verify native application flows",
-            "browser": {
-              "passed": 73,
-              "failed": 1
-            },
-            "failedAssertion": "tests/ui/media.spec.ts:195 expected the first scene purpose to be Introduce the brand after the first drag"
-          }
-        ],
-        "failureDetail": "User-provided GitHub screenshot shows the first scene reorder assertion failed after the drag; the browser suite reports 73 passed and 1 failed.",
-        "jobLogs": {
-          "httpStatus": 403,
-          "downloaded": false,
-          "alternateRouteUsed": false,
-          "userScreenshotProvided": true
-        },
-        "artifacts": [],
-        "sourcePackage": {
-          "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01ag-attempt2.zip",
-          "bytes": 16647255,
-          "sha256": "f5b5b96894e40a10453d2bd057a232799b18a56173c86abab5a933bb60e4dbd4",
-          "zipEntries": 749,
-          "crcCheck": "PASS"
-        }
-      },
-      {
-        "runId": 46501801211,
-        "runNumber": 286,
-        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46501801211",
-        "sourceCommit": "0477b221013324d28e417355bccc7c131dcffaad",
-        "sourceTree": "f2b0760bd487be7fc0b7d82738e4623ccb30c8fc",
-        "createdAtUtc": "2026-11-30T20:02:43Z",
-        "completedAtUtc": "2026-11-30T20:18:22Z",
-        "conclusion": "failure",
-        "jobs": [
-          {
-            "id": 142141492500,
-            "name": "Native populated upgrade and migration recovery",
-            "steps": 11,
-            "conclusion": "success"
-          },
-          {
-            "id": 142141492933,
-            "name": "Disposable Compose and native restore",
-            "steps": 8,
-            "conclusion": "success"
-          },
-          {
-            "id": 142141492052,
-            "name": "Native application verification",
-            "steps": 22,
-            "conclusion": "failure",
-            "failedStep": "Verify native application flows"
-          }
-        ],
-        "failureDetail": "GitHub Actions run/job metadata identifies the failed step but not the failing browser assertion; the official logs route returned HTTP 403.",
-        "jobLogs": {
-          "httpStatus": 403,
-          "downloaded": false,
-          "alternateRouteUsed": false
-        },
-        "artifacts": [
-          {
-            "name": "browser-evidence",
-            "id": 15420210784,
-            "sizeBytes": 14189880,
-            "digest": "sha256:02d64d88245ec2cae3c4d3b70843e7f0ad545a05a8261f7756fb9817499fcf9f",
-            "bytesInspected": false
-          },
-          {
-            "name": "native-upgrade-evidence",
-            "id": 15419181211,
-            "sizeBytes": 935,
-            "digest": "sha256:e7f049662ffcbee9588737c320a59915ef6d1782d96d05e23e1a81257550dc2e",
-            "bytesInspected": false
-          },
-          {
-            "name": "postgres-pitr-evidence",
-            "id": 15418676905,
-            "sizeBytes": 3017,
-            "digest": "sha256:33010aebd1e02976296b380d9abded3b16e0f041a10e092e22e6ab6a79fa0f17",
-            "bytesInspected": false
-          },
-          {
-            "name": "compose-evidence",
-            "id": 15418519902,
-            "sizeBytes": 16948,
-            "digest": "sha256:d7b8e83ecd6b4a195ed05721dc3623bc0fec66698ea0402d6494d59084f8599d",
-            "bytesInspected": false
-          }
-        ]
-      },
-      {
-        "runId": 46517681126,
-        "runNumber": 287,
-        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46517681126",
-        "sourceCommit": "4736df3ef858b197cd77b4e1a19cd29c53527a11",
-        "sourceTree": "5685e5db7a5572e1d970c9128ad74ebae65ad16e",
-        "createdAtUtc": "2026-11-30T21:31:46Z",
-        "completedAtUtc": "2026-11-30T21:50:02Z",
-        "conclusion": "success",
-        "jobs": [
-          {
-            "id": 142197607850,
-            "name": "Native application verification",
-            "steps": 22,
-            "conclusion": "success"
-          },
-          {
-            "id": 142197607320,
-            "name": "Native populated upgrade and migration recovery",
-            "steps": 11,
-            "conclusion": "success"
-          },
-          {
-            "id": 142197607904,
-            "name": "Disposable Compose and native restore",
-            "steps": 8,
-            "conclusion": "success"
-          }
-        ],
-        "artifacts": [
-          {
-            "name": "native-upgrade-evidence",
-            "id": 15426490007,
-            "sizeBytes": 933,
-            "digest": "sha256:75e2c4b298fcc6935ffd194ea4344034fd0d25c12d4c1d998dc81a1f49a96011",
-            "bytesInspected": false
-          },
-          {
-            "name": "compose-evidence",
-            "id": 15426274651,
-            "sizeBytes": 16949,
-            "digest": "sha256:fe24e20afdc443df7fa6411f0b2b6a9247819c0fef34cf8bc79f8b8adb5be2ba",
-            "bytesInspected": false
-          },
-          {
-            "name": "browser-evidence",
-            "id": 15425629316,
-            "sizeBytes": 15725623,
-            "digest": "sha256:174b5e1500f7141fc7f663a092251839c9f6c16f1ea65cf77089019743df3c8f",
-            "bytesInspected": false
-          },
-          {
-            "name": "postgres-pitr-evidence",
-            "id": 15424039434,
-            "sizeBytes": 3017,
-            "digest": "sha256:7691dc3e469f16422538336fddea7736a725b86633c3e04a4f91404d741e216d",
-            "bytesInspected": false
-          }
-        ],
-        "artifactBytesInspected": false
-      },
-      {
-        "status": "success",
-        "sourceCommit": "8a2eff7b42fe83cde2cac92eb77ac53213536d8e",
-        "sourceTree": "2b13b2727e7b585401b1b7f4763a853c37d916c1",
-        "runId": 46522298417,
-        "runNumber": 288,
-        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46522298417",
-        "startedAtUtc": "2026-11-30T21:58:36Z",
-        "completedAtUtc": "2026-11-30T22:17:09Z",
-        "duration": "18m 33s",
-        "allThreeJobsAndEveryRequiredStepPassed": true,
-        "requiredSteps": 41,
-        "jobs": [
-          {
-            "name": "Native populated upgrade and migration recovery",
-            "id": 142214025699,
-            "requiredSteps": 11,
-            "conclusion": "success",
-            "allStepsSucceeded": true
-          },
-          {
-            "name": "Disposable Compose and native restore",
-            "id": 142214025800,
-            "requiredSteps": 8,
-            "conclusion": "success",
-            "allStepsSucceeded": true
-          },
-          {
-            "name": "Native application verification",
-            "id": 142214025239,
-            "requiredSteps": 22,
-            "conclusion": "success",
-            "allStepsSucceeded": true,
-            "changedStep": "Verify native application flows",
-            "changedStepConclusion": "success"
-          }
-        ],
-        "artifacts": [
-          {
-            "name": "browser-evidence",
-            "id": 15429630695,
-            "sizeDisplayed": "15 MB",
-            "digest": "sha256:b627e1a9be4c0cfe01300478f51caa68f781252f24159ef9c620c2b183b878fc",
-            "bytesInspected": false
-          },
-          {
-            "name": "compose-evidence",
-            "id": 15428228942,
-            "sizeDisplayed": "16.5 KB",
-            "digest": "sha256:85b7cc3432700a5cebe88b5fdca32358479bf550ce0938c342c5d445596fad6b",
-            "bytesInspected": false
-          },
-          {
-            "name": "native-upgrade-evidence",
-            "id": 15427603065,
-            "sizeDisplayed": "934 Bytes",
-            "digest": "sha256:e8b476d4c0ac6ea605efb46bb625f8abd33ec3e088a5c8238a92ffcd68c712d2",
-            "bytesInspected": false
-          },
-          {
-            "name": "postgres-pitr-evidence",
-            "id": 15427608020,
-            "sizeDisplayed": "2.95 KB",
-            "digest": "sha256:c07e76bbf64f64aba0505b296ef1d87b08ba6bd74c140af3c0c36a49a5137680",
-            "bytesInspected": false
-          }
-        ],
-        "artifactBytesAndReportsInspected": false,
-        "artifactInspectionLimit": "GitHub Actions public pages provided job-step conclusions, artifact names, IDs, displayed sizes and SHA-256 digests. Artifact bytes and embedded reports were not downloaded or inspected; no restricted-route bypass was used.",
-        "createdAtUtc": "2026-11-30T21:58:36Z",
-        "conclusion": "success"
-      }
     ]
   },
   "activeTask": {
-    "id": "INTEGRATION-01F",
-    "title": "Platform operations, workspace calendar and render warnings",
+    "id": "ADMIN-01C",
+    "title": "Read-only Platform operations dashboard",
     "status": "awaiting_exact_ci"
   },
   "workspaceRecovery": {
@@ -9305,9 +8774,9 @@
     "evidence": "docs/qa/policy01b-evidence-source-evidence.json"
   },
   "pendingPublication": {
-    "taskId": "INTEGRATION-01F",
+    "taskId": "ADMIN-01C",
     "status": "awaiting_exact_ci",
-    "baseCommit": "64eb60307de81db06e818141365b6cc133651a0f",
+    "baseCommit": "8332a2b590560c9ed9eefcec38c4699a04fd6332",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -9316,19 +8785,16 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
-      "apps/api/src/content-calendar.ts",
-      "apps/api/src/platform-admin.ts",
-      "apps/api/src/platform-operations.ts",
-      "apps/web/app/content-calendar-helpers.ts",
-      "apps/web/app/content-calendar-panel.tsx",
-      "apps/web/app/content-workspace.tsx",
-      "apps/web/app/globals.css",
-      "apps/web/app/media-workspace.tsx",
-      "apps/web/app/render-text-warnings.ts",
+      "apps/api/src/common.ts",
+      "apps/web/app/auth-ui.tsx",
+      "apps/web/app/page.tsx",
+      "apps/web/app/platform-access.tsx",
+      "apps/web/app/platform-operations-model.ts",
+      "apps/web/app/platform-operations.module.css",
+      "apps/web/app/platform-operations.tsx",
+      "apps/web/app/workspace.tsx",
       "docs/ACTIVE_HANDOFF.md",
       "docs/CHANGELOG.md",
-      "docs/CJK_RENDERING.md",
-      "docs/CONTENT_CALENDAR.md",
       "docs/HANDOFF.md",
       "docs/PLATFORM_ADMIN.md",
       "docs/PROJECT_STATUS.md",
@@ -9337,28 +8803,16 @@
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/VIDEO_PIPELINE.md",
-      "docs/qa/admin01b-evidence.json",
-      "docs/qa/content01b-evidence.json",
-      "docs/qa/editor01as-evidence.json",
+      "docs/qa/admin01c-evidence.json",
       "docs/qa/integration01f-evidence.json",
-      "packages/core/content-calendar.ts",
-      "packages/core/platform-operations.ts",
-      "packages/core/render-cjk.ts",
       "scripts/verify-local.mjs",
-      "scripts/verify-upgrade.mjs",
-      "tests/content-calendar-ui.test.ts",
-      "tests/content-calendar.test.ts",
       "tests/integration/platform-operations.test.ts",
-      "tests/platform-operations.test.ts",
-      "tests/render-text-warnings.test.ts",
-      "tests/support/platform-operations-clock.cjs",
-      "tests/ui/content-calendar.spec.ts",
-      "tests/ui/render-text-warnings.spec.ts"
+      "tests/platform-operations-ui.test.ts",
+      "tests/ui/platform-operations.spec.ts"
     ],
-    "evidence": "docs/qa/integration01f-evidence.json",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration01f-final-ci-receipt.json",
-    "previousPush": "203f82dfebadc8134c5edb240885e0a80615b312"
+    "evidence": "docs/qa/admin01c-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01c-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01c-final-ci-receipt.json"
   },
   "previousNotificationPublication": {
     "taskId": "NOTIFY-01M",
@@ -9879,11 +9333,20 @@
   },
   "publishedIncrement": {
     "taskId": "INTEGRATION-01F",
-    "commit": "203f82dfebadc8134c5edb240885e0a80615b312",
-    "tree": "4e5fa230c953e6cdf34c4cf3fc6f98caa8f09b73",
-    "runId": 49597314684,
-    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49597314684",
-    "stage": "Implementation before local timezone correction. See the final receipt for both runs."
+    "commit": "8332a2b590560c9ed9eefcec38c4699a04fd6332",
+    "tree": "3958f9516a192bc1784159bdd8d205cc6d1011ce",
+    "runId": 49598349980,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49598349980",
+    "status": "completed",
+    "conclusion": "success",
+    "allThreeJobsAndRequiredStepsPassed": true,
+    "results": {
+      "unit": 490,
+      "http": 85,
+      "browser": 88,
+      "recovery": 5
+    },
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration01f-final-ci-receipt.json"
   },
   "social01Evidence": {
     "slice": "SOCIAL-01 local foundation",
@@ -9980,123 +9443,60 @@
   },
   "currentVerification": {
     "schemaVersion": 1,
-    "taskId": "INTEGRATION-01F",
-    "title": "Platform operations, workspace calendar and render warnings",
-    "recordedLocalDate": "2026-12-15",
+    "taskId": "ADMIN-01C",
+    "title": "Read-only Platform operations dashboard",
     "status": "awaiting_exact_ci",
-    "baseCommit": "64eb60307de81db06e818141365b6cc133651a0f",
-    "scope": "ADMIN-01B adds read-only platform health, job queues, AI costs and redacted audit records for verified platform administrators. CONTENT-01B brings a filterable, paginated calendar and revision-aware readiness to the workspace. EDITOR-01AT identifies unsupported CJK character variants in Video studio before a render can be submitted.",
-    "sourcePullRequests": [
-      {
-        "number": 21,
-        "taskId": "ADMIN-01B",
-        "head": "00a8f038393dddc07b367872840a1ab26f1e29af",
-        "mergeCommit": "b79ee20cbdf74c7b6fd500823d4162b7275454a6",
-        "pushRunId": 49393177775,
-        "prRunId": 49394048711
-      },
-      {
-        "number": 22,
-        "taskId": "CONTENT-01B",
-        "head": "392264eec1032040568d1245e4abe1f0f9f1e4d8",
-        "mergeCommit": "d5d1939aa63f8664118b96fa4f0669da4cc116f8",
-        "pushRunId": 49413044638,
-        "prRunId": 49413056448
-      }
-    ],
-    "branchChecks": "Both pushes and both PR checks passed all three jobs. Their evidence describes the branches before integration. Verify the combined main SHA separately.",
+    "recordedLocalDate": "2026-12-16",
+    "baseCommit": "8332a2b590560c9ed9eefcec38c4699a04fd6332",
+    "scope": "Verified platform administrators can open Platform operations to inspect service and worker health, queues, provider history, estimated AI spend and audit metadata across workspaces. The screen supports five job domains, stalled and status filters, UTC dates, organization and actor IDs, action prefixes, pagination and retry.",
     "acceptanceChecks": [
-      "ADMIN-01B. Verified platform access only. Reject writes and redact secrets. Reject unmatched job and audit cursors across all filters. Count unpriced AI events without reporting partial sums as totals.",
-      "CONTENT-01B. Filter, page, recover from failed requests and open content within a workspace. Check mobile reflow, contrast and forced colors. Count current schedules before pagination and require zero publication blockers.",
-      "EDITOR-01AT. List the current scene number and affected on-screen text, caption or cue. Respect cue overrides, order and captions-off exports. Preserve draft text, revision, SRT and server rejection.",
-      "Keep both branch histories, all migrations, the master specification and user data intact. Verify the exact published SHA, required CI steps and source package."
+      "A positive platform access decision gates navigation. Verified owners and admins without platform access and an unverified allowlisted user cannot read operations data.",
+      "A verified platform administrator can use the same view with an analyst membership or no memberships. Each server read still checks authorization. A 401 or 403 clears the view. Platform responses are private and no-store.",
+      "Overview parses the actual health response. Totals distinguish zero, unknown and partially priced usage. Provider history does not trigger a live check.",
+      "Five queues share server statuses. Job and audit requests use inclusive UTC dates, bounded cursor pagination and validated IDs. Changes reset cursors and cancel obsolete requests.",
+      "A delayed result cannot replace the new queue. Retry recovers from an unavailable service. Only GET requests are issued. Raw errors, private prompts, provider request IDs and audit payloads stay hidden."
     ],
     "local": {
-      "unitAndPglitePassed": 15,
-      "httpPassed": 2,
-      "browserPassed": 3,
+      "unitAndPglitePassed": 12,
+      "httpPassed": 1,
+      "browserPassed": 4,
       "fixtureMigrations": 26,
-      "build": "Prisma generation and API and Next.js production builds passed",
+      "build": "Prisma generation, API and Next.js production builds passed",
+      "populatedUpgrade": "npm run verify:upgrade passed on disposable fixtures",
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0,
-      "formatting": "Prettier passed on the implementation changes. The minimal timezone follow-up passed node --check and git diff --check.",
-      "tests": [
-        "node --import tsx --test --test-concurrency=1 tests/platform-operations.test.ts tests/content-calendar.test.ts tests/content-calendar-ui.test.ts tests/render-text-warnings.test.ts",
-        "node --import tsx --test --test-name-pattern=\"CJK variation selectors fail closed\" tests/render-cjk-batch.test.ts",
-        "node scripts/verify-local.mjs --production-web --redis-port=6391 --smtp-port=1026 --skip-recovery --http-spec=platform-operations.test.ts --ui-spec=render-text-warnings.spec.ts",
-        "node scripts/verify-local.mjs --production-web --redis-port=6391 --smtp-port=1026 --skip-recovery --http-spec=platform-operations.test.ts --skip-ui",
-        "node scripts/verify-local.mjs --production-web --redis-port=6391 --smtp-port=1026 --skip-recovery --http-spec=content-calendar.test.ts --ui-spec=content-calendar.spec.ts",
-        "node --import tsx --test --test-concurrency=2 tests/render-cjk-variation-frames.test.ts tests/render-cjk-variation-linebreak.test.ts tests/render-cjk-selector-layout-cache.test.ts",
-        "node --check scripts/verify-upgrade.mjs",
-        "npm run verify:upgrade"
+      "formatting": "Prettier passed on changed code and tests. The verifier syntax and git diff checks passed.",
+      "commands": [
+        "npm run db:generate",
+        "npm run build:api",
+        "npm run build:web",
+        "node --import tsx --test --test-concurrency=1 tests/platform-admin.test.ts tests/platform-operations.test.ts tests/platform-operations-ui.test.ts",
+        "node scripts/verify-local.mjs --production-web --redis-port=6391 --smtp-port=1026 --skip-recovery --http-spec=platform-operations.test.ts --ui-spec=platform-operations.spec.ts",
+        "npm run verify:upgrade",
+        "npm audit --omit=dev --audit-level=moderate",
+        "npm audit --audit-level=moderate"
       ],
-      "environment": "Windows with PGlite, Chrome and isolated Redis 5.0.14.1 on port 6391. BullMQ recommends Redis 6.2 or newer. CI supplies native PostgreSQL and Redis.",
-      "failuresResolved": [
-        "Generate Prisma and compile the API before the service test imports dist.",
-        "The FFmpeg Windows build crashed loading the Linux font for the English fixture. Use the installed Arial file on Windows and keep the Linux drawtext fixture and all media validation.",
-        "A repeated health check caught active workers recovering the test jobs. Preload a clock offset only in the isolated inspector child, keeping the compiled main entrypoint. Check both job IDs, timestamps and stuck flags. The focused HTTP test passed twice after this change.",
-        "Before the fix, PGlite used Etc/GMT-5 on this workstation. The verifier interpreted local timestamps as UTC and discarded seven reviewed records as future evidence. The UTC control passed. Set the timezone only on the two isolated verifier connections. Keep all date, provenance and credit checks."
-      ],
-      "isolation": "Use a unique Redis snapshot filename to prevent reading an existing dump.rdb. Existing services and data were not used as fixtures.",
-      "limitations": "Local Docker engine unavailable and FFmpeg lacks librsvg. Full rendering, native application flows, Compose restore, migration recovery and physical PITR require Linux CI.",
-      "additionalCjkCasesPassed": 5,
-      "upgradeRuns": [
-        {
-          "tz": "workstation default",
-          "passed": true,
-          "migrations": 26,
-          "immutable": true,
-          "research": true,
-          "snapshot": true
-        },
-        {
-          "tz": "UTC",
-          "passed": true,
-          "migrations": 26,
-          "immutable": true,
-          "research": true,
-          "snapshot": true
-        },
-        {
-          "tz": "Pacific/Kiritimati",
-          "passed": true,
-          "migrations": 26,
-          "immutable": true,
-          "research": true,
-          "snapshot": true
-        },
-        {
-          "tz": "America/Los_Angeles",
-          "passed": true,
-          "migrations": 26,
-          "immutable": true,
-          "research": true,
-          "snapshot": true
-        }
-      ]
+      "fixture": "Windows, PGlite, owned Redis on 6391, SMTP on 1026 and Chrome. A random allowlisted UUID is passed to the fixture API and browser test. No deployment credentials or populated services used.",
+      "findings": "The initial browser run exposed an audit count read from the wrong level of the health payload and an ambiguous alert locator. The client now reads queues.auditEventsInWindow. HTTP tests parse the real payload. The retry assertion targets main. All four browser flows passed after correction and again after a singular call label fix and a sidebar visibility check.",
+      "visualReview": "Reviewed the desktop overview and 320px dark audit view. Both mobile views check width. The Jobs control remains visible with emulated forced colors.",
+      "limits": "Docker engine unavailable locally. Full native application, rendering, Compose and physical recovery checks run in Linux CI. Real screen readers and devices remain unverified."
     },
     "previousContinuity": {
-      "taskId": "EDITOR-01AS",
-      "finalCommit": "64eb60307de81db06e818141365b6cc133651a0f",
-      "runId": 49411659874,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49411659874",
+      "taskId": "INTEGRATION-01F",
+      "evidence": "docs/qa/integration01f-evidence.json",
+      "commit": "8332a2b590560c9ed9eefcec38c4699a04fd6332",
+      "runId": 49598349980,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49598349980",
       "conclusion": "success",
       "requiredStepsPassed": 41,
-      "jobsPassed": 3,
-      "testsPassed": {
-        "unit": 480,
-        "http": 84,
-        "browser": 85,
-        "recovery": 5
-      },
-      "sourcePackageSha256": "e61368a70da8a29858c34fb9822813a4037cf7a1c97e69a73eb2ee0ea22790f8",
-      "sourceZipAndExternalReceiptPaired": true
+      "sourcePackageSha256": "fde54f7ca6f79fdd22b980f0ac901cdeeb026fec12291bf571f62ec58f4745cf",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration01f-final-ci-receipt.json"
     },
     "openGates": [
-      "Platform administration UI and management actions",
-      "Broader planning and approval workflows",
-      "Production CJK variant rendering remains disabled",
-      "Real devices, live providers, deployment, production durability and full master acceptance"
+      "Organization and user directory, management and billing investigation tools",
+      "Live provider checks, production alerting and durability targets",
+      "Real assistive technology and physical devices",
+      "Deployment and full master acceptance"
     ],
     "changedPaths": [
       "AGENTS.md",
@@ -10106,19 +9506,16 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
-      "apps/api/src/content-calendar.ts",
-      "apps/api/src/platform-admin.ts",
-      "apps/api/src/platform-operations.ts",
-      "apps/web/app/content-calendar-helpers.ts",
-      "apps/web/app/content-calendar-panel.tsx",
-      "apps/web/app/content-workspace.tsx",
-      "apps/web/app/globals.css",
-      "apps/web/app/media-workspace.tsx",
-      "apps/web/app/render-text-warnings.ts",
+      "apps/api/src/common.ts",
+      "apps/web/app/auth-ui.tsx",
+      "apps/web/app/page.tsx",
+      "apps/web/app/platform-access.tsx",
+      "apps/web/app/platform-operations-model.ts",
+      "apps/web/app/platform-operations.module.css",
+      "apps/web/app/platform-operations.tsx",
+      "apps/web/app/workspace.tsx",
       "docs/ACTIVE_HANDOFF.md",
       "docs/CHANGELOG.md",
-      "docs/CJK_RENDERING.md",
-      "docs/CONTENT_CALENDAR.md",
       "docs/HANDOFF.md",
       "docs/PLATFORM_ADMIN.md",
       "docs/PROJECT_STATUS.md",
@@ -10127,37 +9524,17 @@
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/VIDEO_PIPELINE.md",
-      "docs/qa/admin01b-evidence.json",
-      "docs/qa/content01b-evidence.json",
-      "docs/qa/editor01as-evidence.json",
+      "docs/qa/admin01c-evidence.json",
       "docs/qa/integration01f-evidence.json",
-      "packages/core/content-calendar.ts",
-      "packages/core/platform-operations.ts",
-      "packages/core/render-cjk.ts",
       "scripts/verify-local.mjs",
-      "scripts/verify-upgrade.mjs",
-      "tests/content-calendar-ui.test.ts",
-      "tests/content-calendar.test.ts",
       "tests/integration/platform-operations.test.ts",
-      "tests/platform-operations.test.ts",
-      "tests/render-text-warnings.test.ts",
-      "tests/support/platform-operations-clock.cjs",
-      "tests/ui/content-calendar.spec.ts",
-      "tests/ui/render-text-warnings.spec.ts"
+      "tests/platform-operations-ui.test.ts",
+      "tests/ui/platform-operations.spec.ts"
     ],
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-integration01f-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration01f-final-ci-receipt.json",
-    "nextAction": "Match integration01f-final-ci-receipt.json to the main commit and source ZIP. After all three jobs pass, check open PRs and worktrees before starting the read-only Platform Operations UI. Restrict it to verified platform administrators and test denied roles, redaction, retry, filters and unknown costs.",
-    "implementationPublication": {
-      "taskId": "INTEGRATION-01F",
-      "commit": "203f82dfebadc8134c5edb240885e0a80615b312",
-      "tree": "4e5fa230c953e6cdf34c4cf3fc6f98caa8f09b73",
-      "runId": 49597314684,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49597314684",
-      "stage": "Implementation before local timezone correction. See the final receipt for both runs."
-    },
-    "evidence": "docs/qa/integration01f-evidence.json"
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01c-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01c-final-ci-receipt.json",
+    "nextAction": "Match admin01c-final-ci-receipt.json to main and the source ZIP. After exact CI passes, check open PRs and worktrees, then add the platform organization and user directory using the existing read-only overview endpoints. Retain platform authority and test search, pagination and redaction.",
+    "evidence": "docs/qa/admin01c-evidence.json"
   },
   "social01PolicyReview": {
     "status": "local_verified_not_published",
@@ -10510,6 +9887,7 @@
     "packages/core/platform-operations.ts",
     "packages/core/render-cjk.ts",
     "scripts/verify-local.mjs",
+    "scripts/verify-upgrade.mjs",
     "tests/content-calendar-ui.test.ts",
     "tests/content-calendar.test.ts",
     "tests/integration/platform-operations.test.ts",
@@ -23608,19 +22986,16 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
-    "apps/api/src/content-calendar.ts",
-    "apps/api/src/platform-admin.ts",
-    "apps/api/src/platform-operations.ts",
-    "apps/web/app/content-calendar-helpers.ts",
-    "apps/web/app/content-calendar-panel.tsx",
-    "apps/web/app/content-workspace.tsx",
-    "apps/web/app/globals.css",
-    "apps/web/app/media-workspace.tsx",
-    "apps/web/app/render-text-warnings.ts",
+    "apps/api/src/common.ts",
+    "apps/web/app/auth-ui.tsx",
+    "apps/web/app/page.tsx",
+    "apps/web/app/platform-access.tsx",
+    "apps/web/app/platform-operations-model.ts",
+    "apps/web/app/platform-operations.module.css",
+    "apps/web/app/platform-operations.tsx",
+    "apps/web/app/workspace.tsx",
     "docs/ACTIVE_HANDOFF.md",
     "docs/CHANGELOG.md",
-    "docs/CJK_RENDERING.md",
-    "docs/CONTENT_CALENDAR.md",
     "docs/HANDOFF.md",
     "docs/PLATFORM_ADMIN.md",
     "docs/PROJECT_STATUS.md",
@@ -23629,24 +23004,12 @@
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/VIDEO_PIPELINE.md",
-    "docs/qa/admin01b-evidence.json",
-    "docs/qa/content01b-evidence.json",
-    "docs/qa/editor01as-evidence.json",
+    "docs/qa/admin01c-evidence.json",
     "docs/qa/integration01f-evidence.json",
-    "packages/core/content-calendar.ts",
-    "packages/core/platform-operations.ts",
-    "packages/core/render-cjk.ts",
     "scripts/verify-local.mjs",
-    "scripts/verify-upgrade.mjs",
-    "tests/content-calendar-ui.test.ts",
-    "tests/content-calendar.test.ts",
     "tests/integration/platform-operations.test.ts",
-    "tests/platform-operations.test.ts",
-    "tests/render-text-warnings.test.ts",
-    "tests/support/platform-operations-clock.cjs",
-    "tests/ui/content-calendar.spec.ts",
-    "tests/ui/render-text-warnings.spec.ts"
+    "tests/platform-operations-ui.test.ts",
+    "tests/ui/platform-operations.spec.ts"
   ],
   "secondUx01bPublication": {
     "taskId": "UX-01B",
@@ -25507,16 +24870,11 @@
     }
   },
   "previousVerifiedTask": {
-    "id": "NOTIFY-01L",
-    "status": "ci_verified_integrated",
-    "implementationCommit": "7b08fe33c2bd8efd7f7b06f3fc504ca9aac07205",
-    "publishedCommit": "946d79bdac162b18f2075adbe969b42809843c98",
-    "exactRunId": 43720943323,
-    "evidence": "docs/qa/notify01l-evidence.json",
-    "sourcePackage": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-notify01l-portable-verifier-final.zip",
-    "externalReceipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/notify01l-portable-verifier-final-ci-receipt.json",
-    "allThreeJobsAndRequiredStepsPassed": true,
-    "requiredSteps": 41
+    "id": "INTEGRATION-01F",
+    "status": "completed_published_exact_ci_verified_package_receipt_paired",
+    "commit": "8332a2b590560c9ed9eefcec38c4699a04fd6332",
+    "evidence": "docs/qa/integration01f-evidence.json",
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration01f-final-ci-receipt.json"
   },
   "priorVerificationBeforeNotify01P": {
     "taskId": "NOTIFY-01O",
@@ -28327,7 +27685,7 @@
     "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-integration01c-source.zip",
     "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration01c-final-ci-receipt.json"
   },
-  "lastPublishedCommit": "203f82dfebadc8134c5edb240885e0a80615b312",
+  "lastPublishedCommit": "8332a2b590560c9ed9eefcec38c4699a04fd6332",
   "editor01ao": {
     "implementationCommit": "422fb3c8e3cb6174215167adf743f572c8213c0a",
     "implementationRunId": 49131405740,
@@ -28524,107 +27882,68 @@
     "artifactInspectionGap": "API digests recorded. Direct Compose ZIP API returned HTTP 401. Connector provided a file reference. Artifact bytes and reports uninspected."
   },
   "verification": {
-    "taskId": "INTEGRATION-01F",
+    "taskId": "ADMIN-01C",
     "status": "awaiting_exact_ci",
     "local": {
-      "unitAndPglitePassed": 15,
-      "httpPassed": 2,
-      "browserPassed": 3,
+      "unitAndPglitePassed": 12,
+      "httpPassed": 1,
+      "browserPassed": 4,
       "fixtureMigrations": 26,
-      "build": "Prisma generation and API and Next.js production builds passed",
+      "build": "Prisma generation, API and Next.js production builds passed",
+      "populatedUpgrade": "npm run verify:upgrade passed on disposable fixtures",
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0,
-      "formatting": "Prettier passed on the implementation changes. The minimal timezone follow-up passed node --check and git diff --check.",
-      "tests": [
-        "node --import tsx --test --test-concurrency=1 tests/platform-operations.test.ts tests/content-calendar.test.ts tests/content-calendar-ui.test.ts tests/render-text-warnings.test.ts",
-        "node --import tsx --test --test-name-pattern=\"CJK variation selectors fail closed\" tests/render-cjk-batch.test.ts",
-        "node scripts/verify-local.mjs --production-web --redis-port=6391 --smtp-port=1026 --skip-recovery --http-spec=platform-operations.test.ts --ui-spec=render-text-warnings.spec.ts",
-        "node scripts/verify-local.mjs --production-web --redis-port=6391 --smtp-port=1026 --skip-recovery --http-spec=platform-operations.test.ts --skip-ui",
-        "node scripts/verify-local.mjs --production-web --redis-port=6391 --smtp-port=1026 --skip-recovery --http-spec=content-calendar.test.ts --ui-spec=content-calendar.spec.ts",
-        "node --import tsx --test --test-concurrency=2 tests/render-cjk-variation-frames.test.ts tests/render-cjk-variation-linebreak.test.ts tests/render-cjk-selector-layout-cache.test.ts",
-        "node --check scripts/verify-upgrade.mjs",
-        "npm run verify:upgrade"
+      "formatting": "Prettier passed on changed code and tests. The verifier syntax and git diff checks passed.",
+      "commands": [
+        "npm run db:generate",
+        "npm run build:api",
+        "npm run build:web",
+        "node --import tsx --test --test-concurrency=1 tests/platform-admin.test.ts tests/platform-operations.test.ts tests/platform-operations-ui.test.ts",
+        "node scripts/verify-local.mjs --production-web --redis-port=6391 --smtp-port=1026 --skip-recovery --http-spec=platform-operations.test.ts --ui-spec=platform-operations.spec.ts",
+        "npm run verify:upgrade",
+        "npm audit --omit=dev --audit-level=moderate",
+        "npm audit --audit-level=moderate"
       ],
-      "environment": "Windows with PGlite, Chrome and isolated Redis 5.0.14.1 on port 6391. BullMQ recommends Redis 6.2 or newer. CI supplies native PostgreSQL and Redis.",
-      "failuresResolved": [
-        "Generate Prisma and compile the API before the service test imports dist.",
-        "The FFmpeg Windows build crashed loading the Linux font for the English fixture. Use the installed Arial file on Windows and keep the Linux drawtext fixture and all media validation.",
-        "A repeated health check caught active workers recovering the test jobs. Preload a clock offset only in the isolated inspector child, keeping the compiled main entrypoint. Check both job IDs, timestamps and stuck flags. The focused HTTP test passed twice after this change.",
-        "Before the fix, PGlite used Etc/GMT-5 on this workstation. The verifier interpreted local timestamps as UTC and discarded seven reviewed records as future evidence. The UTC control passed. Set the timezone only on the two isolated verifier connections. Keep all date, provenance and credit checks."
-      ],
-      "isolation": "Use a unique Redis snapshot filename to prevent reading an existing dump.rdb. Existing services and data were not used as fixtures.",
-      "limitations": "Local Docker engine unavailable and FFmpeg lacks librsvg. Full rendering, native application flows, Compose restore, migration recovery and physical PITR require Linux CI.",
-      "additionalCjkCasesPassed": 5,
-      "upgradeRuns": [
-        {
-          "tz": "workstation default",
-          "passed": true,
-          "migrations": 26,
-          "immutable": true,
-          "research": true,
-          "snapshot": true
-        },
-        {
-          "tz": "UTC",
-          "passed": true,
-          "migrations": 26,
-          "immutable": true,
-          "research": true,
-          "snapshot": true
-        },
-        {
-          "tz": "Pacific/Kiritimati",
-          "passed": true,
-          "migrations": 26,
-          "immutable": true,
-          "research": true,
-          "snapshot": true
-        },
-        {
-          "tz": "America/Los_Angeles",
-          "passed": true,
-          "migrations": 26,
-          "immutable": true,
-          "research": true,
-          "snapshot": true
-        }
-      ]
+      "fixture": "Windows, PGlite, owned Redis on 6391, SMTP on 1026 and Chrome. A random allowlisted UUID is passed to the fixture API and browser test. No deployment credentials or populated services used.",
+      "findings": "The initial browser run exposed an audit count read from the wrong level of the health payload and an ambiguous alert locator. The client now reads queues.auditEventsInWindow. HTTP tests parse the real payload. The retry assertion targets main. All four browser flows passed after correction and again after a singular call label fix and a sidebar visibility check.",
+      "visualReview": "Reviewed the desktop overview and 320px dark audit view. Both mobile views check width. The Jobs control remains visible with emulated forced colors.",
+      "limits": "Docker engine unavailable locally. Full native application, rendering, Compose and physical recovery checks run in Linux CI. Real screen readers and devices remain unverified."
     },
-    "evidence": "docs/qa/integration01f-evidence.json"
+    "evidence": "docs/qa/admin01c-evidence.json"
   },
   "lastVerifiedPublication": {
-    "taskId": "EDITOR-01AS",
-    "commit": "64eb60307de81db06e818141365b6cc133651a0f",
-    "tree": "66585a4beb5c2445c29c4104319cd8d834b53c6c",
-    "runId": 49411659874,
-    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49411659874",
+    "taskId": "INTEGRATION-01F",
+    "commit": "8332a2b590560c9ed9eefcec38c4699a04fd6332",
+    "tree": "3958f9516a192bc1784159bdd8d205cc6d1011ce",
+    "runId": 49598349980,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49598349980",
     "status": "completed",
     "conclusion": "success",
     "allThreeJobsAndRequiredStepsPassed": true,
     "results": {
-      "unit": 480,
-      "http": 84,
-      "browser": 85,
+      "unit": 490,
+      "http": 85,
+      "browser": 88,
       "recovery": 5
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/editor01as-final-ci-receipt.json"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration01f-final-ci-receipt.json"
   },
   "recentPublicationClosure": {
-    "taskId": "EDITOR-01AS",
-    "commit": "64eb60307de81db06e818141365b6cc133651a0f",
-    "tree": "66585a4beb5c2445c29c4104319cd8d834b53c6c",
-    "runId": 49411659874,
-    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49411659874",
+    "taskId": "INTEGRATION-01F",
+    "commit": "8332a2b590560c9ed9eefcec38c4699a04fd6332",
+    "tree": "3958f9516a192bc1784159bdd8d205cc6d1011ce",
+    "runId": 49598349980,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49598349980",
     "status": "completed",
     "conclusion": "success",
     "allThreeJobsAndRequiredStepsPassed": true,
     "results": {
-      "unit": 480,
-      "http": 84,
-      "browser": 85,
+      "unit": 490,
+      "http": 85,
+      "browser": 88,
       "recovery": 5
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/editor01as-final-ci-receipt.json"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration01f-final-ci-receipt.json"
   },
   "beforeIntegration01F_publishedIncrement": {
     "taskId": "UX-01C",
@@ -28774,5 +28093,776 @@
     },
     "sourcePackageSha256": "e61368a70da8a29858c34fb9822813a4037cf7a1c97e69a73eb2ee0ea22790f8",
     "evidence": "docs/qa/editor01as-evidence.json"
+  },
+  "beforeAdmin01C_currentVerification": {
+    "schemaVersion": 1,
+    "taskId": "INTEGRATION-01F",
+    "title": "Platform operations, workspace calendar and render warnings",
+    "recordedLocalDate": "2026-12-15",
+    "status": "completed_published_exact_ci_verified_package_receipt_paired",
+    "baseCommit": "64eb60307de81db06e818141365b6cc133651a0f",
+    "scope": "ADMIN-01B adds read-only platform health, job queues, AI costs and redacted audit records for verified platform administrators. CONTENT-01B brings a filterable, paginated calendar and revision-aware readiness to the workspace. EDITOR-01AT identifies unsupported CJK character variants in Video studio before a render can be submitted.",
+    "sourcePullRequests": [
+      {
+        "number": 21,
+        "taskId": "ADMIN-01B",
+        "head": "00a8f038393dddc07b367872840a1ab26f1e29af",
+        "mergeCommit": "b79ee20cbdf74c7b6fd500823d4162b7275454a6",
+        "pushRunId": 49393177775,
+        "prRunId": 49394048711
+      },
+      {
+        "number": 22,
+        "taskId": "CONTENT-01B",
+        "head": "392264eec1032040568d1245e4abe1f0f9f1e4d8",
+        "mergeCommit": "d5d1939aa63f8664118b96fa4f0669da4cc116f8",
+        "pushRunId": 49413044638,
+        "prRunId": 49413056448
+      }
+    ],
+    "branchChecks": "Both pushes and both PR checks passed all three jobs. Their evidence describes the branches before integration. Verify the combined main SHA separately.",
+    "acceptanceChecks": [
+      "ADMIN-01B. Verified platform access only. Reject writes and redact secrets. Reject unmatched job and audit cursors across all filters. Count unpriced AI events without reporting partial sums as totals.",
+      "CONTENT-01B. Filter, page, recover from failed requests and open content within a workspace. Check mobile reflow, contrast and forced colors. Count current schedules before pagination and require zero publication blockers.",
+      "EDITOR-01AT. List the current scene number and affected on-screen text, caption or cue. Respect cue overrides, order and captions-off exports. Preserve draft text, revision, SRT and server rejection.",
+      "Keep both branch histories, all migrations, the master specification and user data intact. Verify the exact published SHA, required CI steps and source package."
+    ],
+    "local": {
+      "unitAndPglitePassed": 15,
+      "httpPassed": 2,
+      "browserPassed": 3,
+      "fixtureMigrations": 26,
+      "build": "Prisma generation and API and Next.js production builds passed",
+      "productionAuditVulnerabilities": 0,
+      "fullAuditVulnerabilities": 0,
+      "formatting": "Prettier passed on the implementation changes. The minimal timezone follow-up passed node --check and git diff --check.",
+      "tests": [
+        "node --import tsx --test --test-concurrency=1 tests/platform-operations.test.ts tests/content-calendar.test.ts tests/content-calendar-ui.test.ts tests/render-text-warnings.test.ts",
+        "node --import tsx --test --test-name-pattern=\"CJK variation selectors fail closed\" tests/render-cjk-batch.test.ts",
+        "node scripts/verify-local.mjs --production-web --redis-port=6391 --smtp-port=1026 --skip-recovery --http-spec=platform-operations.test.ts --ui-spec=render-text-warnings.spec.ts",
+        "node scripts/verify-local.mjs --production-web --redis-port=6391 --smtp-port=1026 --skip-recovery --http-spec=platform-operations.test.ts --skip-ui",
+        "node scripts/verify-local.mjs --production-web --redis-port=6391 --smtp-port=1026 --skip-recovery --http-spec=content-calendar.test.ts --ui-spec=content-calendar.spec.ts",
+        "node --import tsx --test --test-concurrency=2 tests/render-cjk-variation-frames.test.ts tests/render-cjk-variation-linebreak.test.ts tests/render-cjk-selector-layout-cache.test.ts",
+        "node --check scripts/verify-upgrade.mjs",
+        "npm run verify:upgrade"
+      ],
+      "environment": "Windows with PGlite, Chrome and isolated Redis 5.0.14.1 on port 6391. BullMQ recommends Redis 6.2 or newer. CI supplies native PostgreSQL and Redis.",
+      "failuresResolved": [
+        "Generate Prisma and compile the API before the service test imports dist.",
+        "The FFmpeg Windows build crashed loading the Linux font for the English fixture. Use the installed Arial file on Windows and keep the Linux drawtext fixture and all media validation.",
+        "A repeated health check caught active workers recovering the test jobs. Preload a clock offset only in the isolated inspector child, keeping the compiled main entrypoint. Check both job IDs, timestamps and stuck flags. The focused HTTP test passed twice after this change.",
+        "Before the fix, PGlite used Etc/GMT-5 on this workstation. The verifier interpreted local timestamps as UTC and discarded seven reviewed records as future evidence. The UTC control passed. Set the timezone only on the two isolated verifier connections. Keep all date, provenance and credit checks."
+      ],
+      "isolation": "Use a unique Redis snapshot filename to prevent reading an existing dump.rdb. Existing services and data were not used as fixtures.",
+      "limitations": "Local Docker engine unavailable and FFmpeg lacks librsvg. Full rendering, native application flows, Compose restore, migration recovery and physical PITR require Linux CI.",
+      "additionalCjkCasesPassed": 5,
+      "upgradeRuns": [
+        {
+          "tz": "workstation default",
+          "passed": true,
+          "migrations": 26,
+          "immutable": true,
+          "research": true,
+          "snapshot": true
+        },
+        {
+          "tz": "UTC",
+          "passed": true,
+          "migrations": 26,
+          "immutable": true,
+          "research": true,
+          "snapshot": true
+        },
+        {
+          "tz": "Pacific/Kiritimati",
+          "passed": true,
+          "migrations": 26,
+          "immutable": true,
+          "research": true,
+          "snapshot": true
+        },
+        {
+          "tz": "America/Los_Angeles",
+          "passed": true,
+          "migrations": 26,
+          "immutable": true,
+          "research": true,
+          "snapshot": true
+        }
+      ]
+    },
+    "previousContinuity": {
+      "taskId": "EDITOR-01AS",
+      "finalCommit": "64eb60307de81db06e818141365b6cc133651a0f",
+      "runId": 49411659874,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49411659874",
+      "conclusion": "success",
+      "requiredStepsPassed": 41,
+      "jobsPassed": 3,
+      "testsPassed": {
+        "unit": 480,
+        "http": 84,
+        "browser": 85,
+        "recovery": 5
+      },
+      "sourcePackageSha256": "e61368a70da8a29858c34fb9822813a4037cf7a1c97e69a73eb2ee0ea22790f8",
+      "sourceZipAndExternalReceiptPaired": true
+    },
+    "openGates": [
+      "Platform administration UI and management actions",
+      "Broader planning and approval workflows",
+      "Production CJK variant rendering remains disabled",
+      "Real devices, live providers, deployment, production durability and full master acceptance"
+    ],
+    "changedPaths": [
+      "AGENTS.md",
+      "CHECKPOINT_MANIFEST.json",
+      "PROJECT_CHECKPOINT.json",
+      "PROJECT_STATUS.md",
+      "REQUIREMENTS_MATRIX.md",
+      "RESUME_PROMPT.txt",
+      "START_HERE.md",
+      "apps/api/src/content-calendar.ts",
+      "apps/api/src/platform-admin.ts",
+      "apps/api/src/platform-operations.ts",
+      "apps/web/app/content-calendar-helpers.ts",
+      "apps/web/app/content-calendar-panel.tsx",
+      "apps/web/app/content-workspace.tsx",
+      "apps/web/app/globals.css",
+      "apps/web/app/media-workspace.tsx",
+      "apps/web/app/render-text-warnings.ts",
+      "docs/ACTIVE_HANDOFF.md",
+      "docs/CHANGELOG.md",
+      "docs/CJK_RENDERING.md",
+      "docs/CONTENT_CALENDAR.md",
+      "docs/HANDOFF.md",
+      "docs/PLATFORM_ADMIN.md",
+      "docs/PROJECT_STATUS.md",
+      "docs/REQUIREMENTS_MATRIX.md",
+      "docs/RESUME_CONTEXT.md",
+      "docs/SESSION_LOG.md",
+      "docs/TASK_BOARD.md",
+      "docs/VERIFICATION_REPORT.md",
+      "docs/VIDEO_PIPELINE.md",
+      "docs/qa/admin01b-evidence.json",
+      "docs/qa/content01b-evidence.json",
+      "docs/qa/editor01as-evidence.json",
+      "docs/qa/integration01f-evidence.json",
+      "packages/core/content-calendar.ts",
+      "packages/core/platform-operations.ts",
+      "packages/core/render-cjk.ts",
+      "scripts/verify-local.mjs",
+      "scripts/verify-upgrade.mjs",
+      "tests/content-calendar-ui.test.ts",
+      "tests/content-calendar.test.ts",
+      "tests/integration/platform-operations.test.ts",
+      "tests/platform-operations.test.ts",
+      "tests/render-text-warnings.test.ts",
+      "tests/support/platform-operations-clock.cjs",
+      "tests/ui/content-calendar.spec.ts",
+      "tests/ui/render-text-warnings.spec.ts"
+    ],
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-integration01f-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration01f-final-ci-receipt.json",
+    "nextAction": "Closed by #367 and the paired receipt. Continue with ADMIN-01C.",
+    "implementationPublication": {
+      "taskId": "INTEGRATION-01F",
+      "commit": "203f82dfebadc8134c5edb240885e0a80615b312",
+      "tree": "4e5fa230c953e6cdf34c4cf3fc6f98caa8f09b73",
+      "runId": 49597314684,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49597314684",
+      "stage": "Implementation before local timezone correction. See the final receipt for both runs."
+    },
+    "finalCommit": "8332a2b590560c9ed9eefcec38c4699a04fd6332",
+    "finalCi": {
+      "runId": 49598349980,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49598349980",
+      "conclusion": "success",
+      "requiredStepsPassed": 41,
+      "jobsPassed": 3,
+      "testsPassed": {
+        "unit": 490,
+        "http": 85,
+        "browser": 88,
+        "recovery": 5
+      }
+    },
+    "sourcePackageSha256": "fde54f7ca6f79fdd22b980f0ac901cdeeb026fec12291bf571f62ec58f4745cf",
+    "evidence": "docs/qa/integration01f-evidence.json"
+  },
+  "beforeAdmin01C_historicalStatus": {
+    "editor01ag": {
+      "taskId": "EDITOR-01AG",
+      "status": "continuity_ci_verified_final_commit_ci_pending",
+      "baseCommit": "8a2eff7b42fe83cde2cac92eb77ac53213536d8e",
+      "changedPaths": [
+        "AGENTS.md",
+        "START_HERE.md",
+        "PROJECT_CHECKPOINT.json",
+        "PROJECT_STATUS.md",
+        "REQUIREMENTS_MATRIX.md",
+        "docs/ACTIVE_HANDOFF.md",
+        "docs/CHANGELOG.md",
+        "docs/HANDOFF.md",
+        "docs/PROJECT_STATUS.md",
+        "docs/REQUIREMENTS_MATRIX.md",
+        "docs/RESUME_CONTEXT.md",
+        "docs/SESSION_LOG.md",
+        "docs/TASK_BOARD.md",
+        "docs/VERIFICATION_REPORT.md",
+        "docs/VIDEO_PIPELINE.md",
+        "docs/qa/editor01ag-evidence.json",
+        "CHECKPOINT_MANIFEST.json"
+      ],
+      "localVerification": {
+        "webProductionBuild": true,
+        "apiProductionBuild": true,
+        "focusedSceneOrderUnits": "6/6 passed (3 autosave eligibility, 3 scene-order helper)",
+        "formatting": "CSS Prettier, git diff --check and Playwright media test discovery pass. The component file is not file-wide reformatted because that would add unrelated style churn; changed code was reviewed in the local diff.",
+        "ownedBrowserVerifier": "The standard Windows media verifier stops before browser assertions at Fontconfig/FFmpeg setup. A separate focused local browser reproduction exercised reorder, save/reopen and the 320px overflow check, then stopped at render with a generic worker error under local Redis 3.0.504; no complete media browser pass is claimed.",
+        "focusedBrowserReproduction": "Pointer tracing reproduced pointer/mouse events without native dragstart/drop and exposed a prefixed DOM ID versus raw scene UUID mismatch. After the pointer fallback/ID fix, reorder, save/reopen and the 320px overflow assertion advanced; the later render did not complete in this local Redis environment.",
+        "liveProvidersUsed": false,
+        "userServicesOrVolumesUsedAsFixtures": false,
+        "antigravityWorktreesTouched": false,
+        "fullUnitSuite": "Last full local run before three focused autosave cases: 313/437 passed; observed environment failures include configured fonts, FFmpeg librsvg and Python/HarfBuzz."
+      },
+      "exactCi": {
+        "status": "success",
+        "sourceCommit": "8a2eff7b42fe83cde2cac92eb77ac53213536d8e",
+        "sourceTree": "2b13b2727e7b585401b1b7f4763a853c37d916c1",
+        "runId": 46522298417,
+        "runNumber": 288,
+        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46522298417",
+        "startedAtUtc": "2026-11-30T21:58:36Z",
+        "completedAtUtc": "2026-11-30T22:17:09Z",
+        "duration": "18m 33s",
+        "allThreeJobsAndEveryRequiredStepPassed": true,
+        "requiredSteps": 41,
+        "jobs": [
+          {
+            "name": "Native populated upgrade and migration recovery",
+            "id": 142214025699,
+            "requiredSteps": 11,
+            "conclusion": "success",
+            "allStepsSucceeded": true
+          },
+          {
+            "name": "Disposable Compose and native restore",
+            "id": 142214025800,
+            "requiredSteps": 8,
+            "conclusion": "success",
+            "allStepsSucceeded": true
+          },
+          {
+            "name": "Native application verification",
+            "id": 142214025239,
+            "requiredSteps": 22,
+            "conclusion": "success",
+            "allStepsSucceeded": true,
+            "changedStep": "Verify native application flows",
+            "changedStepConclusion": "success"
+          }
+        ],
+        "artifacts": [
+          {
+            "name": "browser-evidence",
+            "id": 15429630695,
+            "sizeDisplayed": "15 MB",
+            "digest": "sha256:b627e1a9be4c0cfe01300478f51caa68f781252f24159ef9c620c2b183b878fc",
+            "bytesInspected": false
+          },
+          {
+            "name": "compose-evidence",
+            "id": 15428228942,
+            "sizeDisplayed": "16.5 KB",
+            "digest": "sha256:85b7cc3432700a5cebe88b5fdca32358479bf550ce0938c342c5d445596fad6b",
+            "bytesInspected": false
+          },
+          {
+            "name": "native-upgrade-evidence",
+            "id": 15427603065,
+            "sizeDisplayed": "934 Bytes",
+            "digest": "sha256:e8b476d4c0ac6ea605efb46bb625f8abd33ec3e088a5c8238a92ffcd68c712d2",
+            "bytesInspected": false
+          },
+          {
+            "name": "postgres-pitr-evidence",
+            "id": 15427608020,
+            "sizeDisplayed": "2.95 KB",
+            "digest": "sha256:c07e76bbf64f64aba0505b296ef1d87b08ba6bd74c140af3c0c36a49a5137680",
+            "bytesInspected": false
+          }
+        ],
+        "artifactBytesAndReportsInspected": false,
+        "artifactInspectionLimit": "GitHub Actions public pages provided job-step conclusions, artifact names, IDs, displayed sizes and SHA-256 digests. Artifact bytes and embedded reports were not downloaded or inspected; no restricted-route bypass was used."
+      },
+      "publication": {
+        "status": "continuity_ci_verified_final_commit_ci_pending",
+        "exactCi": null,
+        "sourcePackage": {
+          "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01ag-final-v2.zip",
+          "status": "created_before_publication_pending_exact_commit_ci"
+        },
+        "finalReceipt": {
+          "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/editor01ag-final-ci-receipt-v2.json",
+          "status": "pending_exact_final_commit_ci"
+        },
+        "attempts": [
+          {
+            "runId": 46491904129,
+            "runNumber": 285,
+            "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46491904129",
+            "sourceCommit": "51bc2b95a4a466a95d140d2512407fd1dd200064",
+            "sourceTree": "ff8bd0a7f0dba88a63c9ac93ae500163c50cbd5a",
+            "conclusion": "failure",
+            "jobs": [
+              {
+                "name": "Native populated upgrade and migration recovery",
+                "steps": 11,
+                "conclusion": "success"
+              },
+              {
+                "name": "Disposable Compose and native restore",
+                "steps": 8,
+                "conclusion": "success"
+              },
+              {
+                "id": 142106410765,
+                "name": "Native application verification",
+                "steps": 22,
+                "conclusion": "failure",
+                "failedStep": "Verify native application flows",
+                "browser": {
+                  "passed": 73,
+                  "failed": 1
+                },
+                "failedAssertion": "tests/ui/media.spec.ts:195 expected the first scene purpose to be Introduce the brand after the first drag"
+              }
+            ],
+            "failureDetail": "User-provided GitHub screenshot shows the first scene reorder assertion failed after the drag; the browser suite reports 73 passed and 1 failed.",
+            "jobLogs": {
+              "httpStatus": 403,
+              "downloaded": false,
+              "alternateRouteUsed": false,
+              "userScreenshotProvided": true
+            },
+            "artifacts": [],
+            "sourcePackage": {
+              "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01ag-attempt2.zip",
+              "bytes": 16647255,
+              "sha256": "f5b5b96894e40a10453d2bd057a232799b18a56173c86abab5a933bb60e4dbd4",
+              "zipEntries": 749,
+              "crcCheck": "PASS"
+            }
+          }
+        ],
+        "continuityCi": {
+          "status": "success",
+          "sourceCommit": "8a2eff7b42fe83cde2cac92eb77ac53213536d8e",
+          "sourceTree": "2b13b2727e7b585401b1b7f4763a853c37d916c1",
+          "runId": 46522298417,
+          "runNumber": 288,
+          "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46522298417",
+          "startedAtUtc": "2026-11-30T21:58:36Z",
+          "completedAtUtc": "2026-11-30T22:17:09Z",
+          "duration": "18m 33s",
+          "allThreeJobsAndEveryRequiredStepPassed": true,
+          "requiredSteps": 41,
+          "jobs": [
+            {
+              "name": "Native populated upgrade and migration recovery",
+              "id": 142214025699,
+              "requiredSteps": 11,
+              "conclusion": "success",
+              "allStepsSucceeded": true
+            },
+            {
+              "name": "Disposable Compose and native restore",
+              "id": 142214025800,
+              "requiredSteps": 8,
+              "conclusion": "success",
+              "allStepsSucceeded": true
+            },
+            {
+              "name": "Native application verification",
+              "id": 142214025239,
+              "requiredSteps": 22,
+              "conclusion": "success",
+              "allStepsSucceeded": true,
+              "changedStep": "Verify native application flows",
+              "changedStepConclusion": "success"
+            }
+          ],
+          "artifacts": [
+            {
+              "name": "browser-evidence",
+              "id": 15429630695,
+              "sizeDisplayed": "15 MB",
+              "digest": "sha256:b627e1a9be4c0cfe01300478f51caa68f781252f24159ef9c620c2b183b878fc",
+              "bytesInspected": false
+            },
+            {
+              "name": "compose-evidence",
+              "id": 15428228942,
+              "sizeDisplayed": "16.5 KB",
+              "digest": "sha256:85b7cc3432700a5cebe88b5fdca32358479bf550ce0938c342c5d445596fad6b",
+              "bytesInspected": false
+            },
+            {
+              "name": "native-upgrade-evidence",
+              "id": 15427603065,
+              "sizeDisplayed": "934 Bytes",
+              "digest": "sha256:e8b476d4c0ac6ea605efb46bb625f8abd33ec3e088a5c8238a92ffcd68c712d2",
+              "bytesInspected": false
+            },
+            {
+              "name": "postgres-pitr-evidence",
+              "id": 15427608020,
+              "sizeDisplayed": "2.95 KB",
+              "digest": "sha256:c07e76bbf64f64aba0505b296ef1d87b08ba6bd74c140af3c0c36a49a5137680",
+              "bytesInspected": false
+            }
+          ],
+          "artifactBytesAndReportsInspected": false,
+          "artifactInspectionLimit": "GitHub Actions public pages provided job-step conclusions, artifact names, IDs, displayed sizes and SHA-256 digests. Artifact bytes and embedded reports were not downloaded or inspected; no restricted-route bypass was used."
+        }
+      },
+      "nextAction": "Build the refreshed portable source ZIP from this reconciled checkpoint, publish it, then inspect all three jobs and every required step on the new exact commit CI. Pair its final receipt after success; next review existing Sinhala/Indic joiner and word-break coverage before adding only missing render acceptance.",
+      "ciAttempts": [
+        {
+          "runId": 46487114152,
+          "runNumber": 284,
+          "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46487114152",
+          "sourceCommit": "6b5859a01052624fd14a7dbcfddc730e38e72e3e",
+          "sourceTree": "5a7e5a86d2872200a1f0ac1cddd4bb7789aef938",
+          "createdAtUtc": "2026-11-30T18:41:47Z",
+          "completedAtUtc": "2026-11-30T18:57:11Z",
+          "conclusion": "failure",
+          "jobs": [
+            {
+              "id": 142089536428,
+              "name": "Native populated upgrade and migration recovery",
+              "steps": 11,
+              "conclusion": "success"
+            },
+            {
+              "id": 142089536296,
+              "name": "Disposable Compose and native restore",
+              "steps": 8,
+              "conclusion": "success"
+            },
+            {
+              "id": 142089535772,
+              "name": "Native application verification",
+              "steps": 22,
+              "conclusion": "failure",
+              "failedStep": "Verify native application flows"
+            }
+          ],
+          "failureDetail": "Workflow annotation only reports process exit code 1; exact failing browser assertion is unknown.",
+          "jobLogs": {
+            "httpStatus": 403,
+            "downloaded": false,
+            "alternateRouteUsed": false
+          },
+          "artifacts": [
+            {
+              "name": "compose-evidence",
+              "id": 15412055684,
+              "sizeBytes": 16955,
+              "digest": "sha256:f607dfd8b1a57671b30bb5ed1db7e6771eb5d6bbff781e2c0a86f0fa9e6b2dec",
+              "bytesInspected": false
+            },
+            {
+              "name": "browser-evidence",
+              "id": 15411487129,
+              "sizeBytes": 14194292,
+              "digest": "sha256:041611e56b01c84702eb576bb7f80131b17ab25beead722c04552f6cadc44f8e",
+              "bytesInspected": false
+            },
+            {
+              "name": "postgres-pitr-evidence",
+              "id": 15410272703,
+              "sizeBytes": 3019,
+              "digest": "sha256:7bec930ef7324d310cba716bd9147df75d21e2b0c93ac5444d7492c35fe9e7c0",
+              "bytesInspected": false
+            },
+            {
+              "name": "native-upgrade-evidence",
+              "id": 15410033142,
+              "sizeBytes": 934,
+              "digest": "sha256:9206c85b85742349ac644446dc8c694d014125f59bab8157aeb618c6d02b780c",
+              "bytesInspected": false
+            }
+          ],
+          "sourcePackage": {
+            "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01ag-attempt1.zip",
+            "bytes": 16641892,
+            "sha256": "14a85da0828e0b822e0c0e1c234f2f9756d4459f9441affe05dd3905201a8259",
+            "zipEntries": 749,
+            "crcCheck": "PASS"
+          }
+        },
+        {
+          "runId": 46491904129,
+          "runNumber": 285,
+          "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46491904129",
+          "sourceCommit": "51bc2b95a4a466a95d140d2512407fd1dd200064",
+          "sourceTree": "ff8bd0a7f0dba88a63c9ac93ae500163c50cbd5a",
+          "conclusion": "failure",
+          "jobs": [
+            {
+              "name": "Native populated upgrade and migration recovery",
+              "steps": 11,
+              "conclusion": "success"
+            },
+            {
+              "name": "Disposable Compose and native restore",
+              "steps": 8,
+              "conclusion": "success"
+            },
+            {
+              "id": 142106410765,
+              "name": "Native application verification",
+              "steps": 22,
+              "conclusion": "failure",
+              "failedStep": "Verify native application flows",
+              "browser": {
+                "passed": 73,
+                "failed": 1
+              },
+              "failedAssertion": "tests/ui/media.spec.ts:195 expected the first scene purpose to be Introduce the brand after the first drag"
+            }
+          ],
+          "failureDetail": "User-provided GitHub screenshot shows the first scene reorder assertion failed after the drag; the browser suite reports 73 passed and 1 failed.",
+          "jobLogs": {
+            "httpStatus": 403,
+            "downloaded": false,
+            "alternateRouteUsed": false,
+            "userScreenshotProvided": true
+          },
+          "artifacts": [],
+          "sourcePackage": {
+            "path": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01ag-attempt2.zip",
+            "bytes": 16647255,
+            "sha256": "f5b5b96894e40a10453d2bd057a232799b18a56173c86abab5a933bb60e4dbd4",
+            "zipEntries": 749,
+            "crcCheck": "PASS"
+          }
+        },
+        {
+          "runId": 46501801211,
+          "runNumber": 286,
+          "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46501801211",
+          "sourceCommit": "0477b221013324d28e417355bccc7c131dcffaad",
+          "sourceTree": "f2b0760bd487be7fc0b7d82738e4623ccb30c8fc",
+          "createdAtUtc": "2026-11-30T20:02:43Z",
+          "completedAtUtc": "2026-11-30T20:18:22Z",
+          "conclusion": "failure",
+          "jobs": [
+            {
+              "id": 142141492500,
+              "name": "Native populated upgrade and migration recovery",
+              "steps": 11,
+              "conclusion": "success"
+            },
+            {
+              "id": 142141492933,
+              "name": "Disposable Compose and native restore",
+              "steps": 8,
+              "conclusion": "success"
+            },
+            {
+              "id": 142141492052,
+              "name": "Native application verification",
+              "steps": 22,
+              "conclusion": "failure",
+              "failedStep": "Verify native application flows"
+            }
+          ],
+          "failureDetail": "GitHub Actions run/job metadata identifies the failed step but not the failing browser assertion; the official logs route returned HTTP 403.",
+          "jobLogs": {
+            "httpStatus": 403,
+            "downloaded": false,
+            "alternateRouteUsed": false
+          },
+          "artifacts": [
+            {
+              "name": "browser-evidence",
+              "id": 15420210784,
+              "sizeBytes": 14189880,
+              "digest": "sha256:02d64d88245ec2cae3c4d3b70843e7f0ad545a05a8261f7756fb9817499fcf9f",
+              "bytesInspected": false
+            },
+            {
+              "name": "native-upgrade-evidence",
+              "id": 15419181211,
+              "sizeBytes": 935,
+              "digest": "sha256:e7f049662ffcbee9588737c320a59915ef6d1782d96d05e23e1a81257550dc2e",
+              "bytesInspected": false
+            },
+            {
+              "name": "postgres-pitr-evidence",
+              "id": 15418676905,
+              "sizeBytes": 3017,
+              "digest": "sha256:33010aebd1e02976296b380d9abded3b16e0f041a10e092e22e6ab6a79fa0f17",
+              "bytesInspected": false
+            },
+            {
+              "name": "compose-evidence",
+              "id": 15418519902,
+              "sizeBytes": 16948,
+              "digest": "sha256:d7b8e83ecd6b4a195ed05721dc3623bc0fec66698ea0402d6494d59084f8599d",
+              "bytesInspected": false
+            }
+          ]
+        },
+        {
+          "runId": 46517681126,
+          "runNumber": 287,
+          "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46517681126",
+          "sourceCommit": "4736df3ef858b197cd77b4e1a19cd29c53527a11",
+          "sourceTree": "5685e5db7a5572e1d970c9128ad74ebae65ad16e",
+          "createdAtUtc": "2026-11-30T21:31:46Z",
+          "completedAtUtc": "2026-11-30T21:50:02Z",
+          "conclusion": "success",
+          "jobs": [
+            {
+              "id": 142197607850,
+              "name": "Native application verification",
+              "steps": 22,
+              "conclusion": "success"
+            },
+            {
+              "id": 142197607320,
+              "name": "Native populated upgrade and migration recovery",
+              "steps": 11,
+              "conclusion": "success"
+            },
+            {
+              "id": 142197607904,
+              "name": "Disposable Compose and native restore",
+              "steps": 8,
+              "conclusion": "success"
+            }
+          ],
+          "artifacts": [
+            {
+              "name": "native-upgrade-evidence",
+              "id": 15426490007,
+              "sizeBytes": 933,
+              "digest": "sha256:75e2c4b298fcc6935ffd194ea4344034fd0d25c12d4c1d998dc81a1f49a96011",
+              "bytesInspected": false
+            },
+            {
+              "name": "compose-evidence",
+              "id": 15426274651,
+              "sizeBytes": 16949,
+              "digest": "sha256:fe24e20afdc443df7fa6411f0b2b6a9247819c0fef34cf8bc79f8b8adb5be2ba",
+              "bytesInspected": false
+            },
+            {
+              "name": "browser-evidence",
+              "id": 15425629316,
+              "sizeBytes": 15725623,
+              "digest": "sha256:174b5e1500f7141fc7f663a092251839c9f6c16f1ea65cf77089019743df3c8f",
+              "bytesInspected": false
+            },
+            {
+              "name": "postgres-pitr-evidence",
+              "id": 15424039434,
+              "sizeBytes": 3017,
+              "digest": "sha256:7691dc3e469f16422538336fddea7736a725b86633c3e04a4f91404d741e216d",
+              "bytesInspected": false
+            }
+          ],
+          "artifactBytesInspected": false
+        },
+        {
+          "status": "success",
+          "sourceCommit": "8a2eff7b42fe83cde2cac92eb77ac53213536d8e",
+          "sourceTree": "2b13b2727e7b585401b1b7f4763a853c37d916c1",
+          "runId": 46522298417,
+          "runNumber": 288,
+          "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/46522298417",
+          "startedAtUtc": "2026-11-30T21:58:36Z",
+          "completedAtUtc": "2026-11-30T22:17:09Z",
+          "duration": "18m 33s",
+          "allThreeJobsAndEveryRequiredStepPassed": true,
+          "requiredSteps": 41,
+          "jobs": [
+            {
+              "name": "Native populated upgrade and migration recovery",
+              "id": 142214025699,
+              "requiredSteps": 11,
+              "conclusion": "success",
+              "allStepsSucceeded": true
+            },
+            {
+              "name": "Disposable Compose and native restore",
+              "id": 142214025800,
+              "requiredSteps": 8,
+              "conclusion": "success",
+              "allStepsSucceeded": true
+            },
+            {
+              "name": "Native application verification",
+              "id": 142214025239,
+              "requiredSteps": 22,
+              "conclusion": "success",
+              "allStepsSucceeded": true,
+              "changedStep": "Verify native application flows",
+              "changedStepConclusion": "success"
+            }
+          ],
+          "artifacts": [
+            {
+              "name": "browser-evidence",
+              "id": 15429630695,
+              "sizeDisplayed": "15 MB",
+              "digest": "sha256:b627e1a9be4c0cfe01300478f51caa68f781252f24159ef9c620c2b183b878fc",
+              "bytesInspected": false
+            },
+            {
+              "name": "compose-evidence",
+              "id": 15428228942,
+              "sizeDisplayed": "16.5 KB",
+              "digest": "sha256:85b7cc3432700a5cebe88b5fdca32358479bf550ce0938c342c5d445596fad6b",
+              "bytesInspected": false
+            },
+            {
+              "name": "native-upgrade-evidence",
+              "id": 15427603065,
+              "sizeDisplayed": "934 Bytes",
+              "digest": "sha256:e8b476d4c0ac6ea605efb46bb625f8abd33ec3e088a5c8238a92ffcd68c712d2",
+              "bytesInspected": false
+            },
+            {
+              "name": "postgres-pitr-evidence",
+              "id": 15427608020,
+              "sizeDisplayed": "2.95 KB",
+              "digest": "sha256:c07e76bbf64f64aba0505b296ef1d87b08ba6bd74c140af3c0c36a49a5137680",
+              "bytesInspected": false
+            }
+          ],
+          "artifactBytesAndReportsInspected": false,
+          "artifactInspectionLimit": "GitHub Actions public pages provided job-step conclusions, artifact names, IDs, displayed sizes and SHA-256 digests. Artifact bytes and embedded reports were not downloaded or inspected; no restricted-route bypass was used.",
+          "createdAtUtc": "2026-11-30T21:58:36Z",
+          "conclusion": "success"
+        }
+      ]
+    },
+    "notify01l": {
+      "id": "NOTIFY-01L",
+      "status": "ci_verified_integrated",
+      "implementationCommit": "7b08fe33c2bd8efd7f7b06f3fc504ca9aac07205",
+      "publishedCommit": "946d79bdac162b18f2075adbe969b42809843c98",
+      "exactRunId": 43720943323,
+      "evidence": "docs/qa/notify01l-evidence.json",
+      "sourcePackage": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-notify01l-portable-verifier-final.zip",
+      "externalReceipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/notify01l-portable-verifier-final-ci-receipt.json",
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "requiredSteps": 41
+    }
   }
 }

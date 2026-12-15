@@ -1,12 +1,10 @@
-## INTEGRATION-01F - 2026-12-15
+## ADMIN-01C - 2026-12-16
 
-ADMIN-01B adds read-only platform health, job queues, AI costs and redacted audit records for verified platform administrators. CONTENT-01B brings a filterable, paginated calendar and revision-aware readiness to the workspace. EDITOR-01AT identifies unsupported CJK character variants in Video studio before a render can be submitted.
+Verified platform administrators can open Platform operations to inspect service and worker health, queues, provider history, estimated AI spend and audit metadata across workspaces. The screen supports five job domains, stalled and status filters, UTC dates, organization and actor IDs, action prefixes, pagination and retry.
 
-The following tracks remain partial. ADMIN-01 still needs an operations UI and audited management actions. CONTENT-01 still needs broader planning and approval workflows. EDITOR-01 still rejects unsupported variants during render validation.
+Requirements 54, 69 and 136 remain partial. The dashboard reads stored provider history. It makes no live calls. Management actions, real provider checks, device review, deployment and full product acceptance remain open. See docs/PLATFORM_ADMIN.md, docs/qa/admin01c-evidence.json and the external receipt for exact main CI.
 
-See docs/qa/integration01f-evidence.json and the paired external receipt for exact main CI. CI uses disposable fixtures. Live providers, real devices, deployment and full product acceptance remain open.
-
-EDITOR-01AS passed [run #363](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49411659874) on 64eb603. The three jobs passed all 41 steps. The source ZIP matches its receipt.
+INTEGRATION-01F closed at [8332a2b, run #367](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49598349980). Both #366 and #367 passed all three jobs and 41 steps. The final ZIP and receipt match.
 
 ## EDITOR-01AP completed
 

@@ -1,3 +1,15 @@
+## ADMIN-01C - 2026-12-16
+
+Verified platform administrators can open Platform operations to inspect service and worker health, queues, provider history, estimated AI spend and audit metadata across workspaces. The screen supports five job domains, stalled and status filters, UTC dates, organization and actor IDs, action prefixes, pagination and retry.
+
+Workspace roles alone cannot grant platform access. Every read still uses the server guard. Changing filters discards earlier results. An expired or denied session clears the panel. Unpriced usage stays unknown, and raw errors, prompts and audit details stay hidden.
+
+Prisma generation, API and Next.js production builds, 12 focused unit and PGlite tests, one HTTP test, four browser tests, the populated upgrade check and both zero-vulnerability dependency audits passed locally. Linux CI runs the full application, Compose restore and physical recovery checks. The first browser run exposed a misplaced audit count in the client parser and a retry assertion that also matched a hidden framework alert. The HTTP check now parses the actual overview response. The retry assertion targets the main region. The mobile check waits for the sidebar to close before taking the screenshot.
+
+INTEGRATION-01F closed at [8332a2b, run #367](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49598349980). Both #366 and #367 passed all three jobs and 41 steps. The final ZIP and receipt match. Match admin01c-final-ci-receipt.json to main and the source ZIP. After exact CI passes, check open PRs and worktrees, then add the platform organization and user directory using the existing read-only overview endpoints. Retain platform authority and test search, pagination and redaction.
+
+See docs/PLATFORM_ADMIN.md, docs/qa/admin01c-evidence.json and the external receipt for exact main CI.
+
 ## INTEGRATION-01F - 2026-12-15
 
 ADMIN-01B adds read-only platform health, job queues, AI costs and redacted audit records for verified platform administrators. CONTENT-01B brings a filterable, paginated calendar and revision-aware readiness to the workspace. EDITOR-01AT identifies unsupported CJK character variants in Video studio before a render can be submitted.

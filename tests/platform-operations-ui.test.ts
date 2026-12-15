@@ -1,0 +1,144 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import {
+  PLATFORM_JOB_DOMAINS,
+  parsePlatformOpsJobsQuery,
+  parsePlatformOpsAuditQuery,
+  parsePlatformOpsWindowQuery,
+} from "../packages/core/platform-operations";
+import {
+  defaults,
+  estimatedCost,
+  operationsQuery,
+  jobStatuses,
+  parseOperations,
+  type Filters,
+  type Section,
+} from "../apps/web/app/platform-operations-model";
+
+function query(section: Section, changes: Partial<Filters>) {
+  const { path } = operationsQuery(section, { ...defaults, ...changes });
+  assert.ok(path);
+  const url = new URL(path, "https://example.test");
+  assert.equal(url.pathname, "/platform/operations/" + section);
+  return Object.fromEntries(url.searchParams);
+}
+
+test("Platform operations uses inclusive UTC bounds and scopes each query to its view", () => {
+  const filter = {
+    start: "2024-02-29",
+    end: "2024-02-29",
+    organizationId: randomUUID(),
+    actorId: randomUUID(),
+    action: "  credits.+&status=bad  ",
+    status: "FAILED",
+  };
+  const dates = {
+    startDate: "2024-02-29T00:00:00.000Z",
+    endDate: "2024-02-29T23:59:59.999Z",
+  };
+  assert.deepEqual(parsePlatformOpsWindowQuery(query("health", filter)), dates);
+  assert.deepEqual(parsePlatformOpsJobsQuery(query("jobs", filter)), {
+    ...dates,
+    domain: "ai",
+    take: 20,
+    status: "FAILED",
+    organizationId: filter.organizationId,
+  });
+  assert.deepEqual(parsePlatformOpsAuditQuery(query("audit", filter)), {
+    ...dates,
+    take: 20,
+    action: filter.action.trim(),
+    actorId: filter.actorId,
+    organizationId: filter.organizationId,
+  });
+  for (const invalid of [
+    { start: "2023-02-29" },
+    { start: "2025-01-01", end: "2024-01-01" },
+    { organizationId: "wrong" },
+    { actorId: "wrong" },
+  ])
+    assert.ok(operationsQuery("audit", { ...defaults, ...invalid }).error);
+});
+
+test("Every queue status and stalled-only filter follows the server contract", () => {
+  for (const domain of PLATFORM_JOB_DOMAINS) {
+    for (const onlyStuck of [true, false]) {
+      const statuses = jobStatuses(domain, onlyStuck);
+      if (statuses.length === 0)
+        assert.ok(
+          operationsQuery("jobs", { ...defaults, domain, onlyStuck }).error,
+        );
+      for (const status of statuses) {
+        const values = parsePlatformOpsJobsQuery(
+          query("jobs", { domain, status, onlyStuck }),
+        );
+        assert.equal(values.domain, domain);
+        assert.equal(values.status, status);
+        assert.equal(Boolean(values.onlyStuck), onlyStuck);
+      }
+    }
+  }
+  assert.ok(
+    operationsQuery("jobs", { ...defaults, status: "FAILED", onlyStuck: true })
+      .error,
+  );
+});
+
+test("Unknown and partially priced AI costs stay distinct from known zero and small amounts", () => {
+  for (const [estimatedCostUsd, unpricedEvents, label] of [
+    [null, 1, "Unknown"],
+    [1, 1, "Unknown"],
+    [0, 0, "$0.00"],
+    [0.000012, 0, "$0.000012"],
+  ] as const)
+    assert.equal(estimatedCost({ estimatedCostUsd, unpricedEvents }), label);
+});
+
+test("Platform records drop unrequested fields and reject wrong or malformed responses", () => {
+  const row = {
+    id: randomUUID(),
+    organizationId: randomUUID(),
+    organizationName: "North",
+    createdAt: new Date().toISOString(),
+    status: "FAILED",
+    error: "hidden",
+    input: { prompt: "hidden" },
+    outputKey: "hidden",
+    runToken: "hidden",
+  };
+  const page = {
+    readOnly: true,
+    totalCount: 1,
+    domain: "ai",
+    nextCursor: null,
+    items: [row],
+  };
+  const audit = {
+    ...page,
+    items: [
+      {
+        ...row,
+        action: "member.added",
+        actorId: randomUUID(),
+        entityId: null,
+        hasDetail: true,
+        detail: { secret: "hidden" },
+      },
+    ],
+  };
+  for (const result of [
+    parseOperations("jobs", "ai", page),
+    parseOperations("audit", "ai", audit),
+  ])
+    assert.doesNotMatch(JSON.stringify(result), /hidden/);
+  assert.throws(() => parseOperations("jobs", "renders", page));
+  assert.throws(() =>
+    parseOperations("jobs", "ai", { ...page, readOnly: false }),
+  );
+  assert.throws(() =>
+    parseOperations("jobs", "ai", { ...page, nextCursor: "bad" }),
+  );
+  assert.throws(() => parseOperations("health", "ai", { readOnly: true }));
+});
