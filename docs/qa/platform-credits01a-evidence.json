@@ -1,0 +1,144 @@
+{
+  "schemaVersion": 1,
+  "taskId": "PLATFORM-CREDITS-01A",
+  "recordedAtUtc": "2026-12-15T19:55:00Z",
+  "status": "completed_published_exact_ci_verified",
+  "scope": {
+    "title": "Read-only Platform Credit Review Queue & Cross-Workspace Ledger Overview API",
+    "baseCommit": "beaa9f6",
+    "pullRequest": {
+      "number": 23,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/pull/23",
+      "branch": "platform-credits-01a",
+      "draft": true,
+      "merged": false
+    },
+    "routesAdded": [
+      "GET /api/platform/credits/reservations",
+      "GET /api/platform/credits/reservations/:id",
+      "GET /api/platform/credits/entries"
+    ],
+    "changedFiles": [
+      "packages/core/platform-credits.ts",
+      "apps/api/src/platform-credits.ts",
+      "apps/api/src/credits.ts",
+      "tests/platform-credits.test.ts",
+      "tests/integration/platform-credits.test.ts",
+      "docs/BILLING.md",
+      "docs/qa/platform-credits01a-evidence.json"
+    ]
+  },
+  "behavior": {
+    "platformAuthority": "All new endpoints sit under @Controller(\"platform/credits\") protected by global AuthGuard + PlatformGuard (requiring both configured PLATFORM_ADMIN_USER_IDS membership and non-null verifiedAt), returning 401 for unauthenticated requests and 403 for tenant OWNER/ADMIN/ANALYST, zero-membership, and unverified allowlisted callers.",
+    "reviewQueueAndReadiness": "GET /api/platform/credits/reservations supports organizationId, state, onlyResolvable, ISO-8601 window bounds, and cursor pagination with aggregate queueSummary (byState counts, heldCreditsByState, resolvableReviewCount, blockedReviewCount) and per-row resolvable / resolveBlockedReason evaluations matching POST /platform/credits/reservations/:id/resolve.",
+    "reservationDetailAndLedger": "GET /api/platform/credits/reservations/:id returns redacted linked AI/media job cost and status metadata, bounded ledgerEntries, and redacted credits.review_resolved audits; GET /api/platform/credits/entries returns cross-workspace cursor-paginated ledger entries with kind/source/organizationId/date filtering and aggregate netAvailableDelta/netReservedDelta.",
+    "redaction": "Omits CreditEntry.operationKey, CreditEntry.requestHash, raw reference IDs (classifying source into ai/media/admin/billing/other instead), AI prompts/outputs/brandContext/errors/providerRequestIds, MediaGeneration requests/configurations/outputKeys/providerJobIds/errors, AuditLog.detail, and Stripe external IDs."
+  },
+  "local": {
+    "taskId": "PLATFORM-CREDITS-01A",
+    "prettierCheck": true,
+    "prismaGenerate": true,
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "diffCheck": true,
+    "unitAndPgliteFocused": {
+      "files": ["tests/platform-credits.test.ts"],
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0
+    },
+    "unitAndPgliteRegression": {
+      "files": [
+        "tests/platform-credits.test.ts",
+        "tests/platform-admin.test.ts",
+        "tests/platform-operations.test.ts",
+        "tests/application-snapshot.test.ts"
+      ],
+      "passed": 14,
+      "failed": 0,
+      "skipped": 0
+    },
+    "httpIsolated": {
+      "files": ["tests/integration/platform-credits.test.ts"],
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0
+    },
+    "productionAuditVulnerabilities": 0,
+    "totalAuditVulnerabilities": 0
+  },
+  "ci": {
+    "implementationCi": {
+      "commit": "fcf3c8a052f5d833eb20f288af8cff3c302a29bf",
+      "pushRun": {
+        "runId": 49628365457,
+        "runNumber": 369,
+        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49628365457",
+        "status": "completed",
+        "conclusion": "success",
+        "requiredJobsPassed": 3,
+        "requiredStepsPassed": 41,
+        "jobs": [
+          {
+            "name": "Native application verification",
+            "id": 152842322830,
+            "passedSteps": 22,
+            "requiredSteps": 22
+          },
+          {
+            "name": "Native populated upgrade and migration recovery",
+            "id": 152842323373,
+            "passedSteps": 11,
+            "requiredSteps": 11
+          },
+          {
+            "name": "Disposable Compose and native restore",
+            "id": 152842323428,
+            "passedSteps": 8,
+            "requiredSteps": 8
+          }
+        ]
+      },
+      "pullRequestRun": {
+        "runId": 49628391224,
+        "runNumber": 370,
+        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49628391224",
+        "status": "completed",
+        "conclusion": "success",
+        "requiredJobsPassed": 3,
+        "requiredStepsPassed": 41,
+        "jobs": [
+          {
+            "name": "Disposable Compose and native restore",
+            "id": 152842410642,
+            "passedSteps": 8,
+            "requiredSteps": 8
+          },
+          {
+            "name": "Native application verification",
+            "id": 152842411427,
+            "passedSteps": 22,
+            "requiredSteps": 22
+          },
+          {
+            "name": "Native populated upgrade and migration recovery",
+            "id": 152842411439,
+            "passedSteps": 11,
+            "requiredSteps": 11
+          }
+        ]
+      }
+    }
+  },
+  "preserved": {
+    "migrationsCount": 26,
+    "schemaUnchanged": true,
+    "existingPostResolveAndAdjustUnchanged": true,
+    "sharedHandoffFilesUntouched": true,
+    "codexMainCheckoutAndOtherWorktreesUntouched": true
+  },
+  "limitations": [
+    "Read-only platform credit review queue and ledger overview only; dedicated web admin UI triage console and billing/Stripe sandbox flows remain open.",
+    "Full cross-suite native PostgreSQL, Compose restore, and native upgrade checks ran and passed on GitHub Actions."
+  ]
+}

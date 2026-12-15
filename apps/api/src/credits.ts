@@ -46,6 +46,7 @@ import {
   createPaymentFailedNotification,
   createSubscriptionEventNotification,
 } from "./notification-events";
+import { PlatformCreditsService } from "./platform-credits";
 
 function stripeHostedUrl(value: string | null, hostname: string) {
   if (!value) throw new CreditError(502, "Stripe did not return a hosted URL.");
@@ -521,7 +522,22 @@ class BillingWebhookController {
 @Controller("platform/credits")
 @UseGuards(PlatformGuard)
 class PlatformCreditController {
-  constructor(private db: Db) {}
+  constructor(
+    private db: Db,
+    private creditsOverview: PlatformCreditsService,
+  ) {}
+  @Get("reservations")
+  reservations(@Query() query: Record<string, unknown>) {
+    return this.creditsOverview.listReservations(query);
+  }
+  @Get("reservations/:id")
+  reservation(@Param("id") id: string) {
+    return this.creditsOverview.getReservationDetail(id);
+  }
+  @Get("entries")
+  entries(@Query() query: Record<string, unknown>) {
+    return this.creditsOverview.listEntries(query);
+  }
   @Post(":organizationId/adjust") async adjust(
     @Req() req: AuthedRequest,
     @Param("organizationId") organizationId: string,
@@ -647,7 +663,7 @@ class PlatformCreditController {
     PlatformAccessController,
     PlatformCreditController,
   ],
-  providers: [TenantGuard, PlatformGuard],
+  providers: [TenantGuard, PlatformGuard, PlatformCreditsService],
   exports: [PlatformGuard],
 })
 export class CreditsModule {}
