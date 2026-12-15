@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "taskId": "DATA-01G",
   "title": "Workspace governance and confirmed cleanup",
-  "status": "awaiting_exact_ci",
+  "status": "completed_published_exact_ci_verified_package_receipt_paired",
   "recordedLocalDate": "2026-12-16",
   "baseCommit": "9698f38585203506c9616c9ab833d5061f1fade3",
   "scope": "Workspace health now lets owners and administrators review legal holds, preview and confirm retention and archived asset cleanup, filter audit events and download the matching NDJSON export.",
@@ -116,5 +116,20 @@
   ],
   "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-data01g-integration-source.zip",
   "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/data01g-integration-final-ci-receipt.json",
-  "nextAction": "Match data01g-integration-final-ci-receipt.json to the main commit and ZIP. After exact CI passes, check remote main and Antigravity ownership before connecting the platform summary to the existing overview API. Preserve all separate worktrees."
+  "nextAction": "Closed by #381 and the paired receipt. Continue with ADMIN-01F.",
+  "finalCommit": "86d2baed9935daeb7a206cf6e2806b42b6c0b053",
+  "finalCi": {
+    "runId": 49658870126,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49658870126",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "jobsPassed": 3,
+    "testsPassed": {
+      "unit": 514,
+      "http": 89,
+      "browser": 98,
+      "recovery": 5
+    }
+  },
+  "sourcePackageSha256": "08d3b98a2b3518cbb343fb44e0a6b79900a92e78ec0476db0ccbdc4e70a8b1ab"
 }

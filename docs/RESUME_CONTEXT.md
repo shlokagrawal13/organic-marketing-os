@@ -1,12 +1,12 @@
-## DATA-01G - 2026-12-16
+## ADMIN-01F - 2026-12-16
 
-Workspace health now lets owners and administrators review legal holds, preview and confirm retention and archived asset cleanup, filter audit events and download the matching NDJSON export.
+Verified, allowlisted administrators can open Totals in Platform operations to review accounts, subscriptions, credits and job counts across all dates.
 
-Match data01g-integration-final-ci-receipt.json to the main commit and ZIP. After exact CI passes, check remote main and Antigravity ownership before connecting the platform summary to the existing overview API. Preserve all separate worktrees.
+Match admin01f-final-ci-receipt.json to the main commit and source ZIP. After exact CI passes, recheck remote main and Antigravity ownership. Next add read-only platform billing investigation with bounded subscription and invoice history, status filters and provider identifier redaction.
 
-Preserve Antigravity worktrees, applied migrations, private media, real services and credentials. CI uses disposable fixtures only. See docs/DATA_GOVERNANCE.md, docs/qa/data01g-integration-evidence.json and the paired external receipt for exact main CI.
+Preserve Antigravity worktrees, applied migrations, private media, real services and credentials. CI uses disposable fixtures only. See docs/PLATFORM_ADMIN.md, docs/qa/admin01f-evidence.json and the paired external receipt for exact main CI.
 
-ADMIN-01E closed at [9698f38, run #378](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49647237830). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
+DATA-01G closed at [86d2bae, run #381](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49658870126). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
 
 ## EDITOR-01AP completed
 

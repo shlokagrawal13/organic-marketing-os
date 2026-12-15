@@ -1,14 +1,14 @@
-## DATA-01G - 2026-12-16
+## ADMIN-01F - 2026-12-16
 
-Workspace health now lets owners and administrators review legal holds, preview and confirm retention and archived asset cleanup, filter audit events and download the matching NDJSON export.
+Verified, allowlisted administrators can open Totals in Platform operations to review accounts, subscriptions, credits and job counts across all dates.
 
-Each cleanup confirmation covers one bounded batch for the same workspace, actor and legal hold history. Active uploads, linked media and saved scene references stay protected. Access denial clears the view.
+The view requests the guarded summary only when opened. Account links filter the directory. Job links clear prior dates and filters. Refresh discards old totals and access loss closes the panel.
 
-Prisma generation, API and Next.js production builds, 28 focused unit tests, 19 HTTP tests, three browser tests, the populated upgrade and both dependency audits passed locally. Both audits reported zero vulnerabilities. An extra full Windows HTTP attempt had 81 passes and 8 failures. The platform API rerun passed. Local OAuth still failed with Redis 5 and two media cases need Linux fixtures. See the evidence and exact Linux CI receipt. See docs/DATA_GOVERNANCE.md, docs/qa/data01g-integration-evidence.json and the paired external receipt for exact main CI.
+Prisma generation, API and web builds, 18 focused unit and PGlite cases, one platform HTTP scenario, ten browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/PLATFORM_ADMIN.md, docs/qa/admin01f-evidence.json and the paired external receipt for exact main CI.
 
-The dashboard deletes eligible database records only. Legacy API compatibility, private object lifecycle, automatic retention, account and binary export, live providers, real devices, deployment and full product acceptance require further work. Match data01g-integration-final-ci-receipt.json to the main commit and ZIP. After exact CI passes, check remote main and Antigravity ownership before connecting the platform summary to the existing overview API. Preserve all separate worktrees.
+Billing investigation, admin analytics, audited management, live providers, physical devices, deployment and full product acceptance remain open. Match admin01f-final-ci-receipt.json to the main commit and source ZIP. After exact CI passes, recheck remote main and Antigravity ownership. Next add read-only platform billing investigation with bounded subscription and invoice history, status filters and provider identifier redaction.
 
-ADMIN-01E closed at [9698f38, run #378](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49647237830). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
+DATA-01G closed at [86d2bae, run #381](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49658870126). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
 
 ## EDITOR-01AP completed
 

@@ -100,6 +100,9 @@ suite(
         expect((await page.request.get(platform + "health")).status()).toBe(
           403,
         );
+        expect((await page.request.get(overview + "summary")).status()).toBe(
+          403,
+        );
         expect((await page.request.get(overview + "users")).status()).toBe(403);
         expect(
           (
@@ -390,6 +393,178 @@ suite(
 );
 
 const overview = "/api/platform/overview/";
+
+suite(
+  "platform totals match the guarded summary and open the correct directories and all-date jobs",
+  async ({ page, fixture }) => {
+    await db.auditLog.createMany({
+      data: [
+        {
+          organizationId: fixture.org,
+          actorId: platformId,
+          action: "data.legal_hold.enabled",
+          detail: { reason: secret },
+        },
+        {
+          organizationId: fixture.other,
+          actorId: platformId,
+          action: "data.workspace.erased",
+        },
+      ],
+    });
+    await db.aIJob.createMany({
+      data: Array.from({ length: 3 }, () => ({
+        organizationId: fixture.org,
+        actorId: platformId,
+        task: "content",
+        requestKey: randomUUID(),
+        input: { prompt: secret },
+        status: "FAILED" as const,
+        createdAt: new Date("2024-12-01T00:00:00Z"),
+      })),
+    });
+    const reads: string[] = [];
+    page.on("request", (r) => {
+      if (r.url().includes(overview + "summary"))
+        reads.push(r.method() + " " + new URL(r.url()).search);
+    });
+    await signIn(page, fixture.session);
+    await button(page, navName).click();
+    await page.getByLabel("From (UTC)").fill("2025-01-01");
+    expect(reads).toHaveLength(0);
+    const response = page.waitForResponse((r) =>
+      r.url().endsWith(overview + "summary"),
+    );
+    const tab = button(page, "Totals");
+    await tab.focus();
+    await page.keyboard.press("Enter");
+    const result = await response;
+    expect(result.status()).toBe(200);
+    const { generatedAt, totals } = await result.json();
+    expect(totals.organizationsWithActiveLegalHold).toBeGreaterThanOrEqual(1);
+    expect(totals.erasedOrganizations).toBeGreaterThanOrEqual(1);
+    expect(totals.jobs.ai).toBeGreaterThanOrEqual(3);
+    const panel = page.getByRole("region", { name: "Platform totals" });
+    await expect(panel.locator("time")).toHaveAttribute(
+      "datetime",
+      generatedAt,
+    );
+    await expect(page.getByLabel("From (UTC)")).toHaveCount(0);
+    const number = (value: number) => value.toLocaleString("en-US");
+    await expect(panel.locator("strong")).toHaveText(
+      [
+        totals.organizations,
+        totals.users,
+        totals.subscriptions.total,
+        totals.credits.totalAvailable,
+        totals.verifiedUsers,
+        totals.unverifiedUsers,
+        totals.erasedOrganizations,
+        totals.organizationsWithActiveLegalHold,
+        totals.jobs.ai,
+        totals.jobs.render,
+        totals.jobs.media,
+      ].map(number),
+    );
+    await expect(panel).toContainText(
+      "Active memberships: " + number(totals.activeMemberships),
+    );
+    await expect(panel).toContainText(
+      "Active or trialing: " + number(totals.subscriptions.active),
+    );
+    await expect(panel).toContainText(
+      "Reserved credits: " + number(totals.credits.totalReserved),
+    );
+    await expect(panel).not.toContainText(secret);
+    await page.screenshot({
+      path: "test-results/platform-totals.png",
+      fullPage: true,
+    });
+
+    for (const [label, view, filter, expected] of [
+      ["Unverified users", "Users", "Email verification", "false"],
+      ["Verified users", "Users", "Email verification", "true"],
+      ["Erased organizations", "Organizations", "Workspace status", "true"],
+    ]) {
+      await button(page, label).click();
+      await expect(button(page, view)).toBeFocused();
+      await expect(page.getByLabel(filter)).toHaveValue(expected);
+      if (view === "Organizations") {
+        await expect(
+          page.getByRole("article").filter({ hasText: "South Studio" }).first(),
+        ).toBeVisible();
+      }
+      await tab.click();
+    }
+    await page.setViewportSize({ width: 320, height: 800 });
+    await expect(panel).toBeVisible();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(320);
+    await page.screenshot({
+      path: "test-results/platform-totals-mobile.png",
+      fullPage: true,
+    });
+    const request = page.waitForRequest((r) =>
+      r.url().includes(platform + "jobs?"),
+    );
+    await button(page, "Video renders").click();
+    const params = new URL((await request).url()).searchParams;
+    expect(Object.fromEntries(params)).toEqual({
+      take: "20",
+      domain: "renders",
+    });
+    await expect(page.getByLabel("From (UTC)")).toHaveValue("");
+    await expect(page.getByLabel("Job queue")).toHaveValue("renders");
+    await tab.click();
+    await button(page, "Text AI").click();
+    await expect(page.getByLabel("Job queue")).toHaveValue("ai");
+    await expect(page.getByLabel("From (UTC)")).toHaveValue("");
+    await page.getByLabel("Organization ID").fill(fixture.org);
+    await expect(page.getByRole("main").getByRole("article")).toHaveCount(3);
+    await expect(page.getByRole("main")).not.toContainText(secret);
+    expect(reads).toEqual(Array(5).fill("GET "));
+  },
+);
+
+suite(
+  "platform totals discard stale data on refresh, retry safely and clear on revocation",
+  async ({ page, fixture }) => {
+    await signIn(page, fixture.session);
+    await button(page, navName).click();
+    await button(page, "Totals").click();
+    const panel = page.getByRole("region", { name: "Platform totals" });
+    await expect(panel).toBeVisible();
+    const path = overview + "summary";
+    await page.route(
+      "**" + path,
+      (route) => route.fulfill({ json: { readOnly: false, token: secret } }),
+      { times: 1 },
+    );
+    await button(page, "Refresh").click();
+    await expect(page.getByRole("main").getByRole("alert")).toContainText(
+      "Could not load",
+    );
+    await expect(panel).toHaveCount(0);
+    await expect(page.getByRole("main")).not.toContainText(secret);
+    await button(page, "Retry").click();
+    await expect(panel).toBeVisible();
+    await db.user.update({
+      where: { id: platformId },
+      data: { verifiedAt: null },
+    });
+    const denied = page.waitForResponse(
+      (r) => r.url().endsWith(path) && r.status() === 403,
+    );
+    await button(page, "Refresh").click();
+    await denied;
+    await expect(panel).toHaveCount(0);
+    await expect(button(page, "Totals")).toHaveCount(0);
+    await expect(page.getByRole("main").getByRole("alert")).toContainText(
+      "Platform access is unavailable",
+    );
+  },
+);
 
 suite(
   "credit review keeps mixed costs unknown and separates billing from reservation history",

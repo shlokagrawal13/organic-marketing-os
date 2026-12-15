@@ -1,3 +1,13 @@
+## ADMIN-01F - 2026-12-16
+
+Verified, allowlisted administrators can open Totals in Platform operations to review accounts, subscriptions, credits and job counts across all dates.
+
+The view requests the guarded summary only when opened. Account links filter the directory. Job links clear prior dates and filters. Refresh discards old totals and access loss closes the panel.
+
+Billing investigation, admin analytics, audited management, live providers, physical devices, deployment and full product acceptance remain open.
+
+See docs/PLATFORM_ADMIN.md, docs/qa/admin01f-evidence.json and the paired external receipt for exact main CI.
+
 ## DATA-01G - 2026-12-16
 
 Workspace health now lets owners and administrators review legal holds, preview and confirm retention and archived asset cleanup, filter audit events and download the matching NDJSON export.

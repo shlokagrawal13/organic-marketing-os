@@ -1,7 +1,8 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   Activity,
+  ChartNoAxesColumn,
   ArrowUpRight,
   CheckCircle2,
   CircleAlert,
@@ -16,6 +17,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { PlatformPages, PageControls, type Paging } from "./platform-read";
+import { PlatformSummary } from "./platform-summary";
 import { PlatformDirectory } from "./platform-directory";
 import { PlatformCreditReview } from "./platform-credit-review";
 import type { Directory } from "./platform-directory-model";
@@ -399,9 +401,10 @@ function Records({
   );
 }
 
-type View = Section | Directory | "credit";
+type View = Section | Directory | "credit" | "summary";
 const sections = [
   { id: "health", label: "Overview", icon: Activity },
+  { id: "summary", label: "Totals", icon: ChartNoAxesColumn },
   { id: "jobs", label: "Jobs", icon: Layers3 },
   { id: "audit", label: "Audit log", icon: ClipboardList },
   { id: "organizations", label: "Organizations", icon: Building2 },
@@ -414,12 +417,20 @@ export default function PlatformOperations({
 }: {
   onDenied: () => void;
 }) {
+  const tabs = useRef<Partial<Record<View, HTMLButtonElement | null>>>({});
+  const [directoryFilter, setDirectoryFilter] = useState("");
   const [section, setSection] = useState<View>("health");
   const [filters, setFilters] = useState<Filters>(defaults);
   const [version, refresh] = useState(0);
   const { start, end } = filters;
   const directory = section === "organizations" || section === "users";
-  function show(view: View, selection: Partial<Filters> = {}) {
+  function show(
+    view: View,
+    selection: Partial<Filters> = {},
+    directoryStatus = "",
+  ) {
+    setDirectoryFilter(directoryStatus);
+    if (section === "summary") tabs.current[view]?.focus();
     setFilters({ ...defaults, start, end, ...selection });
     setSection(view);
   }
@@ -448,6 +459,9 @@ export default function PlatformOperations({
         {sections.map(({ id, label, icon: Icon }) => (
           <button
             key={id}
+            ref={(node) => {
+              tabs.current[id] = node;
+            }}
             aria-pressed={section === id}
             onClick={() => section !== id && show(id)}
           >
@@ -456,12 +470,20 @@ export default function PlatformOperations({
           </button>
         ))}
       </div>
-      {section === "credit" ? (
+      {section === "summary" ? (
+        <PlatformSummary
+          key={version}
+          onDenied={onDenied}
+          openDirectory={(kind, filter) => show(kind, {}, String(filter))}
+          openJobs={(domain) => show("jobs", { ...defaults, domain })}
+        />
+      ) : section === "credit" ? (
         <PlatformCreditReview version={version} onDenied={onDenied} />
       ) : directory ? (
         <PlatformDirectory
           key={section}
           kind={section}
+          initialFilter={directoryFilter}
           version={version}
           onDenied={onDenied}
         />

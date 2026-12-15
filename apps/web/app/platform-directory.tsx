@@ -32,16 +32,18 @@ const labels = {
 };
 
 export function PlatformDirectory({
+  initialFilter,
   kind,
   version,
   onDenied,
 }: {
   kind: Directory;
+  initialFilter: string;
   version: number;
   onDenied: () => void;
 }) {
   const [search, setSearch] = useState("");
-  const [filter, setFilter] = useState("");
+  const [filter, setFilter] = useState(initialFilter);
   const path = directoryPath(kind, search, filter);
   const label = labels[kind];
   return (

@@ -1,3 +1,15 @@
+## ADMIN-01F - 2026-12-16
+
+Verified, allowlisted administrators can open Totals in Platform operations to review accounts, subscriptions, credits and job counts across all dates.
+
+The view requests the guarded summary only when opened. Account links filter the directory. Job links clear prior dates and filters. Refresh discards old totals and access loss closes the panel.
+
+Prisma generation, API and web builds, 18 focused unit and PGlite cases, one platform HTTP scenario, ten browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. The browser fixture includes a legal hold, an erased organization and three older failed jobs. We checked the numbers against the authenticated response, followed directory and queue links, and reviewed desktop and 320px screenshots.
+
+DATA-01G closed at [86d2bae, run #381](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49658870126). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match. Match admin01f-final-ci-receipt.json to the main commit and source ZIP. After exact CI passes, recheck remote main and Antigravity ownership. Next add read-only platform billing investigation with bounded subscription and invoice history, status filters and provider identifier redaction.
+
+See docs/PLATFORM_ADMIN.md, docs/qa/admin01f-evidence.json and the paired external receipt for exact main CI.
+
 ## DATA-01G - 2026-12-16
 
 Workspace health now lets owners and administrators review legal holds, preview and confirm retention and archived asset cleanup, filter audit events and download the matching NDJSON export.

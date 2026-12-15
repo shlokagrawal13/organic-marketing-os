@@ -5,6 +5,7 @@ import { spawn, type ChildProcess } from "node:child_process";
 import { createServer } from "node:net";
 import { randomUUID } from "node:crypto";
 import { db } from "../support/http";
+import { parsePlatformSummary } from "../../apps/web/app/platform-summary-model";
 import { resetFixtureRateBudget } from "../support/fixture-rate-budget";
 import { digest, hashPassword, token } from "../../packages/core/security";
 import {
@@ -452,6 +453,7 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
     "/platform/overview/summary",
   );
   assert.equal(summaryAfter.status, 200);
+  assert.deepEqual(parsePlatformSummary(summaryAfter.json), summaryAfter.json);
   assert.equal(
     summaryAfter.json.totals.organizations -
       summaryBefore.json.totals.organizations,

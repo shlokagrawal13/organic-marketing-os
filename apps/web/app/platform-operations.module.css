@@ -136,6 +136,12 @@
   letter-spacing: -0.035em;
   line-height: 1.25;
 }
+.snapshot {
+  color: var(--muted);
+  font-size: 0.875rem;
+  line-height: 1.6;
+  margin: 1.25rem 0;
+}
 .dashboard small,
 .box p {
   color: var(--muted);

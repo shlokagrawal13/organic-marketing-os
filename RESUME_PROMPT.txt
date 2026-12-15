@@ -1,6 +1,6 @@
-DATA-01G - 2026-12-16
+ADMIN-01F - 2026-12-16
 
-Read START_HERE.md, PROJECT_CHECKPOINT.json, docs/ACTIVE_HANDOFF.md, docs/DATA_GOVERNANCE.md and docs/qa/data01g-integration-evidence.json. Match data01g-integration-final-ci-receipt.json to the main commit and ZIP. After exact CI passes, check remote main and Antigravity ownership before connecting the platform summary to the existing overview API. Preserve all separate worktrees.
+Read START_HERE.md, PROJECT_CHECKPOINT.json, docs/ACTIVE_HANDOFF.md, docs/PLATFORM_ADMIN.md and docs/qa/admin01f-evidence.json. Match admin01f-final-ci-receipt.json to the main commit and source ZIP. After exact CI passes, recheck remote main and Antigravity ownership. Next add read-only platform billing investigation with bounded subscription and invoice history, status filters and provider identifier redaction.
 
 Keep the Antigravity worktrees and user data intact. CI runs disposable fixtures only. Live providers, device review, deployment and full acceptance are open.
 

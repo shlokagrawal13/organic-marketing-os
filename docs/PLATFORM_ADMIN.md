@@ -95,3 +95,13 @@ Expand a row for the latest state, account balance, work status, provider outcom
 The Ledger view keeps the organization and dates and applies its own source and entry kind filters. Net changes cover all matching entries across pages. Each balance belongs to its own organization immediately after that entry. Only the reservation's own reserve and settlement operations appear in its history. Admin and billing operation keys take precedence over reference prefixes.
 
 The guarded GET routes are `/api/platform/credits/reservations`, `/api/platform/credits/reservations/:id` and `/api/platform/credits/entries`. Lists request 20 records at a time. Detail includes at most 50 ledger entries and the latest 20 resolution audits. These reads omit free-text reasons, raw references, provider errors and transaction keys. Existing adjustment and resolution tools are separate.
+
+## ADMIN-01F platform totals
+
+Choose **Platform operations / Totals** to see the latest figures across all dates. The UTC time shows when the API generated the response. Use **Refresh** to request a new one. The dates in Overview do not restrict these figures.
+
+Organizations include erased workspaces. Active memberships count relationships, so one person can contribute several memberships. Active subscriptions include trials. Available and reserved credits are separate balances. Job totals include every recorded status.
+
+Open verified users, unverified users or erased organizations to see the corresponding directory filter. Opening a job queue clears the previous date, organization and status filters. The destination button receives focus. The legal hold number is a count only.
+
+The view uses the existing guarded GET summary endpoint. It discards unknown fields, rejects inconsistent totals and shows Retry when a response cannot be used. A denied request closes the platform panel. The view has no write actions.
