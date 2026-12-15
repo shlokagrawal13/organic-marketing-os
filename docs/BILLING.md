@@ -14,16 +14,16 @@ One successful saved AI result consumes its stored quote, including configured f
 
 ## Accounting and failure behavior
 
-| Event | Credit behavior |
-|---|---|
-| Authorized grant or correction | Append GRANT or ADJUSTMENT; require a reason and unique operation key |
-| New accepted credit-mode AI job | Reserve available credits in the same transaction as the job |
-| Insufficient credits | Reject the transaction; no saved job or provider call |
-| Cancel while QUEUED | Release the reservation atomically with cancellation |
-| Successful saved result | Consume the original quote once, atomically with job success |
-| Failure before any provider attempt | Release the reservation |
-| Invalid output, failed attempted call or stale interrupted RUNNING job | Retain credits in REVIEW; do not assume the provider charged zero |
-| Operator resolves REVIEW | Consume 0 through the reserved amount and release the remainder; append a reasoned settlement |
+| Event                                                                  | Credit behavior                                                                               |
+| ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Authorized grant or correction                                         | Append GRANT or ADJUSTMENT; require a reason and unique operation key                         |
+| New accepted credit-mode AI job                                        | Reserve available credits in the same transaction as the job                                  |
+| Insufficient credits                                                   | Reject the transaction; no saved job or provider call                                         |
+| Cancel while QUEUED                                                    | Release the reservation atomically with cancellation                                          |
+| Successful saved result                                                | Consume the original quote once, atomically with job success                                  |
+| Failure before any provider attempt                                    | Release the reservation                                                                       |
+| Invalid output, failed attempted call or stale interrupted RUNNING job | Retain credits in REVIEW; do not assume the provider charged zero                             |
+| Operator resolves REVIEW                                               | Consume 0 through the reserved amount and release the remainder; append a reasoned settlement |
 
 `CreditAccount` is a cached balance/revision. `CreditEntry` is the append-only record of available/reserved deltas and resulting balances. `CreditReservation` retains the quote and RESERVED/REVIEW/SETTLED/RELEASED state. Shared organization row locks serialize accounting. Unique operation keys and sequences reject duplicates/conflicts. A database trigger rejects UPDATE and DELETE on ledger rows. Corrections require new entries; this is not tamper resistance against a database superuser.
 
@@ -31,7 +31,7 @@ One successful saved AI result consumes its stored quote, including configured f
 
 Only authenticated users whose IDs the deployment operator configured in `PLATFORM_ADMIN_USER_IDS`, and whose email is verified, may grant/adjust or resolve review. Tenant OWNER/ADMIN membership does not confer platform authority. Every adjustment/resolution is audited. An ordinary signup cannot select platform authority. Keep this allowlist restricted; full platform account management and MFA remain separate work.
 
-Credits & usage shows actual available/reserved balances, open reservations and paginated history. OWNER/ADMIN have the UI; OWNER/ADMIN/ANALYST can read credit API routes. An authorized platform administrator who also has workspace access sees the adjustment/review forms; cross-workspace platform operations are available through the guarded API. No purchased plan or fake payment balance is shown. The summary currently lists the 100 newest open reservations; history is paginated. Complete platform-wide review tooling remains pending.
+Credits & usage shows actual available/reserved balances, open reservations and paginated history. OWNER/ADMIN have the UI; OWNER/ADMIN/ANALYST can read credit API routes. An authorized platform administrator who also has workspace access sees the adjustment/review forms; cross-workspace platform operations are available through the guarded API. No purchased plan or fake payment balance is shown. The summary currently lists the 100 newest open reservations; history is paginated. Platform operators can also inspect cross-workspace reservation triage queues (`GET /api/platform/credits/reservations`), single-reservation settlement readiness (`GET /api/platform/credits/reservations/:id`), and cross-workspace redacted credit ledger history (`GET /api/platform/credits/entries`), while a dedicated admin UI review console remains separate work.
 
 Workspace export includes balances, ledger and reservation records while omitting operation keys/request hashes. Financial foreign keys prevent deleting a workspace that retains ledger data. Account deletion, financial retention and anonymization policy must be designed before enabling erasure; do not disable the immutable trigger as a cleanup shortcut.
 
@@ -57,12 +57,12 @@ OWNER/ADMIN members can request idempotent hosted sessions with UUID request key
 
 Refund/dispute/fraud/proration policy is explicit but deliberately conservative:
 
-| Area | Current behavior |
-|---|---|
-| Refunds | Money refunds are initiated in the payment provider. The app only reverses unused product credits after a signed refund event; insufficient unused credits fail for operator review. |
-| Disputes | Disputed or chargeback payments do not rewrite ledger history. Access changes require signed subscription events, and disputed credits should be reversed through signed provider or platform adjustments. |
-| Fraud warnings | Fraud warnings pause operational trust for the account until an operator reviews the provider record. No automatic credit grant is made from a browser redirect or unsigned notice. |
-| Proration | Plan changes are made through the billing portal. The payment provider owns currency proration; Organic Marketing OS applies entitlements and monthly credits only from verified subscription and paid-invoice webhooks. |
+| Area           | Current behavior                                                                                                                                                                                                         |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Refunds        | Money refunds are initiated in the payment provider. The app only reverses unused product credits after a signed refund event; insufficient unused credits fail for operator review.                                     |
+| Disputes       | Disputed or chargeback payments do not rewrite ledger history. Access changes require signed subscription events, and disputed credits should be reversed through signed provider or platform adjustments.               |
+| Fraud warnings | Fraud warnings pause operational trust for the account until an operator reviews the provider record. No automatic credit grant is made from a browser redirect or unsigned notice.                                      |
+| Proration      | Plan changes are made through the billing portal. The payment provider owns currency proration; Organic Marketing OS applies entitlements and monthly credits only from verified subscription and paid-invoice webhooks. |
 
 Actual Stripe sandbox/live acceptance, provider-originated refund/dispute/fraud event mapping and real money movement remain open. The provider-neutral signed test endpoint remains for deterministic contract tests and refund/expiry ledger behavior.
 

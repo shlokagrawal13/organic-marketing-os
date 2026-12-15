@@ -1,0 +1,75 @@
+{
+  "schemaVersion": 1,
+  "taskId": "PLATFORM-CREDITS-01A",
+  "recordedAtUtc": "2026-12-15T19:33:00Z",
+  "status": "implementation_verified_locally_pending_ci_inspection",
+  "scope": {
+    "title": "Read-only Platform Credit Review Queue & Cross-Workspace Ledger Overview API",
+    "baseCommit": "beaa9f6",
+    "branch": "platform-credits-01a",
+    "routesAdded": [
+      "GET /api/platform/credits/reservations",
+      "GET /api/platform/credits/reservations/:id",
+      "GET /api/platform/credits/entries"
+    ],
+    "changedFiles": [
+      "packages/core/platform-credits.ts",
+      "apps/api/src/platform-credits.ts",
+      "apps/api/src/credits.ts",
+      "tests/platform-credits.test.ts",
+      "tests/integration/platform-credits.test.ts",
+      "docs/BILLING.md",
+      "docs/qa/platform-credits01a-evidence.json"
+    ]
+  },
+  "behavior": {
+    "platformAuthority": "All new endpoints sit under @Controller(\"platform/credits\") protected by global AuthGuard + PlatformGuard (requiring both configured PLATFORM_ADMIN_USER_IDS membership and non-null verifiedAt), returning 401 for unauthenticated requests and 403 for tenant OWNER/ADMIN/ANALYST, zero-membership, and unverified allowlisted callers.",
+    "reviewQueueAndReadiness": "GET /api/platform/credits/reservations supports organizationId, state, onlyResolvable, ISO-8601 window bounds, and cursor pagination with aggregate queueSummary (byState counts, heldCreditsByState, resolvableReviewCount, blockedReviewCount) and per-row resolvable / resolveBlockedReason evaluations matching POST /platform/credits/reservations/:id/resolve.",
+    "reservationDetailAndLedger": "GET /api/platform/credits/reservations/:id returns redacted linked AI/media job cost and status metadata, bounded ledgerEntries, and redacted credits.review_resolved audits; GET /api/platform/credits/entries returns cross-workspace cursor-paginated ledger entries with kind/source/organizationId/date filtering and aggregate netAvailableDelta/netReservedDelta.",
+    "redaction": "Omits CreditEntry.operationKey, CreditEntry.requestHash, raw reference IDs (classifying source into ai/media/admin/billing/other instead), AI prompts/outputs/brandContext/errors/providerRequestIds, MediaGeneration requests/configurations/outputKeys/providerJobIds/errors, AuditLog.detail, and Stripe external IDs."
+  },
+  "local": {
+    "taskId": "PLATFORM-CREDITS-01A",
+    "prettierCheck": true,
+    "prismaGenerate": true,
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "diffCheck": true,
+    "unitAndPgliteFocused": {
+      "files": ["tests/platform-credits.test.ts"],
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0
+    },
+    "unitAndPgliteRegression": {
+      "files": [
+        "tests/platform-credits.test.ts",
+        "tests/platform-admin.test.ts",
+        "tests/platform-operations.test.ts",
+        "tests/application-snapshot.test.ts"
+      ],
+      "passed": 14,
+      "failed": 0,
+      "skipped": 0
+    },
+    "httpIsolated": {
+      "files": ["tests/integration/platform-credits.test.ts"],
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0
+    },
+    "productionAuditVulnerabilities": 0,
+    "totalAuditVulnerabilities": 0
+  },
+  "preserved": {
+    "migrationsCount": 26,
+    "schemaUnchanged": true,
+    "existingPostResolveAndAdjustUnchanged": true,
+    "sharedHandoffFilesUntouched": true,
+    "codexMainCheckoutAndOtherWorktreesUntouched": true
+  },
+  "limitations": [
+    "Read-only platform credit review queue and ledger overview only; dedicated web admin UI triage console and billing/Stripe sandbox flows remain open.",
+    "Full cross-suite native PostgreSQL, Compose restore, and native upgrade checks run on GitHub Actions CI."
+  ]
+}
