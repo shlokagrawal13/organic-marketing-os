@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Download, RefreshCw, CheckCircle2, CircleAlert } from "lucide-react";
 import { api } from "./api-client";
+import { OperationsGovernancePanel } from "./operations-governance-panel";
 const size = (n: number) => `${(n / 1024 / 1024).toFixed(1)} MiB`;
 export default function OperationsWorkspace({ base }: { base: string }) {
   const [data, setData] = useState<any>(null),
@@ -176,7 +177,10 @@ export default function OperationsWorkspace({ base }: { base: string }) {
               . Review individual jobs in Asset library → Generate with AI.
             </p>
             <div className="content-table-wrap">
-              <table className="content-table" aria-label="Workflow status counts">
+              <table
+                className="content-table"
+                aria-label="Workflow status counts"
+              >
                 <thead>
                   <tr>
                     <th scope="col">Workflow</th>
@@ -251,6 +255,7 @@ export default function OperationsWorkspace({ base }: { base: string }) {
               </ul>
             </section>
           </div>
+          <OperationsGovernancePanel base={base} onMutated={load} />
         </>
       )}
     </>

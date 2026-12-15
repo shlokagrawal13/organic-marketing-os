@@ -1,0 +1,128 @@
+.governance {
+  margin-top: 1.4rem;
+  display: grid;
+  gap: 1.4rem;
+  min-width: 0;
+  max-width: 100%;
+}
+.panelWrap {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.headerRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 0.9rem;
+}
+.headerRow h2 {
+  margin: 0;
+}
+.formGrid {
+  display: grid;
+  gap: 0.85rem;
+  margin-top: 1rem;
+  min-width: 0;
+}
+.formGrid label {
+  min-width: 0;
+}
+.inlineFields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  align-items: end;
+  gap: 0.85rem;
+  min-width: 0;
+}
+.inlineFields label {
+  min-width: 0;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  align-items: center;
+}
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.75rem;
+  margin: 1rem 0;
+}
+.facts > div {
+  background: var(--surface-alt);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0.75rem 0.9rem;
+  min-width: 0;
+}
+.facts dt {
+  font-size: 0.75rem;
+  color: var(--muted);
+  margin-bottom: 0.3rem;
+}
+.facts dd {
+  margin: 0;
+  font-weight: 600;
+  font-size: 0.95rem;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.previewBox {
+  margin-top: 1rem;
+  padding: 0.95rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-alt);
+  display: grid;
+  gap: 0.65rem;
+  min-width: 0;
+}
+.previewBox h3 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+.previewList {
+  margin: 0;
+  padding-left: 1.1rem;
+  font-size: 0.82rem;
+  line-height: 1.55;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.activeHoldPill {
+  color: #986007;
+  background: #fff6df;
+  border-color: #ebd7a7;
+}
+:root[data-theme="dark"] .activeHoldPill {
+  color: #986007;
+  background: #fff6df;
+  border-color: #ebd7a7;
+}
+.tableMeta {
+  margin-top: 0.9rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+@media (max-width: 600px) {
+  .inlineFields,
+  .facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (forced-colors: active) {
+  .facts > div,
+  .previewBox,
+  .activeHoldPill {
+    border: 1px solid CanvasText;
+  }
+}
