@@ -8,6 +8,10 @@ import { db } from "../support/http";
 import { resetFixtureRateBudget } from "../support/fixture-rate-budget";
 import { digest, hashPassword, token } from "../../packages/core/security";
 import {
+  parseDirectoryPage,
+  parseDirectoryDetail,
+} from "../../apps/web/app/platform-directory-model";
+import {
   ERASED_WORKSPACE_NAME,
   LEGAL_HOLD_ENABLED_ACTION,
   LEGAL_HOLD_RELEASED_ACTION,
@@ -114,6 +118,7 @@ async function httpCall(
   });
   return {
     status: response.status,
+    cacheControl: response.headers.get("cache-control"),
     raw: await response.text(),
     get json() {
       return JSON.parse(this.raw);
@@ -261,6 +266,7 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
       unverifiedAdmin.cookie,
       route,
     );
+    assert.equal(unverifiedRes.cacheControl, "private, no-store");
     assert.equal(
       unverifiedRes.status,
       403,
@@ -485,10 +491,35 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
     `/platform/overview/organizations?take=2&search=${encodeURIComponent(`OverviewPag-${marker}`)}`,
   );
   assert.equal(orgPageOneRes.status, 200);
+  assert.equal(orgPageOneRes.cacheControl, "private, no-store");
   assert.equal(orgPageOneRes.json.totalCount, 3);
   assert.equal(orgPageOneRes.json.take, 2);
   assert.equal(orgPageOneRes.json.items.length, 2);
+  assert.equal(
+    parseDirectoryPage("organizations", orgPageOneRes.json).items[0].id,
+    orgPage3.id,
+  );
   assert.ok(orgPageOneRes.json.nextCursor);
+  // Search is a literal substring. SQL pattern characters in names and
+  // addresses should never broaden an operator's results.
+  for (const [collection, term] of [
+    ["organizations", `OverviewPag_${marker}`],
+    ["organizations", `OverviewPag%${marker}`],
+    ["users", `owner_${marker}`],
+    ["users", `owner%${marker}`],
+  ]) {
+    const result = await httpCall(
+      apiRoot,
+      unverifiedAdmin.cookie,
+      `/platform/overview/${collection}?search=${encodeURIComponent(term)}`,
+    );
+    assert.equal(result.status, 200);
+    assert.equal(
+      result.json.totalCount,
+      0,
+      "Expected literal search in " + collection,
+    );
+  }
 
   const orgPageTwoRes = await httpCall(
     apiRoot,
@@ -537,6 +568,11 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
     `/platform/overview/organizations/${orgPage3.id}`,
   );
   assert.equal(orgDetailRes.status, 200);
+  assert.equal(
+    parseDirectoryDetail("organizations", orgPage3.id, orgDetailRes.json).data
+      .id,
+    orgPage3.id,
+  );
   const detailOrg = orgDetailRes.json.organization;
   assert.equal(detailOrg.id, orgPage3.id);
   assert.equal(detailOrg.legalHold.active, true);
@@ -557,6 +593,7 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
     `/platform/overview/users?take=2&search=${encodeURIComponent(marker)}`,
   );
   assert.equal(usersPageOne.status, 200);
+  assert.equal(parseDirectoryPage("users", usersPageOne.json).items.length, 2);
   assert.equal(usersPageOne.json.totalCount, 4);
   assert.equal(usersPageOne.json.items.length, 2);
   assert.ok(usersPageOne.json.nextCursor);
@@ -592,6 +629,11 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
     `/platform/overview/users/${tenantOwner.id}`,
   );
   assert.equal(userDetailRes.status, 200);
+  assert.equal(userDetailRes.cacheControl, "private, no-store");
+  assert.equal(
+    parseDirectoryDetail("users", tenantOwner.id, userDetailRes.json).data.id,
+    tenantOwner.id,
+  );
   assert.equal(userDetailRes.json.user.id, tenantOwner.id);
   assert.equal(userDetailRes.json.user.membershipCount, 2);
   assert.equal(userDetailRes.json.user.activeSessionCount, 1);

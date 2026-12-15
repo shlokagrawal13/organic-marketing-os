@@ -1,12 +1,12 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   Activity,
   ArrowUpRight,
   CheckCircle2,
   CircleAlert,
-  ChevronLeft,
-  ChevronRight,
+  Building2,
+  Users,
   ClipboardList,
   Coins,
   Database,
@@ -15,7 +15,9 @@ import {
   Server,
   ShieldCheck,
 } from "lucide-react";
-import { api } from "./api-client";
+import { PlatformPages, PageControls, type Paging } from "./platform-read";
+import { PlatformDirectory } from "./platform-directory";
+import type { Directory } from "./platform-directory-model";
 import {
   PLATFORM_JOB_DOMAINS,
   STUCK_STATUS_BY_DOMAIN,
@@ -33,20 +35,13 @@ import {
   type OperationsResult,
   type Section,
 } from "./platform-operations-model";
+import { platformTime as when } from "./platform-time";
 import styles from "./platform-operations.module.css";
 
 type Inspect = (
   domain: PlatformJobDomain,
   filter?: Partial<Pick<Filters, "status" | "onlyStuck">>,
 ) => void;
-const formatDate = new Intl.DateTimeFormat("en-GB", {
-  dateStyle: "medium",
-  timeStyle: "medium",
-  timeZone: "UTC",
-});
-function when(value: string) {
-  return formatDate.format(new Date(value)) + " UTC";
-}
 const number = (value: number) => value.toLocaleString("en-US");
 const calls = (count: number) =>
   number(count) + (count === 1 ? " call" : " calls");
@@ -321,10 +316,7 @@ function Records({
   next,
 }: {
   result: RecordsResult;
-  page: number;
-  previous: () => void;
-  next: (id: string) => void;
-}) {
+} & Paging) {
   const { items, totalCount, nextCursor } = result.data;
   const label =
     result.kind === "jobs" ? queues[result.data.domain] : "Audit events";
@@ -401,125 +393,18 @@ function Records({
           </details>
         </article>
       ))}
-      {(page > 1 || nextCursor) && (
-        <div className={styles.pages}>
-          <button className="button" disabled={page === 1} onClick={previous}>
-            <ChevronLeft size={16} />
-            Previous
-          </button>
-          <button
-            className="button"
-            disabled={!nextCursor}
-            onClick={() => nextCursor && next(nextCursor)}
-          >
-            Next page
-            <ChevronRight size={16} />
-          </button>
-        </div>
-      )}
+      <PageControls {...{ page, previous, next, nextCursor }} />
     </section>
   );
 }
 
-// A new filter set remounts this boundary, discarding both data and cursors.
-// A page or retry remounts the read, so stale rows never appear under a new URL.
-function Results({ path, ...props }: ReadProps) {
-  const [cursors, setCursors] = useState<string[]>([]);
-  const [attempt, retry] = useState(0);
-  const cursor = cursors.at(-1);
-  const url = cursor ? path + "&cursor=" + encodeURIComponent(cursor) : path;
-  return (
-    <ReadPage
-      key={url + "#" + attempt}
-      {...props}
-      path={url}
-      page={cursors.length + 1}
-      previous={() => setCursors((c) => c.slice(0, -1))}
-      next={(id) => setCursors((c) => [...c, id])}
-      retry={() => retry((n) => n + 1)}
-    />
-  );
-}
-
-type ReadProps = {
-  path: string;
-  section: Section;
-  domain: PlatformJobDomain;
-  onDenied: () => void;
-  inspect: Inspect;
-};
-
-function ReadPage({
-  path,
-  section,
-  domain,
-  onDenied,
-  inspect,
-  retry,
-  ...paging
-}: ReadProps & {
-  page: number;
-  previous: () => void;
-  next: (id: string) => void;
-  retry: () => void;
-}) {
-  const [result, setResult] = useState<OperationsResult>();
-  const [error, setError] = useState("");
-  useEffect(() => {
-    const request = new AbortController();
-    async function load() {
-      try {
-        const raw = await api(path, "GET", undefined, request.signal);
-        if (!request.signal.aborted)
-          setResult(parseOperations(section, domain, raw));
-      } catch (e) {
-        if (request.signal.aborted) return;
-        const status = (e as { status?: number }).status;
-        if (status === 401 || status === 403) {
-          onDenied();
-          return;
-        }
-        setError(
-          status === 404
-            ? "Organization not found. Check the organization ID."
-            : "Could not load platform data. Try again.",
-        );
-      }
-    }
-    // Let a typed action prefix settle before querying the audit log.
-    const timer = setTimeout(load, section === "audit" ? 250 : 0);
-    return () => {
-      clearTimeout(timer);
-      request.abort();
-    };
-  }, [path, section, domain, onDenied]);
-
-  if (error)
-    return (
-      <div role="alert" className={"alert error " + styles.error}>
-        {error}
-        <button className="button" onClick={retry}>
-          Retry
-        </button>
-        {paging.page > 1 && (
-          <button className="button" onClick={paging.previous}>
-            Previous page
-          </button>
-        )}
-      </div>
-    );
-  if (!result) return <p role="status">Loading platform data…</p>;
-  return result.kind === "health" ? (
-    <Overview health={result.data} inspect={inspect} />
-  ) : (
-    <Records result={result} {...paging} />
-  );
-}
-
+type View = Section | Directory;
 const sections = [
   { id: "health", label: "Overview", icon: Activity },
   { id: "jobs", label: "Jobs", icon: Layers3 },
   { id: "audit", label: "Audit log", icon: ClipboardList },
+  { id: "organizations", label: "Organizations", icon: Building2 },
+  { id: "users", label: "Users", icon: Users },
 ] as const;
 
 export default function PlatformOperations({
@@ -527,14 +412,12 @@ export default function PlatformOperations({
 }: {
   onDenied: () => void;
 }) {
-  const [section, setSection] = useState<Section>("health");
+  const [section, setSection] = useState<View>("health");
   const [filters, setFilters] = useState<Filters>(defaults);
   const [version, refresh] = useState(0);
-  const { domain, status, onlyStuck, start, end } = filters;
-  const query = operationsQuery(section, filters);
-  const update = (change: Partial<Filters>) =>
-    setFilters((prev) => ({ ...prev, ...change }));
-  function show(view: Section, selection: Partial<Filters> = {}) {
+  const { start, end } = filters;
+  const directory = section === "organizations" || section === "users";
+  function show(view: View, selection: Partial<Filters> = {}) {
     setFilters({ ...defaults, start, end, ...selection });
     setSection(view);
   }
@@ -571,6 +454,48 @@ export default function PlatformOperations({
           </button>
         ))}
       </div>
+      {directory ? (
+        <PlatformDirectory
+          key={section}
+          kind={section}
+          version={version}
+          onDenied={onDenied}
+        />
+      ) : (
+        <FilteredOperations
+          section={section}
+          version={version}
+          onDenied={onDenied}
+          inspect={inspect}
+          filters={filters}
+          setFilters={setFilters}
+        />
+      )}
+    </div>
+  );
+}
+
+function FilteredOperations({
+  section,
+  version,
+  onDenied,
+  inspect,
+  filters,
+  setFilters,
+}: {
+  section: Section;
+  version: number;
+  onDenied: () => void;
+  inspect: Inspect;
+  filters: Filters;
+  setFilters: React.Dispatch<React.SetStateAction<Filters>>;
+}) {
+  const { domain, status, onlyStuck, start, end } = filters;
+  const query = operationsQuery(section, filters);
+  const update = (change: Partial<Filters>) =>
+    setFilters((prev) => ({ ...prev, ...change }));
+  return (
+    <>
       <div
         className={styles.filters}
         role="group"
@@ -690,19 +615,27 @@ export default function PlatformOperations({
         </button>
       </div>
       {query.path ? (
-        <Results
+        <PlatformPages
           key={query.path + "#" + version}
           path={query.path}
-          section={section}
-          domain={domain}
+          parse={(raw) => parseOperations(section, domain, raw)}
           onDenied={onDenied}
-          inspect={inspect}
-        />
+          missing="Organization not found. Check the organization ID."
+          delay={section === "audit" ? 250 : 0}
+        >
+          {(result, paging) =>
+            result.kind === "health" ? (
+              <Overview health={result.data} inspect={inspect} />
+            ) : (
+              <Records result={result} {...paging} />
+            )
+          }
+        </PlatformPages>
       ) : (
         <p className="alert error" role="alert">
           {query.error}
         </p>
       )}
-    </div>
+    </>
   );
 }

@@ -1,0 +1,323 @@
+import { useState } from "react";
+import { Building2, ChevronDown, UserRound } from "lucide-react";
+import {
+  PageControls,
+  PlatformPages,
+  PlatformRead,
+  type Paging,
+} from "./platform-read";
+import { platformTime } from "./platform-time";
+import {
+  directoryPath,
+  parseDirectoryDetail,
+  parseDirectoryPage,
+  searchLimit,
+  type Directory,
+  type DirectoryPage,
+  type DirectoryDetail,
+} from "./platform-directory-model";
+import styles from "./platform-operations.module.css";
+
+const labels = {
+  organizations: {
+    title: "Organizations",
+    search: "Organization name",
+    filter: "Workspace status",
+  },
+  users: {
+    title: "Users",
+    search: "Name or email",
+    filter: "Email verification",
+  },
+};
+
+export function PlatformDirectory({
+  kind,
+  version,
+  onDenied,
+}: {
+  kind: Directory;
+  version: number;
+  onDenied: () => void;
+}) {
+  const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState("");
+  const path = directoryPath(kind, search, filter);
+  const label = labels[kind];
+  return (
+    <>
+      <div
+        className={styles.filters}
+        role="group"
+        aria-label="Directory filters"
+      >
+        <label className={styles.search}>
+          Search {kind}
+          <input
+            type="search"
+            autoComplete="off"
+            spellCheck={false}
+            maxLength={searchLimit}
+            placeholder={label.search}
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </label>
+        <label>
+          {label.filter}
+          <select value={filter} onChange={(e) => setFilter(e.target.value)}>
+            <option value="">All {kind}</option>
+            {kind === "organizations" ? (
+              <>
+                <option value="false">Not erased</option>
+                <option value="true">Erased</option>
+              </>
+            ) : (
+              <>
+                <option value="true">Verified</option>
+                <option value="false">Unverified</option>
+              </>
+            )}
+          </select>
+        </label>
+        <button
+          className={styles.link}
+          onClick={() => {
+            setSearch("");
+            setFilter("");
+          }}
+        >
+          Reset filters
+        </button>
+      </div>
+      <PlatformPages
+        key={path + "#" + version}
+        path={path}
+        delay={search.trim() ? 250 : 0}
+        parse={(raw) => parseDirectoryPage(kind, raw)}
+        onDenied={onDenied}
+      >
+        {(data, paging) => (
+          <DirectoryRows
+            {...paging}
+            data={data}
+            kind={kind}
+            onDenied={onDenied}
+          />
+        )}
+      </PlatformPages>
+    </>
+  );
+}
+
+function DirectoryRows({
+  data,
+  kind,
+  onDenied,
+  ...paging
+}: Paging & {
+  data: DirectoryPage;
+  kind: Directory;
+  onDenied: () => void;
+}) {
+  const [expanded, setExpanded] = useState<string>();
+  const { items, totalCount, nextCursor } = data;
+  const Icon = kind === "organizations" ? Building2 : UserRound;
+  const title = labels[kind].title;
+  return (
+    <section className={"panel " + styles.box} aria-label={title}>
+      <h2>
+        <Icon size={18} aria-hidden="true" />
+        {title}
+      </h2>
+      <p role="status">
+        {totalCount.toLocaleString("en-US")} matching{" "}
+        {totalCount === 1 ? "record" : "records"} · Page {paging.page}
+      </p>
+      {items.length === 0 && (
+        <p>
+          {paging.page > 1
+            ? "No more records on this page. Go back or refresh to check for changes."
+            : "No " + kind + " match these filters."}
+        </p>
+      )}
+      {items.map((item) => {
+        const open = expanded === item.id;
+        const org = "erased" in item;
+        const count = org ? item.counts.members : item.membershipCount;
+        return (
+          <article key={item.id} className={styles.entry}>
+            <button
+              className={styles.summary}
+              aria-expanded={open}
+              onClick={() => setExpanded(open ? undefined : item.id)}
+            >
+              <span className={styles.identity}>
+                <strong>{item.name}</strong>
+                <small>{org ? item.timezone : item.email}</small>
+              </span>
+              <span className={styles.tags}>
+                {org && item.activeLegalHold && (
+                  <span className={styles.hold}>Legal hold</span>
+                )}
+                {org ? (
+                  item.erased ? (
+                    <span>Erased</span>
+                  ) : null
+                ) : (
+                  <span className={item.verified ? styles.healthy : undefined}>
+                    {item.verified ? "Verified" : "Unverified"}
+                  </span>
+                )}
+              </span>
+              <small>
+                {count}{" "}
+                {org
+                  ? count === 1
+                    ? "member"
+                    : "members"
+                  : count === 1
+                    ? "workspace"
+                    : "workspaces"}
+              </small>
+              <ChevronDown size={18} aria-hidden="true" />
+            </button>
+            {open && (
+              <div
+                className={styles.detail}
+                role="region"
+                aria-label={"Details for " + item.name}
+              >
+                <PlatformRead
+                  path={"/platform/overview/" + kind + "/" + item.id}
+                  parse={(raw) => parseDirectoryDetail(kind, item.id, raw)}
+                  onDenied={onDenied}
+                  missing="Record unavailable. Refresh the directory to see current results."
+                >
+                  {(detail) => <RecordDetail detail={detail} />}
+                </PlatformRead>
+              </div>
+            )}
+          </article>
+        );
+      })}
+      <PageControls {...paging} nextCursor={nextCursor} />
+    </section>
+  );
+}
+
+function Facts({ values }: { values: Record<string, string | number> }) {
+  return (
+    <dl className={styles.facts}>
+      {Object.entries(values).map(([name, value]) => (
+        <div key={name}>
+          <dt>{name}</dt>
+          <dd>{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function RecordDetail({ detail }: { detail: DirectoryDetail }) {
+  if (detail.kind === "organizations") {
+    const org = detail.data;
+    const counts = org.counts;
+    return (
+      <>
+        <Facts
+          values={{
+            "Organization ID": org.id,
+            Created: platformTime(org.createdAt),
+            Status: org.erased ? "Erased" : "Not erased",
+            "Time zone": org.timezone,
+            "Legal hold": org.activeLegalHold ? "Active" : "Inactive",
+            ...(org.legalHold.updatedAt
+              ? { "Hold last updated": platformTime(org.legalHold.updatedAt) }
+              : {}),
+            Subscription: org.subscription
+              ? org.subscription.planName + " · " + org.subscription.status
+              : "No subscription",
+            "Available credits": org.credits.available,
+            "Reserved credits": org.credits.reserved,
+            "Content items": counts.contentItems,
+            Campaigns: counts.campaigns,
+            Assets: counts.assets,
+            "Render jobs": counts.renderJobs,
+            "Text AI jobs": counts.aiJobs,
+            "Media generations": counts.mediaGenerations,
+            "Active social connections": counts.activeSocialConnections,
+            "Pending invitations": org.pendingInvitationCount,
+          }}
+        />
+        <h3>Members ({counts.members})</h3>
+        {org.memberListTruncated && (
+          <p>
+            Showing {org.members.length} of {counts.members} members.
+          </p>
+        )}
+        {counts.members === 0 && <p>No members.</p>}
+        <ul>
+          {org.members.map((member) => (
+            <li key={member.userId} className={styles.line}>
+              <div>
+                <b>{member.name}</b>
+                <small>
+                  {member.email} · {member.verified ? "Verified" : "Unverified"}
+                </small>
+              </div>
+              <div>
+                {member.role}
+                <small>Joined {platformTime(member.joinedAt)}</small>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </>
+    );
+  }
+  const user = detail.data;
+  return (
+    <>
+      <Facts
+        values={{
+          "User ID": user.id,
+          Created: platformTime(user.createdAt),
+          Email: user.email,
+          "Email verified": user.verifiedAt
+            ? platformTime(user.verifiedAt)
+            : "Unverified",
+          "Platform administrator": user.platformAdminEligible
+            ? "Yes"
+            : user.platformAdminConfigured
+              ? "Pending email verification"
+              : "No",
+          "Active sessions": user.activeSessionCount,
+        }}
+      />
+      <h3>Workspace memberships ({user.membershipCount})</h3>
+      {user.membershipsTruncated && (
+        <p>
+          Showing {user.memberships.length} of {user.membershipCount}{" "}
+          memberships.
+        </p>
+      )}
+      {user.membershipCount === 0 && <p>No workspace memberships.</p>}
+      <ul>
+        {user.memberships.map((m) => (
+          <li key={m.organizationId} className={styles.line}>
+            <div>
+              <b>{m.organizationName}</b>
+              {m.organizationErased && " · Erased"}
+              <small>{m.organizationId}</small>
+            </div>
+            <div>
+              {m.role}
+              <small>Joined {platformTime(m.joinedAt)}</small>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}

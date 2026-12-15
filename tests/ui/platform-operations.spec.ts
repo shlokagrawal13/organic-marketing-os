@@ -73,7 +73,8 @@ suite(
     const users: string[] = [];
     const reads: string[] = [];
     page.on("request", (request) => {
-      if (request.url().includes(platform)) reads.push(request.url());
+      if (request.url().includes(platform) || request.url().includes(overview))
+        reads.push(request.url());
     });
     try {
       for (const role of ["OWNER", "ADMIN"] as const) {
@@ -93,6 +94,12 @@ suite(
         expect((await page.request.get(platform + "health")).status()).toBe(
           403,
         );
+        expect((await page.request.get(overview + "users")).status()).toBe(403);
+        expect(
+          (
+            await page.request.get(overview + "organizations/" + fixture.other)
+          ).status(),
+        ).toBe(403);
       }
       await db.user.update({
         where: { id: platformId },
@@ -102,6 +109,9 @@ suite(
       await expect(page.getByLabel("Workspace name")).toBeVisible();
       await expect(button(page, navName)).toHaveCount(0);
       expect((await page.request.get(platform + "audit")).status()).toBe(403);
+      expect(
+        (await page.request.get(overview + "users/" + platformId)).status(),
+      ).toBe(403);
       expect(reads).toEqual([]);
     } finally {
       await db.user.deleteMany({ where: { id: { in: users } } });
@@ -370,5 +380,312 @@ suite(
     ).toBeVisible();
     await expect(button(page, navName)).toHaveCount(0);
     await expect(page.getByRole("article")).toHaveCount(0);
+  },
+);
+
+const overview = "/api/platform/overview/";
+
+suite(
+  "directory filters and pages both lists, reads only selected details and keeps private fields hidden",
+  async ({ page, fixture }) => {
+    test.setTimeout(90000);
+    const key = randomUUID().slice(0, 8);
+    const group = "Cedar " + key;
+    const email = "support_" + key + "+ops@example.test";
+    const special = "Studio_50%\\East";
+    const orgs = Array.from({ length: 21 }, (_, i) => ({
+      id: randomUUID(),
+      name: group + " · " + (i === 0 ? special : "Studio " + i),
+      createdAt: new Date(Date.UTC(2024, 0, 1, 1, 0, i)),
+    }));
+    const people = orgs.map((org, i) => ({
+      id: randomUUID(),
+      name: group + " reviewer " + i,
+      email: i === 0 ? email : "reviewer-" + i + "-" + key + "@example.test",
+      passwordHash: secret,
+      createdAt: org.createdAt,
+      verifiedAt: i === 0 ? null : org.createdAt,
+    }));
+    const requests: string[] = [];
+    page.on("request", (r) => {
+      if (r.url().includes(overview)) requests.push(r.method() + " " + r.url());
+    });
+    try {
+      await db.organization.createMany({ data: orgs });
+      await db.user.createMany({ data: people });
+      await db.membership.create({
+        data: {
+          organizationId: orgs[0].id,
+          userId: people[0].id,
+          role: "ADMIN",
+        },
+      });
+      await db.invitation.create({
+        data: {
+          organizationId: orgs[0].id,
+          email: secret + "@example.test",
+          role: "EDITOR",
+          tokenHash: token(),
+          expiresAt: new Date(Date.now() + 3600000),
+        },
+      });
+      await db.auditLog.createMany({
+        data: [
+          {
+            organizationId: orgs[0].id,
+            actorId: platformId,
+            action: "data.legal_hold.enabled",
+            detail: { value: secret },
+          },
+          {
+            organizationId: orgs[1].id,
+            actorId: platformId,
+            action: "data.workspace.erased",
+            detail: { value: secret },
+          },
+        ],
+      });
+      await signIn(page, fixture.session);
+      await button(page, navName).click();
+      await button(page, "Organizations").click();
+      const main = page.getByRole("main");
+      const rows = main.getByRole("article");
+      const search = main.getByRole("searchbox");
+      await search.fill(group.toUpperCase());
+      await expect(
+        main.getByText(/21 matching records .* Page 1/),
+      ).toBeVisible();
+      await expect(rows).toHaveCount(20);
+      await expect(rows.first()).toContainText(orgs[20].name);
+      await button(page, "Next page").press("Enter");
+      await expect(rows).toHaveCount(1);
+      await expect(
+        main.getByRole("group", { name: "Platform results" }),
+      ).toBeFocused();
+      await page.keyboard.press("Tab");
+      await expect(rows.first().getByRole("button")).toBeFocused();
+      await expect(rows.first()).toContainText(special);
+      await expect(button(page, "Next page")).toBeDisabled();
+      expect(
+        requests.some((r) => r.includes("/organizations/" + orgs[0].id)),
+      ).toBe(false);
+      await rows.first().getByRole("button").press("Enter");
+      const info = main.getByRole("region", {
+        name: "Details for " + orgs[0].name,
+      });
+      await expect(info.getByText(email, { exact: false })).toBeVisible();
+      await expect(info).toContainText("ADMIN");
+      await expect(info).toContainText(orgs[0].id);
+      await expect(
+        info.getByText("Pending invitations", { exact: true }).locator("+ dd"),
+      ).toHaveText("1");
+      await expect(
+        rows.first().getByText("Legal hold", { exact: true }).first(),
+      ).toBeVisible();
+      await expect(main).not.toContainText(secret);
+      await button(page, "Previous").click();
+      await expect(rows).toHaveCount(20);
+      await expect(info).toHaveCount(0);
+      await page.getByLabel("Workspace status").selectOption("true");
+      await expect(rows).toHaveCount(1);
+      await expect(rows.first()).toContainText(orgs[1].name);
+      await expect(button(page, "Previous")).toHaveCount(0);
+      await page.getByLabel("Workspace status").selectOption("false");
+      await expect(rows).toHaveCount(20);
+      await expect(main.getByText(orgs[1].name, { exact: true })).toHaveCount(
+        0,
+      );
+      await search.fill(group + " no match");
+      await expect(
+        main.getByText("No organizations match these filters."),
+      ).toBeVisible();
+      await expect(search).toBeFocused();
+      await search.fill(group + " · " + special);
+      await expect(rows).toHaveCount(1);
+      await rows.first().getByRole("button").click();
+      await expect(info.getByText(email, { exact: false })).toBeVisible();
+      await page.screenshot({
+        path: "test-results/directory-organization.png",
+        fullPage: true,
+      });
+      await button(page, "Users").click();
+      await expect(search).toHaveValue("");
+      await expect(info).toHaveCount(0);
+      await search.fill(group);
+      await expect(
+        main.getByText(/21 matching records .* Page 1/),
+      ).toBeVisible();
+      await button(page, "Next page").click();
+      await expect(rows).toHaveCount(1);
+      await expect(rows.first()).toContainText(email);
+      await page.getByLabel("Email verification").selectOption("true");
+      await expect(rows).toHaveCount(20);
+      await expect(button(page, "Previous")).toHaveCount(0);
+      await expect(main).not.toContainText(email);
+      await page.getByLabel("Email verification").selectOption("false");
+      await search.fill(email.toUpperCase());
+      await expect(rows).toHaveCount(1);
+      await expect(rows.first()).toContainText("Unverified");
+      await rows.first().getByRole("button").click();
+      await expect(rows.first()).toContainText("Workspace memberships (1)");
+      await expect(rows.first()).toContainText(special);
+      await expect(rows.first()).toContainText(people[0].id);
+      await expect(rows.first()).toContainText("Active sessions");
+      await expect(main).not.toContainText(secret);
+      await button(page, "Refresh").click();
+      await expect(search).toHaveValue(email.toUpperCase());
+      await expect(rows.first().getByRole("button")).toHaveAttribute(
+        "aria-expanded",
+        "false",
+      );
+      await button(page, "Reset filters").click();
+      await expect(search).toHaveValue("");
+      await expect(page.getByLabel("Email verification")).toHaveValue("");
+      expect(requests.some((r) => r.includes("/users/" + people[0].id))).toBe(
+        true,
+      );
+      expect(requests.every((r) => r.startsWith("GET "))).toBe(true);
+      expect(
+        await db.auditLog.count({ where: { organizationId: orgs[0].id } }),
+      ).toBe(1);
+    } finally {
+      await db.organization.deleteMany({
+        where: { id: { in: orgs.map((o) => o.id) } },
+      });
+      await db.user.deleteMany({
+        where: { id: { in: people.map((u) => u.id) } },
+      });
+    }
+  },
+);
+
+suite(
+  "directory retries without exposing error text and denies details after administrator access is revoked",
+  async ({ page, fixture }) => {
+    await signIn(page, fixture.session);
+    await button(page, navName).click();
+    await button(page, "Users").click();
+    const main = page.getByRole("main");
+    const row = main
+      .getByRole("article")
+      .filter({ hasText: "Platform reviewer" });
+    await main.getByRole("searchbox").fill("Platform reviewer");
+    await page.route(
+      "**" + overview + "users/" + platformId,
+      (route) =>
+        route.fulfill({
+          status: 503,
+          json: { error: { message: secret } },
+        }),
+      { times: 1 },
+    );
+    await row.getByRole("button").click();
+    await expect(row.getByRole("alert")).toContainText("Could not load");
+    await expect(main).not.toContainText(secret);
+    await button(page, "Retry").click();
+    await expect(row).toContainText("No workspace memberships.");
+    await expect(
+      row.getByText("Platform administrator", { exact: true }).locator("+ dd"),
+    ).toHaveText("Yes");
+    await expect(
+      row.getByText("Active sessions", { exact: true }).locator("+ dd"),
+    ).toHaveText("1");
+    await row.getByRole("button").click();
+    await expect(row.getByRole("region")).toHaveCount(0);
+    await db.user.update({
+      where: { id: platformId },
+      data: { verifiedAt: null },
+    });
+    const denied = page.waitForResponse(
+      (r) =>
+        r.url().endsWith(overview + "users/" + platformId) &&
+        r.status() === 403,
+    );
+    await row.getByRole("button").click();
+    await denied;
+    await expect(main.getByRole("alert")).toContainText(
+      "Platform access is unavailable",
+    );
+    await expect(main.getByRole("article")).toHaveCount(0);
+    await expect(main.getByRole("searchbox")).toHaveCount(0);
+  },
+);
+
+suite(
+  "a delayed directory response cannot replace another view and mobile details reflow",
+  async ({ page, fixture }) => {
+    await db.membership.create({
+      data: {
+        organizationId: fixture.org,
+        userId: platformId,
+        role: "ANALYST",
+      },
+    });
+    await signIn(page, fixture.session);
+    await button(page, navName).click();
+    await button(page, "Organizations").click();
+    const main = page.getByRole("main");
+    await main.getByRole("searchbox").fill("South Studio");
+    const row = main.getByRole("article").filter({ hasText: "South Studio" });
+    let resume!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      resume = resolve;
+    });
+    let finish!: () => void;
+    const done = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    const path = overview + "organizations/" + fixture.other;
+    await page.route("**" + path, async (route) => {
+      try {
+        await gate;
+        await route.fulfill({
+          status: 404,
+          json: { error: { message: secret } },
+        });
+      } finally {
+        finish();
+      }
+    });
+    const started = page.waitForRequest((r) => r.url().endsWith(path));
+    await row.getByRole("button").click();
+    await started;
+    try {
+      await button(page, "Users").click();
+      await main.getByRole("searchbox").fill("Platform reviewer");
+      await main
+        .getByRole("article")
+        .filter({ hasText: "Platform reviewer" })
+        .getByRole("button")
+        .click();
+      await expect(main.getByText("Workspace memberships (1)")).toBeVisible();
+    } finally {
+      resume();
+    }
+    await done;
+    await expect(main.getByRole("alert")).toHaveCount(0);
+    await expect(main).not.toContainText("South Studio");
+    await expect(main.getByText("North Studio", { exact: true })).toBeVisible();
+    await button(page, "Switch to dark mode").click();
+    await page.setViewportSize({ width: 320, height: 800 });
+    await expect(page.locator(".sidebar")).toBeHidden();
+    await expect
+      .poll(() =>
+        page.evaluate(() => document.documentElement.scrollWidth - innerWidth),
+      )
+      .toBeLessThanOrEqual(1);
+    await page.screenshot({
+      path: "test-results/directory-user-mobile.png",
+      fullPage: true,
+    });
+    await page.emulateMedia({ forcedColors: "active" });
+    await expect(button(page, "Users")).toHaveAttribute("aria-pressed", "true");
+    await page.context().clearCookies();
+    await button(page, "Organizations").click();
+    await expect(main.getByRole("alert")).toContainText(
+      "Platform access is unavailable",
+    );
+    await expect(main.getByRole("article")).toHaveCount(0);
+    await expect(main).not.toContainText("Platform reviewer");
   },
 );

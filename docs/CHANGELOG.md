@@ -1,3 +1,13 @@
+## ADMIN-01D - 2026-12-16
+
+Platform administrators can search organizations and users, filter by erasure or email verification, page through results and inspect one account at a time. Organization details include resources, credits, plan and members. User details include workspace roles and an active session count.
+
+Each list and detail request requires verified platform access. A 401 or 403 clears the panel. The client rejects mismatched detail IDs and discards late responses. Search treats SQL pattern characters literally.
+
+The directory is read-only. Management actions, credit investigations, live providers, physical devices, deployment and full product acceptance remain open.
+
+See docs/PLATFORM_ADMIN.md, docs/qa/admin01d-evidence.json and the paired external receipt for exact main CI.
+
 ## ADMIN-01C - 2026-12-16
 
 Verified platform administrators can open Platform operations to inspect service and worker health, queues, provider history, estimated AI spend and audit metadata across workspaces. The screen supports five job domains, stalled and status filters, UTC dates, organization and actor IDs, action prefixes, pagination and retry.

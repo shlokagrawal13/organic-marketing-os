@@ -35,6 +35,15 @@ import {
   sanitizePlatformUserSummary,
 } from "../../../packages/core/platform-admin";
 
+// Prisma's case-insensitive contains uses PostgreSQL ILIKE. Escape the
+// pattern characters and the escape character itself for literal searches.
+function literalSearch(term: string) {
+  return {
+    contains: term.replace(/[\\%_]/g, "\\$&"),
+    mode: "insensitive" as const,
+  };
+}
+
 @Injectable()
 export class PlatformAdminService {
   constructor(private db: Db) {}
@@ -127,7 +136,7 @@ export class PlatformAdminService {
     const clauses: Record<string, unknown>[] = [];
     if (query.search) {
       clauses.push({
-        name: { contains: query.search, mode: "insensitive" as const },
+        name: literalSearch(query.search),
       });
     }
     if (query.erased === true) {
@@ -408,8 +417,8 @@ export class PlatformAdminService {
     if (query.search) {
       clauses.push({
         OR: [
-          { email: { contains: query.search, mode: "insensitive" as const } },
-          { name: { contains: query.search, mode: "insensitive" as const } },
+          { email: literalSearch(query.search) },
+          { name: literalSearch(query.search) },
         ],
       });
     }

@@ -1,10 +1,10 @@
-## ADMIN-01C - 2026-12-16
+## ADMIN-01D - 2026-12-16
 
-Verified platform administrators can open Platform operations to inspect service and worker health, queues, provider history, estimated AI spend and audit metadata across workspaces. The screen supports five job domains, stalled and status filters, UTC dates, organization and actor IDs, action prefixes, pagination and retry.
+Platform administrators can search organizations and users, filter by erasure or email verification, page through results and inspect one account at a time. Organization details include resources, credits, plan and members. User details include workspace roles and an active session count.
 
-Requirements 54, 69 and 136 remain partial. The dashboard reads stored provider history. It makes no live calls. Management actions, real provider checks, device review, deployment and full product acceptance remain open. See docs/PLATFORM_ADMIN.md, docs/qa/admin01c-evidence.json and the external receipt for exact main CI.
+Requirement 54 remains partial. The directory is read-only. Management actions, credit investigations, live providers, physical devices, deployment and full product acceptance remain open. See docs/PLATFORM_ADMIN.md, docs/qa/admin01d-evidence.json and the paired external receipt for exact main CI.
 
-INTEGRATION-01F closed at [8332a2b, run #367](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49598349980). Both #366 and #367 passed all three jobs and 41 steps. The final ZIP and receipt match.
+ADMIN-01C closed at [beaa9f6, run #368](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49622989108). All 41 steps across three jobs passed. The ZIP, receipt and four artifact digests match.
 
 ## EDITOR-01AP completed
 

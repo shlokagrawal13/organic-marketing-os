@@ -44,8 +44,8 @@ All `ADMIN-01A` endpoints live under `/api/platform/overview` and accept HTTP `G
 
 ## Current Limitations (`ADMIN-01A` Scope)
 
-- Read-only overview only: organization/user mutations (role/suspension changes, plan/flag toggles, platform-wide review queues, and web UI admin console screens) belong to subsequent `ADMIN-01*` increments.
-- Overview reads do not write entries to workspace `AuditLog`; platform read access relies on API request/HTTP logging.
+- The overview helps administrators investigate an account. Role changes, suspension, plan changes and feature controls remain open.
+- Overview reads leave the workspace `AuditLog` unchanged. Platform read access relies on HTTP request logging.
 
 ## Platform Operations, Queues & Redacted Audit Overview (`ADMIN-01B`)
 
@@ -71,6 +71,17 @@ Open **Platform operations** from the sidebar or the first workspace setup scree
 - **Overview** shows worker heartbeats and database and Redis readiness at check time. Queue, usage and audit counts cover the selected UTC dates. Credits currently held and current subscription totals always span all dates. Provider records describe stored attempts and cooldowns. Live connectivity remains unverified.
 - **Jobs** includes five domains. Select a queue, failure count or stalled count from Overview. A stalled filter only applies to eligible active states. A new domain resets incompatible filters.
 - **Audit log** accepts an organization UUID, actor UUID and action prefix. Record details include IDs for support. Raw audit details, prompts, storage keys, credentials and job errors stay hidden.
-- **From** and **Through** include the entire UTC day. The selected period follows navigation between views. The queue and audit lists display 20 rows per page. Changing filters or refreshing discards the cursor chain. Retry repeats the failed page.
+- **From** and **Through** include the entire UTC day. The selected period applies to the overview, job queues and audit log. Directory views use independent filters. The queue and audit lists display 20 rows per page. Changing filters or refreshing discards the cursor chain. Retry repeats the failed page.
 
 The API checks the verified allowlist on every operations request and sets private, no-store cache headers for platform routes. A 401 or 403 clears the entire panel. The UI stores no operational data in browser storage. The API remains read-only. The isolated browser harness supplies one random test user ID to its API process only and creates that account during the test. See docs/qa/admin01c-evidence.json.
+
+## ADMIN-01D organization and user directory
+
+Under **Platform operations**, open **Organizations** or **Users**. Both views use the existing guarded overview endpoints. A verified, allowlisted administrator can also open them from workspace setup without joining a workspace.
+
+- Search organization names or user names and email addresses. Search ignores case and trims surrounding spaces. A percent sign, underscore or backslash matches the actual character. The limit is 120 characters.
+- Filter organizations by erasure and users by email verification. Each page contains up to 20 records. Changing a filter or refreshing closes the open record and restarts pagination. Refresh keeps the filters. Switching directories clears them.
+- Activate a row by mouse or keyboard to load its details. Only one row opens at a time. Organization details show legal hold, plan, credits, resource counts, pending invitation count and member roles. User details show verification, platform eligibility, active session count and workspace memberships. When there are more than 100 entries the screen shows how many are visible.
+- A page change moves keyboard focus to the results. Typing in search retains focus. Retry repeats the failed request. A missing record can be checked again by refreshing. A denied or expired session removes all visible platform data.
+
+The client keeps only fields it uses, rejects a detail with the wrong ID and ignores obsolete reads. Browser storage does not retain directory results. Session tokens, password hashes, payment provider identifiers, invitation addresses and audit payloads remain private. No account, membership, credit or billing write is part of the directory. See docs/qa/admin01d-evidence.json.

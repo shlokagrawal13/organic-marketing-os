@@ -1,3 +1,15 @@
+## ADMIN-01D - 2026-12-16
+
+Platform administrators can search organizations and users, filter by erasure or email verification, page through results and inspect one account at a time. Organization details include resources, credits, plan and members. User details include workspace roles and an active session count.
+
+Each list and detail request requires verified platform access. A 401 or 403 clears the panel. The client rejects mismatched detail IDs and discards late responses. Search treats SQL pattern characters literally.
+
+Prisma generation, API and Next.js production builds, 16 focused unit and PGlite tests, two HTTP tests, 11 browser tests, the populated upgrade and both dependency audits passed locally. Both audits reported zero vulnerabilities. Full recovery and native verification run in Linux CI. An HTTP regression test found that an underscore in the search text matched three unrelated names. The overview service now escapes underscore, percent and backslash. The production build also caught an optional query in the operations view. The directory and operations filters are now separate. Browser checks cover keyboard focus, 320px reflow, access loss, retry and late responses. The draft credit review PR #23 stayed separate. Its files do not overlap this change.
+
+ADMIN-01C closed at [beaa9f6, run #368](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49622989108). All 41 steps across three jobs passed. The ZIP, receipt and four artifact digests match. Match admin01d-final-ci-receipt.json to the published main commit and ZIP. After exact CI passes, inspect the latest PR #23 head, worktree and checks before integrating the read-only credit review API. Coordinate with the Antigravity branch and preserve the immutable ledger. If it is still in progress, work on the platform summary with the existing overview API.
+
+See docs/PLATFORM_ADMIN.md, docs/qa/admin01d-evidence.json and the paired external receipt for exact main CI.
+
 ## ADMIN-01C - 2026-12-16
 
 Verified platform administrators can open Platform operations to inspect service and worker health, queues, provider history, estimated AI spend and audit metadata across workspaces. The screen supports five job domains, stalled and status filters, UTC dates, organization and actor IDs, action prefixes, pagination and retry.

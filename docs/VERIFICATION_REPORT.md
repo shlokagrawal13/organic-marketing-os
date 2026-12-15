@@ -1,14 +1,14 @@
-## ADMIN-01C - 2026-12-16
+## ADMIN-01D - 2026-12-16
 
-Verified platform administrators can open Platform operations to inspect service and worker health, queues, provider history, estimated AI spend and audit metadata across workspaces. The screen supports five job domains, stalled and status filters, UTC dates, organization and actor IDs, action prefixes, pagination and retry.
+Platform administrators can search organizations and users, filter by erasure or email verification, page through results and inspect one account at a time. Organization details include resources, credits, plan and members. User details include workspace roles and an active session count.
 
-Workspace roles alone cannot grant platform access. Every read still uses the server guard. Changing filters discards earlier results. An expired or denied session clears the panel. Unpriced usage stays unknown, and raw errors, prompts and audit details stay hidden.
+Each list and detail request requires verified platform access. A 401 or 403 clears the panel. The client rejects mismatched detail IDs and discards late responses. Search treats SQL pattern characters literally.
 
-Prisma generation, API and Next.js production builds, 12 focused unit and PGlite tests, one HTTP test, four browser tests, the populated upgrade check and both zero-vulnerability dependency audits passed locally. Linux CI runs the full application, Compose restore and physical recovery checks. See docs/PLATFORM_ADMIN.md, docs/qa/admin01c-evidence.json and the external receipt for exact main CI.
+Prisma generation, API and Next.js production builds, 16 focused unit and PGlite tests, two HTTP tests, 11 browser tests, the populated upgrade and both dependency audits passed locally. Both audits reported zero vulnerabilities. Full recovery and native verification run in Linux CI. See docs/PLATFORM_ADMIN.md, docs/qa/admin01d-evidence.json and the paired external receipt for exact main CI.
 
-The dashboard reads stored provider history. It makes no live calls. Management actions, real provider checks, device review, deployment and full product acceptance remain open. Match admin01c-final-ci-receipt.json to main and the source ZIP. After exact CI passes, check open PRs and worktrees, then add the platform organization and user directory using the existing read-only overview endpoints. Retain platform authority and test search, pagination and redaction.
+The directory is read-only. Management actions, credit investigations, live providers, physical devices, deployment and full product acceptance remain open. Match admin01d-final-ci-receipt.json to the published main commit and ZIP. After exact CI passes, inspect the latest PR #23 head, worktree and checks before integrating the read-only credit review API. Coordinate with the Antigravity branch and preserve the immutable ledger. If it is still in progress, work on the platform summary with the existing overview API.
 
-INTEGRATION-01F closed at [8332a2b, run #367](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49598349980). Both #366 and #367 passed all three jobs and 41 steps. The final ZIP and receipt match.
+ADMIN-01C closed at [beaa9f6, run #368](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49622989108). All 41 steps across three jobs passed. The ZIP, receipt and four artifact digests match.
 
 ## EDITOR-01AP completed
 

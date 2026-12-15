@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "taskId": "ADMIN-01C",
   "title": "Read-only Platform operations dashboard",
-  "status": "awaiting_exact_ci",
+  "status": "completed_published_exact_ci_verified_package_receipt_paired",
   "recordedLocalDate": "2026-12-16",
   "baseCommit": "8332a2b590560c9ed9eefcec38c4699a04fd6332",
   "scope": "Verified platform administrators can open Platform operations to inspect service and worker health, queues, provider history, estimated AI spend and audit metadata across workspaces. The screen supports five job domains, stalled and status filters, UTC dates, organization and actor IDs, action prefixes, pagination and retry.",
@@ -90,5 +90,20 @@
   ],
   "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01c-source.zip",
   "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01c-final-ci-receipt.json",
-  "nextAction": "Match admin01c-final-ci-receipt.json to main and the source ZIP. After exact CI passes, check open PRs and worktrees, then add the platform organization and user directory using the existing read-only overview endpoints. Retain platform authority and test search, pagination and redaction."
+  "nextAction": "Closed by #368 and the paired receipt. Continue with ADMIN-01D.",
+  "finalCommit": "beaa9f6982fe9b722b0abb165ccf03331b562d6f",
+  "finalCi": {
+    "runId": 49622989108,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49622989108",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "jobsPassed": 3,
+    "testsPassed": {
+      "unit": 494,
+      "http": 85,
+      "browser": 92,
+      "recovery": 5
+    }
+  },
+  "sourcePackageSha256": "ce684ff61b1dc7bd6c686f05fbd2b7577be41438a2203762957658140493cd59"
 }
