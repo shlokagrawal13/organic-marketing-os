@@ -84,6 +84,7 @@
     "Use a NEW repository for this project. The existing shlokagrawal13/OrganicMarketing is a different project and must not be reused (explicit correction 2026-09-27 IST)."
   ],
   "localChangedPaths": [
+    ".github/workflows/ci.yml",
     "AGENTS.md",
     "CHECKPOINT_MANIFEST.json",
     "PROJECT_CHECKPOINT.json",
@@ -7903,6 +7904,7 @@
       "status": "awaiting_exact_ci",
       "baseCommit": "9698f38585203506c9616c9ab833d5061f1fade3",
       "paths": [
+        ".github/workflows/ci.yml",
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
         "PROJECT_CHECKPOINT.json",
@@ -7942,6 +7944,7 @@
       "status": "awaiting_exact_ci",
       "baseCommit": "9698f38585203506c9616c9ab833d5061f1fade3",
       "paths": [
+        ".github/workflows/ci.yml",
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
         "PROJECT_CHECKPOINT.json",
@@ -8718,6 +8721,7 @@
     "taskId": "DATA-01G",
     "status": "awaiting_exact_ci",
     "changedPaths": [
+      ".github/workflows/ci.yml",
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
       "PROJECT_CHECKPOINT.json",
@@ -8812,6 +8816,7 @@
     "status": "awaiting_exact_ci",
     "baseCommit": "9698f38585203506c9616c9ab833d5061f1fade3",
     "paths": [
+      ".github/workflows/ci.yml",
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
       "PROJECT_CHECKPOINT.json",
@@ -9545,6 +9550,7 @@
       "Deployment and full master acceptance"
     ],
     "changedPaths": [
+      ".github/workflows/ci.yml",
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
       "PROJECT_CHECKPOINT.json",
@@ -23011,6 +23017,7 @@
     }
   },
   "incrementChangedPaths": [
+    ".github/workflows/ci.yml",
     "AGENTS.md",
     "CHECKPOINT_MANIFEST.json",
     "PROJECT_CHECKPOINT.json",

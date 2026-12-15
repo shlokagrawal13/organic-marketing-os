@@ -16,6 +16,12 @@
       "commit": "66ad0191dc9c5ed2d9bb9cfffe272d95a2971cf5",
       "runId": 49657354432,
       "reason": "Superseded by the literal prefix fix. This run cannot verify the correction."
+    },
+    "mediaInstall": {
+      "commit": "2374535f413b634ba0e7ead3d6f4f1cbd5e53695",
+      "runId": 49658118571,
+      "jobId": 152949020461,
+      "reason": "Run #380 stopped during media package setup before the application build. An unrelated Microsoft APT index returned HTTP 403. Both media commands now select the runner's signed Ubuntu sources, retry downloads and fail on any index error. The packages, signature checks, jobs and assertions stay unchanged."
     }
   },
   "acceptanceChecks": [
@@ -56,7 +62,8 @@
     "findings": "The initial branch could delete a fresh upload after confirmation. Legacy routes remain available for compatibility. The new UI only calls the reviewed cleanup routes. The old APIs do not gain these confirmation checks.",
     "visualReview": "Reviewed the narrow Workspace health screenshot. Adjusted audit action width and verified horizontal keyboard scrolling at 320px.",
     "limits": "Local Docker was unavailable. Native PostgreSQL, Redis, Compose and recovery run in Linux CI. Emulated accessibility checks leave real devices open.",
-    "auditFilterRegression": "The initial main revision 66ad019 excluded unrelated audit events but also dropped valid matches for literal SQL pattern characters. A positive HTTP assertion for audit_reviewed reproduced the failure (18 of 19 passed). The list and NDJSON export now share one filter. Both return the exact event for underscore, percent and backslash prefixes and reject repeated action parameters. The API build, 19 HTTP cases and two governance browser cases passed after the fix."
+    "auditFilterRegression": "The initial main revision 66ad019 excluded unrelated audit events but also dropped valid matches for literal SQL pattern characters. A positive HTTP assertion for audit_reviewed reproduced the failure (18 of 19 passed). The list and NDJSON export now share one filter. Both return the exact event for underscore, percent and backslash prefixes and reject repeated action parameters. The API build, 19 HTTP cases and two governance browser cases passed after the fix.",
+    "workflow": "Compared parsed YAML to 2374535 and checked Bash syntax and the exact package list. A read-only WSL Ubuntu 26.04 apt-get --print-uris check selected the four Ubuntu indexes. The actual install requires the Ubuntu 24.04 CI job."
   },
   "previousContinuity": {
     "taskId": "ADMIN-01E",
@@ -76,6 +83,7 @@
     "Deployment and full master acceptance"
   ],
   "changedPaths": [
+    ".github/workflows/ci.yml",
     "AGENTS.md",
     "CHECKPOINT_MANIFEST.json",
     "PROJECT_CHECKPOINT.json",

@@ -148,8 +148,16 @@ jobs:
         run: python3 scripts/install_test_storage.py
       - name: Install media dependencies
         run: |
-          sudo apt-get update
-          sudo apt-get install -y ffmpeg fonts-dejavu-core fonts-noto-core libharfbuzz0b libicu-dev tesseract-ocr tesseract-ocr-eng
+          # These packages all come from Ubuntu. Avoid unrelated runner feeds.
+          test -s /etc/apt/sources.list.d/ubuntu.sources
+          ubuntu_apt=(
+            -o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources
+            -o Dir::Etc::sourceparts=-
+            -o Acquire::Retries=3
+            -o APT::Get::List-Cleanup=false
+          )
+          sudo apt-get "${ubuntu_apt[@]}" update --error-on=any
+          sudo apt-get "${ubuntu_apt[@]}" install -y ffmpeg fonts-dejavu-core fonts-noto-core libharfbuzz0b libicu-dev tesseract-ocr tesseract-ocr-eng
       - name: Install pinned test CJK fonts
         run: python3 scripts/install_test_cjk_fonts.py
       - name: Build
