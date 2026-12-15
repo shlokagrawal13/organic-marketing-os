@@ -2,23 +2,30 @@
 import { useCallback, useEffect, useState } from "react";
 import { Download, RefreshCw, CheckCircle2, CircleAlert } from "lucide-react";
 import { api } from "./api-client";
+import { OperationsGovernancePanel } from "./operations-governance-panel";
 const size = (n: number) => `${(n / 1024 / 1024).toFixed(1)} MiB`;
 export default function OperationsWorkspace({ base }: { base: string }) {
+  return <WorkspaceHealth key={base} base={base} />;
+}
+function WorkspaceHealth({ base }: { base: string }) {
   const [data, setData] = useState<any>(null),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
     [exporting, setExporting] = useState(false);
+  const [denied, deny] = useState(false);
+  const onDenied = useCallback(() => deny(true), []);
   const load = useCallback(async () => {
     setBusy(true);
     setError("");
     try {
       setData(await api(base + "/operations/status"));
     } catch (e) {
+      if ([401, 403].includes((e as { status: number }).status)) onDenied();
       setError((e as Error).message);
     } finally {
       setBusy(false);
     }
-  }, [base]);
+  }, [base, onDenied]);
   useEffect(() => {
     void load();
   }, [load]);
@@ -29,6 +36,10 @@ export default function OperationsWorkspace({ base }: { base: string }) {
       const response = await fetch(`/api${base}/operations/export`, {
         credentials: "include",
       });
+      if (response.status === 401 || response.status === 403) {
+        onDenied();
+        return;
+      }
       if (!response.ok)
         throw new Error(
           (await response.json()).error?.message || "Export failed.",
@@ -46,6 +57,8 @@ export default function OperationsWorkspace({ base }: { base: string }) {
       setExporting(false);
     }
   }
+  if (denied)
+    return <p role="alert">Workspace health access is unavailable.</p>;
   return (
     <>
       <div className="page-heading">
@@ -176,7 +189,10 @@ export default function OperationsWorkspace({ base }: { base: string }) {
               . Review individual jobs in Asset library → Generate with AI.
             </p>
             <div className="content-table-wrap">
-              <table className="content-table" aria-label="Workflow status counts">
+              <table
+                className="content-table"
+                aria-label="Workflow status counts"
+              >
                 <thead>
                   <tr>
                     <th scope="col">Workflow</th>
@@ -251,6 +267,11 @@ export default function OperationsWorkspace({ base }: { base: string }) {
               </ul>
             </section>
           </div>
+          <OperationsGovernancePanel
+            onDenied={onDenied}
+            base={base}
+            onMutated={load}
+          />
         </>
       )}
     </>

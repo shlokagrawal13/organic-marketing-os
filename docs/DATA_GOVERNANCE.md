@@ -41,6 +41,7 @@ Password hashes, sessions, auth/invitation tokens, provider credentials, interna
 Assets hold originals, hashes/tags/rights notes. Renders hold immutable content snapshots, MP4/JPEG/SRT files, caches and approvals. Asset/content archiving retains historical work and access for current members; it does not delete bytes or free source allowance. Session and team access revocation are implemented.
 
 DATA-01A implements safe member-data revocation (`DELETE /api/workspaces/:organizationId/operations/members/:targetUserId`):
+
 - Authorized to OWNER and ADMIN roles only; non-privileged roles receive 403.
 - Self-revocation is explicitly prohibited (returns 403; members must use the separate workspace-leave flow).
 - OWNER memberships cannot be revoked through this endpoint, including by an ADMIN; the mutation rechecks the role so a concurrent promotion cannot bypass this rule.
@@ -51,6 +52,7 @@ DATA-01A implements safe member-data revocation (`DELETE /api/workspaces/:organi
 ### Connected social account disconnect & credential scrubbing — DATA-01B
 
 DATA-01B implements the social account disconnect endpoint (`DELETE /api/workspaces/:organizationId/social-connections/:id`):
+
 - **Role Authorization**: Accessible exclusively to `OWNER` and `ADMIN` roles. Non-privileged roles (`EDITOR`, `CREATOR`, `ANALYST`, `CLIENT`) receive 403 Forbidden.
 - **Credential Erasure**: Atomically zeros and clears secret credential fields: `accessTokenCiphertext = ""` (scrubbed), `refreshTokenCiphertext = null`, `tokenExpiresAt = null`, `refreshTokenExpiresAt = null`, `refreshPendingAt = null`, and sets `revokedAt = now()`.
 - **In-flight Publication Cancellation**: Any queued or due `PublicationSchedule` on the connection is transitioned from `SCHEDULED` to `CANCELED` with `outcomeCode: "CONNECTION_DISCONNECTED"`. Reserved attempts are transitioned to `BLOCKED` with `outcomeCode: "AUTH_REVOKED"`, and submitting attempts are marked `UNKNOWN` with `outcomeCode: "REVOKED_DURING_SUBMISSION"`.
@@ -60,6 +62,7 @@ DATA-01B implements the social account disconnect endpoint (`DELETE /api/workspa
 ### Tenant Data Retention & Expired Record Pruning — DATA-01C
 
 DATA-01C implements workspace retention pruning per `MASTER_SPEC §71 & §147` via `POST /api/workspaces/:organizationId/operations/retention-prune`:
+
 - **Role Authorization**: Accessible strictly to `OWNER` and `ADMIN` roles. Non-privileged roles (`EDITOR`, `CREATOR`, `ANALYST`, `CLIENT`) receive 403 Forbidden. Non-members receive 404 Not Found.
 - **Dry-Run Capability (`?dryRun=true`)**: Provides a non-destructive inspection mode returning candidate record counts across all prunable categories without mutating any database records.
 - **Pruning Scope & Conditions**:
@@ -77,6 +80,7 @@ DATA-01C implements workspace retention pruning per `MASTER_SPEC §71 & §147` v
 ### Tenant Audit Log Querying & Tamper-Evident Compliance Export — DATA-01D
 
 DATA-01D implements structured tenant audit log querying and tamper-evident compliance export per `MASTER_SPEC §58, §71, & §84`:
+
 - **Filtered Querying (`GET /api/workspaces/:organizationId/operations/audit`)**:
   - **Role Authorization**: Restricted strictly to `OWNER` and `ADMIN` roles. Non-privileged roles (`EDITOR`, `CREATOR`, `ANALYST`, `CLIENT`) receive 403 Forbidden. Non-members receive 404 Not Found.
   - **Multi-Attribute Filters**: Supports filtering by `action` prefix (e.g. `team.`, `workspace.`, `retention.`, `social_connection.`), `actorId`, `startDate`, and `endDate`.
@@ -92,6 +96,7 @@ DATA-01D implements structured tenant audit log querying and tamper-evident comp
 ### Workspace Legal Hold & Data Freeze Management — DATA-01E
 
 DATA-01E implements enterprise legal discovery, dispute preservation, and regulatory data freeze controls per `MASTER_SPEC §56 & §97`:
+
 - **Role Authorization**: Restricted strictly to `OWNER` and `ADMIN` roles. Non-privileged roles (`EDITOR`, `CREATOR`, `ANALYST`, `CLIENT`) receive 403 Forbidden. Non-members receive 404 Not Found.
 - **Enable Legal Hold (`POST /api/workspaces/:organizationId/operations/legal-hold`)**:
   - Places the workspace under an active data freeze.
@@ -114,6 +119,7 @@ DATA-01E implements enterprise legal discovery, dispute preservation, and regula
   - Lifts cleanly once the legal hold is released by an authorized administrator.
 
 ## Asset Reconciliation & Orphan Pruning (DATA-01F)
+
 - `POST /api/workspaces/:organizationId/operations/reconcile-assets`:
   - Detects unattached/archived assets (assets where `archivedAt` is set or that possess zero render inputs and zero media generations).
   - Supports dry-run inspection via `?dryRun=true`, reporting candidate asset count, estimated bytes, and asset metadata without deleting.
@@ -122,6 +128,7 @@ DATA-01E implements enterprise legal discovery, dispute preservation, and regula
   - Candidate selection, byte aggregation, deletion and audit logging run under the workspace row lock in one transaction.
 
 ## Workspace Account Anonymization & Safe Erasure (DATA-01F)
+
 - `POST /api/workspaces/:organizationId/operations/erasure`:
   - Enforces OWNER-only role authorization and strict confirmation phrase (`confirmText: "ERASE_WORKSPACE_DATA"`).
   - In-flight safety check: Rejects with `HTTP 409 Conflict` if active video render or publishing jobs are running.
@@ -134,3 +141,18 @@ DATA-01E implements enterprise legal discovery, dispute preservation, and regula
 Temporary processing files and incomplete final outputs are cleaned up when possible. Automatic retention scheduling, complete cross-store deletion and integration revocation remain unimplemented. Back up native PostgreSQL and media storage consistently. A fresh-database PGlite restore and the bounded native PostgreSQL/private-media fixture restore passed (NATIVE-01A main060a7d1/run39177109393). RECOVERY-01A adds local native backend-interruption/rollback/retry proof and requires its own full Compose CI; see POSTGRES_RESTORE_INTERRUPTION.md. Production/PITR and broader recovery remain open. Technical features do not establish regulatory compliance.
 
 Credit entries reject SQL UPDATE/DELETE and financial foreign keys prevent deleting credited organizations. Corrections append entries. DATA-01F anonymizes the organization and purges eligible child records while preserving immutable financial rows; it does not delete the organization row or bypass these protections.
+
+## DATA-01G workspace controls
+
+Owners and administrators can open **Workspace health** to manage a legal hold, review eligible records and search the workspace audit trail. A 401 or 403 closes the view. The following routes are relative to `/api/workspaces/:organizationId/operations`.
+
+- **Legal hold** uses GET, POST and DELETE on `legal-hold`. Releasing a hold from this view supplies the displayed hold ID. A replacement hold requires a new review. Cleanup checks the current hold under the workspace row lock. An active hold returns 423.
+- **Retention** uses POST `retention-review`. Preview counts up to 100 eligible records in each category, including expired invitations, terminal publication intents without schedules or attempts, canceled schedules without attempts and stale failed or canceled renders without private outputs. Pruning a schedule cannot implicitly remove its newly eligible intent. Preview again for additional batches.
+- **Archived assets** uses POST `reconcile-archived-assets`. Review up to 100 records ordered by archival time and ID. The query excludes active uploads, render inputs, generated assets, generation sources, scene visuals and audio in current drafts and saved revisions, and render snapshot or music references. The operation removes database records only. The displayed byte count describes the listed files. Private object storage remains unchanged.
+- **Audit** uses GET `audit` and `audit-export`. Both use literal action prefixes and inclusive UTC dates. The list uses a cursor within the selected workspace and filters. Apply edited filters before exporting. The browser checks the NDJSON manifest workspace before download. Browser tests verify the completion digest against the preceding bytes.
+
+Both cleanup routes require a JSON body. Use `{"dryRun":true}` to preview. Execution requires `dryRun: false` and the returned `previewHash`. The digest binds the operation, workspace, actor, most recent hold release and batch. It adds a freshness check to the existing role guard. If the reviewed batch changes, HTTP 409 requires another preview. Deletions recheck eligibility and roll back on count mismatch. After an uncertain response, inspect the audit log and preview again.
+
+The existing `retention-prune` and `reconcile-assets` APIs retain their original contracts for existing callers. In particular the older reconciliation route can select unarchived assets without render or generation links. The dashboard never calls it. Plan migration of older callers before retiring these routes. Automated scheduling, remote deletion and regulatory sign-off remain open.
+
+The original branch evidence is in `docs/qa/data01g-evidence.json`. The integrated safeguards and verification are recorded in `docs/qa/data01g-integration-evidence.json`.

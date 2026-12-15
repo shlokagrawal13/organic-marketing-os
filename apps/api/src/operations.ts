@@ -38,7 +38,18 @@ const legalHoldEnableSchema = z.object({
   caseReference: z.string().max(100).optional(),
 });
 
+const cleanupSchema = z.discriminatedUnion("dryRun", [
+  z.object({ dryRun: z.literal(true) }).strict(),
+  z
+    .object({
+      dryRun: z.literal(false),
+      previewHash: z.string().regex(/^[0-9a-f]{64}$/),
+    })
+    .strict(),
+]);
+
 const legalHoldReleaseSchema = z.object({
+  expectedHoldId: z.string().uuid().optional(),
   releaseReason: z.string().min(3).max(500),
 });
 
@@ -469,6 +480,7 @@ export class OperationsController {
     }
     return {
       active: false,
+      lastReleaseId: latest?.id ?? null,
       hold: null,
     };
   }
@@ -501,7 +513,8 @@ export class OperationsController {
         {
           statusCode: 423,
           error: "Locked",
-          message: "Member data deletion is locked: workspace is under an active legal hold.",
+          message:
+            "Member data deletion is locked: workspace is under an active legal hold.",
           legalHold: holdStatus.hold,
         },
         423,
@@ -523,7 +536,8 @@ export class OperationsController {
           {
             statusCode: 423,
             error: "Locked",
-            message: "Member data deletion is locked: workspace is under an active legal hold.",
+            message:
+              "Member data deletion is locked: workspace is under an active legal hold.",
             legalHold: lockedHoldStatus.hold,
           },
           423,
@@ -597,22 +611,36 @@ export class OperationsController {
     @Req() req: AuthedRequest,
     @Query("dryRun") dryRunQuery?: string,
   ) {
-    const org = req.organizationId;
+    return this.pruneRecords(req, dryRunQuery === "true");
+  }
 
+  // Distinct route prevents older servers from treating preview requests as writes.
+  @Post("retention-review")
+  async reviewRetention(@Req() req: AuthedRequest, @Body() body: unknown) {
+    const review = parse(cleanupSchema, body);
+    return this.pruneRecords(req, review.dryRun, review);
+  }
+
+  private async pruneRecords(
+    req: AuthedRequest,
+    isDryRun: boolean,
+    review?: z.infer<typeof cleanupSchema>,
+  ) {
+    const org = req.organizationId;
     const holdStatus = await this.getLegalHoldStatus(this.db, org);
     if (holdStatus.active) {
       throw new HttpException(
         {
           statusCode: 423,
           error: "Locked",
-          message: "Retention pruning is locked: workspace is under an active legal hold.",
+          message:
+            "Retention pruning is locked: workspace is under an active legal hold.",
           legalHold: holdStatus.hold,
         },
         423,
       );
     }
 
-    const isDryRun = dryRunQuery === "true";
     return this.db.$transaction(async (tx) => {
       // Serialize preview and execution against workspace lifecycle changes so
       // the reported candidates are the same rows the execution can remove.
@@ -623,7 +651,8 @@ export class OperationsController {
           {
             statusCode: 423,
             error: "Locked",
-            message: "Retention pruning is locked: workspace is under an active legal hold.",
+            message:
+              "Retention pruning is locked: workspace is under an active legal hold.",
             legalHold: lockedHoldStatus.hold,
           },
           423,
@@ -666,13 +695,68 @@ export class OperationsController {
         captionsKey: null,
       };
 
+      // Pin reviewed IDs before any deletion can make a dependent row eligible.
+      // Bound the dashboard batch while preserving the legacy aggregate contract.
+      let proof: { previewHash: string; hasMore: boolean } | undefined;
+      let reviewedCounts: number[] | undefined;
+      if (review) {
+        const batch = {
+          select: { id: true },
+          orderBy: { id: "asc" },
+          take: 101,
+        } as const;
+        const rows = await Promise.all([
+          tx.invitation.findMany({ ...batch, where: expiredInvitationsWhere }),
+          tx.publicationIntent.findMany({
+            ...batch,
+            where: invalidatedIntentsWhere,
+          }),
+          tx.publicationSchedule.findMany({
+            ...batch,
+            where: canceledSchedulesWhere,
+          }),
+          tx.renderJob.findMany({ ...batch, where: staleRendersWhere }),
+        ]);
+        const ids = rows.map((group) =>
+          group.slice(0, 100).map((row) => row.id),
+        );
+        const previewHash = createHash("sha256")
+          .update(
+            JSON.stringify([
+              "retention",
+              org,
+              req.userId,
+              lockedHoldStatus.lastReleaseId,
+              ids,
+            ]),
+          )
+          .digest("hex");
+        if (
+          !review.dryRun &&
+          (review.previewHash !== previewHash ||
+            ids.every((group) => !group.length))
+        )
+          throw new ConflictException(
+            "Retention selection changed. Preview again before pruning.",
+          );
+        reviewedCounts = ids.map((group) => group.length);
+        proof = {
+          previewHash,
+          hasMore: rows.some((group) => group.length > 100),
+        };
+        expiredInvitationsWhere.id = { in: ids[0] };
+        invalidatedIntentsWhere.id = { in: ids[1] };
+        canceledSchedulesWhere.id = { in: ids[2] };
+        staleRendersWhere.id = { in: ids[3] };
+      }
       const [invitationCount, intentCount, scheduleCount, renderCount] =
-        await Promise.all([
+        reviewedCounts ??
+        (await Promise.all([
           tx.invitation.count({ where: expiredInvitationsWhere }),
           tx.publicationIntent.count({ where: invalidatedIntentsWhere }),
           tx.publicationSchedule.count({ where: canceledSchedulesWhere }),
           tx.renderJob.count({ where: staleRendersWhere }),
-        ]);
+        ]));
 
       const candidates = {
         expiredInvitations: invitationCount,
@@ -688,6 +772,7 @@ export class OperationsController {
           pruned: false as const,
           organizationId: org,
           candidates,
+          ...proof,
         };
 
       // Execute atomic pruning in dependency-safe order.
@@ -716,6 +801,10 @@ export class OperationsController {
           delRenders.count,
       };
 
+      if (reviewedCounts && details.total !== candidates.total)
+        throw new ConflictException(
+          "Retention selection changed. Preview again before pruning.",
+        );
       await tx.auditLog.create({
         data: {
           organizationId: org,
@@ -767,7 +856,9 @@ export class OperationsController {
       await tx.$queryRaw`SELECT id FROM "Organization" WHERE id=${org} FOR UPDATE`;
       const current = await this.getLegalHoldStatus(tx, org);
       if (current.active) {
-        throw new ConflictException("Workspace is already under active legal hold.");
+        throw new ConflictException(
+          "Workspace is already under active legal hold.",
+        );
       }
       const audit = await tx.auditLog.create({
         data: {
@@ -814,8 +905,14 @@ export class OperationsController {
       await tx.$queryRaw`SELECT id FROM "Organization" WHERE id=${org} FOR UPDATE`;
       const current = await this.getLegalHoldStatus(tx, org);
       if (!current.active) {
-        throw new ConflictException("Workspace does not have an active legal hold to release.");
+        throw new ConflictException(
+          "Workspace does not have an active legal hold to release.",
+        );
       }
+      if (input.expectedHoldId && input.expectedHoldId !== current.hold?.id)
+        throw new ConflictException(
+          "Legal hold changed. Review the current hold before releasing it.",
+        );
       await tx.auditLog.create({
         data: {
           organizationId: org,
@@ -866,7 +963,13 @@ export class OperationsController {
 
     const where: Prisma.AuditLogWhereInput = {
       organizationId: org,
-      ...(action ? { action: { startsWith: action } } : {}),
+      ...(action
+        ? {
+            action: {
+              startsWith: action.replace(/[\\%_]/g, "\\startsWith: action }"),
+            },
+          }
+        : {}),
       ...(actorId ? { actorId } : {}),
       ...(startDate || endDate
         ? {
@@ -877,6 +980,17 @@ export class OperationsController {
           }
         : {}),
     };
+
+    if (
+      cursor &&
+      !(await this.db.auditLog.findFirst({
+        where: { ...where, id: cursor },
+        select: { id: true },
+      }))
+    )
+      throw new BadRequestException(
+        "Cursor does not match these audit filters.",
+      );
 
     const [totalCount, rows] = await Promise.all([
       this.db.auditLog.count({ where }),
@@ -962,7 +1076,13 @@ export class OperationsController {
       // 2. Fetch and write audit rows
       const where: Prisma.AuditLogWhereInput = {
         organizationId: org,
-        ...(action ? { action: { startsWith: action } } : {}),
+        ...(action
+          ? {
+              action: {
+                startsWith: action.replace(/[\\%_]/g, "\\startsWith: action }"),
+              },
+            }
+          : {}),
         ...(actorId ? { actorId } : {}),
         ...(startDate || endDate
           ? {
@@ -1026,6 +1146,139 @@ export class OperationsController {
       res.removeListener("close", closed);
       await rm(dir, { recursive: true, force: true });
     }
+  }
+
+  // The dashboard confirms only the displayed batch. A separate route keeps an
+  // older API from interpreting this request as legacy workspace-wide cleanup.
+  @Post("reconcile-archived-assets")
+  async reconcileArchivedAssets(
+    @Req() req: AuthedRequest,
+    @Body() body: unknown,
+  ) {
+    const input = parse(cleanupSchema, body);
+    const organizationId = req.organizationId;
+    return this.db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "Organization" WHERE id=${organizationId} FOR UPDATE`;
+      const hold = await this.getLegalHoldStatus(tx, organizationId);
+      if (hold.active) {
+        throw new HttpException(
+          "Asset reconciliation is locked by a legal hold.",
+          423,
+        );
+      }
+      const eligible: Prisma.AssetWhereInput = {
+        organizationId,
+        archivedAt: { not: null },
+        renderInputs: { none: {} },
+        generations: { none: {} },
+      };
+      // Drafts, saved revisions and generation requests store asset IDs in JSON.
+      // Exclude them before limiting the batch so protected rows cannot hide others.
+      const rows = await tx.$queryRaw<
+        Array<{
+          id: string;
+          name: string;
+          bytes: number;
+          mimeType: string;
+          archivedAt: Date;
+        }>
+      >`
+        WITH scene_sets AS (
+          SELECT scenes FROM "ContentItem" WHERE "organizationId"=${organizationId}
+          UNION ALL
+          SELECT v.snapshot->'scenes' FROM "ContentVersion" v
+            JOIN "ContentItem" c ON c.id=v."contentId" WHERE c."organizationId"=${organizationId}
+          UNION ALL
+          SELECT snapshot->'scenes' FROM "RenderJob" WHERE "organizationId"=${organizationId}
+        ), referenced AS (
+          SELECT scene->>'visualAssetId' AS id FROM scene_sets, jsonb_path_query(scenes,'$[*]') scene
+          UNION ALL
+          SELECT scene->>'audioAssetId' FROM scene_sets, jsonb_path_query(scenes,'$[*]') scene
+          UNION ALL
+          SELECT options->>'musicAssetId' FROM "RenderJob" WHERE "organizationId"=${organizationId}
+          UNION ALL
+          SELECT source #>> '{}' FROM "MediaGeneration" g,
+            jsonb_path_query(g.request,'$.sourceAssetIds[*]') source WHERE g."organizationId"=${organizationId}
+        )
+        SELECT a.id,a.name,a.bytes,a."mimeType",a."archivedAt"
+        FROM "Asset" a
+        WHERE a."organizationId"=${organizationId} AND a."archivedAt" IS NOT NULL
+          AND NOT EXISTS (SELECT 1 FROM referenced r WHERE r.id=a.id)
+          AND NOT EXISTS (SELECT 1 FROM "RenderInput" i WHERE i."assetId"=a.id)
+          AND NOT EXISTS (SELECT 1 FROM "MediaGeneration" m WHERE m."organizationId"=${organizationId} AND m."assetId"=a.id)
+        ORDER BY a."archivedAt",a.id LIMIT 101 FOR UPDATE OF a
+      `;
+      const candidates = rows.slice(0, 100);
+      const estimatedBytes = candidates.reduce(
+        (total, row) => total + row.bytes,
+        0,
+      );
+      const previewHash = createHash("sha256")
+        .update(
+          JSON.stringify([
+            "archived",
+            organizationId,
+            req.userId,
+            hold.lastReleaseId,
+            candidates,
+          ]),
+        )
+        .digest("hex");
+      if (input.dryRun) {
+        return {
+          dryRun: true,
+          reconciled: false,
+          organizationId,
+          totalCandidates: candidates.length,
+          candidates,
+          estimatedBytes,
+          hasMore: rows.length > 100,
+          previewHash,
+        };
+      }
+      const conflict = () =>
+        new ConflictException(
+          "Asset selection changed. Preview again before deleting.",
+        );
+      if (!candidates.length || previewHash !== input.previewHash)
+        throw conflict();
+      // Recheck eligibility and revision at deletion. A concurrent edit rolls
+      // back the entire batch, even if only one row changed.
+      const { count } = await tx.asset.deleteMany({
+        where: {
+          ...eligible,
+          OR: candidates.map(({ id, archivedAt, name, bytes, mimeType }) => ({
+            id,
+            archivedAt,
+            name,
+            bytes,
+            mimeType,
+          })),
+        },
+      });
+      if (count !== candidates.length) throw conflict();
+      await tx.auditLog.create({
+        data: {
+          organizationId,
+          actorId: req.userId,
+          action: "data.assets.reconciled",
+          entityId: organizationId,
+          detail: {
+            scope: "archived-unreferenced",
+            prunedCount: count,
+            estimatedBytes,
+            previewHash,
+          },
+        },
+      });
+      return {
+        dryRun: false,
+        reconciled: true,
+        organizationId,
+        prunedCount: count,
+        estimatedBytes,
+      };
+    });
   }
 
   /**

@@ -1,0 +1,147 @@
+{
+  "schemaVersion": 1,
+  "taskId": "DATA-01G",
+  "recordedAtUtc": "2026-12-15T20:54:00Z",
+  "status": "completed_implementation_ci_verified_pending_evidence_commit_ci",
+  "scope": {
+    "title": "Workspace Data Governance UI wired to DATA-01C/D/E/F",
+    "baseCommit": "e075c6f",
+    "pullRequest": {
+      "number": 24,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/pull/24",
+      "branch": "data-01g",
+      "draft": true,
+      "merged": false
+    },
+    "routesConsumed": [
+      "GET /api/workspaces/:organizationId/operations/legal-hold",
+      "POST /api/workspaces/:organizationId/operations/legal-hold",
+      "DELETE /api/workspaces/:organizationId/operations/legal-hold",
+      "POST /api/workspaces/:organizationId/operations/retention-prune",
+      "POST /api/workspaces/:organizationId/operations/reconcile-assets",
+      "GET /api/workspaces/:organizationId/operations/audit",
+      "GET /api/workspaces/:organizationId/operations/audit-export"
+    ],
+    "changedFiles": [
+      "apps/web/app/operations-governance-helpers.ts",
+      "apps/web/app/operations-governance.module.css",
+      "apps/web/app/operations-governance-panel.tsx",
+      "apps/web/app/operations-workspace.tsx",
+      "tests/operations-governance-ui.test.ts",
+      "tests/ui/operations-governance.spec.ts",
+      "docs/DATA_GOVERNANCE.md",
+      "docs/qa/data01g-evidence.json"
+    ]
+  },
+  "behavior": {
+    "legalHoldAndFreeze": "Renders active/inactive legal hold status, reason, case reference, and timestamps in OperationsWorkspace via OperationsGovernancePanel; enforces 3..500 character hold/release reason validation and <= 100 char case reference validation; disables destructive pruning/reconciliation actions while held and resynchronizes hold lock state automatically on HTTP 423 Locked.",
+    "retentionPruneAndAssetReconcile": "Separates dry-run inspection (?dryRun=true) from explicit inline confirmation for destructive retention pruning and orphaned-asset deletion (?dryRun=false), refreshing workspace status and audit trail after execution.",
+    "auditLogFilteringPaginationExport": "Filters audit events by action prefix and validated YYYY-MM-DD UTC boundaries (converted to ISO-8601 bounds), guards against out-of-order stale responses across filter/workspace transitions, resets pagination flags on cancellation with retry recovery on failed cursor loads, and downloads SHA-256 checksummed NDJSON compliance archives only when active filter results are valid and error-free.",
+    "accessibilityAndResponsiveness": "Preserves existing OperationsWorkspace cards and .ops-services pills unchanged, verifies >= 4.5:1 contrast in light and dark themes, reflows without horizontal overflow at 320px width and 200% zoom (640x400), supports forced-colors mode, and enforces OWNER/ADMIN UI/API authorization."
+  },
+  "local": {
+    "taskId": "DATA-01G",
+    "typecheck": true,
+    "prettierCheck": true,
+    "unitFocused": {
+      "files": [
+        "tests/operations-governance-ui.test.ts",
+        "tests/data-governance.test.ts"
+      ],
+      "passed": 28,
+      "failed": 0,
+      "skipped": 0
+    },
+    "browserPlaywrightIsolated": {
+      "files": [
+        "tests/ui/operations-governance.spec.ts",
+        "tests/ui/operations.spec.ts"
+      ],
+      "browser": "Google Chrome via Playwright against isolated PGlite + Redis + S3Proxy + Nest API + AI/render/media workers + Next production start",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0
+    },
+    "prismaGenerate": true,
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "diffCheck": true,
+    "productionAuditVulnerabilities": 0,
+    "totalAuditVulnerabilities": 0
+  },
+  "ci": {
+    "implementationCi": {
+      "commit": "80c7254e21c9ffe1bd52da26893ff9e1bbea13bb",
+      "pushRun": {
+        "runId": 49641087872,
+        "runNumber": 374,
+        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49641087872",
+        "status": "completed",
+        "conclusion": "success",
+        "requiredJobsPassed": 3,
+        "requiredStepsPassed": 41,
+        "jobs": [
+          {
+            "name": "Native application verification",
+            "id": 152887883317,
+            "passedSteps": 22,
+            "requiredSteps": 22
+          },
+          {
+            "name": "Disposable Compose and native restore",
+            "id": 152887883532,
+            "passedSteps": 8,
+            "requiredSteps": 8
+          },
+          {
+            "name": "Native populated upgrade and migration recovery",
+            "id": 152887883820,
+            "passedSteps": 11,
+            "requiredSteps": 11
+          }
+        ]
+      },
+      "pullRequestRun": {
+        "runId": 49641142388,
+        "runNumber": 375,
+        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49641142388",
+        "status": "completed",
+        "conclusion": "success",
+        "requiredJobsPassed": 3,
+        "requiredStepsPassed": 41,
+        "jobs": [
+          {
+            "name": "Disposable Compose and native restore",
+            "id": 152888079557,
+            "passedSteps": 8,
+            "requiredSteps": 8
+          },
+          {
+            "name": "Native application verification",
+            "id": 152888080165,
+            "passedSteps": 22,
+            "requiredSteps": 22
+          },
+          {
+            "name": "Native populated upgrade and migration recovery",
+            "id": 152888080221,
+            "passedSteps": 11,
+            "requiredSteps": 11
+          }
+        ]
+      }
+    }
+  },
+  "preserved": {
+    "openDraftPr23Untouched": true,
+    "globalsCssAndSharedShellUntouched": true,
+    "editorAndFontkitUntouched": true,
+    "sharedHandoffFilesUntouched": true,
+    "realEnvironmentAndDockerServicesUntouched": true,
+    "liveProvidersUsed": false
+  },
+  "limitations": [
+    "Real screen-reader and physical assistive-device testing remain manual gates.",
+    "Windows local full npm test omits Linux Noto/HarfBuzz/librsvg render font runtime; GitHub Actions CI verifies all 3 jobs and 41 required steps end-to-end."
+  ]
+}

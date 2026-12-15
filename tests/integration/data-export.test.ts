@@ -541,6 +541,19 @@ test("audit querying: OWNER can filter audit logs with pagination and role enfor
     assert.ok(item.action.startsWith("team."));
   }
 
+  // SQL pattern characters in a filter are literal for both list and export.
+  const auditRoot = "/workspaces/" + org.id + "/operations/audit";
+  const escaped = await owner.call(auditRoot + "?action=team%25", "GET");
+  assert.equal(escaped.status, 200);
+  assert.equal((escaped.body as { totalCount: number }).totalCount, 0);
+  const literalExport = await fetchAuditExport(org.id, owner.headers, "?action=team%25");
+  assert.equal(literalExport.status, 200);
+  assert.equal(JSON.parse(literalExport.rawBody.trim().split("\n").at(-1)!).data.count, 0);
+  const unrelated = await owner.call(
+    auditRoot + "?action=workspace.&cursor=" + teamBody.items[0].id, "GET",
+  );
+  assert.equal(unrelated.status, 400);
+
   // 4. Bounded pagination with cursor
   const pageRes = await owner.call(
     `/workspaces/${org.id}/operations/audit?take=2`,
@@ -916,5 +929,258 @@ test("DATA-01F: asset reconciliation and workspace safe erasure contracts", asyn
   assert.equal(membershipsCount, 0);
 });
 
+test("DATA-01G archived cleanup binds the actor and exact displayed batch", async () => {
+  await resetFixtureRateBudget();
+  const { id: organizationId } = await db.organization.create({
+    data: { name: "Archived cleanup review" },
+  });
+  orgs.push(organizationId);
+  const owner = await actor(organizationId, "OWNER"),
+    admin = await actor(organizationId, "ADMIN"),
+    editor = await actor(organizationId, "EDITOR");
+  users.push(owner.id, admin.id, editor.id);
+  const root = "/workspaces/" + organizationId + "/operations/";
+  const url = root + "reconcile-archived-assets";
+  const preview = async () => {
+    const response = await owner.call(url, "POST", { dryRun: true });
+    assert.equal(response.status, 201);
+    return response.body as {
+      previewHash: string;
+      totalCandidates: number;
+      hasMore: boolean;
+      candidates: Array<{ id: string }>;
+    };
+  };
+  const apply = (previewHash: string, who = owner) =>
+    who.call(url, "POST", { dryRun: false, previewHash });
+  const asset = (archivedAt: Date | null) => ({
+    organizationId,
+    createdBy: owner.id,
+    archivedAt,
+    name: randomUUID() + ".png",
+    mimeType: "image/png",
+    bytes: 42,
+    sha256: randomUUID(),
+    objectKey: randomUUID(),
+    kind: "IMAGE" as const,
+  });
+  const exists = async (id: string) =>
+    !!(await db.asset.findUnique({ where: { id } }));
+  const saved = await db.asset.create({ data: asset(new Date()) });
+  const first = await preview();
+  assert.equal(first.totalCandidates, 1);
+  assert.equal((await editor.call(url, "POST", { dryRun: true })).status, 403);
+  assert.equal((await owner.call(url, "POST", { dryRun: false })).status, 400);
+  assert.equal((await apply(first.previewHash, admin)).status, 409);
+  assert(await exists(saved.id));
+  await db.asset.update({
+    where: { id: saved.id },
+    data: { archivedAt: null },
+  });
+  await db.asset.create({ data: asset(new Date()) });
+  assert.equal((await apply(first.previewHash)).status, 409);
+  assert.equal(await db.asset.count({ where: { organizationId } }), 2);
+  await db.asset.createMany({
+    data: Array.from({ length: 100 }, () => asset(new Date())),
+  });
+  const page = await preview();
+  assert.equal(page.totalCandidates, 100);
+  assert.equal(page.candidates.length, 100);
+  assert.equal(page.hasMore, true);
+  const upload = await db.asset.create({ data: asset(null) });
+  assert.equal((await apply(page.previewHash)).status, 201);
+  assert.equal(
+    await db.asset.count({
+      where: { organizationId, id: { in: page.candidates.map((a) => a.id) } },
+    }),
+    0,
+  );
+  assert(await exists(upload.id));
+  assert(await exists(saved.id));
+  assert.equal((await apply(page.previewHash)).status, 409);
+  const last = await preview();
+  assert.equal(last.totalCandidates, 1);
+  assert.equal(last.hasMore, false);
+  assert.equal(
+    (
+      await owner.call(root + "legal-hold", "POST", {
+        reason: "Protect the remaining archived batch",
+      })
+    ).status,
+    201,
+  );
+  assert.equal((await apply(last.previewHash)).status, 423);
+  assert(await exists(last.candidates[0].id));
+  assert.equal(
+    await db.auditLog.count({
+      where: { organizationId, action: "data.assets.reconciled" },
+    }),
+    1,
+  );
+});
 
+test("DATA-01G reviewed retention refuses a stale batch and a replaced legal hold", async () => {
+  await resetFixtureRateBudget();
+  const { id: organizationId } = await db.organization.create({
+    data: { name: "Retention preview" },
+  });
+  orgs.push(organizationId);
+  const owner = await actor(organizationId, "OWNER"),
+    admin = await actor(organizationId, "ADMIN");
+  users.push(owner.id, admin.id);
+  const basePath = "/workspaces/" + organizationId + "/operations/";
+  const route = basePath + "retention-review",
+    hold = basePath + "legal-hold";
+  const invite = () => ({
+    organizationId,
+    email: randomUUID() + "@example.test",
+    role: "EDITOR" as const,
+    tokenHash: randomUUID(),
+    expiresAt: new Date(Date.now() - 86400000),
+  });
+  const preview = async () => {
+    const r = await owner.call(route, "POST", { dryRun: true });
+    assert.equal(r.status, 201);
+    return r.body as {
+      previewHash: string;
+      hasMore: boolean;
+      candidates: { total: number };
+    };
+  };
+  const apply = (previewHash: string, who = owner) =>
+    who.call(route, "POST", { dryRun: false, previewHash });
+  const one = await db.invitation.create({ data: invite() });
+  const first = await preview();
+  assert.equal(first.candidates.total, 1);
+  assert.equal(
+    (await owner.call(route, "POST", { dryRun: false })).status,
+    400,
+  );
+  assert.equal((await apply(first.previewHash, admin)).status, 409);
+  await db.invitation.update({
+    where: { id: one.id },
+    data: { expiresAt: new Date(Date.now() + 86400000) },
+  });
+  await db.invitation.create({ data: invite() });
+  assert.equal((await apply(first.previewHash)).status, 409);
+  const beforeHold = await preview();
+  const enable = async () => {
+    const res = await admin.call(hold, "POST", {
+      reason: "Preserve workspace records",
+    });
+    assert.equal(res.status, 201);
+    return (res.body as { hold: { id: string } }).hold.id;
+  };
+  const release = (expectedHoldId: string) =>
+    owner.call(hold, "DELETE", {
+      releaseReason: "Clearance received",
+      expectedHoldId,
+    });
+  const previousId = await enable();
+  assert.equal((await apply(beforeHold.previewHash)).status, 423);
+  assert.equal((await release(previousId)).status, 200);
+  const currentId = await enable();
+  assert.equal((await release(previousId)).status, 409);
+  assert.equal((await apply(beforeHold.previewHash)).status, 423);
+  assert.equal((await release(currentId)).status, 200);
+  assert.equal((await apply(beforeHold.previewHash)).status, 409);
+  assert.equal(
+    await db.auditLog.count({
+      where: { organizationId, action: "retention.pruned" },
+    }),
+    0,
+  );
+  await db.invitation.createMany({ data: Array.from({ length: 100 }, invite) });
+  const batch = await preview();
+  assert.equal(batch.candidates.total, 100);
+  assert.equal(batch.hasMore, true);
+  assert.equal((await apply(batch.previewHash)).status, 201);
+  assert.equal((await apply(batch.previewHash)).status, 409);
+  assert.equal((await preview()).candidates.total, 1);
+  assert.equal(await db.invitation.count({ where: { organizationId } }), 2);
+  assert.ok(await db.invitation.findUnique({ where: { id: one.id } }));
+  assert.equal(
+    await db.auditLog.count({
+      where: { organizationId, action: "retention.pruned" },
+    }),
+    1,
+  );
+});
 
+test("DATA-01G archived cleanup protects draft scenes, version audio and generation sources", async () => {
+  await resetFixtureRateBudget();
+  const { id: organizationId } = await db.organization.create({
+    data: { name: "Draft assets" },
+  });
+  orgs.push(organizationId);
+  const owner = await actor(organizationId, "OWNER");
+  users.push(owner.id);
+  const create = () =>
+    db.asset.create({
+      data: {
+        organizationId,
+        createdBy: owner.id,
+        archivedAt: new Date(),
+        name: randomUUID() + ".png",
+        kind: "IMAGE",
+        bytes: 3,
+        mimeType: "image/png",
+        objectKey: randomUUID(),
+        sha256: randomUUID(),
+      },
+    });
+  const visual = await create(),
+    audio = await create(),
+    source = await create(),
+    free = await create();
+  const path =
+    "/workspaces/" + organizationId + "/operations/reconcile-archived-assets";
+  const before = await owner.call(path, "POST", { dryRun: true });
+  assert.equal(before.status, 201);
+  const content = await db.contentItem.create({
+    data: {
+      organizationId,
+      createdBy: owner.id,
+      title: "Test draft",
+      platform: "youtube",
+      format: "video",
+      scenes: [{ visualAssetId: visual.id }],
+    },
+  });
+  await db.contentVersion.create({
+    data: {
+      contentId: content.id,
+      revision: 1,
+      actorId: owner.id,
+      snapshot: { scenes: [{ audioAssetId: audio.id }] },
+    },
+  });
+  await db.mediaGeneration.create({
+    data: {
+      organizationId,
+      actorId: owner.id,
+      requestKey: randomUUID(),
+      requestHash: randomUUID(),
+      configuration: {},
+      request: { sourceAssetIds: [source.id] },
+      quotedCostUsd: 0,
+      quotedCredits: 1,
+    },
+  });
+  const apply = (p: unknown) =>
+    owner.call(path, "POST", {
+      dryRun: false,
+      previewHash: (p as { previewHash: string }).previewHash,
+    });
+  assert.equal((await apply(before.body)).status, 409);
+  const after = await owner.call(path, "POST", { dryRun: true });
+  assert.equal(after.status, 201);
+  assert.deepEqual(
+    (after.body as { candidates: { id: string }[] }).candidates.map(
+      (a) => a.id,
+    ),
+    [free.id],
+  );
+  assert.equal((await apply(after.body)).status, 201);
+  assert.equal(await db.asset.count({ where: { organizationId } }), 3);
+});
