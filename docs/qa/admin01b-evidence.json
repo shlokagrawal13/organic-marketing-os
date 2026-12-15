@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 3,
+  "taskId": "ADMIN-01B",
+  "recordedAtUtc": "2026-12-14T21:07:00Z",
+  "status": "local_verified_ready_for_ci",
+  "scope": {
+    "title": "Read-only Platform Operations, Worker/Queue Health, AI Spend & Redacted Audit Overview API",
+    "baseCommit": "fa95418",
+    "routes": [
+      "GET /api/platform/operations/health",
+      "GET /api/platform/operations/jobs",
+      "GET /api/platform/operations/audit"
+    ],
+    "changedFiles": [
+      "packages/core/platform-operations.ts",
+      "apps/api/src/platform-operations.ts",
+      "apps/api/src/platform-admin.ts",
+      "tests/platform-operations.test.ts",
+      "tests/integration/platform-operations.test.ts",
+      "docs/PLATFORM_ADMIN.md",
+      "docs/qa/admin01b-evidence.json"
+    ]
+  },
+  "behavior": {
+    "platformAuthority": "Enforces AuthGuard (401 unauthenticated) and PlatformGuard (403 for workspace OWNER/ADMIN/ANALYST/CREATOR/CLIENT, non-allowlisted accounts, and allowlisted accounts with verifiedAt=null) on all /api/platform/operations endpoints; rejects POST/PATCH/DELETE with 404.",
+    "operationsAndQueueTelemetry": "Reports PostgreSQL/Redis readiness, 30s worker heartbeats (worker:heartbeat, render:heartbeat, media-generation:heartbeat), configured AI provider circuit state with liveProvidersVerified=false, cross-tenant AI/render/media/publication/credit-reservation/billing queue counts and 60s stale-heartbeat stuck job detection, plus PostgreSQL-grouped AIUsage spend breakdowns within optional ISO-8601 timezone-offset bounds.",
+    "cursorIsolationAndRedaction": "Verifies optional organizationId existence (404 when missing), returns empty pages for missing or out-of-scope cursor UUIDs, supports onlyStuck on ai/renders/media (400 on unsupported domains or conflicting terminal statuses), exposes only hasError/hasDetail booleans, and passes recursive findForbiddenPlatformOpsFields checks with zero prompts, snapshots, keys, ciphertexts, Stripe external IDs, webhook payloads, or raw AuditLog.detail text."
+  },
+  "local": {
+    "taskId": "ADMIN-01B",
+    "prettierCheck": true,
+    "unitAndPgliteFocused": {
+      "files": [
+        "tests/platform-operations.test.ts",
+        "tests/platform-admin.test.ts"
+      ],
+      "passed": 8,
+      "failed": 0,
+      "skipped": 0
+    },
+    "httpIsolated": {
+      "files": [
+        "tests/integration/platform-operations.test.ts",
+        "tests/integration/platform-admin.test.ts"
+      ],
+      "database": "isolated PGlite WASM socket on ephemeral loopback port with full migrations",
+      "redis": "isolated local redis-server on ephemeral loopback port",
+      "passed": 2,
+      "failed": 0,
+      "skipped": 0
+    },
+    "prismaGenerate": true,
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "diffCheck": true,
+    "productionAuditVulnerabilities": 0,
+    "totalAuditVulnerabilities": 0
+  },
+  "preserved": {
+    "webUiAndCssUntouched": true,
+    "prismaSchemaUntouched": true,
+    "priorPrsAndWorktreesUntouched": true,
+    "sharedHandoffFilesUntouched": true,
+    "realEnvironmentAndDockerServicesUntouched": true,
+    "liveProvidersUsed": false
+  },
+  "limitations": [
+    "Read-only platform operations oversight only; platform mutations (role/suspension edits, plan changes, feature flags, and web admin UI views) remain subsequent ADMIN-01* increments.",
+    "Configured AI providers report stored Redis circuit health and explicitly mark liveProvidersVerified=false without executing live external provider calls.",
+    "Windows Docker services occupy 3000/4000/5433/6380; full GitHub Actions native upgrade, Compose, and Playwright verification run on Linux CI."
+  ]
+}
