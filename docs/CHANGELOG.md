@@ -1,3 +1,13 @@
+## DATA-01G - 2026-12-16
+
+Workspace health now lets owners and administrators review legal holds, preview and confirm retention and archived asset cleanup, filter audit events and download the matching NDJSON export.
+
+Each cleanup confirmation covers one bounded batch for the same workspace, actor and legal hold history. Active uploads, linked media and saved scene references stay protected. Access denial clears the view.
+
+The dashboard deletes eligible database records only. Legacy API compatibility, private object lifecycle, automatic retention, account and binary export, live providers, real devices, deployment and full product acceptance require further work.
+
+See docs/DATA_GOVERNANCE.md, docs/qa/data01g-integration-evidence.json and the paired external receipt for exact main CI.
+
 ## ADMIN-01E - 2026-12-16
 
 Verified platform administrators can inspect credit reservations, review blockers, linked work and ledger balances in Platform operations. The new Credit review view is read-only. Billing entries stay separate from AI and media reservations even when references match. Partly priced AI usage shows an unknown total.

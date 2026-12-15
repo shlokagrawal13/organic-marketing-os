@@ -1,6 +1,6 @@
-ADMIN-01E - 2026-12-16
+DATA-01G - 2026-12-16
 
-Read START_HERE.md, PROJECT_CHECKPOINT.json, docs/ACTIVE_HANDOFF.md, docs/PLATFORM_ADMIN.md and docs/qa/admin01e-evidence.json. Match admin01e-final-ci-receipt.json to the main commit and ZIP. After exact CI passes, check the latest head, ownership, checks and diff of Antigravity PR #24 before integrating the workspace data governance UI. Keep its worktree intact. The platform overview summary can proceed separately.
+Read START_HERE.md, PROJECT_CHECKPOINT.json, docs/ACTIVE_HANDOFF.md, docs/DATA_GOVERNANCE.md and docs/qa/data01g-integration-evidence.json. Match data01g-integration-final-ci-receipt.json to the main commit and ZIP. After exact CI passes, check remote main and Antigravity ownership before connecting the platform summary to the existing overview API. Preserve all separate worktrees.
 
 Keep the Antigravity worktrees and user data intact. CI runs disposable fixtures only. Live providers, device review, deployment and full acceptance are open.
 

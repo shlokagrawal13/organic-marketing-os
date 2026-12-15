@@ -1,3 +1,15 @@
+## DATA-01G - 2026-12-16
+
+Workspace health now lets owners and administrators review legal holds, preview and confirm retention and archived asset cleanup, filter audit events and download the matching NDJSON export.
+
+Each cleanup confirmation covers one bounded batch for the same workspace, actor and legal hold history. Active uploads, linked media and saved scene references stay protected. Access denial clears the view.
+
+Prisma generation, API and Next.js production builds, 28 focused unit tests, 19 HTTP tests, three browser tests, the populated upgrade and both dependency audits passed locally. Both audits reported zero vulnerabilities. An extra full Windows HTTP attempt had 81 passes and 8 failures. The platform API rerun passed. Local OAuth still failed with Redis 5 and two media cases need Linux fixtures. See the evidence and exact Linux CI receipt. PR #24 at 76a57ec used workspace-wide cleanup on confirmation. In a disposable reproduction, a preview showed one archived record but execution also removed a new upload. Dedicated routes now validate the batch and hold history. Regression tests cover partial batches, stale or replayed confirmations, draft and revision references, role loss, legal hold replacement, literal audit prefixes and export integrity.
+
+ADMIN-01E closed at [9698f38, run #378](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49647237830). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match. Match data01g-integration-final-ci-receipt.json to the main commit and ZIP. After exact CI passes, check remote main and Antigravity ownership before connecting the platform summary to the existing overview API. Preserve all separate worktrees.
+
+See docs/DATA_GOVERNANCE.md, docs/qa/data01g-integration-evidence.json and the paired external receipt for exact main CI.
+
 ## ADMIN-01E - 2026-12-16
 
 Verified platform administrators can inspect credit reservations, review blockers, linked work and ledger balances in Platform operations. The new Credit review view is read-only. Billing entries stay separate from AI and media reservations even when references match. Partly priced AI usage shows an unknown total.

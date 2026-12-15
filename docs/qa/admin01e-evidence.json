@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "taskId": "ADMIN-01E",
   "title": "Platform credit review and ledger",
-  "status": "awaiting_exact_ci",
+  "status": "completed_published_exact_ci_verified_package_receipt_paired",
   "recordedLocalDate": "2026-12-16",
   "baseCommit": "e075c6f5598d121a1b0ca235e7b80ea1c9e7ef48",
   "scope": "Verified platform administrators can inspect credit reservations, review blockers, linked work and ledger balances in Platform operations. The new Credit review view is read-only. Billing entries stay separate from AI and media reservations even when references match. Partly priced AI usage shows an unknown total.",
@@ -109,5 +109,20 @@
   ],
   "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01e-source.zip",
   "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01e-final-ci-receipt.json",
-  "nextAction": "Match admin01e-final-ci-receipt.json to the main commit and ZIP. After exact CI passes, check the latest head, ownership, checks and diff of Antigravity PR #24 before integrating the workspace data governance UI. Keep its worktree intact. The platform overview summary can proceed separately."
+  "nextAction": "Closed by #378 and the paired receipt. Continue with DATA-01G.",
+  "finalCommit": "9698f38585203506c9616c9ab833d5061f1fade3",
+  "finalCi": {
+    "runId": 49647237830,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49647237830",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "jobsPassed": 3,
+    "testsPassed": {
+      "unit": 506,
+      "http": 86,
+      "browser": 96,
+      "recovery": 5
+    }
+  },
+  "sourcePackageSha256": "bdab178246059f8db8198425316f6ac61164e2ad8b3c2c016acfef160358decb"
 }
