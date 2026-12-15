@@ -1,12 +1,18 @@
 {
   "schemaVersion": 1,
   "taskId": "PLATFORM-CREDITS-01A",
-  "recordedAtUtc": "2026-12-15T19:33:00Z",
-  "status": "implementation_verified_locally_pending_ci_inspection",
+  "recordedAtUtc": "2026-12-15T19:55:00Z",
+  "status": "completed_published_exact_ci_verified",
   "scope": {
     "title": "Read-only Platform Credit Review Queue & Cross-Workspace Ledger Overview API",
     "baseCommit": "beaa9f6",
-    "branch": "platform-credits-01a",
+    "pullRequest": {
+      "number": 23,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/pull/23",
+      "branch": "platform-credits-01a",
+      "draft": true,
+      "merged": false
+    },
     "routesAdded": [
       "GET /api/platform/credits/reservations",
       "GET /api/platform/credits/reservations/:id",
@@ -61,6 +67,69 @@
     "productionAuditVulnerabilities": 0,
     "totalAuditVulnerabilities": 0
   },
+  "ci": {
+    "implementationCi": {
+      "commit": "fcf3c8a052f5d833eb20f288af8cff3c302a29bf",
+      "pushRun": {
+        "runId": 49628365457,
+        "runNumber": 369,
+        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49628365457",
+        "status": "completed",
+        "conclusion": "success",
+        "requiredJobsPassed": 3,
+        "requiredStepsPassed": 41,
+        "jobs": [
+          {
+            "name": "Native application verification",
+            "id": 152842322830,
+            "passedSteps": 22,
+            "requiredSteps": 22
+          },
+          {
+            "name": "Native populated upgrade and migration recovery",
+            "id": 152842323373,
+            "passedSteps": 11,
+            "requiredSteps": 11
+          },
+          {
+            "name": "Disposable Compose and native restore",
+            "id": 152842323428,
+            "passedSteps": 8,
+            "requiredSteps": 8
+          }
+        ]
+      },
+      "pullRequestRun": {
+        "runId": 49628391224,
+        "runNumber": 370,
+        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49628391224",
+        "status": "completed",
+        "conclusion": "success",
+        "requiredJobsPassed": 3,
+        "requiredStepsPassed": 41,
+        "jobs": [
+          {
+            "name": "Disposable Compose and native restore",
+            "id": 152842410642,
+            "passedSteps": 8,
+            "requiredSteps": 8
+          },
+          {
+            "name": "Native application verification",
+            "id": 152842411427,
+            "passedSteps": 22,
+            "requiredSteps": 22
+          },
+          {
+            "name": "Native populated upgrade and migration recovery",
+            "id": 152842411439,
+            "passedSteps": 11,
+            "requiredSteps": 11
+          }
+        ]
+      }
+    }
+  },
   "preserved": {
     "migrationsCount": 26,
     "schemaUnchanged": true,
@@ -70,6 +139,6 @@
   },
   "limitations": [
     "Read-only platform credit review queue and ledger overview only; dedicated web admin UI triage console and billing/Stripe sandbox flows remain open.",
-    "Full cross-suite native PostgreSQL, Compose restore, and native upgrade checks run on GitHub Actions CI."
+    "Full cross-suite native PostgreSQL, Compose restore, and native upgrade checks ran and passed on GitHub Actions."
   ]
 }
