@@ -2,6 +2,8 @@
 
 Workspace health now lets owners and administrators review legal holds, preview and confirm retention and archived asset cleanup, filter audit events and download the matching NDJSON export.
 
+Audit searches and NDJSON exports now match literal underscores, percent signs and backslashes in action names. Repeated action or actor filters return a validation error.
+
 Each cleanup confirmation covers one bounded batch for the same workspace, actor and legal hold history. Active uploads, linked media and saved scene references stay protected. Access denial clears the view.
 
 The dashboard deletes eligible database records only. Legacy API compatibility, private object lifecycle, automatic retention, account and binary export, live providers, real devices, deployment and full product acceptance require further work.

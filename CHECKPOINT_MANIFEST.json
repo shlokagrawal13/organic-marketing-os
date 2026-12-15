@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "applicationVersion": "0.9.2",
   "checkpointRevision": "data01g-integration-20261216",
-  "createdAtUtc": "2026-12-15T21:55:15.861225+00:00",
+  "createdAtUtc": "2026-12-15T22:00:27.164626+00:00",
   "scope": "Portable source and saved project context; not runtime/database/media backup.",
   "hashAlgorithm": "sha256",
   "manifestIsSelfExcluded": true,
@@ -128,8 +128,8 @@
       "sha256": "aa19d557ca339a75709de9def07aed47992a886c64bd71a74756ed9eaddbb0e1"
     },
     "apps/api/src/operations.ts": {
-      "bytes": 50585,
-      "sha256": "556986d48b9d3cf450c85b8b5958830d7efacd086a85b29ddc31326f2d187099"
+      "bytes": 50439,
+      "sha256": "c2f18048f690eabc3fb3bfd82fc64ce8cf7e791a0d7e4e47dfde4f229e17c8ac"
     },
     "apps/api/src/organizations.ts": {
       "bytes": 7759,
@@ -500,8 +500,8 @@
       "sha256": "51a1ce62b930b776b4ca51ce70e217e509e803fc952b97a399f1fcdc44d47b5f"
     },
     "docs/CHANGELOG.md": {
-      "bytes": 274865,
-      "sha256": "0d9264e6ab9a93a6932a8653711fe501283bc1d5a50bc6e9012c94368873ff53"
+      "bytes": 275038,
+      "sha256": "2a234f86ea4184acc2ced537cf1e6f2f6f4b91ff4ac72c223e24459be5c6927a"
     },
     "docs/CJK_RENDERING.md": {
       "bytes": 11162,
@@ -744,8 +744,8 @@
       "sha256": "efdc2e48ab167b10aaf93c26d0c100082db0520b6279b3c38c811ea1f47d5423"
     },
     "docs/SESSION_LOG.md": {
-      "bytes": 355788,
-      "sha256": "d939c93cae90b253aa2669c61fca66b6e6e7673443774c98a159acedfe5e5cad"
+      "bytes": 356256,
+      "sha256": "d1b569eb119e24577a7aec232cf5ac10db6efd93fe7da48751c42e8dea9ae3d6"
     },
     "docs/SETUP.md": {
       "bytes": 3847,
@@ -980,8 +980,8 @@
       "sha256": "b2ec65d8211054e9db46db411babc8846cdcfd01c6a64c027cf8bb6388939173"
     },
     "docs/qa/data01g-integration-evidence.json": {
-      "bytes": 6584,
-      "sha256": "6f37e4623ebfa726effcc08b4ba6a6f40e6d9967d36cf4837aebdc00f8107c71"
+      "bytes": 7297,
+      "sha256": "3b20184474304c29d77d7ba273dfe2364b5a999a3533f6c5a8d88da7f346a240"
     },
     "docs/qa/dependency-audit-summary.json": {
       "bytes": 333,
@@ -2968,8 +2968,8 @@
       "sha256": "4803d3fa1f73567893f22c87d2e44512a00324746543e2c240ffc6db8615a2b6"
     },
     "tests/integration/data-export.test.ts": {
-      "bytes": 44736,
-      "sha256": "13ef4168cd5202e845e58c27dba21ba7b3fd288feaaea517dfba2c5d5445c0d4"
+      "bytes": 45878,
+      "sha256": "b09c4001c8f3d482bc5a16c698c551524aac2ceed93ca2d486f1aa44a6d99c60"
     },
     "tests/integration/draft-autosave.test.ts": {
       "bytes": 6124,

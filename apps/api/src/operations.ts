@@ -82,6 +82,34 @@ function parseAuditDateRange(startDate?: string, endDate?: string) {
   return { startAt, endAt };
 }
 
+function auditFilter(
+  organizationId: string,
+  action?: string,
+  actorId?: string,
+  startDate?: string,
+  endDate?: string,
+): Prisma.AuditLogWhereInput {
+  if (
+    (action !== undefined && typeof action !== "string") ||
+    (actorId !== undefined && typeof actorId !== "string")
+  )
+    throw new BadRequestException("Expected a single action and actor filter.");
+  const { startAt, endAt } = parseAuditDateRange(startDate, endDate);
+  const where: Prisma.AuditLogWhereInput = { organizationId };
+  // Prisma uses LIKE for startsWith. Escape each special character once.
+  if (action)
+    where.action = {
+      startsWith: action.replace(/[\\%_]/g, (character) => "\\" + character),
+    };
+  if (actorId) where.actorId = actorId;
+  if (startAt || endAt)
+    where.createdAt = {
+      ...(startAt ? { gte: startAt } : {}),
+      ...(endAt ? { lte: endAt } : {}),
+    };
+  return where;
+}
+
 @Controller("workspaces/:organizationId/operations")
 @UseGuards(TenantGuard)
 @Roles("OWNER", "ADMIN")
@@ -959,27 +987,7 @@ export class OperationsController {
   ) {
     const org = req.organizationId;
     const limit = Math.min(100, Math.max(1, Number(take) || 50));
-    const { startAt, endAt } = parseAuditDateRange(startDate, endDate);
-
-    const where: Prisma.AuditLogWhereInput = {
-      organizationId: org,
-      ...(action
-        ? {
-            action: {
-              startsWith: action.replace(/[\\%_]/g, "\\startsWith: action }"),
-            },
-          }
-        : {}),
-      ...(actorId ? { actorId } : {}),
-      ...(startDate || endDate
-        ? {
-            createdAt: {
-              ...(startAt ? { gte: startAt } : {}),
-              ...(endAt ? { lte: endAt } : {}),
-            },
-          }
-        : {}),
-    };
+    const where = auditFilter(org, action, actorId, startDate, endDate);
 
     if (
       cursor &&
@@ -1037,7 +1045,7 @@ export class OperationsController {
     @Query("endDate") endDate?: string,
   ) {
     const org = req.organizationId;
-    const { startAt, endAt } = parseAuditDateRange(startDate, endDate);
+    const where = auditFilter(org, action, actorId, startDate, endDate);
     const dir = await mkdtemp(join(tmpdir(), "audit-export-"));
     const path = join(dir, "audit-export.ndjson");
     let count = 0;
@@ -1074,26 +1082,6 @@ export class OperationsController {
       });
 
       // 2. Fetch and write audit rows
-      const where: Prisma.AuditLogWhereInput = {
-        organizationId: org,
-        ...(action
-          ? {
-              action: {
-                startsWith: action.replace(/[\\%_]/g, "\\startsWith: action }"),
-              },
-            }
-          : {}),
-        ...(actorId ? { actorId } : {}),
-        ...(startDate || endDate
-          ? {
-              createdAt: {
-                ...(startAt ? { gte: startAt } : {}),
-                ...(endAt ? { lte: endAt } : {}),
-              },
-            }
-          : {}),
-      };
-
       let cursor: string | undefined;
       while (true) {
         const rows = await this.db.auditLog.findMany({

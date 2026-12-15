@@ -2,6 +2,8 @@
 
 Workspace health now lets owners and administrators review legal holds, preview and confirm retention and archived asset cleanup, filter audit events and download the matching NDJSON export.
 
+The initial main revision 66ad019 excluded unrelated audit events but also dropped valid matches for literal SQL pattern characters. A positive HTTP assertion for audit_reviewed reproduced the failure (18 of 19 passed). The list and NDJSON export now share one filter. Both return the exact event for underscore, percent and backslash prefixes and reject repeated action parameters. The API build, 19 HTTP cases and two governance browser cases passed after the fix.
+
 Each cleanup confirmation covers one bounded batch for the same workspace, actor and legal hold history. Active uploads, linked media and saved scene references stay protected. Access denial clears the view.
 
 Prisma generation, API and Next.js production builds, 28 focused unit tests, 19 HTTP tests, three browser tests, the populated upgrade and both dependency audits passed locally. Both audits reported zero vulnerabilities. An extra full Windows HTTP attempt had 81 passes and 8 failures. The platform API rerun passed. Local OAuth still failed with Redis 5 and two media cases need Linux fixtures. See the evidence and exact Linux CI receipt. PR #24 at 76a57ec used workspace-wide cleanup on confirmation. In a disposable reproduction, a preview showed one archived record but execution also removed a new upload. Dedicated routes now validate the batch and hold history. Regression tests cover partial batches, stale or replayed confirmations, draft and revision references, role loss, legal hold replacement, literal audit prefixes and export integrity.

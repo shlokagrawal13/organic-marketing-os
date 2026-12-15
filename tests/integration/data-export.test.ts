@@ -549,6 +549,27 @@ test("audit querying: OWNER can filter audit logs with pagination and role enfor
   const literalExport = await fetchAuditExport(org.id, owner.headers, "?action=team%25");
   assert.equal(literalExport.status, 200);
   assert.equal(JSON.parse(literalExport.rawBody.trim().split("\n").at(-1)!).data.count, 0);
+  // A literal prefix must still return real matches, including in the export.
+  for (const symbol of ["_", "%", "\\"]) {
+    const prefix = "audit" + symbol;
+    const action = prefix + "reviewed";
+    await db.auditLog.create({
+      data: { organizationId: org.id, actorId: owner.id, action },
+    });
+    const query = "?action=" + encodeURIComponent(prefix);
+    const list = await owner.call(auditRoot + query, "GET");
+    assert.equal(list.status, 200);
+    const { items } = list.body as { items: { action: string }[] };
+    assert.deepEqual(items.map((row) => row.action), [action]);
+    const exported = await fetchAuditExport(org.id, owner.headers, query);
+    assert.equal(exported.status, 200);
+    const lines = exported.rawBody.trim().split("\n");
+    assert.equal(JSON.parse(lines[0]).filters.action, prefix);
+    assert.deepEqual(lines.slice(1, -1).map((line) => JSON.parse(line).data.action), [action]);
+  }
+  const repeated = "?action=team&action=workspace";
+  assert.equal((await owner.call(auditRoot + repeated, "GET")).status, 400);
+  assert.equal((await fetchAuditExport(org.id, owner.headers, repeated)).status, 400);
   const unrelated = await owner.call(
     auditRoot + "?action=workspace.&cursor=" + teamBody.items[0].id, "GET",
   );
