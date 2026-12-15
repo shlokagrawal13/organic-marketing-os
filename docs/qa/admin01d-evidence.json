@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "taskId": "ADMIN-01D",
   "title": "Platform organization and user directory",
-  "status": "awaiting_exact_ci",
+  "status": "completed_published_exact_ci_verified_package_receipt_paired",
   "recordedLocalDate": "2026-12-16",
   "baseCommit": "beaa9f6982fe9b722b0abb165ccf03331b562d6f",
   "scope": "Platform administrators can search organizations and users, filter by erasure or email verification, page through results and inspect one account at a time. Organization details include resources, credits, plan and members. User details include workspace roles and an active session count.",
@@ -95,5 +95,20 @@
   ],
   "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01d-source.zip",
   "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01d-final-ci-receipt.json",
-  "nextAction": "Match admin01d-final-ci-receipt.json to the published main commit and ZIP. After exact CI passes, inspect the latest PR #23 head, worktree and checks before integrating the read-only credit review API. Coordinate with the Antigravity branch and preserve the immutable ledger. If it is still in progress, work on the platform summary with the existing overview API."
+  "nextAction": "Closed by #373 and the paired receipt. Continue with ADMIN-01E.",
+  "finalCommit": "e075c6f5598d121a1b0ca235e7b80ea1c9e7ef48",
+  "finalCi": {
+    "runId": 49637039664,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49637039664",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "jobsPassed": 3,
+    "testsPassed": {
+      "unit": 498,
+      "http": 85,
+      "browser": 95,
+      "recovery": 5
+    }
+  },
+  "sourcePackageSha256": "cdcc7857c58837efd2d54d0d5f9472d7e64f0869b001409505fecb2742495559"
 }

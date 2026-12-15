@@ -3,6 +3,12 @@ import { randomUUID } from "node:crypto";
 import { actor, db } from "../support/http";
 import { resetFixtureRateBudget } from "../support/fixture-rate-budget";
 import { digest, token } from "../../packages/core/security";
+import {
+  grantCredits,
+  reserveCredits,
+  reviewCredits,
+  applyBillingCredits,
+} from "../../packages/core/credits";
 
 const platformId = process.env.MOS_TEST_PLATFORM_USER_ID!;
 const platform = "/api/platform/operations/";
@@ -384,6 +390,159 @@ suite(
 );
 
 const overview = "/api/platform/overview/";
+
+suite(
+  "credit review keeps mixed costs unknown and separates billing from reservation history",
+  async ({ page, fixture }) => {
+    // This independent workspace has immutable entries and lives only until fixture teardown.
+    const { id: organizationId } = await db.organization.create({
+      data: { name: "Credit review studio" },
+    });
+    const jobId = randomUUID(),
+      ref = "ai:" + jobId;
+    // Split 30 credits across 19 grants to exercise a second ledger page.
+    for (let i = 0; i < 18; i++) {
+      await db.$transaction((tx) =>
+        grantCredits(tx, organizationId, 1, randomUUID(), secret, platformId),
+      );
+    }
+    const held = await db.$transaction(async (tx) => {
+      await grantCredits(
+        tx,
+        organizationId,
+        12,
+        randomUUID(),
+        secret,
+        platformId,
+      );
+      const held = await reserveCredits(tx, organizationId, ref, 3, platformId);
+      await reviewCredits(tx, organizationId, held.id);
+      await applyBillingCredits(
+        tx,
+        organizationId,
+        -1,
+        randomUUID(),
+        ref,
+        secret,
+      );
+      return held;
+    });
+    await db.aIJob.create({
+      data: {
+        id: jobId,
+        organizationId,
+        actorId: platformId,
+        task: "content",
+        requestKey: randomUUID(),
+        status: "FAILED",
+        error: secret,
+        input: { secret },
+        creditReservationId: held.id,
+      },
+    });
+    await db.aIUsage.createMany({
+      data: [0.014, null].map((estimatedCostUsd) => ({
+        organizationId,
+        jobId,
+        provider: "fixture",
+        model: "fixture",
+        success: false,
+        latencyMs: 12,
+        estimatedCostUsd,
+        unknownOutcome: estimatedCostUsd === null,
+      })),
+    });
+    const methods: string[] = [];
+    page.on("request", (r) => {
+      if (r.url().includes("/api/platform/credits/")) methods.push(r.method());
+    });
+    await signIn(page, fixture.session);
+    await button(page, navName).click();
+    await button(page, "Credit review").click();
+    const org = page.getByLabel("Organization ID", { exact: true });
+    await org.fill("bad");
+    await expect(page.getByRole("main").getByRole("alert")).toContainText(
+      "Enter a valid organization ID",
+    );
+    await org.fill(organizationId);
+    await page.getByLabel("Review status").selectOption("false");
+    await expect(page.getByText("No reservations on this page.")).toBeVisible();
+    await page.getByLabel("Review status").selectOption("true");
+    const row = page.getByRole("button", { name: /Credit review studio/ });
+    await expect(row).toContainText("3 held");
+    const detail = "/api/platform/credits/reservations/" + held.id;
+    await page.route(
+      "**" + detail,
+      (route) => route.fulfill({ status: 503, json: { message: secret } }),
+      { times: 1 },
+    );
+    await row.click();
+    await expect(page.getByRole("main").getByRole("alert")).toContainText(
+      "Could not load",
+    );
+    await expect(page.locator("body")).not.toContainText(secret);
+    await button(page, "Retry").click();
+    const results = page.getByRole("group", { name: "Platform results" });
+    await expect(
+      results.getByText("Estimated cost").locator("+ dd"),
+    ).toHaveText("Unknown");
+    await expect(results).toContainText("Provider outcome unknown");
+    await expect(results).toContainText("26 available");
+    await expect(results).toContainText("RESERVE · ai");
+    await expect(results).not.toContainText("ADJUSTMENT");
+    await expect(results).not.toContainText(secret);
+    await page.screenshot({
+      path: "test-results/platform-credit-review.png",
+      fullPage: true,
+    });
+    await page.setViewportSize({ width: 360, height: 800 });
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
+      .toBeLessThanOrEqual(360);
+    await page.screenshot({
+      path: "test-results/platform-credit-mobile.png",
+      fullPage: true,
+    });
+    await page.getByLabel("Credit view").selectOption("entries");
+    await expect(results).toContainText("Credit ledger (21)");
+    await expect(results).toContainText("Available +26 · Reserved +3");
+    await expect(results).not.toContainText("#1 · GRANT");
+    await button(page, "Next page").click();
+    await expect(results).toContainText("Page 2");
+    await expect(results).toContainText("#1 · GRANT");
+    await expect(results).toContainText("Available +26 · Reserved +3");
+    await page.getByLabel("Entry source").selectOption("ai");
+    await expect(results).toContainText("Credit ledger (1)");
+    await expect(results).toContainText("Page 1");
+    await expect(results).toContainText("Available -3 · Reserved +3");
+    await expect(results).not.toContainText("ADJUSTMENT");
+    await page.getByLabel("Entry source").selectOption("billing");
+    await expect(results).toContainText("ADJUSTMENT · billing");
+    await expect(results).toContainText("Available -1 · Reserved 0");
+    await page.getByLabel("Entry kind").selectOption("GRANT");
+    await expect(results).toContainText("No ledger entries");
+    await page.getByLabel("Credit view").selectOption("reservations");
+    await expect(row).toBeVisible();
+    await db.user.update({
+      where: { id: platformId },
+      data: { verifiedAt: null },
+    });
+    const denied = page.waitForResponse(
+      (r) => r.url().endsWith(detail) && r.status() === 403,
+    );
+    await row.click();
+    await denied;
+    await expect(page.getByRole("main")).toContainText(
+      "Platform access is unavailable",
+    );
+    await expect(results).toHaveCount(0);
+    expect([...new Set(methods)]).toEqual(["GET"]);
+    expect(await db.creditEntry.count({ where: { organizationId } })).toBe(21);
+    expect(
+      await db.creditAccount.findUnique({ where: { organizationId } }),
+    ).toMatchObject({ available: 26, reserved: 3 });
+  },
+);
 
 suite(
   "directory filters and pages both lists, reads only selected details and keeps private fields hidden",

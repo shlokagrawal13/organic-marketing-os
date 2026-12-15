@@ -1,12 +1,12 @@
-## ADMIN-01D - 2026-12-16
+## ADMIN-01E - 2026-12-16
 
-Platform administrators can search organizations and users, filter by erasure or email verification, page through results and inspect one account at a time. Organization details include resources, credits, plan and members. User details include workspace roles and an active session count.
+Verified platform administrators can inspect credit reservations, review blockers, linked work and ledger balances in Platform operations. The new Credit review view is read-only. Billing entries stay separate from AI and media reservations even when references match. Partly priced AI usage shows an unknown total.
 
-Match admin01d-final-ci-receipt.json to the published main commit and ZIP. After exact CI passes, inspect the latest PR #23 head, worktree and checks before integrating the read-only credit review API. Coordinate with the Antigravity branch and preserve the immutable ledger. If it is still in progress, work on the platform summary with the existing overview API.
+Match admin01e-final-ci-receipt.json to the main commit and ZIP. After exact CI passes, check the latest head, ownership, checks and diff of Antigravity PR #24 before integrating the workspace data governance UI. Keep its worktree intact. The platform overview summary can proceed separately.
 
-Preserve Antigravity worktrees, applied migrations, private media, real services and credentials. CI uses disposable fixtures only. See docs/PLATFORM_ADMIN.md, docs/qa/admin01d-evidence.json and the paired external receipt for exact main CI.
+Preserve Antigravity worktrees, applied migrations, private media, real services and credentials. CI uses disposable fixtures only. See docs/PLATFORM_ADMIN.md, docs/qa/admin01e-evidence.json and the paired external receipt for exact main CI.
 
-ADMIN-01C closed at [beaa9f6, run #368](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49622989108). All 41 steps across three jobs passed. The ZIP, receipt and four artifact digests match.
+ADMIN-01D closed at [e075c6f, run #373](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49637039664). All 41 steps across three jobs passed. The ZIP, receipt and four artifact digests match.
 
 ## EDITOR-01AP completed
 

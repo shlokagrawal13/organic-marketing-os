@@ -1,10 +1,10 @@
-## ADMIN-01D - 2026-12-16
+## ADMIN-01E - 2026-12-16
 
-Platform administrators can search organizations and users, filter by erasure or email verification, page through results and inspect one account at a time. Organization details include resources, credits, plan and members. User details include workspace roles and an active session count.
+Verified platform administrators can inspect credit reservations, review blockers, linked work and ledger balances in Platform operations. The new Credit review view is read-only. Billing entries stay separate from AI and media reservations even when references match. Partly priced AI usage shows an unknown total.
 
-Requirement 54 remains partial. The directory is read-only. Management actions, credit investigations, live providers, physical devices, deployment and full product acceptance remain open. See docs/PLATFORM_ADMIN.md, docs/qa/admin01d-evidence.json and the paired external receipt for exact main CI.
+Requirement 54 remains partial. Platform summary, billing investigations, audited management actions, live providers, physical devices, deployment and full product acceptance remain open. See docs/PLATFORM_ADMIN.md, docs/qa/admin01e-evidence.json and the paired external receipt for exact main CI.
 
-ADMIN-01C closed at [beaa9f6, run #368](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49622989108). All 41 steps across three jobs passed. The ZIP, receipt and four artifact digests match.
+ADMIN-01D closed at [e075c6f, run #373](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49637039664). All 41 steps across three jobs passed. The ZIP, receipt and four artifact digests match.
 
 ## EDITOR-01AP completed
 

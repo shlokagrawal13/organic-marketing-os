@@ -1,0 +1,146 @@
+import { z } from "zod";
+import {
+  PLATFORM_CREDIT_ENTRY_KINDS,
+  PLATFORM_CREDIT_ENTRY_SOURCES,
+  PLATFORM_CREDIT_RESERVATION_STATES,
+  PLATFORM_CREDIT_RESERVATION_SOURCES,
+  MAX_PLATFORM_CREDIT_DETAIL_ENTRIES,
+  MAX_PLATFORM_CREDIT_DETAIL_AUDITS,
+} from "../../../packages/core/platform-credits";
+import { platformScope, money } from "./platform-operations-model";
+
+export const creditDefaults = {
+  organizationId: "",
+  start: "",
+  end: "",
+  state: "REVIEW",
+  ready: "",
+  kind: "",
+  source: "",
+};
+export type CreditMode = "reservations" | "entries";
+export function creditQuery(mode: CreditMode, filters: typeof creditDefaults) {
+  const scope = platformScope(filters);
+  if (!scope.params) return { error: scope.error };
+  const { params } = scope;
+  const { state, ready, kind, source } = filters;
+  if (mode === "reservations") {
+    if (state) params.set("state", state);
+    if (state === "REVIEW" && ready) params.set("onlyResolvable", ready);
+  } else {
+    if (kind) params.set("kind", kind);
+    if (source) params.set("source", source);
+  }
+  return { path: "/platform/credits/" + mode + "?" + params };
+}
+const count = z.int().nonnegative();
+const price = z.number().nonnegative().nullable();
+const time = z.iso.datetime();
+const record = { id: z.uuid(), createdAt: time };
+const organization = { organizationId: z.uuid(), organizationName: z.string() };
+const entry = z.object({
+  ...record,
+  kind: z.enum(PLATFORM_CREDIT_ENTRY_KINDS),
+  source: z.enum(PLATFORM_CREDIT_ENTRY_SOURCES),
+  sequence: count,
+  availableDelta: z.int(),
+  reservedDelta: z.int(),
+  availableAfter: count,
+  reservedAfter: count,
+});
+export const blocked = {
+  RESERVED_STATE: "Still reserved",
+  ALREADY_RESOLVED: "Already resolved",
+  LINKED_JOB_ACTIVE: "Blocked by active AI job",
+  LINKED_MEDIA_ACTIVE: "Blocked by active media generation",
+};
+const reservation = z
+  .object({
+    ...record,
+    ...organization,
+    state: z.enum(PLATFORM_CREDIT_RESERVATION_STATES),
+    credits: count,
+    consumed: count,
+    remainingHeldCredits: count,
+    referenceSource: z.enum(PLATFORM_CREDIT_RESERVATION_SOURCES),
+    resolvable: z.boolean(),
+    resolveBlockedReason: z
+      .enum(Object.keys(blocked) as (keyof typeof blocked)[])
+      .nullable(),
+    accountBalance: z.object({ available: count, reserved: count }).nullable(),
+    resolvedAt: time.nullable(),
+    linkedWork: z.object({
+      kind: z.enum(["ai", "media", "unlinked"]),
+      id: z.uuid().nullable(),
+      status: z.string().nullable(),
+      hasError: z.boolean(),
+      hasUnknownProviderOutcome: z.boolean(),
+      estimatedCostUsd: price,
+      quotedCostUsd: price,
+      actualCostUsd: price,
+    }),
+  })
+  .refine(
+    (row) =>
+      row.resolvable === (row.resolveBlockedReason === null) &&
+      (!row.resolvable || row.state === "REVIEW"),
+  );
+const page = {
+  readOnly: z.literal(true),
+  pagination: z
+    .object({
+      totalCount: count,
+      nextCursor: z.uuid().nullable(),
+      hasMore: z.boolean(),
+    })
+    .refine((p) => p.hasMore === !!p.nextCursor),
+};
+export const reservations = z.object({
+  ...page,
+  items: reservation.array().max(20),
+  queueSummary: z.object({
+    totalReservations: count,
+    byState: z.record(z.enum(PLATFORM_CREDIT_RESERVATION_STATES), count),
+    heldCreditsByState: z.object({ RESERVED: count, REVIEW: count }),
+    resolvableReviewCount: count,
+    blockedReviewCount: count,
+  }),
+});
+export const ledger = z.object({
+  ...page,
+  items: entry.extend(organization).array().max(20),
+  summary: z.object({ netAvailableDelta: z.int(), netReservedDelta: z.int() }),
+});
+const detail = z.object({
+  readOnly: z.literal(true),
+  reservation,
+  ledgerEntries: entry.array().max(MAX_PLATFORM_CREDIT_DETAIL_ENTRIES),
+  resolutionAudits: z
+    .object({
+      ...record,
+      action: z.literal("credits.review_resolved"),
+      actorId: z.string().nullable(),
+    })
+    .array()
+    .max(MAX_PLATFORM_CREDIT_DETAIL_AUDITS),
+});
+export type Reservation = z.infer<typeof reservation>;
+export type Entry = z.infer<typeof entry>;
+export function parseCreditDetail(
+  raw: unknown,
+  expected: Pick<Reservation, "id" | "organizationId">,
+) {
+  const result = detail.parse(raw);
+  if (
+    result.reservation.id !== expected.id ||
+    result.reservation.organizationId !== expected.organizationId
+  )
+    throw new Error("Unexpected reservation.");
+  return result;
+}
+export function usd(value: number | null) {
+  return value === null ? "Unknown" : money.format(value);
+}
+export function delta(value: number) {
+  return value > 0 ? "+" + value : String(value);
+}

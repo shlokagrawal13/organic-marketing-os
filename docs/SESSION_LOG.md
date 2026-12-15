@@ -1,3 +1,15 @@
+## ADMIN-01E - 2026-12-16
+
+Verified platform administrators can inspect credit reservations, review blockers, linked work and ledger balances in Platform operations. The new Credit review view is read-only. Billing entries stay separate from AI and media reservations even when references match. Partly priced AI usage shows an unknown total.
+
+All three reads require verified platform access. The API withholds raw reasons, references, operation keys and provider errors. The browser checks both workspace and reservation IDs and clears the dashboard on access denial. Existing adjustment, resolution and immutable ledger rules are unchanged.
+
+Prisma generation, API and Next.js production builds, 24 focused unit and PGlite tests, two HTTP tests, 12 browser tests, the populated upgrade and both dependency audits passed locally. Both audits reported zero vulnerabilities. Full recovery and native verification run in Linux CI. PR #23 at 053cc3c was merged with targeted fixes in bc56028. Regression tests reproduce a partial cost and billing reference collisions on the original branch. The HTTP guard caught a free-text reason in a stale build. Both reads now share an explicit projection. The new browser test scopes form alerts to main to distinguish them from the Next.js announcer. PR #24 remains separate.
+
+ADMIN-01D closed at [e075c6f, run #373](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49637039664). All 41 steps across three jobs passed. The ZIP, receipt and four artifact digests match. Match admin01e-final-ci-receipt.json to the main commit and ZIP. After exact CI passes, check the latest head, ownership, checks and diff of Antigravity PR #24 before integrating the workspace data governance UI. Keep its worktree intact. The platform overview summary can proceed separately.
+
+See docs/PLATFORM_ADMIN.md, docs/qa/admin01e-evidence.json and the paired external receipt for exact main CI.
+
 ## ADMIN-01D - 2026-12-16
 
 Platform administrators can search organizations and users, filter by erasure or email verification, page through results and inspect one account at a time. Organization details include resources, credits, plan and members. User details include workspace roles and an active session count.

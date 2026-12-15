@@ -1,0 +1,113 @@
+{
+  "schemaVersion": 1,
+  "taskId": "ADMIN-01E",
+  "title": "Platform credit review and ledger",
+  "status": "awaiting_exact_ci",
+  "recordedLocalDate": "2026-12-16",
+  "baseCommit": "e075c6f5598d121a1b0ca235e7b80ea1c9e7ef48",
+  "scope": "Verified platform administrators can inspect credit reservations, review blockers, linked work and ledger balances in Platform operations. The new Credit review view is read-only. Billing entries stay separate from AI and media reservations even when references match. Partly priced AI usage shows an unknown total.",
+  "integration": {
+    "pullRequest": 23,
+    "head": "053cc3c990401e2e4a35852d0c69a6164dee29ee",
+    "merge": "bc56028ae353331a158eadb9a133b517891a89b7",
+    "findings": [
+      "Do not present a partial sum when an AI usage price is missing.",
+      "Use operation keys to separate admin and billing activity from AI and media filters and detail history.",
+      "Exclude free-text ledger reasons from both read projections."
+    ]
+  },
+  "acceptanceChecks": [
+    "Verified allowlisted platform accounts can read reservations and ledger activity. Anonymous, unverified and ordinary workspace users cannot.",
+    "Distinct review status and ledger filters keep the workspace and UTC dates. Queue totals span states. Entry totals span all matching pages.",
+    "The detail response must match both IDs. Denial clears results. A transient failure can be retried without rendering private error text.",
+    "21 immutable entries exercise page two, aggregate stability and a reset to page one. All browser credit calls are GET. Balances and entry counts survive review.",
+    "Zero, unpriced, partially priced and unknown-outcome jobs remain distinguishable. Overlapping billing references do not change reservation history or AI and media totals."
+  ],
+  "local": {
+    "unitAndPglitePassed": 24,
+    "httpPassed": 2,
+    "browserPassed": 12,
+    "fixtureMigrations": 26,
+    "build": "Prisma generation, API and Next.js production builds passed",
+    "populatedUpgrade": "Passed all 26 migrations and a fresh PGlite restore including immutable ledger checks.",
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0,
+    "formatting": "Prettier on changed sources and tests, git diff check passed.",
+    "commands": [
+      "npm run db:generate",
+      "npm run build:api",
+      "npm run build:web",
+      "node --import tsx --test --test-concurrency=1 tests/platform-admin.test.ts tests/platform-operations.test.ts tests/platform-operations-ui.test.ts tests/platform-directory-ui.test.ts tests/platform-credits.test.ts tests/platform-credit-review-ui.test.ts",
+      "node scripts/verify-local.mjs --production-web --redis-port=6391 --smtp-port=1026 --skip-recovery --http-spec=platform-credits.test.ts --ui-spec=platform-operations.spec.ts",
+      "node scripts/verify-local.mjs --production-web --redis-port=6391 --smtp-port=1026 --skip-recovery --http-spec=platform-operations.test.ts --ui-spec=accessibility.spec.ts",
+      "npm run verify:upgrade",
+      "npm audit --omit=dev --audit-level=moderate",
+      "npm audit --audit-level=moderate"
+    ],
+    "fixture": "Windows using PGlite, isolated Redis on 6391, SMTP on 1026 and Chrome. Browser checks use a random verified fixture ID. No real provider, user service, backup or deployment credential was used.",
+    "findings": "Two assertions failed on PR #23 before correction. A stale API build exposed reason after strengthening the redaction check. Fixed a duplicate ID in the shared projection and narrowed the new Playwright alert locator to main. All affected checks passed on the rebuilt code.",
+    "visualReview": "Inspected expanded credit details on desktop and 360px mobile. Corrected singular count labels.",
+    "limits": "The local Docker engine is unavailable. Linux CI runs the complete native application, Compose restore and PostgreSQL recovery. Browser emulation leaves physical device and screen-reader acceptance open."
+  },
+  "parallelWork": {
+    "pullRequest": 24,
+    "observedHead": "76a57ec55c646ee210c7c2bbf181c7a85e91a087",
+    "scope": "Separate DATA-01G workspace governance UI. Recheck before review."
+  },
+  "previousContinuity": {
+    "taskId": "ADMIN-01D",
+    "evidence": "docs/qa/admin01d-evidence.json",
+    "commit": "e075c6f5598d121a1b0ca235e7b80ea1c9e7ef48",
+    "runId": 49637039664,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49637039664",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "sourcePackageSha256": "cdcc7857c58837efd2d54d0d5f9472d7e64f0869b001409505fecb2742495559",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01d-final-ci-receipt.json"
+  },
+  "openGates": [
+    "Platform summary, audited management and billing investigation tools",
+    "Live provider checks, production alerting and durability targets",
+    "Real assistive technology and physical devices",
+    "Deployment and full master acceptance"
+  ],
+  "changedPaths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/api/src/credits.ts",
+    "apps/api/src/platform-credits.ts",
+    "apps/web/app/platform-credit-model.ts",
+    "apps/web/app/platform-credit-review.tsx",
+    "apps/web/app/platform-operations-model.ts",
+    "apps/web/app/platform-operations.module.css",
+    "apps/web/app/platform-operations.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/BILLING.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PLATFORM_ADMIN.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/admin01d-evidence.json",
+    "docs/qa/admin01e-evidence.json",
+    "docs/qa/platform-credits01a-evidence.json",
+    "docs/qa/verification-summary.json",
+    "packages/core/platform-credits.ts",
+    "tests/integration/platform-credits.test.ts",
+    "tests/platform-credit-review-ui.test.ts",
+    "tests/platform-credits.test.ts",
+    "tests/ui/platform-operations.spec.ts"
+  ],
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01e-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01e-final-ci-receipt.json",
+  "nextAction": "Match admin01e-final-ci-receipt.json to the main commit and ZIP. After exact CI passes, check the latest head, ownership, checks and diff of Antigravity PR #24 before integrating the workspace data governance UI. Keep its worktree intact. The platform overview summary can proceed separately."
+}

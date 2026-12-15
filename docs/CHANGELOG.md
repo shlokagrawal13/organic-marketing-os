@@ -1,3 +1,13 @@
+## ADMIN-01E - 2026-12-16
+
+Verified platform administrators can inspect credit reservations, review blockers, linked work and ledger balances in Platform operations. The new Credit review view is read-only. Billing entries stay separate from AI and media reservations even when references match. Partly priced AI usage shows an unknown total.
+
+All three reads require verified platform access. The API withholds raw reasons, references, operation keys and provider errors. The browser checks both workspace and reservation IDs and clears the dashboard on access denial. Existing adjustment, resolution and immutable ledger rules are unchanged.
+
+Platform summary, billing investigations, audited management actions, live providers, physical devices, deployment and full product acceptance remain open.
+
+See docs/PLATFORM_ADMIN.md, docs/qa/admin01e-evidence.json and the paired external receipt for exact main CI.
+
 ## ADMIN-01D - 2026-12-16
 
 Platform administrators can search organizations and users, filter by erasure or email verification, page through results and inspect one account at a time. Organization details include resources, credits, plan and members. User details include workspace roles and an active session count.

@@ -85,3 +85,13 @@ Under **Platform operations**, open **Organizations** or **Users**. Both views u
 - A page change moves keyboard focus to the results. Typing in search retains focus. Retry repeats the failed request. A missing record can be checked again by refreshing. A denied or expired session removes all visible platform data.
 
 The client keeps only fields it uses, rejects a detail with the wrong ID and ignores obsolete reads. Browser storage does not retain directory results. Session tokens, password hashes, payment provider identifiers, invitation addresses and audit payloads remain private. No account, membership, credit or billing write is part of the directory. See docs/qa/admin01d-evidence.json.
+
+## Credit review
+
+Open **Platform operations** and choose **Credit review**. Reservations initially show work in REVIEW. Select Ready or Blocked to narrow this queue. Totals cover all states for the chosen organization and inclusive UTC dates. The count beside Reservations reflects the additional filters. Ready describes the current job state and grants no permission to spend or release credits.
+
+Expand a row for the latest state, account balance, work status, provider outcome, cost and recorded decisions. Unknown and zero have different meanings. AI estimates require a price for every usage event. A provider outcome may still be unknown even when a price exists. Refresh after any external change.
+
+The Ledger view keeps the organization and dates and applies its own source and entry kind filters. Net changes cover all matching entries across pages. Each balance belongs to its own organization immediately after that entry. Only the reservation's own reserve and settlement operations appear in its history. Admin and billing operation keys take precedence over reference prefixes.
+
+The guarded GET routes are `/api/platform/credits/reservations`, `/api/platform/credits/reservations/:id` and `/api/platform/credits/entries`. Lists request 20 records at a time. Detail includes at most 50 ledger entries and the latest 20 resolution audits. These reads omit free-text reasons, raw references, provider errors and transaction keys. Existing adjustment and resolution tools are separate.

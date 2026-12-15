@@ -33,8 +33,17 @@ export function jobStatuses(domain: PlatformJobDomain, onlyStuck: boolean) {
 }
 
 // Date-only controls describe whole UTC calendar days, including the end day.
-export function operationsQuery(section: Section, values: Filters) {
-  const { start, end, domain, onlyStuck, status } = values;
+export function platformScope({
+  start,
+  end,
+  organizationId,
+  actorId,
+}: {
+  start: string;
+  end: string;
+  organizationId?: string;
+  actorId?: string;
+}) {
   if ([start, end].some((d) => d && !z.iso.date().safeParse(d).success))
     return { error: "Choose valid calendar dates." };
   if (start && end && start > end)
@@ -42,14 +51,10 @@ export function operationsQuery(section: Section, values: Filters) {
   const params = new URLSearchParams();
   if (start) params.set("startDate", start + "T00:00:00.000Z");
   if (end) params.set("endDate", end + "T23:59:59.999Z");
-  if (section !== "health") {
+  if (organizationId !== undefined) {
     params.set("take", "20");
-    const ids =
-      section === "audit"
-        ? (["organizationId", "actorId"] as const)
-        : (["organizationId"] as const);
-    for (const key of ids) {
-      const id = values[key].trim();
+    for (const [key, value] of Object.entries({ organizationId, actorId })) {
+      const id = value?.trim();
       if (!id) continue;
       if (!z.uuid().safeParse(id).success)
         return {
@@ -61,6 +66,19 @@ export function operationsQuery(section: Section, values: Filters) {
       params.set(key, id);
     }
   }
+  return { params };
+}
+
+export function operationsQuery(section: Section, values: Filters) {
+  const { start, end, domain, onlyStuck, status } = values;
+  const scope = platformScope({
+    start,
+    end,
+    organizationId: section === "health" ? undefined : values.organizationId,
+    actorId: section === "audit" ? values.actorId : undefined,
+  });
+  if (!scope.params) return { error: scope.error };
+  const { params } = scope;
   if (section === "jobs") {
     params.set("domain", domain);
     if (onlyStuck && !STUCK_STATUS_BY_DOMAIN[domain])
@@ -80,7 +98,7 @@ export function operationsQuery(section: Section, values: Filters) {
   };
 }
 
-const money = new Intl.NumberFormat("en-US", {
+export const money = new Intl.NumberFormat("en-US", {
   style: "currency",
   currency: "USD",
   maximumFractionDigits: 6,

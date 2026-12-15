@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { PlatformPages, PageControls, type Paging } from "./platform-read";
 import { PlatformDirectory } from "./platform-directory";
+import { PlatformCreditReview } from "./platform-credit-review";
 import type { Directory } from "./platform-directory-model";
 import {
   PLATFORM_JOB_DOMAINS,
@@ -398,13 +399,14 @@ function Records({
   );
 }
 
-type View = Section | Directory;
+type View = Section | Directory | "credit";
 const sections = [
   { id: "health", label: "Overview", icon: Activity },
   { id: "jobs", label: "Jobs", icon: Layers3 },
   { id: "audit", label: "Audit log", icon: ClipboardList },
   { id: "organizations", label: "Organizations", icon: Building2 },
   { id: "users", label: "Users", icon: Users },
+  { id: "credit", label: "Credit review", icon: Coins },
 ] as const;
 
 export default function PlatformOperations({
@@ -454,7 +456,9 @@ export default function PlatformOperations({
           </button>
         ))}
       </div>
-      {directory ? (
+      {section === "credit" ? (
+        <PlatformCreditReview version={version} onDenied={onDenied} />
+      ) : directory ? (
         <PlatformDirectory
           key={section}
           kind={section}
