@@ -1,12 +1,12 @@
-## EDITOR-01AS timed Japanese captions - 2026-12-15
+## INTEGRATION-01F - 2026-12-15
 
-A two-second test video places an alternate glyph beside a declared default glyph for U+FE00 and U+E0100. Each pair switches to its plain text control. All 16 decoded frames must match the expected captions or gaps. Production still rejects variation sequences.
+ADMIN-01B adds read-only platform health, job queues, AI costs and redacted audit records for verified platform administrators. CONTENT-01B brings a filterable, paginated calendar and revision-aware readiness to the workspace. EDITOR-01AT identifies unsupported CJK character variants in Video studio before a render can be submitted.
 
-Six focused checks, the production build and both audits passed locally. See docs/qa/editor01as-evidence.json and the paired external receipt for final CI.
+The following tracks remain partial. ADMIN-01 still needs an operations UI and audited management actions. CONTENT-01 still needs broader planning and approval workflows. EDITOR-01 still rejects unsupported variants during render validation.
 
-EDITOR-01 remains partial. For each selector the alternate must change, the default must match its base and no caption may leak beyond its cue or placement bounds.
+See docs/qa/integration01f-evidence.json and the paired external receipt for exact main CI. CI uses disposable fixtures. Live providers, real devices, deployment and full product acceptance remain open.
 
-EDITOR-01AR closed on [602cd0c, run #360](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49405358439) with all 41 steps across three jobs. The ZIP and receipt match. The real renderer test covers ordinary Japanese caption timing and scene reuse.
+EDITOR-01AS passed [run #363](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49411659874) on 64eb603. The three jobs passed all 41 steps. The source ZIP matches its receipt.
 
 ## EDITOR-01AP completed
 

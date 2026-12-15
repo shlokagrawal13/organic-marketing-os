@@ -46,7 +46,6 @@ All `ADMIN-01A` endpoints live under `/api/platform/overview` and accept HTTP `G
 
 - Read-only overview only: organization/user mutations (role/suspension changes, plan/flag toggles, platform-wide review queues, and web UI admin console screens) belong to subsequent `ADMIN-01*` increments.
 - Overview reads do not write entries to workspace `AuditLog`; platform read access relies on API request/HTTP logging.
-- Integration work note: update `PROJECT_CHECKPOINT.json` and `docs/TASK_BOARD.md` during Codex branch integration.
 
 ## Platform Operations, Queues & Redacted Audit Overview (`ADMIN-01B`)
 
@@ -60,3 +59,7 @@ Bounded **`ADMIN-01B`** read-only platform operations slice registered in `Platf
   - Cursor-paginated cross-tenant `AuditLog` metadata inspector filterable by `organizationId` (`404` on unknown org), `actorId`, `action` prefix, and `startDate`/`endDate`.
 - Sensitive-field redaction (`packages/core/platform-operations.ts` + `findForbiddenPlatformOpsFields`): omits prompts, hooks, bodies, inputs, outputs, render snapshots, storage object keys, run tokens, request hashes/keys, OAuth/upload ciphertexts, external Stripe IDs, webhook payloads, raw job error text, and raw `AuditLog.detail` text/JSON (`hasError` / `hasDetail` booleans only).
 - Read-only endpoints reject `POST`/`PATCH`/`DELETE` (`404`) and write zero `AuditLog` entries; UI console panels and write operations remain future `ADMIN-01*` increments. QA evidence is recorded in `docs/qa/admin01b-evidence.json`.
+
+### Integrated behavior in INTEGRATION-01F
+
+A cursor must match the requested domain and all active filters, including dates, status and stale-only selection for jobs, and actor and action filters for audit records. A mismatched cursor returns an empty page with no next cursor. Counts still describe the filtered set. Out-of-range heartbeat timestamps return an unavailable reading. If any AI usage entry in a group lacks a price, its model and the overall spend return a null estimatedCostUsd and report unpricedEvents. A known zero stays zero. See docs/qa/integration01f-evidence.json.

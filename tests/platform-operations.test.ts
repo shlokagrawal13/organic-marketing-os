@@ -106,6 +106,10 @@ describe("ADMIN-01B Platform Operations & Audit Overview - Unit & DB Contracts",
     const invalid = isWorkerHeartbeatFresh("not-a-number", nowMs);
     assert.equal(invalid.alive, false);
     assert.equal(invalid.lastHeartbeatAt, null);
+    assert.equal(
+      isWorkerHeartbeatFresh("9999999999999999", nowMs).lastHeartbeatAt,
+      null,
+    );
 
     const cutoff = new Date(nowMs - STALE_JOB_HEARTBEAT_MS);
     assert.equal(
@@ -489,6 +493,27 @@ describe("ADMIN-01B Platform Operations & Audit Overview - Unit & DB Contracts",
       assert.equal(health.queues.billing.eventsByStatus.FAILED, 1);
       assert.equal(health.aiSpend.totals.events, 1);
       assert.equal(health.aiSpend.totals.estimatedCostUsd, 0.018);
+      assert.equal(health.aiSpend.totals.unpricedEvents, 0);
+      // A second event in the same SQL group has no known price.
+      await prisma.aIUsage.create({
+        data: {
+          organizationId: orgAlpha.id,
+          jobId: aiStuck.id,
+          provider: "primary",
+          model: "gpt-4.1",
+          qualityTier: "premium",
+          success: true,
+          latencyMs: 120,
+          estimatedCostUsd: null,
+        },
+      });
+      const mixed = (await service.getHealth({})).aiSpend;
+      assert.equal(mixed.byModel.length, 1);
+      for (const group of [mixed.totals, mixed.byModel[0]]) {
+        assert.equal(group.events, 2);
+        assert.equal(group.unpricedEvents, 1);
+        assert.equal(group.estimatedCostUsd, null);
+      }
 
       const aiStuckPage = await service.listJobs({
         domain: "ai",
@@ -531,6 +556,27 @@ describe("ADMIN-01B Platform Operations & Audit Overview - Unit & DB Contracts",
       });
       assert.deepEqual(foreignCursor.items, []);
       assert.equal(foreignCursor.nextCursor, null);
+
+      for (const filter of [
+        { status: "RUNNING" },
+        { onlyStuck: "true" },
+        { endDate: "2026-12-05T11:00:00Z" },
+      ]) {
+        const page = await service.listJobs({
+          domain: "ai",
+          cursor: aiFailed.id,
+          ...filter,
+        });
+        assert.equal(page.totalCount, 1);
+        assert.deepEqual(page.items, []);
+        assert.equal(page.nextCursor, null);
+      }
+      const wrongAction = await service.listAudit({
+        action: "content.",
+        cursor: audit1.id,
+      });
+      assert.equal(wrongAction.totalCount, 1);
+      assert.deepEqual(wrongAction.items, []);
 
       const auditPage = await service.listAudit({ action: "credits." });
       assert.equal(auditPage.totalCount, 1);

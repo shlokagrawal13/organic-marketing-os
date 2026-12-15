@@ -1,4 +1,5 @@
 import { NotFoundException } from "@nestjs/common";
+import { Prisma } from "@prisma/client";
 import { draftSchema } from "../../../packages/core/ai";
 import { checkContent } from "../../../packages/core/content";
 import {
@@ -65,80 +66,81 @@ export async function queryWorkspaceContentCalendar(
       )
     : true;
 
-  const [totalInWindow, scheduledInWindowCount, statusGroups, rows] =
-    await Promise.all([
-      db.contentItem.count({ where }),
-      db.contentItem.count({
-        where: {
-          ...where,
-          publicationIntents: {
-            some: {
-              organizationId,
-              schedule: {
-                is: {
-                  ...windowScheduleFilter,
-                  status: { in: ["SCHEDULED", "CLAIMED", "CONFIRMED"] },
-                },
+  const [totalInWindow, [scheduled], statusGroups, rows] = await Promise.all([
+    db.contentItem.count({ where }),
+    // Historical schedules keep an item discoverable, but only the current
+    // revision counts as scheduled. Compare across tables before pagination.
+    db.$queryRaw<{ count: number }[]>(Prisma.sql`
+        SELECT COUNT(DISTINCT c.id)::int AS count
+        FROM "ContentItem" c
+        JOIN "PublicationIntent" i ON i."contentId" = c.id
+          AND i."organizationId" = c."organizationId" AND i."contentRevision" = c.revision
+        JOIN "PublicationSchedule" s ON s."intentId" = i.id
+          AND s."organizationId" = c."organizationId"
+        WHERE c."organizationId" = ${organizationId}
+          AND s."dueAt" BETWEEN ${window.startAt} AND ${window.endAt}
+          AND s.status IN ('SCHEDULED', 'CLAIMED', 'CONFIRMED')
+          ${query.campaignId ? Prisma.sql`AND c."campaignId" = ${query.campaignId}` : Prisma.empty}
+          ${query.status ? Prisma.sql`AND c.status = ${query.status}::"ContentStatus"` : Prisma.empty}
+          ${query.platform ? Prisma.sql`AND c.platform = ${query.platform}` : Prisma.empty}
+      `),
+    db.contentItem.groupBy({
+      by: ["status"],
+      where,
+      _count: { _all: true },
+    }),
+    cursorValid
+      ? db.contentItem.findMany({
+          where,
+          ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
+          take: query.take + 1,
+          orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
+          select: {
+            id: true,
+            campaignId: true,
+            campaign: { select: { name: true } },
+            title: true,
+            platform: true,
+            format: true,
+            hook: true,
+            body: true,
+            cta: true,
+            scenes: true,
+            status: true,
+            revision: true,
+            plannedAt: true,
+            approvedAt: true,
+            createdAt: true,
+            updatedAt: true,
+            claimReviews: {
+              select: { contentRevision: true },
+            },
+            renders: {
+              where: { organizationId },
+              select: {
+                contentRevision: true,
+                status: true,
+                approvedAt: true,
               },
             },
-          },
-        },
-      }),
-      db.contentItem.groupBy({
-        by: ["status"],
-        where,
-        _count: { _all: true },
-      }),
-      cursorValid
-        ? db.contentItem.findMany({
-            where,
-            ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
-            take: query.take + 1,
-            orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
-            select: {
-              id: true,
-              campaignId: true,
-              campaign: { select: { name: true } },
-              title: true,
-              platform: true,
-              format: true,
-              hook: true,
-              body: true,
-              cta: true,
-              scenes: true,
-              status: true,
-              revision: true,
-              plannedAt: true,
-              approvedAt: true,
-              createdAt: true,
-              updatedAt: true,
-              claimReviews: {
-                select: { contentRevision: true },
-              },
-              renders: {
-                select: {
-                  contentRevision: true,
-                  status: true,
-                  approvedAt: true,
-                },
-              },
-              publicationIntents: {
-                where: { organizationId },
-                select: {
-                  contentRevision: true,
-                  status: true,
-                  schedule: {
-                    select: {
-                      dueAt: true,
-                      status: true,
-                    },
+            publicationIntents: {
+              where: { organizationId },
+              select: {
+                contentRevision: true,
+                status: true,
+                schedule: {
+                  select: {
+                    organizationId: true,
+                    dueAt: true,
+                    status: true,
                   },
                 },
               },
             },
-          })
-        : Promise.resolve([]),
-    ]);
+          },
+        })
+      : Promise.resolve([]),
+  ]);
 
   const byStatus = Object.fromEntries(
     CONTENT_CALENDAR_STATUSES.map((status) => [status, 0]),
@@ -177,8 +179,9 @@ export async function queryWorkspaceContentCalendar(
       );
       const schedules = currentIntents
         .map((intent) => intent.schedule)
-        .filter((schedule): schedule is NonNullable<typeof schedule> =>
-          Boolean(schedule),
+        .filter(
+          (schedule): schedule is NonNullable<typeof schedule> =>
+            schedule?.organizationId === organizationId,
         );
       const activeSchedules = schedules.filter((s) =>
         ACTIVE_SCHEDULE_STATUSES.has(s.status),
@@ -241,7 +244,7 @@ export async function queryWorkspaceContentCalendar(
     window: { startDate: window.startDate, endDate: window.endDate },
     summary: {
       totalInWindow,
-      scheduledInWindowCount,
+      scheduledInWindowCount: scheduled.count,
       byStatus,
     },
     take: query.take,

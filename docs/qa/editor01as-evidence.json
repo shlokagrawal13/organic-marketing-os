@@ -2,18 +2,29 @@
   "schemaVersion": 1,
   "taskId": "EDITOR-01AS",
   "title": "Timed Japanese captions with mapped and default glyphs",
-  "status": "awaiting_exact_ci",
+  "status": "completed_published_exact_ci_verified_package_receipt_paired",
   "baseCommit": "602cd0c1ff5718760bb6bbf713782ef5ff9fd7d9",
   "scope": "A two-second test video places an alternate glyph beside a declared default glyph for U+FE00 and U+E0100. Each pair switches to its plain text control. All 16 decoded frames must match the expected captions or gaps. Production still rejects variation sequences.",
   "fixture": {
     "file": "tests/render-cjk-variation-frames.test.ts",
     "font": "Noto Sans CJK JP 2.004",
-    "mappedGlyphIds": [58912, 61896],
-    "dimensions": [720, 1280],
+    "mappedGlyphIds": [
+      58912,
+      61896
+    ],
+    "dimensions": [
+      720,
+      1280
+    ],
     "framesPerSecond": 8,
     "decodedFrames": 16,
     "activeFrames": 12,
-    "blankFrames": [0, 7, 8, 15],
+    "blankFrames": [
+      0,
+      7,
+      8,
+      15
+    ],
     "checks": [
       "Exact Unicode SRT and half-open cue times",
       "Declared alternate and base outlines in each mixed pair",
@@ -64,5 +75,20 @@
   ],
   "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-editor01as-source.zip",
   "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/editor01as-final-ci-receipt.json",
-  "nextAction": "Match editor01as-final-ci-receipt.json to the commit and source ZIP. After exact CI passes, add an editor warning that identifies the affected scene and title or cue before render submission. Respect cue overrides and captions-off exports. Preserve the original text and server validation."
+  "nextAction": "Closed by #363 and the paired receipt. Follow INTEGRATION-01F.",
+  "finalCommit": "64eb60307de81db06e818141365b6cc133651a0f",
+  "finalCi": {
+    "runId": 49411659874,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49411659874",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "jobsPassed": 3,
+    "testsPassed": {
+      "unit": 480,
+      "http": 84,
+      "browser": 85,
+      "recovery": 5
+    }
+  },
+  "sourcePackageSha256": "e61368a70da8a29858c34fb9822813a4037cf7a1c97e69a73eb2ee0ea22790f8"
 }

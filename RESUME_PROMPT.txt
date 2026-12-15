@@ -1,6 +1,6 @@
-EDITOR-01AS - 2026-12-15
+INTEGRATION-01F - 2026-12-15
 
-Read START_HERE.md, PROJECT_CHECKPOINT.json, docs/ACTIVE_HANDOFF.md and docs/qa/editor01as-evidence.json. Match editor01as-final-ci-receipt.json to the commit and source ZIP. After exact CI passes, add an editor warning that identifies the affected scene and title or cue before render submission. Respect cue overrides and captions-off exports. Preserve the original text and server validation.
+Read START_HERE.md, PROJECT_CHECKPOINT.json, docs/ACTIVE_HANDOFF.md and docs/qa/integration01f-evidence.json. Match integration01f-final-ci-receipt.json to the main commit and source ZIP. After all three jobs pass, check open PRs and worktrees before starting the read-only Platform Operations UI. Restrict it to verified platform administrators and test denied roles, redaction, retry, filters and unknown costs.
 
 Keep the Antigravity worktrees and user data intact. CI runs disposable fixtures only. Live providers, device review, deployment and full acceptance are open.
 

@@ -1,0 +1,132 @@
+{
+  "schemaVersion": 1,
+  "taskId": "INTEGRATION-01F",
+  "title": "Platform operations, workspace calendar and render warnings",
+  "recordedLocalDate": "2026-12-15",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "64eb60307de81db06e818141365b6cc133651a0f",
+  "scope": "ADMIN-01B adds read-only platform health, job queues, AI costs and redacted audit records for verified platform administrators. CONTENT-01B brings a filterable, paginated calendar and revision-aware readiness to the workspace. EDITOR-01AT identifies unsupported CJK character variants in Video studio before a render can be submitted.",
+  "sourcePullRequests": [
+    {
+      "number": 21,
+      "taskId": "ADMIN-01B",
+      "head": "00a8f038393dddc07b367872840a1ab26f1e29af",
+      "mergeCommit": "b79ee20cbdf74c7b6fd500823d4162b7275454a6",
+      "pushRunId": 49393177775,
+      "prRunId": 49394048711
+    },
+    {
+      "number": 22,
+      "taskId": "CONTENT-01B",
+      "head": "392264eec1032040568d1245e4abe1f0f9f1e4d8",
+      "mergeCommit": "d5d1939aa63f8664118b96fa4f0669da4cc116f8",
+      "pushRunId": 49413044638,
+      "prRunId": 49413056448
+    }
+  ],
+  "branchChecks": "Both pushes and both PR checks passed all three jobs. Their evidence describes the branches before integration. Verify the combined main SHA separately.",
+  "acceptanceChecks": [
+    "ADMIN-01B. Verified platform access only. Reject writes and redact secrets. Reject unmatched job and audit cursors across all filters. Count unpriced AI events without reporting partial sums as totals.",
+    "CONTENT-01B. Filter, page, recover from failed requests and open content within a workspace. Check mobile reflow, contrast and forced colors. Count current schedules before pagination and require zero publication blockers.",
+    "EDITOR-01AT. List the current scene number and affected on-screen text, caption or cue. Respect cue overrides, order and captions-off exports. Preserve draft text, revision, SRT and server rejection.",
+    "Keep both branch histories, all migrations, the master specification and user data intact. Verify the exact published SHA, required CI steps and source package."
+  ],
+  "local": {
+    "unitAndPglitePassed": 15,
+    "httpPassed": 2,
+    "browserPassed": 3,
+    "fixtureMigrations": 26,
+    "build": "Prisma generation and API and Next.js production builds passed",
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0,
+    "formatting": "Prettier on changed source and git diff --check passed",
+    "tests": [
+      "node --import tsx --test --test-concurrency=1 tests/platform-operations.test.ts tests/content-calendar.test.ts tests/content-calendar-ui.test.ts tests/render-text-warnings.test.ts",
+      "node --import tsx --test --test-name-pattern=\"CJK variation selectors fail closed\" tests/render-cjk-batch.test.ts",
+      "node scripts/verify-local.mjs --production-web --redis-port=6391 --smtp-port=1026 --skip-recovery --http-spec=platform-operations.test.ts --ui-spec=render-text-warnings.spec.ts",
+      "node scripts/verify-local.mjs --production-web --redis-port=6391 --smtp-port=1026 --skip-recovery --http-spec=platform-operations.test.ts --skip-ui",
+      "node scripts/verify-local.mjs --production-web --redis-port=6391 --smtp-port=1026 --skip-recovery --http-spec=content-calendar.test.ts --ui-spec=content-calendar.spec.ts"
+    ],
+    "environment": "Windows with PGlite, Chrome and isolated Redis 5.0.14.1 on port 6391. BullMQ recommends Redis 6.2 or newer. CI supplies native PostgreSQL and Redis.",
+    "failuresResolved": [
+      "Generate Prisma and compile the API before the service test imports dist.",
+      "The FFmpeg Windows build crashed loading the Linux font for the English fixture. Use the installed Arial file on Windows and keep the Linux drawtext fixture and all media validation.",
+      "A repeated health check caught active workers recovering the test jobs. Preload a clock offset only in the isolated inspector child, keeping the compiled main entrypoint. Check both job IDs, timestamps and stuck flags. The focused HTTP test passed twice after this change."
+    ],
+    "isolation": "Use a unique Redis snapshot filename to prevent reading an existing dump.rdb. Existing services and data were not used as fixtures.",
+    "limitations": "Local Docker engine unavailable and FFmpeg lacks librsvg. Full rendering, native application flows, Compose restore, migration recovery and physical PITR require Linux CI."
+  },
+  "previousContinuity": {
+    "taskId": "EDITOR-01AS",
+    "finalCommit": "64eb60307de81db06e818141365b6cc133651a0f",
+    "runId": 49411659874,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49411659874",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "jobsPassed": 3,
+    "testsPassed": {
+      "unit": 480,
+      "http": 84,
+      "browser": 85,
+      "recovery": 5
+    },
+    "sourcePackageSha256": "e61368a70da8a29858c34fb9822813a4037cf7a1c97e69a73eb2ee0ea22790f8",
+    "sourceZipAndExternalReceiptPaired": true
+  },
+  "openGates": [
+    "Platform administration UI and management actions",
+    "Broader planning and approval workflows",
+    "Production CJK variant rendering remains disabled",
+    "Real devices, live providers, deployment, production durability and full master acceptance"
+  ],
+  "changedPaths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/api/src/content-calendar.ts",
+    "apps/api/src/platform-admin.ts",
+    "apps/api/src/platform-operations.ts",
+    "apps/web/app/content-calendar-helpers.ts",
+    "apps/web/app/content-calendar-panel.tsx",
+    "apps/web/app/content-workspace.tsx",
+    "apps/web/app/globals.css",
+    "apps/web/app/media-workspace.tsx",
+    "apps/web/app/render-text-warnings.ts",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/CJK_RENDERING.md",
+    "docs/CONTENT_CALENDAR.md",
+    "docs/HANDOFF.md",
+    "docs/PLATFORM_ADMIN.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/VIDEO_PIPELINE.md",
+    "docs/qa/admin01b-evidence.json",
+    "docs/qa/content01b-evidence.json",
+    "docs/qa/editor01as-evidence.json",
+    "docs/qa/integration01f-evidence.json",
+    "packages/core/content-calendar.ts",
+    "packages/core/platform-operations.ts",
+    "packages/core/render-cjk.ts",
+    "scripts/verify-local.mjs",
+    "tests/content-calendar-ui.test.ts",
+    "tests/content-calendar.test.ts",
+    "tests/integration/platform-operations.test.ts",
+    "tests/platform-operations.test.ts",
+    "tests/render-text-warnings.test.ts",
+    "tests/support/platform-operations-clock.cjs",
+    "tests/ui/content-calendar.spec.ts",
+    "tests/ui/render-text-warnings.spec.ts"
+  ],
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-integration01f-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration01f-final-ci-receipt.json",
+  "nextAction": "Match integration01f-final-ci-receipt.json to the main commit and source ZIP. After all three jobs pass, check open PRs and worktrees before starting the read-only Platform Operations UI. Restrict it to verified platform administrators and test denied roles, redaction, retry, filters and unknown costs."
+}

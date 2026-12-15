@@ -268,7 +268,7 @@ export function isWorkerHeartbeatFresh(
     return { alive: false, lastHeartbeatAt: null, ageMs: null };
   }
   const timestampMs = Number(rawValue.trim());
-  if (!Number.isFinite(timestampMs) || timestampMs <= 0) {
+  if (!Number.isFinite(new Date(timestampMs).getTime()) || timestampMs <= 0) {
     return { alive: false, lastHeartbeatAt: null, ageMs: null };
   }
   const ageMs = Math.max(0, nowMs - timestampMs);
@@ -302,6 +302,7 @@ export interface PlatformAiSpendGroupInput {
   fallback: boolean;
   unknownOutcome: boolean;
   events: number;
+  unpricedEvents?: number;
   inputTokens: number | null;
   outputTokens: number | null;
   estimatedCostUsd: number | null;
@@ -319,7 +320,8 @@ export interface PlatformAiModelSpendBreakdown {
   unknownOutcomeCount: number;
   inputTokens: number;
   outputTokens: number;
-  estimatedCostUsd: number;
+  estimatedCostUsd: number | null;
+  unpricedEvents: number;
   avgLatencyMs: number | null;
 }
 
@@ -334,7 +336,8 @@ export function aggregatePlatformAiSpend(
     unknownOutcomeCount: number;
     inputTokens: number;
     outputTokens: number;
-    estimatedCostUsd: number;
+    estimatedCostUsd: number | null;
+    unpricedEvents: number;
     avgLatencyMs: number | null;
   };
   byModel: PlatformAiModelSpendBreakdown[];
@@ -347,6 +350,7 @@ export function aggregatePlatformAiSpend(
   let inputTokens = 0;
   let outputTokens = 0;
   let estimatedCostUsd = 0;
+  let unpricedEvents = 0;
   let totalLatency = 0;
 
   const grouped = new Map<
@@ -363,6 +367,7 @@ export function aggregatePlatformAiSpend(
       inputTokens: number;
       outputTokens: number;
       estimatedCostUsd: number;
+      unpricedEvents: number;
       totalLatency: number;
     }
   >();
@@ -375,6 +380,10 @@ export function aggregatePlatformAiSpend(
     if (row.unknownOutcome) unknownOutcomeCount += row.events;
     const inTok = row.inputTokens ?? 0;
     const outTok = row.outputTokens ?? 0;
+    // PostgreSQL SUM ignores null prices even in a mixed group.
+    const missing =
+      row.estimatedCostUsd === null ? row.events : (row.unpricedEvents ?? 0);
+    unpricedEvents += missing;
     const cost = row.estimatedCostUsd ?? 0;
     const latency = row.totalLatencyMs ?? 0;
     inputTokens += inTok;
@@ -395,6 +404,7 @@ export function aggregatePlatformAiSpend(
       inputTokens: 0,
       outputTokens: 0,
       estimatedCostUsd: 0,
+      unpricedEvents: 0,
       totalLatency: 0,
     };
     existing.events += row.events;
@@ -405,6 +415,7 @@ export function aggregatePlatformAiSpend(
     existing.inputTokens += inTok;
     existing.outputTokens += outTok;
     existing.estimatedCostUsd += cost;
+    existing.unpricedEvents += missing;
     existing.totalLatency += latency;
     grouped.set(key, existing);
   }
@@ -421,7 +432,10 @@ export function aggregatePlatformAiSpend(
       unknownOutcomeCount: entry.unknownOutcomeCount,
       inputTokens: entry.inputTokens,
       outputTokens: entry.outputTokens,
-      estimatedCostUsd: roundOpsUsd(entry.estimatedCostUsd),
+      estimatedCostUsd: entry.unpricedEvents
+        ? null
+        : roundOpsUsd(entry.estimatedCostUsd),
+      unpricedEvents: entry.unpricedEvents,
       avgLatencyMs:
         entry.events > 0 ? Math.round(entry.totalLatency / entry.events) : null,
     }))
@@ -442,7 +456,8 @@ export function aggregatePlatformAiSpend(
       unknownOutcomeCount,
       inputTokens,
       outputTokens,
-      estimatedCostUsd: roundOpsUsd(estimatedCostUsd),
+      estimatedCostUsd: unpricedEvents ? null : roundOpsUsd(estimatedCostUsd),
+      unpricedEvents,
       avgLatencyMs: events > 0 ? Math.round(totalLatency / events) : null,
     },
     byModel,

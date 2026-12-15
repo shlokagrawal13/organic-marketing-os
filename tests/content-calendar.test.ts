@@ -165,6 +165,24 @@ describe("CONTENT-01A Workspace Content Calendar - Unit & DB Contracts", () => {
     assert.equal(ready.approvalReady, true);
     assert.equal(ready.publishReady, true);
     assert.deepEqual(ready.blockingReasons, []);
+    for (const structuralChecksPassed of [true, false]) {
+      const incomplete = summarizeContentCalendarReadiness({
+        status: "APPROVED",
+        structuralChecksPassed,
+        detectedClaimCount: 0,
+        claimReviewComplete: true,
+        hasClaimReviewRow: false,
+        hasPreparedIntent: true,
+        activeScheduleCount: structuralChecksPassed ? 0 : 1,
+        confirmedScheduleCount: 0,
+      });
+      assert.equal(incomplete.publishReady, false);
+      assert.deepEqual(incomplete.blockingReasons, [
+        structuralChecksPassed
+          ? "NO_ACTIVE_SCHEDULE"
+          : "STRUCTURAL_CHECKS_FAILED",
+      ]);
+    }
 
     assert.deepEqual(
       findForbiddenContentCalendarFields({
@@ -522,6 +540,14 @@ describe("CONTENT-01A Workspace Content Calendar - Unit & DB Contracts", () => {
       );
       assert.equal(filtered.items.length, 1);
       assert.equal(filtered.items[0]!.id, approvedScheduled.id);
+      assert.equal(filtered.summary.scheduledInWindowCount, 1);
+      const drafts = await queryWorkspaceContentCalendar(
+        prisma as any,
+        orgA.id,
+        { startDate: windowStart, endDate: windowEnd, status: "DRAFT" },
+        now,
+      );
+      assert.equal(drafts.summary.scheduledInWindowCount, 0);
 
       const page1 = await queryWorkspaceContentCalendar(
         prisma as any,
@@ -592,6 +618,7 @@ describe("CONTENT-01A Workspace Content Calendar - Unit & DB Contracts", () => {
         (item) => item.id === approvedScheduled.id,
       );
       assert.ok(revisedRow);
+      assert.equal(revised.summary.scheduledInWindowCount, 0);
       assert.equal(revisedRow.scheduledFor, null);
       assert.equal(revisedRow.scheduleStatus, null);
       assert.equal(revisedRow.hasPreparedIntent, false);

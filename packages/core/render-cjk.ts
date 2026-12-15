@@ -16,6 +16,10 @@ export const CJK_ENVIRONMENTS = [
   "RENDER_HANGUL_ENABLED",
 ] as const;
 export const isCjkTag = (tag: string) => ["hani", "kana", "hang"].includes(tag);
+const variationSelector = /[\ufe00-\ufe0f\u{e0100}-\u{e01ef}]/u;
+export function hasCjkVariationSequence(text: string) {
+  return CJK_CHARACTERS.test(text) && variationSelector.test(text);
+}
 export function cjkLanguageTag(language?: CjkLanguage) {
   return language
     ? { "zh-Hans": "ZHS", "zh-Hant": "ZHT", ja: "JAN", ko: "KOR" }[language]
@@ -32,7 +36,7 @@ export function cjkTextIssue(
       label +
       " contains CJK text. Choose Chinese (Simplified/Traditional), Japanese or Korean for this render so regional glyphs are selected explicitly."
     );
-  if (/[\ufe00-\ufe0f\u{e0100}-\u{e01ef}]/u.test(text))
+  if (variationSelector.test(text))
     return (
       label +
       " contains CJK variation sequences outside current font acceptance. Preserve the original text and attach it as an image."

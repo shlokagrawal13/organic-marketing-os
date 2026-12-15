@@ -1,12 +1,14 @@
-## EDITOR-01AS timed Japanese captions - 2026-12-15
+## INTEGRATION-01F - 2026-12-15
 
-A two-second test video places an alternate glyph beside a declared default glyph for U+FE00 and U+E0100. Each pair switches to its plain text control. All 16 decoded frames must match the expected captions or gaps. Production still rejects variation sequences.
+ADMIN-01B adds read-only platform health, job queues, AI costs and redacted audit records for verified platform administrators. CONTENT-01B brings a filterable, paginated calendar and revision-aware readiness to the workspace. EDITOR-01AT identifies unsupported CJK character variants in Video studio before a render can be submitted.
 
-Six focused checks, the production build and both audits passed locally. See docs/qa/editor01as-evidence.json and the paired external receipt for final CI.
+Both PR heads are retained as ancestors. Only the current revision contributes to scheduled counts. Blockers prevent publish readiness. Job and audit cursors must match the entire filter. Unknown prices stay unknown. Caption cues override the scene caption and switching off burn-in keeps caption text in SRT. Title warnings and server validation still apply.
 
-Match editor01as-final-ci-receipt.json to the commit and source ZIP. After exact CI passes, add an editor warning that identifies the affected scene and title or cue before render submission. Respect cue overrides and captions-off exports. Preserve the original text and server validation.
+Local checks passed for 15 focused unit and database cases, two HTTP cases and three browser cases. Prisma generation, API and web builds, formatting and both dependency audits passed. See docs/qa/integration01f-evidence.json and the paired external receipt for exact main CI. CI uses disposable fixtures. Live providers, real devices, deployment and full product acceptance remain open.
 
-EDITOR-01AR closed on [602cd0c, run #360](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49405358439) with all 41 steps across three jobs. The ZIP and receipt match. The real renderer test covers ordinary Japanese caption timing and scene reuse.
+Match integration01f-final-ci-receipt.json to the main commit and source ZIP. After all three jobs pass, check open PRs and worktrees before starting the read-only Platform Operations UI. Restrict it to verified platform administrators and test denied roles, redaction, retry, filters and unknown costs.
+
+EDITOR-01AS passed [run #363](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49411659874) on 64eb603. The three jobs passed all 41 steps. The source ZIP matches its receipt.
 
 ## EDITOR-01AQ completed
 

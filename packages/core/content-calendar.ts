@@ -184,10 +184,7 @@ export function summarizeContentCalendarReadiness(input: {
   const approvalReady =
     input.structuralChecksPassed &&
     (input.detectedClaimCount === 0 || input.claimReviewComplete);
-  const publishReady =
-    input.status === "APPROVED" &&
-    (input.detectedClaimCount === 0 || input.claimReviewComplete) &&
-    input.hasPreparedIntent;
+  const publishReady = blockingReasons.length === 0;
 
   return {
     claimReviewStatus,

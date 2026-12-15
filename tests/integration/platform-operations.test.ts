@@ -180,14 +180,22 @@ test("ADMIN-01B: platform operations enforces verified platform authority, multi
 
   const port = await findFreePort();
   const apiRoot = `http://127.0.0.1:${port}/api`;
-  apiProcess = spawn("node", ["dist/apps/api/src/main.js"], {
-    env: {
-      ...process.env,
-      API_PORT: String(port),
-      PLATFORM_ADMIN_USER_IDS: unverifiedPlatformUser.id,
+  apiProcess = spawn(
+    process.execPath,
+    [
+      "--require",
+      "./tests/support/platform-operations-clock.cjs",
+      "dist/apps/api/src/main.js",
+    ],
+    {
+      env: {
+        ...process.env,
+        API_PORT: String(port),
+        PLATFORM_ADMIN_USER_IDS: unverifiedPlatformUser.id,
+      },
+      stdio: "ignore",
     },
-    stdio: "ignore",
-  });
+  );
   await waitForHealth(apiRoot, apiProcess);
 
   const orgA = await db.organization.create({
@@ -264,7 +272,7 @@ test("ADMIN-01B: platform operations enforces verified platform authority, multi
   }
 
   // Seed multi-tenant records with embedded secrets that must stay redacted
-  const oldStuckTime = new Date(Date.now() - 180_000);
+  const heartbeat = new Date();
   const contentA = await db.contentItem.create({
     data: {
       organizationId: orgA.id,
@@ -287,8 +295,8 @@ test("ADMIN-01B: platform operations enforces verified platform authority, multi
       input: { prompt: secretValue },
       runToken: secretValue,
       status: "RUNNING",
-      heartbeatAt: oldStuckTime,
-      startedAt: oldStuckTime,
+      heartbeatAt: heartbeat,
+      startedAt: heartbeat,
       createdAt: new Date("2026-12-10T10:00:00.000Z"),
     },
   });
@@ -352,7 +360,7 @@ test("ADMIN-01B: platform operations enforces verified platform authority, multi
       createdAt: new Date("2026-12-10T11:15:00.000Z"),
     },
   });
-  await db.mediaGeneration.create({
+  const mediaB = await db.mediaGeneration.create({
     data: {
       organizationId: orgB.id,
       actorId: ownerActor.id,
@@ -364,8 +372,8 @@ test("ADMIN-01B: platform operations enforces verified platform authority, multi
       quotedCredits: 4,
       quotedCostUsd: 0.2,
       creditReservationId: resB.id,
-      heartbeatAt: oldStuckTime,
-      startedAt: oldStuckTime,
+      heartbeatAt: heartbeat,
+      startedAt: heartbeat,
       outputKey: secretValue,
       runToken: secretValue,
       createdAt: new Date("2026-12-10T11:20:00.000Z"),
@@ -444,6 +452,22 @@ test("ADMIN-01B: platform operations enforces verified platform authority, multi
   assert.ok(healthRes.json.queues.aiJobs.stuckRunning >= 1);
   assert.ok(healthRes.json.queues.mediaGenerations.stuckActive >= 1);
   assert.ok(healthRes.json.queues.creditReservations.openCreditsHeld >= 4);
+  for (const [domain, job] of [
+    ["ai", aiA],
+    ["media", mediaB],
+  ] as const) {
+    const stuck = await httpCall(
+      apiRoot,
+      adminCookie,
+      `/platform/operations/jobs?domain=${domain}&organizationId=${job.organizationId}&onlyStuck=true`,
+    );
+    assert.equal(stuck.status, 200);
+    assert.equal(stuck.json.items.length, 1);
+    assert.equal(stuck.json.items[0].id, job.id);
+    assert.equal(stuck.json.items[0].stuck, true);
+    assert.equal(stuck.json.items[0].heartbeatAt, heartbeat.toISOString());
+    assert.equal(stuck.raw.includes(secretValue), false);
+  }
 
   const aiJobsPage1 = await httpCall(
     apiRoot,
@@ -501,6 +525,21 @@ test("ADMIN-01B: platform operations enforces verified platform authority, multi
   );
   assert.equal(auditForeignCursor.status, 200);
   assert.deepEqual(auditForeignCursor.json.items, []);
+
+  for (const path of [
+    `jobs?domain=ai&status=RUNNING&cursor=${aiB.id}`,
+    `audit?actorId=${analystActor.id}&cursor=${auditA.id}`,
+    `audit?action=credits.&cursor=${auditA.id}`,
+  ]) {
+    const page = await httpCall(
+      apiRoot,
+      adminCookie,
+      "/platform/operations/" + path,
+    );
+    assert.equal(page.status, 200);
+    assert.deepEqual(page.json.items, []);
+    assert.equal(page.json.nextCursor, null);
+  }
 
   // 4. Negative validation inputs return 400; missing orgId returns 404
   for (const badPath of [

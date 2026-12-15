@@ -1,3 +1,17 @@
+## INTEGRATION-01F - 2026-12-15
+
+ADMIN-01B adds read-only platform health, job queues, AI costs and redacted audit records for verified platform administrators. CONTENT-01B brings a filterable, paginated calendar and revision-aware readiness to the workspace. EDITOR-01AT identifies unsupported CJK character variants in Video studio before a render can be submitted.
+
+Both PR heads are retained as ancestors. Only the current revision contributes to scheduled counts. Blockers prevent publish readiness. Job and audit cursors must match the entire filter. Unknown prices stay unknown. Caption cues override the scene caption and switching off burn-in keeps caption text in SRT. Title warnings and server validation still apply.
+
+A repeated Admin API test exposed a race between the old heartbeat fixture and active recovery workers. Only the disposable inspector process observes time three minutes ahead. Both workers keep their normal leases. HTTP checks now match the exact job IDs and heartbeat timestamps as well as aggregate counts. Windows FFmpeg now uses the system Arial file for the English test image. Linux keeps DejaVu Sans. The standalone Redis fixture uses a fresh random RDB name to avoid loading local data.
+
+Local checks passed for 15 focused unit and database cases, two HTTP cases and three browser cases. Prisma generation, API and web builds, formatting and both dependency audits passed. Match integration01f-final-ci-receipt.json to the main commit and source ZIP. After all three jobs pass, check open PRs and worktrees before starting the read-only Platform Operations UI. Restrict it to verified platform administrators and test denied roles, redaction, retry, filters and unknown costs.
+
+See docs/qa/integration01f-evidence.json and the paired external receipt for exact main CI. CI uses disposable fixtures. Live providers, real devices, deployment and full product acceptance remain open.
+
+EDITOR-01AS passed [run #363](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49411659874) on 64eb603. The three jobs passed all 41 steps. The source ZIP matches its receipt.
+
 ## EDITOR-01AS timed Japanese captions - 2026-12-15
 
 A two-second test video places an alternate glyph beside a declared default glyph for U+FE00 and U+E0100. Each pair switches to its plain text control. All 16 decoded frames must match the expected captions or gaps. Production still rejects variation sequences.

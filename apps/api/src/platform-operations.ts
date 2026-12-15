@@ -33,7 +33,6 @@ import {
   platformOpsAuditQuerySchema,
   platformOpsJobsQuerySchema,
   platformOpsWindowQuerySchema,
-  type PlatformJobDomain,
 } from "../../../packages/core/platform-operations";
 
 function staleHeartbeatClause(cutoff: Date) {
@@ -84,53 +83,6 @@ export class PlatformOperationsService {
       select: { id: true },
     });
     if (!found) throw new NotFoundException("Organization not found.");
-  }
-
-  private async ownsJobCursor(
-    domain: PlatformJobDomain,
-    cursor: string | undefined,
-    organizationId: string | undefined,
-  ) {
-    if (!cursor) return true;
-    const where = {
-      id: cursor,
-      ...(organizationId ? { organizationId } : {}),
-    };
-    const found =
-      domain === "ai"
-        ? await this.db.aIJob.findFirst({ where, select: { id: true } })
-        : domain === "renders"
-          ? await this.db.renderJob.findFirst({ where, select: { id: true } })
-          : domain === "media"
-            ? await this.db.mediaGeneration.findFirst({
-                where,
-                select: { id: true },
-              })
-            : domain === "publications"
-              ? await this.db.publicationAttempt.findFirst({
-                  where,
-                  select: { id: true },
-                })
-              : await this.db.creditReservation.findFirst({
-                  where,
-                  select: { id: true },
-                });
-    return Boolean(found);
-  }
-
-  private async ownsAuditCursor(
-    cursor: string | undefined,
-    organizationId: string | undefined,
-  ) {
-    if (!cursor) return true;
-    const found = await this.db.auditLog.findFirst({
-      where: {
-        id: cursor,
-        ...(organizationId ? { organizationId } : {}),
-      },
-      select: { id: true },
-    });
-    return Boolean(found);
   }
 
   private buildPaginatedResult<Row, Item extends { id: string }>(
@@ -305,7 +257,7 @@ export class PlatformOperationsService {
           "unknownOutcome",
         ],
         where: windowWhere,
-        _count: { _all: true },
+        _count: { _all: true, estimatedCostUsd: true },
         _sum: {
           inputTokens: true,
           outputTokens: true,
@@ -367,6 +319,7 @@ export class PlatformOperationsService {
         fallback: row.fallback,
         unknownOutcome: row.unknownOutcome,
         events: row._count._all,
+        unpricedEvents: row._count._all - row._count.estimatedCostUsd,
         inputTokens: row._sum.inputTokens,
         outputTokens: row._sum.outputTokens,
         estimatedCostUsd: row._sum.estimatedCostUsd,
@@ -443,11 +396,7 @@ export class PlatformOperationsService {
 
     const createdAt = buildOpsCreatedAtFilter(query);
     const cutoff = new Date(Date.now() - STALE_JOB_HEARTBEAT_MS);
-    const cursorOwned = await this.ownsJobCursor(
-      query.domain,
-      query.cursor,
-      query.organizationId,
-    );
+
     const orderBy = [{ createdAt: "desc" as const }, { id: "desc" as const }];
 
     const aiRenderWhere = {
@@ -464,6 +413,12 @@ export class PlatformOperationsService {
 
     if (query.domain === "ai") {
       const where = aiRenderWhere;
+      const cursorOwned =
+        !query.cursor ||
+        (await this.db.aIJob.findFirst({
+          where: { ...where, id: query.cursor },
+          select: { id: true },
+        }));
       const [totalCount, rows] = await Promise.all([
         this.db.aIJob.count({ where }),
         cursorOwned
@@ -524,6 +479,12 @@ export class PlatformOperationsService {
 
     if (query.domain === "renders") {
       const where = aiRenderWhere;
+      const cursorOwned =
+        !query.cursor ||
+        (await this.db.renderJob.findFirst({
+          where: { ...where, id: query.cursor },
+          select: { id: true },
+        }));
       const [totalCount, rows] = await Promise.all([
         this.db.renderJob.count({ where }),
         cursorOwned
@@ -616,6 +577,12 @@ export class PlatformOperationsService {
           : {}),
         ...stuckWhere,
       };
+      const cursorOwned =
+        !query.cursor ||
+        (await this.db.mediaGeneration.findFirst({
+          where: { ...where, id: query.cursor },
+          select: { id: true },
+        }));
       const [totalCount, rows] = await Promise.all([
         this.db.mediaGeneration.count({ where }),
         cursorOwned
@@ -684,6 +651,12 @@ export class PlatformOperationsService {
           ? { status: query.status as PublicationAttemptStatus }
           : {}),
       };
+      const cursorOwned =
+        !query.cursor ||
+        (await this.db.publicationAttempt.findFirst({
+          where: { ...where, id: query.cursor },
+          select: { id: true },
+        }));
       const [totalCount, rows] = await Promise.all([
         this.db.publicationAttempt.count({ where }),
         cursorOwned
@@ -740,6 +713,12 @@ export class PlatformOperationsService {
       ...(createdAt ? { createdAt } : {}),
       ...(query.status ? { state: query.status } : {}),
     };
+    const cursorOwned =
+      !query.cursor ||
+      (await this.db.creditReservation.findFirst({
+        where: { ...where, id: query.cursor },
+        select: { id: true },
+      }));
     const [totalCount, rows] = await Promise.all([
       this.db.creditReservation.count({ where }),
       cursorOwned
@@ -787,10 +766,7 @@ export class PlatformOperationsService {
     await this.ensureOrganizationExists(query.organizationId);
 
     const createdAt = buildOpsCreatedAtFilter(query);
-    const cursorOwned = await this.ownsAuditCursor(
-      query.cursor,
-      query.organizationId,
-    );
+
     const where = {
       ...(query.organizationId ? { organizationId: query.organizationId } : {}),
       ...(query.actorId ? { actorId: query.actorId } : {}),
@@ -798,6 +774,12 @@ export class PlatformOperationsService {
       ...(createdAt ? { createdAt } : {}),
     };
 
+    const cursorOwned =
+      !query.cursor ||
+      (await this.db.auditLog.findFirst({
+        where: { ...where, id: query.cursor },
+        select: { id: true },
+      }));
     const [totalCount, rows] = await Promise.all([
       this.db.auditLog.count({ where }),
       cursorOwned

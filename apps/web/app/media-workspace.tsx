@@ -1,6 +1,7 @@
 "use client";
 import { CompositionGuides } from "./render-composition";
 import { RenderReview } from "./render-review";
+import { unsupportedRenderFields } from "./render-text-warnings";
 import {
   CJK_LANGUAGES,
   CJK_LANGUAGE_LABELS,
@@ -12,7 +13,7 @@ import {
   type RenderTextPlacement,
   textPlacementLabel,
 } from "../../../packages/core/render-text-placement";
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useRef, useId } from "react";
 import {
   Upload,
   Film,
@@ -602,6 +603,11 @@ export function RenderPanel({
   });
   const current = content || videos.find((v) => v.id === selected),
     contentId = current?.id || "";
+  const warningId = useId();
+  const unsupported = unsupportedRenderFields(
+    current?.scenes ?? [],
+    options.captions,
+  );
   const loadJobs = useCallback(async () => {
     setItems(
       await api(
@@ -918,6 +924,28 @@ export function RenderPanel({
                   otherwise the whole scene. Cut and Fade transitions are
                   supported.
                 </p>
+                {unsupported.length > 0 && (
+                  <div className="alert error" role="alert" id={warningId}>
+                    <div>
+                      <strong>
+                        Some character variants can’t be rendered.
+                      </strong>
+                      <ul>
+                        {unsupported.map((field) => (
+                          <li key={field}>{field}</li>
+                        ))}
+                      </ul>
+                      Review the listed fields in the storyboard. Use an image
+                      to preserve the exact lettering.
+                      {options.captions && (
+                        <p>
+                          For affected captions, turn off “Burn scene captions
+                          into video” to keep them in the SRT file only.
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                )}
                 {dirty && (
                   <div className="alert">
                     Save your scene changes before rendering.
@@ -932,9 +960,13 @@ export function RenderPanel({
                 {canWrite(role) && (
                   <button
                     className="button primary"
+                    aria-describedby={
+                      unsupported.length ? warningId : undefined
+                    }
                     disabled={
                       busy ||
                       dirty ||
+                      unsupported.length > 0 ||
                       !current.id ||
                       !current.scenes?.length ||
                       !status?.available

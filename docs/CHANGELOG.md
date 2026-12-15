@@ -1,3 +1,13 @@
+## INTEGRATION-01F - 2026-12-15
+
+ADMIN-01B adds read-only platform health, job queues, AI costs and redacted audit records for verified platform administrators. CONTENT-01B brings a filterable, paginated calendar and revision-aware readiness to the workspace. EDITOR-01AT identifies unsupported CJK character variants in Video studio before a render can be submitted.
+
+Both PR heads are retained as ancestors. Only the current revision contributes to scheduled counts. Blockers prevent publish readiness. Job and audit cursors must match the entire filter. Unknown prices stay unknown. Caption cues override the scene caption and switching off burn-in keeps caption text in SRT. Title warnings and server validation still apply.
+
+See docs/qa/integration01f-evidence.json and the paired external receipt for exact main CI. CI uses disposable fixtures. Live providers, real devices, deployment and full product acceptance remain open.
+
+EDITOR-01AS passed [run #363](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49411659874) on 64eb603. The three jobs passed all 41 steps. The source ZIP matches its receipt.
+
 ## EDITOR-01AS timed Japanese captions - 2026-12-15
 
 A two-second test video places an alternate glyph beside a declared default glyph for U+FE00 and U+E0100. Each pair switches to its plain text control. All 16 decoded frames must match the expected captions or gaps. Production still rejects variation sequences.

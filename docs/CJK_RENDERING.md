@@ -1,5 +1,11 @@
 # Chinese, Japanese and Korean render text
 
+## EDITOR-01AT render warnings - 2026-12-15
+
+Video studio checks the current scene order before submission. The Render video control references an alert naming each affected scene and its on-screen text, caption or numbered cue. An explicit cue list overrides the fallback caption. Switching off caption burn-in removes only caption warnings, leaving the SRT text unchanged. An unsupported on-screen title still blocks submission. The check shares the server's CJK and selector ranges. The editor never replaces the original characters. Server validation remains authoritative.
+
+EDITOR-01AS passed [run #363](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49411659874) on 64eb603. The three jobs passed all 41 steps. The source ZIP matches its receipt.
+
 ## EDITOR-01AS timed Japanese captions - 2026-12-15
 
 A two-second test video places an alternate glyph beside a declared default glyph for U+FE00 and U+E0100. Each pair switches to its plain text control. All 16 decoded frames must match the expected captions or gaps. Production still rejects variation sequences.

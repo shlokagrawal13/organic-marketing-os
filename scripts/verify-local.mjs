@@ -2,6 +2,7 @@
 import { PGlite } from "@electric-sql/pglite";
 import { PGLiteSocketServer } from "@electric-sql/pglite-socket";
 import { spawn } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import {
   mkdirSync,
   createWriteStream,
@@ -375,6 +376,14 @@ try {
   storage = await startTestStorage();
   if (!skipMediaFixtures) {
     mkdirSync(".local/media-fixtures", { recursive: true });
+    // This PNG contains two English labels. Give drawtext an existing file:
+    // some Windows FFmpeg builds crash when falling back to fontconfig.
+    const labelFont =
+      process.platform === "win32"
+        ? "/Windows/Fonts/arial.ttf"
+        : "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf";
+    if (!existsSync(labelFont))
+      throw new Error(`Missing media fixture font: ${labelFont}`);
     await run(process.env.FFMPEG_PATH || "ffmpeg", [
       "-hide_banner",
       "-loglevel",
@@ -386,7 +395,7 @@ try {
       "-i",
       "color=c=0x194b37:s=640x640:d=1",
       "-vf",
-      "drawbox=x=55:y=70:w=530:h=500:color=0xc7f06b:t=8,drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf:text='ORGANIC STUDIO':fontcolor=white:fontsize=38:x=(w-tw)/2:y=270,drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf:text='QA MEDIA FIXTURE':fontcolor=white:fontsize=22:x=(w-tw)/2:y=335",
+      `drawbox=x=55:y=70:w=530:h=500:color=0xc7f06b:t=8,drawtext=fontfile=${labelFont}:text='ORGANIC STUDIO':fontcolor=white:fontsize=38:x=(w-tw)/2:y=270,drawtext=fontfile=${labelFont}:text='QA MEDIA FIXTURE':fontcolor=white:fontsize=22:x=(w-tw)/2:y=335`,
       "-frames:v",
       "1",
       "-threads",
@@ -534,6 +543,9 @@ try {
         "127.0.0.1",
         "--port",
         String(redisPort),
+        // Disabling saves alone still allows Redis to load a local dump.rdb.
+        "--dbfilename",
+        `fixture-${randomUUID()}.rdb`,
         "--save",
         "",
         "--appendonly",
@@ -670,7 +682,7 @@ try {
       : httpSpec ||
           process.argv.includes("--skip-ui") ||
           process.argv.includes("--skip-recovery")
-        ? `Selected verification passed (HTTP: ${httpSpec || "all"}; UI: ${process.argv.includes("--skip-ui") ? "skipped" : "all"}; recovery: ${process.argv.includes("--skip-recovery") ? "skipped" : "all"}).`
+        ? `Selected verification passed (HTTP: ${httpSpec || "all"}; UI: ${process.argv.includes("--skip-ui") ? "skipped" : uiSpec || "all"}; recovery: ${process.argv.includes("--skip-recovery") ? "skipped" : "all"}).`
         : native
           ? "Verification passed against configured native PostgreSQL and Redis."
           : "Local verification passed. Database: PGlite WASM PostgreSQL; Redis: native test binary.",
