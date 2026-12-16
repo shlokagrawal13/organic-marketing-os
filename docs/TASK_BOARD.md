@@ -1,14 +1,14 @@
-## ADMIN-01T - 2026-12-17
+## ADMIN-01U - 2026-12-17
 
-Platform Activity now charts settled credit consumption and releases, failed jobs by creation date and distinct users with audit actions. The figures come from guarded aggregate reads for up to 90 UTC days.
+A default-off server flag enables queued job counts and oldest creation times on Platform Overview. Verified admins can open the selected queue with its date range and queued status preserved.
 
-Prisma generation, production API and web builds, 40 focused unit and PGlite tests, one HTTP scenario, 28 browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/PLATFORM_ADMIN.md and docs/qa/admin01t-evidence.json.
+Prisma generation, production API and web builds, 41 focused unit and PGlite tests, one HTTP scenario, 29 browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/PLATFORM_ADMIN.md and docs/qa/admin01u-evidence.json.
 
-Match admin01t-final-ci-receipt.json to the published commit and source ZIP. Check main and Antigravity ownership. Review research PRs #29, #30 and #31 in dependency order after the draft privacy and URL redaction fixes. Require exact CI before integration. Next address feature flags from master sections 54 and 73, starting with a default-off rollout for new analytics and preserving existing functionality.
+Match admin01u-final-ci-receipt.json to the published commit and source ZIP. Check main and Antigravity ownership. Review research PRs #29, #30 and #31 in dependency order after the draft privacy and URL redaction fixes. Require exact CI before integration. Next verify and integrate the research stack on main when the exact branch checks pass. Continue feature rollout controls from sections 54 and 73.
 
 Preserve Antigravity worktrees, applied migrations, private media, real services and credentials. CI uses disposable fixtures only. Live providers, device review, deployment and full acceptance remain open.
 
-ADMIN-01S closed at [05c8aa1, run #417](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49916920771). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
+ADMIN-01T closed at [db29540, run #420](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49923191002). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
 
 ## EDITOR-01AQ completed
 
@@ -1189,7 +1189,8 @@ EDITOR-01K covers narration trim/padding, scene boundaries, silence, music loopi
 | EDITOR-01AS | completed_published_exact_ci_verified_package_receipt_paired | Timed Japanese captions and mapped/default glyphs | 64eb603 passed #363, all 41 steps and three jobs | ZIP and receipt paired | docs/qa/editor01as-evidence.json |
 | INTEGRATION-01F | completed_published_exact_ci_verified_package_receipt_paired | ADMIN-01B, CONTENT-01B and EDITOR-01AT | 8332a2b passed #367, 41 steps across three jobs | Final ZIP and receipt paired | docs/qa/integration01f-evidence.json |
 | ADMIN-01C | completed_published_exact_ci_verified_package_receipt_paired | Read-only Platform operations dashboard | beaa9f6 passed #368 across three jobs and 41 steps | Source ZIP and receipt paired | docs/qa/admin01c-evidence.json |
-| ADMIN-01T | awaiting_exact_ci | Admin analytics | Credits, failed jobs and audited users | Match receipt and ZIP | docs/qa/admin01t-evidence.json |
+| ADMIN-01U | awaiting_exact_ci | Optional queue analytics | Server flag and dated queue links | Match receipt and ZIP | docs/qa/admin01u-evidence.json |
+| ADMIN-01T | completed_published_exact_ci_verified_package_receipt_paired | Admin analytics | Credits, failed jobs and audited users | Closed by run #420 | docs/qa/admin01t-evidence.json |
 | ADMIN-01S | completed_published_exact_ci_verified_package_receipt_paired | Audit actor identity | Current account and unavailable users | Closed by run #417 | docs/qa/admin01s-evidence.json |
 | ADMIN-01R | completed_published_exact_ci_verified_package_receipt_paired | User investigation | Actor audit and membership details | Closed by run #414 | docs/qa/admin01r-evidence.json |
 | ADMIN-01Q | completed_published_exact_ci_verified_package_receipt_paired | Organization investigation | Scoped billing, credits, jobs and audit | Closed by run #409 | docs/qa/admin01q-evidence.json |

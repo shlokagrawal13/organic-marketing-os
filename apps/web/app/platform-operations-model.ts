@@ -1,5 +1,6 @@
 import { z } from "zod";
 import {
+  queueAgeReport,
   PLATFORM_JOB_DOMAINS,
   PLATFORM_JOB_STATUS_MAP,
   STUCK_STATUS_BY_DOMAIN,
@@ -133,6 +134,7 @@ const processing = z.object({
 // Parse only the fields the screen uses. Unrecognized server properties never
 // enter component state, including provider details and raw failure payloads.
 export const healthSchema = z.object({
+  queueAge: queueAgeReport.optional(),
   readOnly: z.literal(true),
   liveProvidersVerified: z.literal(false),
   generatedAt: timestamp,

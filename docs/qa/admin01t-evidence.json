@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "taskId": "ADMIN-01T",
   "title": "Credit usage, failed jobs and audited users",
-  "status": "awaiting_exact_ci",
+  "status": "completed_published_exact_ci_verified_package_receipt_paired",
   "recordedLocalDate": "2026-12-17",
   "baseCommit": "05c8aa16e1a1bf83728f18f031da426acee76ded",
   "scope": "Platform Activity now charts settled credit consumption and releases, failed jobs by creation date and distinct users with audit actions. The figures come from guarded aggregate reads for up to 90 UTC days.",
@@ -81,5 +81,20 @@
   ],
   "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01t-source.zip",
   "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01t-final-ci-receipt.json",
-  "nextAction": "Match admin01t-final-ci-receipt.json to the published commit and source ZIP. Check main and Antigravity ownership. Review research PRs #29, #30 and #31 in dependency order after the draft privacy and URL redaction fixes. Require exact CI before integration. Next address feature flags from master sections 54 and 73, starting with a default-off rollout for new analytics and preserving existing functionality."
+  "nextAction": "Closed by run #420 and paired receipt. Continue with ADMIN-01U.",
+  "finalCommit": "db29540995e3ac722b04b9960a2362c65a6d4026",
+  "finalCi": {
+    "runId": 49923191002,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49923191002",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "jobsPassed": 3,
+    "testsPassed": {
+      "unit": 553,
+      "http": 94,
+      "browser": 121,
+      "recovery": 5
+    }
+  },
+  "sourcePackageSha256": "46d178b08757fe692bc4b7ac9a2207060d105981b5795a2cf4f3a1cd71b8d4ab"
 }

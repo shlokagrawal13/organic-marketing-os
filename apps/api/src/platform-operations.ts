@@ -18,6 +18,8 @@ import {
   RedisProviderHealthStore,
 } from "../../../packages/core/ai";
 import {
+  queueAgeEnabled,
+  queueAgeReport,
   JOB_STATUSES,
   MEDIA_GENERATION_STATES,
   PUBLICATION_ATTEMPT_STATUSES,
@@ -112,6 +114,7 @@ export class PlatformOperationsService {
     const windowWhere = createdAt ? { createdAt } : {};
     const nowMs = Date.now();
     const cutoff = new Date(nowMs - STALE_JOB_HEARTBEAT_MS);
+    const showAge = queueAgeEnabled(process.env.PLATFORM_QUEUE_AGE_ENABLED);
 
     const infraChecks = await Promise.allSettled([
       this.db.$queryRaw`SELECT 1`,
@@ -179,6 +182,7 @@ export class PlatformOperationsService {
     ] = await Promise.all([
       this.db.aIJob.groupBy({
         by: ["status"],
+        _min: { createdAt: true },
         where: windowWhere,
         _count: { _all: true },
       }),
@@ -191,6 +195,7 @@ export class PlatformOperationsService {
       }),
       this.db.renderJob.groupBy({
         by: ["status"],
+        _min: { createdAt: true },
         where: windowWhere,
         _count: { _all: true },
       }),
@@ -208,6 +213,7 @@ export class PlatformOperationsService {
       }),
       this.db.mediaGeneration.groupBy({
         by: ["state"],
+        _min: { createdAt: true },
         where: windowWhere,
         _count: { _all: true },
       }),
@@ -327,7 +333,25 @@ export class PlatformOperationsService {
       })),
     );
 
+    function queued(group?: {
+      _count: { _all: number };
+      _min: { createdAt: Date | null };
+    }) {
+      return {
+        queued: group?._count._all ?? 0,
+        oldestCreatedAt: group?._min.createdAt?.toISOString() ?? null,
+      };
+    }
     return {
+      ...(showAge
+        ? {
+            queueAge: queueAgeReport.parse({
+              ai: queued(aiGroups.find((r) => r.status === "QUEUED")),
+              renders: queued(renderGroups.find((r) => r.status === "QUEUED")),
+              media: queued(mediaGroups.find((r) => r.state === "QUEUED")),
+            }),
+          }
+        : {}),
       generatedAt: new Date(nowMs).toISOString(),
       readOnly: true,
       liveProvidersVerified: false,

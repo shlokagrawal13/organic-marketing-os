@@ -211,3 +211,11 @@ The endpoints under GET /api/platform/overview require platform access and start
 - credit-activity sums consumed and released amounts from immutable settlement entries. Consumption is the amount removed from reserved less the portion returned to available. Prior grants, open holds and negative adjustments are excluded.
 - failure-activity groups text AI, media and render jobs currently marked FAILED by creation date. Job retries share a row. Recovery may revise older counts. Publishing attempts remain separate.
 - user-activity counts current user IDs found on audit events. The range total deduplicates across UTC days and workspaces. This measures recorded actions only. It cannot measure visits without events. Deleted users and system labels are excluded.
+
+## ADMIN-01U optional queue analytics
+
+A default-off server flag enables queued job counts and oldest creation times on Platform Overview. Verified admins can open the selected queue with its date range and queued status preserved.
+
+Set PLATFORM_QUEUE_AGE_ENABLED to exactly true on the API process and restart it to enable the report. Unset, false and unrecognized values keep it off. The existing platform guard and role checks always apply. With the flag off, GET /api/platform/operations/health omits queueAge and the existing overview stays available.
+
+The report uses the same database groupings and creation dates as the text AI, video render and media job counts. Empty queues have no oldest timestamp. A retry retains its original job creation time. The data cannot measure time spent waiting in Redis or establish worker latency. Existing queue and billing behavior is unchanged. The disposable browser harness enables the flag and the separate HTTP scenario verifies the disabled contract.

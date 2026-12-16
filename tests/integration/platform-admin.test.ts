@@ -202,6 +202,7 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
       ...process.env,
       API_PORT: String(port),
       PLATFORM_ADMIN_USER_IDS: unverifiedAdmin.id,
+      PLATFORM_QUEUE_AGE_ENABLED: "false",
     },
     stdio: "ignore",
   });
@@ -317,6 +318,14 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
   );
   assert.equal(accessCheck.status, 200);
   assert.equal(accessCheck.json.allowed, true);
+  const baseHealth = await httpCall(
+    apiRoot,
+    unverifiedAdmin.cookie,
+    "/platform/operations/health",
+  );
+  assert.equal(baseHealth.status, 200);
+  assert.equal(baseHealth.json.readOnly, true);
+  assert.equal("queueAge" in baseHealth.json, false);
 
   const summaryBefore = await httpCall(
     apiRoot,

@@ -497,3 +497,18 @@ export function findForbiddenPlatformOpsFields(
   }
   return hits;
 }
+
+export const queueAgeSchema = z
+  .strictObject({
+    queued: z.int().nonnegative(),
+    oldestCreatedAt: z.iso.datetime().nullable(),
+  })
+  .refine((row) => (row.queued === 0) === (row.oldestCreatedAt === null));
+export const queueAgeReport = z.strictObject({
+  ai: queueAgeSchema,
+  renders: queueAgeSchema,
+  media: queueAgeSchema,
+});
+export function queueAgeEnabled(value: string | undefined) {
+  return value === "true";
+}

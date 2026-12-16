@@ -2209,3 +2209,76 @@ suite(
     await expect(people).toHaveCount(0);
   },
 );
+
+suite(
+  "queued job analytics respect dates, open the exact queue and refresh on completion",
+  async ({ page, fixture }) => {
+    test.setTimeout(90000);
+    const first = new Date("2008-02-01T00:00:00Z");
+    const base = {
+      organizationId: fixture.org,
+      actorId: platformId,
+      request: { secret },
+      requestHash: secret,
+      configuration: {},
+      quotedCostUsd: 1,
+      quotedCredits: 1,
+      nextAttemptAt: new Date("2099-01-01T00:00:00Z"),
+    };
+    const id = randomUUID();
+    await db.mediaGeneration.createMany({
+      data: [
+        {
+          ...base,
+          id,
+          requestKey: randomUUID(),
+          createdAt: first,
+          state: "QUEUED",
+        },
+        {
+          ...base,
+          requestKey: randomUUID(),
+          createdAt: new Date("2008-02-02T00:00:00Z"),
+          state: "QUEUED",
+        },
+        {
+          ...base,
+          requestKey: randomUUID(),
+          createdAt: first,
+          state: "FAILED",
+        },
+      ],
+    });
+    await signIn(page, fixture.session);
+    await button(page, navName).click();
+    await page.getByLabel("Through (UTC)").fill("2008-02-01");
+    await page.getByLabel("From (UTC)").fill("2008-02-01");
+    const section = page.getByRole("region", { name: "Queued jobs" });
+    const open = button(page, "Media generation queued (1)");
+    await expect(open).toBeVisible();
+    await expect(section.locator("time")).toHaveAttribute(
+      "datetime",
+      first.toISOString(),
+    );
+    await expect(section.getByText("No queued jobs")).toHaveCount(2);
+    await expect(section).not.toContainText(secret);
+    await page.setViewportSize({ width: 320, height: 800 });
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(320);
+    await open.press("Enter");
+    await expect(page.getByLabel("Job queue")).toHaveValue("media");
+    await expect(page.getByLabel("Job status")).toHaveValue("QUEUED");
+    await expect(page.getByLabel("Through (UTC)")).toHaveValue("2008-02-01");
+    await expect(page.getByRole("article")).toHaveCount(1);
+    await button(page, "Overview").click();
+    await expect(open).toBeVisible();
+    await db.mediaGeneration.update({
+      where: { id },
+      data: { state: "SUCCEEDED", completedAt: new Date() },
+    });
+    await button(page, "Refresh").click();
+    await expect(button(page, "Media generation queued (0)")).toBeVisible();
+    await expect(section.locator("time")).toHaveCount(0);
+  },
+);

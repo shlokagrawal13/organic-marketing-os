@@ -7,6 +7,8 @@ import { PrismaClient } from "@prisma/client";
 import { fileURLToPath } from "node:url";
 import { applicationMigrations } from "../scripts/application-pitr-fixture.mjs";
 import {
+  queueAgeEnabled,
+  queueAgeSchema,
   DEFAULT_PLATFORM_OPS_TAKE,
   MAX_PLATFORM_OPS_TAKE,
   STALE_JOB_HEARTBEAT_MS,
@@ -610,4 +612,23 @@ describe("ADMIN-01B Platform Operations & Audit Overview - Unit & DB Contracts",
       assert.deepEqual(findForbiddenPlatformOpsFields(allPayloads), []);
     });
   });
+});
+
+test("queued job analytics require explicit opt-in and consistent snapshots", () => {
+  for (const value of [undefined, "", "false", "1", "TRUE", " true ", "yes"])
+    assert.equal(queueAgeEnabled(value), false);
+  assert.equal(queueAgeEnabled("true"), true);
+  const time = "2008-02-01T00:00:00.000Z";
+  assert.ok(
+    queueAgeSchema.safeParse({ queued: 1, oldestCreatedAt: time }).success,
+  );
+  assert.ok(
+    queueAgeSchema.safeParse({ queued: 0, oldestCreatedAt: null }).success,
+  );
+  for (const value of [
+    { queued: 0, oldestCreatedAt: time },
+    { queued: 1, oldestCreatedAt: null },
+    { queued: 2, oldestCreatedAt: time, secret: true },
+  ])
+    assert.equal(queueAgeSchema.safeParse(value).success, false);
 });

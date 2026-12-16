@@ -169,6 +169,40 @@ function Overview({ health, inspect }: { health: Health; inspect: Inspect }) {
           <small>Across all workspaces</small>
         </div>
       </div>
+      {health.queueAge && (
+        <section className={"panel " + styles.box} aria-label="Queued jobs">
+          <h2>Queued jobs</h2>
+          <p>
+            Oldest creation time among jobs still queued in the selected dates.
+            A retry keeps the original creation time. These counts come from the
+            database.
+          </p>
+          <div className={styles.metrics}>
+            {(["ai", "renders", "media"] as const).map((domain) => {
+              const entry = health.queueAge![domain];
+              return (
+                <div key={domain}>
+                  <button
+                    className={styles.link}
+                    onClick={() => inspect(domain, { status: "QUEUED" })}
+                  >
+                    {queues[domain]} queued ({number(entry.queued)})
+                  </button>
+                  <small>
+                    {entry.oldestCreatedAt ? (
+                      <time dateTime={entry.oldestCreatedAt}>
+                        Oldest created {when(entry.oldestCreatedAt)}
+                      </time>
+                    ) : (
+                      "No queued jobs"
+                    )}
+                  </small>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
       <div className={styles.grid}>
         <section className={"panel " + styles.box} aria-label="Job queues">
           <h2>
