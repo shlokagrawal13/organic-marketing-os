@@ -115,3 +115,9 @@ Filters apply to the record creation date in UTC, including the whole end day. A
 Each amount uses the stored minor units. USD values are in cents. Unknown means no amount was recorded. The display preserves zero. A status outside the recognized set appears as Other. There are no payment, adjustment or refund actions.
 
 The GET endpoints `/api/platform/billing/subscriptions` and `/api/platform/billing/invoices` require the verified platform allowlist. The dashboard requests 20 rows. The API accepts 1 to 50. Both sort by creation time and ID descending, reject cursors outside the current filters and return private, non-cacheable responses. Invoice links, provider IDs, event bodies and errors are excluded from the projection. An expired session or lost access closes the panel.
+
+## ADMIN-01H daily activity
+
+Verified platform administrators can open Activity in Platform operations to compare new users, organizations and content items across 1 to 90 UTC days. The table gives exact counts alongside bars on a common scale. Select the last 7, 30 or 90 days or apply a custom range. The caption identifies the applied dates while editing. Today is partial. A day with no matching rows shows zero.
+
+GET /api/platform/overview/activity requires start and end as inclusive YYYY-MM-DD dates through today. One SQL statement groups stored records by UTC creation date, including content drafts. The response contains counts only. Deleting rows can change earlier totals. These counts do not measure active users, publication or retention.

@@ -430,3 +430,37 @@
     color: LinkText;
   }
 }
+
+.activity {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  text-align: left;
+}
+.activity caption {
+  text-align: left;
+  padding: 1rem 0;
+}
+.activity th,
+.activity td {
+  border-bottom: 1px solid var(--line);
+  padding: 0.65rem 0.25rem;
+}
+.activity th:first-child {
+  width: 30%;
+}
+.activity span {
+  display: block;
+  height: 0.4rem;
+  border-radius: 0.2rem;
+  background: var(--accent);
+  margin-top: 0.35rem;
+}
+@container (max-width: 420px) {
+  .activity {
+    font-size: 0.8rem;
+  }
+  .activity th:last-child {
+    width: 26%;
+  }
+}

@@ -1,3 +1,15 @@
+## ADMIN-01H - 2026-12-16
+
+Verified platform administrators can open Activity in Platform operations to compare new users, organizations and content items across 1 to 90 UTC days. The table gives exact counts alongside bars on a common scale.
+
+Prisma generation, production API and web builds, 23 focused unit and PGlite tests, one HTTP scenario, 12 browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/PLATFORM_ADMIN.md and docs/qa/admin01h-evidence.json.
+
+Match admin01h-final-ci-receipt.json to the published commit and source ZIP. After exact CI passes, check main and Antigravity ownership. Extend daily platform analytics to render outcomes using stored completion times. Keep missing timestamps distinct and test retries and terminal states.
+
+Preserve Antigravity worktrees, applied migrations, private media, real services and credentials. CI uses disposable fixtures only. Live providers, device review, deployment and full acceptance remain open.
+
+ADMIN-01G closed at [b85d0a6, run #383](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49670428132). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
+
 ## ADMIN-01G - 2026-12-16
 
 Verified platform administrators can review current subscriptions and invoice history in Platform operations. Filter by organization, status and creation date or open all invoices for one organization.

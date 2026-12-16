@@ -9,6 +9,7 @@ import {
   UseGuards,
 } from "@nestjs/common";
 import { PlatformBillingController } from "./platform-billing";
+import { activityRange } from "../../../packages/core/platform-activity";
 import { Db, idSchema, parse } from "./common";
 import {
   CreditsModule,
@@ -48,6 +49,36 @@ function literalSearch(term: string) {
 @Injectable()
 export class PlatformAdminService {
   constructor(private db: Db) {}
+
+  async activity(raw: Record<string, unknown>) {
+    const { start, end } = parse(activityRange, raw);
+    // Prisma stores these UTC timestamps without a time zone. Aggregate all
+    // three series in one statement so they share a consistent snapshot.
+    const days = await this.db.$queryRaw`
+      WITH calendar AS (
+        SELECT ${start}::date + i AS day FROM generate_series(0, ${end}::date - ${start}::date) AS series(i)
+      ),
+      s0 AS (
+        SELECT "createdAt"::date AS day, count(*)::int AS n FROM "User"
+        WHERE "createdAt" >= ${start}::date AND "createdAt" < ${end}::date + 1
+        GROUP BY 1
+      ),
+      s1 AS (
+        SELECT "createdAt"::date AS day, count(*)::int AS n FROM "Organization"
+        WHERE "createdAt" >= ${start}::date AND "createdAt" < ${end}::date + 1
+        GROUP BY 1
+      ),
+      s2 AS (
+        SELECT "createdAt"::date AS day, count(*)::int AS n FROM "ContentItem"
+        WHERE "createdAt" >= ${start}::date AND "createdAt" < ${end}::date + 1
+        GROUP BY 1
+      )
+      SELECT to_char(calendar.day,'YYYY-MM-DD') AS day,
+        coalesce(s0.n,0) AS users, coalesce(s1.n,0) AS organizations, coalesce(s2.n,0) AS content
+      FROM calendar LEFT JOIN s0 USING(day) LEFT JOIN s1 USING(day) LEFT JOIN s2 USING(day)
+      ORDER BY calendar.day`;
+    return { readOnly: true, days };
+  }
 
   async getSummary() {
     const [
@@ -571,6 +602,11 @@ export class PlatformAdminService {
 @UseGuards(PlatformGuard)
 export class PlatformAdminController {
   constructor(private service: PlatformAdminService) {}
+
+  @Get("activity")
+  activity(@Query() query: Record<string, unknown>) {
+    return this.service.activity(query);
+  }
 
   @Get("summary")
   summary() {

@@ -399,6 +399,46 @@ suite(
 const overview = "/api/platform/overview/";
 
 suite(
+  "daily platform activity supports UTC dates, narrow screens and revocation",
+  async ({ page, fixture }) => {
+    await db.organization.update({
+      where: { id: fixture.org },
+      data: { createdAt: new Date("2019-04-02T00:00:00Z") },
+    });
+    await signIn(page, fixture.session);
+    await button(page, navName).click();
+    await button(page, "Activity").click();
+    const table = page.getByRole("table", { name: /Bars share/ });
+    await expect(table.getByRole("row")).toHaveCount(8);
+    await button(page, "Last 90 days").click();
+    await expect(table.getByRole("row")).toHaveCount(91);
+    await page.getByLabel("From (UTC)").fill("2019-04-02");
+    await page.getByLabel("Through (UTC)").fill("2019-04-01");
+    await button(page, "Apply dates").click();
+    await expect(page.getByText(/Select 1 to 90 UTC/)).toBeVisible();
+    await page.getByLabel("Through (UTC)").fill("2019-04-03");
+    await button(page, "Apply dates").press("Enter");
+    await expect(table.getByRole("row")).toHaveCount(3);
+    await expect(
+      table.getByRole("row", { name: /2019-04-02/ }).getByRole("cell"),
+    ).toHaveText(["0", "1", "0"]);
+    await page.setViewportSize({ width: 320, height: 700 });
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(320);
+    await db.user.update({
+      where: { id: platformId },
+      data: { verifiedAt: null },
+    });
+    await button(page, "Refresh").click();
+    await expect(
+      page.getByText(/Platform access is unavailable/),
+    ).toBeVisible();
+    await expect(table).toHaveCount(0);
+  },
+);
+
+suite(
   "platform billing scopes invoice history, preserves zero, and removes data on denial",
   async ({ page, fixture }) => {
     test.setTimeout(90000);

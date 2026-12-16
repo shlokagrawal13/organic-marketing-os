@@ -231,6 +231,7 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
   const protectedRoutes = [
     "/platform/billing/subscriptions",
     "/platform/billing/invoices",
+    "/platform/overview/activity?start=2018-01-01&end=2018-01-03",
     "/platform/overview/summary",
     "/platform/overview/organizations",
     `/platform/overview/organizations/${seedOrg.id}`,
@@ -389,6 +390,7 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
       platform: "YOUTUBE",
       format: "SHORT",
       hook: `private-hook-${marker}`,
+      createdAt: new Date("2018-01-03T23:59:59.999Z"),
       body: secretContentBody,
       createdBy: tenantOwner.id,
     },
@@ -853,6 +855,44 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
     await db.billingInvoice.count({ where: { organizationId: orgPage3.id } }),
     22,
   );
+
+  await db.organization.update({
+    where: { id: orgPage1.id },
+    data: { createdAt: new Date("2018-01-01T00:00:00Z") },
+  });
+  await db.organization.update({
+    where: { id: orgPage2.id },
+    data: { createdAt: new Date("2018-01-04T00:00:00Z") },
+  });
+  await db.user.update({
+    where: { id: tenantOwner.id },
+    data: { createdAt: new Date("2018-01-01T23:59:59Z") },
+  });
+  const activityRead = (params: string) =>
+    httpCall(
+      apiRoot,
+      unverifiedAdmin.cookie,
+      "/platform/overview/activity?" + params,
+    );
+  const daily = await activityRead("start=2018-01-01&end=2018-01-03");
+  assert.equal(daily.status, 200);
+  assert.deepEqual(daily.json, {
+    readOnly: true,
+    days: [
+      { day: "2018-01-01", users: 1, organizations: 1, content: 0 },
+      { day: "2018-01-02", users: 0, organizations: 0, content: 0 },
+      { day: "2018-01-03", users: 0, organizations: 0, content: 1 },
+    ],
+  });
+  for (const invalid of [
+    "start=2018-01-01",
+    "start=2018-02-29&end=2018-03-01",
+    "start=2018-01-02&end=2018-01-01",
+    "start=2018-01-01&end=2018-04-01",
+    "start=2018-01-01&end=2018-01-01&extra=1",
+    "start=2099-01-01&end=2099-01-01",
+  ])
+    assert.equal((await activityRead(invalid)).status, 400, invalid);
 
   // Confirm all overview calls caused zero database mutations.
   assert.equal(

@@ -18,6 +18,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { PlatformPages, PageControls, type Paging } from "./platform-read";
+import { PlatformActivity } from "./platform-activity";
 import { PlatformBilling } from "./platform-billing";
 import { PlatformSummary } from "./platform-summary";
 import { PlatformDirectory } from "./platform-directory";
@@ -403,9 +404,10 @@ function Records({
   );
 }
 
-type View = Section | Directory | "credit" | "summary" | "billing";
+type View = Section | Directory | "credit" | "summary" | "billing" | "activity";
 const sections = [
   { id: "health", label: "Overview", icon: Activity },
+  { id: "activity", label: "Activity", icon: ChartNoAxesColumn },
   { id: "summary", label: "Totals", icon: ChartNoAxesColumn },
   { id: "jobs", label: "Jobs", icon: Layers3 },
   { id: "audit", label: "Audit log", icon: ClipboardList },
@@ -480,6 +482,8 @@ export default function PlatformOperations({
           openDirectory={(kind, filter) => show(kind, {}, String(filter))}
           openJobs={(domain) => show("jobs", { ...defaults, domain })}
         />
+      ) : section === "activity" ? (
+        <PlatformActivity version={version} onDenied={onDenied} />
       ) : section === "billing" ? (
         <PlatformBilling version={version} onDenied={onDenied} />
       ) : section === "credit" ? (
