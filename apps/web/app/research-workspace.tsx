@@ -285,14 +285,19 @@ export default function ResearchWorkspace({
         "Another update changed this research record. Your edits are still shown. Discard edits and reload the current record before saving or reviewing again.",
       );
     } else {
-      if (failure.status === 403 || failure.status === 404) {
+      if (
+        failure.status === 401 ||
+        failure.status === 403 ||
+        failure.status === 404
+      ) {
         setWriteDenied(true);
         clearForms();
         setInspectedPreview(null);
-        if (failure.status === 404) {
+        if (failure.status === 401 || failure.status === 404) {
           setSelected(null);
           setItems([]);
           setExplorerMeta(null);
+          setLoaded(false);
         }
       }
       setError(failure.message);
@@ -613,11 +618,19 @@ export default function ResearchWorkspace({
       return [saved, ...current.filter((item) => item.id !== saved.id)];
     });
     if (wasCreating) {
+      const filtersActive = hasActiveExplorerFilters(appliedFilters);
       setExplorerMeta((prev) =>
         prev
           ? {
               ...prev,
               totalWorkspaceRecords: prev.totalWorkspaceRecords + 1,
+              totalSqlMatches: filtersActive
+                ? prev.totalSqlMatches
+                : prev.totalSqlMatches + 1,
+              exactTotalMatching:
+                !filtersActive && prev.exactTotalMatching !== null
+                  ? prev.exactTotalMatching + 1
+                  : prev.exactTotalMatching,
             }
           : prev,
       );

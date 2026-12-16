@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { after, test } from "node:test";
 import { randomUUID } from "node:crypto";
 import { actor, base, db } from "../support/http";
+import { queryWorkspaceResearchExplorer } from "../../apps/api/src/research-explorer";
 import { resetFixtureRateBudget } from "../support/fixture-rate-budget";
 
 const orgIds: string[] = [];
@@ -269,4 +270,71 @@ test("RESEARCH-01K HTTP: preserves /research 100-cap, paginates >100 equal-times
   assert.equal(bRes.status, 200);
   assert.equal(bRes.body.items.length, 1);
   assert.equal(bRes.body.items[0].id, foreignRecord.id);
+
+  // 8. Exact scan-cap exhaustion vs >scanLimit cursor continuation under freshness filtering
+  const capOrg = await db.organization.create({
+    data: { name: "Explorer Scan Cap Org" },
+  });
+  orgIds.push(capOrg.id);
+  const capOwner = await actor(capOrg.id, "OWNER");
+  userIds.push(capOwner.id);
+  const capNow = new Date();
+  for (let i = 0; i < 4; i++) {
+    await db.researchRecord.create({
+      data: {
+        organizationId: capOrg.id,
+        createdBy: capOwner.id,
+        title: `Cap Boundary ${i}`,
+        category: "INDUSTRY",
+        temporalScope: "CURRENT",
+        summary: "Boundary check row.",
+        sourceUrl: `https://example.org/cap-${i}`,
+        sourceLabel: `Cap ${i}`,
+        observedAt: new Date(capNow.getTime() - (i === 3 ? 45 : 2) * 86400000),
+        updatedAt: new Date(capNow.getTime() - i * 60000),
+        authorizedSource: true,
+        reviewStatus: "ACCEPTED",
+        reviewedAt: capNow,
+        reviewedBy: capOwner.id,
+        reviewNote: "Boundary check.",
+      },
+    });
+  }
+  const exactCapPage = await queryWorkspaceResearchExplorer(
+    db,
+    capOrg.id,
+    { freshness: "STALE", take: 5 },
+    capNow,
+    4,
+  );
+  assert.equal(exactCapPage.scannedCount, 4);
+  assert.equal(exactCapPage.scanWindowTruncated, false);
+  assert.equal(exactCapPage.hasMore, false);
+  assert.equal(exactCapPage.nextCursor, null);
+  assert.equal(exactCapPage.items.length, 1);
+
+  const smallerCapPage1 = await queryWorkspaceResearchExplorer(
+    db,
+    capOrg.id,
+    { freshness: "STALE", take: 5 },
+    capNow,
+    3,
+  );
+  assert.equal(smallerCapPage1.scannedCount, 3);
+  assert.equal(smallerCapPage1.scanWindowTruncated, true);
+  assert.equal(smallerCapPage1.hasMore, true);
+  assert.ok(smallerCapPage1.nextCursor);
+  assert.equal(smallerCapPage1.items.length, 0);
+
+  const smallerCapPage2 = await queryWorkspaceResearchExplorer(
+    db,
+    capOrg.id,
+    { freshness: "STALE", take: 5, cursor: smallerCapPage1.nextCursor },
+    capNow,
+    3,
+  );
+  assert.equal(smallerCapPage2.scanWindowTruncated, false);
+  assert.equal(smallerCapPage2.hasMore, false);
+  assert.equal(smallerCapPage2.nextCursor, null);
+  assert.equal(smallerCapPage2.items.length, 1);
 });
