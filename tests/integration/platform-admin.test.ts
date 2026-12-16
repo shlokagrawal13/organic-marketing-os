@@ -1,4 +1,5 @@
 import "../support/isolated";
+import { seedProviderActivity } from "../support/platform-providers";
 import { seedPublishingActivity } from "../support/platform-publishing";
 import {
   seedCancellationHistory,
@@ -234,6 +235,7 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
   });
 
   const protectedRoutes = [
+    "/platform/overview/provider-activity?start=2011-02-01&end=2011-02-03",
     "/platform/overview/storage",
     "/platform/billing/subscriptions",
     "/platform/billing/invoices",
@@ -1151,6 +1153,74 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
     afterStorage.raw,
     /organizationId|objectKey|outputKey|requestHash|actorId/,
   );
+  const providerFixture = await seedProviderActivity(
+    orgPage1.id,
+    orgPage2.id,
+    tenantOwner.id,
+  );
+  const providers = (query = "start=2011-02-01&end=2011-02-03") =>
+    httpCall(
+      apiRoot,
+      unverifiedAdmin.cookie,
+      "/platform/overview/provider-activity?" + query,
+    );
+  const activity = await providers();
+  assert.equal(activity.status, 200);
+  assert.equal(activity.cacheControl, "private, no-store");
+  assert.ok(!activity.raw.includes(providerFixture.secret));
+  const emptyGroup = {
+    total: 1,
+    succeeded: 0,
+    failed: 0,
+    canceled: 0,
+    inProgress: 0,
+    unknown: 0,
+    unpriced: 0,
+    costUsd: null,
+  };
+  assert.deepEqual(activity.json, {
+    readOnly: true,
+    range: { start: "2011-02-01", end: "2011-02-03" },
+    groups: [
+      { ...emptyGroup, provider: "fallback", succeeded: 1, costUsd: 0 },
+      {
+        ...emptyGroup,
+        provider: "openai",
+        total: 5,
+        succeeded: 1,
+        failed: 1,
+        unknown: 1,
+        canceled: 1,
+        inProgress: 1,
+        unpriced: 1,
+      },
+      { ...emptyGroup, provider: "otherMedia", inProgress: 1, unpriced: 1 },
+      { ...emptyGroup, provider: "otherText", succeeded: 1, costUsd: 0.000001 },
+      {
+        ...emptyGroup,
+        provider: "primary",
+        total: 2,
+        failed: 1,
+        unknown: 1,
+        unpriced: 1,
+      },
+    ],
+  });
+  await db.mediaGeneration.update({
+    where: { id: providerFixture.missingId },
+    data: { actualCostUsd: 0 },
+  });
+  assert.equal((await providers()).json.groups[1].costUsd, 0.3);
+  assert.deepEqual(
+    (await providers("start=2011-02-02&end=2011-02-02")).json.groups,
+    [],
+  );
+  for (const invalid of [
+    "start=2011-02-01&end=2011-02-03&provider=primary",
+    "start=2011-01-01&end=2011-04-01",
+    "start=2011-02-01",
+  ])
+    assert.equal((await providers(invalid)).status, 400);
   const publishing = await seedPublishingActivity(orgPage3.id, tenantOwner.id);
   try {
     const readPublishing = (query = "start=2016-01-01&end=2016-01-03") =>

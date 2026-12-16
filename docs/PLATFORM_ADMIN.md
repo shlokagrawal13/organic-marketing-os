@@ -157,3 +157,13 @@ Verified platform administrators can review retained media references, recorded 
 Active and archived assets and scene cache rows contribute recorded sizes. Render output references count whenever an output key remains, including on failed jobs. An output size with no key is ignored. Thumbnail, caption and unattached staged generation references lack a recorded size. Attached generated media counts through its asset. Null and negative sizes are unknown. A recorded zero remains zero. Exact byte sums travel as decimal strings.
 
 The view counts references without deduplicating physical objects. It does not read S3, calculate billing or estimate reclaimable space. It excludes untracked objects and historic object versions. Refresh repeats the guarded read.
+
+## ADMIN-01N provider activity
+
+Verified platform administrators can inspect text AI attempts and media jobs in Activity > Providers. Unknown outcomes and missing costs remain explicit. Only safe provider labels and aggregate results are returned. GET /api/platform/overview/provider-activity accepts start and end dates covering 1 to 90 inclusive UTC days through today. The read requires a verified platform administrator. It never calls a provider.
+
+Each stored AIUsage record counts as one attempt on its creation date, including fallback and retry attempts. Primary and fallback are routing slots whose configured vendor can change. Unknown outcomes take precedence over success or failure. Text costs are estimates.
+
+Media counts jobs created in the period by current outcome. Jobs still queued, submitting, pending or awaiting output processing count as in progress. Canceled and uncertain jobs are separate. Only actualCostUsd contributes to media costs. A job may have failed before submission. These counts cannot establish a vendor outage.
+
+A missing, negative or nonfinite cost makes the group total unknown. Recorded zero remains zero. Other text and media provider labels are grouped separately. No raw model, request ID, URL, error, configuration or tenant identifier is returned. Today is partial and status changes can revise historical counts.

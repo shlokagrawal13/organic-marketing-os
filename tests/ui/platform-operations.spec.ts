@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
+import { seedProviderActivity } from "../support/platform-providers";
 import { seedPublishingActivity } from "../support/platform-publishing";
 import {
   seedCancellationHistory,
@@ -1516,5 +1517,65 @@ suite(
       page.getByText(/Platform access is unavailable/),
     ).toBeVisible();
     await expect(table).toHaveCount(0);
+  },
+);
+
+suite(
+  "provider activity separates attempts and jobs and preserves unknown costs",
+  async ({ page, fixture }) => {
+    const { secret, missingId } = await seedProviderActivity(
+      fixture.org,
+      fixture.other,
+      platformId,
+    );
+    await signIn(page, fixture.session);
+    await button(page, navName).click();
+    await button(page, "Activity").click();
+    await button(page, "Providers").press("Enter");
+    await page.getByLabel("From (UTC)").fill("2011-02-01");
+    await page.getByLabel("Through (UTC)").fill("2011-02-03");
+    await button(page, "Apply dates").click();
+    const media = page.getByRole("region", { name: "Media jobs / OpenAI" });
+    await expect(media.locator("dd")).toHaveText([
+      "5",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "Unknown",
+    ]);
+    await expect(
+      page
+        .getByRole("region", { name: "Text AI attempts / Primary" })
+        .locator("dd"),
+    ).toHaveText(["2", "0", "1", "1", "1", "Unknown"]);
+    await expect(
+      page
+        .getByRole("region", { name: "Text AI attempts / Fallback" })
+        .locator("dd")
+        .last(),
+    ).toHaveText("$0");
+    await expect(page.locator("body")).not.toContainText(secret);
+    await page.setViewportSize({ width: 320, height: 800 });
+    await db.mediaGeneration.update({
+      where: { id: missingId },
+      data: { actualCostUsd: 0 },
+    });
+    await button(page, "Refresh").click();
+    await expect(media.locator("dd").last()).toHaveText("$0.3");
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(320);
+    await db.user.update({
+      where: { id: platformId },
+      data: { verifiedAt: null },
+    });
+    await button(page, "Refresh").click();
+    await expect(
+      page.getByText(/Platform access is unavailable/),
+    ).toBeVisible();
+    await expect(media).toHaveCount(0);
   },
 );

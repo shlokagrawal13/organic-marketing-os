@@ -14,6 +14,7 @@ import {
   storageKinds,
   type StorageKind,
 } from "../../../packages/core/platform-storage";
+import { providerReport } from "../../../packages/core/platform-providers";
 import { PlatformBillingController } from "./platform-billing";
 import {
   type CancellationDay,
@@ -63,6 +64,39 @@ function literalSearch(term: string) {
 @Injectable()
 export class PlatformAdminService {
   constructor(private db: Db) {}
+
+  async providerActivity(raw: Record<string, unknown>) {
+    const range = parse(activityRange, raw);
+    const { start, end } = range;
+    // Text records represent provider attempts. Media records represent jobs.
+    // Project only known provider labels, never raw configuration or errors.
+    const groups = await this.db.$queryRaw`
+      WITH records AS (
+        SELECT CASE WHEN provider IN ('primary','fallback') THEN provider ELSE 'otherText' END AS slot,
+          CASE WHEN "unknownOutcome" THEN 'UNKNOWN' WHEN success THEN 'SUCCEEDED' ELSE 'FAILED' END AS outcome,
+          "estimatedCostUsd" AS cost
+        FROM "AIUsage"
+        WHERE "createdAt" >= ${start}::date AND "createdAt" < ${end}::date + 1
+        UNION ALL
+        SELECT CASE WHEN configuration->>'provider'='openai' THEN 'openai' ELSE 'otherMedia' END,
+          state::text, "actualCostUsd"
+        FROM "MediaGeneration"
+        WHERE "createdAt" >= ${start}::date AND "createdAt" < ${end}::date + 1
+      ), priced AS (
+        SELECT slot,outcome,CASE WHEN cost >= 0 AND cost < 'Infinity'::float8 THEN cost END AS usd
+        FROM records
+      )
+      SELECT slot AS provider, count(*)::int AS total,
+        (count(*) FILTER (WHERE outcome='SUCCEEDED'))::int AS succeeded,
+        (count(*) FILTER (WHERE outcome='FAILED'))::int AS failed,
+        (count(*) FILTER (WHERE outcome='UNKNOWN'))::int AS unknown,
+        (count(*) FILTER (WHERE outcome='CANCELED'))::int AS canceled,
+        (count(*) FILTER (WHERE outcome IN ('QUEUED','SUBMITTING','PENDING','OUTPUT_READY')))::int AS "inProgress",
+        (count(*)-count(usd))::int AS unpriced,
+        CASE WHEN count(*)=count(usd) THEN sum(usd::numeric)::float8 END AS "costUsd"
+      FROM priced GROUP BY slot ORDER BY slot`;
+    return providerReport.parse({ readOnly: true, range, groups });
+  }
 
   async storage(raw: Record<string, unknown>) {
     parse(z.strictObject({}), raw);
@@ -828,6 +862,11 @@ export class PlatformAdminService {
 @UseGuards(PlatformGuard)
 export class PlatformAdminController {
   constructor(private service: PlatformAdminService) {}
+
+  @Get("provider-activity")
+  providerActivity(@Query() query: Record<string, unknown>) {
+    return this.service.providerActivity(query);
+  }
 
   @Get("storage")
   storage(@Query() query: Record<string, unknown>) {

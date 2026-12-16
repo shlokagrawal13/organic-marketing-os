@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "taskId": "ADMIN-01M",
   "title": "Recorded platform media storage",
-  "status": "awaiting_exact_ci",
+  "status": "completed_published_exact_ci_verified_package_receipt_paired",
   "recordedLocalDate": "2026-12-16",
   "baseCommit": "f7b6100bd56612c7d131e501dd47aa16365fd285",
   "scope": "Verified platform administrators can review retained media references, recorded bytes and missing sizes for seven groups under Platform operations > Storage. Physical bucket usage remains unverified.",
@@ -84,5 +84,20 @@
   ],
   "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01m-source.zip",
   "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01m-final-ci-receipt.json",
-  "nextAction": "Match admin01m-final-ci-receipt.json to the published commit and source ZIP. After exact CI passes, check main and Antigravity ownership. Next review provider-level usage and failure reporting from stored AI and media jobs. Preserve unknown costs and avoid live calls."
+  "nextAction": "Closed by run #403 and paired receipt. Continue with ADMIN-01N.",
+  "finalCommit": "fcc1942cf13d8b10e8cc313dde41dcbba9b87b1f",
+  "finalCi": {
+    "runId": 49841104593,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49841104593",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "jobsPassed": 3,
+    "testsPassed": {
+      "unit": 545,
+      "http": 94,
+      "browser": 110,
+      "recovery": 5
+    }
+  },
+  "sourcePackageSha256": "be4cf0557c1bf5dbe5289a84c2c823391e33f1a1cdfbe2abfd4bfe9b1b11ca93"
 }

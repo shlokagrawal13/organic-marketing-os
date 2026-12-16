@@ -1,14 +1,14 @@
-## ADMIN-01M - 2026-12-16
+## ADMIN-01N - 2026-12-16
 
-Verified platform administrators can review retained media references, recorded bytes and missing sizes for seven groups under Platform operations > Storage. Physical bucket usage remains unverified.
+Verified platform administrators can inspect text AI attempts and media jobs in Activity > Providers. Unknown outcomes and missing costs remain explicit. Only safe provider labels and aggregate results are returned.
 
-Prisma generation, production API and web builds, 32 focused unit and PGlite tests, one HTTP scenario, 17 browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/PLATFORM_ADMIN.md and docs/qa/admin01m-evidence.json.
+Prisma generation, production API and web builds, 34 focused unit and PGlite tests, one HTTP scenario, 18 browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/PLATFORM_ADMIN.md and docs/qa/admin01n-evidence.json.
 
-Match admin01m-final-ci-receipt.json to the published commit and source ZIP. After exact CI passes, check main and Antigravity ownership. Next review provider-level usage and failure reporting from stored AI and media jobs. Preserve unknown costs and avoid live calls.
+Match admin01n-final-ci-receipt.json to the published commit and source ZIP. After exact CI passes, check main and Antigravity ownership. Next add distinct published content analytics from confirmed attempts. Verify revision, workspace and retry semantics before counting.
 
 Preserve Antigravity worktrees, applied migrations, private media, real services and credentials. CI uses disposable fixtures only. Live providers, device review, deployment and full acceptance remain open.
 
-ADMIN-01L closed at [f7b6100, run #402](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49834178304). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
+ADMIN-01M closed at [fcc1942, run #403](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49841104593). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
 
 ## EDITOR-01AP completed
 

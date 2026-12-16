@@ -475,3 +475,15 @@
 .activity.storage th:last-child {
   width: 32%;
 }
+
+.providerGroups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 1rem;
+}
+.providerGroups h4 {
+  margin: 0.75rem 0;
+}
+.providerGroups dl div {
+  justify-content: space-between;
+}

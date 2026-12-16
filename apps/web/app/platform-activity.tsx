@@ -9,11 +9,23 @@ import {
   recentDays,
   utcDay,
 } from "../../../packages/core/platform-activity";
+import {
+  parseProviders,
+  providerLabels,
+  isMedia,
+} from "../../../packages/core/platform-providers";
 import { PlatformRead } from "./platform-read";
 import styles from "./platform-operations.module.css";
 
+const usd = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+  maximumSignificantDigits: 12,
+  minimumFractionDigits: 2,
+});
 const metrics = {
   activity: "New records",
+  "provider-activity": "Providers",
   "payment-activity": "Payments",
   "cancellation-activity": "Cancellations",
   "render-activity": "Render outcomes",
@@ -26,6 +38,8 @@ function chart(
   metric: Metric,
   currency: string,
 ) {
+  if (metric === "provider-activity")
+    return { providers: parseProviders(raw, range) };
   if (metric === "cancellation-activity") {
     const { days, ...cohort } = parseCancellationActivity(raw, range);
     return {
@@ -130,7 +144,14 @@ export function PlatformActivity({
           </button>
         ))}
       </div>
-      {metric === "cancellation-activity" ? (
+      {metric === "provider-activity" ? (
+        <p>
+          Text AI counts recorded attempts by routing slot, including retries.
+          Media counts jobs by configured provider and current state. Dates use
+          record creation time in UTC. Costs are unavailable when any price is
+          missing. Quotes are excluded.
+        </p>
+      ) : metric === "cancellation-activity" ? (
         <>
           <p>
             Workspace subscription changes by UTC provider event date. Scheduled
@@ -260,6 +281,64 @@ export function PlatformActivity({
         onDenied={onDenied}
       >
         {(result) => {
+          if (result.providers)
+            return (
+              <>
+                <h3>
+                  Provider activity from {range.start} to {range.end} (UTC)
+                </h3>
+                {!result.providers.length && (
+                  <p role="status">
+                    No provider activity recorded for these dates.
+                  </p>
+                )}
+                <div className={styles.providerGroups}>
+                  {result.providers.map((row) => {
+                    const media = isMedia(row.provider);
+                    const label =
+                      (media ? "Media jobs" : "Text AI attempts") +
+                      " / " +
+                      providerLabels[row.provider];
+                    const fields = [
+                      ["Total", row.total],
+                      ["Succeeded", row.succeeded],
+                      ["Failed", row.failed],
+                      ["Unknown outcome", row.unknown],
+                      ...(media
+                        ? [
+                            ["Canceled", row.canceled],
+                            ["In progress", row.inProgress],
+                          ]
+                        : []),
+                      ["Missing prices", row.unpriced],
+                      [
+                        media ? "Reported cost" : "Estimated cost",
+                        row.costUsd === null
+                          ? "Unknown"
+                          : usd.format(row.costUsd),
+                      ],
+                    ] as const;
+                    return (
+                      <section
+                        key={row.provider}
+                        aria-label={label}
+                        className={styles.record}
+                      >
+                        <h4>{label}</h4>
+                        <dl>
+                          {fields.map(([name, value]) => (
+                            <div key={name}>
+                              <dt>{name}</dt>
+                              <dd>{value.toLocaleString("en-US")}</dd>
+                            </div>
+                          ))}
+                        </dl>
+                      </section>
+                    );
+                  })}
+                </div>
+              </>
+            );
           const unresolved = pending && result.pending;
           const rows = unresolved || result.rows;
           const headers = unresolved
