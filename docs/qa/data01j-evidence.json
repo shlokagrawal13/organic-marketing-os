@@ -1,0 +1,30 @@
+{
+  "task": "DATA-01J",
+  "status": "blocked_on_shared_prerequisites",
+  "branch": "data-01j",
+  "baseRef": "origin/main",
+  "specReference": "docs/MASTER_SPEC.md §146 (Account data)",
+  "endpointMounted": false,
+  "dependentUiTask": "DATA-01K skipped due to DATA-01J shared blocker; fallback assigned independently",
+  "blockers": [
+    {
+      "id": "audit-storage-schema",
+      "detail": "prisma/schema.prisma AuditLog.organizationId is non-null FK to Organization; users with 0 active memberships cannot log audit events and multi-workspace users cannot log personal events into a tenant AuditLog without cross-tenant visibility leakage. docs/SECURITY.md notes 'comprehensive auth event auditing' as open shared work."
+    },
+    {
+      "id": "session-step-up-reauth",
+      "detail": "prisma/schema.prisma Session lacks a reauthenticatedAt / step-up timestamp for read-only personal export protection; adding schema migrations requires shared coordination."
+    }
+  ],
+  "deliverables": [
+    "packages/core/personal-export.ts",
+    "tests/personal-account-export-contract.test.ts",
+    "docs/data-01j.md",
+    "docs/qa/data01j-evidence.json"
+  ],
+  "verifiedLocally": {
+    "buildApi": "npm run db:generate && npm run build:api passed",
+    "unitTests": "node --import tsx --test tests/personal-account-export-contract.test.ts tests/security.test.ts tests/data-governance.test.ts (30/30 passed)",
+    "audits": "npm audit --omit=dev and npm audit (0 vulnerabilities)"
+  }
+}
