@@ -38,6 +38,7 @@ import {
 } from "./research-lineage";
 import { queryWorkspaceResearchExplorer } from "./research-explorer";
 import { queryWorkspaceResearchTrends } from "./research-trends";
+import { queryWorkspaceCompetitorComparison } from "./research-competitors";
 
 const editInput = researchInputSchema
   .extend({ expectedRevision: researchRevisionSchema })
@@ -170,6 +171,17 @@ export class ResearchController {
     @Query() query: unknown,
   ) {
     return queryWorkspaceResearchTrends(this.db, req.organizationId, query);
+  }
+
+  @Get("competitor-comparison") async competitorComparison(
+    @Req() req: AuthedRequest,
+    @Query() query: unknown,
+  ) {
+    return queryWorkspaceCompetitorComparison(
+      this.db,
+      req.organizationId,
+      query,
+    );
   }
 
   @Get("strategy-lineage") async strategyLineage(

@@ -39,31 +39,36 @@ export function buildMarketLanguageWhere(filters: {
   };
 }
 
+export function buildObservedDateRangeWhere(
+  observedFrom?: string,
+  observedTo?: string,
+): Prisma.ResearchRecordWhereInput {
+  const fromDate = observedFrom
+    ? new Date(`${observedFrom}T00:00:00.000Z`)
+    : undefined;
+  const toDate = observedTo
+    ? new Date(`${observedTo}T23:59:59.999Z`)
+    : undefined;
+  if (!fromDate && !toDate) return {};
+  return {
+    observedAt: {
+      not: null,
+      ...(fromDate ? { gte: fromDate } : {}),
+      ...(toDate ? { lte: toDate } : {}),
+    },
+  };
+}
+
 export function buildResearchExplorerSqlWhere(
   organizationId: string,
   query: ResearchExplorerQuery,
 ): Prisma.ResearchRecordWhereInput {
-  const observedFromDate = query.observedFrom
-    ? new Date(`${query.observedFrom}T00:00:00.000Z`)
-    : undefined;
-  const observedToDate = query.observedTo
-    ? new Date(`${query.observedTo}T23:59:59.999Z`)
-    : undefined;
-
   return {
     organizationId,
     ...(query.category ? { category: query.category } : {}),
     ...(query.reviewStatus ? { reviewStatus: query.reviewStatus } : {}),
     ...buildMarketLanguageWhere(query),
-    ...(observedFromDate || observedToDate
-      ? {
-          observedAt: {
-            not: null,
-            ...(observedFromDate ? { gte: observedFromDate } : {}),
-            ...(observedToDate ? { lte: observedToDate } : {}),
-          },
-        }
-      : {}),
+    ...buildObservedDateRangeWhere(query.observedFrom, query.observedTo),
   };
 }
 

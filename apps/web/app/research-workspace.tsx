@@ -27,10 +27,11 @@ import {
   type ResearchRecordViewModel,
 } from "./research-explorer-filters";
 import { isAbortError } from "./research-intelligence-shared";
+import { ResearchCompetitorComparison } from "./research-competitor-comparison";
 import { ResearchTrendReview } from "./research-trend-review";
 import styles from "./research-intelligence.module.css";
 
-type ResearchWorkspaceView = "EXPLORER" | "TRENDS";
+type ResearchWorkspaceView = "EXPLORER" | "TRENDS" | "COMPETITORS";
 
 type ResearchRecord = ResearchRecordViewModel;
 type Draft = {
@@ -797,13 +798,21 @@ export default function ResearchWorkspace({
         >
           Trend review
         </button>
+        <button
+          type="button"
+          className={`button ${styles.subNavButton}`}
+          aria-pressed={activeView === "COMPETITORS"}
+          onClick={() => setActiveView("COMPETITORS")}
+        >
+          Competitor comparison
+        </button>
         {dirty && (
           <span className={styles.warningBadge} role="status">
             Unsaved edits preserved in Evidence explorer
           </span>
         )}
       </div>
-      {activeView === "TRENDS" && (
+      {(activeView === "TRENDS" || activeView === "COMPETITORS") && (
         <div className={styles.panelStack}>
           {previewRecord && (
             <ResearchReadOnlyPreviewCard
@@ -820,13 +829,24 @@ export default function ResearchWorkspace({
               }}
             />
           )}
-          <ResearchTrendReview
-            base={base}
-            dirty={dirty}
-            onOpenRecord={(id, listedRevision) =>
-              void openRecordFromSubView(id, listedRevision)
-            }
-          />
+          {activeView === "TRENDS" && (
+            <ResearchTrendReview
+              base={base}
+              dirty={dirty}
+              onOpenRecord={(id, listedRevision) =>
+                void openRecordFromSubView(id, listedRevision)
+              }
+            />
+          )}
+          {activeView === "COMPETITORS" && (
+            <ResearchCompetitorComparison
+              base={base}
+              dirty={dirty}
+              onOpenRecord={(id, listedRevision) =>
+                void openRecordFromSubView(id, listedRevision)
+              }
+            />
+          )}
         </div>
       )}
       {activeView === "EXPLORER" && (
