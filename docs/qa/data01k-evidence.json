@@ -1,0 +1,29 @@
+{
+  "task": "DATA-01K (skipped -> Independent Fallback)",
+  "status": "fallback_implemented",
+  "data01kUiStatus": "skipped_due_to_data01j_shared_blocker",
+  "branch": "data-01k",
+  "baseRef": "origin/main",
+  "deliverables": [
+    "docs/data-01k.md",
+    "docs/data-01-legacy-cleanup-migration.md",
+    "tests/integration/data-governance-cleanup-regression.test.ts",
+    "docs/qa/data01k-evidence.json"
+  ],
+  "regressionCoverage": [
+    "Role downgrade (403) / membership removal (404) between preview and execute (zero deletions/audits)",
+    "Cross-workspace batch isolation and foreign previewHash rejection even for shared multi-tenant owner (409, CreditReservation preserved)",
+    "Newly referenced assets via RenderInput, MediaGeneration.assetId, RenderJob.options.musicAssetId, and RenderJob.snapshot.scenes (409 + subsequent exclusion)",
+    "Legal hold enable/release lastReleaseId invalidation on reconcile-archived-assets (423 -> 409) and newly eligible retention candidate drift"
+  ],
+  "constraintsObserved": [
+    "No legacy endpoint removed",
+    "No live destructive cleanup run",
+    "No schema, migration, dependency, or account-security UI change"
+  ],
+  "verifiedLocally": {
+    "build": "npm run build (db:generate, build:api, build:web) passed",
+    "httpIntegration": "tests/integration/data-governance-cleanup-regression.test.ts (4/4 passed) + tests/integration/data-export.test.ts (19/19 passed) on disposable PGlite + Redis + API",
+    "audits": "npm audit --omit=dev and npm audit (0 vulnerabilities)"
+  }
+}
