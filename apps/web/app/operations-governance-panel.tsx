@@ -12,6 +12,7 @@ import {
 import { api } from "./api-client";
 import {
   AUDIT_PAGE_TAKE,
+  buildAuditExportExpectation,
   buildAuditExportQuery,
   buildAuditQuery,
   buildAuditScopeKey,
@@ -32,6 +33,10 @@ import {
   type RetentionPruneExecutedResponse,
   type RetentionPrunePreviewResponse,
 } from "./operations-governance-helpers";
+import {
+  triggerVerifiedBlobDownload,
+  verifyAuditExportResponse,
+} from "./ndjson-export-verifier";
 import styles from "./operations-governance.module.css";
 
 interface ScopedState<T> {
@@ -155,6 +160,7 @@ export function OperationsGovernancePanel({
   const [loadingMoreAudit, setLoadingMoreAudit] = useState(false);
   const [auditError, setAuditError] = useState("");
   const [auditMoreError, setAuditMoreError] = useState("");
+  const [auditExportError, setAuditExportError] = useState("");
   const [exportingAudit, setExportingAudit] = useState(false);
   const [auditBanner, setAuditBanner] = useState("");
 
@@ -166,6 +172,8 @@ export function OperationsGovernancePanel({
   });
   const pendingFilters =
     buildAuditScopeKey({ base, ...draftFilters }) !== currentAuditScopeKey;
+  const pendingFiltersRef = useRef(pendingFilters);
+  pendingFiltersRef.current = pendingFilters;
   const auditScopeRef = useRef(currentAuditScopeKey);
   auditScopeRef.current = currentAuditScopeKey;
 
@@ -248,6 +256,7 @@ export function OperationsGovernancePanel({
     setLoadingAudit(true);
     setAuditError("");
     setAuditMoreError("");
+    setAuditExportError("");
 
     try {
       const query = buildAuditQuery({
@@ -318,6 +327,7 @@ export function OperationsGovernancePanel({
     setAuditState(null);
     setAuditError("");
     setAuditMoreError("");
+    setAuditExportError("");
     setAuditBanner("");
     exportControllerRef.current?.abort();
     exportControllerRef.current = null;
@@ -729,6 +739,7 @@ export function OperationsGovernancePanel({
     setAuditDateError("");
     setAuditBanner("");
     setAuditMoreError("");
+    setAuditExportError("");
     setAuditState(null);
     if (unchanged) {
       void loadAuditLogs();
@@ -741,13 +752,14 @@ export function OperationsGovernancePanel({
     setAuditDateError("");
     setAuditBanner("");
     setAuditMoreError("");
+    setAuditExportError("");
     setDraftFilters(EMPTY_AUDIT_FILTERS);
     setAppliedFilters(EMPTY_AUDIT_FILTERS);
   }
 
   async function handleExportAuditNdjson() {
     if (
-      pendingFilters ||
+      pendingFiltersRef.current ||
       !canExportAuditLogs({
         loadingAudit,
         loadingMoreAudit,
@@ -764,9 +776,15 @@ export function OperationsGovernancePanel({
     const controller = new AbortController();
     exportControllerRef.current = controller;
     const requestedAuditScopeKey = currentAuditScopeKey;
+    const expectation = buildAuditExportExpectation({
+      base,
+      action: appliedFilters.action,
+      startDate: appliedFilters.startDate,
+      endDate: appliedFilters.endDate,
+    });
 
     setExportingAudit(true);
-    setAuditError("");
+    setAuditExportError("");
     setAuditBanner("");
     try {
       const query = buildAuditExportQuery({
@@ -786,7 +804,8 @@ export function OperationsGovernancePanel({
       );
       if (
         controller.signal.aborted ||
-        requestedAuditScopeKey !== auditScopeRef.current
+        requestedAuditScopeKey !== auditScopeRef.current ||
+        pendingFiltersRef.current
       ) {
         return;
       }
@@ -800,33 +819,27 @@ export function OperationsGovernancePanel({
           body.error?.message || "Audit compliance export failed.",
         );
       }
-      const blob = await response.blob();
-      const header = JSON.parse(
-        (await blob.slice(0, 8192).text()).split("\n", 1)[0],
-      );
-      if (
-        header.type !== "manifest" ||
-        header.format !== "audit-ndjson" ||
-        "/workspaces/" + header.organizationId !== base
-      )
-        throw new Error("Audit file does not match this workspace.");
+      const verified = await verifyAuditExportResponse(response, {
+        ...expectation,
+        signal: controller.signal,
+        shouldContinue: () =>
+          !controller.signal.aborted &&
+          requestedAuditScopeKey === auditScopeRef.current &&
+          !pendingFiltersRef.current,
+      });
       if (
         controller.signal.aborted ||
-        requestedAuditScopeKey !== auditScopeRef.current
+        requestedAuditScopeKey !== auditScopeRef.current ||
+        pendingFiltersRef.current
       ) {
         return;
       }
       const filename = parseNdjsonDownloadFilename(
         response.headers.get("content-disposition"),
       );
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = filename;
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      triggerVerifiedBlobDownload(verified.blob, filename);
       setAuditBanner(
-        `Downloaded verifiable NDJSON audit trail (${filename}) with SHA-256 integrity manifest.`,
+        `Downloaded verified audit NDJSON (${filename}) with ${verified.meta.count} event${verified.meta.count === 1 ? "" : "s"}. SHA-256 verification detects transfer corruption or tampering and does not authenticate the sender.`,
       );
     } catch (err) {
       if (
@@ -836,7 +849,7 @@ export function OperationsGovernancePanel({
       ) {
         return;
       }
-      setAuditError(
+      setAuditExportError(
         (err as Error).message || "Audit compliance export failed.",
       );
     } finally {
@@ -1359,6 +1372,7 @@ export function OperationsGovernancePanel({
                 placeholder="e.g. data.legal_hold"
                 value={draftFilters.action}
                 onChange={(e) => {
+                  setAuditExportError("");
                   setDraftFilters((prev) => ({
                     ...prev,
                     action: e.target.value,
@@ -1376,6 +1390,7 @@ export function OperationsGovernancePanel({
                 aria-describedby={auditDateError ? auditDateErrorId : undefined}
                 onChange={(e) => {
                   setAuditDateError("");
+                  setAuditExportError("");
                   setDraftFilters((prev) => ({
                     ...prev,
                     startDate: e.target.value,
@@ -1393,6 +1408,7 @@ export function OperationsGovernancePanel({
                 aria-describedby={auditDateError ? auditDateErrorId : undefined}
                 onChange={(e) => {
                   setAuditDateError("");
+                  setAuditExportError("");
                   setDraftFilters((prev) => ({
                     ...prev,
                     endDate: e.target.value,
@@ -1434,6 +1450,20 @@ export function OperationsGovernancePanel({
         {auditBanner && (
           <div className="inline-notice" role="status">
             {auditBanner}
+          </div>
+        )}
+
+        {auditExportError && (
+          <div className="alert error" role="alert">
+            <span>{auditExportError}</span>
+            <button
+              type="button"
+              className="button"
+              disabled={!exportAllowed}
+              onClick={() => void handleExportAuditNdjson()}
+            >
+              Retry audit export
+            </button>
           </div>
         )}
 

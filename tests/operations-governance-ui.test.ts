@@ -2,6 +2,7 @@ import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import {
   AUDIT_PAGE_TAKE,
+  buildAuditExportExpectation,
   buildAuditExportQuery,
   buildAuditQuery,
   buildAuditScopeKey,
@@ -108,6 +109,23 @@ describe("operations governance UI helpers", () => {
     assert.equal(parsedExport.get("startDate"), "2026-05-01T00:00:00.000Z");
     assert.equal(parsedExport.get("endDate"), null);
     assert.equal(parsedExport.get("take"), null);
+
+    assert.deepEqual(
+      buildAuditExportExpectation({
+        base: "/workspaces/org-123",
+        action: " team.invited ",
+        startDate: "2026-05-01",
+        endDate: "2026-05-02",
+      }),
+      {
+        organizationId: "org-123",
+        filters: {
+          action: "team.invited",
+          startDate: "2026-05-01T00:00:00.000Z",
+          endDate: "2026-05-02T23:59:59.999Z",
+        },
+      },
+    );
   });
 
   test("mergeAuditPages deduplicates overlapping audit items and advances cursor", () => {
