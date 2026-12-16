@@ -1,0 +1,24 @@
+{
+  "taskIds": ["RESEARCH-01K", "RESEARCH-01L"],
+  "branch": "research-01k-l",
+  "baseRef": "2097713d30f953662bc118d40f2f6ded60c2260e",
+  "headStatusBeforePush": {
+    "research01kCommit": "d4fde85"
+  },
+  "scope": {
+    "RESEARCH-01K": "Read-only /research/explorer endpoint with pre-pagination filtering, deterministic (updatedAt DESC, id DESC) keyset pagination, runtime freshness chunk scanning (cap 1000), preserved GET /research 100-cap contract, explorer UI controls, and non-destructive read-only preview on unsaved edits.",
+    "RESEARCH-01L": "Read-only /research/trend-review endpoint and Trend review UI comparing accepted, reuse-eligible INDUSTRY and SEASONAL observations across two explicit calendar windows, separating MISSING_BASELINE/MISSING_CURRENT/BOTH_MISSING from zero deltas, enforcing seasonalWindowElapsed and historical/stale/expired/unreviewed/rejected isolation, disclosing scan caps and analyst EMERGING scope boundaries, and preserving unsaved edits on drill-down."
+  },
+  "verifiedLocalChecks": {
+    "prettierCheck": "Passed on all touched files (npx prettier --check)",
+    "buildAndTypecheck": "npm run build (prisma generate, tsc -p apps/api/tsconfig.json, next build apps/web) and npx tsc -p apps/web/tsconfig.json --noEmit passed",
+    "unitTests": "node --import tsx --test tests/research-trends.test.ts tests/research-explorer.test.ts tests/research.test.ts tests/research-insight.test.ts -> 23/23 tests passed",
+    "httpIntegrationTests": "run-worktree-http.mjs (PGlite + Redis + API) on tests/integration/research-trends.test.ts tests/integration/research-explorer.test.ts tests/integration/research.test.ts tests/integration/research-lineage.test.ts -> 11/11 passed",
+    "browserPlaywrightTests": "run-worktree-ui-playwright.mjs (Chrome) on tests/ui/research-trends.spec.ts tests/ui/research-explorer.spec.ts tests/ui/workspace-search.spec.ts -> 8/8 passed (dark mode, keyboard Enter, 320px reflow, stale response cancellation, 500 retry, permission loss, dirty preview preservation)",
+    "securityAudit": "npm audit --omit=dev -> found 0 vulnerabilities"
+  },
+  "manualGatesRemaining": [
+    "Physical device testing and live assistive technology verification (NVDA/JAWS/VoiceOver)",
+    "GitHub Actions CI checks (lint-test, unit-build, integration-ui) after push and Draft PR creation"
+  ]
+}

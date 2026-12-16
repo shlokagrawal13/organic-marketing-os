@@ -242,6 +242,114 @@
   }
 }
 
+.sectionHeading {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 0.55rem;
+}
+
+.sectionHeading h2,
+.sectionHeading h3 {
+  margin: 0;
+}
+
+.metaText {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.badgeRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+  min-width: 0;
+}
+
+.tableWrap {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.dataTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.84rem;
+  text-align: left;
+}
+
+.dataTable th,
+.dataTable td {
+  padding: 0.6rem 0.75rem;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.dataTable th {
+  font-size: 0.76rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  background: var(--surface-alt);
+}
+
+.dataTable tr:last-child td {
+  border-bottom: none;
+}
+
+.checklist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.45rem;
+}
+
+.checklist li {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 0.55rem 0.7rem;
+  background: var(--surface-alt);
+  font-size: 0.83rem;
+  overflow-wrap: anywhere;
+}
+
+.draftArea {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-alt);
+  min-width: 0;
+}
+
+.draftArea label {
+  display: grid;
+  gap: 0.3rem;
+  font-size: 0.82rem;
+  color: var(--ink);
+  min-width: 0;
+}
+
+.draftArea input,
+.draftArea textarea,
+.draftArea select {
+  width: 100%;
+  min-width: 0;
+}
+
 @media (forced-colors: active) {
   .filterBox,
   .previewCard,
@@ -250,7 +358,10 @@
   .factsGrid > div,
   .recordCard,
   .bucketBox,
-  .warningBadge {
+  .warningBadge,
+  .tableWrap,
+  .checklist li,
+  .draftArea {
     border: 1px solid CanvasText;
   }
   .subNavButton[aria-pressed="true"] {

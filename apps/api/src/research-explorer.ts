@@ -11,8 +11,32 @@ import { Db, parse } from "./common";
 
 const CHUNK_SIZE = 100;
 
-function escapeIlikeLiteral(value: string): string {
+export function escapeIlikeLiteral(value: string): string {
   return value.replace(/[\\%_]/g, "\\$&");
+}
+
+export function buildMarketLanguageWhere(filters: {
+  market?: string;
+  language?: string;
+}): Prisma.ResearchRecordWhereInput {
+  return {
+    ...(filters.market
+      ? {
+          market: {
+            equals: escapeIlikeLiteral(filters.market),
+            mode: "insensitive" as const,
+          },
+        }
+      : {}),
+    ...(filters.language
+      ? {
+          language: {
+            equals: escapeIlikeLiteral(filters.language),
+            mode: "insensitive" as const,
+          },
+        }
+      : {}),
+  };
 }
 
 export function buildResearchExplorerSqlWhere(
@@ -30,22 +54,7 @@ export function buildResearchExplorerSqlWhere(
     organizationId,
     ...(query.category ? { category: query.category } : {}),
     ...(query.reviewStatus ? { reviewStatus: query.reviewStatus } : {}),
-    ...(query.market
-      ? {
-          market: {
-            equals: escapeIlikeLiteral(query.market),
-            mode: "insensitive" as const,
-          },
-        }
-      : {}),
-    ...(query.language
-      ? {
-          language: {
-            equals: escapeIlikeLiteral(query.language),
-            mode: "insensitive" as const,
-          },
-        }
-      : {}),
+    ...buildMarketLanguageWhere(query),
     ...(observedFromDate || observedToDate
       ? {
           observedAt: {

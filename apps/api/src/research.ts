@@ -37,6 +37,7 @@ import {
   queryWorkspaceStrategyLineage,
 } from "./research-lineage";
 import { queryWorkspaceResearchExplorer } from "./research-explorer";
+import { queryWorkspaceResearchTrends } from "./research-trends";
 
 const editInput = researchInputSchema
   .extend({ expectedRevision: researchRevisionSchema })
@@ -162,6 +163,13 @@ export class ResearchController {
     @Query() query: unknown,
   ) {
     return queryWorkspaceResearchExplorer(this.db, req.organizationId, query);
+  }
+
+  @Get("trend-review") async trendReview(
+    @Req() req: AuthedRequest,
+    @Query() query: unknown,
+  ) {
+    return queryWorkspaceResearchTrends(this.db, req.organizationId, query);
   }
 
   @Get("strategy-lineage") async strategyLineage(

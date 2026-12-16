@@ -26,7 +26,11 @@ import {
   ResearchReadOnlyPreviewCard,
   type ResearchRecordViewModel,
 } from "./research-explorer-filters";
+import { isAbortError } from "./research-intelligence-shared";
+import { ResearchTrendReview } from "./research-trend-review";
 import styles from "./research-intelligence.module.css";
+
+type ResearchWorkspaceView = "EXPLORER" | "TRENDS";
 
 type ResearchRecord = ResearchRecordViewModel;
 type Draft = {
@@ -143,13 +147,6 @@ function draftFrom(item: ResearchRecord): Draft {
     insight: item.insight ?? null,
   };
 }
-function isAbortError(err: unknown): boolean {
-  return (
-    err instanceof Error &&
-    (err.name === "AbortError" || /abort/i.test(err.message))
-  );
-}
-
 export default function ResearchWorkspace({
   base,
   role,
@@ -161,6 +158,8 @@ export default function ResearchWorkspace({
   onDirtyChange: (dirty: boolean) => void;
   initialRecordId?: string;
 }) {
+  const [activeView, setActiveView] =
+    useState<ResearchWorkspaceView>("EXPLORER");
   const [items, setItems] = useState<ResearchRecord[]>([]);
   const [selectedRecord, setSelected] = useState<ResearchRecord | null>(null);
   const [inspectedPreview, setInspectedPreview] = useState<{
@@ -501,8 +500,8 @@ export default function ResearchWorkspace({
     return !dirty || confirm("Discard unsaved research changes?");
   }
 
-  async function select(id: string, listedRevision?: number) {
-    if (busy) return;
+  async function select(id: string, listedRevision?: number): Promise<boolean> {
+    if (busy) return false;
     const sequence = ++request.current;
     const preservingUnsaved = dirty;
     setBusy(true);
@@ -515,7 +514,7 @@ export default function ResearchWorkspace({
     }
     try {
       const detail: ResearchRecord = await api(`${base}/research/${id}`);
-      if (sequence !== request.current) return;
+      if (sequence !== request.current) return false;
       if (preservingUnsaved) {
         setInspectedPreview({ record: detail, listedRevision });
         setNotice(
@@ -533,10 +532,20 @@ export default function ResearchWorkspace({
           );
         }
       }
+      return true;
     } catch (err) {
       if (sequence === request.current) fail(err);
+      return false;
     } finally {
       if (sequence === request.current) setBusy(false);
+    }
+  }
+
+  async function openRecordFromSubView(id: string, listedRevision?: number) {
+    const preservingUnsaved = dirty;
+    const opened = await select(id, listedRevision);
+    if (opened && !preservingUnsaved) {
+      setActiveView("EXPLORER");
     }
   }
 
@@ -545,6 +554,7 @@ export default function ResearchWorkspace({
     request.current++;
     clearForms();
     setInspectedPreview(null);
+    setActiveView("EXPLORER");
     setCreating(true);
     setDraft({ ...emptyDraft });
     setError("");
@@ -766,96 +776,35 @@ export default function ResearchWorkspace({
             : "Loading research…"}
         </p>
       )}
-      <div className="research-layout">
-        <section className="panel research-list" aria-label="Research records">
-          <h2>Evidence library</h2>
-          <ResearchExplorerFiltersForm
-            draftFilters={draftFilters}
-            canReset={canResetFilters}
-            dateError={explorerDateError}
-            onChange={(next) => {
-              setExplorerDateError("");
-              setDraftFilters(next);
-            }}
-            onApply={applyExplorerFilters}
-            onReset={resetExplorerFilters}
-          />
-          {loaded && explorerMeta && (
-            <p className={styles.subsetStatus} role="status">
-              {explorerMeta.hasMore
-                ? `Loaded ${items.length} matching records; older matching records remain unloaded.`
-                : explorerMeta.notice}
-              {explorerMeta.observedDateFilterApplied &&
-                " Date filtering excludes records without a declared observation date."}
-            </p>
-          )}
-          {loaded &&
-            !items.length &&
-            (!explorerMeta || explorerMeta.totalWorkspaceRecords === 0) && (
-              <div className="research-empty">
-                <BookOpen size={26} aria-hidden="true" />
-                <h3>No research yet</h3>
-                <p>
-                  Add an observation with an authorized source. Missing sources
-                  or dates stay visible as incomplete evidence.
-                </p>
-              </div>
-            )}
-          {loaded &&
-            !items.length &&
-            explorerMeta &&
-            explorerMeta.totalWorkspaceRecords > 0 && (
-              <div className="research-empty">
-                <BookOpen size={26} aria-hidden="true" />
-                <h3>No matching research records</h3>
-                <p>
-                  No saved observations matched your active explorer filters
-                  {explorerMeta.hasMore
-                    ? " in the scanned slice."
-                    : " in this workspace."}
-                </p>
-              </div>
-            )}
-          {visibleItems.length > 0 && (
-            <ul>
-              {visibleItems.map((item) => (
-                <li key={item.id}>
-                  <button
-                    disabled={busy}
-                    aria-pressed={selected?.id === item.id && !creating}
-                    className="research-record"
-                    onClick={() => void select(item.id, item.revision)}
-                  >
-                    <span className="research-record-category">
-                      {label(item.category)} · {label(item.temporalScope)} · r
-                      {item.revision}
-                    </span>
-                    <strong>{item.title}</strong>
-                    <span className="research-record-status">
-                      {label(item.reviewStatus)} ·{" "}
-                      {item.temporalScope === "HISTORICAL"
-                        ? "Historical context only"
-                        : `${label(item.freshness)} evidence`}
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-          {loaded && explorerMeta?.hasMore && (
-            <div className={styles.paginationRow}>
-              <button
-                type="button"
-                className="button"
-                disabled={busy || loadingMore}
-                onClick={() => void loadMoreExplorer()}
-              >
-                {loadingMore ? "Loading more…" : "Load more evidence"}
-              </button>
-            </div>
-          )}
-        </section>
-        <section className="panel research-detail" aria-label="Research detail">
+      <div
+        className={styles.subNav}
+        role="group"
+        aria-label="Research workflows"
+      >
+        <button
+          type="button"
+          className={`button ${styles.subNavButton}`}
+          aria-pressed={activeView === "EXPLORER"}
+          onClick={() => setActiveView("EXPLORER")}
+        >
+          Evidence explorer
+        </button>
+        <button
+          type="button"
+          className={`button ${styles.subNavButton}`}
+          aria-pressed={activeView === "TRENDS"}
+          onClick={() => setActiveView("TRENDS")}
+        >
+          Trend review
+        </button>
+        {dirty && (
+          <span className={styles.warningBadge} role="status">
+            Unsaved edits preserved in Evidence explorer
+          </span>
+        )}
+      </div>
+      {activeView === "TRENDS" && (
+        <div className={styles.panelStack}>
           {previewRecord && (
             <ResearchReadOnlyPreviewCard
               record={previewRecord.record}
@@ -867,397 +816,527 @@ export default function ResearchWorkspace({
                 clearForms();
                 setSelected(record);
                 setInspectedPreview(null);
+                setActiveView("EXPLORER");
               }}
             />
           )}
-          {draft && canEdit ? (
-            <form onSubmit={(event) => void save(event)}>
-              <div className="research-section-heading">
-                <h2>{creating ? "Add research" : "Edit research"}</h2>
+          <ResearchTrendReview
+            base={base}
+            dirty={dirty}
+            onOpenRecord={(id, listedRevision) =>
+              void openRecordFromSubView(id, listedRevision)
+            }
+          />
+        </div>
+      )}
+      {activeView === "EXPLORER" && (
+        <div className="research-layout">
+          <section
+            className="panel research-list"
+            aria-label="Research records"
+          >
+            <h2>Evidence library</h2>
+            <ResearchExplorerFiltersForm
+              draftFilters={draftFilters}
+              canReset={canResetFilters}
+              dateError={explorerDateError}
+              onChange={(next) => {
+                setExplorerDateError("");
+                setDraftFilters(next);
+              }}
+              onApply={applyExplorerFilters}
+              onReset={resetExplorerFilters}
+            />
+            {loaded && explorerMeta && (
+              <p className={styles.subsetStatus} role="status">
+                {explorerMeta.hasMore
+                  ? `Loaded ${items.length} matching records; older matching records remain unloaded.`
+                  : explorerMeta.notice}
+                {explorerMeta.observedDateFilterApplied &&
+                  " Date filtering excludes records without a declared observation date."}
+              </p>
+            )}
+            {loaded &&
+              !items.length &&
+              (!explorerMeta || explorerMeta.totalWorkspaceRecords === 0) && (
+                <div className="research-empty">
+                  <BookOpen size={26} aria-hidden="true" />
+                  <h3>No research yet</h3>
+                  <p>
+                    Add an observation with an authorized source. Missing
+                    sources or dates stay visible as incomplete evidence.
+                  </p>
+                </div>
+              )}
+            {loaded &&
+              !items.length &&
+              explorerMeta &&
+              explorerMeta.totalWorkspaceRecords > 0 && (
+                <div className="research-empty">
+                  <BookOpen size={26} aria-hidden="true" />
+                  <h3>No matching research records</h3>
+                  <p>
+                    No saved observations matched your active explorer filters
+                    {explorerMeta.hasMore
+                      ? " in the scanned slice."
+                      : " in this workspace."}
+                  </p>
+                </div>
+              )}
+            {visibleItems.length > 0 && (
+              <ul>
+                {visibleItems.map((item) => (
+                  <li key={item.id}>
+                    <button
+                      disabled={busy}
+                      aria-pressed={selected?.id === item.id && !creating}
+                      className="research-record"
+                      onClick={() => void select(item.id, item.revision)}
+                    >
+                      <span className="research-record-category">
+                        {label(item.category)} · {label(item.temporalScope)} · r
+                        {item.revision}
+                      </span>
+                      <strong>{item.title}</strong>
+                      <span className="research-record-status">
+                        {label(item.reviewStatus)} ·{" "}
+                        {item.temporalScope === "HISTORICAL"
+                          ? "Historical context only"
+                          : `${label(item.freshness)} evidence`}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {loaded && explorerMeta?.hasMore && (
+              <div className={styles.paginationRow}>
                 <button
-                  className="button"
                   type="button"
-                  disabled={busy}
-                  onClick={() => {
-                    if (discardAllowed()) {
-                      clearForms();
-                      setConflict(conflict);
-                    }
-                  }}
+                  className="button"
+                  disabled={busy || loadingMore}
+                  onClick={() => void loadMoreExplorer()}
                 >
-                  Cancel editing
+                  {loadingMore ? "Loading more…" : "Load more evidence"}
                 </button>
               </div>
-              <p>
-                Save one observation and one source reference. Editing a record
-                clears its previous review.
-              </p>
-              <fieldset disabled={busy || conflict} className="research-fields">
-                <legend className="sr-only">Research information</legend>
-                <label>
-                  Research title
-                  <input
-                    required
-                    maxLength={160}
-                    value={draft.title}
-                    onChange={(event) => edit({ title: event.target.value })}
-                  />
-                </label>
-                <div className="form-grid">
-                  <label>
-                    Research category
-                    <select
-                      value={draft.category}
-                      onChange={(event) =>
-                        edit({
-                          category: event.target.value as ResearchCategory,
-                        })
-                      }
-                    >
-                      {categories.map((value) => (
-                        <option key={value} value={value}>
-                          {label(value)}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label>
-                    Topic time scope
-                    <select
-                      value={draft.temporalScope}
-                      onChange={(event) =>
-                        edit({
-                          temporalScope: event.target
-                            .value as ResearchTemporalScope,
-                        })
-                      }
-                    >
-                      {scopes.map((value) => (
-                        <option key={value} value={value}>
-                          {label(value)}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                </div>
-                <label>
-                  Observation summary
-                  <textarea
-                    required
-                    maxLength={5000}
-                    rows={5}
-                    value={draft.summary}
-                    onChange={(event) => edit({ summary: event.target.value })}
-                  />
-                </label>
-                <label>
-                  Source URL
-                  <input
-                    type="url"
-                    maxLength={2048}
-                    value={draft.sourceUrl}
-                    placeholder="https://…"
-                    onChange={(event) =>
-                      edit({ sourceUrl: event.target.value })
-                    }
-                  />
-                </label>
-                <label>
-                  Source label
-                  <input
-                    maxLength={200}
-                    value={draft.sourceLabel}
-                    placeholder="Publisher, report or page name"
-                    onChange={(event) =>
-                      edit({ sourceLabel: event.target.value })
-                    }
-                  />
-                </label>
-                <label>
-                  Observed at (your local time)
-                  <input
-                    type="datetime-local"
-                    step={1}
-                    value={draft.observedAt}
-                    aria-invalid={observedInvalid || undefined}
-                    aria-describedby={
-                      observedInvalid
-                        ? "research-observed-help research-form-validation"
-                        : "research-observed-help"
-                    }
-                    onChange={(event) =>
-                      edit({ observedAt: event.target.value })
-                    }
-                  />
-                  <small id="research-observed-help">
-                    When you observed this evidence. The server separately
-                    records when it was collected.
-                  </small>
-                </label>
-                <div className="form-grid">
-                  <label>
-                    Market
-                    <input
-                      maxLength={100}
-                      value={draft.market}
-                      onChange={(event) => edit({ market: event.target.value })}
-                    />
-                  </label>
-                  <label>
-                    Language
-                    <input
-                      maxLength={80}
-                      value={draft.language}
-                      onChange={(event) =>
-                        edit({ language: event.target.value })
-                      }
-                    />
-                  </label>
-                </div>
-                <p className="small-copy">
-                  A source URL, source label and observed time are required for
-                  acceptance. Evidence needs a fresh observation after 30 days;
-                  historical records remain historical context.
-                </p>
-                <ResearchInsightEditor
-                  category={draft.category}
-                  value={draft.insight}
-                  onChange={(insight) => edit({ insight })}
-                />
-                {validation && (
-                  <p
-                    id="research-form-validation"
-                    className="alert error"
-                    role="alert"
-                  >
-                    {validation}
-                  </p>
-                )}
-                <label className="review-ack">
-                  <input
-                    type="checkbox"
-                    checked={draft.authorizedSource}
-                    onChange={(event) =>
-                      edit({ authorizedSource: event.target.checked })
-                    }
-                  />
-                  I am authorized to record this information and source.
-                </label>
-                <button
-                  className="button primary"
-                  type="submit"
-                  disabled={
-                    !draft.authorizedSource || !!validation || unchanged
-                  }
-                >
-                  Save research
-                </button>
-              </fieldset>
-            </form>
-          ) : selected && !creating ? (
-            <>
-              <div className="research-section-heading">
-                <div>
-                  <span className="eyebrow muted">
-                    {label(selected.category)} · Revision {selected.revision}
-                  </span>
-                  <h2>{selected.title}</h2>
-                </div>
-                {canEdit && (
+            )}
+          </section>
+          <section
+            className="panel research-detail"
+            aria-label="Research detail"
+          >
+            {previewRecord && (
+              <ResearchReadOnlyPreviewCard
+                record={previewRecord.record}
+                listedRevision={previewRecord.listedRevision}
+                canEdit={canEdit}
+                onClose={() => setInspectedPreview(null)}
+                onSwitchToEdit={(record) => {
+                  if (!discardAllowed()) return;
+                  clearForms();
+                  setSelected(record);
+                  setInspectedPreview(null);
+                }}
+              />
+            )}
+            {draft && canEdit ? (
+              <form onSubmit={(event) => void save(event)}>
+                <div className="research-section-heading">
+                  <h2>{creating ? "Add research" : "Edit research"}</h2>
                   <button
                     className="button"
-                    disabled={busy || conflict}
+                    type="button"
+                    disabled={busy}
                     onClick={() => {
-                      if (!discardAllowed()) return;
-                      clearForms();
-                      setInspectedPreview(null);
-                      setDraft(draftFrom(selected));
-                      setError("");
-                      setNotice("");
+                      if (discardAllowed()) {
+                        clearForms();
+                        setConflict(conflict);
+                      }
                     }}
                   >
-                    Edit research
+                    Cancel editing
                   </button>
-                )}
-              </div>
-              <div className="tag-row">
-                <span className="pill">
-                  Review: {label(selected.reviewStatus)}
-                </span>
-                <span className="pill">
-                  {selected.temporalScope === "HISTORICAL"
-                    ? `Observation: ${selected.freshness === "CURRENT" ? "Fresh" : label(selected.freshness)}`
-                    : `Evidence: ${label(selected.freshness)}`}
-                </span>
-                <span className="pill">{label(selected.temporalScope)}</span>
-              </div>
-              <p className="research-summary">{selected.summary}</p>
-              <ResearchInsightView
-                value={selected.insight}
-                category={selected.category}
-              />
-              {selected.insightIssue && (
-                <p role="alert" className="alert error">
-                  {selected.insightIssue}
-                </p>
-              )}
-              <div className="research-evidence-state" role="note">
-                <strong>
-                  {selected.eligibleForStrategy
-                    ? "Evidence accepted and current"
-                    : selected.temporalScope === "HISTORICAL"
-                      ? "Historical context only"
-                      : "Evidence needs review or refresh"}
-                </strong>
-                <p>{selected.freshnessReason}</p>
+                </div>
                 <p>
-                  Acceptance records a team review and does not establish source
-                  accuracy. Eligible observations can be selected for a new
-                  strategy; previously queued jobs keep their captured versions.
+                  Save one observation and one source reference. Editing a
+                  record clears its previous review.
                 </p>
-              </div>
-              <dl className="research-facts">
-                <div>
-                  <dt>Provenance</dt>
-                  <dd>Manual · operator-entered source</dd>
-                </div>
-                <div>
-                  <dt>Source reference</dt>
-                  <dd>
-                    {sourceLink(selected.sourceUrl) ? (
-                      <a
-                        href={sourceLink(selected.sourceUrl)!}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        {selected.sourceLabel || selected.sourceUrl}
-                        <ExternalLink
-                          size={13}
-                          aria-label="opens in a new tab"
-                        />
-                      </a>
-                    ) : selected.sourceUrl ? (
-                      "Source URL requires correction"
-                    ) : (
-                      "No source URL supplied"
-                    )}
-                    {selected.sourceLabel &&
-                      !sourceLink(selected.sourceUrl) && (
-                        <span>{selected.sourceLabel}</span>
-                      )}
-                  </dd>
-                </div>
-                <div>
-                  <dt>Observed at · user declared</dt>
-                  <dd>{dateLabel(selected.observedAt)}</dd>
-                </div>
-                <div>
-                  <dt>Collected at · server recorded</dt>
-                  <dd>{dateLabel(selected.collectedAt)}</dd>
-                </div>
-                <div>
-                  <dt>Freshness window ends</dt>
-                  <dd>{dateLabel(selected.expiresAt)}</dd>
-                </div>
-                <div>
-                  <dt>Market / language</dt>
-                  <dd>
-                    {selected.market || "Market not supplied"} /{" "}
-                    {selected.language || "Language not supplied"}
-                  </dd>
-                </div>
-              </dl>
-              {selected.reviewedAt && (
-                <div className="research-review-receipt">
-                  <h3>Last review</h3>
-                  <p>
-                    {label(selected.reviewStatus)} ·{" "}
-                    {dateLabel(selected.reviewedAt)}
-                  </p>
-                  <p className="research-summary">{selected.reviewNote}</p>
-                </div>
-              )}
-              {canReview && (
                 <fieldset
-                  className="research-review research-fields"
                   disabled={busy || conflict}
+                  className="research-fields"
                 >
-                  <legend>Review this evidence</legend>
-                  <p>
-                    Check the source, summary, observation time and any
-                    structured insight, including its assumptions and proposed
-                    differentiation. Acceptance requires complete evidence
-                    observed within the last 30 days and a topic that is not
-                    expired.
-                  </p>
+                  <legend className="sr-only">Research information</legend>
                   <label>
-                    Review note
-                    <textarea
-                      maxLength={2000}
-                      rows={3}
-                      value={reviewNote}
-                      onChange={(event) => {
-                        setReviewNote(event.target.value);
-                        setReviewAcknowledged(false);
-                      }}
+                    Research title
+                    <input
+                      required
+                      maxLength={160}
+                      value={draft.title}
+                      onChange={(event) => edit({ title: event.target.value })}
                     />
                   </label>
+                  <div className="form-grid">
+                    <label>
+                      Research category
+                      <select
+                        value={draft.category}
+                        onChange={(event) =>
+                          edit({
+                            category: event.target.value as ResearchCategory,
+                          })
+                        }
+                      >
+                        {categories.map((value) => (
+                          <option key={value} value={value}>
+                            {label(value)}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      Topic time scope
+                      <select
+                        value={draft.temporalScope}
+                        onChange={(event) =>
+                          edit({
+                            temporalScope: event.target
+                              .value as ResearchTemporalScope,
+                          })
+                        }
+                      >
+                        {scopes.map((value) => (
+                          <option key={value} value={value}>
+                            {label(value)}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  </div>
+                  <label>
+                    Observation summary
+                    <textarea
+                      required
+                      maxLength={5000}
+                      rows={5}
+                      value={draft.summary}
+                      onChange={(event) =>
+                        edit({ summary: event.target.value })
+                      }
+                    />
+                  </label>
+                  <label>
+                    Source URL
+                    <input
+                      type="url"
+                      maxLength={2048}
+                      value={draft.sourceUrl}
+                      placeholder="https://…"
+                      onChange={(event) =>
+                        edit({ sourceUrl: event.target.value })
+                      }
+                    />
+                  </label>
+                  <label>
+                    Source label
+                    <input
+                      maxLength={200}
+                      value={draft.sourceLabel}
+                      placeholder="Publisher, report or page name"
+                      onChange={(event) =>
+                        edit({ sourceLabel: event.target.value })
+                      }
+                    />
+                  </label>
+                  <label>
+                    Observed at (your local time)
+                    <input
+                      type="datetime-local"
+                      step={1}
+                      value={draft.observedAt}
+                      aria-invalid={observedInvalid || undefined}
+                      aria-describedby={
+                        observedInvalid
+                          ? "research-observed-help research-form-validation"
+                          : "research-observed-help"
+                      }
+                      onChange={(event) =>
+                        edit({ observedAt: event.target.value })
+                      }
+                    />
+                    <small id="research-observed-help">
+                      When you observed this evidence. The server separately
+                      records when it was collected.
+                    </small>
+                  </label>
+                  <div className="form-grid">
+                    <label>
+                      Market
+                      <input
+                        maxLength={100}
+                        value={draft.market}
+                        onChange={(event) =>
+                          edit({ market: event.target.value })
+                        }
+                      />
+                    </label>
+                    <label>
+                      Language
+                      <input
+                        maxLength={80}
+                        value={draft.language}
+                        onChange={(event) =>
+                          edit({ language: event.target.value })
+                        }
+                      />
+                    </label>
+                  </div>
+                  <p className="small-copy">
+                    A source URL, source label and observed time are required
+                    for acceptance. Evidence needs a fresh observation after 30
+                    days; historical records remain historical context.
+                  </p>
+                  <ResearchInsightEditor
+                    category={draft.category}
+                    value={draft.insight}
+                    onChange={(insight) => edit({ insight })}
+                  />
+                  {validation && (
+                    <p
+                      id="research-form-validation"
+                      className="alert error"
+                      role="alert"
+                    >
+                      {validation}
+                    </p>
+                  )}
                   <label className="review-ack">
                     <input
                       type="checkbox"
-                      checked={reviewAcknowledged}
+                      checked={draft.authorizedSource}
                       onChange={(event) =>
-                        setReviewAcknowledged(event.target.checked)
+                        edit({ authorizedSource: event.target.checked })
                       }
                     />
-                    I reviewed the source, observation time and summary for this
-                    record.
+                    I am authorized to record this information and source.
                   </label>
-                  <div className="research-actions">
-                    <button
-                      className="button primary"
-                      disabled={
-                        !reviewAcknowledged ||
-                        !reviewNote.trim() ||
-                        selected.freshness !== "CURRENT" ||
-                        selected.temporalScope === "EXPIRED" ||
-                        !!selected.insightIssue
-                      }
-                      onClick={() => void review("ACCEPTED")}
-                    >
-                      Accept evidence
-                    </button>
+                  <button
+                    className="button primary"
+                    type="submit"
+                    disabled={
+                      !draft.authorizedSource || !!validation || unchanged
+                    }
+                  >
+                    Save research
+                  </button>
+                </fieldset>
+              </form>
+            ) : selected && !creating ? (
+              <>
+                <div className="research-section-heading">
+                  <div>
+                    <span className="eyebrow muted">
+                      {label(selected.category)} · Revision {selected.revision}
+                    </span>
+                    <h2>{selected.title}</h2>
+                  </div>
+                  {canEdit && (
                     <button
                       className="button"
-                      disabled={!reviewAcknowledged || !reviewNote.trim()}
-                      onClick={() => void review("REJECTED")}
+                      disabled={busy || conflict}
+                      onClick={() => {
+                        if (!discardAllowed()) return;
+                        clearForms();
+                        setInspectedPreview(null);
+                        setDraft(draftFrom(selected));
+                        setError("");
+                        setNotice("");
+                      }}
                     >
-                      Reject evidence
+                      Edit research
                     </button>
+                  )}
+                </div>
+                <div className="tag-row">
+                  <span className="pill">
+                    Review: {label(selected.reviewStatus)}
+                  </span>
+                  <span className="pill">
+                    {selected.temporalScope === "HISTORICAL"
+                      ? `Observation: ${selected.freshness === "CURRENT" ? "Fresh" : label(selected.freshness)}`
+                      : `Evidence: ${label(selected.freshness)}`}
+                  </span>
+                  <span className="pill">{label(selected.temporalScope)}</span>
+                </div>
+                <p className="research-summary">{selected.summary}</p>
+                <ResearchInsightView
+                  value={selected.insight}
+                  category={selected.category}
+                />
+                {selected.insightIssue && (
+                  <p role="alert" className="alert error">
+                    {selected.insightIssue}
+                  </p>
+                )}
+                <div className="research-evidence-state" role="note">
+                  <strong>
+                    {selected.eligibleForStrategy
+                      ? "Evidence accepted and current"
+                      : selected.temporalScope === "HISTORICAL"
+                        ? "Historical context only"
+                        : "Evidence needs review or refresh"}
+                  </strong>
+                  <p>{selected.freshnessReason}</p>
+                  <p>
+                    Acceptance records a team review and does not establish
+                    source accuracy. Eligible observations can be selected for a
+                    new strategy; previously queued jobs keep their captured
+                    versions.
+                  </p>
+                </div>
+                <dl className="research-facts">
+                  <div>
+                    <dt>Provenance</dt>
+                    <dd>Manual · operator-entered source</dd>
                   </div>
-                </fieldset>
-              )}
-              {!canReview && (
-                <p className="small-copy">
-                  Owners, admins and editors can review evidence.
-                </p>
-              )}
-            </>
-          ) : (
-            !busy &&
-            !draft && (
-              <div className="research-empty">
-                <BookOpen size={28} aria-hidden="true" />
-                <h2>Your research, with context</h2>
-                <p>
-                  Select a record to inspect its source, observation time and
-                  review status.
-                </p>
-              </div>
-            )
-          )}
-        </section>
-      </div>
+                  <div>
+                    <dt>Source reference</dt>
+                    <dd>
+                      {sourceLink(selected.sourceUrl) ? (
+                        <a
+                          href={sourceLink(selected.sourceUrl)!}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          {selected.sourceLabel || selected.sourceUrl}
+                          <ExternalLink
+                            size={13}
+                            aria-label="opens in a new tab"
+                          />
+                        </a>
+                      ) : selected.sourceUrl ? (
+                        "Source URL requires correction"
+                      ) : (
+                        "No source URL supplied"
+                      )}
+                      {selected.sourceLabel &&
+                        !sourceLink(selected.sourceUrl) && (
+                          <span>{selected.sourceLabel}</span>
+                        )}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Observed at · user declared</dt>
+                    <dd>{dateLabel(selected.observedAt)}</dd>
+                  </div>
+                  <div>
+                    <dt>Collected at · server recorded</dt>
+                    <dd>{dateLabel(selected.collectedAt)}</dd>
+                  </div>
+                  <div>
+                    <dt>Freshness window ends</dt>
+                    <dd>{dateLabel(selected.expiresAt)}</dd>
+                  </div>
+                  <div>
+                    <dt>Market / language</dt>
+                    <dd>
+                      {selected.market || "Market not supplied"} /{" "}
+                      {selected.language || "Language not supplied"}
+                    </dd>
+                  </div>
+                </dl>
+                {selected.reviewedAt && (
+                  <div className="research-review-receipt">
+                    <h3>Last review</h3>
+                    <p>
+                      {label(selected.reviewStatus)} ·{" "}
+                      {dateLabel(selected.reviewedAt)}
+                    </p>
+                    <p className="research-summary">{selected.reviewNote}</p>
+                  </div>
+                )}
+                {canReview && (
+                  <fieldset
+                    className="research-review research-fields"
+                    disabled={busy || conflict}
+                  >
+                    <legend>Review this evidence</legend>
+                    <p>
+                      Check the source, summary, observation time and any
+                      structured insight, including its assumptions and proposed
+                      differentiation. Acceptance requires complete evidence
+                      observed within the last 30 days and a topic that is not
+                      expired.
+                    </p>
+                    <label>
+                      Review note
+                      <textarea
+                        maxLength={2000}
+                        rows={3}
+                        value={reviewNote}
+                        onChange={(event) => {
+                          setReviewNote(event.target.value);
+                          setReviewAcknowledged(false);
+                        }}
+                      />
+                    </label>
+                    <label className="review-ack">
+                      <input
+                        type="checkbox"
+                        checked={reviewAcknowledged}
+                        onChange={(event) =>
+                          setReviewAcknowledged(event.target.checked)
+                        }
+                      />
+                      I reviewed the source, observation time and summary for
+                      this record.
+                    </label>
+                    <div className="research-actions">
+                      <button
+                        className="button primary"
+                        disabled={
+                          !reviewAcknowledged ||
+                          !reviewNote.trim() ||
+                          selected.freshness !== "CURRENT" ||
+                          selected.temporalScope === "EXPIRED" ||
+                          !!selected.insightIssue
+                        }
+                        onClick={() => void review("ACCEPTED")}
+                      >
+                        Accept evidence
+                      </button>
+                      <button
+                        className="button"
+                        disabled={!reviewAcknowledged || !reviewNote.trim()}
+                        onClick={() => void review("REJECTED")}
+                      >
+                        Reject evidence
+                      </button>
+                    </div>
+                  </fieldset>
+                )}
+                {!canReview && (
+                  <p className="small-copy">
+                    Owners, admins and editors can review evidence.
+                  </p>
+                )}
+              </>
+            ) : (
+              !busy &&
+              !draft && (
+                <div className="research-empty">
+                  <BookOpen size={28} aria-hidden="true" />
+                  <h2>Your research, with context</h2>
+                  <p>
+                    Select a record to inspect its source, observation time and
+                    review status.
+                  </p>
+                </div>
+              )
+            )}
+          </section>
+        </div>
+      )}
     </div>
   );
 }

@@ -1,6 +1,5 @@
 "use client";
 
-import { ExternalLink } from "lucide-react";
 import { useId } from "react";
 import { researchCategories } from "../../../packages/core/research";
 import {
@@ -14,6 +13,10 @@ import {
 } from "../../../packages/core/research-explorer";
 import type { ResearchInsight } from "../../../packages/core/research-insight";
 import { ResearchInsightView } from "./research-insight";
+import {
+  ResearchSourceReference,
+  formatEnumLabel as labelCase,
+} from "./research-intelligence-shared";
 import styles from "./research-intelligence.module.css";
 
 export type ResearchRecordViewModel = {
@@ -44,21 +47,6 @@ export type ResearchRecordViewModel = {
   insight: ResearchInsight | null;
   insightIssue: string | null;
 };
-
-function labelCase(value: string) {
-  return value[0] + value.slice(1).toLowerCase();
-}
-
-function safeHttpsUrl(value: string | null) {
-  try {
-    const parsed = new URL(value || "");
-    return parsed.protocol === "https:" && !parsed.username && !parsed.password
-      ? parsed.href
-      : null;
-  } catch {
-    return null;
-  }
-}
 
 export function ResearchExplorerFiltersForm({
   draftFilters,
@@ -243,7 +231,6 @@ export function ResearchReadOnlyPreviewCard({
   onClose: () => void;
   onSwitchToEdit: (record: ResearchRecordViewModel) => void;
 }) {
-  const validLink = safeHttpsUrl(record.sourceUrl);
   return (
     <section
       className={styles.previewCard}
@@ -297,14 +284,11 @@ export function ResearchReadOnlyPreviewCard({
         <div>
           <dt>Source reference</dt>
           <dd>
-            {validLink ? (
-              <a href={validLink} target="_blank" rel="noopener noreferrer">
-                {record.sourceLabel || validLink}{" "}
-                <ExternalLink size={13} aria-label="opens in a new tab" />
-              </a>
-            ) : (
-              record.sourceLabel || "No valid HTTPS source supplied"
-            )}
+            <ResearchSourceReference
+              sourceUrl={record.sourceUrl}
+              sourceLabel={record.sourceLabel}
+              fallback="No valid HTTPS source supplied"
+            />
           </dd>
         </div>
         <div>
