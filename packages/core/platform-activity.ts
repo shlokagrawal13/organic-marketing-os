@@ -117,3 +117,24 @@ export function parsePaymentActivity(
   }
   return days;
 }
+
+const cancellationDay = z.strictObject({
+  day,
+  scheduled: count,
+  withdrawn: count,
+  ended: count,
+});
+export type CancellationDay = z.infer<typeof cancellationDay>;
+const cancellationResponse = response
+  .extend({
+    days: z.array(cancellationDay).min(1).max(90),
+    activeAtStart: count,
+    canceledAtEnd: count,
+    unclassified: count,
+  })
+  .refine((x) => x.canceledAtEnd <= x.activeAtStart);
+export function parseCancellationActivity(raw: unknown, range: ActivityRange) {
+  const result = cancellationResponse.parse(raw);
+  validateDates(result.days, range);
+  return result;
+}

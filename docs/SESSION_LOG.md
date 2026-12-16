@@ -1,3 +1,15 @@
+## ADMIN-01L - 2026-12-16
+
+Verified platform admins can see scheduled cancellations, withdrawals and ended subscriptions by UTC provider event date. The churn summary counts workspaces active at the start and canceled at the end, using known states from applied billing events.
+
+Prisma generation, production API and web builds, 30 focused unit and PGlite tests, one HTTP scenario, 16 browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/PLATFORM_ADMIN.md and docs/qa/admin01l-evidence.json.
+
+Match admin01l-final-ci-receipt.json to the published commit and source ZIP. After exact CI passes, check main and Antigravity ownership. Next add platform storage analytics from retained media records. Keep recorded file sizes separate from actual bucket usage and flag missing sizes.
+
+Preserve Antigravity worktrees, applied migrations, private media, real services and credentials. CI uses disposable fixtures only. Live providers, device review, deployment and full acceptance remain open.
+
+ADMIN-01K closed at [5093b42, run #401](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49824754709). Attempt 1 had a file-level failure after all three platform operations cases passed. The application rerun on unchanged source passed. All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
+
 ## ADMIN-01K - 2026-12-16
 
 Verified platform admins can compare recorded paid invoices and amounts in one currency across up to 90 UTC days. Activity shows exact minor units and counts incomplete records separately.

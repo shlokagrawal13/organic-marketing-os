@@ -1,7 +1,10 @@
 import { test, expect, type Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { seedPublishingActivity } from "../support/platform-publishing";
-import { seedPlatformInvoices } from "../support/platform-billing";
+import {
+  seedCancellationHistory,
+  seedPlatformInvoices,
+} from "../support/platform-billing";
 import { actor, db } from "../support/http";
 import { resetFixtureRateBudget } from "../support/fixture-rate-budget";
 import { digest, token } from "../../packages/core/security";
@@ -1393,6 +1396,49 @@ suite(
       await db.billingEvent.deleteMany({
         where: { id: { in: invoices.map((i) => i.billingEventId) } },
       });
+    }
+  },
+);
+
+suite(
+  "cancellations distinguish schedule changes, churn and reactivation",
+  async ({ page, fixture }) => {
+    const history = await seedCancellationHistory(fixture.org);
+    try {
+      await signIn(page, fixture.session);
+      await button(page, navName).click();
+      await button(page, "Activity").click();
+      await button(page, "Cancellations").press("Enter");
+      await page.getByLabel("From (UTC)").fill("2001-02-01");
+      await page.getByLabel("Through (UTC)").fill("2001-02-03");
+      await button(page, "Apply dates").click();
+      const table = page.getByRole("table", {
+        name: /Cancellations: 2001-02-01 to 2001-02-03/,
+      });
+      await expect(
+        table.getByRole("row", { name: /Total/ }).getByRole("cell"),
+      ).toHaveText(["2", "1", "1"]);
+      await expect(
+        page.getByText("Workspace churn 1 of 1 (100%)"),
+      ).toBeVisible();
+      await page.setViewportSize({ width: 320, height: 800 });
+      await page.getByLabel("Through (UTC)").fill("2001-02-04");
+      await button(page, "Apply dates").click();
+      await expect(page.getByText("Workspace churn 0 of 1 (0%)")).toBeVisible();
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBeLessThanOrEqual(320);
+      await db.user.update({
+        where: { id: platformId },
+        data: { verifiedAt: null },
+      });
+      await button(page, "Refresh").click();
+      await expect(
+        page.getByText(/Platform access is unavailable/),
+      ).toBeVisible();
+      await expect(page.getByText(/Workspace churn/)).toHaveCount(0);
+    } finally {
+      await history.cleanup();
     }
   },
 );

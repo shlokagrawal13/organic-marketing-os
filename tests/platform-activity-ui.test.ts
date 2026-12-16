@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   activityRange,
+  parseCancellationActivity,
   parsePaymentActivity,
   parsePublishingActivity,
   parseActivity,
@@ -99,4 +100,28 @@ test("payment rows preserve currency, date order and exact range totals", () => 
     { externalInvoiceId: "private" },
   ])
     assert.throws(() => parsePaymentActivity({ ...body, ...bad }, query));
+});
+
+test("cancellation history requires a coherent cohort and complete dates", () => {
+  const first = { day: range.start, scheduled: 1, withdrawn: 0, ended: 0 };
+  const second = { ...first, day: range.end };
+  const body = {
+    readOnly: true,
+    activeAtStart: 0,
+    canceledAtEnd: 0,
+    unclassified: 0,
+    days: [first, second],
+  };
+  assert.deepEqual(parseCancellationActivity(body, range), body);
+  for (const invalid of [
+    { days: [second, first] },
+    { days: [first] },
+    { canceledAtEnd: 1 },
+    { unclassified: -1 },
+    { payload: {} },
+    { days: [first, { ...second, ended: 0.5 }] },
+  ])
+    assert.throws(() =>
+      parseCancellationActivity({ ...body, ...invalid }, range),
+    );
 });

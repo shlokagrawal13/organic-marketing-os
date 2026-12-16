@@ -1,14 +1,14 @@
-## ADMIN-01K - 2026-12-16
+## ADMIN-01L - 2026-12-16
 
-Verified platform admins can compare recorded paid invoices and amounts in one currency across up to 90 UTC days. Activity shows exact minor units and counts incomplete records separately.
+Verified platform admins can see scheduled cancellations, withdrawals and ended subscriptions by UTC provider event date. The churn summary counts workspaces active at the start and canceled at the end, using known states from applied billing events.
 
-Prisma generation, production API and web builds, 26 focused unit and PGlite tests, one HTTP scenario, 15 browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/PLATFORM_ADMIN.md and docs/qa/admin01k-evidence.json.
+Prisma generation, production API and web builds, 30 focused unit and PGlite tests, one HTTP scenario, 16 browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/PLATFORM_ADMIN.md and docs/qa/admin01l-evidence.json.
 
-Match admin01k-final-ci-receipt.json to the published commit and source ZIP. After exact CI passes, check main and Antigravity ownership. Next assess subscription churn from stored status history and distinguish scheduled cancellation from termination. Do not infer historical MRR from current subscriptions.
+Match admin01l-final-ci-receipt.json to the published commit and source ZIP. After exact CI passes, check main and Antigravity ownership. Next add platform storage analytics from retained media records. Keep recorded file sizes separate from actual bucket usage and flag missing sizes.
 
 Preserve Antigravity worktrees, applied migrations, private media, real services and credentials. CI uses disposable fixtures only. Live providers, device review, deployment and full acceptance remain open.
 
-DATA-01L closed at [0c58a33, run #400](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49817996506). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
+ADMIN-01K closed at [5093b42, run #401](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49824754709). Attempt 1 had a file-level failure after all three platform operations cases passed. The application rerun on unchanged source passed. All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
 
 ## EDITOR-01AQ completed
 
@@ -1189,7 +1189,8 @@ EDITOR-01K covers narration trim/padding, scene boundaries, silence, music loopi
 | EDITOR-01AS | completed_published_exact_ci_verified_package_receipt_paired | Timed Japanese captions and mapped/default glyphs | 64eb603 passed #363, all 41 steps and three jobs | ZIP and receipt paired | docs/qa/editor01as-evidence.json |
 | INTEGRATION-01F | completed_published_exact_ci_verified_package_receipt_paired | ADMIN-01B, CONTENT-01B and EDITOR-01AT | 8332a2b passed #367, 41 steps across three jobs | Final ZIP and receipt paired | docs/qa/integration01f-evidence.json |
 | ADMIN-01C | completed_published_exact_ci_verified_package_receipt_paired | Read-only Platform operations dashboard | beaa9f6 passed #368 across three jobs and 41 steps | Source ZIP and receipt paired | docs/qa/admin01c-evidence.json |
-| ADMIN-01K | awaiting_exact_ci | Recorded payments | Currency-specific invoice totals | Match receipt and ZIP | docs/qa/admin01k-evidence.json |
+| ADMIN-01L | awaiting_exact_ci | Subscription changes | Applied events and workspace churn | Match receipt and ZIP | docs/qa/admin01l-evidence.json |
+| ADMIN-01K | completed_published_exact_ci_verified_package_receipt_paired | Recorded payments | Currency-specific invoice totals | Closed by run #401 | docs/qa/admin01k-evidence.json |
 | DATA-01L | completed_published_exact_ci_verified_package_receipt_paired | Data governance integration | Workspace, audit and personal downloads | Closed by run #400 | docs/qa/data01l-evidence.json |
 | ADMIN-01J | completed_published_exact_ci_verified_package_receipt_paired | Publishing activity | Six attempt statuses and totals | Closed by #399 | docs/qa/admin01j-evidence.json |
 | MEDIA-01E | completed_published_exact_ci_verified_package_receipt_paired | Bounded response cancellation | Oversized provider responses | Closed by #386 | docs/qa/media01e-main-evidence.json |

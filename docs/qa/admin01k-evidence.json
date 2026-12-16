@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "taskId": "ADMIN-01K",
   "title": "Recorded payments by currency",
-  "status": "awaiting_exact_ci",
+  "status": "completed_published_exact_ci_verified_package_receipt_paired",
   "recordedLocalDate": "2026-12-16",
   "baseCommit": "0c58a33cd6faccee765881d74b3ec33c724de9d7",
   "scope": "Verified platform admins can compare recorded paid invoices and amounts in one currency across up to 90 UTC days. Activity shows exact minor units and counts incomplete records separately.",
@@ -84,5 +84,27 @@
   ],
   "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01k-source.zip",
   "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01k-final-ci-receipt.json",
-  "nextAction": "Match admin01k-final-ci-receipt.json to the published commit and source ZIP. After exact CI passes, check main and Antigravity ownership. Next assess subscription churn from stored status history and distinguish scheduled cancellation from termination. Do not infer historical MRR from current subscriptions."
+  "nextAction": "Closed by run #401 and paired receipt. Continue with ADMIN-01L.",
+  "finalCommit": "5093b420abca438571ac3c6736e26bf07581c993",
+  "finalCi": {
+    "runId": 49824754709,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49824754709",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "jobsPassed": 3,
+    "testsPassed": {
+      "unit": 542,
+      "http": 94,
+      "browser": 108,
+      "recovery": 5
+    }
+  },
+  "firstAttempt": {
+    "runId": 49824754709,
+    "attempt": 1,
+    "failedJob": 153516557396,
+    "failedAttemptArtifactVerified": 17012853006,
+    "description": "File-level platform-operations.test.ts failure despite three passing cases. Cause unconfirmed. All eight focused operations and activity tests passed in three local runs. Only the application job was rerun on unchanged source. Both successful recovery jobs carry forward from attempt 1."
+  },
+  "sourcePackageSha256": "00ee6b47920cf562523cdb3aeb5ed3fa1c21c7cce4445bf30bb9fc700bf648b9"
 }

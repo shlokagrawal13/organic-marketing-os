@@ -10,6 +10,7 @@ import {
 } from "@nestjs/common";
 import { PlatformBillingController } from "./platform-billing";
 import {
+  type CancellationDay,
   paymentRange,
   parsePaymentActivity,
   type PaymentDay,
@@ -56,6 +57,79 @@ function literalSearch(term: string) {
 @Injectable()
 export class PlatformAdminService {
   constructor(private db: Db) {}
+
+  async cancellationActivity(raw: Record<string, unknown>) {
+    const { start, end } = parse(activityRange, raw);
+    // The last event before the range is each workspace's opening state.
+    // Same-second ties follow eventIsNewer in core/billing (ASCII IDs).
+    const rows = await this.db.$queryRaw<
+      (CancellationDay & {
+        activeAtStart: number;
+        canceledAtEnd: number;
+        unclassified: number;
+      })[]
+    >`
+      WITH events AS (
+        SELECT "organizationId" AS org, "providerCreatedAt" AS ts,
+          "externalId" COLLATE "C" AS eid,
+          CASE WHEN type='subscription.canceled' THEN 'CANCELED'
+               ELSE payload #>> '{data,status}' END AS state,
+          payload #> '{data,cancelAtPeriodEnd}' AS flag
+        FROM "BillingEvent"
+        WHERE status='PROCESSED' AND applied AND "organizationId" IS NOT NULL
+          AND type IN ('subscription.upserted','subscription.canceled')
+          AND "providerCreatedAt" < ${end}::date + 1
+      ), history AS (
+        (SELECT DISTINCT ON (org) * FROM events WHERE ts < ${start}::date
+          ORDER BY org,ts DESC,eid DESC)
+        UNION ALL
+        SELECT * FROM events WHERE ts >= ${start}::date
+      ), states AS (
+        SELECT org,ts,eid,
+          CASE WHEN state='CANCELED' THEN 'CANCELED'
+               WHEN state IN ('TRIALING','ACTIVE','PAST_DUE','UNPAID','PAUSED')
+                AND (flag IS NULL OR jsonb_typeof(flag)='boolean') THEN state END AS status,
+          coalesce(flag='true'::jsonb,false) AND state <> 'CANCELED' AS scheduled
+        FROM history
+      ), changes AS (
+        SELECT *,lag(status) OVER w AS prior,lag(scheduled) OVER w AS was_scheduled,
+          first_value(CASE WHEN ts < ${start}::date THEN status END) OVER w AS opening,
+          lead(ts) OVER w IS NULL AS final
+        FROM states WINDOW w AS (PARTITION BY org ORDER BY ts,eid)
+      ), totals AS (
+        SELECT
+          (count(*) FILTER (WHERE final AND opening='ACTIVE' AND status IS NOT NULL))::int AS active,
+          (count(*) FILTER (WHERE final AND opening='ACTIVE' AND status='CANCELED'))::int AS canceled,
+          (count(*) FILTER (WHERE ts >= ${start}::date AND
+            (status IS NULL OR (prior IS NULL AND (scheduled OR status='CANCELED')))))::int AS uncertain
+        FROM changes
+      ), daily AS (
+        SELECT ts::date AS recorded,
+          (count(*) FILTER (WHERE scheduled AND NOT was_scheduled))::int AS scheduled,
+          (count(*) FILTER (WHERE was_scheduled AND NOT scheduled AND status <> 'CANCELED'))::int AS withdrawn,
+          (count(*) FILTER (WHERE prior <> 'CANCELED' AND status='CANCELED'))::int AS ended
+        FROM changes WHERE ts >= ${start}::date AND prior IS NOT NULL AND status IS NOT NULL
+        GROUP BY 1
+      )
+      SELECT to_char(d::date,'YYYY-MM-DD') AS day,coalesce(scheduled,0) AS scheduled,
+        coalesce(withdrawn,0) AS withdrawn,coalesce(ended,0) AS ended,
+        active AS "activeAtStart",canceled AS "canceledAtEnd",uncertain AS unclassified
+      FROM generate_series(${start}::timestamp,${end}::timestamp,interval '1 day') d
+      CROSS JOIN totals LEFT JOIN daily ON recorded=d::date ORDER BY d`;
+    const { activeAtStart, canceledAtEnd, unclassified } = rows[0];
+    return {
+      readOnly: true,
+      activeAtStart,
+      canceledAtEnd,
+      unclassified,
+      days: rows.map(({ day, scheduled, withdrawn, ended }) => ({
+        day,
+        scheduled,
+        withdrawn,
+        ended,
+      })),
+    };
+  }
 
   async paymentActivity(raw: Record<string, unknown>) {
     const query = parse(paymentRange, raw);
@@ -713,6 +787,11 @@ export class PlatformAdminService {
 @UseGuards(PlatformGuard)
 export class PlatformAdminController {
   constructor(private service: PlatformAdminService) {}
+
+  @Get("cancellation-activity")
+  cancellationActivity(@Query() query: Record<string, unknown>) {
+    return this.service.cancellationActivity(query);
+  }
 
   @Get("payment-activity")
   paymentActivity(@Query() query: Record<string, unknown>) {

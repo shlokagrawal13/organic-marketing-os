@@ -43,3 +43,70 @@ export async function seedPlatformInvoices(
   await db.billingInvoice.createMany({ data: invoices });
   return invoices;
 }
+
+// Deliberately share timestamps so ordering depends on the event ID.
+export async function seedCancellationHistory(workspace: string) {
+  const event = (
+    sequence: number,
+    time: string,
+    state: string,
+    flag = false,
+    organizationId = workspace,
+  ) => {
+    const prefix = organizationId;
+    const type =
+      state === "deleted" ? "subscription.canceled" : "subscription.upserted";
+    const externalId = prefix + "-" + sequence;
+    const providerCreatedAt = new Date(time + "Z");
+    const externalSubscriptionId = "sub-" + prefix;
+    const data =
+      state === "deleted"
+        ? { externalSubscriptionId }
+        : {
+            organizationId,
+            externalSubscriptionId,
+            planId: "fixture",
+            status: state,
+            cancelAtPeriodEnd: flag,
+          };
+    return {
+      id: randomUUID(),
+      organizationId,
+      provider: "fixture",
+      externalId,
+      type,
+      providerCreatedAt,
+      payload: {
+        id: externalId,
+        type,
+        created: providerCreatedAt.getTime() / 1000,
+        data,
+      },
+      payloadHash: prefix,
+      status: "PROCESSED",
+      applied: true,
+    };
+  };
+  const first = "2001-02-01T00:00:00",
+    last = "2001-02-03T23:59:59";
+  const events = [
+    event(0, "2001-01-31T23:59:59", "ACTIVE"),
+    event(2, first, "ACTIVE", true),
+    event(1, first, "ACTIVE", true),
+    event(3, first, "ACTIVE"),
+    event(4, first, "ACTIVE", true),
+    { ...event(5, "2001-02-02T00:00:00", "deleted"), applied: false },
+    { ...event(6, "2001-02-02T00:00:01", "deleted"), status: "FAILED" },
+    event(7, last, "deleted"),
+    event(8, last, "CANCELED", true),
+    event(9, "2001-02-04T00:00:00", "ACTIVE"),
+  ];
+  await db.billingEvent.createMany({ data: events });
+  return {
+    event,
+    cleanup: () =>
+      db.billingEvent.deleteMany({
+        where: { id: { in: events.map((e) => e.id) } },
+      }),
+  };
+}

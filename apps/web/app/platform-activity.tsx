@@ -1,6 +1,7 @@
 import { useState } from "react";
 import {
   activityRange,
+  parseCancellationActivity,
   parsePaymentActivity,
   parseActivity,
   parseRenderActivity,
@@ -14,6 +15,7 @@ import styles from "./platform-operations.module.css";
 const metrics = {
   activity: "New records",
   "payment-activity": "Payments",
+  "cancellation-activity": "Cancellations",
   "render-activity": "Render outcomes",
   "publishing-activity": "Publishing",
 } as const;
@@ -24,6 +26,18 @@ function chart(
   metric: Metric,
   currency: string,
 ) {
+  if (metric === "cancellation-activity") {
+    const { days, ...cohort } = parseCancellationActivity(raw, range);
+    return {
+      headers: ["Scheduled", "Withdrawn", "Ended"],
+      cohort,
+      undatedAllTime: null,
+      rows: days.map(({ day, scheduled, withdrawn, ended }) => ({
+        day,
+        values: [scheduled, withdrawn, ended],
+      })),
+    };
+  }
   if (metric === "payment-activity") {
     const days = parsePaymentActivity(raw, { ...range, currency });
     return {
@@ -116,7 +130,20 @@ export function PlatformActivity({
           </button>
         ))}
       </div>
-      {payments ? (
+      {metric === "cancellation-activity" ? (
+        <>
+          <p>
+            Workspace subscription changes by UTC provider event date. Scheduled
+            means cancellation at period end. Withdrawn means the schedule was
+            removed while the subscription continued. Ended means the status
+            changed to canceled.
+          </p>
+          <p>
+            Each change counts separately. Late events can change these figures.
+            Today is incomplete.
+          </p>
+        </>
+      ) : payments ? (
         <>
           <p>
             Paid invoices by the UTC day we recorded them. Amounts use the
@@ -245,6 +272,37 @@ export function PlatformActivity({
           );
           return (
             <>
+              {result.cohort && (
+                <div role="status">
+                  <p>
+                    <strong>Workspace churn</strong>{" "}
+                    {result.cohort.activeAtStart
+                      ? result.cohort.canceledAtEnd +
+                        " of " +
+                        result.cohort.activeAtStart +
+                        " (" +
+                        new Intl.NumberFormat("en-US", {
+                          style: "percent",
+                          maximumFractionDigits: 2,
+                        }).format(
+                          result.cohort.canceledAtEnd /
+                            result.cohort.activeAtStart,
+                        ) +
+                        ")"
+                      : "Unavailable for this range"}
+                  </p>
+                  <p>
+                    Workspaces active before {range.start} that were canceled at
+                    the end of {range.end} (UTC). Only known opening and closing
+                    states count. A workspace that reactivated before the end is
+                    excluded from the canceled count.
+                  </p>
+                  <p>
+                    Changes without enough history to classify:{" "}
+                    {result.cohort.unclassified}
+                  </p>
+                </div>
+              )}
               {result.exclusions && (
                 <p role="status">
                   Excluded paid invoices across these dates:{" "}
@@ -299,7 +357,9 @@ export function PlatformActivity({
                     </tr>
                   ))}
                 </tbody>
-                {(payments || metric === "publishing-activity") && (
+                {(payments ||
+                  result.cohort ||
+                  metric === "publishing-activity") && (
                   <tfoot>
                     <tr>
                       <th scope="row">Total</th>

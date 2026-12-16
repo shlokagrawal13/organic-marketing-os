@@ -141,3 +141,11 @@ Verified platform admins can compare recorded paid invoices and amounts in one c
 GET /api/platform/overview/payment-activity accepts inclusive start and end through today and one uppercase three-letter currency. The verified platform guard and private cache policy apply. A single query groups current PAID invoice rows by stored UTC creation day. Zero amounts count. Other valid currency rows are counted separately from incomplete rows with missing or malformed codes or missing amounts. Codes are normalized by case without a currency registry or conversion. Missing days show zero. Totals must remain safe integers.
 
 The invoice records lack a settlement timestamp and refund ledger. The current subscription and plan do not provide historical prices, discounts, quantities and billing intervals for each day. This view cannot establish net revenue or historical MRR.
+
+## ADMIN-01L subscription changes
+
+Verified platform admins can see scheduled cancellations, withdrawals and ended subscriptions by UTC provider event date. The churn summary counts workspaces active at the start and canceled at the end, using known states from applied billing events. Open Activity and select Cancellations. GET /api/platform/overview/cancellation-activity accepts inclusive start and end dates covering 1 to 90 UTC days through today. The response contains private aggregates only.
+
+The query takes the last processed, applied subscription event before the range for each workspace and orders later changes by provider time and event ID. Scheduled counts a new period-end flag. Withdrawn counts a cleared flag while the subscription continues. Ended counts entry into CANCELED, including a cancellation delivered as a status update. Repeat states do not count. A cancellation or schedule without prior history and an unreadable state count as unclassified.
+
+The denominator includes workspaces with an ACTIVE opening state and known closing state. Only CANCELED at close counts in the numerator. Reactivation can remove a workspace from that numerator even when the daily table still includes an ending. An empty denominator displays unavailable. Trials and other non-active opening states are excluded from the cohort. Late events or missing history can change these metrics. They do not establish revenue churn, individual customer counts or historical MRR.

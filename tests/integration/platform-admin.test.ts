@@ -1,6 +1,9 @@
 import "../support/isolated";
 import { seedPublishingActivity } from "../support/platform-publishing";
-import { seedPlatformInvoices } from "../support/platform-billing";
+import {
+  seedCancellationHistory,
+  seedPlatformInvoices,
+} from "../support/platform-billing";
 import { billingPage } from "../../packages/core/platform-billing";
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
@@ -233,6 +236,7 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
   const protectedRoutes = [
     "/platform/billing/subscriptions",
     "/platform/billing/invoices",
+    "/platform/overview/cancellation-activity?start=2001-02-01&end=2001-02-03",
     "/platform/overview/payment-activity?start=2015-01-01&end=2015-01-03&currency=USD",
     "/platform/overview/publishing-activity?start=2016-01-01&end=2016-01-03",
     "/platform/overview/render-activity?start=2018-01-01&end=2018-01-03",
@@ -872,6 +876,47 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
   await db.user.update({
     where: { id: tenantOwner.id },
     data: { createdAt: new Date("2018-01-01T23:59:59Z") },
+  });
+  const history = await seedCancellationHistory(orgPage1.id);
+  const extra = [
+    history.event(0, "2001-01-01T00:00:00", "ACTIVE", false, orgPage2.id),
+    history.event(7, "2001-02-02T00:00:00", "deleted", false, orgPage3.id),
+  ];
+  await db.billingEvent.createMany({ data: extra });
+  const cancellations = (query: string) =>
+    httpCall(
+      apiRoot,
+      unverifiedAdmin.cookie,
+      "/platform/overview/cancellation-activity?" + query,
+    );
+  const feb = "start=2001-02-01&end=2001-02-03";
+  const report = await cancellations(feb);
+  assert.equal(report.status, 200);
+  assert.equal(report.cacheControl, "private, no-store");
+  assert.deepEqual(report.json, {
+    readOnly: true,
+    activeAtStart: 2,
+    canceledAtEnd: 1,
+    unclassified: 1,
+    days: [
+      { day: "2001-02-01", scheduled: 2, withdrawn: 1, ended: 0 },
+      { day: "2001-02-02", scheduled: 0, withdrawn: 0, ended: 0 },
+      { day: "2001-02-03", scheduled: 0, withdrawn: 0, ended: 1 },
+    ],
+  });
+  assert.equal(
+    (await cancellations("start=2001-02-01&end=2001-02-04")).json.canceledAtEnd,
+    0,
+  );
+  for (const query of [
+    feb + "&provider=fixture",
+    feb + "&start=2001-01-01",
+    "start=2001-01-01&end=2001-04-01",
+  ])
+    assert.equal((await cancellations(query)).status, 400);
+  await history.cleanup();
+  await db.billingEvent.deleteMany({
+    where: { id: { in: extra.map((e) => e.id) } },
   });
   const paymentRead = (query: string) =>
     httpCall(
