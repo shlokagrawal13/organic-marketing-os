@@ -5,6 +5,7 @@ import {
   parsePaymentActivity,
   parseActivity,
   parseRenderActivity,
+  parsePublishedActivity,
   parsePublishingActivity,
   recentDays,
   utcDay,
@@ -30,6 +31,7 @@ const metrics = {
   "cancellation-activity": "Cancellations",
   "render-activity": "Render outcomes",
   "publishing-activity": "Publishing",
+  "published-activity": "Published content",
 } as const;
 type Metric = keyof typeof metrics;
 function chart(
@@ -64,6 +66,18 @@ function chart(
       rows: days.map(({ day, invoices, amount }) => ({
         day,
         values: [invoices, amount],
+      })),
+    };
+  }
+  if (metric === "published-activity") {
+    const { days, totals } = parsePublishedActivity(raw, range);
+    return {
+      headers: ["Items", "Revisions", "Confirmed"],
+      undatedAllTime: null,
+      distinctTotals: [totals.items, totals.revisions, totals.confirmations],
+      rows: days.map(({ day, items, revisions, confirmations }) => ({
+        day,
+        values: [items, revisions, confirmations],
       })),
     };
   }
@@ -196,6 +210,13 @@ export function PlatformActivity({
             </button>
           </form>
         </>
+      ) : metric === "published-activity" ? (
+        <p>
+          Confirmed attempts by UTC completion date. Items and revisions count
+          once per day and once across the full range, even after repeat
+          confirmations. Earlier revisions still count. Undated attempts are
+          excluded. Today is incomplete.
+        </p>
       ) : metric === "publishing-activity" ? (
         <>
           <p>
@@ -436,7 +457,8 @@ export function PlatformActivity({
                     </tr>
                   ))}
                 </tbody>
-                {(payments ||
+                {(result.distinctTotals ||
+                  payments ||
                   result.cohort ||
                   metric === "publishing-activity") && (
                   <tfoot>
@@ -444,9 +466,10 @@ export function PlatformActivity({
                       <th scope="row">Total</th>
                       {headers.map((header, i) => (
                         <td key={header}>
-                          {rows
-                            .reduce((sum, row) => sum + row.values[i], 0)
-                            .toLocaleString("en-US")}
+                          {(
+                            result.distinctTotals?.[i] ??
+                            rows.reduce((sum, row) => sum + row.values[i], 0)
+                          ).toLocaleString("en-US")}
                         </td>
                       ))}
                     </tr>

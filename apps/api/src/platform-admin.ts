@@ -21,6 +21,7 @@ import {
   paymentRange,
   parsePaymentActivity,
   type PaymentDay,
+  type PublishedCounts,
   type PublishingDay,
   activityDates,
   activityRange,
@@ -244,6 +245,34 @@ export class PlatformAdminService {
     const response = { readOnly: true, currency, days };
     parsePaymentActivity(response, query);
     return response;
+  }
+
+  async publishedActivity(raw: Record<string, unknown>) {
+    const { start, end } = parse(activityRange, raw);
+    // Keep valid historical revisions. Recompute distinct totals across the
+    // whole interval since the same item may appear on multiple days.
+    const rows = await this.db.$queryRaw<
+      (PublishedCounts & { day: string | null })[]
+    >`
+      SELECT to_char(a."completedAt"::date,'YYYY-MM-DD') AS day,
+        count(DISTINCT (a."organizationId",a."contentId"))::int AS items,
+        count(DISTINCT (a."organizationId",a."contentId",a."contentRevision"))::int AS revisions,
+        count(*)::int AS confirmations
+      FROM "PublicationAttempt" a
+      JOIN "PublicationIntent" i ON i.id=a."intentId"
+        AND i."organizationId"=a."organizationId" AND i."contentId"=a."contentId"
+        AND i."contentRevision"=a."contentRevision"
+      JOIN "ContentItem" c ON c.id=a."contentId" AND c."organizationId"=a."organizationId"
+      JOIN "SocialConnection" s ON s.id=a."connectionId" AND s."organizationId"=a."organizationId"
+      WHERE a.status='CONFIRMED' AND a."contentRevision" BETWEEN 1 AND c.revision
+        AND a."completedAt" >= ${start}::date AND a."completedAt" < ${end}::date+1
+      GROUP BY GROUPING SETS ((a."completedAt"::date),())`;
+    const counts = new Map(rows.map(({ day, ...values }) => [day, values]));
+    const days = activityDates({ start, end }).map((day) => ({
+      day,
+      ...(counts.get(day) ?? { items: 0, revisions: 0, confirmations: 0 }),
+    }));
+    return { readOnly: true, days, totals: counts.get(null) };
   }
 
   async publishingActivity(raw: Record<string, unknown>) {
@@ -881,6 +910,11 @@ export class PlatformAdminController {
   @Get("payment-activity")
   paymentActivity(@Query() query: Record<string, unknown>) {
     return this.service.paymentActivity(query);
+  }
+
+  @Get("published-activity")
+  publishedActivity(@Query() query: Record<string, unknown>) {
+    return this.service.publishedActivity(query);
   }
 
   @Get("publishing-activity")

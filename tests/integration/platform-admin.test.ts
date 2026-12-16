@@ -1,6 +1,9 @@
 import "../support/isolated";
 import { seedProviderActivity } from "../support/platform-providers";
-import { seedPublishingActivity } from "../support/platform-publishing";
+import {
+  seedPublishedActivity,
+  seedPublishingActivity,
+} from "../support/platform-publishing";
 import {
   seedCancellationHistory,
   seedPlatformInvoices,
@@ -235,6 +238,7 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
   });
 
   const protectedRoutes = [
+    "/platform/overview/published-activity?start=2016-02-01&end=2016-02-03",
     "/platform/overview/provider-activity?start=2011-02-01&end=2011-02-03",
     "/platform/overview/storage",
     "/platform/billing/subscriptions",
@@ -1279,6 +1283,43 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
     await publishing.cleanup();
   }
 
+  const published = await seedPublishedActivity(
+    orgPage3.id,
+    orgPage2.id,
+    tenantOwner.id,
+  );
+  try {
+    const readPublished = (query = "start=2016-02-01&end=2016-02-03") =>
+      httpCall(
+        apiRoot,
+        unverifiedAdmin.cookie,
+        "/platform/overview/published-activity?" + query,
+      );
+    const result = await readPublished();
+    assert.equal(result.status, 200);
+    assert.equal(result.cacheControl, "private, no-store");
+    const zero = { items: 0, revisions: 0, confirmations: 0 };
+    assert.deepEqual(result.json, {
+      readOnly: true,
+      days: [
+        { day: "2016-02-01", items: 1, revisions: 1, confirmations: 2 },
+        { day: "2016-02-02", ...zero },
+        { day: "2016-02-03", items: 2, revisions: 3, confirmations: 3 },
+      ],
+      totals: { items: 2, revisions: 3, confirmations: 5 },
+    });
+    assert.deepEqual(
+      (await readPublished("start=2016-02-02&end=2016-02-02")).json.totals,
+      zero,
+    );
+    for (const query of [
+      "start=2016-02-01&end=2016-02-03&organizationId=" + orgPage2.id,
+      "start=2016-01-01&end=2016-04-01",
+    ])
+      assert.equal((await readPublished(query)).status, 400);
+  } finally {
+    await published.cleanup();
+  }
   // Confirm all overview calls caused zero database mutations.
   assert.equal(
     await db.auditLog.count({ where: { organizationId: orgPage3.id } }),

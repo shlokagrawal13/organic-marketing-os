@@ -70,6 +70,8 @@ export async function seedPublishingActivity(
   });
   await db.publicationAttempt.createMany({ data: rows });
   return {
+    rows,
+    contentId: content.id,
     unknownId: rows[2].id,
     async cleanup() {
       await db.publicationAttempt.deleteMany({
@@ -77,6 +79,68 @@ export async function seedPublishingActivity(
       });
       await db.contentItem.delete({ where: { id: content.id } });
       await db.socialConnection.delete({ where: { id: connection.id } });
+    },
+  };
+}
+
+export async function seedPublishedActivity(
+  org: string,
+  other: string,
+  actor: string,
+) {
+  const a = await seedPublishingActivity(org, actor);
+  const b = await seedPublishingActivity(other, actor);
+  const first = new Date("2016-02-01T00:00:00Z");
+  const last = new Date("2016-02-03T23:59:59.999Z");
+  await db.contentItem.update({
+    where: { id: a.contentId },
+    data: { revision: 3 },
+  });
+  // Repeated confirmations for revision 1 span two days. Revision 2 is
+  // historical too. Attempt 4 (zero-based) deliberately mismatches its intent.
+  for (const [index, completedAt] of [
+    first,
+    first,
+    last,
+    last,
+    last,
+    null,
+    new Date("2016-02-04T00:00:00Z"),
+  ].entries()) {
+    const row = a.rows[index];
+    const contentRevision = index === 3 || index === 4 ? 2 : 1;
+    if (index === 3)
+      await db.publicationIntent.update({
+        where: { id: row.intentId },
+        data: { contentRevision },
+      });
+    await db.publicationAttempt.update({
+      where: { id: row.id },
+      data: { status: "CONFIRMED", completedAt, contentRevision },
+    });
+  }
+  await db.publicationAttempt.update({
+    where: { id: b.rows[0].id },
+    data: { status: "CONFIRMED", completedAt: last },
+  });
+  await db.publicationAttempt.update({
+    where: { id: b.rows[1].id },
+    data: {
+      status: "CONFIRMED",
+      completedAt: last,
+      connectionId: a.rows[0].connectionId,
+    },
+  });
+  await db.publicationAttempt.update({
+    where: { id: b.rows[2].id },
+    data: { status: "UNKNOWN", completedAt: first },
+  });
+  return {
+    unknownId: b.rows[2].id,
+    async cleanup() {
+      await db.publicationAttempt.delete({ where: { id: b.rows[1].id } });
+      await b.cleanup();
+      await a.cleanup();
     },
   };
 }

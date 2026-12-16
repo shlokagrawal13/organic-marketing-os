@@ -1,14 +1,14 @@
-## ADMIN-01N - 2026-12-16
+## ADMIN-01O - 2026-12-16
 
-Verified platform administrators can inspect text AI attempts and media jobs in Activity > Providers. Unknown outcomes and missing costs remain explicit. Only safe provider labels and aggregate results are returned.
+Verified platform admins can open Activity > Published content to compare distinct content items, revisions and confirmed attempts by UTC completion date. The full range counts each item and revision once across days.
 
-Prisma generation, production API and web builds, 34 focused unit and PGlite tests, one HTTP scenario, 18 browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/PLATFORM_ADMIN.md and docs/qa/admin01n-evidence.json.
+Prisma generation, production API and web builds, 35 focused unit and PGlite tests, one HTTP scenario, 19 browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/PLATFORM_ADMIN.md and docs/qa/admin01o-evidence.json.
 
-Match admin01n-final-ci-receipt.json to the published commit and source ZIP. After exact CI passes, check main and Antigravity ownership. Next add distinct published content analytics from confirmed attempts. Verify revision, workspace and retry semantics before counting.
+Match admin01o-final-ci-receipt.json to the published commit and source ZIP. After exact CI passes, check main and Antigravity ownership. Next add read-only plan change history to platform billing using applied subscription events. Keep missing history explicit and redact provider identifiers and payloads.
 
 Preserve Antigravity worktrees, applied migrations, private media, real services and credentials. CI uses disposable fixtures only. Live providers, device review, deployment and full acceptance remain open.
 
-ADMIN-01M closed at [fcc1942, run #403](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49841104593). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
+ADMIN-01N closed at [eb5f992, run #404](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49848644884). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
 
 ## EDITOR-01AQ completed
 
@@ -1189,7 +1189,8 @@ EDITOR-01K covers narration trim/padding, scene boundaries, silence, music loopi
 | EDITOR-01AS | completed_published_exact_ci_verified_package_receipt_paired | Timed Japanese captions and mapped/default glyphs | 64eb603 passed #363, all 41 steps and three jobs | ZIP and receipt paired | docs/qa/editor01as-evidence.json |
 | INTEGRATION-01F | completed_published_exact_ci_verified_package_receipt_paired | ADMIN-01B, CONTENT-01B and EDITOR-01AT | 8332a2b passed #367, 41 steps across three jobs | Final ZIP and receipt paired | docs/qa/integration01f-evidence.json |
 | ADMIN-01C | completed_published_exact_ci_verified_package_receipt_paired | Read-only Platform operations dashboard | beaa9f6 passed #368 across three jobs and 41 steps | Source ZIP and receipt paired | docs/qa/admin01c-evidence.json |
-| ADMIN-01N | awaiting_exact_ci | Provider activity | Recorded attempts, jobs and cost coverage | Match receipt and ZIP | docs/qa/admin01n-evidence.json |
+| ADMIN-01O | awaiting_exact_ci | Published content | Unique items and revisions | Match receipt and ZIP | docs/qa/admin01o-evidence.json |
+| ADMIN-01N | completed_published_exact_ci_verified_package_receipt_paired | Provider activity | Recorded attempts, jobs and cost coverage | Closed by run #404 | docs/qa/admin01n-evidence.json |
 | ADMIN-01M | completed_published_exact_ci_verified_package_receipt_paired | Platform storage | Recorded sizes by media type | Closed by run #403 | docs/qa/admin01m-evidence.json |
 | ADMIN-01L | completed_published_exact_ci_verified_package_receipt_paired | Subscription changes | Applied events and workspace churn | Closed by run #402 | docs/qa/admin01l-evidence.json |
 | ADMIN-01K | completed_published_exact_ci_verified_package_receipt_paired | Recorded payments | Currency-specific invoice totals | Closed by run #401 | docs/qa/admin01k-evidence.json |

@@ -1,7 +1,10 @@
 import { test, expect, type Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { seedProviderActivity } from "../support/platform-providers";
-import { seedPublishingActivity } from "../support/platform-publishing";
+import {
+  seedPublishedActivity,
+  seedPublishingActivity,
+} from "../support/platform-publishing";
 import {
   seedCancellationHistory,
   seedPlatformInvoices,
@@ -1577,5 +1580,54 @@ suite(
       page.getByText(/Platform access is unavailable/),
     ).toBeVisible();
     await expect(media).toHaveCount(0);
+  },
+);
+
+suite(
+  "published content deduplicates revisions across days and refreshes after confirmation",
+  async ({ page, fixture }) => {
+    const seed = await seedPublishedActivity(
+      fixture.org,
+      fixture.other,
+      platformId,
+    );
+    try {
+      await signIn(page, fixture.session);
+      await button(page, navName).click();
+      await button(page, "Activity").click();
+      await button(page, "Published content").press("Enter");
+      await page.getByLabel("From (UTC)").fill("2016-02-01");
+      await page.getByLabel("Through (UTC)").fill("2016-02-03");
+      await button(page, "Apply dates").click();
+      const table = page.getByRole("table", {
+        name: /Published content: 2016-02-01 to 2016-02-03/,
+      });
+      const total = table.getByRole("row", { name: /Total/ }).getByRole("cell");
+      await expect(total).toHaveText(["2", "3", "5"]);
+      await page.setViewportSize({ width: 320, height: 800 });
+      await db.publicationAttempt.update({
+        where: { id: seed.unknownId },
+        data: {
+          status: "CONFIRMED",
+          completedAt: new Date("2016-02-02T00:00Z"),
+        },
+      });
+      await button(page, "Refresh").click();
+      await expect(total).toHaveText(["2", "3", "6"]);
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBeLessThanOrEqual(320);
+      await db.user.update({
+        where: { id: platformId },
+        data: { verifiedAt: null },
+      });
+      await button(page, "Refresh").click();
+      await expect(
+        page.getByText(/Platform access is unavailable/),
+      ).toBeVisible();
+      await expect(table).toHaveCount(0);
+    } finally {
+      await seed.cleanup();
+    }
   },
 );

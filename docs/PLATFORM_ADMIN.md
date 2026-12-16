@@ -167,3 +167,9 @@ Each stored AIUsage record counts as one attempt on its creation date, including
 Media counts jobs created in the period by current outcome. Jobs still queued, submitting, pending or awaiting output processing count as in progress. Canceled and uncertain jobs are separate. Only actualCostUsd contributes to media costs. A job may have failed before submission. These counts cannot establish a vendor outage.
 
 A missing, negative or nonfinite cost makes the group total unknown. Recorded zero remains zero. Other text and media provider labels are grouped separately. No raw model, request ID, URL, error, configuration or tenant identifier is returned. Today is partial and status changes can revise historical counts.
+
+## ADMIN-01O distinct published content
+
+Verified platform admins can open Activity > Published content to compare distinct content items, revisions and confirmed attempts by UTC completion date. The full range counts each item and revision once across days. GET /api/platform/overview/published-activity returns private aggregate counts for 1 to 90 inclusive UTC days through today. Publishing retains its separate attempt creation date chart.
+
+Only confirmed attempts with a recorded completion time qualify. The attempt, intent, content and connection must share a workspace. The intent must agree with the content ID and revision. Positive historical revisions through the current revision count even after edits. A repeated confirmation increases the attempt count but does not add a new item or revision. Empty days have zero counts. Reconciliation can move a confirmation into the day it completed. These figures cannot establish current provider visibility or unique external posts.

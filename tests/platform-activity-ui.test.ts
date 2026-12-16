@@ -4,6 +4,7 @@ import {
   activityRange,
   parseCancellationActivity,
   parsePaymentActivity,
+  parsePublishedActivity,
   parsePublishingActivity,
   parseActivity,
   parseRenderActivity,
@@ -124,4 +125,25 @@ test("cancellation history requires a coherent cohort and complete dates", () =>
     assert.throws(() =>
       parseCancellationActivity({ ...body, ...invalid }, range),
     );
+});
+
+test("published items deduplicate across days and reject inconsistent range totals", () => {
+  const counts = { items: 1, revisions: 1, confirmations: 2 };
+  const data = {
+    readOnly: true,
+    days: [
+      { day: range.start, ...counts },
+      { day: range.end, ...counts },
+    ],
+    totals: { ...counts, confirmations: 4 },
+  };
+  assert.deepEqual(parsePublishedActivity(data, range), data);
+  for (const invalid of [
+    { totals: counts },
+    { totals: { items: 2, revisions: 1, confirmations: 4 } },
+    { totals: { items: 1, revisions: 3, confirmations: 4 } },
+    { days: data.days.slice().reverse() },
+    { organizationId: "private" },
+  ])
+    assert.throws(() => parsePublishedActivity({ ...data, ...invalid }, range));
 });

@@ -138,3 +138,43 @@ export function parseCancellationActivity(raw: unknown, range: ActivityRange) {
   validateDates(result.days, range);
   return result;
 }
+
+const publishedFields = {
+  items: count,
+  revisions: count,
+  confirmations: count,
+};
+const publishedCounts = z.strictObject(publishedFields);
+export type PublishedCounts = z.infer<typeof publishedCounts>;
+const publishedResponse = response.extend({
+  days: z
+    .array(z.strictObject({ day, ...publishedFields }))
+    .min(1)
+    .max(90),
+  totals: publishedCounts,
+});
+export function parsePublishedActivity(raw: unknown, range: ActivityRange) {
+  const result = publishedResponse.parse(raw);
+  const { days, totals } = result;
+  validateDates(days, range);
+  for (const row of [...days, totals]) {
+    if (
+      row.items > row.revisions ||
+      row.revisions > row.confirmations ||
+      (!row.items && row.confirmations)
+    )
+      throw Error("Inconsistent published counts");
+  }
+  for (const key of ["items", "revisions", "confirmations"] as const) {
+    const values = days.map((d) => d[key]);
+    const sum = values.reduce((a, b) => a + b, 0);
+    if (
+      !Number.isSafeInteger(sum) ||
+      totals[key] < Math.max(...values) ||
+      totals[key] > sum ||
+      (key === "confirmations" && totals[key] !== sum)
+    )
+      throw Error("Inconsistent published total");
+  }
+  return result;
+}
