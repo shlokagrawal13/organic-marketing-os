@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "taskId": "ADMIN-01P",
   "title": "Applied subscription plan history",
-  "status": "awaiting_exact_ci",
+  "status": "completed_published_exact_ci_verified_package_receipt_paired",
   "recordedLocalDate": "2026-12-17",
   "baseCommit": "2097713d30f953662bc118d40f2f6ded60c2260e",
   "scope": "Verified platform admins can open Plan history under Billing > Subscriptions. Applied updates show the first recorded plan, changes and gaps using current catalog names. Provider identifiers and payloads stay private.",
@@ -82,5 +82,20 @@
   ],
   "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01p-source.zip",
   "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01p-final-ci-receipt.json",
-  "nextAction": "Match admin01p-final-ci-receipt.json to the published commit and source ZIP. After exact CI passes, check main and Antigravity ownership. Next add read-only links from organization details to billing, credits and operations filtered to that organization. Verify scope resets and access loss."
+  "nextAction": "Closed by run #406 and paired receipt. Continue with ADMIN-01Q.",
+  "finalCommit": "f3a2f3076277e69f25cd518da2d904b4e91199b7",
+  "finalCi": {
+    "runId": 49883296686,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49883296686",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "jobsPassed": 3,
+    "testsPassed": {
+      "unit": 549,
+      "http": 94,
+      "browser": 113,
+      "recovery": 5
+    }
+  },
+  "sourcePackageSha256": "b7aee66e068beb5392eaa2f66c02064e46a70c826dfa30421aa9d3af1e731165"
 }

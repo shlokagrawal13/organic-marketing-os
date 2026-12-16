@@ -1706,3 +1706,113 @@ suite(
     }
   },
 );
+
+suite(
+  "organization shortcuts scope the first read, refresh and reset across platform views",
+  async ({ page, fixture }) => {
+    test.setTimeout(90000);
+    await signIn(page, fixture.session);
+    await button(page, navName).click();
+    const main = page.getByRole("main");
+    await page.getByLabel("From (UTC)").fill("2024-01-01");
+    const org = page.getByLabel("Organization ID", { exact: true });
+    for (const [action, tab, path, name, id] of [
+      [
+        "View billing",
+        "Billing",
+        "billing/subscriptions",
+        "North Studio",
+        fixture.org,
+      ],
+      [
+        "Review credits",
+        "Credit review",
+        "credits/reservations",
+        "South Studio",
+        fixture.other,
+      ],
+      [
+        "View text AI jobs",
+        "Jobs",
+        "operations/jobs",
+        "North Studio",
+        fixture.org,
+      ],
+      [
+        "View audit log",
+        "Audit log",
+        "operations/audit",
+        "South Studio",
+        fixture.other,
+      ],
+    ] as const) {
+      await button(page, "Organizations").click();
+      await main.getByRole("searchbox").fill(name);
+      await main
+        .getByRole("button", { name: new RegExp("^" + name) })
+        .press("Enter");
+      const group = main.getByRole("group", { name: "Records for " + name });
+      await expect(group.getByRole("button")).toHaveCount(4);
+      if (tab === "Billing") {
+        await page.setViewportSize({ width: 320, height: 800 });
+        expect(
+          await page.evaluate(() => document.documentElement.scrollWidth),
+        ).toBeLessThanOrEqual(320);
+        await page.screenshot({
+          path: "test-results/platform-organization-links.png",
+          fullPage: true,
+        });
+      }
+      const read = () =>
+        page.waitForResponse(
+          (r) => new URL(r.url()).pathname === "/api/platform/" + path,
+        );
+      for (const control of [action, "Refresh"]) {
+        const response = read();
+        await button(page, control).press("Enter");
+        const result = await response;
+        expect(result.status()).toBe(200);
+        expect(result.request().method()).toBe("GET");
+        const params = new URL(result.url()).searchParams;
+        expect(params.getAll("organizationId")).toEqual([id]);
+        expect(params.has("startDate")).toBe(false);
+        if (tab === "Jobs") expect(params.get("domain")).toBe("ai");
+        if (tab === "Credit review") expect(params.get("state")).toBe("REVIEW");
+        await expect(org).toHaveValue(id);
+        if (control === action) await expect(button(page, tab)).toBeFocused();
+      }
+      const reset = read();
+      await button(page, "Reset filters").click();
+      expect(
+        new URL((await reset).url()).searchParams.has("organizationId"),
+      ).toBe(false);
+      await expect(org).toHaveValue("");
+    }
+  },
+);
+suite(
+  "organization shortcut discards directory data when platform access is revoked",
+  async ({ page, fixture }) => {
+    await signIn(page, fixture.session);
+    await button(page, navName).click();
+    await button(page, "Organizations").click();
+    const main = page.getByRole("main");
+    await main.getByRole("searchbox").fill("North Studio");
+    await main.getByRole("button", { name: /^North Studio/ }).click();
+    await expect(button(page, "View audit log")).toBeVisible();
+    await db.user.update({
+      where: { id: platformId },
+      data: { verifiedAt: null },
+    });
+    const denied = page.waitForResponse(
+      (r) => r.url().includes(platform + "audit") && r.status() === 403,
+    );
+    await button(page, "View audit log").click();
+    await denied;
+    await expect(main.getByRole("alert")).toContainText(
+      "Platform access is unavailable",
+    );
+    await expect(main).not.toContainText("North Studio");
+    await expect(button(page, "Audit log")).toHaveCount(0);
+  },
+);

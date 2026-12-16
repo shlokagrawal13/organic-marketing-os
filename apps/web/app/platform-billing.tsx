@@ -20,14 +20,19 @@ const label = (status: string) =>
 const when = (time: string | null) => (time ? platformTime(time) : "Unknown");
 
 export function PlatformBilling({
+  initialOrganizationId,
   version,
   onDenied,
 }: {
+  initialOrganizationId: string;
   version: number;
   onDenied: () => void;
 }) {
   const [view, setView] = useState<BillingView>("subscriptions");
-  const [filters, set] = useState(billingDefaults);
+  const [filters, set] = useState({
+    ...billingDefaults,
+    organizationId: initialOrganizationId,
+  });
   const selector = useRef<HTMLSelectElement>(null);
   const invoices = view === "invoices";
   const { path, error } = billingPath(view, filters);

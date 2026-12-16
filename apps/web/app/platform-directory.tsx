@@ -31,7 +31,12 @@ const labels = {
   },
 };
 
+type OpenRecords = (
+  view: "billing" | "credit" | "jobs" | "audit",
+  organizationId: string,
+) => void;
 export function PlatformDirectory({
+  openRecords,
   initialFilter,
   kind,
   version,
@@ -39,6 +44,7 @@ export function PlatformDirectory({
 }: {
   kind: Directory;
   initialFilter: string;
+  openRecords: OpenRecords;
   version: number;
   onDenied: () => void;
 }) {
@@ -101,6 +107,7 @@ export function PlatformDirectory({
       >
         {(data, paging) => (
           <DirectoryRows
+            openRecords={openRecords}
             {...paging}
             data={data}
             kind={kind}
@@ -113,12 +120,14 @@ export function PlatformDirectory({
 }
 
 function DirectoryRows({
+  openRecords,
   data,
   kind,
   onDenied,
   ...paging
 }: Paging & {
   data: DirectoryPage;
+  openRecords: OpenRecords;
   kind: Directory;
   onDenied: () => void;
 }) {
@@ -196,7 +205,9 @@ function DirectoryRows({
                   onDenied={onDenied}
                   missing="Record unavailable. Refresh the directory to see current results."
                 >
-                  {(detail) => <RecordDetail detail={detail} />}
+                  {(detail) => (
+                    <RecordDetail detail={detail} openRecords={openRecords} />
+                  )}
                 </PlatformRead>
               </div>
             )}
@@ -221,7 +232,13 @@ function Facts({ values }: { values: Record<string, string | number> }) {
   );
 }
 
-function RecordDetail({ detail }: { detail: DirectoryDetail }) {
+function RecordDetail({
+  detail,
+  openRecords,
+}: {
+  detail: DirectoryDetail;
+  openRecords: OpenRecords;
+}) {
   if (detail.kind === "organizations") {
     const org = detail.data;
     const counts = org.counts;
@@ -252,6 +269,28 @@ function RecordDetail({ detail }: { detail: DirectoryDetail }) {
             "Pending invitations": org.pendingInvitationCount,
           }}
         />
+        <div
+          className={styles.counts}
+          role="group"
+          aria-label={"Records for " + org.name}
+        >
+          {(
+            [
+              ["billing", "View billing"],
+              ["credit", "Review credits"],
+              ["jobs", "View text AI jobs"],
+              ["audit", "View audit log"],
+            ] as const
+          ).map(([view, label]) => (
+            <button
+              key={view}
+              className={styles.link}
+              onClick={() => openRecords(view, org.id)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
         <h3>Members ({counts.members})</h3>
         {org.memberListTruncated && (
           <p>

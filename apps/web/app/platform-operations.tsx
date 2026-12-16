@@ -444,7 +444,8 @@ export default function PlatformOperations({
     directoryStatus = "",
   ) {
     setDirectoryFilter(directoryStatus);
-    if (section === "summary") tabs.current[view]?.focus();
+    if (section === "summary" || selection.organizationId)
+      tabs.current[view]?.focus();
     setFilters({ ...defaults, start, end, ...selection });
     setSection(view);
   }
@@ -496,14 +497,25 @@ export default function PlatformOperations({
       ) : section === "activity" ? (
         <PlatformActivity version={version} onDenied={onDenied} />
       ) : section === "billing" ? (
-        <PlatformBilling version={version} onDenied={onDenied} />
+        <PlatformBilling
+          initialOrganizationId={filters.organizationId}
+          version={version}
+          onDenied={onDenied}
+        />
       ) : section === "credit" ? (
-        <PlatformCreditReview version={version} onDenied={onDenied} />
+        <PlatformCreditReview
+          initialOrganizationId={filters.organizationId}
+          version={version}
+          onDenied={onDenied}
+        />
       ) : directory ? (
         <PlatformDirectory
           key={section}
           kind={section}
           initialFilter={directoryFilter}
+          openRecords={(view, organizationId) =>
+            show(view, { ...defaults, organizationId })
+          }
           version={version}
           onDenied={onDenied}
         />

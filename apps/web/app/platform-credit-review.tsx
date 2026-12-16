@@ -23,14 +23,19 @@ import {
 import styles from "./platform-operations.module.css";
 
 export function PlatformCreditReview({
+  initialOrganizationId,
   version,
   onDenied,
 }: {
+  initialOrganizationId: string;
   version: number;
   onDenied: () => void;
 }) {
   const [mode, setMode] = useState<CreditMode>("reservations");
-  const [filters, set] = useState(creditDefaults);
+  const [filters, set] = useState({
+    ...creditDefaults,
+    organizationId: initialOrganizationId,
+  });
   const { path, error } = creditQuery(mode, filters);
   const queue = mode === "reservations";
   const read = {

@@ -181,3 +181,11 @@ Verified platform admins can open Plan history under Billing > Subscriptions. Ap
 GET /api/platform/billing/plan-history requires organizationId and accepts take from 1 to 50 and an optional internal event cursor. The UI loads ten rows at a time across all dates. The newest observations come first. Only processed, applied subscription.upserted events count. Provider timestamps and tied event IDs follow the billing writer order. Status updates with unchanged plan IDs collapse. Cancellation events carry no plan and are omitted. A first observation does not establish a signup date.
 
 A missing catalog entry or inconsistent payload breaks the sequence. The next known plan starts a new sequence. No events means history is unavailable. Absent events cannot be detected. The current catalog names do not establish historical prices or upgrade direction.
+
+## ADMIN-01Q organization investigation shortcuts
+
+Verified platform admins can open billing, credit review, text AI jobs and audit records directly from organization details. Each view starts with the selected organization and all dates.
+
+Open Organizations and expand the target record. View billing opens current subscriptions. Review credits starts with reservations awaiting review. View text AI jobs starts with the text queue and allows changing queues. View audit log starts with all actors and actions. Each shortcut uses the ID of the loaded detail and moves keyboard focus to the destination tab.
+
+Refresh keeps the active filters. Reset filters removes the organization and returns to the view defaults across organizations. Opening another tab directly does not carry the organization with it. The shortcuts use existing guarded reads and grant no new permissions. Loss of platform access clears the panel.
