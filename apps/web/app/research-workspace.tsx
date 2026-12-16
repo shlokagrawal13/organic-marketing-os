@@ -28,10 +28,18 @@ import {
 } from "./research-explorer-filters";
 import { isAbortError } from "./research-intelligence-shared";
 import { ResearchCompetitorComparison } from "./research-competitor-comparison";
+import {
+  ResearchSearchPlanner,
+  createInitialPlannerState,
+  isPlannerDraftDirty,
+  loadSavedPlannerStateFromStorage,
+  type SearchPlannerWorkspaceState,
+} from "./research-search-planner";
 import { ResearchTrendReview } from "./research-trend-review";
 import styles from "./research-intelligence.module.css";
 
-type ResearchWorkspaceView = "EXPLORER" | "TRENDS" | "COMPETITORS";
+type ResearchWorkspaceView =
+  "EXPLORER" | "TRENDS" | "COMPETITORS" | "SEARCH_PLANNER";
 
 type ResearchRecord = ResearchRecordViewModel;
 type Draft = {
@@ -161,6 +169,9 @@ export default function ResearchWorkspace({
 }) {
   const [activeView, setActiveView] =
     useState<ResearchWorkspaceView>("EXPLORER");
+  const [plannerDraftsByBase, setPlannerDraftsByBase] = useState<
+    Record<string, SearchPlannerWorkspaceState>
+  >({});
   const [items, setItems] = useState<ResearchRecord[]>([]);
   const [selectedRecord, setSelected] = useState<ResearchRecord | null>(null);
   const [inspectedPreview, setInspectedPreview] = useState<{
@@ -219,13 +230,25 @@ export default function ResearchWorkspace({
     JSON.stringify(draft) !==
       JSON.stringify(creating || !selected ? emptyDraft : draftFrom(selected));
   const dirty = draftDirty || !!reviewNote || reviewAcknowledged;
+  const currentPlannerState =
+    plannerDraftsByBase[base] ?? createInitialPlannerState();
+  const plannerDirty = isPlannerDraftDirty(currentPlannerState);
+  const anyWorkspaceDirty = dirty || plannerDirty;
   const explorerScopeKey = buildExplorerScopeKey(base, appliedFilters);
   const explorerScopeRef = useRef(explorerScopeKey);
   explorerScopeRef.current = explorerScopeKey;
 
   useEffect(() => {
-    onDirtyChange(dirty);
-  }, [dirty, onDirtyChange]);
+    setPlannerDraftsByBase((current) =>
+      current[base]
+        ? current
+        : { ...current, [base]: loadSavedPlannerStateFromStorage(base) },
+    );
+  }, [base]);
+
+  useEffect(() => {
+    onDirtyChange(anyWorkspaceDirty);
+  }, [anyWorkspaceDirty, onDirtyChange]);
   useEffect(() => () => onDirtyChange(false), [onDirtyChange]);
   useEffect(() => {
     const refreshTime = () => setNow(Date.now());
@@ -762,10 +785,7 @@ export default function ResearchWorkspace({
         <button
           className="button"
           disabled={busy}
-          onClick={() => {
-            if (!discardAllowed()) return;
-            void load(selected?.id);
-          }}
+          onClick={() => void load(selected?.id)}
         >
           {dirty || conflict ? "Discard edits and reload" : "Reload research"}
         </button>
@@ -806,13 +826,26 @@ export default function ResearchWorkspace({
         >
           Competitor comparison
         </button>
+        <button
+          type="button"
+          className={`button ${styles.subNavButton}`}
+          aria-pressed={activeView === "SEARCH_PLANNER"}
+          onClick={() => setActiveView("SEARCH_PLANNER")}
+        >
+          Search &amp; answer planning
+        </button>
         {dirty && (
-          <span className={styles.warningBadge} role="status">
+          <span className={styles.warningBadge}>
             Unsaved edits preserved in Evidence explorer
           </span>
         )}
+        {plannerDirty && (
+          <span className={styles.warningBadge}>
+            Unsaved edits preserved in Search planner
+          </span>
+        )}
       </div>
-      {(activeView === "TRENDS" || activeView === "COMPETITORS") && (
+      {activeView !== "EXPLORER" && (
         <div className={styles.panelStack}>
           {previewRecord && (
             <ResearchReadOnlyPreviewCard
@@ -847,6 +880,22 @@ export default function ResearchWorkspace({
               }
             />
           )}
+          {activeView === "SEARCH_PLANNER" && (
+            <ResearchSearchPlanner
+              base={base}
+              explorerDirty={dirty}
+              plannerState={currentPlannerState}
+              onPlannerStateChange={(next) =>
+                setPlannerDraftsByBase((current) => ({
+                  ...current,
+                  [base]: next,
+                }))
+              }
+              onOpenRecord={(id, listedRevision) =>
+                void openRecordFromSubView(id, listedRevision)
+              }
+            />
+          )}
         </div>
       )}
       {activeView === "EXPLORER" && (
@@ -868,7 +917,7 @@ export default function ResearchWorkspace({
               onReset={resetExplorerFilters}
             />
             {loaded && explorerMeta && (
-              <p className={styles.subsetStatus} role="status">
+              <p className={styles.subsetStatus}>
                 {explorerMeta.hasMore
                   ? `Loaded ${items.length} matching records; older matching records remain unloaded.`
                   : explorerMeta.notice}

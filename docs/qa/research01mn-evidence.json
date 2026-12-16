@@ -1,0 +1,24 @@
+{
+  "taskIds": ["RESEARCH-01M", "RESEARCH-01N"],
+  "branch": "research-01m-n",
+  "baseBranch": "research-01k-l",
+  "commits": {
+    "RESEARCH-01M": "e99c8d9ec91e8b0588d6ecfd1d68c22815bb7c80"
+  },
+  "scope": {
+    "RESEARCH-01M": "Read-only /research/competitor-comparison endpoint and UI grouping authorized, reviewed COMPETITOR records by subject and contentTheme, explicitly separating factual provenance (source URL/label, observation date, summary) from analyst interpretation (positioning, opportunity, differentiation, assumptions), surfacing explicit missing fields, isolating non-comparable records, and never inventing engagement metrics.",
+    "RESEARCH-01N": "Read-only /research/search-planner endpoint and UI grouping reviewed SEARCH evidence into query/intent views, evidence-linked FAQ opportunities, SEO/answer outline checklist seeds, and workspace-isolated planning drafts (localStorage scoped per workspace plus cross-tab state preservation) without fabricating search volume, rankings, AI output, or auto-publish."
+  },
+  "verifiedLocalChecks": {
+    "prettierCheck": "npx prettier --check passed on all modified files",
+    "buildAndTypecheck": "npm run build and npx tsc -p apps/web/tsconfig.json --noEmit passed",
+    "unitTests": "node --import tsx --test across research-search-planner, research-competitors, research-trends, research-explorer, research, research-insight -> 27/27 passed",
+    "httpIntegrationTests": "run-worktree-http.mjs (PGlite + Redis + API) across research-search-planner, research-competitors, research-trends, research-explorer -> 4/4 passed",
+    "browserPlaywrightTests": "run-worktree-ui-playwright.mjs (Chrome) -> 15/15 passed across research-search-planner, research-competitors, research-trends, research-explorer, 5 non-worker research.spec.ts cases, and workspace-search",
+    "securityAudit": "npm audit --omit=dev -> 0 vulnerabilities"
+  },
+  "manualGatesRemaining": [
+    "Physical device verification and live screen reader testing (NVDA/JAWS/VoiceOver)",
+    "GitHub Actions CI checks (lint-test, unit-build, integration-ui) on push and Draft PR #2"
+  ]
+}
