@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "taskId": "DATA-01I",
+  "recordedAtUtc": "2026-12-16T12:56:00Z",
+  "scope": {
+    "title": "Protected workspace NDJSON export verification and cancellation",
+    "baseBranch": "data-01h",
+    "baseCommit": "e4c8c3314871d1755b5b40fa6d133676a166a8fa",
+    "branch": "data-01i",
+    "draft": true,
+    "changedFiles": [
+      "apps/web/app/ndjson-export-verifier.ts",
+      "apps/web/app/operations-workspace.tsx",
+      "tests/ndjson-export-verifier.test.ts",
+      "tests/ui/operations-export.spec.ts",
+      "tests/ui/operations-governance.spec.ts",
+      "docs/data-01i.md",
+      "docs/qa/data01i-evidence.json"
+    ]
+  },
+  "behavior": {
+    "workspaceManifestAndCounts": "Reuses StreamingSha256 and streamAndVerifyNdjsonResponse from DATA-01H to verify manifest.data.schemaVersion === 1, active workspace organizationId, valid createdAt, redacted tenant-scoped intermediate rows, and exact per-type counts in complete.data.counts including manifest: 1.",
+    "limitsAndTrailerIntegrity": "Preserves the 64 MiB payload cap, per-line 4 MiB cap, raw-byte SHA-256 verification before Blob creation, existing backend one-minute 429 cooldown, OWNER/ADMIN permissions, and server secret redaction invariants.",
+    "cancellationAndRecovery": "Aborts in-flight workspace exports on workspace switch, unmount, or 401/403 access denial; deduplicates rapid double clicks via exportingRef; sanitizes server Content-Disposition filenames via parseNdjsonDownloadFilename; revokes Blob object URLs; and presents accessible Retry workspace export recovery on 429, network drops, or corrupted files."
+  },
+  "local": {
+    "typecheck": true,
+    "prettierCheck": true,
+    "unitFocused": {
+      "files": [
+        "tests/ndjson-export-verifier.test.ts",
+        "tests/operations-governance-ui.test.ts",
+        "tests/data-governance.test.ts"
+      ],
+      "passed": 41,
+      "failed": 0,
+      "skipped": 0
+    },
+    "browserPlaywrightIsolated": {
+      "files": [
+        "tests/ui/operations.spec.ts",
+        "tests/ui/operations-export.spec.ts",
+        "tests/ui/operations-governance.spec.ts"
+      ],
+      "passed": 5,
+      "failed": 0,
+      "skipped": 0
+    },
+    "prismaGenerate": true,
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "diffCheck": true,
+    "productionAuditVulnerabilities": 0,
+    "totalAuditVulnerabilities": 0
+  },
+  "ciNote": "Exact Push and Pull Request CI run URLs for DATA-01I are recorded in the Draft PR description once completed.",
+  "limitations": [
+    "Checksums detect transfer corruption or tampering and do not authenticate the sender.",
+    "Local Windows Redis 3.0.504 causes BullMQ 5 render-worker heartbeats to expire past ~30s under long sequential multi-spec runs, so operations.spec.ts and the two governance/export specs were verified in back-to-back runs locally; GitHub Actions Linux CI runs Redis 7 natively.",
+    "Real screen-reader and physical assistive-device testing remain manual gates."
+  ]
+}
