@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
+import { seedPublishingActivity } from "../support/platform-publishing";
 import { seedPlatformInvoices } from "../support/platform-billing";
 import { actor, db } from "../support/http";
 import { resetFixtureRateBudget } from "../support/fixture-rate-budget";
@@ -512,6 +513,66 @@ suite(
     await expect(
       page.getByRole("table", { name: /New records: 2019-04-02/ }),
     ).toBeVisible();
+  },
+);
+
+suite(
+  "publishing activity separates uncertain attempts, updates totals and clears on denial",
+  async ({ page, fixture }) => {
+    const publishing = await seedPublishingActivity(fixture.org, platformId);
+    try {
+      await signIn(page, fixture.session);
+      await button(page, navName).click();
+      await button(page, "Activity").click();
+      await button(page, "Publishing").press("Enter");
+      await page.getByLabel("From (UTC)").fill("2016-01-01");
+      await page.getByLabel("Through (UTC)").fill("2016-01-03");
+      await button(page, "Apply dates").click();
+      const table = page.getByRole("table", {
+        name: /2016-01-01 to 2016-01-03/,
+      });
+      const total = table.getByRole("row", { name: /Total/ }).getByRole("cell");
+      await expect(table.getByRole("columnheader")).toHaveText([
+        "Date",
+        "Confirmed",
+        "Rejected",
+        "Blocked",
+      ]);
+      await expect(total).toHaveText(["1", "1", "1"]);
+      await page.getByLabel("Publishing status").selectOption("pending");
+      await expect(table.getByRole("columnheader")).toHaveText([
+        "Date",
+        "Reserved",
+        "Submitting",
+        "Unknown",
+      ]);
+      await expect(
+        table.getByRole("row", { name: /2016-01-03/ }).getByRole("cell"),
+      ).toHaveText(["1", "0", "1"]);
+      await page.setViewportSize({ width: 320, height: 700 });
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBeLessThanOrEqual(320);
+      await db.publicationAttempt.update({
+        where: { id: publishing.unknownId },
+        data: { status: "CONFIRMED", completedAt: new Date() },
+      });
+      await button(page, "Refresh").click();
+      await expect(total).toHaveText(["1", "1", "0"]);
+      await page.getByLabel("Publishing status").selectOption("outcomes");
+      await expect(total).toHaveText(["2", "1", "1"]);
+      await db.user.update({
+        where: { id: platformId },
+        data: { verifiedAt: null },
+      });
+      await button(page, "Refresh").click();
+      await expect(
+        page.getByText(/Platform access is unavailable/),
+      ).toBeVisible();
+      await expect(table).toHaveCount(0);
+    } finally {
+      await publishing.cleanup();
+    }
   },
 );
 

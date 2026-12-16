@@ -10,6 +10,7 @@ import {
 } from "@nestjs/common";
 import { PlatformBillingController } from "./platform-billing";
 import {
+  type PublishingDay,
   activityDates,
   activityRange,
 } from "../../../packages/core/platform-activity";
@@ -52,6 +53,37 @@ function literalSearch(term: string) {
 @Injectable()
 export class PlatformAdminService {
   constructor(private db: Db) {}
+
+  async publishingActivity(raw: Record<string, unknown>) {
+    const { start, end } = parse(activityRange, raw);
+    // Match workspace analytics: reconciliation updates the original attempt.
+    // Scheduled intents without a recorded attempt are outside this count.
+    const rows = await this.db.$queryRaw<PublishingDay[]>`
+      SELECT to_char("createdAt"::date,'YYYY-MM-DD') AS day,
+        (count(*) FILTER (WHERE status='CONFIRMED'))::int AS confirmed,
+        (count(*) FILTER (WHERE status='REJECTED'))::int AS rejected,
+        (count(*) FILTER (WHERE status='BLOCKED'))::int AS blocked,
+        (count(*) FILTER (WHERE status='RESERVED'))::int AS reserved,
+        (count(*) FILTER (WHERE status='SUBMITTING'))::int AS submitting,
+        (count(*) FILTER (WHERE status='UNKNOWN'))::int AS unknown
+      FROM "PublicationAttempt"
+      WHERE "createdAt" >= ${start}::date AND "createdAt" < ${end}::date + 1
+      GROUP BY 1`;
+    const byDate = new Map(rows.map((row) => [row.day, row]));
+    const days = activityDates({ start, end }).map(
+      (day) =>
+        byDate.get(day) ?? {
+          day,
+          confirmed: 0,
+          rejected: 0,
+          blocked: 0,
+          reserved: 0,
+          submitting: 0,
+          unknown: 0,
+        },
+    );
+    return { readOnly: true, days };
+  }
 
   async renderActivity(raw: Record<string, unknown>) {
     const { start, end } = parse(activityRange, raw);
@@ -638,6 +670,11 @@ export class PlatformAdminService {
 @UseGuards(PlatformGuard)
 export class PlatformAdminController {
   constructor(private service: PlatformAdminService) {}
+
+  @Get("publishing-activity")
+  publishingActivity(@Query() query: Record<string, unknown>) {
+    return this.service.publishingActivity(query);
+  }
 
   @Get("render-activity")
   renderActivity(@Query() query: Record<string, unknown>) {

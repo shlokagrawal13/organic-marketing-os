@@ -67,3 +67,22 @@ export function parseRenderActivity(raw: unknown, range: ActivityRange) {
   validateDates(result.days, range);
   return result;
 }
+
+const publishingDay = z.strictObject({
+  day,
+  confirmed: count,
+  rejected: count,
+  blocked: count,
+  reserved: count,
+  submitting: count,
+  unknown: count,
+});
+export type PublishingDay = z.infer<typeof publishingDay>;
+const publishingResponse = response.extend({
+  days: z.array(publishingDay).min(1).max(90),
+});
+export function parsePublishingActivity(raw: unknown, range: ActivityRange) {
+  const { days } = publishingResponse.parse(raw);
+  validateDates(days, range);
+  return days;
+}

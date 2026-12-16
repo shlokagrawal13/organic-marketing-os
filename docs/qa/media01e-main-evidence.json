@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "taskId": "MEDIA-01E",
   "title": "Provider response cancellation and PR reconciliation",
-  "status": "awaiting_exact_ci",
+  "status": "completed_published_exact_ci_verified_package_receipt_paired",
   "recordedLocalDate": "2026-12-16",
   "baseCommit": "01bc121004259eb2c3935c6b02ea127e34efee0a",
   "scope": "PR #12 adds exact cancellation checks for oversized declared and streamed media responses. PRs #3 through #11 were checked against main and their reviewed integrations. The provider runtime is unchanged.",
@@ -157,5 +157,20 @@
   ],
   "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-media01e-main-source.zip",
   "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media01e-main-final-ci-receipt.json",
-  "nextAction": "Match media01e-main-final-ci-receipt.json to the published commit and source ZIP. After exact CI passes, check PRs #3-12 against the external receipt and resume ADMIN-01J. Check main and Antigravity ownership. Next add daily publishing outcomes from recorded publication attempts. Review retry and unknown-result semantics before grouping dates."
+  "nextAction": "Closed by run #386 and paired receipt. Continue with ADMIN-01J.",
+  "finalCommit": "ef8e6abc7efbdcdb6876db0525cffb284fc11af1",
+  "finalCi": {
+    "runId": 49796834026,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49796834026",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "jobsPassed": 3,
+    "testsPassed": {
+      "unit": 522,
+      "http": 89,
+      "browser": 103,
+      "recovery": 5
+    }
+  },
+  "sourcePackageSha256": "96cd0d8360ea034526ef408974df52b70d2f1be8d9fdcdad3351fa661c3ca7aa"
 }

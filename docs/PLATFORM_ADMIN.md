@@ -127,3 +127,9 @@ GET /api/platform/overview/activity requires start and end as inclusive YYYY-MM-
 Verified platform administrators can select Render outcomes in Activity to compare succeeded, failed and canceled jobs by UTC completion day. The chart preserves the selected dates and lists jobs missing completion times separately. Each stored job contributes once. A failed job followed by a successful retry contributes one failure and one success, even when both belong to the same content item. Queued and running jobs are excluded.
 
 GET /api/platform/overview/render-activity accepts the same 1 to 90 inclusive UTC days as activity. The undatedAllTime count covers all stored terminal jobs with no completion time, regardless of the selected dates. The chart never substitutes creation time. Deleted jobs can change historical counts.
+
+## ADMIN-01J publishing activity
+
+Verified platform admins can open Activity and select Publishing to see current attempt statuses by UTC creation day. Outcomes and unresolved attempts have separate charts and range totals. Outcomes show confirmed, rejected and blocked attempts. Unresolved attempts show reserved, submitting and unknown. Unknown means a post may already exist. This view never dispatches or retries an upload.
+
+GET /api/platform/overview/publishing-activity accepts the existing inclusive 1 to 90 day range. Like workspace analytics, each stored PublicationAttempt counts once by createdAt. A later confirmation replaces the unknown status on the original day. A retry with a new attempt counts separately. Schedules without attempts do not count. A confirmation does not establish public visibility or a unique content count.

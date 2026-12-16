@@ -3,18 +3,40 @@ import {
   activityRange,
   parseActivity,
   parseRenderActivity,
+  parsePublishingActivity,
   recentDays,
   utcDay,
 } from "../../../packages/core/platform-activity";
 import { PlatformRead } from "./platform-read";
 import styles from "./platform-operations.module.css";
 
+const metrics = {
+  activity: "New records",
+  "render-activity": "Render outcomes",
+  "publishing-activity": "Publishing",
+} as const;
+type Metric = keyof typeof metrics;
 function chart(
   raw: unknown,
   range: Parameters<typeof parseActivity>[1],
-  renders: boolean,
+  metric: Metric,
 ) {
-  if (renders) {
+  if (metric === "publishing-activity") {
+    const days = parsePublishingActivity(raw, range);
+    return {
+      headers: ["Confirmed", "Rejected", "Blocked"],
+      undatedAllTime: null,
+      rows: days.map(({ day, confirmed, rejected, blocked }) => ({
+        day,
+        values: [confirmed, rejected, blocked],
+      })),
+      pending: days.map(({ day, reserved, submitting, unknown }) => ({
+        day,
+        values: [reserved, submitting, unknown],
+      })),
+    };
+  }
+  if (metric === "render-activity") {
     const { days, undatedAllTime } = parseRenderActivity(raw, range);
     return {
       headers: ["Succeeded", "Failed", "Canceled"],
@@ -43,7 +65,8 @@ export function PlatformActivity({
   version: number;
   onDenied: () => void;
 }) {
-  const [renders, setRenders] = useState(false);
+  const [metric, setMetric] = useState<Metric>("activity");
+  const [pending, showPending] = useState(false);
   const [range, apply] = useState(() => recentDays(7));
   const [draft, setDraft] = useState(range);
   const [error, setError] = useState("");
@@ -61,22 +84,43 @@ export function PlatformActivity({
       <h2 id="daily-activity">Daily activity</h2>
 
       <div role="group" aria-label="Activity metric" className={styles.tabs}>
-        <button
-          type="button"
-          aria-pressed={!renders}
-          onClick={() => setRenders(false)}
-        >
-          New records
-        </button>
-        <button
-          type="button"
-          aria-pressed={renders}
-          onClick={() => setRenders(true)}
-        >
-          Render outcomes
-        </button>
+        {(Object.keys(metrics) as Metric[]).map((key) => (
+          <button
+            key={key}
+            type="button"
+            aria-pressed={metric === key}
+            onClick={() => setMetric(key)}
+          >
+            {metrics[key]}
+          </button>
+        ))}
       </div>
-      {renders ? (
+      {metric === "publishing-activity" ? (
+        <>
+          <p>
+            Current status by the UTC day each attempt was created. A new
+            attempt counts separately. Checking an unknown result updates the
+            same attempt. Today is incomplete.
+          </p>
+          <div className={styles.filters}>
+            <label>
+              Publishing status
+              <select
+                value={pending ? "pending" : "outcomes"}
+                onChange={(e) => showPending(e.target.value === "pending")}
+              >
+                <option value="outcomes">Outcomes</option>
+                <option value="pending">Unresolved attempts</option>
+              </select>
+            </label>
+          </div>
+          <p>
+            {pending
+              ? "Unknown means the provider result is uncertain. A post may already exist."
+              : "Confirmed counts attempts with a recorded confirmation. Rejected and blocked attempts are shown separately."}
+          </p>
+        </>
+      ) : metric === "render-activity" ? (
         <p>
           Finished render jobs by completion date. Each retry counts separately.
           Queued and running jobs are excluded. Today is incomplete.
@@ -126,15 +170,17 @@ export function PlatformActivity({
       {error && <p role="alert">{error}</p>}
       <PlatformRead
         key={version}
-        path={
-          (renders
-            ? "/platform/overview/render-activity?"
-            : "/platform/overview/activity?") + new URLSearchParams(range)
-        }
-        parse={(raw) => chart(raw, range, renders)}
+        path={"/platform/overview/" + metric + "?" + new URLSearchParams(range)}
+        parse={(raw) => chart(raw, range, metric)}
         onDenied={onDenied}
       >
-        {({ rows, headers, undatedAllTime }) => {
+        {(result) => {
+          const unresolved = pending && result.pending;
+          const rows = unresolved || result.rows;
+          const headers = unresolved
+            ? ["Reserved", "Submitting", "Unknown"]
+            : result.headers;
+          const { undatedAllTime } = result;
           const max = Math.max(1, ...rows.flatMap((row) => row.values));
           return (
             <>
@@ -146,8 +192,13 @@ export function PlatformActivity({
               )}
               <table className={styles.activity}>
                 <caption>
-                  {renders ? "Render outcomes" : "New records"}: {range.start}{" "}
-                  to {range.end} (UTC). Bars share one scale across all columns.
+                  {metric === "publishing-activity"
+                    ? unresolved
+                      ? "Unresolved attempts"
+                      : "Publishing outcomes"
+                    : metrics[metric]}
+                  : {range.start} to {range.end} (UTC). Bars share one scale
+                  across all columns.
                 </caption>
                 <thead>
                   <tr>
@@ -177,6 +228,20 @@ export function PlatformActivity({
                     </tr>
                   ))}
                 </tbody>
+                {metric === "publishing-activity" && (
+                  <tfoot>
+                    <tr>
+                      <th scope="row">Total</th>
+                      {headers.map((header, i) => (
+                        <td key={header}>
+                          {rows
+                            .reduce((sum, row) => sum + row.values[i], 0)
+                            .toLocaleString("en-US")}
+                        </td>
+                      ))}
+                    </tr>
+                  </tfoot>
+                )}
               </table>
             </>
           );

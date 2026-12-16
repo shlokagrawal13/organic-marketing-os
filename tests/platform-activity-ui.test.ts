@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   activityRange,
+  parsePublishingActivity,
   parseActivity,
   parseRenderActivity,
   recentDays,
@@ -50,4 +51,28 @@ test("render counts require complete days and a separate undated total", () => {
     { days: [first, { ...end, outputKey: "private" }] },
   ])
     assert.throws(() => parseRenderActivity({ ...response, ...bad }, range));
+});
+
+test("publishing series reject missing statuses, private fields and invalid day sequences", () => {
+  const first = {
+    day: range.start,
+    confirmed: 2,
+    rejected: 1,
+    blocked: 0,
+    reserved: 1,
+    submitting: 0,
+    unknown: 1,
+  };
+  const last = { ...first, day: range.end };
+  const read = (days: unknown[]) =>
+    parsePublishingActivity({ readOnly: true, days }, range);
+  assert.deepEqual(read([first, last]), [first, last]);
+  for (const bad of [
+    first,
+    { ...last, unknown: undefined },
+    { ...last, confirmed: -1 },
+    { ...last, blocked: 0.5 },
+    { ...last, providerPostId: "secret" },
+  ])
+    assert.throws(() => read([first, bad]));
 });

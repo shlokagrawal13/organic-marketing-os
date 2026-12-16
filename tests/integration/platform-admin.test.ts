@@ -1,4 +1,5 @@
 import "../support/isolated";
+import { seedPublishingActivity } from "../support/platform-publishing";
 import { seedPlatformInvoices } from "../support/platform-billing";
 import { billingPage } from "../../packages/core/platform-billing";
 import { test, after } from "node:test";
@@ -232,6 +233,7 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
   const protectedRoutes = [
     "/platform/billing/subscriptions",
     "/platform/billing/invoices",
+    "/platform/overview/publishing-activity?start=2016-01-01&end=2016-01-03",
     "/platform/overview/render-activity?start=2018-01-01&end=2018-01-03",
     "/platform/overview/activity?start=2018-01-01&end=2018-01-03",
     "/platform/overview/summary",
@@ -961,6 +963,64 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
     (await renderRead("start=2018-01-01&end=2018-04-01")).status,
     400,
   );
+
+  const publishing = await seedPublishingActivity(orgPage3.id, tenantOwner.id);
+  try {
+    const readPublishing = (query = "start=2016-01-01&end=2016-01-03") =>
+      httpCall(
+        apiRoot,
+        unverifiedAdmin.cookie,
+        "/platform/overview/publishing-activity?" + query,
+      );
+    const results = await readPublishing();
+    assert.equal(results.status, 200);
+    assert.equal(results.cacheControl, "private, no-store");
+    const days = [
+      {
+        day: "2016-01-01",
+        confirmed: 1,
+        rejected: 1,
+        blocked: 0,
+        reserved: 0,
+        submitting: 1,
+        unknown: 0,
+      },
+      {
+        day: "2016-01-02",
+        confirmed: 0,
+        rejected: 0,
+        blocked: 0,
+        reserved: 0,
+        submitting: 0,
+        unknown: 0,
+      },
+      {
+        day: "2016-01-03",
+        confirmed: 0,
+        rejected: 0,
+        blocked: 1,
+        reserved: 1,
+        submitting: 0,
+        unknown: 1,
+      },
+    ];
+    assert.deepEqual(results.json, { readOnly: true, days });
+    await db.publicationAttempt.update({
+      where: { id: publishing.unknownId },
+      data: { status: "CONFIRMED", completedAt: new Date("2016-01-09T00:00Z") },
+    });
+    assert.deepEqual((await readPublishing()).json, {
+      readOnly: true,
+      days: [days[0], days[1], { ...days[2], confirmed: 1, unknown: 0 }],
+    });
+    for (const query of [
+      "start=2016-01-01&end=2016-04-01",
+      "start=2016-01-01&end=2016-01-03&organizationId=" + orgPage3.id,
+    ])
+      assert.equal((await readPublishing(query)).status, 400);
+  } finally {
+    await publishing.cleanup();
+  }
 
   // Confirm all overview calls caused zero database mutations.
   assert.equal(
