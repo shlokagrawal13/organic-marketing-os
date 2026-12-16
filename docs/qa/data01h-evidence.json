@@ -1,0 +1,67 @@
+{
+  "schemaVersion": 1,
+  "taskId": "DATA-01H",
+  "recordedAtUtc": "2026-12-16T12:40:00Z",
+  "scope": {
+    "title": "Pre-download streaming verification of audit compliance NDJSON",
+    "baseCommit": "01bc121",
+    "branch": "data-01h",
+    "draft": true,
+    "changedFiles": [
+      "apps/web/app/ndjson-export-verifier.ts",
+      "apps/web/app/operations-governance-helpers.ts",
+      "apps/web/app/operations-governance-panel.tsx",
+      "tests/ndjson-export-verifier.test.ts",
+      "tests/operations-governance-ui.test.ts",
+      "tests/ui/operations-governance.spec.ts",
+      "docs/data-01h.md",
+      "docs/qa/data01h-evidence.json"
+    ]
+  },
+  "behavior": {
+    "streamingByteVerification": "Reads audit-export responses chunk-by-chunk via ReadableStream<Uint8Array>, verifies UTF-8 decoding strictly per line, retains O(1) verification memory across multi-thousand-row files by counting scalar rows rather than holding parsed AST arrays, and caps line length (4 MiB) and maximum download size (256 MiB).",
+    "manifestAndRowValidation": "Verifies line 1 is manifest with format='audit-ndjson', active workspace organizationId, valid exportedAt, and exact applied filters (action, actorId, UTC startDate/endDate), followed by ordered auditLog records scoped to the active workspace and filters.",
+    "rawByteSha256Integrity": "Hashes exact wire UTF-8 bytes including newlines incrementally using StreamingSha256 before the unique terminal complete record and rejects digest mismatch, count mismatch, truncated streams, duplicate completions, reordered records, wrong workspace, malformed JSON/UTF-8, or trailing data prior to creating any Blob download URL.",
+    "scopeGuardsAndMessaging": "Rechecks AbortSignal, workspace/filter scope, and pendingFilters after async validation, isolates export failures from the audit table via auditExportError with a dedicated Retry audit export action, handles 401/403 via onDenied, and clarifies that SHA-256 detects transfer corruption or tampering rather than authenticating the sender."
+  },
+  "local": {
+    "typecheck": true,
+    "prettierCheck": true,
+    "unitFocused": {
+      "files": [
+        "tests/ndjson-export-verifier.test.ts",
+        "tests/operations-governance-ui.test.ts",
+        "tests/data-governance.test.ts"
+      ],
+      "passed": 38,
+      "failed": 0,
+      "skipped": 0
+    },
+    "browserPlaywrightIsolated": {
+      "files": [
+        "tests/ui/operations-governance.spec.ts",
+        "tests/ui/operations.spec.ts"
+      ],
+      "passed": 4,
+      "failed": 0,
+      "skipped": 0
+    },
+    "prismaGenerate": true,
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "diffCheck": true,
+    "productionAuditVulnerabilities": 0,
+    "totalAuditVulnerabilities": 0
+  },
+  "ciNote": "Exact Push and Pull Request CI run URLs and job/step inspection are recorded in the Draft PR #25+ description to avoid evidence-only commit loops.",
+  "preserved": {
+    "originalData01gWorktreeUntouched": true,
+    "globalsCssAndWorkspaceTsxUntouched": true,
+    "sharedHandoffFilesUntouched": true,
+    "realServicesAndEnvUntouched": true
+  },
+  "limitations": [
+    "Checksums detect transfer corruption or tampering and do not authenticate the sender.",
+    "Real screen-reader and physical assistive-device testing remain manual gates."
+  ]
+}

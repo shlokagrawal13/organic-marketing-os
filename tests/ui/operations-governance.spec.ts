@@ -536,3 +536,172 @@ test("DATA-01G: light/dark contrast, 320px reflow, 200% zoom, forced-colors, and
   );
   expect(deniedAudit.status()).toBe(403);
 });
+
+test("DATA-01H: verified audit NDJSON handles Unicode and empty exports, rejects tampered/truncated/duplicate/wrong-workspace files before saving, cancels on scope edits, handles permission loss, and retries", async ({
+  page,
+}) => {
+  await resetFixtureRateBudget();
+  const org = await db.organization.create({
+    data: { name: `Audit Verify Org ${randomUUID().slice(0, 6)}` },
+  });
+  orgs.push(org.id);
+  const owner = await signInAs(page, org.id, "OWNER");
+
+  await db.auditLog.create({
+    data: {
+      organizationId: org.id,
+      actorId: owner.id,
+      action: "team.unicode",
+      entityId: "u-unicode",
+      detail: { greeting: "नमस्ते 🌍 日本語 — café" },
+    },
+  });
+
+  await openOperationsView(page);
+
+  const actionInput = page.getByLabel("Action filter");
+  const applyBtn = page.getByRole("button", { name: "Apply audit filters" });
+  const exportBtn = page.getByRole("button", { name: "Export audit NDJSON" });
+
+  // 1. Valid Unicode export passes integrity verification and explains non-authentication
+  await actionInput.fill("team.unicode");
+  await applyBtn.click();
+  await expect(page.getByText("Showing 1 of 1 audit event")).toBeVisible();
+
+  const [unicodeDownload] = await Promise.all([
+    page.waitForEvent("download"),
+    exportBtn.click(),
+  ]);
+  const unicodeBytes = readFileSync((await unicodeDownload.path())!, "utf8");
+  expect(unicodeBytes).toContain("नमस्ते 🌍 日本語 — café");
+  await expect(
+    page.getByText(/does not authenticate the sender/i),
+  ).toBeVisible();
+
+  // 2. Valid empty result export (0 rows)
+  await actionInput.fill("no.such.action");
+  await applyBtn.click();
+  await expect(page.getByText("Showing 0 of 0 audit events")).toBeVisible();
+  const [emptyDownload] = await Promise.all([
+    page.waitForEvent("download"),
+    exportBtn.click(),
+  ]);
+  const emptyLines = readFileSync((await emptyDownload.path())!, "utf8")
+    .trimEnd()
+    .split("\n");
+  expect(emptyLines).toHaveLength(2);
+  expect(JSON.parse(emptyLines[1]!).data.count).toBe(0);
+
+  // Restore populated filter for tamper checks
+  await actionInput.fill("team.unicode");
+  await applyBtn.click();
+  await expect(page.getByText("Showing 1 of 1 audit event")).toBeVisible();
+
+  let downloadCount = 0;
+  const onDownload = () => {
+    downloadCount += 1;
+  };
+  page.on("download", onDownload);
+
+  try {
+    // 3. Tampered digest -> no download URL/file created, table preserved, Retry works
+    await page.route("**/operations/audit-export**", async (route) => {
+      const response = await route.fetch();
+      const body = await response.text();
+      const mutated = body.replace(
+        /"sha256":"([a-f0-9]{64})"/i,
+        '"sha256":"0000000000000000000000000000000000000000000000000000000000000000"',
+      );
+      await route.fulfill({ response, body: mutated });
+    });
+
+    await exportBtn.click();
+    await expect(page.getByText(/SHA-256 mismatch/i)).toBeVisible();
+    await expect(
+      page.getByRole("table", { name: "Workspace audit log events" }),
+    ).toBeVisible();
+    expect(downloadCount).toBe(0);
+
+    // Retry cleanly succeeds once unrouted
+    await page.unroute("**/operations/audit-export**");
+    await page.getByRole("button", { name: "Retry audit export" }).click();
+    await expect.poll(() => downloadCount).toBe(1);
+    await expect(page.getByText(/1 event/i)).toBeVisible();
+
+    // 4. Truncated, duplicate completion, and wrong workspace are all rejected pre-download
+    const tamperPayloads: Array<{
+      label: string;
+      transform: (b: string) => string;
+    }> = [
+      {
+        label: "truncated",
+        transform: (b) => b.split("\n").slice(0, 2).join("\n") + "\n",
+      },
+      {
+        label: "duplicate completion",
+        transform: (b) => {
+          const lines = b.trimEnd().split("\n");
+          return `${lines[0]}\n${lines[1]}\n${lines[2]}\n${lines[2]}\n`;
+        },
+      },
+      {
+        label: "wrong workspace",
+        transform: (b) =>
+          b.replaceAll(org.id, "99999999-9999-4999-8999-999999999999"),
+      },
+    ];
+
+    for (const scenario of tamperPayloads) {
+      await page.route("**/operations/audit-export**", async (route) => {
+        const response = await route.fetch();
+        const body = await response.text();
+        await route.fulfill({
+          response,
+          body: scenario.transform(body),
+        });
+      });
+      await exportBtn.click();
+      await expect(
+        page.getByText(/Audit export rejected before saving:/i),
+        `Expected rejection banner for ${scenario.label}`,
+      ).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "Retry audit export" }),
+      ).toBeVisible();
+      expect(downloadCount).toBe(1);
+      await page.unroute("**/operations/audit-export**");
+    }
+
+    // 5. Editing filters mid-validation cancels pending download before saving
+    let releaseDelayedExport: (() => void) | null = null;
+    const exportDelay = new Promise<void>((resolve) => {
+      releaseDelayedExport = resolve;
+    });
+    await page.route("**/operations/audit-export**", async (route) => {
+      await exportDelay;
+      await route.continue();
+    });
+
+    await exportBtn.click();
+    await actionInput.fill("changed.while.verifying");
+    releaseDelayedExport?.();
+    await page.waitForTimeout(200);
+    await page.unroute("**/operations/audit-export**");
+    expect(downloadCount).toBe(1);
+
+    // 6. Permission loss during export closes workspace health cleanly
+    await actionInput.fill("team.unicode");
+    await applyBtn.click();
+    await db.membership.updateMany({
+      where: { userId: owner.id, organizationId: org.id },
+      data: { role: "EDITOR" },
+    });
+    await exportBtn.click();
+    await expect(
+      page.getByText("Workspace health access is unavailable."),
+    ).toBeVisible();
+    expect(downloadCount).toBe(1);
+  } finally {
+    page.off("download", onDownload);
+  }
+});

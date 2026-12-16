@@ -173,6 +173,35 @@ export function buildAuditQuery(params: {
   return encoded ? `?${encoded}` : "";
 }
 
+export function buildAuditExportExpectation(params: {
+  base: string;
+  action: string;
+  startDate: string;
+  endDate: string;
+}): {
+  organizationId: string;
+  filters: {
+    action?: string;
+    startDate?: string;
+    endDate?: string;
+  };
+} {
+  const organizationId = params.base.startsWith("/workspaces/")
+    ? params.base.slice("/workspaces/".length)
+    : params.base;
+  const action = params.action.trim();
+  const startDate = toAuditIsoBoundary(params.startDate, "start");
+  const endDate = toAuditIsoBoundary(params.endDate, "end");
+  return {
+    organizationId,
+    filters: {
+      ...(action ? { action } : {}),
+      ...(startDate ? { startDate } : {}),
+      ...(endDate ? { endDate } : {}),
+    },
+  };
+}
+
 export function buildAuditExportQuery(params: {
   action?: string;
   startDate?: string;
