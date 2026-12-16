@@ -692,6 +692,8 @@ test("DATA-01H: verified audit NDJSON handles Unicode and empty exports, rejects
     // 6. Permission loss during export closes workspace health cleanly
     await actionInput.fill("team.unicode");
     await applyBtn.click();
+    await expect(page.getByText("Showing 1 of 1 audit event")).toBeVisible();
+    await expect(exportBtn).toBeEnabled();
     await db.membership.updateMany({
       where: { userId: owner.id, organizationId: org.id },
       data: { role: "EDITOR" },
