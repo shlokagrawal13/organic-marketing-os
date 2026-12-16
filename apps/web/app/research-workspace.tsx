@@ -761,10 +761,7 @@ export default function ResearchWorkspace({
         <button
           className="button"
           disabled={busy}
-          onClick={() => {
-            if (!discardAllowed()) return;
-            void load(selected?.id);
-          }}
+          onClick={() => void load(selected?.id)}
         >
           {dirty || conflict ? "Discard edits and reload" : "Reload research"}
         </button>
@@ -798,7 +795,7 @@ export default function ResearchWorkspace({
           Trend review
         </button>
         {dirty && (
-          <span className={styles.warningBadge} role="status">
+          <span className={styles.warningBadge}>
             Unsaved edits preserved in Evidence explorer
           </span>
         )}
@@ -848,7 +845,7 @@ export default function ResearchWorkspace({
               onReset={resetExplorerFilters}
             />
             {loaded && explorerMeta && (
-              <p className={styles.subsetStatus} role="status">
+              <p className={styles.subsetStatus}>
                 {explorerMeta.hasMore
                   ? `Loaded ${items.length} matching records; older matching records remain unloaded.`
                   : explorerMeta.notice}

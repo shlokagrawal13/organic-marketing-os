@@ -157,10 +157,16 @@ test("RESEARCH-01K browser: filters and pages >100 equal-timestamp records, pres
     "Foreign Tenant Research Never Visible",
   );
 
+  await expect(page.locator(".research-workspace")).toHaveAttribute(
+    "aria-busy",
+    "false",
+  );
+
   // Load page 2 via keyboard Enter and confirm new rows load without duplicates
   const loadMoreBtn = recordsRegion.getByRole("button", {
     name: "Load more evidence",
   });
+  await expect(loadMoreBtn).toBeEnabled();
   await loadMoreBtn.focus();
   await page.keyboard.press("Enter");
   await expect(
