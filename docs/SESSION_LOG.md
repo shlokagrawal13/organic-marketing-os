@@ -1,3 +1,15 @@
+## ADMIN-01M - 2026-12-16
+
+Verified platform administrators can review retained media references, recorded bytes and missing sizes for seven groups under Platform operations > Storage. Physical bucket usage remains unverified.
+
+Prisma generation, production API and web builds, 32 focused unit and PGlite tests, one HTTP scenario, 17 browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/PLATFORM_ADMIN.md and docs/qa/admin01m-evidence.json.
+
+Match admin01m-final-ci-receipt.json to the published commit and source ZIP. After exact CI passes, check main and Antigravity ownership. Next review provider-level usage and failure reporting from stored AI and media jobs. Preserve unknown costs and avoid live calls.
+
+Preserve Antigravity worktrees, applied migrations, private media, real services and credentials. CI uses disposable fixtures only. Live providers, device review, deployment and full acceptance remain open.
+
+ADMIN-01L closed at [f7b6100, run #402](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49834178304). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
+
 ## ADMIN-01L - 2026-12-16
 
 Verified platform admins can see scheduled cancellations, withdrawals and ended subscriptions by UTC provider event date. The churn summary counts workspaces active at the start and canceled at the end, using known states from applied billing events.

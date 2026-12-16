@@ -8,6 +8,12 @@ import {
   Query,
   UseGuards,
 } from "@nestjs/common";
+import { z } from "zod";
+import {
+  storageReport,
+  storageKinds,
+  type StorageKind,
+} from "../../../packages/core/platform-storage";
 import { PlatformBillingController } from "./platform-billing";
 import {
   type CancellationDay,
@@ -57,6 +63,41 @@ function literalSearch(term: string) {
 @Injectable()
 export class PlatformAdminService {
   constructor(private db: Db) {}
+
+  async storage(raw: Record<string, unknown>) {
+    parse(z.strictObject({}), raw);
+    // Count references, never return keys. Render sidecars have no byte column.
+    // Once generated media is attached, the asset provides its size.
+    const rows = await this.db.$queryRaw<
+      {
+        kind: StorageKind;
+        references: number;
+        unknown: number;
+        bytes: string;
+      }[]
+    >`
+      WITH files(kind,size) AS (
+        SELECT CASE WHEN "archivedAt" IS NULL THEN 'assets' ELSE 'archived' END, bytes FROM "Asset"
+        UNION ALL SELECT 'cache',bytes FROM "RenderSegment"
+        UNION ALL SELECT 'staged',NULL FROM "MediaGeneration" WHERE "outputKey" IS NOT NULL AND "assetId" IS NULL
+        UNION ALL
+        SELECT file.kind,file.size FROM "RenderJob"
+        CROSS JOIN LATERAL (VALUES
+          ('renders',"outputKey","outputBytes"),
+          ('thumbnails',"thumbnailKey",NULL),
+          ('captions',"captionsKey",NULL)
+        ) AS file(kind,path,size) WHERE file.path IS NOT NULL
+      )
+      SELECT kind,count(*)::int AS "references",
+        (count(*) FILTER (WHERE size IS NULL OR size < 0))::int AS unknown,
+        coalesce(sum(size) FILTER (WHERE size >= 0),0)::text AS bytes
+      FROM files GROUP BY kind`;
+    const groups: Partial<Record<StorageKind, unknown>> = {};
+    for (const { kind, ...values } of rows) groups[kind] = values;
+    for (const kind of storageKinds)
+      groups[kind] ??= { references: 0, unknown: 0, bytes: "0" };
+    return storageReport.parse({ readOnly: true, groups });
+  }
 
   async cancellationActivity(raw: Record<string, unknown>) {
     const { start, end } = parse(activityRange, raw);
@@ -787,6 +828,11 @@ export class PlatformAdminService {
 @UseGuards(PlatformGuard)
 export class PlatformAdminController {
   constructor(private service: PlatformAdminService) {}
+
+  @Get("storage")
+  storage(@Query() query: Record<string, unknown>) {
+    return this.service.storage(query);
+  }
 
   @Get("cancellation-activity")
   cancellationActivity(@Query() query: Record<string, unknown>) {

@@ -464,3 +464,14 @@
     width: 26%;
   }
 }
+
+.activity.storage th,
+.activity.storage td {
+  overflow-wrap: anywhere;
+}
+.activity.storage th:nth-child(2) {
+  width: 15%;
+}
+.activity.storage th:last-child {
+  width: 32%;
+}

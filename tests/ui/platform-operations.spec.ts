@@ -1442,3 +1442,79 @@ suite(
     }
   },
 );
+
+suite(
+  "storage shows exact totals, refreshes retained records and clears on denial",
+  async ({ page, fixture }) => {
+    await signIn(page, fixture.session);
+    await button(page, navName).click();
+    await button(page, "Storage").press("Enter");
+    const table = page.getByRole("table", { name: /Retained media by type/ });
+    const cache = table
+      .getByRole("row", { name: /Scene cache/ })
+      .getByRole("cell");
+    await expect(cache).toHaveCount(3);
+    const initial = (await cache.allTextContents()).map((value) =>
+      BigInt(value.replaceAll(",", "").replace("Unknown", "0")),
+    );
+    const key = randomUUID();
+    await db.mediaGeneration.create({
+      data: {
+        organizationId: fixture.org,
+        actorId: platformId,
+        requestKey: randomUUID(),
+        requestHash: key,
+        request: {},
+        configuration: {},
+        outputKey: key + "-staged",
+        quotedCostUsd: 0,
+        quotedCredits: 1,
+      },
+    });
+    await db.renderSegment.create({
+      data: {
+        organizationId: fixture.org,
+        cacheKey: key,
+        objectKey: key,
+        bytes: 123456789,
+      },
+    });
+    await button(page, "Refresh").click();
+    await expect(cache).toHaveText([
+      (initial[0] + BigInt(1)).toLocaleString("en-US"),
+      initial[1].toLocaleString("en-US"),
+      (initial[2] + BigInt(123456789)).toLocaleString("en-US"),
+    ]);
+    await expect(
+      table
+        .getByRole("row", { name: /Staged media/ })
+        .getByRole("cell")
+        .last(),
+    ).toHaveText("Unknown");
+    await expect(table).not.toContainText(key);
+    await page.setViewportSize({ width: 320, height: 800 });
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(320);
+    await page.route(
+      "**/api/platform/overview/storage",
+      (route) =>
+        route.fulfill({ json: { readOnly: true, groups: { objectKey: key } } }),
+      { times: 1 },
+    );
+    await button(page, "Refresh").click();
+    await expect(page.getByText(/Could not load platform data/)).toBeVisible();
+    await expect(table).toHaveCount(0);
+    await button(page, "Retry").click();
+    await expect(table).toBeVisible();
+    await db.user.update({
+      where: { id: platformId },
+      data: { verifiedAt: null },
+    });
+    await button(page, "Refresh").click();
+    await expect(
+      page.getByText(/Platform access is unavailable/),
+    ).toBeVisible();
+    await expect(table).toHaveCount(0);
+  },
+);

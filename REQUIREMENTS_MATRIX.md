@@ -1,14 +1,14 @@
-## ADMIN-01L - 2026-12-16
+## ADMIN-01M - 2026-12-16
 
-Verified platform admins can see scheduled cancellations, withdrawals and ended subscriptions by UTC provider event date. The churn summary counts workspaces active at the start and canceled at the end, using known states from applied billing events.
+Verified platform administrators can review retained media references, recorded bytes and missing sizes for seven groups under Platform operations > Storage. Physical bucket usage remains unverified.
 
-Prisma generation, production API and web builds, 30 focused unit and PGlite tests, one HTTP scenario, 16 browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/PLATFORM_ADMIN.md and docs/qa/admin01l-evidence.json.
+Prisma generation, production API and web builds, 32 focused unit and PGlite tests, one HTTP scenario, 17 browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/PLATFORM_ADMIN.md and docs/qa/admin01m-evidence.json.
 
-Match admin01l-final-ci-receipt.json to the published commit and source ZIP. After exact CI passes, check main and Antigravity ownership. Next add platform storage analytics from retained media records. Keep recorded file sizes separate from actual bucket usage and flag missing sizes.
+Match admin01m-final-ci-receipt.json to the published commit and source ZIP. After exact CI passes, check main and Antigravity ownership. Next review provider-level usage and failure reporting from stored AI and media jobs. Preserve unknown costs and avoid live calls.
 
 Preserve Antigravity worktrees, applied migrations, private media, real services and credentials. CI uses disposable fixtures only. Live providers, device review, deployment and full acceptance remain open.
 
-ADMIN-01K closed at [5093b42, run #401](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49824754709). Attempt 1 had a file-level failure after all three platform operations cases passed. The application rerun on unchanged source passed. All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
+ADMIN-01L closed at [f7b6100, run #402](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49834178304). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
 
 ## EDITOR-01AP completed
 

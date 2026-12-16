@@ -149,3 +149,11 @@ Verified platform admins can see scheduled cancellations, withdrawals and ended 
 The query takes the last processed, applied subscription event before the range for each workspace and orders later changes by provider time and event ID. Scheduled counts a new period-end flag. Withdrawn counts a cleared flag while the subscription continues. Ended counts entry into CANCELED, including a cancellation delivered as a status update. Repeat states do not count. A cancellation or schedule without prior history and an unreadable state count as unclassified.
 
 The denominator includes workspaces with an ACTIVE opening state and known closing state. Only CANCELED at close counts in the numerator. Reactivation can remove a workspace from that numerator even when the daily table still includes an ending. An empty denominator displays unavailable. Trials and other non-active opening states are excluded from the cohort. Late events or missing history can change these metrics. They do not establish revenue churn, individual customer counts or historical MRR.
+
+## ADMIN-01M recorded storage
+
+Verified platform administrators can review retained media references, recorded bytes and missing sizes for seven groups under Platform operations > Storage. Physical bucket usage remains unverified. GET /api/platform/overview/storage takes no query parameters and returns private aggregates in a single SQL snapshot. It exposes no identifiers or storage keys.
+
+Active and archived assets and scene cache rows contribute recorded sizes. Render output references count whenever an output key remains, including on failed jobs. An output size with no key is ignored. Thumbnail, caption and unattached staged generation references lack a recorded size. Attached generated media counts through its asset. Null and negative sizes are unknown. A recorded zero remains zero. Exact byte sums travel as decimal strings.
+
+The view counts references without deduplicating physical objects. It does not read S3, calculate billing or estimate reclaimable space. It excludes untracked objects and historic object versions. Refresh repeats the guarded read.

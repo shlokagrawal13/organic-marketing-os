@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "taskId": "ADMIN-01L",
   "title": "Subscription cancellations and workspace churn",
-  "status": "awaiting_exact_ci",
+  "status": "completed_published_exact_ci_verified_package_receipt_paired",
   "recordedLocalDate": "2026-12-16",
   "baseCommit": "5093b420abca438571ac3c6736e26bf07581c993",
   "scope": "Verified platform admins can see scheduled cancellations, withdrawals and ended subscriptions by UTC provider event date. The churn summary counts workspaces active at the start and canceled at the end, using known states from applied billing events.",
@@ -26,7 +26,7 @@
       "npm run db:generate",
       "npm run build:api",
       "npm run build:web",
-      null,
+      "node --import tsx --test --test-concurrency=1 tests/platform-activity-ui.test.ts tests/platform-summary-ui.test.ts tests/platform-directory-ui.test.ts tests/platform-credit-review-ui.test.ts tests/platform-operations-ui.test.ts tests/platform-admin.test.ts tests/platform-billing-ui.test.ts tests/platform-operations.test.ts",
       "node scripts/verify-local.mjs --production-web --redis-port=6391 --smtp-port=1026 --skip-recovery --http-spec=platform-admin.test.ts --ui-spec=platform-operations.spec.ts",
       "npm run verify:upgrade",
       "npm audit --omit=dev --audit-level=moderate",
@@ -83,5 +83,20 @@
   ],
   "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01l-source.zip",
   "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01l-final-ci-receipt.json",
-  "nextAction": "Match admin01l-final-ci-receipt.json to the published commit and source ZIP. After exact CI passes, check main and Antigravity ownership. Next add platform storage analytics from retained media records. Keep recorded file sizes separate from actual bucket usage and flag missing sizes."
+  "nextAction": "Closed by run #402 and paired receipt. Continue with ADMIN-01M.",
+  "finalCommit": "f7b6100bd56612c7d131e501dd47aa16365fd285",
+  "finalCi": {
+    "runId": 49834178304,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49834178304",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "jobsPassed": 3,
+    "testsPassed": {
+      "unit": 543,
+      "http": 94,
+      "browser": 109,
+      "recovery": 5
+    }
+  },
+  "sourcePackageSha256": "ba2508f474656610d7c59ca3facb2a90992f6387f0f0767400ed4c8b3e3fb6c8"
 }

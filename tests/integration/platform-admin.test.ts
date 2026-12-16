@@ -234,6 +234,7 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
   });
 
   const protectedRoutes = [
+    "/platform/overview/storage",
     "/platform/billing/subscriptions",
     "/platform/billing/invoices",
     "/platform/overview/cancellation-activity?start=2001-02-01&end=2001-02-03",
@@ -1070,6 +1071,86 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
     400,
   );
 
+  const storage = (suffix = "") =>
+    httpCall(
+      apiRoot,
+      unverifiedAdmin.cookie,
+      "/platform/overview/storage" + suffix,
+    );
+  assert.equal((await storage("?organizationId=" + orgPage1.id)).status, 400);
+  const beforeStorage = await storage();
+  assert.equal(beforeStorage.status, 200);
+  assert.equal(beforeStorage.cacheControl, "private, no-store");
+  const privateName = "private-" + randomUUID();
+  await db.asset.createMany({
+    data: [orgPage1.id, orgPage2.id, orgPage3.id].map((organizationId, i) => ({
+      organizationId,
+      createdBy: tenantOwner.id,
+      name: privateName,
+      kind: "IMAGE" as const,
+      mimeType: "image/png",
+      sha256: randomUUID(),
+      objectKey: privateName + i,
+      bytes: i === 2 ? 45 : 2100000000,
+      archivedAt: i === 2 ? new Date() : null,
+    })),
+  });
+  await db.renderSegment.create({
+    data: {
+      organizationId: orgPage1.id,
+      cacheKey: privateName,
+      objectKey: privateName,
+      bytes: 53,
+    },
+  });
+  await db.renderJob.createMany({
+    data: [
+      {
+        ...job("SUCCEEDED", null),
+        outputKey: privateName,
+        outputBytes: 12,
+        thumbnailKey: privateName + "thumb",
+        captionsKey: privateName + "srt",
+      },
+      { ...job("FAILED", null), outputKey: privateName + "missing" },
+      { ...job("FAILED", null), outputBytes: 900 },
+    ],
+  });
+  await db.mediaGeneration.create({
+    data: {
+      organizationId: orgPage2.id,
+      actorId: tenantOwner.id,
+      requestKey: randomUUID(),
+      requestHash: privateName,
+      request: {},
+      configuration: {},
+      outputKey: privateName,
+      quotedCostUsd: 0,
+      quotedCredits: 1,
+    },
+  });
+  const afterStorage = await storage();
+  assert.equal(afterStorage.status, 200);
+  const expected = structuredClone(beforeStorage.json.groups);
+  for (const [kind, references, unknown, bytes] of [
+    ["assets", 2, 0, 4200000000],
+    ["archived", 1, 0, 45],
+    ["renders", 2, 1, 12],
+    ["thumbnails", 1, 1, 0],
+    ["captions", 1, 1, 0],
+    ["cache", 1, 0, 53],
+    ["staged", 1, 1, 0],
+  ] as const) {
+    expected[kind].references += references;
+    expected[kind].unknown += unknown;
+    expected[kind].bytes = String(BigInt(expected[kind].bytes) + BigInt(bytes));
+  }
+  assert.deepEqual(afterStorage.json, { readOnly: true, groups: expected });
+  assert.ok(!afterStorage.raw.includes(privateName));
+  assert.doesNotMatch(
+    afterStorage.raw,
+    /organizationId|objectKey|outputKey|requestHash|actorId/,
+  );
   const publishing = await seedPublishingActivity(orgPage3.id, tenantOwner.id);
   try {
     const readPublishing = (query = "start=2016-01-01&end=2016-01-03") =>
