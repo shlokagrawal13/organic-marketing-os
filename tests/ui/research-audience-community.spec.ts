@@ -257,3 +257,117 @@ test("RESEARCH-01O browser: groups questions/objections/needs, links FAQ ideas, 
     "Workspace not found.",
   );
 });
+
+test("RESEARCH-01O regression: URL path handles, sensitive params, encoded PII, and credentials never reach Q&A UI while safe references and source counts persist", async ({
+  page,
+}) => {
+  test.setTimeout(90000);
+  const org = await db.organization.create({
+    data: { name: `Audience QA URL Scrub UI ${randomUUID().slice(0, 6)}` },
+  });
+  orgs.push(org.id);
+  const user = await openResearchAs(page, org.id, "OWNER");
+  const recentObs = new Date(Date.now() - 2 * 86400000);
+
+  for (const data of [
+    {
+      organizationId: org.id,
+      createdBy: user.id,
+      title: "Comparable URL Email Reference",
+      category: "COMMUNITY" as const,
+      temporalScope: "CURRENT" as const,
+      summary:
+        "Reference post https://example.org/profile/%40demo_user?token=dummy",
+      insight: {
+        kind: "COMMUNITY",
+        channelContext: "Community Q&A",
+        signal: "QUESTION",
+        topic: "Privacy URL projection",
+        observation: "How should sensitive URL parameters be hidden?",
+        proposedResponse: "Strip sensitive params before displaying links.",
+        assumptions: "UI privacy verification record.",
+      },
+      sourceUrl:
+        "https://example.org/post?email=demo@example.org&topic=privacy",
+      sourceLabel: "Forum post",
+      observedAt: recentObs,
+      market: "US",
+      language: "English",
+      authorizedSource: true,
+      reviewStatus: "ACCEPTED" as const,
+      reviewedAt: recentObs,
+      reviewedBy: user.id,
+      reviewNote: "Verified.",
+    },
+    {
+      organizationId: org.id,
+      createdBy: user.id,
+      title: "Unstructured Path Handle Entry",
+      category: "AUDIENCE" as const,
+      temporalScope: "CURRENT" as const,
+      summary: "Profile source link check.",
+      insight: null,
+      sourceUrl: "https://example.org/profile/@demo_user",
+      sourceLabel: "Community profile",
+      observedAt: recentObs,
+      market: "US",
+      language: "English",
+      authorizedSource: true,
+      reviewStatus: "ACCEPTED" as const,
+      reviewedAt: recentObs,
+      reviewedBy: user.id,
+      reviewNote: "Verified.",
+    },
+    {
+      organizationId: org.id,
+      createdBy: user.id,
+      title: "Isolated Token URL Entry",
+      category: "COMMUNITY" as const,
+      temporalScope: "CURRENT" as const,
+      summary: "Token param must never appear.",
+      insight: null,
+      sourceUrl:
+        "https://user:pass@example.org/post?token=dummy&email=demo%40example.org",
+      sourceLabel: null,
+      observedAt: recentObs,
+      market: "US",
+      language: "English",
+      authorizedSource: true,
+      reviewStatus: "UNREVIEWED" as const,
+    },
+  ]) {
+    await db.researchRecord.create({ data });
+  }
+
+  await page
+    .getByRole("button", { name: "Audience & community Q&A", exact: true })
+    .click();
+  const qaRegion = page.getByRole("region", {
+    name: "Audience and community Q&A",
+  });
+  await expect(qaRegion).toBeVisible();
+  await expect(qaRegion).toHaveAttribute("aria-busy", "false");
+
+  const domText = await qaRegion.innerText();
+  const anchorHrefs = await qaRegion
+    .locator("a[href]")
+    .evaluateAll((els) => els.map((el) => el.getAttribute("href") || ""));
+
+  for (const sensitive of [
+    "demo@example.org",
+    "demo%40example.org",
+    "@demo_user",
+    "token=dummy",
+    "user:pass",
+  ]) {
+    expect(domText.includes(sensitive)).toBe(false);
+    expect(anchorHrefs.some((href) => href.includes(sensitive))).toBe(false);
+  }
+
+  // Projected safe references must still render as clickable HTTPS links + preserve distinct source count
+  expect(anchorHrefs).toContain("https://example.org/post?topic=privacy");
+  expect(anchorHrefs).toContain("https://example.org/profile/redacted-handle");
+  expect(anchorHrefs).toContain("https://example.org/post");
+  await expect(qaRegion).toContainText("Distinct manual sources: 2");
+  await expect(qaRegion).toContainText("Scrubbed");
+});

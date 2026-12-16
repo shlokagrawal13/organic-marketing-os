@@ -58,6 +58,21 @@ function QaGroupList({
             </p>
           )}
           <p className={styles.metaText}>{group.suggestedFaqIdea}</p>
+          {group.evidenceRefs.length > 0 && (
+            <p className={styles.metaText}>
+              Sources:{" "}
+              {group.evidenceRefs.map((ref, idx) => (
+                <span key={`${ref.id}:src`}>
+                  {idx > 0 ? " · " : ""}
+                  <ResearchSourceReference
+                    sourceUrl={ref.sourceUrl}
+                    sourceLabel={ref.sourceLabel}
+                    fallback="Source missing"
+                  />
+                </span>
+              ))}
+            </p>
+          )}
           <div className={styles.filterActions}>
             {group.evidenceRefs.map((ref) => (
               <button

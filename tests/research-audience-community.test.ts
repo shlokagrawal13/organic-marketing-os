@@ -4,6 +4,8 @@ import type { EvaluableResearchRow } from "../packages/core/research-explorer";
 import {
   buildAudienceCommunityReport,
   researchAudienceCommunityQuerySchema,
+  scrubHttpsUrl,
+  scrubHttpsUrlDetailed,
   scrubPersonalDetails,
 } from "../packages/core/research-audience-community";
 
@@ -186,4 +188,97 @@ test("buildAudienceCommunityReport groups questions/objections/needs, keeps peop
   assert.equal(serialized.includes("secret-creator-uuid-1"), false);
   assert.equal(serialized.includes("secret-reviewer-uuid-1"), false);
   assert.ok(report.summary.redactedPersonalTokenCount >= 2);
+});
+
+test("scrubHttpsUrl projects privacy-safe URLs across path handles, sensitive params, encoded values, credentials, and fragments while preserving safe references and source-count semantics", () => {
+  assert.equal(
+    scrubHttpsUrl("https://example.org/post?email=demo@example.org"),
+    "https://example.org/post",
+  );
+  assert.equal(
+    scrubHttpsUrl("https://example.org/profile/@demo_user"),
+    "https://example.org/profile/redacted-handle",
+  );
+  assert.equal(
+    scrubHttpsUrl("https://example.org/post?token=dummy"),
+    "https://example.org/post",
+  );
+
+  // Encoded values, nested redirect URLs, credentials, safe params & benign anchors
+  assert.equal(
+    scrubHttpsUrl(
+      "https://user:pass@example.org/profile/%40demo_user?topic=pricing&email=demo%40example.org&api_key=k1#email=a@b.com",
+    ),
+    "https://example.org/profile/redacted-handle?topic=pricing",
+  );
+  assert.equal(
+    scrubHttpsUrl(
+      "https://example.org/u/alice%2540example.org/posts?next=https%3A%2F%2Fexample.org%2Fprofile%2F%40demo_user%3Ftoken%3Dabc#section-2",
+    ),
+    "https://example.org/u/redacted-email/posts?next=https%3A%2F%2Fexample.org%2Fprofile%2Fredacted-handle#section-2",
+  );
+  assert.equal(
+    scrubHttpsUrl("https://example.org/community-qa?topic=faq&page=2#m1"),
+    "https://example.org/community-qa?topic=faq&page=2#m1",
+  );
+  assert.equal(scrubHttpsUrl("http://example.org/insecure"), null);
+
+  const detailed = scrubHttpsUrlDetailed(
+    "https://user:pass@example.org/profile/@demo_user?token=dummy",
+  );
+  assert.equal(detailed.url, "https://example.org/profile/redacted-handle");
+  assert.ok(detailed.redactedCount >= 3);
+
+  const inlineScrubbed = scrubPersonalDetails(
+    "Compare https://example.org/post?email=demo@example.org and https://example.org/profile/@demo_user.",
+  );
+  assert.equal(inlineScrubbed.cleaned.includes("demo@example.org"), false);
+  assert.equal(inlineScrubbed.cleaned.includes("@demo_user"), false);
+  assert.equal(
+    inlineScrubbed.cleaned.includes("https://example.org/post"),
+    true,
+  );
+  assert.ok(inlineScrubbed.redactedCount >= 2);
+
+  // Source-count semantics: distinct safe references preserved, token-only differences deduplicated
+  const now = new Date("2026-12-16T12:00:00.000Z");
+  const report = buildAudienceCommunityReport({
+    filters: {
+      category: null,
+      signal: null,
+      topic: null,
+      market: null,
+      language: null,
+      observedFrom: null,
+      observedTo: null,
+    },
+    now,
+    totalWorkspaceRecords: 3,
+    totalCategoryRecords: 3,
+    totalSqlMatches: 3,
+    scanWindowTruncated: false,
+    rows: [
+      makeAcRow({
+        id: "src-1",
+        sourceUrl: "https://example.org/post?email=demo@example.org&topic=a",
+        sourceLabel: "Thread",
+      }),
+      makeAcRow({
+        id: "src-2",
+        sourceUrl: "https://example.org/post?token=dummy1&topic=b",
+        sourceLabel: "Thread",
+      }),
+      makeAcRow({
+        id: "src-3",
+        sourceUrl: "https://example.org/post?token=dummy2&topic=b",
+        sourceLabel: "Thread",
+      }),
+    ],
+  });
+  assert.equal(report.summary.distinctSourceCount, 2);
+  assert.equal(report.recurringQuestions[0]?.distinctSourceCount, 2);
+  const rawJson = JSON.stringify(report);
+  assert.equal(rawJson.includes("demo@example.org"), false);
+  assert.equal(rawJson.includes("token=dummy"), false);
+  assert.ok(report.summary.redactedPersonalTokenCount >= 3);
 });

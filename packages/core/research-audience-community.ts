@@ -112,37 +112,182 @@ export function buildAudienceCommunityQueryString(
   return qs ? `?${qs}` : "";
 }
 
-/**
- * Redacts personal contact identifiers (emails, phone numbers, social @handles)
- * and URL credentials before surfacing team-recorded insights in Q&A summaries.
- */
-export function scrubPersonalDetails(value: string): {
+const SENSITIVE_QUERY_KEYS = new Set([
+  "token",
+  "accesstoken",
+  "idtoken",
+  "refreshtoken",
+  "authtoken",
+  "auth",
+  "authorization",
+  "apikey",
+  "key",
+  "secret",
+  "clientsecret",
+  "password",
+  "passwd",
+  "pwd",
+  "pass",
+  "passphrase",
+  "session",
+  "sessionid",
+  "sid",
+  "jsessionid",
+  "phpsessid",
+  "sig",
+  "signature",
+  "hmac",
+  "code",
+  "otp",
+  "pin",
+  "jwt",
+  "bearer",
+  "cookie",
+  "cookies",
+  "credential",
+  "credentials",
+  "email",
+  "emailaddress",
+  "mail",
+  "mailto",
+  "e",
+  "phone",
+  "phonenumber",
+  "telephone",
+  "tel",
+  "mobile",
+  "cell",
+  "fax",
+  "contact",
+  "ssn",
+  "socialsecurity",
+  "taxid",
+  "tin",
+  "ein",
+  "dob",
+  "birthdate",
+  "address",
+  "street",
+  "postal",
+  "zip",
+  "zipcode",
+  "user",
+  "username",
+  "userid",
+  "useremail",
+  "handle",
+  "screenname",
+  "account",
+  "member",
+  "memberid",
+  "authorhandle",
+  "authoremail",
+  "replyto",
+  "assignee",
+  "owner",
+  "reviewer",
+  "actor",
+  "privatekey",
+  "webhook",
+  "utmemail",
+  "subscriber",
+  "subscriberid",
+  "recipient",
+  "to",
+  "from",
+  "cc",
+  "bcc",
+]);
+
+const SENSITIVE_KEY_PART_RE =
+  /(^|[_.-])(token|secret|password|passwd|pwd|auth|apikey|api_key|email|mail|phone|tel|mobile|handle|credential|session|sid|sig|signature|jwt|bearer|ssn|private)([_.-]|$)/i;
+
+function decodeUriLayers(raw: string, maxDepth = 3): string[] {
+  const layers = [raw];
+  let current = raw;
+  for (let i = 0; i < maxDepth; i += 1) {
+    try {
+      const next = decodeURIComponent(current);
+      if (next === current) break;
+      layers.push(next);
+      current = next;
+    } catch {
+      break;
+    }
+  }
+  return layers;
+}
+
+function isSensitiveQueryKey(key: string): boolean {
+  const layers = decodeUriLayers(key);
+  for (const candidate of layers) {
+    const normalized = candidate
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, "");
+    if (SENSITIVE_QUERY_KEYS.has(normalized)) return true;
+    if (SENSITIVE_KEY_PART_RE.test(candidate.trim())) return true;
+  }
+  return false;
+}
+
+function containsFormattedPhone(text: string): boolean {
+  const matches = text.match(
+    /(?<![\d-])(?:\+\d[\d\s().-]{7,}\d|\(\d{3}\)[\s.-]?\d{3}[\s.-]?\d{4}|\d{3}[-.\s]\d{3}[-.\s]\d{4})(?![\d-])/g,
+  );
+  if (!matches) return false;
+  return matches.some((match) => {
+    if (/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(match.trim())) return false;
+    const digits = match.replace(/\D/g, "");
+    return digits.length >= 9 && digits.length <= 15;
+  });
+}
+
+function scrubTextTokensInternal(value: string): {
   cleaned: string;
   redactedCount: number;
 } {
   let redactedCount = 0;
   let cleaned = value;
 
-  // Strip mailto URIs or credentialed URL prefixes
-  cleaned = cleaned.replace(/mailto:[^\s)]+/gi, () => {
+  // Strip mailto/tel URIs (including encoded %40 / %3A forms)
+  cleaned = cleaned.replace(/(?:mailto|tel)(?::|%3a)[^\s<>)"']+/gi, (m) => {
     redactedCount++;
-    return "[redacted email]";
+    return m.toLowerCase().startsWith("tel")
+      ? "[redacted phone]"
+      : "[redacted email]";
   });
 
-  // Email addresses
+  // Bearer tokens & JWT payloads
+  cleaned = cleaned.replace(/\bBearer\s+[A-Za-z0-9._~+/=-]{8,}/gi, () => {
+    redactedCount++;
+    return "[redacted token]";
+  });
   cleaned = cleaned.replace(
-    /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g,
+    /\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b/g,
+    () => {
+      redactedCount++;
+      return "[redacted token]";
+    },
+  );
+
+  // Email addresses (raw & percent-encoded @)
+  cleaned = cleaned.replace(
+    /[A-Za-z0-9._%+-]+(?:@|%40|%2540)[A-Za-z0-9.-]+\.[A-Za-z]{2,}/gi,
     () => {
       redactedCount++;
       return "[redacted email]";
     },
   );
 
-  // Social @handles (preceded by start of string or whitespace/punctuation)
-  cleaned = cleaned.replace(/(^|[\s(])@[A-Za-z0-9_.-]{2,}/g, (_, prefix) => {
-    redactedCount++;
-    return `${prefix}[redacted handle]`;
-  });
+  // Social @handles (raw & percent-encoded @ preceded by start, whitespace, or delimiters)
+  cleaned = cleaned.replace(
+    /(^|[\s(/~:,=])(?:@|%40|%2540)[A-Za-z0-9_.-]{2,}/gi,
+    (_, prefix) => {
+      redactedCount++;
+      return `${prefix}[redacted handle]`;
+    },
+  );
 
   // Phone-like patterns with >= 9 digits overall while leaving YYYY-MM-DD dates intact
   cleaned = cleaned.replace(
@@ -163,17 +308,215 @@ export function scrubPersonalDetails(value: string): {
   return { cleaned, redactedCount };
 }
 
-export function scrubHttpsUrl(value: string | null): string | null {
-  if (!value) return null;
+function containsSensitiveValue(value: string): boolean {
+  const layers = decodeUriLayers(value);
+  for (const layer of layers) {
+    const tokenScan = scrubTextTokensInternal(layer);
+    if (tokenScan.redactedCount > 0) return true;
+    if (containsFormattedPhone(layer)) return true;
+    if (/^[A-Za-z0-9_-]{0,8}https?:\/\//i.test(layer.trim())) {
+      const inner = layer.trim().match(/https?:\/\/\S+/i)?.[0];
+      if (inner) {
+        const innerCheck = projectPrivacySafeUrl(inner, {
+          allowHttp: true,
+          depth: 1,
+        });
+        if (innerCheck.redactedCount > 0 || !innerCheck.url) return true;
+      }
+    }
+    try {
+      if (/^https?:\/\//i.test(layer.trim())) {
+        const nested = new URL(layer.trim());
+        if (nested.username || nested.password) return true;
+      }
+    } catch {}
+  }
+  return false;
+}
+
+function scrubPathSegment(segment: string): {
+  segment: string;
+  redactedCount: number;
+} {
+  if (!segment) return { segment, redactedCount: 0 };
+  const layers = decodeUriLayers(segment);
+  let count = 0;
+
+  // Inspect deeply decoded text first, falling back to cleaned placeholder segments
+  const deepest = layers[layers.length - 1]!;
+  if (
+    /(?:^|\/)mailto:/i.test(deepest) ||
+    /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/i.test(deepest)
+  ) {
+    return { segment: "redacted-email", redactedCount: 1 };
+  }
+  if (/^~?@[A-Za-z0-9_.-]{2,}$/.test(deepest.trim())) {
+    return { segment: "redacted-handle", redactedCount: 1 };
+  }
+  if (containsFormattedPhone(deepest) || /^tel:/i.test(deepest)) {
+    return { segment: "redacted-phone", redactedCount: 1 };
+  }
+
+  let updated = deepest;
+  const emailInSeg = updated.replace(
+    /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g,
+    () => {
+      count += 1;
+      return "redacted-email";
+    },
+  );
+  const handleInSeg = emailInSeg.replace(
+    /(^|[\s~:=_-])@[A-Za-z0-9_.-]{2,}/g,
+    (_, prefix) => {
+      count += 1;
+      return `${prefix}redacted-handle`;
+    },
+  );
+  if (count > 0) {
+    return {
+      segment: encodeURIComponent(handleInSeg),
+      redactedCount: count,
+    };
+  }
+  if (
+    layers.some((layer) => scrubTextTokensInternal(layer).redactedCount > 0)
+  ) {
+    return { segment: "redacted", redactedCount: 1 };
+  }
+  return { segment, redactedCount: 0 };
+}
+
+function projectPrivacySafeUrl(
+  value: string | null,
+  options: { allowHttp?: boolean; depth?: number } = {},
+): { url: string | null; redactedCount: number } {
+  if (!value) return { url: null, redactedCount: 0 };
+  const depth = options.depth ?? 0;
   try {
     const parsed = new URL(value.trim());
-    if (parsed.protocol !== "https:") return null;
-    parsed.username = "";
-    parsed.password = "";
-    return parsed.href;
+    if (
+      parsed.protocol !== "https:" &&
+      !(options.allowHttp && parsed.protocol === "http:")
+    ) {
+      return { url: null, redactedCount: 0 };
+    }
+    let redactedCount = 0;
+
+    if (parsed.username || parsed.password) {
+      parsed.username = "";
+      parsed.password = "";
+      redactedCount += 1;
+    }
+
+    if (parsed.pathname && parsed.pathname !== "/") {
+      const segments = parsed.pathname.split("/");
+      const nextSegments = segments.map((seg) => {
+        const res = scrubPathSegment(seg);
+        redactedCount += res.redactedCount;
+        return res.segment;
+      });
+      parsed.pathname = nextSegments.join("/");
+    }
+
+    const originalParams = Array.from(parsed.searchParams.entries());
+    if (originalParams.length > 0) {
+      const nextSearch = new URLSearchParams();
+      for (const [key, rawVal] of originalParams) {
+        if (isSensitiveQueryKey(key)) {
+          redactedCount += 1;
+          continue;
+        }
+        const valLayers = decodeUriLayers(rawVal);
+        const nestedHttpLayer = valLayers.find((layer) =>
+          /^https?:\/\//i.test(layer.trim()),
+        );
+        if (nestedHttpLayer && depth < 2) {
+          const nested = projectPrivacySafeUrl(nestedHttpLayer, {
+            allowHttp: true,
+            depth: depth + 1,
+          });
+          redactedCount += nested.redactedCount;
+          if (nested.url) {
+            nextSearch.append(key, nested.url);
+          } else {
+            redactedCount += 1;
+          }
+          continue;
+        }
+        if (containsSensitiveValue(rawVal)) {
+          redactedCount += 1;
+          continue;
+        }
+        nextSearch.append(key, rawVal);
+      }
+      const encodedSearch = nextSearch.toString();
+      parsed.search = encodedSearch ? `?${encodedSearch}` : "";
+    }
+
+    if (parsed.hash) {
+      const rawFrag = parsed.hash.slice(1);
+      const fragLayers = decodeUriLayers(rawFrag);
+      const hasSensitiveParamInHash = fragLayers.some((layer) => {
+        if (
+          /(?:^|[&?;])(token|access_token|id_token|refresh_token|auth|authorization|api_key|apikey|secret|password|passwd|pwd|session|sid|email|mail|phone|handle|jwt|bearer)=/i.test(
+            layer,
+          )
+        ) {
+          return true;
+        }
+        return containsSensitiveValue(layer);
+      });
+      if (hasSensitiveParamInHash) {
+        parsed.hash = "";
+        redactedCount += 1;
+      }
+    }
+
+    return { url: parsed.href, redactedCount };
   } catch {
-    return null;
+    return { url: null, redactedCount: 0 };
   }
+}
+
+/**
+ * Redacts personal contact identifiers (emails, phone numbers, social @handles),
+ * credentials/tokens, encoded variants, and sensitive inline URL query/path segments
+ * before surfacing team-recorded insights in Q&A summaries.
+ */
+export function scrubPersonalDetails(value: string): {
+  cleaned: string;
+  redactedCount: number;
+} {
+  let redactedCount = 0;
+  let cleaned = value.replace(/https?:\/\/[^\s<>"')]+/gi, (rawMatch) => {
+    const trailing = rawMatch.match(/[.,;!?]+$/)?.[0] ?? "";
+    const matchedUrl = trailing
+      ? rawMatch.slice(0, rawMatch.length - trailing.length)
+      : rawMatch;
+    const projected = projectPrivacySafeUrl(matchedUrl, { allowHttp: true });
+    if (projected.url && projected.url !== matchedUrl) {
+      redactedCount += Math.max(1, projected.redactedCount);
+      return `${projected.url}${trailing}`;
+    }
+    return rawMatch;
+  });
+
+  const tokenRes = scrubTextTokensInternal(cleaned);
+  cleaned = tokenRes.cleaned;
+  redactedCount += tokenRes.redactedCount;
+
+  return { cleaned, redactedCount };
+}
+
+export function scrubHttpsUrlDetailed(value: string | null): {
+  url: string | null;
+  redactedCount: number;
+} {
+  return projectPrivacySafeUrl(value, { allowHttp: false, depth: 0 });
+}
+
+export function scrubHttpsUrl(value: string | null): string | null {
+  return scrubHttpsUrlDetailed(value).url;
 }
 
 export type AudienceCommunityBucket =
@@ -343,8 +686,12 @@ export function classifyAudienceCommunityRecord(
   const view = evaluateResearchRecordView(record, now);
   const observedIso = toIsoOrNull(view.observedAt);
   const observedDate = observedIso ? observedIso.slice(0, 10) : null;
-  const scrubbedUrl = scrubHttpsUrl(view.sourceUrl);
+  const scrubbedUrlResult = scrubHttpsUrlDetailed(view.sourceUrl);
+  counter.total += scrubbedUrlResult.redactedCount;
+  const scrubbedUrl = scrubbedUrlResult.url;
   const scrubbedLabel = cleanAndScrubString(view.sourceLabel, counter);
+  const scrubbedMarket = cleanAndScrubString(view.market, counter) ?? "";
+  const scrubbedLanguage = cleanAndScrubString(view.language, counter) ?? "";
   const { sourceKey } = canonicalTrendSourceIdentity(
     scrubbedUrl,
     scrubbedLabel,
@@ -409,8 +756,8 @@ export function classifyAudienceCommunityRecord(
     reviewStatus: view.reviewStatus,
     freshness: view.freshness,
     observedDate,
-    market: view.market,
-    language: view.language,
+    market: scrubbedMarket,
+    language: scrubbedLanguage,
     sourceUrl: scrubbedUrl,
     sourceLabel: scrubbedLabel,
     sourceKey,

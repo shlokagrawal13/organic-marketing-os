@@ -220,4 +220,114 @@ test("RESEARCH-01O HTTP: groups recurring questions/objections/needs with FAQ li
   const objBody = objRes.body as Record<string, any>;
   assert.equal(objBody.recurringObjections.length, 1);
   assert.equal(objBody.recurringQuestions.length, 0);
+
+  // URL path/query/encoded/credential PII scrubbing regression via HTTP
+  const orgUrlScrub = await db.organization.create({
+    data: { name: "Audience QA URL Scrub Org" },
+  });
+  orgIds.push(orgUrlScrub.id);
+  const urlActor = await actor(orgUrlScrub.id, "OWNER");
+  userIds.push(urlActor.id);
+
+  for (const data of [
+    {
+      organizationId: orgUrlScrub.id,
+      createdBy: urlActor.id,
+      title: "URL Email Param Question",
+      category: "COMMUNITY" as const,
+      temporalScope: "CURRENT" as const,
+      summary: "Inline ref https://example.org/post?email=demo@example.org#m2",
+      insight: {
+        kind: "COMMUNITY",
+        channelContext: "Support forum",
+        signal: "QUESTION",
+        topic: "Scrubbed evidence links",
+        observation: "How should links remove sensitive params?",
+        proposedResponse: "Project safe HTTPS URLs without query tokens.",
+        assumptions: "Regression test record.",
+      },
+      sourceUrl: "https://example.org/post?email=demo@example.org&topic=faq",
+      sourceLabel: "Post with email param",
+      observedAt: recentObs,
+      market: "US",
+      language: "English",
+      authorizedSource: true,
+      reviewStatus: "ACCEPTED" as const,
+      reviewedAt: recentObs,
+      reviewedBy: urlActor.id,
+      reviewNote: "Verified.",
+    },
+    {
+      organizationId: orgUrlScrub.id,
+      createdBy: urlActor.id,
+      title: "URL Profile Handle Unstructured",
+      category: "AUDIENCE" as const,
+      temporalScope: "CURRENT" as const,
+      summary: "Handle in path must be scrubbed.",
+      insight: null,
+      sourceUrl: "https://example.org/profile/@demo_user",
+      sourceLabel: "Profile post (@demo_user)",
+      observedAt: recentObs,
+      market: "US",
+      language: "English",
+      authorizedSource: true,
+      reviewStatus: "ACCEPTED" as const,
+      reviewedAt: recentObs,
+      reviewedBy: urlActor.id,
+      reviewNote: "Verified.",
+    },
+    {
+      organizationId: orgUrlScrub.id,
+      createdBy: urlActor.id,
+      title: "URL Encoded And Token Param Unreviewed",
+      category: "COMMUNITY" as const,
+      temporalScope: "CURRENT" as const,
+      summary: "Sensitive token and %40 handle must not appear.",
+      insight: null,
+      sourceUrl:
+        "https://user:secret@example.org/post?token=dummy&q=ok&user_email=demo%40example.org",
+      sourceLabel: null,
+      observedAt: recentObs,
+      market: "US",
+      language: "English",
+      authorizedSource: true,
+      reviewStatus: "UNREVIEWED" as const,
+    },
+  ]) {
+    await db.researchRecord.create({ data });
+  }
+
+  const scrubRes = await urlActor.call(
+    `/workspaces/${orgUrlScrub.id}/research/audience-community-qa`,
+  );
+  assert.equal(scrubRes.status, 200);
+  const scrubJson = JSON.stringify(scrubRes.body);
+  for (const leaked of [
+    "demo@example.org",
+    "demo%40example.org",
+    "@demo_user",
+    "token=dummy",
+    "user:secret",
+  ]) {
+    assert.equal(
+      scrubJson.includes(leaked),
+      false,
+      `Expected HTTP payload to scrub ${leaked}`,
+    );
+  }
+  const scrubBody = scrubRes.body as Record<string, any>;
+  assert.equal(
+    scrubBody.recurringQuestions[0]?.evidenceRefs[0]?.sourceUrl,
+    "https://example.org/post?topic=faq",
+  );
+  assert.equal(
+    scrubBody.unstructuredAccepted[0]?.sourceUrl,
+    "https://example.org/profile/redacted-handle",
+  );
+  assert.equal(
+    scrubBody.isolated.unreviewedOrRejected[0]?.sourceUrl,
+    "https://example.org/post?q=ok",
+  );
+  assert.equal(scrubBody.summary.distinctSourceCount, 2);
+  assert.ok(scrubBody.summary.redactedPersonalTokenCount >= 6);
 });

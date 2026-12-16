@@ -8,7 +8,7 @@
   - Keeps unstructured accepted records and isolated (`UNREVIEWED`/`REJECTED`, `HISTORICAL`, `STALE_OR_INCOMPLETE`) records in dedicated buckets with `exclusionReasons` and `Open source & revision` drill-down.
 - **Measurement Boundary & Privacy Safeguards**:
   - Explicitly keeps `uniquePeopleCount: null` (`peopleCountStatus: "NOT_MEASURED"`) and `countDistinctionNotice` separate from `reviewedObservationCount` and `distinctSourceCount` so workspace observation counts are never conflated with unique individuals.
-  - Omits `createdBy` / `reviewedBy` actor IDs from Q&A outputs, strips credentials from HTTPS source URLs, and redacts detected personal email addresses, phone numbers, and `@handles` (`scrubPersonalDetails`) before surfacing summary text.
+  - Omits `createdBy` / `reviewedBy` actor IDs from Q&A outputs, projects privacy-safe HTTPS source URLs (`scrubHttpsUrl` / `scrubHttpsUrlDetailed`: stripping credentials, sensitive query keys/values, path `@handles`/emails/phones, percent-encoded variants, and sensitive `#fragments` while keeping safe references and `distinctSourceCount` deduplication), and redacts detected personal email addresses, phone numbers, inline URLs, and `@handles` (`scrubPersonalDetails`) before surfacing summary text.
 - **Interactive UI**:
   - `apps/web/app/research-audience-community.tsx` wired into `apps/web/app/research-workspace.tsx` as the `Audience & community Q&A` tab with `useWorkspaceReport` (`AbortController` cancellation), non-destructive drill-down preserving unsaved Explorer and Search Planner drafts, `320px` reflow, dark mode, and permission-loss error recovery.
 
