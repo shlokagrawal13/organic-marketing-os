@@ -2,9 +2,11 @@ import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import {
+  DEFAULT_MAX_WORKSPACE_EXPORT_BYTES,
   NdjsonValidationError,
   StreamingSha256,
   verifyAuditExportResponse,
+  verifyWorkspaceExportResponse,
 } from "../apps/web/app/ndjson-export-verifier";
 
 function encode(text: string): Uint8Array {
@@ -470,6 +472,228 @@ describe("NDJSON streaming SHA-256 and audit export verification (DATA-01H)", ()
           },
         ),
       (err: unknown) => err instanceof Error && err.name === "AbortError",
+    );
+  });
+});
+
+function buildValidWorkspaceExportBytes(options: {
+  organizationId: string;
+  schemaVersion?: number;
+  rows?: Array<{ type: string; data: Record<string, unknown> }>;
+  overrideCounts?: Record<string, number>;
+  overrideSha256?: string;
+}): Uint8Array {
+  const manifestObj = {
+    type: "manifest",
+    data: {
+      schemaVersion: options.schemaVersion ?? 1,
+      createdAt: "2026-12-16T10:00:00.000Z",
+      organizationId: options.organizationId,
+      description: "Workspace data export.",
+    },
+  };
+  const counts: Record<string, number> = { manifest: 1 };
+  const lines = [JSON.stringify(manifestObj) + "\n"];
+  for (const row of options.rows ?? []) {
+    counts[row.type] = (counts[row.type] || 0) + 1;
+    lines.push(JSON.stringify(row) + "\n");
+  }
+  const preceding = encode(lines.join(""));
+  const sha256 = options.overrideSha256 ?? sha256Hex(preceding);
+  const complete = encode(
+    JSON.stringify({
+      type: "complete",
+      data: {
+        counts: options.overrideCounts ?? counts,
+        sha256,
+      },
+    }) + "\n",
+  );
+  const out = new Uint8Array(preceding.byteLength + complete.byteLength);
+  out.set(preceding, 0);
+  out.set(complete, preceding.byteLength);
+  return out;
+}
+
+describe("Workspace NDJSON export verification (DATA-01I)", () => {
+  test("accepts valid workspace export matching manifest, counts by type including manifest, and raw-byte SHA-256", async () => {
+    const orgId = "33333333-3333-4333-8333-333333333333";
+    const bytes = buildValidWorkspaceExportBytes({
+      organizationId: orgId,
+      rows: [
+        {
+          type: "workspace",
+          data: { id: orgId, name: "Launch Studio Café 🌍" },
+        },
+        {
+          type: "content",
+          data: { id: "c-1", organizationId: orgId, title: "Intro" },
+        },
+        {
+          type: "member",
+          data: {
+            role: "OWNER",
+            createdAt: "2026-12-01T00:00:00.000Z",
+            user: { id: "u-1", name: "Owner", email: "owner@example.test" },
+          },
+        },
+      ],
+    });
+
+    const verified = await verifyWorkspaceExportResponse(
+      makeChunkedResponse(bytes, 19),
+      { organizationId: orgId },
+    );
+
+    assert.equal(verified.meta.organizationId, orgId);
+    assert.equal(verified.meta.schemaVersion, 1);
+    assert.equal(verified.meta.totalRecords, 4);
+    assert.deepEqual(verified.meta.counts, {
+      manifest: 1,
+      workspace: 1,
+      content: 1,
+      member: 1,
+    });
+    assert.deepEqual(new Uint8Array(await verified.blob.arrayBuffer()), bytes);
+  });
+
+  test("rejects wrong schemaVersion, incorrect per-type counts, missing manifest count, and digest mismatch", async () => {
+    const orgId = "33333333-3333-4333-8333-333333333333";
+
+    await assert.rejects(
+      () =>
+        verifyWorkspaceExportResponse(
+          makeChunkedResponse(
+            buildValidWorkspaceExportBytes({
+              organizationId: orgId,
+              schemaVersion: 99,
+            }),
+            23,
+          ),
+          { organizationId: orgId },
+        ),
+      (err: unknown) =>
+        err instanceof NdjsonValidationError && err.code === "INVALID_MANIFEST",
+    );
+
+    await assert.rejects(
+      () =>
+        verifyWorkspaceExportResponse(
+          makeChunkedResponse(
+            buildValidWorkspaceExportBytes({
+              organizationId: orgId,
+              rows: [
+                {
+                  type: "workspace",
+                  data: { id: orgId, name: "Org" },
+                },
+              ],
+              overrideCounts: { manifest: 1, workspace: 2 },
+            }),
+            23,
+          ),
+          { organizationId: orgId },
+        ),
+      (err: unknown) =>
+        err instanceof NdjsonValidationError && err.code === "COUNT_MISMATCH",
+    );
+
+    await assert.rejects(
+      () =>
+        verifyWorkspaceExportResponse(
+          makeChunkedResponse(
+            buildValidWorkspaceExportBytes({
+              organizationId: orgId,
+              overrideCounts: {},
+            }),
+            23,
+          ),
+          { organizationId: orgId },
+        ),
+      (err: unknown) =>
+        err instanceof NdjsonValidationError && err.code === "COUNT_MISMATCH",
+    );
+
+    await assert.rejects(
+      () =>
+        verifyWorkspaceExportResponse(
+          makeChunkedResponse(
+            buildValidWorkspaceExportBytes({
+              organizationId: orgId,
+              overrideSha256: "0".repeat(64),
+            }),
+            23,
+          ),
+          { organizationId: orgId },
+        ),
+      (err: unknown) =>
+        err instanceof NdjsonValidationError && err.code === "DIGEST_MISMATCH",
+    );
+  });
+
+  test("rejects foreign scope, leaked secrets, oversized 64 MiB Content-Length, and stream truncation", async () => {
+    const orgA = "33333333-3333-4333-8333-333333333333";
+    const orgB = "44444444-4444-4444-8444-444444444444";
+
+    await assert.rejects(
+      () =>
+        verifyWorkspaceExportResponse(
+          makeChunkedResponse(
+            buildValidWorkspaceExportBytes({ organizationId: orgB }),
+            16,
+          ),
+          { organizationId: orgA },
+        ),
+      (err: unknown) =>
+        err instanceof NdjsonValidationError &&
+        err.code === "WORKSPACE_MISMATCH",
+    );
+
+    await assert.rejects(
+      () =>
+        verifyWorkspaceExportResponse(
+          makeChunkedResponse(
+            buildValidWorkspaceExportBytes({
+              organizationId: orgA,
+              rows: [
+                {
+                  type: "member",
+                  data: {
+                    role: "OWNER",
+                    user: { id: "u1", passwordHash: "scrypt:bad" },
+                  },
+                },
+              ],
+            }),
+            16,
+          ),
+          { organizationId: orgA },
+        ),
+      (err: unknown) =>
+        err instanceof NdjsonValidationError && err.code === "INVALID_ROW",
+    );
+
+    await assert.rejects(
+      () =>
+        verifyWorkspaceExportResponse(
+          makeChunkedResponse(encode("{}"), 2, {
+            "content-length": String(DEFAULT_MAX_WORKSPACE_EXPORT_BYTES + 1),
+          }),
+          { organizationId: orgA },
+        ),
+      (err: unknown) =>
+        err instanceof NdjsonValidationError && err.code === "SIZE_LIMIT",
+    );
+
+    const valid = buildValidWorkspaceExportBytes({ organizationId: orgA });
+    await assert.rejects(
+      () =>
+        verifyWorkspaceExportResponse(
+          makeChunkedResponse(valid.subarray(0, valid.byteLength - 15), 11),
+          { organizationId: orgA },
+        ),
+      (err: unknown) =>
+        err instanceof NdjsonValidationError && err.code === "TRUNCATED",
     );
   });
 });

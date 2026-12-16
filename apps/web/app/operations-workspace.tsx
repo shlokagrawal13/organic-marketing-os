@@ -1,7 +1,12 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Download, RefreshCw, CheckCircle2, CircleAlert } from "lucide-react";
 import { api } from "./api-client";
+import { parseNdjsonDownloadFilename } from "./operations-governance-helpers";
+import {
+  triggerVerifiedBlobDownload,
+  verifyWorkspaceExportResponse,
+} from "./ndjson-export-verifier";
 import { OperationsGovernancePanel } from "./operations-governance-panel";
 const size = (n: number) => `${(n / 1024 / 1024).toFixed(1)} MiB`;
 export default function OperationsWorkspace({ base }: { base: string }) {
@@ -11,50 +16,174 @@ function WorkspaceHealth({ base }: { base: string }) {
   const [data, setData] = useState<any>(null),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
-    [exporting, setExporting] = useState(false);
+    [exporting, setExporting] = useState(false),
+    [exportError, setExportError] = useState(""),
+    [exportBanner, setExportBanner] = useState("");
   const [denied, deny] = useState(false);
-  const onDenied = useCallback(() => deny(true), []);
+
+  const mountedRef = useRef(true);
+  const scopeRef = useRef(base);
+  scopeRef.current = base;
+  const deniedRef = useRef(denied);
+  deniedRef.current = denied;
+  const exportingRef = useRef(false);
+  const exportControllerRef = useRef<AbortController | null>(null);
+  const statusControllerRef = useRef<AbortController | null>(null);
+
+  const onDenied = useCallback(() => {
+    deniedRef.current = true;
+    exportControllerRef.current?.abort();
+    exportControllerRef.current = null;
+    exportingRef.current = false;
+    setExporting(false);
+    deny(true);
+  }, []);
+
   const load = useCallback(async () => {
+    statusControllerRef.current?.abort();
+    const controller = new AbortController();
+    statusControllerRef.current = controller;
     setBusy(true);
     setError("");
     try {
-      setData(await api(base + "/operations/status"));
+      const next = await api(
+        base + "/operations/status",
+        "GET",
+        undefined,
+        controller.signal,
+      );
+      if (
+        !mountedRef.current ||
+        controller.signal.aborted ||
+        scopeRef.current !== base ||
+        deniedRef.current
+      ) {
+        return;
+      }
+      setData(next);
     } catch (e) {
+      if (
+        !mountedRef.current ||
+        controller.signal.aborted ||
+        (e instanceof Error && e.name === "AbortError")
+      ) {
+        return;
+      }
       if ([401, 403].includes((e as { status: number }).status)) onDenied();
       setError((e as Error).message);
     } finally {
-      setBusy(false);
+      if (statusControllerRef.current === controller) {
+        statusControllerRef.current = null;
+        if (mountedRef.current) setBusy(false);
+      }
     }
   }, [base, onDenied]);
+
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      statusControllerRef.current?.abort();
+      statusControllerRef.current = null;
+      exportControllerRef.current?.abort();
+      exportControllerRef.current = null;
+      exportingRef.current = false;
+    };
+  }, []);
+
   async function exportData() {
+    if (exportingRef.current || deniedRef.current) return;
+
+    exportControllerRef.current?.abort();
+    const controller = new AbortController();
+    exportControllerRef.current = controller;
+    const requestedBase = base;
+    const expectedOrgId = requestedBase.startsWith("/workspaces/")
+      ? requestedBase.slice("/workspaces/".length)
+      : requestedBase;
+
+    exportingRef.current = true;
     setExporting(true);
-    setError("");
+    setExportError("");
+    setExportBanner("");
+
     try {
-      const response = await fetch(`/api${base}/operations/export`, {
+      const response = await fetch(`/api${requestedBase}/operations/export`, {
         credentials: "include",
+        signal: controller.signal,
+        headers: {
+          "X-Requested-With": "MarketingOS",
+        },
       });
+      if (
+        controller.signal.aborted ||
+        !mountedRef.current ||
+        deniedRef.current ||
+        scopeRef.current !== requestedBase
+      ) {
+        return;
+      }
       if (response.status === 401 || response.status === 403) {
         onDenied();
         return;
       }
-      if (!response.ok)
-        throw new Error(
-          (await response.json()).error?.message || "Export failed.",
-        );
-      const blob = await response.blob(),
-        url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "workspace-data.ndjson";
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      if (!response.ok) {
+        const body = await response.json().catch(() => ({}));
+        throw new Error(body.error?.message || "Workspace export failed.");
+      }
+
+      const verified = await verifyWorkspaceExportResponse(response, {
+        organizationId: expectedOrgId,
+        signal: controller.signal,
+        shouldContinue: () =>
+          mountedRef.current &&
+          !deniedRef.current &&
+          scopeRef.current === requestedBase &&
+          !controller.signal.aborted,
+      });
+
+      if (
+        controller.signal.aborted ||
+        !mountedRef.current ||
+        deniedRef.current ||
+        scopeRef.current !== requestedBase
+      ) {
+        return;
+      }
+
+      const filename = parseNdjsonDownloadFilename(
+        response.headers.get("content-disposition"),
+        "workspace-data.ndjson",
+      );
+      triggerVerifiedBlobDownload(verified.blob, filename);
+      setExportBanner(
+        `Downloaded verified workspace NDJSON (${filename}) with ${verified.meta.totalRecords} record${verified.meta.totalRecords === 1 ? "" : "s"}. SHA-256 verification detects transfer corruption or tampering and does not authenticate the sender.`,
+      );
     } catch (e) {
-      setError((e as Error).message);
+      if (
+        (e instanceof Error && e.name === "AbortError") ||
+        controller.signal.aborted ||
+        !mountedRef.current ||
+        deniedRef.current ||
+        scopeRef.current !== requestedBase
+      ) {
+        return;
+      }
+      const message =
+        e instanceof TypeError
+          ? "Workspace export failed due to a network interruption. Retry workspace export."
+          : (e as Error).message || "Workspace export failed.";
+      setExportError(message);
     } finally {
-      setExporting(false);
+      if (exportControllerRef.current === controller) {
+        exportControllerRef.current = null;
+        exportingRef.current = false;
+        if (mountedRef.current) setExporting(false);
+      }
     }
   }
   if (denied)
@@ -246,13 +375,32 @@ function WorkspaceHealth({ base }: { base: string }) {
                 restore backup. Limit: 64 MiB, one export per minute.
               </p>
               <button
+                type="button"
                 className="button primary"
-                onClick={exportData}
+                onClick={() => void exportData()}
                 disabled={exporting}
               >
-                <Download size={16} />
+                <Download size={16} aria-hidden="true" />
                 {exporting ? "Preparing export…" : "Export workspace data"}
               </button>
+              {exportBanner && (
+                <div className="inline-notice" role="status">
+                  {exportBanner}
+                </div>
+              )}
+              {exportError && (
+                <div className="alert error" role="alert">
+                  <span>{exportError}</span>
+                  <button
+                    type="button"
+                    className="button"
+                    disabled={exporting}
+                    onClick={() => void exportData()}
+                  >
+                    Retry workspace export
+                  </button>
+                </div>
+              )}
             </section>
             <section className="panel">
               <h2>Still to come</h2>

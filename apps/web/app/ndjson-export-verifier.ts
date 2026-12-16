@@ -762,3 +762,278 @@ export function triggerVerifiedBlobDownload(
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 }
+
+export interface WorkspaceExportVerifyExpectation {
+  organizationId: string;
+  maxBytes?: number;
+  signal?: AbortSignal;
+  shouldContinue?: () => boolean;
+}
+
+export interface VerifiedWorkspaceExportSummary {
+  organizationId: string;
+  schemaVersion: number;
+  createdAt: string;
+  counts: Record<string, number>;
+  totalRecords: number;
+  sha256: string;
+}
+
+const FORBIDDEN_EXPORT_KEYS = new Set([
+  "passwordHash",
+  "tokenHash",
+  "runToken",
+  "accessTokenCiphertext",
+  "refreshTokenCiphertext",
+  "uploadSessionCiphertext",
+  "operationKey",
+  "requestHash",
+  "requestKey",
+  "objectKey",
+  "outputKey",
+  "thumbnailKey",
+  "captionsKey",
+]);
+
+function hasForbiddenSecretKey(obj: Record<string, unknown>): string | null {
+  for (const key of Object.keys(obj)) {
+    if (FORBIDDEN_EXPORT_KEYS.has(key)) return key;
+  }
+  if (isPlainObject(obj.user)) {
+    for (const key of Object.keys(obj.user)) {
+      if (FORBIDDEN_EXPORT_KEYS.has(key)) return key;
+    }
+  }
+  return null;
+}
+
+/**
+ * Verifies the consolidated workspace NDJSON export (/operations/export) prior
+ * to download URL creation: manifest schemaVersion/organizationId, redacted
+ * tenant-scoped rows, per-type counts (including manifest), 64 MiB bound,
+ * and SHA-256 of exact preceding wire bytes including newlines.
+ */
+export async function verifyWorkspaceExportResponse(
+  response: Response,
+  expected: WorkspaceExportVerifyExpectation,
+): Promise<{
+  blob: Blob;
+  meta: VerifiedWorkspaceExportSummary;
+  totalBytes: number;
+  lineCount: number;
+}> {
+  let manifestSeen = false;
+  let schemaVersion = 0;
+  let createdAt = "";
+  const observedCounts: Record<string, number> = {};
+  let totalRecords = 0;
+  let seenComplete = false;
+  let verifiedCounts: Record<string, number> = {};
+  let verifiedSha256 = "";
+
+  return streamAndVerifyNdjsonResponse(response, {
+    label: "Workspace export",
+    maxBytes: expected.maxBytes ?? DEFAULT_MAX_WORKSPACE_EXPORT_BYTES,
+    signal: expected.signal,
+    shouldContinue: expected.shouldContinue,
+    validateRecord: ({ lineIndex, record, sha256HexBeforeComplete }) => {
+      const recType = record.type;
+
+      if (lineIndex === 0) {
+        if (recType !== "manifest") {
+          throw new NdjsonValidationError(
+            "REORDERED_RECORD",
+            "Workspace export rejected before saving: first record must be the manifest.",
+          );
+        }
+        if (!isPlainObject(record.data)) {
+          throw new NdjsonValidationError(
+            "INVALID_MANIFEST",
+            "Workspace export rejected before saving: manifest payload is missing.",
+          );
+        }
+        const m = record.data;
+        if (m.schemaVersion !== 1) {
+          throw new NdjsonValidationError(
+            "INVALID_MANIFEST",
+            "Workspace export rejected before saving: unsupported manifest schemaVersion.",
+          );
+        }
+        if (m.organizationId !== expected.organizationId) {
+          throw new NdjsonValidationError(
+            "WORKSPACE_MISMATCH",
+            "Workspace export rejected before saving: manifest workspace does not match the active workspace.",
+          );
+        }
+        if (
+          typeof m.createdAt !== "string" ||
+          !Number.isFinite(Date.parse(m.createdAt))
+        ) {
+          throw new NdjsonValidationError(
+            "INVALID_MANIFEST",
+            "Workspace export rejected before saving: manifest createdAt timestamp is missing or invalid.",
+          );
+        }
+        if (m.description !== undefined && typeof m.description !== "string") {
+          throw new NdjsonValidationError(
+            "INVALID_MANIFEST",
+            "Workspace export rejected before saving: manifest description is invalid.",
+          );
+        }
+
+        manifestSeen = true;
+        schemaVersion = 1;
+        createdAt = m.createdAt;
+        observedCounts.manifest = 1;
+        totalRecords = 1;
+        return "hash";
+      }
+
+      if (recType === "complete") {
+        if (!manifestSeen) {
+          throw new NdjsonValidationError(
+            "REORDERED_RECORD",
+            "Workspace export rejected before saving: completion record appeared before manifest.",
+          );
+        }
+        if (seenComplete) {
+          throw new NdjsonValidationError(
+            "DUPLICATE_COMPLETE",
+            "Workspace export rejected before saving: duplicate completion records detected.",
+          );
+        }
+        if (!isPlainObject(record.data)) {
+          throw new NdjsonValidationError(
+            "INVALID_ROW",
+            "Workspace export rejected before saving: completion trailer is missing data.",
+          );
+        }
+        const { counts, sha256 } = record.data;
+        if (!isPlainObject(counts)) {
+          throw new NdjsonValidationError(
+            "COUNT_MISMATCH",
+            "Workspace export rejected before saving: completion counts map is missing or invalid.",
+          );
+        }
+
+        const reportedKeys = Object.keys(counts);
+        const observedKeys = Object.keys(observedCounts);
+        if (reportedKeys.length !== observedKeys.length) {
+          throw new NdjsonValidationError(
+            "COUNT_MISMATCH",
+            "Workspace export rejected before saving: completion record type counts do not match downloaded records.",
+          );
+        }
+
+        for (const key of observedKeys) {
+          const val = counts[key];
+          if (
+            typeof val !== "number" ||
+            !Number.isInteger(val) ||
+            val < 0 ||
+            val !== observedCounts[key]
+          ) {
+            throw new NdjsonValidationError(
+              "COUNT_MISMATCH",
+              `Workspace export rejected before saving: count mismatch for "${key}".`,
+            );
+          }
+        }
+
+        if (typeof sha256 !== "string" || !HEX64_RE.test(sha256)) {
+          throw new NdjsonValidationError(
+            "DIGEST_MISMATCH",
+            "Workspace export rejected before saving: completion SHA-256 digest is missing or malformed.",
+          );
+        }
+
+        const expectedDigest = sha256HexBeforeComplete();
+        if (sha256.toLowerCase() !== expectedDigest) {
+          throw new NdjsonValidationError(
+            "DIGEST_MISMATCH",
+            buildIntegrityMismatchMessage("Workspace export"),
+          );
+        }
+
+        seenComplete = true;
+        verifiedCounts = { ...observedCounts };
+        verifiedSha256 = sha256.toLowerCase();
+        return "complete";
+      }
+
+      if (recType === "manifest") {
+        throw new NdjsonValidationError(
+          "REORDERED_RECORD",
+          "Workspace export rejected before saving: duplicate manifest record found.",
+        );
+      }
+
+      if (typeof recType !== "string" || recType.trim().length === 0) {
+        throw new NdjsonValidationError(
+          "INVALID_ROW",
+          "Workspace export rejected before saving: record type is missing.",
+        );
+      }
+
+      if (!isPlainObject(record.data)) {
+        throw new NdjsonValidationError(
+          "INVALID_ROW",
+          `Workspace export rejected before saving: record "${recType}" is missing data payload.`,
+        );
+      }
+
+      const row = record.data;
+      if (recType === "workspace" && row.id !== expected.organizationId) {
+        throw new NdjsonValidationError(
+          "WORKSPACE_MISMATCH",
+          "Workspace export rejected before saving: workspace record belongs to a different workspace.",
+        );
+      }
+      if (
+        "organizationId" in row &&
+        row.organizationId !== null &&
+        row.organizationId !== undefined &&
+        row.organizationId !== expected.organizationId
+      ) {
+        throw new NdjsonValidationError(
+          "WORKSPACE_MISMATCH",
+          "Workspace export rejected before saving: record belongs to a different workspace.",
+        );
+      }
+
+      const leakedKey = hasForbiddenSecretKey(row);
+      if (leakedKey) {
+        throw new NdjsonValidationError(
+          "INVALID_ROW",
+          `Workspace export rejected before saving: restricted internal field "${leakedKey}" must not be present.`,
+        );
+      }
+
+      observedCounts[recType] = (observedCounts[recType] || 0) + 1;
+      totalRecords += 1;
+      return "hash";
+    },
+    finalize: () => {
+      if (!manifestSeen) {
+        throw new NdjsonValidationError(
+          "TRUNCATED",
+          "Workspace export rejected before saving: downloaded file was empty.",
+        );
+      }
+      if (!seenComplete) {
+        throw new NdjsonValidationError(
+          "TRUNCATED",
+          "Workspace export rejected before saving: download ended without a terminal completion record.",
+        );
+      }
+      return {
+        organizationId: expected.organizationId,
+        schemaVersion,
+        createdAt,
+        counts: verifiedCounts,
+        totalRecords,
+        sha256: verifiedSha256,
+      };
+    },
+  });
+}
