@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "applicationVersion": "0.9.2",
-  "checkpointRevision": "admin01u-20261217",
-  "createdAtUtc": "2026-12-16T23:06:35.413407+00:00",
+  "checkpointRevision": "integration01g-20261217",
+  "createdAtUtc": "2026-12-16T23:48:50.457456+00:00",
   "scope": "Portable source and saved project context; not runtime/database/media backup.",
   "hashAlgorithm": "sha256",
   "manifestIsSelfExcluded": true,
@@ -32,8 +32,8 @@
       "sha256": "b20ee65119784d7cfc9830e384f5dd260e89027aa7190d971debeb5c9fabb6c6"
     },
     "AGENTS.md": {
-      "bytes": 80095,
-      "sha256": "e8280033c282f964bc7b5e12860f14af98cc3c9338240e1525c5ca94028b4f52"
+      "bytes": 80076,
+      "sha256": "533c33d58a49f81f61f9b89821e7e4171ea7a56e912108ff268e70432d9839f1"
     },
     "Dockerfile": {
       "bytes": 1509,
@@ -44,28 +44,28 @@
       "sha256": "2c221af10b982fce1292eaa2896a4650635b5c70720da428f69ad043e32e8183"
     },
     "PROJECT_CHECKPOINT.json": {
-      "bytes": 1421852,
-      "sha256": "66599aac3e3e8acc15efc89a4fb468a29a94c43d768446ad9d14671e95aea7b5"
+      "bytes": 1441998,
+      "sha256": "11d8963f39b9128ecf20b99216d04a8b95b019b0cd0d5eb15556b26eadf2d3d5"
     },
     "PROJECT_STATUS.md": {
-      "bytes": 287906,
-      "sha256": "277d4ba829731fd54f42a7266ec72b83e710dbb23d29735618e2594c8be1b86c"
+      "bytes": 287887,
+      "sha256": "ce901311c92718c84662a016f7ed1936f2a7ba8122f41acf9e4cca34c35c6a06"
     },
     "README.md": {
       "bytes": 83344,
       "sha256": "be568984d5a97cef6660b36563ac10188e6ebf1f808e618d1cbabb1e6dd4e3d7"
     },
     "REQUIREMENTS_MATRIX.md": {
-      "bytes": 75838,
-      "sha256": "d4e74d6c454f930b90802790a7b80ca3b6549050f30ea202dda38109cd96531d"
+      "bytes": 76031,
+      "sha256": "674f6231456873494fdbc79b78ab2d84a6904c36b3b5e3c79688f803765b85fe"
     },
     "RESUME_PROMPT.txt": {
-      "bytes": 8960,
-      "sha256": "1a4e0b253be5538f9659a1187da2f24468063f79880a01d96b185d02b73165da"
+      "bytes": 8941,
+      "sha256": "6b7ca524228854fcfdfde5c84f27c8fd33c4a53bea09b8d3ee1dd9ab297ecb98"
     },
     "START_HERE.md": {
-      "bytes": 265192,
-      "sha256": "f2b96e5cc503aca3e0d7da0b06a7645599c40335e1fb99f37ca0a3736f2beb71"
+      "bytes": 265173,
+      "sha256": "bae5f5ac0d7b28888c84ef476a8296be63664a1803df6c218bd6152e3ee85f5d"
     },
     "apps/api/src/ai.ts": {
       "bytes": 15699,
@@ -179,17 +179,37 @@
       "bytes": 12998,
       "sha256": "4877561b0a5564982562686c9a8880c256476f0434f71e44244c26958b8132c1"
     },
+    "apps/api/src/research-audience-community.ts": {
+      "bytes": 2335,
+      "sha256": "0fcf196ac9b68d1132c8ce4a08ad9460c5fb5a6211aeb88a9e700f507698a44c"
+    },
+    "apps/api/src/research-competitors.ts": {
+      "bytes": 2039,
+      "sha256": "8effa6de257f8d327cd00102dd7b68ecda8e22f1b0c1ce25e42f6da235fece15"
+    },
     "apps/api/src/research-context.ts": {
       "bytes": 1067,
       "sha256": "a3016c31e4246cc7d50c427b949612816e49aeb188bc890f12b332bd56c60003"
+    },
+    "apps/api/src/research-explorer.ts": {
+      "bytes": 8369,
+      "sha256": "6cc06fcfc7beac63d800dcd38c6f1ee74ed61cb096b6afa0db2d5a94881be263"
     },
     "apps/api/src/research-lineage.ts": {
       "bytes": 8366,
       "sha256": "c49a4049248a173562a952aa2d5e9ef4fa4d62ffe9286807e510092360c14e31"
     },
+    "apps/api/src/research-search-planner.ts": {
+      "bytes": 2127,
+      "sha256": "41e053f779630e85f33c7eb00e517d2f2b54acc7cd681bb1496e5dced692dd38"
+    },
+    "apps/api/src/research-trends.ts": {
+      "bytes": 3252,
+      "sha256": "d7a137af06cae7bd9f3062fa948ca6e45d166e1748c05f3bc8f8a83046fde9f3"
+    },
     "apps/api/src/research.ts": {
-      "bytes": 8477,
-      "sha256": "7b408b01749fbff6103e519776ea75b5fa89b72060fe2895c6c356d40f9ba558"
+      "bytes": 9967,
+      "sha256": "0495a3551686cee3b431c9690f45f6c242378fba418154ac851e94a6362c7c4f"
     },
     "apps/api/src/search-query.ts": {
       "bytes": 4169,
@@ -415,13 +435,41 @@
       "bytes": 1097,
       "sha256": "ea89f581e8dc3e3a301e9f57052ae860cd6e056679188889ac895a695bfa4fc4"
     },
+    "apps/web/app/research-audience-community.tsx": {
+      "bytes": 20437,
+      "sha256": "365c62b9be9c3b49253d72b84aed4caae43dcc10c88ffcee9c7d89e57e903938"
+    },
+    "apps/web/app/research-competitor-comparison.tsx": {
+      "bytes": 22764,
+      "sha256": "d305c56b96ac6708be201486a4d92bad49a5c05911f1640831e5bb52af37fed0"
+    },
+    "apps/web/app/research-explorer-filters.tsx": {
+      "bytes": 9008,
+      "sha256": "0892d0fb85264d33ade7ecd2006b7850e611f964208e57fdcb8c7b8518748608"
+    },
     "apps/web/app/research-insight.tsx": {
       "bytes": 8458,
       "sha256": "97ca6e6529a7fd98ad19fefd2224fc7fb501b78e22adb12b244b125f3ce243d8"
     },
+    "apps/web/app/research-intelligence-shared.tsx": {
+      "bytes": 3977,
+      "sha256": "7969f345cae3e8fda8d6c47594708b14105b40af01b58a7cae0e5e7f0908c313"
+    },
+    "apps/web/app/research-intelligence.module.css": {
+      "bytes": 6112,
+      "sha256": "204072c0e21f48e3ff8a56bf593fb8aaad5a2bab8653137851dbeab155a4b9e6"
+    },
+    "apps/web/app/research-search-planner.tsx": {
+      "bytes": 32672,
+      "sha256": "fe72da3a2fb2cf482e3939d27fe9f362c0e13977a1d8abe23cca251190723115"
+    },
+    "apps/web/app/research-trend-review.tsx": {
+      "bytes": 24402,
+      "sha256": "ee177dce60551a2c34e077be1679b93df310f4f56b43c63147f1321f46ae91be"
+    },
     "apps/web/app/research-workspace.tsx": {
-      "bytes": 22317,
-      "sha256": "ad35da49173de40bac1d51ef3462636b07d7e763d901099ded5509d7149e6d5e"
+      "bytes": 58525,
+      "sha256": "ad24e383094eb5c1aee6d9e39f72568af258a763ffae3f28541479ff48feb331"
     },
     "apps/web/app/social-connections-panel.tsx": {
       "bytes": 4652,
@@ -500,8 +548,8 @@
       "sha256": "48455979b4d3c83f13a393f2966ed035608da9405c73784b644f3a8f7f446096"
     },
     "docs/ACTIVE_HANDOFF.md": {
-      "bytes": 41259,
-      "sha256": "885da1d260ca3fcebb2c4a91086adf2fa0f084313651b43e501a662bfd4446f9"
+      "bytes": 41240,
+      "sha256": "10b4a7cab485b66474475ec80af83ae7fcdc016d55910300260aafedc5bd8ab0"
     },
     "docs/AI_AGENTS.md": {
       "bytes": 2301,
@@ -540,8 +588,8 @@
       "sha256": "32d1624de7f6c49b073708482e7624a065dafc84135da304c72f32aa6f5f8ceb"
     },
     "docs/CHANGELOG.md": {
-      "bytes": 296758,
-      "sha256": "f807ccbe8b2a07cf518a8d3625a06466ed5883d09a5cd87db894042c7dc27df9"
+      "bytes": 298070,
+      "sha256": "f9aafae81b397782aa52280e952eae0e78e69d9faee7b8951b9d74ffe9adf45f"
     },
     "docs/CJK_RENDERING.md": {
       "bytes": 11162,
@@ -604,8 +652,8 @@
       "sha256": "b8c752cddf374e4fcefa95febb15923d76dba5d0f69ddfa8cd9bbf461c17feee"
     },
     "docs/HANDOFF.md": {
-      "bytes": 251160,
-      "sha256": "4ed7d3c636076add40d890c5d0350aa549681e7a0318de868f4dbd9e319d5749"
+      "bytes": 251141,
+      "sha256": "c38a81715eec26e4ab8137d2a558da7850ef082918db7703a21ce8f455209daf"
     },
     "docs/HISTORICAL_OBJECT_RECOVERY.md": {
       "bytes": 5284,
@@ -744,8 +792,8 @@
       "sha256": "a23631f1f0891df57e4d594a845ac7d60d6ab7f0e98955c6d3fd251612f91c4d"
     },
     "docs/PROJECT_STATUS.md": {
-      "bytes": 287906,
-      "sha256": "277d4ba829731fd54f42a7266ec72b83e710dbb23d29735618e2594c8be1b86c"
+      "bytes": 287887,
+      "sha256": "ce901311c92718c84662a016f7ed1936f2a7ba8122f41acf9e4cca34c35c6a06"
     },
     "docs/PROVIDER_CATALOG.md": {
       "bytes": 2320,
@@ -756,8 +804,8 @@
       "sha256": "6a168f1a08ef260c618d968b94f4a042c42ed65f8945cfb09dbd28a5558f1424"
     },
     "docs/REQUIREMENTS_MATRIX.md": {
-      "bytes": 296612,
-      "sha256": "84d3597f5c7c0dfc163d316425f046fb2b4e53936bc492fc4f1585be72f071b4"
+      "bytes": 296805,
+      "sha256": "86454f732e2be5d8e88e9582a4b742a14628c1a24ce7821351eab1952ae1b644"
     },
     "docs/RESEARCH_COVERAGE.md": {
       "bytes": 16719,
@@ -772,8 +820,8 @@
       "sha256": "5d84fa5b357f8642b5e7e93f14b7370ba04f5ef5328901456229ec7085fe160c"
     },
     "docs/RESUME_CONTEXT.md": {
-      "bytes": 112242,
-      "sha256": "5e99547f8c4fd19e06f620b483086c8ac14d0d18c14206ec25c0e2aee5f7a615"
+      "bytes": 112223,
+      "sha256": "1b53797654ec62fa94d9c2dd91bfb12a4bb894a071ea6ec0c3bb374e635b4033"
     },
     "docs/SEASONAL_CALENDAR_INSIGHTS.md": {
       "bytes": 5591,
@@ -784,8 +832,8 @@
       "sha256": "efdc2e48ab167b10aaf93c26d0c100082db0520b6279b3c38c811ea1f47d5423"
     },
     "docs/SESSION_LOG.md": {
-      "bytes": 379789,
-      "sha256": "be96bc700f2c225b747e9a6aaaeed08033e2d315208127b495c9159670ce704e"
+      "bytes": 381101,
+      "sha256": "efa59bb1382d0f744fde3395d6241ad2cd266e37a8eb7f651ed558e9242ab543"
     },
     "docs/SETUP.md": {
       "bytes": 3847,
@@ -808,8 +856,8 @@
       "sha256": "dab843d62f64acefb82b817395d2d78b66d07854a35d46fa808e3d38cb5f8771"
     },
     "docs/TASK_BOARD.md": {
-      "bytes": 285134,
-      "sha256": "76e139d6faf1f60067e6d5b9ff27e260e652e3d9e2811c9bc4a23a8507797ffc"
+      "bytes": 285120,
+      "sha256": "c2800c7505078ab53bdfec970f856bde546e2d29c41e5b15362dad13b1341b41"
     },
     "docs/TEST_STRATEGY.md": {
       "bytes": 64040,
@@ -852,8 +900,8 @@
       "sha256": "4049fa10acac00b0353b9d3cc58a04729d7ef1fc66cde1c4859d1306a369f4d9"
     },
     "docs/VERIFICATION_REPORT.md": {
-      "bytes": 272614,
-      "sha256": "4ced95f7c0615ef68770ecdb5e8ab0b6e3a919137d45516fbfd89020af06c5c8"
+      "bytes": 272595,
+      "sha256": "6e299528e53cf7d395482b1251d299fd5df54c0a7cb5a6af66fee43491c1ba72"
     },
     "docs/VIDEO_PIPELINE.md": {
       "bytes": 88696,
@@ -1008,8 +1056,8 @@
       "sha256": "220ae7cbbc5c0bc097d2ad3855dd26690e0f7a138ae8be755079bb3e6f510811"
     },
     "docs/qa/admin01u-evidence.json": {
-      "bytes": 4945,
-      "sha256": "8641559ff64d5f9f995cc2e86f833bf9b01b607ec712ac21be3ea3fba097e6f5"
+      "bytes": 5134,
+      "sha256": "d53e7e0b3807dffabbf21451607eeee8279e41515911cb7f57233c60243ada23"
     },
     "docs/qa/analytics01a-evidence.json": {
       "bytes": 3367,
@@ -1414,6 +1462,10 @@
     "docs/qa/integration01f-evidence.json": {
       "bytes": 9655,
       "sha256": "a74e5ad97053538e99f103a7d229faab35d7b8a58fa1ec3c5e2a3383911107c4"
+    },
+    "docs/qa/integration01g-evidence.json": {
+      "bytes": 8136,
+      "sha256": "7e11917c78c60a15254049839ca1ca93ddde36bef15dc53f2fce76b07abc4dff"
     },
     "docs/qa/ltr-mixed-landscape.png": {
       "bytes": 40131,
@@ -2127,6 +2179,18 @@
       "bytes": 4476,
       "sha256": "0ee39be37efc7d31164c763682ca1056bce7ce0c4de13b97d3678e092933a5cd"
     },
+    "docs/qa/research01kl-evidence.json": {
+      "bytes": 2813,
+      "sha256": "34d3d2663b0a282d7d04d32a18871de50f7c8fc9336b5a6efc64661e036d50e3"
+    },
+    "docs/qa/research01mn-evidence.json": {
+      "bytes": 2950,
+      "sha256": "93cf5c175c00b9cdefd05273cf418d56b9ee3d3e3eaf22348e0e268c4c4f799e"
+    },
+    "docs/qa/research01o-evidence.json": {
+      "bytes": 2400,
+      "sha256": "50b13d42f7942e3ff872e4b4fa03dabb8bacae15f442412588e5e2f9b951e2eb"
+    },
     "docs/qa/security01a-evidence.json": {
       "bytes": 3136,
       "sha256": "5704f54cd2cf62d8837a24e80a9da6e0a7012dcab7ea5e15de685e8ae4b8316f"
@@ -2428,8 +2492,8 @@
       "sha256": "270595e7465067c56de6a60aabf414d85926523c91c8a5fdcb4b71bb63cdf585"
     },
     "docs/qa/verification-summary.json": {
-      "bytes": 667559,
-      "sha256": "26969232b78d4a3acacf35e7abb876ddc4786b39a89626d3bd0856bbcaa4af6c"
+      "bytes": 666923,
+      "sha256": "c5709879f7a9da0ea4d8d8592683cccc9c01a9f876ebb7dcb0b3b5f8d41c82d2"
     },
     "docs/qa/video-studio-dark.png": {
       "bytes": 199675,
@@ -2462,6 +2526,18 @@
     "docs/qa/workspace-health-mobile.png": {
       "bytes": 208184,
       "sha256": "482d03c793600313264dee38167dcc2dd41d6ade62656be104fe76f0506d55de"
+    },
+    "docs/research-01k-l.md": {
+      "bytes": 3831,
+      "sha256": "353db57dcb24da2ef6d0f36cef880372642a7567d3939c63511ecd22dccc4ba7"
+    },
+    "docs/research-01m-n.md": {
+      "bytes": 3140,
+      "sha256": "1e7ca4dca024fd77de8e7b47f1521a2a0650c3d2a30bb70bfda5312220695dea"
+    },
+    "docs/research-01o.md": {
+      "bytes": 2461,
+      "sha256": "23ec4f2494afd8093260969a26bd47a6687fb687332958ed54c32b58a196f83f"
     },
     "package-lock.json": {
       "bytes": 162571,
@@ -2627,9 +2703,21 @@
       "bytes": 473,
       "sha256": "504d449d9b0ec16d1208294b2b7a6896f1a92c3e6c8a65b3f8ef109c09bc5501"
     },
+    "packages/core/research-audience-community.ts": {
+      "bytes": 34541,
+      "sha256": "8e1c7543183e05e47c1c66ee52ac842b281536d922fe7ea12e2a3f54f2dbf917"
+    },
+    "packages/core/research-competitors.ts": {
+      "bytes": 19857,
+      "sha256": "ccdb630f287947bca13927a26ef30e1c0cc39d742f8591268380f08c9fa763ba"
+    },
     "packages/core/research-context.ts": {
       "bytes": 16019,
       "sha256": "7bef52e1a77072dc3a015d6a843a603da1ec8a40ff291a71d9f7c66dcfc22640"
+    },
+    "packages/core/research-explorer.ts": {
+      "bytes": 7928,
+      "sha256": "0fc9185de0960d3f599c5df914230021191757bbc0db0637fdba4574f91f14af"
     },
     "packages/core/research-insight.ts": {
       "bytes": 5027,
@@ -2639,9 +2727,21 @@
       "bytes": 22695,
       "sha256": "8b518efa653e822d47c9912d34d83b55e2ce54bbb06c7bf9959ce402cb5b70c7"
     },
+    "packages/core/research-planner-storage.ts": {
+      "bytes": 5594,
+      "sha256": "1f97ead93d51b2237688471f4b5e7f7183cc856fcbfb181c8e42b10b6cd7cb73"
+    },
+    "packages/core/research-search-planner.ts": {
+      "bytes": 21902,
+      "sha256": "7555100a2fd0bd2ac61db4b8a4f3e1edc5f59a53690f76356c4de9c97b9caeaa"
+    },
     "packages/core/research-selection.ts": {
       "bytes": 1699,
       "sha256": "a42ae1107b26a2c1751542ba09e0067f565895bce27f41269ca7e0918e81a316"
+    },
+    "packages/core/research-trends.ts": {
+      "bytes": 28875,
+      "sha256": "ae60df795aa7f3b198f532fdcdaef6a353b29aa51771525fb4158f189f2ea9f5"
     },
     "packages/core/research.ts": {
       "bytes": 4652,
@@ -3195,13 +3295,33 @@
       "bytes": 6786,
       "sha256": "276b18474d4d74c08d2384ceb81c53cfdc7987373a1eb7dd45f2ada49f9c5fe6"
     },
+    "tests/integration/research-audience-community.test.ts": {
+      "bytes": 11450,
+      "sha256": "ccc87b75d235cc8d1a51d4c2bef84a6d7dfccef73f4b7cc356c8567b89e252f1"
+    },
+    "tests/integration/research-competitors.test.ts": {
+      "bytes": 8148,
+      "sha256": "6ce4fa5a4e5d0f75da9eb17edf15e3f0b6011924f4d445afa5eeaf846849071d"
+    },
     "tests/integration/research-context.test.ts": {
       "bytes": 27418,
       "sha256": "9a03dea88afb3a87775f258ab0b673f40f8b3b6c6f3c9cec0ba95bbec46e6ca9"
     },
+    "tests/integration/research-explorer.test.ts": {
+      "bytes": 12067,
+      "sha256": "1091b96208412f61aac241e7e1b5dcf4fb11aa230267057852923a707f628b59"
+    },
     "tests/integration/research-lineage.test.ts": {
       "bytes": 12548,
       "sha256": "c3bf2debc837699d262e96a1d76d063fe73a71ed57713404d250e9dd60a42148"
+    },
+    "tests/integration/research-search-planner.test.ts": {
+      "bytes": 7794,
+      "sha256": "56da700395d164fe897ed85f3bf845b4291098e285a992ae01f87ed7eeab16e0"
+    },
+    "tests/integration/research-trends.test.ts": {
+      "bytes": 14380,
+      "sha256": "cc05cb57423d2a4e55fb489d9dea580ee7c0ec71cfb699588bf4ab79106c8804"
     },
     "tests/integration/research.test.ts": {
       "bytes": 19813,
@@ -3431,9 +3551,21 @@
       "bytes": 4879,
       "sha256": "a5587679719b0f81e5d4a012804044bdbc703d78b97d7923b77f99073b5de68d"
     },
+    "tests/research-audience-community.test.ts": {
+      "bytes": 10177,
+      "sha256": "e016f795fb44c49321e70f6ef86ddb883dacedaef2ab9ef42d2e740c50559377"
+    },
+    "tests/research-competitors.test.ts": {
+      "bytes": 5144,
+      "sha256": "9d4d0d225363be76998a42254b36a36ce80c57f783055302593e9479c1679387"
+    },
     "tests/research-context.test.ts": {
       "bytes": 14995,
       "sha256": "08ea52b1f84f43d00db7ff522f267d8922ccb8ee2eee01d26a71b76edad92320"
+    },
+    "tests/research-explorer.test.ts": {
+      "bytes": 6368,
+      "sha256": "b7b1c35d4e307c631d365f4a44e69a7c802cf18a449c06251b42cee9c26cb661"
     },
     "tests/research-industry.test.ts": {
       "bytes": 7419,
@@ -3447,9 +3579,17 @@
       "bytes": 27463,
       "sha256": "8835d938f13defe549f954fb9d5f723b22b3824877a885b618b2e9a63946f491"
     },
+    "tests/research-search-planner.test.ts": {
+      "bytes": 7871,
+      "sha256": "cfa88ac9d426f708ef1c1633ec454e042651ac5bc9dab86d9b25c624cc84b095"
+    },
     "tests/research-seasonal.test.ts": {
       "bytes": 7530,
       "sha256": "a04e378b76597371da92790b18f9cfa1acaec6df802f6a372e1417892f2b023d"
+    },
+    "tests/research-trends.test.ts": {
+      "bytes": 7742,
+      "sha256": "b2c8c3673f2af4231e91f3614a7ca4dff1c87fb9033a5c88ff3e56f35a30acb2"
     },
     "tests/research.test.ts": {
       "bytes": 5851,
@@ -3586,6 +3726,26 @@
     "tests/ui/render-text-warnings.spec.ts": {
       "bytes": 3443,
       "sha256": "176a3744805c4148b2c148595e65feda20472cd4c62d02293270b0e02659917a"
+    },
+    "tests/ui/research-audience-community.spec.ts": {
+      "bytes": 12876,
+      "sha256": "91c4e61274d9b2f16f85d98f22a7b57142a3545229f515e2f6f3005444b4f596"
+    },
+    "tests/ui/research-competitors.spec.ts": {
+      "bytes": 9259,
+      "sha256": "147f354708a7856891b452821625443057c667c126499526140bab326acd6b74"
+    },
+    "tests/ui/research-explorer.spec.ts": {
+      "bytes": 9913,
+      "sha256": "bd4afe04140583fd5a781f5ab9db09cd67140e642c7320e02a3d1655c0b3660c"
+    },
+    "tests/ui/research-search-planner.spec.ts": {
+      "bytes": 17342,
+      "sha256": "559d1eeadaf0edf161fec9950fb88e90deaec5b0552d4152776ace5f0da7929c"
+    },
+    "tests/ui/research-trends.spec.ts": {
+      "bytes": 12143,
+      "sha256": "bff8d05c511ebdfedc8c82218954dec3ea55192d217872ac03509dc6ca6f4785"
     },
     "tests/ui/research.spec.ts": {
       "bytes": 51550,

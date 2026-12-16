@@ -1,0 +1,22 @@
+{
+  "taskId": "RESEARCH-01O",
+  "branch": "research-01o",
+  "baseBranch": "research-01m-n",
+  "reviewFixes": [
+    "Upgraded scrubHttpsUrl / scrubHttpsUrlDetailed and scrubPersonalDetails in packages/core/research-audience-community.ts to redact sensitive URL path handles/emails/phones, sensitive query keys and values, percent-encoded variants (%40, nested redirect URLs), credentials, and sensitive URL fragments while preserving safe HTTPS references and distinctSourceCount deduplication semantics.",
+    "Surfaced projected privacy-safe source references cleanly in QaGroupList as well as PrivacySafeEvidenceList without raw sensitive URL leakage to UI."
+  ],
+  "scope": "Read-only /research/audience-community-qa endpoint and Audience & community Q&A UI grouping recurring questions, objections, needs, pain points, requests, and feedback from reviewed AUDIENCE and COMMUNITY records into structured FAQ ideas, keeping observation/source counts strictly separate from unmeasured people counts (uniquePeopleCount: null), omitting actor IDs, and scrubbing personal emails, phone numbers, credentials, sensitive URL parameters/paths/fragments, and @handles.",
+  "verifiedLocalChecks": {
+    "prettierCheck": "npx prettier --check passed on all touched files",
+    "buildAndTypecheck": "npm run build and npx tsc -p apps/web/tsconfig.json --noEmit passed",
+    "unitTests": "node --import tsx --test across research-audience-community, research-search-planner, research-competitors, research-trends, research-explorer, research, research-insight -> 32/32 tests passed",
+    "httpIntegrationTests": "run-worktree-http.mjs (PGlite + Redis + API) across research-audience-community, research-search-planner, research-competitors, research-trends, research-explorer, research -> 13/13 passed",
+    "browserPlaywrightTests": "run-worktree-ui-playwright.mjs (Chrome) across research-audience-community (including URL handle/query/encoded/credential scrubbing), research-search-planner (including v2 workspace+user draft isolation), research-competitors, research-trends, research-explorer -> 7/7 passed",
+    "securityAudit": "npm audit --omit=dev -> 0 vulnerabilities"
+  },
+  "manualGatesRemaining": [
+    "Physical device testing and live assistive technology verification (NVDA/JAWS/VoiceOver)",
+    "GitHub Actions CI checks (push and pull_request) on final pushed commit after PR #30 passes"
+  ]
+}

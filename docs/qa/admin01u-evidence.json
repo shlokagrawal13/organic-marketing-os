@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "taskId": "ADMIN-01U",
   "title": "Optional queued job analytics",
-  "status": "awaiting_exact_ci",
+  "status": "completed_published_exact_ci_verified_package_receipt_paired",
   "recordedLocalDate": "2026-12-17",
   "baseCommit": "db29540995e3ac722b04b9960a2362c65a6d4026",
   "scope": "A default-off server flag enables queued job counts and oldest creation times on Platform Overview. Verified admins can open the selected queue with its date range and queued status preserved.",
@@ -84,5 +84,20 @@
   ],
   "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01u-source.zip",
   "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01u-final-ci-receipt.json",
-  "nextAction": "Match admin01u-final-ci-receipt.json to the published commit and source ZIP. Check main and Antigravity ownership. Review research PRs #29, #30 and #31 in dependency order after the draft privacy and URL redaction fixes. Require exact CI before integration. Next verify and integrate the research stack on main when the exact branch checks pass. Continue feature rollout controls from sections 54 and 73."
+  "nextAction": "Closed by run #423 and paired receipt. Continue with INTEGRATION-01G.",
+  "finalCommit": "18c7deeecfed0ce8a7fb1dcd9624cdc3cc33ef98",
+  "finalCi": {
+    "runId": 49928062591,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49928062591",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "jobsPassed": 3,
+    "testsPassed": {
+      "unit": 554,
+      "http": 94,
+      "browser": 122,
+      "recovery": 5
+    }
+  },
+  "sourcePackageSha256": "ff60cb88bbdfd99405ee3cc38f96d8d27d782b750d6f634cbb14c5ba50cf6615"
 }

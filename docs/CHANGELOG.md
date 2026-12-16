@@ -1,3 +1,15 @@
+## INTEGRATION-01G - 2026-12-17
+
+RESEARCH-01K through O integrate PRs #29, #30 and #31. Workspace members with research access can filter saved evidence, compare trends and competitors, plan search answers and review community questions. Planner drafts require the verified user and workspace. Q&A filters personal details from evidence links and text.
+
+Prisma generation, production API and web builds, 60 focused tests, 13 HTTP scenarios, 22 browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/research-01k-l.md, docs/research-01m-n.md, docs/research-01o.md and docs/qa/integration01g-evidence.json.
+
+Match integration01g-final-ci-receipt.json with the main commit and ZIP. Check main and Antigravity ownership. Continue platform rollout controls from sections 54 and 73. Live research and factual review remain open.
+
+Preserve Antigravity worktrees, applied migrations, private media, real services and credentials. CI uses disposable fixtures only. Live providers, device review, deployment and full acceptance remain open.
+
+ADMIN-01U closed at [18c7dee, run #423](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49928062591). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
+
 ## ADMIN-01U - 2026-12-17
 
 A default-off server flag enables queued job counts and oldest creation times on Platform Overview. Verified admins can open the selected queue with its date range and queued status preserved.

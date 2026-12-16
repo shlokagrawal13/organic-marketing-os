@@ -36,6 +36,11 @@ import {
   getWorkspaceStrategyJobLineage,
   queryWorkspaceStrategyLineage,
 } from "./research-lineage";
+import { queryWorkspaceResearchExplorer } from "./research-explorer";
+import { queryWorkspaceResearchTrends } from "./research-trends";
+import { queryWorkspaceCompetitorComparison } from "./research-competitors";
+import { queryWorkspaceSearchPlanner } from "./research-search-planner";
+import { queryWorkspaceAudienceCommunityQa } from "./research-audience-community";
 
 const editInput = researchInputSchema
   .extend({ expectedRevision: researchRevisionSchema })
@@ -154,6 +159,56 @@ export class ResearchController {
     });
     const now = new Date();
     return { items: items.map((record) => this.view(record, now)) };
+  }
+
+  @Get("explorer") async explorer(
+    @Req() req: AuthedRequest,
+    @Query() query: unknown,
+  ) {
+    return queryWorkspaceResearchExplorer(this.db, req.organizationId, query);
+  }
+
+  @Get("trend-review") async trendReview(
+    @Req() req: AuthedRequest,
+    @Query() query: unknown,
+  ) {
+    return queryWorkspaceResearchTrends(this.db, req.organizationId, query);
+  }
+
+  @Get("competitor-comparison") async competitorComparison(
+    @Req() req: AuthedRequest,
+    @Query() query: unknown,
+  ) {
+    return queryWorkspaceCompetitorComparison(
+      this.db,
+      req.organizationId,
+      query,
+    );
+  }
+
+  @Get("search-planner") async searchPlanner(
+    @Req() req: AuthedRequest,
+    @Query() query: unknown,
+  ) {
+    return queryWorkspaceSearchPlanner(
+      this.db,
+      req.organizationId,
+      query,
+      undefined,
+      undefined,
+      req.userId,
+    );
+  }
+
+  @Get("audience-community-qa") async audienceCommunityQa(
+    @Req() req: AuthedRequest,
+    @Query() query: unknown,
+  ) {
+    return queryWorkspaceAudienceCommunityQa(
+      this.db,
+      req.organizationId,
+      query,
+    );
   }
 
   @Get("strategy-lineage") async strategyLineage(

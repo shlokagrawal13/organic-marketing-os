@@ -1,14 +1,16 @@
-## ADMIN-01U - 2026-12-17
+## INTEGRATION-01G - 2026-12-17
 
-A default-off server flag enables queued job counts and oldest creation times on Platform Overview. Verified admins can open the selected queue with its date range and queued status preserved.
+RESEARCH-01K through O integrate PRs #29, #30 and #31. Workspace members with research access can filter saved evidence, compare trends and competitors, plan search answers and review community questions. Planner drafts require the verified user and workspace. Q&A filters personal details from evidence links and text.
 
-Prisma generation, production API and web builds, 41 focused unit and PGlite tests, one HTTP scenario, 29 browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/PLATFORM_ADMIN.md and docs/qa/admin01u-evidence.json.
+Sections 18 and 19 remain partial. Reports use saved observations. Observation and distinct source counts cannot establish audience size or live demand. Pattern matching cannot guarantee anonymity in free text.
 
-Match admin01u-final-ci-receipt.json to the published commit and source ZIP. Check main and Antigravity ownership. Review research PRs #29, #30 and #31 in dependency order after the draft privacy and URL redaction fixes. Require exact CI before integration. Next verify and integrate the research stack on main when the exact branch checks pass. Continue feature rollout controls from sections 54 and 73.
+Prisma generation, production API and web builds, 60 focused tests, 13 HTTP scenarios, 22 browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/research-01k-l.md, docs/research-01m-n.md, docs/research-01o.md and docs/qa/integration01g-evidence.json.
+
+Match integration01g-final-ci-receipt.json with the main commit and ZIP. Check main and Antigravity ownership. Continue platform rollout controls from sections 54 and 73. Live research and factual review remain open.
 
 Preserve Antigravity worktrees, applied migrations, private media, real services and credentials. CI uses disposable fixtures only. Live providers, device review, deployment and full acceptance remain open.
 
-ADMIN-01T closed at [db29540, run #420](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49923191002). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
+ADMIN-01U closed at [18c7dee, run #423](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49928062591). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
 
 ## EDITOR-01AQ completed
 
