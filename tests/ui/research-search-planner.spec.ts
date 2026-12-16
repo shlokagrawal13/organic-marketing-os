@@ -2,6 +2,7 @@ import { test, expect, Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { resetFixtureRateBudget } from "../support/fixture-rate-budget";
 import { actor, db } from "../support/http";
+import { digest, token } from "../../packages/core/security";
 
 const orgs: string[] = [];
 const users: string[] = [];
@@ -273,4 +274,232 @@ test("RESEARCH-01N browser: query/intent/FAQ planning from stored fields, worksp
   await expect(plannerRegion.getByRole("alert")).toContainText(
     "Workspace not found.",
   );
+});
+
+test("RESEARCH-01N regression: same-workspace different-user isolation, signout/login, in-tab account switch, legacy v1 non-assignment, and revoked draft purge", async ({
+  page,
+}) => {
+  test.setTimeout(90000);
+  const orgA = await db.organization.create({
+    data: { name: `Planner MultiUser Org ${randomUUID().slice(0, 6)}` },
+  });
+  orgs.push(orgA.id);
+
+  await resetFixtureRateBudget();
+  const ownerA = await actor(orgA.id, "OWNER");
+  const editorB = await actor(orgA.id, "EDITOR");
+  users.push(ownerA.id, editorB.id);
+
+  const recentObs = new Date(Date.now() - 2 * 86400000);
+  await db.researchRecord.create({
+    data: {
+      organizationId: orgA.id,
+      createdBy: ownerA.id,
+      revision: 2,
+      title: "Shared OrgA Search Evidence",
+      category: "SEARCH",
+      temporalScope: "CURRENT",
+      summary: "Shared query evidence inside Org A.",
+      insight: {
+        kind: "SEARCH",
+        query: "workspace evidence audit guide",
+        intent: "INFORMATIONAL",
+        keywords: ["audit guide"],
+        questions: ["Who verifies local drafts?"],
+        answerAngle: "Bind local drafts strictly to workspace + session user.",
+        assumptions: "Recorded during security verification.",
+      },
+      sourceUrl: "https://example.org/shared-search",
+      sourceLabel: "Shared Search Source",
+      observedAt: recentObs,
+      market: "US",
+      language: "English",
+      authorizedSource: true,
+      reviewStatus: "ACCEPTED",
+      reviewedAt: recentObs,
+      reviewedBy: ownerA.id,
+      reviewNote: "Verified.",
+    },
+  });
+
+  // Pre-seed legacy unscoped v1 draft: must NEVER be assigned to Owner A or Editor B
+  await loginAs(page, ownerA);
+  await page.evaluate((orgId) => {
+    window.localStorage.setItem(
+      `mos.research.searchPlannerDraft.v1.${orgId}`,
+      JSON.stringify({
+        saved: {
+          targetQuery: "legacy leaked query",
+          seoTitle: "LEGACY V1 SHOULD NOT APPEAR",
+          metaDescription: "",
+          answerOutline: "",
+          selectedFaqIds: [],
+          manualBoundaryConfirmed: true,
+          seedProvenanceNote: "",
+        },
+        savedAt: "2026-12-01T00:00:00.000Z",
+      }),
+    );
+  }, orgA.id);
+
+  const plannerTab = page.getByRole("button", {
+    name: "Search & answer planning",
+    exact: true,
+  });
+  const plannerRegion = page.getByRole("region", {
+    name: "Search and answer planning",
+  });
+  await plannerTab.click();
+  await expect(plannerRegion).toHaveAttribute("aria-busy", "false");
+
+  // 1. Legacy v1 draft was NOT auto-assigned to Owner A
+  const seoTitleInput = plannerRegion.getByLabel(/SEO title draft/);
+  await expect(seoTitleInput).toHaveValue("");
+
+  // Owner A saves their confidential Org A draft locally
+  await seoTitleInput.fill("Owner A Private Plan");
+  await plannerRegion
+    .getByRole("button", { name: "Save workspace draft" })
+    .click();
+  await expect(plannerRegion).toContainText(
+    "Saved workspace-isolated search plan draft locally",
+  );
+
+  // Storage key must be v2 workspace+user-scoped
+  const storageKeys = await page.evaluate(() =>
+    Object.keys(window.localStorage),
+  );
+  expect(
+    storageKeys.some((k) =>
+      k.startsWith(
+        `mos.research.searchPlannerDraft.v2.${orgA.id}.${ownerA.id}`,
+      ),
+    ),
+  ).toBe(true);
+
+  // 2. Explicit UI Sign out -> real UI login as Editor B in SAME orgA
+  const [ownerRecord, editorRecord] = await Promise.all([
+    db.user.findUniqueOrThrow({ where: { id: ownerA.id } }),
+    db.user.findUniqueOrThrow({ where: { id: editorB.id } }),
+  ]);
+
+  async function uiSignInAfterSignOut(emailAddress: string) {
+    const toggleToSignIn = page.locator(
+      "main.auth-page .auth-form-panel > .auth-switch button",
+    );
+    if (await toggleToSignIn.isVisible().catch(() => false)) {
+      const labelText = (await toggleToSignIn.textContent()) || "";
+      if (labelText.includes("Sign in")) {
+        await toggleToSignIn.click();
+      }
+    } else if (
+      await page
+        .getByRole("heading", { name: "Make room for better marketing." })
+        .isVisible()
+        .catch(() => false)
+    ) {
+      await page.getByRole("button", { name: "Sign in" }).first().click();
+    }
+    await expect(
+      page.getByRole("heading", { name: "Welcome back." }),
+    ).toBeVisible();
+    await page.getByLabel("Email address").fill(emailAddress);
+    await page.getByLabel("Password").fill("Verification-only password 123");
+    await page.locator("form").getByRole("button", { name: "Sign in" }).click();
+    await page
+      .getByRole("navigation")
+      .getByRole("button", { name: "Research", exact: true })
+      .click();
+    await expect(
+      page.getByRole("heading", { name: "Research", exact: true }),
+    ).toBeVisible();
+    await expect(page.locator(".research-workspace")).toHaveAttribute(
+      "aria-busy",
+      "false",
+    );
+  }
+
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await expect(page.locator("main.auth-page")).toBeVisible();
+  await uiSignInAfterSignOut(editorRecord.email);
+
+  await plannerTab.click();
+  await expect(plannerRegion).toHaveAttribute("aria-busy", "false");
+  // Same-workspace different user NEVER sees Owner A's or legacy v1's draft
+  await expect(plannerRegion.getByLabel(/SEO title draft/)).toHaveValue("");
+
+  // Editor B saves their own isolated draft in SAME orgA
+  await plannerRegion
+    .getByLabel(/SEO title draft/)
+    .fill("Editor B Separate Plan");
+  await plannerRegion
+    .getByRole("button", { name: "Save workspace draft" })
+    .click();
+  await expect(plannerRegion).toContainText(
+    "Saved workspace-isolated search plan draft locally",
+  );
+
+  // 3. Logout & real UI re-login as Owner A -> restores Owner A's draft (never Editor B's)
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await expect(page.locator("main.auth-page")).toBeVisible();
+  await uiSignInAfterSignOut(ownerRecord.email);
+
+  await plannerTab.click();
+  await expect(plannerRegion).toHaveAttribute("aria-busy", "false");
+  await expect(plannerRegion.getByLabel(/SEO title draft/)).toHaveValue(
+    "Owner A Private Plan",
+  );
+
+  // 4. In-tab unsaved edits + session switch without page reload -> immediate purge of Owner A's draft
+  await plannerRegion
+    .getByLabel(/SEO title draft/)
+    .fill("OWNER A UNSAVED SECRET");
+  const freshEditorToken = token();
+  await db.session.create({
+    data: {
+      userId: editorB.id,
+      tokenHash: digest(freshEditorToken),
+      expiresAt: new Date(Date.now() + 3600000),
+    },
+  });
+  await page.context().clearCookies();
+  await page.context().addCookies([
+    {
+      name: "mos_session",
+      value: freshEditorToken,
+      domain: "localhost",
+      path: "/",
+      httpOnly: true,
+      sameSite: "Lax",
+    },
+  ]);
+  await plannerRegion
+    .getByRole("button", { name: "Refresh search planner" })
+    .click();
+  await expect(plannerRegion).toHaveAttribute("aria-busy", "false");
+  await expect(plannerRegion.getByLabel(/SEO title draft/)).toHaveValue(
+    "Editor B Separate Plan",
+  );
+  await expect(page.locator(".research-workspace")).not.toContainText(
+    "OWNER A UNSAVED SECRET",
+  );
+
+  // 5. Membership revocation blocks stale restoration and purges revoked user's local draft
+  await db.membership.deleteMany({
+    where: { userId: editorB.id, organizationId: orgA.id },
+  });
+  await plannerRegion
+    .getByRole("button", { name: "Refresh search planner" })
+    .click();
+  await expect(plannerRegion.getByRole("alert")).toContainText(
+    "Workspace not found.",
+  );
+  const remainingEditorDraft = await page.evaluate(
+    ({ orgId, userId }) =>
+      window.localStorage.getItem(
+        `mos.research.searchPlannerDraft.v2.${orgId}.${userId}`,
+      ),
+    { orgId: orgA.id, userId: editorB.id },
+  );
+  expect(remainingEditorDraft).toBeNull();
 });

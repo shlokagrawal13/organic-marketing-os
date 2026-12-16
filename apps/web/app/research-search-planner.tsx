@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useId, useState } from "react";
+import { FormEvent, useEffect, useId, useRef, useState } from "react";
 import { validateExplorerDateRange } from "../../../packages/core/research-explorer";
 import {
   EMPTY_SEARCH_PLANNER_FILTERS,
@@ -13,107 +13,40 @@ import {
   type SearchQueryPlanGroup,
 } from "../../../packages/core/research-search-planner";
 import {
+  EMPTY_SEARCH_PLANNER_DRAFT,
+  createInitialPlannerState,
+  extractWorkspaceIdFromBase,
+  isPlannerDraftDirty,
+  loadSavedPlannerStateFromStorage,
+  plannerScopeKey,
+  plannerStorageKeyForScope,
+  removePlannerDraftFromStorage,
+  savePlannerDraftToStorage,
+  type SearchPlannerDraftFields,
+  type SearchPlannerWorkspaceState,
+  type StoredPlannerDraftV2,
+} from "../../../packages/core/research-planner-storage";
+import {
   ResearchSourceReference,
   formatEnumLabel,
   useWorkspaceReport,
 } from "./research-intelligence-shared";
 import styles from "./research-intelligence.module.css";
 
-export interface SearchPlannerDraftFields {
-  targetQuery: string;
-  seoTitle: string;
-  metaDescription: string;
-  answerOutline: string;
-  selectedFaqIds: string[];
-  manualBoundaryConfirmed: boolean;
-  seedProvenanceNote: string;
-}
-
-export interface SearchPlannerWorkspaceState {
-  draft: SearchPlannerDraftFields;
-  saved: SearchPlannerDraftFields;
-  savedAt: string | null;
-}
-
-export const EMPTY_SEARCH_PLANNER_DRAFT: SearchPlannerDraftFields = {
-  targetQuery: "",
-  seoTitle: "",
-  metaDescription: "",
-  answerOutline: "",
-  selectedFaqIds: [],
-  manualBoundaryConfirmed: false,
-  seedProvenanceNote: "",
+export {
+  EMPTY_SEARCH_PLANNER_DRAFT,
+  createInitialPlannerState,
+  extractWorkspaceIdFromBase,
+  isPlannerDraftDirty,
+  loadSavedPlannerStateFromStorage,
+  plannerScopeKey,
+  plannerStorageKeyForScope,
+  removePlannerDraftFromStorage,
+  savePlannerDraftToStorage,
+  type SearchPlannerDraftFields,
+  type SearchPlannerWorkspaceState,
+  type StoredPlannerDraftV2,
 };
-
-export function createInitialPlannerState(): SearchPlannerWorkspaceState {
-  return {
-    draft: { ...EMPTY_SEARCH_PLANNER_DRAFT, selectedFaqIds: [] },
-    saved: { ...EMPTY_SEARCH_PLANNER_DRAFT, selectedFaqIds: [] },
-    savedAt: null,
-  };
-}
-
-export function isPlannerDraftDirty(
-  state: SearchPlannerWorkspaceState | undefined,
-): boolean {
-  if (!state) return false;
-  return JSON.stringify(state.draft) !== JSON.stringify(state.saved);
-}
-
-export function plannerStorageKeyForBase(base: string): string {
-  const match = base.match(/\/workspaces\/([^/?#]+)/);
-  const workspaceId = match?.[1] ?? base.replace(/[^a-zA-Z0-9_-]/g, "_");
-  return `mos.research.searchPlannerDraft.v1.${workspaceId}`;
-}
-
-export function loadSavedPlannerStateFromStorage(
-  base: string,
-): SearchPlannerWorkspaceState {
-  const initial = createInitialPlannerState();
-  if (typeof window === "undefined") return initial;
-  try {
-    const raw = window.localStorage.getItem(plannerStorageKeyForBase(base));
-    if (!raw) return initial;
-    const parsed = JSON.parse(raw) as {
-      saved?: Partial<SearchPlannerDraftFields>;
-      savedAt?: string;
-    };
-    if (!parsed || typeof parsed !== "object" || !parsed.saved) return initial;
-    const saved: SearchPlannerDraftFields = {
-      targetQuery:
-        typeof parsed.saved.targetQuery === "string"
-          ? parsed.saved.targetQuery
-          : "",
-      seoTitle:
-        typeof parsed.saved.seoTitle === "string" ? parsed.saved.seoTitle : "",
-      metaDescription:
-        typeof parsed.saved.metaDescription === "string"
-          ? parsed.saved.metaDescription
-          : "",
-      answerOutline:
-        typeof parsed.saved.answerOutline === "string"
-          ? parsed.saved.answerOutline
-          : "",
-      selectedFaqIds: Array.isArray(parsed.saved.selectedFaqIds)
-        ? parsed.saved.selectedFaqIds.filter(
-            (id): id is string => typeof id === "string",
-          )
-        : [],
-      manualBoundaryConfirmed: Boolean(parsed.saved.manualBoundaryConfirmed),
-      seedProvenanceNote:
-        typeof parsed.saved.seedProvenanceNote === "string"
-          ? parsed.saved.seedProvenanceNote
-          : "",
-    };
-    return {
-      draft: { ...saved, selectedFaqIds: [...saved.selectedFaqIds] },
-      saved,
-      savedAt: typeof parsed.savedAt === "string" ? parsed.savedAt : null,
-    };
-  } catch {
-    return initial;
-  }
-}
 
 function SearchObservationList({
   items,
@@ -172,15 +105,21 @@ function SearchObservationList({
 
 export function ResearchSearchPlanner({
   base,
+  viewerUserId,
   explorerDirty,
   plannerState,
   onPlannerStateChange,
+  onVerifiedScope,
+  onScopeUnauthorized,
   onOpenRecord,
 }: {
   base: string;
+  viewerUserId: string | null;
   explorerDirty: boolean;
   plannerState: SearchPlannerWorkspaceState;
   onPlannerStateChange: (next: SearchPlannerWorkspaceState) => void;
+  onVerifiedScope: (serverUserId: string) => void;
+  onScopeUnauthorized: (status: number) => void;
   onOpenRecord: (id: string, listedRevision?: number) => void;
 }) {
   const [draftFilters, setDraftFilters] =
@@ -209,38 +148,66 @@ export function ResearchSearchPlanner({
     data: report,
     loading,
     error,
+    errorStatus,
     refresh,
   } = useWorkspaceReport<ResearchSearchPlannerResponse>(requestUrl);
 
-  const plannerDirty = isPlannerDraftDirty(plannerState);
-  const storageKey = plannerStorageKeyForBase(base);
+  const onVerifiedScopeRef = useRef(onVerifiedScope);
+  onVerifiedScopeRef.current = onVerifiedScope;
+  const onScopeUnauthorizedRef = useRef(onScopeUnauthorized);
+  onScopeUnauthorizedRef.current = onScopeUnauthorized;
+
+  useEffect(() => {
+    if (errorStatus === 401 || errorStatus === 403 || errorStatus === 404) {
+      onScopeUnauthorizedRef.current(errorStatus);
+      return;
+    }
+    if (!loading && !error && report?.viewerUserId) {
+      onVerifiedScopeRef.current(report.viewerUserId);
+    }
+  }, [loading, error, errorStatus, report]);
+
+  const scopeVerified = Boolean(
+    viewerUserId &&
+    report &&
+    report.viewerUserId === viewerUserId &&
+    !error &&
+    errorStatus === null,
+  );
+  const visiblePlannerState = scopeVerified
+    ? plannerState
+    : createInitialPlannerState();
+  const plannerDirty = isPlannerDraftDirty(visiblePlannerState);
 
   useEffect(() => {
     setDraftNotice("");
-  }, [base]);
+  }, [base, viewerUserId]);
 
   function updateDraft(patch: Partial<SearchPlannerDraftFields>) {
+    if (!scopeVerified) return;
     setDraftNotice("");
     onPlannerStateChange({
-      ...plannerState,
+      ...visiblePlannerState,
       draft: {
-        ...plannerState.draft,
+        ...visiblePlannerState.draft,
         ...patch,
       },
     });
   }
 
   function saveWorkspaceDraft() {
+    if (!scopeVerified || !viewerUserId || loading) {
+      setDraftNotice(
+        "Verify active workspace access and identity before saving a local draft.",
+      );
+      return;
+    }
     const nowIso = new Date().toISOString();
     const cleanCopy: SearchPlannerDraftFields = {
-      ...plannerState.draft,
-      selectedFaqIds: [...plannerState.draft.selectedFaqIds],
+      ...visiblePlannerState.draft,
+      selectedFaqIds: [...visiblePlannerState.draft.selectedFaqIds],
     };
-    try {
-      window.localStorage.setItem(
-        storageKey,
-        JSON.stringify({ saved: cleanCopy, savedAt: nowIso }),
-      );
+    if (savePlannerDraftToStorage(base, viewerUserId, cleanCopy, nowIso)) {
       onPlannerStateChange({
         draft: cleanCopy,
         saved: { ...cleanCopy, selectedFaqIds: [...cleanCopy.selectedFaqIds] },
@@ -249,7 +216,7 @@ export function ResearchSearchPlanner({
       setDraftNotice(
         `Saved workspace-isolated search plan draft locally at ${new Date(nowIso).toLocaleTimeString()}.`,
       );
-    } catch {
+    } else {
       setDraftNotice(
         "Unable to persist draft to browser storage in this context.",
       );
@@ -257,15 +224,14 @@ export function ResearchSearchPlanner({
   }
 
   function resetWorkspaceDraft() {
+    if (!scopeVerified && !plannerDirty) return;
     if (
       plannerDirty &&
       !confirm("Discard unsaved search and answer planning draft changes?")
     ) {
       return;
     }
-    try {
-      window.localStorage.removeItem(storageKey);
-    } catch {}
+    removePlannerDraftFromStorage(base, viewerUserId);
     onPlannerStateChange(createInitialPlannerState());
     setDraftNotice("Workspace search planning draft cleared.");
   }
@@ -333,8 +299,8 @@ export function ResearchSearchPlanner({
     setAppliedFilters(EMPTY_SEARCH_PLANNER_FILTERS);
   }
 
-  const titleLen = plannerState.draft.seoTitle.trim().length;
-  const descLen = plannerState.draft.metaDescription.trim().length;
+  const titleLen = visiblePlannerState.draft.seoTitle.trim().length;
+  const descLen = visiblePlannerState.draft.metaDescription.trim().length;
 
   return (
     <section
@@ -664,9 +630,8 @@ export function ResearchSearchPlanner({
             ) : (
               <ul className={styles.recordList}>
                 {report.faqOpportunities.map((faq) => {
-                  const selected = plannerState.draft.selectedFaqIds.includes(
-                    faq.id,
-                  );
+                  const selected =
+                    visiblePlannerState.draft.selectedFaqIds.includes(faq.id);
                   return (
                     <li key={faq.id} className={styles.recordCard}>
                       <div className={styles.badgeRow}>
@@ -701,8 +666,11 @@ export function ResearchSearchPlanner({
                             checked={selected}
                             onChange={(event) => {
                               const nextIds = event.target.checked
-                                ? [...plannerState.draft.selectedFaqIds, faq.id]
-                                : plannerState.draft.selectedFaqIds.filter(
+                                ? [
+                                    ...visiblePlannerState.draft.selectedFaqIds,
+                                    faq.id,
+                                  ]
+                                : visiblePlannerState.draft.selectedFaqIds.filter(
                                     (id) => id !== faq.id,
                                   );
                               updateDraft({ selectedFaqIds: nextIds });
@@ -732,8 +700,9 @@ export function ResearchSearchPlanner({
               <div>
                 <h3>Workspace-isolated SEO &amp; answer planning draft</h3>
                 <p className={styles.metaText}>
-                  Local manual planning draft scoped strictly to this workspace.
-                  No AI generation or auto-publish is triggered.
+                  Local manual planning draft scoped strictly to this workspace
+                  and signed-in user. No AI generation or auto-publish is
+                  triggered.
                 </p>
               </div>
               {plannerDirty && (
@@ -750,10 +719,10 @@ export function ResearchSearchPlanner({
             )}
 
             <div className={styles.draftArea}>
-              {plannerState.draft.seedProvenanceNote && (
+              {visiblePlannerState.draft.seedProvenanceNote && (
                 <p className={styles.metaText}>
                   <strong>Seed provenance:</strong>{" "}
-                  {plannerState.draft.seedProvenanceNote}
+                  {visiblePlannerState.draft.seedProvenanceNote}
                 </p>
               )}
               <label htmlFor={targetQueryInputId}>
@@ -762,7 +731,7 @@ export function ResearchSearchPlanner({
                   id={targetQueryInputId}
                   type="text"
                   maxLength={200}
-                  value={plannerState.draft.targetQuery}
+                  value={visiblePlannerState.draft.targetQuery}
                   onChange={(event) =>
                     updateDraft({ targetQuery: event.target.value })
                   }
@@ -774,7 +743,7 @@ export function ResearchSearchPlanner({
                   id={seoTitleInputId}
                   type="text"
                   maxLength={120}
-                  value={plannerState.draft.seoTitle}
+                  value={visiblePlannerState.draft.seoTitle}
                   onChange={(event) =>
                     updateDraft({ seoTitle: event.target.value })
                   }
@@ -786,7 +755,7 @@ export function ResearchSearchPlanner({
                   id={metaDescInputId}
                   rows={2}
                   maxLength={320}
-                  value={plannerState.draft.metaDescription}
+                  value={visiblePlannerState.draft.metaDescription}
                   onChange={(event) =>
                     updateDraft({ metaDescription: event.target.value })
                   }
@@ -798,7 +767,7 @@ export function ResearchSearchPlanner({
                   id={outlineInputId}
                   rows={4}
                   maxLength={2000}
-                  value={plannerState.draft.answerOutline}
+                  value={visiblePlannerState.draft.answerOutline}
                   onChange={(event) =>
                     updateDraft({ answerOutline: event.target.value })
                   }
@@ -823,7 +792,7 @@ export function ResearchSearchPlanner({
                 </li>
                 <li>
                   <strong>
-                    {plannerState.draft.answerOutline.trim()
+                    {visiblePlannerState.draft.answerOutline.trim()
                       ? "Complete"
                       : "Pending"}
                     :
@@ -832,13 +801,14 @@ export function ResearchSearchPlanner({
                 </li>
                 <li>
                   <strong>
-                    {plannerState.draft.selectedFaqIds.length > 0
+                    {visiblePlannerState.draft.selectedFaqIds.length > 0
                       ? "Complete"
                       : "Pending"}
                     :
                   </strong>{" "}
-                  {plannerState.draft.selectedFaqIds.length} evidence-linked FAQ{" "}
-                  {plannerState.draft.selectedFaqIds.length === 1
+                  {visiblePlannerState.draft.selectedFaqIds.length}{" "}
+                  evidence-linked FAQ{" "}
+                  {visiblePlannerState.draft.selectedFaqIds.length === 1
                     ? "item"
                     : "items"}{" "}
                   selected
@@ -848,7 +818,7 @@ export function ResearchSearchPlanner({
               <label className="review-ack">
                 <input
                   type="checkbox"
-                  checked={plannerState.draft.manualBoundaryConfirmed}
+                  checked={visiblePlannerState.draft.manualBoundaryConfirmed}
                   onChange={(event) =>
                     updateDraft({
                       manualBoundaryConfirmed: event.target.checked,
@@ -875,10 +845,10 @@ export function ResearchSearchPlanner({
                 >
                   Reset planning draft
                 </button>
-                {plannerState.savedAt && (
+                {visiblePlannerState.savedAt && (
                   <span className={styles.metaText}>
                     Last saved locally:{" "}
-                    {new Date(plannerState.savedAt).toLocaleString()}
+                    {new Date(visiblePlannerState.savedAt).toLocaleString()}
                   </span>
                 )}
               </div>

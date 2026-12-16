@@ -182,6 +182,7 @@ export interface SearchFaqOpportunity {
 export interface ResearchSearchPlannerResponse {
   readOnly: true;
   checkedAt: string;
+  viewerUserId?: string | null;
   filters: {
     intent: SearchIntentType | null;
     query: string | null;
@@ -421,6 +422,7 @@ export function buildSearchPlannerReport(params: {
   totalSqlMatches: number;
   scanLimit?: number;
   scanWindowTruncated: boolean;
+  viewerUserId?: string | null;
   rows: EvaluableResearchRow[];
 }): ResearchSearchPlannerResponse {
   const now = params.now ?? new Date();
@@ -657,6 +659,9 @@ export function buildSearchPlannerReport(params: {
   return {
     readOnly: true,
     checkedAt: now.toISOString(),
+    ...(params.viewerUserId !== undefined
+      ? { viewerUserId: params.viewerUserId }
+      : {}),
     filters,
     summary: {
       reviewedSearchObservationCount: plannable.length,

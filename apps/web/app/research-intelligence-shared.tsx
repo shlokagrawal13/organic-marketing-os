@@ -38,11 +38,13 @@ export function useWorkspaceReport<TResponse>(url: string | null) {
     payload: TResponse | null;
     loading: boolean;
     error: string;
+    errorStatus: number | null;
   }>({
     scope: null,
     payload: null,
     loading: Boolean(url),
     error: "",
+    errorStatus: null,
   });
 
   const [refreshTick, setRefreshTick] = useState(0);
@@ -62,6 +64,7 @@ export function useWorkspaceReport<TResponse>(url: string | null) {
         payload: null,
         loading: false,
         error: "",
+        errorStatus: null,
       });
       return;
     }
@@ -76,6 +79,7 @@ export function useWorkspaceReport<TResponse>(url: string | null) {
       payload: current.scope === url ? current.payload : null,
       loading: true,
       error: "",
+      errorStatus: null,
     }));
 
     void (async () => {
@@ -92,15 +96,18 @@ export function useWorkspaceReport<TResponse>(url: string | null) {
           payload: result,
           loading: false,
           error: "",
+          errorStatus: null,
         });
       } catch (err) {
         if (isAbortError(err) || controller.signal.aborted) return;
         if (sequence !== seqRef.current) return;
+        const rawStatus = (err as Error & { status?: unknown }).status;
         setState({
           scope: null,
           payload: null,
           loading: false,
           error: err instanceof Error ? err.message : String(err),
+          errorStatus: typeof rawStatus === "number" ? rawStatus : null,
         });
       } finally {
         if (controllerRef.current === controller) {
@@ -119,6 +126,7 @@ export function useWorkspaceReport<TResponse>(url: string | null) {
     data,
     loading: state.loading,
     error: state.error,
+    errorStatus: state.errorStatus,
     refresh,
   };
 }

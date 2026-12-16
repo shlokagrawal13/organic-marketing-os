@@ -17,6 +17,7 @@ export async function queryWorkspaceSearchPlanner(
   rawQuery: unknown,
   now = new Date(),
   scanLimit = MAX_SEARCH_PLANNER_SCAN,
+  viewerUserId?: string,
 ) {
   const query = parse(researchSearchPlannerQuerySchema, rawQuery);
 
@@ -65,6 +66,7 @@ export async function queryWorkspaceSearchPlanner(
     totalSqlMatches,
     scanLimit,
     scanWindowTruncated,
+    ...(viewerUserId !== undefined ? { viewerUserId } : {}),
     rows,
   });
 }

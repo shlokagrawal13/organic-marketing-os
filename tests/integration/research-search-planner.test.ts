@@ -216,10 +216,12 @@ test("RESEARCH-01N HTTP: organizes reviewed SEARCH queries by intent, links stor
     false,
   );
 
-  // Intent filter
+  // Intent filter + server-verified authenticated viewerUserId binding
   const infoRes = await analystA.call(`${endpointA}?intent=INFORMATIONAL`);
   assert.equal(infoRes.status, 200);
   const infoBody = infoRes.body as Record<string, any>;
+  assert.equal(body.viewerUserId, clientA.id);
+  assert.equal(infoBody.viewerUserId, analystA.id);
   assert.equal(infoBody.summary.distinctQueryGroupCount, 1);
   assert.equal(
     infoBody.queryGroups[0].queryLabel,
