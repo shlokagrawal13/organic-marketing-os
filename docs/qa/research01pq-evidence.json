@@ -1,0 +1,21 @@
+{
+  "taskIds": ["RESEARCH-01P", "RESEARCH-01Q"],
+  "branch": "research-01p-q",
+  "baseBranch": "research-01o",
+  "scope": {
+    "RESEARCH-01P": "Read-only /research/quality-assessment endpoint and Quality & confidence UI view scoring accepted review status, provenance/authorization, observation recency (<30 days), structured insight completeness, and independent manual source corroboration into deterministic HIGH/MEDIUM/LOW/INSUFFICIENT tiers while keeping uncorroborated single-source observations capped below HIGH and scrubbing sensitive URLs/PII.",
+    "RESEARCH-01Q": "Read-only /research/citations endpoint and Citations & traceability UI view classifying VERIFIED_ACTIVE, NEEDS_REVIEW, DRIFTED_OR_STALE, and MISSING_CITATION entries, measuring domain concentration (>40% over-reliance warning), surfacing uncited eligible records, linking recent strategy runs via hydrateStrategyLineageRows, and drilling into /research/strategy-lineage/:jobId with full privacy scrubbing and zero restricted lineage fields."
+  },
+  "verifiedLocalChecks": {
+    "prettierCheck": "npx prettier --check passed on all touched Batch 1 files",
+    "buildAndTypecheck": "npx tsc -p apps/web/tsconfig.json --noEmit and npm run build passed",
+    "unitTests": "node --import tsx --test tests/research*.test.ts -> 64/64 tests passed across research, research-insight, research-quality, research-citations, research-audience-community, research-search-planner, research-competitors, research-trends, research-explorer, research-context, research-lineage, research-selection",
+    "httpIntegrationTests": "run-worktree-http.mjs (PGlite + Redis + API) across research-quality, research-citations, research-audience-community, research-search-planner, research-explorer, research-lineage -> 6/6 suites passed",
+    "browserPlaywrightTests": "run-worktree-ui-playwright.mjs (Chrome) across research-quality, research-citations, research-audience-community, research-search-planner, research-explorer, research-trends, research-competitors -> 9/9 passed (320px/dark/forced-colors included)",
+    "securityAudit": "npm audit --omit=dev -> 0 vulnerabilities"
+  },
+  "manualGatesRemaining": [
+    "Physical device testing and live assistive technology verification (NVDA/JAWS/VoiceOver)",
+    "GitHub Actions CI checks (push and pull_request) after pushing research-01p-q sequentially once PR #31 passes"
+  ]
+}

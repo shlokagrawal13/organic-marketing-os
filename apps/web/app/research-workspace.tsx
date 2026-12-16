@@ -28,7 +28,9 @@ import {
 } from "./research-explorer-filters";
 import { isAbortError } from "./research-intelligence-shared";
 import { ResearchAudienceCommunityQa } from "./research-audience-community";
+import { ResearchCitations } from "./research-citations";
 import { ResearchCompetitorComparison } from "./research-competitor-comparison";
+import { ResearchQualityAssessment } from "./research-quality";
 import {
   ResearchSearchPlanner,
   createInitialPlannerState,
@@ -47,7 +49,9 @@ type ResearchWorkspaceView =
   | "TRENDS"
   | "COMPETITORS"
   | "SEARCH_PLANNER"
-  | "AUDIENCE_COMMUNITY";
+  | "AUDIENCE_COMMUNITY"
+  | "QUALITY"
+  | "CITATIONS";
 
 type ResearchRecord = ResearchRecordViewModel;
 type Draft = {
@@ -1012,6 +1016,22 @@ export default function ResearchWorkspace({
         >
           Audience &amp; community Q&amp;A
         </button>
+        <button
+          type="button"
+          className={`button ${styles.subNavButton}`}
+          aria-pressed={activeView === "QUALITY"}
+          onClick={() => setActiveView("QUALITY")}
+        >
+          Quality &amp; confidence
+        </button>
+        <button
+          type="button"
+          className={`button ${styles.subNavButton}`}
+          aria-pressed={activeView === "CITATIONS"}
+          onClick={() => setActiveView("CITATIONS")}
+        >
+          Citations &amp; traceability
+        </button>
         {dirty && (
           <span className={styles.warningBadge}>
             Unsaved edits preserved in Evidence explorer
@@ -1142,6 +1162,24 @@ export default function ResearchWorkspace({
           )}
           {activeView === "AUDIENCE_COMMUNITY" && (
             <ResearchAudienceCommunityQa
+              base={base}
+              dirty={dirty}
+              onOpenRecord={(id, listedRevision) =>
+                void openRecordFromSubView(id, listedRevision)
+              }
+            />
+          )}
+          {activeView === "QUALITY" && (
+            <ResearchQualityAssessment
+              base={base}
+              dirty={dirty}
+              onOpenRecord={(id, listedRevision) =>
+                void openRecordFromSubView(id, listedRevision)
+              }
+            />
+          )}
+          {activeView === "CITATIONS" && (
+            <ResearchCitations
               base={base}
               dirty={dirty}
               onOpenRecord={(id, listedRevision) =>
