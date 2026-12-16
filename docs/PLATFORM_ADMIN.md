@@ -133,3 +133,11 @@ GET /api/platform/overview/render-activity accepts the same 1 to 90 inclusive UT
 Verified platform admins can open Activity and select Publishing to see current attempt statuses by UTC creation day. Outcomes and unresolved attempts have separate charts and range totals. Outcomes show confirmed, rejected and blocked attempts. Unresolved attempts show reserved, submitting and unknown. Unknown means a post may already exist. This view never dispatches or retries an upload.
 
 GET /api/platform/overview/publishing-activity accepts the existing inclusive 1 to 90 day range. Like workspace analytics, each stored PublicationAttempt counts once by createdAt. A later confirmation replaces the unknown status on the original day. A retry with a new attempt counts separately. Schedules without attempts do not count. A confirmation does not establish public visibility or a unique content count.
+
+## ADMIN-01K recorded payments
+
+Verified platform admins can compare recorded paid invoices and amounts in one currency across up to 90 UTC days. Activity shows exact minor units and counts incomplete records separately. Open Activity, select Payments and apply a three-letter currency code. USD is the initial selection. Each column has a separate scale. The heading shows the applied currency while editing.
+
+GET /api/platform/overview/payment-activity accepts inclusive start and end through today and one uppercase three-letter currency. The verified platform guard and private cache policy apply. A single query groups current PAID invoice rows by stored UTC creation day. Zero amounts count. Other valid currency rows are counted separately from incomplete rows with missing or malformed codes or missing amounts. Codes are normalized by case without a currency registry or conversion. Missing days show zero. Totals must remain safe integers.
+
+The invoice records lack a settlement timestamp and refund ledger. The current subscription and plan do not provide historical prices, discounts, quantities and billing intervals for each day. This view cannot establish net revenue or historical MRR.

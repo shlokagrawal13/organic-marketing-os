@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   activityRange,
+  parsePaymentActivity,
   parsePublishingActivity,
   parseActivity,
   parseRenderActivity,
@@ -75,4 +76,27 @@ test("publishing series reject missing statuses, private fields and invalid day 
     { ...last, providerPostId: "secret" },
   ])
     assert.throws(() => read([first, bad]));
+});
+
+test("payment rows preserve currency, date order and exact range totals", () => {
+  const query = { ...range, currency: "USD" };
+  const first = {
+    day: range.start,
+    amount: 0,
+    invoices: 1,
+    incomplete: 0,
+    other: 0,
+  };
+  const second = { ...first, day: range.end, amount: 100 };
+  const body = { readOnly: true, currency: "USD", days: [first, second] };
+  assert.deepEqual(parsePaymentActivity(body, query), body.days);
+  for (const bad of [
+    { currency: "EUR" },
+    { days: [second, first] },
+    { days: [first, { ...second, invoices: 0 }] },
+    { days: [first, { ...second, amount: -1 }] },
+    { days: [{ ...first, amount: Number.MAX_SAFE_INTEGER }, second] },
+    { externalInvoiceId: "private" },
+  ])
+    assert.throws(() => parsePaymentActivity({ ...body, ...bad }, query));
 });

@@ -4,7 +4,7 @@ import { db } from "./http";
 // Tied timestamps force paging to use both parts of the record order.
 export async function seedPlatformInvoices(
   organizationId: string,
-  subscriptionId: string,
+  subscriptionId: string | null,
   secret: string,
 ) {
   const createdAt = new Date("2025-02-03T23:59:59.999Z");

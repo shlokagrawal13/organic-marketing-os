@@ -233,6 +233,7 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
   const protectedRoutes = [
     "/platform/billing/subscriptions",
     "/platform/billing/invoices",
+    "/platform/overview/payment-activity?start=2015-01-01&end=2015-01-03&currency=USD",
     "/platform/overview/publishing-activity?start=2016-01-01&end=2016-01-03",
     "/platform/overview/render-activity?start=2018-01-01&end=2018-01-03",
     "/platform/overview/activity?start=2018-01-01&end=2018-01-03",
@@ -872,6 +873,66 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
     where: { id: tenantOwner.id },
     data: { createdAt: new Date("2018-01-01T23:59:59Z") },
   });
+  const paymentRead = (query: string) =>
+    httpCall(
+      apiRoot,
+      unverifiedAdmin.cookie,
+      "/platform/overview/payment-activity?" + query,
+    );
+  const dates = "start=2015-01-01&end=2015-01-03";
+  for (const invalid of [
+    dates,
+    dates + "&currency=usd",
+    dates + "&currency=USD&extra=1",
+    dates + "&currency=USD&currency=EUR",
+    "start=2015-01-01&end=2015-04-01&currency=USD",
+  ]) {
+    assert.equal((await paymentRead(invalid)).status, 400, invalid);
+  }
+  const amounts = [
+    { amountPaid: 0 },
+    { amountPaid: 2100000000 },
+    { amountPaid: 2100000000 },
+    { currency: "eur" },
+    { amountPaid: null },
+    { currency: null },
+    { currency: "???" },
+    { status: "OPEN" },
+    { currency: "US" },
+  ];
+  for (const [i, data] of amounts.entries()) {
+    await db.billingInvoice.update({
+      where: { id: billed[i].id },
+      data: {
+        createdAt: new Date(
+          i === 0 ? "2015-01-01T00:00:00Z" : "2015-01-03T23:59:59.999Z",
+        ),
+        ...data,
+      },
+    });
+  }
+  const payments = await paymentRead(dates + "&currency=USD");
+  assert.equal(payments.status, 200);
+  assert.equal(payments.cacheControl, "private, no-store");
+  assert.deepEqual(payments.json, {
+    readOnly: true,
+    currency: "USD",
+    days: [
+      { day: "2015-01-01", invoices: 1, amount: 0, other: 0, incomplete: 0 },
+      { day: "2015-01-02", invoices: 0, amount: 0, other: 0, incomplete: 0 },
+      {
+        day: "2015-01-03",
+        invoices: 2,
+        amount: 4200000000,
+        other: 1,
+        incomplete: 4,
+      },
+    ],
+  });
+  assert.equal(
+    (await paymentRead(dates + "&currency=EUR")).json.days[2].amount,
+    300,
+  );
   const activityRead = (params: string) =>
     httpCall(
       apiRoot,

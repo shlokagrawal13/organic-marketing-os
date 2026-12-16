@@ -1337,3 +1337,62 @@ suite(
     await expect(main).not.toContainText("Platform reviewer");
   },
 );
+
+suite(
+  "recorded payments isolate currencies, retain dates and clear on denial",
+  async ({ page, fixture }) => {
+    const invoices = await seedPlatformInvoices(
+      fixture.org,
+      null,
+      randomUUID(),
+    );
+    const ids = invoices.map((i) => i.id);
+    try {
+      await db.billingInvoice.updateMany({
+        where: { id: { in: ids } },
+        data: { createdAt: new Date("2014-05-01T12:00:00Z") },
+      });
+      await db.billingInvoice.update({
+        where: { id: ids[1] },
+        data: { currency: "inr" },
+      });
+      await signIn(page, fixture.session);
+      await button(page, navName).click();
+      await button(page, "Activity").click();
+      await button(page, "Payments").press("Enter");
+      await page.getByLabel("From (UTC)").fill("2014-05-01");
+      await page.getByLabel("Through (UTC)").fill("2014-05-02");
+      await button(page, "Apply dates").click();
+      const table = page.getByRole("table", {
+        name: /Payments: 2014-05-01 to 2014-05-02/,
+      });
+      const totals = table
+        .getByRole("row", { name: /Total/ })
+        .getByRole("cell");
+      await expect(totals).toHaveText(["20", "20,900"]);
+      await page.setViewportSize({ width: 320, height: 800 });
+      await page.getByLabel("Currency code").fill("inr");
+      await expect(table.getByText("USD minor units")).toBeVisible();
+      await button(page, "Apply currency").click();
+      await expect(table.getByText("INR minor units")).toBeVisible();
+      await expect(totals).toHaveText(["1", "100"]);
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBeLessThanOrEqual(320);
+      await db.user.update({
+        where: { id: platformId },
+        data: { verifiedAt: null },
+      });
+      await button(page, "Refresh").click();
+      await expect(
+        page.getByText(/Platform access is unavailable/),
+      ).toBeVisible();
+      await expect(table).toHaveCount(0);
+    } finally {
+      await db.billingInvoice.deleteMany({ where: { id: { in: ids } } });
+      await db.billingEvent.deleteMany({
+        where: { id: { in: invoices.map((i) => i.billingEventId) } },
+      });
+    }
+  },
+);

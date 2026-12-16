@@ -86,3 +86,34 @@ export function parsePublishingActivity(raw: unknown, range: ActivityRange) {
   validateDates(days, range);
   return days;
 }
+
+export const paymentRange = activityRange.safeExtend({
+  currency: z.string().regex(/^[A-Z]{3}$/),
+});
+const paymentDay = z
+  .strictObject({
+    day,
+    invoices: count,
+    amount: count,
+    incomplete: count,
+    other: count,
+  })
+  .refine((row) => row.invoices > 0 || row.amount === 0);
+export type PaymentDay = z.infer<typeof paymentDay>;
+const paymentResponse = response.extend({
+  currency: paymentRange.shape.currency,
+  days: z.array(paymentDay).min(1).max(90),
+});
+export function parsePaymentActivity(
+  raw: unknown,
+  query: z.infer<typeof paymentRange>,
+) {
+  const { days, currency } = paymentResponse.parse(raw);
+  if (currency !== query.currency) throw Error("Unexpected payment currency");
+  validateDates(days, query);
+  for (const field of ["amount", "invoices", "incomplete", "other"] as const) {
+    if (!Number.isSafeInteger(days.reduce((n, row) => n + row[field], 0)))
+      throw Error("Payment total exceeds safe precision");
+  }
+  return days;
+}

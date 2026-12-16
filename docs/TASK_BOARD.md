@@ -1,14 +1,14 @@
-## DATA-01L - 2026-12-16
+## ADMIN-01K - 2026-12-16
 
-PRs #25-28 contribute workspace and audit export verification, personal export contracts and cleanup tests. Integration adds password-confirmed personal downloads for verified accounts, account-only event storage and populated workspace redaction fixes.
+Verified platform admins can compare recorded paid invoices and amounts in one currency across up to 90 UTC days. Activity shows exact minor units and counts incomplete records separately.
 
-Prisma generation, production API and web builds, 49 focused tests, 24 HTTP scenarios, 8 browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/DATA_GOVERNANCE.md and docs/qa/data01l-evidence.json.
+Prisma generation, production API and web builds, 26 focused unit and PGlite tests, one HTTP scenario, 15 browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/PLATFORM_ADMIN.md and docs/qa/admin01k-evidence.json.
 
-Match data01l-final-ci-receipt.json to the published commit and source ZIP. After exact CI passes, check main and Antigravity ownership. Next resume platform analytics with recorded payment trends per currency. Assess whether existing records can support historical recurring revenue before reporting MRR.
+Match admin01k-final-ci-receipt.json to the published commit and source ZIP. After exact CI passes, check main and Antigravity ownership. Next assess subscription churn from stored status history and distinguish scheduled cancellation from termination. Do not infer historical MRR from current subscriptions.
 
 Preserve Antigravity worktrees, applied migrations, private media, real services and credentials. CI uses disposable fixtures only. Live providers, device review, deployment and full acceptance remain open.
 
-ADMIN-01J closed at [395f3d1, run #399](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49807701933). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
+DATA-01L closed at [0c58a33, run #400](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49817996506). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
 
 ## EDITOR-01AQ completed
 
@@ -1189,7 +1189,8 @@ EDITOR-01K covers narration trim/padding, scene boundaries, silence, music loopi
 | EDITOR-01AS | completed_published_exact_ci_verified_package_receipt_paired | Timed Japanese captions and mapped/default glyphs | 64eb603 passed #363, all 41 steps and three jobs | ZIP and receipt paired | docs/qa/editor01as-evidence.json |
 | INTEGRATION-01F | completed_published_exact_ci_verified_package_receipt_paired | ADMIN-01B, CONTENT-01B and EDITOR-01AT | 8332a2b passed #367, 41 steps across three jobs | Final ZIP and receipt paired | docs/qa/integration01f-evidence.json |
 | ADMIN-01C | completed_published_exact_ci_verified_package_receipt_paired | Read-only Platform operations dashboard | beaa9f6 passed #368 across three jobs and 41 steps | Source ZIP and receipt paired | docs/qa/admin01c-evidence.json |
-| DATA-01L | awaiting_exact_ci | Data governance integration | Workspace, audit and personal downloads | Check exact CI and receipt | docs/qa/data01l-evidence.json |
+| ADMIN-01K | awaiting_exact_ci | Recorded payments | Currency-specific invoice totals | Match receipt and ZIP | docs/qa/admin01k-evidence.json |
+| DATA-01L | completed_published_exact_ci_verified_package_receipt_paired | Data governance integration | Workspace, audit and personal downloads | Closed by run #400 | docs/qa/data01l-evidence.json |
 | ADMIN-01J | completed_published_exact_ci_verified_package_receipt_paired | Publishing activity | Six attempt statuses and totals | Closed by #399 | docs/qa/admin01j-evidence.json |
 | MEDIA-01E | completed_published_exact_ci_verified_package_receipt_paired | Bounded response cancellation | Oversized provider responses | Closed by #386 | docs/qa/media01e-main-evidence.json |
 | ADMIN-01I | completed_published_exact_ci_verified_package_receipt_paired | Daily render outcomes | Terminal jobs by UTC date | Closed by #385 | docs/qa/admin01i-evidence.json |

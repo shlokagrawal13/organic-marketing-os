@@ -10,6 +10,9 @@ import {
 } from "@nestjs/common";
 import { PlatformBillingController } from "./platform-billing";
 import {
+  paymentRange,
+  parsePaymentActivity,
+  type PaymentDay,
   type PublishingDay,
   activityDates,
   activityRange,
@@ -53,6 +56,46 @@ function literalSearch(term: string) {
 @Injectable()
 export class PlatformAdminService {
   constructor(private db: Db) {}
+
+  async paymentActivity(raw: Record<string, unknown>) {
+    const query = parse(paymentRange, raw);
+    const { start, end, currency } = query;
+    // Prisma timestamps store UTC. Invoice creation is the recording time,
+    // not a provider settlement date. Never mix amounts across currencies.
+    const rows = await this.db.$queryRaw<
+      (Omit<PaymentDay, "amount"> & { amount: bigint })[]
+    >`
+      WITH paid AS (
+        SELECT "createdAt"::date AS recorded, "amountPaid" AS amount,
+          CASE WHEN currency COLLATE "C" ~ '^[A-Za-z]{3}$' AND "amountPaid" >= 0
+            THEN upper(currency COLLATE "C") END AS code
+        FROM "BillingInvoice"
+        WHERE "createdAt" >= ${start}::date AND "createdAt" < ${end}::date + 1
+          AND upper(status COLLATE "C") = 'PAID'
+      )
+      SELECT to_char(recorded,'YYYY-MM-DD') AS day,
+        (count(*) FILTER (WHERE code=${currency}))::int AS invoices,
+        coalesce(sum(amount) FILTER (WHERE code=${currency}),0) AS amount,
+        (count(*) FILTER (WHERE code IS NULL))::int AS incomplete,
+        (count(*) FILTER (WHERE code<>${currency}))::int AS other
+      FROM paid GROUP BY recorded`;
+    const byDate = new Map(
+      rows.map((row) => [row.day, { ...row, amount: Number(row.amount) }]),
+    );
+    const days = activityDates(query).map(
+      (day) =>
+        byDate.get(day) ?? {
+          day,
+          invoices: 0,
+          amount: 0,
+          incomplete: 0,
+          other: 0,
+        },
+    );
+    const response = { readOnly: true, currency, days };
+    parsePaymentActivity(response, query);
+    return response;
+  }
 
   async publishingActivity(raw: Record<string, unknown>) {
     const { start, end } = parse(activityRange, raw);
@@ -670,6 +713,11 @@ export class PlatformAdminService {
 @UseGuards(PlatformGuard)
 export class PlatformAdminController {
   constructor(private service: PlatformAdminService) {}
+
+  @Get("payment-activity")
+  paymentActivity(@Query() query: Record<string, unknown>) {
+    return this.service.paymentActivity(query);
+  }
 
   @Get("publishing-activity")
   publishingActivity(@Query() query: Record<string, unknown>) {

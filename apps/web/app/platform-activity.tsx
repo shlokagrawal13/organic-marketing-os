@@ -1,6 +1,7 @@
 import { useState } from "react";
 import {
   activityRange,
+  parsePaymentActivity,
   parseActivity,
   parseRenderActivity,
   parsePublishingActivity,
@@ -12,6 +13,7 @@ import styles from "./platform-operations.module.css";
 
 const metrics = {
   activity: "New records",
+  "payment-activity": "Payments",
   "render-activity": "Render outcomes",
   "publishing-activity": "Publishing",
 } as const;
@@ -20,7 +22,23 @@ function chart(
   raw: unknown,
   range: Parameters<typeof parseActivity>[1],
   metric: Metric,
+  currency: string,
 ) {
+  if (metric === "payment-activity") {
+    const days = parsePaymentActivity(raw, { ...range, currency });
+    return {
+      headers: ["Invoices", currency + " minor units"],
+      undatedAllTime: null,
+      exclusions: {
+        other: days.reduce((n, d) => n + d.other, 0),
+        incomplete: days.reduce((n, d) => n + d.incomplete, 0),
+      },
+      rows: days.map(({ day, invoices, amount }) => ({
+        day,
+        values: [invoices, amount],
+      })),
+    };
+  }
   if (metric === "publishing-activity") {
     const days = parsePublishingActivity(raw, range);
     return {
@@ -66,6 +84,9 @@ export function PlatformActivity({
   onDenied: () => void;
 }) {
   const [metric, setMetric] = useState<Metric>("activity");
+  const payments = metric === "payment-activity";
+  const [currency, setCurrency] = useState("USD");
+  const [code, setCode] = useState("USD");
   const [pending, showPending] = useState(false);
   const [range, apply] = useState(() => recentDays(7));
   const [draft, setDraft] = useState(range);
@@ -95,7 +116,39 @@ export function PlatformActivity({
           </button>
         ))}
       </div>
-      {metric === "publishing-activity" ? (
+      {payments ? (
+        <>
+          <p>
+            Paid invoices by the UTC day we recorded them. Amounts use the
+            currency's minor units, such as cents for USD. Today is incomplete.
+          </p>
+          <p>
+            Settlement dates, refunds and recurring revenue are unavailable.
+          </p>
+          <form
+            className={styles.filters}
+            onSubmit={(e) => {
+              e.preventDefault();
+              setCurrency(code.toUpperCase());
+              setCode(code.toUpperCase());
+            }}
+          >
+            <label>
+              Currency code
+              <input
+                value={code}
+                required
+                pattern="[A-Za-z]{3}"
+                title="Three letters, for example USD or INR"
+                onChange={(e) => setCode(e.target.value)}
+              />
+            </label>
+            <button className="button" type="submit">
+              Apply currency
+            </button>
+          </form>
+        </>
+      ) : metric === "publishing-activity" ? (
         <>
           <p>
             Current status by the UTC day each attempt was created. A new
@@ -170,8 +223,13 @@ export function PlatformActivity({
       {error && <p role="alert">{error}</p>}
       <PlatformRead
         key={version}
-        path={"/platform/overview/" + metric + "?" + new URLSearchParams(range)}
-        parse={(raw) => chart(raw, range, metric)}
+        path={
+          "/platform/overview/" +
+          metric +
+          "?" +
+          new URLSearchParams(payments ? { ...range, currency } : range)
+        }
+        parse={(raw) => chart(raw, range, metric, currency)}
         onDenied={onDenied}
       >
         {(result) => {
@@ -182,8 +240,19 @@ export function PlatformActivity({
             : result.headers;
           const { undatedAllTime } = result;
           const max = Math.max(1, ...rows.flatMap((row) => row.values));
+          const scales = headers.map((_, i) =>
+            payments ? Math.max(1, ...rows.map((r) => r.values[i])) : max,
+          );
           return (
             <>
+              {result.exclusions && (
+                <p role="status">
+                  Excluded paid invoices across these dates:{" "}
+                  {result.exclusions.other} in other currencies and{" "}
+                  {result.exclusions.incomplete} with missing or invalid
+                  currency or amount.
+                </p>
+              )}
               {undatedAllTime !== null && (
                 <p role="status">
                   Finished jobs without a completion time (all dates):{" "}
@@ -197,8 +266,10 @@ export function PlatformActivity({
                       ? "Unresolved attempts"
                       : "Publishing outcomes"
                     : metrics[metric]}
-                  : {range.start} to {range.end} (UTC). Bars share one scale
-                  across all columns.
+                  : {range.start} to {range.end} (UTC).{" "}
+                  {payments
+                    ? "Each column has its own scale."
+                    : "Bars share one scale across all columns."}
                 </caption>
                 <thead>
                   <tr>
@@ -221,14 +292,14 @@ export function PlatformActivity({
                           {value.toLocaleString("en-US")}
                           <span
                             aria-hidden="true"
-                            style={{ width: (100 * value) / max + "%" }}
+                            style={{ width: (100 * value) / scales[i] + "%" }}
                           />
                         </td>
                       ))}
                     </tr>
                   ))}
                 </tbody>
-                {metric === "publishing-activity" && (
+                {(payments || metric === "publishing-activity") && (
                   <tfoot>
                     <tr>
                       <th scope="row">Total</th>

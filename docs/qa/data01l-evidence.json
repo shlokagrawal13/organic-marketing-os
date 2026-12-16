@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "taskId": "DATA-01L",
   "title": "Integrated data governance and personal export",
-  "status": "awaiting_exact_ci",
+  "status": "completed_published_exact_ci_verified_package_receipt_paired",
   "recordedLocalDate": "2026-12-16",
   "baseCommit": "395f3d10661a219eb281b98793cd110407311002",
   "scope": "PRs #25-28 contribute workspace and audit export verification, personal export contracts and cleanup tests. Integration adds password-confirmed personal downloads for verified accounts, account-only event storage and populated workspace redaction fixes.",
@@ -133,5 +133,20 @@
   ],
   "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-data01l-source.zip",
   "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/data01l-final-ci-receipt.json",
-  "nextAction": "Match data01l-final-ci-receipt.json to the published commit and source ZIP. After exact CI passes, check main and Antigravity ownership. Next resume platform analytics with recorded payment trends per currency. Assess whether existing records can support historical recurring revenue before reporting MRR."
+  "nextAction": "Closed by run #400 and paired receipt. Continue with ADMIN-01K.",
+  "finalCommit": "0c58a33cd6faccee765881d74b3ec33c724de9d7",
+  "finalCi": {
+    "runId": 49817996506,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49817996506",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "jobsPassed": 3,
+    "testsPassed": {
+      "unit": 541,
+      "http": 94,
+      "browser": 107,
+      "recovery": 5
+    }
+  },
+  "sourcePackageSha256": "26cb735bfcfaf3e25a2f7e91f04686b4b5fab90e1eeaa5269a9dd05dc55ec474"
 }
