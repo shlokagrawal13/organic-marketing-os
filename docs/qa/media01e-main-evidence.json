@@ -1,0 +1,161 @@
+{
+  "schemaVersion": 1,
+  "taskId": "MEDIA-01E",
+  "title": "Provider response cancellation and PR reconciliation",
+  "status": "awaiting_exact_ci",
+  "recordedLocalDate": "2026-12-16",
+  "baseCommit": "01bc121004259eb2c3935c6b02ea127e34efee0a",
+  "scope": "PR #12 adds exact cancellation checks for oversized declared and streamed media responses. PRs #3 through #11 were checked against main and their reviewed integrations. The provider runtime is unchanged.",
+  "review": [
+    {
+      "baseRefName": "notify-01a",
+      "headRefName": "notify-01b",
+      "headRefOid": "6db62d6495590b6768ba69c599bf51e86942a1dd",
+      "number": 3,
+      "disposition": "Head is an ancestor of main",
+      "integrationCommit": "6db62d6495590b6768ba69c599bf51e86942a1dd"
+    },
+    {
+      "baseRefName": "data-01a",
+      "headRefName": "data-01b",
+      "headRefOid": "ff8525462ad697100dc541153612654578b492ba",
+      "number": 4,
+      "disposition": "Head is an ancestor of main",
+      "integrationCommit": "ff8525462ad697100dc541153612654578b492ba"
+    },
+    {
+      "baseRefName": "notify-01b",
+      "headRefName": "notify-01c",
+      "headRefOid": "1490f397a0bba31832a82fbab7a68c79f825a2a6",
+      "number": 5,
+      "disposition": "Head is an ancestor of main",
+      "integrationCommit": "1490f397a0bba31832a82fbab7a68c79f825a2a6"
+    },
+    {
+      "baseRefName": "data-01b",
+      "headRefName": "data-01c",
+      "headRefOid": "8dee378bc1c080704a5f3a03e742e52858ab08d8",
+      "number": 6,
+      "disposition": "Head is an ancestor of main",
+      "integrationCommit": "8dee378bc1c080704a5f3a03e742e52858ab08d8"
+    },
+    {
+      "baseRefName": "data-01c",
+      "headRefName": "data-01d",
+      "headRefOid": "4b3a1031fe0c4ae7aa517a9d74320c38f6ef9b89",
+      "number": 7,
+      "disposition": "Integrated with review changes",
+      "integrationCommit": "33c3968352edc5c078db8b836f2adb95862e56a7"
+    },
+    {
+      "baseRefName": "notify-01c",
+      "headRefName": "notify-01d",
+      "headRefOid": "4de63a9e2988c039b08355cc38bf98814a6c0acb",
+      "number": 8,
+      "disposition": "Integrated with review changes",
+      "integrationCommit": "9d7cfba83b225fa7d847b4fe92dd8fbf32dacc80"
+    },
+    {
+      "baseRefName": "data-01d",
+      "headRefName": "data-01e",
+      "headRefOid": "edc8b148ed9bf5f01f49f3cf383dbaf46463afcd",
+      "number": 9,
+      "disposition": "Integrated with review changes",
+      "integrationCommit": "7003018fa844395c0ec5d80827222f96d90e5bf2"
+    },
+    {
+      "baseRefName": "notify-01d",
+      "headRefName": "notify-01e",
+      "headRefOid": "34f4ac8e0d380da302efb21a20b0957d6d891b37",
+      "number": 10,
+      "disposition": "Integrated with review changes",
+      "integrationCommit": "3b71eab773fa85c32aa9584941fca56383c1997f"
+    },
+    {
+      "baseRefName": "data-01e",
+      "headRefName": "data-01f",
+      "headRefOid": "ce6ef28ddb15d84fd5efabb55f3725efc2a378b5",
+      "number": 11,
+      "disposition": "Integrated with review changes",
+      "integrationCommit": "856f23a5daf6d9e069f9bed21998cc238f69bab5"
+    },
+    {
+      "baseRefName": "main",
+      "headRefName": "media01e-bounded-response-cleanup",
+      "headRefOid": "57f872349549b16411ef9b37a5df8650291aa2b6",
+      "number": 12,
+      "disposition": "Ported cancellation coverage and reader comment without replacing newer checkpoints"
+    }
+  ],
+  "acceptanceChecks": [
+    "PRs 3-6 have exact head ancestry. DATA D-F preserve audit, hold, retention and erasure tests with further race checks at 2d9c8a1.",
+    "NOTIFY D uses revision-specific ready keys. NOTIFY E preserves preference endpoints, role isolation, explicit category override and muted summaries with PATCH replacement.",
+    "Declared oversize with a short body and streamed overflow without a header each cancel the underlying stream once. Existing assertions remain.",
+    "Branch history and worktrees remain intact. Close only unchanged PRs after exact CI."
+  ],
+  "local": {
+    "unitAndPglitePassed": 69,
+    "commands": [
+      "npm run db:generate",
+      "npm run build:api",
+      "npm run build:web",
+      "node --import tsx --test --test-concurrency=1 tests/openai-media.test.ts tests/data-governance.test.ts tests/notifications.test.ts tests/operations-governance-ui.test.ts",
+      "npm run verify:upgrade",
+      "npm audit --omit=dev --audit-level=moderate",
+      "npm audit --audit-level=moderate",
+      "npx --no-install prettier --check tests/openai-media.test.ts packages/core/openai-media.ts"
+    ],
+    "formatting": "Prettier and diff check",
+    "build": "Prisma generation, API and Next.js production builds passed",
+    "populatedUpgrade": "All 26 migrations and fresh PGlite restore passed.",
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0,
+    "limits": "Synthetic provider reads. Full HTTP, browser, native recovery and Compose checks are in exact CI."
+  },
+  "previousContinuity": {
+    "taskId": "ADMIN-01I",
+    "evidence": "docs/qa/admin01i-evidence.json",
+    "commit": "01bc121004259eb2c3935c6b02ea127e34efee0a",
+    "runId": 49786887621,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49786887621",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "sourcePackageSha256": "3f3b9d90999484d58ac7d364a4ba824b0fd6fff444c24503c2fdd3f0060b3831",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01i-final-ci-receipt.json"
+  },
+  "openGates": [
+    "Additional media provider contracts, authorized live output and billing verification",
+    "Plan history, publishing analytics, revenue and churn, live billing and audited management tools",
+    "Legacy cleanup caller migration, automatic retention, full account export and private object lifecycle",
+    "Live provider checks, production alerting and durability targets",
+    "Real assistive technology and physical devices",
+    "Deployment and full master acceptance"
+  ],
+  "changedPaths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/GENERATED_MEDIA.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/admin01i-evidence.json",
+    "docs/qa/media01e-main-evidence.json",
+    "docs/qa/verification-summary.json",
+    "packages/core/openai-media.ts",
+    "tests/openai-media.test.ts"
+  ],
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-media01e-main-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media01e-main-final-ci-receipt.json",
+  "nextAction": "Match media01e-main-final-ci-receipt.json to the published commit and source ZIP. After exact CI passes, check PRs #3-12 against the external receipt and resume ADMIN-01J. Check main and Antigravity ownership. Next add daily publishing outcomes from recorded publication attempts. Review retry and unknown-result semantics before grouping dates."
+}

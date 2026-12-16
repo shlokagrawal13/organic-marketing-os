@@ -1,5 +1,9 @@
 # Generated media — 0.9.2
 
+## MEDIA-01E response cancellation
+
+The provider reader cancels the stream in a finally block. The oversized Content-Length and streamed overflow fixtures each require exactly one cancellation and a size error. The original rejection and valid-body checks remain. This covers synthetic responses only. See docs/qa/media01e-main-evidence.json.
+
 ## EDITOR-01P recovery-follow-up publication closure — 2026-10-06
 
 EDITOR-01P recovery-test hardening and its approved 16-file recovery-fix/evidence payload are published and CI-verified. Public main 981dd237c4a4d30bc7ed6b6a897c6617c09255f7, tree 312e5ce9efa1f78fef47a4a06d1037beb6eebbbb; Actions run 37484095477 attempt 1 completed successfully at 2026-10-06T15:10:34Z. Logs confirm 59 unit, 7 HTTP, 7 production-browser and 5 recovery/configuration cases, API/web builds, 12 migrations, populated PGlite upgrade/archive restore and zero-vulnerability production/full npm audits. The deterministic interrupted poll left an active Redis queue job with 119834ms lock remaining; natural expiry/recovery completed the case in 158.4s with the same provider receipt, private output, completed queue job and exactly one video submission. All 200 remote blob paths/modes/SHAs match the approved local source.

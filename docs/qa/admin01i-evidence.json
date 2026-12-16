@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "taskId": "ADMIN-01I",
   "title": "Daily render outcomes",
-  "status": "awaiting_exact_ci",
+  "status": "completed_published_exact_ci_verified_package_receipt_paired",
   "recordedLocalDate": "2026-12-16",
   "baseCommit": "6f9edc0ead79f8c89ea72c11bfab46bf811b3d26",
   "scope": "Verified platform administrators can select Render outcomes in Activity to compare succeeded, failed and canceled jobs by UTC completion day. The chart preserves the selected dates and lists jobs missing completion times separately.",
@@ -85,5 +85,20 @@
   ],
   "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01i-source.zip",
   "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01i-final-ci-receipt.json",
-  "nextAction": "Match admin01i-final-ci-receipt.json to the published commit and source ZIP. After exact CI passes, check main and Antigravity ownership. Next add daily publishing outcomes from recorded publication attempts. Review retry and unknown-result semantics before grouping dates."
+  "nextAction": "Closed by run #385 and paired receipt. Continue with MEDIA-01E.",
+  "finalCommit": "01bc121004259eb2c3935c6b02ea127e34efee0a",
+  "finalCi": {
+    "runId": 49786887621,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49786887621",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "jobsPassed": 3,
+    "testsPassed": {
+      "unit": 522,
+      "http": 89,
+      "browser": 103,
+      "recovery": 5
+    }
+  },
+  "sourcePackageSha256": "3f3b9d90999484d58ac7d364a4ba824b0fd6fff444c24503c2fdd3f0060b3831"
 }

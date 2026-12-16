@@ -193,6 +193,8 @@ export async function boundedResponse(
   const parts: Buffer[] = [];
   let length = 0;
   try {
+    // Keep every early rejection inside the reader lifetime so the response
+    // stream is canceled even when the declared size already exceeds the cap.
     if (Number(response.headers.get("content-length")) > limit)
       throw new Error("Provider output is too large.");
     for (;;) {
