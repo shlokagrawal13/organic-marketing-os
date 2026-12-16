@@ -189,7 +189,14 @@ export class ResearchController {
     @Req() req: AuthedRequest,
     @Query() query: unknown,
   ) {
-    return queryWorkspaceSearchPlanner(this.db, req.organizationId, query);
+    return queryWorkspaceSearchPlanner(
+      this.db,
+      req.organizationId,
+      query,
+      undefined,
+      undefined,
+      req.userId,
+    );
   }
 
   @Get("strategy-lineage") async strategyLineage(

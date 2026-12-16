@@ -5,20 +5,27 @@
   "commits": {
     "RESEARCH-01M": "e99c8d9ec91e8b0588d6ecfd1d68c22815bb7c80"
   },
+  "reviewFixes": {
+    "RESEARCH-01N": [
+      "Enforced strict workspaceId + verified authenticated userId scoping (mos.research.searchPlannerDraft.v2.<workspaceId>.<userId>) in packages/core/research-planner-storage.ts, apps/web/app/research-search-planner.tsx, and apps/web/app/research-workspace.tsx.",
+      "Returned server-verified viewerUserId from GET /workspaces/:orgId/research/search-planner alongside /api/auth/me + organic-settings-signout + focus/visibilitychange + storage sync checks.",
+      "Never auto-assigns or reads legacy unscoped v1 keys; purges in-memory and revoked workspace drafts fail-closed on signout, account switch, or 401/403/404 responses."
+    ]
+  },
   "scope": {
     "RESEARCH-01M": "Read-only /research/competitor-comparison endpoint and UI grouping authorized, reviewed COMPETITOR records by subject and contentTheme, explicitly separating factual provenance (source URL/label, observation date, summary) from analyst interpretation (positioning, opportunity, differentiation, assumptions), surfacing explicit missing fields, isolating non-comparable records, and never inventing engagement metrics.",
-    "RESEARCH-01N": "Read-only /research/search-planner endpoint and UI grouping reviewed SEARCH evidence into query/intent views, evidence-linked FAQ opportunities, SEO/answer outline checklist seeds, and workspace-isolated planning drafts (localStorage scoped per workspace plus cross-tab state preservation) without fabricating search volume, rankings, AI output, or auto-publish."
+    "RESEARCH-01N": "Read-only /research/search-planner endpoint and UI grouping reviewed SEARCH evidence into query/intent views, evidence-linked FAQ opportunities, SEO/answer outline checklist seeds, and workspace+user-isolated local planning drafts preserving unsaved edits across tabs without fabricating search volume, rankings, AI output, or auto-publish."
   },
   "verifiedLocalChecks": {
     "prettierCheck": "npx prettier --check passed on all modified files",
     "buildAndTypecheck": "npm run build and npx tsc -p apps/web/tsconfig.json --noEmit passed",
-    "unitTests": "node --import tsx --test across research-search-planner, research-competitors, research-trends, research-explorer, research, research-insight -> 27/27 passed",
-    "httpIntegrationTests": "run-worktree-http.mjs (PGlite + Redis + API) across research-search-planner, research-competitors, research-trends, research-explorer -> 4/4 passed",
-    "browserPlaywrightTests": "run-worktree-ui-playwright.mjs (Chrome) -> 15/15 passed across research-search-planner, research-competitors, research-trends, research-explorer, 5 non-worker research.spec.ts cases, and workspace-search",
+    "unitTests": "node --import tsx --test across research-search-planner, research-competitors, research-trends, research-explorer, research, research-insight -> 28/28 passed (26 subtests + 2 storage/isolation tests)",
+    "httpIntegrationTests": "run-worktree-http.mjs (PGlite + Redis + API) across research-search-planner, research-competitors, research-explorer, research-trends, research -> 12/12 passed (including viewerUserId verification)",
+    "browserPlaywrightTests": "run-worktree-ui-playwright.mjs (Chrome) across research-search-planner (including same-workspace different-user, signout/login, in-tab account switch, legacy v1 non-assignment, and revoked draft purge), research-competitors, research-trends, research-explorer -> 5/5 passed",
     "securityAudit": "npm audit --omit=dev -> 0 vulnerabilities"
   },
   "manualGatesRemaining": [
     "Physical device verification and live screen reader testing (NVDA/JAWS/VoiceOver)",
-    "GitHub Actions CI checks (lint-test, unit-build, integration-ui) on push and Draft PR #2"
+    "GitHub Actions CI checks (push and pull_request) on final pushed commit after PR #29 passes"
   ]
 }

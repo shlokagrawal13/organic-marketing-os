@@ -33,6 +33,9 @@ import {
   createInitialPlannerState,
   isPlannerDraftDirty,
   loadSavedPlannerStateFromStorage,
+  plannerScopeKey,
+  plannerStorageKeyForScope,
+  removePlannerDraftFromStorage,
   type SearchPlannerWorkspaceState,
 } from "./research-search-planner";
 import { ResearchTrendReview } from "./research-trend-review";
@@ -169,8 +172,12 @@ export default function ResearchWorkspace({
 }) {
   const [activeView, setActiveView] =
     useState<ResearchWorkspaceView>("EXPLORER");
-  const [plannerDraftsByBase, setPlannerDraftsByBase] = useState<
+  const [authUserId, setAuthUserId] = useState<string | null>(null);
+  const [plannerDraftsByScope, setPlannerDraftsByScope] = useState<
     Record<string, SearchPlannerWorkspaceState>
+  >({});
+  const [hydratedPlannerScopes, setHydratedPlannerScopes] = useState<
+    Record<string, true>
   >({});
   const [items, setItems] = useState<ResearchRecord[]>([]);
   const [selectedRecord, setSelected] = useState<ResearchRecord | null>(null);
@@ -213,6 +220,10 @@ export default function ResearchWorkspace({
   const explorerRequest = useRef(0);
   const explorerControllerRef = useRef<AbortController | null>(null);
   const explorerMoreControllerRef = useRef<AbortController | null>(null);
+  const authRequestRef = useRef(0);
+  const authControllerRef = useRef<AbortController | null>(null);
+  const authUserRef = useRef<string | null>(null);
+  authUserRef.current = authUserId;
 
   const selected = selectedRecord ? currentEvidence(selectedRecord, now) : null;
   const visibleItems = items.map((item) => currentEvidence(item, now));
@@ -230,21 +241,42 @@ export default function ResearchWorkspace({
     JSON.stringify(draft) !==
       JSON.stringify(creating || !selected ? emptyDraft : draftFrom(selected));
   const dirty = draftDirty || !!reviewNote || reviewAcknowledged;
+  const activePlannerScope = plannerScopeKey(base, authUserId);
   const currentPlannerState =
-    plannerDraftsByBase[base] ?? createInitialPlannerState();
+    (activePlannerScope && hydratedPlannerScopes[activePlannerScope]
+      ? plannerDraftsByScope[activePlannerScope]
+      : undefined) ?? createInitialPlannerState();
   const plannerDirty = isPlannerDraftDirty(currentPlannerState);
   const anyWorkspaceDirty = dirty || plannerDirty;
   const explorerScopeKey = buildExplorerScopeKey(base, appliedFilters);
   const explorerScopeRef = useRef(explorerScopeKey);
   explorerScopeRef.current = explorerScopeKey;
+  const appliedFiltersRef = useRef(appliedFilters);
+  appliedFiltersRef.current = appliedFilters;
 
-  useEffect(() => {
-    setPlannerDraftsByBase((current) =>
-      current[base]
-        ? current
-        : { ...current, [base]: loadSavedPlannerStateFromStorage(base) },
-    );
-  }, [base]);
+  const clearForms = useCallback(() => {
+    setDraft(null);
+    setCreating(false);
+    setConflict(false);
+    setReviewNote("");
+    setReviewAcknowledged(false);
+  }, []);
+
+  const clearIdentityScopedState = useCallback(
+    (authErrorMessage: string) => {
+      setPlannerDraftsByScope({});
+      setHydratedPlannerScopes({});
+      clearForms();
+      setInspectedPreview(null);
+      setSelected(null);
+      setItems([]);
+      setExplorerMeta(null);
+      setLoaded(false);
+      setNotice("");
+      setError(authErrorMessage);
+    },
+    [clearForms],
+  );
 
   useEffect(() => {
     onDirtyChange(anyWorkspaceDirty);
@@ -266,16 +298,10 @@ export default function ResearchWorkspace({
     return () => {
       explorerControllerRef.current?.abort();
       explorerMoreControllerRef.current?.abort();
+      authControllerRef.current?.abort();
     };
   }, []);
 
-  function clearForms() {
-    setDraft(null);
-    setCreating(false);
-    setConflict(false);
-    setReviewNote("");
-    setReviewAcknowledged(false);
-  }
   function fail(err: unknown) {
     const failure = err as Error & { status?: number };
     setReviewAcknowledged(false);
@@ -298,6 +324,28 @@ export default function ResearchWorkspace({
           setItems([]);
           setExplorerMeta(null);
           setLoaded(false);
+        }
+        if (failure.status === 401) {
+          authUserRef.current = null;
+          setAuthUserId(null);
+          setPlannerDraftsByScope({});
+          setHydratedPlannerScopes({});
+        } else if (failure.status === 403 || failure.status === 404) {
+          const uid = authUserRef.current;
+          removePlannerDraftFromStorage(base, uid);
+          const scope = plannerScopeKey(base, uid);
+          if (scope) {
+            setPlannerDraftsByScope((current) => {
+              const next = { ...current };
+              delete next[scope];
+              return next;
+            });
+            setHydratedPlannerScopes((current) => {
+              const next = { ...current };
+              delete next[scope];
+              return next;
+            });
+          }
         }
       }
       setError(failure.message);
@@ -404,6 +452,110 @@ export default function ResearchWorkspace({
     },
     [appliedFilters, loadExplorer],
   );
+
+  const verifyAuthIdentity = useCallback(
+    async (options: { triggerReloadOnSwitch?: boolean } = {}) => {
+      authControllerRef.current?.abort();
+      const controller = new AbortController();
+      authControllerRef.current = controller;
+      const sequence = ++authRequestRef.current;
+      try {
+        const me = (await api(
+          "/auth/me",
+          "GET",
+          undefined,
+          controller.signal,
+        )) as { user?: { id?: string } };
+        if (controller.signal.aborted || sequence !== authRequestRef.current) {
+          return null;
+        }
+        const nextUserId =
+          typeof me?.user?.id === "string" && me.user.id ? me.user.id : null;
+        if (!nextUserId) {
+          clearIdentityScopedState("");
+          authUserRef.current = null;
+          setAuthUserId(null);
+          return null;
+        }
+        const previousUserId = authUserRef.current;
+        if (previousUserId && previousUserId !== nextUserId) {
+          clearIdentityScopedState("");
+          authUserRef.current = nextUserId;
+          setAuthUserId(nextUserId);
+          if (options.triggerReloadOnSwitch) {
+            void loadExplorer(appliedFiltersRef.current, { selectFirst: true });
+          }
+          return nextUserId;
+        }
+        authUserRef.current = nextUserId;
+        setAuthUserId(nextUserId);
+        return nextUserId;
+      } catch (err) {
+        if (isAbortError(err) || controller.signal.aborted) return null;
+        const failure = err as Error & { status?: number };
+        if (failure.status === 401) {
+          clearIdentityScopedState(failure.message);
+          authUserRef.current = null;
+          setAuthUserId(null);
+        }
+        return null;
+      } finally {
+        if (authControllerRef.current === controller) {
+          authControllerRef.current = null;
+        }
+      }
+    },
+    [clearIdentityScopedState, loadExplorer],
+  );
+
+  useEffect(() => {
+    void verifyAuthIdentity({ triggerReloadOnSwitch: false });
+
+    const onSignout = () => {
+      authControllerRef.current?.abort();
+      authUserRef.current = null;
+      setAuthUserId(null);
+      clearIdentityScopedState("");
+    };
+    const onFocusCheck = () => {
+      void verifyAuthIdentity({ triggerReloadOnSwitch: true });
+    };
+    const onVisibilityCheck = () => {
+      if (document.visibilityState === "visible") {
+        void verifyAuthIdentity({ triggerReloadOnSwitch: true });
+      }
+    };
+    const onStorageSync = (event: StorageEvent) => {
+      if (
+        typeof window === "undefined" ||
+        event.storageArea !== window.localStorage
+      ) {
+        return;
+      }
+      const uid = authUserRef.current;
+      const scope = plannerScopeKey(base, uid);
+      const key = plannerStorageKeyForScope(base, uid);
+      if (!uid || !scope || !key) return;
+      if (event.key !== null && event.key !== key) return;
+      const nextFromStorage = loadSavedPlannerStateFromStorage(base, uid);
+      setPlannerDraftsByScope((current) => {
+        const existing = current[scope];
+        if (existing && isPlannerDraftDirty(existing)) return current;
+        return { ...current, [scope]: nextFromStorage };
+      });
+    };
+
+    window.addEventListener("organic-settings-signout", onSignout);
+    window.addEventListener("focus", onFocusCheck);
+    document.addEventListener("visibilitychange", onVisibilityCheck);
+    window.addEventListener("storage", onStorageSync);
+    return () => {
+      window.removeEventListener("organic-settings-signout", onSignout);
+      window.removeEventListener("focus", onFocusCheck);
+      document.removeEventListener("visibilitychange", onVisibilityCheck);
+      window.removeEventListener("storage", onStorageSync);
+    };
+  }, [base, clearIdentityScopedState, verifyAuthIdentity]);
 
   useEffect(() => {
     void loadExplorer(appliedFilters, {
@@ -895,15 +1047,81 @@ export default function ResearchWorkspace({
           )}
           {activeView === "SEARCH_PLANNER" && (
             <ResearchSearchPlanner
+              key={authUserId ?? "anon"}
               base={base}
+              viewerUserId={authUserId}
               explorerDirty={dirty}
               plannerState={currentPlannerState}
-              onPlannerStateChange={(next) =>
-                setPlannerDraftsByBase((current) => ({
+              onPlannerStateChange={(next) => {
+                if (!activePlannerScope) return;
+                setPlannerDraftsByScope((current) => ({
                   ...current,
-                  [base]: next,
-                }))
-              }
+                  [activePlannerScope]: next,
+                }));
+              }}
+              onVerifiedScope={(serverUserId) => {
+                const targetScope = plannerScopeKey(base, serverUserId);
+                if (!targetScope) return;
+                const previousUser = authUserRef.current;
+                if (previousUser && previousUser !== serverUserId) {
+                  clearIdentityScopedState("");
+                  authUserRef.current = serverUserId;
+                  setAuthUserId(serverUserId);
+                  setPlannerDraftsByScope({
+                    [targetScope]: loadSavedPlannerStateFromStorage(
+                      base,
+                      serverUserId,
+                    ),
+                  });
+                  setHydratedPlannerScopes({ [targetScope]: true });
+                  void verifyAuthIdentity({ triggerReloadOnSwitch: true });
+                  return;
+                }
+                if (!previousUser) {
+                  authUserRef.current = serverUserId;
+                  setAuthUserId(serverUserId);
+                }
+                setHydratedPlannerScopes((hydrated) => {
+                  if (hydrated[targetScope]) return hydrated;
+                  return { ...hydrated, [targetScope]: true };
+                });
+                setPlannerDraftsByScope((current) => {
+                  if (current[targetScope]) return current;
+                  return {
+                    ...current,
+                    [targetScope]: loadSavedPlannerStateFromStorage(
+                      base,
+                      serverUserId,
+                    ),
+                  };
+                });
+              }}
+              onScopeUnauthorized={(status) => {
+                const uid = authUserRef.current;
+                if (status === 401) {
+                  authUserRef.current = null;
+                  setAuthUserId(null);
+                  setPlannerDraftsByScope({});
+                  setHydratedPlannerScopes({});
+                  return;
+                }
+                if (status === 403 || status === 404) {
+                  removePlannerDraftFromStorage(base, uid);
+                  const scope = plannerScopeKey(base, uid);
+                  if (scope) {
+                    setPlannerDraftsByScope((current) => {
+                      const next = { ...current };
+                      delete next[scope];
+                      return next;
+                    });
+                    setHydratedPlannerScopes((current) => {
+                      const next = { ...current };
+                      delete next[scope];
+                      return next;
+                    });
+                  }
+                }
+              }}
               onOpenRecord={(id, listedRevision) =>
                 void openRecordFromSubView(id, listedRevision)
               }

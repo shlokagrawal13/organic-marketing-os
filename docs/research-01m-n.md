@@ -18,8 +18,9 @@
   - Groups accepted, current `SEARCH` records by `(intent, query)` and extracts evidence-linked FAQ opportunities, keyword lists, answer outline seeds, and coverage checklists directly from stored fields.
   - Keeps accepted unstructured `SEARCH` records and isolated unreviewed/rejected/historical/stale records in separate audit buckets.
   - Explicitly discloses zero live search volume, rankings, AI copy generation, or auto-publishing.
-- **Workspace-Isolated Local Planning Drafts (`apps/web/app/research-search-planner.tsx`)**:
-  - Persists saved drafts per workspace ID in `localStorage` (`mos.research.searchPlannerDraft.v1.<workspaceId>`) and preserves unsaved in-memory planner and explorer drafts across tab switches and drill-downs (`ResearchReadOnlyPreviewCard` when Evidence explorer has unsaved edits).
+- **Workspace- and User-Isolated Local Planning Drafts (`packages/core/research-planner-storage.ts`, `apps/web/app/research-search-planner.tsx`, `apps/web/app/research-workspace.tsx`)**:
+  - Persists saved drafts strictly under `localStorage` key `mos.research.searchPlannerDraft.v2.<workspaceId>.<userId>` with payload `{ version: 2, workspaceId, userId, saved, savedAt }` verified against `/api/auth/me` and `GET /research/search-planner` `viewerUserId`.
+  - Intentionally ignores legacy un-scoped `v1` keys (never auto-assigning them), preserves same-user edits across tab switches and drill-downs (`ResearchReadOnlyPreviewCard`), and purges in-memory and revoked workspace drafts fail-closed on signout, account switch, or `401`/`403`/`404` responses.
 
 ## Limitations & Manual Verification Gates
 
