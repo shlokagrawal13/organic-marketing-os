@@ -101,6 +101,11 @@
   max-width: 100%;
 }
 
+.panelStack > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
 .noticeCard {
   padding: 0.95rem 1.05rem;
   border: 1px solid var(--line);

@@ -11,9 +11,11 @@ import {
   Post,
   Put,
   Req,
+  Res,
   Query,
   UseGuards,
 } from "@nestjs/common";
+import type { Response } from "express";
 import { Prisma, ResearchRecord, Role } from "@prisma/client";
 import { z, ZodError } from "zod";
 import { parseResearchInsight } from "../../../packages/core/research-insight";
@@ -43,6 +45,16 @@ import { queryWorkspaceSearchPlanner } from "./research-search-planner";
 import { queryWorkspaceAudienceCommunityQa } from "./research-audience-community";
 import { queryWorkspaceResearchQuality } from "./research-quality";
 import { queryWorkspaceResearchCitations } from "./research-citations";
+import {
+  assembleWorkspaceContentBrief,
+  queryWorkspaceResearchBriefCandidates,
+} from "./research-brief";
+import { queryWorkspaceStrategyInsights } from "./research-strategy-insights";
+import {
+  exportWorkspaceResearchReport,
+  queryWorkspaceResearchReport,
+} from "./research-report-export";
+import { RESEARCH_EXPORT_CACHE_CONTROL } from "../../../packages/core/research-report-export";
 
 const editInput = researchInputSchema
   .extend({ expectedRevision: researchRevisionSchema })
@@ -225,6 +237,61 @@ export class ResearchController {
     @Query() query: unknown,
   ) {
     return queryWorkspaceResearchCitations(this.db, req.organizationId, query);
+  }
+
+  @Get("brief-candidates") async briefCandidates(
+    @Req() req: AuthedRequest,
+    @Query() query: unknown,
+  ) {
+    return queryWorkspaceResearchBriefCandidates(
+      this.db,
+      req.organizationId,
+      query,
+      undefined,
+      undefined,
+      req.userId,
+    );
+  }
+
+  @Post("brief-assemble") @Roles(...writerRoles, "ANALYST") async briefAssemble(
+    @Req() req: AuthedRequest,
+    @Body() body: unknown,
+  ) {
+    return assembleWorkspaceContentBrief(this.db, req.organizationId, body);
+  }
+
+  @Get("strategy-insights") async strategyInsights(
+    @Req() req: AuthedRequest,
+    @Query() query: unknown,
+  ) {
+    return queryWorkspaceStrategyInsights(this.db, req.organizationId, query);
+  }
+
+  @Get("report") async report(
+    @Req() req: AuthedRequest,
+    @Query() query: unknown,
+  ) {
+    return queryWorkspaceResearchReport(this.db, req.organizationId, query);
+  }
+
+  @Get("report/export") async reportExport(
+    @Req() req: AuthedRequest,
+    @Query() query: unknown,
+    @Res() res: Response,
+  ) {
+    const exported = await exportWorkspaceResearchReport(
+      this.db,
+      req.organizationId,
+      query,
+    );
+    res.setHeader("Cache-Control", RESEARCH_EXPORT_CACHE_CONTROL);
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Content-Type", exported.contentType);
+    res.setHeader(
+      "Content-Disposition",
+      `attachment; filename="${exported.filename}"`,
+    );
+    res.status(200).send(exported.body);
   }
 
   @Get("strategy-lineage") async strategyLineage(

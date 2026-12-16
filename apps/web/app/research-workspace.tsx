@@ -28,9 +28,22 @@ import {
 } from "./research-explorer-filters";
 import { isAbortError } from "./research-intelligence-shared";
 import { ResearchAudienceCommunityQa } from "./research-audience-community";
+import {
+  ResearchContentBriefs,
+  loadSavedBriefDraftFromStorage,
+  removeBriefDraftFromStorage,
+} from "./research-briefs";
+import {
+  briefDraftScopeKey,
+  briefDraftStorageKeyForScope,
+  createInitialBriefDraftState,
+  isBriefDraftDirty,
+  type ResearchBriefDraftState,
+} from "../../../packages/core/research-brief-storage";
 import { ResearchCitations } from "./research-citations";
 import { ResearchCompetitorComparison } from "./research-competitor-comparison";
 import { ResearchQualityAssessment } from "./research-quality";
+import { ResearchReporting } from "./research-reporting";
 import {
   ResearchSearchPlanner,
   createInitialPlannerState,
@@ -41,6 +54,7 @@ import {
   removePlannerDraftFromStorage,
   type SearchPlannerWorkspaceState,
 } from "./research-search-planner";
+import { ResearchStrategyInsights } from "./research-strategy-insights";
 import { ResearchTrendReview } from "./research-trend-review";
 import styles from "./research-intelligence.module.css";
 
@@ -51,7 +65,10 @@ type ResearchWorkspaceView =
   | "SEARCH_PLANNER"
   | "AUDIENCE_COMMUNITY"
   | "QUALITY"
-  | "CITATIONS";
+  | "CITATIONS"
+  | "BRIEFS"
+  | "STRATEGY_INSIGHTS"
+  | "REPORTING";
 
 type ResearchRecord = ResearchRecordViewModel;
 type Draft = {
@@ -188,6 +205,12 @@ export default function ResearchWorkspace({
   const [hydratedPlannerScopes, setHydratedPlannerScopes] = useState<
     Record<string, true>
   >({});
+  const [briefDraftsByScope, setBriefDraftsByScope] = useState<
+    Record<string, ResearchBriefDraftState>
+  >({});
+  const [hydratedBriefScopes, setHydratedBriefScopes] = useState<
+    Record<string, true>
+  >({});
   const [items, setItems] = useState<ResearchRecord[]>([]);
   const [selectedRecord, setSelected] = useState<ResearchRecord | null>(null);
   const [inspectedPreview, setInspectedPreview] = useState<{
@@ -256,7 +279,16 @@ export default function ResearchWorkspace({
       ? plannerDraftsByScope[activePlannerScope]
       : undefined) ?? createInitialPlannerState();
   const plannerDirty = isPlannerDraftDirty(currentPlannerState);
-  const anyWorkspaceDirty = dirty || plannerDirty;
+  const activeBriefScope = briefDraftScopeKey(base, authUserId);
+  const currentBriefDraft =
+    (activeBriefScope && hydratedBriefScopes[activeBriefScope]
+      ? briefDraftsByScope[activeBriefScope]
+      : undefined) ?? createInitialBriefDraftState();
+  const briefDirty = isBriefDraftDirty(currentBriefDraft);
+  const canAssembleBrief =
+    !writeDenied &&
+    ["OWNER", "ADMIN", "EDITOR", "CREATOR", "ANALYST"].includes(role);
+  const anyWorkspaceDirty = dirty || plannerDirty || briefDirty;
   const explorerScopeKey = buildExplorerScopeKey(base, appliedFilters);
   const explorerScopeRef = useRef(explorerScopeKey);
   explorerScopeRef.current = explorerScopeKey;
@@ -275,6 +307,8 @@ export default function ResearchWorkspace({
     (authErrorMessage: string) => {
       setPlannerDraftsByScope({});
       setHydratedPlannerScopes({});
+      setBriefDraftsByScope({});
+      setHydratedBriefScopes({});
       clearForms();
       setInspectedPreview(null);
       setSelected(null);
@@ -339,9 +373,12 @@ export default function ResearchWorkspace({
           setAuthUserId(null);
           setPlannerDraftsByScope({});
           setHydratedPlannerScopes({});
+          setBriefDraftsByScope({});
+          setHydratedBriefScopes({});
         } else if (failure.status === 403 || failure.status === 404) {
           const uid = authUserRef.current;
           removePlannerDraftFromStorage(base, uid);
+          removeBriefDraftFromStorage(base, uid);
           const scope = plannerScopeKey(base, uid);
           if (scope) {
             setPlannerDraftsByScope((current) => {
@@ -352,6 +389,19 @@ export default function ResearchWorkspace({
             setHydratedPlannerScopes((current) => {
               const next = { ...current };
               delete next[scope];
+              return next;
+            });
+          }
+          const briefScope = briefDraftScopeKey(base, uid);
+          if (briefScope) {
+            setBriefDraftsByScope((current) => {
+              const next = { ...current };
+              delete next[briefScope];
+              return next;
+            });
+            setHydratedBriefScopes((current) => {
+              const next = { ...current };
+              delete next[briefScope];
               return next;
             });
           }
@@ -543,15 +593,35 @@ export default function ResearchWorkspace({
       }
       const uid = authUserRef.current;
       const scope = plannerScopeKey(base, uid);
-      const key = plannerStorageKeyForScope(base, uid);
-      if (!uid || !scope || !key) return;
-      if (event.key !== null && event.key !== key) return;
-      const nextFromStorage = loadSavedPlannerStateFromStorage(base, uid);
-      setPlannerDraftsByScope((current) => {
-        const existing = current[scope];
-        if (existing && isPlannerDraftDirty(existing)) return current;
-        return { ...current, [scope]: nextFromStorage };
-      });
+      const plannerKey = plannerStorageKeyForScope(base, uid);
+      if (
+        uid &&
+        scope &&
+        plannerKey &&
+        (event.key === null || event.key === plannerKey)
+      ) {
+        const nextFromStorage = loadSavedPlannerStateFromStorage(base, uid);
+        setPlannerDraftsByScope((current) => {
+          const existing = current[scope];
+          if (existing && isPlannerDraftDirty(existing)) return current;
+          return { ...current, [scope]: nextFromStorage };
+        });
+      }
+      const briefScope = briefDraftScopeKey(base, uid);
+      const briefKey = briefDraftStorageKeyForScope(base, uid);
+      if (
+        uid &&
+        briefScope &&
+        briefKey &&
+        (event.key === null || event.key === briefKey)
+      ) {
+        const nextBriefFromStorage = loadSavedBriefDraftFromStorage(base, uid);
+        setBriefDraftsByScope((current) => {
+          const existing = current[briefScope];
+          if (existing && isBriefDraftDirty(existing)) return current;
+          return { ...current, [briefScope]: nextBriefFromStorage };
+        });
+      }
     };
 
     window.addEventListener("organic-settings-signout", onSignout);
@@ -1032,6 +1102,30 @@ export default function ResearchWorkspace({
         >
           Citations &amp; traceability
         </button>
+        <button
+          type="button"
+          className={`button ${styles.subNavButton}`}
+          aria-pressed={activeView === "BRIEFS"}
+          onClick={() => setActiveView("BRIEFS")}
+        >
+          Content brief prep
+        </button>
+        <button
+          type="button"
+          className={`button ${styles.subNavButton}`}
+          aria-pressed={activeView === "STRATEGY_INSIGHTS"}
+          onClick={() => setActiveView("STRATEGY_INSIGHTS")}
+        >
+          Comparison &amp; strategy insights
+        </button>
+        <button
+          type="button"
+          className={`button ${styles.subNavButton}`}
+          aria-pressed={activeView === "REPORTING"}
+          onClick={() => setActiveView("REPORTING")}
+        >
+          Reporting &amp; exports
+        </button>
         {dirty && (
           <span className={styles.warningBadge}>
             Unsaved edits preserved in Evidence explorer
@@ -1040,6 +1134,11 @@ export default function ResearchWorkspace({
         {plannerDirty && (
           <span className={styles.warningBadge}>
             Unsaved edits preserved in Search planner
+          </span>
+        )}
+        {briefDirty && (
+          <span className={styles.warningBadge}>
+            Unsaved edits preserved in Content brief prep
           </span>
         )}
       </div>
@@ -1180,6 +1279,107 @@ export default function ResearchWorkspace({
           )}
           {activeView === "CITATIONS" && (
             <ResearchCitations
+              base={base}
+              dirty={dirty}
+              onOpenRecord={(id, listedRevision) =>
+                void openRecordFromSubView(id, listedRevision)
+              }
+            />
+          )}
+          {activeView === "BRIEFS" && (
+            <ResearchContentBriefs
+              key={authUserId ?? "anon"}
+              base={base}
+              viewerUserId={authUserId}
+              explorerDirty={dirty}
+              canAssemble={canAssembleBrief}
+              briefDraft={currentBriefDraft}
+              onBriefDraftChange={(next) => {
+                if (!activeBriefScope) return;
+                setBriefDraftsByScope((current) => ({
+                  ...current,
+                  [activeBriefScope]: next,
+                }));
+              }}
+              onVerifiedScope={(serverUserId) => {
+                const targetBriefScope = briefDraftScopeKey(base, serverUserId);
+                if (!targetBriefScope) return;
+                const previousUser = authUserRef.current;
+                if (previousUser && previousUser !== serverUserId) {
+                  clearIdentityScopedState("");
+                  authUserRef.current = serverUserId;
+                  setAuthUserId(serverUserId);
+                  setBriefDraftsByScope({
+                    [targetBriefScope]: loadSavedBriefDraftFromStorage(
+                      base,
+                      serverUserId,
+                    ),
+                  });
+                  setHydratedBriefScopes({ [targetBriefScope]: true });
+                  void verifyAuthIdentity({ triggerReloadOnSwitch: true });
+                  return;
+                }
+                if (!previousUser) {
+                  authUserRef.current = serverUserId;
+                  setAuthUserId(serverUserId);
+                }
+                setHydratedBriefScopes((hydrated) => {
+                  if (hydrated[targetBriefScope]) return hydrated;
+                  return { ...hydrated, [targetBriefScope]: true };
+                });
+                setBriefDraftsByScope((current) => {
+                  if (current[targetBriefScope]) return current;
+                  return {
+                    ...current,
+                    [targetBriefScope]: loadSavedBriefDraftFromStorage(
+                      base,
+                      serverUserId,
+                    ),
+                  };
+                });
+              }}
+              onScopeUnauthorized={(status) => {
+                const uid = authUserRef.current;
+                if (status === 401) {
+                  authUserRef.current = null;
+                  setAuthUserId(null);
+                  setBriefDraftsByScope({});
+                  setHydratedBriefScopes({});
+                  return;
+                }
+                if (status === 403 || status === 404) {
+                  removeBriefDraftFromStorage(base, uid);
+                  const briefScope = briefDraftScopeKey(base, uid);
+                  if (briefScope) {
+                    setBriefDraftsByScope((current) => {
+                      const next = { ...current };
+                      delete next[briefScope];
+                      return next;
+                    });
+                    setHydratedBriefScopes((current) => {
+                      const next = { ...current };
+                      delete next[briefScope];
+                      return next;
+                    });
+                  }
+                }
+              }}
+              onOpenRecord={(id, listedRevision) =>
+                void openRecordFromSubView(id, listedRevision)
+              }
+            />
+          )}
+          {activeView === "STRATEGY_INSIGHTS" && (
+            <ResearchStrategyInsights
+              base={base}
+              dirty={dirty}
+              onOpenRecord={(id, listedRevision) =>
+                void openRecordFromSubView(id, listedRevision)
+              }
+            />
+          )}
+          {activeView === "REPORTING" && (
+            <ResearchReporting
               base={base}
               dirty={dirty}
               onOpenRecord={(id, listedRevision) =>

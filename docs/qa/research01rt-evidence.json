@@ -1,0 +1,22 @@
+{
+  "taskIds": ["RESEARCH-01R", "RESEARCH-01S", "RESEARCH-01T"],
+  "branch": "research-01r-t",
+  "baseBranch": "research-01p-q",
+  "scope": {
+    "RESEARCH-01R": "Research-to-content brief preparation (/research/brief-candidates & /research/brief-assemble + Content brief prep tab) selecting accepted, current (<30 days) sources, rejecting stale/unreviewed/foreign/drifted sources server-side, pinning citations with counter-signals & missing categories, isolating browser brief composer drafts strictly by (workspaceId, userId) in v2 localStorage keys, and exporting copy-ready Markdown.",
+    "RESEARCH-01S": "Cross-category research comparison and actionable strategy insights (/research/strategy-insights + Comparison & strategy insights tab) building a 6-category readiness matrix, market-by-category matrix, coverage gap & objection index, and prioritized themes pairing opportunities with counter-signals, assumptions, and source previews.",
+    "RESEARCH-01T": "Research reporting and privacy-safe exports (/research/report & /research/report/export for json, csv, markdown + Reporting & exports tab) neutralizing CSV formula-injection triggers, scrubbing emails/phones/@handles/credentials/sensitive query/path tokens, omitting actor IDs & restricted lineage fields, and enforcing Cache-Control: private, no-store."
+  },
+  "verifiedLocalChecks": {
+    "prettierCheck": "npx prettier --check passed on all touched Batch 2 files",
+    "buildAndTypecheck": "npx tsc -p apps/web/tsconfig.json --noEmit and npm run build passed",
+    "unitTests": "node --import tsx --test tests/research*.test.ts -> 72/72 tests passed across all research core suites",
+    "httpIntegrationTests": "run-worktree-http.mjs (PGlite + Redis + API) across research-brief, research-strategy-insights, research-report-export, research-quality, research-citations, research-audience-community, research-search-planner, research-explorer, research-lineage -> 9/9 suites passed",
+    "browserPlaywrightTests": "run-worktree-ui-playwright.mjs (Chrome) across research-briefs, research-strategy-insights, research-reporting, research-quality, research-citations, research-audience-community, research-search-planner, research-explorer, research-trends, research-competitors -> 12/12 passed (320px/dark/forced-colors included)",
+    "securityAudit": "npm audit --omit=dev -> 0 vulnerabilities"
+  },
+  "manualGatesRemaining": [
+    "Physical device testing and live assistive technology verification (NVDA/JAWS/VoiceOver)",
+    "GitHub Actions CI checks (push and pull_request) on research-01r-t after PR #32 CI passes"
+  ]
+}
