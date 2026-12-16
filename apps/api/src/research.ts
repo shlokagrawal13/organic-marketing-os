@@ -36,6 +36,7 @@ import {
   getWorkspaceStrategyJobLineage,
   queryWorkspaceStrategyLineage,
 } from "./research-lineage";
+import { queryWorkspaceResearchExplorer } from "./research-explorer";
 
 const editInput = researchInputSchema
   .extend({ expectedRevision: researchRevisionSchema })
@@ -154,6 +155,13 @@ export class ResearchController {
     });
     const now = new Date();
     return { items: items.map((record) => this.view(record, now)) };
+  }
+
+  @Get("explorer") async explorer(
+    @Req() req: AuthedRequest,
+    @Query() query: unknown,
+  ) {
+    return queryWorkspaceResearchExplorer(this.db, req.organizationId, query);
   }
 
   @Get("strategy-lineage") async strategyLineage(
