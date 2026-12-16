@@ -1,14 +1,14 @@
-## ADMIN-01H - 2026-12-16
+## ADMIN-01I - 2026-12-16
 
-Verified platform administrators can open Activity in Platform operations to compare new users, organizations and content items across 1 to 90 UTC days. The table gives exact counts alongside bars on a common scale.
+Verified platform administrators can select Render outcomes in Activity to compare succeeded, failed and canceled jobs by UTC completion day. The chart preserves the selected dates and lists jobs missing completion times separately.
 
-Prisma generation, production API and web builds, 23 focused unit and PGlite tests, one HTTP scenario, 12 browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/PLATFORM_ADMIN.md and docs/qa/admin01h-evidence.json.
+Prisma generation, production API and web builds, 24 focused unit and PGlite tests, one HTTP scenario, 13 browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/PLATFORM_ADMIN.md and docs/qa/admin01i-evidence.json.
 
-Match admin01h-final-ci-receipt.json to the published commit and source ZIP. After exact CI passes, check main and Antigravity ownership. Extend daily platform analytics to render outcomes using stored completion times. Keep missing timestamps distinct and test retries and terminal states.
+Match admin01i-final-ci-receipt.json to the published commit and source ZIP. After exact CI passes, check main and Antigravity ownership. Next add daily publishing outcomes from recorded publication attempts. Review retry and unknown-result semantics before grouping dates.
 
 Preserve Antigravity worktrees, applied migrations, private media, real services and credentials. CI uses disposable fixtures only. Live providers, device review, deployment and full acceptance remain open.
 
-ADMIN-01G closed at [b85d0a6, run #383](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49670428132). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
+ADMIN-01H closed at [6f9edc0, run #384](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49781890261). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
 
 ## EDITOR-01AQ completed
 
@@ -1189,7 +1189,8 @@ EDITOR-01K covers narration trim/padding, scene boundaries, silence, music loopi
 | EDITOR-01AS | completed_published_exact_ci_verified_package_receipt_paired | Timed Japanese captions and mapped/default glyphs | 64eb603 passed #363, all 41 steps and three jobs | ZIP and receipt paired | docs/qa/editor01as-evidence.json |
 | INTEGRATION-01F | completed_published_exact_ci_verified_package_receipt_paired | ADMIN-01B, CONTENT-01B and EDITOR-01AT | 8332a2b passed #367, 41 steps across three jobs | Final ZIP and receipt paired | docs/qa/integration01f-evidence.json |
 | ADMIN-01C | completed_published_exact_ci_verified_package_receipt_paired | Read-only Platform operations dashboard | beaa9f6 passed #368 across three jobs and 41 steps | Source ZIP and receipt paired | docs/qa/admin01c-evidence.json |
-| ADMIN-01H | awaiting_exact_ci | Daily platform activity | Verified admin UTC chart and counts | Match receipt and ZIP | docs/qa/admin01h-evidence.json |
+| ADMIN-01I | awaiting_exact_ci | Daily render outcomes | Terminal jobs by UTC date | Match receipt and ZIP | docs/qa/admin01i-evidence.json |
+| ADMIN-01H | completed_published_exact_ci_verified_package_receipt_paired | Daily platform activity | Verified admin UTC chart and counts | Closed by #384 | docs/qa/admin01h-evidence.json |
 | ADMIN-01G | completed_published_exact_ci_verified_package_receipt_paired | Read-only platform billing | Scoped subscriptions and invoice history | Closed by run #383 | docs/qa/admin01g-evidence.json |
 | ADMIN-01F | completed_published_exact_ci_verified_package_receipt_paired | Platform totals | 6cb2a36 passed #382 across three jobs and 41 steps | Source ZIP and receipt paired | docs/qa/admin01f-evidence.json |
 | ADMIN-01E | completed_published_exact_ci_verified_package_receipt_paired | Platform credit review and ledger | 9698f38 passed #378 across three jobs and 41 steps | Source ZIP and receipt paired | docs/qa/admin01e-evidence.json |

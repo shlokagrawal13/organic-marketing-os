@@ -2,13 +2,40 @@ import { useState } from "react";
 import {
   activityRange,
   parseActivity,
+  parseRenderActivity,
   recentDays,
   utcDay,
 } from "../../../packages/core/platform-activity";
 import { PlatformRead } from "./platform-read";
 import styles from "./platform-operations.module.css";
 
-const series = ["users", "organizations", "content"] as const;
+function chart(
+  raw: unknown,
+  range: Parameters<typeof parseActivity>[1],
+  renders: boolean,
+) {
+  if (renders) {
+    const { days, undatedAllTime } = parseRenderActivity(raw, range);
+    return {
+      headers: ["Succeeded", "Failed", "Canceled"],
+      undatedAllTime,
+      rows: days.map(({ day, succeeded, failed, canceled }) => ({
+        day,
+        values: [succeeded, failed, canceled],
+      })),
+    };
+  }
+  return {
+    headers: ["Users", "Orgs", "Content"],
+    undatedAllTime: null,
+    rows: parseActivity(raw, range).map(
+      ({ day, users, organizations, content }) => ({
+        day,
+        values: [users, organizations, content],
+      }),
+    ),
+  };
+}
 export function PlatformActivity({
   version,
   onDenied,
@@ -16,6 +43,7 @@ export function PlatformActivity({
   version: number;
   onDenied: () => void;
 }) {
+  const [renders, setRenders] = useState(false);
   const [range, apply] = useState(() => recentDays(7));
   const [draft, setDraft] = useState(range);
   const [error, setError] = useState("");
@@ -31,10 +59,34 @@ export function PlatformActivity({
   return (
     <section className={"panel " + styles.box} aria-labelledby="daily-activity">
       <h2 id="daily-activity">Daily activity</h2>
-      <p>
-        New users, organizations and content items by creation date. Counts
-        include drafts and reflect records still stored. Today is incomplete.
-      </p>
+
+      <div role="group" aria-label="Activity metric" className={styles.tabs}>
+        <button
+          type="button"
+          aria-pressed={!renders}
+          onClick={() => setRenders(false)}
+        >
+          New records
+        </button>
+        <button
+          type="button"
+          aria-pressed={renders}
+          onClick={() => setRenders(true)}
+        >
+          Render outcomes
+        </button>
+      </div>
+      {renders ? (
+        <p>
+          Finished render jobs by completion date. Each retry counts separately.
+          Queued and running jobs are excluded. Today is incomplete.
+        </p>
+      ) : (
+        <p>
+          New users, organizations and content items by creation date. Counts
+          include drafts and reflect records still stored. Today is incomplete.
+        </p>
+      )}
       <form
         className={styles.filters}
         onSubmit={(e) => {
@@ -74,48 +126,59 @@ export function PlatformActivity({
       {error && <p role="alert">{error}</p>}
       <PlatformRead
         key={version}
-        path={"/platform/overview/activity?" + new URLSearchParams(range)}
-        parse={(raw) => parseActivity(raw, range)}
+        path={
+          (renders
+            ? "/platform/overview/render-activity?"
+            : "/platform/overview/activity?") + new URLSearchParams(range)
+        }
+        parse={(raw) => chart(raw, range, renders)}
         onDenied={onDenied}
       >
-        {(days) => {
-          const max = Math.max(
-            1,
-            ...days.flatMap((row) => series.map((field) => row[field])),
-          );
+        {({ rows, headers, undatedAllTime }) => {
+          const max = Math.max(1, ...rows.flatMap((row) => row.values));
           return (
-            <table className={styles.activity}>
-              <caption>
-                {range.start} to {range.end} (UTC). Bars share one scale across
-                all columns.
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col">Date</th>
-                  <th scope="col">Users</th>
-                  <th scope="col">Orgs</th>
-                  <th scope="col">Content</th>
-                </tr>
-              </thead>
-              <tbody>
-                {days.map((row) => (
-                  <tr key={row.day}>
-                    <th scope="row">
-                      <time dateTime={row.day}>{row.day}</time>
-                    </th>
-                    {series.map((field) => (
-                      <td key={field}>
-                        {row[field].toLocaleString("en-US")}
-                        <span
-                          aria-hidden="true"
-                          style={{ width: (100 * row[field]) / max + "%" }}
-                        />
-                      </td>
+            <>
+              {undatedAllTime !== null && (
+                <p role="status">
+                  Finished jobs without a completion time (all dates):{" "}
+                  {undatedAllTime}. Excluded from the chart.
+                </p>
+              )}
+              <table className={styles.activity}>
+                <caption>
+                  {renders ? "Render outcomes" : "New records"}: {range.start}{" "}
+                  to {range.end} (UTC). Bars share one scale across all columns.
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Date</th>
+                    {headers.map((label) => (
+                      <th key={label} scope="col">
+                        {label}
+                      </th>
                     ))}
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {rows.map((row) => (
+                    <tr key={row.day}>
+                      <th scope="row">
+                        <time dateTime={row.day}>{row.day}</time>
+                      </th>
+                      {row.values.map((value, i) => (
+                        <td key={headers[i]}>
+                          {value.toLocaleString("en-US")}
+                          <span
+                            aria-hidden="true"
+                            style={{ width: (100 * value) / max + "%" }}
+                          />
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </>
           );
         }}
       </PlatformRead>

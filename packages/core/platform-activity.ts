@@ -33,12 +33,37 @@ const response = z.strictObject({
     .min(1)
     .max(90),
 });
-export function parseActivity(raw: unknown, { start, end }: ActivityRange) {
-  const { days } = response.parse(raw);
+
+export function activityDates({ start, end }: ActivityRange) {
+  const first = Date.parse(start);
+  return Array.from({ length: 1 + (Date.parse(end) - first) / ms }, (_, i) =>
+    utcDay(first + i * ms),
+  );
+}
+function validateDates(days: { day: string }[], range: ActivityRange) {
+  const dates = activityDates(range);
   if (
-    days.length !== 1 + (Date.parse(end) - Date.parse(start)) / ms ||
-    days.some((row, i) => row.day !== utcDay(Date.parse(start) + i * ms))
+    days.length !== dates.length ||
+    days.some((row, i) => row.day !== dates[i])
   )
     throw Error("Activity dates do not match the requested period");
+}
+export function parseActivity(raw: unknown, range: ActivityRange) {
+  const { days } = response.parse(raw);
+  validateDates(days, range);
   return days;
+}
+const renderResponse = response.extend({
+  days: z
+    .array(
+      z.strictObject({ day, succeeded: count, failed: count, canceled: count }),
+    )
+    .min(1)
+    .max(90),
+  undatedAllTime: count,
+});
+export function parseRenderActivity(raw: unknown, range: ActivityRange) {
+  const result = renderResponse.parse(raw);
+  validateDates(result.days, range);
+  return result;
 }

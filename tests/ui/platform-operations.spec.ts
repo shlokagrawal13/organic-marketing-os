@@ -439,6 +439,83 @@ suite(
 );
 
 suite(
+  "daily render outcomes preserve applied dates and separate undated jobs",
+  async ({ page, fixture }) => {
+    const content = await db.contentItem.create({
+      data: {
+        organizationId: fixture.org,
+        title: "Render test",
+        platform: "YOUTUBE",
+        format: "SHORT",
+        hook: "test",
+        body: "test",
+        createdBy: platformId,
+      },
+    });
+    const job = {
+      organizationId: fixture.org,
+      contentId: content.id,
+      actorId: platformId,
+      contentRevision: 1,
+      snapshot: {},
+      options: {},
+      totalScenes: 1,
+      requestHash: "fixture",
+    };
+    await db.renderJob.createMany({
+      data: [
+        {
+          ...job,
+          status: "SUCCEEDED",
+          requestKey: randomUUID(),
+          completedAt: new Date("2019-04-02T10:00Z"),
+        },
+        { ...job, status: "FAILED", requestKey: randomUUID() },
+      ],
+    });
+    const missing = await db.renderJob.count({
+      where: {
+        status: { in: ["SUCCEEDED", "FAILED", "CANCELED"] },
+        completedAt: null,
+      },
+    });
+    await signIn(page, fixture.session);
+    await button(page, navName).click();
+    await button(page, "Activity").click();
+    await page.getByLabel("From (UTC)").fill("2019-04-02");
+    await page.getByLabel("Through (UTC)").fill("2019-04-02");
+    await button(page, "Apply dates").click();
+    await button(page, "Render outcomes").press("Enter");
+    const table = page.getByRole("table", {
+      name: /Render outcomes: 2019-04-02/,
+    });
+    await expect(table.getByRole("columnheader")).toHaveText([
+      "Date",
+      "Succeeded",
+      "Failed",
+      "Canceled",
+    ]);
+    await expect(table.getByRole("cell")).toHaveText(["1", "0", "0"]);
+    await expect(
+      page.getByText(
+        "Finished jobs without a completion time (all dates): " +
+          missing +
+          ". Excluded from the chart.",
+      ),
+    ).toBeVisible();
+    await page.setViewportSize({ width: 320, height: 700 });
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(320);
+    await button(page, "New records").click();
+    await expect(table).toHaveCount(0);
+    await expect(
+      page.getByRole("table", { name: /New records: 2019-04-02/ }),
+    ).toBeVisible();
+  },
+);
+
+suite(
   "platform billing scopes invoice history, preserves zero, and removes data on denial",
   async ({ page, fixture }) => {
     test.setTimeout(90000);

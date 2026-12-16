@@ -9,7 +9,10 @@ import {
   UseGuards,
 } from "@nestjs/common";
 import { PlatformBillingController } from "./platform-billing";
-import { activityRange } from "../../../packages/core/platform-activity";
+import {
+  activityDates,
+  activityRange,
+} from "../../../packages/core/platform-activity";
 import { Db, idSchema, parse } from "./common";
 import {
   CreditsModule,
@@ -49,6 +52,39 @@ function literalSearch(term: string) {
 @Injectable()
 export class PlatformAdminService {
   constructor(private db: Db) {}
+
+  async renderActivity(raw: Record<string, unknown>) {
+    const { start, end } = parse(activityRange, raw);
+    // A retry is a separate job. Never infer a finish date from creation.
+    const rows = await this.db.$queryRaw<
+      Array<{
+        day: string | null;
+        succeeded: number;
+        failed: number;
+        canceled: number;
+      }>
+    >`
+      SELECT to_char("completedAt"::date,'YYYY-MM-DD') AS day,
+        (count(*) FILTER (WHERE status='SUCCEEDED'))::int AS succeeded,
+        (count(*) FILTER (WHERE status='FAILED'))::int AS failed,
+        (count(*) FILTER (WHERE status='CANCELED'))::int AS canceled
+      FROM "RenderJob"
+      WHERE status IN ('SUCCEEDED','FAILED','CANCELED')
+        AND ("completedAt" IS NULL OR ("completedAt" >= ${start}::date AND "completedAt" < ${end}::date + 1))
+      GROUP BY 1`;
+    const byDate = new Map(rows.map((row) => [row.day, row]));
+    const missing = byDate.get(null);
+    const days = activityDates({ start, end }).map(
+      (day) => byDate.get(day) ?? { day, succeeded: 0, failed: 0, canceled: 0 },
+    );
+    return {
+      readOnly: true,
+      days,
+      undatedAllTime: missing
+        ? missing.succeeded + missing.failed + missing.canceled
+        : 0,
+    };
+  }
 
   async activity(raw: Record<string, unknown>) {
     const { start, end } = parse(activityRange, raw);
@@ -602,6 +638,11 @@ export class PlatformAdminService {
 @UseGuards(PlatformGuard)
 export class PlatformAdminController {
   constructor(private service: PlatformAdminService) {}
+
+  @Get("render-activity")
+  renderActivity(@Query() query: Record<string, unknown>) {
+    return this.service.renderActivity(query);
+  }
 
   @Get("activity")
   activity(@Query() query: Record<string, unknown>) {

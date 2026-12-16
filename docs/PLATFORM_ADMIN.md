@@ -121,3 +121,9 @@ The GET endpoints `/api/platform/billing/subscriptions` and `/api/platform/billi
 Verified platform administrators can open Activity in Platform operations to compare new users, organizations and content items across 1 to 90 UTC days. The table gives exact counts alongside bars on a common scale. Select the last 7, 30 or 90 days or apply a custom range. The caption identifies the applied dates while editing. Today is partial. A day with no matching rows shows zero.
 
 GET /api/platform/overview/activity requires start and end as inclusive YYYY-MM-DD dates through today. One SQL statement groups stored records by UTC creation date, including content drafts. The response contains counts only. Deleting rows can change earlier totals. These counts do not measure active users, publication or retention.
+
+## ADMIN-01I daily render outcomes
+
+Verified platform administrators can select Render outcomes in Activity to compare succeeded, failed and canceled jobs by UTC completion day. The chart preserves the selected dates and lists jobs missing completion times separately. Each stored job contributes once. A failed job followed by a successful retry contributes one failure and one success, even when both belong to the same content item. Queued and running jobs are excluded.
+
+GET /api/platform/overview/render-activity accepts the same 1 to 90 inclusive UTC days as activity. The undatedAllTime count covers all stored terminal jobs with no completion time, regardless of the selected dates. The chart never substitutes creation time. Deleted jobs can change historical counts.

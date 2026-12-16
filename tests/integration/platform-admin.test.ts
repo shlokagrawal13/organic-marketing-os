@@ -5,6 +5,7 @@ import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { spawn, type ChildProcess } from "node:child_process";
 import { createServer } from "node:net";
+import { createHash } from "node:crypto";
 import { randomUUID } from "node:crypto";
 import { db } from "../support/http";
 import { parsePlatformSummary } from "../../apps/web/app/platform-summary-model";
@@ -231,6 +232,7 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
   const protectedRoutes = [
     "/platform/billing/subscriptions",
     "/platform/billing/invoices",
+    "/platform/overview/render-activity?start=2018-01-01&end=2018-01-03",
     "/platform/overview/activity?start=2018-01-01&end=2018-01-03",
     "/platform/overview/summary",
     "/platform/overview/organizations",
@@ -383,7 +385,7 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
     },
   });
   const secretContentBody = `private-draft-body-${marker}`;
-  await db.contentItem.create({
+  const renderContent = await db.contentItem.create({
     data: {
       organizationId: orgPage3.id,
       title: `Draft ${marker}`,
@@ -893,6 +895,72 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
     "start=2099-01-01&end=2099-01-01",
   ])
     assert.equal((await activityRead(invalid)).status, 400, invalid);
+
+  const renderRead = (query: string) =>
+    httpCall(
+      apiRoot,
+      unverifiedAdmin.cookie,
+      "/platform/overview/render-activity?" + query,
+    );
+  const undated = await db.renderJob.count({
+    where: {
+      status: { in: ["SUCCEEDED", "FAILED", "CANCELED"] },
+      completedAt: null,
+    },
+  });
+  const failedId = randomUUID();
+  const baseRender = {
+    organizationId: orgPage3.id,
+    contentId: renderContent.id,
+    actorId: tenantOwner.id,
+    contentRevision: 1,
+    snapshot: {},
+    options: {},
+    totalScenes: 1,
+    createdAt: new Date("2017-12-30T12:00Z"),
+    requestHash: "fixture",
+  };
+  const job = (
+    status: "FAILED" | "SUCCEEDED" | "CANCELED" | "QUEUED" | "RUNNING",
+    at: string | null,
+  ) => ({
+    ...baseRender,
+    status,
+    requestKey: randomUUID(),
+    completedAt: at ? new Date(at) : null,
+  });
+  await db.renderJob.createMany({
+    data: [
+      { ...job("FAILED", "2018-01-01T00:00Z"), id: failedId },
+      {
+        ...job("SUCCEEDED", "2018-01-03T23:59:59.999Z"),
+        requestHash: createHash("sha256")
+          .update("retry:" + failedId)
+          .digest("hex"),
+      },
+      job("CANCELED", "2018-01-01T23:59Z"),
+      job("FAILED", null),
+      job("CANCELED", "2018-01-04T00:00Z"),
+      job("QUEUED", null),
+      job("RUNNING", "2018-01-02T01:00Z"),
+    ],
+  });
+  const outcomes = await renderRead("start=2018-01-01&end=2018-01-03");
+  assert.equal(outcomes.status, 200);
+  assert.equal(outcomes.cacheControl, "private, no-store");
+  assert.deepEqual(outcomes.json, {
+    readOnly: true,
+    undatedAllTime: undated + 1,
+    days: [
+      { day: "2018-01-01", succeeded: 0, failed: 1, canceled: 1 },
+      { day: "2018-01-02", succeeded: 0, failed: 0, canceled: 0 },
+      { day: "2018-01-03", succeeded: 1, failed: 0, canceled: 0 },
+    ],
+  });
+  assert.equal(
+    (await renderRead("start=2018-01-01&end=2018-04-01")).status,
+    400,
+  );
 
   // Confirm all overview calls caused zero database mutations.
   assert.equal(
