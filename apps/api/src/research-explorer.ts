@@ -90,6 +90,7 @@ export async function queryWorkspaceResearchExplorer(
   organizationId: string,
   rawQuery: unknown,
   now = new Date(),
+  scanLimit = MAX_RESEARCH_EXPLORER_SCAN,
 ) {
   const query = parse(researchExplorerQuerySchema, rawQuery);
   const baseWhere = buildResearchExplorerSqlWhere(organizationId, query);
@@ -178,11 +179,8 @@ export async function queryWorkspaceResearchExplorer(
   let lastScannedId: string | null = null;
   let exhaustReached = false;
 
-  while (
-    matched.length <= query.take &&
-    scannedCount < MAX_RESEARCH_EXPLORER_SCAN
-  ) {
-    const remainingBudget = MAX_RESEARCH_EXPLORER_SCAN - scannedCount;
+  while (matched.length <= query.take && scannedCount < scanLimit) {
+    const remainingBudget = scanLimit - scannedCount;
     const batchTake = Math.min(CHUNK_SIZE, remainingBudget);
     const chunkWhere =
       keysetUpdatedAt && keysetId
@@ -223,14 +221,19 @@ export async function queryWorkspaceResearchExplorer(
 
   const hasExtraMatch = matched.length > query.take;
   const items = hasExtraMatch ? matched.slice(0, query.take) : matched;
-  const hitScanCap = !exhaustReached && !hasExtraMatch;
-  let hasMoreAfterLast = hasExtraMatch || hitScanCap;
-
-  // Confirm if any further SQL candidate exists right after the final returned
-  // item when the loop ended cleanly without scanning past `batchTake`.
-  if (!hasMoreAfterLast && exhaustReached) {
-    hasMoreAfterLast = false;
+  let hitScanCap = !exhaustReached && !hasExtraMatch;
+  if (hitScanCap && keysetUpdatedAt && keysetId) {
+    const remainingCandidate = await db.researchRecord.findFirst({
+      where: withKeysetCursor(baseWhere, keysetUpdatedAt, keysetId),
+      orderBy,
+      select: { id: true },
+    });
+    if (!remainingCandidate) {
+      exhaustReached = true;
+      hitScanCap = false;
+    }
   }
+  const hasMoreAfterLast = hasExtraMatch || hitScanCap;
 
   const nextCursor = hasExtraMatch
     ? items[items.length - 1]!.id
