@@ -203,6 +203,8 @@ try {
     [runId, org, completedStrategyJob, JSON.stringify({ brand: { research: selectedResearch } }), JSON.stringify(finalReview)]);
   await db.query('INSERT INTO "AIAgentStep" (id,"runId",key,sequence,role,kind,responsibility,dependencies,"inputContext",output,state) VALUES ($1,$2,\'critique\',1,\'chief-marketing-orchestrator\',\'review\',\'Synthetic review\',\'[]\',\'{}\',$3,\'SUCCEEDED\')',
     [stepId, runId, JSON.stringify(finalReview)]);
+  const exportEvent = randomUUID();
+  await db.query('INSERT INTO "AccountExportEvent" (id,"userId") VALUES ($1,$2)', [exportEvent, user]);
   const backup = await db.dumpDataDir();
   await db.query('DELETE FROM "Organization" WHERE id=$1', [org]);
   assert.equal(
@@ -210,6 +212,7 @@ try {
     0,
   );
   restored = await PGlite.create({ loadDataDir: backup });
+  assert.equal((await restored.query('SELECT "userId" FROM "AccountExportEvent" WHERE id=$1', [exportEvent])).rows[0].userId, user);
   await restored.exec("SET TIME ZONE 'UTC'");
   assert.deepEqual((await restored.query('SELECT row_to_json(r) AS row FROM "ResearchRecord" r WHERE id=$1', [legacyResearchId])).rows[0].row, upgradedResearch);
   assert.deepEqual(

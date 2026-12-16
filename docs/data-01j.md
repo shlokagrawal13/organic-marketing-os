@@ -1,8 +1,10 @@
+> Historical branch handoff. DATA-01L resolves the integration prerequisites below. See [current behavior](DATA_GOVERNANCE.md).
+
 # DATA-01J: Personal Account Export Design & Shared Prerequisites Blocker
 
 ## Status
 
-**Blocked on shared schema, authentication re-verification, and audit infrastructure.**  
+**Blocked on shared schema, authentication re-verification, and audit infrastructure.**
 No live personal-account HTTP endpoint has been mounted in `apps/api/src`, and `DATA-01K` dependent Account/Security UI wiring is intentionally skipped in favor of the independent fallback task. Security and auditing requirements are not weakened to bypass these prerequisites.
 
 ## Findings from Repository Inspection

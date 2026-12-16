@@ -416,3 +416,63 @@ test("SECURITY-01B: accessible to non-admin roles and passes contrast, 320px ref
     .evaluate((el) => getComputedStyle(el).borderTopWidth);
   expect(pillBorder).toBe("1px");
 });
+
+test("personal export verifies account and checksum before saving and handles throttling", async ({
+  page,
+}) => {
+  const { user, org, initialPassword } = await setupSignedInSettings(page, {
+    role: "CLIENT",
+  });
+  const input = page.getByLabel("Confirm password to export");
+  const download = page.getByRole("button", { name: "Download account data" });
+  await input.fill(initialPassword);
+  const [saved] = await Promise.all([
+    page.waitForEvent("download"),
+    download.press("Enter"),
+  ]);
+  expect(saved.suggestedFilename()).toBe("personal-account.ndjson");
+  const { readFile } = await import("node:fs/promises");
+  const raw = await readFile((await saved.path())!, "utf8");
+  expect(raw).toContain(user.email);
+  expect(raw).toContain(org.id);
+  expect(raw).not.toContain(initialPassword);
+  await expect(input).toHaveValue("");
+  await input.fill(initialPassword);
+  await download.click();
+  await expect(
+    page.getByText("Wait one minute before retrying."),
+  ).toBeVisible();
+  let downloads = 0;
+  page.on("download", () => downloads++);
+  await page.setViewportSize({ width: 320, height: 700 });
+  for (const body of [
+    raw.replaceAll(user.id, randomUUID()),
+    raw.replace(user.email, "changed@example.test"),
+  ]) {
+    await page.route(
+      "**/auth/personal-export",
+      (route) =>
+        route.fulfill({
+          status: 200,
+          contentType: "application/x-ndjson",
+          body,
+        }),
+      { times: 1 },
+    );
+    await input.fill(initialPassword);
+    await Promise.all([
+      page.waitForResponse((r) => r.url().endsWith("/auth/personal-export")),
+      download.click(),
+    ]);
+    await expect(
+      page.getByText(
+        "Download failed or could not be verified. Retry in one minute.",
+      ),
+    ).toBeVisible();
+    await expect(download).toBeEnabled();
+  }
+  expect(downloads).toBe(0);
+  expect(
+    await input.evaluate((el) => el.getBoundingClientRect().right),
+  ).toBeLessThanOrEqual(320);
+});

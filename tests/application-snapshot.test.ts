@@ -9,7 +9,7 @@ import {
 } from "../scripts/application-pitr-fixture.mjs";
 import { physicalCaptureHash } from "../scripts/physical-object-binding.mjs";
 import { fileURLToPath } from "node:url";
-test("Batched physical snapshot equals legacy complete rows/columns and digest for all26 migrations", async () => {
+test("Batched physical snapshot equals legacy complete rows/columns and digest for all 27 migrations", async () => {
   const db = await PGlite.create();
   try {
     for (const m of applicationMigrations(
@@ -30,7 +30,8 @@ test("Batched physical snapshot equals legacy complete rows/columns and digest f
     };
     const batch = await applicationSnapshot(query);
     assert.equal(calls, 2);
-    assert.equal(Object.keys(batch.rows).length, 38);
+    assert.equal(Object.keys(batch.rows).length, 39);
+    assert.equal(batch.rows.AccountExportEvent[0].userId, "pitr-owner");
     const rows = {};
     for (const table of Object.keys(batch.rows))
       rows[table] = JSON.parse(
@@ -52,7 +53,7 @@ test("Batched physical snapshot equals legacy complete rows/columns and digest f
     );
     assert.equal(
       Object.values(batch.rows).reduce((n, r: any[]) => n + r.length, 0),
-      19,
+      20,
     );
     assert.ok(Object.values(batch.rows).some((r: any[]) => r.length === 0));
   } finally {

@@ -15,7 +15,7 @@ export function applicationMigrations(root) {
     }));
   assert.equal(
     migrations.length,
-    26,
+    27,
     "Review physical fixture when migrations change",
   );
   return migrations.map((m) => ({
@@ -28,6 +28,7 @@ export const applicationSeed = `
 INSERT INTO "User" (id,email,name,"passwordHash") VALUES
  ('pitr-owner','pitr-owner@example.test','Synthetic owner','fixture-only'),
  ('pitr-client','pitr-client@example.test','Synthetic client','fixture-only');
+INSERT INTO "AccountExportEvent" (id,"userId") VALUES ('pitr-export','pitr-owner');
 INSERT INTO "Organization" (id,name) VALUES ('pitr-a','Synthetic A'),('pitr-b','Synthetic B');
 INSERT INTO "Membership" ("userId","organizationId",role) VALUES
  ('pitr-owner','pitr-a','OWNER'),('pitr-client','pitr-b','CLIENT');

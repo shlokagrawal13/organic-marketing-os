@@ -825,7 +825,7 @@ export async function verifyWorkspaceExportResponse(
   let manifestSeen = false;
   let schemaVersion = 0;
   let createdAt = "";
-  const observedCounts: Record<string, number> = {};
+  const observedCounts: Record<string, number> = Object.create(null);
   let totalRecords = 0;
   let seenComplete = false;
   let verifiedCounts: Record<string, number> = {};

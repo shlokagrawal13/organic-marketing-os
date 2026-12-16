@@ -23,9 +23,20 @@ model User {
   passwordHash String
   verifiedAt   DateTime?
   createdAt    DateTime     @default(now())
+  exportEvents AccountExportEvent[]
   memberships  Membership[]
   sessions     Session[]
   tokens       AuthToken[]
+}
+
+// Account-level metadata only. Never included in workspace audit exports.
+model AccountExportEvent {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
 }
 
 model Session {

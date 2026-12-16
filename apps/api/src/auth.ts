@@ -1,3 +1,4 @@
+import { PersonalExportController } from "./personal-export";
 import {
   Body,
   Controller,
@@ -468,7 +469,7 @@ export class AuthController {
   }
 }
 @Module({
-  controllers: [AuthController],
+  controllers: [AuthController, PersonalExportController],
   providers: [Mailer],
   exports: [Mailer],
 })

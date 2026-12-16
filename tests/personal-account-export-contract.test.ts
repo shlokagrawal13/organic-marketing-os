@@ -351,3 +351,32 @@ describe("DATA-01J Personal Account Export Contract (blocked endpoint design & g
     );
   });
 });
+
+test("rejects a membership joined to a different organization", () => {
+  const now = new Date();
+  assert.throws(
+    () =>
+      projectPersonalAccountExport({
+        sessionUserId: USER_ID,
+        user: {
+          id: USER_ID,
+          email: "user@example.test",
+          name: "User",
+          verifiedAt: now,
+          createdAt: now,
+        },
+        memberships: [
+          {
+            userId: USER_ID,
+            organizationId: "mine",
+            role: "OWNER",
+            createdAt: now,
+            organization: { id: "foreign", name: "Foreign", createdAt: now },
+          },
+        ],
+      }),
+    (e: unknown) =>
+      e instanceof PersonalExportContractError &&
+      e.code === "ISOLATION_VIOLATION",
+  );
+});

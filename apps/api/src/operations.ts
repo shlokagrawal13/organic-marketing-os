@@ -332,6 +332,7 @@ export class OperationsController {
                 outputKey,
                 thumbnailKey,
                 captionsKey,
+                requestKey,
                 runToken,
                 requestHash,
                 ...row
@@ -351,11 +352,12 @@ export class OperationsController {
                 runToken,
                 heartbeatAt,
                 requestHash,
+                requestKey,
                 configuration,
                 ...row
               }) => ({ ...row, provider: "openai" }),
             ],
-            ["aiJob", tx.aIJob, own, ({ runToken, ...row }) => row],
+            ["aiJob", tx.aIJob, own, ({ runToken, requestKey, ...row }) => row],
             ["aiAgentRun", tx.aIAgentRun, own],
             ["aiAgentStep", tx.aIAgentStep, { run: own }],
             ["aiUsage", tx.aIUsage, own],
@@ -449,13 +451,17 @@ export class OperationsController {
         },
         { isolationLevel: "RepeatableRead", maxWait: 5000, timeout: 120000 },
       );
-      await appendFile(
-        path,
-        JSON.stringify({
-          type: "complete",
-          data: { counts, sha256: hash.digest("hex") },
-        }) + "\n",
-      );
+      const trailer = JSON.stringify({
+        type: "complete",
+        data: { counts, sha256: hash.digest("hex") },
+      }) + "\n";
+      if (bytes + Buffer.byteLength(trailer) > 64 * 1024 * 1024) {
+        throw new HttpException(
+          "Workspace export exceeds 64 MiB. Ask the administrator for an offline export.",
+          413,
+        );
+      }
+      await appendFile(path, trailer);
       await this.db.auditLog.create({
         data: {
           organizationId: req.organizationId,

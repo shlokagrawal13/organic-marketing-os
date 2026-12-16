@@ -272,6 +272,12 @@ export function projectPersonalAccountExport(input: {
     ) {
       continue;
     }
+    if (membership.organizationId !== membership.organization.id) {
+      throw new PersonalExportContractError(
+        "ISOLATION_VIOLATION",
+        "Membership does not match the linked organization.",
+      );
+    }
     activeMemberships.push({
       organizationId: membership.organization.id,
       organizationName: membership.organization.name,

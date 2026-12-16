@@ -156,3 +156,11 @@ Both cleanup routes require a JSON body. Use `{"dryRun":true}` to preview. Execu
 The existing `retention-prune` and `reconcile-assets` APIs retain their original contracts for existing callers. In particular the older reconciliation route can select unarchived assets without render or generation links. The dashboard never calls it. Plan migration of older callers before retiring these routes. Automated scheduling, remote deletion and regulatory sign-off remain open.
 
 The original branch evidence is in `docs/qa/data01g-evidence.json`. The integrated safeguards and verification are recorded in `docs/qa/data01g-integration-evidence.json`.
+
+## DATA-01L integrated export controls
+
+Workspace health verifies audit and workspace downloads before creating a save link. The NDJSON verifier checks the workspace, applied audit filters, row structure, record counts and SHA-256 over the original bytes preceding the final line. This detects corruption. It cannot authenticate the sender. Browser limits are 4 MiB per line, 64 MiB per workspace file and 256 MiB per audit file. The workspace API excludes internal render, media and AI request keys and includes the trailer in its file size limit.
+
+Verified users can select **Export my account** in Settings or on the initial workspace setup screen. POST /api/auth/personal-export accepts only currentPassword and no query parameters. A new password check is required for each request. Attempts including wrong passwords use a one-minute per-user limit. A repeatable-read transaction checks the session and credential version and selects the profile and up to 500 active memberships. The file limit is 1 MiB. Zero memberships are supported. Workspace payloads, credentials, other users and media files are excluded.
+
+Migration 27 adds AccountExportEvent with only an event ID, user ID and timestamp. It records generation, not receipt by the browser. Account deletion cascades these events. The table is separate from tenant audit logs. The browser checks the account identity, allowed fields, counts and digest before saving. Legacy cleanup routes, remote object deletion and retention automation are unchanged.

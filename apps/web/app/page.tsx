@@ -1,4 +1,5 @@
 "use client";
+import { PersonalExport } from "./personal-export";
 import { useState, useEffect } from "react";
 import { AuthUI, WorkspaceSetup } from "./auth-ui";
 import { api } from "./api-client";
@@ -84,7 +85,18 @@ export default function App() {
       </>
     );
   if (!state.memberships.length)
-    return <WorkspaceSetup onDone={load} platformPanel={platformPanel} />;
+    return (
+      <>
+        <WorkspaceSetup onDone={load} platformPanel={platformPanel} />
+        {state.user.verifiedAt && (
+          <PersonalExport
+            key={state.user.id}
+            userId={state.user.id}
+            onExpired={load}
+          />
+        )}
+      </>
+    );
   return (
     <>
       {linkMessage && (

@@ -68,6 +68,50 @@ test("DATA-01I: protects workspace NDJSON export against tampering, incorrect co
     data: { userId: owner.id, organizationId: orgB.id, role: "OWNER" },
   });
 
+  const content = await db.contentItem.create({
+    data: {
+      organizationId: orgA.id,
+      createdBy: owner.id,
+      title: "Export fixture",
+      hook: "test",
+      body: "test",
+      format: "SHORT",
+      platform: "YOUTUBE",
+    },
+  });
+  const job = {
+    organizationId: orgA.id,
+    actorId: owner.id,
+    status: "FAILED" as const,
+  };
+  await db.aIJob.create({
+    data: { ...job, requestKey: "internal-ai-key", task: "script", input: {} },
+  });
+  await db.renderJob.create({
+    data: {
+      ...job,
+      requestKey: "internal-render-key",
+      requestHash: randomUUID(),
+      contentId: content.id,
+      contentRevision: 1,
+      totalScenes: 1,
+      snapshot: {},
+      options: {},
+    },
+  });
+  await db.mediaGeneration.create({
+    data: {
+      organizationId: orgA.id,
+      actorId: owner.id,
+      requestKey: "internal-media-key",
+      requestHash: randomUUID(),
+      configuration: {},
+      request: {},
+      quotedCostUsd: 0,
+      quotedCredits: 1,
+    },
+  });
+
   await page.addInitScript(() => {
     const w = window as unknown as {
       __createdUrls: string[];
@@ -108,6 +152,12 @@ test("DATA-01I: protects workspace NDJSON export against tampering, incorrect co
   const kbdRaw = readFileSync((await kbdDownload.path())!, "utf8");
   const kbdLines = kbdRaw.trimEnd().split("\n");
   const kbdComplete = JSON.parse(kbdLines.at(-1)!);
+  expect(kbdComplete.data.counts).toMatchObject({
+    aiJob: 1,
+    render: 1,
+    mediaGeneration: 1,
+  });
+  expect(kbdRaw).not.toMatch(/"requestKey"|internal-(ai|render|media)-key/);
   expect(kbdComplete.type).toBe("complete");
   expect(kbdComplete.data.counts.manifest).toBe(1);
   expect(kbdComplete.data.sha256).toBe(

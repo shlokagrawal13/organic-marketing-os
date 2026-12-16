@@ -1,14 +1,14 @@
-## ADMIN-01J - 2026-12-16
+## DATA-01L - 2026-12-16
 
-Verified platform admins can open Activity and select Publishing to see current attempt statuses by UTC creation day. Outcomes and unresolved attempts have separate charts and range totals.
+PRs #25-28 contribute workspace and audit export verification, personal export contracts and cleanup tests. Integration adds password-confirmed personal downloads for verified accounts, account-only event storage and populated workspace redaction fixes.
 
-Prisma generation, production API and web builds, 25 focused unit and PGlite tests, one HTTP scenario, 14 browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/PLATFORM_ADMIN.md and docs/qa/admin01j-evidence.json.
+Prisma generation, production API and web builds, 49 focused tests, 24 HTTP scenarios, 8 browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/DATA_GOVERNANCE.md and docs/qa/data01l-evidence.json.
 
-Match admin01j-final-ci-receipt.json to the published commit and source ZIP. After exact CI passes, check main and Antigravity ownership. Next review the Antigravity DATA-01H through K PR stack in dependency order (#25 before #26, then #27 and #28 after checking their current bases). Resume admin analytics with per-currency recorded payment trends and assess MRR evidence separately.
+Match data01l-final-ci-receipt.json to the published commit and source ZIP. After exact CI passes, check main and Antigravity ownership. Next resume platform analytics with recorded payment trends per currency. Assess whether existing records can support historical recurring revenue before reporting MRR.
 
 Preserve Antigravity worktrees, applied migrations, private media, real services and credentials. CI uses disposable fixtures only. Live providers, device review, deployment and full acceptance remain open.
 
-MEDIA-01E closed at [ef8e6ab, run #386](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49796834026). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
+ADMIN-01J closed at [395f3d1, run #399](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49807701933). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
 
 ## EDITOR-01AQ completed
 
@@ -1230,7 +1230,7 @@ and twelve migrations. Labels are not completion percentages.
 | 143 | FIRST VALUE MOMENT | Partial | Brand knowledge/revisions | brand; versions; restore | BrandBrain, BrandVersion | Brand Brain/Creative DNA | Brand context | HTTP/browser | Persistence/conflicts/restore tested; retrieval/learning/autosave missing |
 | 144 | GLOBAL PRODUCT READINESS | Partial | Architecture/process/operations foundation | See API.md | See schema.prisma | Core and media surfaces | Text/render workers | Build/unit/HTTP/browser | Full acceptance and production work remains; see PROJECT_STATUS |
 | 145 | PRIVACY-FIRST DESIGN | Partial | Account/tenant/role and access-revocation controls | auth; organizations; team; operations | User, Session, AuthToken, Membership, Invitation | Auth/team/settings; role-gated operations | — | security unit; foundation/collaboration/hardening HTTP | Six-role and tenant denial; invitation single-use/email/expiry/owner protection; revocation tested. Native races, MFA, deletion and full security audit pending |
-| 146 | PRODUCT DATA EXPORT | Partial | Paginated workspace record export with completion digest | operations/export (OWNER/ADMIN) | RepeatableRead tenant record snapshot | Workspace health → Export workspace data | — | 125+ record pagination/digest/privacy/rate test; browser download | 64 MiB/120-second bound; all pages of implemented records. Binary media/account-wide export/import/deletion remain absent; not a restore backup |
+| 146 | PRODUCT DATA EXPORT | Partial | Verified workspace, audit and personal NDJSON | operations/export, operations/audit-export, auth/personal-export | Tenant or personal snapshot with SHA-256 | Workspace health and account export | Read-only records with export audit | Scope, corruption, cancellation, throttling, revocation and credentials | Binary archive, offline export and import remain open |
 | 147 | DELETE / REVOKE | Partial | Access revocation, archived record cleanup and erasure API | auth, organizations, operations | Session, membership, audit, assets and immutable credits | Team and Workspace health | Preserve live and referenced files | Role, tenant, preview, stale batch and private-output tests | Complete account deletion, legacy caller migration and object lifecycle remain open |
 | 148 | FUTURE API / WHITE-LABEL READINESS | Partial | Architecture/process/operations foundation | See API.md | See schema.prisma | Core and media surfaces | Text/render workers | Build/unit/HTTP/browser | Full acceptance and production work remains; see PROJECT_STATUS |
 | 149 | IMPLEMENTATION ORDER | Partial | Architecture/process/operations foundation | See API.md | See schema.prisma | Core and media surfaces | Text/render workers | Build/unit/HTTP/browser | Full acceptance and production work remains; see PROJECT_STATUS |

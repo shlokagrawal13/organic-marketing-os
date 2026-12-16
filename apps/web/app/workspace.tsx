@@ -1,4 +1,5 @@
 "use client";
+import {PersonalExport} from "./personal-export";
 import { useState, useEffect, useCallback, useRef } from "react";
 import {
   LayoutDashboard,
@@ -1797,6 +1798,7 @@ export default function Workspace({
                     </section>
                   </div>
                   <AccountSecurityPanel onSessionExpired={onReload} />
+                  {session.user.verifiedAt && <PersonalExport key={session.user.id} userId={session.user.id} onExpired={onReload}/>}
                   {admin && (
                     <Team base={base} owner={member.role === "OWNER"} />
                   )}
