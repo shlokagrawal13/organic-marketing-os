@@ -40,6 +40,7 @@ import { queryWorkspaceResearchExplorer } from "./research-explorer";
 import { queryWorkspaceResearchTrends } from "./research-trends";
 import { queryWorkspaceCompetitorComparison } from "./research-competitors";
 import { queryWorkspaceSearchPlanner } from "./research-search-planner";
+import { queryWorkspaceAudienceCommunityQa } from "./research-audience-community";
 
 const editInput = researchInputSchema
   .extend({ expectedRevision: researchRevisionSchema })
@@ -190,6 +191,17 @@ export class ResearchController {
     @Query() query: unknown,
   ) {
     return queryWorkspaceSearchPlanner(this.db, req.organizationId, query);
+  }
+
+  @Get("audience-community-qa") async audienceCommunityQa(
+    @Req() req: AuthedRequest,
+    @Query() query: unknown,
+  ) {
+    return queryWorkspaceAudienceCommunityQa(
+      this.db,
+      req.organizationId,
+      query,
+    );
   }
 
   @Get("strategy-lineage") async strategyLineage(

@@ -27,6 +27,7 @@ import {
   type ResearchRecordViewModel,
 } from "./research-explorer-filters";
 import { isAbortError } from "./research-intelligence-shared";
+import { ResearchAudienceCommunityQa } from "./research-audience-community";
 import { ResearchCompetitorComparison } from "./research-competitor-comparison";
 import {
   ResearchSearchPlanner,
@@ -39,7 +40,11 @@ import { ResearchTrendReview } from "./research-trend-review";
 import styles from "./research-intelligence.module.css";
 
 type ResearchWorkspaceView =
-  "EXPLORER" | "TRENDS" | "COMPETITORS" | "SEARCH_PLANNER";
+  | "EXPLORER"
+  | "TRENDS"
+  | "COMPETITORS"
+  | "SEARCH_PLANNER"
+  | "AUDIENCE_COMMUNITY";
 
 type ResearchRecord = ResearchRecordViewModel;
 type Draft = {
@@ -834,6 +839,14 @@ export default function ResearchWorkspace({
         >
           Search &amp; answer planning
         </button>
+        <button
+          type="button"
+          className={`button ${styles.subNavButton}`}
+          aria-pressed={activeView === "AUDIENCE_COMMUNITY"}
+          onClick={() => setActiveView("AUDIENCE_COMMUNITY")}
+        >
+          Audience &amp; community Q&amp;A
+        </button>
         {dirty && (
           <span className={styles.warningBadge}>
             Unsaved edits preserved in Evidence explorer
@@ -891,6 +904,15 @@ export default function ResearchWorkspace({
                   [base]: next,
                 }))
               }
+              onOpenRecord={(id, listedRevision) =>
+                void openRecordFromSubView(id, listedRevision)
+              }
+            />
+          )}
+          {activeView === "AUDIENCE_COMMUNITY" && (
+            <ResearchAudienceCommunityQa
+              base={base}
+              dirty={dirty}
               onOpenRecord={(id, listedRevision) =>
                 void openRecordFromSubView(id, listedRevision)
               }
