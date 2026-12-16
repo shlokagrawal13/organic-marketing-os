@@ -249,6 +249,9 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
     "/platform/overview/payment-activity?start=2015-01-01&end=2015-01-03&currency=USD",
     "/platform/overview/publishing-activity?start=2016-01-01&end=2016-01-03",
     "/platform/overview/render-activity?start=2018-01-01&end=2018-01-03",
+    "/platform/overview/failure-activity?start=2018-01-01&end=2018-01-03",
+    "/platform/overview/user-activity?start=2018-01-01&end=2018-01-03",
+    "/platform/overview/credit-activity?start=2018-01-01&end=2018-01-03",
     "/platform/overview/activity?start=2018-01-01&end=2018-01-03",
     "/platform/overview/summary",
     "/platform/overview/organizations",
@@ -1368,6 +1371,174 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
   } finally {
     await published.cleanup();
   }
+  const startTime = new Date("2009-01-01T00:00:00Z"),
+    lastTime = new Date("2009-01-03T23:59:59.999Z"),
+    afterTime = new Date("2009-01-04T00:00:00Z");
+  const statsRead = (
+    metric: string,
+    query = "start=2009-01-01&end=2009-01-03",
+  ) =>
+    httpCall(
+      apiRoot,
+      unverifiedAdmin.cookie,
+      "/platform/overview/" + metric + "-activity?" + query,
+    );
+  for (const metric of ["credit", "failure", "user"]) {
+    for (const invalid of [
+      "start=2009-01-01&end=2009-04-01",
+      "start=2009-01-02&end=2009-01-01",
+      "start=2009-01-01&end=2009-01-02&organizationId=" + orgPage2.id,
+    ])
+      assert.equal((await statsRead(metric, invalid)).status, 400);
+  }
+  // Isolated ledger belongs to the disposable verifier. Immutable rows live until database teardown.
+  const ledgerOrg = await db.organization.create({
+    data: { name: "Activity ledger " + marker },
+  });
+  const entries: [string, number, number, Date][] = [
+    ["GRANT", 30, 0, startTime],
+    ["RESERVE", -10, 10, startTime],
+    ["CONSUME", 3, -10, startTime],
+    ["ADJUSTMENT", -1, 0, startTime],
+    ["RESERVE", -5, 5, startTime],
+    ["RELEASE", 5, -5, lastTime],
+    ["RESERVE", -3, 3, lastTime],
+    ["CONSUME", 0, -3, lastTime],
+    ["RESERVE", -4, 4, lastTime],
+    ["CONSUME", 0, -4, afterTime],
+  ];
+  let availableBalance = 0,
+    reservedBalance = 0;
+  await db.creditEntry.createMany({
+    data: entries.map(
+      ([kind, availableDelta, reservedDelta, createdAt], i) => ({
+        organizationId: ledgerOrg.id,
+        operationKey: randomUUID(),
+        requestHash: marker,
+        kind,
+        availableDelta,
+        reservedDelta,
+        availableAfter: (availableBalance += availableDelta),
+        reservedAfter: (reservedBalance += reservedDelta),
+        sequence: i + 1,
+        reference: marker,
+        reason: marker,
+        createdAt,
+      }),
+    ),
+  });
+  const spend = await statsRead("credit");
+  assert.equal(spend.status, 200);
+  assert.equal(spend.cacheControl, "private, no-store");
+  assert.deepEqual(spend.json, {
+    readOnly: true,
+    days: [
+      { day: "2009-01-01", consumed: 7, released: 3 },
+      { day: "2009-01-02", consumed: 0, released: 0 },
+      { day: "2009-01-03", consumed: 3, released: 5 },
+    ],
+  });
+  assert.equal(
+    await db.creditEntry.count({ where: { organizationId: ledgerOrg.id } }),
+    entries.length,
+  );
+  const sampleJob = {
+    organizationId: orgPage2.id,
+    actorId: tenantOwner.id,
+    task: "content",
+    input: { marker },
+  };
+  await db.aIJob.createMany({
+    data: [
+      {
+        ...sampleJob,
+        createdAt: startTime,
+        status: "FAILED",
+        requestKey: randomUUID(),
+      },
+      {
+        ...sampleJob,
+        createdAt: lastTime,
+        status: "SUCCEEDED",
+        requestKey: randomUUID(),
+      },
+      {
+        ...sampleJob,
+        createdAt: afterTime,
+        status: "FAILED",
+        requestKey: randomUUID(),
+      },
+    ],
+  });
+  await db.mediaGeneration.create({
+    data: {
+      organizationId: orgPage1.id,
+      actorId: tenantOwner.id,
+      requestHash: marker,
+      requestKey: randomUUID(),
+      request: { marker },
+      configuration: {},
+      quotedCostUsd: 1,
+      quotedCredits: 1,
+      state: "FAILED",
+      createdAt: lastTime,
+    },
+  });
+  await db.renderJob.createMany({
+    data: [
+      { ...job("FAILED", null), createdAt: lastTime },
+      { ...job("CANCELED", null), createdAt: lastTime },
+    ],
+  });
+  const failures = await statsRead("failure");
+  assert.equal(failures.status, 200);
+  assert.equal(failures.cacheControl, "private, no-store");
+  assert.deepEqual(failures.json, {
+    readOnly: true,
+    days: [
+      { day: "2009-01-01", text: 1, media: 0, renders: 0 },
+      { day: "2009-01-02", text: 0, media: 0, renders: 0 },
+      { day: "2009-01-03", text: 0, media: 1, renders: 1 },
+    ],
+  });
+  const logAction = (
+    actorId: string,
+    createdAt: Date,
+    organizationId = orgPage2.id,
+  ) => ({
+    organizationId,
+    actorId,
+    action: "activity.fixture",
+    detail: { marker },
+    createdAt,
+  });
+  await db.auditLog.createMany({
+    data: [
+      logAction(tenantOwner.id, startTime),
+      logAction(tenantOwner.id, startTime, orgPage1.id),
+      logAction(tenantOwner.id, lastTime),
+      logAction(tenantAdmin.id, lastTime),
+      logAction("system", startTime),
+      logAction(randomUUID(), lastTime),
+      logAction(outsider.id, afterTime),
+    ],
+  });
+  const usersReport = await statsRead("user");
+  assert.equal(usersReport.status, 200);
+  assert.equal(usersReport.cacheControl, "private, no-store");
+  assert.deepEqual(usersReport.json, {
+    readOnly: true,
+    uniqueUsers: 2,
+    days: [
+      { day: "2009-01-01", users: 1 },
+      { day: "2009-01-02", users: 0 },
+      { day: "2009-01-03", users: 2 },
+    ],
+  });
+  assert.deepEqual(
+    (await statsRead("user", "start=2009-01-02&end=2009-01-02")).json,
+    { readOnly: true, uniqueUsers: 0, days: [{ day: "2009-01-02", users: 0 }] },
+  );
   // Confirm all overview calls caused zero database mutations.
   assert.equal(
     await db.auditLog.count({ where: { organizationId: orgPage3.id } }),

@@ -2,6 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   activityRange,
+  parseCreditActivity,
+  parseFailureActivity,
+  parseUserActivity,
   parseCancellationActivity,
   parsePaymentActivity,
   parsePublishedActivity,
@@ -146,4 +149,66 @@ test("published items deduplicate across days and reject inconsistent range tota
     { organizationId: "private" },
   ])
     assert.throws(() => parsePublishedActivity({ ...data, ...invalid }, range));
+});
+
+test("credit settlement totals preserve zero and reject unsafe, negative or extra values", () => {
+  const days = [range.start, range.end].map((day) => ({
+    day,
+    consumed: 0,
+    released: 3,
+  }));
+  assert.deepEqual(parseCreditActivity({ readOnly: true, days }, range), days);
+  for (const extra of [
+    { consumed: -1 },
+    { released: 0.5 },
+    { reference: "private" },
+    { day: range.end },
+  ])
+    assert.throws(() =>
+      parseCreditActivity(
+        { readOnly: true, days: [{ ...days[0], ...extra }, days[1]] },
+        range,
+      ),
+    );
+  assert.throws(() =>
+    parseCreditActivity(
+      {
+        readOnly: true,
+        days: days.map((d) => ({ ...d, consumed: Number.MAX_SAFE_INTEGER })),
+      },
+      range,
+    ),
+  );
+});
+test("failed job series requires complete days and nonnegative integer counts", () => {
+  const days = [range.start, range.end].map((day) => ({
+    day,
+    text: 2,
+    media: 0,
+    renders: 1,
+  }));
+  assert.deepEqual(parseFailureActivity({ readOnly: true, days }, range), days);
+  for (const invalid of [
+    [],
+    days.slice(0, 1),
+    days.slice().reverse(),
+    days.map((d) => ({ ...d, media: -1 })),
+    days.map((d) => ({ ...d, error: "hidden" })),
+  ])
+    assert.throws(() =>
+      parseFailureActivity({ readOnly: true, days: invalid }, range),
+    );
+});
+test("distinct audited users fit the busiest day and the sum of daily counts", () => {
+  const days = [range.start, range.end].map((day) => ({ day, users: 2 }));
+  for (const uniqueUsers of [2, 3, 4])
+    assert.equal(
+      parseUserActivity({ readOnly: true, days, uniqueUsers }, range)
+        .uniqueUsers,
+      uniqueUsers,
+    );
+  for (const uniqueUsers of [1, 5, 2.5])
+    assert.throws(() =>
+      parseUserActivity({ readOnly: true, days, uniqueUsers }, range),
+    );
 });

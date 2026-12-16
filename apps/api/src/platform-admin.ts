@@ -24,6 +24,9 @@ import {
   type PublishedCounts,
   type PublishingDay,
   activityDates,
+  parseCreditActivity,
+  parseFailureActivity,
+  parseUserActivity,
   activityRange,
 } from "../../../packages/core/platform-activity";
 import { Db, idSchema, parse } from "./common";
@@ -65,6 +68,80 @@ function literalSearch(term: string) {
 @Injectable()
 export class PlatformAdminService {
   constructor(private db: Db) {}
+
+  async creditActivity(raw: Record<string, unknown>) {
+    const range = parse(activityRange, raw);
+    // On partial settlement the unused part of the hold returns to available.
+    // Count that amount as released, never as spend or a new grant.
+    const rows = await this.db.$queryRaw<
+      { day: string; consumed: bigint; released: bigint }[]
+    >`
+SELECT to_char("createdAt",'YYYY-MM-DD') AS day,
+sum(CASE WHEN kind='CONSUME' THEN -"reservedDelta"::bigint-"availableDelta" ELSE 0 END)::bigint AS consumed,
+sum("availableDelta") AS released
+FROM "CreditEntry" WHERE kind IN ('CONSUME','RELEASE')
+AND "createdAt">=${range.start}::date AND "createdAt"<${range.end}::date+1
+GROUP BY 1`;
+    const byDay = new Map(rows.map((row) => [row.day, row]));
+    const days = activityDates(range).map((day) => {
+      const row = byDay.get(day);
+      return {
+        day,
+        consumed: Number(row?.consumed ?? 0),
+        released: Number(row?.released ?? 0),
+      };
+    });
+    return {
+      readOnly: true,
+      days: parseCreditActivity({ readOnly: true, days }, range),
+    };
+  }
+
+  async failureActivity(raw: Record<string, unknown>) {
+    const range = parse(activityRange, raw);
+    const rows = await this.db.$queryRaw<
+      { day: string; text: number; media: number; renders: number }[]
+    >`
+WITH failed AS (
+SELECT "createdAt", 'text' AS kind FROM "AIJob" WHERE status='FAILED'
+UNION ALL SELECT "createdAt",'media' FROM "MediaGeneration" WHERE state='FAILED'
+UNION ALL SELECT "createdAt",'render' FROM "RenderJob" WHERE status='FAILED'
+)
+SELECT to_char("createdAt",'YYYY-MM-DD') AS day,
+(count(*) FILTER(WHERE kind='text'))::int AS text,
+(count(*) FILTER(WHERE kind='media'))::int AS media,
+(count(*) FILTER(WHERE kind='render'))::int AS renders
+FROM failed WHERE "createdAt">=${range.start}::date AND "createdAt"<${range.end}::date+1 GROUP BY 1`;
+    const byDay = new Map(rows.map((row) => [row.day, row]));
+    const days = activityDates(range).map(
+      (day) => byDay.get(day) ?? { day, text: 0, media: 0, renders: 0 },
+    );
+    return {
+      readOnly: true,
+      days: parseFailureActivity({ readOnly: true, days }, range),
+    };
+  }
+
+  async userActivity(raw: Record<string, unknown>) {
+    const range = parse(activityRange, raw);
+    // GROUPING SETS deduplicates actors across organizations and days in the same snapshot.
+    const rows = await this.db.$queryRaw<
+      { day: string | null; users: number }[]
+    >`
+SELECT to_char(a."createdAt",'YYYY-MM-DD') AS day,count(DISTINCT a."actorId")::int AS users
+FROM "AuditLog" a INNER JOIN "User" u ON u.id=a."actorId"
+WHERE a."createdAt">=${range.start}::date AND a."createdAt"<${range.end}::date+1
+GROUP BY GROUPING SETS ((to_char(a."createdAt",'YYYY-MM-DD')),())`;
+    const byDay = new Map(rows.map((row) => [row.day, row.users]));
+    const days = activityDates(range).map((day) => ({
+      day,
+      users: byDay.get(day) ?? 0,
+    }));
+    return parseUserActivity(
+      { readOnly: true, days, uniqueUsers: byDay.get(null) },
+      range,
+    );
+  }
 
   async providerActivity(raw: Record<string, unknown>) {
     const range = parse(activityRange, raw);
@@ -892,6 +969,18 @@ export class PlatformAdminService {
 export class PlatformAdminController {
   constructor(private service: PlatformAdminService) {}
 
+  @Get("credit-activity")
+  creditActivity(@Query() query: Record<string, unknown>) {
+    return this.service.creditActivity(query);
+  }
+  @Get("failure-activity")
+  failureActivity(@Query() query: Record<string, unknown>) {
+    return this.service.failureActivity(query);
+  }
+  @Get("user-activity")
+  userActivity(@Query() query: Record<string, unknown>) {
+    return this.service.userActivity(query);
+  }
   @Get("provider-activity")
   providerActivity(@Query() query: Record<string, unknown>) {
     return this.service.providerActivity(query);

@@ -1,3 +1,15 @@
+## ADMIN-01T - 2026-12-17
+
+Platform Activity now charts settled credit consumption and releases, failed jobs by creation date and distinct users with audit actions. The figures come from guarded aggregate reads for up to 90 UTC days.
+
+Prisma generation, production API and web builds, 40 focused unit and PGlite tests, one HTTP scenario, 28 browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/PLATFORM_ADMIN.md and docs/qa/admin01t-evidence.json.
+
+Match admin01t-final-ci-receipt.json to the published commit and source ZIP. Check main and Antigravity ownership. Review research PRs #29, #30 and #31 in dependency order after the draft privacy and URL redaction fixes. Require exact CI before integration. Next address feature flags from master sections 54 and 73, starting with a default-off rollout for new analytics and preserving existing functionality.
+
+Preserve Antigravity worktrees, applied migrations, private media, real services and credentials. CI uses disposable fixtures only. Live providers, device review, deployment and full acceptance remain open.
+
+ADMIN-01S closed at [05c8aa1, run #417](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49916920771). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
+
 ## ADMIN-01S - 2026-12-17
 
 Verified platform admins can inspect current user identity from an audit event. Non-user actors and unavailable accounts remain explicit. The audit event and its withheld details stay unchanged.

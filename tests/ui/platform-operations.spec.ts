@@ -16,6 +16,7 @@ import { digest, token } from "../../packages/core/security";
 import {
   grantCredits,
   reserveCredits,
+  settleCredits,
   reviewCredits,
   applyBillingCredits,
 } from "../../packages/core/credits";
@@ -2088,5 +2089,123 @@ suite(
     await expect(
       page.getByRole("region", { name: "Current actor account" }),
     ).toHaveCount(0);
+  },
+);
+
+suite(
+  "credit chart counts partial settlement once and preserves immutable entries",
+  async ({ page, fixture }) => {
+    test.setTimeout(90000);
+    const { id } = await db.organization.create({
+      data: { name: "Credit activity fixture" },
+    });
+    await signIn(page, fixture.session);
+    await button(page, navName).click();
+    await button(page, "Activity").click();
+    await button(page, "Credit usage").press("Enter");
+    const total = page
+      .getByRole("table", { name: /Credit usage:/ })
+      .getByRole("row", { name: /Total/ })
+      .getByRole("cell");
+    await expect(total).toHaveCount(2);
+    const before = (await total.allTextContents()).map((value) =>
+      Number(value.replaceAll(",", "")),
+    );
+    await db.$transaction(async (tx) => {
+      await grantCredits(tx, id, 50, randomUUID(), secret, platformId);
+      const hold = await reserveCredits(
+        tx,
+        id,
+        "ai:" + randomUUID(),
+        10,
+        platformId,
+      );
+      await settleCredits(tx, id, hold.id, 6, secret, platformId);
+      await settleCredits(tx, id, hold.id, 6, secret, platformId);
+      const released = await reserveCredits(
+        tx,
+        id,
+        "ai:" + randomUUID(),
+        5,
+        platformId,
+      );
+      await settleCredits(tx, id, released.id, 0, secret, platformId);
+    });
+    await button(page, "Refresh").click();
+    await expect(total).toHaveText([
+      (before[0] + 6).toLocaleString("en-US"),
+      (before[1] + 9).toLocaleString("en-US"),
+    ]);
+    await expect(page.getByRole("main")).not.toContainText(secret);
+    expect(await db.creditEntry.count({ where: { organizationId: id } })).toBe(
+      5,
+    );
+  },
+);
+suite(
+  "failed jobs and audited users share dates, refresh after recovery and clear on revocation",
+  async ({ page, fixture }) => {
+    test.setTimeout(90000);
+    const createdAt = new Date("2007-01-01T00:00:00Z");
+    const failed = await db.aIJob.create({
+      data: {
+        organizationId: fixture.org,
+        actorId: platformId,
+        createdAt,
+        status: "FAILED",
+        task: "content",
+        input: { secret },
+        requestKey: randomUUID(),
+      },
+    });
+    await db.auditLog.createMany({
+      data: [fixture.org, fixture.other].map((organizationId, index) => ({
+        organizationId,
+        actorId: platformId,
+        action: "test.aggregate",
+        detail: { secret },
+        createdAt: new Date(createdAt.getTime() + index * 86400000),
+      })),
+    });
+    await signIn(page, fixture.session);
+    await button(page, navName).click();
+    await button(page, "Activity").click();
+    await button(page, "Failed jobs").press("Enter");
+    await page.getByLabel("From (UTC)").fill("2007-01-01");
+    await page.getByLabel("Through (UTC)").fill("2007-01-02");
+    await button(page, "Apply dates").click();
+    const table = page.getByRole("table", {
+      name: /Failed jobs: 2007-01-01 to 2007-01-02/,
+    });
+    const total = table.getByRole("row", { name: /Total/ }).getByRole("cell");
+    await expect(total).toHaveText(["1", "0", "0"]);
+    await db.aIJob.update({
+      where: { id: failed.id },
+      data: { status: "SUCCEEDED" },
+    });
+    await button(page, "Refresh").click();
+    await expect(total).toHaveText(["0", "0", "0"]);
+    await button(page, "Audited users").press("Enter");
+    const people = page.getByRole("table", {
+      name: /Audited users: 2007-01-01 to 2007-01-02/,
+    });
+    await expect(people.getByRole("cell")).toHaveText(["1", "1", "1"]);
+    await page.setViewportSize({ width: 320, height: 800 });
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(320);
+    await page.screenshot({
+      path: "test-results/platform-audited-users.png",
+      fullPage: true,
+    });
+    await db.user.update({
+      where: { id: platformId },
+      data: { verifiedAt: null },
+    });
+    await button(page, "Refresh").click();
+    await expect(page.getByRole("main").getByRole("alert")).toContainText(
+      "Platform access is unavailable",
+    );
+    await expect(people).toHaveCount(0);
   },
 );

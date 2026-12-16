@@ -1,5 +1,8 @@
 import { useState } from "react";
 import {
+  parseCreditActivity,
+  parseFailureActivity,
+  parseUserActivity,
   activityRange,
   parseCancellationActivity,
   parsePaymentActivity,
@@ -25,6 +28,9 @@ const usd = new Intl.NumberFormat("en-US", {
   minimumFractionDigits: 2,
 });
 const metrics = {
+  "user-activity": "Audited users",
+  "failure-activity": "Failed jobs",
+  "credit-activity": "Credit usage",
   activity: "New records",
   "provider-activity": "Providers",
   "payment-activity": "Payments",
@@ -40,6 +46,39 @@ function chart(
   metric: Metric,
   currency: string,
 ) {
+  if (metric === "credit-activity") {
+    return {
+      headers: ["Consumed", "Released"],
+      undatedAllTime: null,
+      rows: parseCreditActivity(raw, range).map(
+        ({ day, consumed, released }) => ({
+          day,
+          values: [consumed, released],
+        }),
+      ),
+    };
+  }
+  if (metric === "failure-activity") {
+    return {
+      headers: ["Text AI", "Media", "Render"],
+      undatedAllTime: null,
+      rows: parseFailureActivity(raw, range).map(
+        ({ day, text, media, renders }) => ({
+          day,
+          values: [text, media, renders],
+        }),
+      ),
+    };
+  }
+  if (metric === "user-activity") {
+    const { days, uniqueUsers } = parseUserActivity(raw, range);
+    return {
+      headers: ["Distinct users"],
+      distinctTotals: [uniqueUsers],
+      undatedAllTime: null,
+      rows: days.map(({ day, users }) => ({ day, values: [users] })),
+    };
+  }
   if (metric === "provider-activity")
     return { providers: parseProviders(raw, range) };
   if (metric === "cancellation-activity") {
@@ -158,7 +197,26 @@ export function PlatformActivity({
           </button>
         ))}
       </div>
-      {metric === "provider-activity" ? (
+      {metric === "failure-activity" ? (
+        <p>
+          Jobs currently marked failed, grouped by UTC creation date. Retries
+          within a job count once. Counts can change after recovery. Canceled
+          jobs and publishing attempts are excluded.
+        </p>
+      ) : metric === "user-activity" ? (
+        <p>
+          Users with recorded audit actions by UTC date. Each current account
+          counts once per day and once across the range, even across workspaces.
+          System labels, missing accounts and visits without an audit action are
+          excluded.
+        </p>
+      ) : metric === "credit-activity" ? (
+        <p>
+          Credits by UTC ledger date. Consumed is the final charge. Released
+          includes unused credits returned after a partial charge. Open holds,
+          grants and adjustments are excluded. Today is incomplete.
+        </p>
+      ) : metric === "provider-activity" ? (
         <p>
           Text AI counts recorded attempts by routing slot, including retries.
           Media counts jobs by configured provider and current state. Dates use
@@ -457,7 +515,9 @@ export function PlatformActivity({
                     </tr>
                   ))}
                 </tbody>
-                {(result.distinctTotals ||
+                {(metric === "credit-activity" ||
+                  metric === "failure-activity" ||
+                  result.distinctTotals ||
                   payments ||
                   result.cohort ||
                   metric === "publishing-activity") && (

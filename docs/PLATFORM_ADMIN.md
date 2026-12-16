@@ -201,3 +201,13 @@ Expand a user under Users. View user audit log selects the user ID as actor acro
 Verified platform admins can inspect current user identity from an audit event. Non-user actors and unavailable accounts remain explicit. The audit event and its withheld details stay unchanged.
 
 In Audit log, select Actor details to fetch the current account through the existing guarded user endpoint. The preview shows the matching ID, name, email and verification state. These reflect the account at lookup time. No identity snapshot is inferred for the event date. Only UUID actors trigger a request. A missing account leaves the event in place. Switching records, filters or pages clears the preview. A 401 or 403 clears the dashboard. No audit payload, membership or session data is displayed in the preview.
+
+## ADMIN-01T credit usage, failed jobs and audited users
+
+Platform Activity now charts settled credit consumption and releases, failed jobs by creation date and distinct users with audit actions. The figures come from guarded aggregate reads for up to 90 UTC days.
+
+The endpoints under GET /api/platform/overview require platform access and start and end dates. Each includes empty days and excludes future dates.
+
+- credit-activity sums consumed and released amounts from immutable settlement entries. Consumption is the amount removed from reserved less the portion returned to available. Prior grants, open holds and negative adjustments are excluded.
+- failure-activity groups text AI, media and render jobs currently marked FAILED by creation date. Job retries share a row. Recovery may revise older counts. Publishing attempts remain separate.
+- user-activity counts current user IDs found on audit events. The range total deduplicates across UTC days and workspaces. This measures recorded actions only. It cannot measure visits without events. Deleted users and system labels are excluded.

@@ -178,3 +178,69 @@ export function parsePublishedActivity(raw: unknown, range: ActivityRange) {
   }
   return result;
 }
+
+// All counts must be safe both per day and when summed for the footer.
+function checkedSeries<T extends { day: string }>(
+  days: T[],
+  range: ActivityRange,
+  columns: (row: T) => number[],
+) {
+  validateDates(days, range);
+  const totals: number[] = [];
+  for (const row of days)
+    columns(row).forEach((value, i) => {
+      totals[i] = (totals[i] ?? 0) + value;
+      if (!Number.isSafeInteger(totals[i]))
+        throw Error("Activity total exceeds safe precision.");
+    });
+  return days;
+}
+const creditSeries = z.strictObject({
+  readOnly: z.literal(true),
+  days: z
+    .array(z.strictObject({ day, consumed: count, released: count }))
+    .min(1)
+    .max(90),
+});
+export function parseCreditActivity(raw: unknown, range: ActivityRange) {
+  return checkedSeries(creditSeries.parse(raw).days, range, (row) => [
+    row.consumed,
+    row.released,
+  ]);
+}
+
+const failureSeries = z.strictObject({
+  readOnly: z.literal(true),
+  days: z
+    .array(z.strictObject({ day, text: count, media: count, renders: count }))
+    .min(1)
+    .max(90),
+});
+export function parseFailureActivity(raw: unknown, range: ActivityRange) {
+  return checkedSeries(failureSeries.parse(raw).days, range, (row) => [
+    row.text,
+    row.media,
+    row.renders,
+  ]);
+}
+
+const userSeries = z.strictObject({
+  readOnly: z.literal(true),
+  days: z
+    .array(z.strictObject({ day, users: count }))
+    .min(1)
+    .max(90),
+  uniqueUsers: count,
+});
+export function parseUserActivity(raw: unknown, range: ActivityRange) {
+  const report = userSeries.parse(raw);
+  const counts = checkedSeries(report.days, range, (row) => [row.users]).map(
+    (row) => row.users,
+  );
+  if (
+    report.uniqueUsers < Math.max(...counts) ||
+    report.uniqueUsers > counts.reduce((a, b) => a + b, 0)
+  )
+    throw Error("Invalid distinct user total.");
+  return report;
+}
