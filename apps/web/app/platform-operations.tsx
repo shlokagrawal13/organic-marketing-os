@@ -444,7 +444,7 @@ export default function PlatformOperations({
     directoryStatus = "",
   ) {
     setDirectoryFilter(directoryStatus);
-    if (section === "summary" || selection.organizationId)
+    if (section === "summary" || selection.organizationId || selection.actorId)
       tabs.current[view]?.focus();
     setFilters({ ...defaults, start, end, ...selection });
     setSection(view);
@@ -513,8 +513,10 @@ export default function PlatformOperations({
           key={section}
           kind={section}
           initialFilter={directoryFilter}
-          openRecords={(view, organizationId) =>
-            show(view, { ...defaults, organizationId })
+          openRecords={(view, id) =>
+            view === "actorAudit"
+              ? show("audit", { ...defaults, actorId: id })
+              : show(view, { ...defaults, organizationId: id })
           }
           version={version}
           onDenied={onDenied}
@@ -676,7 +678,9 @@ function FilteredOperations({
         <PlatformPages
           key={query.path + "#" + version}
           path={query.path}
-          parse={(raw) => parseOperations(section, domain, raw)}
+          parse={(raw) =>
+            parseOperations(section, domain, raw, filters.actorId)
+          }
           onDenied={onDenied}
           missing="Organization not found. Check the organization ID."
           delay={section === "audit" ? 250 : 0}

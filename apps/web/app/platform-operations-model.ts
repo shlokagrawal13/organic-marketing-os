@@ -227,11 +227,17 @@ export function parseOperations(
   section: Section,
   domain: PlatformJobDomain,
   raw: unknown,
+  actorId = "",
 ) {
   if (section === "health")
     return { kind: "health" as const, data: healthSchema.parse(raw) };
-  if (section === "audit")
-    return { kind: "audit" as const, data: auditPage.parse(raw) };
+  if (section === "audit") {
+    const data = auditPage.parse(raw);
+    const actor = actorId.trim();
+    if (actor && data.items.some((row) => row.actorId !== actor))
+      throw new Error("Unexpected audit actor.");
+    return { kind: "audit" as const, data };
+  }
   const data = jobPage.parse(raw);
   if (
     data.domain !== domain ||

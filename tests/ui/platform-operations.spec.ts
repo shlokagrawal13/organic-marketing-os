@@ -1246,7 +1246,7 @@ suite(
     await expect(
       row.getByText("Active sessions", { exact: true }).locator("+ dd"),
     ).toHaveText("1");
-    await row.getByRole("button").click();
+    await row.getByRole("button", { expanded: true }).click();
     await expect(row.getByRole("region")).toHaveCount(0);
     await db.user.update({
       where: { id: platformId },
@@ -1814,5 +1814,132 @@ suite(
     );
     await expect(main).not.toContainText("North Studio");
     await expect(button(page, "Audit log")).toHaveCount(0);
+  },
+);
+
+async function openReviewer(page: Page, session: string) {
+  await signIn(page, session);
+  await button(page, navName).click();
+  await button(page, "Users").click();
+  const main = page.getByRole("main");
+  await main.getByRole("searchbox").fill("Platform reviewer");
+  await main.getByRole("button", { name: /^Platform reviewer/ }).press("Enter");
+  await expect(button(page, "View user audit log")).toBeVisible();
+  return main;
+}
+suite(
+  "user audit opens all dates for the exact actor and clears on reset",
+  async ({ page, fixture }) => {
+    await db.auditLog.create({
+      data: {
+        organizationId: fixture.other,
+        actorId: platformId,
+        action: "user.audit.example",
+        detail: { secret },
+        createdAt: new Date("2020-02-01T00:00:00Z"),
+      },
+    });
+    const main = await openReviewer(page, fixture.session);
+    const read = page.waitForResponse((r) =>
+      r.url().includes(platform + "audit"),
+    );
+    await button(page, "View user audit log").press("Enter");
+    const response = await read;
+    expect(response.status()).toBe(200);
+    expect(Object.fromEntries(new URL(response.url()).searchParams)).toEqual({
+      take: "20",
+      actorId: platformId,
+    });
+    await expect(button(page, "Audit log")).toBeFocused();
+    await expect(main).toContainText("user.audit.example");
+    await expect(main).not.toContainText(secret);
+    await button(page, "Refresh").click();
+    await expect(page.getByLabel("Actor ID")).toHaveValue(platformId);
+    await button(page, "Reset filters").click();
+    await expect(page.getByLabel("Actor ID")).toHaveValue("");
+  },
+);
+suite(
+  "membership reads reject a different organization, ignore stale results and honor revocation",
+  async ({ page, fixture }) => {
+    test.setTimeout(90000);
+    await db.membership.createMany({
+      data: [fixture.org, fixture.other].map((organizationId) => ({
+        organizationId,
+        userId: platformId,
+        role: "ANALYST" as const,
+      })),
+    });
+    const main = await openReviewer(page, fixture.session);
+    const north = button(page, "Organization details for North Studio"),
+      south = button(page, "Organization details for South Studio");
+    const path = overview + "organizations/" + fixture.org;
+    await page.route(
+      "**" + path,
+      async (route) => {
+        const response = await route.fetch();
+        const data = await response.json();
+        data.organization.id = fixture.other;
+        data.organization.name = secret;
+        await route.fulfill({ response, json: data });
+      },
+      { times: 1 },
+    );
+    await north.press("Enter");
+    await expect(main.getByRole("alert")).toContainText("Could not load");
+    await expect(main).not.toContainText(secret);
+    let release!: () => void, finish!: () => void;
+    const gate = new Promise<void>((r) => (release = r)),
+      done = new Promise<void>((r) => (finish = r));
+    await page.route(
+      "**" + path,
+      async (route) => {
+        try {
+          await gate;
+          await route.fulfill({ status: 404, json: {} });
+        } finally {
+          finish();
+        }
+      },
+      { times: 1 },
+    );
+    const started = page.waitForRequest((r) => r.url().endsWith(path));
+    await button(page, "Retry").click();
+    await started;
+    try {
+      await south.press("Enter");
+      const region = main.getByRole("region", {
+        name: "Organization record for South Studio",
+      });
+      await expect(
+        region.getByText(fixture.other, { exact: true }),
+      ).toBeVisible();
+      await expect(north).toHaveAttribute("aria-expanded", "false");
+      await page.setViewportSize({ width: 320, height: 800 });
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBeLessThanOrEqual(320);
+      await page.screenshot({
+        path: "test-results/user-membership-details.png",
+        fullPage: true,
+      });
+    } finally {
+      release();
+    }
+    await done;
+    await expect(main.getByRole("alert")).toHaveCount(0);
+    await db.user.update({
+      where: { id: platformId },
+      data: { verifiedAt: null },
+    });
+    const denied = page.waitForResponse(
+      (r) => r.url().endsWith(path) && r.status() === 403,
+    );
+    await north.click();
+    await denied;
+    await expect(main.getByRole("alert")).toContainText(
+      "Platform access is unavailable",
+    );
+    await expect(main).not.toContainText("South Studio");
   },
 );

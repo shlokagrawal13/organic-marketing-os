@@ -1,14 +1,14 @@
-## ADMIN-01Q - 2026-12-17
+## ADMIN-01R - 2026-12-17
 
-Verified platform admins can open billing, credit review, text AI jobs and audit records directly from organization details. Each view starts with the selected organization and all dates.
+Verified platform admins can open all-date audit records for a user and inspect individual organizations from workspace memberships. Responses with a different actor or organization are rejected.
 
-Prisma generation, production API and web builds, 36 focused unit and PGlite tests, one HTTP scenario, 22 browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/PLATFORM_ADMIN.md and docs/qa/admin01q-evidence.json.
+Prisma generation, production API and web builds, 36 focused unit and PGlite tests, one HTTP scenario, 24 browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/PLATFORM_ADMIN.md and docs/qa/admin01r-evidence.json.
 
-Match admin01q-final-ci-receipt.json to the published commit and source ZIP. After exact CI passes, check main and Antigravity ownership. Next connect user details to actor-filtered audit records and membership-specific organization details. Verify identity, stale reads and lost access.
+Match admin01r-final-ci-receipt.json to the published commit and source ZIP. Check main and Antigravity ownership. Review research PRs #29 and #30 and their exact CI before integration. Next add read-only investigation of audit actors from audit records, including missing and unavailable users.
 
 Preserve Antigravity worktrees, applied migrations, private media, real services and credentials. CI uses disposable fixtures only. Live providers, device review, deployment and full acceptance remain open.
 
-ADMIN-01P closed at [f3a2f30, run #406](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49883296686). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
+ADMIN-01Q closed at [8f68774, run #409](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49889967915). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
 
 ## EDITOR-01AQ completed
 
@@ -1189,7 +1189,8 @@ EDITOR-01K covers narration trim/padding, scene boundaries, silence, music loopi
 | EDITOR-01AS | completed_published_exact_ci_verified_package_receipt_paired | Timed Japanese captions and mapped/default glyphs | 64eb603 passed #363, all 41 steps and three jobs | ZIP and receipt paired | docs/qa/editor01as-evidence.json |
 | INTEGRATION-01F | completed_published_exact_ci_verified_package_receipt_paired | ADMIN-01B, CONTENT-01B and EDITOR-01AT | 8332a2b passed #367, 41 steps across three jobs | Final ZIP and receipt paired | docs/qa/integration01f-evidence.json |
 | ADMIN-01C | completed_published_exact_ci_verified_package_receipt_paired | Read-only Platform operations dashboard | beaa9f6 passed #368 across three jobs and 41 steps | Source ZIP and receipt paired | docs/qa/admin01c-evidence.json |
-| ADMIN-01Q | awaiting_exact_ci | Organization investigation | Scoped billing, credits, jobs and audit | Match receipt and ZIP | docs/qa/admin01q-evidence.json |
+| ADMIN-01R | awaiting_exact_ci | User investigation | Actor audit and membership details | Match receipt and ZIP | docs/qa/admin01r-evidence.json |
+| ADMIN-01Q | completed_published_exact_ci_verified_package_receipt_paired | Organization investigation | Scoped billing, credits, jobs and audit | Closed by run #409 | docs/qa/admin01q-evidence.json |
 | ADMIN-01P | completed_published_exact_ci_verified_package_receipt_paired | Subscription plan history | Scoped applied updates with gaps | Closed by run #406 | docs/qa/admin01p-evidence.json |
 | ADMIN-01O | completed_published_exact_ci_verified_package_receipt_paired | Published content | Unique items and revisions | Closed by run #405 | docs/qa/admin01o-evidence.json |
 | ADMIN-01N | completed_published_exact_ci_verified_package_receipt_paired | Provider activity | Recorded attempts, jobs and cost coverage | Closed by run #404 | docs/qa/admin01n-evidence.json |

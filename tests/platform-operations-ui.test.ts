@@ -133,6 +133,10 @@ test("Platform records drop unrequested fields and reject wrong or malformed res
     parseOperations("audit", "ai", audit),
   ])
     assert.doesNotMatch(JSON.stringify(result), /hidden/);
+  assert.throws(() => parseOperations("audit", "ai", audit, randomUUID()));
+  assert.doesNotThrow(() =>
+    parseOperations("audit", "ai", audit, audit.items[0].actorId),
+  );
   assert.throws(() => parseOperations("jobs", "renders", page));
   assert.throws(() =>
     parseOperations("jobs", "ai", { ...page, readOnly: false }),

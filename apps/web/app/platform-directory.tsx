@@ -32,8 +32,8 @@ const labels = {
 };
 
 type OpenRecords = (
-  view: "billing" | "credit" | "jobs" | "audit",
-  organizationId: string,
+  view: "billing" | "credit" | "jobs" | "audit" | "actorAudit",
+  id: string,
 ) => void;
 export function PlatformDirectory({
   openRecords,
@@ -206,7 +206,11 @@ function DirectoryRows({
                   missing="Record unavailable. Refresh the directory to see current results."
                 >
                   {(detail) => (
-                    <RecordDetail detail={detail} openRecords={openRecords} />
+                    <RecordDetail
+                      detail={detail}
+                      openRecords={openRecords}
+                      onDenied={onDenied}
+                    />
                   )}
                 </PlatformRead>
               </div>
@@ -233,12 +237,15 @@ function Facts({ values }: { values: Record<string, string | number> }) {
 }
 
 function RecordDetail({
+  onDenied,
   detail,
   openRecords,
 }: {
   detail: DirectoryDetail;
+  onDenied: () => void;
   openRecords: OpenRecords;
 }) {
+  const [selected, setSelected] = useState<string>();
   if (detail.kind === "organizations") {
     const org = detail.data;
     const counts = org.counts;
@@ -336,6 +343,12 @@ function RecordDetail({
           "Active sessions": user.activeSessionCount,
         }}
       />
+      <button
+        className={styles.link}
+        onClick={() => openRecords("actorAudit", user.id)}
+      >
+        View user audit log
+      </button>
       <h3>Workspace memberships ({user.membershipCount})</h3>
       {user.membershipsTruncated && (
         <p>
@@ -346,16 +359,57 @@ function RecordDetail({
       {user.membershipCount === 0 && <p>No workspace memberships.</p>}
       <ul>
         {user.memberships.map((m) => (
-          <li key={m.organizationId} className={styles.line}>
-            <div>
-              <b>{m.organizationName}</b>
-              {m.organizationErased && " · Erased"}
-              <small>{m.organizationId}</small>
+          <li key={m.organizationId}>
+            <div className={styles.line}>
+              <div>
+                <b>{m.organizationName}</b>
+                {m.organizationErased && " · Erased"}
+                <small>{m.organizationId}</small>
+              </div>
+              <div>
+                {m.role}
+                <small>Joined {platformTime(m.joinedAt)}</small>
+              </div>
+              <button
+                className={styles.link}
+                aria-expanded={selected === m.organizationId}
+                aria-label={"Organization details for " + m.organizationName}
+                onClick={() =>
+                  setSelected(
+                    selected === m.organizationId
+                      ? undefined
+                      : m.organizationId,
+                  )
+                }
+              >
+                Organization details
+              </button>
             </div>
-            <div>
-              {m.role}
-              <small>Joined {platformTime(m.joinedAt)}</small>
-            </div>
+            {selected === m.organizationId && (
+              <section
+                aria-label={"Organization record for " + m.organizationName}
+              >
+                <PlatformRead
+                  path={"/platform/overview/organizations/" + m.organizationId}
+                  parse={(raw) =>
+                    parseDirectoryDetail("organizations", m.organizationId, raw)
+                  }
+                  onDenied={onDenied}
+                  missing="Organization unavailable. Refresh the directory to check current memberships."
+                >
+                  {(org) => (
+                    <>
+                      <h3>{org.data.name}</h3>
+                      <RecordDetail
+                        detail={org}
+                        openRecords={openRecords}
+                        onDenied={onDenied}
+                      />
+                    </>
+                  )}
+                </PlatformRead>
+              </section>
+            )}
           </li>
         ))}
       </ul>

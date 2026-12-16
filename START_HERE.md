@@ -1,14 +1,14 @@
-## ADMIN-01Q - 2026-12-17
+## ADMIN-01R - 2026-12-17
 
-Verified platform admins can open billing, credit review, text AI jobs and audit records directly from organization details. Each view starts with the selected organization and all dates.
+Verified platform admins can open all-date audit records for a user and inspect individual organizations from workspace memberships. Responses with a different actor or organization are rejected.
 
-Prisma generation, production API and web builds, 36 focused unit and PGlite tests, one HTTP scenario, 22 browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/PLATFORM_ADMIN.md and docs/qa/admin01q-evidence.json.
+Prisma generation, production API and web builds, 36 focused unit and PGlite tests, one HTTP scenario, 24 browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/PLATFORM_ADMIN.md and docs/qa/admin01r-evidence.json.
 
-Match admin01q-final-ci-receipt.json to the published commit and source ZIP. After exact CI passes, check main and Antigravity ownership. Next connect user details to actor-filtered audit records and membership-specific organization details. Verify identity, stale reads and lost access.
+Match admin01r-final-ci-receipt.json to the published commit and source ZIP. Check main and Antigravity ownership. Review research PRs #29 and #30 and their exact CI before integration. Next add read-only investigation of audit actors from audit records, including missing and unavailable users.
 
 Preserve Antigravity worktrees, applied migrations, private media, real services and credentials. CI uses disposable fixtures only. Live providers, device review, deployment and full acceptance remain open.
 
-ADMIN-01P closed at [f3a2f30, run #406](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49883296686). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
+ADMIN-01Q closed at [8f68774, run #409](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49889967915). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
 
 ## EDITOR-01AQ completed
 

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "taskId": "ADMIN-01Q",
   "title": "Organization investigation shortcuts",
-  "status": "awaiting_exact_ci",
+  "status": "completed_published_exact_ci_verified_package_receipt_paired",
   "recordedLocalDate": "2026-12-17",
   "baseCommit": "f3a2f3076277e69f25cd518da2d904b4e91199b7",
   "scope": "Verified platform admins can open billing, credit review, text AI jobs and audit records directly from organization details. Each view starts with the selected organization and all dates.",
@@ -80,5 +80,20 @@
   ],
   "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01q-source.zip",
   "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01q-final-ci-receipt.json",
-  "nextAction": "Match admin01q-final-ci-receipt.json to the published commit and source ZIP. After exact CI passes, check main and Antigravity ownership. Next connect user details to actor-filtered audit records and membership-specific organization details. Verify identity, stale reads and lost access."
+  "nextAction": "Closed by run #409 and paired receipt. Continue with ADMIN-01R.",
+  "finalCommit": "8f68774bf9f51a90edb4519220d78e38d249f504",
+  "finalCi": {
+    "runId": 49889967915,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49889967915",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "jobsPassed": 3,
+    "testsPassed": {
+      "unit": 549,
+      "http": 94,
+      "browser": 115,
+      "recovery": 5
+    }
+  },
+  "sourcePackageSha256": "a4a046ec3b07d5fc7dc9823a88fbf74bc1d7428d5bd319b26318d3793879fee9"
 }

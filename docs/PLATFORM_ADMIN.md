@@ -189,3 +189,9 @@ Verified platform admins can open billing, credit review, text AI jobs and audit
 Open Organizations and expand the target record. View billing opens current subscriptions. Review credits starts with reservations awaiting review. View text AI jobs starts with the text queue and allows changing queues. View audit log starts with all actors and actions. Each shortcut uses the ID of the loaded detail and moves keyboard focus to the destination tab.
 
 Refresh keeps the active filters. Reset filters removes the organization and returns to the view defaults across organizations. Opening another tab directly does not carry the organization with it. The shortcuts use existing guarded reads and grant no new permissions. Loss of platform access clears the panel.
+
+## ADMIN-01R user audit and membership investigation
+
+Verified platform admins can open all-date audit records for a user and inspect individual organizations from workspace memberships. Responses with a different actor or organization are rejected.
+
+Expand a user under Users. View user audit log selects the user ID as actor across organizations and dates. It covers actions by that account. Reset filters clears the actor. Organization details fetches one workspace by membership organization ID. Opening another membership cancels the previous read. Refresh closes the expanded rows. Missing organizations can be retried, and loss of authority clears the dashboard. These shortcuts only use existing platform reads.
