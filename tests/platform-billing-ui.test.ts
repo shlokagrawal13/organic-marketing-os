@@ -1,7 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { billingQuery, billingState } from "../packages/core/platform-billing";
+import {
+  planHistoryQuery,
+  readPlanHistory,
+  billingQuery,
+  billingState,
+} from "../packages/core/platform-billing";
 import {
   billingDefaults,
   billingPath,
@@ -103,4 +108,41 @@ test("platform billing preserves recorded minor units without assuming a currenc
   assert.equal(minorAmount(0, "USD"), "0 US cents");
   assert.equal(minorAmount(1500, "JPY"), "1,500 minor units (JPY)");
   assert.equal(minorAmount(450, null), "450 minor units (currency unknown)");
+});
+
+test("plan history requires scoped queries and rejects leaked fields and inconsistent changes", () => {
+  const organizationId = randomUUID();
+  for (const q of [
+    {},
+    { organizationId, take: "51" },
+    { organizationId, status: "ACTIVE" },
+    { organizationId, cursor: "bad" },
+  ])
+    assert.equal(planHistoryQuery.safeParse(q).success, false);
+  const page = {
+    organizationId,
+    nextCursor: null,
+    items: [
+      {
+        at: new Date().toISOString(),
+        kind: "changed",
+        name: "Team",
+        previous: "Starter",
+      },
+    ],
+  };
+  assert.deepEqual(readPlanHistory(organizationId, page), page);
+  assert.throws(() => readPlanHistory(randomUUID(), page));
+  for (const extra of [
+    { previous: null },
+    { externalId: "private" },
+    { payload: {} },
+    { kind: "gap" },
+  ])
+    assert.throws(() =>
+      readPlanHistory(organizationId, {
+        ...page,
+        items: [{ ...page.items[0], ...extra }],
+      }),
+    );
 });

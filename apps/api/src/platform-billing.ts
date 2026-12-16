@@ -8,6 +8,8 @@ import {
 import type { z } from "zod";
 import {
   billingQuery,
+  planHistoryQuery,
+  planHistoryPage,
   billingState,
   billingStates,
   type BillingView,
@@ -55,6 +57,61 @@ const orderBy = [{ createdAt: "desc" as const }, { id: "desc" as const }];
 @UseGuards(PlatformGuard)
 export class PlatformBillingController {
   constructor(private db: Db) {}
+
+  @Get("plan-history")
+  async planHistory(@Query() raw: Record<string, unknown>) {
+    const { organizationId, take, cursor } = parse(planHistoryQuery, raw);
+    // Order tied ASCII event IDs like eventIsNewer. Compare the entire timeline
+    // before paging, so a boundary cannot turn a renewal into a plan change.
+    const rows = await this.db.$queryRaw<
+      Array<{
+        id: string;
+        at: Date;
+        name: string | null;
+        previous: string | null;
+        first: boolean;
+      }>
+    >`
+WITH observed AS (
+SELECT e.id,e."providerCreatedAt" AS at,e."externalId",p.id AS plan,p.name
+FROM "BillingEvent" e
+LEFT JOIN "BillingPlan" p ON p.id=e.payload #>> '{data,planId}'
+AND jsonb_typeof(e.payload #> '{data,planId}')='string'
+AND e.payload #>> '{data,organizationId}'=e."organizationId"
+AND e.payload ->> 'type'=e.type
+AND btrim(p.name)<>''
+WHERE e."organizationId"=${organizationId}
+AND e.type='subscription.upserted' AND e.status='PROCESSED' AND e.applied
+), ordered AS (
+SELECT *,row_number() OVER timeline AS seq,
+lag(plan) OVER timeline AS prior,lag(name) OVER timeline AS previous
+FROM observed WINDOW timeline AS (ORDER BY at,"externalId" COLLATE "C",id)
+), visible AS (
+SELECT * FROM ordered WHERE seq=1 OR plan IS DISTINCT FROM prior
+)
+SELECT id,at,name,previous,seq=1 AS first FROM visible
+WHERE ${cursor ?? null}::text IS NULL OR seq <= (SELECT seq FROM visible WHERE id=${cursor ?? null})
+ORDER BY seq DESC LIMIT ${take + (cursor ? 2 : 1)}
+`;
+    if (cursor && rows.shift()?.id !== cursor)
+      throw new BadRequestException("Invalid plan history cursor");
+    return planHistoryPage.parse({
+      organizationId,
+      items: rows.slice(0, take).map((row) => {
+        const at = row.at.toISOString();
+        if (!row.name) return { at, kind: "gap" };
+        if (row.previous)
+          return {
+            at,
+            kind: "changed",
+            previous: row.previous,
+            name: row.name,
+          };
+        return { at, kind: row.first ? "initial" : "resumed", name: row.name };
+      }),
+      nextCursor: rows.length > take ? rows[take - 1].id : null,
+    });
+  }
 
   @Get("subscriptions")
   subscriptions(@Query() query: Record<string, unknown>) {

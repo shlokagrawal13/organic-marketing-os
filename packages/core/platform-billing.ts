@@ -84,3 +84,47 @@ function page<V extends BillingView, S extends z.ZodRawShape>(
       .max(50),
   });
 }
+
+export const planHistoryQuery = z.strictObject({
+  organizationId: z.uuid(),
+  take: z
+    .string()
+    .regex(/^[1-9][0-9]?$/)
+    .transform(Number)
+    .pipe(z.int().max(50))
+    .default(20),
+  cursor: z.uuid().optional(),
+});
+
+const observation = z.object({ at: z.iso.datetime() });
+export const planHistoryPage = z.strictObject({
+  organizationId: z.uuid(),
+  items: z
+    .array(
+      z.discriminatedUnion("kind", [
+        observation.extend({ kind: z.literal("gap") }).strict(),
+        observation
+          .extend({
+            kind: z.enum(["initial", "resumed"]),
+            name: z.string().min(1),
+          })
+          .strict(),
+        observation
+          .extend({
+            kind: z.literal("changed"),
+            name: z.string().min(1),
+            previous: z.string().min(1),
+          })
+          .strict(),
+      ]),
+    )
+    .max(50),
+  nextCursor: z.uuid().nullable(),
+});
+
+export function readPlanHistory(organizationId: string, raw: unknown) {
+  const page = planHistoryPage.parse(raw);
+  if (page.organizationId !== organizationId)
+    throw new Error("Unexpected organization");
+  return page;
+}

@@ -6,6 +6,7 @@ import {
 } from "../support/platform-publishing";
 import {
   seedCancellationHistory,
+  seedPlanHistory,
   seedPlatformInvoices,
 } from "../support/platform-billing";
 import { billingPage } from "../../packages/core/platform-billing";
@@ -243,6 +244,7 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
     "/platform/overview/storage",
     "/platform/billing/subscriptions",
     "/platform/billing/invoices",
+    "/platform/billing/plan-history",
     "/platform/overview/cancellation-activity?start=2001-02-01&end=2001-02-03",
     "/platform/overview/payment-activity?start=2015-01-01&end=2015-01-03&currency=USD",
     "/platform/overview/publishing-activity?start=2016-01-01&end=2016-01-03",
@@ -778,6 +780,52 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
   );
   const billingGet = (path: string) =>
     httpCall(apiRoot, unverifiedAdmin.cookie, "/platform/billing/" + path);
+  const historyPath = "plan-history?organizationId=" + orgPage3.id;
+  assert.deepEqual((await billingGet(historyPath)).json.items, []);
+  const nextPlan = randomUUID();
+  createdPlanIds.push(nextPlan);
+  await db.billingPlan.create({
+    data: { id: nextPlan, name: "Team", entitlements: {} },
+  });
+  const historyEvents = await seedPlanHistory(
+    orgPage3.id,
+    secretPlanId,
+    nextPlan,
+    secretStripeSub,
+  );
+  const historyFirst = await billingGet(historyPath + "&take=2");
+  assert.equal(historyFirst.status, 200);
+  assert.equal(historyFirst.cacheControl, "private, no-store");
+  const at = "2025-03-01T00:00:00.000Z";
+  const original = "Overview Plan " + marker;
+  assert.deepEqual(historyFirst.json, {
+    organizationId: orgPage3.id,
+    items: [
+      { at, kind: "changed", previous: original, name: "Team" },
+      { at, kind: "resumed", name: original },
+    ],
+    nextCursor: historyEvents[6].id,
+  });
+  const anchor = "&cursor=" + historyFirst.json.nextCursor;
+  assert.deepEqual((await billingGet(historyPath + anchor)).json, {
+    organizationId: orgPage3.id,
+    items: [
+      { at, kind: "gap" },
+      { at, kind: "changed", previous: original, name: "Team" },
+      { at, kind: "initial", name: original },
+    ],
+    nextCursor: null,
+  });
+  for (const path of [
+    "plan-history",
+    "plan-history?organizationId=" + orgPage2.id + anchor,
+    historyPath + "&cursor=" + historyEvents[1].id,
+    historyPath + "&take=51",
+  ])
+    assert.equal((await billingGet(path)).status, 400);
+  await db.billingEvent.deleteMany({
+    where: { id: { in: historyEvents.map((row) => row.id) } },
+  });
   const subPath = "subscriptions?organizationId=" + orgPage3.id;
   const invoicePath = "invoices?organizationId=" + orgPage3.id;
   const subscriptions = await billingGet(subPath + "&status=ACTIVE");

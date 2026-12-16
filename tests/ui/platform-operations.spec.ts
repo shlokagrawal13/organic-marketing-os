@@ -7,6 +7,7 @@ import {
 } from "../support/platform-publishing";
 import {
   seedCancellationHistory,
+  seedPlanHistory,
   seedPlatformInvoices,
 } from "../support/platform-billing";
 import { actor, db } from "../support/http";
@@ -1628,6 +1629,80 @@ suite(
       await expect(table).toHaveCount(0);
     } finally {
       await seed.cleanup();
+    }
+  },
+);
+
+suite(
+  "platform plan history distinguishes missing records and clears on access loss",
+  async ({ page, fixture }) => {
+    test.setTimeout(90000);
+    const organizationId = fixture.org;
+    const planId = randomUUID(),
+      team = randomUUID();
+    await db.billingPlan.createMany({
+      data: [
+        { id: planId, name: "Starter", entitlements: {} },
+        { id: team, name: "Team", entitlements: {} },
+      ],
+    });
+    try {
+      await db.billingSubscription.create({
+        data: {
+          organizationId,
+          planId: team,
+          status: "ACTIVE",
+          provider: "fixture",
+          externalCustomerId: secret,
+          externalSubscriptionId: secret,
+        },
+      });
+      await signIn(page, fixture.session);
+      await button(page, navName).click();
+      await button(page, "Billing").click();
+      await page.getByLabel("Organization ID").fill(organizationId);
+      const toggle = button(page, "Plan history for North Studio");
+      await toggle.press("Enter");
+      const region = page.getByRole("region", {
+        name: "Plan history for North Studio",
+      });
+      await expect(region).toContainText("No recorded plan history available.");
+      await toggle.press("Space");
+      await expect(region).toHaveCount(0);
+      await seedPlanHistory(organizationId, planId, team, secret);
+      await toggle.press("Enter");
+      await expect(region.locator("dd")).toHaveText([
+        "Starter to Team",
+        "After missing history: Starter",
+        "Plan unavailable",
+        "Starter to Team",
+        "First recorded plan: Starter",
+      ]);
+      await expect(region).not.toContainText(secret);
+      await page.setViewportSize({ width: 320, height: 800 });
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBeLessThanOrEqual(320);
+      await page.screenshot({
+        path: "test-results/platform-plan-history.png",
+        fullPage: true,
+      });
+      await toggle.click();
+      await db.user.update({
+        where: { id: platformId },
+        data: { verifiedAt: null },
+      });
+      await toggle.click();
+      await expect(page.getByRole("main").getByRole("alert")).toContainText(
+        "Platform access is unavailable",
+      );
+      await expect(toggle).toHaveCount(0);
+    } finally {
+      await db.billingEvent.deleteMany({ where: { organizationId } });
+      await db.billingSubscription.deleteMany({ where: { organizationId } });
+      await db.billingPlan.deleteMany({
+        where: { id: { in: [planId, team] } },
+      });
     }
   },
 );

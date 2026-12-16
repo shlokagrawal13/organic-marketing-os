@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "taskId": "ADMIN-01O",
   "title": "Distinct published content",
-  "status": "awaiting_exact_ci",
+  "status": "completed_published_exact_ci_verified_package_receipt_paired",
   "recordedLocalDate": "2026-12-16",
   "baseCommit": "eb5f99204e39d5446894bfecc4a6e724a3b16877",
   "scope": "Verified platform admins can open Activity > Published content to compare distinct content items, revisions and confirmed attempts by UTC completion date. The full range counts each item and revision once across days.",
@@ -83,5 +83,20 @@
   ],
   "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01o-source.zip",
   "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01o-final-ci-receipt.json",
-  "nextAction": "Match admin01o-final-ci-receipt.json to the published commit and source ZIP. After exact CI passes, check main and Antigravity ownership. Next add read-only plan change history to platform billing using applied subscription events. Keep missing history explicit and redact provider identifiers and payloads."
+  "nextAction": "Closed by run #405 and paired receipt. Continue with ADMIN-01P.",
+  "finalCommit": "2097713d30f953662bc118d40f2f6ded60c2260e",
+  "finalCi": {
+    "runId": 49865444133,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49865444133",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "jobsPassed": 3,
+    "testsPassed": {
+      "unit": 548,
+      "http": 94,
+      "browser": 112,
+      "recovery": 5
+    }
+  },
+  "sourcePackageSha256": "2c5486905fe861943ba37e33acd6bac558ac88e706dc952bf651db4f86dde410"
 }

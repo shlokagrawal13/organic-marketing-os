@@ -110,3 +110,42 @@ export async function seedCancellationHistory(workspace: string) {
       }),
   };
 }
+
+export async function seedPlanHistory(
+  organizationId: string,
+  planId: string,
+  otherPlan: string,
+  secret: string,
+) {
+  const prefix = randomUUID();
+  const events = [
+    planId,
+    planId,
+    otherPlan,
+    planId,
+    planId,
+    planId,
+    planId,
+    otherPlan,
+  ].map((plan, index) => ({
+    id: randomUUID(),
+    organizationId,
+    provider: "fixture",
+    externalId: prefix + "-" + index,
+    type: "subscription.upserted",
+    providerCreatedAt: new Date("2025-03-01T00:00:00Z"),
+    payload: {
+      type: "subscription.upserted",
+      data: {
+        organizationId: index === 5 ? randomUUID() : organizationId,
+        planId: plan,
+        externalSubscriptionId: secret,
+      },
+    },
+    payloadHash: secret,
+    status: index === 4 ? "FAILED" : "PROCESSED",
+    applied: index !== 3,
+  }));
+  await db.billingEvent.createMany({ data: events.slice().reverse() });
+  return events;
+}

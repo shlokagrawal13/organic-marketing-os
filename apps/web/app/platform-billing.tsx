@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { ArrowUpRight, ReceiptText } from "lucide-react";
 import {
   billingStates,
+  readPlanHistory,
   type BillingView,
 } from "../../../packages/core/platform-billing";
 import {
@@ -164,6 +165,13 @@ export function PlatformBilling({
                       </div>
                     )}
                   </div>
+                  {"plan" in row && (
+                    <PlanHistory
+                      organizationId={row.organizationId}
+                      name={row.organization.name}
+                      onDenied={onDenied}
+                    />
+                  )}
                   <details>
                     <summary>
                       {invoices ? "Invoice details" : "Subscription details"}
@@ -220,6 +228,74 @@ export function PlatformBilling({
             </section>
           )}
         </PlatformPages>
+      )}
+    </>
+  );
+}
+
+function PlanHistory({
+  organizationId,
+  name,
+  onDenied,
+}: {
+  organizationId: string;
+  name: string;
+  onDenied: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button
+        className={styles.link}
+        aria-expanded={open}
+        aria-label={"Plan history for " + name}
+        onClick={() => setOpen(!open)}
+      >
+        Plan history
+      </button>
+      {open && (
+        <section aria-label={"Plan history for " + name}>
+          <p>
+            Applied subscription updates, newest first, across all dates. Names
+            come from the current catalog. Cancellations and repeat plans are
+            omitted.
+          </p>
+          <PlatformPages
+            path={
+              "/platform/billing/plan-history?organizationId=" +
+              organizationId +
+              "&take=10"
+            }
+            onDenied={onDenied}
+            parse={(raw) => readPlanHistory(organizationId, raw)}
+          >
+            {({ items, nextCursor }, paging) => (
+              <>
+                {items.length === 0 ? (
+                  <p role="status">No recorded plan history available.</p>
+                ) : (
+                  <dl>
+                    {items.map((item, index) => (
+                      <div key={index}>
+                        <dt>{when(item.at)}</dt>
+                        <dd>
+                          {item.kind === "gap"
+                            ? "Plan unavailable"
+                            : item.kind === "changed"
+                              ? item.previous + " to " + item.name
+                              : (item.kind === "initial"
+                                  ? "First recorded plan: "
+                                  : "After missing history: ") + item.name}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+                <PageControls {...paging} nextCursor={nextCursor} />
+              </>
+            )}
+          </PlatformPages>
+        </section>
       )}
     </>
   );
