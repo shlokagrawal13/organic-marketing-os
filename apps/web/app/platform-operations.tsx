@@ -17,7 +17,12 @@ import {
   Server,
   ShieldCheck,
 } from "lucide-react";
-import { PlatformPages, PageControls, type Paging } from "./platform-read";
+import {
+  PlatformRead,
+  PlatformPages,
+  PageControls,
+  type Paging,
+} from "./platform-read";
 import { PlatformStorage } from "./platform-storage";
 import { PlatformActivity } from "./platform-activity";
 import { PlatformBilling } from "./platform-billing";
@@ -36,6 +41,8 @@ import {
   jobStatuses,
   operationsQuery,
   parseOperations,
+  auditActorPath,
+  readAuditActor,
   queues,
   type Filters,
   type Health,
@@ -314,16 +321,77 @@ function Overview({ health, inspect }: { health: Health; inspect: Inspect }) {
     </>
   );
 }
+function AuditActor({
+  actorId,
+  open,
+  toggle,
+  onDenied,
+}: {
+  actorId: string;
+  open: boolean;
+  toggle: () => void;
+  onDenied: () => void;
+}) {
+  const path = auditActorPath(actorId);
+  if (!path) return <small>No user account ID recorded.</small>;
+  return (
+    <>
+      <button className={styles.link} aria-expanded={open} onClick={toggle}>
+        Actor details
+      </button>
+      {open && (
+        <section aria-label="Current actor account">
+          <PlatformRead
+            path={path}
+            parse={(raw) => readAuditActor(actorId, raw)}
+            onDenied={onDenied}
+            missing="User unavailable. The audit event is still recorded."
+          >
+            {(user) => (
+              <>
+                <p>
+                  Current account details may differ from when the event
+                  occurred.
+                </p>
+                <dl>
+                  <div>
+                    <dt>Name</dt>
+                    <dd>{user.name}</dd>
+                  </div>
+                  <div>
+                    <dt>Email</dt>
+                    <dd>{user.email}</dd>
+                  </div>
+                  <div>
+                    <dt>Email verified</dt>
+                    <dd>{user.verified ? "Yes" : "No"}</dd>
+                  </div>
+                  <div>
+                    <dt>User ID</dt>
+                    <dd>{user.id}</dd>
+                  </div>
+                </dl>
+              </>
+            )}
+          </PlatformRead>
+        </section>
+      )}
+    </>
+  );
+}
 type RecordsResult = Exclude<OperationsResult, { kind: "health" }>;
 
 function Records({
+  onDenied,
   result,
   page,
   previous,
   next,
 }: {
   result: RecordsResult;
+  onDenied: () => void;
 } & Paging) {
+  const [actorRow, setActorRow] = useState<string>();
   const { items, totalCount, nextCursor } = result.data;
   const label =
     result.kind === "jobs" ? queues[result.data.domain] : "Audit events";
@@ -398,6 +466,16 @@ function Records({
               )}
             </dl>
           </details>
+          {"action" in row && (
+            <AuditActor
+              actorId={row.actorId}
+              open={actorRow === row.id}
+              toggle={() =>
+                setActorRow(actorRow === row.id ? undefined : row.id)
+              }
+              onDenied={onDenied}
+            />
+          )}
         </article>
       ))}
       <PageControls {...{ page, previous, next, nextCursor }} />
@@ -689,7 +767,7 @@ function FilteredOperations({
             result.kind === "health" ? (
               <Overview health={result.data} inspect={inspect} />
             ) : (
-              <Records result={result} {...paging} />
+              <Records onDenied={onDenied} result={result} {...paging} />
             )
           }
         </PlatformPages>

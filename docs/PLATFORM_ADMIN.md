@@ -195,3 +195,9 @@ Refresh keeps the active filters. Reset filters removes the organization and ret
 Verified platform admins can open all-date audit records for a user and inspect individual organizations from workspace memberships. Responses with a different actor or organization are rejected.
 
 Expand a user under Users. View user audit log selects the user ID as actor across organizations and dates. It covers actions by that account. Reset filters clears the actor. Organization details fetches one workspace by membership organization ID. Opening another membership cancels the previous read. Refresh closes the expanded rows. Missing organizations can be retried, and loss of authority clears the dashboard. These shortcuts only use existing platform reads.
+
+## ADMIN-01S audit actor identity
+
+Verified platform admins can inspect current user identity from an audit event. Non-user actors and unavailable accounts remain explicit. The audit event and its withheld details stay unchanged.
+
+In Audit log, select Actor details to fetch the current account through the existing guarded user endpoint. The preview shows the matching ID, name, email and verification state. These reflect the account at lookup time. No identity snapshot is inferred for the event date. Only UUID actors trigger a request. A missing account leaves the event in place. Switching records, filters or pages clears the preview. A 401 or 403 clears the dashboard. No audit payload, membership or session data is displayed in the preview.

@@ -1943,3 +1943,150 @@ suite(
     await expect(main).not.toContainText("South Studio");
   },
 );
+
+suite(
+  "audit actors load on demand, distinguish non-user and unavailable records and clear on denial",
+  async ({ page, fixture }) => {
+    test.setTimeout(90000);
+    const missing = randomUUID();
+    const prefix = "actor." + randomUUID() + ".";
+    await db.auditLog.createMany({
+      data: [platformId, missing, "system"].map((actorId, index) => ({
+        actorId,
+        organizationId: fixture.org,
+        action: prefix + index,
+        detail: { secret },
+      })),
+    });
+    const reads: string[] = [];
+    page.on("request", (request) => {
+      if (request.url().includes(overview + "users/"))
+        reads.push(request.method() + " " + new URL(request.url()).pathname);
+    });
+    await signIn(page, fixture.session);
+    await button(page, navName).click();
+    await button(page, "Audit log").click();
+    await page.getByLabel("Action prefix").fill(prefix);
+    const records = page.getByRole("main").getByRole("article");
+    await expect(records).toHaveCount(3);
+    const event = (index: number) =>
+      records.filter({ hasText: prefix + index });
+    const actor = (index: number) =>
+      event(index).getByRole("button", { name: "Actor details" });
+    await expect(event(2)).toContainText("No user account ID recorded.");
+    await expect(actor(2)).toHaveCount(0);
+    expect(reads).toEqual([]);
+    await actor(0).press("Enter");
+    const region = page.getByRole("region", { name: "Current actor account" });
+    await expect(
+      region.getByText("Platform reviewer", { exact: true }),
+    ).toBeVisible();
+    await expect(region).toContainText(platformId);
+    await expect(region).not.toContainText("Active sessions");
+    await expect(page.getByRole("main")).not.toContainText(secret);
+    await page.setViewportSize({ width: 320, height: 800 });
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(320);
+    await page.screenshot({
+      path: "test-results/platform-audit-actor.png",
+      fullPage: true,
+    });
+    await actor(1).click();
+    await expect(region.getByRole("alert")).toContainText("User unavailable");
+    await expect(actor(0)).toHaveAttribute("aria-expanded", "false");
+    await expect(records).toHaveCount(3);
+    expect(reads).toEqual(
+      [platformId, missing].map((id) => "GET " + overview + "users/" + id),
+    );
+    await db.user.update({
+      where: { id: platformId },
+      data: { verifiedAt: null },
+    });
+    const denied = page.waitForResponse(
+      (r) =>
+        r.url().endsWith(overview + "users/" + platformId) &&
+        r.status() === 403,
+    );
+    await actor(0).click();
+    await denied;
+    await expect(page.getByRole("main").getByRole("alert")).toContainText(
+      "Platform access is unavailable",
+    );
+    await expect(records).toHaveCount(0);
+  },
+);
+suite(
+  "audit actor rejects mismatched identity and drops a late retry on filter change",
+  async ({ page, fixture }) => {
+    const action = "actor.lookup." + randomUUID();
+    await db.auditLog.create({
+      data: { organizationId: fixture.org, actorId: platformId, action },
+    });
+    await signIn(page, fixture.session);
+    await button(page, navName).click();
+    await button(page, "Audit log").click();
+    const filter = page.getByLabel("Action prefix");
+    await filter.fill(action);
+    const path = overview + "users/" + platformId;
+    await page.route(
+      "**" + path,
+      (route) =>
+        route.fulfill({
+          json: {
+            user: {
+              id: randomUUID(),
+              name: secret,
+              email: "wrong@example.test",
+              verified: true,
+            },
+          },
+        }),
+      { times: 1 },
+    );
+    const row = page.getByRole("article").filter({ hasText: action });
+    await row.getByRole("button", { name: "Actor details" }).click();
+    await expect(row.getByRole("alert")).toContainText("Could not load");
+    await expect(row).not.toContainText(secret);
+    let release!: () => void, finish!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve)),
+      done = new Promise<void>((resolve) => (finish = resolve));
+    await page.route(
+      "**" + path,
+      async (route) => {
+        try {
+          await gate;
+          await route.fulfill({
+            json: {
+              user: {
+                id: platformId,
+                name: secret,
+                email: "late@example.test",
+                verified: true,
+              },
+            },
+          });
+        } finally {
+          finish();
+        }
+      },
+      { times: 1 },
+    );
+    const started = page.waitForRequest((r) => r.url().endsWith(path));
+    await button(page, "Retry").click();
+    await started;
+    try {
+      await filter.fill(action + ".missing");
+      await expect(
+        page.getByText("No records match these filters."),
+      ).toBeVisible();
+    } finally {
+      release();
+    }
+    await done;
+    await expect(page.getByRole("main")).not.toContainText(secret);
+    await expect(
+      page.getByRole("region", { name: "Current actor account" }),
+    ).toHaveCount(0);
+  },
+);

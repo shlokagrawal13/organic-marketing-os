@@ -252,3 +252,26 @@ export function parseOperations(
   return { kind: "jobs" as const, data };
 }
 export type OperationsResult = ReturnType<typeof parseOperations>;
+
+// Audit actors can be system labels or former users. Never construct a
+// directory request from an arbitrary audit string.
+export function auditActorPath(actorId: string) {
+  return z.uuid().safeParse(actorId).success
+    ? "/platform/overview/users/" + actorId
+    : null;
+}
+
+export function readAuditActor(actorId: string, raw: unknown) {
+  const { user } = z
+    .object({
+      user: z.object({
+        id: z.uuid(),
+        name: z.string(),
+        email: z.string(),
+        verified: z.boolean(),
+      }),
+    })
+    .parse(raw);
+  if (user.id !== actorId) throw new Error("Unexpected audit user.");
+  return user;
+}

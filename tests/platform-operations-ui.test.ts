@@ -13,6 +13,8 @@ import {
   operationsQuery,
   jobStatuses,
   parseOperations,
+  auditActorPath,
+  readAuditActor,
   type Filters,
   type Section,
 } from "../apps/web/app/platform-operations-model";
@@ -145,4 +147,36 @@ test("Platform records drop unrequested fields and reject wrong or malformed res
     parseOperations("jobs", "ai", { ...page, nextCursor: "bad" }),
   );
   assert.throws(() => parseOperations("health", "ai", { readOnly: true }));
+});
+
+test("audit actor lookups require exact user IDs and keep only current identity", () => {
+  const id = randomUUID();
+  for (const actor of [
+    "",
+    "service",
+    "../users/" + id,
+    id + "?extra",
+    id + " ",
+  ])
+    assert.equal(auditActorPath(actor), null);
+  assert.equal(auditActorPath(id), "/platform/overview/users/" + id);
+  const user = {
+    id,
+    name: "Reviewer",
+    email: "actor@example.test",
+    verified: true,
+  };
+  const raw = {
+    user: {
+      ...user,
+      passwordHash: "hidden",
+      memberships: [{ secret: true }],
+      activeSessionCount: 4,
+    },
+  };
+  assert.deepEqual(readAuditActor(id, raw), user);
+  assert.throws(() => readAuditActor(randomUUID(), raw));
+  assert.throws(() =>
+    readAuditActor(id, { user: { ...user, verified: "true" } }),
+  );
 });
