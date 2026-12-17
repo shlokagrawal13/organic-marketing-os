@@ -1,14 +1,14 @@
-## ADMIN-01Y - 2026-12-17
+## ADMIN-01Z - 2026-12-17
 
-Platform Overview shows the effective API settings for manual uploads, scheduled uploads and existing upload status checks. The same rules govern actual dispatch. Missing or expired maintenance blocks new uploads. Status checks remain separate. This view cannot send a request to YouTube.
+Verified admins can inspect image, video and voice configuration, allowed plans and image editing support. The report uses the existing preset validator and omits credentials, models, URLs, prices and raw errors. Whitespace-only keys and models count as missing.
 
-Prisma generation, production API and web builds, 72 focused tests, 4 HTTP scenarios, 32 browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/PLATFORM_ADMIN.md and docs/qa/admin01y-evidence.json.
+Prisma generation, production API and web builds, 67 focused tests, one admin HTTP scenario, 32 admin browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. Two additional Windows checks hit unsupported SIGSTOP and a missing render font. Verify both generated-media flows in Linux CI. See docs/PLATFORM_ADMIN.md and docs/qa/admin01z-evidence.json.
 
-Match admin01y-final-ci-receipt.json to main and the source ZIP. Check Antigravity ownership and keep CONTENT-01C through F separate. Next review media generation provider availability for verified admins. Preserve the paid-call and live publishing guards.
+Match admin01z-final-ci-receipt.json with the main commit and ZIP. Check Antigravity ownership and keep CONTENT-01C through F separate. Review existing credit and pricing configuration against sections 54 and 73 before implementing read-only diagnostics. Preserve immutable accounting and paid-call guards.
 
 Preserve Antigravity worktrees, applied migrations, private media, real services and credentials. CI uses disposable fixtures only. Live providers, device review, deployment and full acceptance remain open.
 
-ADMIN-01X closed at [ec7a31e, run #437](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50043761158). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
+ADMIN-01Y closed at [590c926, run #438](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50050220897). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
 
 ## EDITOR-01AQ completed
 
@@ -1189,7 +1189,8 @@ EDITOR-01K covers narration trim/padding, scene boundaries, silence, music loopi
 | EDITOR-01AS | completed_published_exact_ci_verified_package_receipt_paired | Timed Japanese captions and mapped/default glyphs | 64eb603 passed #363, all 41 steps and three jobs | ZIP and receipt paired | docs/qa/editor01as-evidence.json |
 | INTEGRATION-01F | completed_published_exact_ci_verified_package_receipt_paired | ADMIN-01B, CONTENT-01B and EDITOR-01AT | 8332a2b passed #367, 41 steps across three jobs | Final ZIP and receipt paired | docs/qa/integration01f-evidence.json |
 | ADMIN-01C | completed_published_exact_ci_verified_package_receipt_paired | Read-only Platform operations dashboard | beaa9f6 passed #368 across three jobs and 41 steps | Source ZIP and receipt paired | docs/qa/admin01c-evidence.json |
-| ADMIN-01Y | awaiting_exact_ci | YouTube controls | Manual, scheduled and status checks | Match receipt and ZIP | docs/qa/admin01y-evidence.json |
+| ADMIN-01Z | awaiting_exact_ci | Media configuration | Plans, edit support and invalid presets | Match receipt and ZIP | docs/qa/admin01z-evidence.json |
+| ADMIN-01Y | completed_published_exact_ci_verified_package_receipt_paired | YouTube controls | Manual, scheduled and status checks | Closed by run #438 | docs/qa/admin01y-evidence.json |
 | ADMIN-01X | completed_published_exact_ci_verified_package_receipt_paired | AI provider switches | Primary and fallback availability | Closed by run #437 | docs/qa/admin01x-evidence.json |
 | ADMIN-01W | completed_published_exact_ci_verified_package_receipt_paired | Report availability | Queue navigation and refresh | Closed by run #436 | docs/qa/admin01w-evidence.json |
 | ADMIN-01V | completed_published_exact_ci_verified_package_receipt_paired | Queue analytics preview | Verified admin rollout | Closed by run #435 | docs/qa/admin01v-evidence.json |

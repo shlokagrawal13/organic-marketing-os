@@ -1,14 +1,14 @@
-## ADMIN-01Y - 2026-12-17
+## ADMIN-01Z - 2026-12-17
 
-Platform Overview shows the effective API settings for manual uploads, scheduled uploads and existing upload status checks. The same rules govern actual dispatch. Missing or expired maintenance blocks new uploads. Status checks remain separate. This view cannot send a request to YouTube.
+Verified admins can inspect image, video and voice configuration, allowed plans and image editing support. The report uses the existing preset validator and omits credentials, models, URLs, prices and raw errors. Whitespace-only keys and models count as missing.
 
-Prisma generation, production API and web builds, 72 focused tests, 4 HTTP scenarios, 32 browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/PLATFORM_ADMIN.md and docs/qa/admin01y-evidence.json.
+Prisma generation, production API and web builds, 67 focused tests, one admin HTTP scenario, 32 admin browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. Two additional Windows checks hit unsupported SIGSTOP and a missing render font. Verify both generated-media flows in Linux CI. See docs/PLATFORM_ADMIN.md and docs/qa/admin01z-evidence.json.
 
-Match admin01y-final-ci-receipt.json to main and the source ZIP. Check Antigravity ownership and keep CONTENT-01C through F separate. Next review media generation provider availability for verified admins. Preserve the paid-call and live publishing guards.
+Match admin01z-final-ci-receipt.json with the main commit and ZIP. Check Antigravity ownership and keep CONTENT-01C through F separate. Review existing credit and pricing configuration against sections 54 and 73 before implementing read-only diagnostics. Preserve immutable accounting and paid-call guards.
 
 Preserve Antigravity worktrees, applied migrations, private media, real services and credentials. CI uses disposable fixtures only. Live providers, device review, deployment and full acceptance remain open.
 
-ADMIN-01X closed at [ec7a31e, run #437](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50043761158). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
+ADMIN-01Y closed at [590c926, run #438](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50050220897). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
 
 ## EDITOR-01AQ completed
 

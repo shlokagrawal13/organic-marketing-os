@@ -341,6 +341,9 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
     env: {
       ...process.env,
       API_PORT: String(previewPort),
+      MEDIA_IMAGE_PLANS: "starter,growth",
+      MEDIA_VIDEO_ESTIMATE_USD: "bad-private-price",
+      MEDIA_VOICE_MODEL: "",
       YOUTUBE_LIVE_DISPATCH_ENABLED: "invalid-private-setting",
       YOUTUBE_SCHEDULED_DISPATCH_ENABLED: "false",
       AI_PRIMARY_ENABLED: "false",
@@ -365,6 +368,19 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
       fallback: "invalid",
     });
     assert.deepEqual(included.json.infrastructure.configuredAiProviders, []);
+    assert.deepEqual(included.json.infrastructure.mediaPresets, {
+      image: {
+        state: "configured",
+        plans: ["starter", "growth"],
+        editing: true,
+      },
+      video: { state: "invalid_preset" },
+      voice: { state: "missing_model" },
+    });
+    assert.doesNotMatch(
+      included.raw,
+      /bad-private-price|isolated-media-fixture|127\.0\.0\.1:4998|fixture-image/,
+    );
     assert.deepEqual(included.json.infrastructure.youtubeDispatch, {
       manual: "invalid",
       scheduled: "disabled",

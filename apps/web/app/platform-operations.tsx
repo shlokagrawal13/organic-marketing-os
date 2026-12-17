@@ -62,6 +62,69 @@ const calls = (count: number) =>
 const statusLabel = (value: string) =>
   value[0] + value.slice(1).toLowerCase().replaceAll("_", " ");
 
+function MediaPresets({
+  presets,
+}: {
+  presets: NonNullable<Health["infrastructure"]["mediaPresets"]>;
+}) {
+  return (
+    <section
+      className={"panel " + styles.box}
+      aria-label="Media generation settings"
+    >
+      <h2>Media generation</h2>
+      <p>
+        API configuration only. Generation also depends on workspace access,
+        storage and worker availability. No live request was sent.
+      </p>
+      {(["image", "video", "voice"] as const).map((kind) => {
+        const preset = presets[kind];
+        return (
+          <div className={styles.line} key={kind}>
+            <b>{{ image: "Image", video: "Video", voice: "Voice" }[kind]}</b>
+            {preset.state === "configured" ? (
+              <div>
+                <span>Configured</span>
+                <small>
+                  Plans:{" "}
+                  {preset.plans
+                    .map(
+                      (plan) =>
+                        ({
+                          free: "Free",
+                          starter: "Starter",
+                          growth: "Growth",
+                          self_hosted: "Self-hosted",
+                        })[plan],
+                    )
+                    .join(", ")}
+                </small>
+                {"editing" in preset && (
+                  <small>
+                    Image editing: {preset.editing ? "Configured" : "Off"}
+                  </small>
+                )}
+              </div>
+            ) : (
+              <span>
+                {
+                  {
+                    disabled: "Disabled",
+                    invalid_switch: "Disabled (invalid switch)",
+                    missing_key: "Missing provider key",
+                    missing_model: "Model not set",
+                    invalid_preset: "Invalid preset",
+                  }[preset.state]
+                }
+              </span>
+            )}
+          </div>
+        );
+      })}
+    </section>
+  );
+}
+
 function Overview({ health, inspect }: { health: Health; inspect: Inspect }) {
   const {
     infrastructure: infra,
@@ -341,6 +404,7 @@ function Overview({ health, inspect }: { health: Health; inspect: Inspect }) {
             </div>
           ))}
         </section>
+        {infra.mediaPresets && <MediaPresets presets={infra.mediaPresets} />}
         {infra.youtubeDispatch && (
           <section
             className={"panel " + styles.box}

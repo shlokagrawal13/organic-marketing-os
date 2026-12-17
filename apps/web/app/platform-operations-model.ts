@@ -139,6 +139,31 @@ const providerState = z.enum([
   "invalid",
   "incomplete",
 ]);
+const inactiveMediaPreset = z.strictObject({
+  state: z.enum([
+    "disabled",
+    "invalid_switch",
+    "missing_key",
+    "missing_model",
+    "invalid_preset",
+  ]),
+});
+const activeMediaPreset = z.strictObject({
+  state: z.literal("configured"),
+  plans: z
+    .array(z.enum(["free", "starter", "growth", "self_hosted"]))
+    .min(1)
+    .max(4),
+});
+const mediaPreset = z.union([inactiveMediaPreset, activeMediaPreset]);
+export const mediaPresetsSchema = z.strictObject({
+  image: z.union([
+    inactiveMediaPreset,
+    activeMediaPreset.extend({ editing: z.boolean() }),
+  ]),
+  video: mediaPreset,
+  voice: mediaPreset,
+});
 export const healthSchema = z.object({
   queueAge: queueAgeReport.optional(),
   readOnly: z.literal(true),
@@ -149,6 +174,7 @@ export const healthSchema = z.object({
     databaseReady: z.boolean(),
     redisReady: z.boolean(),
     workers: z.object({ ai: heartbeat, render: heartbeat, media: heartbeat }),
+    mediaPresets: mediaPresetsSchema.optional(),
     youtubeDispatch: z
       .strictObject({
         manual: z.enum(["enabled", "disabled", "invalid", "review_required"]),

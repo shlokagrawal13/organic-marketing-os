@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   mediaConfiguration,
+  mediaPresetAvailability,
   mediaConfigurationSchema,
   validateMediaPreset,
   boundedResponse,
@@ -394,6 +395,59 @@ test("voice options are bounded and sent in the saved provider request", async (
     );
   } finally {
     globalThis.fetch = originalFetch;
+    process.env = previous;
+  }
+});
+
+test("media availability separates disabled, incomplete and invalid presets without returning configuration secrets", () => {
+  const previous = process.env;
+  try {
+    process.env = { NODE_ENV: "test" };
+    assert.equal(mediaPresetAvailability().image.state, "disabled");
+    process.env.MEDIA_GENERATION_ENABLED = "TRUE";
+    assert.equal(mediaPresetAvailability().video.state, "invalid_switch");
+    process.env.MEDIA_GENERATION_ENABLED = "true";
+    process.env.OPENAI_MEDIA_API_KEY = "  ";
+    assert.equal(mediaPresetAvailability().voice.state, "missing_key");
+    assert.equal(mediaConfiguration("voice"), null);
+    Object.assign(process.env, {
+      OPENAI_MEDIA_API_KEY: "private-key",
+      MEDIA_IMAGE_MODEL: "gpt-image-test",
+      MEDIA_IMAGE_CREDITS: "2",
+      MEDIA_IMAGE_ESTIMATE_USD: "0.11",
+      MEDIA_IMAGE_PLANS: "starter,growth",
+      MEDIA_VOICE_MODEL: " ",
+      MEDIA_VIDEO_MODEL: "private-model",
+      MEDIA_VIDEO_CREDITS: "0",
+      MEDIA_VIDEO_ESTIMATE_USD: "1",
+    });
+    assert.deepEqual(mediaPresetAvailability(), {
+      image: {
+        state: "configured",
+        plans: ["starter", "growth"],
+        editing: false,
+      },
+      video: { state: "invalid_preset" },
+      voice: { state: "missing_model" },
+    });
+    process.env.MEDIA_IMAGE_EDIT_CREDITS = "3";
+    assert.equal(mediaPresetAvailability().image.state, "invalid_preset");
+    process.env.MEDIA_IMAGE_EDIT_ESTIMATE_USD = "0.12";
+    assert.deepEqual(mediaPresetAvailability().image, {
+      state: "configured",
+      plans: ["starter", "growth"],
+      editing: true,
+    });
+    process.env.MEDIA_IMAGE_PLANS = "unknown";
+    assert.equal(mediaPresetAvailability().image.state, "invalid_preset");
+    process.env.MEDIA_IMAGE_PLANS = "free";
+    process.env.OPENAI_MEDIA_BASE_URL = "https://untrusted.example/v1";
+    assert.equal(mediaPresetAvailability().image.state, "invalid_preset");
+    assert.doesNotMatch(
+      JSON.stringify(mediaPresetAvailability()),
+      /private|untrusted|gpt-image/,
+    );
+  } finally {
     process.env = previous;
   }
 });

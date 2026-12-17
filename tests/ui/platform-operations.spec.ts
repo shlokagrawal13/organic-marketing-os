@@ -2385,3 +2385,55 @@ suite(
     await expect(card).not.toContainText("Policy review required");
   },
 );
+
+suite(
+  "media generation settings show plan limits, isolate invalid presets and clear on access loss",
+  async ({ page, fixture }) => {
+    await signIn(page, fixture.session);
+    await button(page, navName).click();
+    const card = page.getByRole("region", {
+      name: "Media generation settings",
+    });
+    await expect(card.getByText("Configured", { exact: true })).toHaveCount(3);
+    await expect(card.getByText("Image editing: Configured")).toBeVisible();
+    await expect(card.getByRole("button")).toHaveCount(0);
+    await page.route(
+      "**/api/platform/operations/health**",
+      async (route) => {
+        const response = await route.fetch();
+        const json = await response.json();
+        json.infrastructure.mediaPresets = {
+          image: {
+            state: "configured",
+            plans: ["starter", "growth"],
+            editing: false,
+          },
+          video: { state: "invalid_preset" },
+          voice: { state: "missing_model" },
+        };
+        await route.fulfill({ response, json });
+      },
+      { times: 1 },
+    );
+    await button(page, "Refresh").click();
+    await expect(
+      card.getByText("Plans: Starter, Growth", { exact: true }),
+    ).toBeVisible();
+    await expect(card).toContainText("Image editing: Off");
+    await expect(card).toContainText("Invalid preset");
+    await expect(card).toContainText("Model not set");
+    await page.setViewportSize({ width: 320, height: 800 });
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(320);
+    await db.user.update({
+      where: { id: platformId },
+      data: { verifiedAt: null },
+    });
+    await button(page, "Refresh").click();
+    await expect(page.getByRole("main").getByRole("alert")).toContainText(
+      "Platform access is unavailable",
+    );
+    await expect(card).toHaveCount(0);
+  },
+);

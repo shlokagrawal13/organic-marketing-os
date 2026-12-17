@@ -1,3 +1,4 @@
+import { mediaPresetAvailability } from "../../../packages/core/openai-media";
 import { youtubeDispatchControls } from "../../../packages/core/youtube-dispatch-controls";
 import {
   Controller,
@@ -377,6 +378,7 @@ export class PlatformOperationsService {
         },
         configuredAiProviders: configuredProviders,
         textProviderAvailability: textProviderAvailability(),
+        mediaPresets: mediaPresetAvailability(),
         youtubeDispatch: youtubeDispatchControls(process.env, new Date(nowMs)),
       },
       queues: {

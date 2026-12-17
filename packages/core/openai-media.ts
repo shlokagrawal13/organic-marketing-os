@@ -63,12 +63,12 @@ export function mediaConfiguration(
 ): MediaConfiguration | null {
   if (
     process.env.MEDIA_GENERATION_ENABLED !== "true" ||
-    !process.env.OPENAI_MEDIA_API_KEY
+    !process.env.OPENAI_MEDIA_API_KEY?.trim()
   )
     return null;
   const prefix = `MEDIA_${kind.toUpperCase()}`;
   const model = process.env[`${prefix}_MODEL`];
-  if (!model) return null;
+  if (!model?.trim()) return null;
   const baseUrl =
     process.env.OPENAI_MEDIA_BASE_URL || "https://api.openai.com/v1";
   assertMediaOrigin(baseUrl);
@@ -95,6 +95,34 @@ export function mediaConfiguration(
   if (config.imageEdit && !imageEditModelSupported(config.model))
     throw new Error("Configured image model does not support image editing.");
   return config;
+}
+// Reuse the live preset validator, but keep models, keys, origins, prices and
+// validation errors out of platform health. One invalid kind must not hide others.
+export function mediaPresetAvailability() {
+  const enabled = process.env.MEDIA_GENERATION_ENABLED;
+  function inspect(kind: GenerationRequest["kind"]) {
+    if (enabled === undefined || enabled === "false")
+      return { state: "disabled" } as const;
+    if (enabled !== "true") return { state: "invalid_switch" } as const;
+    if (!process.env.OPENAI_MEDIA_API_KEY?.trim())
+      return { state: "missing_key" } as const;
+    try {
+      const config = mediaConfiguration(kind);
+      if (!config) return { state: "missing_model" } as const;
+      return {
+        state: "configured",
+        plans: config.allowedPlans,
+        ...(kind === "image" ? { editing: Boolean(config.imageEdit) } : {}),
+      } as const;
+    } catch {
+      return { state: "invalid_preset" } as const;
+    }
+  }
+  return {
+    image: inspect("image"),
+    video: inspect("video"),
+    voice: inspect("voice"),
+  };
 }
 function assertMediaOrigin(baseUrl: string) {
   const official = baseUrl === "https://api.openai.com/v1";

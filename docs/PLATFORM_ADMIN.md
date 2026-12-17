@@ -241,3 +241,9 @@ Drain work before changing production configuration. Apply the same configuratio
 The read-only Platform Overview displays API settings for manual uploads, scheduling and existing upload status checks. Only the exact value true enables a switch. YOUTUBE_LIVE_DISPATCH_ENABLED permits status checks on existing unknown uploads. New uploads additionally require current platform policy maintenance. Scheduling also needs YOUTUBE_SCHEDULED_DISPATCH_ENABLED. Malformed switches fail closed. Refresh to see current policy eligibility.
 
 These indicators do not verify scheduler configuration, credentials or live connectivity. Workspace roles, current approvals, revision checks, connection state and duplicate protection still apply. The report makes no provider calls and cannot start an upload. Policy timestamps, fingerprints and environment values are omitted.
+
+## Media generation settings
+
+The read-only Platform Overview checks image, video and voice independently using the same configuration validator as generation. Each valid kind lists its allowed plans. Image editing requires a supported image model and separate valid pricing. An incomplete edit price invalidates the image preset. A malformed switch, missing key, missing model or rejected preset does not expose raw values or exception details. Whitespace-only keys and model names are treated as missing.
+
+The report makes no paid calls. Configured means that the API accepts the preset. Workspace plan and role checks, rights confirmation, storage, worker readiness, credits and provider connectivity still matter.
