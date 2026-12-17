@@ -6,14 +6,319 @@ import {
   CONTENT_CALENDAR_STATUSES,
   contentCalendarQuerySchema,
   findForbiddenContentCalendarFields,
+  matchesContentCalendarFilters,
   resolveContentCalendarWindow,
+  summarizeCalendarPublicationState,
   summarizeContentCalendarReadiness,
+  type ContentCalendarScheduleEvidence,
   type ContentCalendarStatus,
 } from "../../../packages/core/content-calendar";
 import { currentClaimPolicy } from "./claim-reviews";
 import { Db, parse } from "./common";
 
 const ACTIVE_SCHEDULE_STATUSES = new Set(["SCHEDULED", "CLAIMED"]);
+const SCHEDULED_SUMMARY_STATUSES = new Set([
+  "SCHEDULED",
+  "CLAIMED",
+  "CONFIRMED",
+]);
+const FILTER_SCAN_CHUNK_SIZE = 100;
+
+function contentCalendarRowSelect(organizationId: string) {
+  return {
+    id: true,
+    campaignId: true,
+    campaign: { select: { name: true } },
+    title: true,
+    platform: true,
+    format: true,
+    hook: true,
+    body: true,
+    cta: true,
+    scenes: true,
+    status: true,
+    revision: true,
+    plannedAt: true,
+    approvedAt: true,
+    createdAt: true,
+    updatedAt: true,
+    claimReviews: {
+      where: { organizationId },
+      select: { contentRevision: true },
+    },
+    renders: {
+      where: { organizationId },
+      select: {
+        contentRevision: true,
+        status: true,
+        approvedAt: true,
+      },
+    },
+    publicationIntents: {
+      where: { organizationId },
+      select: {
+        contentRevision: true,
+        status: true,
+        attempt: {
+          select: {
+            organizationId: true,
+            contentId: true,
+            contentRevision: true,
+            status: true,
+            completedAt: true,
+          },
+        },
+        schedule: {
+          select: {
+            organizationId: true,
+            dueAt: true,
+            status: true,
+            completedAt: true,
+          },
+        },
+      },
+    },
+  } as const;
+}
+
+type CalendarDbRow = {
+  id: string;
+  campaignId: string | null;
+  campaign: { name: string } | null;
+  title: string;
+  platform: string;
+  format: string;
+  hook: string;
+  body: string;
+  cta: string;
+  scenes: unknown;
+  status: ContentCalendarStatus;
+  revision: number;
+  plannedAt: Date | null;
+  approvedAt: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
+  claimReviews: Array<{ contentRevision: number }>;
+  renders: Array<{
+    contentRevision: number;
+    status: string;
+    approvedAt: Date | null;
+  }>;
+  publicationIntents: Array<{
+    contentRevision: number;
+    status: string;
+    attempt: {
+      organizationId: string;
+      contentId: string;
+      contentRevision: number;
+      status: string;
+      completedAt: Date | null;
+    } | null;
+    schedule: {
+      organizationId: string;
+      dueAt: Date;
+      status: string;
+      completedAt: Date | null;
+    } | null;
+  }>;
+};
+
+async function projectCalendarRow(
+  db: Db,
+  organizationId: string,
+  row: CalendarDbRow,
+  window: { startAt: Date; endAt: Date },
+  now: Date,
+) {
+  const parsedDraft = draftSchema.strip().safeParse(row);
+  const structuralChecksPassed = parsedDraft.success
+    ? checkContent(parsedDraft.data).passed
+    : false;
+  const claimPolicy = parsedDraft.success
+    ? await currentClaimPolicy(db, organizationId, row, now)
+    : { claims: [], complete: false };
+  const hasClaimReviewRow = row.claimReviews.some(
+    (review) => review.contentRevision === row.revision,
+  );
+  const hasApprovedRenderForRevision = row.renders.some(
+    (render) =>
+      render.contentRevision === row.revision &&
+      render.status === "SUCCEEDED" &&
+      render.approvedAt !== null,
+  );
+
+  const intents = row.publicationIntents.map((intent) => {
+    const attempt = intent.attempt;
+    return attempt &&
+      (attempt.organizationId !== organizationId ||
+        attempt.contentId !== row.id ||
+        attempt.contentRevision !== intent.contentRevision)
+      ? { ...intent, attempt: null }
+      : intent;
+  });
+  const currentIntents = intents.filter(
+    (intent) => intent.contentRevision === row.revision,
+  );
+  const hasPreparedIntent = currentIntents.some(
+    (intent) => intent.status === "PREPARED",
+  );
+  const schedules = currentIntents
+    .map((intent) => ({
+      schedule: intent.schedule,
+      attempt: intent.attempt,
+    }))
+    .filter(
+      (
+        entry,
+      ): entry is {
+        schedule: NonNullable<
+          CalendarDbRow["publicationIntents"][number]["schedule"]
+        >;
+        attempt: CalendarDbRow["publicationIntents"][number]["attempt"];
+      } => entry.schedule?.organizationId === organizationId,
+    );
+
+  const activeSchedules = schedules.filter(({ schedule }) =>
+    ACTIVE_SCHEDULE_STATUSES.has(schedule.status),
+  );
+  const confirmedScheduleCount = schedules.filter(
+    ({ schedule }) => schedule.status === "CONFIRMED",
+  ).length;
+  const currentWindowSchedules = schedules
+    .filter(
+      ({ schedule }) =>
+        schedule.dueAt >= window.startAt &&
+        schedule.dueAt <= window.endAt &&
+        (ACTIVE_SCHEDULE_STATUSES.has(schedule.status) ||
+          schedule.status === "CONFIRMED" ||
+          schedule.status === "NEEDS_REVIEW"),
+    )
+    .sort((a, b) => a.schedule.dueAt.getTime() - b.schedule.dueAt.getTime());
+
+  const earliestWindowSchedule = currentWindowSchedules[0];
+  const currentAttempt = earliestWindowSchedule
+    ? earliestWindowSchedule.attempt
+    : (currentIntents
+        .map((intent) => intent.attempt)
+        .filter(
+          (attempt): attempt is NonNullable<typeof attempt> => attempt !== null,
+        )
+        .sort((a, b) => {
+          const ta = a.completedAt ? a.completedAt.getTime() : 0;
+          const tb = b.completedAt ? b.completedAt.getTime() : 0;
+          return tb - ta;
+        })[0] ?? null);
+  const currentAttemptStatus = currentAttempt?.status ?? null;
+  const currentAttemptCompletedAt =
+    currentAttempt?.completedAt?.toISOString() ?? null;
+
+  const currentSchedules: ContentCalendarScheduleEvidence[] =
+    currentWindowSchedules.slice(0, 10).map(({ schedule, attempt }) => ({
+      contentRevision: row.revision,
+      dueAt: schedule.dueAt.toISOString(),
+      scheduleStatus: schedule.status,
+      attemptStatus: attempt?.status ?? null,
+      attemptCompletedAt: attempt?.completedAt
+        ? attempt.completedAt.toISOString()
+        : null,
+      matchesWindow: true,
+      evidenceScope: "CURRENT_REVISION" as const,
+    }));
+
+  const historicalSchedules: ContentCalendarScheduleEvidence[] = intents
+    .filter(
+      (intent) =>
+        intent.contentRevision !== row.revision &&
+        intent.schedule?.organizationId === organizationId,
+    )
+    .map((intent) => {
+      const sched = intent.schedule!;
+      return {
+        contentRevision: intent.contentRevision,
+        dueAt: sched.dueAt.toISOString(),
+        scheduleStatus: sched.status,
+        attemptStatus: intent.attempt?.status ?? null,
+        attemptCompletedAt: intent.attempt?.completedAt
+          ? intent.attempt.completedAt.toISOString()
+          : null,
+        matchesWindow:
+          sched.dueAt >= window.startAt && sched.dueAt <= window.endAt,
+        evidenceScope: "HISTORICAL_REVISION" as const,
+      };
+    })
+    .sort((a, b) => {
+      if (b.contentRevision !== a.contentRevision) {
+        return b.contentRevision - a.contentRevision;
+      }
+      return Date.parse(b.dueAt) - Date.parse(a.dueAt);
+    })
+    .slice(0, 10);
+
+  const countsAsScheduledInWindow = schedules.some(
+    ({ schedule }) =>
+      schedule.dueAt >= window.startAt &&
+      schedule.dueAt <= window.endAt &&
+      SCHEDULED_SUMMARY_STATUSES.has(schedule.status),
+  );
+
+  const readiness = summarizeContentCalendarReadiness({
+    status: row.status,
+    structuralChecksPassed,
+    detectedClaimCount: claimPolicy.claims.length,
+    claimReviewComplete: claimPolicy.complete,
+    hasClaimReviewRow,
+    hasPreparedIntent,
+    activeScheduleCount: activeSchedules.length,
+    confirmedScheduleCount,
+  });
+
+  const publicationEvidence = summarizeCalendarPublicationState({
+    revision: row.revision,
+    scheduledFor: earliestWindowSchedule
+      ? earliestWindowSchedule.schedule.dueAt.toISOString()
+      : null,
+    scheduleStatus: earliestWindowSchedule
+      ? earliestWindowSchedule.schedule.status
+      : null,
+    currentAttemptStatus,
+    historicalSchedules,
+  });
+
+  const item = {
+    id: row.id,
+    title: row.title,
+    platform: row.platform,
+    format: row.format,
+    status: row.status,
+    revision: row.revision,
+    campaignId: row.campaignId,
+    campaignName: row.campaign?.name ?? null,
+    plannedAt: row.plannedAt ? row.plannedAt.toISOString() : null,
+    scheduledFor: earliestWindowSchedule
+      ? earliestWindowSchedule.schedule.dueAt.toISOString()
+      : null,
+    scheduleStatus: earliestWindowSchedule
+      ? earliestWindowSchedule.schedule.status
+      : null,
+    currentAttemptStatus,
+    currentAttemptCompletedAt,
+    publicationEvidence,
+    currentScheduleCount: currentWindowSchedules.length,
+    currentSchedules,
+    hasHistoricalSchedules: historicalSchedules.length > 0,
+    historicalSchedules,
+    approvedAt: row.approvedAt ? row.approvedAt.toISOString() : null,
+    structuralChecksPassed,
+    detectedClaimCount: claimPolicy.claims.length,
+    hasApprovedRenderForRevision,
+    hasPreparedIntent,
+    ...readiness,
+    createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
+  };
+
+  return { item, countsAsScheduledInWindow };
+}
 
 export async function queryWorkspaceContentCalendar(
   db: Db,
@@ -39,11 +344,12 @@ export async function queryWorkspaceContentCalendar(
     dueAt: { gte: window.startAt, lte: window.endAt },
   };
 
-  const where = {
+  const where: Prisma.ContentItemWhereInput = {
     organizationId,
     ...(query.campaignId ? { campaignId: query.campaignId } : {}),
     ...(query.status ? { status: query.status } : {}),
     ...(query.platform ? { platform: query.platform } : {}),
+    ...(query.format ? { format: query.format } : {}),
     OR: [
       { plannedAt: { gte: window.startAt, lte: window.endAt } },
       {
@@ -57,199 +363,191 @@ export async function queryWorkspaceContentCalendar(
     ],
   };
 
-  const cursorValid = query.cursor
-    ? Boolean(
-        await db.contentItem.findFirst({
-          where: { id: query.cursor, ...where },
-          select: { id: true },
-        }),
-      )
-    : true;
+  const requiresEvaluationBeforePagination = Boolean(
+    query.approval || query.readiness,
+  );
 
-  const [totalInWindow, [scheduled], statusGroups, rows] = await Promise.all([
-    db.contentItem.count({ where }),
-    // Historical schedules keep an item discoverable, but only the current
-    // revision counts as scheduled. Compare across tables before pagination.
-    db.$queryRaw<{ count: number }[]>(Prisma.sql`
-        SELECT COUNT(DISTINCT c.id)::int AS count
-        FROM "ContentItem" c
-        JOIN "PublicationIntent" i ON i."contentId" = c.id
-          AND i."organizationId" = c."organizationId" AND i."contentRevision" = c.revision
-        JOIN "PublicationSchedule" s ON s."intentId" = i.id
-          AND s."organizationId" = c."organizationId"
-        WHERE c."organizationId" = ${organizationId}
-          AND s."dueAt" BETWEEN ${window.startAt} AND ${window.endAt}
-          AND s.status IN ('SCHEDULED', 'CLAIMED', 'CONFIRMED')
-          ${query.campaignId ? Prisma.sql`AND c."campaignId" = ${query.campaignId}` : Prisma.empty}
-          ${query.status ? Prisma.sql`AND c.status = ${query.status}::"ContentStatus"` : Prisma.empty}
-          ${query.platform ? Prisma.sql`AND c.platform = ${query.platform}` : Prisma.empty}
-      `),
-    db.contentItem.groupBy({
-      by: ["status"],
-      where,
-      _count: { _all: true },
-    }),
-    cursorValid
-      ? db.contentItem.findMany({
-          where,
-          ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
-          take: query.take + 1,
-          orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
-          select: {
-            id: true,
-            campaignId: true,
-            campaign: { select: { name: true } },
-            title: true,
-            platform: true,
-            format: true,
-            hook: true,
-            body: true,
-            cta: true,
-            scenes: true,
-            status: true,
-            revision: true,
-            plannedAt: true,
-            approvedAt: true,
-            createdAt: true,
-            updatedAt: true,
-            claimReviews: {
-              select: { contentRevision: true },
-            },
-            renders: {
-              where: { organizationId },
-              select: {
-                contentRevision: true,
-                status: true,
-                approvedAt: true,
-              },
-            },
-            publicationIntents: {
-              where: { organizationId },
-              select: {
-                contentRevision: true,
-                status: true,
-                schedule: {
-                  select: {
-                    organizationId: true,
-                    dueAt: true,
-                    status: true,
-                  },
-                },
-              },
-            },
-          },
-        })
-      : Promise.resolve([]),
-  ]);
+  if (!requiresEvaluationBeforePagination) {
+    const cursorValid = query.cursor
+      ? Boolean(
+          await db.contentItem.findFirst({
+            where: { id: query.cursor, ...where },
+            select: { id: true },
+          }),
+        )
+      : true;
 
+    const [totalInWindow, [scheduled], statusGroups, rows] = await Promise.all([
+      db.contentItem.count({ where }),
+      // Historical schedules keep an item discoverable, but only the current
+      // revision counts as scheduled. Compare across tables before pagination.
+      db.$queryRaw<{ count: number }[]>(Prisma.sql`
+          SELECT COUNT(DISTINCT c.id)::int AS count
+          FROM "ContentItem" c
+          JOIN "PublicationIntent" i ON i."contentId" = c.id
+            AND i."organizationId" = c."organizationId" AND i."contentRevision" = c.revision
+          JOIN "PublicationSchedule" s ON s."intentId" = i.id
+            AND s."organizationId" = c."organizationId"
+          WHERE c."organizationId" = ${organizationId}
+            AND s."dueAt" BETWEEN ${window.startAt} AND ${window.endAt}
+            AND s.status IN ('SCHEDULED', 'CLAIMED', 'CONFIRMED')
+            ${query.campaignId ? Prisma.sql`AND c."campaignId" = ${query.campaignId}` : Prisma.empty}
+            ${query.status ? Prisma.sql`AND c.status = ${query.status}::"ContentStatus"` : Prisma.empty}
+            ${query.platform ? Prisma.sql`AND c.platform = ${query.platform}` : Prisma.empty}
+            ${query.format ? Prisma.sql`AND c.format = ${query.format}` : Prisma.empty}
+        `),
+      db.contentItem.groupBy({
+        by: ["status"],
+        where,
+        _count: { _all: true },
+      }),
+      cursorValid
+        ? db.contentItem.findMany({
+            where,
+            ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
+            take: query.take + 1,
+            orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
+            select: contentCalendarRowSelect(organizationId),
+          })
+        : Promise.resolve([]),
+    ]);
+
+    const byStatus = Object.fromEntries(
+      CONTENT_CALENDAR_STATUSES.map((status) => [status, 0]),
+    ) as Record<ContentCalendarStatus, number>;
+    for (const group of statusGroups) {
+      byStatus[group.status as ContentCalendarStatus] = group._count._all;
+    }
+
+    const hasMore = rows.length > query.take;
+    const pageRows = hasMore ? rows.slice(0, query.take) : rows;
+    const nextCursor = hasMore ? pageRows[pageRows.length - 1]!.id : null;
+
+    const projected = await Promise.all(
+      pageRows.map((row) =>
+        projectCalendarRow(
+          db,
+          organizationId,
+          row as unknown as CalendarDbRow,
+          window,
+          now,
+        ),
+      ),
+    );
+
+    const response = {
+      readOnly: true as const,
+      window: { startDate: window.startDate, endDate: window.endDate },
+      summary: {
+        totalInWindow,
+        scheduledInWindowCount: scheduled.count,
+        byStatus,
+      },
+      take: query.take,
+      nextCursor,
+      items: projected.map((entry) => entry.item),
+    };
+
+    if (findForbiddenContentCalendarFields(response).length > 0) {
+      throw new Error(
+        "Calendar projection unexpectedly included sensitive fields.",
+      );
+    }
+
+    return response;
+  }
+
+  // Evaluate approval and readiness filters across all coarse window matches
+  // before slicing the requested keyset page so summary totals stay exact.
+  const coarseWhere: Prisma.ContentItemWhereInput = {
+    ...where,
+    ...(query.approval === "APPROVED" && !query.status
+      ? { status: "APPROVED" }
+      : query.approval === "AWAITING_APPROVAL" && !query.status
+        ? { status: { in: ["DRAFT", "REVIEW"] } }
+        : {}),
+  };
+
+  const seenIds = new Set<string>();
   const byStatus = Object.fromEntries(
     CONTENT_CALENDAR_STATUSES.map((status) => [status, 0]),
   ) as Record<ContentCalendarStatus, number>;
-  for (const group of statusGroups) {
-    byStatus[group.status as ContentCalendarStatus] = group._count._all;
+  let scheduledInWindowCount = 0;
+  let approvalReadyInWindowCount = 0;
+  let publishReadyInWindowCount = 0;
+
+  // Count every match, but only retain projections for the requested page.
+  let totalInWindow = 0;
+  let afterCursor = !query.cursor;
+  let hasMore = false;
+  const pagedEntries: Array<Awaited<ReturnType<typeof projectCalendarRow>>> =
+    [];
+  let scanCursor: string | undefined;
+
+  while (true) {
+    const chunk = await db.contentItem.findMany({
+      where: coarseWhere,
+      ...(scanCursor ? { cursor: { id: scanCursor }, skip: 1 } : {}),
+      take: FILTER_SCAN_CHUNK_SIZE,
+      orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
+      select: contentCalendarRowSelect(organizationId),
+    });
+
+    if (chunk.length === 0) break;
+
+    const projectedChunk = await Promise.all(
+      chunk.map((row) =>
+        projectCalendarRow(
+          db,
+          organizationId,
+          row as unknown as CalendarDbRow,
+          window,
+          now,
+        ),
+      ),
+    );
+
+    for (const entry of projectedChunk) {
+      if (seenIds.has(entry.item.id)) continue;
+      seenIds.add(entry.item.id);
+      if (matchesContentCalendarFilters(entry.item, query)) {
+        totalInWindow++;
+        byStatus[entry.item.status as ContentCalendarStatus]++;
+        if (entry.countsAsScheduledInWindow) scheduledInWindowCount++;
+        if (entry.item.approvalReady) approvalReadyInWindowCount++;
+        if (entry.item.publishReady) publishReadyInWindowCount++;
+        if (!afterCursor) {
+          afterCursor = entry.item.id === query.cursor;
+        } else if (pagedEntries.length < query.take) {
+          pagedEntries.push(entry);
+        } else {
+          hasMore = true;
+        }
+      }
+    }
+
+    if (chunk.length < FILTER_SCAN_CHUNK_SIZE) break;
+    scanCursor = chunk[chunk.length - 1]!.id;
   }
 
-  const hasMore = rows.length > query.take;
-  const pageRows = hasMore ? rows.slice(0, query.take) : rows;
-  const nextCursor = hasMore ? pageRows[pageRows.length - 1]!.id : null;
-
-  const items = await Promise.all(
-    pageRows.map(async (row) => {
-      const parsedDraft = draftSchema.strip().safeParse(row);
-      const structuralChecksPassed = parsedDraft.success
-        ? checkContent(parsedDraft.data).passed
-        : false;
-      const claimPolicy = parsedDraft.success
-        ? await currentClaimPolicy(db, organizationId, row, now)
-        : { claims: [], complete: false };
-      const hasClaimReviewRow = row.claimReviews.some(
-        (review) => review.contentRevision === row.revision,
-      );
-      const hasApprovedRenderForRevision = row.renders.some(
-        (render) =>
-          render.contentRevision === row.revision &&
-          render.status === "SUCCEEDED" &&
-          render.approvedAt !== null,
-      );
-      const currentIntents = row.publicationIntents.filter(
-        (intent) => intent.contentRevision === row.revision,
-      );
-      const hasPreparedIntent = currentIntents.some(
-        (intent) => intent.status === "PREPARED",
-      );
-      const schedules = currentIntents
-        .map((intent) => intent.schedule)
-        .filter(
-          (schedule): schedule is NonNullable<typeof schedule> =>
-            schedule?.organizationId === organizationId,
-        );
-      const activeSchedules = schedules.filter((s) =>
-        ACTIVE_SCHEDULE_STATUSES.has(s.status),
-      );
-      const confirmedScheduleCount = schedules.filter(
-        (s) => s.status === "CONFIRMED",
-      ).length;
-      const earliestWindowSchedule = schedules
-        .filter(
-          (s) =>
-            s.dueAt >= window.startAt &&
-            s.dueAt <= window.endAt &&
-            (ACTIVE_SCHEDULE_STATUSES.has(s.status) ||
-              s.status === "CONFIRMED" ||
-              s.status === "NEEDS_REVIEW"),
-        )
-        .sort((a, b) => a.dueAt.getTime() - b.dueAt.getTime())[0];
-
-      const readiness = summarizeContentCalendarReadiness({
-        status: row.status,
-        structuralChecksPassed,
-        detectedClaimCount: claimPolicy.claims.length,
-        claimReviewComplete: claimPolicy.complete,
-        hasClaimReviewRow,
-        hasPreparedIntent,
-        activeScheduleCount: activeSchedules.length,
-        confirmedScheduleCount,
-      });
-
-      return {
-        id: row.id,
-        title: row.title,
-        platform: row.platform,
-        format: row.format,
-        status: row.status,
-        revision: row.revision,
-        campaignId: row.campaignId,
-        campaignName: row.campaign?.name ?? null,
-        plannedAt: row.plannedAt ? row.plannedAt.toISOString() : null,
-        scheduledFor: earliestWindowSchedule
-          ? earliestWindowSchedule.dueAt.toISOString()
-          : null,
-        scheduleStatus: earliestWindowSchedule
-          ? earliestWindowSchedule.status
-          : null,
-        approvedAt: row.approvedAt ? row.approvedAt.toISOString() : null,
-        structuralChecksPassed,
-        detectedClaimCount: claimPolicy.claims.length,
-        hasApprovedRenderForRevision,
-        hasPreparedIntent,
-        ...readiness,
-        createdAt: row.createdAt.toISOString(),
-        updatedAt: row.updatedAt.toISOString(),
-      };
-    }),
-  );
+  const nextCursor =
+    hasMore && pagedEntries.length > 0
+      ? pagedEntries[pagedEntries.length - 1]!.item.id
+      : null;
 
   const response = {
     readOnly: true as const,
     window: { startDate: window.startDate, endDate: window.endDate },
     summary: {
       totalInWindow,
-      scheduledInWindowCount: scheduled.count,
+      scheduledInWindowCount,
+      approvalReadyInWindowCount,
+      publishReadyInWindowCount,
       byStatus,
     },
     take: query.take,
     nextCursor,
-    items,
+    items: pagedEntries.map((entry) => entry.item),
   };
 
   if (findForbiddenContentCalendarFields(response).length > 0) {

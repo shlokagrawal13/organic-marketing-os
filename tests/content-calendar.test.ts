@@ -8,13 +8,16 @@ import { NotFoundException } from "@nestjs/common";
 import { fileURLToPath } from "node:url";
 import { applicationMigrations } from "../scripts/application-pitr-fixture.mjs";
 import {
+  CONTENT_CALENDAR_FORMATS,
   CONTENT_CALENDAR_PLATFORMS,
   DEFAULT_CONTENT_CALENDAR_TAKE,
   MAX_CONTENT_CALENDAR_TAKE,
   MAX_CONTENT_CALENDAR_WINDOW_DAYS,
   contentCalendarQuerySchema,
   findForbiddenContentCalendarFields,
+  matchesContentCalendarFilters,
   resolveContentCalendarWindow,
+  summarizeCalendarPublicationState,
   summarizeContentCalendarReadiness,
 } from "../packages/core/content-calendar";
 import { claimPolicyForContent } from "../apps/api/src/claim-reviews";
@@ -37,12 +40,18 @@ describe("CONTENT-01A Workspace Content Calendar - Unit & DB Contracts", () => {
       campaignId: "00000000-0000-4000-8000-000000000001",
       status: "APPROVED",
       platform: CONTENT_CALENDAR_PLATFORMS[2],
+      format: CONTENT_CALENDAR_FORMATS[3],
+      approval: "AWAITING_APPROVAL",
+      readiness: "PUBLISH_READY",
       cursor: "00000000-0000-4000-8000-000000000002",
       take: String(MAX_CONTENT_CALENDAR_TAKE),
     });
     assert.equal(parsed.take, MAX_CONTENT_CALENDAR_TAKE);
     assert.equal(parsed.status, "APPROVED");
     assert.equal(parsed.platform, "YouTube");
+    assert.equal(parsed.format, "Video");
+    assert.equal(parsed.approval, "AWAITING_APPROVAL");
+    assert.equal(parsed.readiness, "PUBLISH_READY");
 
     const invalidInputs = [
       { startDate: "2026-12-01" },
@@ -66,6 +75,9 @@ describe("CONTENT-01A Workspace Content Calendar - Unit & DB Contracts", () => {
       { cursor: "bad-cursor" },
       { status: "PUBLISHED" },
       { platform: "Mastodon" },
+      { format: "Audio" },
+      { approval: "FORCE_APPROVED" },
+      { readiness: "LIVE" },
       { take: "0" },
       { take: "-5" },
       { take: String(MAX_CONTENT_CALENDAR_TAKE + 1) },
@@ -195,6 +207,37 @@ describe("CONTENT-01A Workspace Content Calendar - Unit & DB Contracts", () => {
         ],
       }),
       ["items[0].nested.body", "items[0].nested.requestHash"],
+    );
+
+    assert.equal(
+      matchesContentCalendarFilters(
+        {
+          format: "Video",
+          status: "REVIEW",
+          approvalReady: true,
+          publishReady: false,
+        },
+        {
+          format: "Video",
+          approval: "AWAITING_APPROVAL",
+          readiness: "BLOCKED",
+        },
+      ),
+      true,
+    );
+    assert.equal(
+      matchesContentCalendarFilters(
+        {
+          format: "Video",
+          status: "APPROVED",
+          approvalReady: true,
+          publishReady: true,
+        },
+        {
+          approval: "AWAITING_APPROVAL",
+        },
+      ),
+      false,
     );
   });
 
@@ -627,6 +670,686 @@ describe("CONTENT-01A Workspace Content Calendar - Unit & DB Contracts", () => {
         revisedRow.blockingReasons.includes("NO_ACTIVE_SCHEDULE"),
         true,
       );
+    });
+
+    test("CONTENT-01D pre-pagination format, approval, and readiness filters compute exact totals before slicing and preserve duplicate-schedule deduplication", async () => {
+      const now = new Date("2026-12-10T12:00:00.000Z");
+      const windowStart = "2026-12-01T00:00:00.000Z";
+      const windowEnd = "2026-12-31T23:59:59.000Z";
+
+      const owner = await prisma.user.create({
+        data: {
+          name: "Filter Owner",
+          email: `cal-filter-${randomUUID().slice(0, 6)}@example.test`,
+          passwordHash: "scrypt:test:filter",
+          verifiedAt: now,
+        },
+      });
+      const org = await prisma.organization.create({
+        data: { name: "Calendar Filter Workspace" },
+      });
+      const conn = await prisma.socialConnection.create({
+        data: {
+          organizationId: org.id,
+          provider: "YOUTUBE",
+          externalAccountId: `UC_filter_${randomUUID().slice(0, 8)}`,
+          accountLabel: "Filter YT",
+          scopes: ["upload"],
+          accessTokenCiphertext: "cipher:filter:a",
+          refreshTokenCiphertext: "cipher:filter:r",
+          tokenExpiresAt: new Date("2027-02-01T00:00:00.000Z"),
+        },
+      });
+      const scene = {
+        id: "scene-1",
+        purpose: "Hook",
+        duration: 5,
+        voiceover: "Clean educational walkthrough.",
+        visual: "Diagram",
+        visualFit: "contain",
+        cameraMotion: "static",
+        onScreenText: "Key points",
+        caption: "Key points",
+        captionCues: [],
+        transition: "cut",
+        music: "subtle",
+        sfx: "none",
+        cta: "Read docs.",
+        visualAssetId: null,
+        audioAssetId: null,
+      };
+
+      // Create 3 Video items: 2 publish-ready (one with 2 duplicate schedules), 1 blocked draft;
+      // plus 2 Text items: 1 awaiting-approval clean review, 1 claim-blocked draft
+      const readyVideoIds: string[] = [];
+      for (let idx = 0; idx < 2; idx += 1) {
+        const video = await prisma.contentItem.create({
+          data: {
+            organizationId: org.id,
+            title: `Ready Video ${idx + 1}`,
+            platform: "YouTube",
+            format: "Video",
+            hook: "Clear overview",
+            body: "Detailed step-by-step tutorial with no claims.",
+            cta: "Subscribe",
+            scenes: [scene],
+            status: "APPROVED",
+            revision: 1,
+            plannedAt: new Date(`2026-12-1${idx + 1}T10:00:00.000Z`),
+            approvedAt: now,
+            approvedBy: owner.id,
+            createdBy: owner.id,
+            updatedAt: new Date(now.getTime() - idx * 60_000),
+          },
+        });
+        readyVideoIds.push(video.id);
+
+        const schedCount = idx === 0 ? 2 : 1;
+        for (let s = 0; s < schedCount; s += 1) {
+          const intent = await prisma.publicationIntent.create({
+            data: {
+              organizationId: org.id,
+              contentId: video.id,
+              contentRevision: 1,
+              platform: "YouTube",
+              snapshot: { body: "SECRET_BODY" },
+              requestKey: randomUUID(),
+              requestHash: randomUUID(),
+              status: "PREPARED",
+              createdBy: owner.id,
+            },
+          });
+          await prisma.publicationSchedule.create({
+            data: {
+              organizationId: org.id,
+              intentId: intent.id,
+              connectionId: conn.id,
+              actorId: owner.id,
+              requestKey: randomUUID(),
+              dueAt: new Date(`2026-12-2${s + 1}T14:00:00.000Z`),
+              status: "SCHEDULED",
+            },
+          });
+        }
+      }
+
+      // Blocked Video (no scenes -> structural check fails, no intent/schedule)
+      await prisma.contentItem.create({
+        data: {
+          organizationId: org.id,
+          title: "Blocked Video Missing Scenes",
+          platform: "YouTube",
+          format: "Video",
+          hook: "Intro",
+          body: "Needs scenes.",
+          cta: "Learn more",
+          scenes: [],
+          status: "DRAFT",
+          revision: 1,
+          plannedAt: new Date("2026-12-14T10:00:00.000Z"),
+          createdBy: owner.id,
+          updatedAt: new Date(now.getTime() - 120_000),
+        },
+      });
+
+      // Clean Text item in REVIEW (awaiting approval, structural checks pass, no claims)
+      const awaitingText = await prisma.contentItem.create({
+        data: {
+          organizationId: org.id,
+          title: "Awaiting Approval Text",
+          platform: "LinkedIn",
+          format: "Text",
+          hook: "Helpful summary",
+          body: "Practical lessons from shipping deterministic tests.",
+          cta: "Read more",
+          scenes: [],
+          status: "REVIEW",
+          revision: 1,
+          plannedAt: new Date("2026-12-15T10:00:00.000Z"),
+          createdBy: owner.id,
+          updatedAt: new Date(now.getTime() - 180_000),
+        },
+      });
+
+      // Blocked Text draft with unreviewed numeric claim
+      await prisma.contentItem.create({
+        data: {
+          organizationId: org.id,
+          title: "Claim Blocked Text",
+          platform: "LinkedIn",
+          format: "Text",
+          hook: "Case study",
+          body: "Improved output by 40% in 2 weeks.",
+          cta: "Read more",
+          scenes: [],
+          status: "DRAFT",
+          revision: 1,
+          plannedAt: new Date("2026-12-16T10:00:00.000Z"),
+          createdBy: owner.id,
+          updatedAt: new Date(now.getTime() - 240_000),
+        },
+      });
+
+      // Pre-pagination format + readiness filter with take=1 must still report totalInWindow=2 & paginate cleanly
+      const videoReadyP1 = await queryWorkspaceContentCalendar(
+        prisma as any,
+        org.id,
+        {
+          startDate: windowStart,
+          endDate: windowEnd,
+          format: "Video",
+          readiness: "PUBLISH_READY",
+          take: 1,
+        },
+        now,
+      );
+      assert.equal(videoReadyP1.summary.totalInWindow, 2);
+      assert.equal(videoReadyP1.summary.scheduledInWindowCount, 2);
+      assert.equal(videoReadyP1.summary.byStatus.APPROVED, 2);
+      assert.equal(videoReadyP1.summary.byStatus.DRAFT, 0);
+      assert.equal(videoReadyP1.items.length, 1);
+      assert.equal(videoReadyP1.items[0]!.currentScheduleCount, 2);
+      assert.ok(videoReadyP1.nextCursor);
+
+      const videoReadyP2 = await queryWorkspaceContentCalendar(
+        prisma as any,
+        org.id,
+        {
+          startDate: windowStart,
+          endDate: windowEnd,
+          format: "Video",
+          readiness: "PUBLISH_READY",
+          cursor: videoReadyP1.nextCursor!,
+          take: 1,
+        },
+        now,
+      );
+      assert.equal(videoReadyP2.summary.totalInWindow, 2);
+      assert.equal(videoReadyP2.items.length, 1);
+      assert.equal(videoReadyP2.nextCursor, null);
+      assert.notEqual(videoReadyP2.items[0]!.id, videoReadyP1.items[0]!.id);
+
+      // Awaiting approval filter returns only ready-but-unapproved items across pages
+      const awaiting = await queryWorkspaceContentCalendar(
+        prisma as any,
+        org.id,
+        {
+          startDate: windowStart,
+          endDate: windowEnd,
+          approval: "AWAITING_APPROVAL",
+        },
+        now,
+      );
+      assert.equal(awaiting.summary.totalInWindow, 1);
+      assert.equal(awaiting.summary.byStatus.REVIEW, 1);
+      assert.equal(awaiting.items.length, 1);
+      assert.equal(awaiting.items[0]!.id, awaitingText.id);
+
+      // Approval blocked filter returns structurally blocked Video + claim-blocked Text
+      const approvalBlocked = await queryWorkspaceContentCalendar(
+        prisma as any,
+        org.id,
+        {
+          startDate: windowStart,
+          endDate: windowEnd,
+          approval: "APPROVAL_BLOCKED",
+        },
+        now,
+      );
+      assert.equal(approvalBlocked.summary.totalInWindow, 2);
+      assert.equal(approvalBlocked.summary.byStatus.DRAFT, 2);
+      assert.equal(approvalBlocked.summary.scheduledInWindowCount, 0);
+
+      // Cursor belonging to an excluded item (wrong filter) returns empty items safely
+      const mismatchedCursor = await queryWorkspaceContentCalendar(
+        prisma as any,
+        org.id,
+        {
+          startDate: windowStart,
+          endDate: windowEnd,
+          approval: "APPROVAL_BLOCKED",
+          cursor: readyVideoIds[0],
+        },
+        now,
+      );
+      assert.deepEqual(mismatchedCursor.items, []);
+      assert.equal(mismatchedCursor.nextCursor, null);
+    });
+
+    test("CONTENT-01E publication evidence separates historical schedules from current revision evidence and never infers published or failed from absent data", async () => {
+      // Pure helper boundary assertions
+      assert.equal(
+        summarizeCalendarPublicationState({
+          revision: 2,
+          scheduledFor: null,
+          scheduleStatus: null,
+          currentAttemptStatus: null,
+          historicalSchedules: [{ contentRevision: 1 }],
+        }).state,
+        "NO_CURRENT_EVIDENCE_HISTORICAL_ONLY",
+      );
+      assert.equal(
+        summarizeCalendarPublicationState({
+          revision: 1,
+          scheduledFor: "2020-01-01T00:00:00.000Z",
+          scheduleStatus: "SCHEDULED",
+          currentAttemptStatus: null,
+          historicalSchedules: [],
+        }).state,
+        "SCHEDULED_NOT_DISPATCHED",
+      );
+      assert.equal(
+        summarizeCalendarPublicationState({
+          revision: 1,
+          scheduledFor: null,
+          scheduleStatus: null,
+          currentAttemptStatus: null,
+          historicalSchedules: [],
+        }).state,
+        "NO_PUBLICATION_EVIDENCE",
+      );
+
+      const now = new Date("2026-12-10T12:00:00.000Z");
+      const windowStart = "2026-12-01T00:00:00.000Z";
+      const windowEnd = "2026-12-31T23:59:59.000Z";
+
+      const owner = await prisma.user.create({
+        data: {
+          name: "Evidence Owner",
+          email: `cal-evidence-${randomUUID().slice(0, 6)}@example.test`,
+          passwordHash: "scrypt:test:evidence",
+          verifiedAt: now,
+        },
+      });
+      const org = await prisma.organization.create({
+        data: { name: "Calendar Evidence Workspace" },
+      });
+      const conn = await prisma.socialConnection.create({
+        data: {
+          organizationId: org.id,
+          provider: "YOUTUBE",
+          externalAccountId: `UC_ev_${randomUUID().slice(0, 8)}`,
+          accountLabel: "Evidence YT",
+          scopes: ["upload"],
+          accessTokenCiphertext: "cipher:ev:a",
+          refreshTokenCiphertext: "cipher:ev:r",
+          tokenExpiresAt: new Date("2027-02-01T00:00:00.000Z"),
+        },
+      });
+      const scene = {
+        id: "scene-ev",
+        purpose: "Hook",
+        duration: 5,
+        voiceover: "Calm factual walkthrough.",
+        visual: "Diagram",
+        visualFit: "contain",
+        cameraMotion: "static",
+        onScreenText: "Facts",
+        caption: "Facts",
+        captionCues: [],
+        transition: "cut",
+        music: "subtle",
+        sfx: "none",
+        cta: "Learn more.",
+        visualAssetId: null,
+        audioAssetId: null,
+      };
+
+      // Rev 1 had CONFIRMED schedule & attempt; item was then edited to Rev 2 without new intent/schedule
+      const revisedItem = await prisma.contentItem.create({
+        data: {
+          organizationId: org.id,
+          title: "Superseded Rev 1 Confirmed Video",
+          platform: "YouTube",
+          format: "Video",
+          hook: "Intro",
+          body: "Walkthrough without unverified claims.",
+          cta: "Learn more",
+          scenes: [scene],
+          status: "APPROVED",
+          revision: 2,
+          plannedAt: new Date("2026-12-18T10:00:00.000Z"),
+          approvedAt: now,
+          approvedBy: owner.id,
+          createdBy: owner.id,
+        },
+      });
+      const rev1Intent = await prisma.publicationIntent.create({
+        data: {
+          organizationId: org.id,
+          contentId: revisedItem.id,
+          contentRevision: 1,
+          platform: "YouTube",
+          snapshot: { body: "SECRET_REV1_SNAPSHOT" },
+          requestKey: randomUUID(),
+          requestHash: randomUUID(),
+          status: "INVALIDATED",
+          createdBy: owner.id,
+        },
+      });
+      await prisma.publicationAttempt.create({
+        data: {
+          organizationId: org.id,
+          intentId: rev1Intent.id,
+          connectionId: conn.id,
+          contentId: revisedItem.id,
+          contentRevision: 1,
+          requestKey: randomUUID(),
+          requestHash: randomUUID(),
+          status: "CONFIRMED",
+          providerPostId: "yt-secret-post-id",
+          completedAt: now,
+        },
+      });
+      await prisma.publicationSchedule.create({
+        data: {
+          organizationId: org.id,
+          intentId: rev1Intent.id,
+          connectionId: conn.id,
+          actorId: owner.id,
+          requestKey: randomUUID(),
+          dueAt: new Date("2026-12-12T10:00:00.000Z"),
+          status: "CONFIRMED",
+          completedAt: now,
+        },
+      });
+
+      // Item with past scheduled dueAt and NO PublicationAttempt row -> must stay SCHEDULED_NOT_DISPATCHED
+      const pastScheduled = await prisma.contentItem.create({
+        data: {
+          organizationId: org.id,
+          title: "Past Due Scheduled No Attempt",
+          platform: "YouTube",
+          format: "Video",
+          hook: "Intro",
+          body: "Factual checklist.",
+          cta: "Learn more",
+          scenes: [scene],
+          status: "APPROVED",
+          revision: 1,
+          plannedAt: null,
+          approvedAt: now,
+          approvedBy: owner.id,
+          createdBy: owner.id,
+        },
+      });
+      const pastIntent = await prisma.publicationIntent.create({
+        data: {
+          organizationId: org.id,
+          contentId: pastScheduled.id,
+          contentRevision: 1,
+          platform: "YouTube",
+          snapshot: { body: "SECRET_PAST_SNAPSHOT" },
+          requestKey: randomUUID(),
+          requestHash: randomUUID(),
+          status: "PREPARED",
+          createdBy: owner.id,
+        },
+      });
+      await prisma.publicationSchedule.create({
+        data: {
+          organizationId: org.id,
+          intentId: pastIntent.id,
+          connectionId: conn.id,
+          actorId: owner.id,
+          requestKey: randomUUID(),
+          dueAt: new Date("2026-12-05T09:00:00.000Z"),
+          status: "SCHEDULED",
+        },
+      });
+
+      const res = await queryWorkspaceContentCalendar(
+        prisma as any,
+        org.id,
+        { startDate: windowStart, endDate: windowEnd },
+        now,
+      );
+
+      assert.equal(res.summary.totalInWindow, 2);
+      assert.equal(res.summary.scheduledInWindowCount, 1);
+      assert.deepEqual(findForbiddenContentCalendarFields(res), []);
+      assert.equal(JSON.stringify(res).includes("yt-secret-post-id"), false);
+
+      const supRow = res.items.find((i) => i.id === revisedItem.id);
+      assert.ok(supRow);
+      assert.equal(supRow.scheduledFor, null);
+      assert.equal(supRow.scheduleStatus, null);
+      assert.equal(supRow.currentAttemptStatus, null);
+      assert.equal(supRow.hasHistoricalSchedules, true);
+      assert.equal(supRow.historicalSchedules.length, 1);
+      assert.equal(supRow.historicalSchedules[0]!.contentRevision, 1);
+      assert.equal(supRow.historicalSchedules[0]!.scheduleStatus, "CONFIRMED");
+      assert.equal(supRow.historicalSchedules[0]!.attemptStatus, "CONFIRMED");
+      assert.equal(
+        supRow.publicationEvidence.state,
+        "NO_CURRENT_EVIDENCE_HISTORICAL_ONLY",
+      );
+
+      const pastRow = res.items.find((i) => i.id === pastScheduled.id);
+      assert.ok(pastRow);
+      assert.equal(pastRow.currentAttemptStatus, null);
+      assert.equal(pastRow.scheduleStatus, "SCHEDULED");
+      assert.equal(
+        pastRow.publicationEvidence.state,
+        "SCHEDULED_NOT_DISPATCHED",
+      );
+
+      await prisma.publicationAttempt.update({
+        where: { intentId: rev1Intent.id },
+        data: { contentRevision: 2 },
+      });
+      const mismatch = await queryWorkspaceContentCalendar(
+        prisma as any,
+        org.id,
+        { startDate: windowStart, endDate: windowEnd },
+        now,
+      );
+      const historical = mismatch.items.find((i) => i.id === revisedItem.id)!
+        .historicalSchedules[0]!;
+      assert.equal(historical.attemptStatus, null);
+      assert.equal(historical.attemptCompletedAt, null);
+    });
+
+    test("CONTENT-01F cross-month, leap-day, timezone-offset UTC boundaries, and duplicate current-revision schedule deduplication", async () => {
+      const now = new Date("2024-02-29T12:00:00.000Z");
+      const owner = await prisma.user.create({
+        data: {
+          name: "Leap Owner",
+          email: `cal-leap-${randomUUID().slice(0, 6)}@example.test`,
+          passwordHash: "scrypt:test:leap",
+          verifiedAt: now,
+        },
+      });
+      const org = await prisma.organization.create({
+        data: { name: "Calendar Leap Workspace" },
+      });
+      const conn = await prisma.socialConnection.create({
+        data: {
+          organizationId: org.id,
+          provider: "YOUTUBE",
+          externalAccountId: `UC_leap_${randomUUID().slice(0, 8)}`,
+          accountLabel: "Leap YT",
+          scopes: ["upload"],
+          accessTokenCiphertext: "cipher:leap:a",
+          refreshTokenCiphertext: "cipher:leap:r",
+          tokenExpiresAt: new Date("2027-02-01T00:00:00.000Z"),
+        },
+      });
+      const conn2 = await prisma.socialConnection.create({
+        data: {
+          organizationId: org.id,
+          provider: "YOUTUBE",
+          externalAccountId: `UC_leap2_${randomUUID().slice(0, 8)}`,
+          accountLabel: "Leap YT 2",
+          scopes: ["upload"],
+          accessTokenCiphertext: "cipher:leap2:a",
+          refreshTokenCiphertext: "cipher:leap2:r",
+          tokenExpiresAt: new Date("2027-02-01T00:00:00.000Z"),
+        },
+      });
+      const scene = {
+        id: "scene-leap",
+        purpose: "Hook",
+        duration: 5,
+        voiceover: "Clean leap day guide.",
+        visual: "Diagram",
+        visualFit: "contain",
+        cameraMotion: "static",
+        onScreenText: "Guide",
+        caption: "Guide",
+        captionCues: [],
+        transition: "cut",
+        music: "subtle",
+        sfx: "none",
+        cta: "Subscribe.",
+        visualAssetId: null,
+        audioAssetId: null,
+      };
+
+      // Leap-day item with 2 duplicate active schedules inside 2024-02-29 UTC
+      const leapDup = await prisma.contentItem.create({
+        data: {
+          organizationId: org.id,
+          title: "Leap Day Duplicate Schedules",
+          platform: "YouTube",
+          format: "Video",
+          hook: "Leap hook",
+          body: "Factual guide on leap-day scheduling.",
+          cta: "Subscribe",
+          scenes: [scene],
+          status: "APPROVED",
+          revision: 2,
+          plannedAt: null,
+          approvedAt: now,
+          approvedBy: owner.id,
+          createdBy: owner.id,
+        },
+      });
+
+      // Historical Rev 1 schedule on 2024-02-28 plus 2 active Rev 2 schedules on 2024-02-29
+      const rev1Intent = await prisma.publicationIntent.create({
+        data: {
+          organizationId: org.id,
+          contentId: leapDup.id,
+          contentRevision: 1,
+          platform: "YouTube",
+          snapshot: { body: "SECRET_REV1" },
+          requestKey: randomUUID(),
+          requestHash: randomUUID(),
+          status: "INVALIDATED",
+          createdBy: owner.id,
+        },
+      });
+      await prisma.publicationSchedule.create({
+        data: {
+          organizationId: org.id,
+          intentId: rev1Intent.id,
+          connectionId: conn.id,
+          actorId: owner.id,
+          requestKey: randomUUID(),
+          dueAt: new Date("2024-02-28T23:59:59.000Z"),
+          status: "CANCELED",
+        },
+      });
+
+      for (const [connectionId, dueIso] of [
+        [conn.id, "2024-02-29T23:30:00.000Z"],
+        [conn2.id, "2024-02-29T01:00:00.000Z"],
+      ] as const) {
+        const intent = await prisma.publicationIntent.create({
+          data: {
+            organizationId: org.id,
+            contentId: leapDup.id,
+            contentRevision: 2,
+            platform: "YouTube",
+            snapshot: { body: "SECRET_CUR" },
+            requestKey: randomUUID(),
+            requestHash: randomUUID(),
+            status: "PREPARED",
+            createdBy: owner.id,
+          },
+        });
+        await prisma.publicationSchedule.create({
+          data: {
+            organizationId: org.id,
+            intentId: intent.id,
+            connectionId,
+            actorId: owner.id,
+            requestKey: randomUUID(),
+            dueAt: new Date(dueIso),
+            status: "SCHEDULED",
+          },
+        });
+      }
+
+      // Cross-year item on 2026-01-01T00:00:00.000Z
+      await prisma.contentItem.create({
+        data: {
+          organizationId: org.id,
+          title: "New Year UTC Midnight Item",
+          platform: "LinkedIn",
+          format: "Text",
+          hook: "New Year",
+          body: "Factual roadmap update.",
+          cta: "Read more",
+          scenes: [],
+          status: "REVIEW",
+          revision: 1,
+          plannedAt: new Date("2026-01-01T00:00:00.000Z"),
+          createdBy: owner.id,
+        },
+      });
+
+      // Query exact UTC leap day normalized from +05:30 offset timestamps
+      const leapRes = await queryWorkspaceContentCalendar(
+        prisma as any,
+        org.id,
+        {
+          startDate: "2024-02-29T05:30:00.000+05:30",
+          endDate: "2024-03-01T05:29:59.999+05:30",
+        },
+        now,
+      );
+      assert.equal(leapRes.window.startDate, "2024-02-29T00:00:00.000Z");
+      assert.equal(leapRes.window.endDate, "2024-02-29T23:59:59.999Z");
+      assert.equal(leapRes.summary.totalInWindow, 1);
+      assert.equal(leapRes.summary.scheduledInWindowCount, 1);
+      assert.equal(leapRes.items.length, 1);
+      assert.equal(leapRes.items[0]!.currentScheduleCount, 2);
+      assert.equal(leapRes.items[0]!.scheduledFor, "2024-02-29T01:00:00.000Z");
+      assert.deepEqual(
+        leapRes.items[0]!.currentSchedules.map((s) => s.dueAt),
+        ["2024-02-29T01:00:00.000Z", "2024-02-29T23:30:00.000Z"],
+      );
+      assert.equal(leapRes.items[0]!.historicalSchedules.length, 1);
+      assert.equal(
+        leapRes.items[0]!.historicalSchedules[0]!.contentRevision,
+        1,
+      );
+
+      // Cross-year boundary Dec 31 -> Jan 1 excludes 2026-01-01 when ending Dec 31 23:59:59.999Z
+      const dec31Only = await queryWorkspaceContentCalendar(
+        prisma as any,
+        org.id,
+        {
+          startDate: "2025-12-31T00:00:00.000Z",
+          endDate: "2025-12-31T23:59:59.999Z",
+        },
+        now,
+      );
+      assert.equal(dec31Only.summary.totalInWindow, 0);
+
+      const decToJan = await queryWorkspaceContentCalendar(
+        prisma as any,
+        org.id,
+        {
+          startDate: "2025-12-31T00:00:00.000Z",
+          endDate: "2026-01-01T00:00:00.000Z",
+        },
+        now,
+      );
+      assert.equal(decToJan.summary.totalInWindow, 1);
+      assert.equal(decToJan.items[0]!.title, "New Year UTC Midnight Item");
     });
   });
 });

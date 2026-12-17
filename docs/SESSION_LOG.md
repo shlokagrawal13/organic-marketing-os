@@ -1,3 +1,15 @@
+## INTEGRATION-01J - 2026-12-17
+
+PR #34 adds daily, weekly, platform and campaign calendar views, format and readiness filters and separate historical evidence. Integration preserves explicit status filters, counts all matches while retaining one page of projections and verifies attempt ownership and revision.
+
+Prisma generation, production API and web builds, 14 calendar tests, one HTTP scenario, six browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/CONTENT_CALENDAR.md and docs/qa/integration01j-evidence.json.
+
+Check integration01j-final-ci-receipt.json against the exact published commit and ZIP. Fetch main and check Antigravity ownership before planning calendar actions through existing tenant and revision guards. Keep publication and schedule changes separate.
+
+Preserve Antigravity worktrees, applied migrations, private media, real services and credentials. CI uses disposable fixtures only. Live providers, device review, deployment and full acceptance remain open.
+
+ADMIN-01AA closed at [0d1d204, run #442](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50069642100). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
+
 ## ADMIN-01AA - 2026-12-17
 
 Verified platform admins can see credit costs for strategy, content and scene jobs, whether credit billing is active, and the low balance threshold in credits mode. Each configured text provider reports which input and output rates are available without returning the rates.

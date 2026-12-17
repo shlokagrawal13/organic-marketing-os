@@ -1,22 +1,40 @@
 import {
+  CONTENT_CALENDAR_APPROVAL_FILTERS,
+  CONTENT_CALENDAR_FORMATS,
   CONTENT_CALENDAR_PLATFORMS,
+  CONTENT_CALENDAR_READINESS_FILTERS,
   CONTENT_CALENDAR_STATUSES,
   DEFAULT_CONTENT_CALENDAR_TAKE,
   MAX_CONTENT_CALENDAR_WINDOW_DAYS,
+  summarizeCalendarPublicationState,
+  type ContentCalendarApprovalFilter,
   type ContentCalendarBlockingReason,
   type ContentCalendarClaimStatus,
+  type ContentCalendarFormat,
   type ContentCalendarPlatform,
+  type ContentCalendarPublicationEvidenceSummary,
+  type ContentCalendarReadinessFilter,
+  type ContentCalendarScheduleEvidence,
   type ContentCalendarStatus,
 } from "../../../packages/core/content-calendar";
 
 export {
+  CONTENT_CALENDAR_APPROVAL_FILTERS,
+  CONTENT_CALENDAR_FORMATS,
   CONTENT_CALENDAR_PLATFORMS,
+  CONTENT_CALENDAR_READINESS_FILTERS,
   CONTENT_CALENDAR_STATUSES,
   DEFAULT_CONTENT_CALENDAR_TAKE,
   MAX_CONTENT_CALENDAR_WINDOW_DAYS,
+  summarizeCalendarPublicationState,
+  type ContentCalendarApprovalFilter,
   type ContentCalendarBlockingReason,
   type ContentCalendarClaimStatus,
+  type ContentCalendarFormat,
   type ContentCalendarPlatform,
+  type ContentCalendarPublicationEvidenceSummary,
+  type ContentCalendarReadinessFilter,
+  type ContentCalendarScheduleEvidence,
   type ContentCalendarStatus,
 };
 
@@ -34,6 +52,13 @@ export interface ContentCalendarItem {
   plannedAt: string | null;
   scheduledFor: string | null;
   scheduleStatus: string | null;
+  currentAttemptStatus?: string | null;
+  currentAttemptCompletedAt?: string | null;
+  publicationEvidence?: ContentCalendarPublicationEvidenceSummary;
+  currentScheduleCount?: number;
+  currentSchedules?: ContentCalendarScheduleEvidence[];
+  hasHistoricalSchedules?: boolean;
+  historicalSchedules?: ContentCalendarScheduleEvidence[];
   approvedAt: string | null;
   structuralChecksPassed: boolean;
   detectedClaimCount: number;
@@ -50,6 +75,8 @@ export interface ContentCalendarItem {
 export interface ContentCalendarSummary {
   totalInWindow: number;
   scheduledInWindowCount: number;
+  approvalReadyInWindowCount?: number;
+  publishReadyInWindowCount?: number;
   byStatus: Record<ContentCalendarStatus, number>;
 }
 
@@ -65,9 +92,38 @@ export interface ContentCalendarResponse {
   items: ContentCalendarItem[];
 }
 
+export type ContentCalendarViewMode =
+  "month" | "week" | "day" | "platform" | "campaign";
+
+export interface ContentCalendarGroupSummary {
+  total: number;
+  scheduledCurrentCount: number;
+  historicalOnlyCount: number;
+  approvalReadyCount: number;
+  publishReadyCount: number;
+  blockedCount: number;
+}
+
+export interface ContentCalendarPlatformGroup {
+  platform: string;
+  items: ContentCalendarItem[];
+  summary: ContentCalendarGroupSummary;
+}
+
+export interface ContentCalendarCampaignGroup {
+  key: string;
+  campaignId: string | null;
+  campaignName: string;
+  items: ContentCalendarItem[];
+  summary: ContentCalendarGroupSummary;
+}
+
 export interface ContentCalendarFilters {
   status: ContentCalendarStatus | "";
   platform: ContentCalendarPlatform | "";
+  format: ContentCalendarFormat | "";
+  approval: ContentCalendarApprovalFilter | "";
+  readiness: ContentCalendarReadinessFilter | "";
   campaignId: string;
 }
 
@@ -162,6 +218,196 @@ export function localDateKey(value: Date | string | null | undefined): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 }
 
+export function utcDateKey(value: Date | string | null | undefined): string {
+  if (!value) return "";
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}-${String(date.getUTCDate()).padStart(2, "0")}`;
+}
+
+export function parseUtcDateKey(dateKey: string): Date | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateKey.trim());
+  if (!match) return null;
+  const year = Number(match[1]);
+  const monthIndex = Number(match[2]) - 1;
+  const day = Number(match[3]);
+  const parsed = new Date(Date.UTC(year, monthIndex, day, 0, 0, 0, 0));
+  if (
+    parsed.getUTCFullYear() !== year ||
+    parsed.getUTCMonth() !== monthIndex ||
+    parsed.getUTCDate() !== day
+  ) {
+    return null;
+  }
+  return parsed;
+}
+
+export function shiftUtcDateKey(dateKey: string, deltaDays: number): string {
+  const base = parseUtcDateKey(dateKey);
+  if (!base) return "";
+  const shifted = new Date(base.getTime() + deltaDays * MS_PER_DAY);
+  return utcDateKey(shifted);
+}
+
+export function monthAnchorToUtcDateKey(month: Date): string {
+  const anchor = normalizeMonthAnchor(month);
+  return `${anchor.getFullYear()}-${String(anchor.getMonth() + 1).padStart(2, "0")}-01`;
+}
+
+export function utcDateKeyToMonthAnchor(dateKey: string): Date | null {
+  const parsed = parseUtcDateKey(dateKey);
+  if (!parsed) return null;
+  return new Date(parsed.getUTCFullYear(), parsed.getUTCMonth(), 1);
+}
+
+export function alignSelectedDateForMonth(
+  month: Date,
+  currentSelectedDate: string,
+  todayKey = utcDateKey(new Date()),
+): string {
+  const anchor = normalizeMonthAnchor(month);
+  const monthPrefix = `${anchor.getFullYear()}-${String(anchor.getMonth() + 1).padStart(2, "0")}`;
+  if (
+    parseUtcDateKey(currentSelectedDate) &&
+    currentSelectedDate.startsWith(`${monthPrefix}-`)
+  ) {
+    return currentSelectedDate;
+  }
+  if (parseUtcDateKey(todayKey) && todayKey.startsWith(`${monthPrefix}-`)) {
+    return todayKey;
+  }
+  return `${monthPrefix}-01`;
+}
+
+export function getUtcWeekDateKeys(anchorDateKey: string): string[] {
+  const anchor = parseUtcDateKey(anchorDateKey);
+  if (!anchor) return [];
+  const startOffset = -anchor.getUTCDay();
+  return Array.from({ length: 7 }, (_, index) =>
+    shiftUtcDateKey(anchorDateKey, startOffset + index),
+  );
+}
+
+export function formatUtcDateHeading(
+  dateKey: string,
+  options: Intl.DateTimeFormatOptions = {
+    weekday: "long",
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  },
+): string {
+  const parsed = parseUtcDateKey(dateKey);
+  if (!parsed) return dateKey;
+  return parsed.toLocaleDateString(undefined, {
+    ...options,
+    timeZone: "UTC",
+  });
+}
+
+export function getWeekGridWindow(anchorDateKey: string): {
+  startDate: string;
+  endDate: string;
+  dateKeys: string[];
+  heading: string;
+} {
+  const dateKeys = getUtcWeekDateKeys(anchorDateKey);
+  const firstKey = dateKeys[0] || utcDateKey(new Date());
+  const lastKey = dateKeys[dateKeys.length - 1] || firstKey;
+  const start = new Date(`${firstKey}T00:00:00.000Z`);
+  const end = new Date(`${lastKey}T23:59:59.999Z`);
+  const startLabel = formatUtcDateHeading(firstKey, {
+    month: "short",
+    day: "numeric",
+  });
+  const endLabel = formatUtcDateHeading(lastKey, {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+  return {
+    startDate: start.toISOString(),
+    endDate: end.toISOString(),
+    dateKeys,
+    heading: `${startLabel} – ${endLabel} (UTC)`,
+  };
+}
+
+export function getDayWindow(dateKey: string): {
+  startDate: string;
+  endDate: string;
+  dateKey: string;
+  heading: string;
+} {
+  const normalizedKey = parseUtcDateKey(dateKey)
+    ? dateKey
+    : utcDateKey(new Date());
+  const start = new Date(`${normalizedKey}T00:00:00.000Z`);
+  const end = new Date(`${normalizedKey}T23:59:59.999Z`);
+  return {
+    startDate: start.toISOString(),
+    endDate: end.toISOString(),
+    dateKey: normalizedKey,
+    heading: `${formatUtcDateHeading(normalizedKey)} (UTC)`,
+  };
+}
+
+function getEntrySortTimestamp(entry: CalendarDayEntry): number {
+  const primary = entry.item.scheduledFor ?? entry.item.plannedAt;
+  if (!primary) return Number.MAX_SAFE_INTEGER;
+  const ms = Date.parse(primary);
+  return Number.isFinite(ms) ? ms : Number.MAX_SAFE_INTEGER;
+}
+
+export function sortCalendarDayEntries(
+  entries: CalendarDayEntry[],
+): CalendarDayEntry[] {
+  return [...entries].sort((a, b) => {
+    const diff = getEntrySortTimestamp(a) - getEntrySortTimestamp(b);
+    if (diff !== 0) return diff;
+    return a.item.title.localeCompare(b.item.title);
+  });
+}
+
+export function getUtcDayCalendarEntries(
+  items: ContentCalendarItem[],
+  dateKey: string,
+): CalendarDayEntry[] {
+  if (!parseUtcDateKey(dateKey)) return [];
+  const entries: CalendarDayEntry[] = [];
+  for (const item of items) {
+    const scheduledMatch = utcDateKey(item.scheduledFor) === dateKey;
+    const plannedMatch = utcDateKey(item.plannedAt) === dateKey;
+    if (scheduledMatch && plannedMatch) {
+      entries.push({ item, kind: "both" });
+    } else if (scheduledMatch) {
+      entries.push({ item, kind: "scheduled" });
+    } else if (plannedMatch) {
+      entries.push({ item, kind: "planned" });
+    }
+  }
+  return sortCalendarDayEntries(entries);
+}
+
+export function formatCalendarUtcTimestamp(value: string | null): string {
+  if (!value) return "—";
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return "—";
+  const year = parsed.getUTCFullYear();
+  const month = String(parsed.getUTCMonth() + 1).padStart(2, "0");
+  const day = String(parsed.getUTCDate()).padStart(2, "0");
+  const hour = String(parsed.getUTCHours()).padStart(2, "0");
+  const minute = String(parsed.getUTCMinutes()).padStart(2, "0");
+  return `${year}-${month}-${day} ${hour}:${minute} UTC`;
+}
+
+export function formatCalendarUtcTime(value: string | null): string {
+  if (!value) return "Unscheduled time";
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return "Unscheduled time";
+  return `${String(parsed.getUTCHours()).padStart(2, "0")}:${String(parsed.getUTCMinutes()).padStart(2, "0")} UTC`;
+}
+
 export function getDayCalendarEntries(
   items: ContentCalendarItem[],
   day: Date,
@@ -189,6 +435,9 @@ export function buildContentCalendarQuery(params: {
   endDate: string;
   status?: ContentCalendarStatus | "";
   platform?: ContentCalendarPlatform | "";
+  format?: ContentCalendarFormat | "";
+  approval?: ContentCalendarApprovalFilter | "";
+  readiness?: ContentCalendarReadinessFilter | "";
   campaignId?: string;
   cursor?: string | null;
   take?: number;
@@ -198,6 +447,9 @@ export function buildContentCalendarQuery(params: {
   query.set("endDate", params.endDate);
   if (params.status) query.set("status", params.status);
   if (params.platform) query.set("platform", params.platform);
+  if (params.format) query.set("format", params.format);
+  if (params.approval) query.set("approval", params.approval);
+  if (params.readiness) query.set("readiness", params.readiness);
   if (params.campaignId) query.set("campaignId", params.campaignId);
   if (params.cursor) query.set("cursor", params.cursor);
   query.set("take", String(params.take ?? DEFAULT_CONTENT_CALENDAR_TAKE));
@@ -212,6 +464,9 @@ export function buildCalendarScopeKey(params: {
   endDate: string;
   status?: ContentCalendarStatus | "";
   platform?: ContentCalendarPlatform | "";
+  format?: ContentCalendarFormat | "";
+  approval?: ContentCalendarApprovalFilter | "";
+  readiness?: ContentCalendarReadinessFilter | "";
   campaignId?: string;
 }): string {
   return JSON.stringify([
@@ -221,6 +476,9 @@ export function buildCalendarScopeKey(params: {
     params.endDate,
     params.status ?? "",
     params.platform ?? "",
+    params.format ?? "",
+    params.approval ?? "",
+    params.readiness ?? "",
     params.campaignId ?? "",
   ]);
 }
@@ -245,6 +503,34 @@ export function mergeCalendarPages(
     nextCursor: nextPage.nextCursor,
     items: mergedItems,
   };
+}
+
+export function formatApprovalFilterLabel(
+  approval: ContentCalendarApprovalFilter,
+): string {
+  switch (approval) {
+    case "APPROVED":
+      return "Approved";
+    case "AWAITING_APPROVAL":
+      return "Awaiting approval (ready)";
+    case "APPROVAL_READY":
+      return "Approval ready";
+    case "APPROVAL_BLOCKED":
+      return "Approval blocked";
+  }
+}
+
+export function formatReadinessFilterLabel(
+  readiness: ContentCalendarReadinessFilter,
+): string {
+  switch (readiness) {
+    case "PUBLISH_READY":
+      return "Publish ready";
+    case "APPROVAL_READY":
+      return "Approval ready";
+    case "BLOCKED":
+      return "Blocked";
+  }
 }
 
 export function formatCalendarStatusLabel(
@@ -374,4 +660,152 @@ export function summarizeReadinessCounts(items: ContentCalendarItem[]): {
     publishReadyCount,
     blockedCount,
   };
+}
+
+export function summarizeCalendarGroup(
+  items: ContentCalendarItem[],
+): ContentCalendarGroupSummary {
+  let scheduledCurrentCount = 0;
+  let historicalOnlyCount = 0;
+  let approvalReadyCount = 0;
+  let publishReadyCount = 0;
+  let blockedCount = 0;
+
+  for (const item of items) {
+    if (item.scheduledFor) scheduledCurrentCount += 1;
+    else if (
+      item.hasHistoricalSchedules ||
+      (item.historicalSchedules?.length ?? 0) > 0
+    ) {
+      historicalOnlyCount += 1;
+    }
+    if (item.approvalReady) approvalReadyCount += 1;
+    if (item.publishReady) publishReadyCount += 1;
+    if (item.blockingReasons.length > 0) blockedCount += 1;
+  }
+
+  return {
+    total: items.length,
+    scheduledCurrentCount,
+    historicalOnlyCount,
+    approvalReadyCount,
+    publishReadyCount,
+    blockedCount,
+  };
+}
+
+function compareGroupItemsChronologically(
+  a: ContentCalendarItem,
+  b: ContentCalendarItem,
+): number {
+  const ta = a.scheduledFor ?? a.plannedAt;
+  const tb = b.scheduledFor ?? b.plannedAt;
+  const ma = ta ? Date.parse(ta) : Number.MAX_SAFE_INTEGER;
+  const mb = tb ? Date.parse(tb) : Number.MAX_SAFE_INTEGER;
+  if (ma !== mb) return ma - mb;
+  return a.title.localeCompare(b.title);
+}
+
+export function groupCalendarItemsByPlatform(
+  items: ContentCalendarItem[],
+): ContentCalendarPlatformGroup[] {
+  const buckets = new Map<string, ContentCalendarItem[]>();
+  for (const item of items) {
+    const key = item.platform || "Unassigned platform";
+    const list = buckets.get(key) ?? [];
+    list.push(item);
+    buckets.set(key, list);
+  }
+
+  const orderIndex = new Map<string, number>(
+    CONTENT_CALENDAR_PLATFORMS.map((platform, idx) => [platform, idx]),
+  );
+
+  return Array.from(buckets.entries())
+    .sort(([a], [b]) => {
+      const ia = orderIndex.get(a);
+      const ib = orderIndex.get(b);
+      if (ia !== undefined && ib !== undefined) return ia - ib;
+      if (ia !== undefined) return -1;
+      if (ib !== undefined) return 1;
+      return a.localeCompare(b);
+    })
+    .map(([platform, groupItems]) => {
+      const sorted = [...groupItems].sort(compareGroupItemsChronologically);
+      return {
+        platform,
+        items: sorted,
+        summary: summarizeCalendarGroup(sorted),
+      };
+    });
+}
+
+export function groupCalendarItemsByCampaign(
+  items: ContentCalendarItem[],
+  campaigns: Array<{ id: string; name: string }> = [],
+): ContentCalendarCampaignGroup[] {
+  const campaignNameMap = new Map(campaigns.map((c) => [c.id, c.name]));
+  const buckets = new Map<
+    string,
+    {
+      campaignId: string | null;
+      campaignName: string;
+      items: ContentCalendarItem[];
+    }
+  >();
+
+  for (const item of items) {
+    const key = item.campaignId ?? "__unassigned__";
+    const label = item.campaignId
+      ? (item.campaignName ??
+        campaignNameMap.get(item.campaignId) ??
+        "Unnamed campaign")
+      : "Unassigned (no campaign)";
+    const bucket = buckets.get(key) ?? {
+      campaignId: item.campaignId,
+      campaignName: label,
+      items: [],
+    };
+    bucket.items.push(item);
+    buckets.set(key, bucket);
+  }
+
+  return Array.from(buckets.entries())
+    .sort(([, a], [, b]) => {
+      if (a.campaignId === null && b.campaignId !== null) return 1;
+      if (b.campaignId === null && a.campaignId !== null) return -1;
+      return a.campaignName.localeCompare(b.campaignName);
+    })
+    .map(([key, bucket]) => {
+      const sorted = [...bucket.items].sort(compareGroupItemsChronologically);
+      return {
+        key,
+        campaignId: bucket.campaignId,
+        campaignName: bucket.campaignName,
+        items: sorted,
+        summary: summarizeCalendarGroup(sorted),
+      };
+    });
+}
+
+export function formatAttemptStatusLabel(
+  status: string | null | undefined,
+): string {
+  if (!status) return "Not recorded";
+  switch (status) {
+    case "RESERVED":
+      return "Attempt reserved";
+    case "SUBMITTING":
+      return "Dispatch submitting";
+    case "UNKNOWN":
+      return "Outcome unknown";
+    case "CONFIRMED":
+      return "Confirmed";
+    case "REJECTED":
+      return "Rejected";
+    case "BLOCKED":
+      return "Blocked by guard";
+    default:
+      return status;
+  }
 }

@@ -3,20 +3,35 @@ import assert from "node:assert/strict";
 import {
   DEFAULT_CONTENT_CALENDAR_TAKE,
   MAX_CONTENT_CALENDAR_WINDOW_DAYS,
+  alignSelectedDateForMonth,
   buildCalendarScopeKey,
   buildContentCalendarQuery,
+  formatApprovalFilterLabel,
+  formatAttemptStatusLabel,
   formatBlockingReasonLabel,
   formatCalendarButtonAriaLabel,
   formatCalendarStatusLabel,
+  formatCalendarUtcTime,
+  formatCalendarUtcTimestamp,
   formatClaimReviewStatusLabel,
+  formatReadinessFilterLabel,
   formatScheduleStatusLabel,
   getDayCalendarEntries,
+  getDayWindow,
   getMonthGridCells,
   getMonthGridWindow,
+  getUtcDayCalendarEntries,
+  getWeekGridWindow,
+  groupCalendarItemsByCampaign,
+  groupCalendarItemsByPlatform,
   localDateKey,
   mergeCalendarPages,
+  parseUtcDateKey,
   shiftMonth,
+  shiftUtcDateKey,
+  summarizeCalendarGroup,
   summarizeReadinessCounts,
+  utcDateKey,
   validateCalendarWindow,
   type ContentCalendarItem,
   type ContentCalendarResponse,
@@ -171,6 +186,9 @@ describe("content calendar UI helpers", () => {
       endDate: "2026-06-30T23:59:59.999Z",
       status: "REVIEW",
       platform: "YouTube",
+      format: "Video",
+      approval: "AWAITING_APPROVAL",
+      readiness: "BLOCKED",
       campaignId: "camp-1",
       cursor: "cursor-1",
     });
@@ -179,9 +197,17 @@ describe("content calendar UI helpers", () => {
     assert.equal(parsed.get("endDate"), "2026-06-30T23:59:59.999Z");
     assert.equal(parsed.get("status"), "REVIEW");
     assert.equal(parsed.get("platform"), "YouTube");
+    assert.equal(parsed.get("format"), "Video");
+    assert.equal(parsed.get("approval"), "AWAITING_APPROVAL");
+    assert.equal(parsed.get("readiness"), "BLOCKED");
     assert.equal(parsed.get("campaignId"), "camp-1");
     assert.equal(parsed.get("cursor"), "cursor-1");
     assert.equal(parsed.get("take"), String(DEFAULT_CONTENT_CALENDAR_TAKE));
+    assert.equal(
+      formatApprovalFilterLabel("AWAITING_APPROVAL"),
+      "Awaiting approval (ready)",
+    );
+    assert.equal(formatReadinessFilterLabel("PUBLISH_READY"), "Publish ready");
 
     const k1 = buildCalendarScopeKey({
       base: "/workspaces/org-a",
@@ -283,5 +309,164 @@ describe("content calendar UI helpers", () => {
       publishReadyCount: 1,
       blockedCount: 2,
     });
+  });
+
+  test("CONTENT-01C UTC week/day windows, date selection alignment, cross-month & leap dates, and chronological sorting", () => {
+    // Leap day vs non-leap day parsing
+    assert.ok(parseUtcDateKey("2024-02-29"));
+    assert.equal(parseUtcDateKey("2025-02-29"), null);
+    assert.equal(parseUtcDateKey("2026-04-31"), null);
+
+    // Cross-month / leap-day week window (Sun Feb 25 .. Sat Mar 2, 2024 UTC)
+    const leapWeek = getWeekGridWindow("2024-02-29");
+    assert.equal(leapWeek.startDate, "2024-02-25T00:00:00.000Z");
+    assert.equal(leapWeek.endDate, "2024-03-02T23:59:59.999Z");
+    assert.deepEqual(leapWeek.dateKeys, [
+      "2024-02-25",
+      "2024-02-26",
+      "2024-02-27",
+      "2024-02-28",
+      "2024-02-29",
+      "2024-03-01",
+      "2024-03-02",
+    ]);
+
+    // Cross-year week shift
+    assert.equal(shiftUtcDateKey("2026-01-01", -1), "2025-12-31");
+    assert.equal(shiftUtcDateKey("2024-02-28", 1), "2024-02-29");
+    assert.equal(shiftUtcDateKey("2024-02-29", 1), "2024-03-01");
+
+    const dayWin = getDayWindow("2024-02-29");
+    assert.equal(dayWin.startDate, "2024-02-29T00:00:00.000Z");
+    assert.equal(dayWin.endDate, "2024-02-29T23:59:59.999Z");
+    assert.equal(dayWin.dateKey, "2024-02-29");
+
+    // Date selection stays within shifted month or preserves valid day inside target month
+    assert.equal(
+      alignSelectedDateForMonth(
+        new Date(2024, 1, 1),
+        "2024-02-29",
+        "2026-12-17",
+      ),
+      "2024-02-29",
+    );
+    assert.equal(
+      alignSelectedDateForMonth(
+        new Date(2026, 2, 1),
+        "2024-02-29",
+        "2026-03-10",
+      ),
+      "2026-03-10",
+    );
+    assert.equal(
+      alignSelectedDateForMonth(
+        new Date(2026, 4, 1),
+        "2024-02-29",
+        "2026-03-10",
+      ),
+      "2026-05-01",
+    );
+
+    // UTC boundary matching near midnight + chronological ordering
+    const lateUtcItem = makeItem({
+      id: "late-utc",
+      title: "Late UTC Scheduled",
+      plannedAt: null,
+      scheduledFor: "2024-02-29T23:55:00.000Z",
+      scheduleStatus: "SCHEDULED",
+      publishReady: true,
+      blockingReasons: [],
+    });
+    const earlyUtcItem = makeItem({
+      id: "early-utc",
+      title: "Early UTC Planned",
+      plannedAt: "2024-02-29T00:15:00.000Z",
+      scheduledFor: null,
+    });
+    const nextDayItem = makeItem({
+      id: "next-day",
+      title: "March 1 UTC Item",
+      plannedAt: "2024-03-01T00:00:00.000Z",
+      scheduledFor: null,
+    });
+
+    assert.equal(utcDateKey("2024-02-29T23:55:00.000Z"), "2024-02-29");
+    assert.equal(
+      formatCalendarUtcTime("2024-02-29T23:55:00.000Z"),
+      "23:55 UTC",
+    );
+    assert.equal(
+      formatCalendarUtcTimestamp("2024-02-29T23:55:00.000Z"),
+      "2024-02-29 23:55 UTC",
+    );
+
+    const leapDayEntries = getUtcDayCalendarEntries(
+      [lateUtcItem, earlyUtcItem, nextDayItem],
+      "2024-02-29",
+    );
+    assert.deepEqual(
+      leapDayEntries.map((entry) => entry.item.id),
+      ["early-utc", "late-utc"],
+    );
+  });
+
+  test("CONTENT-01E platform and campaign grouping distinguish historical schedules and absent attempt evidence", () => {
+    const items: ContentCalendarItem[] = [
+      makeItem({
+        id: "yt-1",
+        title: "YT Current Scheduled",
+        platform: "YouTube",
+        campaignId: "camp-a",
+        campaignName: "Launch Alpha",
+        scheduledFor: "2026-06-14T15:00:00.000Z",
+        scheduleStatus: "SCHEDULED",
+        publishReady: true,
+        blockingReasons: [],
+      }),
+      makeItem({
+        id: "li-hist",
+        title: "LI Historical Only",
+        platform: "LinkedIn",
+        campaignId: null,
+        campaignName: null,
+        scheduledFor: null,
+        hasHistoricalSchedules: true,
+        historicalSchedules: [
+          {
+            contentRevision: 1,
+            dueAt: "2026-06-05T10:00:00.000Z",
+            scheduleStatus: "CONFIRMED",
+            attemptStatus: "CONFIRMED",
+            attemptCompletedAt: null,
+            matchesWindow: true,
+            evidenceScope: "HISTORICAL_REVISION",
+          },
+        ],
+        publishReady: false,
+        blockingReasons: ["NO_ACTIVE_SCHEDULE"],
+      }),
+    ];
+
+    const byPlatform = groupCalendarItemsByPlatform(items);
+    assert.deepEqual(
+      byPlatform.map((g) => g.platform),
+      ["YouTube", "LinkedIn"],
+    );
+    assert.equal(byPlatform[0]!.summary.scheduledCurrentCount, 1);
+    assert.equal(byPlatform[1]!.summary.historicalOnlyCount, 1);
+    assert.equal(byPlatform[1]!.summary.scheduledCurrentCount, 0);
+
+    const byCampaign = groupCalendarItemsByCampaign(items, [
+      { id: "camp-a", name: "Launch Alpha" },
+    ]);
+    assert.deepEqual(
+      byCampaign.map((g) => g.campaignName),
+      ["Launch Alpha", "Unassigned (no campaign)"],
+    );
+    assert.equal(byCampaign[0]!.summary.publishReadyCount, 1);
+    assert.equal(byCampaign[1]!.summary.blockedCount, 1);
+    assert.equal(formatAttemptStatusLabel(null), "Not recorded");
+    assert.equal(formatAttemptStatusLabel("UNKNOWN"), "Outcome unknown");
+    assert.equal(summarizeCalendarGroup(items).total, 2);
   });
 });

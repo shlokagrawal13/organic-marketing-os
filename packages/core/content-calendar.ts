@@ -13,6 +13,26 @@ export const CONTENT_CALENDAR_STATUSES = [
   "ARCHIVED",
 ] as const;
 
+export const CONTENT_CALENDAR_FORMATS = [
+  "Text",
+  "Image",
+  "Carousel",
+  "Video",
+] as const;
+
+export const CONTENT_CALENDAR_APPROVAL_FILTERS = [
+  "APPROVED",
+  "AWAITING_APPROVAL",
+  "APPROVAL_READY",
+  "APPROVAL_BLOCKED",
+] as const;
+
+export const CONTENT_CALENDAR_READINESS_FILTERS = [
+  "PUBLISH_READY",
+  "APPROVAL_READY",
+  "BLOCKED",
+] as const;
+
 export const CONTENT_CALENDAR_PLATFORMS = [
   "Instagram",
   "Facebook",
@@ -25,6 +45,11 @@ export const CONTENT_CALENDAR_PLATFORMS = [
 ] as const;
 
 export type ContentCalendarStatus = (typeof CONTENT_CALENDAR_STATUSES)[number];
+export type ContentCalendarFormat = (typeof CONTENT_CALENDAR_FORMATS)[number];
+export type ContentCalendarApprovalFilter =
+  (typeof CONTENT_CALENDAR_APPROVAL_FILTERS)[number];
+export type ContentCalendarReadinessFilter =
+  (typeof CONTENT_CALENDAR_READINESS_FILTERS)[number];
 export type ContentCalendarPlatform =
   (typeof CONTENT_CALENDAR_PLATFORMS)[number];
 
@@ -38,6 +63,31 @@ export type ContentCalendarBlockingReason =
   | "CONTENT_NOT_APPROVED"
   | "NO_PREPARED_PUBLICATION_INTENT"
   | "NO_ACTIVE_SCHEDULE";
+
+export interface ContentCalendarScheduleEvidence {
+  contentRevision: number;
+  dueAt: string;
+  scheduleStatus: string;
+  attemptStatus: string | null;
+  attemptCompletedAt: string | null;
+  matchesWindow: boolean;
+  evidenceScope: "CURRENT_REVISION" | "HISTORICAL_REVISION";
+}
+
+export type ContentCalendarPublicationEvidenceState =
+  | "CONFIRMED"
+  | "FAILED_OR_BLOCKED"
+  | "NEEDS_REVIEW"
+  | "IN_PROGRESS"
+  | "SCHEDULED_NOT_DISPATCHED"
+  | "NO_CURRENT_EVIDENCE_HISTORICAL_ONLY"
+  | "NO_PUBLICATION_EVIDENCE";
+
+export interface ContentCalendarPublicationEvidenceSummary {
+  state: ContentCalendarPublicationEvidenceState;
+  label: string;
+  inferred: false;
+}
 
 /** Fields that must never leak into calendar overview responses. */
 export const FORBIDDEN_CONTENT_CALENDAR_FIELDS = new Set([
@@ -67,6 +117,9 @@ export const contentCalendarQuerySchema = z
     campaignId: z.string().uuid().optional(),
     status: z.enum(CONTENT_CALENDAR_STATUSES).optional(),
     platform: z.enum(CONTENT_CALENDAR_PLATFORMS).optional(),
+    format: z.enum(CONTENT_CALENDAR_FORMATS).optional(),
+    approval: z.enum(CONTENT_CALENDAR_APPROVAL_FILTERS).optional(),
+    readiness: z.enum(CONTENT_CALENDAR_READINESS_FILTERS).optional(),
     cursor: z.string().uuid().optional(),
     take: z.coerce
       .number()
@@ -191,6 +244,135 @@ export function summarizeContentCalendarReadiness(input: {
     approvalReady,
     publishReady,
     blockingReasons,
+  };
+}
+
+export function matchesContentCalendarFilters(
+  item: {
+    format: string;
+    status: ContentCalendarStatus;
+    approvalReady: boolean;
+    publishReady: boolean;
+  },
+  filters: {
+    format?: ContentCalendarFormat;
+    approval?: ContentCalendarApprovalFilter;
+    readiness?: ContentCalendarReadinessFilter;
+  },
+): boolean {
+  if (filters.format && item.format !== filters.format) {
+    return false;
+  }
+
+  if (filters.approval) {
+    switch (filters.approval) {
+      case "APPROVED":
+        if (item.status !== "APPROVED") return false;
+        break;
+      case "AWAITING_APPROVAL":
+        if (
+          item.status === "APPROVED" ||
+          item.status === "ARCHIVED" ||
+          !item.approvalReady
+        ) {
+          return false;
+        }
+        break;
+      case "APPROVAL_READY":
+        if (!item.approvalReady) return false;
+        break;
+      case "APPROVAL_BLOCKED":
+        if (item.approvalReady) return false;
+        break;
+    }
+  }
+
+  if (filters.readiness) {
+    switch (filters.readiness) {
+      case "PUBLISH_READY":
+        if (!item.publishReady) return false;
+        break;
+      case "APPROVAL_READY":
+        if (!item.approvalReady) return false;
+        break;
+      case "BLOCKED":
+        if (item.publishReady) return false;
+        break;
+    }
+  }
+
+  return true;
+}
+
+/**
+ * Classifies current-revision publication evidence explicitly from persisted
+ * schedule/attempt records without ever inferring "published" or "failed" from
+ * absent records, past timestamps, or superseded historical revisions.
+ */
+export function summarizeCalendarPublicationState(item: {
+  revision: number;
+  scheduledFor?: string | null;
+  scheduleStatus?: string | null;
+  currentAttemptStatus?: string | null;
+  historicalSchedules?: Array<{ contentRevision: number }>;
+}): ContentCalendarPublicationEvidenceSummary {
+  const attempt = item.currentAttemptStatus ?? null;
+  const schedule = item.scheduleStatus ?? null;
+
+  if (attempt === "CONFIRMED" || schedule === "CONFIRMED") {
+    return {
+      state: "CONFIRMED",
+      label: `Confirmed on Rev ${item.revision}`,
+      inferred: false,
+    };
+  }
+  if (
+    attempt === "REJECTED" ||
+    attempt === "BLOCKED" ||
+    schedule === "REJECTED"
+  ) {
+    return {
+      state: "FAILED_OR_BLOCKED",
+      label: `Recorded ${attempt ?? schedule} on Rev ${item.revision}`,
+      inferred: false,
+    };
+  }
+  if (attempt === "UNKNOWN" || schedule === "NEEDS_REVIEW") {
+    return {
+      state: "NEEDS_REVIEW",
+      label: `Outcome unconfirmed (${attempt ?? schedule}) on Rev ${item.revision} — review required`,
+      inferred: false,
+    };
+  }
+  if (
+    attempt === "SUBMITTING" ||
+    attempt === "RESERVED" ||
+    schedule === "CLAIMED"
+  ) {
+    return {
+      state: "IN_PROGRESS",
+      label: `Dispatch in progress (${attempt ?? schedule}) on Rev ${item.revision} — outcome not recorded`,
+      inferred: false,
+    };
+  }
+  if (schedule === "SCHEDULED" && item.scheduledFor) {
+    return {
+      state: "SCHEDULED_NOT_DISPATCHED",
+      label: `Scheduled on Rev ${item.revision} — outcome not recorded (not inferred)`,
+      inferred: false,
+    };
+  }
+  if (item.historicalSchedules && item.historicalSchedules.length > 0) {
+    return {
+      state: "NO_CURRENT_EVIDENCE_HISTORICAL_ONLY",
+      label: `No Rev ${item.revision} schedule or attempt record (historical revisions only — not inferred)`,
+      inferred: false,
+    };
+  }
+  return {
+    state: "NO_PUBLICATION_EVIDENCE",
+    label: `No Rev ${item.revision} schedule or attempt record (outcome not inferred)`,
+    inferred: false,
   };
 }
 

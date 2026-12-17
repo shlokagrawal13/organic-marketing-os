@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "taskId": "ADMIN-01AA",
   "title": "Text AI credit settings and provider rate coverage",
-  "status": "awaiting_exact_ci",
+  "status": "completed_published_exact_ci_verified_package_receipt_paired",
   "recordedLocalDate": "2026-12-17",
   "baseCommit": "8337f4c677038a40abf131998b2c0853fbffee8f",
   "scope": "Verified platform admins can see credit costs for strategy, content and scene jobs, whether credit billing is active, and the low balance threshold in credits mode. Each configured text provider reports which input and output rates are available without returning the rates.",
@@ -83,5 +83,20 @@
   ],
   "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01aa-source.zip",
   "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01aa-final-ci-receipt.json",
-  "nextAction": "Match admin01aa-final-ci-receipt.json with the published main commit and ZIP. Review Antigravity Calendar PR #34 against current main. Test status=DRAFT with approval=APPROVED because the coarse query can replace the status. Check bounded reads, tenant and revision scope and pagination. Preserve its worktree."
+  "nextAction": "Closed by run #442 and paired receipt. Continue with INTEGRATION-01J.",
+  "finalCommit": "0d1d204f42e4626132db733bc646502f5ee963ff",
+  "finalCi": {
+    "runId": 50069642100,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50069642100",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "jobsPassed": 3,
+    "testsPassed": {
+      "unit": 589,
+      "http": 104,
+      "browser": 138,
+      "recovery": 5
+    }
+  },
+  "sourcePackageSha256": "f20da3151c6581dee7ea9520ec74b655fb367f7613ed1cb83a3205d2db33fa78"
 }

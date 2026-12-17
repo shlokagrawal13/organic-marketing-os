@@ -65,6 +65,9 @@ test("CONTENT-01A HTTP: tenant isolation, auth, strict window validation, readin
     "campaignId=not-a-uuid",
     "status=PUBLISHED",
     "platform=Mastodon",
+    "format=Audio",
+    "approval=BYPASSED",
+    "readiness=LIVE",
     "take=0",
     "take=101",
     "cursor=bad-uuid",
@@ -244,15 +247,55 @@ test("CONTENT-01A HTTP: tenant isolation, auth, strict window validation, readin
   assert.equal(scheduledItem.publishReady, true);
   assert.equal(scheduledItem.scheduleStatus, "SCHEDULED");
   assert.equal(scheduledItem.scheduledFor, inWindowDue);
+  assert.equal(scheduledItem.currentAttemptStatus, null);
+  assert.equal(
+    scheduledItem.publicationEvidence.state,
+    "SCHEDULED_NOT_DISPATCHED",
+  );
+  assert.equal(scheduledItem.publicationEvidence.inferred, false);
   assert.deepEqual(scheduledItem.blockingReasons, []);
 
   // Platform & campaign filters + pagination
+  // Platform, format, approval, readiness & campaign filters + pagination
   const ytOnly = await owner.call(
-    `${endpoint}?${windowQs}&campaignId=${campA.body.id}&platform=YouTube&status=APPROVED`,
+    `${endpoint}?${windowQs}&campaignId=${campA.body.id}&platform=YouTube&status=APPROVED&format=Text&readiness=PUBLISH_READY&approval=APPROVED`,
   );
   assert.equal(ytOnly.status, 200);
+  assert.equal(ytOnly.body.summary.totalInWindow, 1);
+  assert.equal(ytOnly.body.summary.scheduledInWindowCount, 1);
   assert.equal(ytOnly.body.items.length, 1);
   assert.equal(ytOnly.body.items[0].id, alphaApproved.body.id);
+
+  for (const status of ["DRAFT", "REVIEW", "ARCHIVED"]) {
+    const conflict = await owner.call(
+      `${endpoint}?${windowQs}&campaignId=${campA.body.id}&status=${status}&approval=APPROVED&take=1`,
+    );
+    assert.equal(conflict.status, 200);
+    assert.equal(conflict.body.summary.totalInWindow, 0);
+    assert.equal(conflict.body.summary.scheduledInWindowCount, 0);
+    assert.deepEqual(conflict.body.items, []);
+    assert.equal(conflict.body.nextCursor, null);
+  }
+
+  // Format mismatch excludes alphaApproved cleanly before pagination
+  const ytWrongFormat = await owner.call(
+    `${endpoint}?${windowQs}&campaignId=${campA.body.id}&platform=YouTube&format=Video`,
+  );
+  assert.equal(ytWrongFormat.status, 200);
+  assert.equal(ytWrongFormat.body.summary.totalInWindow, 0);
+  assert.equal(ytWrongFormat.body.items.length, 0);
+
+  // Pre-pagination approval/readiness filters isolate blocked draft cleanly
+  const blockedOnly = await owner.call(
+    `${endpoint}?${windowQs}&format=Text&approval=APPROVAL_BLOCKED&readiness=BLOCKED&take=1`,
+  );
+  assert.equal(blockedOnly.status, 200);
+  assert.equal(blockedOnly.body.summary.totalInWindow, 1);
+  assert.equal(blockedOnly.body.summary.scheduledInWindowCount, 0);
+  assert.equal(blockedOnly.body.summary.byStatus.DRAFT, 1);
+  assert.equal(blockedOnly.body.items.length, 1);
+  assert.equal(blockedOnly.body.items[0].id, alphaDraft.body.id);
+  assert.equal(blockedOnly.body.nextCursor, null);
 
   const page1 = await owner.call(`${endpoint}?${windowQs}&take=1`);
   assert.equal(page1.status, 200);
