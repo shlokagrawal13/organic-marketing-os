@@ -50,6 +50,69 @@ async function readDownloadedReport(page: Page) {
   return JSON.parse(Buffer.concat(chunks).toString("utf8"));
 }
 
+function parseRfc4180Csv(csvText: string): string[][] {
+  const text = csvText.startsWith("\uFEFF") ? csvText.slice(1) : csvText;
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let cell = "";
+  let inQuotes = false;
+  for (let i = 0; i < text.length; i += 1) {
+    const ch = text[i];
+    if (inQuotes) {
+      if (ch === '"') {
+        if (text[i + 1] === '"') {
+          cell += '"';
+          i += 1;
+        } else {
+          inQuotes = false;
+        }
+      } else {
+        cell += ch;
+      }
+    } else if (ch === '"') {
+      inQuotes = true;
+    } else if (ch === ",") {
+      row.push(cell);
+      cell = "";
+    } else if (ch === "\r" && text[i + 1] === "\n") {
+      row.push(cell);
+      rows.push(row);
+      row = [];
+      cell = "";
+      i += 1;
+    } else if (ch === "\n") {
+      row.push(cell);
+      rows.push(row);
+      row = [];
+      cell = "";
+    } else {
+      cell += ch;
+    }
+  }
+  if (cell.length > 0 || row.length > 0) {
+    row.push(cell);
+    rows.push(row);
+  }
+  return rows;
+}
+
+async function readDownloadedCsvReport(page: Page) {
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export CSV", exact: true }).click();
+  const downloaded = await downloadPromise;
+  expect(downloaded.suggestedFilename()).toBe("workspace-analytics-report.csv");
+  const stream = await downloaded.createReadStream();
+  const chunks: Buffer[] = [];
+  if (stream) {
+    for await (const chunk of stream) {
+      chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+    }
+  }
+  const raw = Buffer.concat(chunks).toString("utf8");
+  expect(raw.startsWith("\uFEFF")).toBe(true);
+  return { raw, rows: parseRfc4180Csv(raw) };
+}
+
 async function openPerformanceView(page: Page, mobile = false) {
   await page.goto("/");
   if (mobile) {
@@ -1315,4 +1378,210 @@ test("ANALYTICS-01E: restricted daily AI usage reports coverage, unknown vs zero
     page.getByRole("table", { name: "Daily AI usage breakdown" }),
   ).toHaveCount(0);
   expect(forbiddenResponses).toEqual([]);
+});
+
+test("ANALYTICS-01F: safe UTF-8 CSV download, formula/control hardening, stale revocation, keyboard, zoom, contrast, and 320px QA", async ({
+  page,
+}) => {
+  test.setTimeout(120000);
+  await resetFixtureRateBudget();
+
+  const org = await db.organization.create({
+    data: { name: "Analytics CSV QA Org", timezone: "UTC" },
+  });
+  orgs.push(org.id);
+
+  const owner = await setupUserSession(page, org.id, "OWNER");
+  const evilCampaign = await db.campaign.create({
+    data: {
+      organizationId: org.id,
+      name: '=HYPERLINK("https://bad.example","Click")',
+      goal: '  +SUM(1,2)\nQuoted "Goal", Line 2 — हिंदी 🚀',
+      audience: "Creators",
+      createdAt: new Date("2026-12-05T10:00:00.000Z"),
+    },
+  });
+  await db.contentItem.create({
+    data: {
+      ...draft,
+      organizationId: org.id,
+      campaignId: evilCampaign.id,
+      title: "\t@CMD('calc') — Café \"2026\",\nMultiline Row",
+      platform: "YouTube",
+      format: "Video",
+      status: "APPROVED",
+      hook: "csv-secret-hook-never-export",
+      body: "csv-secret-body-never-export",
+      createdBy: owner.id,
+      createdAt: new Date("2026-12-05T12:00:00.000Z"),
+    },
+  });
+  const aiJob = await db.aIJob.create({
+    data: {
+      organizationId: org.id,
+      actorId: owner.id,
+      requestKey: randomUUID(),
+      task: "strategy",
+      input: { prompt: "csv-secret-prompt" },
+      status: "SUCCEEDED",
+      attempts: 1,
+      createdAt: new Date("2026-12-05T12:15:00.000Z"),
+    },
+  });
+  await db.aIUsage.create({
+    data: {
+      organizationId: org.id,
+      jobId: aiJob.id,
+      provider: "openai",
+      model: "gpt-4.1",
+      qualityTier: "standard",
+      inputTokens: 400,
+      outputTokens: 200,
+      estimatedCostUsd: 0.01,
+      latencyMs: 320,
+      success: true,
+      providerRequestId: "csv-secret-provider-req",
+      createdAt: new Date("2026-12-05T12:16:00.000Z"),
+    },
+  });
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await openPerformanceView(page);
+
+  const exportJsonBtn = page.getByRole("button", {
+    name: "Export report",
+    exact: true,
+  });
+  const exportCsvBtn = page.getByRole("button", {
+    name: "Export CSV",
+    exact: true,
+  });
+  await expect(exportJsonBtn).toBeEnabled();
+  await expect(exportCsvBtn).toBeEnabled();
+
+  // Keyboard accessibility: focus chart scroller and toggle definitions via keyboard Enter
+  const chartRegion = page.getByRole("region", {
+    name: "Daily production bar chart",
+  });
+  await chartRegion.focus();
+  await expect(chartRegion).toBeFocused();
+  const defsSummary = page.getByText("Metric definitions and provenance");
+  await defsSummary.focus();
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByText(/Counts workspace ContentItem records/),
+  ).toBeVisible();
+
+  // Download CSV as OWNER -> verify RFC-4180 structure, formula neutralization, Unicode, multiline, quotes, and redaction
+  const ownerCsv = await readDownloadedCsvReport(page);
+  expect(ownerCsv.raw).not.toContain("csv-secret-hook-never-export");
+  expect(ownerCsv.raw).not.toContain("csv-secret-body-never-export");
+  expect(ownerCsv.raw).not.toContain("csv-secret-prompt");
+  expect(ownerCsv.raw).not.toContain("csv-secret-provider-req");
+
+  const headerLength = ownerCsv.rows[0]?.length ?? 0;
+  expect(headerLength).toBeGreaterThan(5);
+  for (const row of ownerCsv.rows) {
+    expect(row.length).toBe(headerLength);
+  }
+  const campaignCsvRow = ownerCsv.rows.find(
+    (r) => r[0] === "campaigns" && r[1] === "campaign_row",
+  );
+  expect(campaignCsvRow).toBeTruthy();
+  expect(campaignCsvRow?.[5]).toBe(
+    '\'=HYPERLINK("https://bad.example","Click")',
+  );
+  expect(campaignCsvRow?.[12]).toBe(
+    '\'  +SUM(1,2)\nQuoted "Goal", Line 2 — हिंदी 🚀',
+  );
+  const contentCsvRow = ownerCsv.rows.find(
+    (r) => r[0] === "drilldown" && r[1] === "content",
+  );
+  expect(contentCsvRow?.[5]).toBe(
+    "'\t@CMD('calc') — Café \"2026\",\nMultiline Row",
+  );
+  expect(ownerCsv.rows.some((r) => r[0] === "ai_usage")).toBe(true);
+  expect(ownerCsv.rows.some((r) => r[0] === "ai_usage_trends")).toBe(true);
+  expect(
+    ownerCsv.rows.some((r) => r[0] === "metadata" && r[1] === "completeness"),
+  ).toBe(true);
+
+  // Stale CSV revocation during delayed/failed filter + Retry recovery
+  let failCsvRange = true;
+  let releaseDelayedFilter: (() => void) | null = null;
+  await page.route("**/api/workspaces/*/analytics/overview*", async (route) => {
+    if (failCsvRange && route.request().url().includes("startDate=")) {
+      failCsvRange = false;
+      await new Promise<void>((r) => {
+        releaseDelayedFilter = r;
+      });
+      await route.fulfill({
+        status: 500,
+        contentType: "application/json",
+        body: JSON.stringify({ error: { message: "Delayed range error." } }),
+      });
+      return;
+    }
+    await route.continue();
+  });
+
+  await page.getByLabel("Start date").fill("2026-12-04");
+  await page.getByLabel("End date").fill("2026-12-06");
+  await page.getByRole("button", { name: "Apply range", exact: true }).click();
+  await expect(exportCsvBtn).toBeDisabled();
+  releaseDelayedFilter?.();
+  await expect(page.getByText("Delayed range error.")).toBeVisible();
+  await expect(exportCsvBtn).toBeDisabled();
+
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+  await page
+    .getByRole("button", { name: "Retry analytics", exact: true })
+    .click();
+  await expect(exportCsvBtn).toBeEnabled();
+
+  // Live role downgrade OWNER -> CREATOR removes AI sections from CSV; CREATOR -> CLIENT hides Export CSV
+  await db.membership.update({
+    where: {
+      userId_organizationId: { userId: owner.id, organizationId: org.id },
+    },
+    data: { role: "CREATOR" },
+  });
+  await page.getByRole("button", { name: "Refresh", exact: true }).click();
+  await expect(
+    page.getByText(
+      "Provider cost and token usage analytics are restricted to Owner, Admin, and Analyst roles.",
+    ),
+  ).toBeVisible();
+  const creatorCsv = await readDownloadedCsvReport(page);
+  expect(creatorCsv.rows.some((r) => r[0] === "ai_usage")).toBe(false);
+  expect(creatorCsv.rows.some((r) => r[0] === "ai_usage_trends")).toBe(false);
+
+  await db.membership.update({
+    where: {
+      userId_organizationId: { userId: owner.id, organizationId: org.id },
+    },
+    data: { role: "CLIENT" },
+  });
+  await page.getByRole("button", { name: "Refresh", exact: true }).click();
+  await expect(exportCsvBtn).toHaveCount(0);
+
+  // Restore OWNER for mobile 320px + 200% zoom + contrast + forced-colors final check
+  await db.membership.update({
+    where: {
+      userId_organizationId: { userId: owner.id, organizationId: org.id },
+    },
+    data: { role: "OWNER" },
+  });
+  await openPerformanceView(page);
+  await expect(exportCsvBtn).toBeEnabled();
+  await page.setViewportSize({ width: 320, height: 568 });
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth <= 320),
+  ).toBe(true);
+  await page.setViewportSize({ width: 640, height: 400 });
+  await page.emulateMedia({ forcedColors: "active" });
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth <= 640),
+  ).toBe(true);
+  await page.emulateMedia({ forcedColors: "none" });
 });

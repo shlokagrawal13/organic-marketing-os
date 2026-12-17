@@ -877,3 +877,491 @@ export function findForbiddenAnalyticsFields(
   }
   return hits;
 }
+
+const UNSAFE_CSV_CONTROL_CHARS =
+  /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/g;
+
+/**
+ * Strips unsafe C0/C1 control characters, preserves multiline LF and valid
+ * Unicode, neutralizes spreadsheet formula triggers (CWE-1236) including
+ * leading-whitespace-padded formulas, and applies RFC-4180 quoting.
+ */
+export function sanitizeCsvCell(value: unknown): string {
+  if (value === null || value === undefined) return "";
+  if (typeof value === "number") {
+    return Number.isFinite(value) ? String(value) : "";
+  }
+  if (typeof value === "boolean") {
+    return value ? "true" : "false";
+  }
+
+  const rawText = value instanceof Date ? value.toISOString() : String(value);
+  const cleaned = rawText
+    .replace(/\r\n/g, "\n")
+    .replace(/\r/g, "\n")
+    .replace(UNSAFE_CSV_CONTROL_CHARS, "");
+
+  const strippedLeading = cleaned.replace(
+    /^[\s\u00A0\uFEFF\u200B-\u200D]+/,
+    "",
+  );
+  const isFormulaTrigger =
+    /^[=+\-@\t\r]/.test(cleaned) || /^[=+\-@]/.test(strippedLeading);
+  const formulaSafe = isFormulaTrigger ? `'${cleaned}` : cleaned;
+
+  const escaped = formulaSafe.replace(/"/g, '""');
+  const needsQuotes =
+    /[",\n\r]/.test(formulaSafe) ||
+    isFormulaTrigger ||
+    formulaSafe !== formulaSafe.trim();
+
+  return needsQuotes ? `"${escaped}"` : escaped;
+}
+
+export function formatCsvRow(cells: readonly unknown[]): string {
+  return cells.map((cell) => sanitizeCsvCell(cell)).join(",");
+}
+
+export const ANALYTICS_CSV_HEADERS = [
+  "section",
+  "record_type",
+  "scope_or_id",
+  "date_or_period",
+  "status_or_role",
+  "primary_label",
+  "metric_1_label",
+  "metric_1_value",
+  "metric_2_label",
+  "metric_2_value",
+  "metric_3_label",
+  "metric_3_value",
+  "notes",
+] as const;
+
+export interface AnalyticsCsvReportInput {
+  readOnly: boolean;
+  scope: string;
+  generatedAt: string;
+  role: string;
+  externalAnalyticsAvailable: boolean;
+  externalMetricsNotice: string;
+  window: { startDate: string | null; endDate: string | null };
+  limits: {
+    campaignsPageTake: number;
+    drilldownPageTake: number;
+    campaignsLoaded: number;
+    campaignsTotalCount: number;
+    campaignsTruncated: boolean;
+    drilldownLoaded: number;
+    drilldownTotalCount: number;
+    drilldownTruncated: boolean;
+    paginationNotice: string;
+    trendsMaxDays: number;
+    trendsIncluded: boolean;
+    aiUsageTrendsIncluded?: boolean;
+    trendsUnavailableReason: string | null;
+  };
+  overview: {
+    content: {
+      total: number;
+      byStatus: {
+        DRAFT: number;
+        REVIEW: number;
+        APPROVED: number;
+        ARCHIVED: number;
+      };
+      approvalRatePercent: number | null;
+    };
+    campaigns: { total: number };
+    assets: {
+      total: number;
+      active: number;
+      archived: number;
+      totalBytes: number;
+    };
+    production: {
+      aiJobs: { total: number; succeeded: number; failed: number };
+      renderJobs: { total: number; succeeded: number; approved: number };
+      mediaGenerations: { total: number; succeeded: number; failed: number };
+    };
+    publishing: {
+      activeConnections: number;
+      intents: { total: number };
+      schedules: { total: number; scheduled: number };
+      attempts: { total: number; confirmed: number; unknown: number };
+    };
+  };
+  trends?: {
+    window: {
+      startDay: string;
+      endDay: string;
+      dayCount: number;
+      windowSource: string;
+      isPartial: boolean;
+    };
+    filters: { campaignId: string | null; campaignName: string | null };
+    totals: {
+      contentCreated: number;
+      rendersSucceeded: number;
+      confirmedPublications: number;
+    };
+    comparison: {
+      previousWindow: { startDay: string; endDay: string; dayCount: number };
+      metrics: {
+        contentCreated: PeriodMetricComparison;
+        rendersSucceeded: PeriodMetricComparison;
+        confirmedPublications: PeriodMetricComparison;
+      };
+    } | null;
+    days: Array<{
+      date: string;
+      contentCreated: number;
+      rendersSucceeded: number;
+      confirmedPublications: number;
+      isPartial: boolean;
+      partialReason: string | null;
+    }>;
+  } | null;
+  campaigns: {
+    totalCount: number;
+    nextCursor: string | null;
+    items: Array<{
+      id: string;
+      name: string;
+      goal: string;
+      contentTotal: number;
+      approvalRatePercent: number | null;
+      publicationIntentCount: number;
+      confirmedPublicationCount: number;
+    }>;
+  };
+  aiUsage: {
+    totals: {
+      events: number;
+      succeeded: number;
+      failed: number;
+      unknownOutcomeCount: number;
+      inputTokens: number;
+      outputTokens: number;
+      tokensUnreportedEvents?: number;
+      pricedEvents?: number;
+      unpricedEvents?: number;
+      estimateCoveragePercent?: number | null;
+      costStatus?: AiCostStatus;
+      estimatedCostUsd: number | null;
+      mediaGenerations: number;
+      mediaQuotedCredits: number;
+      mediaActualCostStatus?: AiCostStatus;
+      mediaActualCostUsd: number | null;
+    };
+    byProviderModel: Array<{
+      provider: string;
+      model: string;
+      qualityTier: string;
+      events: number;
+      succeeded: number;
+      failed: number;
+      inputTokens: number;
+      outputTokens: number;
+      pricedEvents?: number;
+      estimateCoveragePercent?: number | null;
+      costStatus?: AiCostStatus;
+      estimatedCostUsd: number | null;
+    }>;
+  } | null;
+  aiUsageTrends?: {
+    window: { startDay: string; endDay: string; dayCount: number };
+    days: Array<{
+      date: string;
+      events: number;
+      succeeded: number;
+      failed: number;
+      unknownOutcomeCount: number;
+      inputTokens: number;
+      outputTokens: number;
+      tokensUnreportedEvents: number;
+      pricedEvents: number;
+      estimateCoveragePercent: number | null;
+      costStatus: AiCostStatus;
+      estimatedCostUsd: number | null;
+      mediaGenerations: number;
+      mediaQuotedCredits: number;
+      mediaActualCostStatus: AiCostStatus;
+      mediaActualCostUsd: number | null;
+      isPartial: boolean;
+      partialReason: string | null;
+    }>;
+  } | null;
+  drilldown: {
+    domain: string;
+    totalCount: number;
+    nextCursor: string | null;
+    items: Array<Record<string, unknown>>;
+  };
+}
+
+export function serializeAnalyticsCsvReport(
+  report: AnalyticsCsvReportInput,
+): string {
+  const forbiddenHits = findForbiddenAnalyticsFields(report);
+  if (forbiddenHits.length > 0) {
+    throw new Error(
+      `Refusing CSV export with forbidden fields: ${forbiddenHits.join(", ")}`,
+    );
+  }
+
+  const windowLabel =
+    report.window.startDate || report.window.endDate
+      ? `${report.window.startDate ?? "beginning"} to ${report.window.endDate ?? "now"}`
+      : "all-recorded-activity";
+  const rows: string[] = [formatCsvRow(ANALYTICS_CSV_HEADERS)];
+
+  rows.push(
+    formatCsvRow([
+      "metadata",
+      "report_info",
+      report.scope,
+      windowLabel,
+      report.role,
+      `Generated ${report.generatedAt}`,
+      "read_only",
+      report.readOnly,
+      "external_analytics_available",
+      report.externalAnalyticsAvailable,
+      "trends_included",
+      report.limits.trendsIncluded,
+      report.externalMetricsNotice,
+    ]),
+  );
+  rows.push(
+    formatCsvRow([
+      "metadata",
+      "completeness",
+      report.drilldown.domain,
+      windowLabel,
+      report.role,
+      "Pagination & window limits",
+      "campaigns_loaded_of_total",
+      `${report.limits.campaignsLoaded}/${report.limits.campaignsTotalCount} (truncated=${report.limits.campaignsTruncated})`,
+      "drilldown_loaded_of_total",
+      `${report.limits.drilldownLoaded}/${report.limits.drilldownTotalCount} (truncated=${report.limits.drilldownTruncated})`,
+      "trends_unavailable_reason",
+      report.limits.trendsUnavailableReason ?? "none",
+      report.limits.paginationNotice,
+    ]),
+  );
+
+  rows.push(
+    formatCsvRow([
+      "overview",
+      "content_summary",
+      "workspace",
+      windowLabel,
+      report.role,
+      "Workspace content workflow",
+      "total",
+      report.overview.content.total,
+      "approved",
+      report.overview.content.byStatus.APPROVED,
+      "approval_rate_pct",
+      report.overview.content.approvalRatePercent ?? "N/A",
+      `DRAFT=${report.overview.content.byStatus.DRAFT}; REVIEW=${report.overview.content.byStatus.REVIEW}; ARCHIVED=${report.overview.content.byStatus.ARCHIVED}`,
+    ]),
+  );
+  rows.push(
+    formatCsvRow([
+      "overview",
+      "production_and_publishing",
+      "workspace",
+      windowLabel,
+      report.role,
+      "Production & publishing totals",
+      "renders_succeeded_approved",
+      `${report.overview.production.renderJobs.succeeded}/${report.overview.production.renderJobs.approved}`,
+      "ai_jobs_total_succeeded",
+      `${report.overview.production.aiJobs.total}/${report.overview.production.aiJobs.succeeded}`,
+      "confirmed_publications",
+      report.overview.publishing.attempts.confirmed,
+      `campaigns=${report.overview.campaigns.total}; active_connections=${report.overview.publishing.activeConnections}; schedules=${report.overview.publishing.schedules.total}`,
+    ]),
+  );
+
+  if (report.trends) {
+    const trendScope =
+      report.trends.filters.campaignName ||
+      report.trends.filters.campaignId ||
+      "all-campaigns";
+    if (report.trends.comparison) {
+      const comp = report.trends.comparison;
+      const priorLabel = `${comp.previousWindow.startDay}..${comp.previousWindow.endDay}`;
+      rows.push(
+        formatCsvRow([
+          "trends",
+          "period_comparison",
+          trendScope,
+          `${report.trends.window.startDay}..${report.trends.window.endDay} vs ${priorLabel}`,
+          report.trends.window.windowSource,
+          "Equal-length period comparison",
+          "content_created_curr_prev",
+          `${comp.metrics.contentCreated.current}/${comp.metrics.contentCreated.previous}`,
+          "renders_succeeded_curr_prev",
+          `${comp.metrics.rendersSucceeded.current}/${comp.metrics.rendersSucceeded.previous}`,
+          "confirmed_pubs_curr_prev",
+          `${comp.metrics.confirmedPublications.current}/${comp.metrics.confirmedPublications.previous}`,
+          `zero_baseline_content=${comp.metrics.contentCreated.baselineStatus}`,
+        ]),
+      );
+    }
+    for (const day of report.trends.days) {
+      rows.push(
+        formatCsvRow([
+          "trends",
+          "daily_utc",
+          trendScope,
+          day.date,
+          day.isPartial ? day.partialReason || "PARTIAL" : "COMPLETE",
+          "Daily workspace production",
+          "content_created",
+          day.contentCreated,
+          "renders_succeeded",
+          day.rendersSucceeded,
+          "confirmed_publications",
+          day.confirmedPublications,
+          "Bucketed in UTC",
+        ]),
+      );
+    }
+  }
+
+  const usageAllowed = new Set<string>(ANALYTICS_USAGE_ROLES).has(report.role);
+  if (usageAllowed && report.aiUsage) {
+    const t = report.aiUsage.totals;
+    rows.push(
+      formatCsvRow([
+        "ai_usage",
+        "totals",
+        "workspace",
+        windowLabel,
+        report.role,
+        "Restricted AI & media usage rollup",
+        "calls_ok_fail",
+        `${t.events} (${t.succeeded}/${t.failed})`,
+        "tokens_in_out",
+        `${t.inputTokens}/${t.outputTokens}`,
+        "estimated_ai_cost_usd",
+        t.costStatus === "UNKNOWN" || t.estimatedCostUsd === null
+          ? "Unknown"
+          : t.estimatedCostUsd,
+        `cost_status=${t.costStatus ?? "COMPLETE"}; coverage=${t.estimateCoveragePercent ?? "N/A"}%; media_actual_usd=${t.mediaActualCostStatus === "UNKNOWN" || t.mediaActualCostUsd === null ? "Unknown" : t.mediaActualCostUsd} (separate from AI estimates)`,
+      ]),
+    );
+    for (const pm of report.aiUsage.byProviderModel) {
+      rows.push(
+        formatCsvRow([
+          "ai_usage",
+          "provider_model",
+          `${pm.provider}/${pm.model}`,
+          windowLabel,
+          pm.qualityTier || "default",
+          `${pm.provider} / ${pm.model}`,
+          "calls_ok_fail",
+          `${pm.events} (${pm.succeeded}/${pm.failed})`,
+          "tokens_in_out",
+          `${pm.inputTokens}/${pm.outputTokens}`,
+          "estimated_ai_cost_usd",
+          pm.costStatus === "UNKNOWN" || pm.estimatedCostUsd === null
+            ? "Unknown"
+            : pm.estimatedCostUsd,
+          `cost_status=${pm.costStatus ?? "COMPLETE"}`,
+        ]),
+      );
+    }
+    for (const day of report.aiUsageTrends?.days ?? []) {
+      rows.push(
+        formatCsvRow([
+          "ai_usage_trends",
+          "daily_utc",
+          "workspace",
+          day.date,
+          day.isPartial ? day.partialReason || "PARTIAL" : "COMPLETE",
+          "Restricted daily AI & media usage",
+          "calls_ok_fail_unknown",
+          `${day.events} (${day.succeeded}/${day.failed}/${day.unknownOutcomeCount})`,
+          "tokens_in_out",
+          `${day.inputTokens}/${day.outputTokens}`,
+          "estimated_ai_cost_usd",
+          day.costStatus === "UNKNOWN" || day.estimatedCostUsd === null
+            ? "Unknown"
+            : day.estimatedCostUsd,
+          `cost_status=${day.costStatus}; media_actual_usd=${day.mediaActualCostStatus === "UNKNOWN" || day.mediaActualCostUsd === null ? "Unknown" : day.mediaActualCostUsd}`,
+        ]),
+      );
+    }
+  }
+
+  const campaignsCompleteness = report.limits.campaignsTruncated
+    ? `partial_cursor_page (${report.campaigns.items.length}/${report.campaigns.totalCount})`
+    : `complete_window (${report.campaigns.items.length}/${report.campaigns.totalCount})`;
+  for (const camp of report.campaigns.items) {
+    rows.push(
+      formatCsvRow([
+        "campaigns",
+        "campaign_row",
+        camp.id,
+        windowLabel,
+        campaignsCompleteness,
+        camp.name,
+        "content_total",
+        camp.contentTotal,
+        "approval_rate_pct",
+        camp.approvalRatePercent ?? "N/A",
+        "confirmed_publications",
+        camp.confirmedPublicationCount,
+        camp.goal,
+      ]),
+    );
+  }
+
+  const drilldownCompleteness = report.limits.drilldownTruncated
+    ? `partial_cursor_page (${report.drilldown.items.length}/${report.drilldown.totalCount})`
+    : `complete_window (${report.drilldown.items.length}/${report.drilldown.totalCount})`;
+  for (const item of report.drilldown.items) {
+    const label =
+      (item.title as string) ||
+      (item.contentTitle as string) ||
+      (item.task as string) ||
+      String(item.id ?? "");
+    const status =
+      (item.status as string) ||
+      (item.state as string) ||
+      (item.attemptStatus as string) ||
+      "";
+    const ts =
+      (item.createdAt as string) ||
+      (item.completedAt as string) ||
+      (item.updatedAt as string) ||
+      windowLabel;
+    rows.push(
+      formatCsvRow([
+        "drilldown",
+        report.drilldown.domain,
+        String(item.id ?? ""),
+        ts,
+        status,
+        label,
+        "completeness",
+        drilldownCompleteness,
+        "platform_or_task",
+        (item.platform as string) || (item.task as string) || "",
+        "revision_or_attempts",
+        (item.contentRevision as number | undefined) ??
+          (item.revision as number | undefined) ??
+          (item.attempts as number | undefined) ??
+          "",
+        (item.campaignName as string) || "",
+      ]),
+    );
+  }
+
+  return `\uFEFF${rows.join("\r\n")}\r\n`;
+}

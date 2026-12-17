@@ -357,6 +357,13 @@
   color: var(--ink);
 }
 
+.definitionsBox summary:focus-visible,
+.trendSelectLabel select:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
 .definitionsList {
   display: grid;
   gap: 8px;

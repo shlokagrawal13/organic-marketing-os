@@ -1,5 +1,6 @@
 import {
   ANALYTICS_AI_USAGE_DEFINITIONS,
+  ANALYTICS_CSV_HEADERS,
   ANALYTICS_DOMAINS,
   ANALYTICS_ROLES,
   ANALYTICS_TREND_METRIC_DEFINITIONS,
@@ -9,8 +10,12 @@ import {
   MAX_ANALYTICS_TREND_DAYS,
   classifyAiCostStatus,
   countUtcDaysInclusive,
+  formatCsvRow,
+  sanitizeCsvCell,
+  serializeAnalyticsCsvReport,
   toUtcDateKey,
   type AiCostStatus,
+  type AnalyticsCsvReportInput,
   type AnalyticsDomain,
   type PeriodMetricComparison,
   type TrendPartialReason,
@@ -19,6 +24,7 @@ import {
 
 export {
   ANALYTICS_AI_USAGE_DEFINITIONS,
+  ANALYTICS_CSV_HEADERS,
   ANALYTICS_DOMAINS,
   ANALYTICS_ROLES,
   ANALYTICS_TREND_METRIC_DEFINITIONS,
@@ -28,8 +34,12 @@ export {
   MAX_ANALYTICS_TREND_DAYS,
   classifyAiCostStatus,
   countUtcDaysInclusive,
+  formatCsvRow,
+  sanitizeCsvCell,
+  serializeAnalyticsCsvReport,
   toUtcDateKey,
   type AiCostStatus,
+  type AnalyticsCsvReportInput,
   type AnalyticsDomain,
   type PeriodMetricComparison,
   type TrendPartialReason,
@@ -1014,4 +1024,22 @@ export function buildAnalyticsReportPayload(input: {
     aiUsageTrends: includedAiUsageTrends,
     drilldown: input.drilldown,
   };
+}
+
+export function buildAnalyticsCsvReport(
+  input: Parameters<typeof buildAnalyticsReportPayload>[0],
+): string {
+  const payload = buildAnalyticsReportPayload(input);
+  return serializeAnalyticsCsvReport(payload);
+}
+
+export function downloadCsvReport(name: string, csvText: string) {
+  const url = URL.createObjectURL(
+    new Blob([csvText], { type: "text/csv;charset=utf-8;" }),
+  );
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  a.click();
+  URL.revokeObjectURL(url);
 }

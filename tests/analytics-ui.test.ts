@@ -7,6 +7,7 @@ import {
   EXTERNAL_ANALYTICS_UNAVAILABLE_NOTICE,
   MAX_ANALYTICS_TREND_DAYS,
   analyticsWindowsMatch,
+  buildAnalyticsCsvReport,
   buildAnalyticsQueryString,
   buildAnalyticsReportPayload,
   buildCoreAnalyticsScopeKey,
@@ -755,5 +756,77 @@ describe("ANALYTICS-01B Performance UI Helpers", () => {
     });
     assert.equal(ownerExport.aiUsageTrends?.totals.costStatus, "PARTIAL");
     assert.equal(ownerExport.limits.aiUsageTrendsIncluded, true);
+  });
+
+  test("ANALYTICS-01F builds safe UTF-8 CSV exports enforcing role permissions, completeness metadata, and formula injection guards", () => {
+    const range = { startDate: "2026-12-01", endDate: "2026-12-10" };
+    const slices = makeSampleSlices(range);
+    const maliciousSlices = {
+      ...slices,
+      campaigns: {
+        ...slices.campaigns,
+        totalCount: 5,
+        nextCursor: "cur-2",
+        items: [
+          {
+            ...slices.campaigns.items[0],
+            name: "=CMD('calc')",
+            goal: 'Goal, "A"\n  +SUM(1,2) 🚀',
+          },
+        ],
+      },
+      drilldown: {
+        ...slices.drilldown,
+        items: [
+          {
+            id: "cnt-bad",
+            title: '\t@HYPERLINK("x") — हिंदी',
+            status: "DRAFT",
+            platform: "LinkedIn",
+            revision: 1,
+            createdAt: "2026-12-02T10:00:00.000Z",
+          },
+        ],
+      },
+    };
+
+    const analystCsv = buildAnalyticsCsvReport({
+      role: "ANALYST",
+      appliedRange: range,
+      drilldownDomain: "content",
+      ...maliciousSlices,
+    });
+    assert.equal(analystCsv.startsWith("\uFEFF"), true);
+    assert.ok(analystCsv.includes("ai_usage,totals"));
+    assert.ok(analystCsv.includes("\"'=CMD('calc')\""));
+    assert.ok(analystCsv.includes("\"'\\t@HYPERLINK".replace("\\t", "\t")));
+    assert.ok(analystCsv.includes('Goal, ""A""\n  +SUM(1,2) 🚀'));
+    assert.ok(analystCsv.includes("partial_cursor_page (1/5)"));
+
+    const creatorCsv = buildAnalyticsCsvReport({
+      role: "CREATOR",
+      appliedRange: range,
+      drilldownDomain: "content",
+      ...maliciousSlices,
+    });
+    assert.equal(creatorCsv.includes("\nai_usage,"), false);
+
+    assert.throws(() =>
+      buildAnalyticsCsvReport({
+        role: "CLIENT",
+        appliedRange: range,
+        drilldownDomain: "content",
+        ...maliciousSlices,
+      }),
+    );
+    assert.throws(() =>
+      buildAnalyticsCsvReport({
+        role: "OWNER",
+        accessRevoked: true,
+        appliedRange: range,
+        drilldownDomain: "content",
+        ...maliciousSlices,
+      }),
+    );
   });
 });

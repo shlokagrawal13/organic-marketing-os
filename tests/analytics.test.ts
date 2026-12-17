@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import { applicationMigrations } from "../scripts/application-pitr-fixture.mjs";
 import {
   ANALYTICS_AI_USAGE_DEFINITIONS,
+  ANALYTICS_CSV_HEADERS,
   ANALYTICS_TREND_METRIC_DEFINITIONS,
   DEFAULT_ANALYTICS_TAKE,
   DEFAULT_ANALYTICS_TREND_DAYS,
@@ -21,6 +22,7 @@ import {
   compareTrendMetric,
   computeRatePercent,
   findForbiddenAnalyticsFields,
+  formatCsvRow,
   parseAnalyticsAiUsageTrendsQuery,
   parseAnalyticsCampaignsQuery,
   parseAnalyticsDrilldownQuery,
@@ -28,6 +30,8 @@ import {
   parseAnalyticsWindowQuery,
   resolveAnalyticsTrendWindow,
   roundUsd,
+  sanitizeCsvCell,
+  serializeAnalyticsCsvReport,
 } from "../packages/core/analytics";
 import { AnalyticsService } from "../dist/apps/api/src/analytics";
 
@@ -1190,6 +1194,297 @@ describe("ANALYTICS-01A Workspace Analytics - Unit & DB Contracts", () => {
     assert.equal(
       ANALYTICS_AI_USAGE_DEFINITIONS.mediaActualCostUsd.sourceTable,
       "MediaGeneration",
+    );
+  });
+
+  test("ANALYTICS-01F hardens CSV cells against formula injection, leading whitespace, control chars, quotes, commas, multiline, and Unicode", () => {
+    function parseRfc4180Csv(csvText: string): string[][] {
+      const text = csvText.startsWith("\uFEFF") ? csvText.slice(1) : csvText;
+      const rows: string[][] = [];
+      let row: string[] = [];
+      let cell = "";
+      let inQuotes = false;
+      for (let i = 0; i < text.length; i += 1) {
+        const ch = text[i];
+        if (inQuotes) {
+          if (ch === '"') {
+            if (text[i + 1] === '"') {
+              cell += '"';
+              i += 1;
+            } else {
+              inQuotes = false;
+            }
+          } else {
+            cell += ch;
+          }
+        } else if (ch === '"') {
+          inQuotes = true;
+        } else if (ch === ",") {
+          row.push(cell);
+          cell = "";
+        } else if (ch === "\r" && text[i + 1] === "\n") {
+          row.push(cell);
+          rows.push(row);
+          row = [];
+          cell = "";
+          i += 1;
+        } else if (ch === "\n") {
+          row.push(cell);
+          rows.push(row);
+          row = [];
+          cell = "";
+        } else {
+          cell += ch;
+        }
+      }
+      if (cell.length > 0 || row.length > 0) {
+        row.push(cell);
+        rows.push(row);
+      }
+      return rows;
+    }
+
+    assert.equal(sanitizeCsvCell("=CMD('calc')"), "\"'=CMD('calc')\"");
+    assert.equal(sanitizeCsvCell("+1+2"), '"\'+1+2"');
+    assert.equal(sanitizeCsvCell("-SUM(A1:A2)"), '"\'-SUM(A1:A2)"');
+    assert.equal(sanitizeCsvCell("@SUM(1,1)"), '"\'@SUM(1,1)"');
+    assert.equal(sanitizeCsvCell("  =CMD('x')"), "\"'  =CMD('x')\"");
+    assert.equal(sanitizeCsvCell("\t+2+2"), '"\'\t+2+2"');
+    assert.equal(sanitizeCsvCell("\n @SUM(A1)"), '"\'\n @SUM(A1)"');
+    assert.equal(
+      sanitizeCsvCell("\u00A0=HYPERLINK()"),
+      '"\'\u00A0=HYPERLINK()"',
+    );
+    assert.equal(
+      sanitizeCsvCell("\u0000\u0007=CMD('bell')"),
+      "\"'=CMD('bell')\"",
+    );
+    assert.equal(sanitizeCsvCell("safe\u0008value\u007F!"), "safevalue!");
+    assert.equal(
+      sanitizeCsvCell('Quote "hi", team\nLine 2\r\nLine 3'),
+      '"Quote ""hi"", team\nLine 2\nLine 3"',
+    );
+    assert.equal(
+      sanitizeCsvCell("Café 🚀 — हिंदी / 日本語"),
+      "Café 🚀 — हिंदी / 日本語",
+    );
+    assert.equal(sanitizeCsvCell(-12), "-12");
+
+    const sampleRow = formatCsvRow([
+      "=1+1",
+      "  \t-SUM(A1)",
+      "\u0001@IMPORTXML",
+      'Campaign, "2026"\nLine 2',
+      "Café 🚀 हिंदी",
+    ]);
+    const parsedSingle = parseRfc4180Csv(`${sampleRow}\r\n`);
+    assert.deepEqual(parsedSingle, [
+      [
+        "'=1+1",
+        "'  \t-SUM(A1)",
+        "'@IMPORTXML",
+        'Campaign, "2026"\nLine 2',
+        "Café 🚀 हिंदी",
+      ],
+    ]);
+
+    const csvOut = serializeAnalyticsCsvReport({
+      readOnly: true,
+      scope: "internal-workspace-analytics",
+      generatedAt: "2026-12-18T00:00:00.000Z",
+      role: "OWNER",
+      externalAnalyticsAvailable: false,
+      externalMetricsNotice: EXTERNAL_ANALYTICS_UNAVAILABLE_NOTICE,
+      window: {
+        startDate: "2026-12-01T00:00:00.000Z",
+        endDate: "2026-12-02T23:59:59.999Z",
+      },
+      limits: {
+        campaignsPageTake: 10,
+        drilldownPageTake: 15,
+        campaignsLoaded: 1,
+        campaignsTotalCount: 3,
+        campaignsTruncated: true,
+        drilldownLoaded: 1,
+        drilldownTotalCount: 4,
+        drilldownTruncated: true,
+        paginationNotice: "Loaded rows are partial.",
+        trendsMaxDays: 93,
+        trendsIncluded: true,
+        aiUsageTrendsIncluded: false,
+        trendsUnavailableReason: null,
+      },
+      overview: {
+        content: {
+          total: 4,
+          byStatus: { DRAFT: 1, REVIEW: 1, APPROVED: 2, ARCHIVED: 0 },
+          approvalRatePercent: 50,
+        },
+        campaigns: { total: 3 },
+        assets: { total: 1, active: 1, archived: 0, totalBytes: 512 },
+        production: {
+          aiJobs: { total: 1, succeeded: 1, failed: 0 },
+          renderJobs: { total: 1, succeeded: 1, approved: 1 },
+          mediaGenerations: { total: 1, succeeded: 1, failed: 0 },
+        },
+        publishing: {
+          activeConnections: 1,
+          intents: { total: 1 },
+          schedules: { total: 0, scheduled: 0 },
+          attempts: { total: 1, confirmed: 1, unknown: 0 },
+        },
+      },
+      trends: {
+        window: {
+          startDay: "2026-12-01",
+          endDay: "2026-12-02",
+          dayCount: 2,
+          windowSource: "EXPLICIT",
+          isPartial: false,
+        },
+        filters: { campaignId: null, campaignName: null },
+        totals: {
+          contentCreated: 2,
+          rendersSucceeded: 1,
+          confirmedPublications: 1,
+        },
+        comparison: null,
+        days: [
+          {
+            date: "2026-12-01",
+            contentCreated: 2,
+            rendersSucceeded: 1,
+            confirmedPublications: 1,
+            isPartial: false,
+            partialReason: null,
+          },
+        ],
+      },
+      campaigns: {
+        totalCount: 3,
+        nextCursor: "next-cur",
+        items: [
+          {
+            id: "camp-1",
+            name: '=HYPERLINK("https://evil.test","Click")',
+            goal: "  +SUM(1,2)\nCaf\u00e9 \u{1F680}",
+            contentTotal: 2,
+            approvalRatePercent: 50,
+            publicationIntentCount: 1,
+            confirmedPublicationCount: 1,
+          },
+        ],
+      },
+      aiUsage: {
+        totals: {
+          events: 1,
+          succeeded: 0,
+          failed: 1,
+          unknownOutcomeCount: 1,
+          inputTokens: 0,
+          outputTokens: 0,
+          costStatus: "UNKNOWN",
+          estimatedCostUsd: null,
+          mediaGenerations: 1,
+          mediaQuotedCredits: 2,
+          mediaActualCostStatus: "COMPLETE",
+          mediaActualCostUsd: 0.08,
+        },
+        byProviderModel: [],
+      },
+      drilldown: {
+        domain: "content",
+        totalCount: 4,
+        nextCursor: "next-d",
+        items: [
+          {
+            id: "cnt-1",
+            title: 'Quote "Danger", \u0007@CMD\nSecond line',
+            status: "APPROVED",
+            platform: "YouTube",
+            revision: 1,
+            campaignName: "=Campaign",
+            createdAt: "2026-12-01T12:00:00.000Z",
+          },
+        ],
+      },
+    });
+
+    assert.equal(csvOut.startsWith("\uFEFF"), true);
+    const parsedMatrix = parseRfc4180Csv(csvOut);
+    assert.deepEqual(parsedMatrix[0], [...ANALYTICS_CSV_HEADERS]);
+    for (const row of parsedMatrix) {
+      assert.equal(row.length, ANALYTICS_CSV_HEADERS.length);
+    }
+    const serializedRows = parsedMatrix.map((r) => r.join("|")).join("\n");
+    assert.ok(serializedRows.includes("'=HYPERLINK("));
+    assert.ok(serializedRows.includes("'  +SUM(1,2)\nCafé 🚀"));
+    assert.ok(
+      serializedRows.includes(
+        'Quote "Danger", \u0007@CMD'.replace("\u0007", ""),
+      ),
+    );
+    assert.ok(serializedRows.includes("'=Campaign"));
+    assert.ok(serializedRows.includes("Unknown"));
+    assert.ok(serializedRows.includes("partial_cursor_page (1/3)"));
+
+    // Forbidden field triggers hard refusal
+    assert.throws(() =>
+      serializeAnalyticsCsvReport({
+        ...(JSON.parse(
+          JSON.stringify({
+            readOnly: true,
+            scope: "internal-workspace-analytics",
+            generatedAt: "2026-12-18T00:00:00.000Z",
+            role: "OWNER",
+            externalAnalyticsAvailable: false,
+            externalMetricsNotice: EXTERNAL_ANALYTICS_UNAVAILABLE_NOTICE,
+            window: { startDate: null, endDate: null },
+            limits: {
+              campaignsPageTake: 10,
+              drilldownPageTake: 15,
+              campaignsLoaded: 0,
+              campaignsTotalCount: 0,
+              campaignsTruncated: false,
+              drilldownLoaded: 0,
+              drilldownTotalCount: 0,
+              drilldownTruncated: false,
+              paginationNotice: "Complete",
+              trendsMaxDays: 93,
+              trendsIncluded: false,
+              trendsUnavailableReason: null,
+            },
+            overview: {
+              content: {
+                total: 0,
+                byStatus: { DRAFT: 0, REVIEW: 0, APPROVED: 0, ARCHIVED: 0 },
+                approvalRatePercent: null,
+              },
+              campaigns: { total: 0 },
+              assets: { total: 0, active: 0, archived: 0, totalBytes: 0 },
+              production: {
+                aiJobs: { total: 0, succeeded: 0, failed: 0 },
+                renderJobs: { total: 0, succeeded: 0, approved: 0 },
+                mediaGenerations: { total: 0, succeeded: 0, failed: 0 },
+              },
+              publishing: {
+                activeConnections: 0,
+                intents: { total: 0 },
+                schedules: { total: 0, scheduled: 0 },
+                attempts: { total: 0, confirmed: 0, unknown: 0 },
+              },
+            },
+            campaigns: { totalCount: 0, nextCursor: null, items: [] },
+            aiUsage: null,
+            drilldown: {
+              domain: "content",
+              totalCount: 1,
+              nextCursor: null,
+              items: [{ id: "bad", hook: "secret-hook" }],
+            },
+          }),
+        ) as any),
+      }),
     );
   });
 });

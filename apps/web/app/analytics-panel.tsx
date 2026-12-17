@@ -15,6 +15,7 @@ import {
   ANALYTICS_DOMAIN_LABELS,
   ANALYTICS_TREND_METRIC_DEFINITIONS,
   EXTERNAL_ANALYTICS_UNAVAILABLE_NOTICE,
+  buildAnalyticsCsvReport,
   buildAnalyticsQueryString,
   buildAnalyticsReportPayload,
   buildCoreAnalyticsScopeKey,
@@ -25,6 +26,7 @@ import {
   canReadAiUsageAnalytics,
   canReadInternalAnalytics,
   checkAnalyticsTrendsWindowSupport,
+  downloadCsvReport,
   formatAiCostLabel,
   formatBytes,
   formatComparisonPercent,
@@ -1949,6 +1951,26 @@ export default function AnalyticsPanel({
     download("workspace-report.json", payload);
   }
 
+  function handleExportCsv() {
+    if (!canExport) return;
+    const csv = buildAnalyticsCsvReport({
+      role,
+      accessRevoked,
+      aiUsagePermitted: canViewUsage,
+      appliedRange: { startDate: appliedStartDate, endDate: appliedEndDate },
+      drilldownDomain,
+      trendCampaignId,
+      trendsUnavailableReason,
+      overview,
+      trends,
+      campaigns,
+      aiUsage,
+      aiUsageTrends,
+      drilldown,
+    });
+    downloadCsvReport("workspace-analytics-report.csv", csv);
+  }
+
   return (
     <div className="analytics-workspace">
       <div className="sr-only" role="status" aria-live="polite">
@@ -1987,6 +2009,15 @@ export default function AnalyticsPanel({
             >
               <Download size={16} aria-hidden="true" />
               Export report
+            </button>
+            <button
+              type="button"
+              className="button"
+              disabled={!canExport}
+              onClick={handleExportCsv}
+            >
+              <Download size={16} aria-hidden="true" />
+              Export CSV
             </button>
           </div>
         )}
