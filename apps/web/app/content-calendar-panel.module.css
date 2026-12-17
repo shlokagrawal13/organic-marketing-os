@@ -221,7 +221,6 @@
 .weekEntryTime {
   font-size: 0.7rem;
   color: var(--ink);
-  opacity: 0.9;
 }
 
 .agendaHeader {

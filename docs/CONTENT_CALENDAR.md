@@ -48,3 +48,31 @@ Calendar responses project explicit metadata and readiness indicators only. Raw 
 ### Integrated behavior in INTEGRATION-01F
 
 The scheduled total counts distinct matching items before pagination, using only schedules for the current revision in this workspace and date window. Historical schedules can still locate an item, but never raise its current scheduled total or make it ready to publish. Publish readiness requires an empty blocker list. A missing schedule or failed structural check blocks it even when an intent exists. The calendar never starts a publication. See docs/qa/integration01f-evidence.json.
+
+## CONTENT-01C through CONTENT-01F Multi-View Calendar, Pre-Pagination Filters & Historical Evidence
+
+### CONTENT-01C: Daily & Weekly UTC Views and Date Selection
+
+- Adds `Week` and `Day` views alongside the preserved `Month` grid experience in `apps/web/app/content-calendar-panel.tsx`, `apps/web/app/content-calendar-views.tsx`, `apps/web/app/content-calendar-helpers.ts`, and scoped `apps/web/app/content-calendar-panel.module.css` (without modifying global CSS or the shared app shell).
+- Provides a leap-validated `Selected date` (`YYYY-MM-DD`) picker and context-sensitive Prev/Next/Today navigation synchronized cleanly with month state.
+- Computes bounded 7-day (`getWeekGridWindow`) and 1-day (`getDayWindow`) UTC ISO-8601 window boundaries (`00:00:00.000Z`–`23:59:59.999Z`), sorts day/week entries chronologically, and preserves active filters and pagination across view transitions.
+
+### CONTENT-01D: Pre-Pagination Format, Approval & Readiness Filters
+
+- Extends `contentCalendarQuerySchema` (`packages/core/content-calendar.ts`) and `queryWorkspaceContentCalendar` (`apps/api/src/content-calendar.ts`) with strict optional query parameters:
+  - `format`: `Text | Image | Carousel | Video`
+  - `approval`: `APPROVED | AWAITING_APPROVAL | APPROVAL_READY | APPROVAL_BLOCKED`
+  - `readiness`: `PUBLISH_READY | APPROVAL_READY | BLOCKED`
+- When `approval` or `readiness` filters are supplied, evaluates all matching workspace items across bounded 100-item DB keyset chunks using the shared structural/claim-policy/readiness helper before applying cursor pagination, computing `summary.totalInWindow`, `summary.scheduledInWindowCount`, `summary.byStatus`, `summary.approvalReadyInWindowCount`, and `summary.publishReadyInWindowCount` across the entire filtered set.
+- Preserves tenant isolation (`TenantGuard`, workspace-scoped campaign validation), deduplicated distinct-item counting for duplicate active schedules, and current-revision schedule rules.
+
+### CONTENT-01E: Read-Only Platform & Campaign Views and Historical Evidence Separation
+
+- Projects explicit current-revision schedule lists (`currentSchedules`, `currentScheduleCount`, `currentAttemptStatus`, `currentAttemptCompletedAt`) separately from prior-revision `historicalSchedules` (`evidenceScope: "HISTORICAL_REVISION"`) while excluding sensitive draft text, tokens, and provider IDs via `findForbiddenContentCalendarFields`.
+- Classifies publication state strictly from persisted records via `summarizeCalendarPublicationState` so missing attempts, past due dates, or superseded historical revisions never infer `published` or `failed`.
+- Adds read-only `Platform view` and `Campaign view` panels (`PlatformCalendarView`, `CampaignCalendarView`) showing scheduled UTC/local timestamps, duplicate current-revision schedules, historical-schedule context, current blockers, and editor navigation (`Open draft`) with zero publish or schedule mutations.
+
+### CONTENT-01F: Edge-Case, Access-Loss, Isolation & Accessibility Verification
+
+- Verifies leap dates (`2024-02-29`), non-leap Feb 28 → Mar 1 transitions, cross-year `Dec 31 -> Jan 1` UTC boundaries, duplicate active schedules on a single revision, delayed stale view-switch responses, `401`/`403`/`404` load-more access loss clearing cached snapshots fail-closed, multi-workspace switching, keyboard tab/Enter navigation, light and dark contrast (`>= 4.5:1`), `320px` and `200%` (`640x400`) zoom reflow across all five views, and `forced-colors` borders.
+- Recorded in `docs/qa/content01cf-evidence.json`.

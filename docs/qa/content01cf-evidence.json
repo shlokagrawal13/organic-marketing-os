@@ -1,0 +1,66 @@
+{
+  "schemaVersion": 1,
+  "taskIds": ["CONTENT-01C", "CONTENT-01D", "CONTENT-01E", "CONTENT-01F"],
+  "branch": "content-01c-calendar",
+  "baseCommit": "590c92688a7408a334884863af4ebb06d818519f",
+  "scope": {
+    "CONTENT-01C": "Added UTC-bounded Daily and Weekly calendar views alongside Month view, leap-validated date selection synced across views, and preserved filter/pagination/month semantics.",
+    "CONTENT-01D": "Added server-side pre-pagination format, approval, and readiness filters with full-filtered-set summary totals, duplicate current-revision schedule deduplication, and preserved tenant/revision checks.",
+    "CONTENT-01E": "Added read-only Platform and Campaign views distinguishing current-revision schedule/attempt evidence from superseded historical schedules, surfacing blockers and scheduled UTC/local timestamps, never inferring published/failed from absent data, and executing zero publish/schedule mutations.",
+    "CONTENT-01F": "Added fail-closed access-loss clearing on load-more 401/403/404 and per-increment unit, PGlite DB, HTTP, and Chrome Playwright verification covering leap/cross-month UTC dates, duplicate schedules, delayed stale view responses, workspace switching, keyboard navigation, light/dark contrast, 320px/200% zoom reflow, and forced-colors."
+  },
+  "changedPaths": [
+    "packages/core/content-calendar.ts",
+    "apps/api/src/content-calendar.ts",
+    "apps/web/app/content-calendar-helpers.ts",
+    "apps/web/app/content-calendar-panel.module.css",
+    "apps/web/app/content-calendar-views.tsx",
+    "apps/web/app/content-calendar-panel.tsx",
+    "tests/content-calendar.test.ts",
+    "tests/content-calendar-ui.test.ts",
+    "tests/integration/content-calendar.test.ts",
+    "tests/ui/content-calendar.spec.ts",
+    "docs/CONTENT_CALENDAR.md",
+    "docs/qa/content01cf-evidence.json"
+  ],
+  "localChecks": {
+    "prettierCheck": true,
+    "diffCheck": true,
+    "typecheck": true,
+    "prismaGenerate": true,
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitAndPglite": {
+      "files": [
+        "tests/content-calendar.test.ts",
+        "tests/content-calendar-ui.test.ts"
+      ],
+      "passed": 14,
+      "failed": 0,
+      "skipped": 0
+    },
+    "httpIntegration": {
+      "harness": "Owned PGlite + isolated Redis + API on offset ports",
+      "file": "tests/integration/content-calendar.test.ts",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0
+    },
+    "browserPlaywright": {
+      "harness": "Owned PGlite + isolated Redis + API + Next production start on Google Chrome",
+      "files": [
+        "tests/ui/content-calendar.spec.ts",
+        "tests/ui/accessibility.spec.ts"
+      ],
+      "passed": 10,
+      "failed": 0,
+      "skipped": 0
+    },
+    "productionAuditVulnerabilities": 0,
+    "totalAuditVulnerabilities": 0
+  },
+  "manualGatesRemaining": [
+    "Physical device testing and live assistive technology verification (NVDA/JAWS/VoiceOver)",
+    "Deployed live-provider publishing verification (live YouTube dispatch kept disabled in disposable fixtures)"
+  ]
+}

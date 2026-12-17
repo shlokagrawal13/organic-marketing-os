@@ -1134,5 +1134,207 @@ describe("CONTENT-01A Workspace Content Calendar - Unit & DB Contracts", () => {
         "SCHEDULED_NOT_DISPATCHED",
       );
     });
+
+    test("CONTENT-01F cross-month, leap-day, timezone-offset UTC boundaries, and duplicate current-revision schedule deduplication", async () => {
+      const now = new Date("2024-02-29T12:00:00.000Z");
+      const owner = await prisma.user.create({
+        data: {
+          name: "Leap Owner",
+          email: `cal-leap-${randomUUID().slice(0, 6)}@example.test`,
+          passwordHash: "scrypt:test:leap",
+          verifiedAt: now,
+        },
+      });
+      const org = await prisma.organization.create({
+        data: { name: "Calendar Leap Workspace" },
+      });
+      const conn = await prisma.socialConnection.create({
+        data: {
+          organizationId: org.id,
+          provider: "YOUTUBE",
+          externalAccountId: `UC_leap_${randomUUID().slice(0, 8)}`,
+          accountLabel: "Leap YT",
+          scopes: ["upload"],
+          accessTokenCiphertext: "cipher:leap:a",
+          refreshTokenCiphertext: "cipher:leap:r",
+          tokenExpiresAt: new Date("2027-02-01T00:00:00.000Z"),
+        },
+      });
+      const conn2 = await prisma.socialConnection.create({
+        data: {
+          organizationId: org.id,
+          provider: "YOUTUBE",
+          externalAccountId: `UC_leap2_${randomUUID().slice(0, 8)}`,
+          accountLabel: "Leap YT 2",
+          scopes: ["upload"],
+          accessTokenCiphertext: "cipher:leap2:a",
+          refreshTokenCiphertext: "cipher:leap2:r",
+          tokenExpiresAt: new Date("2027-02-01T00:00:00.000Z"),
+        },
+      });
+      const scene = {
+        id: "scene-leap",
+        purpose: "Hook",
+        duration: 5,
+        voiceover: "Clean leap day guide.",
+        visual: "Diagram",
+        visualFit: "contain",
+        cameraMotion: "static",
+        onScreenText: "Guide",
+        caption: "Guide",
+        captionCues: [],
+        transition: "cut",
+        music: "subtle",
+        sfx: "none",
+        cta: "Subscribe.",
+        visualAssetId: null,
+        audioAssetId: null,
+      };
+
+      // Leap-day item with 2 duplicate active schedules inside 2024-02-29 UTC
+      const leapDup = await prisma.contentItem.create({
+        data: {
+          organizationId: org.id,
+          title: "Leap Day Duplicate Schedules",
+          platform: "YouTube",
+          format: "Video",
+          hook: "Leap hook",
+          body: "Factual guide on leap-day scheduling.",
+          cta: "Subscribe",
+          scenes: [scene],
+          status: "APPROVED",
+          revision: 2,
+          plannedAt: null,
+          approvedAt: now,
+          approvedBy: owner.id,
+          createdBy: owner.id,
+        },
+      });
+
+      // Historical Rev 1 schedule on 2024-02-28 plus 2 active Rev 2 schedules on 2024-02-29
+      const rev1Intent = await prisma.publicationIntent.create({
+        data: {
+          organizationId: org.id,
+          contentId: leapDup.id,
+          contentRevision: 1,
+          platform: "YouTube",
+          snapshot: { body: "SECRET_REV1" },
+          requestKey: randomUUID(),
+          requestHash: randomUUID(),
+          status: "INVALIDATED",
+          createdBy: owner.id,
+        },
+      });
+      await prisma.publicationSchedule.create({
+        data: {
+          organizationId: org.id,
+          intentId: rev1Intent.id,
+          connectionId: conn.id,
+          actorId: owner.id,
+          requestKey: randomUUID(),
+          dueAt: new Date("2024-02-28T23:59:59.000Z"),
+          status: "CANCELED",
+        },
+      });
+
+      for (const [connectionId, dueIso] of [
+        [conn.id, "2024-02-29T23:30:00.000Z"],
+        [conn2.id, "2024-02-29T01:00:00.000Z"],
+      ] as const) {
+        const intent = await prisma.publicationIntent.create({
+          data: {
+            organizationId: org.id,
+            contentId: leapDup.id,
+            contentRevision: 2,
+            platform: "YouTube",
+            snapshot: { body: "SECRET_CUR" },
+            requestKey: randomUUID(),
+            requestHash: randomUUID(),
+            status: "PREPARED",
+            createdBy: owner.id,
+          },
+        });
+        await prisma.publicationSchedule.create({
+          data: {
+            organizationId: org.id,
+            intentId: intent.id,
+            connectionId,
+            actorId: owner.id,
+            requestKey: randomUUID(),
+            dueAt: new Date(dueIso),
+            status: "SCHEDULED",
+          },
+        });
+      }
+
+      // Cross-year item on 2026-01-01T00:00:00.000Z
+      await prisma.contentItem.create({
+        data: {
+          organizationId: org.id,
+          title: "New Year UTC Midnight Item",
+          platform: "LinkedIn",
+          format: "Text",
+          hook: "New Year",
+          body: "Factual roadmap update.",
+          cta: "Read more",
+          scenes: [],
+          status: "REVIEW",
+          revision: 1,
+          plannedAt: new Date("2026-01-01T00:00:00.000Z"),
+          createdBy: owner.id,
+        },
+      });
+
+      // Query exact UTC leap day normalized from +05:30 offset timestamps
+      const leapRes = await queryWorkspaceContentCalendar(
+        prisma as any,
+        org.id,
+        {
+          startDate: "2024-02-29T05:30:00.000+05:30",
+          endDate: "2024-03-01T05:29:59.999+05:30",
+        },
+        now,
+      );
+      assert.equal(leapRes.window.startDate, "2024-02-29T00:00:00.000Z");
+      assert.equal(leapRes.window.endDate, "2024-02-29T23:59:59.999Z");
+      assert.equal(leapRes.summary.totalInWindow, 1);
+      assert.equal(leapRes.summary.scheduledInWindowCount, 1);
+      assert.equal(leapRes.items.length, 1);
+      assert.equal(leapRes.items[0]!.currentScheduleCount, 2);
+      assert.equal(leapRes.items[0]!.scheduledFor, "2024-02-29T01:00:00.000Z");
+      assert.deepEqual(
+        leapRes.items[0]!.currentSchedules.map((s) => s.dueAt),
+        ["2024-02-29T01:00:00.000Z", "2024-02-29T23:30:00.000Z"],
+      );
+      assert.equal(leapRes.items[0]!.historicalSchedules.length, 1);
+      assert.equal(
+        leapRes.items[0]!.historicalSchedules[0]!.contentRevision,
+        1,
+      );
+
+      // Cross-year boundary Dec 31 -> Jan 1 excludes 2026-01-01 when ending Dec 31 23:59:59.999Z
+      const dec31Only = await queryWorkspaceContentCalendar(
+        prisma as any,
+        org.id,
+        {
+          startDate: "2025-12-31T00:00:00.000Z",
+          endDate: "2025-12-31T23:59:59.999Z",
+        },
+        now,
+      );
+      assert.equal(dec31Only.summary.totalInWindow, 0);
+
+      const decToJan = await queryWorkspaceContentCalendar(
+        prisma as any,
+        org.id,
+        {
+          startDate: "2025-12-31T00:00:00.000Z",
+          endDate: "2026-01-01T00:00:00.000Z",
+        },
+        now,
+      );
+      assert.equal(decToJan.summary.totalInWindow, 1);
+      assert.equal(decToJan.items[0]!.title, "New Year UTC Midnight Item");
+    });
   });
 });

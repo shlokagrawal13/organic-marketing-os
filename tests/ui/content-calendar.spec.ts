@@ -1085,3 +1085,371 @@ test("CONTENT-01E: read-only platform and campaign views distinguish historical 
 
   expect(mutationCalls).toEqual([]);
 });
+
+test("CONTENT-01F: cross-month/non-leap dates, duplicate schedules, stale view responses, access loss, workspace switch, keyboard, contrast, 320px/zoom reflow, and forced-colors", async ({
+  page,
+}) => {
+  test.setTimeout(150000);
+  await resetFixtureRateBudget();
+
+  const orgA = await db.organization.create({
+    data: { name: "Calendar Multi Workspace Alpha", timezone: "UTC" },
+  });
+  const orgB = await db.organization.create({
+    data: { name: "Calendar Multi Workspace Beta", timezone: "UTC" },
+  });
+  orgs.push(orgA.id, orgB.id);
+
+  // Single user with membership in both Org A and Org B to verify workspace switching
+  const multiUser = await setupUserSession(page, orgA.id, "OWNER");
+  await db.membership.create({
+    data: { userId: multiUser.id, organizationId: orgB.id, role: "OWNER" },
+  });
+
+  const campA = await db.campaign.create({
+    data: {
+      organizationId: orgA.id,
+      name: "Alpha Multi Campaign",
+      goal: "Test workspace isolation",
+      audience: "Operators",
+    },
+  });
+  const campB = await db.campaign.create({
+    data: {
+      organizationId: orgB.id,
+      name: "Beta Multi Campaign",
+      goal: "Beta target",
+      audience: "Creators",
+    },
+  });
+
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = now.getMonth();
+  const conn = await db.socialConnection.create({
+    data: {
+      organizationId: orgA.id,
+      provider: "YOUTUBE",
+      externalAccountId: `UC_f_a_${randomUUID().slice(0, 8)}`,
+      accountLabel: "Alpha Multi YT",
+      scopes: ["upload"],
+      accessTokenCiphertext: "cipher:fa:1",
+      refreshTokenCiphertext: "cipher:fa:2",
+      tokenExpiresAt: new Date("2027-02-01T00:00:00.000Z"),
+    },
+  });
+  const conn2 = await db.socialConnection.create({
+    data: {
+      organizationId: orgA.id,
+      provider: "YOUTUBE",
+      externalAccountId: `UC_f_a2_${randomUUID().slice(0, 8)}`,
+      accountLabel: "Alpha Multi YT 2",
+      scopes: ["upload"],
+      accessTokenCiphertext: "cipher:fa2:1",
+      refreshTokenCiphertext: "cipher:fa2:2",
+      tokenExpiresAt: new Date("2027-02-01T00:00:00.000Z"),
+    },
+  });
+
+  // Seed duplicate current-revision active schedules on 1 item + 25 extra items for loadMore access-loss test
+  const dupItem = await db.contentItem.create({
+    data: {
+      ...draft,
+      organizationId: orgA.id,
+      campaignId: campA.id,
+      title: "Alpha Duplicate Scheduled Item",
+      platform: "YouTube",
+      format: "Text",
+      status: "APPROVED",
+      plannedAt: null,
+      approvedAt: now,
+      approvedBy: multiUser.id,
+      createdBy: multiUser.id,
+      updatedAt: new Date(Date.now() + 10_000),
+    },
+  });
+  for (const [connectionId, hour] of [
+    [conn.id, 10],
+    [conn2.id, 16],
+  ] as const) {
+    const intent = await db.publicationIntent.create({
+      data: {
+        organizationId: orgA.id,
+        contentId: dupItem.id,
+        contentRevision: 1,
+        platform: "YouTube",
+        snapshot: { body: "SECRET_DUP" },
+        requestKey: randomUUID(),
+        requestHash: randomUUID(),
+        status: "PREPARED",
+        createdBy: multiUser.id,
+      },
+    });
+    await db.publicationSchedule.create({
+      data: {
+        organizationId: orgA.id,
+        intentId: intent.id,
+        connectionId,
+        actorId: multiUser.id,
+        requestKey: randomUUID(),
+        dueAt: new Date(Date.UTC(y, m, 15, hour, 0, 0)),
+        status: "SCHEDULED",
+      },
+    });
+  }
+
+  for (let i = 1; i <= 26; i += 1) {
+    await db.contentItem.create({
+      data: {
+        ...draft,
+        organizationId: orgA.id,
+        campaignId: campA.id,
+        title: `Alpha Extra Item ${String(i).padStart(2, "0")}`,
+        platform: "LinkedIn",
+        format: "Text",
+        status: "DRAFT",
+        plannedAt: new Date(Date.UTC(y, m, ((i - 1) % 25) + 1, 11, i, 0)),
+        createdBy: multiUser.id,
+        updatedAt: new Date(Date.now() - i * 10_000),
+      },
+    });
+  }
+
+  // Non-leap cross-month boundary fixture (2026-02-28 -> 2026-03-01)
+  await db.contentItem.create({
+    data: {
+      ...draft,
+      organizationId: orgA.id,
+      campaignId: campA.id,
+      title: "Non-Leap March 1 Transition Post",
+      platform: "X",
+      format: "Text",
+      status: "REVIEW",
+      plannedAt: new Date("2026-03-01T08:30:00.000Z"),
+      createdBy: multiUser.id,
+    },
+  });
+
+  // Org B exclusive item
+  await db.contentItem.create({
+    data: {
+      ...draft,
+      organizationId: orgB.id,
+      campaignId: campB.id,
+      title: "Beta Only Workspace Post",
+      platform: "Instagram",
+      format: "Text",
+      status: "APPROVED",
+      plannedAt: new Date(Date.UTC(y, m, 15, 12, 0, 0)),
+      createdBy: multiUser.id,
+    },
+  });
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await openCalendarView(page);
+
+  // 1. Duplicate schedules deduplicated in totals + visible in Platform view & Day view
+  await expect(
+    page.getByText("Showing 25 of 27 items matching this month grid window."),
+  ).toBeVisible();
+
+  // Keyboard navigation across view tabs -> select Platform view via keyboard focus + Enter
+  const platformTab = page.getByRole("button", {
+    name: "Platform view",
+    exact: true,
+  });
+  await platformTab.focus();
+  await expect(platformTab).toBeFocused();
+  await page.keyboard.press("Enter");
+  const platformRegion = page.getByRole("region", {
+    name: "Read-only platform calendar view",
+  });
+  await expect(platformRegion).toContainText(
+    "Current revision has 2 schedules in window",
+  );
+  await expect(platformRegion).not.toContainText("Beta Only Workspace Post");
+
+  // 2. Stale delayed response across view switch (Week slow response arrives after switching to Day)
+  let releaseDelayedWeek: (() => void) | null = null;
+  let holdWeek = true;
+  await page.route("**/api/workspaces/*/content/calendar*", async (route) => {
+    const url = route.request().url();
+    if (holdWeek && url.includes("2026-02-22")) {
+      holdWeek = false;
+      await new Promise<void>((resolve) => {
+        releaseDelayedWeek = resolve;
+      });
+      try {
+        await route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({
+            readOnly: true,
+            window: {
+              startDate: "2026-02-22T00:00:00.000Z",
+              endDate: "2026-02-28T23:59:59.999Z",
+            },
+            summary: {
+              totalInWindow: 1,
+              scheduledInWindowCount: 0,
+              byStatus: { DRAFT: 1, REVIEW: 0, APPROVED: 0, ARCHIVED: 0 },
+            },
+            take: 25,
+            nextCursor: null,
+            items: [
+              {
+                id: randomUUID(),
+                title: "STALE_WEEK_RESPONSE_SHOULD_DISCARD",
+                platform: "LinkedIn",
+                format: "Text",
+                status: "DRAFT",
+                revision: 1,
+                campaignId: null,
+                campaignName: null,
+                plannedAt: "2026-02-28T10:00:00.000Z",
+                scheduledFor: null,
+                scheduleStatus: null,
+                currentAttemptStatus: null,
+                currentSchedules: [],
+                hasHistoricalSchedules: false,
+                historicalSchedules: [],
+                approvedAt: null,
+                structuralChecksPassed: true,
+                detectedClaimCount: 0,
+                hasApprovedRenderForRevision: false,
+                hasPreparedIntent: false,
+                claimReviewStatus: "NO_CLAIMS",
+                approvalReady: false,
+                publishReady: false,
+                blockingReasons: ["CONTENT_NOT_APPROVED"],
+                createdAt: now.toISOString(),
+                updatedAt: now.toISOString(),
+              },
+            ],
+          }),
+        });
+      } catch {}
+      return;
+    }
+    await route.continue();
+  });
+
+  await page.getByLabel("Selected date").fill("2026-02-28");
+  await page.getByRole("button", { name: "Week", exact: true }).click();
+  // Immediately switch to Day view and advance past non-leap Feb 28 -> Mar 1
+  await page.getByRole("button", { name: "Day", exact: true }).click();
+  await page.getByRole("button", { name: "Next day" }).click();
+  await expect(page.getByLabel("Selected date")).toHaveValue("2026-03-01");
+
+  // Release delayed stale Week payload now that Day view on 2026-03-01 is active
+  releaseDelayedWeek?.();
+  await expect(
+    page.getByRole("region", { name: "Daily calendar view" }),
+  ).toContainText("Non-Leap March 1 Transition Post");
+  await expect(page.locator("body")).not.toContainText(
+    "STALE_WEEK_RESPONSE_SHOULD_DISCARD",
+  );
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+
+  // 3. Contrast (light + dark), 320px reflow, 200% zoom, and forced-colors across Week / Day / Platform / Campaign views
+  const newViewSelectors = [
+    ".calendar-workspace h2",
+    ".calendar-workspace .pill",
+    '[role="group"][aria-label="Calendar views"] button',
+    ".calendar-workspace [data-day-item-id] h3",
+    ".calendar-workspace [data-day-item-id] p",
+    ".calendar-workspace [data-platform-item-id] h3",
+    ".calendar-workspace [data-campaign-item-id] h3",
+  ];
+  await page
+    .getByRole("button", { name: "Platform view", exact: true })
+    .click();
+  await expect(platformRegion).toBeVisible();
+  expect(await auditContrastInPage(page, newViewSelectors)).toEqual([]);
+
+  await page.getByRole("button", { name: "Switch to dark mode" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  expect(await auditContrastInPage(page, newViewSelectors)).toEqual([]);
+
+  await page
+    .getByRole("button", { name: "Campaign view", exact: true })
+    .click();
+  await expect(
+    page.getByRole("region", { name: "Read-only campaign calendar view" }),
+  ).toBeVisible();
+  expect(await auditContrastInPage(page, newViewSelectors)).toEqual([]);
+  await page.getByRole("button", { name: "Switch to light mode" }).click();
+
+  // Check 320px and 200% (640x400) reflow across Campaign, Platform, Week, and Day views
+  for (const [width, height] of [
+    [320, 568],
+    [640, 400],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    for (const viewLabel of ["Campaign view", "Platform view", "Week", "Day"]) {
+      await page.getByRole("button", { name: viewLabel, exact: true }).click();
+      expect(
+        await page.evaluate(
+          (maxWidth) => document.documentElement.scrollWidth <= maxWidth,
+          width,
+        ),
+        `Expected zero horizontal overflow in ${viewLabel} at ${width}px`,
+      ).toBe(true);
+    }
+  }
+
+  // Forced-colors active preserves view tab highlight border on active view button
+  await page.emulateMedia({ forcedColors: "active" });
+  const dayTab = page.getByRole("button", { name: "Day", exact: true });
+  expect(
+    await dayTab.evaluate((el) => getComputedStyle(el).borderTopWidth),
+  ).toBe("2px");
+  await page.emulateMedia({ forcedColors: "none" });
+
+  // Restore desktop viewport for workspace switch + access-loss checks
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.getByRole("button", { name: "Month", exact: true }).click();
+  await page.getByRole("button", { name: "Today" }).click();
+  await expect(
+    page.getByText("Showing 25 of 27 items matching this month grid window."),
+  ).toBeVisible();
+
+  // 4. Mid-session access loss (401 on Load more) clears previously loaded tenant rows fail-closed
+  await page.route("**/api/workspaces/*/content/calendar*", async (route) => {
+    if (route.request().url().includes("cursor=")) {
+      await route.fulfill({
+        status: 401,
+        contentType: "application/json",
+        body: JSON.stringify({
+          error: { message: "Session expired or access revoked." },
+        }),
+      });
+      return;
+    }
+    await route.continue();
+  });
+  await page.getByRole("button", { name: "Load more items" }).click();
+  await expect(
+    page.getByText("Session expired or access revoked."),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("table", { name: "Calendar items readiness" }),
+  ).toHaveCount(0);
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+
+  // 5. Workspace switch (Org A -> Org B) clears Org A items/filters and renders only Org B items
+  await page.getByLabel("Active workspace").selectOption(orgB.id);
+  await page
+    .getByRole("navigation")
+    .getByRole("button", { name: "Calendar", exact: true })
+    .click();
+  await expect(
+    page.getByRole("table", { name: "Calendar items readiness" }),
+  ).toContainText("Beta Only Workspace Post");
+  await expect(page.locator("body")).not.toContainText(
+    "Alpha Duplicate Scheduled Item",
+  );
+  await expect(page.getByLabel("Campaign")).not.toContainText(
+    "Alpha Multi Campaign",
+  );
+});
