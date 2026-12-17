@@ -336,6 +336,9 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
     env: {
       ...process.env,
       API_PORT: String(previewPort),
+      AI_PRIMARY_ENABLED: "false",
+      AI_PRIMARY_MODEL: "hidden-preview-model",
+      AI_FALLBACK_ENABLED: "bad-private-value",
       PLATFORM_ADMIN_USER_IDS: [unverifiedAdmin.id, outsider.id].join(","),
       PLATFORM_QUEUE_AGE_ENABLED: "true",
       PLATFORM_QUEUE_AGE_PREVIEW_IDS: [unverifiedAdmin.id, tenantOwner.id].join(
@@ -350,6 +353,37 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
     const included = await httpCall(previewRoot, unverifiedAdmin.cookie, path);
     assert.equal(included.status, 200);
     assert.ok(included.json.queueAge.ai);
+    assert.deepEqual(included.json.infrastructure.textProviderAvailability, {
+      primary: "disabled",
+      fallback: "invalid",
+    });
+    assert.deepEqual(included.json.infrastructure.configuredAiProviders, []);
+    assert.doesNotMatch(included.raw, /hidden-preview-model|bad-private-value/);
+    const status = await httpCall(
+      previewRoot,
+      tenantOwner.cookie,
+      "/workspaces/" + seedOrg.id + "/ai/status",
+    );
+    assert.equal(status.status, 200);
+    assert.equal(status.json.configured, false);
+    assert.deepEqual(status.json.providers, []);
+    assert.equal("textProviderAvailability" in status.json, false);
+    const blocked = await httpCall(
+      previewRoot,
+      tenantOwner.cookie,
+      "/workspaces/" + seedOrg.id + "/ai/jobs",
+      "POST",
+      {
+        task: "content",
+        prompt: "Disabled routes must not queue any job",
+        requestKey: randomUUID(),
+      },
+    );
+    assert.equal(blocked.status, 503);
+    assert.equal(
+      await db.aIJob.count({ where: { organizationId: seedOrg.id } }),
+      0,
+    );
     assert.equal(included.raw.includes(tenantOwner.id), false);
     const excluded = await httpCall(previewRoot, outsider.cookie, path);
     assert.equal(excluded.status, 200);

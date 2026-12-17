@@ -1,14 +1,14 @@
-## ADMIN-01W - 2026-12-17
+## ADMIN-01X - 2026-12-17
 
-Platform Overview distinguishes an unavailable queue age report from an empty queue. Verified admins can open queued AI, video or media jobs for the selected dates even when the optional report is unavailable. Refresh follows the latest authorized health response.
+Primary and fallback text AI routes now have separate server switches. Disabled or invalid routes are excluded from dispatch. Verified admins can see each route status without seeing keys, URLs or switch values. Both services must restart together.
 
-Prisma generation, production API and web builds, 42 focused unit and PGlite tests, one HTTP scenario, 30 browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/PLATFORM_ADMIN.md and docs/qa/admin01w-evidence.json.
+Prisma generation, production API and web builds, 54 focused unit and PGlite tests, one HTTP scenario, 30 browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/PLATFORM_ADMIN.md and docs/qa/admin01x-evidence.json.
 
-Match admin01w-final-ci-receipt.json to the main commit and ZIP. Check Antigravity ownership. Review existing provider availability and rollout rules before adding platform controls for new AI providers under sections 54 and 73.
+Match admin01x-final-ci-receipt.json to main and the source ZIP. Codex owns platform admin and provider controls. Reserve CONTENT-01C through F calendar work for Antigravity. Review publishing rollout controls against sections 54 and 73 before any changes. Keep live dispatch disabled in fixtures.
 
 Preserve Antigravity worktrees, applied migrations, private media, real services and credentials. CI uses disposable fixtures only. Live providers, device review, deployment and full acceptance remain open.
 
-ADMIN-01V closed at [c7f1fa4, run #435](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49950160574). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
+ADMIN-01W closed at [b3a4350, run #436](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50037609464). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
 
 ## EDITOR-01AQ completed
 
@@ -1189,7 +1189,8 @@ EDITOR-01K covers narration trim/padding, scene boundaries, silence, music loopi
 | EDITOR-01AS | completed_published_exact_ci_verified_package_receipt_paired | Timed Japanese captions and mapped/default glyphs | 64eb603 passed #363, all 41 steps and three jobs | ZIP and receipt paired | docs/qa/editor01as-evidence.json |
 | INTEGRATION-01F | completed_published_exact_ci_verified_package_receipt_paired | ADMIN-01B, CONTENT-01B and EDITOR-01AT | 8332a2b passed #367, 41 steps across three jobs | Final ZIP and receipt paired | docs/qa/integration01f-evidence.json |
 | ADMIN-01C | completed_published_exact_ci_verified_package_receipt_paired | Read-only Platform operations dashboard | beaa9f6 passed #368 across three jobs and 41 steps | Source ZIP and receipt paired | docs/qa/admin01c-evidence.json |
-| ADMIN-01W | awaiting_exact_ci | Report availability | Queue navigation and refresh | Match receipt and ZIP | docs/qa/admin01w-evidence.json |
+| ADMIN-01X | awaiting_exact_ci | AI provider switches | Primary and fallback availability | Match receipt and ZIP | docs/qa/admin01x-evidence.json |
+| ADMIN-01W | completed_published_exact_ci_verified_package_receipt_paired | Report availability | Queue navigation and refresh | Closed by run #436 | docs/qa/admin01w-evidence.json |
 | ADMIN-01V | completed_published_exact_ci_verified_package_receipt_paired | Queue analytics preview | Verified admin rollout | Closed by run #435 | docs/qa/admin01v-evidence.json |
 | INTEGRATION-01I | completed_published_exact_ci_verified_package_receipt_paired | Research R through T | Briefs, insights and exports | Closed by run #434 | docs/qa/integration01i-evidence.json |
 | INTEGRATION-01H | completed_published_exact_ci_verified_package_receipt_paired | Research P and Q | Quality and citation traceability | Closed by run #433 | docs/qa/integration01h-evidence.json |

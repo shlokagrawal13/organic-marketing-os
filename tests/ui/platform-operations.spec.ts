@@ -197,6 +197,11 @@ suite(
     await expect(
       main.getByRole("heading", { name: "Service health" }),
     ).toBeVisible();
+    const routing = main.getByRole("group", { name: "Text AI routing" });
+    await expect(routing.getByText("Configured", { exact: true })).toHaveCount(
+      2,
+    );
+    await expect(routing).not.toContainText("test-fixture");
     await page.getByLabel("Through (UTC)").fill("2024-02-29");
     await page.getByLabel("From (UTC)").fill("2024-03-01");
     await expect(main.getByRole("alert")).toContainText("end date");
@@ -2307,11 +2312,22 @@ suite(
       const response = await route.fetch();
       const json = await response.json();
       delete json.queueAge;
+      json.infrastructure.textProviderAvailability = {
+        primary: "disabled",
+        fallback: "invalid",
+      };
+      json.infrastructure.configuredAiProviders = [];
       await route.fulfill({ response, json });
     });
     await button(page, "Refresh").click();
     await expect(fallback).toBeVisible();
     await expect(report).toHaveCount(0);
+    const routing = page.getByRole("group", { name: "Text AI routing" });
+    await expect(routing.getByText("Disabled", { exact: true })).toBeVisible();
+    await expect(routing).toContainText("Disabled (invalid switch)");
+    await expect(
+      page.getByText("No text AI routes are available."),
+    ).toBeVisible();
     await expect(fallback).not.toContainText("No queued jobs");
     await expect(fallback).not.toContainText(platformId);
     await expect(fallback.getByRole("button")).toHaveCount(3);

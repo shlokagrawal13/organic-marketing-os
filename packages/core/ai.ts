@@ -226,11 +226,38 @@ function parsePriority(value: string | undefined, fallback: number) {
     );
   return number;
 }
-export function providersFromEnv(): ProviderConfig[] {
-  return ["PRIMARY", "FALLBACK"].flatMap((prefix) => {
-    const key = process.env[`AI_${prefix}_KEY`],
-      model = process.env[`AI_${prefix}_MODEL`],
-      url = process.env[`AI_${prefix}_URL`];
+type ProviderEnvironment = Readonly<Record<string, string | undefined>>;
+function providerState(
+  env: ProviderEnvironment,
+  prefix: "PRIMARY" | "FALLBACK",
+) {
+  const flag = env[`AI_${prefix}_ENABLED`];
+  if (flag === "false") return "disabled";
+  if (flag !== undefined && flag !== "true") return "invalid";
+  return ["KEY", "MODEL", "URL"].every((field) =>
+    env[`AI_${prefix}_${field}`]?.trim(),
+  )
+    ? "configured"
+    : "incomplete";
+}
+
+export function textProviderAvailability(
+  env: ProviderEnvironment = process.env,
+) {
+  return {
+    primary: providerState(env, "PRIMARY"),
+    fallback: providerState(env, "FALLBACK"),
+  };
+}
+
+export function providersFromEnv(
+  env: ProviderEnvironment = process.env,
+): ProviderConfig[] {
+  return (["PRIMARY", "FALLBACK"] as const).flatMap((prefix) => {
+    if (providerState(env, prefix) !== "configured") return [];
+    const key = env[`AI_${prefix}_KEY`],
+      model = env[`AI_${prefix}_MODEL`],
+      url = env[`AI_${prefix}_URL`];
     if (!key || !model || !url) return [];
     return [
       {
@@ -239,33 +266,33 @@ export function providersFromEnv(): ProviderConfig[] {
         model,
         url: url.replace(/\/$/, ""),
         inputPrice: parseNonnegative(
-          process.env[`AI_${prefix}_INPUT_USD_PER_MILLION`],
+          env[`AI_${prefix}_INPUT_USD_PER_MILLION`],
           `AI_${prefix}_INPUT_USD_PER_MILLION`,
         ),
         outputPrice: parseNonnegative(
-          process.env[`AI_${prefix}_OUTPUT_USD_PER_MILLION`],
+          env[`AI_${prefix}_OUTPUT_USD_PER_MILLION`],
           `AI_${prefix}_OUTPUT_USD_PER_MILLION`,
         ),
         capabilities: parseList(
-          process.env[`AI_${prefix}_CAPABILITIES`],
+          env[`AI_${prefix}_CAPABILITIES`],
           defaultCapabilities,
           `AI_${prefix}_CAPABILITIES`,
           defaultCapabilities,
         ),
         qualityTier: parseEnum(
-          process.env[`AI_${prefix}_QUALITY`],
+          env[`AI_${prefix}_QUALITY`],
           ["economy", "standard", "premium"] as const,
           `AI_${prefix}_QUALITY`,
           "standard",
         ),
         allowedPlans: parseList(
-          process.env[`AI_${prefix}_PLANS`],
+          env[`AI_${prefix}_PLANS`],
           defaultPlans,
           `AI_${prefix}_PLANS`,
           defaultPlans,
         ),
         priority: parsePriority(
-          process.env[`AI_${prefix}_PRIORITY`],
+          env[`AI_${prefix}_PRIORITY`],
           prefix === "PRIMARY" ? 10 : 20,
         ),
       },

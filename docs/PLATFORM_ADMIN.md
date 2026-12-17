@@ -229,3 +229,9 @@ The API uses the authenticated viewer ID after checking platform access. Preview
 ## Report availability
 
 Platform Overview displays the queue age report when the validated health response contains it, including when all three counts are zero. If the report is absent, direct links open the existing queued job lists with both dates preserved. The screen does not disclose the rollout list or infer why a report is unavailable. Refresh updates the view. Losing platform access clears the report and fallback links.
+
+## Text AI route controls
+
+Set AI_PRIMARY_ENABLED or AI_FALLBACK_ENABLED to false to remove a route from selection. An omitted switch preserves existing configured routes. Only the exact value true enables an explicitly set switch. Blank or malformed values disable that route. A key, model and URL are still required. Plan, capability, cost, priority and cooldown checks still apply. With both routes absent, new requests return HTTP 503 before job creation or reservation. Existing idempotent replays retain their original behavior.
+
+Drain work before changing production configuration. Apply the same configuration to the API and text worker and restart both. The worker reads its route set at startup. Changing the API alone cannot cancel active requests or update an existing worker. Platform Overview shows API configuration only. It does not probe live providers or establish worker configuration parity. Media and publishing have separate controls.

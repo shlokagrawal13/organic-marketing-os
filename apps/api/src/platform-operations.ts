@@ -16,6 +16,7 @@ import { type AuthedRequest, Cache, Db, parse } from "./common";
 import { PlatformGuard } from "./credits";
 import {
   providersFromEnv,
+  textProviderAvailability,
   RedisProviderHealthStore,
 } from "../../../packages/core/ai";
 import {
@@ -374,6 +375,7 @@ export class PlatformOperationsService {
           media: workerHeartbeat(4),
         },
         configuredAiProviders: configuredProviders,
+        textProviderAvailability: textProviderAvailability(),
       },
       queues: {
         aiJobs: {

@@ -350,8 +350,29 @@ function Overview({ health, inspect }: { health: Health; inspect: Inspect }) {
             Current configuration and recorded attempts. Live connectivity is
             unverified.
           </p>
+          {infra.textProviderAvailability && (
+            <div role="group" aria-label="Text AI routing">
+              {(["primary", "fallback"] as const).map((role) => (
+                <div key={role} className={styles.line}>
+                  <b>
+                    {role === "primary" ? "Primary route" : "Fallback route"}
+                  </b>
+                  <span>
+                    {
+                      {
+                        configured: "Configured",
+                        disabled: "Disabled",
+                        invalid: "Disabled (invalid switch)",
+                        incomplete: "Setup incomplete",
+                      }[infra.textProviderAvailability![role]]
+                    }
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
           {!infra.configuredAiProviders.length && (
-            <p>No AI providers configured.</p>
+            <p>No text AI routes are available.</p>
           )}
           {infra.configuredAiProviders.map((p) => (
             <div className={styles.line} key={p.aiProviderRole}>

@@ -528,6 +528,8 @@ try {
   process.env.SMTP_HOST = "127.0.0.1";
   process.env.SMTP_PORT = String(smtpPort);
   await new Promise((r) => fixtureServer.listen(4999, "127.0.0.1", r));
+  process.env.AI_PRIMARY_ENABLED = "true";
+  process.env.AI_FALLBACK_ENABLED = "true";
   process.env.AI_PRIMARY_URL = "http://127.0.0.1:4999/primary";
   process.env.AI_PRIMARY_KEY = "test-fixture";
   process.env.AI_PRIMARY_MODEL = "fixture";

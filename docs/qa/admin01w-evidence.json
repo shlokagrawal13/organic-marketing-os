@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "taskId": "ADMIN-01W",
   "title": "Queue report availability and fallback navigation",
-  "status": "awaiting_exact_ci",
+  "status": "completed_published_exact_ci_verified_package_receipt_paired",
   "recordedLocalDate": "2026-12-17",
   "baseCommit": "c7f1fa43e43d6af4df737743fe1ec1048eac8c32",
   "scope": "Platform Overview distinguishes an unavailable queue age report from an empty queue. Verified admins can open queued AI, video or media jobs for the selected dates even when the optional report is unavailable. Refresh follows the latest authorized health response.",
@@ -77,5 +77,20 @@
   ],
   "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01w-source.zip",
   "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01w-final-ci-receipt.json",
-  "nextAction": "Match admin01w-final-ci-receipt.json to the main commit and ZIP. Check Antigravity ownership. Review existing provider availability and rollout rules before adding platform controls for new AI providers under sections 54 and 73."
+  "nextAction": "Closed by run #436 and paired receipt. Continue with ADMIN-01X.",
+  "finalCommit": "b3a435077626b2fef3a7cd8f675a86ab1695a7bb",
+  "finalCi": {
+    "runId": 50037609464,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50037609464",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "jobsPassed": 3,
+    "testsPassed": {
+      "unit": 582,
+      "http": 104,
+      "browser": 135,
+      "recovery": 5
+    }
+  },
+  "sourcePackageSha256": "4e92e7a2a8b26e060ff648cca213bffce3bdffc342dad06579a930a6ade0fba0"
 }

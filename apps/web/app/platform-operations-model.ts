@@ -133,6 +133,12 @@ const processing = z.object({
 
 // Parse only the fields the screen uses. Unrecognized server properties never
 // enter component state, including provider details and raw failure payloads.
+const providerState = z.enum([
+  "configured",
+  "disabled",
+  "invalid",
+  "incomplete",
+]);
 export const healthSchema = z.object({
   queueAge: queueAgeReport.optional(),
   readOnly: z.literal(true),
@@ -143,6 +149,9 @@ export const healthSchema = z.object({
     databaseReady: z.boolean(),
     redisReady: z.boolean(),
     workers: z.object({ ai: heartbeat, render: heartbeat, media: heartbeat }),
+    textProviderAvailability: z
+      .strictObject({ primary: providerState, fallback: providerState })
+      .optional(),
     configuredAiProviders: z.array(
       z.object({
         aiProviderRole: z.string(),

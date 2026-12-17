@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import {
   MemoryProviderHealthStore,
   ModelRouter,
+  providersFromEnv,
+  textProviderAvailability,
   ProviderConfig,
   RedisProviderHealthStore,
   draftSchema,
@@ -365,4 +367,86 @@ test("Redis health adapter shares failure cooldown and clears it after success",
   assert.equal(recovered.attempts, 2);
   assert.equal(recovered.consecutiveFailures, 0);
   assert.equal(recovered.unavailableUntil, 0);
+});
+
+test("text provider switches exclude disabled and malformed routes before parsing or fetching", async () => {
+  const env = {
+    AI_PRIMARY_KEY: "private",
+    AI_PRIMARY_URL: "https://primary.example/v1",
+    AI_PRIMARY_MODEL: "primary-model",
+    AI_FALLBACK_KEY: "fixture",
+    AI_FALLBACK_URL: "https://fallback.example/v1",
+    AI_FALLBACK_MODEL: "backup",
+  };
+  assert.deepEqual(
+    providersFromEnv(env).map((p) => p.name),
+    ["primary", "fallback"],
+  );
+  for (const value of ["", "TRUE", "1", " true ", "false"]) {
+    const config = {
+      ...env,
+      AI_PRIMARY_ENABLED: value,
+      AI_PRIMARY_PRIORITY: "bad",
+      AI_FALLBACK_ENABLED: "true",
+    };
+    assert.deepEqual(textProviderAvailability(config), {
+      primary: value === "false" ? "disabled" : "invalid",
+      fallback: "configured",
+    });
+    const urls: string[] = [];
+    const fake = (async (url) => {
+      urls.push(String(url));
+      return Response.json({
+        choices: [{ message: { content: JSON.stringify(draft) } }],
+        usage: { prompt_tokens: 1, completion_tokens: 1 },
+      });
+    }) as typeof fetch;
+    const result = await new ModelRouter(providersFromEnv(config), fake).run(
+      "content",
+      { prompt: "test" },
+      {},
+      async (u) => {
+        assert.equal(u.provider, "fallback");
+      },
+    );
+    assert.equal(result.title, draft.title);
+    assert.equal(urls.length, 1);
+    assert.equal(new URL(urls[0]).hostname, "fallback.example");
+  }
+  assert.deepEqual(
+    providersFromEnv({
+      ...env,
+      AI_PRIMARY_ENABLED: "false",
+      AI_FALLBACK_ENABLED: "false",
+    }),
+    [],
+  );
+  assert.deepEqual(
+    textProviderAvailability({
+      ...env,
+      AI_PRIMARY_KEY: " ",
+      AI_FALLBACK_ENABLED: "false",
+    }),
+    { primary: "incomplete", fallback: "disabled" },
+  );
+});
+test("disabled fallback is never contacted after primary failure", async () => {
+  const routes = providersFromEnv({
+    AI_PRIMARY_KEY: "fixture",
+    AI_PRIMARY_MODEL: "one",
+    AI_PRIMARY_URL: "https://primary.example/v1",
+    AI_FALLBACK_KEY: "fixture",
+    AI_FALLBACK_MODEL: "two",
+    AI_FALLBACK_URL: "https://fallback.example/v1",
+    AI_FALLBACK_ENABLED: "false",
+  });
+  const hosts: string[] = [];
+  const router = new ModelRouter(routes, (async (url) => {
+    hosts.push(new URL(String(url)).hostname);
+    return new Response("{}", { status: 503 });
+  }) as typeof fetch);
+  await assert.rejects(
+    router.run("content", { prompt: "fixture" }, {}, async () => {}),
+  );
+  assert.deepEqual(hosts, ["primary.example"]);
 });
