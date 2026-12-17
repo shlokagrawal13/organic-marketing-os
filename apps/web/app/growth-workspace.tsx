@@ -11,6 +11,7 @@ import {
 import { FlaskConical, Plus, RefreshCw, ShieldAlert } from "lucide-react";
 import { api } from "./api-client";
 import styles from "./growth-workspace.module.css";
+import GrowthObservationsPanel from "./growth-observations";
 import {
   DEFAULT_GROWTH_TAKE,
   EXTERNAL_GROWTH_METRICS_UNAVAILABLE_NOTICE,
@@ -78,6 +79,7 @@ export default function GrowthWorkspace({
     initialExperimentId ?? null,
   );
   const [mode, setMode] = useState<"VIEW_OR_EDIT" | "CREATE">("VIEW_OR_EDIT");
+  const [detailTab, setDetailTab] = useState<"SETUP" | "OBSERVATIONS">("SETUP");
   const [selectedExperiment, setSelectedExperiment] =
     useState<GrowthExperimentView | null>(null);
   const [history, setHistory] = useState<GrowthAuditEntry[]>([]);
@@ -306,6 +308,7 @@ export default function GrowthWorkspace({
     setSelectedExperiment(null);
     setSelectedId(initialExperimentId ?? null);
     setMode("VIEW_OR_EDIT");
+    setDetailTab("SETUP");
     setDirty(false);
     setActionError("");
     setActionNotice("");
@@ -810,524 +813,614 @@ export default function GrowthWorkspace({
             </p>
           ) : (
             <>
-              {mode === "CREATE" && editable && (
+              {mode === "VIEW_OR_EDIT" && selectedExperiment && (
                 <div
-                  className={styles.badgeRow}
-                  role="group"
-                  aria-label="Comparison type presets"
+                  className={styles.sectionNav}
+                  role="tablist"
+                  aria-label="Experiment detail sections"
                 >
-                  {GROWTH_EXPERIMENT_TYPES.map((presetType) => (
-                    <button
-                      key={presetType}
-                      type="button"
-                      className={`button secondary`}
-                      aria-pressed={draft.type === presetType}
-                      onClick={() => handleTypeChange(presetType)}
-                    >
-                      {formatGrowthTypeLabel(presetType)}
-                    </button>
-                  ))}
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={detailTab === "SETUP"}
+                    className={`${styles.tabButton} ${
+                      detailTab === "SETUP" ? styles.tabButtonActive : ""
+                    }`}
+                    onClick={() => setDetailTab("SETUP")}
+                  >
+                    Setup &amp; variants
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={detailTab === "OBSERVATIONS"}
+                    className={`${styles.tabButton} ${
+                      detailTab === "OBSERVATIONS" ? styles.tabButtonActive : ""
+                    }`}
+                    onClick={() => setDetailTab("OBSERVATIONS")}
+                  >
+                    Results &amp; evidence (
+                    {selectedExperiment.observationCount})
+                  </button>
                 </div>
               )}
 
-              {structureLocked && !isTerminal && (
-                <p className={styles.disclosureBanner} role="note">
-                  Experiment type, primary metric, metric kind, window start,
-                  and variant keys are locked because status is{" "}
-                  {formatGrowthStatusLabel(expStatus)}. Metadata, notes, window
-                  end, and variant labels remain editable.
-                </p>
-              )}
-
-              {isTerminal && (
-                <p className={styles.disclosureBanner} role="note">
-                  Completed, archived, and canceled experiments are read-only
-                  audit records and cannot be edited.
-                </p>
-              )}
-
-              {!editable && (
-                <p className={styles.disclosureBanner} role="note">
-                  Read-only role ({role}). You can inspect experiment
-                  definitions and record observations, while experiment setup
-                  changes require Creator, Editor, Admin, or Owner access.
-                </p>
-              )}
-
-              <form
-                onSubmit={handleSave}
-                className={styles.formGrid}
-                noValidate
-              >
-                <label className={`${styles.fieldLabel} ${styles.fullSpan}`}>
-                  <span>Experiment title</span>
-                  <input
-                    type="text"
-                    value={draft.title}
-                    disabled={formDisabled}
-                    required
-                    maxLength={160}
-                    placeholder="e.g., Q4 YouTube Shorts 30s vs 45s pacing test"
-                    onChange={(e) => updateDraftField("title", e.target.value)}
-                  />
-                </label>
-
-                <label className={styles.fieldLabel}>
-                  <span>Comparison type</span>
-                  <select
-                    value={draft.type}
-                    disabled={formDisabled || structureLocked}
-                    onChange={(e) =>
-                      handleTypeChange(e.target.value as GrowthExperimentType)
-                    }
-                  >
-                    {GROWTH_EXPERIMENT_TYPES.map((type) => (
-                      <option key={type} value={type}>
-                        {formatGrowthTypeLabel(type)}
-                      </option>
-                    ))}
-                  </select>
-                  <span className={styles.fieldHint}>
-                    {
-                      GROWTH_EXPERIMENT_TYPE_METADATA[draft.type]
-                        .comparisonFocus
-                    }
-                  </span>
-                </label>
-
-                <label className={styles.fieldLabel}>
-                  <span>Platform scope (optional)</span>
-                  <input
-                    type="text"
-                    value={draft.platform}
-                    disabled={formDisabled}
-                    maxLength={60}
-                    placeholder="YouTube, Instagram, LinkedIn..."
-                    onChange={(e) =>
-                      updateDraftField("platform", e.target.value)
-                    }
-                  />
-                </label>
-
-                <label className={`${styles.fieldLabel} ${styles.fullSpan}`}>
-                  <span>Hypothesis</span>
-                  <textarea
-                    value={draft.hypothesis}
-                    disabled={formDisabled}
-                    required
-                    maxLength={1500}
-                    placeholder="State the measurable causal expectation and direction before testing."
-                    onChange={(e) =>
-                      updateDraftField("hypothesis", e.target.value)
-                    }
-                  />
-                </label>
-
-                <label className={`${styles.fieldLabel} ${styles.fullSpan}`}>
-                  <span>Objective</span>
-                  <textarea
-                    value={draft.objective}
-                    disabled={formDisabled}
-                    required
-                    maxLength={600}
-                    placeholder="What decision will this experiment inform?"
-                    onChange={(e) =>
-                      updateDraftField("objective", e.target.value)
-                    }
-                  />
-                </label>
-
-                <label className={styles.fieldLabel}>
-                  <span>Primary metric key</span>
-                  <input
-                    type="text"
-                    value={draft.primaryMetric}
-                    disabled={formDisabled || structureLocked}
-                    required
-                    maxLength={120}
-                    onChange={(e) =>
-                      updateDraftField("primaryMetric", e.target.value)
-                    }
-                  />
-                </label>
-
-                <label className={styles.fieldLabel}>
-                  <span>Metric scale</span>
-                  <select
-                    value={draft.metricKind}
-                    disabled={formDisabled || structureLocked}
-                    onChange={(e) =>
-                      updateDraftField(
-                        "metricKind",
-                        e.target.value as GrowthMetricKind,
-                      )
-                    }
-                  >
-                    {GROWTH_METRIC_KINDS.map((kind) => (
-                      <option key={kind} value={kind}>
-                        {kind}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-
-                <label className={styles.fieldLabel}>
-                  <span>Secondary metrics (comma-separated)</span>
-                  <input
-                    type="text"
-                    value={draft.secondaryMetricsText}
-                    disabled={formDisabled}
-                    placeholder="saveRate, shareRate"
-                    onChange={(e) =>
-                      updateDraftField("secondaryMetricsText", e.target.value)
-                    }
-                  />
-                </label>
-
-                <label className={styles.fieldLabel}>
-                  <span>Campaign link (optional)</span>
-                  <select
-                    value={draft.campaignId}
-                    disabled={formDisabled}
-                    onChange={(e) =>
-                      updateDraftField("campaignId", e.target.value)
-                    }
-                  >
-                    <option value="">No linked campaign</option>
-                    {campaigns.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-
-                <label className={styles.fieldLabel}>
-                  <span>Observation window start (UTC)</span>
-                  <input
-                    type="datetime-local"
-                    value={draft.windowStartLocal}
-                    disabled={formDisabled || structureLocked}
-                    onChange={(e) =>
-                      updateDraftField("windowStartLocal", e.target.value)
-                    }
-                  />
-                </label>
-
-                <label className={styles.fieldLabel}>
-                  <span>Observation window end (UTC)</span>
-                  <input
-                    type="datetime-local"
-                    value={draft.windowEndLocal}
-                    disabled={formDisabled}
-                    onChange={(e) =>
-                      updateDraftField("windowEndLocal", e.target.value)
-                    }
-                  />
-                </label>
-
-                <label className={styles.fieldLabel}>
-                  <span>Min sample per variant</span>
-                  <input
-                    type="number"
-                    min={10}
-                    max={1000000}
-                    step={1}
-                    value={draft.minimumSamplePerVariant}
-                    disabled={formDisabled}
-                    onChange={(e) =>
-                      updateDraftField(
-                        "minimumSamplePerVariant",
-                        e.target.value,
-                      )
-                    }
-                  />
-                </label>
-
-                <label className={styles.fieldLabel}>
-                  <span>Confidence level &amp; minimum lift</span>
-                  <div className={styles.formGrid}>
-                    <select
-                      aria-label="Confidence level"
-                      value={draft.confidenceLevel}
-                      disabled={formDisabled}
-                      onChange={(e) =>
-                        updateDraftField("confidenceLevel", e.target.value)
-                      }
-                    >
-                      {GROWTH_CONFIDENCE_LEVELS.map((lvl) => (
-                        <option key={lvl} value={String(lvl)}>
-                          {Math.round(lvl * 100)}%
-                        </option>
-                      ))}
-                    </select>
-                    <input
-                      aria-label="Minimum practical lift"
-                      type="number"
-                      step="0.005"
-                      min="0.001"
-                      value={draft.minimumLiftAbsolute}
-                      disabled={formDisabled}
-                      onChange={(e) =>
-                        updateDraftField("minimumLiftAbsolute", e.target.value)
-                      }
-                    />
-                  </div>
-                </label>
-
-                <label className={`${styles.fieldLabel} ${styles.fullSpan}`}>
-                  <span>Methodology notes</span>
-                  <textarea
-                    value={draft.notes}
-                    disabled={formDisabled}
-                    maxLength={2000}
-                    placeholder="Optional posting cadence, audience parity controls, or caveats."
-                    onChange={(e) => updateDraftField("notes", e.target.value)}
-                  />
-                </label>
-
-                <fieldset
-                  className={`${styles.fieldsetBox} ${styles.fullSpan}`}
-                >
-                  <legend>Variants ({draft.variants.length})</legend>
-                  {draft.variants.map((variant, index) => (
+              {mode === "VIEW_OR_EDIT" &&
+              selectedExperiment &&
+              detailTab === "OBSERVATIONS" ? (
+                <GrowthObservationsPanel
+                  base={base}
+                  role={role}
+                  experiment={selectedExperiment}
+                  onObservationRecorded={async () => {
+                    await loadExperiments();
+                    await loadExperimentDetail(selectedExperiment.id);
+                  }}
+                />
+              ) : (
+                <>
+                  {mode === "CREATE" && editable && (
                     <div
-                      key={`${index}:${variant.key}`}
-                      className={styles.variantCard}
+                      className={styles.badgeRow}
+                      role="group"
+                      aria-label="Comparison type presets"
                     >
-                      <div className={styles.variantHeader}>
-                        <div className={styles.badgeRow}>
-                          <strong>Variant {index + 1}</strong>
-                          {variant.isControl && (
-                            <span className={styles.controlBadge}>
-                              Control baseline
-                            </span>
-                          )}
-                        </div>
-                        <div className={styles.actionsGroup}>
-                          <label className={styles.inlineControl}>
-                            <input
-                              type="radio"
-                              name={controlRadioGroupName}
-                              checked={variant.isControl}
-                              disabled={formDisabled || structureLocked}
-                              onChange={() => setControlVariant(index)}
-                            />
-                            <span>Control baseline</span>
-                          </label>
-                          {!formDisabled &&
-                            !structureLocked &&
-                            draft.variants.length > 2 &&
-                            !variant.isControl && (
-                              <button
-                                type="button"
-                                className="button secondary"
-                                onClick={() => removeVariant(index)}
-                              >
-                                Remove
-                              </button>
-                            )}
-                        </div>
-                      </div>
-
-                      <div className={styles.formGrid}>
-                        <label className={styles.fieldLabel}>
-                          <span>Variant key</span>
-                          <input
-                            type="text"
-                            value={variant.key}
-                            disabled={formDisabled || structureLocked}
-                            onChange={(e) =>
-                              updateVariantField(index, "key", e.target.value)
-                            }
-                          />
-                        </label>
-                        <label className={styles.fieldLabel}>
-                          <span>Variant label</span>
-                          <input
-                            type="text"
-                            value={variant.label}
-                            disabled={formDisabled}
-                            onChange={(e) =>
-                              updateVariantField(index, "label", e.target.value)
-                            }
-                          />
-                        </label>
-                        <label className={styles.fieldLabel}>
-                          <span>{primaryConfigLabelForType(draft.type)}</span>
-                          <input
-                            type="text"
-                            value={variant.primaryConfigValue}
-                            disabled={formDisabled}
-                            onChange={(e) =>
-                              updateVariantField(
-                                index,
-                                "primaryConfigValue",
-                                e.target.value,
-                              )
-                            }
-                          />
-                        </label>
-                        <label className={styles.fieldLabel}>
-                          <span>Linked workspace content (optional)</span>
-                          <select
-                            value={variant.contentId}
-                            disabled={formDisabled}
-                            onChange={(e) =>
-                              updateVariantField(
-                                index,
-                                "contentId",
-                                e.target.value,
-                              )
-                            }
-                          >
-                            <option value="">No linked content item</option>
-                            {contentItems.map((c) => (
-                              <option key={c.id} value={c.id}>
-                                {c.title}
-                                {c.platform ? ` (${c.platform})` : ""}
-                              </option>
-                            ))}
-                          </select>
-                        </label>
-                        <label
-                          className={`${styles.fieldLabel} ${styles.fullSpan}`}
+                      {GROWTH_EXPERIMENT_TYPES.map((presetType) => (
+                        <button
+                          key={presetType}
+                          type="button"
+                          className={`button secondary`}
+                          aria-pressed={draft.type === presetType}
+                          onClick={() => handleTypeChange(presetType)}
                         >
-                          <span>Variant summary</span>
-                          <input
-                            type="text"
-                            value={variant.summary}
-                            disabled={formDisabled}
-                            onChange={(e) =>
-                              updateVariantField(
-                                index,
-                                "summary",
-                                e.target.value,
-                              )
-                            }
-                          />
-                        </label>
+                          {formatGrowthTypeLabel(presetType)}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  {structureLocked && !isTerminal && (
+                    <p className={styles.disclosureBanner} role="note">
+                      Experiment type, primary metric, metric kind, window
+                      start, and variant keys are locked because status is{" "}
+                      {formatGrowthStatusLabel(expStatus)}. Metadata, notes,
+                      window end, and variant labels remain editable.
+                    </p>
+                  )}
+
+                  {isTerminal && (
+                    <p className={styles.disclosureBanner} role="note">
+                      Completed, archived, and canceled experiments are
+                      read-only audit records and cannot be edited.
+                    </p>
+                  )}
+
+                  {!editable && (
+                    <p className={styles.disclosureBanner} role="note">
+                      Read-only role ({role}). You can inspect experiment
+                      definitions and record observations, while experiment
+                      setup changes require Creator, Editor, Admin, or Owner
+                      access.
+                    </p>
+                  )}
+
+                  <form
+                    onSubmit={handleSave}
+                    className={styles.formGrid}
+                    noValidate
+                  >
+                    <label
+                      className={`${styles.fieldLabel} ${styles.fullSpan}`}
+                    >
+                      <span>Experiment title</span>
+                      <input
+                        type="text"
+                        value={draft.title}
+                        disabled={formDisabled}
+                        required
+                        maxLength={160}
+                        placeholder="e.g., Q4 YouTube Shorts 30s vs 45s pacing test"
+                        onChange={(e) =>
+                          updateDraftField("title", e.target.value)
+                        }
+                      />
+                    </label>
+
+                    <label className={styles.fieldLabel}>
+                      <span>Comparison type</span>
+                      <select
+                        value={draft.type}
+                        disabled={formDisabled || structureLocked}
+                        onChange={(e) =>
+                          handleTypeChange(
+                            e.target.value as GrowthExperimentType,
+                          )
+                        }
+                      >
+                        {GROWTH_EXPERIMENT_TYPES.map((type) => (
+                          <option key={type} value={type}>
+                            {formatGrowthTypeLabel(type)}
+                          </option>
+                        ))}
+                      </select>
+                      <span className={styles.fieldHint}>
+                        {
+                          GROWTH_EXPERIMENT_TYPE_METADATA[draft.type]
+                            .comparisonFocus
+                        }
+                      </span>
+                    </label>
+
+                    <label className={styles.fieldLabel}>
+                      <span>Platform scope (optional)</span>
+                      <input
+                        type="text"
+                        value={draft.platform}
+                        disabled={formDisabled}
+                        maxLength={60}
+                        placeholder="YouTube, Instagram, LinkedIn..."
+                        onChange={(e) =>
+                          updateDraftField("platform", e.target.value)
+                        }
+                      />
+                    </label>
+
+                    <label
+                      className={`${styles.fieldLabel} ${styles.fullSpan}`}
+                    >
+                      <span>Hypothesis</span>
+                      <textarea
+                        value={draft.hypothesis}
+                        disabled={formDisabled}
+                        required
+                        maxLength={1500}
+                        placeholder="State the measurable causal expectation and direction before testing."
+                        onChange={(e) =>
+                          updateDraftField("hypothesis", e.target.value)
+                        }
+                      />
+                    </label>
+
+                    <label
+                      className={`${styles.fieldLabel} ${styles.fullSpan}`}
+                    >
+                      <span>Objective</span>
+                      <textarea
+                        value={draft.objective}
+                        disabled={formDisabled}
+                        required
+                        maxLength={600}
+                        placeholder="What decision will this experiment inform?"
+                        onChange={(e) =>
+                          updateDraftField("objective", e.target.value)
+                        }
+                      />
+                    </label>
+
+                    <label className={styles.fieldLabel}>
+                      <span>Primary metric key</span>
+                      <input
+                        type="text"
+                        value={draft.primaryMetric}
+                        disabled={formDisabled || structureLocked}
+                        required
+                        maxLength={120}
+                        onChange={(e) =>
+                          updateDraftField("primaryMetric", e.target.value)
+                        }
+                      />
+                    </label>
+
+                    <label className={styles.fieldLabel}>
+                      <span>Metric scale</span>
+                      <select
+                        value={draft.metricKind}
+                        disabled={formDisabled || structureLocked}
+                        onChange={(e) =>
+                          updateDraftField(
+                            "metricKind",
+                            e.target.value as GrowthMetricKind,
+                          )
+                        }
+                      >
+                        {GROWTH_METRIC_KINDS.map((kind) => (
+                          <option key={kind} value={kind}>
+                            {kind}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+
+                    <label className={styles.fieldLabel}>
+                      <span>Secondary metrics (comma-separated)</span>
+                      <input
+                        type="text"
+                        value={draft.secondaryMetricsText}
+                        disabled={formDisabled}
+                        placeholder="saveRate, shareRate"
+                        onChange={(e) =>
+                          updateDraftField(
+                            "secondaryMetricsText",
+                            e.target.value,
+                          )
+                        }
+                      />
+                    </label>
+
+                    <label className={styles.fieldLabel}>
+                      <span>Campaign link (optional)</span>
+                      <select
+                        value={draft.campaignId}
+                        disabled={formDisabled}
+                        onChange={(e) =>
+                          updateDraftField("campaignId", e.target.value)
+                        }
+                      >
+                        <option value="">No linked campaign</option>
+                        {campaigns.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+
+                    <label className={styles.fieldLabel}>
+                      <span>Observation window start (UTC)</span>
+                      <input
+                        type="datetime-local"
+                        value={draft.windowStartLocal}
+                        disabled={formDisabled || structureLocked}
+                        onChange={(e) =>
+                          updateDraftField("windowStartLocal", e.target.value)
+                        }
+                      />
+                    </label>
+
+                    <label className={styles.fieldLabel}>
+                      <span>Observation window end (UTC)</span>
+                      <input
+                        type="datetime-local"
+                        value={draft.windowEndLocal}
+                        disabled={formDisabled}
+                        onChange={(e) =>
+                          updateDraftField("windowEndLocal", e.target.value)
+                        }
+                      />
+                    </label>
+
+                    <label className={styles.fieldLabel}>
+                      <span>Min sample per variant</span>
+                      <input
+                        type="number"
+                        min={10}
+                        max={1000000}
+                        step={1}
+                        value={draft.minimumSamplePerVariant}
+                        disabled={formDisabled}
+                        onChange={(e) =>
+                          updateDraftField(
+                            "minimumSamplePerVariant",
+                            e.target.value,
+                          )
+                        }
+                      />
+                    </label>
+
+                    <label className={styles.fieldLabel}>
+                      <span>Confidence level &amp; minimum lift</span>
+                      <div className={styles.formGrid}>
+                        <select
+                          aria-label="Confidence level"
+                          value={draft.confidenceLevel}
+                          disabled={formDisabled}
+                          onChange={(e) =>
+                            updateDraftField("confidenceLevel", e.target.value)
+                          }
+                        >
+                          {GROWTH_CONFIDENCE_LEVELS.map((lvl) => (
+                            <option key={lvl} value={String(lvl)}>
+                              {Math.round(lvl * 100)}%
+                            </option>
+                          ))}
+                        </select>
+                        <input
+                          aria-label="Minimum practical lift"
+                          type="number"
+                          step="0.005"
+                          min="0.001"
+                          value={draft.minimumLiftAbsolute}
+                          disabled={formDisabled}
+                          onChange={(e) =>
+                            updateDraftField(
+                              "minimumLiftAbsolute",
+                              e.target.value,
+                            )
+                          }
+                        />
+                      </div>
+                    </label>
+
+                    <label
+                      className={`${styles.fieldLabel} ${styles.fullSpan}`}
+                    >
+                      <span>Methodology notes</span>
+                      <textarea
+                        value={draft.notes}
+                        disabled={formDisabled}
+                        maxLength={2000}
+                        placeholder="Optional posting cadence, audience parity controls, or caveats."
+                        onChange={(e) =>
+                          updateDraftField("notes", e.target.value)
+                        }
+                      />
+                    </label>
+
+                    <fieldset
+                      className={`${styles.fieldsetBox} ${styles.fullSpan}`}
+                    >
+                      <legend>Variants ({draft.variants.length})</legend>
+                      {draft.variants.map((variant, index) => (
+                        <div
+                          key={`${index}:${variant.key}`}
+                          className={styles.variantCard}
+                        >
+                          <div className={styles.variantHeader}>
+                            <div className={styles.badgeRow}>
+                              <strong>Variant {index + 1}</strong>
+                              {variant.isControl && (
+                                <span className={styles.controlBadge}>
+                                  Control baseline
+                                </span>
+                              )}
+                            </div>
+                            <div className={styles.actionsGroup}>
+                              <label className={styles.inlineControl}>
+                                <input
+                                  type="radio"
+                                  name={controlRadioGroupName}
+                                  checked={variant.isControl}
+                                  disabled={formDisabled || structureLocked}
+                                  onChange={() => setControlVariant(index)}
+                                />
+                                <span>Control baseline</span>
+                              </label>
+                              {!formDisabled &&
+                                !structureLocked &&
+                                draft.variants.length > 2 &&
+                                !variant.isControl && (
+                                  <button
+                                    type="button"
+                                    className="button secondary"
+                                    onClick={() => removeVariant(index)}
+                                  >
+                                    Remove
+                                  </button>
+                                )}
+                            </div>
+                          </div>
+
+                          <div className={styles.formGrid}>
+                            <label className={styles.fieldLabel}>
+                              <span>Variant key</span>
+                              <input
+                                type="text"
+                                value={variant.key}
+                                disabled={formDisabled || structureLocked}
+                                onChange={(e) =>
+                                  updateVariantField(
+                                    index,
+                                    "key",
+                                    e.target.value,
+                                  )
+                                }
+                              />
+                            </label>
+                            <label className={styles.fieldLabel}>
+                              <span>Variant label</span>
+                              <input
+                                type="text"
+                                value={variant.label}
+                                disabled={formDisabled}
+                                onChange={(e) =>
+                                  updateVariantField(
+                                    index,
+                                    "label",
+                                    e.target.value,
+                                  )
+                                }
+                              />
+                            </label>
+                            <label className={styles.fieldLabel}>
+                              <span>
+                                {primaryConfigLabelForType(draft.type)}
+                              </span>
+                              <input
+                                type="text"
+                                value={variant.primaryConfigValue}
+                                disabled={formDisabled}
+                                onChange={(e) =>
+                                  updateVariantField(
+                                    index,
+                                    "primaryConfigValue",
+                                    e.target.value,
+                                  )
+                                }
+                              />
+                            </label>
+                            <label className={styles.fieldLabel}>
+                              <span>Linked workspace content (optional)</span>
+                              <select
+                                value={variant.contentId}
+                                disabled={formDisabled}
+                                onChange={(e) =>
+                                  updateVariantField(
+                                    index,
+                                    "contentId",
+                                    e.target.value,
+                                  )
+                                }
+                              >
+                                <option value="">No linked content item</option>
+                                {contentItems.map((c) => (
+                                  <option key={c.id} value={c.id}>
+                                    {c.title}
+                                    {c.platform ? ` (${c.platform})` : ""}
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
+                            <label
+                              className={`${styles.fieldLabel} ${styles.fullSpan}`}
+                            >
+                              <span>Variant summary</span>
+                              <input
+                                type="text"
+                                value={variant.summary}
+                                disabled={formDisabled}
+                                onChange={(e) =>
+                                  updateVariantField(
+                                    index,
+                                    "summary",
+                                    e.target.value,
+                                  )
+                                }
+                              />
+                            </label>
+                          </div>
+                        </div>
+                      ))}
+
+                      {!formDisabled &&
+                        !structureLocked &&
+                        draft.variants.length < 6 && (
+                          <div>
+                            <button
+                              type="button"
+                              className="button secondary"
+                              onClick={addVariant}
+                            >
+                              Add challenger variant
+                            </button>
+                          </div>
+                        )}
+                    </fieldset>
+
+                    {editable && !isTerminal && (
+                      <div
+                        className={`${styles.actionsGroup} ${styles.fullSpan}`}
+                      >
+                        <button
+                          type="submit"
+                          className="button"
+                          disabled={saving}
+                        >
+                          {saving
+                            ? "Saving…"
+                            : mode === "CREATE"
+                              ? "Create experiment"
+                              : "Save experiment changes"}
+                        </button>
+                        {dirty && selectedExperiment && (
+                          <button
+                            type="button"
+                            className="button secondary"
+                            disabled={saving}
+                            onClick={() => {
+                              setDraft(experimentToDraft(selectedExperiment));
+                              setDirty(false);
+                              setActionError("");
+                            }}
+                          >
+                            Discard edits
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </form>
+
+                  {mode === "VIEW_OR_EDIT" && selectedExperiment && (
+                    <div
+                      className={styles.lifecycleBar}
+                      role="region"
+                      aria-label="Experiment lifecycle governance"
+                    >
+                      <label
+                        className={styles.fieldLabel}
+                        style={{ flex: "1 1 220px" }}
+                      >
+                        <span>Lifecycle transition note (optional)</span>
+                        <input
+                          type="text"
+                          value={transitionNote}
+                          disabled={
+                            !approvable ||
+                            saving ||
+                            lifecycleActions.length === 0
+                          }
+                          maxLength={1000}
+                          placeholder="Reason for activating, pausing, completing, or canceling"
+                          onChange={(e) => setTransitionNote(e.target.value)}
+                        />
+                      </label>
+                      <div className={styles.actionsGroup}>
+                        {approvable ? (
+                          lifecycleActions.length > 0 ? (
+                            lifecycleActions.map((act) => (
+                              <button
+                                key={act.nextStatus}
+                                type="button"
+                                className={`button ${act.variant === "secondary" ? "secondary" : ""}`}
+                                disabled={saving}
+                                onClick={() =>
+                                  void handleTransition(act.nextStatus)
+                                }
+                              >
+                                {act.label}
+                              </button>
+                            ))
+                          ) : (
+                            <span className={styles.mutedText}>
+                              Terminal status (
+                              {formatGrowthStatusLabel(
+                                selectedExperiment.status,
+                              )}
+                              ).
+                            </span>
+                          )
+                        ) : (
+                          <span className={styles.mutedText}>
+                            Approver role (Owner, Admin, or Editor) is required
+                            to transition experiment status.
+                          </span>
+                        )}
                       </div>
                     </div>
-                  ))}
-
-                  {!formDisabled &&
-                    !structureLocked &&
-                    draft.variants.length < 6 && (
-                      <div>
-                        <button
-                          type="button"
-                          className="button secondary"
-                          onClick={addVariant}
-                        >
-                          Add challenger variant
-                        </button>
-                      </div>
-                    )}
-                </fieldset>
-
-                {editable && !isTerminal && (
-                  <div className={`${styles.actionsGroup} ${styles.fullSpan}`}>
-                    <button type="submit" className="button" disabled={saving}>
-                      {saving
-                        ? "Saving…"
-                        : mode === "CREATE"
-                          ? "Create experiment"
-                          : "Save experiment changes"}
-                    </button>
-                    {dirty && selectedExperiment && (
-                      <button
-                        type="button"
-                        className="button secondary"
-                        disabled={saving}
-                        onClick={() => {
-                          setDraft(experimentToDraft(selectedExperiment));
-                          setDirty(false);
-                          setActionError("");
-                        }}
-                      >
-                        Discard edits
-                      </button>
-                    )}
-                  </div>
-                )}
-              </form>
-
-              {mode === "VIEW_OR_EDIT" && selectedExperiment && (
-                <div
-                  className={styles.lifecycleBar}
-                  role="region"
-                  aria-label="Experiment lifecycle governance"
-                >
-                  <label
-                    className={styles.fieldLabel}
-                    style={{ flex: "1 1 220px" }}
-                  >
-                    <span>Lifecycle transition note (optional)</span>
-                    <input
-                      type="text"
-                      value={transitionNote}
-                      disabled={
-                        !approvable || saving || lifecycleActions.length === 0
-                      }
-                      maxLength={1000}
-                      placeholder="Reason for activating, pausing, completing, or canceling"
-                      onChange={(e) => setTransitionNote(e.target.value)}
-                    />
-                  </label>
-                  <div className={styles.actionsGroup}>
-                    {approvable ? (
-                      lifecycleActions.length > 0 ? (
-                        lifecycleActions.map((act) => (
-                          <button
-                            key={act.nextStatus}
-                            type="button"
-                            className={`button ${act.variant === "secondary" ? "secondary" : ""}`}
-                            disabled={saving}
-                            onClick={() =>
-                              void handleTransition(act.nextStatus)
-                            }
-                          >
-                            {act.label}
-                          </button>
-                        ))
-                      ) : (
-                        <span className={styles.mutedText}>
-                          Terminal status (
-                          {formatGrowthStatusLabel(selectedExperiment.status)}).
-                        </span>
-                      )
-                    ) : (
-                      <span className={styles.mutedText}>
-                        Approver role (Owner, Admin, or Editor) is required to
-                        transition experiment status.
-                      </span>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              {mode === "VIEW_OR_EDIT" && selectedExperiment && (
-                <section aria-label="Experiment audit history">
-                  <h3 className={styles.sectionTitle}>Audit history</h3>
-                  {history.length === 0 ? (
-                    <p className={styles.mutedText}>
-                      No audit entries recorded yet.
-                    </p>
-                  ) : (
-                    <ul className={styles.historyList}>
-                      {history.map((entry) => (
-                        <li key={entry.id} className={styles.historyRow}>
-                          <strong>{entry.action}</strong>
-                          <span className={styles.mutedText}>
-                            {formatGrowthTimestamp(entry.createdAt)} ·{" "}
-                            {JSON.stringify(entry.detail)}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
                   )}
-                </section>
+
+                  {mode === "VIEW_OR_EDIT" && selectedExperiment && (
+                    <section aria-label="Experiment audit history">
+                      <h3 className={styles.sectionTitle}>Audit history</h3>
+                      {history.length === 0 ? (
+                        <p className={styles.mutedText}>
+                          No audit entries recorded yet.
+                        </p>
+                      ) : (
+                        <ul className={styles.historyList}>
+                          {history.map((entry) => (
+                            <li key={entry.id} className={styles.historyRow}>
+                              <strong>{entry.action}</strong>
+                              <span className={styles.mutedText}>
+                                {formatGrowthTimestamp(entry.createdAt)} ·{" "}
+                                {JSON.stringify(entry.detail)}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </section>
+                  )}
+                </>
               )}
             </>
           )}

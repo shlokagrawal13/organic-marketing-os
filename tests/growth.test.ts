@@ -10,11 +10,13 @@ import {
   GROWTH_EXPERIMENT_TYPES,
   GROWTH_EXPERIMENT_TYPE_METADATA,
   canTransitionExperimentStatus,
+  evaluateObservationDataQuality,
   findForbiddenGrowthFields,
   parseGrowthExperimentInput,
   parseGrowthExperimentUpdate,
   parseGrowthLifecycleTransition,
   parseGrowthListQuery,
+  parseGrowthObservationInput,
 } from "../packages/core/growth";
 import { GrowthService } from "../dist/apps/api/src/growth";
 
@@ -287,15 +289,15 @@ describe("GROWTH-01A Experiment Foundation - Unit & PGlite DB Contracts", () => 
         host: "127.0.0.1",
       });
       await socketServer.start();
-      const addr = (socketServer as any).server?.address();
-      const port = typeof addr === "object" && addr ? addr.port : 55499;
+      const rawUrl = socketServer.getServerConn();
+      const baseUrl = rawUrl.startsWith("postgresql://")
+        ? rawUrl
+        : `postgresql://postgres:postgres@${rawUrl}/postgres`;
+      const connUrl = `${baseUrl}${baseUrl.includes("?") ? "&" : "?"}connection_limit=1&schema=public`;
       prisma = new PrismaClient({
-        datasources: {
-          db: {
-            url: `postgresql://postgres:postgres@127.0.0.1:${port}/postgres?schema=public`,
-          },
-        },
+        datasources: { db: { url: connUrl } },
       });
+      await prisma.$connect();
       service = new GrowthService(prisma as any);
 
       await prisma.user.createMany({
@@ -389,7 +391,9 @@ describe("GROWTH-01A Experiment Foundation - Unit & PGlite DB Contracts", () => 
 
     after(async () => {
       await prisma?.$disconnect();
+      await new Promise((resolve) => setTimeout(resolve, 100));
       await socketServer?.stop();
+      await new Promise((resolve) => setTimeout(resolve, 50));
       await pglite?.close();
     });
 
@@ -677,6 +681,295 @@ describe("GROWTH-01A Experiment Foundation - Unit & PGlite DB Contracts", () => 
         detail.history[0].action,
         "growth.experiment.status_changed",
       );
+    });
+
+    test("GROWTH-01C records observations with provenance, verified internal links, duplicate blocking, and quality flags", async () => {
+      const ownerReq = reqFor(ownerA, orgA, "OWNER");
+      const analystReq = reqFor(analystA, orgA, "ANALYST");
+      const now = new Date("2026-12-14T12:00:00.000Z");
+
+      // Unit parser checks
+      assert.throws(
+        () =>
+          parseGrowthObservationInput(
+            {
+              variantId: randomUUID(),
+              metricKey: "hookHoldRate",
+              provenance: "EXTERNAL_SYNC",
+              numerator: 10,
+              denominator: 100,
+              windowStart: validWindowStart,
+              windowEnd: validWindowEnd,
+              observedAt: now.toISOString(),
+              sourceLabel: "Fake external feed",
+            },
+            {
+              primaryMetric: "hookHoldRate",
+              metricKind: "RATIO",
+              secondaryMetrics: [],
+              windowStart: validWindowStart,
+              windowEnd: validWindowEnd,
+              minimumSamplePerVariant: 100,
+            },
+            now,
+          ),
+        /External.*unavailable|pending/i,
+      );
+
+      assert.throws(
+        () =>
+          parseGrowthObservationInput(
+            {
+              variantId: randomUUID(),
+              metricKey: "hookHoldRate",
+              provenance: "VERIFIED_INTERNAL",
+              numerator: 10,
+              denominator: 100,
+              windowStart: validWindowStart,
+              windowEnd: validWindowEnd,
+              observedAt: now.toISOString(),
+              sourceLabel: "Missing sourceRef",
+              sourceRef: null,
+            },
+            {
+              primaryMetric: "hookHoldRate",
+              metricKind: "RATIO",
+              secondaryMetrics: [],
+              windowStart: validWindowStart,
+              windowEnd: validWindowEnd,
+              minimumSamplePerVariant: 100,
+            },
+            now,
+          ),
+        /VERIFIED_INTERNAL/,
+      );
+
+      const exp = await service.createExperiment(
+        ownerReq,
+        makeExperimentPayload({
+          windowStart: validWindowStart,
+          windowEnd: validWindowEnd,
+          minimumSamplePerVariant: 100,
+        }),
+      );
+      const vControl = exp.variants[0];
+      const vChallenger = exp.variants[1];
+
+      // Cannot record observations in DRAFT
+      await assert.rejects(
+        () =>
+          service.recordObservation(analystReq, exp.id, {
+            variantId: vControl.id,
+            metricKey: "hookHoldRate",
+            provenance: "MANUAL",
+            numerator: 20,
+            denominator: 50,
+            windowStart: validWindowStart,
+            windowEnd: validWindowEnd,
+            observedAt: now.toISOString(),
+            sourceLabel: "Draft attempt",
+          }),
+        { name: "BadRequestException" },
+      );
+
+      const active = await service.transitionStatus(ownerReq, exp.id, {
+        expectedRevision: 1,
+        nextStatus: "ACTIVE",
+        note: "Activate for observations",
+      });
+      assert.equal(active.status, "ACTIVE");
+
+      // Record MANUAL observation with sample below minimum threshold -> flags INSUFFICIENT_OR_PARTIAL
+      const manualObs = await service.recordObservation(analystReq, exp.id, {
+        variantId: vControl.id,
+        metricKey: "hookHoldRate",
+        provenance: "MANUAL",
+        numerator: 18,
+        denominator: 40,
+        windowStart: validWindowStart,
+        windowEnd: validWindowEnd,
+        observedAt: now.toISOString(),
+        sourceLabel: "Operator sheet v1",
+        idempotencyKey: "obs-manual-1",
+      });
+      assert.equal(manualObs.provenance, "MANUAL");
+      assert.equal(manualObs.verified, false);
+      assert.equal(manualObs.value, 0.45);
+      assert.equal(manualObs.quality.qualityStatus, "INSUFFICIENT_OR_PARTIAL");
+      assert.equal(manualObs.quality.insufficientSample, true);
+      assert.equal(manualObs.quality.unverifiedManual, true);
+
+      // Duplicate idempotencyKey fails with 409
+      await assert.rejects(
+        () =>
+          service.recordObservation(analystReq, exp.id, {
+            variantId: vControl.id,
+            metricKey: "hookHoldRate",
+            provenance: "MANUAL",
+            numerator: 18,
+            denominator: 40,
+            windowStart: validWindowStart,
+            windowEnd: validWindowEnd,
+            observedAt: now.toISOString(),
+            sourceLabel: "Operator sheet v1 retry",
+            idempotencyKey: "obs-manual-1",
+          }),
+        { name: "ConflictException" },
+      );
+
+      // Structural duplicate without idempotencyKey fails with 409
+      await assert.rejects(
+        () =>
+          service.recordObservation(analystReq, exp.id, {
+            variantId: vControl.id,
+            metricKey: "hookHoldRate",
+            provenance: "MANUAL",
+            numerator: 18,
+            denominator: 40,
+            windowStart: validWindowStart,
+            windowEnd: validWindowEnd,
+            observedAt: now.toISOString(),
+            sourceLabel: "Operator sheet v1",
+          }),
+        { name: "ConflictException" },
+      );
+
+      // VERIFIED_INTERNAL rejects cross-tenant contentId (404) and unconfirmed PublicationAttempt (400)
+      await assert.rejects(
+        () =>
+          service.recordObservation(analystReq, exp.id, {
+            variantId: vChallenger.id,
+            metricKey: "hookHoldRate",
+            provenance: "VERIFIED_INTERNAL",
+            numerator: 65,
+            denominator: 120,
+            windowStart: validWindowStart,
+            windowEnd: validWindowEnd,
+            observedAt: now.toISOString(),
+            sourceLabel: "Foreign tenant ref",
+            sourceRef: `content:${contentB}`,
+          }),
+        { name: "NotFoundException" },
+      );
+
+      const socialConn = await prisma.socialConnection.create({
+        data: {
+          organizationId: orgA,
+          provider: "YOUTUBE",
+          externalAccountId: "yt-growth-fixture",
+          accountLabel: "Growth YT Fixture",
+          scopes: ["youtube.upload"],
+          accessTokenCiphertext: "fixture-only-ciphertext",
+        },
+      });
+      const intent1 = await prisma.publicationIntent.create({
+        data: {
+          organizationId: orgA,
+          contentId: contentA,
+          contentRevision: 1,
+          platform: "YouTube",
+          snapshot: {},
+          requestKey: randomUUID(),
+          requestHash: "hash-intent-1",
+          createdBy: ownerA,
+        },
+      });
+      const intent2 = await prisma.publicationIntent.create({
+        data: {
+          organizationId: orgA,
+          contentId: contentA,
+          contentRevision: 1,
+          platform: "YouTube",
+          snapshot: {},
+          requestKey: randomUUID(),
+          requestHash: "hash-intent-2",
+          createdBy: ownerA,
+        },
+      });
+      const unconfirmedAttempt = await prisma.publicationAttempt.create({
+        data: {
+          organizationId: orgA,
+          intentId: intent1.id,
+          connectionId: socialConn.id,
+          contentId: contentA,
+          contentRevision: 1,
+          requestKey: randomUUID(),
+          requestHash: "hash",
+          status: "RESERVED",
+        },
+      });
+      await assert.rejects(
+        () =>
+          service.recordObservation(analystReq, exp.id, {
+            variantId: vChallenger.id,
+            metricKey: "hookHoldRate",
+            provenance: "VERIFIED_INTERNAL",
+            numerator: 65,
+            denominator: 120,
+            windowStart: validWindowStart,
+            windowEnd: validWindowEnd,
+            observedAt: now.toISOString(),
+            sourceLabel: "Unconfirmed attempt",
+            sourceRef: `publication_attempt:${unconfirmedAttempt.id}`,
+          }),
+        { name: "BadRequestException" },
+      );
+
+      // Confirmed publication attempt backs VERIFIED_INTERNAL cleanly
+      const confirmedAttempt = await prisma.publicationAttempt.create({
+        data: {
+          organizationId: orgA,
+          intentId: intent2.id,
+          connectionId: socialConn.id,
+          contentId: contentA,
+          contentRevision: 1,
+          requestKey: randomUUID(),
+          requestHash: "hash2",
+          status: "CONFIRMED",
+          completedAt: now,
+        },
+      });
+
+      const verifiedObs = await service.recordObservation(analystReq, exp.id, {
+        variantId: vChallenger.id,
+        metricKey: "hookHoldRate",
+        provenance: "VERIFIED_INTERNAL",
+        numerator: 72,
+        denominator: 120,
+        windowStart: validWindowStart,
+        windowEnd: validWindowEnd,
+        observedAt: now.toISOString(),
+        sourceLabel: "Confirmed YouTube publication snapshot",
+        sourceRef: `publication_attempt:${confirmedAttempt.id}`,
+      });
+      assert.equal(verifiedObs.verified, true);
+      assert.equal(verifiedObs.provenance, "VERIFIED_INTERNAL");
+      assert.equal(verifiedObs.quality.qualityStatus, "VERIFIED_SUFFICIENT");
+
+      const list = await service.listObservations(orgA, exp.id, {});
+      assert.equal(list.items.length, 2);
+      assert.equal(list.summary.manualCount, 1);
+      assert.equal(list.summary.verifiedInternalCount, 1);
+      assert.equal(list.summary.insufficientOrPartialCount, 1);
+      assert.equal(list.summary.missingPrimaryVariants.length, 0);
+
+      const qZero = evaluateObservationDataQuality(
+        {
+          provenance: "MANUAL",
+          verified: false,
+          sampleSize: 0,
+          isPartial: false,
+          windowStart: validWindowStart,
+          windowEnd: validWindowEnd,
+        },
+        {
+          minimumSamplePerVariant: 100,
+          windowStart: validWindowStart,
+          windowEnd: validWindowEnd,
+        },
+      );
+      assert.equal(qZero.zeroSample, true);
+      assert.equal(qZero.qualityStatus, "INSUFFICIENT_OR_PARTIAL");
     });
   });
 });

@@ -107,6 +107,29 @@ test("GROWTH-01B: creates Duration 30s vs 45s and Format experiments, transition
       .filter({ hasText: "Updated experiment status to Active" }),
   ).toBeVisible();
 
+  // GROWTH-01C: record manual observation and inspect provenance & missing variant disclosure
+  await page.getByRole("tab", { name: /Results & evidence/ }).click();
+  await expect(
+    page.getByText(/Distinguish observation provenance/i),
+  ).toBeVisible();
+  await page
+    .getByLabel("Source identity / label")
+    .fill("Playwright synthetic check");
+  await page.getByLabel("Numerator count (events / holds / clicks)").fill("45");
+  await page
+    .getByLabel("Denominator count (sample impressions / views)")
+    .fill("120");
+  await page
+    .getByRole("button", { name: "Record observation", exact: true })
+    .click();
+  await expect(
+    page
+      .getByRole("status")
+      .filter({ hasText: "Recorded manual (unverified) observation" }),
+  ).toBeVisible();
+  await expect(page.getByText("Playwright synthetic check")).toBeVisible();
+  await expect(page.getByText("37.50% (45/120)")).toBeVisible();
+
   // Mobile 320px viewport reflow check
   await page.setViewportSize({ width: 320, height: 720 });
   const noHorizontalOverflow = await page.evaluate(

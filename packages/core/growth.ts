@@ -546,3 +546,324 @@ export const growthListQuerySchema = z
 export function parseGrowthListQuery(raw: unknown) {
   return growthListQuerySchema.parse(raw ?? {});
 }
+
+export const OBSERVATION_FUTURE_SKEW_MS = 5 * 60_000;
+
+export type InternalSourceKind =
+  "content" | "publication_attempt" | "render_job";
+
+export type ParsedInternalSourceRef = {
+  kind: InternalSourceKind;
+  entityId: string;
+  canonical: string;
+};
+
+const INTERNAL_SOURCE_REF_RE =
+  /^(content|publication_attempt|render_job):([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
+
+export function parseInternalSourceRef(
+  value: string | null | undefined,
+): ParsedInternalSourceRef | null {
+  if (!value) return null;
+  const trimmed = value.trim();
+  const match = INTERNAL_SOURCE_REF_RE.exec(trimmed);
+  if (!match) return null;
+  const kind = match[1].toLowerCase() as InternalSourceKind;
+  const entityId = match[2].toLowerCase();
+  return { kind, entityId, canonical: `${kind}:${entityId}` };
+}
+
+export const growthObservationInputSchema = z
+  .object({
+    variantId: z.string().uuid(),
+    metricKey: safeMetricNameSchema,
+    provenance: z.enum(GROWTH_OBSERVATION_PROVENANCES),
+    numerator: z
+      .number()
+      .finite()
+      .min(0)
+      .max(1_000_000_000)
+      .nullable()
+      .default(null),
+    denominator: z
+      .number()
+      .finite()
+      .min(0)
+      .max(1_000_000_000)
+      .nullable()
+      .default(null),
+    value: z
+      .number()
+      .finite()
+      .min(0)
+      .max(1_000_000_000)
+      .nullable()
+      .default(null),
+    sampleSize: z
+      .number()
+      .int()
+      .min(0)
+      .max(1_000_000_000)
+      .nullable()
+      .default(null),
+    windowStart: z.string().datetime({ offset: true }),
+    windowEnd: z.string().datetime({ offset: true }),
+    observedAt: z.string().datetime({ offset: true }),
+    sourceLabel: safeSingleLineText(1, 200),
+    sourceRef: safeSingleLineText(1, 300).nullable().default(null),
+    idempotencyKey: z
+      .string()
+      .trim()
+      .min(1)
+      .max(120)
+      .regex(/^[a-zA-Z0-9._:-]+$/)
+      .nullable()
+      .default(null),
+    isPartial: z.boolean().default(false),
+    notes: safeSingleLineText(0, 1500).default(""),
+  })
+  .strict();
+
+export type GrowthObservationInput = {
+  variantId: string;
+  metricKey: string;
+  provenance: "MANUAL" | "VERIFIED_INTERNAL";
+  numerator: number | null;
+  denominator: number | null;
+  value: number;
+  sampleSize: number;
+  windowStart: string;
+  windowEnd: string;
+  observedAt: string;
+  sourceLabel: string;
+  sourceRef: string | null;
+  internalRef: ParsedInternalSourceRef | null;
+  idempotencyKey: string | null;
+  isPartial: boolean;
+  notes: string;
+};
+
+export type ExperimentObservationContext = {
+  primaryMetric: string;
+  metricKind: GrowthMetricKind;
+  secondaryMetrics: readonly string[];
+  windowStart: Date | string;
+  windowEnd: Date | string;
+  minimumSamplePerVariant: number;
+};
+
+export function parseGrowthObservationInput(
+  raw: unknown,
+  experiment: ExperimentObservationContext,
+  now = new Date(),
+): GrowthObservationInput {
+  const data = growthObservationInputSchema.parse(raw);
+  assertSafeGrowthData(data, "observation");
+
+  if (data.provenance === "EXTERNAL_SYNC") {
+    throw new Error(EXTERNAL_GROWTH_METRICS_UNAVAILABLE_NOTICE);
+  }
+
+  const allowedMetrics = [
+    experiment.primaryMetric,
+    ...experiment.secondaryMetrics,
+  ];
+  if (!allowedMetrics.includes(data.metricKey)) {
+    throw new Error(
+      `Metric "${data.metricKey}" is not configured on this experiment (allowed: ${allowedMetrics.join(", ")}).`,
+    );
+  }
+
+  const obsStartMs = Date.parse(data.windowStart);
+  const obsEndMs = Date.parse(data.windowEnd);
+  const observedAtMs = Date.parse(data.observedAt);
+  const expStartMs = new Date(experiment.windowStart).getTime();
+  const expEndMs = new Date(experiment.windowEnd).getTime();
+
+  if (
+    !Number.isFinite(obsStartMs) ||
+    !Number.isFinite(obsEndMs) ||
+    !Number.isFinite(observedAtMs) ||
+    !Number.isFinite(expStartMs) ||
+    !Number.isFinite(expEndMs)
+  ) {
+    throw new Error("Observation timestamps are invalid.");
+  }
+  if (obsEndMs <= obsStartMs) {
+    throw new Error("Observation window end must be strictly after start.");
+  }
+  if (obsStartMs < expStartMs || obsEndMs > expEndMs) {
+    throw new Error(
+      "Observation measurement window must fall within the experiment's configured window.",
+    );
+  }
+  if (observedAtMs < obsStartMs) {
+    throw new Error(
+      "Observation timestamp cannot be earlier than the measurement window start.",
+    );
+  }
+  if (observedAtMs > now.getTime() + OBSERVATION_FUTURE_SKEW_MS) {
+    throw new Error("Observation timestamp cannot be in the future.");
+  }
+
+  let internalRef: ParsedInternalSourceRef | null = null;
+  let normalizedSourceRef = data.sourceRef;
+  if (data.provenance === "VERIFIED_INTERNAL") {
+    internalRef = parseInternalSourceRef(data.sourceRef);
+    if (!internalRef) {
+      throw new Error(
+        'VERIFIED_INTERNAL observations require sourceRef in the format "content:<uuid>", "publication_attempt:<uuid>", or "render_job:<uuid>".',
+      );
+    }
+    normalizedSourceRef = internalRef.canonical;
+  }
+
+  const isPrimaryRatio =
+    data.metricKey === experiment.primaryMetric &&
+    experiment.metricKind === "RATIO";
+  const hasRatioParts = data.numerator !== null || data.denominator !== null;
+
+  let computedValue: number;
+  let computedSampleSize: number;
+
+  if (isPrimaryRatio || hasRatioParts) {
+    if (data.numerator === null || data.denominator === null) {
+      throw new Error(
+        "Ratio observations require both numerator and denominator counts.",
+      );
+    }
+    if (
+      !Number.isInteger(data.numerator) ||
+      !Number.isInteger(data.denominator)
+    ) {
+      throw new Error(
+        "Ratio observation numerator and denominator must be whole non-negative integers.",
+      );
+    }
+    if (data.numerator > data.denominator) {
+      throw new Error("Ratio observation numerator cannot exceed denominator.");
+    }
+    const derived =
+      data.denominator === 0 ? 0 : data.numerator / data.denominator;
+    if (data.value !== null && Math.abs(data.value - derived) > 1e-6) {
+      throw new Error(
+        "Provided ratio value does not match numerator / denominator.",
+      );
+    }
+    computedValue = derived;
+    computedSampleSize = data.sampleSize ?? data.denominator;
+  } else {
+    if (data.value === null) {
+      throw new Error(
+        "Observation requires a numeric value or numerator/denominator counts.",
+      );
+    }
+    computedValue = data.value;
+    computedSampleSize = data.sampleSize ?? 0;
+  }
+
+  return {
+    variantId: data.variantId,
+    metricKey: data.metricKey,
+    provenance: data.provenance,
+    numerator: data.numerator,
+    denominator: data.denominator,
+    value: computedValue,
+    sampleSize: computedSampleSize,
+    windowStart: new Date(obsStartMs).toISOString(),
+    windowEnd: new Date(obsEndMs).toISOString(),
+    observedAt: new Date(observedAtMs).toISOString(),
+    sourceLabel: data.sourceLabel,
+    sourceRef: normalizedSourceRef,
+    internalRef,
+    idempotencyKey: data.idempotencyKey,
+    isPartial: data.isPartial,
+    notes: data.notes,
+  };
+}
+
+export const growthObservationsListQuerySchema = z
+  .object({
+    variantId: z.string().uuid().optional(),
+    metricKey: safeMetricNameSchema.optional(),
+    provenance: z.enum(GROWTH_OBSERVATION_PROVENANCES).optional(),
+    take: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(MAX_GROWTH_TAKE)
+      .default(DEFAULT_GROWTH_TAKE),
+    cursor: z.string().uuid().optional(),
+  })
+  .strict();
+
+export type ObservationQualityFlags = {
+  zeroSample: boolean;
+  insufficientSample: boolean;
+  partialReport: boolean;
+  partialWindow: boolean;
+  unverifiedManual: boolean;
+  qualityStatus:
+    "VERIFIED_SUFFICIENT" | "MANUAL_ONLY" | "INSUFFICIENT_OR_PARTIAL";
+  notes: string[];
+};
+
+export function evaluateObservationDataQuality(
+  observation: {
+    provenance: GrowthObservationProvenance;
+    verified: boolean;
+    sampleSize: number;
+    isPartial: boolean;
+    windowStart: Date | string;
+    windowEnd: Date | string;
+  },
+  experiment: {
+    minimumSamplePerVariant: number;
+    windowStart: Date | string;
+    windowEnd: Date | string;
+  },
+): ObservationQualityFlags {
+  const zeroSample = observation.sampleSize <= 0;
+  const insufficientSample =
+    observation.sampleSize < experiment.minimumSamplePerVariant;
+  const partialReport = observation.isPartial;
+
+  const obsSpan =
+    new Date(observation.windowEnd).getTime() -
+    new Date(observation.windowStart).getTime();
+  const expSpan =
+    new Date(experiment.windowEnd).getTime() -
+    new Date(experiment.windowStart).getTime();
+  const partialWindow = obsSpan + 60_000 < expSpan;
+  const unverifiedManual =
+    observation.provenance === "MANUAL" || !observation.verified;
+
+  const notes: string[] = [];
+  if (zeroSample) notes.push("Zero sample count (0 observations in sample).");
+  else if (insufficientSample) {
+    notes.push(
+      `Sample size ${observation.sampleSize} is below minimum threshold (${experiment.minimumSamplePerVariant}).`,
+    );
+  }
+  if (partialReport) notes.push("Marked as partial observation period.");
+  if (partialWindow)
+    notes.push("Covers only part of the full experiment window.");
+  if (unverifiedManual) notes.push("Manual unverified observation.");
+
+  const qualityStatus =
+    zeroSample || insufficientSample || partialReport || partialWindow
+      ? "INSUFFICIENT_OR_PARTIAL"
+      : unverifiedManual
+        ? "MANUAL_ONLY"
+        : "VERIFIED_SUFFICIENT";
+
+  return {
+    zeroSample,
+    insufficientSample,
+    partialReport,
+    partialWindow,
+    unverifiedManual,
+    qualityStatus,
+    notes,
+  };
+}

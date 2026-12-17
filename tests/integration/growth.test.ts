@@ -267,4 +267,90 @@ test("GROWTH-01A: growth HTTP API enforces tenant isolation, roles, lifecycle tr
   assert.equal(detail.status, 200);
   assert.equal(detail.body.history.length >= 2, true);
   assert.deepEqual(findForbiddenGrowthFields(detail.body), []);
+
+  // GROWTH-01C: internal sources, observation creation, provenance & duplicate guards
+  const controlVariantId = detail.body.experiment.variants[0].id;
+  const challengerVariantId = detail.body.experiment.variants[1].id;
+  const alphaContent = await db.contentItem.create({
+    data: {
+      organizationId: orgAlpha.id,
+      title: "Verified Internal Content Item",
+      platform: "Instagram",
+      format: "Reel",
+      createdBy: owner.id,
+    },
+  });
+
+  const sourcesRes = await analyst.call(
+    `/workspaces/${orgAlpha.id}/growth/internal-sources`,
+  );
+  assert.equal(sourcesRes.status, 200);
+  assert.ok(
+    sourcesRes.body.contentItems.some(
+      (c: any) => c.ref === `content:${alphaContent.id}`,
+    ),
+  );
+
+  // Reject EXTERNAL_SYNC attempt
+  const externalRejected = await analyst.call(
+    `${expPath}/observations`,
+    "POST",
+    {
+      variantId: controlVariantId,
+      metricKey: "hookHoldRate",
+      provenance: "EXTERNAL_SYNC",
+      numerator: 50,
+      denominator: 100,
+      windowStart: "2026-12-01T00:00:00.000Z",
+      windowEnd: "2026-12-15T00:00:00.000Z",
+      observedAt: "2026-12-14T00:00:00.000Z",
+      sourceLabel: "External stub",
+    },
+  );
+  assert.equal(externalRejected.status, 400);
+
+  // Record verified internal observation for control
+  const obs1 = await analyst.call(`${expPath}/observations`, "POST", {
+    variantId: controlVariantId,
+    metricKey: "hookHoldRate",
+    provenance: "VERIFIED_INTERNAL",
+    numerator: 40,
+    denominator: 100,
+    windowStart: "2026-12-01T00:00:00.000Z",
+    windowEnd: "2026-12-15T00:00:00.000Z",
+    observedAt: "2026-12-14T00:00:00.000Z",
+    sourceLabel: "Internal content baseline",
+    sourceRef: `content:${alphaContent.id}`,
+    idempotencyKey: "http-obs-1",
+  });
+  assert.equal(obs1.status, 201);
+  assert.equal(obs1.body.verified, true);
+  assert.equal(obs1.body.value, 0.4);
+
+  // Duplicate idempotencyKey blocked (409) and CLIENT blocked (403)
+  assert.equal(
+    (
+      await analyst.call(`${expPath}/observations`, "POST", {
+        variantId: challengerVariantId,
+        metricKey: "hookHoldRate",
+        provenance: "MANUAL",
+        numerator: 55,
+        denominator: 100,
+        windowStart: "2026-12-01T00:00:00.000Z",
+        windowEnd: "2026-12-15T00:00:00.000Z",
+        observedAt: "2026-12-14T00:00:00.000Z",
+        sourceLabel: "Retry check",
+        idempotencyKey: "http-obs-1",
+      })
+    ).status,
+    409,
+  );
+  assert.equal((await client.call(`${expPath}/observations`)).status, 403);
+  assert.equal((await outsider.call(`${expPath}/observations`)).status, 404);
+
+  const obsList = await owner.call(`${expPath}/observations`);
+  assert.equal(obsList.status, 200);
+  assert.equal(obsList.body.summary.verifiedInternalCount, 1);
+  assert.equal(obsList.body.summary.missingPrimaryVariants.length, 1);
+  assert.deepEqual(findForbiddenGrowthFields(obsList.body), []);
 });

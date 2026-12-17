@@ -18,6 +18,7 @@ import {
 import {
   GrowthExperimentStatus,
   GrowthExperimentType,
+  GrowthObservationProvenance,
   Prisma,
   Role,
 } from "@prisma/client";
@@ -33,14 +34,19 @@ import {
   EXTERNAL_GROWTH_METRICS_UNAVAILABLE_NOTICE,
   GROWTH_APPROVER_ROLES,
   GROWTH_EXPERIMENT_TYPE_METADATA,
+  GROWTH_OBSERVATION_ROLES,
   GROWTH_READ_ROLES,
   GROWTH_WRITER_ROLES,
   canTransitionExperimentStatus,
+  evaluateObservationDataQuality,
   findForbiddenGrowthFields,
   growthListQuerySchema,
+  growthObservationsListQuerySchema,
   parseGrowthExperimentInput,
   parseGrowthExperimentUpdate,
   parseGrowthLifecycleTransition,
+  parseGrowthObservationInput,
+  type ParsedInternalSourceRef,
 } from "../../../packages/core/growth";
 
 const experimentInclude = {
@@ -587,6 +593,454 @@ export class GrowthService {
       "transition",
     );
   }
+
+  private async assertVerifiedInternalSource(
+    tx: Prisma.TransactionClient,
+    organizationId: string,
+    ref: ParsedInternalSourceRef,
+  ) {
+    if (ref.kind === "content") {
+      const content = await tx.contentItem.findFirst({
+        where: { id: ref.entityId, organizationId },
+        select: { id: true },
+      });
+      if (!content) {
+        throw new NotFoundException(
+          "Referenced internal content item was not found in this workspace.",
+        );
+      }
+      return;
+    }
+    if (ref.kind === "publication_attempt") {
+      const attempt = await tx.publicationAttempt.findFirst({
+        where: { id: ref.entityId, organizationId },
+        select: { id: true, status: true, completedAt: true },
+      });
+      if (!attempt) {
+        throw new NotFoundException(
+          "Referenced internal publication attempt was not found in this workspace.",
+        );
+      }
+      if (attempt.status !== "CONFIRMED" || !attempt.completedAt) {
+        throw new BadRequestException(
+          "Only confirmed completed publication attempts can back VERIFIED_INTERNAL observations.",
+        );
+      }
+      return;
+    }
+    const render = await tx.renderJob.findFirst({
+      where: { id: ref.entityId, organizationId },
+      select: { id: true, status: true, completedAt: true },
+    });
+    if (!render) {
+      throw new NotFoundException(
+        "Referenced internal render job was not found in this workspace.",
+      );
+    }
+    if (render.status !== "SUCCEEDED" || !render.completedAt) {
+      throw new BadRequestException(
+        "Only succeeded render jobs can back VERIFIED_INTERNAL observations.",
+      );
+    }
+  }
+
+  async listInternalSources(organizationId: string) {
+    const [confirmedPublications, succeededRenders, contentItems] =
+      await Promise.all([
+        this.db.publicationAttempt.findMany({
+          where: {
+            organizationId,
+            status: "CONFIRMED",
+            completedAt: { not: null },
+          },
+          orderBy: [{ completedAt: "desc" }, { id: "desc" }],
+          take: 25,
+          select: {
+            id: true,
+            completedAt: true,
+            intent: {
+              select: {
+                platform: true,
+                content: { select: { title: true } },
+              },
+            },
+          },
+        }),
+        this.db.renderJob.findMany({
+          where: {
+            organizationId,
+            status: "SUCCEEDED",
+            completedAt: { not: null },
+          },
+          orderBy: [{ completedAt: "desc" }, { id: "desc" }],
+          take: 25,
+          select: {
+            id: true,
+            completedAt: true,
+            content: { select: { title: true } },
+          },
+        }),
+        this.db.contentItem.findMany({
+          where: { organizationId },
+          orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
+          take: 25,
+          select: { id: true, title: true, platform: true, status: true },
+        }),
+      ]);
+
+    return this.assertSafeOutput(
+      {
+        confirmedPublications: confirmedPublications.map((p) => ({
+          ref: `publication_attempt:${p.id}`,
+          label: `${p.intent.content.title} (${p.intent.platform})`,
+          completedAt: p.completedAt?.toISOString() ?? null,
+        })),
+        succeededRenders: succeededRenders.map((r) => ({
+          ref: `render_job:${r.id}`,
+          label: `Render: ${r.content.title}`,
+          completedAt: r.completedAt?.toISOString() ?? null,
+        })),
+        contentItems: contentItems.map((c) => ({
+          ref: `content:${c.id}`,
+          label: `${c.title} (${c.platform}, ${c.status})`,
+        })),
+      },
+      "internal-sources",
+    );
+  }
+
+  async listObservations(
+    organizationId: string,
+    rawExperimentId: string,
+    rawQuery: unknown,
+  ) {
+    const experimentId = parse(idSchema, rawExperimentId);
+    const query = parse(growthObservationsListQuerySchema, rawQuery ?? {});
+
+    const experiment = await this.db.growthExperiment.findFirst({
+      where: { id: experimentId, organizationId },
+      include: {
+        variants: {
+          orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+          select: { id: true, key: true, label: true, isControl: true },
+        },
+      },
+    });
+    if (!experiment) {
+      throw new NotFoundException("Growth experiment not found.");
+    }
+
+    if (query.cursor) {
+      const cursorRow = await this.db.growthObservation.findFirst({
+        where: { id: query.cursor, organizationId, experimentId },
+        select: { id: true },
+      });
+      if (!cursorRow) {
+        throw new NotFoundException("Observation cursor was not found.");
+      }
+    }
+
+    const where: Prisma.GrowthObservationWhereInput = {
+      organizationId,
+      experimentId,
+      ...(query.variantId ? { variantId: query.variantId } : {}),
+      ...(query.metricKey ? { metricKey: query.metricKey } : {}),
+      ...(query.provenance
+        ? { provenance: query.provenance as GrowthObservationProvenance }
+        : {}),
+    };
+
+    const [rows, allSummaryRows] = await Promise.all([
+      this.db.growthObservation.findMany({
+        where,
+        include: {
+          variant: {
+            select: { id: true, key: true, label: true, isControl: true },
+          },
+        },
+        orderBy: [
+          { observedAt: "desc" },
+          { createdAt: "desc" },
+          { id: "desc" },
+        ],
+        take: query.take + 1,
+        ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
+      }),
+      this.db.growthObservation.findMany({
+        where: { organizationId, experimentId },
+        select: {
+          variantId: true,
+          metricKey: true,
+          provenance: true,
+          verified: true,
+          sampleSize: true,
+          isPartial: true,
+          windowStart: true,
+          windowEnd: true,
+        },
+      }),
+    ]);
+
+    const hasMore = rows.length > query.take;
+    const pageRows = hasMore ? rows.slice(0, query.take) : rows;
+    const nextCursor = hasMore
+      ? (pageRows[pageRows.length - 1]?.id ?? null)
+      : null;
+
+    const observedPrimaryVariants = new Set(
+      allSummaryRows
+        .filter((o) => o.metricKey === experiment.primaryMetric)
+        .map((o) => o.variantId),
+    );
+    const missingVariants = experiment.variants
+      .filter((v) => !observedPrimaryVariants.has(v.id))
+      .map((v) => ({ id: v.id, key: v.key, label: v.label }));
+
+    let manualCount = 0;
+    let verifiedInternalCount = 0;
+    let insufficientOrPartialCount = 0;
+    for (const row of allSummaryRows) {
+      if (row.provenance === "VERIFIED_INTERNAL" && row.verified) {
+        verifiedInternalCount += 1;
+      } else {
+        manualCount += 1;
+      }
+      const q = evaluateObservationDataQuality(row, experiment);
+      if (q.qualityStatus === "INSUFFICIENT_OR_PARTIAL") {
+        insufficientOrPartialCount += 1;
+      }
+    }
+
+    return this.assertSafeOutput(
+      {
+        items: pageRows.map((row) => ({
+          id: row.id,
+          organizationId: row.organizationId,
+          experimentId: row.experimentId,
+          variantId: row.variantId,
+          variantKey: row.variant.key,
+          variantLabel: row.variant.label,
+          variantIsControl: row.variant.isControl,
+          metricKey: row.metricKey,
+          provenance: row.provenance,
+          verified: row.verified,
+          numerator: row.numerator,
+          denominator: row.denominator,
+          value: row.value,
+          sampleSize: row.sampleSize,
+          windowStart: row.windowStart.toISOString(),
+          windowEnd: row.windowEnd.toISOString(),
+          observedAt: row.observedAt.toISOString(),
+          sourceLabel: row.sourceLabel,
+          sourceRef: row.sourceRef,
+          idempotencyKey: row.idempotencyKey,
+          isPartial: row.isPartial,
+          notes: row.notes,
+          recordedBy: row.recordedBy,
+          createdAt: row.createdAt.toISOString(),
+          quality: evaluateObservationDataQuality(row, experiment),
+        })),
+        hasMore,
+        nextCursor,
+        summary: {
+          totalCount: allSummaryRows.length,
+          manualCount,
+          verifiedInternalCount,
+          insufficientOrPartialCount,
+          missingPrimaryVariants: missingVariants,
+        },
+        externalAnalyticsNotice: EXTERNAL_GROWTH_METRICS_UNAVAILABLE_NOTICE,
+      },
+      "observations-list",
+    );
+  }
+
+  async recordObservation(
+    req: AuthedRequest,
+    rawExperimentId: string,
+    rawBody: unknown,
+  ) {
+    const experimentId = parse(idSchema, rawExperimentId);
+
+    const created = await this.db.$transaction(async (tx) => {
+      await this.lockMember(tx, req, GROWTH_OBSERVATION_ROLES);
+      await tx.$queryRaw`SELECT id FROM "GrowthExperiment" WHERE id=${experimentId} AND "organizationId"=${req.organizationId} FOR UPDATE`;
+
+      const experiment = await tx.growthExperiment.findFirst({
+        where: { id: experimentId, organizationId: req.organizationId },
+        include: {
+          variants: true,
+        },
+      });
+      if (!experiment) {
+        throw new NotFoundException("Growth experiment not found.");
+      }
+
+      if (
+        experiment.status === "DRAFT" ||
+        experiment.status === "ARCHIVED" ||
+        experiment.status === "CANCELED"
+      ) {
+        throw new BadRequestException(
+          `Cannot record observations while experiment is ${experiment.status}. Activate the experiment first.`,
+        );
+      }
+
+      let input;
+      try {
+        input = parseGrowthObservationInput(rawBody, {
+          primaryMetric: experiment.primaryMetric,
+          metricKind: experiment.metricKind,
+          secondaryMetrics: Array.isArray(experiment.secondaryMetrics)
+            ? (experiment.secondaryMetrics as string[])
+            : [],
+          windowStart: experiment.windowStart,
+          windowEnd: experiment.windowEnd,
+          minimumSamplePerVariant: experiment.minimumSamplePerVariant,
+        });
+      } catch (error) {
+        if ((error as any)?.name === "ZodError") throw error;
+        throw new BadRequestException((error as Error).message);
+      }
+
+      const variant = experiment.variants.find((v) => v.id === input.variantId);
+      if (!variant) {
+        throw new NotFoundException(
+          "Experiment variant was not found in this experiment.",
+        );
+      }
+
+      let verified = false;
+      if (input.provenance === "VERIFIED_INTERNAL" && input.internalRef) {
+        await this.assertVerifiedInternalSource(
+          tx,
+          req.organizationId,
+          input.internalRef,
+        );
+        verified = true;
+      }
+
+      if (input.idempotencyKey) {
+        const dupKey = await tx.growthObservation.findFirst({
+          where: {
+            organizationId: req.organizationId,
+            experimentId,
+            idempotencyKey: input.idempotencyKey,
+          },
+          select: { id: true },
+        });
+        if (dupKey) {
+          throw new ConflictException(
+            "An observation with this idempotency key has already been recorded.",
+          );
+        }
+      }
+
+      const structuralDuplicate = await tx.growthObservation.findFirst({
+        where: {
+          organizationId: req.organizationId,
+          experimentId,
+          variantId: input.variantId,
+          metricKey: input.metricKey,
+          provenance: input.provenance,
+          sourceLabel: input.sourceLabel,
+          windowStart: new Date(input.windowStart),
+          windowEnd: new Date(input.windowEnd),
+          value: input.value,
+          sampleSize: input.sampleSize,
+        },
+        select: { id: true },
+      });
+      if (structuralDuplicate) {
+        throw new ConflictException(
+          "Duplicate observation already exists for this variant, metric, window, value, and source.",
+        );
+      }
+
+      const row = await tx.growthObservation.create({
+        data: {
+          organizationId: req.organizationId,
+          experimentId,
+          variantId: input.variantId,
+          metricKey: input.metricKey,
+          provenance: input.provenance,
+          verified,
+          numerator: input.numerator,
+          denominator: input.denominator,
+          value: input.value,
+          sampleSize: input.sampleSize,
+          windowStart: new Date(input.windowStart),
+          windowEnd: new Date(input.windowEnd),
+          observedAt: new Date(input.observedAt),
+          sourceLabel: input.sourceLabel,
+          sourceRef: input.sourceRef,
+          idempotencyKey: input.idempotencyKey,
+          isPartial: input.isPartial,
+          notes: input.notes,
+          recordedBy: req.userId,
+        },
+        include: {
+          variant: {
+            select: { id: true, key: true, label: true, isControl: true },
+          },
+        },
+      });
+
+      await tx.auditLog.create({
+        data: {
+          organizationId: req.organizationId,
+          actorId: req.userId,
+          entityId: experimentId,
+          action: "growth.observation.recorded",
+          detail: {
+            observationId: row.id,
+            variantKey: row.variant.key,
+            metricKey: row.metricKey,
+            provenance: row.provenance,
+            verified: row.verified,
+            sampleSize: row.sampleSize,
+            isPartial: row.isPartial,
+          },
+        },
+      });
+
+      return { row, experiment };
+    });
+
+    return this.assertSafeOutput(
+      {
+        id: created.row.id,
+        organizationId: created.row.organizationId,
+        experimentId: created.row.experimentId,
+        variantId: created.row.variantId,
+        variantKey: created.row.variant.key,
+        variantLabel: created.row.variant.label,
+        variantIsControl: created.row.variant.isControl,
+        metricKey: created.row.metricKey,
+        provenance: created.row.provenance,
+        verified: created.row.verified,
+        numerator: created.row.numerator,
+        denominator: created.row.denominator,
+        value: created.row.value,
+        sampleSize: created.row.sampleSize,
+        windowStart: created.row.windowStart.toISOString(),
+        windowEnd: created.row.windowEnd.toISOString(),
+        observedAt: created.row.observedAt.toISOString(),
+        sourceLabel: created.row.sourceLabel,
+        sourceRef: created.row.sourceRef,
+        idempotencyKey: created.row.idempotencyKey,
+        isPartial: created.row.isPartial,
+        notes: created.row.notes,
+        recordedBy: created.row.recordedBy,
+        createdAt: created.row.createdAt.toISOString(),
+        quality: evaluateObservationDataQuality(
+          created.row,
+          created.experiment,
+        ),
+      },
+      "observation-create",
+    );
+  }
 }
 
 @Controller("workspaces/:organizationId/growth")
@@ -632,6 +1086,30 @@ export class GrowthController {
     @Body() body: unknown,
   ) {
     return this.service.transitionStatus(req, id, body);
+  }
+
+  @Get("internal-sources")
+  listInternalSources(@Req() req: AuthedRequest) {
+    return this.service.listInternalSources(req.organizationId);
+  }
+
+  @Get("experiments/:id/observations")
+  listObservations(
+    @Req() req: AuthedRequest,
+    @Param("id") id: string,
+    @Query() query: Record<string, unknown>,
+  ) {
+    return this.service.listObservations(req.organizationId, id, query);
+  }
+
+  @Post("experiments/:id/observations")
+  @Roles(...GROWTH_OBSERVATION_ROLES)
+  recordObservation(
+    @Req() req: AuthedRequest,
+    @Param("id") id: string,
+    @Body() body: unknown,
+  ) {
+    return this.service.recordObservation(req, id, body);
   }
 }
 

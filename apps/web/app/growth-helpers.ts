@@ -16,6 +16,7 @@ import {
   type GrowthExperimentStatus,
   type GrowthExperimentType,
   type GrowthMetricKind,
+  type GrowthObservationProvenance,
 } from "../../../packages/core/growth";
 
 export {
@@ -30,7 +31,12 @@ export {
   GROWTH_METRIC_KINDS,
 };
 
-export type { GrowthExperimentStatus, GrowthExperimentType, GrowthMetricKind };
+export type {
+  GrowthExperimentStatus,
+  GrowthExperimentType,
+  GrowthMetricKind,
+  GrowthObservationProvenance,
+};
 
 export type GrowthVariantView = {
   id: string;
@@ -450,4 +456,268 @@ export function getLifecycleActions(
 
 export function isAbortError(error: unknown): boolean {
   return error instanceof Error && error.name === "AbortError";
+}
+
+export type GrowthObservationQualityView = {
+  zeroSample: boolean;
+  insufficientSample: boolean;
+  partialReport: boolean;
+  partialWindow: boolean;
+  unverifiedManual: boolean;
+  qualityStatus:
+    "VERIFIED_SUFFICIENT" | "MANUAL_ONLY" | "INSUFFICIENT_OR_PARTIAL";
+  notes: string[];
+};
+
+export type GrowthObservationView = {
+  id: string;
+  organizationId: string;
+  experimentId: string;
+  variantId: string;
+  variantKey: string;
+  variantLabel: string;
+  variantIsControl: boolean;
+  metricKey: string;
+  provenance: GrowthObservationProvenance;
+  verified: boolean;
+  numerator: number | null;
+  denominator: number | null;
+  value: number;
+  sampleSize: number;
+  windowStart: string;
+  windowEnd: string;
+  observedAt: string;
+  sourceLabel: string;
+  sourceRef: string | null;
+  idempotencyKey: string | null;
+  isPartial: boolean;
+  notes: string;
+  recordedBy: string;
+  createdAt: string;
+  quality: GrowthObservationQualityView;
+};
+
+export type GrowthObservationsSummary = {
+  totalCount: number;
+  manualCount: number;
+  verifiedInternalCount: number;
+  insufficientOrPartialCount: number;
+  missingPrimaryVariants: Array<{ id: string; key: string; label: string }>;
+};
+
+export type GrowthObservationListResponse = {
+  items: GrowthObservationView[];
+  hasMore: boolean;
+  nextCursor: string | null;
+  summary: GrowthObservationsSummary;
+  externalAnalyticsNotice: string;
+};
+
+export type GrowthInternalSourcesResponse = {
+  confirmedPublications: Array<{
+    ref: string;
+    label: string;
+    completedAt: string | null;
+  }>;
+  succeededRenders: Array<{
+    ref: string;
+    label: string;
+    completedAt: string | null;
+  }>;
+  contentItems: Array<{
+    ref: string;
+    label: string;
+  }>;
+};
+
+export type GrowthObservationDraft = {
+  variantId: string;
+  metricKey: string;
+  provenance: "MANUAL" | "VERIFIED_INTERNAL";
+  numerator: string;
+  denominator: string;
+  value: string;
+  sampleSize: string;
+  windowStartLocal: string;
+  windowEndLocal: string;
+  observedAtLocal: string;
+  sourceLabel: string;
+  sourceRef: string;
+  isPartial: boolean;
+  notes: string;
+};
+
+export function createInitialObservationDraft(
+  experiment: GrowthExperimentView,
+  now = new Date(),
+): GrowthObservationDraft {
+  const expStartMs = Date.parse(experiment.windowStart);
+  const expEndMs = Date.parse(experiment.windowEnd);
+  const nowClampedMs = Math.min(
+    Math.max(now.getTime(), expStartMs + 60_000),
+    expEndMs,
+  );
+  return {
+    variantId: experiment.variants[0]?.id ?? "",
+    metricKey: experiment.primaryMetric,
+    provenance: "MANUAL",
+    numerator: "",
+    denominator: "",
+    value: "",
+    sampleSize: "",
+    windowStartLocal: isoToUtcInputValue(experiment.windowStart),
+    windowEndLocal: isoToUtcInputValue(experiment.windowEnd),
+    observedAtLocal: isoToUtcInputValue(new Date(nowClampedMs).toISOString()),
+    sourceLabel: "",
+    sourceRef: "",
+    isPartial: false,
+    notes: "",
+  };
+}
+
+export function buildGrowthObservationsQueryString(options: {
+  variantId?: string;
+  metricKey?: string;
+  provenance?: string;
+  cursor?: string | null;
+  take?: number;
+}): string {
+  const params = new URLSearchParams();
+  if (options.variantId) params.set("variantId", options.variantId);
+  if (options.metricKey) params.set("metricKey", options.metricKey);
+  if (options.provenance) params.set("provenance", options.provenance);
+  if (options.cursor) params.set("cursor", options.cursor);
+  if (options.take) params.set("take", String(options.take));
+  const qs = params.toString();
+  return qs ? `?${qs}` : "";
+}
+
+export function formatObservationProvenanceLabel(
+  provenance: GrowthObservationProvenance,
+  verified: boolean,
+): string {
+  if (provenance === "VERIFIED_INTERNAL" && verified) {
+    return "Verified internal";
+  }
+  if (provenance === "EXTERNAL_SYNC") {
+    return "External sync (unavailable)";
+  }
+  return "Manual (unverified)";
+}
+
+export function formatObservationValue(
+  obs: Pick<
+    GrowthObservationView,
+    "numerator" | "denominator" | "value" | "sampleSize"
+  >,
+  metricKind: GrowthMetricKind,
+): string {
+  if (
+    metricKind === "RATIO" ||
+    (obs.numerator !== null && obs.denominator !== null)
+  ) {
+    const pct = `${(obs.value * 100).toFixed(2)}%`;
+    if (obs.numerator !== null && obs.denominator !== null) {
+      return `${pct} (${obs.numerator}/${obs.denominator})`;
+    }
+    return pct;
+  }
+  return `${Number(obs.value).toFixed(2)} (n=${obs.sampleSize})`;
+}
+
+export function validateObservationDraft(
+  draft: GrowthObservationDraft,
+  experiment: GrowthExperimentView,
+): string | null {
+  if (!draft.variantId) return "Select the variant for this observation.";
+  if (!draft.metricKey) return "Select a configured experiment metric.";
+  if (!draft.sourceLabel.trim()) {
+    return "Provide a clear source label describing where the observation originated.";
+  }
+  if (draft.provenance === "VERIFIED_INTERNAL" && !draft.sourceRef.trim()) {
+    return "Select or enter an internal workspace source reference for verified internal provenance.";
+  }
+  const winStart = utcInputValueToIso(draft.windowStartLocal);
+  const winEnd = utcInputValueToIso(draft.windowEndLocal);
+  const observedAt = utcInputValueToIso(draft.observedAtLocal);
+  if (!winStart || !winEnd || !observedAt) {
+    return "Provide valid UTC measurement window start, window end, and observed timestamps.";
+  }
+  if (Date.parse(winEnd) <= Date.parse(winStart)) {
+    return "Observation window end must be strictly after window start.";
+  }
+  const isPrimaryRatio =
+    draft.metricKey === experiment.primaryMetric &&
+    experiment.metricKind === "RATIO";
+  if (isPrimaryRatio || draft.numerator.trim() || draft.denominator.trim()) {
+    const num = Number(draft.numerator);
+    const den = Number(draft.denominator);
+    if (
+      !Number.isInteger(num) ||
+      !Number.isInteger(den) ||
+      num < 0 ||
+      den < 0
+    ) {
+      return "Ratio observations require whole non-negative integers for numerator and denominator.";
+    }
+    if (num > den) {
+      return "Numerator events cannot exceed denominator sample count.";
+    }
+  } else {
+    const val = Number(draft.value);
+    const sample = Number(draft.sampleSize || "0");
+    if (!Number.isFinite(val) || val < 0) {
+      return "Enter a finite non-negative numeric value.";
+    }
+    if (!Number.isInteger(sample) || sample < 0) {
+      return "Sample size must be a whole non-negative integer.";
+    }
+  }
+  const payload = buildObservationPayloadFromDraft(draft, experiment);
+  if (findForbiddenGrowthFields(payload).length > 0) {
+    return "Remove tokens, passwords, or URL credentials from observation notes or references.";
+  }
+  return null;
+}
+
+export function buildObservationPayloadFromDraft(
+  draft: GrowthObservationDraft,
+  experiment: GrowthExperimentView,
+  idempotencyKey?: string,
+) {
+  const isPrimaryRatio =
+    draft.metricKey === experiment.primaryMetric &&
+    experiment.metricKind === "RATIO";
+  const hasRatioInputs =
+    isPrimaryRatio ||
+    Boolean(draft.numerator.trim()) ||
+    Boolean(draft.denominator.trim());
+  const num = hasRatioInputs ? Number(draft.numerator) : null;
+  const den = hasRatioInputs ? Number(draft.denominator) : null;
+  const computedValue = hasRatioInputs
+    ? den && den > 0
+      ? num! / den
+      : 0
+    : Number(draft.value);
+  const sampleSize = hasRatioInputs
+    ? den!
+    : Number(draft.sampleSize.trim() || "0");
+
+  return {
+    variantId: draft.variantId,
+    metricKey: draft.metricKey,
+    provenance: draft.provenance,
+    numerator: num,
+    denominator: den,
+    value: computedValue,
+    sampleSize,
+    windowStart: utcInputValueToIso(draft.windowStartLocal),
+    windowEnd: utcInputValueToIso(draft.windowEndLocal),
+    observedAt: utcInputValueToIso(draft.observedAtLocal),
+    sourceLabel: draft.sourceLabel.trim(),
+    sourceRef: draft.sourceRef.trim() || null,
+    idempotencyKey: idempotencyKey ?? null,
+    isPartial: draft.isPartial,
+    notes: draft.notes.trim(),
+  };
 }

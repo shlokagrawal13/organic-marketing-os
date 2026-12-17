@@ -5,13 +5,20 @@ import {
   applyExperimentTypePreset,
   buildExperimentPayloadFromDraft,
   buildGrowthListQueryString,
+  buildGrowthObservationsQueryString,
+  buildObservationPayloadFromDraft,
   canApproveGrowth,
   canEditGrowth,
   canReadGrowth,
   canRecordGrowthObservations,
   createInitialExperimentDraft,
+  createInitialObservationDraft,
+  formatObservationProvenanceLabel,
+  formatObservationValue,
   getLifecycleActions,
   validateExperimentDraft,
+  validateObservationDraft,
+  type GrowthExperimentView,
 } from "../apps/web/app/growth-helpers";
 
 describe("GROWTH-01B UI Helpers - Presets, Permissions, and Validation", () => {
@@ -94,5 +101,95 @@ describe("GROWTH-01B UI Helpers - Presets, Permissions, and Validation", () => {
     );
     assert.deepEqual(getLifecycleActions("DRAFT", false), []);
     assert.deepEqual(getLifecycleActions("ARCHIVED", true), []);
+  });
+
+  test("GROWTH-01C observation helpers distinguish manual vs verified provenance and validate ratios", () => {
+    const exp: GrowthExperimentView = {
+      id: "00000000-0000-4000-8000-000000000001",
+      organizationId: "00000000-0000-4000-8000-000000000002",
+      revision: 2,
+      title: "Ratio Obs Exp",
+      type: "HOOK_AB",
+      status: "ACTIVE",
+      hypothesis: "Question hooks perform better.",
+      objective: "Track hold rates.",
+      primaryMetric: "hookHoldRate",
+      metricKind: "RATIO",
+      secondaryMetrics: ["saveRate"],
+      platform: "YouTube",
+      campaignId: null,
+      windowStart: "2026-12-01T00:00:00.000Z",
+      windowEnd: "2026-12-30T00:00:00.000Z",
+      minimumSamplePerVariant: 100,
+      confidenceLevel: 0.95,
+      minimumLiftAbsolute: 0.02,
+      notes: "",
+      createdBy: "00000000-0000-4000-8000-000000000003",
+      activatedAt: "2026-12-01T00:00:00.000Z",
+      pausedAt: null,
+      completedAt: null,
+      archivedAt: null,
+      canceledAt: null,
+      createdAt: "2026-12-01T00:00:00.000Z",
+      updatedAt: "2026-12-01T00:00:00.000Z",
+      observationCount: 0,
+      recommendationCount: 0,
+      variants: [
+        {
+          id: "00000000-0000-4000-8000-000000000010",
+          experimentId: "00000000-0000-4000-8000-000000000001",
+          key: "a",
+          label: "Control A",
+          isControl: true,
+          summary: "",
+          configuration: {},
+          contentId: null,
+          sortOrder: 0,
+          createdAt: "2026-12-01T00:00:00.000Z",
+          updatedAt: "2026-12-01T00:00:00.000Z",
+        },
+      ],
+    };
+
+    const obsDraft = createInitialObservationDraft(
+      exp,
+      new Date("2026-12-10T12:00:00.000Z"),
+    );
+    obsDraft.sourceLabel = "Operator CSV";
+    obsDraft.numerator = "60";
+    obsDraft.denominator = "120";
+    assert.equal(validateObservationDraft(obsDraft, exp), null);
+    const payload = buildObservationPayloadFromDraft(obsDraft, exp, "key-1");
+    assert.equal(payload.value, 0.5);
+    assert.equal(payload.sampleSize, 120);
+
+    obsDraft.numerator = "150";
+    assert.match(
+      validateObservationDraft(obsDraft, exp) ?? "",
+      /cannot exceed denominator/,
+    );
+
+    assert.equal(
+      formatObservationProvenanceLabel("MANUAL", false),
+      "Manual (unverified)",
+    );
+    assert.equal(
+      formatObservationProvenanceLabel("VERIFIED_INTERNAL", true),
+      "Verified internal",
+    );
+    assert.equal(
+      formatObservationValue(
+        { numerator: 30, denominator: 120, value: 0.25, sampleSize: 120 },
+        "RATIO",
+      ),
+      "25.00% (30/120)",
+    );
+    assert.equal(
+      buildGrowthObservationsQueryString({
+        provenance: "VERIFIED_INTERNAL",
+        take: 10,
+      }),
+      "?provenance=VERIFIED_INTERNAL&take=10",
+    );
   });
 });
