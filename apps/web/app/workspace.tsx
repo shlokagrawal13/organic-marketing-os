@@ -1,5 +1,5 @@
 "use client";
-import {PersonalExport} from "./personal-export";
+import { PersonalExport } from "./personal-export";
 import { useState, useEffect, useCallback, useRef } from "react";
 import {
   LayoutDashboard,
@@ -54,6 +54,8 @@ import WorkspaceSettings from "./workspace-settings";
 import NotificationsPanel from "./notifications-panel";
 import { resolveNotificationLink } from "./notification-links";
 import AccountSecurityPanel from "./account-security-panel";
+import TimeSavedWorkspace from "./time-saved-workspace";
+import CommandCenterCards from "./command-center-cards";
 type Any = Record<string, any>;
 const initialProfile = {
   name: "",
@@ -641,6 +643,9 @@ export default function Workspace({
     { id: "campaigns", label: "Campaigns", icon: Lightbulb },
     { id: "calendar", label: "Calendar", icon: CalendarDays },
     { id: "analytics", label: "Performance", icon: BarChart3 },
+    ...(member.role !== "CLIENT"
+      ? [{ id: "time-saved", label: "Time saved", icon: Clock3 }]
+      : []),
     { id: "activity", label: "Activity", icon: Activity },
     ...(admin
       ? [
@@ -665,6 +670,7 @@ export default function Workspace({
     campaigns: "Campaigns",
     calendar: "Calendar",
     analytics: "Performance",
+    "time-saved": "Time saved",
     assets: "Asset library",
     video: "Video studio",
     operations: "Workspace health",
@@ -983,6 +989,17 @@ export default function Workspace({
                   }
                 />
               )}
+              {view === "time-saved" && (
+                <TimeSavedWorkspace
+                  key={`${base}:${member.role}:${navVersion}`}
+                  base={base}
+                  role={member.role}
+                  onOpenContent={(contentId) => {
+                    go("content");
+                    setNotificationContentId(contentId);
+                  }}
+                />
+              )}
               {view === "operations" && admin && (
                 <OperationsWorkspace base={base} />
               )}
@@ -1156,6 +1173,16 @@ export default function Workspace({
                       )}
                     </section>
                   </div>
+                  <CommandCenterCards
+                    base={base}
+                    role={member.role}
+                    refreshKey={`${base}:${member.role}:${brain?.revision ?? 0}:${navVersion}`}
+                    onNavigate={(target) => go(target)}
+                    onOpenContent={(contentId) => {
+                      go("content");
+                      setNotificationContentId(contentId);
+                    }}
+                  />
                 </>
               )}
               {(view === "brand" || view === "dna") && (
@@ -1798,7 +1825,13 @@ export default function Workspace({
                     </section>
                   </div>
                   <AccountSecurityPanel onSessionExpired={onReload} />
-                  {session.user.verifiedAt && <PersonalExport key={session.user.id} userId={session.user.id} onExpired={onReload}/>}
+                  {session.user.verifiedAt && (
+                    <PersonalExport
+                      key={session.user.id}
+                      userId={session.user.id}
+                      onExpired={onReload}
+                    />
+                  )}
                   {admin && (
                     <Team base={base} owner={member.role === "OWNER"} />
                   )}
