@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "taskId": "UX-01N",
   "title": "Verify publication search details and clear denied results",
-  "status": "awaiting_exact_ci",
+  "status": "completed_published_exact_ci_verified_package_receipt_paired",
   "recordedLocalDate": "2026-12-18",
   "baseCommit": "0af3469950730705e7cdfa86292b0319565c62d1",
   "scope": "Publication search checks the requested workspace, preparation ID, linked content ID format, revision and status before displaying the saved record. A denied detail read removes earlier matches. Temporary failures allow a read-only retry.",
@@ -78,5 +78,20 @@
   ],
   "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-ux01n-source.zip",
   "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/ux01n-final-ci-receipt.json",
-  "nextAction": "Check ux01n-final-ci-receipt.json against the published commit and ZIP. Review ready PRs and check Antigravity ownership before independent admin or UX work."
+  "nextAction": "Closed by run #474 and paired receipt. Continue with ADMIN-01AC.",
+  "finalCommit": "e41bbba0c99d52d5a851890b0bfbe8fde1aca276",
+  "finalCi": {
+    "runId": 50172003867,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50172003867",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "jobsPassed": 3,
+    "testsPassed": {
+      "unit": 605,
+      "http": 105,
+      "browser": 160,
+      "recovery": 5
+    }
+  },
+  "sourcePackageSha256": "07208e45ea7380d4981371a08ba429c79a10e720bca4b8b99165fb572852766e"
 }

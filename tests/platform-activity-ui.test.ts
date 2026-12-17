@@ -1,3 +1,4 @@
+import { paymentCsv, providerCsv } from "../packages/core/platform-report-csv";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -211,4 +212,56 @@ test("distinct audited users fit the busiest day and the sum of daily counts", (
     assert.throws(() =>
       parseUserActivity({ readOnly: true, days, uniqueUsers }, range),
     );
+});
+
+test("ADMIN-01AC: payment CSV limits output to verified dates, amounts and counts", () => {
+  const days = [range.start, range.end].map((day) => ({
+    day,
+    invoices: 1,
+    amount: 0,
+    other: 2,
+    incomplete: 1,
+  }));
+  const raw = { readOnly: true, currency: "USD", days };
+  assert.equal(
+    paymentCsv(raw, range, "USD").split("\r\n")[1],
+    "2024-02-28,USD,1,0,2,1",
+  );
+  for (const bad of [
+    { ...raw, currency: "=1" },
+    { ...raw, days: [days[1], days[0]] },
+    { ...raw, secret: "private" },
+  ])
+    assert.throws(() => paymentCsv(bad, range, "USD"));
+  assert.throws(() => paymentCsv(raw, range, "INR"));
+});
+test("ADMIN-01AC: provider CSV separates reported and estimated costs and rejects free text", () => {
+  const text = {
+    provider: "primary",
+    total: 1,
+    succeeded: 1,
+    failed: 0,
+    canceled: 0,
+    inProgress: 0,
+    unknown: 0,
+    unpriced: 0,
+    costUsd: 0,
+  };
+  const raw = {
+    readOnly: true,
+    range,
+    groups: [
+      text,
+      { ...text, provider: "openai", costUsd: 0.5 },
+      { ...text, provider: "fallback", unpriced: 1, costUsd: null },
+    ],
+  };
+  const lines = providerCsv(raw, range).split("\r\n");
+  assert.ok(lines[1].endsWith(",0,"));
+  assert.ok(lines[2].endsWith(",,0.5"));
+  assert.ok(lines[3].endsWith(",1,,"));
+  assert.throws(() =>
+    providerCsv({ ...raw, groups: [{ ...text, provider: "=1+1" }] }, range),
+  );
+  assert.throws(() => providerCsv(raw, { ...range, start: range.end }));
 });

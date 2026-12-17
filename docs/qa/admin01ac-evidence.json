@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 1,
+  "taskId": "ADMIN-01AC",
+  "title": "Export verified payment and provider activity reports",
+  "status": "awaiting_exact_ci",
+  "recordedLocalDate": "2026-12-18",
+  "baseCommit": "e41bbba0c99d52d5a851890b0bfbe8fde1aca276",
+  "scope": "Verified platform admins can export payment and provider activity as CSV. Each download requires a fresh authorized read matching the displayed aggregates. The report preserves currency, missing costs and separate text and media cost fields.",
+  "acceptanceChecks": [
+    "Inspect payments and provider CSV downloads against aggregate fixtures.",
+    "Reject stale reports and revoked platform access.",
+    "Validate dates, currency, cost fields, counts and labels."
+  ],
+  "local": {
+    "unitAndPglitePassed": 15,
+    "httpPassed": 1,
+    "browserPassed": 34,
+    "fixtureMigrations": 27,
+    "build": "Prisma generation, API and Next.js production builds passed",
+    "populatedUpgrade": "All 27 migrations and fresh PGlite restore passed.",
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0,
+    "formatting": "Prettier on four changed TypeScript files and git diff check.",
+    "commands": [
+      "npm run db:generate",
+      "npm run build:api",
+      "npm run build:web",
+      "node --import tsx --test --test-concurrency=1 tests/platform-providers.test.ts tests/platform-activity-ui.test.ts",
+      "node scripts/verify-local.mjs --production-web --redis-port=6392 --smtp-port=1026 --skip-recovery --http-spec=platform-admin.test.ts --ui-spec=platform-operations.spec.ts (TEST_REDIS_BINARY via isolated Redis 7.4.12 launcher)",
+      "npm run verify:upgrade",
+      "npm audit --omit=dev --audit-level=moderate",
+      "npm audit --audit-level=moderate"
+    ],
+    "fixture": "Windows with disposable PGlite, Redis 6392, SMTP 1026, S3Proxy and Chrome. No live service was used.",
+    "visualReview": "Chrome report downloads, stale report refusal, access loss and narrow screens.",
+    "limits": "Full native and Compose verification require Linux CI. Physical device review remains open."
+  },
+  "previousContinuity": {
+    "taskId": "UX-01N",
+    "evidence": "docs/qa/ux01n-evidence.json",
+    "commit": "e41bbba0c99d52d5a851890b0bfbe8fde1aca276",
+    "runId": 50172003867,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50172003867",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "sourcePackageSha256": "07208e45ea7380d4981371a08ba429c79a10e720bca4b8b99165fb572852766e",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/ux01n-final-ci-receipt.json"
+  },
+  "openGates": [
+    "Historical revenue, revenue churn and external platform reporting",
+    "Large workspace scan performance, physical devices and assistive technology",
+    "Live providers, production recovery, deployment and full master acceptance"
+  ],
+  "changedPaths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/web/app/platform-activity.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PLATFORM_ADMIN.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/admin01ac-evidence.json",
+    "docs/qa/ux01n-evidence.json",
+    "docs/qa/verification-summary.json",
+    "packages/core/platform-report-csv.ts",
+    "tests/platform-activity-ui.test.ts",
+    "tests/ui/platform-operations.spec.ts"
+  ],
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01ac-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01ac-final-ci-receipt.json",
+  "nextAction": "Check admin01ac-final-ci-receipt.json against the published commit and ZIP. Review ready PRs separately and leave Growth implementation to Antigravity. Continue independent admin reporting or UX work."
+}

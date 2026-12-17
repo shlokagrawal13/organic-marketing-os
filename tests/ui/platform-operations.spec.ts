@@ -80,6 +80,16 @@ const suite = test.extend<{
     }
   },
 });
+async function activityCsv(page: Page, filename: string) {
+  const download = page.waitForEvent("download");
+  await button(page, "Export CSV").press("Enter");
+  const file = await download;
+  expect(file.suggestedFilename()).toBe(filename);
+  const chunks: Buffer[] = [];
+  for await (const chunk of await file.createReadStream())
+    chunks.push(Buffer.from(chunk));
+  return Buffer.concat(chunks).toString("utf8");
+}
 function button(page: Page, name: string) {
   return page.getByRole("button", { name, exact: true });
 }
@@ -1396,6 +1406,26 @@ suite(
       await button(page, "Apply currency").click();
       await expect(table.getByText("INR minor units")).toBeVisible();
       await expect(totals).toHaveText(["1", "100"]);
+      const file = await activityCsv(
+        page,
+        "payments-INR-2014-05-01-2014-05-02.csv",
+      );
+      expect(file.split("\r\n").slice(1)).toEqual([
+        "2014-05-01,INR,1,100,20,0",
+        "2014-05-02,INR,0,0,0,0",
+        "",
+      ]);
+      const extra: string[] = [];
+      page.on("download", (file) => extra.push(file.suggestedFilename()));
+      await db.billingInvoice.update({
+        where: { id: ids[1] },
+        data: { amountPaid: 200 },
+      });
+      await button(page, "Export CSV").click();
+      await expect(
+        page.getByText("Report changed. Refresh before exporting."),
+      ).toBeVisible();
+      expect(extra).toEqual([]);
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth),
       ).toBeLessThanOrEqual(320);
@@ -1595,6 +1625,10 @@ suite(
     });
     await button(page, "Refresh").click();
     await expect(media.locator("dd").last()).toHaveText("$0.3");
+    const csv = await activityCsv(page, "providers-2011-02-01-2011-02-03.csv");
+    expect(csv).toContain("media_job,openai,5,1,1,1,1,1,0,,0.3");
+    expect(csv).toContain("text_attempt,primary,2,0,1,1,0,0,1,,");
+    expect(csv).not.toContain(secret);
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(320);
@@ -2491,5 +2525,29 @@ suite(
     await button(page, "Refresh").click();
     await expect(card).toContainText("Self-hosted.");
     await expect(card).not.toContainText("21 credits");
+  },
+);
+
+suite(
+  "ADMIN-01AC: export rechecks platform access and clears revoked data without a file",
+  async ({ page, fixture }) => {
+    await signIn(page, fixture.session);
+    await button(page, navName).click();
+    await button(page, "Activity").click();
+    await button(page, "Payments").click();
+    const exportButton = button(page, "Export CSV");
+    await expect(exportButton).toBeVisible();
+    const files: string[] = [];
+    page.on("download", (file) => files.push(file.suggestedFilename()));
+    await db.user.update({
+      where: { id: platformId },
+      data: { verifiedAt: null },
+    });
+    await exportButton.click();
+    await expect(
+      page.getByText(/Platform access is unavailable/),
+    ).toBeVisible();
+    await expect(exportButton).toHaveCount(0);
+    expect(files).toEqual([]);
   },
 );

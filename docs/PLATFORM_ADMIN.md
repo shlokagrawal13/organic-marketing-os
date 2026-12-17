@@ -259,3 +259,9 @@ Each configured text provider reports whether both token rates are present or wh
 Under Activity, select Providers. The failure rate divides failures by the sum of successes and failures for the selected UTC range. Coverage shows that sum out of all records, including uncertain outcomes, cancellations and unfinished jobs. Without a success or failure the rate is unavailable. Nonzero rates below 0.1% and incomplete rates above 99.9% use bounds to avoid implying an exact zero or 100%.
 
 Text AI counts attempts including retries. Media counts jobs in their current state. These observations do not measure uptime or establish a failure cause. The view uses the existing restricted aggregate response and makes no provider calls.
+
+## ADMIN-01AC activity CSV exports
+
+Open Activity and choose Payments or Providers. Apply the dates and payment currency first. Export CSV reads the applied filters again through the verified platform endpoint. A changed report requires refresh. A denied read clears access. Navigating away, applying new filters or refreshing cancels a pending download. No report is generated from a failed or unverified read.
+
+Payment rows use UTC recording dates, paid invoice counts and minor units for one currency. Exclusion columns count incomplete invoices and other currencies separately. Provider rows count text attempts and media jobs separately. Text estimates and reported media costs have separate USD columns. A blank cost is unavailable or inapplicable. Zero is preserved. The exports contain no customer details, provider configuration or free text. They cannot establish settlement, refunds, net revenue or historical MRR.

@@ -1,4 +1,9 @@
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
+import { api } from "./api-client";
+import {
+  paymentCsv,
+  providerCsv,
+} from "../../../packages/core/platform-report-csv";
 import {
   parseCreditActivity,
   parseFailureActivity,
@@ -81,7 +86,10 @@ function chart(
     };
   }
   if (metric === "provider-activity")
-    return { providers: parseProviders(raw, range) };
+    return {
+      providers: parseProviders(raw, range),
+      csv: providerCsv(raw, range),
+    };
   if (metric === "cancellation-activity") {
     const { days, ...cohort } = parseCancellationActivity(raw, range);
     return {
@@ -97,6 +105,7 @@ function chart(
   if (metric === "payment-activity") {
     const days = parsePaymentActivity(raw, { ...range, currency });
     return {
+      csv: paymentCsv(raw, range, currency),
       headers: ["Invoices", currency + " minor units"],
       undatedAllTime: null,
       exclusions: {
@@ -158,6 +167,85 @@ function chart(
     ),
   };
 }
+function VerifiedExport({
+  path,
+  filename,
+  displayed,
+  serialize,
+  onDenied,
+}: {
+  path: string;
+  filename: string;
+  displayed: string;
+  serialize: (raw: unknown) => string;
+  onDenied: () => void;
+}) {
+  const request = useRef<AbortController | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  // PlatformRead remounts this child on a filter change or refresh.
+  useLayoutEffect(
+    () => () => {
+      request.current?.abort();
+    },
+    [],
+  );
+  async function download() {
+    if (request.current) return;
+    const controller = new AbortController();
+    request.current = controller;
+    setBusy(true);
+    setError("");
+    try {
+      const raw = await api(
+        path,
+        "GET",
+        undefined,
+        AbortSignal.any([controller.signal, AbortSignal.timeout(20000)]),
+      );
+      if (controller.signal.aborted) return;
+      if (serialize(raw) !== displayed) {
+        setError("Report changed. Refresh before exporting.");
+        return;
+      }
+      const url = URL.createObjectURL(
+        new Blob([displayed], { type: "text/csv;charset=utf-8" }),
+      );
+      try {
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = filename;
+        link.click();
+      } finally {
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+    } catch (e) {
+      if (controller.signal.aborted) return;
+      if ([401, 403].includes((e as { status?: number }).status ?? 0)) {
+        onDenied();
+        return;
+      }
+      setError("Could not verify this report. Try again.");
+    } finally {
+      request.current = null;
+      if (!controller.signal.aborted) setBusy(false);
+    }
+  }
+  return (
+    <>
+      <button
+        type="button"
+        className="button"
+        aria-disabled={busy}
+        onClick={download}
+      >
+        {busy ? "Verifying report…" : "Export CSV"}
+      </button>
+      {error && <p role="alert">{error}</p>}
+    </>
+  );
+}
+
 export function PlatformActivity({
   version,
   onDenied,
@@ -173,6 +261,11 @@ export function PlatformActivity({
   const [range, apply] = useState(() => recentDays(7));
   const [draft, setDraft] = useState(range);
   const [error, setError] = useState("");
+  const path =
+    "/platform/overview/" +
+    metric +
+    "?" +
+    new URLSearchParams(payments ? { ...range, currency } : range);
   function submit(next: typeof range) {
     if (!activityRange.safeParse(next).success) {
       setError("Select 1 to 90 UTC days in order, ending no later than today.");
@@ -352,12 +445,7 @@ export function PlatformActivity({
       {error && <p role="alert">{error}</p>}
       <PlatformRead
         key={version}
-        path={
-          "/platform/overview/" +
-          metric +
-          "?" +
-          new URLSearchParams(payments ? { ...range, currency } : range)
-        }
+        path={path}
         parse={(raw) => chart(raw, range, metric, currency)}
         onDenied={onDenied}
       >
@@ -368,6 +456,17 @@ export function PlatformActivity({
                 <h3>
                   Provider activity from {range.start} to {range.end} (UTC)
                 </h3>
+                {result.providers.length > 0 && (
+                  <VerifiedExport
+                    path={path}
+                    filename={
+                      "providers-" + range.start + "-" + range.end + ".csv"
+                    }
+                    displayed={result.csv}
+                    serialize={(raw) => providerCsv(raw, range)}
+                    onDenied={onDenied}
+                  />
+                )}
                 {!result.providers.length && (
                   <p role="status">
                     No provider activity recorded for these dates.
@@ -463,6 +562,23 @@ export function PlatformActivity({
                     {result.cohort.unclassified}
                   </p>
                 </div>
+              )}
+              {result.exclusions && (
+                <VerifiedExport
+                  path={path}
+                  filename={
+                    "payments-" +
+                    currency +
+                    "-" +
+                    range.start +
+                    "-" +
+                    range.end +
+                    ".csv"
+                  }
+                  displayed={result.csv}
+                  serialize={(raw) => paymentCsv(raw, range, currency)}
+                  onDenied={onDenied}
+                />
               )}
               {result.exclusions && (
                 <p role="status">
