@@ -639,3 +639,91 @@ test("UX-01M: losing membership during pagination clears previously loaded match
     page.locator(".workspace-search-panel [role=alert]"),
   ).toBeVisible();
 });
+
+async function publicationMatch(page: Page) {
+  const w = await setup(page);
+  const intent = await savedPreparation(w);
+  await page.goto("/");
+  await w.open();
+  const input = page.getByLabel("Search this workspace");
+  await input.fill("aurora");
+  await input.press("Enter");
+  const match = page.getByRole("button", {
+    name: "Saved aurora preparation",
+    exact: true,
+  });
+  await expect(match).toBeVisible();
+  return { w, intent, input, match };
+}
+
+test("UX-01N: revoked preparation access clears cached search matches and restores input focus", async ({
+  page,
+}) => {
+  const { w, input, match } = await publicationMatch(page);
+  await db.membership.deleteMany({
+    where: { organizationId: w.org.id, userId: w.user.id },
+  });
+  await match.press("Enter");
+  await expect(
+    page.locator(".workspace-search-panel [role=alert]"),
+  ).toContainText("no longer available");
+  await expect(match).toHaveCount(0);
+  await expect(page.locator(".workspace-search-results li")).toHaveCount(0);
+  await expect(input).toBeFocused();
+  await expect(input).toHaveValue("aurora");
+  await expect(
+    page.getByRole("button", { name: "Retry preparation" }),
+  ).toHaveCount(0);
+});
+
+test("UX-01N: preparation retry only opens the requested workspace record after valid reads", async ({
+  page,
+}) => {
+  const { w, intent, match } = await publicationMatch(page);
+  const path =
+    "**/api/workspaces/" + w.org.id + "/publication-intents/" + intent.id;
+  const requests: string[] = [];
+  const invalid = [
+    { organizationId: randomUUID() },
+    { id: randomUUID() },
+    { contentId: "../other" },
+    { contentRevision: 0 },
+  ];
+  await page.route(path, async (route) => {
+    requests.push(route.request().method());
+    if (requests.length === 1) return route.fulfill({ status: 503, json: {} });
+    const patch = invalid[requests.length - 2];
+    if (!patch) return route.continue();
+    return route.fulfill({
+      json: {
+        ...intent,
+        ...patch,
+        snapshot: { title: "Do not display this record" },
+      },
+    });
+  });
+  await match.press("Enter");
+  const retry = page.getByRole("button", { name: "Retry preparation" });
+  const open = page.getByRole("button", { name: "Open current content" });
+  const panel = page.getByRole("region", {
+    name: "Publication preparation details",
+  });
+  await expect(panel).toContainText("Could not load");
+  for (const _ of invalid) {
+    await retry.press("Enter");
+    await expect(retry).toBeVisible();
+    await expect(panel).toContainText("Could not verify");
+    await expect(panel).not.toContainText("Do not display this record");
+    await expect(open).toHaveCount(0);
+  }
+  await retry.press("Enter");
+  await expect(open).toBeVisible();
+  await expect(panel).toContainText(intent.id);
+  await expect(
+    panel.getByRole("heading", {
+      name: "Publication preparation",
+      exact: true,
+    }),
+  ).toBeFocused();
+  expect(requests).toEqual(Array(invalid.length + 2).fill("GET"));
+});

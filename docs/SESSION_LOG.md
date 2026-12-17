@@ -1,3 +1,15 @@
+## UX-01N - 2026-12-18
+
+Publication search checks the requested workspace, preparation ID, linked content ID format, revision and status before displaying the saved record. A denied detail read removes earlier matches. Temporary failures allow a read-only retry.
+
+Prisma generation, production API and web builds, three search tests, six HTTP scenarios, ten browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/WORKSPACE_SEARCH_FOCUS.md and docs/qa/ux01n-evidence.json.
+
+Check ux01n-final-ci-receipt.json against the published commit and ZIP. Review ready PRs and check Antigravity ownership before independent admin or UX work.
+
+Preserve Antigravity worktrees, applied migrations, private media, real services and credentials. CI uses disposable fixtures only. Live providers, device review, deployment and full acceptance remain open.
+
+UX-01M closed at [0af3469, run #469](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50167062091). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
+
 ## UX-01M - 2026-12-18
 
 Search clears earlier pages when access is denied. Temporary failures preserve results for retry. Keyboard focus follows the first newly added result and duplicate matches across pages are skipped.

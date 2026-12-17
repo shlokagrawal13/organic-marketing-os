@@ -3,45 +3,70 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "./api-client";
 import type { SearchResult } from "./workspace-search";
 
-type Preparation = {
-  id: string;
-  contentId: string;
-  contentRevision: number;
-  platform: string;
-  status: string;
-  snapshot: { title?: unknown };
-};
+import { z } from "zod";
+
+const preparationSchema = z.object({
+  id: z.string().uuid(),
+  organizationId: z.string().uuid(),
+  contentId: z.string().uuid(),
+  contentRevision: z.number().int().positive(),
+  platform: z.string().min(1),
+  status: z.enum(["PREPARED", "INVALIDATED", "CANCELED"]),
+  snapshot: z.object({ title: z.unknown().optional() }),
+});
+type Preparation = z.infer<typeof preparationSchema>;
 
 export default function PublicationSearchDetail({
   base,
   id,
   onBack,
+  onUnavailable,
   onOpenContent,
 }: {
   base: string;
   id: string;
   onBack: () => void;
+  onUnavailable: () => void;
   onOpenContent: (result: SearchResult) => void;
 }) {
   const [preparation, setPreparation] = useState<Preparation | null>(null);
   const [error, setError] = useState("");
+  const [attempt, setAttempt] = useState(0);
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     heading.current?.focus();
   }, []);
   useEffect(() => {
-    let active = true;
-    api(`${base}/publication-intents/${id}`)
+    const controller = new AbortController();
+    api(
+      `${base}/publication-intents/${id}`,
+      "GET",
+      undefined,
+      AbortSignal.any([controller.signal, AbortSignal.timeout(20000)]),
+    )
       .then((data) => {
-        if (active) setPreparation(data);
+        if (controller.signal.aborted) return;
+        const parsed = preparationSchema.safeParse(data);
+        if (
+          !parsed.success ||
+          parsed.data.id !== id ||
+          base !== "/workspaces/" + parsed.data.organizationId
+        ) {
+          setError("Could not verify this publication preparation.");
+          return;
+        }
+        setPreparation(parsed.data);
       })
       .catch((e) => {
-        if (active) setError((e as Error).message);
+        if (controller.signal.aborted) return;
+        if ([401, 403, 404].includes(e?.status)) {
+          onUnavailable();
+          return;
+        }
+        setError("Could not load this publication preparation.");
       });
-    return () => {
-      active = false;
-    };
-  }, [base, id]);
+    return () => controller.abort();
+  }, [base, id, attempt, onUnavailable]);
   const title =
     typeof preparation?.snapshot?.title === "string"
       ? preparation.snapshot.title
@@ -64,6 +89,17 @@ export default function PublicationSearchDetail({
       {error ? (
         <div className="alert error" role="alert">
           {error}
+          <button
+            className="button"
+            type="button"
+            onClick={() => {
+              heading.current?.focus();
+              setError("");
+              setAttempt((n) => n + 1);
+            }}
+          >
+            Retry preparation
+          </button>
         </div>
       ) : !preparation ? (
         <p role="status">Loading publication preparation…</p>

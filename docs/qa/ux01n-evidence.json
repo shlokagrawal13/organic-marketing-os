@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 1,
+  "taskId": "UX-01N",
+  "title": "Verify publication search details and clear denied results",
+  "status": "awaiting_exact_ci",
+  "recordedLocalDate": "2026-12-18",
+  "baseCommit": "0af3469950730705e7cdfa86292b0319565c62d1",
+  "scope": "Publication search checks the requested workspace, preparation ID, linked content ID format, revision and status before displaying the saved record. A denied detail read removes earlier matches. Temporary failures allow a read-only retry.",
+  "acceptanceChecks": [
+    "Remove cached matches when membership is revoked before opening a preparation.",
+    "Reject wrong workspace and preparation IDs, invalid linked IDs and revisions.",
+    "Retry only GET requests and restore keyboard focus."
+  ],
+  "local": {
+    "unitAndPglitePassed": 3,
+    "httpPassed": 6,
+    "browserPassed": 10,
+    "fixtureMigrations": 27,
+    "build": "Prisma generation, API and Next.js production builds passed",
+    "populatedUpgrade": "All 27 migrations and fresh PGlite restore passed.",
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0,
+    "formatting": "Prettier on three changed TypeScript files and git diff check.",
+    "commands": [
+      "npm run db:generate",
+      "npm run build:api",
+      "npm run build:web",
+      "node --import tsx --test --test-concurrency=1 tests/workspace-search.test.ts",
+      "node scripts/verify-local.mjs --production-web --redis-port=6392 --smtp-port=1026 --skip-recovery --http-spec=workspace-search.test.ts --ui-spec=workspace-search.spec.ts (TEST_REDIS_BINARY via isolated Redis 7.4.12 launcher)",
+      "npm run verify:upgrade",
+      "npm audit --omit=dev --audit-level=moderate",
+      "npm audit --audit-level=moderate"
+    ],
+    "fixture": "Windows with disposable PGlite, Redis 6392, SMTP 1026, S3Proxy and Chrome. No live service was used.",
+    "visualReview": "Chrome detail identity, retry, focus and access loss checks.",
+    "limits": "Full native and Compose verification require Linux CI. Physical device review remains open."
+  },
+  "previousContinuity": {
+    "taskId": "UX-01M",
+    "evidence": "docs/qa/ux01m-evidence.json",
+    "commit": "0af3469950730705e7cdfa86292b0319565c62d1",
+    "runId": 50167062091,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50167062091",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "sourcePackageSha256": "50ee8de5208e931d2bc62a5c0a21ff584faeb10b53e6f0ff9b44992ab2b31064",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/ux01m-final-ci-receipt.json"
+  },
+  "openGates": [
+    "Additional search domains and large workspace performance",
+    "Large workspace scan performance, physical devices and assistive technology",
+    "Live providers, production recovery, deployment and full master acceptance"
+  ],
+  "changedPaths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/web/app/publication-search-detail.tsx",
+    "apps/web/app/workspace-search.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/WORKSPACE_SEARCH_FOCUS.md",
+    "docs/qa/ux01m-evidence.json",
+    "docs/qa/ux01n-evidence.json",
+    "docs/qa/verification-summary.json",
+    "tests/ui/workspace-search.spec.ts"
+  ],
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-ux01n-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/ux01n-final-ci-receipt.json",
+  "nextAction": "Check ux01n-final-ci-receipt.json against the published commit and ZIP. Review ready PRs and check Antigravity ownership before independent admin or UX work."
+}

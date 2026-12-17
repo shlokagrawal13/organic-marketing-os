@@ -1,14 +1,14 @@
-## UX-01M - 2026-12-18
+## UX-01N - 2026-12-18
 
-Search clears earlier pages when access is denied. Temporary failures preserve results for retry. Keyboard focus follows the first newly added result and duplicate matches across pages are skipped.
+Publication search checks the requested workspace, preparation ID, linked content ID format, revision and status before displaying the saved record. A denied detail read removes earlier matches. Temporary failures allow a read-only retry.
 
-Prisma generation, production API and web builds, three search tests, six HTTP scenarios, eight browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/WORKSPACE_SEARCH_FOCUS.md and docs/qa/ux01m-evidence.json.
+Prisma generation, production API and web builds, three search tests, six HTTP scenarios, ten browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/WORKSPACE_SEARCH_FOCUS.md and docs/qa/ux01n-evidence.json.
 
-Check ux01m-final-ci-receipt.json against the published commit and ZIP. Fetch main and review ready PRs. Leave Growth implementation to Antigravity. Continue with independent admin or UX work.
+Check ux01n-final-ci-receipt.json against the published commit and ZIP. Review ready PRs and check Antigravity ownership before independent admin or UX work.
 
 Preserve Antigravity worktrees, applied migrations, private media, real services and credentials. CI uses disposable fixtures only. Live providers, device review, deployment and full acceptance remain open.
 
-ADMIN-01AB closed at [73b08c4, run #468](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50162041914). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
+UX-01M closed at [0af3469, run #469](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50167062091). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
 
 ## EDITOR-01AQ completed
 
@@ -1189,7 +1189,8 @@ EDITOR-01K covers narration trim/padding, scene boundaries, silence, music loopi
 | EDITOR-01AS | completed_published_exact_ci_verified_package_receipt_paired | Timed Japanese captions and mapped/default glyphs | 64eb603 passed #363, all 41 steps and three jobs | ZIP and receipt paired | docs/qa/editor01as-evidence.json |
 | INTEGRATION-01F | completed_published_exact_ci_verified_package_receipt_paired | ADMIN-01B, CONTENT-01B and EDITOR-01AT | 8332a2b passed #367, 41 steps across three jobs | Final ZIP and receipt paired | docs/qa/integration01f-evidence.json |
 | ADMIN-01C | completed_published_exact_ci_verified_package_receipt_paired | Read-only Platform operations dashboard | beaa9f6 passed #368 across three jobs and 41 steps | Source ZIP and receipt paired | docs/qa/admin01c-evidence.json |
-| UX-01M | awaiting_exact_ci | Workspace search | Protect paginated results and focus | Match receipt and ZIP | docs/qa/ux01m-evidence.json |
+| UX-01N | awaiting_exact_ci | Publication search | Verify the selected preparation before opening | Match receipt and ZIP | docs/qa/ux01n-evidence.json |
+| UX-01M | completed_published_exact_ci_verified_package_receipt_paired | Workspace search | Protect paginated results and focus | Closed by run #469 | docs/qa/ux01m-evidence.json |
 | ADMIN-01AB | completed_published_exact_ci_verified_package_receipt_paired | Provider activity | Show failure rate and coverage | Closed by run #468 | docs/qa/admin01ab-evidence.json |
 | CONTENT-01L | completed_published_exact_ci_verified_package_receipt_paired | Calendar workflow verification | Confirm status without replay | Closed by run #459 | docs/qa/content01l-evidence.json |
 | ANALYTICS-01G | completed_published_exact_ci_verified_package_receipt_paired | Analytics trends and CSV | Reconcile token coverage | Closed by run #458 | docs/qa/analytics01g-evidence.json |
@@ -1259,7 +1260,7 @@ EDITOR-01K covers narration trim/padding, scene boundaries, silence, music loopi
 | DATA-01E | ci_verified_integrated | Tenant legal hold enable/inspect/release with immutable audit events and row-locked destructive-operation rechecks. | Exact main commit fe3c090 / run 42919208576 passed all three jobs and required steps. | No global infrastructure freeze or production regulatory certification. | docs/DATA_GOVERNANCE.md; docs/qa/data01f-evidence.json |
 | DATA-01G | completed_published_exact_ci_verified_package_receipt_paired | Workspace governance | 86d2bae passed #381 across three jobs and 41 steps | Source ZIP and receipt paired | docs/qa/data01g-integration-evidence.json |
 | DATA-01F | ci_verified_integrated | Bounded asset reconciliation and OWNER-only workspace erasure preserving immutable financial ledgers; all-candidate byte aggregation and transaction-safe legal-hold/in-flight guards are included. | Exact main commit fe3c090 / run 42919208576 passed all three jobs and required steps. | No remote backup durability, atomic cross-store PITR, live/deployed or full-master acceptance. | docs/DATA_GOVERNANCE.md; docs/qa/data01f-evidence.json |
-| UX-01 | partial | Search pagination with access loss handling, retry and keyboard focus | Wider search domains, large-tenant performance, nested workspaces, other editors and accessibility remain. | Research authorization remains explicit. | docs/WORKSPACE_SEARCH_FOCUS.md and docs/qa/ux01m-evidence.json |
+| UX-01 | partial | Search pagination and verified preparation details with keyboard recovery | Wider search domains, large-tenant performance, nested workspaces, other editors and accessibility remain. | Research authorization remains explicit. | docs/WORKSPACE_SEARCH_FOCUS.md and docs/qa/ux01n-evidence.json |
 | POLICY-01 | ready_for_local_work | G owner/admin policy-management UI is locally verified (12 production browser cases); E/F rule engine/API and dispatch checks are retained. Semantic quality and platform policy gates: A bounded claim/evidence gate, evidence freshness, dispatch recheck and POLICY-01D official-source provenance are verified as dated records state. Broader semantics, brand/IP, other platforms and live acceptance remain. | Trace checks to evidence; unsupported claims blocked/escalated; policy/source freshness and override audit demonstrated. | Local contracts first; authoritative platform/source data and live pipeline for final tests. | docs/POLICY_ENGINE.md; docs/MASTER_SPEC.md sections 33–40 and 140 |
 | CLOUD-01 | needs_execution_environment | Staging, real mail/storage and deployment: Private service identities, TLS/proxy, real SMTP delivery, private cloud bucket behavior, resource bounds and rollback operations. | Deployed-origin auth/tenant/upload/render/email checks plus operational evidence; restricted bucket and tested restore plan. | Authorized staging runner/host, private bucket, SMTP sender and domain/DNS as required. | docs/DEPLOYMENT.md; docs/SECURITY.md |
 | SECURITY-01 | pending_dependency | SECURITY-01A tenant-scoped active-session listing/revocation is integrated on ab3b21f/run #336. Production auth/CSRF/CSP/parser/abuse/dependency review, concurrency/load and incident readiness remain. | Actionable reviewed findings and fixes; native load/latency/resource results on authorized test targets. | Implemented target features and authorized isolated/staging infrastructure; no paid scanner inherently required. | docs/SECURITY.md; docs/qa/security01a-evidence.json |

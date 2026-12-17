@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Search } from "lucide-react";
 import { api } from "./api-client";
 import PublicationSearchDetail from "./publication-search-detail";
@@ -111,6 +111,13 @@ export default function WorkspaceSearch({
       }
     }
   }
+  const clearUnavailablePreparation = useCallback(() => {
+    setResult(null);
+    setError(
+      "This preparation is no longer available. Search again to refresh your results.",
+    );
+    setPublicationId(null);
+  }, []);
   if (publicationId)
     return (
       <PublicationSearchDetail
@@ -118,6 +125,7 @@ export default function WorkspaceSearch({
         base={base}
         id={publicationId}
         onBack={() => setPublicationId(null)}
+        onUnavailable={clearUnavailablePreparation}
         onOpenContent={onOpen}
       />
     );
