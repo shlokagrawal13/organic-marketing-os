@@ -1,3 +1,15 @@
+## CONTENT-01K - 2026-12-18
+
+Calendar plan saves now verify the returned values and revision. After a timeout, lost response or invalid success body, users can check the saved plan without repeating a write. Retry requires an unchanged original record. Conflicts block retry and access loss clears the view.
+
+Prisma generation, production API and web builds, 17 calendar tests, two HTTP scenarios, thirteen browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/CONTENT_CALENDAR.md and docs/qa/content01k-evidence.json.
+
+Match content01k-final-ci-receipt.json with the published commit and ZIP. Check main and Antigravity Analytics PR #36 for integration readiness. Review remaining editorial workflow response-loss cases separately. Never replay approval or publication automatically.
+
+Preserve Antigravity worktrees, applied migrations, private media, real services and credentials. CI uses disposable fixtures only. Live providers, device review, deployment and full acceptance remain open.
+
+CONTENT-01J closed at [2677f3e, run #448](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50130144742). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
+
 ## CONTENT-01J - 2026-12-18
 
 Unsaved calendar dates, campaign changes and return feedback require confirmation before leaving. Conflicting workflow actions stay disabled. Approval acknowledgement resets on edits and pending editor reads cannot replace a new planning selection.

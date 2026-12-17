@@ -1,6 +1,8 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  confirmedPlanResponse,
+  reconcileCalendarPlan,
   DEFAULT_CONTENT_CALENDAR_TAKE,
   MAX_CONTENT_CALENDAR_WINDOW_DAYS,
   alignSelectedDateForMonth,
@@ -552,4 +554,68 @@ describe("content calendar UI helpers", () => {
     assert.equal(parseUtcDateTimeInputValue(""), null);
     assert.equal(parseUtcDateTimeInputValue("2025-02-29T10:00"), undefined);
   });
+});
+
+test("CONTENT-01K: accept only matching plan responses and verified persisted values", () => {
+  const before = {
+    id: "post",
+    status: "APPROVED" as const,
+    revision: 7,
+    campaignId: "old",
+    plannedAt: "2026-12-17T10:30:00.456Z",
+  };
+  const desired = { plannedAt: null, campaignId: "new" };
+  const saved = {
+    ...before,
+    ...desired,
+    revision: 8,
+    status: "DRAFT",
+    changed: true,
+    approvalInvalidated: true,
+  };
+  assert.ok(confirmedPlanResponse(saved, before, desired));
+  for (const invalid of [
+    null,
+    {},
+    { ...saved, approvalInvalidated: false },
+    { ...saved, changed: false },
+    { ...saved, id: "other" },
+    { ...saved, revision: 7 },
+    { ...saved, campaignId: null },
+    { ...saved, status: "REVIEW" },
+  ]) {
+    assert.equal(confirmedPlanResponse(invalid, before, desired), false);
+  }
+  assert.ok(
+    confirmedPlanResponse(
+      { ...before, changed: false, approvalInvalidated: false },
+      before,
+      before,
+    ),
+  );
+  const check = (row: unknown) =>
+    reconcileCalendarPlan("/workspaces/one", before, desired, row);
+  const server = { ...before, organizationId: "one" };
+  assert.equal(check(server), "retry");
+  assert.equal(check({ ...saved, organizationId: "one" }), "matched");
+  assert.equal(
+    reconcileCalendarPlan("/workspaces/one", before, before, server),
+    "matched",
+  );
+  for (const other of [
+    { ...server, revision: 9 },
+    { ...server, status: "REVIEW" },
+    { ...server, plannedAt: "2026-12-17T10:30:00.000Z" },
+    { ...server, campaignId: null },
+  ])
+    assert.equal(check(other), "conflict");
+  for (const unknown of [
+    null,
+    {},
+    saved,
+    { ...server, organizationId: "two" },
+    { ...server, id: "other" },
+    { ...server, plannedAt: undefined },
+  ])
+    assert.equal(check(unknown), "unknown");
 });

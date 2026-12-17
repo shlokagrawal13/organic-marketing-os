@@ -2148,3 +2148,147 @@ test("CONTENT-01J: calendar protects unsaved planning and feedback on navigation
     }),
   ).toBe(0);
 });
+
+async function startUncertainPlan(page: Page) {
+  await resetFixtureRateBudget();
+  const org = await db.organization.create({
+    data: { name: "Plan verification QA", timezone: "UTC" },
+  });
+  orgs.push(org.id);
+  const owner = await setupUserSession(page, org.id, "OWNER");
+  const now = new Date();
+  const plannedAt = new Date(
+    Date.UTC(now.getFullYear(), now.getMonth(), 15, 11),
+  );
+  const item = await db.contentItem.create({
+    data: { ...draft, organizationId: org.id, createdBy: owner.id, plannedAt },
+  });
+  await openCalendarView(page);
+  await page
+    .getByRole("button", { name: "Plan or review " + item.title })
+    .click();
+  const drawer = page.getByRole("region", {
+    name: /Planning and workflow controls for/,
+  });
+  const value = plannedAt.toISOString().slice(0, 10) + "T14:20";
+  const date = drawer.getByLabel("Planned date & time (UTC)");
+  await date.fill(value);
+  const path = "/api/workspaces/" + org.id + "/content/" + item.id;
+  const writes: string[] = [];
+  page.on("request", (req) => {
+    if (req.method() === "PATCH" && req.url().endsWith(path + "/plan"))
+      writes.push(req.postData() ?? "");
+  });
+  return {
+    item,
+    drawer,
+    date,
+    value,
+    path,
+    writes,
+    save: drawer.getByRole("button", { name: "Save plan", exact: true }),
+    check: drawer.getByRole("button", { name: "Check saved plan" }),
+    retry: drawer.getByRole("button", { name: "Retry save" }),
+  };
+}
+
+test("CONTENT-01K: recover a committed plan after losing the response without repeating the write", async ({
+  page,
+}) => {
+  const { item, path, drawer, save, check, writes, value, date } =
+    await startUncertainPlan(page);
+  await page.route(
+    "**" + path + "/plan",
+    async (route) => {
+      const result = await route.fetch();
+      expect(result.ok()).toBe(true);
+      await route.abort("failed");
+    },
+    { times: 1 },
+  );
+  await save.click();
+  await expect(check).toBeVisible();
+  await expect(date).toBeDisabled();
+  await expect(
+    drawer.getByRole("button", { name: "Send to review" }),
+  ).toBeDisabled();
+  await check.click();
+  await expect(
+    page.getByText("The saved plan matches your changes."),
+  ).toBeVisible();
+  await expect(drawer).toContainText("Rev 2");
+  await expect(date).toHaveValue(value);
+  expect(writes).toHaveLength(1);
+  expect(
+    await db.auditLog.count({
+      where: { entityId: item.id, action: "content.plan_updated" },
+    }),
+  ).toBe(1);
+});
+
+test("CONTENT-01K: failed reads keep the plan locked and retry requires the unchanged original", async ({
+  page,
+}) => {
+  const { path, drawer, save, check, retry, date, value, writes } =
+    await startUncertainPlan(page);
+  await page.route(
+    "**" + path + "/plan",
+    (route) => route.fulfill({ status: 503, json: {} }),
+    { times: 1 },
+  );
+  await save.click();
+  await expect(check).toBeVisible();
+  await page.route("**" + path, (route) => route.abort(), { times: 1 });
+  await check.click();
+  await expect(drawer).toContainText("Unable to check the saved plan");
+  await expect(retry).toHaveCount(0);
+  await expect(date).toHaveValue(value);
+  await check.click();
+  await expect(retry).toBeEnabled();
+  expect(writes).toHaveLength(1);
+  await retry.click();
+  await expect(drawer).toContainText("Rev 2");
+  expect(writes).toHaveLength(2);
+  expect(writes[0]).toBe(writes[1]);
+});
+
+test("CONTENT-01K: incomplete success, conflicting edits and lost access never authorize a replay", async ({
+  page,
+}) => {
+  const { path, item, drawer, save, check, retry, writes, date } =
+    await startUncertainPlan(page);
+  await page.route("**" + path + "/plan", (route) =>
+    route.fulfill({ status: 200, json: {} }),
+  );
+  await save.click();
+  await expect(check).toBeVisible();
+  await db.contentItem.update({
+    where: { id: item.id },
+    data: { revision: { increment: 1 } },
+  });
+  await check.click();
+  await expect(drawer).toContainText("different revision or plan");
+  await expect(retry).toHaveCount(0);
+  await expect(save).toBeDisabled();
+  await decideDiscard(
+    page,
+    () => drawer.getByRole("button", { name: "Reload calendar" }).click(),
+    true,
+  );
+  await expect(drawer).toContainText("Rev 2");
+  await date.fill(item.plannedAt!.toISOString().slice(0, 10) + "T16:00");
+  await save.click();
+  await expect(check).toBeVisible();
+  await page.route(
+    "**" + path,
+    (route) => route.fulfill({ status: 403, json: {} }),
+    { times: 1 },
+  );
+  await check.click();
+  await expect(
+    page.getByText("Calendar access is no longer available."),
+  ).toBeVisible();
+  await expect(drawer).toHaveCount(0);
+  await expect(page.getByText(item.title, { exact: true })).toHaveCount(0);
+  expect(writes).toHaveLength(2);
+});

@@ -114,3 +114,11 @@ The drawer sends the observed workflow status with the revision. A status mismat
 Changing the planned time or campaign blocks review transitions until saved or discarded. Typing return feedback blocks plan edits and approval. Any edit clears prior approval acknowledgement. Discard changes restores the current row and clears feedback without writing. Reopening the same row keeps pending edits.
 
 Switching rows, leaving for the editor, changing calendar scope, closing or reloading asks before dropping pending edits. Cancel keeps inputs even after a revision conflict. The workspace and browser unload guards include pending changes. Calendar navigation waits during an active mutation. Access loss still clears protected data. Edits live only in memory. No automatic retry or publishing is added.
+
+## CONTENT-01K uncertain plan saves
+
+The drawer checks the returned ID, revision, workflow status, timestamp, campaign and change flags. Missing or inconsistent success responses, network failures, HTTP 408 and server errors leave the result unconfirmed. Plan writes and checks have a 20 second timeout. Pending values remain in memory and conflicting actions stay disabled.
+
+Check saved plan reads the exact workspace item even when the proposed date or campaign moves it outside the current filters. Matching values at the expected revision refresh the calendar without another write. Only an unchanged original record allows an explicit Retry save with the original revision, status and values. A concurrent write remains subject to the server lock and revision check. A different revision or plan requires a reload. Failed checks can be repeated. Access denial or missing items clear the protected view.
+
+This applies to inline plan saves. It does not replay workflow transitions, schedule publication, persist drafts across reloads or identify which actor wrote matching values.

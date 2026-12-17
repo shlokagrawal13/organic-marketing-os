@@ -910,3 +910,66 @@ export function formatAttemptStatusLabel(
       return status;
   }
 }
+
+// Compare persisted fields, never the time rounded for the minute control.
+export type PlanSnapshot = Pick<
+  ContentCalendarItem,
+  "id" | "revision" | "status" | "plannedAt" | "campaignId"
+>;
+export type PlanValues = Pick<PlanSnapshot, "plannedAt" | "campaignId">;
+function samePlan(a: PlanValues, b: PlanValues) {
+  return a.plannedAt === b.plannedAt && a.campaignId === b.campaignId;
+}
+function matchesPlan(row: unknown, before: PlanSnapshot, desired: PlanValues) {
+  if (!row || typeof row !== "object") return false;
+  const value = row as Partial<PlanSnapshot>;
+  const changed = !samePlan(before, desired);
+  return (
+    value.id === before.id &&
+    value.revision === before.revision + Number(changed) &&
+    value.status === (changed ? "DRAFT" : before.status) &&
+    value.plannedAt === desired.plannedAt &&
+    value.campaignId === desired.campaignId
+  );
+}
+export function confirmedPlanResponse(
+  row: unknown,
+  before: PlanSnapshot,
+  desired: PlanValues,
+) {
+  const result = row as {
+    changed?: boolean;
+    approvalInvalidated?: boolean;
+  } | null;
+  const changed = !samePlan(before, desired);
+  return (
+    matchesPlan(row, before, desired) &&
+    result?.changed === changed &&
+    result.approvalInvalidated === (changed && before.status !== "DRAFT")
+  );
+}
+
+export function reconcileCalendarPlan(
+  base: string,
+  before: PlanSnapshot,
+  desired: PlanValues,
+  row: unknown,
+) {
+  if (!row || typeof row !== "object") return "unknown";
+  const value = row as Partial<PlanSnapshot> & { organizationId?: string };
+  if (
+    !value.organizationId ||
+    base !== "/workspaces/" + value.organizationId ||
+    value.id !== before.id ||
+    !Number.isSafeInteger(value.revision) ||
+    !CONTENT_CALENDAR_STATUSES.includes(
+      value.status as ContentCalendarStatus,
+    ) ||
+    !(value.plannedAt === null || typeof value.plannedAt === "string") ||
+    !(value.campaignId === null || typeof value.campaignId === "string")
+  )
+    return "unknown";
+  if (matchesPlan(row, before, desired)) return "matched";
+  if (matchesPlan(row, before, before)) return "retry";
+  return "conflict";
+}

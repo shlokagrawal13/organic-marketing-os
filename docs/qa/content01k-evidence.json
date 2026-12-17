@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 1,
+  "taskId": "CONTENT-01K",
+  "title": "Verify uncertain calendar plan saves",
+  "status": "awaiting_exact_ci",
+  "recordedLocalDate": "2026-12-18",
+  "baseCommit": "2677f3e87148dda0d5ef0558de8ed01a362dc7f1",
+  "scope": "Calendar plan saves now verify the returned values and revision. After a timeout, lost response or invalid success body, users can check the saved plan without repeating a write. Retry requires an unchanged original record. Conflicts block retry and access loss clears the view.",
+  "acceptanceChecks": [
+    "Verify a lost response after commit produces only one write and one plan audit.",
+    "Check unavailable reads and permit only explicit retry with the original request when unchanged.",
+    "Reject malformed acknowledgements and mismatched records. Block stale retries and clear on access denial."
+  ],
+  "local": {
+    "unitAndPglitePassed": 17,
+    "httpPassed": 2,
+    "browserPassed": 13,
+    "fixtureMigrations": 27,
+    "build": "Prisma generation, API and Next.js production builds passed",
+    "populatedUpgrade": "All 27 migrations and fresh PGlite restore passed.",
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0,
+    "formatting": "Prettier on four changed TypeScript files and git diff check.",
+    "commands": [
+      "npm run db:generate",
+      "npm run build:api",
+      "npm run build:web",
+      "node --import tsx --test --test-concurrency=1 tests/content-calendar.test.ts tests/content-calendar-ui.test.ts",
+      "node scripts/verify-local.mjs --production-web --redis-port=6392 --smtp-port=1026 --skip-recovery --http-spec=content-calendar.test.ts --ui-spec=content-calendar.spec.ts (TEST_REDIS_BINARY via isolated Redis 7.4.12 launcher)",
+      "npm run verify:upgrade",
+      "npm audit --omit=dev --audit-level=moderate",
+      "npm audit --audit-level=moderate"
+    ],
+    "fixture": "Windows with disposable PGlite, Redis 6391, SMTP 1026, S3Proxy and Chrome. No live service was used.",
+    "visualReview": "Chrome plan verification, guarded retry and access clearing plus existing calendar coverage.",
+    "limits": "Full native and Compose verification require Linux CI. Physical device review remains open."
+  },
+  "previousContinuity": {
+    "taskId": "CONTENT-01J",
+    "evidence": "docs/qa/content01j-evidence.json",
+    "commit": "2677f3e87148dda0d5ef0558de8ed01a362dc7f1",
+    "runId": 50130144742,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50130144742",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "sourcePackageSha256": "516e2b862aa3acd7dc70648502d5eb0b1f55f01ce88da3f8c58a7b9907487061",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/content01j-final-ci-receipt.json"
+  },
+  "openGates": [
+    "Broader planning and calendar performance",
+    "Large workspace scan performance, physical devices and assistive technology",
+    "Live providers, production recovery, deployment and full master acceptance"
+  ],
+  "changedPaths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/web/app/content-calendar-helpers.ts",
+    "apps/web/app/content-calendar-panel.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/CONTENT_CALENDAR.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/content01j-evidence.json",
+    "docs/qa/content01k-evidence.json",
+    "docs/qa/verification-summary.json",
+    "tests/content-calendar-ui.test.ts",
+    "tests/ui/content-calendar.spec.ts"
+  ],
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-content01k-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/content01k-final-ci-receipt.json",
+  "nextAction": "Match content01k-final-ci-receipt.json with the published commit and ZIP. Check main and Antigravity Analytics PR #36 for integration readiness. Review remaining editorial workflow response-loss cases separately. Never replay approval or publication automatically."
+}

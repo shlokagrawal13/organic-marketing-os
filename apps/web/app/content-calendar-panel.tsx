@@ -25,6 +25,9 @@ import {
   alignSelectedDateForMonth,
   buildCalendarScopeKey,
   buildContentCalendarQuery,
+  confirmedPlanResponse,
+  reconcileCalendarPlan,
+  type PlanValues,
   canRoleApproveCalendarContent,
   canRolePlanCalendarContent,
   formatApprovalFilterLabel,
@@ -190,6 +193,10 @@ export default function ContentCalendarPanel({
   const [factsAck, setFactsAck] = useState(false);
   const [rejectFeedback, setRejectFeedback] = useState("");
   const [planBusy, setPlanBusy] = useState(false);
+  const [recovery, setRecovery] = useState<{
+    values: PlanValues;
+    state: "unknown" | "retry" | "conflict";
+  } | null>(null);
   const [planError, setPlanError] = useState("");
   const [planNotice, setPlanNotice] = useState("");
 
@@ -312,13 +319,15 @@ export default function ContentCalendarPanel({
     (planDateInput !== toUtcDateTimeInputValue(selectedPlanItem.plannedAt) ||
       planCampaignId !== (selectedPlanItem.campaignId ?? ""));
   const feedbackChanged = !!selectedPlanItem && rejectFeedback.length > 0;
-  const pending = planChanged || feedbackChanged;
+  const pending = planChanged || feedbackChanged || !!recovery;
   useEffect(() => {
     onPendingChange(pending || planBusy);
   }, [pending, planBusy, onPendingChange]);
   useEffect(() => () => onPendingChange(false), [onPendingChange]);
 
   function resetInputs(item: ContentCalendarItem) {
+    if (recovery) setPlanError("");
+    setRecovery(null);
     setPlanDateInput(toUtcDateTimeInputValue(item.plannedAt));
     setPlanCampaignId(item.campaignId ?? "");
     setFactsAck(false);
@@ -348,6 +357,7 @@ export default function ContentCalendarPanel({
   const abortMutations = useCallback(() => {
     mutationController.current?.abort();
     mutationController.current = null;
+    setRecovery(null);
     setPlanBusy(false);
   }, []);
 
@@ -511,9 +521,10 @@ export default function ContentCalendarPanel({
       method: "PATCH" | "POST",
       body: unknown,
       buildSuccessMessage: (result: Record<string, unknown>) => string,
+      plan?: PlanValues,
     ) => {
+      if (mutationController.current) return;
       const generation = ++mutationGeneration.current;
-      mutationController.current?.abort();
       const controller = new AbortController();
       mutationController.current = controller;
 
@@ -528,7 +539,9 @@ export default function ContentCalendarPanel({
           `${targetBase}${path}`,
           method,
           body,
-          controller.signal,
+          plan
+            ? AbortSignal.any([controller.signal, AbortSignal.timeout(20000)])
+            : controller.signal,
         )) as Record<string, unknown>;
 
         if (
@@ -541,18 +554,25 @@ export default function ContentCalendarPanel({
         }
 
         const message = buildSuccessMessage(result);
+        setRecovery(null);
         setPlanNotice(message);
         setReloadNonce((n) => n + 1);
       } catch (err) {
         if (
           controller.signal.aborted ||
           generation !== mutationGeneration.current ||
-          (err instanceof Error && err.name === "AbortError")
+          (!plan && err instanceof Error && err.name === "AbortError")
         ) {
           return;
         }
         const status = (err as { status?: number })?.status;
+        if (plan && (!status || status >= 500 || status === 408)) {
+          setRecovery({ values: plan, state: "unknown" });
+          return;
+        }
+        setRecovery(null);
         if (status === 401 || status === 403 || status === 404) {
+          cancelAllInFlight();
           setSnapshot(null);
           setSelectedPlanItemId(null);
           setError(
@@ -576,11 +596,16 @@ export default function ContentCalendarPanel({
         }
       }
     },
-    [base, role],
+    [base, role, cancelAllInFlight],
   );
 
   const handleSavePlan = useCallback(async () => {
-    if (!selectedPlanItem || !canPlan) return;
+    if (
+      !selectedPlanItem ||
+      !canPlan ||
+      (recovery && recovery.state !== "retry")
+    )
+      return;
     const parsedDate = parseUtcDateTimeInputValue(planDateInput);
     if (parsedDate === undefined) {
       setPlanError(
@@ -589,35 +614,38 @@ export default function ContentCalendarPanel({
       return;
     }
 
+    const values = recovery?.values ?? {
+      plannedAt:
+        planDateInput === toUtcDateTimeInputValue(selectedPlanItem.plannedAt)
+          ? selectedPlanItem.plannedAt
+          : parsedDate,
+      campaignId: planCampaignId || null,
+    };
     await executeCalendarMutation(
-      `/content/${selectedPlanItem.id}/plan`,
+      "/content/" + selectedPlanItem.id + "/plan",
       "PATCH",
       {
         revision: selectedPlanItem.revision,
         expectedStatus: selectedPlanItem.status,
-        // The minute-resolution control must not truncate stored seconds on unrelated edits.
-        plannedAt:
-          planDateInput === toUtcDateTimeInputValue(selectedPlanItem.plannedAt)
-            ? selectedPlanItem.plannedAt
-            : parsedDate,
-        campaignId: planCampaignId || null,
+        ...values,
       },
       (result) => {
+        if (!confirmedPlanResponse(result, selectedPlanItem, values))
+          throw new Error("Unconfirmed plan response");
         if (result.changed === false) {
           return `No planning changes needed for "${selectedPlanItem.title}".`;
         }
-        const nextRev =
-          typeof result.revision === "number"
-            ? result.revision
-            : selectedPlanItem.revision + 1;
+        const nextRev = result.revision;
         return `Saved Rev ${nextRev} plan for "${selectedPlanItem.title}".${
           result.approvalInvalidated
             ? " Approval reset to Draft; review claims and approve again."
             : ""
         }`;
       },
+      values,
     );
   }, [
+    recovery,
     selectedPlanItem,
     canPlan,
     planDateInput,
@@ -625,6 +653,55 @@ export default function ContentCalendarPanel({
     executeCalendarMutation,
   ]);
 
+  async function checkSavedPlan() {
+    if (!selectedPlanItem || !recovery || mutationController.current) return;
+    const controller = new AbortController();
+    mutationController.current = controller;
+    setPlanBusy(true);
+    setPlanError("");
+    try {
+      const result = await api(
+        base + "/content/" + selectedPlanItem.id,
+        "GET",
+        undefined,
+        AbortSignal.any([controller.signal, AbortSignal.timeout(20000)]),
+      );
+      if (controller.signal.aborted) return;
+      const state = reconcileCalendarPlan(
+        base,
+        selectedPlanItem,
+        recovery.values,
+        result?.item,
+      );
+      if (state === "matched") {
+        setRecovery(null);
+        setPlanNotice("The saved plan matches your changes.");
+        setReloadNonce((n) => n + 1);
+      } else {
+        setRecovery({ ...recovery, state });
+        if (state === "unknown")
+          setPlanError("Could not verify this item. Check again.");
+      }
+    } catch (err) {
+      if (controller.signal.aborted) return;
+      if ([401, 403, 404].includes((err as { status?: number }).status ?? 0)) {
+        cancelAllInFlight();
+        setSnapshot(null);
+        setSelectedPlanItemId(null);
+        setRecovery(null);
+        setError("Calendar access is no longer available.");
+        return;
+      }
+      setPlanError(
+        "Unable to check the saved plan. Check your connection and try again.",
+      );
+    } finally {
+      if (mutationController.current === controller) {
+        mutationController.current = null;
+        setPlanBusy(false);
+      }
+    }
+  }
   const handleSendToReview = useCallback(async () => {
     if (!selectedPlanItem || !canPlan) return;
     await executeCalendarMutation(
@@ -730,6 +807,10 @@ export default function ContentCalendarPanel({
       }
       const status = (err as { status?: number })?.status;
       if (status === 401 || status === 403 || status === 404) {
+        abortMutations();
+        setSelectedPlanItemId(null);
+        setPlanNotice("");
+        setPlanError("");
         setSnapshot(null);
         setLoadMoreError("");
         setError(
@@ -751,6 +832,7 @@ export default function ContentCalendarPanel({
       }
     }
   }, [
+    abortMutations,
     activeData,
     loadingMore,
     loading,
@@ -1362,7 +1444,42 @@ export default function ContentCalendarPanel({
                 </div>
               </div>
 
-              {pending && (
+              {recovery && (
+                <div className={styles.badgeRow}>
+                  <p role="status">
+                    {recovery.state === "unknown"
+                      ? "Save unconfirmed. Check the saved plan before retrying."
+                      : recovery.state === "retry"
+                        ? "The original plan is still on the server. You can retry this save."
+                        : "The server has a different revision or plan. Reload before editing."}
+                  </p>
+                  {recovery.state === "unknown" && (
+                    <button
+                      type="button"
+                      className="button"
+                      disabled={planBusy}
+                      onClick={() => void checkSavedPlan()}
+                    >
+                      Check saved plan
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="button"
+                    disabled={planBusy}
+                    onClick={() => {
+                      if (allowLeave()) {
+                        setPlanError("");
+                        setReloadNonce((n) => n + 1);
+                      }
+                    }}
+                  >
+                    Reload calendar
+                  </button>
+                </div>
+              )}
+              {recovery && planError && <p role="alert">{planError}</p>}
+              {!recovery && pending && (
                 <div className={styles.badgeRow}>
                   <span role="status">
                     {planChanged
@@ -1379,7 +1496,7 @@ export default function ContentCalendarPanel({
                   </button>
                 </div>
               )}
-              {planError && (
+              {!recovery && planError && (
                 <div className="analytics-error-banner" role="alert">
                   <div className="alert error">{planError}</div>
                   <button
@@ -1432,6 +1549,7 @@ export default function ContentCalendarPanel({
                       value={planDateInput}
                       disabled={
                         planBusy ||
+                        !!recovery ||
                         feedbackChanged ||
                         selectedPlanItem.status === "ARCHIVED" ||
                         hasActiveCurrentSchedule(selectedPlanItem)
@@ -1451,6 +1569,7 @@ export default function ContentCalendarPanel({
                       value={planCampaignId}
                       disabled={
                         planBusy ||
+                        !!recovery ||
                         feedbackChanged ||
                         selectedPlanItem.status === "ARCHIVED" ||
                         hasActiveCurrentSchedule(selectedPlanItem)
@@ -1472,19 +1591,25 @@ export default function ContentCalendarPanel({
                       className="button primary"
                       disabled={
                         planBusy ||
+                        (!!recovery && recovery.state !== "retry") ||
                         feedbackChanged ||
                         selectedPlanItem.status === "ARCHIVED" ||
                         hasActiveCurrentSchedule(selectedPlanItem)
                       }
                       onClick={() => void handleSavePlan()}
                     >
-                      {planBusy ? "Saving…" : "Save plan"}
+                      {recovery?.state === "retry"
+                        ? "Retry save"
+                        : planBusy && !recovery
+                          ? "Saving…"
+                          : "Save plan"}
                     </button>
                     <button
                       type="button"
                       className="button"
                       disabled={
                         planBusy ||
+                        !!recovery ||
                         feedbackChanged ||
                         !planDateInput ||
                         selectedPlanItem.status === "ARCHIVED" ||
@@ -1512,6 +1637,7 @@ export default function ContentCalendarPanel({
                           className="button primary"
                           disabled={
                             planBusy ||
+                            !!recovery ||
                             planChanged ||
                             !selectedPlanItem.structuralChecksPassed
                           }
@@ -1547,6 +1673,7 @@ export default function ContentCalendarPanel({
                               checked={factsAck}
                               disabled={
                                 planBusy ||
+                                !!recovery ||
                                 planChanged ||
                                 feedbackChanged ||
                                 !selectedPlanItem.approvalReady
@@ -1564,6 +1691,7 @@ export default function ContentCalendarPanel({
                               className="button primary"
                               disabled={
                                 planBusy ||
+                                !!recovery ||
                                 planChanged ||
                                 feedbackChanged ||
                                 !selectedPlanItem.approvalReady ||
@@ -1585,7 +1713,7 @@ export default function ContentCalendarPanel({
                               className={styles.planTextarea}
                               placeholder="Explain what needs revision before approval (min 3 characters)…"
                               value={rejectFeedback}
-                              disabled={planBusy || planChanged}
+                              disabled={planBusy || !!recovery || planChanged}
                               onChange={(e) =>
                                 setRejectFeedback(e.target.value)
                               }
@@ -1597,6 +1725,7 @@ export default function ContentCalendarPanel({
                               className="button"
                               disabled={
                                 planBusy ||
+                                !!recovery ||
                                 planChanged ||
                                 rejectFeedback.trim().length < 3
                               }
