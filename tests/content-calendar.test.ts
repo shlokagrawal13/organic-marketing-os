@@ -8,12 +8,14 @@ import { NotFoundException } from "@nestjs/common";
 import { fileURLToPath } from "node:url";
 import { applicationMigrations } from "../scripts/application-pitr-fixture.mjs";
 import {
+  CONTENT_CALENDAR_FORMATS,
   CONTENT_CALENDAR_PLATFORMS,
   DEFAULT_CONTENT_CALENDAR_TAKE,
   MAX_CONTENT_CALENDAR_TAKE,
   MAX_CONTENT_CALENDAR_WINDOW_DAYS,
   contentCalendarQuerySchema,
   findForbiddenContentCalendarFields,
+  matchesContentCalendarFilters,
   resolveContentCalendarWindow,
   summarizeContentCalendarReadiness,
 } from "../packages/core/content-calendar";
@@ -37,12 +39,18 @@ describe("CONTENT-01A Workspace Content Calendar - Unit & DB Contracts", () => {
       campaignId: "00000000-0000-4000-8000-000000000001",
       status: "APPROVED",
       platform: CONTENT_CALENDAR_PLATFORMS[2],
+      format: CONTENT_CALENDAR_FORMATS[3],
+      approval: "AWAITING_APPROVAL",
+      readiness: "PUBLISH_READY",
       cursor: "00000000-0000-4000-8000-000000000002",
       take: String(MAX_CONTENT_CALENDAR_TAKE),
     });
     assert.equal(parsed.take, MAX_CONTENT_CALENDAR_TAKE);
     assert.equal(parsed.status, "APPROVED");
     assert.equal(parsed.platform, "YouTube");
+    assert.equal(parsed.format, "Video");
+    assert.equal(parsed.approval, "AWAITING_APPROVAL");
+    assert.equal(parsed.readiness, "PUBLISH_READY");
 
     const invalidInputs = [
       { startDate: "2026-12-01" },
@@ -66,6 +74,9 @@ describe("CONTENT-01A Workspace Content Calendar - Unit & DB Contracts", () => {
       { cursor: "bad-cursor" },
       { status: "PUBLISHED" },
       { platform: "Mastodon" },
+      { format: "Audio" },
+      { approval: "FORCE_APPROVED" },
+      { readiness: "LIVE" },
       { take: "0" },
       { take: "-5" },
       { take: String(MAX_CONTENT_CALENDAR_TAKE + 1) },
@@ -195,6 +206,37 @@ describe("CONTENT-01A Workspace Content Calendar - Unit & DB Contracts", () => {
         ],
       }),
       ["items[0].nested.body", "items[0].nested.requestHash"],
+    );
+
+    assert.equal(
+      matchesContentCalendarFilters(
+        {
+          format: "Video",
+          status: "REVIEW",
+          approvalReady: true,
+          publishReady: false,
+        },
+        {
+          format: "Video",
+          approval: "AWAITING_APPROVAL",
+          readiness: "BLOCKED",
+        },
+      ),
+      true,
+    );
+    assert.equal(
+      matchesContentCalendarFilters(
+        {
+          format: "Video",
+          status: "APPROVED",
+          approvalReady: true,
+          publishReady: true,
+        },
+        {
+          approval: "AWAITING_APPROVAL",
+        },
+      ),
+      false,
     );
   });
 
@@ -627,6 +669,250 @@ describe("CONTENT-01A Workspace Content Calendar - Unit & DB Contracts", () => {
         revisedRow.blockingReasons.includes("NO_ACTIVE_SCHEDULE"),
         true,
       );
+    });
+
+    test("CONTENT-01D pre-pagination format, approval, and readiness filters compute exact totals before slicing and preserve duplicate-schedule deduplication", async () => {
+      const now = new Date("2026-12-10T12:00:00.000Z");
+      const windowStart = "2026-12-01T00:00:00.000Z";
+      const windowEnd = "2026-12-31T23:59:59.000Z";
+
+      const owner = await prisma.user.create({
+        data: {
+          name: "Filter Owner",
+          email: `cal-filter-${randomUUID().slice(0, 6)}@example.test`,
+          passwordHash: "scrypt:test:filter",
+          verifiedAt: now,
+        },
+      });
+      const org = await prisma.organization.create({
+        data: { name: "Calendar Filter Workspace" },
+      });
+      const conn = await prisma.socialConnection.create({
+        data: {
+          organizationId: org.id,
+          provider: "YOUTUBE",
+          externalAccountId: `UC_filter_${randomUUID().slice(0, 8)}`,
+          accountLabel: "Filter YT",
+          scopes: ["upload"],
+          accessTokenCiphertext: "cipher:filter:a",
+          refreshTokenCiphertext: "cipher:filter:r",
+          tokenExpiresAt: new Date("2027-02-01T00:00:00.000Z"),
+        },
+      });
+      const scene = {
+        id: "scene-1",
+        purpose: "Hook",
+        duration: 5,
+        voiceover: "Clean educational walkthrough.",
+        visual: "Diagram",
+        visualFit: "contain",
+        cameraMotion: "static",
+        onScreenText: "Key points",
+        caption: "Key points",
+        captionCues: [],
+        transition: "cut",
+        music: "subtle",
+        sfx: "none",
+        cta: "Read docs.",
+        visualAssetId: null,
+        audioAssetId: null,
+      };
+
+      // Create 3 Video items: 2 publish-ready (one with 2 duplicate schedules), 1 blocked draft;
+      // plus 2 Text items: 1 awaiting-approval clean review, 1 claim-blocked draft
+      const readyVideoIds: string[] = [];
+      for (let idx = 0; idx < 2; idx += 1) {
+        const video = await prisma.contentItem.create({
+          data: {
+            organizationId: org.id,
+            title: `Ready Video ${idx + 1}`,
+            platform: "YouTube",
+            format: "Video",
+            hook: "Clear overview",
+            body: "Detailed step-by-step tutorial with no claims.",
+            cta: "Subscribe",
+            scenes: [scene],
+            status: "APPROVED",
+            revision: 1,
+            plannedAt: new Date(`2026-12-1${idx + 1}T10:00:00.000Z`),
+            approvedAt: now,
+            approvedBy: owner.id,
+            createdBy: owner.id,
+            updatedAt: new Date(now.getTime() - idx * 60_000),
+          },
+        });
+        readyVideoIds.push(video.id);
+
+        const schedCount = idx === 0 ? 2 : 1;
+        for (let s = 0; s < schedCount; s += 1) {
+          const intent = await prisma.publicationIntent.create({
+            data: {
+              organizationId: org.id,
+              contentId: video.id,
+              contentRevision: 1,
+              platform: "YouTube",
+              snapshot: { body: "SECRET_BODY" },
+              requestKey: randomUUID(),
+              requestHash: randomUUID(),
+              status: "PREPARED",
+              createdBy: owner.id,
+            },
+          });
+          await prisma.publicationSchedule.create({
+            data: {
+              organizationId: org.id,
+              intentId: intent.id,
+              connectionId: conn.id,
+              actorId: owner.id,
+              requestKey: randomUUID(),
+              dueAt: new Date(`2026-12-2${s + 1}T14:00:00.000Z`),
+              status: "SCHEDULED",
+            },
+          });
+        }
+      }
+
+      // Blocked Video (no scenes -> structural check fails, no intent/schedule)
+      await prisma.contentItem.create({
+        data: {
+          organizationId: org.id,
+          title: "Blocked Video Missing Scenes",
+          platform: "YouTube",
+          format: "Video",
+          hook: "Intro",
+          body: "Needs scenes.",
+          cta: "Learn more",
+          scenes: [],
+          status: "DRAFT",
+          revision: 1,
+          plannedAt: new Date("2026-12-14T10:00:00.000Z"),
+          createdBy: owner.id,
+          updatedAt: new Date(now.getTime() - 120_000),
+        },
+      });
+
+      // Clean Text item in REVIEW (awaiting approval, structural checks pass, no claims)
+      const awaitingText = await prisma.contentItem.create({
+        data: {
+          organizationId: org.id,
+          title: "Awaiting Approval Text",
+          platform: "LinkedIn",
+          format: "Text",
+          hook: "Helpful summary",
+          body: "Practical lessons from shipping deterministic tests.",
+          cta: "Read more",
+          scenes: [],
+          status: "REVIEW",
+          revision: 1,
+          plannedAt: new Date("2026-12-15T10:00:00.000Z"),
+          createdBy: owner.id,
+          updatedAt: new Date(now.getTime() - 180_000),
+        },
+      });
+
+      // Blocked Text draft with unreviewed numeric claim
+      await prisma.contentItem.create({
+        data: {
+          organizationId: org.id,
+          title: "Claim Blocked Text",
+          platform: "LinkedIn",
+          format: "Text",
+          hook: "Case study",
+          body: "Improved output by 40% in 2 weeks.",
+          cta: "Read more",
+          scenes: [],
+          status: "DRAFT",
+          revision: 1,
+          plannedAt: new Date("2026-12-16T10:00:00.000Z"),
+          createdBy: owner.id,
+          updatedAt: new Date(now.getTime() - 240_000),
+        },
+      });
+
+      // Pre-pagination format + readiness filter with take=1 must still report totalInWindow=2 & paginate cleanly
+      const videoReadyP1 = await queryWorkspaceContentCalendar(
+        prisma as any,
+        org.id,
+        {
+          startDate: windowStart,
+          endDate: windowEnd,
+          format: "Video",
+          readiness: "PUBLISH_READY",
+          take: 1,
+        },
+        now,
+      );
+      assert.equal(videoReadyP1.summary.totalInWindow, 2);
+      assert.equal(videoReadyP1.summary.scheduledInWindowCount, 2);
+      assert.equal(videoReadyP1.summary.byStatus.APPROVED, 2);
+      assert.equal(videoReadyP1.summary.byStatus.DRAFT, 0);
+      assert.equal(videoReadyP1.items.length, 1);
+      assert.equal(videoReadyP1.items[0]!.currentScheduleCount, 2);
+      assert.ok(videoReadyP1.nextCursor);
+
+      const videoReadyP2 = await queryWorkspaceContentCalendar(
+        prisma as any,
+        org.id,
+        {
+          startDate: windowStart,
+          endDate: windowEnd,
+          format: "Video",
+          readiness: "PUBLISH_READY",
+          cursor: videoReadyP1.nextCursor!,
+          take: 1,
+        },
+        now,
+      );
+      assert.equal(videoReadyP2.summary.totalInWindow, 2);
+      assert.equal(videoReadyP2.items.length, 1);
+      assert.equal(videoReadyP2.nextCursor, null);
+      assert.notEqual(videoReadyP2.items[0]!.id, videoReadyP1.items[0]!.id);
+
+      // Awaiting approval filter returns only ready-but-unapproved items across pages
+      const awaiting = await queryWorkspaceContentCalendar(
+        prisma as any,
+        org.id,
+        {
+          startDate: windowStart,
+          endDate: windowEnd,
+          approval: "AWAITING_APPROVAL",
+        },
+        now,
+      );
+      assert.equal(awaiting.summary.totalInWindow, 1);
+      assert.equal(awaiting.summary.byStatus.REVIEW, 1);
+      assert.equal(awaiting.items.length, 1);
+      assert.equal(awaiting.items[0]!.id, awaitingText.id);
+
+      // Approval blocked filter returns structurally blocked Video + claim-blocked Text
+      const approvalBlocked = await queryWorkspaceContentCalendar(
+        prisma as any,
+        org.id,
+        {
+          startDate: windowStart,
+          endDate: windowEnd,
+          approval: "APPROVAL_BLOCKED",
+        },
+        now,
+      );
+      assert.equal(approvalBlocked.summary.totalInWindow, 2);
+      assert.equal(approvalBlocked.summary.byStatus.DRAFT, 2);
+      assert.equal(approvalBlocked.summary.scheduledInWindowCount, 0);
+
+      // Cursor belonging to an excluded item (wrong filter) returns empty items safely
+      const mismatchedCursor = await queryWorkspaceContentCalendar(
+        prisma as any,
+        org.id,
+        {
+          startDate: windowStart,
+          endDate: windowEnd,
+          approval: "APPROVAL_BLOCKED",
+          cursor: readyVideoIds[0],
+        },
+        now,
+      );
+      assert.deepEqual(mismatchedCursor.items, []);
+      assert.equal(mismatchedCursor.nextCursor, null);
     });
   });
 });

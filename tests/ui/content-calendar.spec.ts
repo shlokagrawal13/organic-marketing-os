@@ -806,3 +806,88 @@ test("CONTENT-01C: weekly and daily views preserve date selection, UTC boundarie
   await expect(dateInput).toHaveValue(targetDayKey);
   await expect(page.locator(".calendar-grid")).toBeVisible();
 });
+
+test("CONTENT-01D: pre-pagination format, approval, and readiness filters compute filtered totals across pages", async ({
+  page,
+}) => {
+  test.setTimeout(120000);
+  await resetFixtureRateBudget();
+
+  const org = await db.organization.create({
+    data: { name: "Calendar Filter Totals Org", timezone: "UTC" },
+  });
+  orgs.push(org.id);
+  const owner = await setupUserSession(page, org.id, "OWNER");
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = now.getMonth();
+
+  // Seed 26 blocked Text drafts (more than 1 page of 25) + 2 awaiting-approval Carousel items
+  for (let i = 1; i <= 26; i += 1) {
+    await db.contentItem.create({
+      data: {
+        ...draft,
+        organizationId: org.id,
+        title: `Blocked Claim Text ${String(i).padStart(2, "0")}`,
+        platform: "LinkedIn",
+        format: "Text",
+        body: `Saves ${10 + i}% effort right away.`,
+        status: "DRAFT",
+        plannedAt: new Date(y, m, ((i - 1) % 25) + 1, 10, i, 0, 0),
+        createdBy: owner.id,
+        updatedAt: new Date(Date.now() - i * 5000),
+      },
+    });
+  }
+  for (let i = 1; i <= 2; i += 1) {
+    await db.contentItem.create({
+      data: {
+        ...draft,
+        organizationId: org.id,
+        title: `Ready For Approval Carousel ${i}`,
+        platform: "Instagram",
+        format: "Carousel",
+        body: "Step-by-step editorial checklist with clean copy.",
+        status: "REVIEW",
+        plannedAt: new Date(y, m, 10 + i, 12, 0, 0, 0),
+        createdBy: owner.id,
+        updatedAt: new Date(Date.now() - (50 + i) * 5000),
+      },
+    });
+  }
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await openCalendarView(page);
+
+  await expect(
+    page.getByText("Showing 25 of 28 items matching this month grid window."),
+  ).toBeVisible();
+
+  // Filter by Format=Carousel & Approval state=AWAITING_APPROVAL
+  await page.getByLabel("Format").selectOption("Carousel");
+  await page.getByLabel("Approval state").selectOption("AWAITING_APPROVAL");
+  await expect(
+    page.getByText("Showing 2 of 2 items matching this month grid window."),
+  ).toBeVisible();
+  const readinessTable = page.getByRole("table", {
+    name: "Calendar items readiness",
+  });
+  await expect(readinessTable).toContainText("Ready For Approval Carousel 1");
+  await expect(readinessTable).toContainText("Ready For Approval Carousel 2");
+  await expect(readinessTable).not.toContainText("Blocked Claim Text 01");
+
+  // Reset then filter by Readiness state=BLOCKED -> pre-pagination server total is 28, paginated 25 -> 28
+  await page.getByRole("button", { name: "Reset filters" }).click();
+  await page.getByLabel("Readiness state").selectOption("BLOCKED");
+  await expect(
+    page.getByText("Showing 25 of 28 items matching this month grid window."),
+  ).toBeVisible();
+  await page.getByLabel("Approval state").selectOption("APPROVAL_BLOCKED");
+  await expect(
+    page.getByText("Showing 25 of 26 items matching this month grid window."),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Load more items" }).click();
+  await expect(
+    page.getByText("Showing 26 of 26 items matching this month grid window."),
+  ).toBeVisible();
+});

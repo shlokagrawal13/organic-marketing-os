@@ -6,12 +6,15 @@ import {
   alignSelectedDateForMonth,
   buildCalendarScopeKey,
   buildContentCalendarQuery,
+  formatApprovalFilterLabel,
   formatBlockingReasonLabel,
   formatCalendarButtonAriaLabel,
   formatCalendarStatusLabel,
   formatCalendarUtcTime,
   formatCalendarUtcTimestamp,
   formatClaimReviewStatusLabel,
+  formatReadinessFilterLabel,
+  formatScheduleStatusLabel,
   formatScheduleStatusLabel,
   getDayCalendarEntries,
   getDayWindow,
@@ -180,6 +183,9 @@ describe("content calendar UI helpers", () => {
       endDate: "2026-06-30T23:59:59.999Z",
       status: "REVIEW",
       platform: "YouTube",
+      format: "Video",
+      approval: "AWAITING_APPROVAL",
+      readiness: "BLOCKED",
       campaignId: "camp-1",
       cursor: "cursor-1",
     });
@@ -188,9 +194,17 @@ describe("content calendar UI helpers", () => {
     assert.equal(parsed.get("endDate"), "2026-06-30T23:59:59.999Z");
     assert.equal(parsed.get("status"), "REVIEW");
     assert.equal(parsed.get("platform"), "YouTube");
+    assert.equal(parsed.get("format"), "Video");
+    assert.equal(parsed.get("approval"), "AWAITING_APPROVAL");
+    assert.equal(parsed.get("readiness"), "BLOCKED");
     assert.equal(parsed.get("campaignId"), "camp-1");
     assert.equal(parsed.get("cursor"), "cursor-1");
     assert.equal(parsed.get("take"), String(DEFAULT_CONTENT_CALENDAR_TAKE));
+    assert.equal(
+      formatApprovalFilterLabel("AWAITING_APPROVAL"),
+      "Awaiting approval (ready)",
+    );
+    assert.equal(formatReadinessFilterLabel("PUBLISH_READY"), "Publish ready");
 
     const k1 = buildCalendarScopeKey({
       base: "/workspaces/org-a",

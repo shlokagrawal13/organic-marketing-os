@@ -16,17 +16,22 @@ import {
 } from "lucide-react";
 import { api } from "./api-client";
 import {
+  CONTENT_CALENDAR_APPROVAL_FILTERS,
+  CONTENT_CALENDAR_FORMATS,
   CONTENT_CALENDAR_PLATFORMS,
+  CONTENT_CALENDAR_READINESS_FILTERS,
   CONTENT_CALENDAR_STATUSES,
   DEFAULT_CONTENT_CALENDAR_TAKE,
   alignSelectedDateForMonth,
   buildCalendarScopeKey,
   buildContentCalendarQuery,
+  formatApprovalFilterLabel,
   formatBlockingReasonLabel,
   formatCalendarButtonAriaLabel,
   formatCalendarStatusLabel,
   formatCalendarTimestamp,
   formatClaimReviewStatusLabel,
+  formatReadinessFilterLabel,
   formatScheduleStatusLabel,
   getDayCalendarEntries,
   getDayWindow,
@@ -41,8 +46,11 @@ import {
   summarizeReadinessCounts,
   utcDateKey,
   utcDateKeyToMonthAnchor,
+  type ContentCalendarApprovalFilter,
   type ContentCalendarFilters,
+  type ContentCalendarFormat,
   type ContentCalendarPlatform,
+  type ContentCalendarReadinessFilter,
   type ContentCalendarResponse,
   type ContentCalendarStatus,
   type ContentCalendarViewMode,
@@ -72,6 +80,15 @@ interface CalendarSnapshot {
   scopeKey: string;
   data: ContentCalendarResponse;
 }
+
+const EMPTY_FILTERS: ContentCalendarFilters = {
+  status: "",
+  platform: "",
+  format: "",
+  approval: "",
+  readiness: "",
+  campaignId: "",
+};
 
 const WEEKDAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
@@ -109,11 +126,7 @@ export default function ContentCalendarPanel({
       utcDateKey(new Date()),
     ),
   );
-  const [filters, setFilters] = useState<ContentCalendarFilters>({
-    status: "",
-    platform: "",
-    campaignId: "",
-  });
+  const [filters, setFilters] = useState<ContentCalendarFilters>(EMPTY_FILTERS);
   const [reloadNonce, setReloadNonce] = useState(0);
   const [snapshot, setSnapshot] = useState<CalendarSnapshot | null>(null);
   const [loading, setLoading] = useState(true);
@@ -129,6 +142,9 @@ export default function ContentCalendarPanel({
 
   const statusFilterId = useId();
   const platformFilterId = useId();
+  const formatFilterId = useId();
+  const approvalFilterId = useId();
+  const readinessFilterId = useId();
   const campaignFilterId = useId();
   const datePickerId = useId();
 
@@ -196,6 +212,9 @@ export default function ContentCalendarPanel({
     endDate: activeWindow.endDate,
     status: filters.status,
     platform: filters.platform,
+    format: filters.format,
+    approval: filters.approval,
+    readiness: filters.readiness,
     campaignId: filters.campaignId,
   });
 
@@ -219,7 +238,7 @@ export default function ContentCalendarPanel({
     cancelAllInFlight();
     setSnapshot(null);
     setError("");
-    setFilters({ status: "", platform: "", campaignId: "" });
+    setFilters(EMPTY_FILTERS);
     const resetMonth = normalizeMonthAnchor(new Date());
     setMonth(resetMonth);
     setSelectedDate(
@@ -243,6 +262,9 @@ export default function ContentCalendarPanel({
       endDate: activeWindow.endDate,
       status: filters.status,
       platform: filters.platform,
+      format: filters.format,
+      approval: filters.approval,
+      readiness: filters.readiness,
       campaignId: filters.campaignId,
       take: DEFAULT_CONTENT_CALENDAR_TAKE,
     });
@@ -301,6 +323,9 @@ export default function ContentCalendarPanel({
     activeHeading,
     filters.status,
     filters.platform,
+    filters.format,
+    filters.approval,
+    filters.readiness,
     filters.campaignId,
     reloadNonce,
     scopeKey,
@@ -331,6 +356,9 @@ export default function ContentCalendarPanel({
       endDate: activeWindow.endDate,
       status: filters.status,
       platform: filters.platform,
+      format: filters.format,
+      approval: filters.approval,
+      readiness: filters.readiness,
       campaignId: filters.campaignId,
       cursor: currentSnapshotData.nextCursor,
       take: DEFAULT_CONTENT_CALENDAR_TAKE,
@@ -392,12 +420,20 @@ export default function ContentCalendarPanel({
     activeWindow.endDate,
     filters.status,
     filters.platform,
+    filters.format,
+    filters.approval,
+    filters.readiness,
     filters.campaignId,
     base,
   ]);
 
   const hasActiveFilters = Boolean(
-    filters.status || filters.platform || filters.campaignId,
+    filters.status ||
+    filters.platform ||
+    filters.format ||
+    filters.approval ||
+    filters.readiness ||
+    filters.campaignId,
   );
   const readinessStats = summarizeReadinessCounts(activeData?.items ?? []);
 
@@ -573,6 +609,71 @@ export default function ContentCalendarPanel({
             </select>
           </label>
 
+          <label htmlFor={formatFilterId}>
+            Format
+            <select
+              id={formatFilterId}
+              value={filters.format}
+              onChange={(e) =>
+                setFilters((prev) => ({
+                  ...prev,
+                  format: e.target.value as ContentCalendarFormat | "",
+                }))
+              }
+            >
+              <option value="">All formats</option>
+              {CONTENT_CALENDAR_FORMATS.map((format) => (
+                <option key={format} value={format}>
+                  {format}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label htmlFor={approvalFilterId}>
+            Approval state
+            <select
+              id={approvalFilterId}
+              value={filters.approval}
+              onChange={(e) =>
+                setFilters((prev) => ({
+                  ...prev,
+                  approval: e.target.value as
+                    ContentCalendarApprovalFilter | "",
+                }))
+              }
+            >
+              <option value="">All approval states</option>
+              {CONTENT_CALENDAR_APPROVAL_FILTERS.map((approval) => (
+                <option key={approval} value={approval}>
+                  {formatApprovalFilterLabel(approval)}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label htmlFor={readinessFilterId}>
+            Readiness state
+            <select
+              id={readinessFilterId}
+              value={filters.readiness}
+              onChange={(e) =>
+                setFilters((prev) => ({
+                  ...prev,
+                  readiness: e.target.value as
+                    ContentCalendarReadinessFilter | "",
+                }))
+              }
+            >
+              <option value="">All readiness states</option>
+              {CONTENT_CALENDAR_READINESS_FILTERS.map((readiness) => (
+                <option key={readiness} value={readiness}>
+                  {formatReadinessFilterLabel(readiness)}
+                </option>
+              ))}
+            </select>
+          </label>
+
           <label htmlFor={campaignFilterId}>
             Campaign
             <select
@@ -608,9 +709,7 @@ export default function ContentCalendarPanel({
               <button
                 type="button"
                 className="button"
-                onClick={() =>
-                  setFilters({ status: "", platform: "", campaignId: "" })
-                }
+                onClick={() => setFilters(EMPTY_FILTERS)}
               >
                 Reset filters
               </button>
@@ -632,9 +731,7 @@ export default function ContentCalendarPanel({
                 <button
                   type="button"
                   className="button"
-                  onClick={() =>
-                    setFilters({ status: "", platform: "", campaignId: "" })
-                  }
+                  onClick={() => setFilters(EMPTY_FILTERS)}
                 >
                   Reset filters
                 </button>
@@ -676,24 +773,38 @@ export default function ContentCalendarPanel({
               </div>
               <div>
                 <dt>
-                  Approval ready{activeData.nextCursor ? " (loaded)" : ""}
+                  Approval ready
+                  {activeData.summary.approvalReadyInWindowCount ===
+                    undefined && activeData.nextCursor
+                    ? " (loaded)"
+                    : ""}
                 </dt>
                 <dd>
-                  {readinessStats.approvalReadyCount} /{" "}
-                  {readinessStats.loadedCount}
+                  {activeData.summary.approvalReadyInWindowCount !== undefined
+                    ? `${activeData.summary.approvalReadyInWindowCount} / ${activeData.summary.totalInWindow}`
+                    : `${readinessStats.approvalReadyCount} / ${readinessStats.loadedCount}`}
                 </dd>
                 <span className="calendar-summary-sub">
                   Structural checks and claims satisfied
                 </span>
               </div>
               <div>
-                <dt>Publish ready{activeData.nextCursor ? " (loaded)" : ""}</dt>
+                <dt>
+                  Publish ready
+                  {activeData.summary.publishReadyInWindowCount === undefined &&
+                  activeData.nextCursor
+                    ? " (loaded)"
+                    : ""}
+                </dt>
                 <dd>
-                  {readinessStats.publishReadyCount} /{" "}
-                  {readinessStats.loadedCount}
+                  {activeData.summary.publishReadyInWindowCount !== undefined
+                    ? `${activeData.summary.publishReadyInWindowCount} / ${activeData.summary.totalInWindow}`
+                    : `${readinessStats.publishReadyCount} / ${readinessStats.loadedCount}`}
                 </dd>
                 <span className="calendar-summary-sub">
-                  {readinessStats.blockedCount} loaded items have blockers
+                  {activeData.summary.publishReadyInWindowCount !== undefined
+                    ? `${activeData.summary.totalInWindow - activeData.summary.publishReadyInWindowCount} matching items have blockers`
+                    : `${readinessStats.blockedCount} loaded items have blockers`}
                 </span>
               </div>
             </dl>

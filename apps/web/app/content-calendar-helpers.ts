@@ -1,22 +1,34 @@
 import {
+  CONTENT_CALENDAR_APPROVAL_FILTERS,
+  CONTENT_CALENDAR_FORMATS,
   CONTENT_CALENDAR_PLATFORMS,
+  CONTENT_CALENDAR_READINESS_FILTERS,
   CONTENT_CALENDAR_STATUSES,
   DEFAULT_CONTENT_CALENDAR_TAKE,
   MAX_CONTENT_CALENDAR_WINDOW_DAYS,
+  type ContentCalendarApprovalFilter,
   type ContentCalendarBlockingReason,
   type ContentCalendarClaimStatus,
+  type ContentCalendarFormat,
   type ContentCalendarPlatform,
+  type ContentCalendarReadinessFilter,
   type ContentCalendarStatus,
 } from "../../../packages/core/content-calendar";
 
 export {
+  CONTENT_CALENDAR_APPROVAL_FILTERS,
+  CONTENT_CALENDAR_FORMATS,
   CONTENT_CALENDAR_PLATFORMS,
+  CONTENT_CALENDAR_READINESS_FILTERS,
   CONTENT_CALENDAR_STATUSES,
   DEFAULT_CONTENT_CALENDAR_TAKE,
   MAX_CONTENT_CALENDAR_WINDOW_DAYS,
+  type ContentCalendarApprovalFilter,
   type ContentCalendarBlockingReason,
   type ContentCalendarClaimStatus,
+  type ContentCalendarFormat,
   type ContentCalendarPlatform,
+  type ContentCalendarReadinessFilter,
   type ContentCalendarStatus,
 };
 
@@ -34,6 +46,7 @@ export interface ContentCalendarItem {
   plannedAt: string | null;
   scheduledFor: string | null;
   scheduleStatus: string | null;
+  currentScheduleCount?: number;
   approvedAt: string | null;
   structuralChecksPassed: boolean;
   detectedClaimCount: number;
@@ -50,6 +63,8 @@ export interface ContentCalendarItem {
 export interface ContentCalendarSummary {
   totalInWindow: number;
   scheduledInWindowCount: number;
+  approvalReadyInWindowCount?: number;
+  publishReadyInWindowCount?: number;
   byStatus: Record<ContentCalendarStatus, number>;
 }
 
@@ -70,6 +85,9 @@ export type ContentCalendarViewMode = "month" | "week" | "day";
 export interface ContentCalendarFilters {
   status: ContentCalendarStatus | "";
   platform: ContentCalendarPlatform | "";
+  format: ContentCalendarFormat | "";
+  approval: ContentCalendarApprovalFilter | "";
+  readiness: ContentCalendarReadinessFilter | "";
   campaignId: string;
 }
 
@@ -381,6 +399,9 @@ export function buildContentCalendarQuery(params: {
   endDate: string;
   status?: ContentCalendarStatus | "";
   platform?: ContentCalendarPlatform | "";
+  format?: ContentCalendarFormat | "";
+  approval?: ContentCalendarApprovalFilter | "";
+  readiness?: ContentCalendarReadinessFilter | "";
   campaignId?: string;
   cursor?: string | null;
   take?: number;
@@ -390,6 +411,9 @@ export function buildContentCalendarQuery(params: {
   query.set("endDate", params.endDate);
   if (params.status) query.set("status", params.status);
   if (params.platform) query.set("platform", params.platform);
+  if (params.format) query.set("format", params.format);
+  if (params.approval) query.set("approval", params.approval);
+  if (params.readiness) query.set("readiness", params.readiness);
   if (params.campaignId) query.set("campaignId", params.campaignId);
   if (params.cursor) query.set("cursor", params.cursor);
   query.set("take", String(params.take ?? DEFAULT_CONTENT_CALENDAR_TAKE));
@@ -404,6 +428,9 @@ export function buildCalendarScopeKey(params: {
   endDate: string;
   status?: ContentCalendarStatus | "";
   platform?: ContentCalendarPlatform | "";
+  format?: ContentCalendarFormat | "";
+  approval?: ContentCalendarApprovalFilter | "";
+  readiness?: ContentCalendarReadinessFilter | "";
   campaignId?: string;
 }): string {
   return JSON.stringify([
@@ -413,6 +440,9 @@ export function buildCalendarScopeKey(params: {
     params.endDate,
     params.status ?? "",
     params.platform ?? "",
+    params.format ?? "",
+    params.approval ?? "",
+    params.readiness ?? "",
     params.campaignId ?? "",
   ]);
 }
@@ -437,6 +467,34 @@ export function mergeCalendarPages(
     nextCursor: nextPage.nextCursor,
     items: mergedItems,
   };
+}
+
+export function formatApprovalFilterLabel(
+  approval: ContentCalendarApprovalFilter,
+): string {
+  switch (approval) {
+    case "APPROVED":
+      return "Approved";
+    case "AWAITING_APPROVAL":
+      return "Awaiting approval (ready)";
+    case "APPROVAL_READY":
+      return "Approval ready";
+    case "APPROVAL_BLOCKED":
+      return "Approval blocked";
+  }
+}
+
+export function formatReadinessFilterLabel(
+  readiness: ContentCalendarReadinessFilter,
+): string {
+  switch (readiness) {
+    case "PUBLISH_READY":
+      return "Publish ready";
+    case "APPROVAL_READY":
+      return "Approval ready";
+    case "BLOCKED":
+      return "Blocked";
+  }
 }
 
 export function formatCalendarStatusLabel(

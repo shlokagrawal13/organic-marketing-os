@@ -13,6 +13,26 @@ export const CONTENT_CALENDAR_STATUSES = [
   "ARCHIVED",
 ] as const;
 
+export const CONTENT_CALENDAR_FORMATS = [
+  "Text",
+  "Image",
+  "Carousel",
+  "Video",
+] as const;
+
+export const CONTENT_CALENDAR_APPROVAL_FILTERS = [
+  "APPROVED",
+  "AWAITING_APPROVAL",
+  "APPROVAL_READY",
+  "APPROVAL_BLOCKED",
+] as const;
+
+export const CONTENT_CALENDAR_READINESS_FILTERS = [
+  "PUBLISH_READY",
+  "APPROVAL_READY",
+  "BLOCKED",
+] as const;
+
 export const CONTENT_CALENDAR_PLATFORMS = [
   "Instagram",
   "Facebook",
@@ -25,6 +45,11 @@ export const CONTENT_CALENDAR_PLATFORMS = [
 ] as const;
 
 export type ContentCalendarStatus = (typeof CONTENT_CALENDAR_STATUSES)[number];
+export type ContentCalendarFormat = (typeof CONTENT_CALENDAR_FORMATS)[number];
+export type ContentCalendarApprovalFilter =
+  (typeof CONTENT_CALENDAR_APPROVAL_FILTERS)[number];
+export type ContentCalendarReadinessFilter =
+  (typeof CONTENT_CALENDAR_READINESS_FILTERS)[number];
 export type ContentCalendarPlatform =
   (typeof CONTENT_CALENDAR_PLATFORMS)[number];
 
@@ -67,6 +92,9 @@ export const contentCalendarQuerySchema = z
     campaignId: z.string().uuid().optional(),
     status: z.enum(CONTENT_CALENDAR_STATUSES).optional(),
     platform: z.enum(CONTENT_CALENDAR_PLATFORMS).optional(),
+    format: z.enum(CONTENT_CALENDAR_FORMATS).optional(),
+    approval: z.enum(CONTENT_CALENDAR_APPROVAL_FILTERS).optional(),
+    readiness: z.enum(CONTENT_CALENDAR_READINESS_FILTERS).optional(),
     cursor: z.string().uuid().optional(),
     take: z.coerce
       .number()
@@ -192,6 +220,63 @@ export function summarizeContentCalendarReadiness(input: {
     publishReady,
     blockingReasons,
   };
+}
+
+export function matchesContentCalendarFilters(
+  item: {
+    format: string;
+    status: ContentCalendarStatus;
+    approvalReady: boolean;
+    publishReady: boolean;
+  },
+  filters: {
+    format?: ContentCalendarFormat;
+    approval?: ContentCalendarApprovalFilter;
+    readiness?: ContentCalendarReadinessFilter;
+  },
+): boolean {
+  if (filters.format && item.format !== filters.format) {
+    return false;
+  }
+
+  if (filters.approval) {
+    switch (filters.approval) {
+      case "APPROVED":
+        if (item.status !== "APPROVED") return false;
+        break;
+      case "AWAITING_APPROVAL":
+        if (
+          item.status === "APPROVED" ||
+          item.status === "ARCHIVED" ||
+          !item.approvalReady
+        ) {
+          return false;
+        }
+        break;
+      case "APPROVAL_READY":
+        if (!item.approvalReady) return false;
+        break;
+      case "APPROVAL_BLOCKED":
+        if (item.approvalReady) return false;
+        break;
+    }
+  }
+
+  if (filters.readiness) {
+    switch (filters.readiness) {
+      case "PUBLISH_READY":
+        if (!item.publishReady) return false;
+        break;
+      case "APPROVAL_READY":
+        if (!item.approvalReady) return false;
+        break;
+      case "BLOCKED":
+        if (item.publishReady) return false;
+        break;
+    }
+  }
+
+  return true;
 }
 
 /** Walks serialized calendar payloads to verify no draft copy or secret fields leak. */
