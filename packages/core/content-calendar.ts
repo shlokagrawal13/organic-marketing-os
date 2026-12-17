@@ -399,3 +399,23 @@ export function findForbiddenContentCalendarFields(
   }
   return found;
 }
+
+export const contentCalendarPlanSchema = z
+  .object({
+    revision: z.number().int().positive(),
+    plannedAt: z.string().datetime({ offset: true }).nullable().optional(),
+    campaignId: z.string().uuid().nullable().optional(),
+  })
+  .strict()
+  .superRefine((input, ctx) => {
+    if (input.plannedAt === undefined && input.campaignId === undefined) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Provide plannedAt or campaignId to update content planning.",
+      });
+    }
+  });
+
+export type ContentCalendarPlanInput = z.infer<
+  typeof contentCalendarPlanSchema
+>;

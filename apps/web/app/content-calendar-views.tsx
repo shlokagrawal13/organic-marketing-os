@@ -14,6 +14,7 @@ import {
   formatUtcDateHeading,
   getUtcDayCalendarEntries,
   groupCalendarItemsByCampaign,
+  groupCalendarItemsByFormat,
   groupCalendarItemsByPlatform,
   parseUtcDateKey,
   summarizeCalendarPublicationState,
@@ -67,11 +68,17 @@ export function CalendarReadOnlyItemCard({
   item,
   timingLabel,
   onOpenItem,
+  canPlan = false,
+  activePlanItemId = null,
+  onSelectPlanItem,
   dataAttribute,
 }: {
   item: ContentCalendarItem;
   timingLabel?: string;
   onOpenItem: (id: string) => void | Promise<void>;
+  canPlan?: boolean;
+  activePlanItemId?: string | null;
+  onSelectPlanItem?: (item: ContentCalendarItem) => void;
   dataAttribute?: Record<string, string>;
 }) {
   const evidence =
@@ -182,6 +189,17 @@ export function CalendarReadOnlyItemCard({
         >
           Open draft
         </button>
+        {canPlan && onSelectPlanItem && (
+          <button
+            type="button"
+            className="button"
+            aria-label={`Plan or review ${item.title}`}
+            aria-expanded={activePlanItemId === item.id}
+            onClick={() => onSelectPlanItem(item)}
+          >
+            Plan &amp; review
+          </button>
+        )}
       </div>
     </article>
   );
@@ -301,11 +319,17 @@ export function DailyCalendarView({
   items,
   hasActiveFilters,
   onOpenItem,
+  canPlan = false,
+  activePlanItemId = null,
+  onSelectPlanItem,
 }: {
   dateKey: string;
   items: ContentCalendarItem[];
   hasActiveFilters: boolean;
   onOpenItem: (id: string) => void | Promise<void>;
+  canPlan?: boolean;
+  activePlanItemId?: string | null;
+  onSelectPlanItem?: (item: ContentCalendarItem) => void;
 }) {
   const entries = getUtcDayCalendarEntries(items, dateKey);
 
@@ -335,6 +359,9 @@ export function DailyCalendarView({
             item={entry.item}
             timingLabel={formatEntryTimingLabel(entry.kind)}
             onOpenItem={onOpenItem}
+            canPlan={canPlan}
+            activePlanItemId={activePlanItemId}
+            onSelectPlanItem={onSelectPlanItem}
             dataAttribute={{ "data-day-item-id": entry.item.id }}
           />
         ))
@@ -347,10 +374,16 @@ export function PlatformCalendarView({
   items,
   hasActiveFilters,
   onOpenItem,
+  canPlan = false,
+  activePlanItemId = null,
+  onSelectPlanItem,
 }: {
   items: ContentCalendarItem[];
   hasActiveFilters: boolean;
   onOpenItem: (id: string) => void | Promise<void>;
+  canPlan?: boolean;
+  activePlanItemId?: string | null;
+  onSelectPlanItem?: (item: ContentCalendarItem) => void;
 }) {
   const groups = groupCalendarItemsByPlatform(items);
 
@@ -394,6 +427,9 @@ export function PlatformCalendarView({
                   key={item.id}
                   item={item}
                   onOpenItem={onOpenItem}
+                  canPlan={canPlan}
+                  activePlanItemId={activePlanItemId}
+                  onSelectPlanItem={onSelectPlanItem}
                   dataAttribute={{ "data-platform-item-id": item.id }}
                 />
               ))}
@@ -410,11 +446,17 @@ export function CampaignCalendarView({
   campaigns,
   hasActiveFilters,
   onOpenItem,
+  canPlan = false,
+  activePlanItemId = null,
+  onSelectPlanItem,
 }: {
   items: ContentCalendarItem[];
   campaigns: Array<{ id: string; name: string }>;
   hasActiveFilters: boolean;
   onOpenItem: (id: string) => void | Promise<void>;
+  canPlan?: boolean;
+  activePlanItemId?: string | null;
+  onSelectPlanItem?: (item: ContentCalendarItem) => void;
 }) {
   const groups = groupCalendarItemsByCampaign(items, campaigns);
 
@@ -458,7 +500,82 @@ export function CampaignCalendarView({
                   key={item.id}
                   item={item}
                   onOpenItem={onOpenItem}
+                  canPlan={canPlan}
+                  activePlanItemId={activePlanItemId}
+                  onSelectPlanItem={onSelectPlanItem}
                   dataAttribute={{ "data-campaign-item-id": item.id }}
+                />
+              ))}
+            </div>
+          </section>
+        ))
+      )}
+    </div>
+  );
+}
+
+export function FormatCalendarView({
+  items,
+  hasActiveFilters,
+  onOpenItem,
+  canPlan = false,
+  activePlanItemId = null,
+  onSelectPlanItem,
+}: {
+  items: ContentCalendarItem[];
+  hasActiveFilters: boolean;
+  onOpenItem: (id: string) => void | Promise<void>;
+  canPlan?: boolean;
+  activePlanItemId?: string | null;
+  onSelectPlanItem?: (item: ContentCalendarItem) => void;
+}) {
+  const groups = groupCalendarItemsByFormat(items);
+
+  return (
+    <div
+      className={styles.groupStack}
+      role="region"
+      aria-label="Content type calendar view"
+    >
+      <p className={styles.metaText}>
+        Breakdown by content format (Text, Image, Carousel, Video) across the
+        active calendar window. Historical schedules stay separate from current
+        evidence, and absent records never infer published or failed outcomes.
+      </p>
+      {groups.length === 0 ? (
+        <div className="empty">
+          <div className="empty-icon" aria-hidden="true">
+            <CalendarDays size={23} />
+          </div>
+          <h3>No content types in this window</h3>
+          <p>
+            {hasActiveFilters
+              ? "No items matched the selected filters across content types in this window."
+              : "Add a planned date or active schedule to inspect content types here."}
+          </p>
+        </div>
+      ) : (
+        groups.map((group) => (
+          <section
+            key={group.format}
+            className={styles.groupCard}
+            data-format-group={group.format}
+            aria-label={`${group.format} content type readiness`}
+          >
+            <div className={styles.groupHeader}>
+              <h3 className={styles.groupTitle}>{group.format}</h3>
+              <GroupSummaryBadges summary={group.summary} />
+            </div>
+            <div className={styles.dayList}>
+              {group.items.map((item) => (
+                <CalendarReadOnlyItemCard
+                  key={item.id}
+                  item={item}
+                  onOpenItem={onOpenItem}
+                  canPlan={canPlan}
+                  activePlanItemId={activePlanItemId}
+                  onSelectPlanItem={onSelectPlanItem}
+                  dataAttribute={{ "data-format-item-id": item.id }}
                 />
               ))}
             </div>
