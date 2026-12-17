@@ -41,6 +41,8 @@ import { queryWorkspaceResearchTrends } from "./research-trends";
 import { queryWorkspaceCompetitorComparison } from "./research-competitors";
 import { queryWorkspaceSearchPlanner } from "./research-search-planner";
 import { queryWorkspaceAudienceCommunityQa } from "./research-audience-community";
+import { queryWorkspaceResearchQuality } from "./research-quality";
+import { queryWorkspaceResearchCitations } from "./research-citations";
 
 const editInput = researchInputSchema
   .extend({ expectedRevision: researchRevisionSchema })
@@ -209,6 +211,20 @@ export class ResearchController {
       req.organizationId,
       query,
     );
+  }
+
+  @Get("quality-assessment") async qualityAssessment(
+    @Req() req: AuthedRequest,
+    @Query() query: unknown,
+  ) {
+    return queryWorkspaceResearchQuality(this.db, req.organizationId, query);
+  }
+
+  @Get("citations") async citations(
+    @Req() req: AuthedRequest,
+    @Query() query: unknown,
+  ) {
+    return queryWorkspaceResearchCitations(this.db, req.organizationId, query);
   }
 
   @Get("strategy-lineage") async strategyLineage(

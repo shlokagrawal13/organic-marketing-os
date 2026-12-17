@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "taskId": "INTEGRATION-01G",
   "title": "Research explorer, trends, competitors, search planning and audience Q&A",
-  "status": "awaiting_exact_ci",
+  "status": "completed_published_exact_ci_verified_package_receipt_paired",
   "recordedLocalDate": "2026-12-17",
   "baseCommit": "18c7deeecfed0ce8a7fb1dcd9624cdc3cc33ef98",
   "scope": "RESEARCH-01K through O integrate PRs #29, #30 and #31. Workspace members with research access can filter saved evidence, compare trends and competitors, plan search answers and review community questions. Planner drafts require the verified user and workspace. Q&A filters personal details from evidence links and text.",
@@ -150,5 +150,21 @@
   ],
   "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-integration01g-source.zip",
   "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration01g-final-ci-receipt.json",
-  "nextAction": "Match integration01g-final-ci-receipt.json with the main commit and ZIP. Check main and Antigravity ownership. Continue platform rollout controls from sections 54 and 73. Live research and factual review remain open."
+  "nextAction": "Closed by run #428 and paired receipt. Continue with INTEGRATION-01H.",
+  "priorAttempt": "Attempt 1 failed at platform-operations.test.ts file level despite four passing cases. Six local repeats passed. Cause unresolved. Failed job rerun passed.",
+  "finalCommit": "bcd4f6c3844ba775e3db40c825fb744ea53aa76e",
+  "finalCi": {
+    "runId": 49935288627,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49935288627",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "jobsPassed": 3,
+    "testsPassed": {
+      "unit": 568,
+      "http": 99,
+      "browser": 129,
+      "recovery": 5
+    }
+  },
+  "sourcePackageSha256": "4d95cf8bdb5953a301a4bcf2a0cc4f5c707943d288f7aaa09a173e80c85f0c8b"
 }

@@ -12,7 +12,7 @@ import {
 } from "../../../packages/core/research-lineage";
 import { Db, idSchema, parse } from "./common";
 
-const strategyJobSelect = {
+export const strategyJobSelect = {
   id: true,
   organizationId: true,
   status: true,
@@ -36,7 +36,7 @@ type StrategyJobRow = Prisma.AIJobGetPayload<{
   select: typeof strategyJobSelect;
 }>;
 
-async function hydrateStrategyLineageRows(
+export async function hydrateStrategyLineageRows(
   db: Db,
   organizationId: string,
   jobs: StrategyJobRow[],

@@ -1,0 +1,109 @@
+{
+  "schemaVersion": 1,
+  "taskId": "INTEGRATION-01H",
+  "title": "Research quality and citation traceability",
+  "status": "awaiting_exact_ci",
+  "recordedLocalDate": "2026-12-17",
+  "baseCommit": "bcd4f6c3844ba775e3db40c825fb744ea53aa76e",
+  "scope": "RESEARCH-01P and Q integrate PR #32. Workspace reports explain evidence quality, source concentration and strategy citations. Topic matching keeps full Unicode text and punctuation. Only eligible sources with a usable URL and label can corroborate a topic.",
+  "branchReview": [
+    {
+      "pr": 32,
+      "head": "173dccdf16bae84cac19f7672f3de45bf70b7d5f",
+      "runs": [
+        49932188245,
+        49932197818
+      ]
+    }
+  ],
+  "stepsPassedPerBranchRun": 41,
+  "acceptanceChecks": [
+    "Check manual evidence scores and citation drift without exposing private source fields.",
+    "Keep Hindi topics, mixed scripts, long labels and C++ versus C# distinct. Match canonical equivalents.",
+    "Exclude incomplete source provenance from corroboration."
+  ],
+  "local": {
+    "unitAndPglitePassed": 65,
+    "httpPassed": 2,
+    "browserPassed": 2,
+    "fixtureMigrations": 27,
+    "build": "Prisma generation, API and Next.js production builds passed",
+    "populatedUpgrade": "All 27 migrations and fresh PGlite restore passed.",
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0,
+    "formatting": "Prettier checked changed TypeScript and TSX files. Git diff check.",
+    "commands": [
+      "npm run db:generate",
+      "npm run build:api",
+      "npm run build:web",
+      "node --import tsx --test --test-concurrency=1 tests/research*.test.ts",
+      "node scripts/verify-local.mjs --production-web --redis-port=6392 --smtp-port=1026 --skip-recovery --http-spec=research-quality.test.ts --ui-spec=research-quality.spec.ts (TEST_REDIS_BINARY via isolated Redis 7.4.12 launcher)",
+      "node scripts/verify-local.mjs --production-web --redis-port=6392 --smtp-port=1026 --skip-recovery --http-spec=research-citations.test.ts --ui-spec=research-citations.spec.ts (TEST_REDIS_BINARY via isolated Redis 7.4.12 launcher)",
+      "npm run verify:upgrade",
+      "npm audit --omit=dev --audit-level=moderate",
+      "npm audit --audit-level=moderate"
+    ],
+    "fixture": "Windows with disposable PGlite, Redis 6391, SMTP 1026, S3Proxy and Chrome. No live service was used.",
+    "visualReview": "Automated Chrome tests include 320px layouts, dark mode, forced colors and dirty drafts.",
+    "limits": "Full native and Compose verification require Linux CI. Physical device review remains open."
+  },
+  "previousContinuity": {
+    "taskId": "INTEGRATION-01G",
+    "evidence": "docs/qa/integration01g-evidence.json",
+    "commit": "bcd4f6c3844ba775e3db40c825fb744ea53aa76e",
+    "runId": 49935288627,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49935288627",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "sourcePackageSha256": "4d95cf8bdb5953a301a4bcf2a0cc4f5c707943d288f7aaa09a173e80c85f0c8b",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration01g-final-ci-receipt.json"
+  },
+  "openGates": [
+    "Live sources, independent factual review, semantic accuracy and manual review of free text for residual personal details",
+    "Live sources, independent factual review, semantic accuracy and manual review of free text for residual personal details",
+    "Settlement and refund data, recurring revenue, revenue churn and physical object reconciliation, live billing and audited management tools",
+    "Legacy caller migration, private object lifecycle, scheduled retention, binary export, account deletion and offline handling of oversized exports",
+    "Live providers, physical devices, deployment, production recovery and full master acceptance"
+  ],
+  "changedPaths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/api/src/research-citations.ts",
+    "apps/api/src/research-lineage.ts",
+    "apps/api/src/research-quality.ts",
+    "apps/api/src/research.ts",
+    "apps/web/app/research-citations.tsx",
+    "apps/web/app/research-quality.tsx",
+    "apps/web/app/research-workspace.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/integration01g-evidence.json",
+    "docs/qa/integration01h-evidence.json",
+    "docs/qa/research01pq-evidence.json",
+    "docs/qa/verification-summary.json",
+    "docs/research-01p-q.md",
+    "packages/core/research-citations.ts",
+    "packages/core/research-quality.ts",
+    "tests/integration/research-citations.test.ts",
+    "tests/integration/research-quality.test.ts",
+    "tests/research-citations.test.ts",
+    "tests/research-quality.test.ts",
+    "tests/ui/research-citations.spec.ts",
+    "tests/ui/research-quality.spec.ts"
+  ],
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-integration01h-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration01h-final-ci-receipt.json",
+  "nextAction": "Match integration01h-final-ci-receipt.json with the main commit and ZIP. Check main and Antigravity ownership. Review the latest PR #33 for brief preparation, comparisons and export privacy before integration. Continue platform rollout controls from sections 54 and 73. Live research and factual review remain open."
+}
