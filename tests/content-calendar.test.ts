@@ -4,7 +4,11 @@ import { randomUUID } from "node:crypto";
 import { PGlite } from "@electric-sql/pglite";
 import { PGLiteSocketServer } from "@electric-sql/pglite-socket";
 import { PrismaClient } from "@prisma/client";
-import { NotFoundException } from "@nestjs/common";
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from "@nestjs/common";
 import { fileURLToPath } from "node:url";
 import { applicationMigrations } from "../scripts/application-pitr-fixture.mjs";
 import {
@@ -13,6 +17,7 @@ import {
   DEFAULT_CONTENT_CALENDAR_TAKE,
   MAX_CONTENT_CALENDAR_TAKE,
   MAX_CONTENT_CALENDAR_WINDOW_DAYS,
+  contentCalendarPlanSchema,
   contentCalendarQuerySchema,
   findForbiddenContentCalendarFields,
   matchesContentCalendarFilters,
@@ -21,7 +26,10 @@ import {
   summarizeContentCalendarReadiness,
 } from "../packages/core/content-calendar";
 import { claimPolicyForContent } from "../apps/api/src/claim-reviews";
-import { queryWorkspaceContentCalendar } from "../apps/api/src/content-calendar";
+import {
+  queryWorkspaceContentCalendar,
+  updateContentCalendarPlan,
+} from "../apps/api/src/content-calendar";
 
 describe("CONTENT-01A Workspace Content Calendar - Unit & DB Contracts", () => {
   test("query schema validates strict params, ISO-8601 offsets, 93-day window cap, platforms, statuses, and pagination bounds", () => {
@@ -1350,6 +1358,306 @@ describe("CONTENT-01A Workspace Content Calendar - Unit & DB Contracts", () => {
       );
       assert.equal(decToJan.summary.totalInWindow, 1);
       assert.equal(decToJan.items[0]!.title, "New Year UTC Midnight Item");
+    });
+
+    test("CONTENT-01H planning schema and PGlite updateContentCalendarPlan enforce revisions, approval invalidation, and schedule separation", async () => {
+      assert.throws(() => contentCalendarPlanSchema.parse({ revision: 1 }));
+      assert.throws(() =>
+        contentCalendarPlanSchema.parse({
+          revision: 1,
+          plannedAt: "2026-06-15",
+        }),
+      );
+      assert.throws(() =>
+        contentCalendarPlanSchema.parse({
+          revision: 1,
+          plannedAt: null,
+          status: "APPROVED",
+        }),
+      );
+
+      const validPlan = contentCalendarPlanSchema.parse({
+        revision: 2,
+        plannedAt: "2026-06-15T14:30:00+05:30",
+        campaignId: null,
+      });
+      assert.equal(validPlan.revision, 2);
+      assert.equal(validPlan.campaignId, null);
+
+      const now = new Date("2026-06-10T12:00:00.000Z");
+      const actorUser = await prisma.user.create({
+        data: {
+          name: "Plan Owner",
+          email: `plan-owner-${randomUUID().slice(0, 6)}@example.test`,
+          passwordHash: "scrypt:test:plan",
+          verifiedAt: now,
+        },
+      });
+      const org = await prisma.organization.create({
+        data: { name: "Calendar Plan Workspace" },
+      });
+      const otherOrg = await prisma.organization.create({
+        data: { name: "Calendar Plan Other Workspace" },
+      });
+      const camp1 = await prisma.campaign.create({
+        data: {
+          organizationId: org.id,
+          name: "Plan Campaign 1",
+          goal: "Launch",
+          audience: "Creators",
+        },
+      });
+      const campOther = await prisma.campaign.create({
+        data: {
+          organizationId: otherOrg.id,
+          name: "Outsider Campaign",
+          goal: "Private",
+          audience: "Other",
+        },
+      });
+      const conn = await prisma.socialConnection.create({
+        data: {
+          organizationId: org.id,
+          provider: "YOUTUBE",
+          externalAccountId: `UC_plan_${randomUUID().slice(0, 8)}`,
+          accountLabel: "Plan YouTube",
+          scopes: ["upload"],
+          accessTokenCiphertext: "cipher:plan:a",
+          refreshTokenCiphertext: "cipher:plan:r",
+          tokenExpiresAt: new Date("2027-01-01T00:00:00.000Z"),
+        },
+      });
+
+      const draftItem = await prisma.contentItem.create({
+        data: {
+          organizationId: org.id,
+          title: "Plan Draft Item",
+          platform: "LinkedIn",
+          format: "Carousel",
+          hook: "SECRET_DRAFT_HOOK",
+          body: "SECRET_DRAFT_BODY",
+          cta: "Learn more",
+          scenes: [],
+          status: "DRAFT",
+          revision: 1,
+          plannedAt: new Date("2026-06-12T10:00:00.000Z"),
+          createdBy: actorUser.id,
+        },
+      });
+
+      // No-op preserves revision and audit log cleanly
+      const noopRes = await updateContentCalendarPlan(
+        prisma as any,
+        org.id,
+        actorUser.id,
+        draftItem.id,
+        {
+          revision: 1,
+          plannedAt: "2026-06-12T10:00:00.000Z",
+          campaignId: null,
+        },
+      );
+      assert.equal(noopRes.changed, false);
+      assert.equal(noopRes.revision, 1);
+
+      // Update plannedAt + campaignId increments revision, records ContentVersion + AuditLog, omits copy
+      const updatedRes = await updateContentCalendarPlan(
+        prisma as any,
+        org.id,
+        actorUser.id,
+        draftItem.id,
+        {
+          revision: 1,
+          plannedAt: "2026-06-18T16:00:00.000Z",
+          campaignId: camp1.id,
+        },
+      );
+      assert.equal(updatedRes.changed, true);
+      assert.equal(updatedRes.revision, 2);
+      assert.equal(updatedRes.campaignId, camp1.id);
+      assert.equal(updatedRes.campaignName, "Plan Campaign 1");
+      assert.equal(updatedRes.plannedAt, "2026-06-18T16:00:00.000Z");
+      assert.deepEqual(findForbiddenContentCalendarFields(updatedRes), []);
+
+      const version2 = await prisma.contentVersion.findUnique({
+        where: {
+          contentId_revision: { contentId: draftItem.id, revision: 2 },
+        },
+      });
+      assert.ok(version2);
+
+      // Stale revision rejected cleanly with ConflictException
+      await assert.rejects(
+        () =>
+          updateContentCalendarPlan(
+            prisma as any,
+            org.id,
+            actorUser.id,
+            draftItem.id,
+            { revision: 1, plannedAt: null },
+          ),
+        ConflictException,
+      );
+
+      // Cross-tenant campaign & cross-tenant content ID rejected cleanly
+      await assert.rejects(
+        () =>
+          updateContentCalendarPlan(
+            prisma as any,
+            org.id,
+            actorUser.id,
+            draftItem.id,
+            { revision: 2, campaignId: campOther.id },
+          ),
+        BadRequestException,
+      );
+      await assert.rejects(
+        () =>
+          updateContentCalendarPlan(
+            prisma as any,
+            otherOrg.id,
+            actorUser.id,
+            draftItem.id,
+            { revision: 2, plannedAt: null },
+          ),
+        NotFoundException,
+      );
+
+      // Replanning an APPROVED item without active schedule resets status to DRAFT & invalidates PREPARED intents
+      const approvedNoSched = await prisma.contentItem.create({
+        data: {
+          organizationId: org.id,
+          title: "Approved Replan Item",
+          platform: "LinkedIn",
+          format: "Text",
+          hook: "Hook",
+          body: "Educational note",
+          cta: "Share",
+          scenes: [],
+          status: "APPROVED",
+          revision: 1,
+          approvedAt: now,
+          approvedBy: actorUser.id,
+          plannedAt: new Date("2026-06-14T10:00:00.000Z"),
+          createdBy: actorUser.id,
+        },
+      });
+      const preparedIntent = await prisma.publicationIntent.create({
+        data: {
+          organizationId: org.id,
+          contentId: approvedNoSched.id,
+          contentRevision: 1,
+          platform: "LinkedIn",
+          snapshot: { body: "SECRET" },
+          requestKey: randomUUID(),
+          requestHash: randomUUID(),
+          status: "PREPARED",
+          createdBy: actorUser.id,
+        },
+      });
+      const approvedReplan = await updateContentCalendarPlan(
+        prisma as any,
+        org.id,
+        actorUser.id,
+        approvedNoSched.id,
+        { revision: 1, plannedAt: "2026-06-21T12:00:00.000Z" },
+      );
+      assert.equal(approvedReplan.approvalInvalidated, true);
+      assert.equal(approvedReplan.status, "DRAFT");
+      assert.equal(approvedReplan.revision, 2);
+      const invalidatedIntent =
+        await prisma.publicationIntent.findUniqueOrThrow({
+          where: { id: preparedIntent.id },
+        });
+      assert.equal(invalidatedIntent.status, "INVALIDATED");
+
+      // Active SCHEDULED schedule on current revision blocks calendar replanning with 409
+      const scheduledItem = await prisma.contentItem.create({
+        data: {
+          organizationId: org.id,
+          title: "Active Scheduled Protected",
+          platform: "LinkedIn",
+          format: "Text",
+          hook: "Hook",
+          body: "Scheduled editorial update",
+          cta: "Read",
+          scenes: [],
+          status: "APPROVED",
+          revision: 1,
+          approvedAt: now,
+          approvedBy: actorUser.id,
+          createdBy: actorUser.id,
+        },
+      });
+      const schedIntent = await prisma.publicationIntent.create({
+        data: {
+          organizationId: org.id,
+          contentId: scheduledItem.id,
+          contentRevision: 1,
+          platform: "LinkedIn",
+          snapshot: { body: "SECRET" },
+          requestKey: randomUUID(),
+          requestHash: randomUUID(),
+          status: "PREPARED",
+          createdBy: actorUser.id,
+        },
+      });
+      const sched = await prisma.publicationSchedule.create({
+        data: {
+          organizationId: org.id,
+          intentId: schedIntent.id,
+          connectionId: conn.id,
+          actorId: actorUser.id,
+          requestKey: randomUUID(),
+          dueAt: new Date("2026-06-25T10:00:00.000Z"),
+          status: "SCHEDULED",
+        },
+      });
+      await assert.rejects(
+        () =>
+          updateContentCalendarPlan(
+            prisma as any,
+            org.id,
+            actorUser.id,
+            scheduledItem.id,
+            { revision: 1, plannedAt: "2026-06-28T10:00:00.000Z" },
+          ),
+        ConflictException,
+      );
+      const unchangedSched = await prisma.publicationSchedule.findUniqueOrThrow(
+        {
+          where: { id: sched.id },
+        },
+      );
+      assert.equal(unchangedSched.status, "SCHEDULED");
+      assert.equal(
+        unchangedSched.dueAt.toISOString(),
+        "2026-06-25T10:00:00.000Z",
+      );
+
+      // Archived content rejected cleanly
+      const archived = await prisma.contentItem.create({
+        data: {
+          organizationId: org.id,
+          title: "Archived Plan Protected",
+          platform: "LinkedIn",
+          format: "Text",
+          status: "ARCHIVED",
+          revision: 1,
+          createdBy: actorUser.id,
+        },
+      });
+      await assert.rejects(
+        () =>
+          updateContentCalendarPlan(
+            prisma as any,
+            org.id,
+            actorUser.id,
+            archived.id,
+            { revision: 1, plannedAt: "2026-06-28T10:00:00.000Z" },
+          ),
+        ConflictException,
+      );
     });
   });
 });

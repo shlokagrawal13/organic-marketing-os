@@ -88,3 +88,23 @@ Attempts must match the workspace, content and intent revision before their stat
 In the readiness table, **Plan date** opens the local date and time field on a draft for owners, admins, editors and creators. **Review revision** opens the unchecked facts and rights acknowledgement on a review item for owners, admins and editors. **Open** remains available for general inspection.
 
 A shortcut reads the current item and checks its workspace, ID, revision and workflow state against the row. A changed entry requires a calendar refresh. Changing the view or filters cancels a pending shortcut. The existing editor handles saving, claim review, feedback and approval with the existing API permissions. The planned date does not schedule delivery. Opening a shortcut creates no publication intent.
+
+## CONTENT-01H: Content Type View & Guarded Inline Calendar Planning Actions
+
+- **Content type view** (`FormatCalendarView` + `groupCalendarItemsByFormat`): groups matching items in the active window across `Text`, `Image`, `Carousel`, and `Video` formats while preserving readiness summaries, current vs. historical revision separation, and active filters.
+- **Guarded Editorial Planning Endpoint** (`PATCH /api/workspaces/:organizationId/content/:id/plan` via `updateContentCalendarPlan`):
+  - Restricted by `TenantGuard` + `@Roles(...writerRoles)` (`OWNER`, `ADMIN`, `EDITOR`, `CREATOR`; `ANALYST` and `CLIENT` receive `403`, cross-tenant/nonexistent `:id` receive `404`).
+  - Validates strict `contentCalendarPlanSchema` (`{ revision, expectedStatus?, plannedAt?, campaignId? }`), verifies workspace campaign ownership (`400`), locks the target row (`FOR UPDATE`), and rejects stale `revision`, `ARCHIVED` items, or items with an active current-revision `PublicationSchedule` (`SCHEDULED`/`CLAIMED`) with `409 ConflictException`.
+  - When `plannedAt` or `campaignId` actually changes, increments `revision`, resets `REVIEW`/`APPROVED` status back to `DRAFT`, invalidates `PREPARED` `PublicationIntent`s and approved renders, records a `ContentVersion` snapshot and redacted `AuditLog` (`content.plan_updated`), and never mutates `PublicationSchedule` or triggers live publishing.
+  - Keeps `GET /api/workspaces/:organizationId/content/calendar` read-only (`POST`/`PATCH`/`DELETE` on `/content/calendar` still return `404`).
+- **Role-Gated Inline Calendar Planning & Review UI** (`ContentCalendarPanel`):
+  - `ANALYST` and `CLIENT` retain a strictly read-only view with zero planning or approval mutation buttons (`Open` only).
+  - Preserves `Plan date` and `Review revision` editor shortcuts while adding inline `Plan & review` controls: `CREATOR`+ can update `plannedAt` / `campaignId` and move structurally passing `DRAFT` items to `REVIEW`.
+  - Approver roles (`OWNER`, `ADMIN`, `EDITOR`) can approve `REVIEW` items only after `approvalReady` passes and an explicit `"Facts, rights, brand fit, and claims reviewed"` acknowledgment is checked, or return `REVIEW` items to `DRAFT` with feedback (`>= 3` chars).
+  - Handles `409` stale revision conflicts with reload recovery, `401`/`403`/`404` access loss fail-closed, abort/generation cancellation guards, light/dark `>= 4.5:1` contrast, `320px`/`640x400` zoom reflow, and `forced-colors` borders.
+
+## CONTENT-01I calendar return and planning safeguards
+
+Back to content restores the selected UTC date, view and filters within the mounted workspace and role. Calendar results reload from the first page. Rows, cursors, plan inputs, feedback and approval acknowledgements are never restored from the editor. Navigation state is held in memory and ends when the workspace view unmounts.
+
+The drawer sends the observed workflow status with the revision. A status mismatch under the row lock returns 409 even if a review transition left the revision unchanged. An unchanged minute field retains the original seconds and milliseconds, so saving without changes cannot invalidate approval through timestamp rounding.

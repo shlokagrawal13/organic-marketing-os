@@ -93,7 +93,7 @@ export interface ContentCalendarResponse {
 }
 
 export type ContentCalendarViewMode =
-  "month" | "week" | "day" | "platform" | "campaign";
+  "month" | "week" | "day" | "platform" | "campaign" | "format";
 
 export interface ContentCalendarGroupSummary {
   total: number;
@@ -114,6 +114,12 @@ export interface ContentCalendarCampaignGroup {
   key: string;
   campaignId: string | null;
   campaignName: string;
+  items: ContentCalendarItem[];
+  summary: ContentCalendarGroupSummary;
+}
+
+export interface ContentCalendarFormatGroup {
+  format: string;
   items: ContentCalendarItem[];
   summary: ContentCalendarGroupSummary;
 }
@@ -786,6 +792,101 @@ export function groupCalendarItemsByCampaign(
         summary: summarizeCalendarGroup(sorted),
       };
     });
+}
+
+export function groupCalendarItemsByFormat(
+  items: ContentCalendarItem[],
+): ContentCalendarFormatGroup[] {
+  const buckets = new Map<string, ContentCalendarItem[]>();
+  for (const item of items) {
+    const key = item.format || "Unassigned format";
+    const list = buckets.get(key) ?? [];
+    list.push(item);
+    buckets.set(key, list);
+  }
+
+  const orderIndex = new Map<string, number>(
+    CONTENT_CALENDAR_FORMATS.map((format, idx) => [format, idx]),
+  );
+
+  return Array.from(buckets.entries())
+    .sort(([a], [b]) => {
+      const ia = orderIndex.get(a);
+      const ib = orderIndex.get(b);
+      if (ia !== undefined && ib !== undefined) return ia - ib;
+      if (ia !== undefined) return -1;
+      if (ib !== undefined) return 1;
+      return a.localeCompare(b);
+    })
+    .map(([format, groupItems]) => {
+      const sorted = [...groupItems].sort(compareGroupItemsChronologically);
+      return {
+        format,
+        items: sorted,
+        summary: summarizeCalendarGroup(sorted),
+      };
+    });
+}
+
+const PLAN_WRITER_ROLES = new Set(["OWNER", "ADMIN", "EDITOR", "CREATOR"]);
+const PLAN_APPROVER_ROLES = new Set(["OWNER", "ADMIN", "EDITOR"]);
+
+export function canRolePlanCalendarContent(role: string): boolean {
+  return PLAN_WRITER_ROLES.has(role);
+}
+
+export function canRoleApproveCalendarContent(role: string): boolean {
+  return PLAN_APPROVER_ROLES.has(role);
+}
+
+export function hasActiveCurrentSchedule(item: ContentCalendarItem): boolean {
+  const activeStatuses = new Set(["SCHEDULED", "CLAIMED"]);
+  if (item.scheduleStatus && activeStatuses.has(item.scheduleStatus)) {
+    return true;
+  }
+  return (item.currentSchedules ?? []).some((sched) =>
+    activeStatuses.has(sched.scheduleStatus),
+  );
+}
+
+export function toUtcDateTimeInputValue(
+  iso: string | null | undefined,
+): string {
+  if (!iso) return "";
+  const parsed = new Date(iso);
+  if (Number.isNaN(parsed.getTime())) return "";
+  const year = parsed.getUTCFullYear();
+  const month = String(parsed.getUTCMonth() + 1).padStart(2, "0");
+  const day = String(parsed.getUTCDate()).padStart(2, "0");
+  const hours = String(parsed.getUTCHours()).padStart(2, "0");
+  const minutes = String(parsed.getUTCMinutes()).padStart(2, "0");
+  return `${year}-${month}-${day}T${hours}:${minutes}`;
+}
+
+export function parseUtcDateTimeInputValue(
+  value: string,
+): string | null | undefined {
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(trimmed);
+  if (!match) return undefined;
+  const year = Number(match[1]);
+  const monthIndex = Number(match[2]) - 1;
+  const day = Number(match[3]);
+  const hours = Number(match[4]);
+  const minutes = Number(match[5]);
+  const date = new Date(Date.UTC(year, monthIndex, day, hours, minutes, 0, 0));
+  if (
+    Number.isNaN(date.getTime()) ||
+    date.getUTCFullYear() !== year ||
+    date.getUTCMonth() !== monthIndex ||
+    date.getUTCDate() !== day ||
+    date.getUTCHours() !== hours ||
+    date.getUTCMinutes() !== minutes
+  ) {
+    return undefined;
+  }
+  return date.toISOString();
 }
 
 export function formatAttemptStatusLabel(

@@ -25,6 +25,8 @@ import {
   alignSelectedDateForMonth,
   buildCalendarScopeKey,
   buildContentCalendarQuery,
+  canRoleApproveCalendarContent,
+  canRolePlanCalendarContent,
   formatApprovalFilterLabel,
   formatAttemptStatusLabel,
   formatBlockingReasonLabel,
@@ -39,20 +41,23 @@ import {
   getDayWindow,
   getMonthGridWindow,
   getWeekGridWindow,
+  hasActiveCurrentSchedule,
   localDateKey,
   mergeCalendarPages,
   normalizeMonthAnchor,
   parseUtcDateKey,
+  parseUtcDateTimeInputValue,
   shiftMonth,
   shiftUtcDateKey,
   summarizeCalendarPublicationState,
   summarizeReadinessCounts,
+  toUtcDateTimeInputValue,
   utcDateKey,
   utcDateKeyToMonthAnchor,
   type ContentCalendarApprovalFilter,
   type ContentCalendarFilters,
-  type ContentCalendarItem,
   type ContentCalendarFormat,
+  type ContentCalendarItem,
   type ContentCalendarPlatform,
   type ContentCalendarReadinessFilter,
   type ContentCalendarResponse,
@@ -62,6 +67,7 @@ import {
 import {
   CampaignCalendarView,
   DailyCalendarView,
+  FormatCalendarView,
   PlatformCalendarView,
   WeeklyCalendarView,
 } from "./content-calendar-views";
@@ -78,8 +84,18 @@ export interface CalendarEditorTarget {
   signal: AbortSignal;
 }
 
+export interface CalendarReturnState {
+  base: string;
+  role: string;
+  selectedDate: string;
+  viewMode: ContentCalendarViewMode;
+  filters: ContentCalendarFilters;
+}
+
 export interface ContentCalendarPanelProps {
-  onEditItem: (target: CalendarEditorTarget) => void;
+  returnState?: CalendarReturnState;
+  onRemember?: (state: CalendarReturnState) => void;
+  onEditItem?: (target: CalendarEditorTarget) => void;
   base: string;
   role: string;
   campaigns: ContentCalendarCampaignOption[];
@@ -110,6 +126,8 @@ export default function ContentCalendarPanel({
   campaigns,
   onOpenItem,
   onEditItem,
+  returnState,
+  onRemember,
   month: controlledMonth,
   onMonthChange,
 }: ContentCalendarPanelProps) {
@@ -131,15 +149,27 @@ export default function ContentCalendarPanel({
     [onMonthChange],
   );
 
-  const [viewMode, setViewMode] = useState<ContentCalendarViewMode>("month");
+  // Only remember navigation. Rows, cursors and workflow decisions start fresh.
+  const restored =
+    returnState?.base === base && returnState.role === role
+      ? returnState
+      : undefined;
+  const [viewMode, setViewMode] = useState<ContentCalendarViewMode>(
+    restored?.viewMode ?? "month",
+  );
   const [selectedDate, setSelectedDate] = useState<string>(() =>
     alignSelectedDateForMonth(
       normalizeMonthAnchor(controlledMonth ?? new Date()),
-      utcDateKey(new Date()),
+      restored?.selectedDate ?? utcDateKey(new Date()),
       utcDateKey(new Date()),
     ),
   );
-  const [filters, setFilters] = useState<ContentCalendarFilters>(EMPTY_FILTERS);
+  const [filters, setFilters] = useState<ContentCalendarFilters>(
+    restored?.filters ?? EMPTY_FILTERS,
+  );
+  useEffect(() => {
+    onRemember?.({ base, role, selectedDate, viewMode, filters });
+  }, [base, role, selectedDate, viewMode, filters, onRemember]);
   const [reloadNonce, setReloadNonce] = useState(0);
   const [snapshot, setSnapshot] = useState<CalendarSnapshot | null>(null);
   const [loading, setLoading] = useState(true);
@@ -148,10 +178,26 @@ export default function ContentCalendarPanel({
   const [loadMoreError, setLoadMoreError] = useState("");
   const [announcement, setAnnouncement] = useState("");
 
+  const canPlan = canRolePlanCalendarContent(role);
+  const canApprove = canRoleApproveCalendarContent(role);
+  const [selectedPlanItemId, setSelectedPlanItemId] = useState<string | null>(
+    null,
+  );
+  const [planDateInput, setPlanDateInput] = useState("");
+  const [planCampaignId, setPlanCampaignId] = useState("");
+  const [factsAck, setFactsAck] = useState(false);
+  const [rejectFeedback, setRejectFeedback] = useState("");
+  const [planBusy, setPlanBusy] = useState(false);
+  const [planError, setPlanError] = useState("");
+  const [planNotice, setPlanNotice] = useState("");
+
   const previousBase = useRef(base);
   const fetchGeneration = useRef(0);
   const fetchController = useRef<AbortController | null>(null);
   const loadMoreController = useRef<AbortController | null>(null);
+  const mutationGeneration = useRef(0);
+  const mutationController = useRef<AbortController | null>(null);
+  const planDrawerRef = useRef<HTMLElement | null>(null);
 
   const statusFilterId = useId();
   const platformFilterId = useId();
@@ -160,6 +206,10 @@ export default function ContentCalendarPanel({
   const readinessFilterId = useId();
   const campaignFilterId = useId();
   const datePickerId = useId();
+  const planDateInputId = useId();
+  const planCampaignInputId = useId();
+  const planRejectInputId = useId();
+  const planAckInputId = useId();
 
   const monthHeading = activeMonth.toLocaleDateString(undefined, {
     month: "long",
@@ -243,8 +293,21 @@ export default function ContentCalendarPanel({
     editorRequest.current?.abort();
     const request = new AbortController();
     editorRequest.current = request;
-    onEditItem({ item, signal: request.signal });
+    onEditItem?.({ item, signal: request.signal });
   }
+
+  const selectedPlanItem = useMemo(() => {
+    if (!canPlan || !selectedPlanItemId || !activeData) return null;
+    return (
+      activeData.items.find((item) => item.id === selectedPlanItemId) ?? null
+    );
+  }, [canPlan, selectedPlanItemId, activeData]);
+
+  const abortMutations = useCallback(() => {
+    mutationController.current?.abort();
+    mutationController.current = null;
+    setPlanBusy(false);
+  }, []);
 
   const cancelAllInFlight = useCallback(() => {
     fetchController.current?.abort();
@@ -261,7 +324,11 @@ export default function ContentCalendarPanel({
     if (!baseChanged) return;
 
     cancelAllInFlight();
+    abortMutations();
     setSnapshot(null);
+    setSelectedPlanItemId(null);
+    setPlanError("");
+    setPlanNotice("");
     setError("");
     setFilters(EMPTY_FILTERS);
     const resetMonth = normalizeMonthAnchor(new Date());
@@ -270,7 +337,30 @@ export default function ContentCalendarPanel({
       alignSelectedDateForMonth(resetMonth, todayUtcKey, todayUtcKey),
     );
     setAnnouncement("");
-  }, [base, cancelAllInFlight, setMonth, todayUtcKey]);
+  }, [base, cancelAllInFlight, abortMutations, setMonth, todayUtcKey]);
+
+  useEffect(() => {
+    if (!canPlan) {
+      abortMutations();
+      setSelectedPlanItemId(null);
+      setPlanError("");
+      setPlanNotice("");
+    }
+  }, [canPlan, abortMutations]);
+
+  useEffect(() => {
+    if (!selectedPlanItem) return;
+    setPlanDateInput(toUtcDateTimeInputValue(selectedPlanItem.plannedAt));
+    setPlanCampaignId(selectedPlanItem.campaignId ?? "");
+    setFactsAck(false);
+    setRejectFeedback("");
+  }, [
+    selectedPlanItem?.id,
+    selectedPlanItem?.revision,
+    selectedPlanItem?.status,
+    selectedPlanItem?.plannedAt,
+    selectedPlanItem?.campaignId,
+  ]);
 
   useEffect(() => {
     const generation = ++fetchGeneration.current;
@@ -360,8 +450,194 @@ export default function ContentCalendarPanel({
   useEffect(() => {
     return () => {
       cancelAllInFlight();
+      abortMutations();
     };
-  }, [cancelAllInFlight]);
+  }, [cancelAllInFlight, abortMutations]);
+
+  const openPlanDrawer = useCallback((item: ContentCalendarItem) => {
+    setSelectedPlanItemId(item.id);
+    setPlanDateInput(toUtcDateTimeInputValue(item.plannedAt));
+    setPlanCampaignId(item.campaignId ?? "");
+    setFactsAck(false);
+    setRejectFeedback("");
+    setPlanError("");
+    setPlanNotice("");
+    requestAnimationFrame(() => {
+      planDrawerRef.current?.focus();
+    });
+  }, []);
+
+  const executeCalendarMutation = useCallback(
+    async (
+      path: string,
+      method: "PATCH" | "POST",
+      body: unknown,
+      buildSuccessMessage: (result: Record<string, unknown>) => string,
+    ) => {
+      const generation = ++mutationGeneration.current;
+      mutationController.current?.abort();
+      const controller = new AbortController();
+      mutationController.current = controller;
+
+      const targetBase = base;
+      const targetRole = role;
+      setPlanBusy(true);
+      setPlanError("");
+      setPlanNotice("");
+
+      try {
+        const result = (await api(
+          `${targetBase}${path}`,
+          method,
+          body,
+          controller.signal,
+        )) as Record<string, unknown>;
+
+        if (
+          controller.signal.aborted ||
+          generation !== mutationGeneration.current ||
+          targetBase !== base ||
+          targetRole !== role
+        ) {
+          return;
+        }
+
+        const message = buildSuccessMessage(result);
+        setPlanNotice(message);
+        setReloadNonce((n) => n + 1);
+      } catch (err) {
+        if (
+          controller.signal.aborted ||
+          generation !== mutationGeneration.current ||
+          (err instanceof Error && err.name === "AbortError")
+        ) {
+          return;
+        }
+        const status = (err as { status?: number })?.status;
+        if (status === 401 || status === 403 || status === 404) {
+          setSnapshot(null);
+          setSelectedPlanItemId(null);
+          setError(
+            err instanceof Error
+              ? err.message
+              : "Calendar access is no longer available.",
+          );
+          return;
+        }
+        setPlanError(
+          err instanceof Error
+            ? err.message
+            : "Calendar action could not be completed.",
+        );
+      } finally {
+        if (mutationController.current === controller) {
+          mutationController.current = null;
+        }
+        if (generation === mutationGeneration.current) {
+          setPlanBusy(false);
+        }
+      }
+    },
+    [base, role],
+  );
+
+  const handleSavePlan = useCallback(async () => {
+    if (!selectedPlanItem || !canPlan) return;
+    const parsedDate = parseUtcDateTimeInputValue(planDateInput);
+    if (parsedDate === undefined) {
+      setPlanError(
+        "Enter a valid UTC date and time (YYYY-MM-DD HH:MM) or clear the planned date.",
+      );
+      return;
+    }
+
+    await executeCalendarMutation(
+      `/content/${selectedPlanItem.id}/plan`,
+      "PATCH",
+      {
+        revision: selectedPlanItem.revision,
+        expectedStatus: selectedPlanItem.status,
+        // The minute-resolution control must not truncate stored seconds on unrelated edits.
+        plannedAt:
+          planDateInput === toUtcDateTimeInputValue(selectedPlanItem.plannedAt)
+            ? selectedPlanItem.plannedAt
+            : parsedDate,
+        campaignId: planCampaignId || null,
+      },
+      (result) => {
+        if (result.changed === false) {
+          return `No planning changes needed for "${selectedPlanItem.title}".`;
+        }
+        const nextRev =
+          typeof result.revision === "number"
+            ? result.revision
+            : selectedPlanItem.revision + 1;
+        return `Saved Rev ${nextRev} plan for "${selectedPlanItem.title}".${
+          result.approvalInvalidated
+            ? " Approval reset to Draft; review claims and approve again."
+            : ""
+        }`;
+      },
+    );
+  }, [
+    selectedPlanItem,
+    canPlan,
+    planDateInput,
+    planCampaignId,
+    executeCalendarMutation,
+  ]);
+
+  const handleSendToReview = useCallback(async () => {
+    if (!selectedPlanItem || !canPlan) return;
+    await executeCalendarMutation(
+      `/content/${selectedPlanItem.id}/review`,
+      "POST",
+      { revision: selectedPlanItem.revision },
+      () =>
+        `Moved "${selectedPlanItem.title}" (Rev ${selectedPlanItem.revision}) to review.`,
+    );
+  }, [selectedPlanItem, canPlan, executeCalendarMutation]);
+
+  const handleApproveRevision = useCallback(async () => {
+    if (!selectedPlanItem || !canApprove) return;
+    if (!factsAck) {
+      setPlanError(
+        "Confirm facts, rights, brand fit, and claims before approving.",
+      );
+      return;
+    }
+    await executeCalendarMutation(
+      `/content/${selectedPlanItem.id}/approve`,
+      "POST",
+      {
+        revision: selectedPlanItem.revision,
+        factsAndRightsReviewed: true,
+      },
+      () =>
+        `Approved "${selectedPlanItem.title}" (Rev ${selectedPlanItem.revision}). Prepare intent and schedule separately when ready to publish.`,
+    );
+  }, [selectedPlanItem, canApprove, factsAck, executeCalendarMutation]);
+
+  const handleReturnToDraft = useCallback(async () => {
+    if (!selectedPlanItem || !canApprove) return;
+    const trimmed = rejectFeedback.trim();
+    if (trimmed.length < 3) {
+      setPlanError(
+        "Enter at least 3 characters of feedback before returning to draft.",
+      );
+      return;
+    }
+    await executeCalendarMutation(
+      `/content/${selectedPlanItem.id}/reject`,
+      "POST",
+      {
+        revision: selectedPlanItem.revision,
+        feedback: trimmed,
+      },
+      () =>
+        `Returned "${selectedPlanItem.title}" (Rev ${selectedPlanItem.revision}) to draft with review feedback.`,
+    );
+  }, [selectedPlanItem, canApprove, rejectFeedback, executeCalendarMutation]);
 
   const handleLoadMore = useCallback(async () => {
     if (!activeData?.nextCursor || loadingMore || loading) return;
@@ -536,7 +812,9 @@ export default function ContentCalendarPanel({
             <span className="pill">
               {viewMode === "month" ? timezoneLabel : "UTC boundary"}
             </span>
-            <span className="pill">Read-only readiness</span>
+            <span className="pill">
+              {canPlan ? "Planning & review" : "Read-only readiness"}
+            </span>
           </div>
         </div>
 
@@ -553,6 +831,7 @@ export default function ContentCalendarPanel({
                 ["day", "Day"],
                 ["platform", "Platform view"],
                 ["campaign", "Campaign view"],
+                ["format", "Content type view"],
               ] as const
             ).map(([mode, label]) => (
               <button
@@ -584,9 +863,9 @@ export default function ContentCalendarPanel({
         </div>
 
         <p className="field-help calendar-boundary-note">
-          Planned dates and schedule targets shown here are read-only and do not
-          trigger publishing. Open any item to edit copy, claims, renders, or
-          publication intent.
+          {canPlan
+            ? "Schedule targets and live publishing stay separate and are never triggered from calendar controls. Open an item to edit copy, claims, renders, or publication schedules."
+            : "Planned dates and schedule targets shown here are read-only and do not trigger publishing. Open any item to inspect copy, claims, renders, or publication intent."}
         </p>
 
         <div
@@ -923,6 +1202,9 @@ export default function ContentCalendarPanel({
                 items={activeData.items}
                 hasActiveFilters={hasActiveFilters}
                 onOpenItem={onOpenItem}
+                canPlan={canPlan}
+                activePlanItemId={selectedPlanItem?.id ?? null}
+                onSelectPlanItem={openPlanDrawer}
               />
             )}
 
@@ -931,6 +1213,9 @@ export default function ContentCalendarPanel({
                 items={activeData.items}
                 hasActiveFilters={hasActiveFilters}
                 onOpenItem={onOpenItem}
+                canPlan={canPlan}
+                activePlanItemId={selectedPlanItem?.id ?? null}
+                onSelectPlanItem={openPlanDrawer}
               />
             )}
 
@@ -940,6 +1225,20 @@ export default function ContentCalendarPanel({
                 campaigns={campaigns}
                 hasActiveFilters={hasActiveFilters}
                 onOpenItem={onOpenItem}
+                canPlan={canPlan}
+                activePlanItemId={selectedPlanItem?.id ?? null}
+                onSelectPlanItem={openPlanDrawer}
+              />
+            )}
+
+            {viewMode === "format" && (
+              <FormatCalendarView
+                items={activeData.items}
+                hasActiveFilters={hasActiveFilters}
+                onOpenItem={onOpenItem}
+                canPlan={canPlan}
+                activePlanItemId={selectedPlanItem?.id ?? null}
+                onSelectPlanItem={openPlanDrawer}
               />
             )}
           </>
@@ -965,6 +1264,287 @@ export default function ContentCalendarPanel({
               </p>
             </div>
           </div>
+
+          {planNotice && (
+            <div className={styles.planNoticeBanner} role="status">
+              {planNotice}
+            </div>
+          )}
+
+          {canPlan && selectedPlanItem && (
+            <section
+              ref={planDrawerRef}
+              tabIndex={-1}
+              className={styles.planDrawer}
+              aria-label={`Planning and workflow controls for ${selectedPlanItem.title}`}
+            >
+              <div className={styles.planHeader}>
+                <div>
+                  <h3 className={styles.planTitle}>
+                    Plan &amp; review: {selectedPlanItem.title}
+                  </h3>
+                  <p className={styles.metaText}>
+                    {selectedPlanItem.platform} · {selectedPlanItem.format} ·
+                    Rev {selectedPlanItem.revision} ·{" "}
+                    {formatCalendarStatusLabel(selectedPlanItem.status)}
+                  </p>
+                </div>
+                <div className={styles.badgeRow}>
+                  <button
+                    type="button"
+                    className="button"
+                    onClick={() => void onOpenItem(selectedPlanItem.id)}
+                  >
+                    Open in editor
+                  </button>
+                  <button
+                    type="button"
+                    className="button"
+                    onClick={() => {
+                      setSelectedPlanItemId(null);
+                      setPlanError("");
+                    }}
+                  >
+                    Close panel
+                  </button>
+                </div>
+              </div>
+
+              {planError && (
+                <div className="analytics-error-banner" role="alert">
+                  <div className="alert error">{planError}</div>
+                  <button
+                    type="button"
+                    className="button"
+                    onClick={() => {
+                      setPlanError("");
+                      setReloadNonce((n) => n + 1);
+                    }}
+                  >
+                    <RefreshCw size={15} aria-hidden="true" />
+                    Reload calendar
+                  </button>
+                </div>
+              )}
+
+              {selectedPlanItem.status === "ARCHIVED" && (
+                <p className={styles.evidenceNote}>
+                  Archived content cannot be planned or transitioned from the
+                  calendar. Restore a prior version in the editor first.
+                </p>
+              )}
+
+              {hasActiveCurrentSchedule(selectedPlanItem) && (
+                <p className={styles.evidenceNote}>
+                  Active Rev {selectedPlanItem.revision} publication schedule (
+                  {formatScheduleStatusLabel(selectedPlanItem.scheduleStatus)})
+                  is in place. Planning updates here are disabled so live
+                  schedules and publishing stay separate.
+                </p>
+              )}
+
+              <div className={styles.planGrid}>
+                <div className={styles.planCard}>
+                  <h4 className={styles.planTitle}>Editorial planning</h4>
+                  <p className={styles.metaText}>
+                    Updates planned timing and campaign metadata for future work
+                    without mutating publication schedules. Saving changes on a
+                    Review or Approved item creates the next Draft revision and
+                    invalidates prepared intents.
+                  </p>
+
+                  <label htmlFor={planDateInputId} className={styles.planField}>
+                    Planned date &amp; time (UTC)
+                    <input
+                      id={planDateInputId}
+                      type="datetime-local"
+                      className={styles.planInput}
+                      value={planDateInput}
+                      disabled={
+                        planBusy ||
+                        selectedPlanItem.status === "ARCHIVED" ||
+                        hasActiveCurrentSchedule(selectedPlanItem)
+                      }
+                      onChange={(e) => setPlanDateInput(e.target.value)}
+                    />
+                  </label>
+
+                  <label
+                    htmlFor={planCampaignInputId}
+                    className={styles.planField}
+                  >
+                    Campaign assignment
+                    <select
+                      id={planCampaignInputId}
+                      className={styles.planSelect}
+                      value={planCampaignId}
+                      disabled={
+                        planBusy ||
+                        selectedPlanItem.status === "ARCHIVED" ||
+                        hasActiveCurrentSchedule(selectedPlanItem)
+                      }
+                      onChange={(e) => setPlanCampaignId(e.target.value)}
+                    >
+                      <option value="">No campaign assigned</option>
+                      {campaigns.map((campaign) => (
+                        <option key={campaign.id} value={campaign.id}>
+                          {campaign.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <div className={styles.badgeRow}>
+                    <button
+                      type="button"
+                      className="button primary"
+                      disabled={
+                        planBusy ||
+                        selectedPlanItem.status === "ARCHIVED" ||
+                        hasActiveCurrentSchedule(selectedPlanItem)
+                      }
+                      onClick={() => void handleSavePlan()}
+                    >
+                      {planBusy ? "Saving…" : "Save plan"}
+                    </button>
+                    <button
+                      type="button"
+                      className="button"
+                      disabled={
+                        planBusy ||
+                        !planDateInput ||
+                        selectedPlanItem.status === "ARCHIVED" ||
+                        hasActiveCurrentSchedule(selectedPlanItem)
+                      }
+                      onClick={() => setPlanDateInput("")}
+                    >
+                      Clear date
+                    </button>
+                  </div>
+                </div>
+
+                <div className={styles.planWorkflowCard}>
+                  <h4 className={styles.planTitle}>Workflow review</h4>
+                  {selectedPlanItem.status === "DRAFT" && (
+                    <>
+                      <p className={styles.metaText}>
+                        {selectedPlanItem.structuralChecksPassed
+                          ? "Structural checks pass on this revision. Request editorial review without bypassing claims or publication checks."
+                          : "Structural checks are incomplete. Open draft in editor to fix missing copy, title, or scenes before requesting review."}
+                      </p>
+                      <div className={styles.badgeRow}>
+                        <button
+                          type="button"
+                          className="button primary"
+                          disabled={
+                            planBusy || !selectedPlanItem.structuralChecksPassed
+                          }
+                          onClick={() => void handleSendToReview()}
+                        >
+                          Send to review
+                        </button>
+                      </div>
+                    </>
+                  )}
+
+                  {selectedPlanItem.status === "REVIEW" && (
+                    <>
+                      {!canApprove ? (
+                        <p className={styles.metaText}>
+                          Only an Owner, Admin, or Editor can approve or return
+                          a revision currently in review.
+                        </p>
+                      ) : (
+                        <>
+                          <p className={styles.metaText}>
+                            {selectedPlanItem.approvalReady
+                              ? "Structural checks and current claim review pass for this revision."
+                              : `Approval blocked: claim review (${formatClaimReviewStatusLabel(selectedPlanItem.claimReviewStatus)}) or structural checks must be resolved in the editor before approving.`}
+                          </p>
+                          <label
+                            htmlFor={planAckInputId}
+                            className={styles.planCheckboxRow}
+                          >
+                            <input
+                              id={planAckInputId}
+                              type="checkbox"
+                              checked={factsAck}
+                              disabled={
+                                planBusy || !selectedPlanItem.approvalReady
+                              }
+                              onChange={(e) => setFactsAck(e.target.checked)}
+                            />
+                            <span>
+                              Facts, rights, brand fit, and claims reviewed for
+                              Rev {selectedPlanItem.revision}
+                            </span>
+                          </label>
+                          <div className={styles.badgeRow}>
+                            <button
+                              type="button"
+                              className="button primary"
+                              disabled={
+                                planBusy ||
+                                !selectedPlanItem.approvalReady ||
+                                !factsAck
+                              }
+                              onClick={() => void handleApproveRevision()}
+                            >
+                              Approve revision
+                            </button>
+                          </div>
+
+                          <label
+                            htmlFor={planRejectInputId}
+                            className={styles.planField}
+                          >
+                            Return-to-draft feedback
+                            <textarea
+                              id={planRejectInputId}
+                              className={styles.planTextarea}
+                              placeholder="Explain what needs revision before approval (min 3 characters)…"
+                              value={rejectFeedback}
+                              disabled={planBusy}
+                              onChange={(e) =>
+                                setRejectFeedback(e.target.value)
+                              }
+                            />
+                          </label>
+                          <div className={styles.badgeRow}>
+                            <button
+                              type="button"
+                              className="button"
+                              disabled={
+                                planBusy || rejectFeedback.trim().length < 3
+                              }
+                              onClick={() => void handleReturnToDraft()}
+                            >
+                              Return to draft
+                            </button>
+                          </div>
+                        </>
+                      )}
+                    </>
+                  )}
+
+                  {selectedPlanItem.status === "APPROVED" && (
+                    <p className={styles.metaText}>
+                      Approved at Rev {selectedPlanItem.revision}. Publication
+                      intents, scheduling, and live dispatch stay in the Publish
+                      workspace inside the editor.
+                    </p>
+                  )}
+
+                  {selectedPlanItem.status === "ARCHIVED" && (
+                    <p className={styles.metaText}>
+                      Archived revisions cannot transition status from the
+                      calendar.
+                    </p>
+                  )}
+                </div>
+              </div>
+            </section>
+          )}
 
           {!activeData.items.length ? (
             <div className="empty">
@@ -1127,8 +1707,7 @@ export default function ContentCalendarPanel({
                       </td>
                       <td>
                         <div
-                          className="calendar-row-action"
-                          style={{ flexWrap: "wrap", gap: "0.5rem" }}
+                          className={`calendar-row-action ${styles.rowActionGroup}`}
                         >
                           <button
                             type="button"
@@ -1153,6 +1732,17 @@ export default function ContentCalendarPanel({
                                 ? "Plan date"
                                 : "Review revision"}
                               <span className="sr-only"> {item.title}</span>
+                            </button>
+                          )}
+                          {canPlan && (
+                            <button
+                              type="button"
+                              className="button"
+                              aria-label={`Plan or review ${item.title}`}
+                              aria-expanded={selectedPlanItem?.id === item.id}
+                              onClick={() => openPlanDrawer(item)}
+                            >
+                              Plan &amp; review
                             </button>
                           )}
                         </div>

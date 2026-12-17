@@ -6,6 +6,8 @@ import {
   alignSelectedDateForMonth,
   buildCalendarScopeKey,
   buildContentCalendarQuery,
+  canRoleApproveCalendarContent,
+  canRolePlanCalendarContent,
   formatApprovalFilterLabel,
   formatAttemptStatusLabel,
   formatBlockingReasonLabel,
@@ -23,14 +25,18 @@ import {
   getUtcDayCalendarEntries,
   getWeekGridWindow,
   groupCalendarItemsByCampaign,
+  groupCalendarItemsByFormat,
   groupCalendarItemsByPlatform,
+  hasActiveCurrentSchedule,
   localDateKey,
   mergeCalendarPages,
   parseUtcDateKey,
+  parseUtcDateTimeInputValue,
   shiftMonth,
   shiftUtcDateKey,
   summarizeCalendarGroup,
   summarizeReadinessCounts,
+  toUtcDateTimeInputValue,
   utcDateKey,
   validateCalendarWindow,
   type ContentCalendarItem,
@@ -468,5 +474,82 @@ describe("content calendar UI helpers", () => {
     assert.equal(formatAttemptStatusLabel(null), "Not recorded");
     assert.equal(formatAttemptStatusLabel("UNKNOWN"), "Outcome unknown");
     assert.equal(summarizeCalendarGroup(items).total, 2);
+  });
+
+  test("CONTENT-01H format grouping, role gates, active-schedule guards, and UTC datetime input helpers", () => {
+    const items: ContentCalendarItem[] = [
+      makeItem({
+        id: "vid-1",
+        title: "Video Explainer",
+        format: "Video",
+        plannedAt: "2026-06-20T10:00:00.000Z",
+        publishReady: true,
+        blockingReasons: [],
+      }),
+      makeItem({
+        id: "txt-1",
+        title: "Text Thread",
+        format: "Text",
+        plannedAt: "2026-06-18T09:00:00.000Z",
+      }),
+      makeItem({
+        id: "car-1",
+        title: "Carousel Guide",
+        format: "Carousel",
+        scheduledFor: "2026-06-19T12:00:00.000Z",
+        scheduleStatus: "SCHEDULED",
+      }),
+    ];
+
+    const grouped = groupCalendarItemsByFormat(items);
+    assert.deepEqual(
+      grouped.map((g) => g.format),
+      ["Text", "Carousel", "Video"],
+    );
+    assert.equal(grouped[1]!.summary.scheduledCurrentCount, 1);
+    assert.equal(grouped[2]!.summary.publishReadyCount, 1);
+
+    assert.equal(canRolePlanCalendarContent("OWNER"), true);
+    assert.equal(canRolePlanCalendarContent("CREATOR"), true);
+    assert.equal(canRolePlanCalendarContent("ANALYST"), false);
+    assert.equal(canRolePlanCalendarContent("CLIENT"), false);
+
+    assert.equal(canRoleApproveCalendarContent("EDITOR"), true);
+    assert.equal(canRoleApproveCalendarContent("CREATOR"), false);
+    assert.equal(canRoleApproveCalendarContent("CLIENT"), false);
+
+    assert.equal(hasActiveCurrentSchedule(items[2]!), true);
+    assert.equal(
+      hasActiveCurrentSchedule(
+        makeItem({
+          scheduleStatus: null,
+          currentSchedules: [
+            {
+              contentRevision: 2,
+              dueAt: "2026-06-15T12:00:00.000Z",
+              scheduleStatus: "CLAIMED",
+              attemptStatus: "RESERVED",
+              attemptCompletedAt: null,
+              matchesWindow: true,
+              evidenceScope: "CURRENT_REVISION",
+            },
+          ],
+        }),
+      ),
+      true,
+    );
+    assert.equal(hasActiveCurrentSchedule(items[1]!), false);
+
+    assert.equal(
+      toUtcDateTimeInputValue("2024-02-29T23:45:00.000Z"),
+      "2024-02-29T23:45",
+    );
+    assert.equal(toUtcDateTimeInputValue(null), "");
+    assert.equal(
+      parseUtcDateTimeInputValue("2024-02-29T23:45"),
+      "2024-02-29T23:45:00.000Z",
+    );
+    assert.equal(parseUtcDateTimeInputValue(""), null);
+    assert.equal(parseUtcDateTimeInputValue("2025-02-29T10:00"), undefined);
   });
 });

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "taskId": "CONTENT-01G",
   "title": "Calendar shortcuts for draft planning and approval review",
-  "status": "awaiting_exact_ci",
+  "status": "completed_published_exact_ci_verified_package_receipt_paired",
   "recordedLocalDate": "2026-12-17",
   "baseCommit": "c679f568b228848f8673fea4506b72f869086327",
   "scope": "Calendar readiness rows open the draft planning field for writers or the unchecked review acknowledgement for approvers. The editor verifies workspace, item, revision and status. Switching calendar scope cancels pending shortcut reads. Opening a shortcut does not save, approve, schedule or publish.",
@@ -78,5 +78,20 @@
   ],
   "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-content01g-source.zip",
   "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/content01g-final-ci-receipt.json",
-  "nextAction": "Match content01g-final-ci-receipt.json to the published commit and source ZIP. Fetch main and check Antigravity ownership. Preserve the calendar date, view and filters when returning from the editor without carrying stale rows or another workspace's selection."
+  "nextAction": "Closed by run #444 and paired receipt. Continue with CONTENT-01I.",
+  "finalCommit": "b5a4f0bcfc07020b6f140e62fbc81338b48cf5e4",
+  "finalCi": {
+    "runId": 50109980846,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50109980846",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "jobsPassed": 3,
+    "testsPassed": {
+      "unit": 594,
+      "http": 104,
+      "browser": 144,
+      "recovery": 5
+    }
+  },
+  "sourcePackageSha256": "1b15a80870088e37c5e4b67b55584c79965cfebcb637be413c5afd8a51b78c68"
 }

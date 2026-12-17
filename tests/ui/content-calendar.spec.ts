@@ -772,6 +772,17 @@ test("CONTENT-01C: weekly and daily views preserve date selection, UTC boundarie
   await expect(weekRegion).toContainText("Leap Late UTC YouTube");
   await expect(weekRegion).not.toContainText("Leap Early UTC LinkedIn");
 
+  await page
+    .getByRole("button", { name: "Open Leap Late UTC YouTube", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Back to content" }).click();
+  await expect(dateInput).toHaveValue("2024-02-29");
+  await expect(
+    page.getByRole("combobox", { name: "Platform", exact: true }),
+  ).toHaveValue("YouTube");
+  await expect(weekRegion).toContainText("Leap Late UTC YouTube");
+  await expect(weekRegion).not.toContainText("Leap Early UTC LinkedIn");
+
   // Reset filter -> all three leap-week cross-month items appear across Feb 29 and Mar 1 UTC
   await page.getByRole("button", { name: "Reset filters" }).click();
   await expect(
@@ -1607,4 +1618,402 @@ test("CONTENT-01G: role-specific calendar actions and rejected mismatched reads"
   await expect(
     page.getByRole("button", { name: /Plan date|Review revision/ }),
   ).toHaveCount(0);
+});
+
+test("CONTENT-01H: Content type view, role-gated planning, guarded approval workflow, conflict reload, contrast, and 320px/zoom reflow", async ({
+  page,
+}) => {
+  test.setTimeout(150000);
+  await resetFixtureRateBudget();
+
+  const org = await db.organization.create({
+    data: { name: "Calendar Plan E2E Org", timezone: "UTC" },
+  });
+  orgs.push(org.id);
+
+  const campAlpha = await db.campaign.create({
+    data: {
+      organizationId: org.id,
+      name: "Plan Alpha Campaign",
+      goal: "Launch workflow",
+      audience: "Operators",
+    },
+  });
+  const campBeta = await db.campaign.create({
+    data: {
+      organizationId: org.id,
+      name: "Plan Beta Campaign",
+      goal: "Evergreen cadence",
+      audience: "Engineers",
+    },
+  });
+
+  // Start as CREATOR to verify role-gated planning & Send to review without approval rights
+  const creator = await setupUserSession(page, org.id, "CREATOR");
+  const owner = await actor(org.id, "OWNER");
+  const clientUser = await actor(org.id, "CLIENT");
+  users.push(owner.id, clientUser.id);
+
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = now.getMonth();
+  const ymPrefix = `${y}-${String(m + 1).padStart(2, "0")}`;
+
+  const draftVideo = await db.contentItem.create({
+    data: {
+      ...draft,
+      organizationId: org.id,
+      campaignId: campAlpha.id,
+      title: "Plan Draft Video Item",
+      platform: "YouTube",
+      format: "Video",
+      status: "DRAFT",
+      revision: 1,
+      plannedAt: new Date(Date.UTC(y, m, 10, 10, 0, 37, 456)),
+      scenes: [
+        {
+          id: "scene-1",
+          purpose: "Hook",
+          duration: 5,
+          voiceover: "Concise walkthrough without unverified promises.",
+          visual: "Screen recording",
+          visualFit: "contain",
+          cameraMotion: "static",
+          onScreenText: "Overview",
+          caption: "Overview",
+          captionCues: [],
+          transition: "cut",
+          music: "subtle",
+          sfx: "none",
+          cta: "Read docs",
+          visualAssetId: null,
+          audioAssetId: null,
+        },
+      ],
+      createdBy: creator.id,
+    },
+  });
+
+  const reviewClaimBlocked = await db.contentItem.create({
+    data: {
+      ...draft,
+      organizationId: org.id,
+      campaignId: campAlpha.id,
+      title: "Plan Review Claim Blocked",
+      platform: "LinkedIn",
+      format: "Carousel",
+      status: "REVIEW",
+      revision: 1,
+      body: "Customers saved 85% onboarding time across 40 teams.",
+      plannedAt: new Date(Date.UTC(y, m, 11, 12, 0, 0)),
+      createdBy: owner.id,
+    },
+  });
+
+  const reviewReadyApprove = await db.contentItem.create({
+    data: {
+      ...draft,
+      organizationId: org.id,
+      campaignId: campAlpha.id,
+      title: "Plan Review Ready Approve",
+      platform: "Instagram",
+      format: "Image",
+      status: "REVIEW",
+      revision: 1,
+      plannedAt: new Date(Date.UTC(y, m, 12, 14, 0, 0)),
+      createdBy: owner.id,
+    },
+  });
+
+  const conn = await db.socialConnection.create({
+    data: {
+      organizationId: org.id,
+      provider: "YOUTUBE",
+      externalAccountId: `UC_01h_${randomUUID().slice(0, 8)}`,
+      accountLabel: "Plan 01H YT",
+      scopes: ["upload"],
+      accessTokenCiphertext: "cipher:01h:a",
+      refreshTokenCiphertext: "cipher:01h:r",
+      tokenExpiresAt: new Date("2027-03-01T00:00:00.000Z"),
+    },
+  });
+  const activeScheduledDue = new Date(Date.UTC(y, m, 15, 16, 0, 0));
+  const scheduledItem = await db.contentItem.create({
+    data: {
+      ...draft,
+      organizationId: org.id,
+      campaignId: campAlpha.id,
+      title: "Plan Active Schedule Guard",
+      platform: "X",
+      format: "Text",
+      status: "APPROVED",
+      revision: 1,
+      plannedAt: null,
+      approvedAt: now,
+      approvedBy: owner.id,
+      createdBy: owner.id,
+    },
+  });
+  const intent = await db.publicationIntent.create({
+    data: {
+      organizationId: org.id,
+      contentId: scheduledItem.id,
+      contentRevision: 1,
+      platform: "X",
+      snapshot: { body: "SECRET_01H" },
+      requestKey: randomUUID(),
+      requestHash: randomUUID(),
+      status: "PREPARED",
+      createdBy: owner.id,
+    },
+  });
+  const schedule = await db.publicationSchedule.create({
+    data: {
+      organizationId: org.id,
+      intentId: intent.id,
+      connectionId: conn.id,
+      actorId: owner.id,
+      requestKey: randomUUID(),
+      dueAt: activeScheduledDue,
+      status: "SCHEDULED",
+    },
+  });
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await openCalendarView(page);
+
+  // 1. Switch to Content type view -> verify grouping by Text, Image, Carousel, Video
+  await page
+    .getByRole("button", { name: "Content type view", exact: true })
+    .click();
+  const formatRegion = page.getByRole("region", {
+    name: "Content type calendar view",
+  });
+  await expect(formatRegion).toBeVisible();
+  await expect(
+    formatRegion.locator('[data-format-group="Text"]'),
+  ).toContainText("Plan Active Schedule Guard");
+  await expect(
+    formatRegion.locator('[data-format-group="Image"]'),
+  ).toContainText("Plan Review Ready Approve");
+  await expect(
+    formatRegion.locator('[data-format-group="Carousel"]'),
+  ).toContainText("Plan Review Claim Blocked");
+  await expect(
+    formatRegion.locator('[data-format-group="Video"]'),
+  ).toContainText("Plan Draft Video Item");
+
+  // 2. CREATOR opens Plan & review from table/card -> reschedules plannedAt + changes campaign -> Send to review
+  const readinessTable = page.getByRole("table", {
+    name: "Calendar items readiness",
+  });
+  await readinessTable
+    .getByRole("button", { name: "Plan or review Plan Draft Video Item" })
+    .click();
+
+  const drawer = page.getByRole("region", {
+    name: "Planning and workflow controls for Plan Draft Video Item",
+  });
+  await expect(drawer).toBeVisible();
+  await drawer.getByRole("button", { name: "Save plan", exact: true }).click();
+  await expect(
+    page.getByText('No planning changes needed for "Plan Draft Video Item".'),
+  ).toBeVisible();
+  await expect(drawer).toContainText("Rev 1");
+  const untouched = await db.contentItem.findUniqueOrThrow({
+    where: { id: draftVideo.id },
+  });
+  expect(untouched.revision).toBe(1);
+  expect(untouched.plannedAt).toEqual(draftVideo.plannedAt);
+  await drawer
+    .getByLabel("Planned date & time (UTC)")
+    .fill(`${ymPrefix}-14T15:30`);
+  await drawer.getByLabel("Campaign assignment").selectOption(campBeta.id);
+  await drawer.getByRole("button", { name: "Save plan", exact: true }).click();
+  await expect(
+    page.getByText('Saved Rev 2 plan for "Plan Draft Video Item".'),
+  ).toBeVisible();
+  await expect(drawer).toContainText("Rev 2 · Draft");
+  await expect(
+    readinessTable.locator(`tr[data-calendar-item-id="${draftVideo.id}"]`),
+  ).toContainText("Plan Beta Campaign");
+
+  await drawer
+    .getByRole("button", { name: "Send to review", exact: true })
+    .click();
+  await expect(
+    page.getByText('Moved "Plan Draft Video Item" (Rev 2) to review.'),
+  ).toBeVisible();
+  await expect(
+    drawer.getByText(
+      "Only an Owner, Admin, or Editor can approve or return a revision currently in review.",
+    ),
+  ).toBeVisible();
+  await expect(
+    drawer.getByRole("button", { name: "Approve revision" }),
+  ).toHaveCount(0);
+
+  // 3. Switch to OWNER -> verify guarded Return to draft, Approve checkbox gating, active-schedule guard, and 409 conflict reload
+  await page.context().clearCookies();
+  await page.context().addCookies([
+    {
+      name: "mos_session",
+      value: owner.headers.cookie.split("=")[1],
+      domain: "localhost",
+      path: "/",
+      httpOnly: true,
+      sameSite: "Lax",
+    },
+  ]);
+  await openCalendarView(page);
+
+  // Claim-blocked item: Approve disabled, Return to draft works with feedback
+  await readinessTable
+    .getByRole("button", {
+      name: "Plan or review Plan Review Claim Blocked",
+    })
+    .click();
+  const claimDrawer = page.getByRole("region", {
+    name: "Planning and workflow controls for Plan Review Claim Blocked",
+  });
+  await expect(
+    claimDrawer.getByRole("button", { name: "Approve revision" }),
+  ).toBeDisabled();
+  await claimDrawer
+    .getByLabel("Return-to-draft feedback")
+    .fill("Clarify metric sample size.");
+  await claimDrawer
+    .getByRole("button", { name: "Return to draft", exact: true })
+    .click();
+  await expect(
+    readinessTable.locator(
+      `tr[data-calendar-item-id="${reviewClaimBlocked.id}"]`,
+    ),
+  ).toContainText("Draft");
+
+  // Ready-for-approval item: Approve disabled until facts & rights checkbox ticked
+  await readinessTable
+    .getByRole("button", {
+      name: "Plan or review Plan Review Ready Approve",
+    })
+    .click();
+  const approveDrawer = page.getByRole("region", {
+    name: "Planning and workflow controls for Plan Review Ready Approve",
+  });
+  const approveBtn = approveDrawer.getByRole("button", {
+    name: "Approve revision",
+  });
+  await expect(approveBtn).toBeDisabled();
+  await approveDrawer
+    .getByLabel(/Facts, rights, brand fit, and claims reviewed/)
+    .check();
+  await expect(approveBtn).toBeEnabled();
+  await approveBtn.click();
+  await expect(
+    readinessTable.locator(
+      `tr[data-calendar-item-id="${reviewReadyApprove.id}"]`,
+    ),
+  ).toContainText("Approved");
+
+  // Active scheduled item: calendar replan controls disabled and schedule untouched in DB
+  await readinessTable
+    .getByRole("button", {
+      name: "Plan or review Plan Active Schedule Guard",
+    })
+    .click();
+  const schedDrawer = page.getByRole("region", {
+    name: "Planning and workflow controls for Plan Active Schedule Guard",
+  });
+  await expect(schedDrawer).toContainText("Active Rev 1 publication schedule");
+  await expect(
+    schedDrawer.getByRole("button", { name: "Save plan", exact: true }),
+  ).toBeDisabled();
+  const persistedSched = await db.publicationSchedule.findUniqueOrThrow({
+    where: { id: schedule.id },
+  });
+  expect(persistedSched.dueAt.toISOString()).toBe(
+    activeScheduledDue.toISOString(),
+  );
+  expect(persistedSched.status).toBe("SCHEDULED");
+
+  // Simulate stale revision 409 conflict & recover via Reload calendar
+  await readinessTable
+    .getByRole("button", { name: "Plan or review Plan Draft Video Item" })
+    .click();
+  await expect(drawer).toBeVisible();
+  await db.contentItem.update({
+    where: { id: draftVideo.id },
+    data: { revision: 3 },
+  });
+  await drawer
+    .getByLabel("Planned date & time (UTC)")
+    .fill(`${ymPrefix}-16T11:00`);
+  await drawer.getByRole("button", { name: "Save plan", exact: true }).click();
+  await expect(
+    drawer.getByText(
+      "Content changed. Reload the calendar before saving planning updates.",
+    ),
+  ).toBeVisible();
+  await drawer.getByRole("button", { name: "Reload calendar" }).click();
+  await expect(drawer).toContainText("Rev 3");
+
+  // 4. Contrast (light + dark), 320px + 640x400 zoom reflow, and forced-colors across Content type view & open Planning drawer
+  await page
+    .getByRole("button", { name: "Content type view", exact: true })
+    .click();
+  const planContrastSelectors = [
+    ".calendar-workspace h3",
+    ".calendar-workspace h4",
+    ".calendar-workspace .button",
+    ".calendar-workspace [data-format-item-id] h3",
+    ".calendar-workspace label",
+    ".calendar-workspace input",
+    ".calendar-workspace select",
+  ];
+  expect(await auditContrastInPage(page, planContrastSelectors)).toEqual([]);
+  await page.getByRole("button", { name: "Switch to dark mode" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  expect(await auditContrastInPage(page, planContrastSelectors)).toEqual([]);
+  await page.getByRole("button", { name: "Switch to light mode" }).click();
+
+  for (const [width, height] of [
+    [320, 568],
+    [640, 400],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    expect(
+      await page.evaluate(
+        (maxWidth) => document.documentElement.scrollWidth <= maxWidth,
+        width,
+      ),
+      `Expected zero horizontal overflow in Content type view + open Plan drawer at ${width}px`,
+    ).toBe(true);
+  }
+
+  await page.emulateMedia({ forcedColors: "active" });
+  expect(
+    await page
+      .getByRole("button", { name: "Content type view", exact: true })
+      .evaluate((el) => getComputedStyle(el).borderTopWidth),
+  ).toBe("2px");
+  await page.emulateMedia({ forcedColors: "none" });
+
+  // 5. Switch to CLIENT -> strictly read-only, zero planning action buttons
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.context().clearCookies();
+  await page.context().addCookies([
+    {
+      name: "mos_session",
+      value: clientUser.headers.cookie.split("=")[1],
+      domain: "localhost",
+      path: "/",
+      httpOnly: true,
+      sameSite: "Lax",
+    },
+  ]);
+  await openCalendarView(page);
+  await expect(
+    page.getByRole("button", { name: /Plan or review/ }),
+  ).toHaveCount(0);
+  await expect(page.getByText("Read-only readiness")).toBeVisible();
 });

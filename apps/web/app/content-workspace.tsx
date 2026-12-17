@@ -33,6 +33,7 @@ import { api, download } from "./api-client";
 import AnalyticsPanel from "./analytics-panel";
 import ContentCalendarPanel, {
   type CalendarEditorTarget,
+  type CalendarReturnState,
 } from "./content-calendar-panel";
 import { useDraftPersistence } from "./use-draft-persistence";
 import { RenderPanel } from "./media-workspace";
@@ -502,6 +503,7 @@ export default function ContentWorkspace({
       ),
     );
   }
+  const [calendarReturn, setCalendarReturn] = useState<CalendarReturnState>();
   const planField = useRef<HTMLInputElement>(null);
   const reviewField = useRef<HTMLInputElement>(null);
   const focusTarget = useRef<"plan" | "review" | null>(null);
@@ -2024,6 +2026,9 @@ export default function ContentWorkspace({
                       ? String(campaign.status)
                       : undefined,
                   }))}
+                  key={role}
+                  returnState={calendarReturn}
+                  onRemember={setCalendarReturn}
                   month={month}
                   onMonthChange={setMonth}
                   onEditItem={(target) =>

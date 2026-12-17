@@ -326,3 +326,266 @@ test("CONTENT-01A HTTP: tenant isolation, auth, strict window validation, readin
   });
   assert.equal(auditCountAfterReads, auditCountBeforeReads);
 });
+
+test("CONTENT-01H HTTP: guarded calendar planning endpoint enforces RBAC, tenant isolation, concurrency, approval invalidation, and schedule separation", async () => {
+  const org = await db.organization.create({
+    data: { name: "Calendar Plan HTTP Alpha" },
+  });
+  const otherOrg = await db.organization.create({
+    data: { name: "Calendar Plan HTTP Beta" },
+  });
+  orgIds.push(org.id, otherOrg.id);
+
+  const [owner, creator, analyst, client, outsider] = await Promise.all([
+    actor(org.id, "OWNER"),
+    actor(org.id, "CREATOR"),
+    actor(org.id, "ANALYST"),
+    actor(org.id, "CLIENT"),
+    actor(otherOrg.id, "OWNER"),
+  ]);
+  userIds.push(owner.id, creator.id, analyst.id, client.id, outsider.id);
+
+  const campA = await owner.call(`/workspaces/${org.id}/campaigns`, "POST", {
+    name: "HTTP Plan Campaign A",
+    goal: "Editorial cadence",
+    audience: "Developers",
+  });
+  assert.equal(campA.status, 201);
+
+  const campB = await outsider.call(
+    `/workspaces/${otherOrg.id}/campaigns`,
+    "POST",
+    {
+      name: "HTTP Plan Outsider Campaign",
+      goal: "Hidden",
+      audience: "Other",
+    },
+  );
+  assert.equal(campB.status, 201);
+
+  const now = Date.now();
+  const initialPlanned = new Date(now + 2 * 24 * 60 * 60 * 1000).toISOString();
+  const updatedPlanned = new Date(now + 4 * 24 * 60 * 60 * 1000).toISOString();
+  const scheduledDue = new Date(now + 6 * 24 * 60 * 60 * 1000).toISOString();
+  const windowQs = `startDate=${encodeURIComponent(
+    new Date(now - 60 * 60 * 1000).toISOString(),
+  )}&endDate=${encodeURIComponent(
+    new Date(now + 15 * 24 * 60 * 60 * 1000).toISOString(),
+  )}`;
+
+  const draftItem = await creator.call(
+    `/workspaces/${org.id}/content`,
+    "POST",
+    {
+      ...draft,
+      title: "HTTP Guarded Plan Item",
+      platform: "LinkedIn",
+      format: "Text",
+      plannedAt: initialPlanned,
+      campaignId: null,
+    },
+  );
+  assert.equal(draftItem.status, 201);
+
+  const planPath = `/workspaces/${org.id}/content/${draftItem.body.id}/plan`;
+
+  // Unauthenticated, non-writer roles, and outsider rejection
+  const unauthPatch = await fetch(`${base}${planPath}`, {
+    method: "PATCH",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Requested-With": "MarketingOS",
+    },
+    body: JSON.stringify({ revision: 1, plannedAt: updatedPlanned }),
+  });
+  assert.equal(unauthPatch.status, 401);
+
+  assert.equal(
+    (
+      await analyst.call(planPath, "PATCH", {
+        revision: 1,
+        plannedAt: updatedPlanned,
+      })
+    ).status,
+    403,
+  );
+  assert.equal(
+    (
+      await client.call(planPath, "PATCH", {
+        revision: 1,
+        plannedAt: updatedPlanned,
+      })
+    ).status,
+    403,
+  );
+  assert.equal(
+    (
+      await outsider.call(planPath, "PATCH", {
+        revision: 1,
+        plannedAt: updatedPlanned,
+      })
+    ).status,
+    404,
+  );
+
+  // Strict payload & cross-tenant campaign checks -> 400
+  assert.equal(
+    (
+      await creator.call(planPath, "PATCH", {
+        revision: 1,
+        campaignId: campB.body.id,
+      })
+    ).status,
+    400,
+  );
+  assert.equal(
+    (
+      await creator.call(planPath, "PATCH", {
+        revision: 1,
+        plannedAt: updatedPlanned,
+        status: "APPROVED",
+      })
+    ).status,
+    400,
+  );
+
+  // Workflow transitions can change status without incrementing the revision.
+  const staleStatus = await creator.call(planPath, "PATCH", {
+    revision: 1,
+    expectedStatus: "REVIEW",
+    plannedAt: updatedPlanned,
+  });
+  assert.equal(staleStatus.status, 409);
+
+  // Authorized CREATOR updates plannedAt & campaignId cleanly
+  const replanRes = await creator.call(planPath, "PATCH", {
+    revision: 1,
+    plannedAt: updatedPlanned,
+    campaignId: campA.body.id,
+  });
+  assert.equal(replanRes.status, 200);
+  assert.equal(replanRes.body.revision, 2);
+  assert.equal(replanRes.body.campaignId, campA.body.id);
+  assert.equal(replanRes.body.plannedAt, updatedPlanned);
+  assert.deepEqual(findForbiddenContentCalendarFields(replanRes.body), []);
+
+  // Stale revision returns 409 Conflict
+  assert.equal(
+    (
+      await owner.call(planPath, "PATCH", {
+        revision: 1,
+        plannedAt: null,
+      })
+    ).status,
+    409,
+  );
+
+  // Verify GET calendar reflects new plannedAt/campaign/revision while keeping /content/calendar strictly read-only
+  const calAfter = await owner.call(
+    `/workspaces/${org.id}/content/calendar?${windowQs}&campaignId=${campA.body.id}`,
+  );
+  assert.equal(calAfter.status, 200);
+  const loaded = calAfter.body.items.find(
+    (i: { id: string }) => i.id === draftItem.body.id,
+  );
+  assert.ok(loaded);
+  assert.equal(loaded.revision, 2);
+  assert.equal(loaded.plannedAt, updatedPlanned);
+  assert.equal(loaded.campaignId, campA.body.id);
+  assert.equal(
+    (
+      await owner.call(`/workspaces/${org.id}/content/calendar`, "PATCH", {
+        revision: 2,
+        plannedAt: null,
+      })
+    ).status,
+    404,
+  );
+
+  // Approved item WITH active SCHEDULED schedule cannot be replanned from /plan
+  const approvedScheduled = await owner.call(
+    `/workspaces/${org.id}/content`,
+    "POST",
+    {
+      ...draft,
+      title: "HTTP Active Schedule Guard",
+      platform: "YouTube",
+      format: "Text",
+      hook: "Clear overview",
+      body: "Step-by-step product guide without unverified claims.",
+      cta: "Share feedback",
+      plannedAt: initialPlanned,
+    },
+  );
+  assert.equal(approvedScheduled.status, 201);
+  assert.equal(
+    (
+      await owner.call(
+        `/workspaces/${org.id}/content/${approvedScheduled.body.id}/review`,
+        "POST",
+        { revision: 1 },
+      )
+    ).status,
+    201,
+  );
+  assert.equal(
+    (
+      await owner.call(
+        `/workspaces/${org.id}/content/${approvedScheduled.body.id}/approve`,
+        "POST",
+        { revision: 1, factsAndRightsReviewed: true },
+      )
+    ).status,
+    201,
+  );
+
+  const conn = await db.socialConnection.create({
+    data: {
+      organizationId: org.id,
+      provider: "YOUTUBE",
+      externalAccountId: `UC_plan_http_${org.id.slice(0, 8)}`,
+      accountLabel: "Plan YT",
+      scopes: ["upload"],
+      accessTokenCiphertext: "cipher:plan-a",
+      refreshTokenCiphertext: "cipher:plan-r",
+      tokenExpiresAt: new Date(now + 30 * 24 * 60 * 60 * 1000),
+    },
+  });
+  const intent = await db.publicationIntent.create({
+    data: {
+      organizationId: org.id,
+      contentId: approvedScheduled.body.id,
+      contentRevision: 1,
+      platform: "YouTube",
+      snapshot: { body: "SECRET" },
+      requestKey: randomUUID(),
+      requestHash: randomUUID(),
+      status: "PREPARED",
+      createdBy: owner.id,
+    },
+  });
+  const schedule = await db.publicationSchedule.create({
+    data: {
+      organizationId: org.id,
+      intentId: intent.id,
+      connectionId: conn.id,
+      actorId: owner.id,
+      requestKey: randomUUID(),
+      dueAt: new Date(scheduledDue),
+      status: "SCHEDULED",
+    },
+  });
+
+  const blockedSchedRes = await owner.call(
+    `/workspaces/${org.id}/content/${approvedScheduled.body.id}/plan`,
+    "PATCH",
+    { revision: 1, plannedAt: updatedPlanned },
+  );
+  assert.equal(blockedSchedRes.status, 409);
+
+  const persistedSched = await db.publicationSchedule.findUniqueOrThrow({
+    where: { id: schedule.id },
+  });
+  assert.equal(persistedSched.dueAt.toISOString(), scheduledDue);
+  assert.equal(persistedSched.status, "SCHEDULED");
+});

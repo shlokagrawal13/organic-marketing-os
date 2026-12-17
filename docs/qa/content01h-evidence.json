@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "taskIds": ["CONTENT-01H"],
+  "branch": "content-01h-calendar",
+  "baseCommit": "b5a4f0bcfc07020b6f140e62fbc81338b48cf5e4",
+  "scope": {
+    "CONTENT-01H": "Added Content type view (FormatCalendarView + groupCalendarItemsByFormat across Text, Image, Carousel, and Video), guarded inline editorial planning endpoint PATCH /api/workspaces/:organizationId/content/:id/plan with TenantGuard, writer RBAC, FOR UPDATE locking, optimistic revision conflict checks, ARCHIVED and active PublicationSchedule guards, approval/intent invalidation, ContentVersion and redacted AuditLog records, plus role-gated inline Plan & review drawer in ContentCalendarPanel alongside preserved Plan date and Review revision shortcuts."
+  },
+  "changedPaths": [
+    "packages/core/content-calendar.ts",
+    "apps/api/src/content-calendar.ts",
+    "apps/api/src/content.ts",
+    "apps/web/app/content-calendar-helpers.ts",
+    "apps/web/app/content-calendar-views.tsx",
+    "apps/web/app/content-calendar-panel.tsx",
+    "apps/web/app/content-calendar-panel.module.css",
+    "tests/content-calendar.test.ts",
+    "tests/content-calendar-ui.test.ts",
+    "tests/integration/content-calendar.test.ts",
+    "tests/ui/content-calendar.spec.ts",
+    "docs/CONTENT_CALENDAR.md",
+    "docs/qa/content01h-evidence.json"
+  ],
+  "localChecks": {
+    "prettierCheck": true,
+    "diffCheck": true,
+    "typecheck": true,
+    "prismaGenerate": true,
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitAndPglite": {
+      "files": [
+        "tests/content-calendar.test.ts",
+        "tests/content-calendar-ui.test.ts"
+      ],
+      "passed": 16,
+      "failed": 0,
+      "skipped": 0
+    },
+    "httpIntegration": {
+      "harness": "Owned PGlite + isolated Redis + API on offset port 52",
+      "file": "tests/integration/content-calendar.test.ts",
+      "passed": 2,
+      "failed": 0,
+      "skipped": 0
+    },
+    "browserPlaywright": {
+      "harness": "Owned PGlite + isolated Redis + API + Next production start on Google Chrome (offset port 53)",
+      "files": [
+        "tests/ui/content-calendar.spec.ts",
+        "tests/ui/accessibility.spec.ts"
+      ],
+      "passed": 13,
+      "failed": 0,
+      "skipped": 0
+    },
+    "productionAuditVulnerabilities": 0,
+    "totalAuditVulnerabilities": 0
+  },
+  "manualGatesRemaining": [
+    "Preserve calendar date, view, and filters when returning from editor without carrying stale rows or cross-workspace state (queued for Codex integration in content-workspace.tsx)",
+    "Physical device testing and live assistive technology verification (NVDA/JAWS/VoiceOver)",
+    "Deployed live-provider publishing verification (live YouTube dispatch kept disabled in disposable fixtures)"
+  ]
+}

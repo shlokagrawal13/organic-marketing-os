@@ -1,9 +1,14 @@
-import { NotFoundException } from "@nestjs/common";
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { draftSchema } from "../../../packages/core/ai";
 import { checkContent } from "../../../packages/core/content";
 import {
   CONTENT_CALENDAR_STATUSES,
+  contentCalendarPlanSchema,
   contentCalendarQuerySchema,
   findForbiddenContentCalendarFields,
   matchesContentCalendarFilters,
@@ -14,7 +19,7 @@ import {
   type ContentCalendarStatus,
 } from "../../../packages/core/content-calendar";
 import { currentClaimPolicy } from "./claim-reviews";
-import { Db, parse } from "./common";
+import { Db, idSchema, parse } from "./common";
 
 const ACTIVE_SCHEDULE_STATUSES = new Set(["SCHEDULED", "CLAIMED"]);
 const SCHEDULED_SUMMARY_STATUSES = new Set([
@@ -557,4 +562,221 @@ export async function queryWorkspaceContentCalendar(
   }
 
   return response;
+}
+
+export async function updateContentCalendarPlan(
+  db: Db,
+  organizationId: string,
+  actorId: string,
+  contentId: string,
+  rawBody: unknown,
+) {
+  idSchema.parse(contentId);
+  const input = parse(contentCalendarPlanSchema, rawBody);
+
+  const result = await db.$transaction(async (tx) => {
+    if (input.campaignId) {
+      const campaign = await tx.campaign.findFirst({
+        where: { id: input.campaignId, organizationId },
+        select: { id: true },
+      });
+      if (!campaign) {
+        throw new BadRequestException("Choose a campaign in this workspace.");
+      }
+    }
+
+    const locked = await tx.$queryRaw<Array<{ id: string }>>`
+      SELECT id FROM "ContentItem"
+      WHERE id = ${contentId} AND "organizationId" = ${organizationId}
+      FOR UPDATE
+    `;
+    if (!locked.length) {
+      throw new NotFoundException("Content not found.");
+    }
+
+    const existing = await tx.contentItem.findFirstOrThrow({
+      where: { id: contentId, organizationId },
+      select: {
+        id: true,
+        title: true,
+        platform: true,
+        format: true,
+        hook: true,
+        body: true,
+        cta: true,
+        scenes: true,
+        campaignId: true,
+        campaign: { select: { name: true } },
+        plannedAt: true,
+        status: true,
+        revision: true,
+        publicationIntents: {
+          where: { organizationId },
+          select: {
+            contentRevision: true,
+            schedule: {
+              select: {
+                organizationId: true,
+                status: true,
+              },
+            },
+          },
+        },
+      },
+    });
+
+    if (existing.status === "ARCHIVED") {
+      throw new ConflictException(
+        "Archived content cannot be planned. Restore or duplicate it from the editor first.",
+      );
+    }
+    if (
+      existing.revision !== input.revision ||
+      (input.expectedStatus !== undefined &&
+        input.expectedStatus !== existing.status)
+    ) {
+      throw new ConflictException(
+        "Content changed. Reload the calendar before saving planning updates.",
+      );
+    }
+
+    const hasActiveCurrentSchedule = existing.publicationIntents.some(
+      (intent) =>
+        intent.contentRevision === existing.revision &&
+        intent.schedule?.organizationId === organizationId &&
+        ACTIVE_SCHEDULE_STATUSES.has(intent.schedule.status),
+    );
+    if (hasActiveCurrentSchedule) {
+      throw new ConflictException(
+        "Items with an active publication schedule on the current revision cannot be replanned from the calendar.",
+      );
+    }
+
+    const nextPlannedAt =
+      input.plannedAt === undefined
+        ? existing.plannedAt
+        : input.plannedAt === null
+          ? null
+          : new Date(input.plannedAt);
+    const nextCampaignId =
+      input.campaignId === undefined ? existing.campaignId : input.campaignId;
+
+    const plannedChanged =
+      (nextPlannedAt?.getTime() ?? null) !==
+      (existing.plannedAt?.getTime() ?? null);
+    const campaignChanged = nextCampaignId !== existing.campaignId;
+
+    if (!plannedChanged && !campaignChanged) {
+      return {
+        id: existing.id,
+        revision: existing.revision,
+        status: existing.status as ContentCalendarStatus,
+        campaignId: existing.campaignId,
+        campaignName: existing.campaign?.name ?? null,
+        plannedAt: existing.plannedAt ? existing.plannedAt.toISOString() : null,
+        approvalInvalidated: false,
+        changed: false,
+      };
+    }
+
+    const approvalInvalidated = existing.status !== "DRAFT";
+    const updated = await tx.contentItem.update({
+      where: { id: existing.id },
+      data: {
+        plannedAt: nextPlannedAt,
+        campaignId: nextCampaignId,
+        revision: { increment: 1 },
+        status: "DRAFT",
+        approvedAt: null,
+        approvedBy: null,
+      },
+      select: {
+        id: true,
+        revision: true,
+        status: true,
+        campaignId: true,
+        campaign: { select: { name: true } },
+        plannedAt: true,
+        title: true,
+        platform: true,
+        format: true,
+        hook: true,
+        body: true,
+        cta: true,
+        scenes: true,
+      },
+    });
+
+    await tx.publicationIntent.updateMany({
+      where: {
+        organizationId,
+        contentId: existing.id,
+        status: "PREPARED",
+      },
+      data: { status: "INVALIDATED", invalidatedAt: new Date() },
+    });
+
+    await tx.renderJob.updateMany({
+      where: {
+        organizationId,
+        contentId: existing.id,
+        approvedAt: { not: null },
+      },
+      data: { approvedAt: null, approvedBy: null },
+    });
+
+    await tx.contentVersion.create({
+      data: {
+        contentId: existing.id,
+        revision: updated.revision,
+        snapshot: {
+          campaignId: updated.campaignId,
+          plannedAt: updated.plannedAt ? updated.plannedAt.toISOString() : null,
+          title: updated.title,
+          platform: updated.platform,
+          format: updated.format,
+          hook: updated.hook,
+          body: updated.body,
+          cta: updated.cta,
+          scenes: updated.scenes as Prisma.InputJsonValue,
+        },
+        actorId,
+      },
+    });
+
+    await tx.auditLog.create({
+      data: {
+        organizationId,
+        actorId,
+        action: "content.plan_updated",
+        entityId: existing.id,
+        detail: {
+          previousRevision: existing.revision,
+          revision: updated.revision,
+          plannedChanged,
+          campaignChanged,
+          plannedAt: updated.plannedAt ? updated.plannedAt.toISOString() : null,
+          campaignId: updated.campaignId,
+          approvalInvalidated,
+        },
+      },
+    });
+
+    return {
+      id: updated.id,
+      revision: updated.revision,
+      status: updated.status as ContentCalendarStatus,
+      campaignId: updated.campaignId,
+      campaignName: updated.campaign?.name ?? null,
+      plannedAt: updated.plannedAt ? updated.plannedAt.toISOString() : null,
+      approvalInvalidated,
+      changed: true,
+    };
+  });
+
+  if (findForbiddenContentCalendarFields(result).length > 0) {
+    throw new Error("Calendar plan result unexpectedly leaked copy fields.");
+  }
+
+  return result;
 }

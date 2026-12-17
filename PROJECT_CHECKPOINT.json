@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "project": "Organic Marketing OS",
   "applicationVersion": "0.9.2",
-  "checkpointRevision": "content01g-20261217",
-  "savedAtUtc": "2026-12-17T17:08:30.332Z",
-  "currentMilestone": "Calendar readiness rows open the draft planning field for writers or the unchecked review acknowledgement for approvers. The editor verifies workspace, item, revision and status. Switching calendar scope cancels pending shortcut reads. Opening a shortcut does not save, approve, schedule or publish.",
-  "activeTaskId": "CONTENT-01G",
+  "checkpointRevision": "content01i-20261217",
+  "savedAtUtc": "2026-12-17T17:54:30.767Z",
+  "currentMilestone": "Antigravity PR #35 (CONTENT-01H) adds the content type view, inline planning and review. CONTENT-01I restores the view, UTC date and filters after editing, reads fresh rows, preserves unchanged timestamps and checks workflow status on plan saves.",
+  "activeTaskId": "CONTENT-01I",
   "workInProgress": true,
   "policy01bRecovery": {
     "baseCommit": "d1fe69b6b0ac4af3c36f3045e4df8434bd7d7938",
@@ -74,8 +74,8 @@
     "publicCommit": "da352cb78355ca98a985288d82ca84995018b382",
     "publicTree": "71563c7c27216d0ffc3ef32233998821881b157f"
   },
-  "nextTaskId": "CONTENT-01G",
-  "nextAction": "Match content01g-final-ci-receipt.json to the published commit and source ZIP. Fetch main and check Antigravity ownership. Preserve the calendar date, view and filters when returning from the editor without carrying stale rows or another workspace's selection.",
+  "nextTaskId": "CONTENT-01I",
+  "nextAction": "Match content01i-final-ci-receipt.json with the published commit and source ZIP. Check main and Antigravity ownership. Review pending edits in the inline planning drawer before navigation or workflow changes. Keep publication and schedule writes separate.",
   "userIntent": [
     "Build the full supplied V3 specification while preserving the existing architecture.",
     "Do routine implementation and verification independently; do not assign routine testing to the user.",
@@ -91,7 +91,12 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
+    "apps/api/src/content-calendar.ts",
+    "apps/api/src/content.ts",
+    "apps/web/app/content-calendar-helpers.ts",
+    "apps/web/app/content-calendar-panel.module.css",
     "apps/web/app/content-calendar-panel.tsx",
+    "apps/web/app/content-calendar-views.tsx",
     "apps/web/app/content-workspace.tsx",
     "docs/ACTIVE_HANDOFF.md",
     "docs/CHANGELOG.md",
@@ -104,8 +109,13 @@
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
     "docs/qa/content01g-evidence.json",
-    "docs/qa/integration01j-evidence.json",
+    "docs/qa/content01h-evidence.json",
+    "docs/qa/content01i-evidence.json",
     "docs/qa/verification-summary.json",
+    "packages/core/content-calendar.ts",
+    "tests/content-calendar-ui.test.ts",
+    "tests/content-calendar.test.ts",
+    "tests/integration/content-calendar.test.ts",
     "tests/ui/content-calendar.spec.ts"
   ],
   "sourceOfTruth": {
@@ -6831,8 +6841,8 @@
   "repository": {
     "remote": "https://github.com/shlokagrawal13/organic-marketing-os.git",
     "branch": "main",
-    "commit": "c679f568b228848f8673fea4506b72f869086327",
-    "status": "INTEGRATION01J_VERIFIED_CONTENT01G_AWAITING_EXACT_CI",
+    "commit": "b5a4f0bcfc07020b6f140e62fbc81338b48cf5e4",
+    "status": "CONTENT01G_VERIFIED_CONTENT01I_AWAITING_EXACT_CI",
     "excludedTarget": "https://github.com/shlokagrawal13/OrganicMarketing.git",
     "abandonedPreparation": {
       "localCommit": "3eb01d9d1588a5460e212014760873cffcb04863",
@@ -6845,11 +6855,11 @@
     },
     "visibility": "public",
     "id": 1389748509,
-    "sourceTree": "d7f7564fc03ebd42cdd49d2247f1820576378e8a",
+    "sourceTree": "d87795ff5a194e0ee2aee17bd03f9edfbcf5c74e",
     "independentRootCommit": "40e552455688260db0c878b162535e41bb39bfb6",
-    "commitMeaning": "Verified base for CONTENT-01G. The external receipt records the exact publication of this package.",
+    "commitMeaning": "Verified base for CONTENT-01I. The external receipt records the exact publication of this package.",
     "latestHeadCommand": "git rev-parse origin/main",
-    "lastLocalCheckpointCommit": "c679f568b228848f8673fea4506b72f869086327",
+    "lastLocalCheckpointCommit": "b5a4f0bcfc07020b6f140e62fbc81338b48cf5e4",
     "beforeEditor01AS_uploadGate": {
       "taskId": "UX-01E",
       "status": "local_verified_own_exact_commit_ci_pending",
@@ -7156,7 +7166,7 @@
       "requiresAllThreeJobsOnOwnCommit": true,
       "finalReceipt": "External ux01e-final-ci-receipt.json paired with portable source ZIP"
     },
-    "lastLocalCheckpointCommitMeaning": "Verified base for CONTENT-01G. The external receipt records the exact publication of this package.",
+    "lastLocalCheckpointCommitMeaning": "Verified base for CONTENT-01I. The external receipt records the exact publication of this package.",
     "editor01iUploadGate": {
       "slice": "EDITOR-01I CI portability follow-up",
       "initialRejected": false,
@@ -7874,46 +7884,46 @@
       },
       "receipt": "docs/qa/ux01j-final-ci-receipt.json"
     },
-    "latestApplicationSourceCommit": "c679f568b228848f8673fea4506b72f869086327",
+    "latestApplicationSourceCommit": "b5a4f0bcfc07020b6f140e62fbc81338b48cf5e4",
     "localBranch": "main",
     "publication": {
-      "taskId": "INTEGRATION-01J",
-      "commit": "c679f568b228848f8673fea4506b72f869086327",
-      "tree": "d7f7564fc03ebd42cdd49d2247f1820576378e8a",
-      "runId": 50074740578,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50074740578",
+      "taskId": "CONTENT-01G",
+      "commit": "b5a4f0bcfc07020b6f140e62fbc81338b48cf5e4",
+      "tree": "d87795ff5a194e0ee2aee17bd03f9edfbcf5c74e",
+      "runId": 50109980846,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50109980846",
       "status": "completed",
       "conclusion": "success",
       "allThreeJobsAndRequiredStepsPassed": true,
       "results": {
         "unit": 594,
         "http": 104,
-        "browser": 142,
+        "browser": 144,
         "recovery": 5
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration01j-final-ci-receipt.json"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/content01g-final-ci-receipt.json"
     },
     "latestPublication": {
-      "taskId": "INTEGRATION-01J",
-      "commit": "c679f568b228848f8673fea4506b72f869086327",
-      "tree": "d7f7564fc03ebd42cdd49d2247f1820576378e8a",
-      "runId": 50074740578,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50074740578",
+      "taskId": "CONTENT-01G",
+      "commit": "b5a4f0bcfc07020b6f140e62fbc81338b48cf5e4",
+      "tree": "d87795ff5a194e0ee2aee17bd03f9edfbcf5c74e",
+      "runId": 50109980846,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50109980846",
       "status": "completed",
       "conclusion": "success",
       "allThreeJobsAndRequiredStepsPassed": true,
       "results": {
         "unit": 594,
         "http": 104,
-        "browser": 142,
+        "browser": 144,
         "recovery": 5
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration01j-final-ci-receipt.json"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/content01g-final-ci-receipt.json"
     },
     "currentUploadGate": {
-      "taskId": "CONTENT-01G",
+      "taskId": "CONTENT-01I",
       "status": "awaiting_exact_ci",
-      "baseCommit": "c679f568b228848f8673fea4506b72f869086327",
+      "baseCommit": "b5a4f0bcfc07020b6f140e62fbc81338b48cf5e4",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7922,7 +7932,12 @@
         "REQUIREMENTS_MATRIX.md",
         "RESUME_PROMPT.txt",
         "START_HERE.md",
+        "apps/api/src/content-calendar.ts",
+        "apps/api/src/content.ts",
+        "apps/web/app/content-calendar-helpers.ts",
+        "apps/web/app/content-calendar-panel.module.css",
         "apps/web/app/content-calendar-panel.tsx",
+        "apps/web/app/content-calendar-views.tsx",
         "apps/web/app/content-workspace.tsx",
         "docs/ACTIVE_HANDOFF.md",
         "docs/CHANGELOG.md",
@@ -7935,18 +7950,23 @@
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
         "docs/qa/content01g-evidence.json",
-        "docs/qa/integration01j-evidence.json",
+        "docs/qa/content01h-evidence.json",
+        "docs/qa/content01i-evidence.json",
         "docs/qa/verification-summary.json",
+        "packages/core/content-calendar.ts",
+        "tests/content-calendar-ui.test.ts",
+        "tests/content-calendar.test.ts",
+        "tests/integration/content-calendar.test.ts",
         "tests/ui/content-calendar.spec.ts"
       ],
-      "evidence": "docs/qa/content01g-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-content01g-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/content01g-final-ci-receipt.json"
+      "evidence": "docs/qa/content01i-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-content01i-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/content01i-final-ci-receipt.json"
     },
     "nextPublication": {
-      "taskId": "CONTENT-01G",
+      "taskId": "CONTENT-01I",
       "status": "awaiting_exact_ci",
-      "baseCommit": "c679f568b228848f8673fea4506b72f869086327",
+      "baseCommit": "b5a4f0bcfc07020b6f140e62fbc81338b48cf5e4",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7955,7 +7975,12 @@
         "REQUIREMENTS_MATRIX.md",
         "RESUME_PROMPT.txt",
         "START_HERE.md",
+        "apps/api/src/content-calendar.ts",
+        "apps/api/src/content.ts",
+        "apps/web/app/content-calendar-helpers.ts",
+        "apps/web/app/content-calendar-panel.module.css",
         "apps/web/app/content-calendar-panel.tsx",
+        "apps/web/app/content-calendar-views.tsx",
         "apps/web/app/content-workspace.tsx",
         "docs/ACTIVE_HANDOFF.md",
         "docs/CHANGELOG.md",
@@ -7968,13 +7993,18 @@
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
         "docs/qa/content01g-evidence.json",
-        "docs/qa/integration01j-evidence.json",
+        "docs/qa/content01h-evidence.json",
+        "docs/qa/content01i-evidence.json",
         "docs/qa/verification-summary.json",
+        "packages/core/content-calendar.ts",
+        "tests/content-calendar-ui.test.ts",
+        "tests/content-calendar.test.ts",
+        "tests/integration/content-calendar.test.ts",
         "tests/ui/content-calendar.spec.ts"
       ],
-      "evidence": "docs/qa/content01g-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-content01g-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/content01g-final-ci-receipt.json"
+      "evidence": "docs/qa/content01i-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-content01i-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/content01i-final-ci-receipt.json"
     }
   },
   "credentialsIncluded": false,
@@ -8104,9 +8134,9 @@
       "id": "CONTENT-01",
       "state": "ready_for_local_work",
       "title": "Content planning, calendar and approval experience",
-      "completedIncrement": "CONTENT-01A tenant calendar API and CONTENT-01B filterable month view with readiness, retries, pagination and editor navigation. Broader workflow actions remain. Calendar views and filtered publication evidence. Guarded draft and review shortcuts.",
-      "currentEvidence": "docs/qa/content01g-evidence.json",
-      "nextAction": "Match content01g-final-ci-receipt.json to the published commit and source ZIP. Fetch main and check Antigravity ownership. Preserve the calendar date, view and filters when returning from the editor without carrying stale rows or another workspace's selection."
+      "completedIncrement": "CONTENT-01A tenant calendar API and CONTENT-01B filterable month view with readiness, retries, pagination and editor navigation. Broader workflow actions remain. Calendar views and filtered publication evidence. Guarded draft and review shortcuts. Content type, inline planning, review and return context.",
+      "currentEvidence": "docs/qa/content01i-evidence.json",
+      "nextAction": "Match content01i-final-ci-receipt.json with the published commit and source ZIP. Check main and Antigravity ownership. Review pending edits in the inline planning drawer before navigation or workflow changes. Keep publication and schedule writes separate."
     },
     {
       "id": "NOTIFY-01",
@@ -8742,13 +8772,22 @@
     {
       "id": "CONTENT-01G",
       "title": "Calendar shortcuts for draft planning and approval review",
-      "state": "awaiting_exact_ci",
+      "state": "completed_published_exact_ci_verified_package_receipt_paired",
       "currentEvidence": "docs/qa/content01g-evidence.json",
       "scope": "Calendar readiness rows open the draft planning field for writers or the unchecked review acknowledgement for approvers. The editor verifies workspace, item, revision and status. Switching calendar scope cancels pending shortcut reads. Opening a shortcut does not save, approve, schedule or publish.",
-      "nextAction": "Match content01g-final-ci-receipt.json to the published commit and source ZIP. Fetch main and check Antigravity ownership. Preserve the calendar date, view and filters when returning from the editor without carrying stale rows or another workspace's selection."
+      "nextAction": "Closed by run #444 and paired receipt. Continue with CONTENT-01I."
+    },
+    {
+      "id": "CONTENT-01I",
+      "title": "Calendar planning integration and editor return context",
+      "state": "awaiting_exact_ci",
+      "currentEvidence": "docs/qa/content01i-evidence.json",
+      "scope": "Antigravity PR #35 (CONTENT-01H) adds the content type view, inline planning and review. CONTENT-01I restores the view, UTC date and filters after editing, reads fresh rows, preserves unchanged timestamps and checks workflow status on plan saves.",
+      "nextAction": "Match content01i-final-ci-receipt.json with the published commit and source ZIP. Check main and Antigravity ownership. Review pending edits in the inline planning drawer before navigation or workflow changes. Keep publication and schedule writes separate."
     }
   ],
   "lastChanges": [
+    "2026-12-17 CONTENT-01I. Antigravity PR #35 (CONTENT-01H) adds the content type view, inline planning and review. CONTENT-01I restores the view, UTC date and filters after editing, reads fresh rows, preserves unchanged timestamps and checks workflow status on plan saves.",
     "2026-12-17 CONTENT-01G. Calendar readiness rows open the draft planning field for writers or the unchecked review acknowledgement for approvers. The editor verifies workspace, item, revision and status. Switching calendar scope cancels pending shortcut reads. Opening a shortcut does not save, approve, schedule or publish.",
     "2026-12-17 INTEGRATION-01J. PR #34 adds daily, weekly, platform and campaign calendar views, format and readiness filters and separate historical evidence. Integration preserves explicit status filters, counts all matches while retaining one page of projections and verifies attempt ownership and revision.",
     "2026-12-17 ADMIN-01AA. Verified platform admins can see credit costs for strategy, content and scene jobs, whether credit billing is active, and the low balance threshold in credits mode. Each configured text provider reports which input and output rates are available without returning the rates.",
@@ -8978,10 +9017,50 @@
     "prisma/migrations/202610180002_research_insight/migration.sql": "d2a34db75ff259354558fb777a55801ca37ebfd8221c67ce65b5be59501c0b57",
     "prisma/migrations/202610310001_workspace_settings_revision/migration.sql": "138149c9a946a6580db74b53f0c04ee131fd2de6dade526cd2d31c0ae8ee36ae"
   },
-  "checkpointVerificationEvidence": "docs/qa/content01g-evidence.json",
+  "checkpointVerificationEvidence": "docs/qa/content01i-evidence.json",
   "latestStatus": {
-    "taskId": "CONTENT-01G",
+    "taskId": "CONTENT-01I",
     "status": "awaiting_exact_ci",
+    "changedPaths": [
+      "AGENTS.md",
+      "CHECKPOINT_MANIFEST.json",
+      "PROJECT_CHECKPOINT.json",
+      "PROJECT_STATUS.md",
+      "REQUIREMENTS_MATRIX.md",
+      "RESUME_PROMPT.txt",
+      "START_HERE.md",
+      "apps/api/src/content-calendar.ts",
+      "apps/api/src/content.ts",
+      "apps/web/app/content-calendar-helpers.ts",
+      "apps/web/app/content-calendar-panel.module.css",
+      "apps/web/app/content-calendar-panel.tsx",
+      "apps/web/app/content-calendar-views.tsx",
+      "apps/web/app/content-workspace.tsx",
+      "docs/ACTIVE_HANDOFF.md",
+      "docs/CHANGELOG.md",
+      "docs/CONTENT_CALENDAR.md",
+      "docs/HANDOFF.md",
+      "docs/PROJECT_STATUS.md",
+      "docs/REQUIREMENTS_MATRIX.md",
+      "docs/RESUME_CONTEXT.md",
+      "docs/SESSION_LOG.md",
+      "docs/TASK_BOARD.md",
+      "docs/VERIFICATION_REPORT.md",
+      "docs/qa/content01g-evidence.json",
+      "docs/qa/content01h-evidence.json",
+      "docs/qa/content01i-evidence.json",
+      "docs/qa/verification-summary.json",
+      "packages/core/content-calendar.ts",
+      "tests/content-calendar-ui.test.ts",
+      "tests/content-calendar.test.ts",
+      "tests/integration/content-calendar.test.ts",
+      "tests/ui/content-calendar.spec.ts"
+    ],
+    "nextAction": "Match content01i-final-ci-receipt.json with the published commit and source ZIP. Check main and Antigravity ownership. Review pending edits in the inline planning drawer before navigation or workflow changes. Keep publication and schedule writes separate."
+  },
+  "previousLatestStatus": {
+    "taskId": "CONTENT-01G",
+    "status": "completed_published_exact_ci_verified_package_receipt_paired",
     "changedPaths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -9007,49 +9086,11 @@
       "docs/qa/verification-summary.json",
       "tests/ui/content-calendar.spec.ts"
     ],
-    "nextAction": "Match content01g-final-ci-receipt.json to the published commit and source ZIP. Fetch main and check Antigravity ownership. Preserve the calendar date, view and filters when returning from the editor without carrying stale rows or another workspace's selection."
-  },
-  "previousLatestStatus": {
-    "taskId": "INTEGRATION-01J",
-    "status": "completed_published_exact_ci_verified_package_receipt_paired",
-    "changedPaths": [
-      "AGENTS.md",
-      "CHECKPOINT_MANIFEST.json",
-      "PROJECT_CHECKPOINT.json",
-      "PROJECT_STATUS.md",
-      "REQUIREMENTS_MATRIX.md",
-      "RESUME_PROMPT.txt",
-      "START_HERE.md",
-      "apps/api/src/content-calendar.ts",
-      "apps/web/app/content-calendar-helpers.ts",
-      "apps/web/app/content-calendar-panel.module.css",
-      "apps/web/app/content-calendar-panel.tsx",
-      "apps/web/app/content-calendar-views.tsx",
-      "docs/ACTIVE_HANDOFF.md",
-      "docs/CHANGELOG.md",
-      "docs/CONTENT_CALENDAR.md",
-      "docs/HANDOFF.md",
-      "docs/PROJECT_STATUS.md",
-      "docs/REQUIREMENTS_MATRIX.md",
-      "docs/RESUME_CONTEXT.md",
-      "docs/SESSION_LOG.md",
-      "docs/TASK_BOARD.md",
-      "docs/VERIFICATION_REPORT.md",
-      "docs/qa/admin01aa-evidence.json",
-      "docs/qa/content01cf-evidence.json",
-      "docs/qa/integration01j-evidence.json",
-      "docs/qa/verification-summary.json",
-      "packages/core/content-calendar.ts",
-      "tests/content-calendar-ui.test.ts",
-      "tests/content-calendar.test.ts",
-      "tests/integration/content-calendar.test.ts",
-      "tests/ui/content-calendar.spec.ts"
-    ],
-    "nextAction": "Closed by run #443 and paired receipt. Continue with CONTENT-01G."
+    "nextAction": "Closed by run #444 and paired receipt. Continue with CONTENT-01I."
   },
   "activeTask": {
-    "id": "CONTENT-01G",
-    "title": "Calendar shortcuts for draft planning and approval review",
+    "id": "CONTENT-01I",
+    "title": "Calendar planning integration and editor return context",
     "status": "awaiting_exact_ci"
   },
   "workspaceRecovery": {
@@ -9063,9 +9104,9 @@
     "evidence": "docs/qa/policy01b-evidence-source-evidence.json"
   },
   "pendingPublication": {
-    "taskId": "CONTENT-01G",
+    "taskId": "CONTENT-01I",
     "status": "awaiting_exact_ci",
-    "baseCommit": "c679f568b228848f8673fea4506b72f869086327",
+    "baseCommit": "b5a4f0bcfc07020b6f140e62fbc81338b48cf5e4",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -9074,7 +9115,12 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
+      "apps/api/src/content-calendar.ts",
+      "apps/api/src/content.ts",
+      "apps/web/app/content-calendar-helpers.ts",
+      "apps/web/app/content-calendar-panel.module.css",
       "apps/web/app/content-calendar-panel.tsx",
+      "apps/web/app/content-calendar-views.tsx",
       "apps/web/app/content-workspace.tsx",
       "docs/ACTIVE_HANDOFF.md",
       "docs/CHANGELOG.md",
@@ -9087,13 +9133,18 @@
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
       "docs/qa/content01g-evidence.json",
-      "docs/qa/integration01j-evidence.json",
+      "docs/qa/content01h-evidence.json",
+      "docs/qa/content01i-evidence.json",
       "docs/qa/verification-summary.json",
+      "packages/core/content-calendar.ts",
+      "tests/content-calendar-ui.test.ts",
+      "tests/content-calendar.test.ts",
+      "tests/integration/content-calendar.test.ts",
       "tests/ui/content-calendar.spec.ts"
     ],
-    "evidence": "docs/qa/content01g-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-content01g-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/content01g-final-ci-receipt.json"
+    "evidence": "docs/qa/content01i-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-content01i-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/content01i-final-ci-receipt.json"
   },
   "previousNotificationPublication": {
     "taskId": "NOTIFY-01M",
@@ -9613,21 +9664,21 @@
     ]
   },
   "publishedIncrement": {
-    "taskId": "INTEGRATION-01J",
-    "commit": "c679f568b228848f8673fea4506b72f869086327",
-    "tree": "d7f7564fc03ebd42cdd49d2247f1820576378e8a",
-    "runId": 50074740578,
-    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50074740578",
+    "taskId": "CONTENT-01G",
+    "commit": "b5a4f0bcfc07020b6f140e62fbc81338b48cf5e4",
+    "tree": "d87795ff5a194e0ee2aee17bd03f9edfbcf5c74e",
+    "runId": 50109980846,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50109980846",
     "status": "completed",
     "conclusion": "success",
     "allThreeJobsAndRequiredStepsPassed": true,
     "results": {
       "unit": 594,
       "http": 104,
-      "browser": 142,
+      "browser": 144,
       "recovery": 5
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration01j-final-ci-receipt.json"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/content01g-final-ci-receipt.json"
   },
   "social01Evidence": {
     "slice": "SOCIAL-01 local foundation",
@@ -9724,27 +9775,29 @@
   },
   "currentVerification": {
     "schemaVersion": 1,
-    "taskId": "CONTENT-01G",
-    "title": "Calendar shortcuts for draft planning and approval review",
+    "taskId": "CONTENT-01I",
+    "title": "Calendar planning integration and editor return context",
     "status": "awaiting_exact_ci",
     "recordedLocalDate": "2026-12-17",
-    "baseCommit": "c679f568b228848f8673fea4506b72f869086327",
-    "scope": "Calendar readiness rows open the draft planning field for writers or the unchecked review acknowledgement for approvers. The editor verifies workspace, item, revision and status. Switching calendar scope cancels pending shortcut reads. Opening a shortcut does not save, approve, schedule or publish.",
+    "baseCommit": "b5a4f0bcfc07020b6f140e62fbc81338b48cf5e4",
+    "scope": "Antigravity PR #35 (CONTENT-01H) adds the content type view, inline planning and review. CONTENT-01I restores the view, UTC date and filters after editing, reads fresh rows, preserves unchanged timestamps and checks workflow status on plan saves.",
+    "pullRequest": 35,
+    "reviewedHead": "1c03447ff56522d20865b07c552766bb5cebf43d",
     "acceptanceChecks": [
-      "Verify date changes persist and require explicit review and approval without creating publication intents.",
-      "Reject mismatched workspace and stale revisions and cancel outstanding reads after month navigation.",
-      "Check creator and client permissions and keyboard focus."
+      "Return from editor to the filtered leap-day week and refresh results.",
+      "A no-op plan save retains milliseconds and revision.",
+      "Reject stale status and revision, enforce tenant, role and schedule guards."
     ],
     "local": {
-      "unitAndPglitePassed": 14,
-      "httpPassed": 1,
-      "browserPassed": 8,
+      "unitAndPglitePassed": 16,
+      "httpPassed": 2,
+      "browserPassed": 9,
       "fixtureMigrations": 27,
       "build": "Prisma generation, API and Next.js production builds passed",
       "populatedUpgrade": "All 27 migrations and fresh PGlite restore passed.",
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0,
-      "formatting": "Prettier on three changed TypeScript files and git diff check.",
+      "formatting": "Prettier on eleven changed TypeScript files and git diff check.",
       "commands": [
         "npm run db:generate",
         "npm run build:api",
@@ -9756,22 +9809,22 @@
         "npm audit --audit-level=moderate"
       ],
       "fixture": "Windows with disposable PGlite, Redis 6391, SMTP 1026, S3Proxy and Chrome. No live service was used.",
-      "visualReview": "Chrome date field and acknowledgement focus, existing contrast, mobile and forced colors coverage.",
+      "visualReview": "Chrome weekly filter restoration, plan precision, review, mobile reflow and forced colors.",
       "limits": "Full native and Compose verification require Linux CI. Physical device review remains open."
     },
     "previousContinuity": {
-      "taskId": "INTEGRATION-01J",
-      "evidence": "docs/qa/integration01j-evidence.json",
-      "commit": "c679f568b228848f8673fea4506b72f869086327",
-      "runId": 50074740578,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50074740578",
+      "taskId": "CONTENT-01G",
+      "evidence": "docs/qa/content01g-evidence.json",
+      "commit": "b5a4f0bcfc07020b6f140e62fbc81338b48cf5e4",
+      "runId": 50109980846,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50109980846",
       "conclusion": "success",
       "requiredStepsPassed": 41,
-      "sourcePackageSha256": "aad99809424d31c847183256f0ff254bfeafa2e6c16f232f3b2dfca158cd2fac",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration01j-final-ci-receipt.json"
+      "sourcePackageSha256": "1b15a80870088e37c5e4b67b55584c79965cfebcb637be413c5afd8a51b78c68",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/content01g-final-ci-receipt.json"
     },
     "openGates": [
-      "Calendar context restoration and broader planning",
+      "Broader planning and calendar performance",
       "Large workspace scan performance, physical devices and assistive technology",
       "Live providers, production recovery, deployment and full master acceptance"
     ],
@@ -9783,7 +9836,12 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
+      "apps/api/src/content-calendar.ts",
+      "apps/api/src/content.ts",
+      "apps/web/app/content-calendar-helpers.ts",
+      "apps/web/app/content-calendar-panel.module.css",
       "apps/web/app/content-calendar-panel.tsx",
+      "apps/web/app/content-calendar-views.tsx",
       "apps/web/app/content-workspace.tsx",
       "docs/ACTIVE_HANDOFF.md",
       "docs/CHANGELOG.md",
@@ -9796,14 +9854,19 @@
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
       "docs/qa/content01g-evidence.json",
-      "docs/qa/integration01j-evidence.json",
+      "docs/qa/content01h-evidence.json",
+      "docs/qa/content01i-evidence.json",
       "docs/qa/verification-summary.json",
+      "packages/core/content-calendar.ts",
+      "tests/content-calendar-ui.test.ts",
+      "tests/content-calendar.test.ts",
+      "tests/integration/content-calendar.test.ts",
       "tests/ui/content-calendar.spec.ts"
     ],
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-content01g-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/content01g-final-ci-receipt.json",
-    "nextAction": "Match content01g-final-ci-receipt.json to the published commit and source ZIP. Fetch main and check Antigravity ownership. Preserve the calendar date, view and filters when returning from the editor without carrying stale rows or another workspace's selection.",
-    "evidence": "docs/qa/content01g-evidence.json"
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-content01i-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/content01i-final-ci-receipt.json",
+    "nextAction": "Match content01i-final-ci-receipt.json with the published commit and source ZIP. Check main and Antigravity ownership. Review pending edits in the inline planning drawer before navigation or workflow changes. Keep publication and schedule writes separate.",
+    "evidence": "docs/qa/content01i-evidence.json"
   },
   "social01PolicyReview": {
     "status": "local_verified_not_published",
@@ -23237,7 +23300,12 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
+    "apps/api/src/content-calendar.ts",
+    "apps/api/src/content.ts",
+    "apps/web/app/content-calendar-helpers.ts",
+    "apps/web/app/content-calendar-panel.module.css",
     "apps/web/app/content-calendar-panel.tsx",
+    "apps/web/app/content-calendar-views.tsx",
     "apps/web/app/content-workspace.tsx",
     "docs/ACTIVE_HANDOFF.md",
     "docs/CHANGELOG.md",
@@ -23250,8 +23318,13 @@
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
     "docs/qa/content01g-evidence.json",
-    "docs/qa/integration01j-evidence.json",
+    "docs/qa/content01h-evidence.json",
+    "docs/qa/content01i-evidence.json",
     "docs/qa/verification-summary.json",
+    "packages/core/content-calendar.ts",
+    "tests/content-calendar-ui.test.ts",
+    "tests/content-calendar.test.ts",
+    "tests/integration/content-calendar.test.ts",
     "tests/ui/content-calendar.spec.ts"
   ],
   "secondUx01bPublication": {
@@ -25113,11 +25186,11 @@
     }
   },
   "previousVerifiedTask": {
-    "id": "INTEGRATION-01J",
+    "id": "CONTENT-01G",
     "status": "completed_published_exact_ci_verified_package_receipt_paired",
-    "commit": "c679f568b228848f8673fea4506b72f869086327",
-    "evidence": "docs/qa/integration01j-evidence.json",
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration01j-final-ci-receipt.json"
+    "commit": "b5a4f0bcfc07020b6f140e62fbc81338b48cf5e4",
+    "evidence": "docs/qa/content01g-evidence.json",
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/content01g-final-ci-receipt.json"
   },
   "priorVerificationBeforeNotify01P": {
     "taskId": "NOTIFY-01O",
@@ -27928,7 +28001,7 @@
     "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-integration01c-source.zip",
     "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration01c-final-ci-receipt.json"
   },
-  "lastPublishedCommit": "c679f568b228848f8673fea4506b72f869086327",
+  "lastPublishedCommit": "b5a4f0bcfc07020b6f140e62fbc81338b48cf5e4",
   "editor01ao": {
     "implementationCommit": "422fb3c8e3cb6174215167adf743f572c8213c0a",
     "implementationRunId": 49131405740,
@@ -28125,18 +28198,18 @@
     "artifactInspectionGap": "API digests recorded. Direct Compose ZIP API returned HTTP 401. Connector provided a file reference. Artifact bytes and reports uninspected."
   },
   "verification": {
-    "taskId": "CONTENT-01G",
+    "taskId": "CONTENT-01I",
     "status": "awaiting_exact_ci",
     "local": {
-      "unitAndPglitePassed": 14,
-      "httpPassed": 1,
-      "browserPassed": 8,
+      "unitAndPglitePassed": 16,
+      "httpPassed": 2,
+      "browserPassed": 9,
       "fixtureMigrations": 27,
       "build": "Prisma generation, API and Next.js production builds passed",
       "populatedUpgrade": "All 27 migrations and fresh PGlite restore passed.",
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0,
-      "formatting": "Prettier on three changed TypeScript files and git diff check.",
+      "formatting": "Prettier on eleven changed TypeScript files and git diff check.",
       "commands": [
         "npm run db:generate",
         "npm run build:api",
@@ -28148,44 +28221,44 @@
         "npm audit --audit-level=moderate"
       ],
       "fixture": "Windows with disposable PGlite, Redis 6391, SMTP 1026, S3Proxy and Chrome. No live service was used.",
-      "visualReview": "Chrome date field and acknowledgement focus, existing contrast, mobile and forced colors coverage.",
+      "visualReview": "Chrome weekly filter restoration, plan precision, review, mobile reflow and forced colors.",
       "limits": "Full native and Compose verification require Linux CI. Physical device review remains open."
     },
-    "evidence": "docs/qa/content01g-evidence.json"
+    "evidence": "docs/qa/content01i-evidence.json"
   },
   "lastVerifiedPublication": {
-    "taskId": "INTEGRATION-01J",
-    "commit": "c679f568b228848f8673fea4506b72f869086327",
-    "tree": "d7f7564fc03ebd42cdd49d2247f1820576378e8a",
-    "runId": 50074740578,
-    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50074740578",
+    "taskId": "CONTENT-01G",
+    "commit": "b5a4f0bcfc07020b6f140e62fbc81338b48cf5e4",
+    "tree": "d87795ff5a194e0ee2aee17bd03f9edfbcf5c74e",
+    "runId": 50109980846,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50109980846",
     "status": "completed",
     "conclusion": "success",
     "allThreeJobsAndRequiredStepsPassed": true,
     "results": {
       "unit": 594,
       "http": 104,
-      "browser": 142,
+      "browser": 144,
       "recovery": 5
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration01j-final-ci-receipt.json"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/content01g-final-ci-receipt.json"
   },
   "recentPublicationClosure": {
-    "taskId": "INTEGRATION-01J",
-    "commit": "c679f568b228848f8673fea4506b72f869086327",
-    "tree": "d7f7564fc03ebd42cdd49d2247f1820576378e8a",
-    "runId": 50074740578,
-    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50074740578",
+    "taskId": "CONTENT-01G",
+    "commit": "b5a4f0bcfc07020b6f140e62fbc81338b48cf5e4",
+    "tree": "d87795ff5a194e0ee2aee17bd03f9edfbcf5c74e",
+    "runId": 50109980846,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50109980846",
     "status": "completed",
     "conclusion": "success",
     "allThreeJobsAndRequiredStepsPassed": true,
     "results": {
       "unit": 594,
       "http": 104,
-      "browser": 142,
+      "browser": 144,
       "recovery": 5
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration01j-final-ci-receipt.json"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/content01g-final-ci-receipt.json"
   },
   "beforeIntegration01F_publishedIncrement": {
     "taskId": "UX-01C",
@@ -32659,5 +32732,103 @@
     },
     "sourcePackageSha256": "aad99809424d31c847183256f0ff254bfeafa2e6c16f232f3b2dfca158cd2fac",
     "evidence": "docs/qa/integration01j-evidence.json"
+  },
+  "beforeContent01G_currentVerification": {
+    "schemaVersion": 1,
+    "taskId": "CONTENT-01G",
+    "title": "Calendar shortcuts for draft planning and approval review",
+    "status": "completed_published_exact_ci_verified_package_receipt_paired",
+    "recordedLocalDate": "2026-12-17",
+    "baseCommit": "c679f568b228848f8673fea4506b72f869086327",
+    "scope": "Calendar readiness rows open the draft planning field for writers or the unchecked review acknowledgement for approvers. The editor verifies workspace, item, revision and status. Switching calendar scope cancels pending shortcut reads. Opening a shortcut does not save, approve, schedule or publish.",
+    "acceptanceChecks": [
+      "Verify date changes persist and require explicit review and approval without creating publication intents.",
+      "Reject mismatched workspace and stale revisions and cancel outstanding reads after month navigation.",
+      "Check creator and client permissions and keyboard focus."
+    ],
+    "local": {
+      "unitAndPglitePassed": 14,
+      "httpPassed": 1,
+      "browserPassed": 8,
+      "fixtureMigrations": 27,
+      "build": "Prisma generation, API and Next.js production builds passed",
+      "populatedUpgrade": "All 27 migrations and fresh PGlite restore passed.",
+      "productionAuditVulnerabilities": 0,
+      "fullAuditVulnerabilities": 0,
+      "formatting": "Prettier on three changed TypeScript files and git diff check.",
+      "commands": [
+        "npm run db:generate",
+        "npm run build:api",
+        "npm run build:web",
+        "node --import tsx --test --test-concurrency=1 tests/content-calendar.test.ts tests/content-calendar-ui.test.ts",
+        "node scripts/verify-local.mjs --production-web --redis-port=6392 --smtp-port=1026 --skip-recovery --http-spec=content-calendar.test.ts --ui-spec=content-calendar.spec.ts (TEST_REDIS_BINARY via isolated Redis 7.4.12 launcher)",
+        "npm run verify:upgrade",
+        "npm audit --omit=dev --audit-level=moderate",
+        "npm audit --audit-level=moderate"
+      ],
+      "fixture": "Windows with disposable PGlite, Redis 6391, SMTP 1026, S3Proxy and Chrome. No live service was used.",
+      "visualReview": "Chrome date field and acknowledgement focus, existing contrast, mobile and forced colors coverage.",
+      "limits": "Full native and Compose verification require Linux CI. Physical device review remains open."
+    },
+    "previousContinuity": {
+      "taskId": "INTEGRATION-01J",
+      "evidence": "docs/qa/integration01j-evidence.json",
+      "commit": "c679f568b228848f8673fea4506b72f869086327",
+      "runId": 50074740578,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50074740578",
+      "conclusion": "success",
+      "requiredStepsPassed": 41,
+      "sourcePackageSha256": "aad99809424d31c847183256f0ff254bfeafa2e6c16f232f3b2dfca158cd2fac",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration01j-final-ci-receipt.json"
+    },
+    "openGates": [
+      "Calendar context restoration and broader planning",
+      "Large workspace scan performance, physical devices and assistive technology",
+      "Live providers, production recovery, deployment and full master acceptance"
+    ],
+    "changedPaths": [
+      "AGENTS.md",
+      "CHECKPOINT_MANIFEST.json",
+      "PROJECT_CHECKPOINT.json",
+      "PROJECT_STATUS.md",
+      "REQUIREMENTS_MATRIX.md",
+      "RESUME_PROMPT.txt",
+      "START_HERE.md",
+      "apps/web/app/content-calendar-panel.tsx",
+      "apps/web/app/content-workspace.tsx",
+      "docs/ACTIVE_HANDOFF.md",
+      "docs/CHANGELOG.md",
+      "docs/CONTENT_CALENDAR.md",
+      "docs/HANDOFF.md",
+      "docs/PROJECT_STATUS.md",
+      "docs/REQUIREMENTS_MATRIX.md",
+      "docs/RESUME_CONTEXT.md",
+      "docs/SESSION_LOG.md",
+      "docs/TASK_BOARD.md",
+      "docs/VERIFICATION_REPORT.md",
+      "docs/qa/content01g-evidence.json",
+      "docs/qa/integration01j-evidence.json",
+      "docs/qa/verification-summary.json",
+      "tests/ui/content-calendar.spec.ts"
+    ],
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-content01g-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/content01g-final-ci-receipt.json",
+    "nextAction": "Closed by run #444 and paired receipt. Continue with CONTENT-01I.",
+    "finalCommit": "b5a4f0bcfc07020b6f140e62fbc81338b48cf5e4",
+    "finalCi": {
+      "runId": 50109980846,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50109980846",
+      "conclusion": "success",
+      "requiredStepsPassed": 41,
+      "jobsPassed": 3,
+      "testsPassed": {
+        "unit": 594,
+        "http": 104,
+        "browser": 144,
+        "recovery": 5
+      }
+    },
+    "sourcePackageSha256": "1b15a80870088e37c5e4b67b55584c79965cfebcb637be413c5afd8a51b78c68",
+    "evidence": "docs/qa/content01g-evidence.json"
   }
 }

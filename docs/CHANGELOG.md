@@ -1,3 +1,15 @@
+## CONTENT-01I - 2026-12-17
+
+Antigravity PR #35 (CONTENT-01H) adds the content type view, inline planning and review. CONTENT-01I restores the view, UTC date and filters after editing, reads fresh rows, preserves unchanged timestamps and checks workflow status on plan saves.
+
+Prisma generation, production API and web builds, 16 calendar tests, two HTTP scenarios, nine browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/CONTENT_CALENDAR.md and docs/qa/content01i-evidence.json.
+
+Match content01i-final-ci-receipt.json with the published commit and source ZIP. Check main and Antigravity ownership. Review pending edits in the inline planning drawer before navigation or workflow changes. Keep publication and schedule writes separate.
+
+Preserve Antigravity worktrees, applied migrations, private media, real services and credentials. CI uses disposable fixtures only. Live providers, device review, deployment and full acceptance remain open.
+
+CONTENT-01G closed at [b5a4f0b, run #444](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50109980846). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
+
 ## CONTENT-01G - 2026-12-17
 
 Calendar readiness rows open the draft planning field for writers or the unchecked review acknowledgement for approvers. The editor verifies workspace, item, revision and status. Switching calendar scope cancels pending shortcut reads. Opening a shortcut does not save, approve, schedule or publish.

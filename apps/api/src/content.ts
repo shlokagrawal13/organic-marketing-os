@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  Patch,
   Post,
   Put,
   Param,
@@ -36,7 +37,10 @@ import {
   validateClaimReviewSubmission,
 } from "./claim-reviews";
 import { createContentReadyNotification } from "./notification-events";
-import { queryWorkspaceContentCalendar } from "./content-calendar";
+import {
+  queryWorkspaceContentCalendar,
+  updateContentCalendarPlan,
+} from "./content-calendar";
 const change = z.object({ revision: z.number().int().positive() }).strict();
 @Controller("workspaces/:organizationId/content")
 @UseGuards(TenantGuard)
@@ -324,6 +328,19 @@ export class ContentController {
       });
       return row;
     });
+  }
+  @Patch(":id/plan") @Roles(...writerRoles) async updatePlan(
+    @Req() req: AuthedRequest,
+    @Param("id") id: string,
+    @Body() body: unknown,
+  ) {
+    return updateContentCalendarPlan(
+      this.db,
+      req.organizationId,
+      req.userId,
+      id,
+      body,
+    );
   }
   @Post(":id/review") @Roles(...writerRoles) async review(
     @Req() req: AuthedRequest,
