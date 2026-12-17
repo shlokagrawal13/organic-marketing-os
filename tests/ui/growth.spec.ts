@@ -130,6 +130,23 @@ test("GROWTH-01B: creates Duration 30s vs 45s and Format experiments, transition
   await expect(page.getByText("Playwright synthetic check")).toBeVisible();
   await expect(page.getByText("37.50% (45/120)")).toBeVisible();
 
+  // GROWTH-01D: inspect Comparison dashboard with partial/manual data -> No winner declared
+  await page
+    .getByRole("tab", { name: "Comparison dashboard", exact: true })
+    .click();
+  await expect(
+    page.getByRole("heading", {
+      name: "No statistical winner declared",
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Incomplete variant coverage", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("img", { name: /30s Cut \(Control\): 37\.50% \(n=120\)/ }),
+  ).toBeVisible();
+
   // Mobile 320px viewport reflow check
   await page.setViewportSize({ width: 320, height: 720 });
   const noHorizontalOverflow = await page.evaluate(

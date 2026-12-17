@@ -38,8 +38,10 @@ import {
   GROWTH_READ_ROLES,
   GROWTH_WRITER_ROLES,
   canTransitionExperimentStatus,
+  computeGrowthComparison,
   evaluateObservationDataQuality,
   findForbiddenGrowthFields,
+  growthComparisonQuerySchema,
   growthListQuerySchema,
   growthObservationsListQuerySchema,
   parseGrowthExperimentInput,
@@ -1041,6 +1043,93 @@ export class GrowthService {
       "observation-create",
     );
   }
+
+  async getComparison(
+    organizationId: string,
+    rawExperimentId: string,
+    rawQuery: unknown,
+  ) {
+    const experimentId = parse(idSchema, rawExperimentId);
+    const query = parse(growthComparisonQuerySchema, rawQuery ?? {});
+
+    const experiment = await this.db.growthExperiment.findFirst({
+      where: { id: experimentId, organizationId },
+      include: {
+        variants: {
+          orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+          select: {
+            id: true,
+            key: true,
+            label: true,
+            isControl: true,
+            sortOrder: true,
+          },
+        },
+      },
+    });
+    if (!experiment) {
+      throw new NotFoundException("Growth experiment not found.");
+    }
+
+    const secondaryMetrics = Array.isArray(experiment.secondaryMetrics)
+      ? (experiment.secondaryMetrics as string[])
+      : [];
+    const targetMetric = query.metricKey ?? experiment.primaryMetric;
+    if (
+      targetMetric !== experiment.primaryMetric &&
+      !secondaryMetrics.includes(targetMetric)
+    ) {
+      throw new BadRequestException(
+        `Metric "${targetMetric}" is not configured on this experiment.`,
+      );
+    }
+
+    const observations = await this.db.growthObservation.findMany({
+      where: {
+        organizationId,
+        experimentId,
+        metricKey: targetMetric,
+      },
+      select: {
+        variantId: true,
+        metricKey: true,
+        provenance: true,
+        verified: true,
+        numerator: true,
+        denominator: true,
+        value: true,
+        sampleSize: true,
+        windowStart: true,
+        windowEnd: true,
+        isPartial: true,
+      },
+    });
+
+    const comparison = computeGrowthComparison(
+      {
+        id: experiment.id,
+        primaryMetric: experiment.primaryMetric,
+        metricKind: experiment.metricKind,
+        secondaryMetrics,
+        windowStart: experiment.windowStart,
+        windowEnd: experiment.windowEnd,
+        minimumSamplePerVariant: experiment.minimumSamplePerVariant,
+        confidenceLevel: experiment.confidenceLevel,
+        minimumLiftAbsolute: experiment.minimumLiftAbsolute,
+        variants: experiment.variants,
+      },
+      observations,
+      targetMetric,
+    );
+
+    return this.assertSafeOutput(
+      {
+        comparison,
+        externalAnalyticsNotice: EXTERNAL_GROWTH_METRICS_UNAVAILABLE_NOTICE,
+      },
+      "comparison",
+    );
+  }
 }
 
 @Controller("workspaces/:organizationId/growth")
@@ -1110,6 +1199,15 @@ export class GrowthController {
     @Body() body: unknown,
   ) {
     return this.service.recordObservation(req, id, body);
+  }
+
+  @Get("experiments/:id/comparison")
+  getComparison(
+    @Req() req: AuthedRequest,
+    @Param("id") id: string,
+    @Query() query: Record<string, unknown>,
+  ) {
+    return this.service.getComparison(req.organizationId, id, query);
   }
 }
 

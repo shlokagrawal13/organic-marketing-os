@@ -12,6 +12,7 @@ import { FlaskConical, Plus, RefreshCw, ShieldAlert } from "lucide-react";
 import { api } from "./api-client";
 import styles from "./growth-workspace.module.css";
 import GrowthObservationsPanel from "./growth-observations";
+import GrowthComparisonPanel from "./growth-comparison";
 import {
   DEFAULT_GROWTH_TAKE,
   EXTERNAL_GROWTH_METRICS_UNAVAILABLE_NOTICE,
@@ -79,7 +80,9 @@ export default function GrowthWorkspace({
     initialExperimentId ?? null,
   );
   const [mode, setMode] = useState<"VIEW_OR_EDIT" | "CREATE">("VIEW_OR_EDIT");
-  const [detailTab, setDetailTab] = useState<"SETUP" | "OBSERVATIONS">("SETUP");
+  const [detailTab, setDetailTab] = useState<
+    "SETUP" | "OBSERVATIONS" | "COMPARISON"
+  >("SETUP");
   const [selectedExperiment, setSelectedExperiment] =
     useState<GrowthExperimentView | null>(null);
   const [history, setHistory] = useState<GrowthAuditEntry[]>([]);
@@ -842,6 +845,17 @@ export default function GrowthWorkspace({
                     Results &amp; evidence (
                     {selectedExperiment.observationCount})
                   </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={detailTab === "COMPARISON"}
+                    className={`${styles.tabButton} ${
+                      detailTab === "COMPARISON" ? styles.tabButtonActive : ""
+                    }`}
+                    onClick={() => setDetailTab("COMPARISON")}
+                  >
+                    Comparison dashboard
+                  </button>
                 </div>
               )}
 
@@ -856,6 +870,13 @@ export default function GrowthWorkspace({
                     await loadExperiments();
                     await loadExperimentDetail(selectedExperiment.id);
                   }}
+                />
+              ) : mode === "VIEW_OR_EDIT" &&
+                selectedExperiment &&
+                detailTab === "COMPARISON" ? (
+                <GrowthComparisonPanel
+                  base={base}
+                  experiment={selectedExperiment}
                 />
               ) : (
                 <>

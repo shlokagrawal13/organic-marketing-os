@@ -353,4 +353,45 @@ test("GROWTH-01A: growth HTTP API enforces tenant isolation, roles, lifecycle tr
   assert.equal(obsList.body.summary.verifiedInternalCount, 1);
   assert.equal(obsList.body.summary.missingPrimaryVariants.length, 1);
   assert.deepEqual(findForbiddenGrowthFields(obsList.body), []);
+
+  // GROWTH-01D: comparison endpoint refuses winner with missing variant, then awards verified significant winner
+  const partialComp = await analyst.call(`${expPath}/comparison`);
+  assert.equal(partialComp.status, 200);
+  assert.equal(
+    partialComp.body.comparison.conclusionStatus,
+    "MISSING_VARIANT_DATA",
+  );
+  assert.equal(partialComp.body.comparison.winnerVariantId, null);
+
+  const challengerObs = await analyst.call(`${expPath}/observations`, "POST", {
+    variantId: challengerVariantId,
+    metricKey: "hookHoldRate",
+    provenance: "VERIFIED_INTERNAL",
+    numerator: 75,
+    denominator: 100,
+    windowStart: "2026-12-01T00:00:00.000Z",
+    windowEnd: "2026-12-15T00:00:00.000Z",
+    observedAt: "2026-12-14T00:00:00.000Z",
+    sourceLabel: "Verified challenger complete window",
+    sourceRef: `content:${alphaContent.id}`,
+  });
+  assert.equal(challengerObs.status, 201);
+
+  const supportedComp = await owner.call(`${expPath}/comparison`);
+  assert.equal(supportedComp.status, 200);
+  assert.equal(
+    supportedComp.body.comparison.conclusionStatus,
+    "STATISTICALLY_SUPPORTED",
+  );
+  assert.equal(
+    supportedComp.body.comparison.winnerVariantId,
+    challengerVariantId,
+  );
+  assert.equal((await client.call(`${expPath}/comparison`)).status, 403);
+  assert.equal((await outsider.call(`${expPath}/comparison`)).status, 404);
+  assert.equal(
+    (await owner.call(`${expPath}/comparison?metricKey=unknownMetric`)).status,
+    400,
+  );
+  assert.deepEqual(findForbiddenGrowthFields(supportedComp.body), []);
 });

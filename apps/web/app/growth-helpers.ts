@@ -17,6 +17,9 @@ import {
   type GrowthExperimentType,
   type GrowthMetricKind,
   type GrowthObservationProvenance,
+  type GrowthComparisonConclusionStatus,
+  type GrowthComparisonVariantSummary,
+  type GrowthComparisonReport,
 } from "../../../packages/core/growth";
 
 export {
@@ -36,6 +39,9 @@ export type {
   GrowthExperimentType,
   GrowthMetricKind,
   GrowthObservationProvenance,
+  GrowthComparisonConclusionStatus,
+  GrowthComparisonVariantSummary,
+  GrowthComparisonReport,
 };
 
 export type GrowthVariantView = {
@@ -720,4 +726,97 @@ export function buildObservationPayloadFromDraft(
     isPartial: draft.isPartial,
     notes: draft.notes.trim(),
   };
+}
+
+export type GrowthComparisonApiResponse = {
+  comparison: GrowthComparisonReport;
+  externalAnalyticsNotice: string;
+};
+
+export function formatComparisonConclusionLabel(
+  status: GrowthComparisonConclusionStatus,
+): string {
+  switch (status) {
+    case "NO_OBSERVATIONS":
+      return "No observations yet";
+    case "MISSING_VARIANT_DATA":
+      return "Incomplete variant coverage";
+    case "ZERO_SAMPLE":
+      return "Zero sample size";
+    case "UNVERIFIED_PROVENANCE":
+      return "Manual / unverified provenance only";
+    case "PARTIAL_OR_INCOMPLETE":
+      return "Partial or incomplete window";
+    case "ZERO_BASELINE":
+      return "Zero baseline";
+    case "METHODOLOGY_REQUIRES_DISTRIBUTION":
+      return "Descriptive comparison only";
+    case "INSUFFICIENT_SAMPLE":
+      return "Insufficient sample size";
+    case "INCONCLUSIVE":
+      return "Inconclusive";
+    case "BELOW_PRACTICAL_LIFT":
+      return "Below minimum practical lift";
+    case "STATISTICALLY_SUPPORTED":
+      return "Statistically supported winner";
+  }
+}
+
+export function formatComparisonMetricValue(
+  value: number | null,
+  metricKind: GrowthMetricKind,
+): string {
+  if (value === null || !Number.isFinite(value)) return "Unavailable";
+  if (metricKind === "RATIO") return `${(value * 100).toFixed(2)}%`;
+  return Number(value).toFixed(2);
+}
+
+export function formatComparisonDelta(
+  variant: Pick<
+    GrowthComparisonVariantSummary,
+    | "isControl"
+    | "baselineState"
+    | "absoluteDelta"
+    | "percentDelta"
+    | "observedValue"
+  >,
+  metricKind: GrowthMetricKind,
+): string {
+  if (variant.isControl) return "Baseline (Control)";
+  if (variant.observedValue === null || variant.baselineState === "MISSING") {
+    return "Missing comparison baseline";
+  }
+  const abs = variant.absoluteDelta;
+  if (abs === null) return "Unavailable";
+  const sign = abs > 0 ? "+" : "";
+  const absLabel =
+    metricKind === "RATIO"
+      ? `${sign}${(abs * 100).toFixed(2)} pp`
+      : `${sign}${abs.toFixed(2)}`;
+
+  if (variant.baselineState === "ZERO_BASELINE") {
+    return `${absLabel} (Zero baseline)`;
+  }
+  if (variant.percentDelta === null) return absLabel;
+  const pctSign = variant.percentDelta > 0 ? "+" : "";
+  return `${absLabel} (${pctSign}${variant.percentDelta.toFixed(2)}%)`;
+}
+
+export function computeChartBarPercent(
+  value: number | null,
+  maxPositiveValue: number,
+): number {
+  if (
+    value === null ||
+    !Number.isFinite(value) ||
+    !Number.isFinite(maxPositiveValue) ||
+    maxPositiveValue <= 0 ||
+    value <= 0
+  ) {
+    return 0;
+  }
+  return Math.min(
+    100,
+    Math.max(4, Math.round((value / maxPositiveValue) * 100)),
+  );
 }

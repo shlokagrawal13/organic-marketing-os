@@ -10,6 +10,7 @@ import {
   GROWTH_EXPERIMENT_TYPES,
   GROWTH_EXPERIMENT_TYPE_METADATA,
   canTransitionExperimentStatus,
+  computeGrowthComparison,
   evaluateObservationDataQuality,
   findForbiddenGrowthFields,
   parseGrowthExperimentInput,
@@ -970,6 +971,257 @@ describe("GROWTH-01A Experiment Foundation - Unit & PGlite DB Contracts", () => 
       );
       assert.equal(qZero.zeroSample, true);
       assert.equal(qZero.qualityStatus, "INSUFFICIENT_OR_PARTIAL");
+    });
+
+    test("GROWTH-01D computes comparisons strictly without inventing winners on zero baselines, partial windows, manual provenance, or low samples", async () => {
+      const baseExp = {
+        id: randomUUID(),
+        primaryMetric: "hookHoldRate",
+        metricKind: "RATIO" as const,
+        secondaryMetrics: ["saveCount"],
+        windowStart: "2026-12-01T00:00:00.000Z",
+        windowEnd: "2026-12-15T00:00:00.000Z",
+        minimumSamplePerVariant: 100,
+        confidenceLevel: 0.95,
+        minimumLiftAbsolute: 0.05,
+        variants: [
+          {
+            id: "v-ctrl",
+            key: "ctrl",
+            label: "Control A",
+            isControl: true,
+            sortOrder: 0,
+          },
+          {
+            id: "v-chall",
+            key: "chall",
+            label: "Challenger B",
+            isControl: false,
+            sortOrder: 1,
+          },
+        ],
+      };
+
+      const fullWindow = {
+        windowStart: baseExp.windowStart,
+        windowEnd: baseExp.windowEnd,
+        isPartial: false,
+      };
+
+      // 1. Zero baseline -> ZERO_BASELINE, percentDelta: null, winnerVariantId: null
+      const zeroBaseline = computeGrowthComparison(baseExp, [
+        {
+          variantId: "v-ctrl",
+          metricKey: "hookHoldRate",
+          provenance: "VERIFIED_INTERNAL",
+          verified: true,
+          numerator: 0,
+          denominator: 150,
+          value: 0,
+          sampleSize: 150,
+          ...fullWindow,
+        },
+        {
+          variantId: "v-chall",
+          metricKey: "hookHoldRate",
+          provenance: "VERIFIED_INTERNAL",
+          verified: true,
+          numerator: 30,
+          denominator: 150,
+          value: 0.2,
+          sampleSize: 150,
+          ...fullWindow,
+        },
+      ]);
+      assert.equal(zeroBaseline.conclusionStatus, "ZERO_BASELINE");
+      assert.equal(zeroBaseline.winnerVariantId, null);
+      assert.equal(zeroBaseline.variants[1].percentDelta, null);
+      assert.equal(zeroBaseline.variants[1].baselineState, "ZERO_BASELINE");
+
+      // 2. Manual provenance mixed in -> UNVERIFIED_PROVENANCE, no statistical winner
+      const manualOnly = computeGrowthComparison(baseExp, [
+        {
+          variantId: "v-ctrl",
+          metricKey: "hookHoldRate",
+          provenance: "MANUAL",
+          verified: false,
+          numerator: 30,
+          denominator: 200,
+          value: 0.15,
+          sampleSize: 200,
+          ...fullWindow,
+        },
+        {
+          variantId: "v-chall",
+          metricKey: "hookHoldRate",
+          provenance: "VERIFIED_INTERNAL",
+          verified: true,
+          numerator: 120,
+          denominator: 200,
+          value: 0.6,
+          sampleSize: 200,
+          ...fullWindow,
+        },
+      ]);
+      assert.equal(manualOnly.conclusionStatus, "UNVERIFIED_PROVENANCE");
+      assert.equal(manualOnly.winnerVariantId, null);
+
+      // 3. Partial reporting window -> PARTIAL_OR_INCOMPLETE, no winner
+      const partialRes = computeGrowthComparison(baseExp, [
+        {
+          variantId: "v-ctrl",
+          metricKey: "hookHoldRate",
+          provenance: "VERIFIED_INTERNAL",
+          verified: true,
+          numerator: 40,
+          denominator: 200,
+          value: 0.2,
+          sampleSize: 200,
+          windowStart: "2026-12-01T00:00:00.000Z",
+          windowEnd: "2026-12-04T00:00:00.000Z",
+          isPartial: false,
+        },
+        {
+          variantId: "v-chall",
+          metricKey: "hookHoldRate",
+          provenance: "VERIFIED_INTERNAL",
+          verified: true,
+          numerator: 90,
+          denominator: 200,
+          value: 0.45,
+          sampleSize: 200,
+          ...fullWindow,
+        },
+      ]);
+      assert.equal(partialRes.conclusionStatus, "PARTIAL_OR_INCOMPLETE");
+      assert.equal(partialRes.winnerVariantId, null);
+
+      // 4. Insufficient sample -> INSUFFICIENT_SAMPLE, no winner
+      const lowSample = computeGrowthComparison(baseExp, [
+        {
+          variantId: "v-ctrl",
+          metricKey: "hookHoldRate",
+          provenance: "VERIFIED_INTERNAL",
+          verified: true,
+          numerator: 10,
+          denominator: 40,
+          value: 0.25,
+          sampleSize: 40,
+          ...fullWindow,
+        },
+        {
+          variantId: "v-chall",
+          metricKey: "hookHoldRate",
+          provenance: "VERIFIED_INTERNAL",
+          verified: true,
+          numerator: 30,
+          denominator: 40,
+          value: 0.75,
+          sampleSize: 40,
+          ...fullWindow,
+        },
+      ]);
+      assert.equal(lowSample.conclusionStatus, "INSUFFICIENT_SAMPLE");
+      assert.equal(lowSample.winnerVariantId, null);
+
+      // 5. Statistically inconclusive verified -> INCONCLUSIVE, no winner
+      const inconclusive = computeGrowthComparison(baseExp, [
+        {
+          variantId: "v-ctrl",
+          metricKey: "hookHoldRate",
+          provenance: "VERIFIED_INTERNAL",
+          verified: true,
+          numerator: 80,
+          denominator: 200,
+          value: 0.4,
+          sampleSize: 200,
+          ...fullWindow,
+        },
+        {
+          variantId: "v-chall",
+          metricKey: "hookHoldRate",
+          provenance: "VERIFIED_INTERNAL",
+          verified: true,
+          numerator: 84,
+          denominator: 200,
+          value: 0.42,
+          sampleSize: 200,
+          ...fullWindow,
+        },
+      ]);
+      assert.equal(inconclusive.conclusionStatus, "INCONCLUSIVE");
+      assert.equal(inconclusive.winnerVariantId, null);
+
+      // 6. COUNT secondary metric -> METHODOLOGY_REQUIRES_DISTRIBUTION
+      const countRes = computeGrowthComparison(
+        baseExp,
+        [
+          {
+            variantId: "v-ctrl",
+            metricKey: "saveCount",
+            provenance: "VERIFIED_INTERNAL",
+            verified: true,
+            numerator: null,
+            denominator: null,
+            value: 50,
+            sampleSize: 150,
+            ...fullWindow,
+          },
+          {
+            variantId: "v-chall",
+            metricKey: "saveCount",
+            provenance: "VERIFIED_INTERNAL",
+            verified: true,
+            numerator: null,
+            denominator: null,
+            value: 90,
+            sampleSize: 150,
+            ...fullWindow,
+          },
+        ],
+        "saveCount",
+      );
+      assert.equal(
+        countRes.conclusionStatus,
+        "METHODOLOGY_REQUIRES_DISTRIBUTION",
+      );
+      assert.equal(countRes.winnerVariantId, null);
+
+      // 7. Complete verified sufficient significant RATIO lift -> STATISTICALLY_SUPPORTED
+      const supported = computeGrowthComparison(baseExp, [
+        {
+          variantId: "v-ctrl",
+          metricKey: "hookHoldRate",
+          provenance: "VERIFIED_INTERNAL",
+          verified: true,
+          numerator: 60,
+          denominator: 200,
+          value: 0.3,
+          sampleSize: 200,
+          ...fullWindow,
+        },
+        {
+          variantId: "v-chall",
+          metricKey: "hookHoldRate",
+          provenance: "VERIFIED_INTERNAL",
+          verified: true,
+          numerator: 110,
+          denominator: 200,
+          value: 0.55,
+          sampleSize: 200,
+          ...fullWindow,
+        },
+      ]);
+      assert.equal(supported.conclusionStatus, "STATISTICALLY_SUPPORTED");
+      assert.equal(supported.winnerVariantId, "v-chall");
+      assert.ok(
+        supported.variants[1].pValue !== null &&
+          supported.variants[1].pValue < 0.01,
+      );
+      assert.ok(
+        supported.variants[1].ciLow !== null &&
+          supported.variants[1].ciHigh !== null,
+      );
     });
   });
 });

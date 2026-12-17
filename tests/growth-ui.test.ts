@@ -11,8 +11,12 @@ import {
   canEditGrowth,
   canReadGrowth,
   canRecordGrowthObservations,
+  computeChartBarPercent,
   createInitialExperimentDraft,
   createInitialObservationDraft,
+  formatComparisonConclusionLabel,
+  formatComparisonDelta,
+  formatComparisonMetricValue,
   formatObservationProvenanceLabel,
   formatObservationValue,
   getLifecycleActions,
@@ -191,5 +195,29 @@ describe("GROWTH-01B UI Helpers - Presets, Permissions, and Validation", () => {
       }),
       "?provenance=VERIFIED_INTERNAL&take=10",
     );
+  });
+
+  test("GROWTH-01D comparison formatting helpers handle zero baselines, missing data, and bar scaling cleanly", () => {
+    assert.equal(
+      formatComparisonConclusionLabel("ZERO_BASELINE"),
+      "Zero baseline",
+    );
+    assert.equal(formatComparisonMetricValue(null, "RATIO"), "Unavailable");
+    assert.equal(formatComparisonMetricValue(0.325, "RATIO"), "32.50%");
+    assert.equal(
+      formatComparisonDelta(
+        {
+          isControl: false,
+          baselineState: "ZERO_BASELINE",
+          absoluteDelta: 0.2,
+          percentDelta: null,
+          observedValue: 0.2,
+        },
+        "RATIO",
+      ),
+      "+20.00 pp (Zero baseline)",
+    );
+    assert.equal(computeChartBarPercent(null, 0.5), 0);
+    assert.equal(computeChartBarPercent(0.25, 0.5), 50);
   });
 });

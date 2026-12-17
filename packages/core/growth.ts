@@ -867,3 +867,616 @@ export function evaluateObservationDataQuality(
     notes,
   };
 }
+
+export const growthComparisonQuerySchema = z
+  .object({
+    metricKey: safeMetricNameSchema.optional(),
+  })
+  .strict();
+
+export type GrowthComparisonConclusionStatus =
+  | "NO_OBSERVATIONS"
+  | "MISSING_VARIANT_DATA"
+  | "ZERO_SAMPLE"
+  | "UNVERIFIED_PROVENANCE"
+  | "PARTIAL_OR_INCOMPLETE"
+  | "ZERO_BASELINE"
+  | "METHODOLOGY_REQUIRES_DISTRIBUTION"
+  | "INSUFFICIENT_SAMPLE"
+  | "INCONCLUSIVE"
+  | "BELOW_PRACTICAL_LIFT"
+  | "STATISTICALLY_SUPPORTED";
+
+export type GrowthComparisonVariantSummary = {
+  variantId: string;
+  key: string;
+  label: string;
+  isControl: boolean;
+  observationCount: number;
+  verifiedCount: number;
+  manualCount: number;
+  partialCount: number;
+  provenanceMix: "NONE" | "VERIFIED_INTERNAL" | "MANUAL" | "MIXED";
+  coverageStatus: "MISSING" | "PARTIAL" | "COMPLETE";
+  coveredWindowRatio: number;
+  sampleSize: number;
+  numeratorTotal: number | null;
+  denominatorTotal: number | null;
+  observedValue: number | null;
+  ciLow: number | null;
+  ciHigh: number | null;
+  baselineState: "MISSING" | "ZERO_BASELINE" | "ACTIVE";
+  absoluteDelta: number | null;
+  percentDelta: number | null;
+  zScore: number | null;
+  pValue: number | null;
+  meetsMinimumSample: boolean;
+  statisticallySignificantVsControl: boolean;
+};
+
+export type GrowthComparisonReport = {
+  experimentId: string;
+  metricKey: string;
+  effectiveMetricKind: GrowthMetricKind;
+  confidenceLevel: number;
+  minimumSamplePerVariant: number;
+  requiredSamplePerVariant: number;
+  minimumLiftAbsolute: number;
+  winnerVariantId: string | null;
+  winnerVariantLabel: string | null;
+  conclusionStatus: GrowthComparisonConclusionStatus;
+  conclusionReason: string;
+  methodology: string;
+  limitations: string[];
+  hasActualObservations: boolean;
+  variants: GrowthComparisonVariantSummary[];
+};
+
+function roundTo(value: number, decimals: number): number {
+  const factor = 10 ** decimals;
+  return Math.round(value * factor) / factor;
+}
+
+/** Standard normal CDF using Abramowitz & Stegun 7.1.26 approximation. */
+export function standardNormalCdf(x: number): number {
+  if (!Number.isFinite(x)) return x > 0 ? 1 : 0;
+  const sign = x < 0 ? -1 : 1;
+  const absX = Math.abs(x) / Math.SQRT2;
+  const t = 1 / (1 + 0.3275911 * absX);
+  const erf =
+    1 -
+    ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) *
+      t +
+      0.254829592) *
+      t *
+      Math.exp(-absX * absX);
+  return 0.5 * (1 + sign * erf);
+}
+
+function zCriticalForConfidence(confidenceLevel: number): number {
+  if (confidenceLevel >= 0.99) return 2.575829;
+  if (confidenceLevel >= 0.95) return 1.959964;
+  return 1.644854;
+}
+
+function wilsonScoreInterval(
+  successes: number,
+  trials: number,
+  z: number,
+): { low: number; high: number } | null {
+  if (trials <= 0 || successes < 0 || successes > trials) return null;
+  const p = successes / trials;
+  const z2 = z * z;
+  const denom = 1 + z2 / trials;
+  const center = (p + z2 / (2 * trials)) / denom;
+  const margin =
+    (z * Math.sqrt((p * (1 - p)) / trials + z2 / (4 * trials * trials))) /
+    denom;
+  return {
+    low: roundTo(Math.max(0, center - margin), 6),
+    high: roundTo(Math.min(1, center + margin), 6),
+  };
+}
+
+function mergedIntervalRatio(
+  intervals: Array<{ start: number; end: number }>,
+  expStart: number,
+  expEnd: number,
+): number {
+  const totalSpan = expEnd - expStart;
+  if (totalSpan <= 0 || intervals.length === 0) return 0;
+  const clipped = intervals
+    .map((i) => ({
+      start: Math.max(expStart, i.start),
+      end: Math.min(expEnd, i.end),
+    }))
+    .filter((i) => i.end > i.start)
+    .sort((a, b) => a.start - b.start);
+  if (clipped.length === 0) return 0;
+
+  let covered = 0;
+  let curStart = clipped[0].start;
+  let curEnd = clipped[0].end;
+  for (let i = 1; i < clipped.length; i += 1) {
+    const next = clipped[i];
+    if (next.start <= curEnd) {
+      curEnd = Math.max(curEnd, next.end);
+    } else {
+      covered += curEnd - curStart;
+      curStart = next.start;
+      curEnd = next.end;
+    }
+  }
+  covered += curEnd - curStart;
+  return Math.min(1, Math.max(0, covered / totalSpan));
+}
+
+export function computeGrowthComparison(
+  experiment: {
+    id: string;
+    primaryMetric: string;
+    metricKind: GrowthMetricKind;
+    secondaryMetrics: readonly string[];
+    windowStart: Date | string;
+    windowEnd: Date | string;
+    minimumSamplePerVariant: number;
+    confidenceLevel: number;
+    minimumLiftAbsolute: number;
+    variants: Array<{
+      id: string;
+      key: string;
+      label: string;
+      isControl: boolean;
+      sortOrder: number;
+    }>;
+  },
+  observations: Array<{
+    variantId: string;
+    metricKey: string;
+    provenance: GrowthObservationProvenance;
+    verified: boolean;
+    numerator: number | null;
+    denominator: number | null;
+    value: number;
+    sampleSize: number;
+    windowStart: Date | string;
+    windowEnd: Date | string;
+    isPartial: boolean;
+  }>,
+  requestedMetricKey?: string,
+): GrowthComparisonReport {
+  const allowedMetrics = [
+    experiment.primaryMetric,
+    ...experiment.secondaryMetrics,
+  ];
+  const metricKey = requestedMetricKey ?? experiment.primaryMetric;
+  if (!allowedMetrics.includes(metricKey)) {
+    throw new Error(
+      `Metric "${metricKey}" is not configured on this experiment.`,
+    );
+  }
+
+  const metricObs = observations.filter((o) => o.metricKey === metricKey);
+  const allHaveRatioParts =
+    metricObs.length > 0 &&
+    metricObs.every((o) => o.numerator !== null && o.denominator !== null);
+  const effectiveMetricKind: GrowthMetricKind =
+    metricKey === experiment.primaryMetric
+      ? experiment.metricKind
+      : allHaveRatioParts
+        ? "RATIO"
+        : "COUNT";
+
+  const expStartMs = new Date(experiment.windowStart).getTime();
+  const expEndMs = new Date(experiment.windowEnd).getTime();
+  const zCrit = zCriticalForConfidence(experiment.confidenceLevel);
+  const requiredSamplePerVariant = Math.max(
+    MIN_STATISTICAL_SAMPLE_PER_VARIANT,
+    experiment.minimumSamplePerVariant,
+  );
+
+  const orderedVariants = [...experiment.variants].sort(
+    (a, b) => a.sortOrder - b.sortOrder || a.id.localeCompare(b.id),
+  );
+
+  const preSummaries: Array<
+    Omit<
+      GrowthComparisonVariantSummary,
+      | "baselineState"
+      | "absoluteDelta"
+      | "percentDelta"
+      | "zScore"
+      | "pValue"
+      | "statisticallySignificantVsControl"
+    >
+  > = orderedVariants.map((variant) => {
+    const vObs = metricObs.filter((o) => o.variantId === variant.id);
+    if (vObs.length === 0) {
+      return {
+        variantId: variant.id,
+        key: variant.key,
+        label: variant.label,
+        isControl: variant.isControl,
+        observationCount: 0,
+        verifiedCount: 0,
+        manualCount: 0,
+        partialCount: 0,
+        provenanceMix: "NONE",
+        coverageStatus: "MISSING",
+        coveredWindowRatio: 0,
+        sampleSize: 0,
+        numeratorTotal: null,
+        denominatorTotal: null,
+        observedValue: null,
+        ciLow: null,
+        ciHigh: null,
+        meetsMinimumSample: false,
+      };
+    }
+
+    let verifiedCount = 0;
+    let manualCount = 0;
+    let partialCount = 0;
+    const nonPartialIntervals: Array<{ start: number; end: number }> = [];
+
+    for (const o of vObs) {
+      if (o.provenance === "VERIFIED_INTERNAL" && o.verified) {
+        verifiedCount += 1;
+      } else {
+        manualCount += 1;
+      }
+      if (o.isPartial) {
+        partialCount += 1;
+      } else {
+        nonPartialIntervals.push({
+          start: new Date(o.windowStart).getTime(),
+          end: new Date(o.windowEnd).getTime(),
+        });
+      }
+    }
+
+    const coveredWindowRatio = roundTo(
+      mergedIntervalRatio(nonPartialIntervals, expStartMs, expEndMs),
+      4,
+    );
+    const coverageStatus =
+      partialCount > 0 || coveredWindowRatio < 0.95 ? "PARTIAL" : "COMPLETE";
+    const provenanceMix =
+      verifiedCount > 0 && manualCount === 0
+        ? "VERIFIED_INTERNAL"
+        : manualCount > 0 && verifiedCount === 0
+          ? "MANUAL"
+          : "MIXED";
+
+    let sampleSize = 0;
+    let numeratorTotal: number | null = null;
+    let denominatorTotal: number | null = null;
+    let observedValue: number | null = null;
+    let ciLow: number | null = null;
+    let ciHigh: number | null = null;
+
+    if (effectiveMetricKind === "RATIO") {
+      let sumNum = 0;
+      let sumDen = 0;
+      for (const o of vObs) {
+        sumNum += o.numerator ?? 0;
+        sumDen += o.denominator ?? 0;
+      }
+      numeratorTotal = sumNum;
+      denominatorTotal = sumDen;
+      sampleSize = Math.trunc(sumDen);
+      if (sumDen > 0) {
+        observedValue = roundTo(sumNum / sumDen, 6);
+        const ci = wilsonScoreInterval(sumNum, sumDen, zCrit);
+        ciLow = ci?.low ?? null;
+        ciHigh = ci?.high ?? null;
+      } else {
+        observedValue = null;
+      }
+    } else if (effectiveMetricKind === "CONTINUOUS") {
+      let weightedSum = 0;
+      let sampleSum = 0;
+      let plainSum = 0;
+      for (const o of vObs) {
+        sampleSum += o.sampleSize;
+        weightedSum += o.value * o.sampleSize;
+        plainSum += o.value;
+      }
+      sampleSize = sampleSum;
+      observedValue =
+        sampleSum > 0
+          ? roundTo(weightedSum / sampleSum, 6)
+          : roundTo(plainSum / vObs.length, 6);
+    } else {
+      let totalVal = 0;
+      let sampleSum = 0;
+      for (const o of vObs) {
+        totalVal += o.value;
+        sampleSum += o.sampleSize;
+      }
+      sampleSize = sampleSum;
+      observedValue = roundTo(totalVal, 6);
+    }
+
+    return {
+      variantId: variant.id,
+      key: variant.key,
+      label: variant.label,
+      isControl: variant.isControl,
+      observationCount: vObs.length,
+      verifiedCount,
+      manualCount,
+      partialCount,
+      provenanceMix,
+      coverageStatus,
+      coveredWindowRatio,
+      sampleSize,
+      numeratorTotal,
+      denominatorTotal,
+      observedValue,
+      ciLow,
+      ciHigh,
+      meetsMinimumSample: sampleSize >= requiredSamplePerVariant,
+    };
+  });
+
+  const control = preSummaries.find((v) => v.isControl);
+  const challengers = preSummaries.filter((v) => !v.isControl);
+  const alphaTotal = 1 - experiment.confidenceLevel;
+  const alphaAdjusted =
+    challengers.length > 0 ? alphaTotal / challengers.length : alphaTotal;
+
+  const variants: GrowthComparisonVariantSummary[] = preSummaries.map((v) => {
+    if (
+      !control ||
+      control.observedValue === null ||
+      control.sampleSize === 0
+    ) {
+      return {
+        ...v,
+        baselineState: "MISSING",
+        absoluteDelta: null,
+        percentDelta: null,
+        zScore: null,
+        pValue: null,
+        statisticallySignificantVsControl: false,
+      };
+    }
+
+    if (v.observedValue === null || v.sampleSize === 0) {
+      return {
+        ...v,
+        baselineState: control.observedValue === 0 ? "ZERO_BASELINE" : "ACTIVE",
+        absoluteDelta: null,
+        percentDelta: null,
+        zScore: null,
+        pValue: null,
+        statisticallySignificantVsControl: false,
+      };
+    }
+
+    const baselineState =
+      control.observedValue === 0 ? "ZERO_BASELINE" : "ACTIVE";
+    const absoluteDelta = roundTo(v.observedValue - control.observedValue, 6);
+    const percentDelta =
+      control.observedValue > 0
+        ? roundTo(
+            ((v.observedValue - control.observedValue) /
+              control.observedValue) *
+              100,
+            2,
+          )
+        : null;
+
+    if (
+      v.isControl ||
+      effectiveMetricKind !== "RATIO" ||
+      control.numeratorTotal === null ||
+      control.denominatorTotal === null ||
+      v.numeratorTotal === null ||
+      v.denominatorTotal === null ||
+      control.denominatorTotal <= 0 ||
+      v.denominatorTotal <= 0
+    ) {
+      return {
+        ...v,
+        baselineState,
+        absoluteDelta,
+        percentDelta,
+        zScore: null,
+        pValue: null,
+        statisticallySignificantVsControl: false,
+      };
+    }
+
+    const pPool =
+      (control.numeratorTotal + v.numeratorTotal) /
+      (control.denominatorTotal + v.denominatorTotal);
+    const se = Math.sqrt(
+      pPool *
+        (1 - pPool) *
+        (1 / control.denominatorTotal + 1 / v.denominatorTotal),
+    );
+    const zScore =
+      se > 0 ? roundTo((v.observedValue - control.observedValue) / se, 4) : 0;
+    const pValue =
+      se > 0 ? roundTo(2 * (1 - standardNormalCdf(Math.abs(zScore))), 6) : 1;
+
+    const normalApproxOk =
+      control.numeratorTotal >= 5 &&
+      control.denominatorTotal - control.numeratorTotal >= 5 &&
+      v.numeratorTotal >= 5 &&
+      v.denominatorTotal - v.numeratorTotal >= 5;
+
+    const significant =
+      normalApproxOk &&
+      v.sampleSize >= requiredSamplePerVariant &&
+      control.sampleSize >= requiredSamplePerVariant &&
+      pValue < alphaAdjusted;
+
+    return {
+      ...v,
+      baselineState,
+      absoluteDelta,
+      percentDelta,
+      zScore,
+      pValue,
+      statisticallySignificantVsControl: significant,
+    };
+  });
+
+  const limitations: string[] = [EXTERNAL_GROWTH_METRICS_UNAVAILABLE_NOTICE];
+  const missingVariants = variants.filter((v) => v.observationCount === 0);
+  const zeroSampleVariants = variants.filter(
+    (v) =>
+      v.observationCount > 0 &&
+      (v.sampleSize === 0 || v.observedValue === null),
+  );
+  const manualOrMixedVariants = variants.filter((v) => v.manualCount > 0);
+  const partialVariants = variants.filter(
+    (v) => v.observationCount > 0 && v.coverageStatus !== "COMPLETE",
+  );
+  const lowSampleVariants = variants.filter(
+    (v) => v.observationCount > 0 && !v.meetsMinimumSample,
+  );
+
+  if (missingVariants.length > 0) {
+    limitations.push(
+      `Missing observations for: ${missingVariants.map((v) => v.label).join(", ")}.`,
+    );
+  }
+  if (manualOrMixedVariants.length > 0) {
+    limitations.push(
+      `Manual (unverified) observations are present on: ${manualOrMixedVariants.map((v) => v.label).join(", ")}. Manual observations cannot establish a statistical winner.`,
+    );
+  }
+  if (partialVariants.length > 0) {
+    limitations.push(
+      `Incomplete or partial reporting windows on: ${partialVariants.map((v) => v.label).join(", ")}.`,
+    );
+  }
+  if (lowSampleVariants.length > 0) {
+    limitations.push(
+      `Sample size below required minimum (${requiredSamplePerVariant}) on: ${lowSampleVariants.map((v) => `${v.label} (n=${v.sampleSize})`).join(", ")}.`,
+    );
+  }
+
+  let conclusionStatus: GrowthComparisonConclusionStatus;
+  let conclusionReason: string;
+  let methodology: string;
+  let winnerVariantId: string | null = null;
+  let winnerVariantLabel: string | null = null;
+
+  const ctrlSummary = variants.find((v) => v.isControl);
+  const challengerSummaries = variants.filter((v) => !v.isControl);
+
+  if (metricObs.length === 0) {
+    conclusionStatus = "NO_OBSERVATIONS";
+    conclusionReason =
+      "No observations have been recorded for this metric yet. Results cannot be compared until actual measurements are recorded.";
+    methodology = "Awaiting recorded observations.";
+  } else if (missingVariants.length > 0) {
+    conclusionStatus = "MISSING_VARIANT_DATA";
+    conclusionReason = `Cannot compare variants reliably because ${missingVariants.length} variant(s) have zero observations recorded for "${metricKey}".`;
+    methodology = "Incomplete arm coverage; winner calculation blocked.";
+  } else if (zeroSampleVariants.length > 0) {
+    conclusionStatus = "ZERO_SAMPLE";
+    conclusionReason =
+      "One or more variants have zero denominator/sample size, so rates and comparison significance cannot be computed.";
+    methodology = "Zero-sample guard; winner calculation blocked.";
+  } else if (manualOrMixedVariants.length > 0) {
+    conclusionStatus = "UNVERIFIED_PROVENANCE";
+    conclusionReason =
+      "Recorded data includes manual (unverified) observations. Statistical winners require verified internal provenance across all compared variants.";
+    methodology =
+      "Provenance gate: manual observations are shown for inspection only and excluded from automated winner claims.";
+  } else if (partialVariants.length > 0) {
+    conclusionStatus = "PARTIAL_OR_INCOMPLETE";
+    conclusionReason =
+      "One or more variants have partial reports or cover less than 95% of the configured observation window. Complete full-window verified data before concluding.";
+    methodology =
+      "Window completeness gate: partial reporting periods block early winner declarations.";
+  } else if (ctrlSummary && ctrlSummary.observedValue === 0) {
+    conclusionStatus = "ZERO_BASELINE";
+    conclusionReason =
+      "Control baseline is 0 for this metric, so relative percent lift is undefined. Review absolute deltas and collect a non-zero baseline sample.";
+    methodology =
+      "Zero-baseline guard: relative percentage lift omitted (never computed as Infinity).";
+  } else if (effectiveMetricKind !== "RATIO") {
+    conclusionStatus = "METHODOLOGY_REQUIRES_DISTRIBUTION";
+    conclusionReason = `${effectiveMetricKind} aggregates do not provide unit-level variance, so parametric hypothesis tests cannot be computed from aggregate totals.`;
+    methodology =
+      "Exact descriptive comparison only; ratio binomial tests apply strictly to numerator/denominator ratio metrics.";
+  } else if (lowSampleVariants.length > 0) {
+    conclusionStatus = "INSUFFICIENT_SAMPLE";
+    conclusionReason = `Minimum sample threshold of n >= ${requiredSamplePerVariant} per variant is not yet met.`;
+    methodology = `Two-proportion pooled z-test blocked until every variant reaches n >= ${requiredSamplePerVariant}.`;
+  } else {
+    const failedNormApprox = variants.some(
+      (v) =>
+        (v.numeratorTotal ?? 0) < 5 ||
+        (v.denominatorTotal ?? 0) - (v.numeratorTotal ?? 0) < 5,
+    );
+    if (failedNormApprox) {
+      conclusionStatus = "INSUFFICIENT_SAMPLE";
+      conclusionReason =
+        "Normal-approximation cell counts require at least 5 events and 5 non-events per variant before running a two-proportion z-test.";
+      methodology =
+        "Pooled two-proportion z-test blocked by normal-approximation count floor (np >= 5, n(1-p) >= 5).";
+    } else {
+      methodology = `Two-sided pooled two-proportion z-test with Bonferroni family-wise adjustment (alpha = ${roundTo(alphaAdjusted, 4)} across ${challengerSummaries.length} challenger(s)), Wilson score intervals, and minimum practical lift >= ${experiment.minimumLiftAbsolute}.`;
+
+      const positiveSignificant = challengerSummaries
+        .filter(
+          (v) =>
+            v.statisticallySignificantVsControl && (v.absoluteDelta ?? 0) > 0,
+        )
+        .sort((a, b) => (b.absoluteDelta ?? 0) - (a.absoluteDelta ?? 0));
+
+      if (positiveSignificant.length === 0) {
+        conclusionStatus = "INCONCLUSIVE";
+        conclusionReason =
+          "No challenger demonstrated a statistically significant positive improvement over Control at the adjusted confidence threshold.";
+      } else {
+        const best = positiveSignificant[0];
+        if ((best.absoluteDelta ?? 0) < experiment.minimumLiftAbsolute) {
+          conclusionStatus = "BELOW_PRACTICAL_LIFT";
+          conclusionReason = `${best.label} achieved p=${best.pValue} vs Control, but the absolute lift (+${best.absoluteDelta}) is below the configured minimum practical lift (${experiment.minimumLiftAbsolute}).`;
+        } else if (
+          positiveSignificant.length > 1 &&
+          Math.abs(
+            (positiveSignificant[1].observedValue ?? 0) -
+              (best.observedValue ?? 0),
+          ) < 1e-6
+        ) {
+          conclusionStatus = "INCONCLUSIVE";
+          conclusionReason =
+            "Top challenger variants are statistically indistinguishable (exact tie in observed rate); no single winner can be declared.";
+        } else {
+          conclusionStatus = "STATISTICALLY_SUPPORTED";
+          winnerVariantId = best.variantId;
+          winnerVariantLabel = best.label;
+          conclusionReason = `${best.label} outperformed Control by +${best.absoluteDelta} (${best.percentDelta !== null ? `+${best.percentDelta}% relative` : "above zero baseline"}, z=${best.zScore}, p=${best.pValue}) on complete verified internal observations meeting all sample and practical lift gates.`;
+        }
+      }
+    }
+  }
+
+  return {
+    experimentId: experiment.id,
+    metricKey,
+    effectiveMetricKind,
+    confidenceLevel: experiment.confidenceLevel,
+    minimumSamplePerVariant: experiment.minimumSamplePerVariant,
+    requiredSamplePerVariant,
+    minimumLiftAbsolute: experiment.minimumLiftAbsolute,
+    winnerVariantId,
+    winnerVariantLabel,
+    conclusionStatus,
+    conclusionReason,
+    methodology,
+    limitations,
+    hasActualObservations: metricObs.length > 0,
+    variants,
+  };
+}
