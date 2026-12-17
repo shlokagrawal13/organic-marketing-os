@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "taskId": "ADMIN-01V",
   "title": "Verified admin preview for queue analytics",
-  "status": "awaiting_exact_ci",
+  "status": "completed_published_exact_ci_verified_package_receipt_paired",
   "recordedLocalDate": "2026-12-17",
   "baseCommit": "07cb65d13014cd51d62c3fe7586296151728a82a",
   "scope": "The queue report can now be limited to selected verified platform admins. The API checks the signed-in user against an optional UUID list. Invalid nonempty lists disable the report. Platform access and the default-off master switch still apply.",
@@ -81,5 +81,20 @@
   ],
   "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01v-source.zip",
   "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01v-final-ci-receipt.json",
-  "nextAction": "Match admin01v-final-ci-receipt.json to the published commit and source ZIP. Check main and Antigravity ownership. Next show verified admins their effective feature availability without disclosing rollout IDs or environment values. Provider, pricing and editor controls remain open."
+  "nextAction": "Closed by run #435 and paired receipt. Continue with ADMIN-01W.",
+  "finalCommit": "c7f1fa43e43d6af4df737743fe1ec1048eac8c32",
+  "finalCi": {
+    "runId": 49950160574,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49950160574",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "jobsPassed": 3,
+    "testsPassed": {
+      "unit": 582,
+      "http": 104,
+      "browser": 134,
+      "recovery": 5
+    }
+  },
+  "sourcePackageSha256": "6a261da795beec6fa3190362730281657ccc880fa416debc29c9eeaffa5d99f0"
 }

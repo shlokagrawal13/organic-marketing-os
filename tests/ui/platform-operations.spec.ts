@@ -329,6 +329,12 @@ suite(
     await expect(page.getByText("Service health", { exact: true })).toHaveCount(
       0,
     );
+    await expect(page.getByRole("region", { name: "Queued jobs" })).toHaveCount(
+      0,
+    );
+    await expect(
+      page.getByRole("region", { name: "Queue report access" }),
+    ).toHaveCount(0);
     await button(page, "Back to workspace setup").click();
     await expect(button(page, navName)).toHaveCount(0);
     await expect(page.getByLabel("Workspace name")).toBeVisible();
@@ -2280,5 +2286,51 @@ suite(
     await button(page, "Refresh").click();
     await expect(button(page, "Media generation queued (0)")).toBeVisible();
     await expect(section.locator("time")).toHaveCount(0);
+    await expect(section).toContainText("Queue age report available.");
+    await expect(section.getByText("No queued jobs")).toHaveCount(3);
+  },
+);
+
+suite(
+  "queue report availability follows refresh and keeps existing job filters usable",
+  async ({ page, fixture }) => {
+    await signIn(page, fixture.session);
+    await button(page, navName).click();
+    const report = page.getByRole("region", { name: "Queued jobs" });
+    const fallback = page.getByRole("region", { name: "Queue report access" });
+    await expect(report).toBeVisible();
+    await page.getByLabel("Through (UTC)").fill("2008-02-01");
+    await page.getByLabel("From (UTC)").fill("2008-02-01");
+    await expect(report).toBeVisible();
+    const routePattern = "**/api/platform/operations/health**";
+    await page.route(routePattern, async (route) => {
+      const response = await route.fetch();
+      const json = await response.json();
+      delete json.queueAge;
+      await route.fulfill({ response, json });
+    });
+    await button(page, "Refresh").click();
+    await expect(fallback).toBeVisible();
+    await expect(report).toHaveCount(0);
+    await expect(fallback).not.toContainText("No queued jobs");
+    await expect(fallback).not.toContainText(platformId);
+    await expect(fallback.getByRole("button")).toHaveCount(3);
+    await page.setViewportSize({ width: 320, height: 800 });
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(320);
+    await fallback
+      .getByRole("button", { name: "Media generation queued jobs" })
+      .press("Enter");
+    await expect(page.getByLabel("Job queue")).toHaveValue("media");
+    await expect(page.getByLabel("Job status")).toHaveValue("QUEUED");
+    await expect(page.getByLabel("From (UTC)")).toHaveValue("2008-02-01");
+    await expect(page.getByLabel("Through (UTC)")).toHaveValue("2008-02-01");
+    await button(page, "Overview").click();
+    await expect(fallback).toBeVisible();
+    await page.unroute(routePattern);
+    await button(page, "Refresh").click();
+    await expect(report).toBeVisible();
+    await expect(fallback).toHaveCount(0);
   },
 );

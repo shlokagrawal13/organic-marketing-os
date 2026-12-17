@@ -169,13 +169,13 @@ function Overview({ health, inspect }: { health: Health; inspect: Inspect }) {
           <small>Across all workspaces</small>
         </div>
       </div>
-      {health.queueAge && (
+      {health.queueAge ? (
         <section className={"panel " + styles.box} aria-label="Queued jobs">
           <h2>Queued jobs</h2>
           <p>
-            Oldest creation time among jobs still queued in the selected dates.
-            A retry keeps the original creation time. These counts come from the
-            database.
+            <strong>Queue age report available.</strong> Oldest creation time
+            among jobs still queued in the selected dates. A retry keeps the
+            original creation time. These counts come from the database.
           </p>
           <div className={styles.metrics}>
             {(["ai", "renders", "media"] as const).map((domain) => {
@@ -200,6 +200,29 @@ function Overview({ health, inspect }: { health: Health; inspect: Inspect }) {
                 </div>
               );
             })}
+          </div>
+        </section>
+      ) : (
+        <section
+          className={"panel " + styles.box}
+          aria-label="Queue report access"
+        >
+          <h2>Queue age report unavailable</h2>
+          <p>
+            This account can still inspect queued jobs for the selected dates.
+            Open a queue to see individual records.
+          </p>
+          <div className={styles.line}>
+            {(["ai", "renders", "media"] as const).map((domain) => (
+              <button
+                type="button"
+                className={styles.link}
+                key={domain}
+                onClick={() => inspect(domain, { status: "QUEUED" })}
+              >
+                {queues[domain]} queued jobs
+              </button>
+            ))}
           </div>
         </section>
       )}

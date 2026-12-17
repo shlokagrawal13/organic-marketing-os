@@ -1,3 +1,15 @@
+## ADMIN-01W - 2026-12-17
+
+Platform Overview distinguishes an unavailable queue age report from an empty queue. Verified admins can open queued AI, video or media jobs for the selected dates even when the optional report is unavailable. Refresh follows the latest authorized health response.
+
+Prisma generation, production API and web builds, 42 focused unit and PGlite tests, one HTTP scenario, 30 browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/PLATFORM_ADMIN.md and docs/qa/admin01w-evidence.json.
+
+Match admin01w-final-ci-receipt.json to the main commit and ZIP. Check Antigravity ownership. Review existing provider availability and rollout rules before adding platform controls for new AI providers under sections 54 and 73.
+
+Preserve Antigravity worktrees, applied migrations, private media, real services and credentials. CI uses disposable fixtures only. Live providers, device review, deployment and full acceptance remain open.
+
+ADMIN-01V closed at [c7f1fa4, run #435](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49950160574). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
+
 ## ADMIN-01V - 2026-12-17
 
 The queue report can now be limited to selected verified platform admins. The API checks the signed-in user against an optional UUID list. Invalid nonempty lists disable the report. Platform access and the default-off master switch still apply.

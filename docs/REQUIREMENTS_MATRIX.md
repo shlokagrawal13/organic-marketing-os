@@ -1,14 +1,14 @@
-## ADMIN-01V - 2026-12-17
+## ADMIN-01W - 2026-12-17
 
-The queue report can now be limited to selected verified platform admins. The API checks the signed-in user against an optional UUID list. Invalid nonempty lists disable the report. Platform access and the default-off master switch still apply.
+Platform Overview distinguishes an unavailable queue age report from an empty queue. Verified admins can open queued AI, video or media jobs for the selected dates even when the optional report is unavailable. Refresh follows the latest authorized health response.
 
-Prisma generation, production API and web builds, 42 focused unit and PGlite tests, one HTTP scenario, 29 browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/PLATFORM_ADMIN.md and docs/qa/admin01v-evidence.json.
+Prisma generation, production API and web builds, 42 focused unit and PGlite tests, one HTTP scenario, 30 browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/PLATFORM_ADMIN.md and docs/qa/admin01w-evidence.json.
 
-Match admin01v-final-ci-receipt.json to the published commit and source ZIP. Check main and Antigravity ownership. Next show verified admins their effective feature availability without disclosing rollout IDs or environment values. Provider, pricing and editor controls remain open.
+Match admin01w-final-ci-receipt.json to the main commit and ZIP. Check Antigravity ownership. Review existing provider availability and rollout rules before adding platform controls for new AI providers under sections 54 and 73.
 
 Preserve Antigravity worktrees, applied migrations, private media, real services and credentials. CI uses disposable fixtures only. Live providers, device review, deployment and full acceptance remain open.
 
-INTEGRATION-01I closed at [07cb65d, run #434](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49946151285). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
+ADMIN-01V closed at [c7f1fa4, run #435](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49950160574). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
 
 ## EDITOR-01AQ completed
 
@@ -1157,7 +1157,7 @@ and twelve migrations. Labels are not completion percentages.
 | 70 | SECURITY | Partial | Account/tenant/role and access-revocation controls | auth; organizations; team; operations | User, Session, AuthToken, Membership, Invitation | Auth/team/settings; role-gated operations | — | security unit; foundation/collaboration/hardening HTTP | Six-role and tenant denial; invitation single-use/email/expiry/owner protection; revocation tested. Native races, MFA, deletion and full security audit pending N first core audit failed; patched dependencies/Zod4 parsed defaults pass local build/zero audits/focused checks; new exact-source three-job CI required; docs/qa/recovery01n-ci-attempt1.json |
 | 71 | DATA GOVERNANCE | Partial | Workspace and audit export, legal hold and reviewed cleanup | operations, retention-review, reconcile-archived-assets | Tenant records, batch hashes and hold history | Workspace health | Audit trail | Pagination, export digest, hold, access loss and stale selection tests | Consent lifecycle, account and binary export, scheduled retention and remote deletion remain open |
 | 72 | BACKUP / RECOVERY | Partial | Populated native physical recovery, historical private media and fresh-Redis reconstruction in isolated fixtures | Isolated verification harness only | All24 unchanged migrations;37 tables;N30 synthetic rows and four exact objects at second online point | Source ZIP is separate from runtime backups | Actual render/media claims and synthetic provider effect before online backup | M exact CI364/38/28/5,21 phases;N local75 focused/18 selected phases;docs/qa/recovery01n-evidence.json | N own full22 CI, production retention/RPO-RTO, real-provider/live/full-master remain open N first core audit failed; patched dependencies/Zod4 parsed defaults pass local build/zero audits/focused checks; new exact-source three-job CI required; docs/qa/recovery01n-ci-attempt1.json |
-| 73 | FEATURE FLAGS | Partial | Default-off queue analytics with verified admin preview | platform/operations/health | PLATFORM_QUEUE_AGE_ENABLED and PLATFORM_QUEUE_AGE_PREVIEW_IDS | Platform Overview | Read only | Explicit opt-in, off response and queue drill-down | Provider, editor, pricing and wider rollout controls remain open |
+| 73 | FEATURE FLAGS | Partial | Default-off queue analytics with verified admin preview | platform/operations/health | PLATFORM_QUEUE_AGE_ENABLED and PLATFORM_QUEUE_AGE_PREVIEW_IDS | Platform Overview | Read only | Verified preview, optional report, empty queues and fallback navigation | Provider, editor, pricing and wider rollout controls remain open |
 | 74 | TIME ZONE / LOCALIZATION | Partial | Account/workspace core | auth; organizations; team | User, Session, AuthToken, Organization, Membership | Auth/workspace/settings | — | HTTP/browser | Locally exercised; native/production gates pending |
 | 75 | ACCESSIBILITY | Partial | Architecture/process/operations foundation | See API.md | See schema.prisma | Core and media surfaces | Text/render workers | Build/unit/HTTP/browser | Full acceptance and production work remains; see PROJECT_STATUS |
 | 76 | PREMIUM UI/UX | Partial | Architecture/process/operations foundation | See API.md | See schema.prisma | Core and media surfaces | Text/render workers | Build/unit/HTTP/browser | Full acceptance and production work remains; see PROJECT_STATUS |

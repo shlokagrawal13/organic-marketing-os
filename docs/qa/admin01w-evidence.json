@@ -1,0 +1,81 @@
+{
+  "schemaVersion": 1,
+  "taskId": "ADMIN-01W",
+  "title": "Queue report availability and fallback navigation",
+  "status": "awaiting_exact_ci",
+  "recordedLocalDate": "2026-12-17",
+  "baseCommit": "c7f1fa43e43d6af4df737743fe1ec1048eac8c32",
+  "scope": "Platform Overview distinguishes an unavailable queue age report from an empty queue. Verified admins can open queued AI, video or media jobs for the selected dates even when the optional report is unavailable. Refresh follows the latest authorized health response.",
+  "acceptanceChecks": [
+    "Distinguish empty and unavailable reports on refresh and clear both on access loss.",
+    "Match queued counts to the selected dates. Verify keyboard drill-down, empty queues and refresh after completion.",
+    "Preserve verified platform authority, existing health reports and mobile reflow."
+  ],
+  "local": {
+    "unitAndPglitePassed": 42,
+    "httpPassed": 1,
+    "browserPassed": 30,
+    "fixtureMigrations": 27,
+    "build": "Prisma generation, API and Next.js production builds passed",
+    "populatedUpgrade": "All 27 migrations and fresh PGlite restore passed.",
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0,
+    "formatting": "Prettier on two code and test files. Git diff check.",
+    "commands": [
+      "npm run db:generate",
+      "npm run build:api",
+      "npm run build:web",
+      "node --import tsx --test --test-concurrency=1 tests/platform-activity-ui.test.ts tests/platform-summary-ui.test.ts tests/platform-directory-ui.test.ts tests/platform-credit-review-ui.test.ts tests/platform-operations-ui.test.ts tests/platform-admin.test.ts tests/platform-billing-ui.test.ts tests/platform-operations.test.ts tests/platform-storage.test.ts tests/platform-providers.test.ts",
+      "node scripts/verify-local.mjs --production-web --redis-port=6392 --smtp-port=1026 --skip-recovery --http-spec=platform-admin.test.ts --ui-spec=platform-operations.spec.ts (TEST_REDIS_BINARY via isolated Redis 7.4.12 launcher)",
+      "npm run verify:upgrade",
+      "npm audit --omit=dev --audit-level=moderate",
+      "npm audit --audit-level=moderate"
+    ],
+    "fixture": "Windows with disposable PGlite, Redis 6391, SMTP 1026, S3Proxy and Chrome. No live service was used.",
+    "visualReview": "Queued jobs, date scope, keyboard navigation, 320px reflow and completion refresh in Chrome.",
+    "limits": "Full native and Compose verification require Linux CI. Physical device review remains open."
+  },
+  "previousContinuity": {
+    "taskId": "ADMIN-01V",
+    "evidence": "docs/qa/admin01v-evidence.json",
+    "commit": "c7f1fa43e43d6af4df737743fe1ec1048eac8c32",
+    "runId": 49950160574,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49950160574",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "sourcePackageSha256": "6a261da795beec6fa3190362730281657ccc880fa416debc29c9eeaffa5d99f0",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01v-final-ci-receipt.json"
+  },
+  "openGates": [
+    "Settlement and refund data, recurring revenue, revenue churn and physical object reconciliation, live billing and audited management tools",
+    "Legacy caller migration, private object lifecycle, scheduled retention, binary export, account deletion and offline handling of oversized exports",
+    "Live providers, physical devices, deployment, production recovery and full master acceptance"
+  ],
+  "changedPaths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/web/app/platform-operations.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PLATFORM_ADMIN.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/admin01v-evidence.json",
+    "docs/qa/admin01w-evidence.json",
+    "docs/qa/verification-summary.json",
+    "tests/ui/platform-operations.spec.ts"
+  ],
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01w-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01w-final-ci-receipt.json",
+  "nextAction": "Match admin01w-final-ci-receipt.json to the main commit and ZIP. Check Antigravity ownership. Review existing provider availability and rollout rules before adding platform controls for new AI providers under sections 54 and 73."
+}
