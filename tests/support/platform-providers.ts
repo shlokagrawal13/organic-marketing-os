@@ -52,6 +52,8 @@ export async function seedProviderActivity(
     requestHash: secret,
     request: { secret },
     configuration: { provider: "openai", baseUrl: secret },
+    // Keep these historical report fixtures out of the live fixture worker queue.
+    nextAttemptAt: new Date("2100-01-01T00:00:00Z"),
     quotedCostUsd: 99,
     quotedCredits: 1,
     createdAt: last,

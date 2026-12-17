@@ -1552,6 +1552,20 @@ suite(
     await page.getByLabel("Through (UTC)").fill("2011-02-03");
     await button(page, "Apply dates").click();
     const media = page.getByRole("region", { name: "Media jobs / OpenAI" });
+    await expect(media).toContainText(
+      "Failure rate: 50%. Success or failure recorded for 2 of 5.",
+    );
+    await expect(
+      page.getByRole("region", { name: "Text AI attempts / Primary" }),
+    ).toContainText(
+      "Failure rate: 100%. Success or failure recorded for 1 of 2.",
+    );
+    await expect(
+      page.getByRole("region", { name: "Text AI attempts / Fallback" }),
+    ).toContainText("Failure rate: 0%.");
+    await expect(
+      page.getByRole("region", { name: "Media jobs / Other media" }),
+    ).toContainText("Failure rate unavailable.");
     await expect(media.locator("dd")).toHaveText([
       "5",
       "1",

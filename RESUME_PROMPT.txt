@@ -1,14 +1,14 @@
-CONTENT-01L - 2026-12-18
+ADMIN-01AB - 2026-12-18
 
-Calendar review, approval and return to draft now lock on an uncertain response. Check workflow status reads the current workspace record without repeating the action. A matching status cannot prove feedback delivery.
+Admin provider activity shows failed attempts or jobs as a share of successes and failures, alongside their count out of all records. Unknown, canceled and pending outcomes stay separate. No resolved records means the rate is unavailable.
 
-Prisma generation, production API and web builds, 18 calendar tests, two HTTP scenarios, seventeen browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/CONTENT_CALENDAR.md and docs/qa/content01l-evidence.json.
+Prisma generation, production API and web builds, three provider tests, one HTTP scenario, 33 browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/PLATFORM_ADMIN.md and docs/qa/admin01ab-evidence.json.
 
-Check content01l-final-ci-receipt.json against the published commit and ZIP. Check main and Antigravity ownership before continuing with admin reporting. Growth remains assigned to Antigravity.
+Check admin01ab-final-ci-receipt.json against the published commit and ZIP. Review ready PRs and check Antigravity ownership before further work on platform administration or UX. Growth belongs to Antigravity.
 
 Preserve Antigravity worktrees, applied migrations, private media, real services and credentials. CI uses disposable fixtures only. Live providers, device review, deployment and full acceptance remain open.
 
-ANALYTICS-01G closed at [fa5a5dc, run #458](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50148232191). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
+CONTENT-01L closed at [eb72131, run #459](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50156491374). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
 
 Historical prompts below are superseded.
 

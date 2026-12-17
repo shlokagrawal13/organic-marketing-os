@@ -50,3 +50,37 @@ export function parseProviders(raw: unknown, range: ActivityRange) {
     throw Error("Provider dates differ from requested dates");
   return report.groups;
 }
+
+const percent = new Intl.NumberFormat("en-US", {
+  style: "percent",
+  maximumFractionDigits: 1,
+});
+export function providerFailureSummary({
+  succeeded,
+  failed,
+  total,
+}: Pick<z.infer<typeof providerGroup>, "succeeded" | "failed" | "total">) {
+  const resolved = succeeded + failed;
+  const coverage =
+    resolved.toLocaleString("en-US") + " of " + total.toLocaleString("en-US");
+  if (!resolved)
+    return (
+      "Failure rate unavailable. No successes or failures recorded (" +
+      coverage +
+      ")."
+    );
+  const share = failed / resolved;
+  const rate =
+    share > 0 && share < 0.001
+      ? "<0.1%"
+      : share < 1 && share > 0.999
+        ? ">99.9%"
+        : percent.format(share);
+  return (
+    "Failure rate: " +
+    rate +
+    ". Success or failure recorded for " +
+    coverage +
+    "."
+  );
+}

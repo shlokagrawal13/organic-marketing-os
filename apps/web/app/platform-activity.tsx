@@ -15,6 +15,7 @@ import {
 } from "../../../packages/core/platform-activity";
 import {
   parseProviders,
+  providerFailureSummary,
   providerLabels,
   isMedia,
 } from "../../../packages/core/platform-providers";
@@ -221,7 +222,8 @@ export function PlatformActivity({
           Text AI counts recorded attempts by routing slot, including retries.
           Media counts jobs by configured provider and current state. Dates use
           record creation time in UTC. Costs are unavailable when any price is
-          missing. Quotes are excluded.
+          missing. Quotes are excluded. Failure rates use only successes and
+          failures. Unknown, canceled and in-progress records are excluded.
         </p>
       ) : metric === "cancellation-activity" ? (
         <>
@@ -404,6 +406,7 @@ export function PlatformActivity({
                         className={styles.record}
                       >
                         <h4>{label}</h4>
+                        <p>{providerFailureSummary(row)}</p>
                         <dl>
                           {fields.map(([name, value]) => (
                             <div key={name}>

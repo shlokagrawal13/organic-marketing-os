@@ -253,3 +253,9 @@ The report makes no paid calls. Configured means that the API accepts the preset
 Platform Overview reads the policy used for new strategy, content and scene jobs. Credits mode shows the reservation amount per task and the low balance alert threshold. A zero threshold means the balance must reach zero. Self-hosted mode labels the configured amounts inactive and hides the alert threshold. Provider costs may still apply.
 
 Each configured text provider reports whether both token rates are present or which rate is missing. Explicit zero counts as configured. The response omits raw rates. Coverage does not verify live prices, provider availability or token usage. Refresh reads the current API settings without changing jobs, reservations or ledger entries.
+
+## Provider failure rates
+
+Under Activity, select Providers. The failure rate divides failures by the sum of successes and failures for the selected UTC range. Coverage shows that sum out of all records, including uncertain outcomes, cancellations and unfinished jobs. Without a success or failure the rate is unavailable. Nonzero rates below 0.1% and incomplete rates above 99.9% use bounds to avoid implying an exact zero or 100%.
+
+Text AI counts attempts including retries. Media counts jobs in their current state. These observations do not measure uptime or establish a failure cause. The view uses the existing restricted aggregate response and makes no provider calls.
