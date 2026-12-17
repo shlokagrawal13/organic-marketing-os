@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 1,
+  "taskId": "CONTENT-01J",
+  "title": "Protect pending calendar edits",
+  "status": "awaiting_exact_ci",
+  "recordedLocalDate": "2026-12-18",
+  "baseCommit": "15ab284f3a590d9d9815624a94027ca3617aafe0",
+  "scope": "Unsaved calendar dates, campaign changes and return feedback require confirmation before leaving. Conflicting workflow actions stay disabled. Approval acknowledgement resets on edits and pending editor reads cannot replace a new planning selection.",
+  "acceptanceChecks": [
+    "Cancel navigation and reload after conflict without losing edits.",
+    "Keep plan and feedback actions separate and reset approval acknowledgement.",
+    "Discard without an API write and preserve tenant and revision guards."
+  ],
+  "local": {
+    "unitAndPglitePassed": 16,
+    "httpPassed": 2,
+    "browserPassed": 10,
+    "fixtureMigrations": 27,
+    "build": "Prisma generation, API and Next.js production builds passed",
+    "populatedUpgrade": "All 27 migrations and fresh PGlite restore passed.",
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0,
+    "formatting": "Prettier on three changed TypeScript files and git diff check.",
+    "commands": [
+      "npm run db:generate",
+      "npm run build:api",
+      "npm run build:web",
+      "node --import tsx --test --test-concurrency=1 tests/content-calendar.test.ts tests/content-calendar-ui.test.ts",
+      "node scripts/verify-local.mjs --production-web --redis-port=6392 --smtp-port=1026 --skip-recovery --http-spec=content-calendar.test.ts --ui-spec=content-calendar.spec.ts (TEST_REDIS_BINARY via isolated Redis 7.4.12 launcher)",
+      "npm run verify:upgrade",
+      "npm audit --omit=dev --audit-level=moderate",
+      "npm audit --audit-level=moderate"
+    ],
+    "fixture": "Windows with disposable PGlite, Redis 6391, SMTP 1026, S3Proxy and Chrome. No live service was used.",
+    "visualReview": "Chrome navigation confirmation, conflict recovery, feedback and review guards, narrow view and forced colors.",
+    "limits": "Full native and Compose verification require Linux CI. Physical device review remains open."
+  },
+  "previousContinuity": {
+    "taskId": "CONTENT-01I",
+    "evidence": "docs/qa/content01i-evidence.json",
+    "commit": "15ab284f3a590d9d9815624a94027ca3617aafe0",
+    "runId": 50119603113,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50119603113",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "sourcePackageSha256": "dca7ae70483553fd8312d67a3bcb147acb07f8e475f29dba2e158cd080d1fec8",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/content01i-final-ci-receipt.json"
+  },
+  "openGates": [
+    "Broader planning and calendar performance",
+    "Large workspace scan performance, physical devices and assistive technology",
+    "Live providers, production recovery, deployment and full master acceptance"
+  ],
+  "changedPaths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/web/app/content-calendar-panel.tsx",
+    "apps/web/app/content-workspace.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/CONTENT_CALENDAR.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/content01i-evidence.json",
+    "docs/qa/content01j-evidence.json",
+    "docs/qa/verification-summary.json",
+    "tests/ui/content-calendar.spec.ts"
+  ],
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-content01j-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/content01j-final-ci-receipt.json",
+  "nextAction": "Match content01j-final-ci-receipt.json with the published commit and ZIP. Check main and Antigravity Analytics ownership. Review ambiguous calendar save outcomes and retry behavior against current workspace and revision. Keep publication and scheduling separate."
+}

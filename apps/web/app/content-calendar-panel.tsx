@@ -95,11 +95,12 @@ export interface CalendarReturnState {
 export interface ContentCalendarPanelProps {
   returnState?: CalendarReturnState;
   onRemember?: (state: CalendarReturnState) => void;
+  onPendingChange: (pending: boolean) => void;
   onEditItem?: (target: CalendarEditorTarget) => void;
   base: string;
   role: string;
   campaigns: ContentCalendarCampaignOption[];
-  onOpenItem: (id: string) => void | Promise<void>;
+  onOpenItem: (id: string, signal: AbortSignal) => void | Promise<void>;
   month?: Date;
   onMonthChange?: (month: Date) => void;
 }
@@ -124,7 +125,8 @@ export default function ContentCalendarPanel({
   base,
   role,
   campaigns,
-  onOpenItem,
+  onPendingChange,
+  onOpenItem: openItem,
   onEditItem,
   returnState,
   onRemember,
@@ -290,6 +292,8 @@ export default function ContentCalendarPanel({
     [scopeKey, viewMode, activeData],
   );
   function openEditorTarget(item: ContentCalendarItem) {
+    if (!allowLeave()) return;
+    setSelectedPlanItemId(null);
     editorRequest.current?.abort();
     const request = new AbortController();
     editorRequest.current = request;
@@ -303,6 +307,44 @@ export default function ContentCalendarPanel({
     );
   }, [canPlan, selectedPlanItemId, activeData]);
 
+  const planChanged =
+    !!selectedPlanItem &&
+    (planDateInput !== toUtcDateTimeInputValue(selectedPlanItem.plannedAt) ||
+      planCampaignId !== (selectedPlanItem.campaignId ?? ""));
+  const feedbackChanged = !!selectedPlanItem && rejectFeedback.length > 0;
+  const pending = planChanged || feedbackChanged;
+  useEffect(() => {
+    onPendingChange(pending || planBusy);
+  }, [pending, planBusy, onPendingChange]);
+  useEffect(() => () => onPendingChange(false), [onPendingChange]);
+
+  function resetInputs(item: ContentCalendarItem) {
+    setPlanDateInput(toUtcDateTimeInputValue(item.plannedAt));
+    setPlanCampaignId(item.campaignId ?? "");
+    setFactsAck(false);
+    setRejectFeedback("");
+  }
+  function allowLeave() {
+    if (planBusy) return false;
+    if (pending && !window.confirm("Discard unsaved calendar changes?"))
+      return false;
+    if (selectedPlanItem) resetInputs(selectedPlanItem);
+    return true;
+  }
+  function onOpenItem(id: string) {
+    if (!allowLeave()) return;
+    setSelectedPlanItemId(null);
+    editorRequest.current?.abort();
+    const request = new AbortController();
+    editorRequest.current = request;
+    return openItem(id, request.signal);
+  }
+  function changeFilters(next: Parameters<typeof setFilters>[0]) {
+    if (allowLeave()) setFilters(next);
+  }
+  useEffect(() => {
+    if (pending) setFactsAck(false);
+  }, [pending]);
   const abortMutations = useCallback(() => {
     mutationController.current?.abort();
     mutationController.current = null;
@@ -350,10 +392,7 @@ export default function ContentCalendarPanel({
 
   useEffect(() => {
     if (!selectedPlanItem) return;
-    setPlanDateInput(toUtcDateTimeInputValue(selectedPlanItem.plannedAt));
-    setPlanCampaignId(selectedPlanItem.campaignId ?? "");
-    setFactsAck(false);
-    setRejectFeedback("");
+    resetInputs(selectedPlanItem);
   }, [
     selectedPlanItem?.id,
     selectedPlanItem?.revision,
@@ -454,18 +493,17 @@ export default function ContentCalendarPanel({
     };
   }, [cancelAllInFlight, abortMutations]);
 
-  const openPlanDrawer = useCallback((item: ContentCalendarItem) => {
-    setSelectedPlanItemId(item.id);
-    setPlanDateInput(toUtcDateTimeInputValue(item.plannedAt));
-    setPlanCampaignId(item.campaignId ?? "");
-    setFactsAck(false);
-    setRejectFeedback("");
-    setPlanError("");
-    setPlanNotice("");
-    requestAnimationFrame(() => {
-      planDrawerRef.current?.focus();
-    });
-  }, []);
+  function openPlanDrawer(item: ContentCalendarItem) {
+    if (item.id !== selectedPlanItemId) {
+      if (!allowLeave()) return;
+      editorRequest.current?.abort();
+      setSelectedPlanItemId(item.id);
+      resetInputs(item);
+      setPlanError("");
+      setPlanNotice("");
+    }
+    requestAnimationFrame(() => planDrawerRef.current?.focus());
+  }
 
   const executeCalendarMutation = useCallback(
     async (
@@ -758,6 +796,7 @@ export default function ContentCalendarPanel({
                     : "Previous month"
               }
               onClick={() => {
+                if (!allowLeave()) return;
                 if (viewMode === "week") {
                   selectDateAndSyncMonth(shiftUtcDateKey(selectedDate, -7));
                 } else if (viewMode === "day") {
@@ -781,6 +820,7 @@ export default function ContentCalendarPanel({
                     : "Next month"
               }
               onClick={() => {
+                if (!allowLeave()) return;
                 if (viewMode === "week") {
                   selectDateAndSyncMonth(shiftUtcDateKey(selectedDate, 7));
                 } else if (viewMode === "day") {
@@ -799,6 +839,7 @@ export default function ContentCalendarPanel({
                 type="button"
                 className="button"
                 onClick={() => {
+                  if (!allowLeave()) return;
                   const nowMonth = normalizeMonthAnchor(new Date());
                   setMonth(nowMonth);
                   setSelectedDate(todayUtcKey);
@@ -839,7 +880,9 @@ export default function ContentCalendarPanel({
                 type="button"
                 className={styles.viewTabButton}
                 aria-pressed={viewMode === mode}
-                onClick={() => setViewMode(mode)}
+                onClick={() => {
+                  if (mode !== viewMode && allowLeave()) setViewMode(mode);
+                }}
               >
                 {label}
               </button>
@@ -854,7 +897,7 @@ export default function ContentCalendarPanel({
               className={styles.datePickerInput}
               value={selectedDate}
               onChange={(e) => {
-                if (parseUtcDateKey(e.target.value)) {
+                if (parseUtcDateKey(e.target.value) && allowLeave()) {
                   selectDateAndSyncMonth(e.target.value);
                 }
               }}
@@ -879,7 +922,7 @@ export default function ContentCalendarPanel({
               id={statusFilterId}
               value={filters.status}
               onChange={(e) =>
-                setFilters((prev) => ({
+                changeFilters((prev) => ({
                   ...prev,
                   status: e.target.value as ContentCalendarStatus | "",
                 }))
@@ -900,7 +943,7 @@ export default function ContentCalendarPanel({
               id={platformFilterId}
               value={filters.platform}
               onChange={(e) =>
-                setFilters((prev) => ({
+                changeFilters((prev) => ({
                   ...prev,
                   platform: e.target.value as ContentCalendarPlatform | "",
                 }))
@@ -921,7 +964,7 @@ export default function ContentCalendarPanel({
               id={formatFilterId}
               value={filters.format}
               onChange={(e) =>
-                setFilters((prev) => ({
+                changeFilters((prev) => ({
                   ...prev,
                   format: e.target.value as ContentCalendarFormat | "",
                 }))
@@ -942,7 +985,7 @@ export default function ContentCalendarPanel({
               id={approvalFilterId}
               value={filters.approval}
               onChange={(e) =>
-                setFilters((prev) => ({
+                changeFilters((prev) => ({
                   ...prev,
                   approval: e.target.value as
                     ContentCalendarApprovalFilter | "",
@@ -964,7 +1007,7 @@ export default function ContentCalendarPanel({
               id={readinessFilterId}
               value={filters.readiness}
               onChange={(e) =>
-                setFilters((prev) => ({
+                changeFilters((prev) => ({
                   ...prev,
                   readiness: e.target.value as
                     ContentCalendarReadinessFilter | "",
@@ -986,7 +1029,7 @@ export default function ContentCalendarPanel({
               id={campaignFilterId}
               value={filters.campaignId}
               onChange={(e) =>
-                setFilters((prev) => ({
+                changeFilters((prev) => ({
                   ...prev,
                   campaignId: e.target.value,
                 }))
@@ -1005,7 +1048,9 @@ export default function ContentCalendarPanel({
             <button
               type="button"
               className="button"
-              onClick={() => setReloadNonce((n) => n + 1)}
+              onClick={() => {
+                if (allowLeave()) setReloadNonce((n) => n + 1);
+              }}
               disabled={loading}
             >
               <RefreshCw size={15} aria-hidden="true" />
@@ -1015,7 +1060,7 @@ export default function ContentCalendarPanel({
               <button
                 type="button"
                 className="button"
-                onClick={() => setFilters(EMPTY_FILTERS)}
+                onClick={() => changeFilters(EMPTY_FILTERS)}
               >
                 Reset filters
               </button>
@@ -1037,7 +1082,7 @@ export default function ContentCalendarPanel({
                 <button
                   type="button"
                   className="button"
-                  onClick={() => setFilters(EMPTY_FILTERS)}
+                  onClick={() => changeFilters(EMPTY_FILTERS)}
                 >
                   Reset filters
                 </button>
@@ -1045,7 +1090,9 @@ export default function ContentCalendarPanel({
               <button
                 type="button"
                 className="button"
-                onClick={() => setReloadNonce((n) => n + 1)}
+                onClick={() => {
+                  if (allowLeave()) setReloadNonce((n) => n + 1);
+                }}
               >
                 <RefreshCw size={15} aria-hidden="true" />
                 Retry
@@ -1187,8 +1234,12 @@ export default function ContentCalendarPanel({
                 selectedDate={selectedDate}
                 todayKey={todayUtcKey}
                 items={activeData.items}
-                onSelectDate={selectDateAndSyncMonth}
+                onSelectDate={(date) => {
+                  if (date !== selectedDate && allowLeave())
+                    selectDateAndSyncMonth(date);
+                }}
                 onOpenDay={(dateKey) => {
+                  if (!allowLeave()) return;
                   selectDateAndSyncMonth(dateKey);
                   setViewMode("day");
                 }}
@@ -1301,6 +1352,7 @@ export default function ContentCalendarPanel({
                     type="button"
                     className="button"
                     onClick={() => {
+                      if (!allowLeave()) return;
                       setSelectedPlanItemId(null);
                       setPlanError("");
                     }}
@@ -1310,6 +1362,23 @@ export default function ContentCalendarPanel({
                 </div>
               </div>
 
+              {pending && (
+                <div className={styles.badgeRow}>
+                  <span role="status">
+                    {planChanged
+                      ? "Unsaved plan. Save or discard before review."
+                      : "Unsaved feedback. Return to draft or discard before other actions."}
+                  </span>
+                  <button
+                    type="button"
+                    className="button"
+                    disabled={planBusy}
+                    onClick={() => resetInputs(selectedPlanItem)}
+                  >
+                    Discard changes
+                  </button>
+                </div>
+              )}
               {planError && (
                 <div className="analytics-error-banner" role="alert">
                   <div className="alert error">{planError}</div>
@@ -1317,6 +1386,7 @@ export default function ContentCalendarPanel({
                     type="button"
                     className="button"
                     onClick={() => {
+                      if (!allowLeave()) return;
                       setPlanError("");
                       setReloadNonce((n) => n + 1);
                     }}
@@ -1362,6 +1432,7 @@ export default function ContentCalendarPanel({
                       value={planDateInput}
                       disabled={
                         planBusy ||
+                        feedbackChanged ||
                         selectedPlanItem.status === "ARCHIVED" ||
                         hasActiveCurrentSchedule(selectedPlanItem)
                       }
@@ -1380,6 +1451,7 @@ export default function ContentCalendarPanel({
                       value={planCampaignId}
                       disabled={
                         planBusy ||
+                        feedbackChanged ||
                         selectedPlanItem.status === "ARCHIVED" ||
                         hasActiveCurrentSchedule(selectedPlanItem)
                       }
@@ -1400,6 +1472,7 @@ export default function ContentCalendarPanel({
                       className="button primary"
                       disabled={
                         planBusy ||
+                        feedbackChanged ||
                         selectedPlanItem.status === "ARCHIVED" ||
                         hasActiveCurrentSchedule(selectedPlanItem)
                       }
@@ -1412,6 +1485,7 @@ export default function ContentCalendarPanel({
                       className="button"
                       disabled={
                         planBusy ||
+                        feedbackChanged ||
                         !planDateInput ||
                         selectedPlanItem.status === "ARCHIVED" ||
                         hasActiveCurrentSchedule(selectedPlanItem)
@@ -1437,7 +1511,9 @@ export default function ContentCalendarPanel({
                           type="button"
                           className="button primary"
                           disabled={
-                            planBusy || !selectedPlanItem.structuralChecksPassed
+                            planBusy ||
+                            planChanged ||
+                            !selectedPlanItem.structuralChecksPassed
                           }
                           onClick={() => void handleSendToReview()}
                         >
@@ -1470,7 +1546,10 @@ export default function ContentCalendarPanel({
                               type="checkbox"
                               checked={factsAck}
                               disabled={
-                                planBusy || !selectedPlanItem.approvalReady
+                                planBusy ||
+                                planChanged ||
+                                feedbackChanged ||
+                                !selectedPlanItem.approvalReady
                               }
                               onChange={(e) => setFactsAck(e.target.checked)}
                             />
@@ -1485,6 +1564,8 @@ export default function ContentCalendarPanel({
                               className="button primary"
                               disabled={
                                 planBusy ||
+                                planChanged ||
+                                feedbackChanged ||
                                 !selectedPlanItem.approvalReady ||
                                 !factsAck
                               }
@@ -1504,7 +1585,7 @@ export default function ContentCalendarPanel({
                               className={styles.planTextarea}
                               placeholder="Explain what needs revision before approval (min 3 characters)…"
                               value={rejectFeedback}
-                              disabled={planBusy}
+                              disabled={planBusy || planChanged}
                               onChange={(e) =>
                                 setRejectFeedback(e.target.value)
                               }
@@ -1515,7 +1596,9 @@ export default function ContentCalendarPanel({
                               type="button"
                               className="button"
                               disabled={
-                                planBusy || rejectFeedback.trim().length < 3
+                                planBusy ||
+                                planChanged ||
+                                rejectFeedback.trim().length < 3
                               }
                               onClick={() => void handleReturnToDraft()}
                             >

@@ -108,3 +108,9 @@ A shortcut reads the current item and checks its workspace, ID, revision and wor
 Back to content restores the selected UTC date, view and filters within the mounted workspace and role. Calendar results reload from the first page. Rows, cursors, plan inputs, feedback and approval acknowledgements are never restored from the editor. Navigation state is held in memory and ends when the workspace view unmounts.
 
 The drawer sends the observed workflow status with the revision. A status mismatch under the row lock returns 409 even if a review transition left the revision unchanged. An unchanged minute field retains the original seconds and milliseconds, so saving without changes cannot invalidate approval through timestamp rounding.
+
+## CONTENT-01J pending edits
+
+Changing the planned time or campaign blocks review transitions until saved or discarded. Typing return feedback blocks plan edits and approval. Any edit clears prior approval acknowledgement. Discard changes restores the current row and clears feedback without writing. Reopening the same row keeps pending edits.
+
+Switching rows, leaving for the editor, changing calendar scope, closing or reloading asks before dropping pending edits. Cancel keeps inputs even after a revision conflict. The workspace and browser unload guards include pending changes. Calendar navigation waits during an active mutation. Access loss still clears protected data. Edits live only in memory. No automatic retry or publishing is added.

@@ -188,6 +188,7 @@ export default function ContentWorkspace({
       }
     >
   >({});
+  const [calendarPending, setCalendarPending] = useState(false);
   const selectionGeneration = useRef(0);
   const draggedSceneId = useRef<string | null>(null);
   const scenePointerDrag = useRef<{
@@ -283,8 +284,8 @@ export default function ContentWorkspace({
     load();
   }, [load]);
   useEffect(() => {
-    onDirtyChange(dirty);
-  }, [dirty, onDirtyChange]);
+    onDirtyChange(dirty || calendarPending);
+  }, [dirty, calendarPending, onDirtyChange]);
   useEffect(() => {
     selectionGeneration.current++;
     setDetail(null);
@@ -355,14 +356,14 @@ export default function ContentWorkspace({
   }, [base, jobs]);
   useEffect(() => {
     const warn = (e: BeforeUnloadEvent) => {
-      if (dirty) {
+      if (dirty || calendarPending) {
         e.preventDefault();
         e.returnValue = "";
       }
     };
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty]);
+  }, [dirty, calendarPending]);
   async function run(fn: () => Promise<any>, message = "") {
     setBusy(true);
     setError("");
@@ -513,20 +514,22 @@ export default function ContentWorkspace({
     if (target === "plan") planField.current?.focus();
     if (target === "review") reviewField.current?.focus();
   }, [detail]);
-  async function open(id: string, target?: CalendarEditorTarget) {
+  async function open(
+    id: string,
+    target?: CalendarEditorTarget,
+    signal = target?.signal,
+  ) {
     const generation = ++selectionGeneration.current;
     const data = await api(
       base + `/content/${id}`,
       "GET",
       undefined,
-      target?.signal,
+      signal,
     ).catch((error) => {
-      if (target?.signal.aborted || generation !== selectionGeneration.current)
-        return;
+      if (signal?.aborted || generation !== selectionGeneration.current) return;
       throw error;
     });
-    if (generation !== selectionGeneration.current || target?.signal.aborted)
-      return;
+    if (generation !== selectionGeneration.current || signal?.aborted) return;
     if (target) {
       const { item } = target;
       if (
@@ -2029,12 +2032,15 @@ export default function ContentWorkspace({
                   key={role}
                   returnState={calendarReturn}
                   onRemember={setCalendarReturn}
+                  onPendingChange={setCalendarPending}
                   month={month}
                   onMonthChange={setMonth}
                   onEditItem={(target) =>
                     void run(() => open(target.item.id, target))
                   }
-                  onOpenItem={(id) => run(() => open(id))}
+                  onOpenItem={(id, signal) =>
+                    run(() => open(id, undefined, signal))
+                  }
                 />
               )}
             </>

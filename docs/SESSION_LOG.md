@@ -1,3 +1,15 @@
+## CONTENT-01J - 2026-12-18
+
+Unsaved calendar dates, campaign changes and return feedback require confirmation before leaving. Conflicting workflow actions stay disabled. Approval acknowledgement resets on edits and pending editor reads cannot replace a new planning selection.
+
+Prisma generation, production API and web builds, 16 calendar tests, two HTTP scenarios, ten browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/CONTENT_CALENDAR.md and docs/qa/content01j-evidence.json.
+
+Match content01j-final-ci-receipt.json with the published commit and ZIP. Check main and Antigravity Analytics ownership. Review ambiguous calendar save outcomes and retry behavior against current workspace and revision. Keep publication and scheduling separate.
+
+Preserve Antigravity worktrees, applied migrations, private media, real services and credentials. CI uses disposable fixtures only. Live providers, device review, deployment and full acceptance remain open.
+
+CONTENT-01I closed at [15ab284, run #447](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50119603113). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
+
 ## CONTENT-01I - 2026-12-17
 
 Antigravity PR #35 (CONTENT-01H) adds the content type view, inline planning and review. CONTENT-01I restores the view, UTC date and filters after editing, reads fresh rows, preserves unchanged timestamps and checks workflow status on plan saves.

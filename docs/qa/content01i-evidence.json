@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "taskId": "CONTENT-01I",
   "title": "Calendar planning integration and editor return context",
-  "status": "awaiting_exact_ci",
+  "status": "completed_published_exact_ci_verified_package_receipt_paired",
   "recordedLocalDate": "2026-12-17",
   "baseCommit": "b5a4f0bcfc07020b6f140e62fbc81338b48cf5e4",
   "scope": "Antigravity PR #35 (CONTENT-01H) adds the content type view, inline planning and review. CONTENT-01I restores the view, UTC date and filters after editing, reads fresh rows, preserves unchanged timestamps and checks workflow status on plan saves.",
@@ -90,5 +90,20 @@
   ],
   "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-content01i-source.zip",
   "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/content01i-final-ci-receipt.json",
-  "nextAction": "Match content01i-final-ci-receipt.json with the published commit and source ZIP. Check main and Antigravity ownership. Review pending edits in the inline planning drawer before navigation or workflow changes. Keep publication and schedule writes separate."
+  "nextAction": "Closed by run #447 and paired receipt. Continue with CONTENT-01J.",
+  "finalCommit": "15ab284f3a590d9d9815624a94027ca3617aafe0",
+  "finalCi": {
+    "runId": 50119603113,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50119603113",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "jobsPassed": 3,
+    "testsPassed": {
+      "unit": 596,
+      "http": 105,
+      "browser": 145,
+      "recovery": 5
+    }
+  },
+  "sourcePackageSha256": "dca7ae70483553fd8312d67a3bcb147acb07f8e475f29dba2e158cd080d1fec8"
 }

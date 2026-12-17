@@ -1954,7 +1954,12 @@ test("CONTENT-01H: Content type view, role-gated planning, guarded approval work
       "Content changed. Reload the calendar before saving planning updates.",
     ),
   ).toBeVisible();
-  await drawer.getByRole("button", { name: "Reload calendar" }).click();
+  const reload = drawer.getByRole("button", { name: "Reload calendar" });
+  await decideDiscard(page, () => reload.click());
+  await expect(drawer.getByLabel("Planned date & time (UTC)")).toHaveValue(
+    ymPrefix + "-16T11:00",
+  );
+  await decideDiscard(page, () => reload.click(), true);
   await expect(drawer).toContainText("Rev 3");
 
   // 4. Contrast (light + dark), 320px + 640x400 zoom reflow, and forced-colors across Content type view & open Planning drawer
@@ -2016,4 +2021,130 @@ test("CONTENT-01H: Content type view, role-gated planning, guarded approval work
     page.getByRole("button", { name: /Plan or review/ }),
   ).toHaveCount(0);
   await expect(page.getByText("Read-only readiness")).toBeVisible();
+});
+
+async function decideDiscard(
+  page: Page,
+  action: () => Promise<unknown>,
+  accept = false,
+  expected = "Discard unsaved calendar changes?",
+) {
+  let message = "";
+  page.once("dialog", async (dialog) => {
+    message = dialog.message();
+    if (accept) await dialog.accept();
+    else await dialog.dismiss();
+  });
+  await action();
+  expect(message).toBe(expected);
+}
+test("CONTENT-01J: calendar protects unsaved planning and feedback on navigation and workflow changes", async ({
+  page,
+}) => {
+  test.setTimeout(120000);
+  await resetFixtureRateBudget();
+  const org = await db.organization.create({
+    data: { name: "Calendar pending changes", timezone: "UTC" },
+  });
+  orgs.push(org.id);
+  const owner = await setupUserSession(page, org.id, "OWNER");
+  const now = new Date();
+  const plannedAt = new Date(
+    Date.UTC(now.getFullYear(), now.getMonth(), 15, 11),
+  );
+  const data = {
+    ...draft,
+    organizationId: org.id,
+    createdBy: owner.id,
+    plannedAt,
+  };
+  const item = await db.contentItem.create({ data });
+  await db.contentItem.create({
+    data: { ...data, title: "Feedback example", status: "REVIEW" },
+  });
+  await openCalendarView(page);
+  const first = page.getByRole("button", {
+    name: "Plan or review " + item.title,
+  });
+  const second = page.getByRole("button", {
+    name: "Plan or review Feedback example",
+  });
+  await first.click();
+  const drawer = page.getByRole("region", {
+    name: /Planning and workflow controls for/,
+  });
+  const date = drawer.getByLabel("Planned date & time (UTC)");
+  const original = await date.inputValue();
+  await drawer.getByRole("button", { name: "Clear date" }).click();
+  await expect(
+    drawer.getByRole("button", { name: "Send to review" }),
+  ).toBeDisabled();
+  await first.click();
+  await expect(date).toHaveValue("");
+  await decideDiscard(page, () => second.click());
+  await decideDiscard(page, () =>
+    drawer.getByRole("button", { name: "Open in editor" }).click(),
+  );
+  await decideDiscard(page, () =>
+    page.getByRole("button", { name: "Next month" }).click(),
+  );
+  await decideDiscard(page, () =>
+    page.getByRole("button", { name: "Week", exact: true }).click(),
+  );
+  const platform = page.getByRole("combobox", {
+    name: "Platform",
+    exact: true,
+  });
+  await decideDiscard(page, () => platform.selectOption("YouTube"));
+  await expect(platform).toHaveValue("");
+  await decideDiscard(
+    page,
+    () =>
+      page
+        .getByRole("navigation")
+        .getByRole("button", { name: "Content library", exact: true })
+        .click(),
+    false,
+    "Discard unsaved content changes?",
+  );
+  await expect(date).toHaveValue("");
+  await drawer.getByRole("button", { name: "Discard changes" }).click();
+  await expect(date).toHaveValue(original);
+  await expect(
+    drawer.getByRole("button", { name: "Send to review" }),
+  ).toBeEnabled();
+  await second.click();
+  const ack = drawer.getByLabel(
+    /Facts, rights, brand fit, and claims reviewed/,
+  );
+  await ack.check();
+  const feedback = drawer.getByLabel("Return-to-draft feedback");
+  await feedback.fill("Please verify the source");
+  await expect(ack).not.toBeChecked();
+  await expect(
+    drawer.getByRole("button", { name: "Approve revision" }),
+  ).toBeDisabled();
+  await expect(
+    drawer.getByRole("button", { name: "Save plan" }),
+  ).toBeDisabled();
+  await expect(
+    drawer.getByRole("button", { name: "Return to draft", exact: true }),
+  ).toBeEnabled();
+  const close = drawer.getByRole("button", { name: "Close panel" });
+  await decideDiscard(page, () => close.click());
+  await expect(feedback).toHaveValue("Please verify the source");
+  await decideDiscard(page, () => close.click(), true);
+  await expect(drawer).toHaveCount(0);
+  await second.click();
+  await expect(feedback).toHaveValue("");
+  await expect(ack).not.toBeChecked();
+  expect(
+    (await db.contentItem.findUniqueOrThrow({ where: { id: item.id } }))
+      .plannedAt,
+  ).toEqual(plannedAt);
+  expect(
+    await db.auditLog.count({
+      where: { organizationId: org.id, action: "content.plan_updated" },
+    }),
+  ).toBe(0);
 });
