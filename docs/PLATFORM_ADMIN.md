@@ -247,3 +247,9 @@ These indicators do not verify scheduler configuration, credentials or live conn
 The read-only Platform Overview checks image, video and voice independently using the same configuration validator as generation. Each valid kind lists its allowed plans. Image editing requires a supported image model and separate valid pricing. An incomplete edit price invalidates the image preset. A malformed switch, missing key, missing model or rejected preset does not expose raw values or exception details. Whitespace-only keys and model names are treated as missing.
 
 The report makes no paid calls. Configured means that the API accepts the preset. Workspace plan and role checks, rights confirmation, storage, worker readiness, credits and provider connectivity still matter.
+
+## Text AI credit settings
+
+Platform Overview reads the policy used for new strategy, content and scene jobs. Credits mode shows the reservation amount per task and the low balance alert threshold. A zero threshold means the balance must reach zero. Self-hosted mode labels the configured amounts inactive and hides the alert threshold. Provider costs may still apply.
+
+Each configured text provider reports whether both token rates are present or which rate is missing. Explicit zero counts as configured. The response omits raw rates. Coverage does not verify live prices, provider availability or token usage. Refresh reads the current API settings without changing jobs, reservations or ledger entries.

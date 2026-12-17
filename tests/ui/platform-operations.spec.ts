@@ -2437,3 +2437,45 @@ suite(
     await expect(card).toHaveCount(0);
   },
 );
+
+suite(
+  "text AI settings distinguish inactive rates, zero balance alerts and missing input costs",
+  async ({ page, fixture }) => {
+    await signIn(page, fixture.session);
+    await button(page, navName).click();
+    const card = page.getByRole("region", { name: "Text AI credit settings" });
+    await expect(card).toContainText("Self-hosted. These rates are inactive.");
+    await expect(card.getByText("1 credit", { exact: true })).toBeVisible();
+    await expect(card).not.toContainText("Low balance alert");
+    await expect(card.getByRole("button")).toHaveCount(0);
+    await page.route(
+      "**/api/platform/operations/health**",
+      async (route) => {
+        const response = await route.fetch();
+        const json = await response.json();
+        json.infrastructure.textCreditPolicy = {
+          mode: "credits",
+          prices: { strategy: 21, content: 8, scene: 2 },
+          lowBalanceThreshold: 0,
+        };
+        json.infrastructure.configuredAiProviders[0].pricing = "missing_input";
+        await route.fulfill({ response, json });
+      },
+      { times: 1 },
+    );
+    await button(page, "Refresh").click();
+    await expect(card).toContainText("Credit billing.");
+    await expect(card).toContainText("21 credits");
+    await expect(card).toContainText("At zero balance");
+    await expect(
+      page.getByRole("region", { name: "AI providers" }),
+    ).toContainText("Input rate missing");
+    await page.setViewportSize({ width: 320, height: 800 });
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(320);
+    await button(page, "Refresh").click();
+    await expect(card).toContainText("Self-hosted.");
+    await expect(card).not.toContainText("21 credits");
+  },
+);

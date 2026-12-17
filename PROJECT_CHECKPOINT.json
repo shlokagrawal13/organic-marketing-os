@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "project": "Organic Marketing OS",
   "applicationVersion": "0.9.2",
-  "checkpointRevision": "admin01z-20261217",
-  "savedAtUtc": "2026-12-17T13:20:44.825Z",
-  "currentMilestone": "Verified admins can inspect image, video and voice configuration, allowed plans and image editing support. The report uses the existing preset validator and omits credentials, models, URLs, prices and raw errors. Whitespace-only keys and models count as missing.",
-  "activeTaskId": "ADMIN-01Z",
+  "checkpointRevision": "admin01aa-20261217",
+  "savedAtUtc": "2026-12-17T13:57:07.474Z",
+  "currentMilestone": "Verified platform admins can see credit costs for strategy, content and scene jobs, whether credit billing is active, and the low balance threshold in credits mode. Each configured text provider reports which input and output rates are available without returning the rates.",
+  "activeTaskId": "ADMIN-01AA",
   "workInProgress": true,
   "policy01bRecovery": {
     "baseCommit": "d1fe69b6b0ac4af3c36f3045e4df8434bd7d7938",
@@ -74,8 +74,8 @@
     "publicCommit": "da352cb78355ca98a985288d82ca84995018b382",
     "publicTree": "71563c7c27216d0ffc3ef32233998821881b157f"
   },
-  "nextTaskId": "ADMIN-01Z",
-  "nextAction": "Match admin01z-final-ci-receipt.json with the main commit and ZIP. Check Antigravity ownership and keep CONTENT-01C through F separate. Review existing credit and pricing configuration against sections 54 and 73 before implementing read-only diagnostics. Preserve immutable accounting and paid-call guards.",
+  "nextTaskId": "ADMIN-01AA",
+  "nextAction": "Match admin01aa-final-ci-receipt.json with the published main commit and ZIP. Review Antigravity Calendar PR #34 against current main. Test status=DRAFT with approval=APPROVED because the coarse query can replace the status. Check bounded reads, tenant and revision scope and pagination. Preserve its worktree.",
   "userIntent": [
     "Build the full supplied V3 specification while preserving the existing architecture.",
     "Do routine implementation and verification independently; do not assign routine testing to the user.",
@@ -104,12 +104,12 @@
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/admin01y-evidence.json",
+    "docs/qa/admin01aa-evidence.json",
     "docs/qa/admin01z-evidence.json",
     "docs/qa/verification-summary.json",
-    "packages/core/openai-media.ts",
+    "packages/core/platform-operations.ts",
     "tests/integration/platform-admin.test.ts",
-    "tests/openai-media.test.ts",
+    "tests/platform-operations.test.ts",
     "tests/ui/platform-operations.spec.ts"
   ],
   "sourceOfTruth": {
@@ -6835,8 +6835,8 @@
   "repository": {
     "remote": "https://github.com/shlokagrawal13/organic-marketing-os.git",
     "branch": "main",
-    "commit": "590c92688a7408a334884863af4ebb06d818519f",
-    "status": "ADMIN01Y_VERIFIED_ADMIN01Z_AWAITING_EXACT_CI",
+    "commit": "8337f4c677038a40abf131998b2c0853fbffee8f",
+    "status": "ADMIN01Z_VERIFIED_ADMIN01AA_AWAITING_EXACT_CI",
     "excludedTarget": "https://github.com/shlokagrawal13/OrganicMarketing.git",
     "abandonedPreparation": {
       "localCommit": "3eb01d9d1588a5460e212014760873cffcb04863",
@@ -6849,11 +6849,11 @@
     },
     "visibility": "public",
     "id": 1389748509,
-    "sourceTree": "848e49144265b9887db39f897b03010aae99c51f",
+    "sourceTree": "d92202fb52ce13e0d5e2696ddd928b61f48bd724",
     "independentRootCommit": "40e552455688260db0c878b162535e41bb39bfb6",
-    "commitMeaning": "Verified base for ADMIN-01Z. The external receipt records the exact publication of this package.",
+    "commitMeaning": "Verified base for ADMIN-01AA. The external receipt records the exact publication of this package.",
     "latestHeadCommand": "git rev-parse origin/main",
-    "lastLocalCheckpointCommit": "590c92688a7408a334884863af4ebb06d818519f",
+    "lastLocalCheckpointCommit": "8337f4c677038a40abf131998b2c0853fbffee8f",
     "beforeEditor01AS_uploadGate": {
       "taskId": "UX-01E",
       "status": "local_verified_own_exact_commit_ci_pending",
@@ -7160,7 +7160,7 @@
       "requiresAllThreeJobsOnOwnCommit": true,
       "finalReceipt": "External ux01e-final-ci-receipt.json paired with portable source ZIP"
     },
-    "lastLocalCheckpointCommitMeaning": "Verified base for ADMIN-01Z. The external receipt records the exact publication of this package.",
+    "lastLocalCheckpointCommitMeaning": "Verified base for ADMIN-01AA. The external receipt records the exact publication of this package.",
     "editor01iUploadGate": {
       "slice": "EDITOR-01I CI portability follow-up",
       "initialRejected": false,
@@ -7878,46 +7878,46 @@
       },
       "receipt": "docs/qa/ux01j-final-ci-receipt.json"
     },
-    "latestApplicationSourceCommit": "590c92688a7408a334884863af4ebb06d818519f",
+    "latestApplicationSourceCommit": "8337f4c677038a40abf131998b2c0853fbffee8f",
     "localBranch": "main",
     "publication": {
-      "taskId": "ADMIN-01Y",
-      "commit": "590c92688a7408a334884863af4ebb06d818519f",
-      "tree": "848e49144265b9887db39f897b03010aae99c51f",
-      "runId": 50050220897,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50050220897",
+      "taskId": "ADMIN-01Z",
+      "commit": "8337f4c677038a40abf131998b2c0853fbffee8f",
+      "tree": "d92202fb52ce13e0d5e2696ddd928b61f48bd724",
+      "runId": 50062610536,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50062610536",
       "status": "completed",
       "conclusion": "success",
       "allThreeJobsAndRequiredStepsPassed": true,
       "results": {
-        "unit": 586,
+        "unit": 587,
         "http": 104,
-        "browser": 136,
+        "browser": 137,
         "recovery": 5
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01y-final-ci-receipt.json"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01z-final-ci-receipt.json"
     },
     "latestPublication": {
-      "taskId": "ADMIN-01Y",
-      "commit": "590c92688a7408a334884863af4ebb06d818519f",
-      "tree": "848e49144265b9887db39f897b03010aae99c51f",
-      "runId": 50050220897,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50050220897",
+      "taskId": "ADMIN-01Z",
+      "commit": "8337f4c677038a40abf131998b2c0853fbffee8f",
+      "tree": "d92202fb52ce13e0d5e2696ddd928b61f48bd724",
+      "runId": 50062610536,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50062610536",
       "status": "completed",
       "conclusion": "success",
       "allThreeJobsAndRequiredStepsPassed": true,
       "results": {
-        "unit": 586,
+        "unit": 587,
         "http": 104,
-        "browser": 136,
+        "browser": 137,
         "recovery": 5
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01y-final-ci-receipt.json"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01z-final-ci-receipt.json"
     },
     "currentUploadGate": {
-      "taskId": "ADMIN-01Z",
+      "taskId": "ADMIN-01AA",
       "status": "awaiting_exact_ci",
-      "baseCommit": "590c92688a7408a334884863af4ebb06d818519f",
+      "baseCommit": "8337f4c677038a40abf131998b2c0853fbffee8f",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7939,22 +7939,22 @@
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/admin01y-evidence.json",
+        "docs/qa/admin01aa-evidence.json",
         "docs/qa/admin01z-evidence.json",
         "docs/qa/verification-summary.json",
-        "packages/core/openai-media.ts",
+        "packages/core/platform-operations.ts",
         "tests/integration/platform-admin.test.ts",
-        "tests/openai-media.test.ts",
+        "tests/platform-operations.test.ts",
         "tests/ui/platform-operations.spec.ts"
       ],
-      "evidence": "docs/qa/admin01z-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01z-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01z-final-ci-receipt.json"
+      "evidence": "docs/qa/admin01aa-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01aa-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01aa-final-ci-receipt.json"
     },
     "nextPublication": {
-      "taskId": "ADMIN-01Z",
+      "taskId": "ADMIN-01AA",
       "status": "awaiting_exact_ci",
-      "baseCommit": "590c92688a7408a334884863af4ebb06d818519f",
+      "baseCommit": "8337f4c677038a40abf131998b2c0853fbffee8f",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7976,17 +7976,17 @@
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/admin01y-evidence.json",
+        "docs/qa/admin01aa-evidence.json",
         "docs/qa/admin01z-evidence.json",
         "docs/qa/verification-summary.json",
-        "packages/core/openai-media.ts",
+        "packages/core/platform-operations.ts",
         "tests/integration/platform-admin.test.ts",
-        "tests/openai-media.test.ts",
+        "tests/platform-operations.test.ts",
         "tests/ui/platform-operations.spec.ts"
       ],
-      "evidence": "docs/qa/admin01z-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01z-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01z-final-ci-receipt.json"
+      "evidence": "docs/qa/admin01aa-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01aa-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01aa-final-ci-receipt.json"
     }
   },
   "credentialsIncluded": false,
@@ -8108,8 +8108,8 @@
       "id": "ADMIN-01",
       "state": "partial",
       "title": "Platform administration and support",
-      "completedIncrement": "Overview, operations, directory, ledger, credit review, platform totals and read-only subscription and invoice investigation. Daily user, organization and content creation counts. Daily render outcomes. Daily publishing attempt statuses and totals. Daily paid invoice counts and minor units per selected currency. Daily subscription transitions and workspace churn from applied events. Recorded media references and sizes by type. Text AI and media provider activity and cost coverage. Distinct published items and revisions. Applied subscription plan history. Organization investigation shortcuts. User audit and membership investigation. Audit actor identity. Credit usage, failed jobs and audited users. Optional queue analytics. Admin preview list for queue analytics. Queue report availability and fallback navigation. Independent text AI provider switches. YouTube publishing controls in Platform Overview. Media generation configuration in Platform Overview.",
-      "currentEvidence": "docs/qa/admin01z-evidence.json",
+      "completedIncrement": "Overview, operations, directory, ledger, credit review, platform totals and read-only subscription and invoice investigation. Daily user, organization and content creation counts. Daily render outcomes. Daily publishing attempt statuses and totals. Daily paid invoice counts and minor units per selected currency. Daily subscription transitions and workspace churn from applied events. Recorded media references and sizes by type. Text AI and media provider activity and cost coverage. Distinct published items and revisions. Applied subscription plan history. Organization investigation shortcuts. User audit and membership investigation. Audit actor identity. Credit usage, failed jobs and audited users. Optional queue analytics. Admin preview list for queue analytics. Queue report availability and fallback navigation. Independent text AI provider switches. YouTube publishing controls in Platform Overview. Media generation configuration in Platform Overview. Text AI credit settings and provider rate coverage.",
+      "currentEvidence": "docs/qa/admin01aa-evidence.json",
       "nextAction": "Settlement and refund data, recurring revenue, revenue churn and physical object reconciliation, live billing and audited management tools"
     },
     {
@@ -8729,13 +8729,22 @@
     {
       "id": "ADMIN-01Z",
       "title": "Media generation configuration in Platform Overview",
-      "state": "awaiting_exact_ci",
+      "state": "completed_published_exact_ci_verified_package_receipt_paired",
       "currentEvidence": "docs/qa/admin01z-evidence.json",
       "scope": "Verified admins can inspect image, video and voice configuration, allowed plans and image editing support. The report uses the existing preset validator and omits credentials, models, URLs, prices and raw errors. Whitespace-only keys and models count as missing.",
-      "nextAction": "Match admin01z-final-ci-receipt.json with the main commit and ZIP. Check Antigravity ownership and keep CONTENT-01C through F separate. Review existing credit and pricing configuration against sections 54 and 73 before implementing read-only diagnostics. Preserve immutable accounting and paid-call guards."
+      "nextAction": "Closed by run #439 and paired receipt. Continue with ADMIN-01AA."
+    },
+    {
+      "id": "ADMIN-01AA",
+      "title": "Text AI credit settings and provider rate coverage",
+      "state": "awaiting_exact_ci",
+      "currentEvidence": "docs/qa/admin01aa-evidence.json",
+      "scope": "Verified platform admins can see credit costs for strategy, content and scene jobs, whether credit billing is active, and the low balance threshold in credits mode. Each configured text provider reports which input and output rates are available without returning the rates.",
+      "nextAction": "Match admin01aa-final-ci-receipt.json with the published main commit and ZIP. Review Antigravity Calendar PR #34 against current main. Test status=DRAFT with approval=APPROVED because the coarse query can replace the status. Check bounded reads, tenant and revision scope and pagination. Preserve its worktree."
     }
   ],
   "lastChanges": [
+    "2026-12-17 ADMIN-01AA. Verified platform admins can see credit costs for strategy, content and scene jobs, whether credit billing is active, and the low balance threshold in credits mode. Each configured text provider reports which input and output rates are available without returning the rates.",
     "2026-12-17 ADMIN-01Z. Verified admins can inspect image, video and voice configuration, allowed plans and image editing support. The report uses the existing preset validator and omits credentials, models, URLs, prices and raw errors. Whitespace-only keys and models count as missing.",
     "2026-12-17 ADMIN-01Y. Platform Overview shows the effective API settings for manual uploads, scheduled uploads and existing upload status checks. The same rules govern actual dispatch. Missing or expired maintenance blocks new uploads. Status checks remain separate. This view cannot send a request to YouTube.",
     "2026-12-17 ADMIN-01X. Primary and fallback text AI routes now have separate server switches. Disabled or invalid routes are excluded from dispatch. Verified admins can see each route status without seeing keys, URLs or switch values. Both services must restart together.",
@@ -8962,10 +8971,44 @@
     "prisma/migrations/202610180002_research_insight/migration.sql": "d2a34db75ff259354558fb777a55801ca37ebfd8221c67ce65b5be59501c0b57",
     "prisma/migrations/202610310001_workspace_settings_revision/migration.sql": "138149c9a946a6580db74b53f0c04ee131fd2de6dade526cd2d31c0ae8ee36ae"
   },
-  "checkpointVerificationEvidence": "docs/qa/admin01z-evidence.json",
+  "checkpointVerificationEvidence": "docs/qa/admin01aa-evidence.json",
   "latestStatus": {
-    "taskId": "ADMIN-01Z",
+    "taskId": "ADMIN-01AA",
     "status": "awaiting_exact_ci",
+    "changedPaths": [
+      "AGENTS.md",
+      "CHECKPOINT_MANIFEST.json",
+      "PROJECT_CHECKPOINT.json",
+      "PROJECT_STATUS.md",
+      "REQUIREMENTS_MATRIX.md",
+      "RESUME_PROMPT.txt",
+      "START_HERE.md",
+      "apps/api/src/platform-operations.ts",
+      "apps/web/app/platform-operations-model.ts",
+      "apps/web/app/platform-operations.tsx",
+      "docs/ACTIVE_HANDOFF.md",
+      "docs/CHANGELOG.md",
+      "docs/HANDOFF.md",
+      "docs/PLATFORM_ADMIN.md",
+      "docs/PROJECT_STATUS.md",
+      "docs/REQUIREMENTS_MATRIX.md",
+      "docs/RESUME_CONTEXT.md",
+      "docs/SESSION_LOG.md",
+      "docs/TASK_BOARD.md",
+      "docs/VERIFICATION_REPORT.md",
+      "docs/qa/admin01aa-evidence.json",
+      "docs/qa/admin01z-evidence.json",
+      "docs/qa/verification-summary.json",
+      "packages/core/platform-operations.ts",
+      "tests/integration/platform-admin.test.ts",
+      "tests/platform-operations.test.ts",
+      "tests/ui/platform-operations.spec.ts"
+    ],
+    "nextAction": "Match admin01aa-final-ci-receipt.json with the published main commit and ZIP. Review Antigravity Calendar PR #34 against current main. Test status=DRAFT with approval=APPROVED because the coarse query can replace the status. Check bounded reads, tenant and revision scope and pagination. Preserve its worktree."
+  },
+  "previousLatestStatus": {
+    "taskId": "ADMIN-01Z",
+    "status": "completed_published_exact_ci_verified_package_receipt_paired",
     "changedPaths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -8995,48 +9038,11 @@
       "tests/openai-media.test.ts",
       "tests/ui/platform-operations.spec.ts"
     ],
-    "nextAction": "Match admin01z-final-ci-receipt.json with the main commit and ZIP. Check Antigravity ownership and keep CONTENT-01C through F separate. Review existing credit and pricing configuration against sections 54 and 73 before implementing read-only diagnostics. Preserve immutable accounting and paid-call guards."
-  },
-  "previousLatestStatus": {
-    "taskId": "ADMIN-01Y",
-    "status": "completed_published_exact_ci_verified_package_receipt_paired",
-    "changedPaths": [
-      "AGENTS.md",
-      "CHECKPOINT_MANIFEST.json",
-      "PROJECT_CHECKPOINT.json",
-      "PROJECT_STATUS.md",
-      "REQUIREMENTS_MATRIX.md",
-      "RESUME_PROMPT.txt",
-      "START_HERE.md",
-      "apps/api/src/platform-operations.ts",
-      "apps/api/src/publication-scheduler.ts",
-      "apps/api/src/publications.ts",
-      "apps/api/src/youtube-dispatch.ts",
-      "apps/web/app/platform-operations-model.ts",
-      "apps/web/app/platform-operations.tsx",
-      "docs/ACTIVE_HANDOFF.md",
-      "docs/CHANGELOG.md",
-      "docs/HANDOFF.md",
-      "docs/PLATFORM_ADMIN.md",
-      "docs/PROJECT_STATUS.md",
-      "docs/REQUIREMENTS_MATRIX.md",
-      "docs/RESUME_CONTEXT.md",
-      "docs/SESSION_LOG.md",
-      "docs/TASK_BOARD.md",
-      "docs/VERIFICATION_REPORT.md",
-      "docs/qa/admin01x-evidence.json",
-      "docs/qa/admin01y-evidence.json",
-      "docs/qa/verification-summary.json",
-      "packages/core/youtube-dispatch-controls.ts",
-      "tests/integration/platform-admin.test.ts",
-      "tests/ui/platform-operations.spec.ts",
-      "tests/youtube-dispatch-controls.test.ts"
-    ],
-    "nextAction": "Closed by run #438 and paired receipt. Continue with ADMIN-01Z."
+    "nextAction": "Closed by run #439 and paired receipt. Continue with ADMIN-01AA."
   },
   "activeTask": {
-    "id": "ADMIN-01Z",
-    "title": "Media generation configuration in Platform Overview",
+    "id": "ADMIN-01AA",
+    "title": "Text AI credit settings and provider rate coverage",
     "status": "awaiting_exact_ci"
   },
   "workspaceRecovery": {
@@ -9050,9 +9056,9 @@
     "evidence": "docs/qa/policy01b-evidence-source-evidence.json"
   },
   "pendingPublication": {
-    "taskId": "ADMIN-01Z",
+    "taskId": "ADMIN-01AA",
     "status": "awaiting_exact_ci",
-    "baseCommit": "590c92688a7408a334884863af4ebb06d818519f",
+    "baseCommit": "8337f4c677038a40abf131998b2c0853fbffee8f",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -9074,17 +9080,17 @@
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/admin01y-evidence.json",
+      "docs/qa/admin01aa-evidence.json",
       "docs/qa/admin01z-evidence.json",
       "docs/qa/verification-summary.json",
-      "packages/core/openai-media.ts",
+      "packages/core/platform-operations.ts",
       "tests/integration/platform-admin.test.ts",
-      "tests/openai-media.test.ts",
+      "tests/platform-operations.test.ts",
       "tests/ui/platform-operations.spec.ts"
     ],
-    "evidence": "docs/qa/admin01z-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01z-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01z-final-ci-receipt.json"
+    "evidence": "docs/qa/admin01aa-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01aa-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01aa-final-ci-receipt.json"
   },
   "previousNotificationPublication": {
     "taskId": "NOTIFY-01M",
@@ -9604,21 +9610,21 @@
     ]
   },
   "publishedIncrement": {
-    "taskId": "ADMIN-01Y",
-    "commit": "590c92688a7408a334884863af4ebb06d818519f",
-    "tree": "848e49144265b9887db39f897b03010aae99c51f",
-    "runId": 50050220897,
-    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50050220897",
+    "taskId": "ADMIN-01Z",
+    "commit": "8337f4c677038a40abf131998b2c0853fbffee8f",
+    "tree": "d92202fb52ce13e0d5e2696ddd928b61f48bd724",
+    "runId": 50062610536,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50062610536",
     "status": "completed",
     "conclusion": "success",
     "allThreeJobsAndRequiredStepsPassed": true,
     "results": {
-      "unit": 586,
+      "unit": 587,
       "http": 104,
-      "browser": 136,
+      "browser": 137,
       "recovery": 5
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01y-final-ci-receipt.json"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01z-final-ci-receipt.json"
   },
   "social01Evidence": {
     "slice": "SOCIAL-01 local foundation",
@@ -9715,21 +9721,21 @@
   },
   "currentVerification": {
     "schemaVersion": 1,
-    "taskId": "ADMIN-01Z",
-    "title": "Media generation configuration in Platform Overview",
+    "taskId": "ADMIN-01AA",
+    "title": "Text AI credit settings and provider rate coverage",
     "status": "awaiting_exact_ci",
     "recordedLocalDate": "2026-12-17",
-    "baseCommit": "590c92688a7408a334884863af4ebb06d818519f",
-    "scope": "Verified admins can inspect image, video and voice configuration, allowed plans and image editing support. The report uses the existing preset validator and omits credentials, models, URLs, prices and raw errors. Whitespace-only keys and models count as missing.",
+    "baseCommit": "8337f4c677038a40abf131998b2c0853fbffee8f",
+    "scope": "Verified platform admins can see credit costs for strategy, content and scene jobs, whether credit billing is active, and the low balance threshold in credits mode. Each configured text provider reports which input and output rates are available without returning the rates.",
     "acceptanceChecks": [
-      "Verify disabled, malformed, incomplete and configured media presets, including image edit pricing and unsupported origins.",
-      "Confirm invalid configuration cannot expose secrets or suppress other kinds.",
-      "Check allowed plans, refresh, narrow screens and clearing on access loss."
+      "Check both billing modes and reject malformed policy fields.",
+      "Distinguish zero input and output rates from absent rates and exclude raw prices.",
+      "Verify the threshold, refreshed settings and mobile layout."
     ],
     "local": {
-      "unitAndPglitePassed": 67,
-      "httpPassed": 1,
-      "browserPassed": 32,
+      "unitAndPglitePassed": 61,
+      "httpPassed": 2,
+      "browserPassed": 33,
       "fixtureMigrations": 27,
       "build": "Prisma generation, API and Next.js production builds passed",
       "populatedUpgrade": "All 27 migrations and fresh PGlite restore passed.",
@@ -9740,36 +9746,27 @@
         "npm run db:generate",
         "npm run build:api",
         "npm run build:web",
-        "node --import tsx --test --test-concurrency=1 tests/platform-activity-ui.test.ts tests/platform-summary-ui.test.ts tests/platform-directory-ui.test.ts tests/platform-credit-review-ui.test.ts tests/platform-operations-ui.test.ts tests/platform-admin.test.ts tests/platform-billing-ui.test.ts tests/platform-operations.test.ts tests/platform-storage.test.ts tests/platform-providers.test.ts tests/ai.test.ts tests/openai-media.test.ts tests/generated-media.test.ts",
+        "node --import tsx --test --test-concurrency=1 tests/platform-activity-ui.test.ts tests/platform-summary-ui.test.ts tests/platform-directory-ui.test.ts tests/platform-credit-review-ui.test.ts tests/platform-operations-ui.test.ts tests/platform-admin.test.ts tests/platform-billing-ui.test.ts tests/platform-operations.test.ts tests/platform-storage.test.ts tests/platform-providers.test.ts tests/ai.test.ts tests/platform-credits.test.ts",
         "node scripts/verify-local.mjs --production-web --redis-port=6392 --smtp-port=1026 --skip-recovery --http-spec=platform-admin.test.ts --ui-spec=platform-operations.spec.ts (TEST_REDIS_BINARY via isolated Redis 7.4.12 launcher)",
+        "node scripts/verify-local.mjs --production-web --redis-port=6392 --smtp-port=1026 --skip-recovery --http-spec=credits.test.ts --skip-ui (TEST_REDIS_BINARY via isolated Redis 7.4.12 launcher)",
         "npm run verify:upgrade",
         "npm audit --omit=dev --audit-level=moderate",
         "npm audit --audit-level=moderate"
       ],
       "fixture": "Windows with disposable PGlite, Redis 6391, SMTP 1026, S3Proxy and Chrome. No live service was used.",
-      "visualReview": "Image editing, plans, invalid presets and access loss, 320px reflow and refresh in Chrome.",
-      "limits": "Full native and Compose verification require Linux CI. Physical device review remains open.",
-      "additionalWindowsChecks": [
-        {
-          "command": "node scripts/verify-local.mjs --production-web --redis-port=6392 --smtp-port=1026 --skip-recovery --http-spec=generated-media.test.ts --ui-spec=generated-media.spec.ts (TEST_REDIS_BINARY via isolated Redis 7.4.12 launcher)",
-          "result": "HTTP stopped at tests/integration/generated-media.test.ts:382 because Windows Node does not support SIGSTOP."
-        },
-        {
-          "command": "node scripts/verify-local.mjs --production-web --redis-port=6392 --smtp-port=1026 --ui-only --ui-spec=generated-media.spec.ts (TEST_REDIS_BINARY via isolated Redis 7.4.12 launcher)",
-          "result": "The isolated image and voice scenario reached rendering, which failed because the configured render font was unreadable. Require the unchanged Linux fixture."
-        }
-      ]
+      "visualReview": "Self-hosted and credits views, refresh, missing input rate and 320px reflow in Chrome.",
+      "limits": "Full native and Compose verification require Linux CI. Physical device review remains open."
     },
     "previousContinuity": {
-      "taskId": "ADMIN-01Y",
-      "evidence": "docs/qa/admin01y-evidence.json",
-      "commit": "590c92688a7408a334884863af4ebb06d818519f",
-      "runId": 50050220897,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50050220897",
+      "taskId": "ADMIN-01Z",
+      "evidence": "docs/qa/admin01z-evidence.json",
+      "commit": "8337f4c677038a40abf131998b2c0853fbffee8f",
+      "runId": 50062610536,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50062610536",
       "conclusion": "success",
       "requiredStepsPassed": 41,
-      "sourcePackageSha256": "8a1432f6d8047a482e0a34d9cb13da500561abe139f0052527a4644e0443a8ff",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01y-final-ci-receipt.json"
+      "sourcePackageSha256": "5796628d8e09633662661b73e5b8fc1e05c565b358d813efc2e1d130511c6bc8",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01z-final-ci-receipt.json"
     },
     "openGates": [
       "Settlement and refund data, recurring revenue, revenue churn and physical object reconciliation, live billing and audited management tools",
@@ -9797,18 +9794,18 @@
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/admin01y-evidence.json",
+      "docs/qa/admin01aa-evidence.json",
       "docs/qa/admin01z-evidence.json",
       "docs/qa/verification-summary.json",
-      "packages/core/openai-media.ts",
+      "packages/core/platform-operations.ts",
       "tests/integration/platform-admin.test.ts",
-      "tests/openai-media.test.ts",
+      "tests/platform-operations.test.ts",
       "tests/ui/platform-operations.spec.ts"
     ],
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01z-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01z-final-ci-receipt.json",
-    "nextAction": "Match admin01z-final-ci-receipt.json with the main commit and ZIP. Check Antigravity ownership and keep CONTENT-01C through F separate. Review existing credit and pricing configuration against sections 54 and 73 before implementing read-only diagnostics. Preserve immutable accounting and paid-call guards.",
-    "evidence": "docs/qa/admin01z-evidence.json"
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01aa-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01aa-final-ci-receipt.json",
+    "nextAction": "Match admin01aa-final-ci-receipt.json with the published main commit and ZIP. Review Antigravity Calendar PR #34 against current main. Test status=DRAFT with approval=APPROVED because the coarse query can replace the status. Check bounded reads, tenant and revision scope and pagination. Preserve its worktree.",
+    "evidence": "docs/qa/admin01aa-evidence.json"
   },
   "social01PolicyReview": {
     "status": "local_verified_not_published",
@@ -23255,12 +23252,12 @@
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/admin01y-evidence.json",
+    "docs/qa/admin01aa-evidence.json",
     "docs/qa/admin01z-evidence.json",
     "docs/qa/verification-summary.json",
-    "packages/core/openai-media.ts",
+    "packages/core/platform-operations.ts",
     "tests/integration/platform-admin.test.ts",
-    "tests/openai-media.test.ts",
+    "tests/platform-operations.test.ts",
     "tests/ui/platform-operations.spec.ts"
   ],
   "secondUx01bPublication": {
@@ -25122,11 +25119,11 @@
     }
   },
   "previousVerifiedTask": {
-    "id": "ADMIN-01Y",
+    "id": "ADMIN-01Z",
     "status": "completed_published_exact_ci_verified_package_receipt_paired",
-    "commit": "590c92688a7408a334884863af4ebb06d818519f",
-    "evidence": "docs/qa/admin01y-evidence.json",
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01y-final-ci-receipt.json"
+    "commit": "8337f4c677038a40abf131998b2c0853fbffee8f",
+    "evidence": "docs/qa/admin01z-evidence.json",
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01z-final-ci-receipt.json"
   },
   "priorVerificationBeforeNotify01P": {
     "taskId": "NOTIFY-01O",
@@ -27937,7 +27934,7 @@
     "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-integration01c-source.zip",
     "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration01c-final-ci-receipt.json"
   },
-  "lastPublishedCommit": "590c92688a7408a334884863af4ebb06d818519f",
+  "lastPublishedCommit": "8337f4c677038a40abf131998b2c0853fbffee8f",
   "editor01ao": {
     "implementationCommit": "422fb3c8e3cb6174215167adf743f572c8213c0a",
     "implementationRunId": 49131405740,
@@ -28134,12 +28131,12 @@
     "artifactInspectionGap": "API digests recorded. Direct Compose ZIP API returned HTTP 401. Connector provided a file reference. Artifact bytes and reports uninspected."
   },
   "verification": {
-    "taskId": "ADMIN-01Z",
+    "taskId": "ADMIN-01AA",
     "status": "awaiting_exact_ci",
     "local": {
-      "unitAndPglitePassed": 67,
-      "httpPassed": 1,
-      "browserPassed": 32,
+      "unitAndPglitePassed": 61,
+      "httpPassed": 2,
+      "browserPassed": 33,
       "fixtureMigrations": 27,
       "build": "Prisma generation, API and Next.js production builds passed",
       "populatedUpgrade": "All 27 migrations and fresh PGlite restore passed.",
@@ -28150,61 +28147,52 @@
         "npm run db:generate",
         "npm run build:api",
         "npm run build:web",
-        "node --import tsx --test --test-concurrency=1 tests/platform-activity-ui.test.ts tests/platform-summary-ui.test.ts tests/platform-directory-ui.test.ts tests/platform-credit-review-ui.test.ts tests/platform-operations-ui.test.ts tests/platform-admin.test.ts tests/platform-billing-ui.test.ts tests/platform-operations.test.ts tests/platform-storage.test.ts tests/platform-providers.test.ts tests/ai.test.ts tests/openai-media.test.ts tests/generated-media.test.ts",
+        "node --import tsx --test --test-concurrency=1 tests/platform-activity-ui.test.ts tests/platform-summary-ui.test.ts tests/platform-directory-ui.test.ts tests/platform-credit-review-ui.test.ts tests/platform-operations-ui.test.ts tests/platform-admin.test.ts tests/platform-billing-ui.test.ts tests/platform-operations.test.ts tests/platform-storage.test.ts tests/platform-providers.test.ts tests/ai.test.ts tests/platform-credits.test.ts",
         "node scripts/verify-local.mjs --production-web --redis-port=6392 --smtp-port=1026 --skip-recovery --http-spec=platform-admin.test.ts --ui-spec=platform-operations.spec.ts (TEST_REDIS_BINARY via isolated Redis 7.4.12 launcher)",
+        "node scripts/verify-local.mjs --production-web --redis-port=6392 --smtp-port=1026 --skip-recovery --http-spec=credits.test.ts --skip-ui (TEST_REDIS_BINARY via isolated Redis 7.4.12 launcher)",
         "npm run verify:upgrade",
         "npm audit --omit=dev --audit-level=moderate",
         "npm audit --audit-level=moderate"
       ],
       "fixture": "Windows with disposable PGlite, Redis 6391, SMTP 1026, S3Proxy and Chrome. No live service was used.",
-      "visualReview": "Image editing, plans, invalid presets and access loss, 320px reflow and refresh in Chrome.",
-      "limits": "Full native and Compose verification require Linux CI. Physical device review remains open.",
-      "additionalWindowsChecks": [
-        {
-          "command": "node scripts/verify-local.mjs --production-web --redis-port=6392 --smtp-port=1026 --skip-recovery --http-spec=generated-media.test.ts --ui-spec=generated-media.spec.ts (TEST_REDIS_BINARY via isolated Redis 7.4.12 launcher)",
-          "result": "HTTP stopped at tests/integration/generated-media.test.ts:382 because Windows Node does not support SIGSTOP."
-        },
-        {
-          "command": "node scripts/verify-local.mjs --production-web --redis-port=6392 --smtp-port=1026 --ui-only --ui-spec=generated-media.spec.ts (TEST_REDIS_BINARY via isolated Redis 7.4.12 launcher)",
-          "result": "The isolated image and voice scenario reached rendering, which failed because the configured render font was unreadable. Require the unchanged Linux fixture."
-        }
-      ]
+      "visualReview": "Self-hosted and credits views, refresh, missing input rate and 320px reflow in Chrome.",
+      "limits": "Full native and Compose verification require Linux CI. Physical device review remains open."
     },
-    "evidence": "docs/qa/admin01z-evidence.json"
+    "evidence": "docs/qa/admin01aa-evidence.json"
   },
   "lastVerifiedPublication": {
-    "taskId": "ADMIN-01Y",
-    "commit": "590c92688a7408a334884863af4ebb06d818519f",
-    "tree": "848e49144265b9887db39f897b03010aae99c51f",
-    "runId": 50050220897,
-    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50050220897",
+    "taskId": "ADMIN-01Z",
+    "commit": "8337f4c677038a40abf131998b2c0853fbffee8f",
+    "tree": "d92202fb52ce13e0d5e2696ddd928b61f48bd724",
+    "runId": 50062610536,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50062610536",
     "status": "completed",
     "conclusion": "success",
     "allThreeJobsAndRequiredStepsPassed": true,
     "results": {
-      "unit": 586,
+      "unit": 587,
       "http": 104,
-      "browser": 136,
+      "browser": 137,
       "recovery": 5
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01y-final-ci-receipt.json"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01z-final-ci-receipt.json"
   },
   "recentPublicationClosure": {
-    "taskId": "ADMIN-01Y",
-    "commit": "590c92688a7408a334884863af4ebb06d818519f",
-    "tree": "848e49144265b9887db39f897b03010aae99c51f",
-    "runId": 50050220897,
-    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50050220897",
+    "taskId": "ADMIN-01Z",
+    "commit": "8337f4c677038a40abf131998b2c0853fbffee8f",
+    "tree": "d92202fb52ce13e0d5e2696ddd928b61f48bd724",
+    "runId": 50062610536,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50062610536",
     "status": "completed",
     "conclusion": "success",
     "allThreeJobsAndRequiredStepsPassed": true,
     "results": {
-      "unit": 586,
+      "unit": 587,
       "http": 104,
-      "browser": 136,
+      "browser": 137,
       "recovery": 5
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01y-final-ci-receipt.json"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01z-final-ci-receipt.json"
   },
   "beforeIntegration01F_publishedIncrement": {
     "taskId": "UX-01C",
@@ -32353,5 +32341,117 @@
     },
     "sourcePackageSha256": "8a1432f6d8047a482e0a34d9cb13da500561abe139f0052527a4644e0443a8ff",
     "evidence": "docs/qa/admin01y-evidence.json"
+  },
+  "beforeAdmin01Z_currentVerification": {
+    "schemaVersion": 1,
+    "taskId": "ADMIN-01Z",
+    "title": "Media generation configuration in Platform Overview",
+    "status": "completed_published_exact_ci_verified_package_receipt_paired",
+    "recordedLocalDate": "2026-12-17",
+    "baseCommit": "590c92688a7408a334884863af4ebb06d818519f",
+    "scope": "Verified admins can inspect image, video and voice configuration, allowed plans and image editing support. The report uses the existing preset validator and omits credentials, models, URLs, prices and raw errors. Whitespace-only keys and models count as missing.",
+    "acceptanceChecks": [
+      "Verify disabled, malformed, incomplete and configured media presets, including image edit pricing and unsupported origins.",
+      "Confirm invalid configuration cannot expose secrets or suppress other kinds.",
+      "Check allowed plans, refresh, narrow screens and clearing on access loss."
+    ],
+    "local": {
+      "unitAndPglitePassed": 67,
+      "httpPassed": 1,
+      "browserPassed": 32,
+      "fixtureMigrations": 27,
+      "build": "Prisma generation, API and Next.js production builds passed",
+      "populatedUpgrade": "All 27 migrations and fresh PGlite restore passed.",
+      "productionAuditVulnerabilities": 0,
+      "fullAuditVulnerabilities": 0,
+      "formatting": "Prettier on seven code and test files. Git diff check.",
+      "commands": [
+        "npm run db:generate",
+        "npm run build:api",
+        "npm run build:web",
+        "node --import tsx --test --test-concurrency=1 tests/platform-activity-ui.test.ts tests/platform-summary-ui.test.ts tests/platform-directory-ui.test.ts tests/platform-credit-review-ui.test.ts tests/platform-operations-ui.test.ts tests/platform-admin.test.ts tests/platform-billing-ui.test.ts tests/platform-operations.test.ts tests/platform-storage.test.ts tests/platform-providers.test.ts tests/ai.test.ts tests/openai-media.test.ts tests/generated-media.test.ts",
+        "node scripts/verify-local.mjs --production-web --redis-port=6392 --smtp-port=1026 --skip-recovery --http-spec=platform-admin.test.ts --ui-spec=platform-operations.spec.ts (TEST_REDIS_BINARY via isolated Redis 7.4.12 launcher)",
+        "npm run verify:upgrade",
+        "npm audit --omit=dev --audit-level=moderate",
+        "npm audit --audit-level=moderate"
+      ],
+      "fixture": "Windows with disposable PGlite, Redis 6391, SMTP 1026, S3Proxy and Chrome. No live service was used.",
+      "visualReview": "Image editing, plans, invalid presets and access loss, 320px reflow and refresh in Chrome.",
+      "limits": "Full native and Compose verification require Linux CI. Physical device review remains open.",
+      "additionalWindowsChecks": [
+        {
+          "command": "node scripts/verify-local.mjs --production-web --redis-port=6392 --smtp-port=1026 --skip-recovery --http-spec=generated-media.test.ts --ui-spec=generated-media.spec.ts (TEST_REDIS_BINARY via isolated Redis 7.4.12 launcher)",
+          "result": "HTTP stopped at tests/integration/generated-media.test.ts:382 because Windows Node does not support SIGSTOP."
+        },
+        {
+          "command": "node scripts/verify-local.mjs --production-web --redis-port=6392 --smtp-port=1026 --ui-only --ui-spec=generated-media.spec.ts (TEST_REDIS_BINARY via isolated Redis 7.4.12 launcher)",
+          "result": "The isolated image and voice scenario reached rendering, which failed because the configured render font was unreadable. Require the unchanged Linux fixture."
+        }
+      ]
+    },
+    "previousContinuity": {
+      "taskId": "ADMIN-01Y",
+      "evidence": "docs/qa/admin01y-evidence.json",
+      "commit": "590c92688a7408a334884863af4ebb06d818519f",
+      "runId": 50050220897,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50050220897",
+      "conclusion": "success",
+      "requiredStepsPassed": 41,
+      "sourcePackageSha256": "8a1432f6d8047a482e0a34d9cb13da500561abe139f0052527a4644e0443a8ff",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01y-final-ci-receipt.json"
+    },
+    "openGates": [
+      "Settlement and refund data, recurring revenue, revenue churn and physical object reconciliation, live billing and audited management tools",
+      "Legacy caller migration, private object lifecycle, scheduled retention, binary export, account deletion and offline handling of oversized exports",
+      "Live providers, physical devices, deployment, production recovery and full master acceptance"
+    ],
+    "changedPaths": [
+      "AGENTS.md",
+      "CHECKPOINT_MANIFEST.json",
+      "PROJECT_CHECKPOINT.json",
+      "PROJECT_STATUS.md",
+      "REQUIREMENTS_MATRIX.md",
+      "RESUME_PROMPT.txt",
+      "START_HERE.md",
+      "apps/api/src/platform-operations.ts",
+      "apps/web/app/platform-operations-model.ts",
+      "apps/web/app/platform-operations.tsx",
+      "docs/ACTIVE_HANDOFF.md",
+      "docs/CHANGELOG.md",
+      "docs/HANDOFF.md",
+      "docs/PLATFORM_ADMIN.md",
+      "docs/PROJECT_STATUS.md",
+      "docs/REQUIREMENTS_MATRIX.md",
+      "docs/RESUME_CONTEXT.md",
+      "docs/SESSION_LOG.md",
+      "docs/TASK_BOARD.md",
+      "docs/VERIFICATION_REPORT.md",
+      "docs/qa/admin01y-evidence.json",
+      "docs/qa/admin01z-evidence.json",
+      "docs/qa/verification-summary.json",
+      "packages/core/openai-media.ts",
+      "tests/integration/platform-admin.test.ts",
+      "tests/openai-media.test.ts",
+      "tests/ui/platform-operations.spec.ts"
+    ],
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01z-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01z-final-ci-receipt.json",
+    "nextAction": "Closed by run #439 and paired receipt. Continue with ADMIN-01AA.",
+    "finalCommit": "8337f4c677038a40abf131998b2c0853fbffee8f",
+    "finalCi": {
+      "runId": 50062610536,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50062610536",
+      "conclusion": "success",
+      "requiredStepsPassed": 41,
+      "jobsPassed": 3,
+      "testsPassed": {
+        "unit": 587,
+        "http": 104,
+        "browser": 137,
+        "recovery": 5
+      }
+    },
+    "sourcePackageSha256": "5796628d8e09633662661b73e5b8fc1e05c565b358d813efc2e1d130511c6bc8",
+    "evidence": "docs/qa/admin01z-evidence.json"
   }
 }

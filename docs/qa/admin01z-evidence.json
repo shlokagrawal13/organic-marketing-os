@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "taskId": "ADMIN-01Z",
   "title": "Media generation configuration in Platform Overview",
-  "status": "awaiting_exact_ci",
+  "status": "completed_published_exact_ci_verified_package_receipt_paired",
   "recordedLocalDate": "2026-12-17",
   "baseCommit": "590c92688a7408a334884863af4ebb06d818519f",
   "scope": "Verified admins can inspect image, video and voice configuration, allowed plans and image editing support. The report uses the existing preset validator and omits credentials, models, URLs, prices and raw errors. Whitespace-only keys and models count as missing.",
@@ -92,5 +92,20 @@
   ],
   "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01z-source.zip",
   "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01z-final-ci-receipt.json",
-  "nextAction": "Match admin01z-final-ci-receipt.json with the main commit and ZIP. Check Antigravity ownership and keep CONTENT-01C through F separate. Review existing credit and pricing configuration against sections 54 and 73 before implementing read-only diagnostics. Preserve immutable accounting and paid-call guards."
+  "nextAction": "Closed by run #439 and paired receipt. Continue with ADMIN-01AA.",
+  "finalCommit": "8337f4c677038a40abf131998b2c0853fbffee8f",
+  "finalCi": {
+    "runId": 50062610536,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50062610536",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "jobsPassed": 3,
+    "testsPassed": {
+      "unit": 587,
+      "http": 104,
+      "browser": 137,
+      "recovery": 5
+    }
+  },
+  "sourcePackageSha256": "5796628d8e09633662661b73e5b8fc1e05c565b358d813efc2e1d130511c6bc8"
 }

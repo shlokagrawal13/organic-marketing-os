@@ -202,6 +202,10 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
       ...process.env,
       API_PORT: String(port),
       PLATFORM_ADMIN_USER_IDS: unverifiedAdmin.id,
+      AI_PRIMARY_INPUT_USD_PER_MILLION: "0",
+      AI_PRIMARY_OUTPUT_USD_PER_MILLION: "7.654321",
+      AI_FALLBACK_INPUT_USD_PER_MILLION: "",
+      AI_FALLBACK_OUTPUT_USD_PER_MILLION: "0",
       PLATFORM_QUEUE_AGE_ENABLED: "false",
       PLATFORM_QUEUE_AGE_PREVIEW_IDS: unverifiedAdmin.id,
     },
@@ -326,6 +330,17 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
   );
   assert.equal(baseHealth.status, 200);
   assert.equal(baseHealth.json.readOnly, true);
+  assert.equal(
+    baseHealth.json.infrastructure.textCreditPolicy.mode,
+    "self_hosted",
+  );
+  assert.deepEqual(
+    baseHealth.json.infrastructure.configuredAiProviders.map(
+      (p: { pricing: string }) => p.pricing,
+    ),
+    ["complete", "missing_input"],
+  );
+  assert.doesNotMatch(baseHealth.raw, /7\.654321|inputPrice|outputPrice/);
   assert.deepEqual(baseHealth.json.infrastructure.youtubeDispatch, {
     manual: "disabled",
     scheduled: "disabled",
@@ -341,6 +356,11 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
     env: {
       ...process.env,
       API_PORT: String(previewPort),
+      BILLING_MODE: "credits",
+      AI_STRATEGY_CREDITS: "21",
+      AI_CONTENT_CREDITS: "8",
+      AI_SCENE_CREDITS: "2",
+      CREDITS_LOW_THRESHOLD: "0",
       MEDIA_IMAGE_PLANS: "starter,growth",
       MEDIA_VIDEO_ESTIMATE_USD: "bad-private-price",
       MEDIA_VOICE_MODEL: "",
@@ -363,6 +383,11 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
     const included = await httpCall(previewRoot, unverifiedAdmin.cookie, path);
     assert.equal(included.status, 200);
     assert.ok(included.json.queueAge.ai);
+    assert.deepEqual(included.json.infrastructure.textCreditPolicy, {
+      mode: "credits",
+      prices: { strategy: 21, content: 8, scene: 2 },
+      lowBalanceThreshold: 0,
+    });
     assert.deepEqual(included.json.infrastructure.textProviderAvailability, {
       primary: "disabled",
       fallback: "invalid",

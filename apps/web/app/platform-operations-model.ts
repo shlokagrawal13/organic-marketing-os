@@ -1,6 +1,8 @@
 import { z } from "zod";
 import {
   queueAgeReport,
+  textCreditPolicySchema,
+  providerPricingSchema,
   PLATFORM_JOB_DOMAINS,
   PLATFORM_JOB_STATUS_MAP,
   STUCK_STATUS_BY_DOMAIN,
@@ -174,6 +176,7 @@ export const healthSchema = z.object({
     databaseReady: z.boolean(),
     redisReady: z.boolean(),
     workers: z.object({ ai: heartbeat, render: heartbeat, media: heartbeat }),
+    textCreditPolicy: textCreditPolicySchema.optional(),
     mediaPresets: mediaPresetsSchema.optional(),
     youtubeDispatch: z
       .strictObject({
@@ -194,6 +197,7 @@ export const healthSchema = z.object({
     configuredAiProviders: z.array(
       z.object({
         aiProviderRole: z.string(),
+        pricing: providerPricingSchema.optional(),
         model: z.string(),
         health: z
           .object({

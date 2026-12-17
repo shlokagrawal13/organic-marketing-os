@@ -1,3 +1,15 @@
+## ADMIN-01AA - 2026-12-17
+
+Verified platform admins can see credit costs for strategy, content and scene jobs, whether credit billing is active, and the low balance threshold in credits mode. Each configured text provider reports which input and output rates are available without returning the rates.
+
+Prisma generation, production API and web builds, 61 focused tests, two HTTP scenarios covering admin access and credit accounting, 33 admin browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/PLATFORM_ADMIN.md and docs/qa/admin01aa-evidence.json.
+
+Match admin01aa-final-ci-receipt.json with the published main commit and ZIP. Review Antigravity Calendar PR #34 against current main. Test status=DRAFT with approval=APPROVED because the coarse query can replace the status. Check bounded reads, tenant and revision scope and pagination. Preserve its worktree.
+
+Preserve Antigravity worktrees, applied migrations, private media, real services and credentials. CI uses disposable fixtures only. Live providers, device review, deployment and full acceptance remain open.
+
+ADMIN-01Z closed at [8337f4c, run #439](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50062610536). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
+
 ## ADMIN-01Z - 2026-12-17
 
 Verified admins can inspect image, video and voice configuration, allowed plans and image editing support. The report uses the existing preset validator and omits credentials, models, URLs, prices and raw errors. Whitespace-only keys and models count as missing.

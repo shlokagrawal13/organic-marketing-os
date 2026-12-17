@@ -524,3 +524,31 @@ export function queueAgeEnabled(
   );
   return ids.success && ids.data.includes(viewerId.toLowerCase());
 }
+
+const taskCredits = z.number().int().min(1).max(10000);
+export const textCreditPolicySchema = z.strictObject({
+  mode: z.enum(["self_hosted", "credits"]),
+  prices: z.strictObject({
+    strategy: taskCredits,
+    content: taskCredits,
+    scene: taskCredits,
+  }),
+  lowBalanceThreshold: z.number().int().min(0).max(1000000000),
+});
+export const providerPricingSchema = z.enum([
+  "complete",
+  "missing_input",
+  "missing_output",
+  "missing_both",
+]);
+export function providerPricing({
+  inputPrice,
+  outputPrice,
+}: {
+  inputPrice?: number;
+  outputPrice?: number;
+}): z.infer<typeof providerPricingSchema> {
+  if (inputPrice === undefined)
+    return outputPrice === undefined ? "missing_both" : "missing_input";
+  return outputPrice === undefined ? "missing_output" : "complete";
+}

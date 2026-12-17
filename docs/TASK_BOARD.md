@@ -1,14 +1,14 @@
-## ADMIN-01Z - 2026-12-17
+## ADMIN-01AA - 2026-12-17
 
-Verified admins can inspect image, video and voice configuration, allowed plans and image editing support. The report uses the existing preset validator and omits credentials, models, URLs, prices and raw errors. Whitespace-only keys and models count as missing.
+Verified platform admins can see credit costs for strategy, content and scene jobs, whether credit billing is active, and the low balance threshold in credits mode. Each configured text provider reports which input and output rates are available without returning the rates.
 
-Prisma generation, production API and web builds, 67 focused tests, one admin HTTP scenario, 32 admin browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. Two additional Windows checks hit unsupported SIGSTOP and a missing render font. Verify both generated-media flows in Linux CI. See docs/PLATFORM_ADMIN.md and docs/qa/admin01z-evidence.json.
+Prisma generation, production API and web builds, 61 focused tests, two HTTP scenarios covering admin access and credit accounting, 33 admin browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/PLATFORM_ADMIN.md and docs/qa/admin01aa-evidence.json.
 
-Match admin01z-final-ci-receipt.json with the main commit and ZIP. Check Antigravity ownership and keep CONTENT-01C through F separate. Review existing credit and pricing configuration against sections 54 and 73 before implementing read-only diagnostics. Preserve immutable accounting and paid-call guards.
+Match admin01aa-final-ci-receipt.json with the published main commit and ZIP. Review Antigravity Calendar PR #34 against current main. Test status=DRAFT with approval=APPROVED because the coarse query can replace the status. Check bounded reads, tenant and revision scope and pagination. Preserve its worktree.
 
 Preserve Antigravity worktrees, applied migrations, private media, real services and credentials. CI uses disposable fixtures only. Live providers, device review, deployment and full acceptance remain open.
 
-ADMIN-01Y closed at [590c926, run #438](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50050220897). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
+ADMIN-01Z closed at [8337f4c, run #439](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50062610536). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
 
 ## EDITOR-01AQ completed
 
@@ -1189,7 +1189,8 @@ EDITOR-01K covers narration trim/padding, scene boundaries, silence, music loopi
 | EDITOR-01AS | completed_published_exact_ci_verified_package_receipt_paired | Timed Japanese captions and mapped/default glyphs | 64eb603 passed #363, all 41 steps and three jobs | ZIP and receipt paired | docs/qa/editor01as-evidence.json |
 | INTEGRATION-01F | completed_published_exact_ci_verified_package_receipt_paired | ADMIN-01B, CONTENT-01B and EDITOR-01AT | 8332a2b passed #367, 41 steps across three jobs | Final ZIP and receipt paired | docs/qa/integration01f-evidence.json |
 | ADMIN-01C | completed_published_exact_ci_verified_package_receipt_paired | Read-only Platform operations dashboard | beaa9f6 passed #368 across three jobs and 41 steps | Source ZIP and receipt paired | docs/qa/admin01c-evidence.json |
-| ADMIN-01Z | awaiting_exact_ci | Media configuration | Plans, edit support and invalid presets | Match receipt and ZIP | docs/qa/admin01z-evidence.json |
+| ADMIN-01AA | awaiting_exact_ci | Text AI pricing | Credit policy and provider rate coverage | Match receipt and ZIP | docs/qa/admin01aa-evidence.json |
+| ADMIN-01Z | completed_published_exact_ci_verified_package_receipt_paired | Media configuration | Plans, edit support and invalid presets | Closed by run #439 | docs/qa/admin01z-evidence.json |
 | ADMIN-01Y | completed_published_exact_ci_verified_package_receipt_paired | YouTube controls | Manual, scheduled and status checks | Closed by run #438 | docs/qa/admin01y-evidence.json |
 | ADMIN-01X | completed_published_exact_ci_verified_package_receipt_paired | AI provider switches | Primary and fallback availability | Closed by run #437 | docs/qa/admin01x-evidence.json |
 | ADMIN-01W | completed_published_exact_ci_verified_package_receipt_paired | Report availability | Queue navigation and refresh | Closed by run #436 | docs/qa/admin01w-evidence.json |

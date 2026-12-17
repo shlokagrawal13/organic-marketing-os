@@ -1,3 +1,7 @@
+import {
+  creditPolicy,
+  creditsLowThreshold,
+} from "../../../packages/core/credits";
 import { mediaPresetAvailability } from "../../../packages/core/openai-media";
 import { youtubeDispatchControls } from "../../../packages/core/youtube-dispatch-controls";
 import {
@@ -24,6 +28,8 @@ import {
 import {
   queueAgeEnabled,
   queueAgeReport,
+  textCreditPolicySchema,
+  providerPricing,
   JOB_STATUSES,
   MEDIA_GENERATION_STATES,
   PUBLICATION_ATTEMPT_STATUSES,
@@ -143,32 +149,24 @@ export class PlatformOperationsService {
 
     const providerHealth = new RedisProviderHealthStore(this.cache.client);
     const configuredProviders = await Promise.all(
-      providersFromEnv().map(
-        async ({ name, model, qualityTier, capabilities, allowedPlans }) => {
-          try {
-            const health = await providerHealth.get(name);
-            return {
-              aiProviderRole: name,
-              model,
-              qualityTier: qualityTier ?? "standard",
-              capabilities: capabilities ?? [],
-              allowedPlans: allowedPlans ?? [],
-              state: "configured_not_live_verified",
-              health,
-            };
-          } catch {
-            return {
-              aiProviderRole: name,
-              model,
-              qualityTier: qualityTier ?? "standard",
-              capabilities: capabilities ?? [],
-              allowedPlans: allowedPlans ?? [],
-              state: "health_store_unavailable",
-              health: null,
-            };
-          }
-        },
-      ),
+      providersFromEnv().map(async (provider) => {
+        const { name, model, qualityTier, capabilities, allowedPlans } =
+          provider;
+        const fields = {
+          aiProviderRole: name,
+          model,
+          qualityTier: qualityTier ?? "standard",
+          capabilities: capabilities ?? [],
+          allowedPlans: allowedPlans ?? [],
+          pricing: providerPricing(provider),
+        };
+        try {
+          const health = await providerHealth.get(name);
+          return { ...fields, state: "configured_not_live_verified", health };
+        } catch {
+          return { ...fields, state: "health_store_unavailable", health: null };
+        }
+      }),
     );
 
     const [
@@ -378,6 +376,10 @@ export class PlatformOperationsService {
         },
         configuredAiProviders: configuredProviders,
         textProviderAvailability: textProviderAvailability(),
+        textCreditPolicy: textCreditPolicySchema.parse({
+          ...creditPolicy(),
+          lowBalanceThreshold: creditsLowThreshold(),
+        }),
         mediaPresets: mediaPresetAvailability(),
         youtubeDispatch: youtubeDispatchControls(process.env, new Date(nowMs)),
       },

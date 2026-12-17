@@ -62,6 +62,45 @@ const calls = (count: number) =>
 const statusLabel = (value: string) =>
   value[0] + value.slice(1).toLowerCase().replaceAll("_", " ");
 
+function TextCreditPolicy({
+  policy,
+}: {
+  policy: NonNullable<Health["infrastructure"]["textCreditPolicy"]>;
+}) {
+  const active = policy.mode === "credits";
+  return (
+    <section
+      className={"panel " + styles.box}
+      aria-label="Text AI credit settings"
+    >
+      <h2>Text AI credits</h2>
+      <p>
+        {active
+          ? "Credit billing. New jobs reserve the listed credits."
+          : "Self-hosted. These rates are inactive. Provider costs may still apply."}
+      </p>
+      {(["strategy", "content", "scene"] as const).map((task) => (
+        <div className={styles.line} key={task}>
+          <b>{statusLabel(task)}</b>
+          <span>
+            {number(policy.prices[task])}{" "}
+            {policy.prices[task] === 1 ? "credit" : "credits"}
+          </span>
+        </div>
+      ))}
+      {active && (
+        <div className={styles.line}>
+          <b>Low balance alert</b>
+          <span>
+            {policy.lowBalanceThreshold === 0
+              ? "At zero balance"
+              : number(policy.lowBalanceThreshold) + " credits or less"}
+          </span>
+        </div>
+      )}
+    </section>
+  );
+}
 function MediaPresets({
   presets,
 }: {
@@ -404,6 +443,9 @@ function Overview({ health, inspect }: { health: Health; inspect: Inspect }) {
             </div>
           ))}
         </section>
+        {infra.textCreditPolicy && (
+          <TextCreditPolicy policy={infra.textCreditPolicy} />
+        )}
         {infra.mediaPresets && <MediaPresets presets={infra.mediaPresets} />}
         {infra.youtubeDispatch && (
           <section
@@ -480,6 +522,18 @@ function Overview({ health, inspect }: { health: Health; inspect: Inspect }) {
               <div>
                 <b>{p.aiProviderRole}</b>
                 <small>{p.model}</small>
+                {p.pricing && (
+                  <small>
+                    {
+                      {
+                        complete: "Input and output rates set",
+                        missing_input: "Input rate missing",
+                        missing_output: "Output rate missing",
+                        missing_both: "Input and output rates missing",
+                      }[p.pricing]
+                    }
+                  </small>
+                )}
               </div>
               <span>
                 {!p.health

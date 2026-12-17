@@ -8,6 +8,8 @@ import { fileURLToPath } from "node:url";
 import { applicationMigrations } from "../scripts/application-pitr-fixture.mjs";
 import {
   queueAgeEnabled,
+  textCreditPolicySchema,
+  providerPricing,
   queueAgeSchema,
   DEFAULT_PLATFORM_OPS_TAKE,
   MAX_PLATFORM_OPS_TAKE,
@@ -651,4 +653,31 @@ test("queue age preview rejects incomplete or malformed cohorts and respects the
     first + ",," + second,
   ])
     assert.equal(queueAgeEnabled("true", invalid, first), false);
+});
+
+test("provider rate coverage distinguishes absent rates from zero without returning costs", () => {
+  assert.equal(providerPricing({}), "missing_both");
+  assert.equal(providerPricing({ inputPrice: 0 }), "missing_output");
+  assert.equal(providerPricing({ outputPrice: 0 }), "missing_input");
+  assert.equal(providerPricing({ inputPrice: 0, outputPrice: 0 }), "complete");
+});
+test("text credit settings reject invalid prices, thresholds and extra fields", () => {
+  const prices = { strategy: 10000, content: 5, scene: 1 };
+  const policy = { mode: "credits", prices, lowBalanceThreshold: 0 };
+  assert.deepEqual(textCreditPolicySchema.parse(policy), policy);
+  for (const invalid of [
+    { mode: "unknown" },
+    { lowBalanceThreshold: -1 },
+    { lowBalanceThreshold: 1000000001 },
+    { secret: "private" },
+    { prices: { ...prices, scene: 0 } },
+    { prices: { ...prices, strategy: 10001 } },
+    { prices: { ...prices, content: 1.5 } },
+    { prices: { ...prices, secret: "private" } },
+  ]) {
+    assert.equal(
+      textCreditPolicySchema.safeParse({ ...policy, ...invalid }).success,
+      false,
+    );
+  }
 });
