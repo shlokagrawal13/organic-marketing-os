@@ -6,12 +6,15 @@ import {
   CONTENT_CALENDAR_STATUSES,
   DEFAULT_CONTENT_CALENDAR_TAKE,
   MAX_CONTENT_CALENDAR_WINDOW_DAYS,
+  summarizeCalendarPublicationState,
   type ContentCalendarApprovalFilter,
   type ContentCalendarBlockingReason,
   type ContentCalendarClaimStatus,
   type ContentCalendarFormat,
   type ContentCalendarPlatform,
+  type ContentCalendarPublicationEvidenceSummary,
   type ContentCalendarReadinessFilter,
+  type ContentCalendarScheduleEvidence,
   type ContentCalendarStatus,
 } from "../../../packages/core/content-calendar";
 
@@ -23,12 +26,15 @@ export {
   CONTENT_CALENDAR_STATUSES,
   DEFAULT_CONTENT_CALENDAR_TAKE,
   MAX_CONTENT_CALENDAR_WINDOW_DAYS,
+  summarizeCalendarPublicationState,
   type ContentCalendarApprovalFilter,
   type ContentCalendarBlockingReason,
   type ContentCalendarClaimStatus,
   type ContentCalendarFormat,
   type ContentCalendarPlatform,
+  type ContentCalendarPublicationEvidenceSummary,
   type ContentCalendarReadinessFilter,
+  type ContentCalendarScheduleEvidence,
   type ContentCalendarStatus,
 };
 
@@ -46,7 +52,13 @@ export interface ContentCalendarItem {
   plannedAt: string | null;
   scheduledFor: string | null;
   scheduleStatus: string | null;
+  currentAttemptStatus?: string | null;
+  currentAttemptCompletedAt?: string | null;
+  publicationEvidence?: ContentCalendarPublicationEvidenceSummary;
   currentScheduleCount?: number;
+  currentSchedules?: ContentCalendarScheduleEvidence[];
+  hasHistoricalSchedules?: boolean;
+  historicalSchedules?: ContentCalendarScheduleEvidence[];
   approvedAt: string | null;
   structuralChecksPassed: boolean;
   detectedClaimCount: number;
@@ -80,7 +92,31 @@ export interface ContentCalendarResponse {
   items: ContentCalendarItem[];
 }
 
-export type ContentCalendarViewMode = "month" | "week" | "day";
+export type ContentCalendarViewMode =
+  "month" | "week" | "day" | "platform" | "campaign";
+
+export interface ContentCalendarGroupSummary {
+  total: number;
+  scheduledCurrentCount: number;
+  historicalOnlyCount: number;
+  approvalReadyCount: number;
+  publishReadyCount: number;
+  blockedCount: number;
+}
+
+export interface ContentCalendarPlatformGroup {
+  platform: string;
+  items: ContentCalendarItem[];
+  summary: ContentCalendarGroupSummary;
+}
+
+export interface ContentCalendarCampaignGroup {
+  key: string;
+  campaignId: string | null;
+  campaignName: string;
+  items: ContentCalendarItem[];
+  summary: ContentCalendarGroupSummary;
+}
 
 export interface ContentCalendarFilters {
   status: ContentCalendarStatus | "";
@@ -624,4 +660,152 @@ export function summarizeReadinessCounts(items: ContentCalendarItem[]): {
     publishReadyCount,
     blockedCount,
   };
+}
+
+export function summarizeCalendarGroup(
+  items: ContentCalendarItem[],
+): ContentCalendarGroupSummary {
+  let scheduledCurrentCount = 0;
+  let historicalOnlyCount = 0;
+  let approvalReadyCount = 0;
+  let publishReadyCount = 0;
+  let blockedCount = 0;
+
+  for (const item of items) {
+    if (item.scheduledFor) scheduledCurrentCount += 1;
+    else if (
+      item.hasHistoricalSchedules ||
+      (item.historicalSchedules?.length ?? 0) > 0
+    ) {
+      historicalOnlyCount += 1;
+    }
+    if (item.approvalReady) approvalReadyCount += 1;
+    if (item.publishReady) publishReadyCount += 1;
+    if (item.blockingReasons.length > 0) blockedCount += 1;
+  }
+
+  return {
+    total: items.length,
+    scheduledCurrentCount,
+    historicalOnlyCount,
+    approvalReadyCount,
+    publishReadyCount,
+    blockedCount,
+  };
+}
+
+function compareGroupItemsChronologically(
+  a: ContentCalendarItem,
+  b: ContentCalendarItem,
+): number {
+  const ta = a.scheduledFor ?? a.plannedAt;
+  const tb = b.scheduledFor ?? b.plannedAt;
+  const ma = ta ? Date.parse(ta) : Number.MAX_SAFE_INTEGER;
+  const mb = tb ? Date.parse(tb) : Number.MAX_SAFE_INTEGER;
+  if (ma !== mb) return ma - mb;
+  return a.title.localeCompare(b.title);
+}
+
+export function groupCalendarItemsByPlatform(
+  items: ContentCalendarItem[],
+): ContentCalendarPlatformGroup[] {
+  const buckets = new Map<string, ContentCalendarItem[]>();
+  for (const item of items) {
+    const key = item.platform || "Unassigned platform";
+    const list = buckets.get(key) ?? [];
+    list.push(item);
+    buckets.set(key, list);
+  }
+
+  const orderIndex = new Map<string, number>(
+    CONTENT_CALENDAR_PLATFORMS.map((platform, idx) => [platform, idx]),
+  );
+
+  return Array.from(buckets.entries())
+    .sort(([a], [b]) => {
+      const ia = orderIndex.get(a);
+      const ib = orderIndex.get(b);
+      if (ia !== undefined && ib !== undefined) return ia - ib;
+      if (ia !== undefined) return -1;
+      if (ib !== undefined) return 1;
+      return a.localeCompare(b);
+    })
+    .map(([platform, groupItems]) => {
+      const sorted = [...groupItems].sort(compareGroupItemsChronologically);
+      return {
+        platform,
+        items: sorted,
+        summary: summarizeCalendarGroup(sorted),
+      };
+    });
+}
+
+export function groupCalendarItemsByCampaign(
+  items: ContentCalendarItem[],
+  campaigns: Array<{ id: string; name: string }> = [],
+): ContentCalendarCampaignGroup[] {
+  const campaignNameMap = new Map(campaigns.map((c) => [c.id, c.name]));
+  const buckets = new Map<
+    string,
+    {
+      campaignId: string | null;
+      campaignName: string;
+      items: ContentCalendarItem[];
+    }
+  >();
+
+  for (const item of items) {
+    const key = item.campaignId ?? "__unassigned__";
+    const label = item.campaignId
+      ? (item.campaignName ??
+        campaignNameMap.get(item.campaignId) ??
+        "Unnamed campaign")
+      : "Unassigned (no campaign)";
+    const bucket = buckets.get(key) ?? {
+      campaignId: item.campaignId,
+      campaignName: label,
+      items: [],
+    };
+    bucket.items.push(item);
+    buckets.set(key, bucket);
+  }
+
+  return Array.from(buckets.entries())
+    .sort(([, a], [, b]) => {
+      if (a.campaignId === null && b.campaignId !== null) return 1;
+      if (b.campaignId === null && a.campaignId !== null) return -1;
+      return a.campaignName.localeCompare(b.campaignName);
+    })
+    .map(([key, bucket]) => {
+      const sorted = [...bucket.items].sort(compareGroupItemsChronologically);
+      return {
+        key,
+        campaignId: bucket.campaignId,
+        campaignName: bucket.campaignName,
+        items: sorted,
+        summary: summarizeCalendarGroup(sorted),
+      };
+    });
+}
+
+export function formatAttemptStatusLabel(
+  status: string | null | undefined,
+): string {
+  if (!status) return "Not recorded";
+  switch (status) {
+    case "RESERVED":
+      return "Attempt reserved";
+    case "SUBMITTING":
+      return "Dispatch submitting";
+    case "UNKNOWN":
+      return "Outcome unknown";
+    case "CONFIRMED":
+      return "Confirmed";
+    case "REJECTED":
+      return "Rejected";
+    case "BLOCKED":
+      return "Blocked by guard";
+    default:
+      return status;
+  }
 }

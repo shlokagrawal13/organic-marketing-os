@@ -8,7 +8,9 @@ import {
   findForbiddenContentCalendarFields,
   matchesContentCalendarFilters,
   resolveContentCalendarWindow,
+  summarizeCalendarPublicationState,
   summarizeContentCalendarReadiness,
+  type ContentCalendarScheduleEvidence,
   type ContentCalendarStatus,
 } from "../../../packages/core/content-calendar";
 import { currentClaimPolicy } from "./claim-reviews";
@@ -174,7 +176,66 @@ async function projectCalendarRow(
     )
     .sort((a, b) => a.schedule.dueAt.getTime() - b.schedule.dueAt.getTime());
 
-  const earliestWindowSchedule = currentWindowSchedules[0]?.schedule;
+  const earliestWindowSchedule = currentWindowSchedules[0];
+  const currentAttemptStatus =
+    earliestWindowSchedule?.attempt?.status ??
+    currentIntents
+      .map((intent) => intent.attempt)
+      .filter(
+        (attempt): attempt is NonNullable<typeof attempt> => attempt !== null,
+      )
+      .sort((a, b) => {
+        const ta = a.completedAt ? a.completedAt.getTime() : 0;
+        const tb = b.completedAt ? b.completedAt.getTime() : 0;
+        return tb - ta;
+      })[0]?.status ??
+    null;
+  const currentAttemptCompletedAt =
+    earliestWindowSchedule?.attempt?.completedAt?.toISOString() ?? null;
+
+  const currentSchedules: ContentCalendarScheduleEvidence[] =
+    currentWindowSchedules.slice(0, 10).map(({ schedule, attempt }) => ({
+      contentRevision: row.revision,
+      dueAt: schedule.dueAt.toISOString(),
+      scheduleStatus: schedule.status,
+      attemptStatus: attempt?.status ?? null,
+      attemptCompletedAt: attempt?.completedAt
+        ? attempt.completedAt.toISOString()
+        : null,
+      matchesWindow: true,
+      evidenceScope: "CURRENT_REVISION" as const,
+    }));
+
+  const historicalSchedules: ContentCalendarScheduleEvidence[] =
+    row.publicationIntents
+      .filter(
+        (intent) =>
+          intent.contentRevision !== row.revision &&
+          intent.schedule?.organizationId === organizationId,
+      )
+      .map((intent) => {
+        const sched = intent.schedule!;
+        return {
+          contentRevision: intent.contentRevision,
+          dueAt: sched.dueAt.toISOString(),
+          scheduleStatus: sched.status,
+          attemptStatus: intent.attempt?.status ?? null,
+          attemptCompletedAt: intent.attempt?.completedAt
+            ? intent.attempt.completedAt.toISOString()
+            : null,
+          matchesWindow:
+            sched.dueAt >= window.startAt && sched.dueAt <= window.endAt,
+          evidenceScope: "HISTORICAL_REVISION" as const,
+        };
+      })
+      .sort((a, b) => {
+        if (b.contentRevision !== a.contentRevision) {
+          return b.contentRevision - a.contentRevision;
+        }
+        return Date.parse(b.dueAt) - Date.parse(a.dueAt);
+      })
+      .slice(0, 10);
+
   const countsAsScheduledInWindow = schedules.some(
     ({ schedule }) =>
       schedule.dueAt >= window.startAt &&
@@ -193,6 +254,18 @@ async function projectCalendarRow(
     confirmedScheduleCount,
   });
 
+  const publicationEvidence = summarizeCalendarPublicationState({
+    revision: row.revision,
+    scheduledFor: earliestWindowSchedule
+      ? earliestWindowSchedule.schedule.dueAt.toISOString()
+      : null,
+    scheduleStatus: earliestWindowSchedule
+      ? earliestWindowSchedule.schedule.status
+      : null,
+    currentAttemptStatus,
+    historicalSchedules,
+  });
+
   const item = {
     id: row.id,
     title: row.title,
@@ -204,12 +277,18 @@ async function projectCalendarRow(
     campaignName: row.campaign?.name ?? null,
     plannedAt: row.plannedAt ? row.plannedAt.toISOString() : null,
     scheduledFor: earliestWindowSchedule
-      ? earliestWindowSchedule.dueAt.toISOString()
+      ? earliestWindowSchedule.schedule.dueAt.toISOString()
       : null,
     scheduleStatus: earliestWindowSchedule
-      ? earliestWindowSchedule.status
+      ? earliestWindowSchedule.schedule.status
       : null,
+    currentAttemptStatus,
+    currentAttemptCompletedAt,
+    publicationEvidence,
     currentScheduleCount: currentWindowSchedules.length,
+    currentSchedules,
+    hasHistoricalSchedules: historicalSchedules.length > 0,
+    historicalSchedules,
     approvedAt: row.approvedAt ? row.approvedAt.toISOString() : null,
     structuralChecksPassed,
     detectedClaimCount: claimPolicy.claims.length,

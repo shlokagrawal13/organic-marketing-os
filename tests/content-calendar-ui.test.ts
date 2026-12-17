@@ -7,6 +7,7 @@ import {
   buildCalendarScopeKey,
   buildContentCalendarQuery,
   formatApprovalFilterLabel,
+  formatAttemptStatusLabel,
   formatBlockingReasonLabel,
   formatCalendarButtonAriaLabel,
   formatCalendarStatusLabel,
@@ -15,18 +16,20 @@ import {
   formatClaimReviewStatusLabel,
   formatReadinessFilterLabel,
   formatScheduleStatusLabel,
-  formatScheduleStatusLabel,
   getDayCalendarEntries,
   getDayWindow,
   getMonthGridCells,
   getMonthGridWindow,
   getUtcDayCalendarEntries,
   getWeekGridWindow,
+  groupCalendarItemsByCampaign,
+  groupCalendarItemsByPlatform,
   localDateKey,
   mergeCalendarPages,
   parseUtcDateKey,
   shiftMonth,
   shiftUtcDateKey,
+  summarizeCalendarGroup,
   summarizeReadinessCounts,
   utcDateKey,
   validateCalendarWindow,
@@ -405,5 +408,65 @@ describe("content calendar UI helpers", () => {
       leapDayEntries.map((entry) => entry.item.id),
       ["early-utc", "late-utc"],
     );
+  });
+
+  test("CONTENT-01E platform and campaign grouping distinguish historical schedules and absent attempt evidence", () => {
+    const items: ContentCalendarItem[] = [
+      makeItem({
+        id: "yt-1",
+        title: "YT Current Scheduled",
+        platform: "YouTube",
+        campaignId: "camp-a",
+        campaignName: "Launch Alpha",
+        scheduledFor: "2026-06-14T15:00:00.000Z",
+        scheduleStatus: "SCHEDULED",
+        publishReady: true,
+        blockingReasons: [],
+      }),
+      makeItem({
+        id: "li-hist",
+        title: "LI Historical Only",
+        platform: "LinkedIn",
+        campaignId: null,
+        campaignName: null,
+        scheduledFor: null,
+        hasHistoricalSchedules: true,
+        historicalSchedules: [
+          {
+            contentRevision: 1,
+            dueAt: "2026-06-05T10:00:00.000Z",
+            scheduleStatus: "CONFIRMED",
+            attemptStatus: "CONFIRMED",
+            attemptCompletedAt: null,
+            matchesWindow: true,
+            evidenceScope: "HISTORICAL_REVISION",
+          },
+        ],
+        publishReady: false,
+        blockingReasons: ["NO_ACTIVE_SCHEDULE"],
+      }),
+    ];
+
+    const byPlatform = groupCalendarItemsByPlatform(items);
+    assert.deepEqual(
+      byPlatform.map((g) => g.platform),
+      ["YouTube", "LinkedIn"],
+    );
+    assert.equal(byPlatform[0]!.summary.scheduledCurrentCount, 1);
+    assert.equal(byPlatform[1]!.summary.historicalOnlyCount, 1);
+    assert.equal(byPlatform[1]!.summary.scheduledCurrentCount, 0);
+
+    const byCampaign = groupCalendarItemsByCampaign(items, [
+      { id: "camp-a", name: "Launch Alpha" },
+    ]);
+    assert.deepEqual(
+      byCampaign.map((g) => g.campaignName),
+      ["Launch Alpha", "Unassigned (no campaign)"],
+    );
+    assert.equal(byCampaign[0]!.summary.publishReadyCount, 1);
+    assert.equal(byCampaign[1]!.summary.blockedCount, 1);
+    assert.equal(formatAttemptStatusLabel(null), "Not recorded");
+    assert.equal(formatAttemptStatusLabel("UNKNOWN"), "Outcome unknown");
+    assert.equal(summarizeCalendarGroup(items).total, 2);
   });
 });

@@ -26,10 +26,12 @@ import {
   buildCalendarScopeKey,
   buildContentCalendarQuery,
   formatApprovalFilterLabel,
+  formatAttemptStatusLabel,
   formatBlockingReasonLabel,
   formatCalendarButtonAriaLabel,
   formatCalendarStatusLabel,
   formatCalendarTimestamp,
+  formatCalendarUtcTimestamp,
   formatClaimReviewStatusLabel,
   formatReadinessFilterLabel,
   formatScheduleStatusLabel,
@@ -43,6 +45,7 @@ import {
   parseUtcDateKey,
   shiftMonth,
   shiftUtcDateKey,
+  summarizeCalendarPublicationState,
   summarizeReadinessCounts,
   utcDateKey,
   utcDateKeyToMonthAnchor,
@@ -56,7 +59,9 @@ import {
   type ContentCalendarViewMode,
 } from "./content-calendar-helpers";
 import {
+  CampaignCalendarView,
   DailyCalendarView,
+  PlatformCalendarView,
   WeeklyCalendarView,
 } from "./content-calendar-views";
 import styles from "./content-calendar-panel.module.css";
@@ -526,6 +531,8 @@ export default function ContentCalendarPanel({
                 ["month", "Month"],
                 ["week", "Week"],
                 ["day", "Day"],
+                ["platform", "Platform view"],
+                ["campaign", "Campaign view"],
               ] as const
             ).map(([mode, label]) => (
               <button
@@ -898,6 +905,23 @@ export default function ContentCalendarPanel({
                 onOpenItem={onOpenItem}
               />
             )}
+
+            {viewMode === "platform" && (
+              <PlatformCalendarView
+                items={activeData.items}
+                hasActiveFilters={hasActiveFilters}
+                onOpenItem={onOpenItem}
+              />
+            )}
+
+            {viewMode === "campaign" && (
+              <CampaignCalendarView
+                items={activeData.items}
+                campaigns={campaigns}
+                hasActiveFilters={hasActiveFilters}
+                onOpenItem={onOpenItem}
+              />
+            )}
           </>
         )}
       </section>
@@ -978,13 +1002,36 @@ export default function ContentCalendarPanel({
                             {formatCalendarTimestamp(item.plannedAt)}
                           </div>
                           <div>
-                            <strong>Scheduled:</strong>{" "}
+                            <strong>Scheduled (Rev {item.revision}):</strong>{" "}
                             {formatCalendarTimestamp(item.scheduledFor)}
                           </div>
                           <small>
                             Schedule:{" "}
-                            {formatScheduleStatusLabel(item.scheduleStatus)}
+                            {formatScheduleStatusLabel(item.scheduleStatus)} ·{" "}
+                            {
+                              (
+                                item.publicationEvidence ??
+                                summarizeCalendarPublicationState(item)
+                              ).label
+                            }
+                            {item.currentAttemptStatus
+                              ? ` (${formatAttemptStatusLabel(item.currentAttemptStatus)})`
+                              : ""}
                           </small>
+                          {(item.historicalSchedules?.length ?? 0) > 0 && (
+                            <small>
+                              Historical schedule (superseded): Rev{" "}
+                              {item.historicalSchedules![0]!.contentRevision} on{" "}
+                              {formatCalendarUtcTimestamp(
+                                item.historicalSchedules![0]!.dueAt,
+                              )}{" "}
+                              (
+                              {formatScheduleStatusLabel(
+                                item.historicalSchedules![0]!.scheduleStatus,
+                              )}
+                              )
+                            </small>
+                          )}
                         </div>
                       </td>
                       <td>

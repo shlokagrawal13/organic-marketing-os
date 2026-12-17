@@ -17,6 +17,7 @@ import {
   findForbiddenContentCalendarFields,
   matchesContentCalendarFilters,
   resolveContentCalendarWindow,
+  summarizeCalendarPublicationState,
   summarizeContentCalendarReadiness,
 } from "../packages/core/content-calendar";
 import { claimPolicyForContent } from "../apps/api/src/claim-reviews";
@@ -913,6 +914,225 @@ describe("CONTENT-01A Workspace Content Calendar - Unit & DB Contracts", () => {
       );
       assert.deepEqual(mismatchedCursor.items, []);
       assert.equal(mismatchedCursor.nextCursor, null);
+    });
+
+    test("CONTENT-01E publication evidence separates historical schedules from current revision evidence and never infers published or failed from absent data", async () => {
+      // Pure helper boundary assertions
+      assert.equal(
+        summarizeCalendarPublicationState({
+          revision: 2,
+          scheduledFor: null,
+          scheduleStatus: null,
+          currentAttemptStatus: null,
+          historicalSchedules: [{ contentRevision: 1 }],
+        }).state,
+        "NO_CURRENT_EVIDENCE_HISTORICAL_ONLY",
+      );
+      assert.equal(
+        summarizeCalendarPublicationState({
+          revision: 1,
+          scheduledFor: "2020-01-01T00:00:00.000Z",
+          scheduleStatus: "SCHEDULED",
+          currentAttemptStatus: null,
+          historicalSchedules: [],
+        }).state,
+        "SCHEDULED_NOT_DISPATCHED",
+      );
+      assert.equal(
+        summarizeCalendarPublicationState({
+          revision: 1,
+          scheduledFor: null,
+          scheduleStatus: null,
+          currentAttemptStatus: null,
+          historicalSchedules: [],
+        }).state,
+        "NO_PUBLICATION_EVIDENCE",
+      );
+
+      const now = new Date("2026-12-10T12:00:00.000Z");
+      const windowStart = "2026-12-01T00:00:00.000Z";
+      const windowEnd = "2026-12-31T23:59:59.000Z";
+
+      const owner = await prisma.user.create({
+        data: {
+          name: "Evidence Owner",
+          email: `cal-evidence-${randomUUID().slice(0, 6)}@example.test`,
+          passwordHash: "scrypt:test:evidence",
+          verifiedAt: now,
+        },
+      });
+      const org = await prisma.organization.create({
+        data: { name: "Calendar Evidence Workspace" },
+      });
+      const conn = await prisma.socialConnection.create({
+        data: {
+          organizationId: org.id,
+          provider: "YOUTUBE",
+          externalAccountId: `UC_ev_${randomUUID().slice(0, 8)}`,
+          accountLabel: "Evidence YT",
+          scopes: ["upload"],
+          accessTokenCiphertext: "cipher:ev:a",
+          refreshTokenCiphertext: "cipher:ev:r",
+          tokenExpiresAt: new Date("2027-02-01T00:00:00.000Z"),
+        },
+      });
+      const scene = {
+        id: "scene-ev",
+        purpose: "Hook",
+        duration: 5,
+        voiceover: "Calm factual walkthrough.",
+        visual: "Diagram",
+        visualFit: "contain",
+        cameraMotion: "static",
+        onScreenText: "Facts",
+        caption: "Facts",
+        captionCues: [],
+        transition: "cut",
+        music: "subtle",
+        sfx: "none",
+        cta: "Learn more.",
+        visualAssetId: null,
+        audioAssetId: null,
+      };
+
+      // Rev 1 had CONFIRMED schedule & attempt; item was then edited to Rev 2 without new intent/schedule
+      const revisedItem = await prisma.contentItem.create({
+        data: {
+          organizationId: org.id,
+          title: "Superseded Rev 1 Confirmed Video",
+          platform: "YouTube",
+          format: "Video",
+          hook: "Intro",
+          body: "Walkthrough without unverified claims.",
+          cta: "Learn more",
+          scenes: [scene],
+          status: "APPROVED",
+          revision: 2,
+          plannedAt: new Date("2026-12-18T10:00:00.000Z"),
+          approvedAt: now,
+          approvedBy: owner.id,
+          createdBy: owner.id,
+        },
+      });
+      const rev1Intent = await prisma.publicationIntent.create({
+        data: {
+          organizationId: org.id,
+          contentId: revisedItem.id,
+          contentRevision: 1,
+          platform: "YouTube",
+          snapshot: { body: "SECRET_REV1_SNAPSHOT" },
+          requestKey: randomUUID(),
+          requestHash: randomUUID(),
+          status: "INVALIDATED",
+          createdBy: owner.id,
+        },
+      });
+      await prisma.publicationAttempt.create({
+        data: {
+          organizationId: org.id,
+          intentId: rev1Intent.id,
+          connectionId: conn.id,
+          contentId: revisedItem.id,
+          contentRevision: 1,
+          requestKey: randomUUID(),
+          requestHash: randomUUID(),
+          status: "CONFIRMED",
+          providerPostId: "yt-secret-post-id",
+          completedAt: now,
+        },
+      });
+      await prisma.publicationSchedule.create({
+        data: {
+          organizationId: org.id,
+          intentId: rev1Intent.id,
+          connectionId: conn.id,
+          actorId: owner.id,
+          requestKey: randomUUID(),
+          dueAt: new Date("2026-12-12T10:00:00.000Z"),
+          status: "CONFIRMED",
+          completedAt: now,
+        },
+      });
+
+      // Item with past scheduled dueAt and NO PublicationAttempt row -> must stay SCHEDULED_NOT_DISPATCHED
+      const pastScheduled = await prisma.contentItem.create({
+        data: {
+          organizationId: org.id,
+          title: "Past Due Scheduled No Attempt",
+          platform: "YouTube",
+          format: "Video",
+          hook: "Intro",
+          body: "Factual checklist.",
+          cta: "Learn more",
+          scenes: [scene],
+          status: "APPROVED",
+          revision: 1,
+          plannedAt: null,
+          approvedAt: now,
+          approvedBy: owner.id,
+          createdBy: owner.id,
+        },
+      });
+      const pastIntent = await prisma.publicationIntent.create({
+        data: {
+          organizationId: org.id,
+          contentId: pastScheduled.id,
+          contentRevision: 1,
+          platform: "YouTube",
+          snapshot: { body: "SECRET_PAST_SNAPSHOT" },
+          requestKey: randomUUID(),
+          requestHash: randomUUID(),
+          status: "PREPARED",
+          createdBy: owner.id,
+        },
+      });
+      await prisma.publicationSchedule.create({
+        data: {
+          organizationId: org.id,
+          intentId: pastIntent.id,
+          connectionId: conn.id,
+          actorId: owner.id,
+          requestKey: randomUUID(),
+          dueAt: new Date("2026-12-05T09:00:00.000Z"),
+          status: "SCHEDULED",
+        },
+      });
+
+      const res = await queryWorkspaceContentCalendar(
+        prisma as any,
+        org.id,
+        { startDate: windowStart, endDate: windowEnd },
+        now,
+      );
+
+      assert.equal(res.summary.totalInWindow, 2);
+      assert.equal(res.summary.scheduledInWindowCount, 1);
+      assert.deepEqual(findForbiddenContentCalendarFields(res), []);
+      assert.equal(JSON.stringify(res).includes("yt-secret-post-id"), false);
+
+      const supRow = res.items.find((i) => i.id === revisedItem.id);
+      assert.ok(supRow);
+      assert.equal(supRow.scheduledFor, null);
+      assert.equal(supRow.scheduleStatus, null);
+      assert.equal(supRow.currentAttemptStatus, null);
+      assert.equal(supRow.hasHistoricalSchedules, true);
+      assert.equal(supRow.historicalSchedules.length, 1);
+      assert.equal(supRow.historicalSchedules[0]!.contentRevision, 1);
+      assert.equal(supRow.historicalSchedules[0]!.scheduleStatus, "CONFIRMED");
+      assert.equal(supRow.historicalSchedules[0]!.attemptStatus, "CONFIRMED");
+      assert.equal(
+        supRow.publicationEvidence.state,
+        "NO_CURRENT_EVIDENCE_HISTORICAL_ONLY",
+      );
+
+      const pastRow = res.items.find((i) => i.id === pastScheduled.id);
+      assert.ok(pastRow);
+      assert.equal(pastRow.currentAttemptStatus, null);
+      assert.equal(pastRow.scheduleStatus, "SCHEDULED");
+      assert.equal(
+        pastRow.publicationEvidence.state,
+        "SCHEDULED_NOT_DISPATCHED",
+      );
     });
   });
 });

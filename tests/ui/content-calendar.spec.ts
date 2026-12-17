@@ -891,3 +891,197 @@ test("CONTENT-01D: pre-pagination format, approval, and readiness filters comput
     page.getByText("Showing 26 of 26 items matching this month grid window."),
   ).toBeVisible();
 });
+
+test("CONTENT-01E: read-only platform and campaign views distinguish historical schedules and absent publication data", async ({
+  page,
+}) => {
+  test.setTimeout(120000);
+  await resetFixtureRateBudget();
+
+  const org = await db.organization.create({
+    data: { name: "Calendar Platform Campaign Org", timezone: "UTC" },
+  });
+  orgs.push(org.id);
+
+  const owner = await setupUserSession(page, org.id, "OWNER");
+  const campLaunch = await db.campaign.create({
+    data: {
+      organizationId: org.id,
+      name: "Campaign Launch Series",
+      goal: "Product launch",
+      audience: "Operators",
+    },
+  });
+
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = now.getMonth();
+  const dayTen = new Date(y, m, 10, 14, 0, 0, 0);
+  const pastDue = new Date(y, m, 2, 9, 0, 0, 0);
+
+  const conn = await db.socialConnection.create({
+    data: {
+      organizationId: org.id,
+      provider: "YOUTUBE",
+      externalAccountId: `UC_view_${randomUUID().slice(0, 8)}`,
+      accountLabel: "View YT",
+      scopes: ["upload"],
+      accessTokenCiphertext: "cipher:view:a",
+      refreshTokenCiphertext: "cipher:view:r",
+      tokenExpiresAt: new Date("2027-02-01T00:00:00.000Z"),
+    },
+  });
+
+  // 1. Item on Rev 2 with historical Rev 1 CONFIRMED schedule + attempt (must NOT show Rev 2 as published/scheduled)
+  const histItem = await db.contentItem.create({
+    data: {
+      ...draft,
+      organizationId: org.id,
+      campaignId: campLaunch.id,
+      title: "Historical Rev 1 Superseded Item",
+      platform: "YouTube",
+      format: "Text",
+      status: "APPROVED",
+      revision: 2,
+      plannedAt: dayTen,
+      approvedAt: now,
+      approvedBy: owner.id,
+      createdBy: owner.id,
+    },
+  });
+  const histIntent = await db.publicationIntent.create({
+    data: {
+      organizationId: org.id,
+      contentId: histItem.id,
+      contentRevision: 1,
+      platform: "YouTube",
+      snapshot: { body: "SECRET_HIST" },
+      requestKey: randomUUID(),
+      requestHash: randomUUID(),
+      status: "INVALIDATED",
+      createdBy: owner.id,
+    },
+  });
+  await db.publicationAttempt.create({
+    data: {
+      organizationId: org.id,
+      intentId: histIntent.id,
+      connectionId: conn.id,
+      contentId: histItem.id,
+      contentRevision: 1,
+      requestKey: randomUUID(),
+      requestHash: randomUUID(),
+      status: "CONFIRMED",
+      providerPostId: "yt-hist-secret-id",
+      completedAt: now,
+    },
+  });
+  await db.publicationSchedule.create({
+    data: {
+      organizationId: org.id,
+      intentId: histIntent.id,
+      connectionId: conn.id,
+      actorId: owner.id,
+      requestKey: randomUUID(),
+      dueAt: pastDue,
+      status: "CONFIRMED",
+      completedAt: now,
+    },
+  });
+
+  // 2. Unassigned item with past-due SCHEDULED schedule & NO attempt record -> never inferred as published or failed
+  const scheduledItem = await db.contentItem.create({
+    data: {
+      ...draft,
+      organizationId: org.id,
+      campaignId: null,
+      title: "Past Due Scheduled No Attempt Item",
+      platform: "LinkedIn",
+      format: "Text",
+      status: "APPROVED",
+      revision: 1,
+      plannedAt: null,
+      approvedAt: now,
+      approvedBy: owner.id,
+      createdBy: owner.id,
+    },
+  });
+  const curIntent = await db.publicationIntent.create({
+    data: {
+      organizationId: org.id,
+      contentId: scheduledItem.id,
+      contentRevision: 1,
+      platform: "LinkedIn",
+      snapshot: { body: "SECRET_CURRENT" },
+      requestKey: randomUUID(),
+      requestHash: randomUUID(),
+      status: "PREPARED",
+      createdBy: owner.id,
+    },
+  });
+  await db.publicationSchedule.create({
+    data: {
+      organizationId: org.id,
+      intentId: curIntent.id,
+      connectionId: conn.id,
+      actorId: owner.id,
+      requestKey: randomUUID(),
+      dueAt: dayTen,
+      status: "SCHEDULED",
+    },
+  });
+
+  // Ensure no mutations occur while browsing read-only calendar views
+  const mutationCalls: string[] = [];
+  page.on("request", (req) => {
+    if (
+      req.method() !== "GET" &&
+      (req.url().includes("publish") ||
+        req.url().includes("schedule") ||
+        req.url().includes("/content/"))
+    ) {
+      mutationCalls.push(`${req.method()} ${req.url()}`);
+    }
+  });
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await openCalendarView(page);
+
+  // Switch to Platform view
+  await page
+    .getByRole("button", { name: "Platform view", exact: true })
+    .click();
+  const platformRegion = page.getByRole("region", {
+    name: "Read-only platform calendar view",
+  });
+  await expect(platformRegion).toBeVisible();
+  await expect(platformRegion).toContainText("YouTube");
+  await expect(platformRegion).toContainText("LinkedIn");
+  await expect(platformRegion).toContainText(
+    "No Rev 2 schedule or attempt record (historical revisions only — not inferred)",
+  );
+  await expect(platformRegion).toContainText(
+    "Historical schedules (prior revisions — superseded by Rev 2",
+  );
+  await expect(platformRegion).toContainText(
+    "Scheduled on Rev 1 — outcome not recorded (not inferred)",
+  );
+  await expect(platformRegion).toContainText("No active publication schedule");
+  await expect(platformRegion).not.toContainText("yt-hist-secret-id");
+
+  // Switch to Campaign view
+  await page
+    .getByRole("button", { name: "Campaign view", exact: true })
+    .click();
+  const campaignRegion = page.getByRole("region", {
+    name: "Read-only campaign calendar view",
+  });
+  await expect(campaignRegion).toBeVisible();
+  await expect(campaignRegion).toContainText("Campaign Launch Series");
+  await expect(campaignRegion).toContainText("Unassigned (no campaign)");
+  await expect(campaignRegion).toContainText(
+    "Historical schedules (prior revisions — superseded by Rev 2",
+  );
+
+  expect(mutationCalls).toEqual([]);
+});

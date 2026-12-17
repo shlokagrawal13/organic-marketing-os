@@ -247,6 +247,12 @@ test("CONTENT-01A HTTP: tenant isolation, auth, strict window validation, readin
   assert.equal(scheduledItem.publishReady, true);
   assert.equal(scheduledItem.scheduleStatus, "SCHEDULED");
   assert.equal(scheduledItem.scheduledFor, inWindowDue);
+  assert.equal(scheduledItem.currentAttemptStatus, null);
+  assert.equal(
+    scheduledItem.publicationEvidence.state,
+    "SCHEDULED_NOT_DISPATCHED",
+  );
+  assert.equal(scheduledItem.publicationEvidence.inferred, false);
   assert.deepEqual(scheduledItem.blockingReasons, []);
 
   // Platform & campaign filters + pagination

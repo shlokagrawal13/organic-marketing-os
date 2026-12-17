@@ -276,6 +276,71 @@
   background: var(--surface);
 }
 
+.groupStack {
+  display: grid;
+  gap: 1rem;
+  margin-top: 0.75rem;
+  min-width: 0;
+}
+
+.groupCard {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface-alt);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.groupHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.groupTitle {
+  margin: 0;
+  font-size: 1rem;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.evidenceNote {
+  margin: 0;
+  padding: 0.45rem 0.65rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface-alt);
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.historicalBox {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.55rem 0.7rem;
+  border: 1px dashed var(--control-line);
+  border-radius: 6px;
+  background: var(--surface-alt);
+  font-size: 0.78rem;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.historicalList {
+  margin: 0;
+  padding-left: 1rem;
+  display: grid;
+  gap: 0.2rem;
+}
+
 :global(:root[data-theme="dark"]) .viewTabButton[aria-pressed="true"],
 :global(:root[data-theme="dark"]) .weekDayButton[aria-pressed="true"] {
   color: #111715;
@@ -317,7 +382,10 @@
   .weekDayAction,
   .weekEntryButton,
   .agendaCard,
-  .emptyInline {
+  .emptyInline,
+  .groupCard,
+  .evidenceNote,
+  .historicalBox {
     border: 1px solid CanvasText;
   }
 

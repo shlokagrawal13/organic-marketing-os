@@ -2,6 +2,7 @@
 
 import { CalendarDays } from "lucide-react";
 import {
+  formatAttemptStatusLabel,
   formatBlockingReasonLabel,
   formatCalendarButtonAriaLabel,
   formatCalendarStatusLabel,
@@ -12,8 +13,12 @@ import {
   formatScheduleStatusLabel,
   formatUtcDateHeading,
   getUtcDayCalendarEntries,
+  groupCalendarItemsByCampaign,
+  groupCalendarItemsByPlatform,
   parseUtcDateKey,
+  summarizeCalendarPublicationState,
   type CalendarDayEntry,
+  type ContentCalendarGroupSummary,
   type ContentCalendarItem,
 } from "./content-calendar-helpers";
 import styles from "./content-calendar-panel.module.css";
@@ -34,6 +39,152 @@ function formatEntryTimingLabel(kind: CalendarDayEntry["kind"]): string {
   if (kind === "both") return "Planned & scheduled";
   if (kind === "scheduled") return "Scheduled";
   return "Planned";
+}
+
+function GroupSummaryBadges({
+  summary,
+}: {
+  summary: ContentCalendarGroupSummary;
+}) {
+  return (
+    <div className={styles.badgeRow}>
+      <span className="pill">{summary.total} items</span>
+      <span className="pill">
+        {summary.scheduledCurrentCount} current scheduled
+      </span>
+      <span className="pill">{summary.publishReadyCount} publish ready</span>
+      <span className="pill">{summary.blockedCount} blocked</span>
+      {summary.historicalOnlyCount > 0 && (
+        <span className="pill">
+          {summary.historicalOnlyCount} historical-only schedule
+        </span>
+      )}
+    </div>
+  );
+}
+
+export function CalendarReadOnlyItemCard({
+  item,
+  timingLabel,
+  onOpenItem,
+  dataAttribute,
+}: {
+  item: ContentCalendarItem;
+  timingLabel?: string;
+  onOpenItem: (id: string) => void | Promise<void>;
+  dataAttribute?: Record<string, string>;
+}) {
+  const evidence =
+    item.publicationEvidence ?? summarizeCalendarPublicationState(item);
+  const currentSchedules = item.currentSchedules ?? [];
+  const historicalSchedules = item.historicalSchedules ?? [];
+
+  return (
+    <article
+      className={`${styles.agendaCard} ${getReadinessTierClass(item)}`}
+      {...(dataAttribute ?? {})}
+    >
+      <div className={styles.agendaHeader}>
+        <div>
+          <h3 className={styles.agendaTitle}>{item.title}</h3>
+          <p className={styles.metaText}>
+            {item.platform} · {item.format} · Rev {item.revision}
+            {item.campaignName ? ` · ${item.campaignName}` : ""}
+          </p>
+        </div>
+        <div className={styles.badgeRow}>
+          <span className={`status status-${item.status.toLowerCase()}`}>
+            {formatCalendarStatusLabel(item.status)}
+          </span>
+          <span
+            className={`status ${item.publishReady ? "status-approved" : "status-review"}`}
+          >
+            {item.publishReady
+              ? "Publish ready"
+              : item.approvalReady
+                ? "Approval ready"
+                : "Blocked"}
+          </span>
+        </div>
+      </div>
+
+      <p className={styles.metaText}>
+        {timingLabel ? <strong>{timingLabel}: </strong> : null}
+        {item.scheduledFor
+          ? `Scheduled (Rev ${item.revision}): ${formatCalendarUtcTimestamp(item.scheduledFor)} (${formatCalendarTimestamp(item.scheduledFor)}) · ${formatScheduleStatusLabel(item.scheduleStatus)}`
+          : `No active Rev ${item.revision} schedule`}
+        {item.plannedAt
+          ? ` · Planned: ${formatCalendarUtcTimestamp(item.plannedAt)}`
+          : ""}
+      </p>
+
+      {currentSchedules.length > 1 && (
+        <p className={styles.metaText}>
+          Current revision has {currentSchedules.length} schedules in window:{" "}
+          {currentSchedules
+            .map(
+              (sched) =>
+                `${formatCalendarUtcTimestamp(sched.dueAt)} (${formatScheduleStatusLabel(sched.scheduleStatus)})`,
+            )
+            .join(", ")}
+        </p>
+      )}
+
+      <p className={styles.evidenceNote}>
+        <strong>Current evidence (Rev {item.revision}):</strong>{" "}
+        {evidence.label}
+        {item.currentAttemptStatus
+          ? ` · Attempt: ${formatAttemptStatusLabel(item.currentAttemptStatus)}`
+          : ""}
+      </p>
+
+      <p className={styles.metaText}>
+        Claims: {formatClaimReviewStatusLabel(item.claimReviewStatus)} · Render:{" "}
+        {item.hasApprovedRenderForRevision
+          ? "Approved for revision"
+          : "Pending / none"}{" "}
+        · Intent: {item.hasPreparedIntent ? "Prepared" : "Not prepared"}
+      </p>
+
+      {historicalSchedules.length > 0 && (
+        <div className={styles.historicalBox}>
+          <strong>
+            Historical schedules (prior revisions — superseded by Rev{" "}
+            {item.revision}, does not schedule or confirm current revision):
+          </strong>
+          <ul className={styles.historicalList}>
+            {historicalSchedules.map((hist, idx) => (
+              <li key={`${hist.contentRevision}-${hist.dueAt}-${idx}`}>
+                Rev {hist.contentRevision}:{" "}
+                {formatCalendarUtcTimestamp(hist.dueAt)} · Schedule{" "}
+                {formatScheduleStatusLabel(hist.scheduleStatus)} · Attempt{" "}
+                {formatAttemptStatusLabel(hist.attemptStatus)}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {item.blockingReasons.length > 0 && (
+        <ul className={styles.blockerList}>
+          {item.blockingReasons.map((reason) => (
+            <li key={reason}>{formatBlockingReasonLabel(reason)}</li>
+          ))}
+        </ul>
+      )}
+
+      <div className={styles.badgeRow}>
+        <button
+          type="button"
+          className="button"
+          aria-label={`Inspect ${item.title} in editor`}
+          onClick={() => void onOpenItem(item.id)}
+        >
+          Open draft
+        </button>
+      </div>
+    </article>
+  );
 }
 
 export function WeeklyCalendarView({
@@ -178,77 +329,141 @@ export function DailyCalendarView({
           </p>
         </div>
       ) : (
-        entries.map((entry) => {
-          const { item } = entry;
-          return (
-            <article
-              key={`${item.id}-${entry.kind}`}
-              className={`${styles.agendaCard} ${getReadinessTierClass(item)}`}
-              data-day-item-id={item.id}
-            >
-              <div className={styles.agendaHeader}>
-                <div>
-                  <h3 className={styles.agendaTitle}>{item.title}</h3>
-                  <p className={styles.metaText}>
-                    {item.platform} · {item.format} · Rev {item.revision}
-                    {item.campaignName ? ` · ${item.campaignName}` : ""}
-                  </p>
-                </div>
-                <div className={styles.badgeRow}>
-                  <span
-                    className={`status status-${item.status.toLowerCase()}`}
-                  >
-                    {formatCalendarStatusLabel(item.status)}
-                  </span>
-                  <span
-                    className={`status ${item.publishReady ? "status-approved" : "status-review"}`}
-                  >
-                    {item.publishReady
-                      ? "Publish ready"
-                      : item.approvalReady
-                        ? "Approval ready"
-                        : "Blocked"}
-                  </span>
-                </div>
-              </div>
+        entries.map((entry) => (
+          <CalendarReadOnlyItemCard
+            key={`${entry.item.id}-${entry.kind}`}
+            item={entry.item}
+            timingLabel={formatEntryTimingLabel(entry.kind)}
+            onOpenItem={onOpenItem}
+            dataAttribute={{ "data-day-item-id": entry.item.id }}
+          />
+        ))
+      )}
+    </div>
+  );
+}
 
-              <p className={styles.metaText}>
-                <strong>{formatEntryTimingLabel(entry.kind)}:</strong>{" "}
-                {item.scheduledFor
-                  ? `Scheduled ${formatCalendarUtcTimestamp(item.scheduledFor)} (${formatCalendarTimestamp(item.scheduledFor)})`
-                  : "No active schedule"}
-                {item.plannedAt
-                  ? ` · Planned ${formatCalendarUtcTimestamp(item.plannedAt)}`
-                  : ""}
-              </p>
+export function PlatformCalendarView({
+  items,
+  hasActiveFilters,
+  onOpenItem,
+}: {
+  items: ContentCalendarItem[];
+  hasActiveFilters: boolean;
+  onOpenItem: (id: string) => void | Promise<void>;
+}) {
+  const groups = groupCalendarItemsByPlatform(items);
 
-              <p className={styles.metaText}>
-                Claims: {formatClaimReviewStatusLabel(item.claimReviewStatus)} ·
-                Schedule: {formatScheduleStatusLabel(item.scheduleStatus)} ·
-                Intent: {item.hasPreparedIntent ? "Prepared" : "Not prepared"}
-              </p>
+  return (
+    <div
+      className={styles.groupStack}
+      role="region"
+      aria-label="Read-only platform calendar view"
+    >
+      <p className={styles.metaText}>
+        Read-only breakdown by platform across the active calendar window.
+        Missing schedule or attempt records never infer a published or failed
+        outcome.
+      </p>
+      {groups.length === 0 ? (
+        <div className="empty">
+          <div className="empty-icon" aria-hidden="true">
+            <CalendarDays size={23} />
+          </div>
+          <h3>No platform items in this window</h3>
+          <p>
+            {hasActiveFilters
+              ? "No items matched the selected filters across platforms in this window."
+              : "Add a planned date or active schedule to inspect platform readiness here."}
+          </p>
+        </div>
+      ) : (
+        groups.map((group) => (
+          <section
+            key={group.platform}
+            className={styles.groupCard}
+            aria-label={`${group.platform} schedule and readiness`}
+          >
+            <div className={styles.groupHeader}>
+              <h3 className={styles.groupTitle}>{group.platform}</h3>
+              <GroupSummaryBadges summary={group.summary} />
+            </div>
+            <div className={styles.dayList}>
+              {group.items.map((item) => (
+                <CalendarReadOnlyItemCard
+                  key={item.id}
+                  item={item}
+                  onOpenItem={onOpenItem}
+                  dataAttribute={{ "data-platform-item-id": item.id }}
+                />
+              ))}
+            </div>
+          </section>
+        ))
+      )}
+    </div>
+  );
+}
 
-              {item.blockingReasons.length > 0 && (
-                <ul className={styles.blockerList}>
-                  {item.blockingReasons.map((reason) => (
-                    <li key={reason}>{formatBlockingReasonLabel(reason)}</li>
-                  ))}
-                </ul>
-              )}
+export function CampaignCalendarView({
+  items,
+  campaigns,
+  hasActiveFilters,
+  onOpenItem,
+}: {
+  items: ContentCalendarItem[];
+  campaigns: Array<{ id: string; name: string }>;
+  hasActiveFilters: boolean;
+  onOpenItem: (id: string) => void | Promise<void>;
+}) {
+  const groups = groupCalendarItemsByCampaign(items, campaigns);
 
-              <div className={styles.badgeRow}>
-                <button
-                  type="button"
-                  className="button"
-                  aria-label={`Inspect ${item.title} in editor`}
-                  onClick={() => void onOpenItem(item.id)}
-                >
-                  Open draft
-                </button>
-              </div>
-            </article>
-          );
-        })
+  return (
+    <div
+      className={styles.groupStack}
+      role="region"
+      aria-label="Read-only campaign calendar view"
+    >
+      <p className={styles.metaText}>
+        Read-only breakdown by campaign across the active calendar window.
+        Historical schedules are separated from current-revision evidence, and
+        absent records never infer published or failed outcomes.
+      </p>
+      {groups.length === 0 ? (
+        <div className="empty">
+          <div className="empty-icon" aria-hidden="true">
+            <CalendarDays size={23} />
+          </div>
+          <h3>No campaign items in this window</h3>
+          <p>
+            {hasActiveFilters
+              ? "No campaign items matched the selected filters in this window."
+              : "Add a planned date or active schedule to inspect campaign readiness here."}
+          </p>
+        </div>
+      ) : (
+        groups.map((group) => (
+          <section
+            key={group.key}
+            className={styles.groupCard}
+            aria-label={`${group.campaignName} schedule and readiness`}
+          >
+            <div className={styles.groupHeader}>
+              <h3 className={styles.groupTitle}>{group.campaignName}</h3>
+              <GroupSummaryBadges summary={group.summary} />
+            </div>
+            <div className={styles.dayList}>
+              {group.items.map((item) => (
+                <CalendarReadOnlyItemCard
+                  key={item.id}
+                  item={item}
+                  onOpenItem={onOpenItem}
+                  dataAttribute={{ "data-campaign-item-id": item.id }}
+                />
+              ))}
+            </div>
+          </section>
+        ))
       )}
     </div>
   );

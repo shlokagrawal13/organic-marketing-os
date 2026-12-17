@@ -64,6 +64,31 @@ export type ContentCalendarBlockingReason =
   | "NO_PREPARED_PUBLICATION_INTENT"
   | "NO_ACTIVE_SCHEDULE";
 
+export interface ContentCalendarScheduleEvidence {
+  contentRevision: number;
+  dueAt: string;
+  scheduleStatus: string;
+  attemptStatus: string | null;
+  attemptCompletedAt: string | null;
+  matchesWindow: boolean;
+  evidenceScope: "CURRENT_REVISION" | "HISTORICAL_REVISION";
+}
+
+export type ContentCalendarPublicationEvidenceState =
+  | "CONFIRMED"
+  | "FAILED_OR_BLOCKED"
+  | "NEEDS_REVIEW"
+  | "IN_PROGRESS"
+  | "SCHEDULED_NOT_DISPATCHED"
+  | "NO_CURRENT_EVIDENCE_HISTORICAL_ONLY"
+  | "NO_PUBLICATION_EVIDENCE";
+
+export interface ContentCalendarPublicationEvidenceSummary {
+  state: ContentCalendarPublicationEvidenceState;
+  label: string;
+  inferred: false;
+}
+
 /** Fields that must never leak into calendar overview responses. */
 export const FORBIDDEN_CONTENT_CALENDAR_FIELDS = new Set([
   "hook",
@@ -277,6 +302,78 @@ export function matchesContentCalendarFilters(
   }
 
   return true;
+}
+
+/**
+ * Classifies current-revision publication evidence explicitly from persisted
+ * schedule/attempt records without ever inferring "published" or "failed" from
+ * absent records, past timestamps, or superseded historical revisions.
+ */
+export function summarizeCalendarPublicationState(item: {
+  revision: number;
+  scheduledFor?: string | null;
+  scheduleStatus?: string | null;
+  currentAttemptStatus?: string | null;
+  historicalSchedules?: Array<{ contentRevision: number }>;
+}): ContentCalendarPublicationEvidenceSummary {
+  const attempt = item.currentAttemptStatus ?? null;
+  const schedule = item.scheduleStatus ?? null;
+
+  if (attempt === "CONFIRMED" || schedule === "CONFIRMED") {
+    return {
+      state: "CONFIRMED",
+      label: `Confirmed on Rev ${item.revision}`,
+      inferred: false,
+    };
+  }
+  if (
+    attempt === "REJECTED" ||
+    attempt === "BLOCKED" ||
+    schedule === "REJECTED"
+  ) {
+    return {
+      state: "FAILED_OR_BLOCKED",
+      label: `Recorded ${attempt ?? schedule} on Rev ${item.revision}`,
+      inferred: false,
+    };
+  }
+  if (attempt === "UNKNOWN" || schedule === "NEEDS_REVIEW") {
+    return {
+      state: "NEEDS_REVIEW",
+      label: `Outcome unconfirmed (${attempt ?? schedule}) on Rev ${item.revision} — review required`,
+      inferred: false,
+    };
+  }
+  if (
+    attempt === "SUBMITTING" ||
+    attempt === "RESERVED" ||
+    schedule === "CLAIMED"
+  ) {
+    return {
+      state: "IN_PROGRESS",
+      label: `Dispatch in progress (${attempt ?? schedule}) on Rev ${item.revision} — outcome not recorded`,
+      inferred: false,
+    };
+  }
+  if (schedule === "SCHEDULED" && item.scheduledFor) {
+    return {
+      state: "SCHEDULED_NOT_DISPATCHED",
+      label: `Scheduled on Rev ${item.revision} — outcome not recorded (not inferred)`,
+      inferred: false,
+    };
+  }
+  if (item.historicalSchedules && item.historicalSchedules.length > 0) {
+    return {
+      state: "NO_CURRENT_EVIDENCE_HISTORICAL_ONLY",
+      label: `No Rev ${item.revision} schedule or attempt record (historical revisions only — not inferred)`,
+      inferred: false,
+    };
+  }
+  return {
+    state: "NO_PUBLICATION_EVIDENCE",
+    label: `No Rev ${item.revision} schedule or attempt record (outcome not inferred)`,
+    inferred: false,
+  };
 }
 
 /** Walks serialized calendar payloads to verify no draft copy or secret fields leak. */
