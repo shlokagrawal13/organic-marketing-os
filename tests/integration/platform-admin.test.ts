@@ -203,6 +203,7 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
       API_PORT: String(port),
       PLATFORM_ADMIN_USER_IDS: unverifiedAdmin.id,
       PLATFORM_QUEUE_AGE_ENABLED: "false",
+      PLATFORM_QUEUE_AGE_PREVIEW_IDS: unverifiedAdmin.id,
     },
     stdio: "ignore",
   });
@@ -326,6 +327,56 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
   assert.equal(baseHealth.status, 200);
   assert.equal(baseHealth.json.readOnly, true);
   assert.equal("queueAge" in baseHealth.json, false);
+
+  // Two verified platform admins, only one invited. An invited workspace owner
+  // without platform access must still be rejected by the platform guard.
+  const previewPort = await findFreePort();
+  const previewRoot = "http://127.0.0.1:" + previewPort + "/api";
+  const preview = spawn("node", ["dist/apps/api/src/main.js"], {
+    env: {
+      ...process.env,
+      API_PORT: String(previewPort),
+      PLATFORM_ADMIN_USER_IDS: [unverifiedAdmin.id, outsider.id].join(","),
+      PLATFORM_QUEUE_AGE_ENABLED: "true",
+      PLATFORM_QUEUE_AGE_PREVIEW_IDS: [unverifiedAdmin.id, tenantOwner.id].join(
+        ",",
+      ),
+    },
+    stdio: "ignore",
+  });
+  try {
+    await waitForHealth(previewRoot, preview);
+    const path = "/platform/operations/health";
+    const included = await httpCall(previewRoot, unverifiedAdmin.cookie, path);
+    assert.equal(included.status, 200);
+    assert.ok(included.json.queueAge.ai);
+    assert.equal(included.raw.includes(tenantOwner.id), false);
+    const excluded = await httpCall(previewRoot, outsider.cookie, path);
+    assert.equal(excluded.status, 200);
+    assert.equal("queueAge" in excluded.json, false);
+    assert.equal(
+      (await httpCall(previewRoot, tenantOwner.cookie, path)).status,
+      403,
+    );
+    assert.equal(
+      (
+        await httpCall(
+          previewRoot,
+          outsider.cookie,
+          path + "?viewerId=" + unverifiedAdmin.id,
+        )
+      ).status,
+      400,
+    );
+  } finally {
+    if (preview.exitCode === null && preview.signalCode === null) {
+      const done = new Promise((resolve) => preview.once("close", resolve));
+      preview.kill("SIGTERM");
+      const force = setTimeout(() => preview.kill("SIGKILL"), 3000);
+      await done;
+      clearTimeout(force);
+    }
+  }
 
   const summaryBefore = await httpCall(
     apiRoot,

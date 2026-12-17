@@ -577,6 +577,7 @@ try {
     ...process.env,
     PLATFORM_ADMIN_USER_IDS: browserPlatformUser,
     PLATFORM_QUEUE_AGE_ENABLED: "true",
+    PLATFORM_QUEUE_AGE_PREVIEW_IDS: browserPlatformUser,
   });
   process.env.TEST_AI_WORKER_PID = String(
     start("node", ["dist/apps/api/src/worker.js"], "worker").pid,

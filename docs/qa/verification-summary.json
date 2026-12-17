@@ -7,9 +7,9 @@
     "Next.js web production build"
   ],
   "passed": {
-    "unit": 573,
-    "httpScenarios": 101,
-    "browserScenarios": 131,
+    "unit": 581,
+    "httpScenarios": 104,
+    "browserScenarios": 134,
     "recoveryAndConfigurationScenarios": 5,
     "schemaMigrations": 27,
     "readabilitySamples": 44
@@ -83,12 +83,12 @@
     "freshFullHarnessExecution": true
   },
   "latestIncrement": {
-    "taskId": "INTEGRATION-01I",
+    "taskId": "ADMIN-01V",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/integration01i-evidence.json",
-    "baseCommit": "437da0edadac77a310c7767ad91b7407c2343906",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration01i-final-ci-receipt.json",
-    "nextAction": "Match integration01i-final-ci-receipt.json with the main commit and ZIP. Check main and Antigravity ownership. Continue platform rollout controls from sections 54 and 73. Live research and factual review remain open."
+    "evidence": "docs/qa/admin01v-evidence.json",
+    "baseCommit": "07cb65d13014cd51d62c3fe7586296151728a82a",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01v-final-ci-receipt.json",
+    "nextAction": "Match admin01v-final-ci-receipt.json to the published commit and source ZIP. Check main and Antigravity ownership. Next show verified admins their effective feature availability without disclosing rollout IDs or environment values. Provider, pricing and editor controls remain open."
   },
   "policy01dPlatformPolicyProvenance": {
     "status": "source_public_native_ci_verified_closure_local",
@@ -148,21 +148,21 @@
     "nativeUnitReceipts": "docs/qa/policy01c-dispatch-freshness-native-unit-receipts.json"
   },
   "latestNativeRun": {
-    "taskId": "INTEGRATION-01H",
-    "commit": "437da0edadac77a310c7767ad91b7407c2343906",
-    "tree": "0f1684c742c9cceaad3135ebd5f08f1ff9814134",
-    "runId": 49941750066,
-    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49941750066",
+    "taskId": "INTEGRATION-01I",
+    "commit": "07cb65d13014cd51d62c3fe7586296151728a82a",
+    "tree": "697c6c93825aa87e18af3873bbb74205b9ad2192",
+    "runId": 49946151285,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49946151285",
     "status": "completed",
     "conclusion": "success",
     "allThreeJobsAndRequiredStepsPassed": true,
     "results": {
-      "unit": 573,
-      "http": 101,
-      "browser": 131,
+      "unit": 581,
+      "http": 104,
+      "browser": 134,
       "recovery": 5
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration01h-final-ci-receipt.json"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration01i-final-ci-receipt.json"
   },
   "priorFullSuite": {
     "sourceCommit": "51cd7ae5cb2f3898dd3dea49d464ee156f7449a0",
@@ -223,21 +223,21 @@
     "ciConclusion": "success"
   },
   "githubActions": {
-    "taskId": "INTEGRATION-01H",
-    "commit": "437da0edadac77a310c7767ad91b7407c2343906",
-    "tree": "0f1684c742c9cceaad3135ebd5f08f1ff9814134",
-    "runId": 49941750066,
-    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49941750066",
+    "taskId": "INTEGRATION-01I",
+    "commit": "07cb65d13014cd51d62c3fe7586296151728a82a",
+    "tree": "697c6c93825aa87e18af3873bbb74205b9ad2192",
+    "runId": 49946151285,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49946151285",
     "status": "completed",
     "conclusion": "success",
     "allThreeJobsAndRequiredStepsPassed": true,
     "results": {
-      "unit": 573,
-      "http": 101,
-      "browser": 131,
+      "unit": 581,
+      "http": 104,
+      "browser": 134,
       "recovery": 5
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration01h-final-ci-receipt.json"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration01i-final-ci-receipt.json"
   },
   "verifiedDateTimezone": "Asia/Calcutta",
   "editor01cEvidence": {
@@ -822,34 +822,34 @@
     "remoteTreeMatchesLocalVerifiedTree": true
   },
   "latestFullSuite": {
-    "taskId": "INTEGRATION-01H",
-    "commit": "437da0edadac77a310c7767ad91b7407c2343906",
-    "tree": "0f1684c742c9cceaad3135ebd5f08f1ff9814134",
-    "runId": 49941750066,
-    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49941750066",
+    "taskId": "INTEGRATION-01I",
+    "commit": "07cb65d13014cd51d62c3fe7586296151728a82a",
+    "tree": "697c6c93825aa87e18af3873bbb74205b9ad2192",
+    "runId": 49946151285,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49946151285",
     "status": "completed",
     "conclusion": "success",
     "allThreeJobsAndRequiredStepsPassed": true,
     "results": {
-      "unit": 573,
-      "http": 101,
-      "browser": 131,
+      "unit": 581,
+      "http": 104,
+      "browser": 134,
       "recovery": 5
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration01h-final-ci-receipt.json"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration01i-final-ci-receipt.json"
   },
   "currentIncrementChecks": {
-    "taskId": "INTEGRATION-01I",
-    "focusedUnit": 73,
+    "taskId": "ADMIN-01V",
+    "focusedUnit": 42,
     "passed": true,
-    "evidence": "docs/qa/integration01i-evidence.json",
+    "evidence": "docs/qa/admin01v-evidence.json",
     "apiBuild": true,
     "webProductionBuild": true,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
     "migrations": 27,
-    "http": 4,
-    "browser": 4
+    "http": 1,
+    "browser": 29
   },
   "editor01pEvidence": {
     "scope": "UI-only immutable saved-render review navigation",
@@ -7159,21 +7159,21 @@
     "scope": "Local synthetic loud narration/music AAC peak regression and isolated production media flow; not native own CI."
   },
   "latestPublicNativeCi": {
-    "taskId": "INTEGRATION-01H",
-    "commit": "437da0edadac77a310c7767ad91b7407c2343906",
-    "tree": "0f1684c742c9cceaad3135ebd5f08f1ff9814134",
-    "runId": 49941750066,
-    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49941750066",
+    "taskId": "INTEGRATION-01I",
+    "commit": "07cb65d13014cd51d62c3fe7586296151728a82a",
+    "tree": "697c6c93825aa87e18af3873bbb74205b9ad2192",
+    "runId": 49946151285,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49946151285",
     "status": "completed",
     "conclusion": "success",
     "allThreeJobsAndRequiredStepsPassed": true,
     "results": {
-      "unit": 573,
-      "http": 101,
-      "browser": 131,
+      "unit": 581,
+      "http": 104,
+      "browser": 134,
       "recovery": 5
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration01h-final-ci-receipt.json"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration01i-final-ci-receipt.json"
   },
   "localEditor01AeBusyReadability": {
     "blackBackgroundOcrPassed": 36,
@@ -7597,14 +7597,14 @@
     ],
     "closureRecordPublicWriteAttempted": false
   },
-  "latestLocalUiEvidence": "docs/qa/integration01i-evidence.json",
+  "latestLocalUiEvidence": "docs/qa/admin01v-evidence.json",
   "latestLocalIncrement": {
-    "taskId": "INTEGRATION-01I",
+    "taskId": "ADMIN-01V",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/integration01i-evidence.json",
-    "baseCommit": "437da0edadac77a310c7767ad91b7407c2343906",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration01i-final-ci-receipt.json",
-    "nextAction": "Match integration01i-final-ci-receipt.json with the main commit and ZIP. Check main and Antigravity ownership. Continue platform rollout controls from sections 54 and 73. Live research and factual review remain open."
+    "evidence": "docs/qa/admin01v-evidence.json",
+    "baseCommit": "07cb65d13014cd51d62c3fe7586296151728a82a",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01v-final-ci-receipt.json",
+    "nextAction": "Match admin01v-final-ci-receipt.json to the published commit and source ZIP. Check main and Antigravity ownership. Next show verified admins their effective feature availability without disclosing rollout IDs or environment values. Provider, pricing and editor controls remain open."
   },
   "social01PolicyMaintenance": {
     "localEvidence": "docs/qa/social01-policy-maintenance-evidence.json",
@@ -13302,32 +13302,32 @@
     },
     "environment": "POLICY-01D exact public source and own successful native GitHub Actions run 39020625965"
   },
-  "sourceCommit": "437da0edadac77a310c7767ad91b7407c2343906",
-  "taskId": "INTEGRATION-01I",
+  "sourceCommit": "07cb65d13014cd51d62c3fe7586296151728a82a",
+  "taskId": "ADMIN-01V",
   "currentWork": {
-    "taskId": "INTEGRATION-01I",
+    "taskId": "ADMIN-01V",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/integration01i-evidence.json",
-    "baseCommit": "437da0edadac77a310c7767ad91b7407c2343906",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration01i-final-ci-receipt.json",
-    "nextAction": "Match integration01i-final-ci-receipt.json with the main commit and ZIP. Check main and Antigravity ownership. Continue platform rollout controls from sections 54 and 73. Live research and factual review remain open."
+    "evidence": "docs/qa/admin01v-evidence.json",
+    "baseCommit": "07cb65d13014cd51d62c3fe7586296151728a82a",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01v-final-ci-receipt.json",
+    "nextAction": "Match admin01v-final-ci-receipt.json to the published commit and source ZIP. Check main and Antigravity ownership. Next show verified admins their effective feature availability without disclosing rollout IDs or environment values. Provider, pricing and editor controls remain open."
   },
   "nativeCi": {
-    "taskId": "INTEGRATION-01H",
-    "commit": "437da0edadac77a310c7767ad91b7407c2343906",
-    "tree": "0f1684c742c9cceaad3135ebd5f08f1ff9814134",
-    "runId": 49941750066,
-    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49941750066",
+    "taskId": "INTEGRATION-01I",
+    "commit": "07cb65d13014cd51d62c3fe7586296151728a82a",
+    "tree": "697c6c93825aa87e18af3873bbb74205b9ad2192",
+    "runId": 49946151285,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49946151285",
     "status": "completed",
     "conclusion": "success",
     "allThreeJobsAndRequiredStepsPassed": true,
     "results": {
-      "unit": 573,
-      "http": 101,
-      "browser": 131,
+      "unit": 581,
+      "http": 104,
+      "browser": 134,
       "recovery": 5
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration01h-final-ci-receipt.json"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration01i-final-ci-receipt.json"
   },
   "preRecovery01FActiveViews": {
     "latestIncrement": "RECOVERY-01A local native interruption/rollback/retry verified; read current exact-source BOTH CI jobs",
@@ -13557,8 +13557,8 @@
     ]
   },
   "fixtureNativeAcceptance": {
-    "sourceCommit": "437da0edadac77a310c7767ad91b7407c2343906",
-    "runId": 49941750066,
+    "sourceCommit": "07cb65d13014cd51d62c3fe7586296151728a82a",
+    "runId": 49946151285,
     "threeJobsPassed": true,
     "requiredStepsPassed": 41,
     "compose": {
@@ -13964,7 +13964,7 @@
     },
     "dependencyAuditDate": "2026-10-16"
   },
-  "passedMeaning": "INTEGRATION-01H verified base 437da0e, run #433. Check the INTEGRATION-01I external receipt for its own CI.",
+  "passedMeaning": "INTEGRATION-01I verified base 07cb65d, run #434. Check the ADMIN-01V external receipt for its own CI.",
   "reconciliationHistory01K": {
     "passed": {
       "unit": 307,
@@ -14832,21 +14832,21 @@
     }
   },
   "latestAttempt": {
-    "taskId": "INTEGRATION-01H",
-    "commit": "437da0edadac77a310c7767ad91b7407c2343906",
-    "tree": "0f1684c742c9cceaad3135ebd5f08f1ff9814134",
-    "runId": 49941750066,
-    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49941750066",
+    "taskId": "INTEGRATION-01I",
+    "commit": "07cb65d13014cd51d62c3fe7586296151728a82a",
+    "tree": "697c6c93825aa87e18af3873bbb74205b9ad2192",
+    "runId": 49946151285,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49946151285",
     "status": "completed",
     "conclusion": "success",
     "allThreeJobsAndRequiredStepsPassed": true,
     "results": {
-      "unit": 573,
-      "http": 101,
-      "browser": 131,
+      "unit": 581,
+      "http": 104,
+      "browser": 134,
       "recovery": 5
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration01h-final-ci-receipt.json"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration01i-final-ci-receipt.json"
   },
   "recovery01o": {
     "priorVerifiedPublication": {
@@ -15035,21 +15035,21 @@
     "receipt": "docs/qa/ux01b-final-ci-receipt.json"
   },
   "lastVerifiedPublication": {
-    "taskId": "INTEGRATION-01H",
-    "commit": "437da0edadac77a310c7767ad91b7407c2343906",
-    "tree": "0f1684c742c9cceaad3135ebd5f08f1ff9814134",
-    "runId": 49941750066,
-    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49941750066",
+    "taskId": "INTEGRATION-01I",
+    "commit": "07cb65d13014cd51d62c3fe7586296151728a82a",
+    "tree": "697c6c93825aa87e18af3873bbb74205b9ad2192",
+    "runId": 49946151285,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49946151285",
     "status": "completed",
     "conclusion": "success",
     "allThreeJobsAndRequiredStepsPassed": true,
     "results": {
-      "unit": 573,
-      "http": 101,
-      "browser": 131,
+      "unit": 581,
+      "http": 104,
+      "browser": 134,
       "recovery": 5
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration01h-final-ci-receipt.json"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration01i-final-ci-receipt.json"
   },
   "ux01c": {
     "taskId": "UX-01C",
@@ -15260,25 +15260,25 @@
     }
   },
   "currentLocal": {
-    "taskId": "INTEGRATION-01I",
-    "focusedUnit": 73,
+    "taskId": "ADMIN-01V",
+    "focusedUnit": 42,
     "passed": true,
-    "evidence": "docs/qa/integration01i-evidence.json",
+    "evidence": "docs/qa/admin01v-evidence.json",
     "apiBuild": true,
     "webProductionBuild": true,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
     "migrations": 27,
-    "http": 4,
-    "browser": 4
+    "http": 1,
+    "browser": 29
   },
   "currentLocalIncrement": {
-    "taskId": "INTEGRATION-01I",
+    "taskId": "ADMIN-01V",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/integration01i-evidence.json",
-    "baseCommit": "437da0edadac77a310c7767ad91b7407c2343906",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration01i-final-ci-receipt.json",
-    "nextAction": "Match integration01i-final-ci-receipt.json with the main commit and ZIP. Check main and Antigravity ownership. Continue platform rollout controls from sections 54 and 73. Live research and factual review remain open."
+    "evidence": "docs/qa/admin01v-evidence.json",
+    "baseCommit": "07cb65d13014cd51d62c3fe7586296151728a82a",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01v-final-ci-receipt.json",
+    "nextAction": "Match admin01v-final-ci-receipt.json to the published commit and source ZIP. Check main and Antigravity ownership. Next show verified admins their effective feature availability without disclosing rollout IDs or environment values. Provider, pricing and editor controls remain open."
   },
   "historicalBeforeAdmin01D": {
     "verifiedDate": "2026-11-18",

@@ -632,3 +632,23 @@ test("queued job analytics require explicit opt-in and consistent snapshots", ()
   ])
     assert.equal(queueAgeSchema.safeParse(value).success, false);
 });
+
+test("queue age preview rejects incomplete or malformed cohorts and respects the master switch", () => {
+  const first = randomUUID(),
+    second = randomUUID();
+  const ids = first + ", " + second.toUpperCase();
+  assert.equal(queueAgeEnabled("true", "", first), true);
+  assert.equal(queueAgeEnabled("true", ids, second), true);
+  assert.equal(queueAgeEnabled("true", ids, first), true);
+  assert.equal(queueAgeEnabled("true", ids, randomUUID()), false);
+  assert.equal(queueAgeEnabled("true", ids), false);
+  assert.equal(queueAgeEnabled("false", ids, first), false);
+  for (const invalid of [
+    " ",
+    "*",
+    first + ",",
+    first + ",bad",
+    first + ",," + second,
+  ])
+    assert.equal(queueAgeEnabled("true", invalid, first), false);
+});

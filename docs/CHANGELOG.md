@@ -1,3 +1,15 @@
+## ADMIN-01V - 2026-12-17
+
+The queue report can now be limited to selected verified platform admins. The API checks the signed-in user against an optional UUID list. Invalid nonempty lists disable the report. Platform access and the default-off master switch still apply.
+
+Prisma generation, production API and web builds, 42 focused unit and PGlite tests, one HTTP scenario, 29 browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/PLATFORM_ADMIN.md and docs/qa/admin01v-evidence.json.
+
+Match admin01v-final-ci-receipt.json to the published commit and source ZIP. Check main and Antigravity ownership. Next show verified admins their effective feature availability without disclosing rollout IDs or environment values. Provider, pricing and editor controls remain open.
+
+Preserve Antigravity worktrees, applied migrations, private media, real services and credentials. CI uses disposable fixtures only. Live providers, device review, deployment and full acceptance remain open.
+
+INTEGRATION-01I closed at [07cb65d, run #434](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49946151285). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
+
 ## INTEGRATION-01I - 2026-12-17
 
 RESEARCH-01R through T integrate PR #33. Members with research access can assemble cited briefs, compare saved observations and export reports. Report filters redact personal details. Domain and category summaries reflect selected records. Markdown quotes workspace text.

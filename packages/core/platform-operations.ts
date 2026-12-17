@@ -509,6 +509,18 @@ export const queueAgeReport = z.strictObject({
   renders: queueAgeSchema,
   media: queueAgeSchema,
 });
-export function queueAgeEnabled(value: string | undefined) {
-  return value === "true";
+const previewAdminIds = z.array(z.string().uuid()).min(1);
+export function queueAgeEnabled(
+  value: string | undefined,
+  previewIds?: string,
+  viewerId?: string,
+) {
+  if (value !== "true") return false;
+  // An omitted list preserves the original rollout to all verified admins.
+  if (previewIds === undefined || previewIds === "") return true;
+  if (!viewerId) return false;
+  const ids = previewAdminIds.safeParse(
+    previewIds.split(",").map((id) => id.trim().toLowerCase()),
+  );
+  return ids.success && ids.data.includes(viewerId.toLowerCase());
 }

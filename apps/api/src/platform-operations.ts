@@ -4,6 +4,7 @@ import {
   Injectable,
   NotFoundException,
   Query,
+  Req,
   UseGuards,
 } from "@nestjs/common";
 import {
@@ -11,7 +12,7 @@ import {
   MediaGenerationState,
   PublicationAttemptStatus,
 } from "@prisma/client";
-import { Cache, Db, parse } from "./common";
+import { type AuthedRequest, Cache, Db, parse } from "./common";
 import { PlatformGuard } from "./credits";
 import {
   providersFromEnv,
@@ -108,13 +109,17 @@ export class PlatformOperationsService {
     };
   }
 
-  async getHealth(rawQuery: Record<string, unknown>) {
+  async getHealth(rawQuery: Record<string, unknown>, viewerId?: string) {
     const query = parse(platformOpsWindowQuerySchema, rawQuery);
     const createdAt = buildOpsCreatedAtFilter(query);
     const windowWhere = createdAt ? { createdAt } : {};
     const nowMs = Date.now();
     const cutoff = new Date(nowMs - STALE_JOB_HEARTBEAT_MS);
-    const showAge = queueAgeEnabled(process.env.PLATFORM_QUEUE_AGE_ENABLED);
+    const showAge = queueAgeEnabled(
+      process.env.PLATFORM_QUEUE_AGE_ENABLED,
+      process.env.PLATFORM_QUEUE_AGE_PREVIEW_IDS,
+      viewerId,
+    );
 
     const infraChecks = await Promise.allSettled([
       this.db.$queryRaw`SELECT 1`,
@@ -845,8 +850,8 @@ export class PlatformOperationsController {
   constructor(private service: PlatformOperationsService) {}
 
   @Get("health")
-  health(@Query() query: Record<string, unknown>) {
-    return this.service.getHealth(query);
+  health(@Query() query: Record<string, unknown>, @Req() req: AuthedRequest) {
+    return this.service.getHealth(query, req.userId);
   }
 
   @Get("jobs")

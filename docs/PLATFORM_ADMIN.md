@@ -219,3 +219,9 @@ A default-off server flag enables queued job counts and oldest creation times on
 Set PLATFORM_QUEUE_AGE_ENABLED to exactly true on the API process and restart it to enable the report. Unset, false and unrecognized values keep it off. The existing platform guard and role checks always apply. With the flag off, GET /api/platform/operations/health omits queueAge and the existing overview stays available.
 
 The report uses the same database groupings and creation dates as the text AI, video render and media job counts. Empty queues have no oldest timestamp. A retry retains its original job creation time. The data cannot measure time spent waiting in Redis or establish worker latency. Existing queue and billing behavior is unchanged. The disposable browser harness enables the flag and the separate HTTP scenario verifies the disabled contract.
+
+## Queue report preview
+
+To test the queue report with selected verified platform admins, set PLATFORM_QUEUE_AGE_PREVIEW_IDS to their comma-separated user UUIDs before enabling PLATFORM_QUEUE_AGE_ENABLED=true. Restart the API after changing these settings. A missing or empty list preserves access for all verified platform admins when enabled. A malformed nonempty list disables the report for everyone. Spaces around UUIDs and uppercase UUIDs are accepted. Empty entries and wildcards are invalid. Set the master switch to false to disable the report.
+
+The API uses the authenticated viewer ID after checking platform access. Preview membership grants no platform authority. It controls visibility of the entire queue report across organizations. The ID list stays on the server.
