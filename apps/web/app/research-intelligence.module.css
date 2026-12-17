@@ -228,6 +228,9 @@
   border: 1px solid var(--line);
   background: var(--accent-soft);
   color: var(--accent);
+  white-space: normal;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 .subNavButton:focus-visible,
@@ -275,6 +278,13 @@
   gap: 0.4rem;
   align-items: center;
   min-width: 0;
+  max-width: 100%;
+}
+
+.panelStack :global(.pill) {
+  white-space: normal;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 .tableWrap {

@@ -160,6 +160,8 @@ test("RESEARCH-01T browser: displays privacy-safe report preview, triggers CSV/M
   );
 
   await page.getByRole("button", { name: "Reporting & exports" }).click();
+  await expect(section).toHaveAttribute("aria-busy", "false");
+  await expect(section.getByText("2 observations")).toBeVisible();
   await page.setViewportSize({ width: 320, height: 780 });
   await page.emulateMedia({ colorScheme: "dark", forcedColors: "active" });
   const overflow = await page.evaluate(

@@ -228,6 +228,8 @@ test("RESEARCH-01S browser: renders category/market matrix, paired counter-signa
   await page
     .getByRole("button", { name: "Comparison & strategy insights" })
     .click();
+  await expect(section).toHaveAttribute("aria-busy", "false");
+  await expect(section.getByText("3 active records")).toBeVisible();
   await page.setViewportSize({ width: 320, height: 780 });
   await page.emulateMedia({ colorScheme: "dark", forcedColors: "active" });
   const overflow = await page.evaluate(
