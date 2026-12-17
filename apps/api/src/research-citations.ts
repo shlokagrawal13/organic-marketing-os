@@ -20,43 +20,17 @@ import {
 
 const MAX_RECENT_LINEAGE_JOBS = 20;
 
-export async function queryWorkspaceResearchCitations(
+export async function loadCitationLineageContext(
   db: Db,
   organizationId: string,
-  rawQuery: unknown,
   now = new Date(),
-  scanLimit = MAX_CITATIONS_SCAN,
 ) {
-  const query = parse(researchCitationsQuerySchema, rawQuery);
-
-  const sqlWhere: Prisma.ResearchRecordWhereInput = {
-    organizationId,
-    ...(query.category ? { category: query.category } : {}),
-    ...buildMarketLanguageWhere(query),
-    ...buildObservedDateRangeWhere(query.observedFrom, query.observedTo),
-  };
-
-  const [totalWorkspaceRecords, totalSqlMatches, rowsRaw, strategyJobsRaw] =
-    await Promise.all([
-      db.researchRecord.count({ where: { organizationId } }),
-      db.researchRecord.count({ where: sqlWhere }),
-      db.researchRecord.findMany({
-        where: sqlWhere,
-        orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
-        take: scanLimit + 1,
-      }),
-      db.aIJob.findMany({
-        where: { organizationId, task: "strategy" },
-        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-        take: MAX_RECENT_LINEAGE_JOBS,
-        select: strategyJobSelect,
-      }),
-    ]);
-
-  const scanWindowTruncated = rowsRaw.length > scanLimit;
-  const rows = (scanWindowTruncated
-    ? rowsRaw.slice(0, scanLimit)
-    : rowsRaw) as unknown as EvaluableResearchRow[];
+  const strategyJobsRaw = await db.aIJob.findMany({
+    where: { organizationId, task: "strategy" },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take: MAX_RECENT_LINEAGE_JOBS,
+    select: strategyJobSelect,
+  });
 
   const hydratedLineage = await hydrateStrategyLineageRows(
     db,
@@ -121,6 +95,42 @@ export async function queryWorkspaceResearchCitations(
     }
   }
 
+  return { sourceJobRefsByRecordId, lineageJobs };
+}
+
+export async function queryWorkspaceResearchCitations(
+  db: Db,
+  organizationId: string,
+  rawQuery: unknown,
+  now = new Date(),
+  scanLimit = MAX_CITATIONS_SCAN,
+) {
+  const query = parse(researchCitationsQuerySchema, rawQuery);
+
+  const sqlWhere: Prisma.ResearchRecordWhereInput = {
+    organizationId,
+    ...(query.category ? { category: query.category } : {}),
+    ...buildMarketLanguageWhere(query),
+    ...buildObservedDateRangeWhere(query.observedFrom, query.observedTo),
+  };
+
+  const [totalWorkspaceRecords, totalSqlMatches, rowsRaw, lineageContext] =
+    await Promise.all([
+      db.researchRecord.count({ where: { organizationId } }),
+      db.researchRecord.count({ where: sqlWhere }),
+      db.researchRecord.findMany({
+        where: sqlWhere,
+        orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
+        take: scanLimit + 1,
+      }),
+      loadCitationLineageContext(db, organizationId, now),
+    ]);
+
+  const scanWindowTruncated = rowsRaw.length > scanLimit;
+  const rows = (scanWindowTruncated
+    ? rowsRaw.slice(0, scanLimit)
+    : rowsRaw) as unknown as EvaluableResearchRow[];
+
   const response = buildWorkspaceCitationReport({
     filters: {
       category: query.category ?? null,
@@ -137,8 +147,8 @@ export async function queryWorkspaceResearchCitations(
     scanLimit,
     scanWindowTruncated,
     rows,
-    sourceJobRefsByRecordId,
-    lineageJobs,
+    sourceJobRefsByRecordId: lineageContext.sourceJobRefsByRecordId,
+    lineageJobs: lineageContext.lineageJobs,
   });
 
   if (findForbiddenStrategyLineageFields(response).length > 0) {

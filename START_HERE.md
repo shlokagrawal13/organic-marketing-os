@@ -1,14 +1,14 @@
-## INTEGRATION-01H - 2026-12-17
+## INTEGRATION-01I - 2026-12-17
 
-RESEARCH-01P and Q integrate PR #32. Workspace reports explain evidence quality, source concentration and strategy citations. Topic matching keeps full Unicode text and punctuation. Only eligible sources with a usable URL and label can corroborate a topic.
+RESEARCH-01R through T integrate PR #33. Members with research access can assemble cited briefs, compare saved observations and export reports. Report filters redact personal details. Domain and category summaries reflect selected records. Markdown quotes workspace text.
 
-Prisma generation, production API and web builds, 65 focused tests, 2 HTTP scenarios, 2 browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/research-01p-q.md and docs/qa/integration01h-evidence.json.
+Prisma generation, production API and web builds, 73 focused tests, 4 HTTP scenarios, 4 browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/research-01r-t.md and docs/qa/integration01i-evidence.json.
 
-Match integration01h-final-ci-receipt.json with the main commit and ZIP. Check main and Antigravity ownership. Review the latest PR #33 for brief preparation, comparisons and export privacy before integration. Continue platform rollout controls from sections 54 and 73. Live research and factual review remain open.
+Match integration01i-final-ci-receipt.json with the main commit and ZIP. Check main and Antigravity ownership. Continue platform rollout controls from sections 54 and 73. Live research and factual review remain open.
 
 Preserve Antigravity worktrees, applied migrations, private media, real services and credentials. CI uses disposable fixtures only. Live providers, device review, deployment and full acceptance remain open.
 
-INTEGRATION-01G closed at [bcd4f6c, run #428](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49935288627). All 41 steps across three jobs passed after rerunning the failed native job. The initial file-level failure did not reproduce in six local repeats. The source ZIP, receipt and four artifact digests match.
+INTEGRATION-01H closed at [437da0e, run #433](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49941750066). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
 
 ## EDITOR-01AQ completed
 

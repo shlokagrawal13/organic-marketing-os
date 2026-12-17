@@ -666,33 +666,7 @@ export function assessResearchQualityRows(params: {
     }
   }
 
-  const byCategory: CategoryQualitySummary[] = researchCategories.map(
-    (category) => {
-      const catItems = allItems.filter((item) => item.category === category);
-      const sources = new Set(
-        catItems.map((item) => item.sourceKey).filter(Boolean) as string[],
-      );
-      const catScore = catItems.reduce(
-        (acc, item) => acc + item.qualityScore,
-        0,
-      );
-      return {
-        category,
-        total: catItems.length,
-        highCount: catItems.filter((i) => i.confidenceTier === "HIGH").length,
-        mediumCount: catItems.filter((i) => i.confidenceTier === "MEDIUM")
-          .length,
-        lowCount: catItems.filter((i) => i.confidenceTier === "LOW").length,
-        insufficientCount: catItems.filter(
-          (i) => i.confidenceTier === "INSUFFICIENT",
-        ).length,
-        averageQualityScore: catItems.length
-          ? Math.round(catScore / catItems.length)
-          : null,
-        distinctSources: sources.size,
-      };
-    },
-  );
+  const byCategory = summarizeQualityCategories(allItems);
 
   const corroborationClusters: CorroborationClusterSummary[] = [
     ...topicSources.entries(),
@@ -753,4 +727,30 @@ export function assessResearchQualityRows(params: {
     confidenceBoundaryNotice:
       "Confidence tiers and quality scores summarize stored team acceptance, source provenance completeness, observation recency (<30 days), structured insight completeness, and distinct manual sources. They do not verify factual truth, source reachability, or market outcomes.",
   };
+}
+
+export function summarizeQualityCategories(
+  allItems: QualityAssessmentItem[],
+): CategoryQualitySummary[] {
+  return researchCategories.map((category) => {
+    const catItems = allItems.filter((item) => item.category === category);
+    const sources = new Set(
+      catItems.map((item) => item.sourceKey).filter(Boolean) as string[],
+    );
+    const catScore = catItems.reduce((acc, item) => acc + item.qualityScore, 0);
+    return {
+      category,
+      total: catItems.length,
+      highCount: catItems.filter((i) => i.confidenceTier === "HIGH").length,
+      mediumCount: catItems.filter((i) => i.confidenceTier === "MEDIUM").length,
+      lowCount: catItems.filter((i) => i.confidenceTier === "LOW").length,
+      insufficientCount: catItems.filter(
+        (i) => i.confidenceTier === "INSUFFICIENT",
+      ).length,
+      averageQualityScore: catItems.length
+        ? Math.round(catScore / catItems.length)
+        : null,
+      distinctSources: sources.size,
+    };
+  });
 }

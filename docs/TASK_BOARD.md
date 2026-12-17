@@ -1,14 +1,14 @@
-## INTEGRATION-01H - 2026-12-17
+## INTEGRATION-01I - 2026-12-17
 
-RESEARCH-01P and Q integrate PR #32. Workspace reports explain evidence quality, source concentration and strategy citations. Topic matching keeps full Unicode text and punctuation. Only eligible sources with a usable URL and label can corroborate a topic.
+RESEARCH-01R through T integrate PR #33. Members with research access can assemble cited briefs, compare saved observations and export reports. Report filters redact personal details. Domain and category summaries reflect selected records. Markdown quotes workspace text.
 
-Prisma generation, production API and web builds, 65 focused tests, 2 HTTP scenarios, 2 browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/research-01p-q.md and docs/qa/integration01h-evidence.json.
+Prisma generation, production API and web builds, 73 focused tests, 4 HTTP scenarios, 4 browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/research-01r-t.md and docs/qa/integration01i-evidence.json.
 
-Match integration01h-final-ci-receipt.json with the main commit and ZIP. Check main and Antigravity ownership. Review the latest PR #33 for brief preparation, comparisons and export privacy before integration. Continue platform rollout controls from sections 54 and 73. Live research and factual review remain open.
+Match integration01i-final-ci-receipt.json with the main commit and ZIP. Check main and Antigravity ownership. Continue platform rollout controls from sections 54 and 73. Live research and factual review remain open.
 
 Preserve Antigravity worktrees, applied migrations, private media, real services and credentials. CI uses disposable fixtures only. Live providers, device review, deployment and full acceptance remain open.
 
-INTEGRATION-01G closed at [bcd4f6c, run #428](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49935288627). All 41 steps across three jobs passed after rerunning the failed native job. The initial file-level failure did not reproduce in six local repeats. The source ZIP, receipt and four artifact digests match.
+INTEGRATION-01H closed at [437da0e, run #433](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/49941750066). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
 
 ## EDITOR-01AQ completed
 
@@ -1189,7 +1189,8 @@ EDITOR-01K covers narration trim/padding, scene boundaries, silence, music loopi
 | EDITOR-01AS | completed_published_exact_ci_verified_package_receipt_paired | Timed Japanese captions and mapped/default glyphs | 64eb603 passed #363, all 41 steps and three jobs | ZIP and receipt paired | docs/qa/editor01as-evidence.json |
 | INTEGRATION-01F | completed_published_exact_ci_verified_package_receipt_paired | ADMIN-01B, CONTENT-01B and EDITOR-01AT | 8332a2b passed #367, 41 steps across three jobs | Final ZIP and receipt paired | docs/qa/integration01f-evidence.json |
 | ADMIN-01C | completed_published_exact_ci_verified_package_receipt_paired | Read-only Platform operations dashboard | beaa9f6 passed #368 across three jobs and 41 steps | Source ZIP and receipt paired | docs/qa/admin01c-evidence.json |
-| INTEGRATION-01H | awaiting_exact_ci | Research P and Q | Quality and citation traceability | Match receipt and ZIP | docs/qa/integration01h-evidence.json |
+| INTEGRATION-01I | awaiting_exact_ci | Research R through T | Briefs, insights and exports | Match receipt and ZIP | docs/qa/integration01i-evidence.json |
+| INTEGRATION-01H | completed_published_exact_ci_verified_package_receipt_paired | Research P and Q | Quality and citation traceability | Closed by run #433 | docs/qa/integration01h-evidence.json |
 | INTEGRATION-01G | completed_published_exact_ci_verified_package_receipt_paired | Research K through O | Stacked PRs #29 to #31 | Closed by run #428 attempt 2 | docs/qa/integration01g-evidence.json |
 | ADMIN-01U | completed_published_exact_ci_verified_package_receipt_paired | Optional queue analytics | Server flag and dated queue links | Closed by run #423 | docs/qa/admin01u-evidence.json |
 | ADMIN-01T | completed_published_exact_ci_verified_package_receipt_paired | Admin analytics | Credits, failed jobs and audited users | Closed by run #420 | docs/qa/admin01t-evidence.json |
@@ -1213,7 +1214,7 @@ EDITOR-01K covers narration trim/padding, scene boundaries, silence, music loopi
 | ADMIN-01D | completed_published_exact_ci_verified_package_receipt_paired | Platform organization and user directory | e075c6f passed #373 across three jobs and 41 steps | Source ZIP and receipt paired | docs/qa/admin01d-evidence.json |
 | EDITOR-01AO | completed_published_ci_verified_package_paired | Preserve distinct CJK selector layout and scene-cache identity without enabling variation rendering. | Implementation 422fb3c/run #340 and final db8403e/run #344 passed three jobs/41 steps; external ZIP/receipt paired. | Decoded frames and devices remain open; keep product render fail-closed. | packages/core/render-cache.ts; tests/render-cjk-selector-layout-cache.test.ts; docs/qa/editor01ao-evidence.json |
 | EDITOR-01AP | completed_published_exact_ci_verified_package_receipt_paired | Decoded variation frames | Implementation #346 and final #348 passed, ZIP and receipt paired. | Production variations blocked | docs/qa/editor01ap-evidence.json |
-| RESEARCH-01 | partial | Saved evidence and strategy lineage through J, reports, planner, scoring and traceability through Q | Workspace evidence only | Live sources and independent factual review remain open | docs/qa/integration01h-evidence.json |
+| RESEARCH-01 | partial | Saved evidence and strategy lineage through J, reports, planner, scoring and traceability through Q, briefs and exports through T | Workspace evidence only | Live sources and independent factual review remain open | docs/qa/integration01i-evidence.json |
 | SOCIAL-01 | partial_public | Official social OAuth and publishing: encrypted/revocable tokens, guarded dispatch, scheduler, platform variants and unknown-outcome recovery. | OAuth/refresh/revocation, guarded manual/scheduled dispatch, reviewed/configurable posting guidance and readiness endpoint are public. Capture runner reconstructed from verified public base and published at `73416a6`; own native CI run 38600843120 passed (205 unit / 14 HTTP / 8 browser / 5 recovery, 20 migrations, zero audits). Next: publish the local closure after approval, then real deployed readiness receipt, separately authorized live Google acceptance and full master acceptance. | Real configured deployment and authorized owner/admin session; official developer app/test account/callback/scopes and separately authorized live publishing. | docs/PUBLISHING.md; docs/DEPLOYMENT.md; docs/qa/social01-deployed-readiness-capture-evidence.json |
 | ANALYTICS-01 | pending_dependency | ANALYTICS-01A internal tenant-scoped overview, campaign, drill-down and AI usage APIs are integrated on ab3b21f/run #336. External source ingestion, attribution and reporting remain. | Actual authorized source metrics with stale/missing states and reconciliation; no fake performance seed. | SOCIAL-01/source authorization; real data for live validation. | docs/ANALYTICS.md; docs/qa/analytics01a-evidence.json |
 | GROWTH-01 | pending_dependency | Experiments and controlled learning: A/B experiments, insights, recommendation history, brand overrides and governed feedback loop. | Trace recommendation to observed results/experiment; test insufficient-data and manual override behavior. | ANALYTICS-01 and AGENTS-01; adequate real history for effectiveness claims. | docs/GROWTH_ENGINE.md; docs/AI_AGENTS.md |

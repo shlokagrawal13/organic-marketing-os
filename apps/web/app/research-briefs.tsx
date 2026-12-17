@@ -1,0 +1,854 @@
+"use client";
+
+import { FormEvent, useEffect, useId, useRef, useState } from "react";
+import { api } from "./api-client";
+import { researchCategories } from "../../../packages/core/research";
+import {
+  EMPTY_BRIEF_CANDIDATE_FILTERS,
+  MAX_BRIEF_SELECTED_SOURCES,
+  buildBriefCandidatesQueryString,
+  type AssembledContentBriefResponse,
+  type ResearchBriefCandidateFilters,
+  type ResearchBriefCandidatesResponse,
+} from "../../../packages/core/research-brief";
+import {
+  BRIEF_DRAFT_FORMATS,
+  briefDraftScopeKey,
+  briefDraftStorageKeyForScope,
+  createInitialBriefDraftState,
+  deleteBriefDraftFromStorage,
+  isBriefDraftDirty,
+  readBriefDraftFromStorage,
+  writeBriefDraftToStorage,
+  type ResearchBriefDraftState,
+  type ResearchBriefFormat,
+} from "../../../packages/core/research-brief-storage";
+import {
+  validateExplorerDateRange,
+  type ResearchCategory,
+} from "../../../packages/core/research-explorer";
+import {
+  ResearchSourceReference,
+  formatEnumLabel,
+  isAbortError,
+  useWorkspaceReport,
+} from "./research-intelligence-shared";
+import styles from "./research-intelligence.module.css";
+
+export function loadSavedBriefDraftFromStorage(
+  base: string,
+  userId: string | null | undefined,
+): ResearchBriefDraftState {
+  if (typeof window === "undefined") return createInitialBriefDraftState();
+  return readBriefDraftFromStorage(window.localStorage, base, userId);
+}
+
+export function saveBriefDraftToStorage(
+  base: string,
+  userId: string | null | undefined,
+  draft: ResearchBriefDraftState,
+): void {
+  if (typeof window === "undefined") return;
+  writeBriefDraftToStorage(window.localStorage, base, userId, draft);
+}
+
+export function removeBriefDraftFromStorage(
+  base: string,
+  userId: string | null | undefined,
+): void {
+  if (typeof window === "undefined") return;
+  deleteBriefDraftFromStorage(window.localStorage, base, userId);
+}
+
+export function ResearchContentBriefs({
+  base,
+  viewerUserId,
+  explorerDirty,
+  canAssemble,
+  briefDraft,
+  onBriefDraftChange,
+  onVerifiedScope,
+  onScopeUnauthorized,
+  onOpenRecord,
+}: {
+  base: string;
+  viewerUserId: string | null;
+  explorerDirty: boolean;
+  canAssemble: boolean;
+  briefDraft: ResearchBriefDraftState;
+  onBriefDraftChange: (next: ResearchBriefDraftState) => void;
+  onVerifiedScope: (serverUserId: string) => void;
+  onScopeUnauthorized: (status: number) => void;
+  onOpenRecord: (id: string, listedRevision?: number) => void;
+}) {
+  const [draftFilters, setDraftFilters] =
+    useState<ResearchBriefCandidateFilters>(EMPTY_BRIEF_CANDIDATE_FILTERS);
+  const [appliedFilters, setAppliedFilters] =
+    useState<ResearchBriefCandidateFilters>(EMPTY_BRIEF_CANDIDATE_FILTERS);
+  const [dateError, setDateError] = useState("");
+  const [assembleBusy, setAssembleBusy] = useState(false);
+  const [assembleError, setAssembleError] = useState("");
+  const [assembledBrief, setAssembledBrief] =
+    useState<AssembledContentBriefResponse | null>(null);
+  const [copyNotice, setCopyNotice] = useState("");
+  const assembleControllerRef = useRef<AbortController | null>(null);
+  const assembleSeqRef = useRef(0);
+
+  const catId = useId();
+  const marketFilterId = useId();
+  const langFilterId = useId();
+  const qId = useId();
+  const fromId = useId();
+  const toId = useId();
+  const filterErrorId = useId();
+
+  const topicId = useId();
+  const formatId = useId();
+  const audienceId = useId();
+  const goalId = useId();
+  const targetMarketId = useId();
+  const targetLanguageId = useId();
+  const angleId = useId();
+  const ctaId = useId();
+
+  const requestUrl = `${base}/research/brief-candidates${buildBriefCandidatesQueryString(
+    appliedFilters,
+  )}`;
+  const {
+    data: report,
+    loading,
+    error,
+    errorStatus,
+    refresh,
+  } = useWorkspaceReport<ResearchBriefCandidatesResponse>(requestUrl);
+
+  const serverVerifiedUserId =
+    report && report.viewerUserId && report.viewerUserId === viewerUserId
+      ? report.viewerUserId
+      : null;
+
+  useEffect(() => {
+    if (errorStatus === 401 || errorStatus === 403 || errorStatus === 404) {
+      assembleControllerRef.current?.abort();
+      setAssembledBrief(null);
+      setAssembleError("");
+      onScopeUnauthorized(errorStatus);
+    }
+  }, [errorStatus, onScopeUnauthorized]);
+
+  useEffect(() => {
+    if (report?.viewerUserId) {
+      onVerifiedScope(report.viewerUserId);
+    }
+  }, [report?.viewerUserId, onVerifiedScope]);
+
+  // Clear stale assembled output on workspace/user switch or unmount
+  useEffect(() => {
+    assembleControllerRef.current?.abort();
+    setAssembledBrief(null);
+    setAssembleError("");
+    setCopyNotice("");
+    return () => {
+      assembleControllerRef.current?.abort();
+    };
+  }, [base, viewerUserId]);
+
+  function persistDraft(next: ResearchBriefDraftState) {
+    onBriefDraftChange(next);
+    if (serverVerifiedUserId) {
+      saveBriefDraftToStorage(base, serverVerifiedUserId, next);
+    }
+  }
+
+  function toggleSource(id: string) {
+    const exists = briefDraft.selectedSourceIds.includes(id);
+    if (
+      !exists &&
+      briefDraft.selectedSourceIds.length >= MAX_BRIEF_SELECTED_SOURCES
+    ) {
+      setAssembleError(
+        `Select at most ${MAX_BRIEF_SELECTED_SOURCES} citations per content brief.`,
+      );
+      return;
+    }
+    setAssembleError("");
+    const nextIds = exists
+      ? briefDraft.selectedSourceIds.filter((item) => item !== id)
+      : [...briefDraft.selectedSourceIds, id];
+    persistDraft({ ...briefDraft, selectedSourceIds: nextIds });
+  }
+
+  function applyFilters(event: FormEvent) {
+    event.preventDefault();
+    const issue = validateExplorerDateRange(
+      draftFilters.observedFrom,
+      draftFilters.observedTo,
+    );
+    if (issue) {
+      setDateError(issue);
+      return;
+    }
+    setDateError("");
+    const normalized: ResearchBriefCandidateFilters = {
+      category: draftFilters.category,
+      market: draftFilters.market.trim(),
+      language: draftFilters.language.trim(),
+      observedFrom: draftFilters.observedFrom.trim(),
+      observedTo: draftFilters.observedTo.trim(),
+      q: draftFilters.q.trim(),
+    };
+    const nextUrl = `${base}/research/brief-candidates${buildBriefCandidatesQueryString(
+      normalized,
+    )}`;
+    if (nextUrl === requestUrl) {
+      refresh();
+      return;
+    }
+    setAppliedFilters(normalized);
+  }
+
+  function resetFilters() {
+    setDateError("");
+    setDraftFilters(EMPTY_BRIEF_CANDIDATE_FILTERS);
+    const resetUrl = `${base}/research/brief-candidates`;
+    if (resetUrl === requestUrl) {
+      refresh();
+      return;
+    }
+    setAppliedFilters(EMPTY_BRIEF_CANDIDATE_FILTERS);
+  }
+
+  async function handleAssemble(event: FormEvent) {
+    event.preventDefault();
+    setAssembleError("");
+    setCopyNotice("");
+    if (!briefDraft.topic.trim()) {
+      setAssembleError("Enter a brief topic before assembling.");
+      return;
+    }
+    if (!briefDraft.selectedSourceIds.length) {
+      setAssembleError(
+        "Select at least one accepted, current research citation.",
+      );
+      return;
+    }
+
+    const expectedRevisions: Record<string, number> = {};
+    if (report) {
+      for (const candidate of report.eligibleCandidates) {
+        if (briefDraft.selectedSourceIds.includes(candidate.id)) {
+          expectedRevisions[candidate.id] = candidate.revision;
+        }
+      }
+    }
+
+    assembleControllerRef.current?.abort();
+    const controller = new AbortController();
+    assembleControllerRef.current = controller;
+    const seq = ++assembleSeqRef.current;
+    setAssembleBusy(true);
+    setAssembledBrief(null);
+
+    try {
+      const response = (await api(
+        `${base}/research/brief-assemble`,
+        "POST",
+        {
+          topic: briefDraft.topic,
+          format: briefDraft.format,
+          targetAudience: briefDraft.targetAudience,
+          goal: briefDraft.goal,
+          market: briefDraft.market,
+          language: briefDraft.language,
+          keyAngle: briefDraft.keyAngle,
+          callToAction: briefDraft.callToAction,
+          selectedSourceIds: briefDraft.selectedSourceIds,
+          ...(Object.keys(expectedRevisions).length > 0
+            ? { expectedRevisions }
+            : {}),
+        },
+        controller.signal,
+      )) as AssembledContentBriefResponse;
+      if (controller.signal.aborted || seq !== assembleSeqRef.current) return;
+      setAssembledBrief(response);
+    } catch (err) {
+      if (isAbortError(err) || controller.signal.aborted) return;
+      if (seq !== assembleSeqRef.current) return;
+      const failure = err as Error & { status?: number };
+      if (
+        failure.status === 401 ||
+        failure.status === 403 ||
+        failure.status === 404
+      ) {
+        onScopeUnauthorized(failure.status);
+      }
+      setAssembleError(failure.message || "Could not assemble content brief.");
+    } finally {
+      if (assembleControllerRef.current === controller) {
+        assembleControllerRef.current = null;
+        setAssembleBusy(false);
+      }
+    }
+  }
+
+  function clearDraft() {
+    assembleControllerRef.current?.abort();
+    const empty = createInitialBriefDraftState();
+    onBriefDraftChange(empty);
+    if (serverVerifiedUserId) {
+      removeBriefDraftFromStorage(base, serverVerifiedUserId);
+    }
+    setAssembledBrief(null);
+    setAssembleError("");
+    setCopyNotice("");
+  }
+
+  async function copyMarkdown() {
+    if (!assembledBrief) return;
+    try {
+      await navigator.clipboard?.writeText(assembledBrief.markdown);
+      setCopyNotice("Copied citation-backed brief Markdown to clipboard.");
+    } catch {
+      setCopyNotice(
+        "Clipboard access unavailable; copy the Markdown block directly below.",
+      );
+    }
+  }
+
+  const activeScopeNotice = serverVerifiedUserId
+    ? `Draft isolated locally to ${briefDraftScopeKey(base, serverVerifiedUserId)}`
+    : "Verifying user session before enabling local brief draft storage";
+
+  return (
+    <section
+      className={`panel ${styles.panelStack}`}
+      aria-label="Research-to-content brief preparation"
+      aria-busy={loading || assembleBusy}
+    >
+      <div className={styles.sectionHeading}>
+        <div>
+          <h2>Content brief preparation</h2>
+          <p className={styles.metaText}>
+            Select verified, current observations and assemble a citation-pinned
+            content brief with counter-signals and coverage gaps intact.{" "}
+            {explorerDirty
+              ? "Opening an underlying record preserves unsaved Explorer edits via read-only preview."
+              : "Open any candidate to inspect its exact source and revision."}
+          </p>
+        </div>
+        <button type="button" className="button" onClick={refresh}>
+          Refresh brief candidates
+        </button>
+      </div>
+
+      <form className={styles.filterBox} onSubmit={applyFilters} noValidate>
+        <div className={styles.filterGrid}>
+          <label htmlFor={catId}>
+            Candidate category
+            <select
+              id={catId}
+              value={draftFilters.category}
+              onChange={(event) =>
+                setDraftFilters({
+                  ...draftFilters,
+                  category: event.target.value as ResearchCategory | "",
+                })
+              }
+            >
+              <option value="">All categories</option>
+              {researchCategories.map((category) => (
+                <option key={category} value={category}>
+                  {formatEnumLabel(category)}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label htmlFor={qId}>
+            Filter keyword
+            <input
+              id={qId}
+              type="text"
+              maxLength={160}
+              placeholder="Search titles or insights"
+              value={draftFilters.q}
+              onChange={(event) =>
+                setDraftFilters({ ...draftFilters, q: event.target.value })
+              }
+            />
+          </label>
+
+          <label htmlFor={marketFilterId}>
+            Candidate market
+            <input
+              id={marketFilterId}
+              type="text"
+              maxLength={100}
+              placeholder="Any market"
+              value={draftFilters.market}
+              onChange={(event) =>
+                setDraftFilters({ ...draftFilters, market: event.target.value })
+              }
+            />
+          </label>
+
+          <label htmlFor={langFilterId}>
+            Candidate language
+            <input
+              id={langFilterId}
+              type="text"
+              maxLength={80}
+              placeholder="Any language"
+              value={draftFilters.language}
+              onChange={(event) =>
+                setDraftFilters({
+                  ...draftFilters,
+                  language: event.target.value,
+                })
+              }
+            />
+          </label>
+
+          <label htmlFor={fromId}>
+            Observed from
+            <input
+              id={fromId}
+              type="date"
+              value={draftFilters.observedFrom}
+              aria-invalid={Boolean(dateError)}
+              aria-describedby={dateError ? filterErrorId : undefined}
+              onChange={(event) => {
+                setDateError("");
+                setDraftFilters({
+                  ...draftFilters,
+                  observedFrom: event.target.value,
+                });
+              }}
+            />
+          </label>
+
+          <label htmlFor={toId}>
+            Observed to
+            <input
+              id={toId}
+              type="date"
+              value={draftFilters.observedTo}
+              aria-invalid={Boolean(dateError)}
+              aria-describedby={dateError ? filterErrorId : undefined}
+              onChange={(event) => {
+                setDateError("");
+                setDraftFilters({
+                  ...draftFilters,
+                  observedTo: event.target.value,
+                });
+              }}
+            />
+          </label>
+        </div>
+
+        {dateError && (
+          <div id={filterErrorId} className="alert error" role="alert">
+            {dateError}
+          </div>
+        )}
+
+        <div className={styles.filterActions}>
+          <button type="submit" className="button primary">
+            Apply brief filters
+          </button>
+          <button type="button" className="button" onClick={resetFilters}>
+            Reset brief filters
+          </button>
+        </div>
+      </form>
+
+      {loading && (
+        <p role="status">Loading verified content brief candidates…</p>
+      )}
+
+      {error && (
+        <div className="alert error" role="alert">
+          <p>{error}</p>
+          <button type="button" className="button" onClick={refresh}>
+            Retry brief candidates
+          </button>
+        </div>
+      )}
+
+      {report && (
+        <>
+          <div className={styles.noticeCard}>
+            <p style={{ margin: "0 0 0.45rem" }}>
+              <strong>Brief grounding policy:</strong>{" "}
+              {report.briefPolicyNotice}
+            </p>
+            <p className={styles.metaText}>
+              {report.coverage.scopeLabel} · {activeScopeNotice}
+            </p>
+            <div className={styles.badgeRow} style={{ marginTop: "0.55rem" }}>
+              {isBriefDraftDirty(briefDraft) && (
+                <span className={styles.warningBadge}>
+                  Brief composer draft ({briefDraft.selectedSourceIds.length}{" "}
+                  citations selected)
+                </span>
+              )}
+              {report.coverage.scanWindowTruncated && (
+                <span className={styles.warningBadge}>
+                  Sample limit reached ({report.coverage.scannedCount} of{" "}
+                  {report.coverage.totalSqlMatches})
+                </span>
+              )}
+            </div>
+          </div>
+
+          <section aria-label="Eligible brief sources">
+            <div className={styles.sectionHeading}>
+              <h3>
+                Eligible research citations ({report.eligibleCandidates.length})
+              </h3>
+            </div>
+            {report.eligibleCandidates.length === 0 ? (
+              <p className={styles.metaText}>
+                No accepted, current (&lt;30 days) records with valid HTTPS
+                provenance matched these filters.
+              </p>
+            ) : (
+              <ul className={styles.recordList}>
+                {report.eligibleCandidates.map((item) => {
+                  const checked = briefDraft.selectedSourceIds.includes(
+                    item.id,
+                  );
+                  return (
+                    <li key={item.id} className={styles.recordCard}>
+                      <div className={styles.badgeRow}>
+                        <span className="pill">
+                          {formatEnumLabel(item.confidenceTier)} (
+                          {item.qualityScore}/100)
+                        </span>
+                        <span className="pill">
+                          {formatEnumLabel(item.category)}
+                        </span>
+                        <span className="pill">r{item.revision}</span>
+                        {item.observedDate && (
+                          <span className="pill">
+                            Observed {item.observedDate}
+                          </span>
+                        )}
+                      </div>
+
+                      <label
+                        style={{
+                          display: "flex",
+                          gap: "0.55rem",
+                          alignItems: "center",
+                          fontWeight: 600,
+                        }}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => toggleSource(item.id)}
+                          aria-label={`Cite in brief: ${item.title}`}
+                        />
+                        <span>{item.title}</span>
+                      </label>
+
+                      <p className={styles.metaText}>{item.summaryExcerpt}</p>
+                      {item.suggestedAngle && (
+                        <p className={styles.metaText}>
+                          <strong>Suggested angle:</strong>{" "}
+                          {item.suggestedAngle}
+                        </p>
+                      )}
+                      <p className={styles.metaText}>
+                        Source:{" "}
+                        <ResearchSourceReference
+                          sourceUrl={item.sourceUrl}
+                          sourceLabel={item.sourceLabel}
+                          fallback="Verified HTTPS source"
+                        />
+                      </p>
+
+                      <div className={styles.filterActions}>
+                        <button
+                          type="button"
+                          className="button"
+                          onClick={() => onOpenRecord(item.id, item.revision)}
+                        >
+                          Open source &amp; revision
+                        </button>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+
+          {report.excludedRecords.length > 0 && (
+            <section aria-label="Excluded records">
+              <div className={styles.sectionHeading}>
+                <h3>
+                  Ineligible records excluded from brief selection (
+                  {report.excludedRecords.length})
+                </h3>
+              </div>
+              <ul className={styles.checklist}>
+                {report.excludedRecords.map((excl) => (
+                  <li key={excl.id}>
+                    <strong>{excl.title}</strong> (
+                    {formatEnumLabel(excl.category)} · r{excl.revision} ·{" "}
+                    {formatEnumLabel(excl.reviewStatus)} ·{" "}
+                    {formatEnumLabel(excl.freshness)}) — {excl.exclusionReason}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </>
+      )}
+
+      <form
+        className={styles.draftArea}
+        onSubmit={(e) => void handleAssemble(e)}
+        noValidate
+        aria-label="Content brief composer"
+      >
+        <div className={styles.sectionHeading}>
+          <h3>Content brief composer</h3>
+          <span className="pill">
+            {briefDraft.selectedSourceIds.length} sources selected
+          </span>
+        </div>
+
+        {!canAssemble && (
+          <p className={styles.metaText}>
+            Read-only role: brief server assembly requires a contributor or
+            analyst role.
+          </p>
+        )}
+
+        <div className={styles.filterGrid}>
+          <label htmlFor={topicId}>
+            Brief topic
+            <input
+              id={topicId}
+              type="text"
+              maxLength={160}
+              placeholder="e.g. Zero-click search citation guide"
+              value={briefDraft.topic}
+              onChange={(event) =>
+                persistDraft({ ...briefDraft, topic: event.target.value })
+              }
+            />
+          </label>
+
+          <label htmlFor={formatId}>
+            Target format
+            <select
+              id={formatId}
+              value={briefDraft.format}
+              onChange={(event) =>
+                persistDraft({
+                  ...briefDraft,
+                  format: event.target.value as ResearchBriefFormat,
+                })
+              }
+            >
+              {BRIEF_DRAFT_FORMATS.map((fmt) => (
+                <option key={fmt} value={fmt}>
+                  {formatEnumLabel(fmt)}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label htmlFor={audienceId}>
+            Target audience
+            <input
+              id={audienceId}
+              type="text"
+              maxLength={200}
+              placeholder="e.g. Content leads and reviewers"
+              value={briefDraft.targetAudience}
+              onChange={(event) =>
+                persistDraft({
+                  ...briefDraft,
+                  targetAudience: event.target.value,
+                })
+              }
+            />
+          </label>
+
+          <label htmlFor={goalId}>
+            Brief goal
+            <input
+              id={goalId}
+              type="text"
+              maxLength={300}
+              placeholder="What decision or action this piece enables"
+              value={briefDraft.goal}
+              onChange={(event) =>
+                persistDraft({ ...briefDraft, goal: event.target.value })
+              }
+            />
+          </label>
+
+          <label htmlFor={targetMarketId}>
+            Target market
+            <input
+              id={targetMarketId}
+              type="text"
+              maxLength={100}
+              placeholder="e.g. US"
+              value={briefDraft.market}
+              onChange={(event) =>
+                persistDraft({ ...briefDraft, market: event.target.value })
+              }
+            />
+          </label>
+
+          <label htmlFor={targetLanguageId}>
+            Target language
+            <input
+              id={targetLanguageId}
+              type="text"
+              maxLength={80}
+              placeholder="e.g. English"
+              value={briefDraft.language}
+              onChange={(event) =>
+                persistDraft({ ...briefDraft, language: event.target.value })
+              }
+            />
+          </label>
+        </div>
+
+        <label htmlFor={angleId}>
+          Key editorial angle
+          <textarea
+            id={angleId}
+            rows={2}
+            maxLength={500}
+            placeholder="Summarize the central evidence-backed thesis"
+            value={briefDraft.keyAngle}
+            onChange={(event) =>
+              persistDraft({ ...briefDraft, keyAngle: event.target.value })
+            }
+          />
+        </label>
+
+        <label htmlFor={ctaId}>
+          Call to action
+          <input
+            id={ctaId}
+            type="text"
+            maxLength={200}
+            placeholder="e.g. Review the citation audit checklist"
+            value={briefDraft.callToAction}
+            onChange={(event) =>
+              persistDraft({ ...briefDraft, callToAction: event.target.value })
+            }
+          />
+        </label>
+
+        {assembleError && (
+          <div className="alert error" role="alert">
+            {assembleError}
+          </div>
+        )}
+
+        <div className={styles.filterActions}>
+          <button
+            type="submit"
+            className="button primary"
+            disabled={assembleBusy || !canAssemble}
+          >
+            {assembleBusy ? "Assembling brief…" : "Assemble verified brief"}
+          </button>
+          <button type="button" className="button" onClick={clearDraft}>
+            Clear brief draft
+          </button>
+        </div>
+      </form>
+
+      {assembledBrief && (
+        <section
+          className={styles.bucketBox}
+          aria-label="Assembled brief output"
+        >
+          <div className={styles.sectionHeading}>
+            <h3>
+              Assembled brief: {assembledBrief.topic} (
+              {formatEnumLabel(assembledBrief.format)})
+            </h3>
+            <button
+              type="button"
+              className="button"
+              onClick={() => void copyMarkdown()}
+            >
+              Copy brief Markdown
+            </button>
+          </div>
+          {copyNotice && <p className={styles.metaText}>{copyNotice}</p>}
+          <p className={styles.metaText}>
+            {assembledBrief.briefBoundaryNotice}
+          </p>
+
+          <h4>
+            Grounded talking points ({assembledBrief.talkingPoints.length})
+          </h4>
+          <ul className={styles.checklist}>
+            {assembledBrief.talkingPoints.map((tp) => (
+              <li key={`${tp.sourceId}:r${tp.revision}`}>
+                <strong>
+                  [{formatEnumLabel(tp.category)} · r{tp.revision}]
+                </strong>{" "}
+                {tp.point} ({tp.sourceLabel})
+              </li>
+            ))}
+          </ul>
+
+          {assembledBrief.counterSignalsAndAssumptions.length > 0 && (
+            <>
+              <h4 style={{ marginTop: "0.85rem" }}>
+                Counter-signals &amp; assumptions
+              </h4>
+              <ul className={styles.checklist}>
+                {assembledBrief.counterSignalsAndAssumptions.map(
+                  (note, idx) => (
+                    <li key={idx}>{note}</li>
+                  ),
+                )}
+              </ul>
+            </>
+          )}
+
+          {assembledBrief.missingCoverageCategories.length > 0 && (
+            <p className={styles.metaText} style={{ marginTop: "0.65rem" }}>
+              <strong>Categories not covered in this brief:</strong>{" "}
+              {assembledBrief.missingCoverageCategories
+                .map((cat) => formatEnumLabel(cat))
+                .join(", ")}
+            </p>
+          )}
+
+          <h4 style={{ marginTop: "0.85rem" }}>Exportable Markdown brief</h4>
+          <pre
+            style={{
+              margin: 0,
+              padding: "0.75rem",
+              borderRadius: "6px",
+              border: "1px solid var(--line)",
+              background: "var(--surface)",
+              whiteSpace: "pre-wrap",
+              overflowWrap: "anywhere",
+              fontSize: "0.8rem",
+            }}
+          >
+            {assembledBrief.markdown}
+          </pre>
+        </section>
+      )}
+    </section>
+  );
+}
