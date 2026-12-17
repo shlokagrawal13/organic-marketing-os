@@ -367,6 +367,7 @@ export default function GrowthWorkspace({
     setMode("CREATE");
     setSelectedExperiment(null);
     setHistory([]);
+    setTransitionNote("");
     setActionError("");
     setActionNotice("");
     setDraft(createInitialExperimentDraft(presetType));
@@ -378,6 +379,7 @@ export default function GrowthWorkspace({
     if (dirty && !confirm("Discard unsaved experiment edits?")) return;
     setMode("VIEW_OR_EDIT");
     setSelectedId(id);
+    setTransitionNote("");
     setActionError("");
     setActionNotice("");
     setDirty(false);
@@ -782,6 +784,18 @@ export default function GrowthWorkspace({
             <div className="alert error" role="alert">
               <ShieldAlert size={16} aria-hidden="true" />
               <span>{actionError}</span>
+              {mode === "VIEW_OR_EDIT" && selectedId && (
+                <button
+                  type="button"
+                  className="button secondary"
+                  onClick={() => {
+                    setActionError("");
+                    void loadExperimentDetail(selectedId);
+                  }}
+                >
+                  Reload latest
+                </button>
+              )}
             </div>
           )}
 

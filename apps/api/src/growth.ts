@@ -425,11 +425,15 @@ export class GrowthService {
           input.type !== current.type ||
           input.primaryMetric !== current.primaryMetric ||
           input.metricKind !== current.metricKind ||
+          input.minimumSamplePerVariant !== current.minimumSamplePerVariant ||
+          input.confidenceLevel !== current.confidenceLevel ||
+          Math.abs(input.minimumLiftAbsolute - current.minimumLiftAbsolute) >
+            1e-9 ||
           new Date(input.windowStart).getTime() !==
             current.windowStart.getTime()
         ) {
           throw new BadRequestException(
-            "Active or paused experiments cannot change experiment type, primary metric, metric kind, or window start.",
+            "Active or paused experiments cannot change experiment type, primary metric, metric kind, statistical thresholds, or window start.",
           );
         }
         const currentByKey = new Map(current.variants.map((v) => [v.key, v]));

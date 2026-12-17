@@ -161,6 +161,11 @@ export default function GrowthRecommendationsPanel({
   );
 
   useEffect(() => {
+    setRecommendations([]);
+    setObservations([]);
+    setHasMore(false);
+    setNextCursor(null);
+    setError("");
     setDraft(createInitialRecommendationDraft());
     setActionError("");
     setActionNotice("");
@@ -220,7 +225,14 @@ export default function GrowthRecommendationsPanel({
       await loadData();
       await onRecommendationChanged();
     } catch (err) {
-      setActionError((err as Error).message);
+      if ((err as any)?.status === 409) {
+        setActionError(
+          "Recommendation changed elsewhere. Latest revision has been reloaded.",
+        );
+        await loadData();
+      } else {
+        setActionError((err as Error).message);
+      }
     } finally {
       setSubmitting(false);
     }
@@ -284,7 +296,14 @@ export default function GrowthRecommendationsPanel({
       await loadData();
       await onRecommendationChanged();
     } catch (err) {
-      setActionError((err as Error).message);
+      if ((err as any)?.status === 409) {
+        setActionError(
+          "Recommendation changed elsewhere. Latest revision has been reloaded.",
+        );
+        await loadData();
+      } else {
+        setActionError((err as Error).message);
+      }
     } finally {
       setSubmitting(false);
     }

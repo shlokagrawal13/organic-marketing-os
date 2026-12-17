@@ -220,6 +220,103 @@ test("GROWTH-01B: creates Duration 30s vs 45s and Format experiments, transition
   expect(noHorizontalOverflow).toBe(true);
 });
 
+async function auditGrowthContrast(page: Page, selectors: string[]) {
+  return page.evaluate((targetSelectors) => {
+    function parseRgba(value: string): [number, number, number, number] | null {
+      const match = value
+        .trim()
+        .match(
+          /rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*[,/]\s*([\d.]+))?\s*\)/,
+        );
+      if (!match) return null;
+      return [
+        Number(match[1]),
+        Number(match[2]),
+        Number(match[3]),
+        match[4] === undefined ? 1 : Number(match[4]),
+      ];
+    }
+    function composite(
+      fg: [number, number, number, number],
+      bg: [number, number, number, number],
+    ): [number, number, number, number] {
+      const a = fg[3];
+      return [
+        fg[0] * a + bg[0] * (1 - a),
+        fg[1] * a + bg[1] * (1 - a),
+        fg[2] * a + bg[2] * (1 - a),
+        1,
+      ];
+    }
+    function luminance([r, g, b]: [number, number, number, number]) {
+      const channel = (v: number) => {
+        const s = v / 255;
+        return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+      };
+      return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
+    }
+    function contrastRatio(
+      fg: [number, number, number, number],
+      bg: [number, number, number, number],
+    ) {
+      const opaqueFg = fg[3] < 1 ? composite(fg, bg) : fg;
+      const l1 = luminance(opaqueFg);
+      const l2 = luminance(bg);
+      return Number(
+        ((Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05)).toFixed(2),
+      );
+    }
+    function effectiveBackground(
+      el: Element,
+    ): [number, number, number, number] {
+      const chain: [number, number, number, number][] = [];
+      let cur: Element | null = el;
+      while (cur) {
+        const bg = parseRgba(getComputedStyle(cur).backgroundColor);
+        if (bg && bg[3] > 0) chain.unshift(bg);
+        cur = cur.parentElement;
+      }
+      let result: [number, number, number, number] = [255, 255, 255, 1];
+      for (const layer of chain) {
+        result = layer[3] >= 1 ? layer : composite(layer, result);
+      }
+      return result;
+    }
+
+    const failures: Array<{
+      selector: string;
+      text: string;
+      ratio: number;
+      minRequired: number;
+    }> = [];
+    for (const sel of targetSelectors) {
+      for (const el of Array.from(document.querySelectorAll(sel))) {
+        const style = getComputedStyle(el);
+        if (style.display === "none" || style.visibility === "hidden") continue;
+        const rect = el.getBoundingClientRect();
+        if (rect.width === 0 || rect.height === 0) continue;
+        const fg = parseRgba(style.color);
+        if (!fg) continue;
+        const bg = effectiveBackground(el);
+        const ratio = contrastRatio(fg, bg);
+        const fontSize = parseFloat(style.fontSize);
+        const isBold = parseInt(style.fontWeight, 10) >= 700;
+        const minRequired =
+          fontSize >= 24 || (fontSize >= 18.66 && isBold) ? 3 : 4.5;
+        if (ratio < minRequired) {
+          failures.push({
+            selector: sel,
+            text: (el.textContent || "").trim().slice(0, 60),
+            ratio,
+            minRequired,
+          });
+        }
+      }
+    }
+    return failures;
+  }, selectors);
+}
+
 test("GROWTH-01B: CLIENT role sees permission notice without firing forbidden growth fetches", async ({
   page,
 }) => {
@@ -237,4 +334,230 @@ test("GROWTH-01B: CLIENT role sees permission notice without firing forbidden gr
     }),
   ).toBeVisible();
   expect(forbiddenCalls).toBe(0);
+});
+
+test("GROWTH-01F: verifies keyboard accessibility, light/dark contrast, forced-colors, 200% zoom, 320px reflow across tabs, statistical winner vs zero baseline, and stale revision handling", async ({
+  page,
+}) => {
+  const { org, user, openGrowth } = await setup(page, "OWNER");
+  const contentItem = await db.contentItem.create({
+    data: {
+      organizationId: org.id,
+      title: "Verified Growth Fixture Video",
+      platform: "YouTube",
+      format: "Short",
+      createdBy: user.id,
+    },
+  });
+
+  // Seed a statistically supported experiment and a zero-baseline experiment via API
+  const supportedExp = await user.call(
+    `/workspaces/${org.id}/growth/experiments`,
+    "POST",
+    {
+      title: "Thumbnail A vs B Verified Winner",
+      type: "THUMBNAIL",
+      hypothesis: "High contrast cover raises click-through rate.",
+      objective: "Verify statistically supported comparison dashboard display.",
+      primaryMetric: "clickThroughRate",
+      metricKind: "RATIO",
+      secondaryMetrics: [],
+      platform: "YouTube",
+      campaignId: null,
+      windowStart: "2026-12-01T00:00:00.000Z",
+      windowEnd: "2026-12-15T00:00:00.000Z",
+      minimumSamplePerVariant: 100,
+      confidenceLevel: 0.95,
+      minimumLiftAbsolute: 0.03,
+      notes: "Synthetic supported test.",
+      variants: [
+        {
+          key: "thumb_a",
+          label: "Thumbnail A (Control)",
+          isControl: true,
+          summary: "Baseline",
+          configuration: { thumbnailConcept: "text-heavy" },
+          contentId: contentItem.id,
+        },
+        {
+          key: "thumb_b",
+          label: "Thumbnail B (Challenger)",
+          isControl: false,
+          summary: "Minimal focal subject",
+          configuration: { thumbnailConcept: "focal-face" },
+          contentId: contentItem.id,
+        },
+      ],
+    },
+  );
+  expect(supportedExp.status).toBe(201);
+  const expId = supportedExp.body.id;
+
+  await user.call(
+    `/workspaces/${org.id}/growth/experiments/${expId}/transition`,
+    "POST",
+    {
+      expectedRevision: 1,
+      nextStatus: "ACTIVE",
+      note: "Start verified test",
+    },
+  );
+  await user.call(
+    `/workspaces/${org.id}/growth/experiments/${expId}/observations`,
+    "POST",
+    {
+      variantId: supportedExp.body.variants[0].id,
+      metricKey: "clickThroughRate",
+      provenance: "VERIFIED_INTERNAL",
+      numerator: 40,
+      denominator: 200,
+      windowStart: "2026-12-01T00:00:00.000Z",
+      windowEnd: "2026-12-15T00:00:00.000Z",
+      observedAt: "2026-12-14T00:00:00.000Z",
+      sourceLabel: "Verified Baseline",
+      sourceRef: `content:${contentItem.id}`,
+    },
+  );
+  await user.call(
+    `/workspaces/${org.id}/growth/experiments/${expId}/observations`,
+    "POST",
+    {
+      variantId: supportedExp.body.variants[1].id,
+      metricKey: "clickThroughRate",
+      provenance: "VERIFIED_INTERNAL",
+      numerator: 90,
+      denominator: 200,
+      windowStart: "2026-12-01T00:00:00.000Z",
+      windowEnd: "2026-12-15T00:00:00.000Z",
+      observedAt: "2026-12-14T00:00:00.000Z",
+      sourceLabel: "Verified Challenger",
+      sourceRef: `content:${contentItem.id}`,
+    },
+  );
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await openGrowth();
+
+  // Keyboard activation of Comparison dashboard tab
+  const compTab = page.getByRole("tab", {
+    name: "Comparison dashboard",
+    exact: true,
+  });
+  await compTab.focus();
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("heading", {
+      name: /Supported winner: Thumbnail B \(Challenger\)/,
+    }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Statistically supported winner", { exact: true }),
+  ).toBeVisible();
+
+  // Contrast audit in Light theme
+  const growthContrastSelectors = [
+    ".growth-workspace h2",
+    ".growth-workspace h3",
+    ".growth-workspace label",
+    ".growth-workspace th",
+    ".growth-workspace td",
+    ".growth-workspace p",
+    ".growth-workspace [role='tab']",
+    ".growth-workspace .button",
+  ];
+  expect(await auditGrowthContrast(page, growthContrastSelectors)).toEqual([]);
+
+  // Toggle Dark theme and audit contrast again
+  const themeBtn = page.getByRole("button", { name: /Dark mode|Light mode/ });
+  if ((await themeBtn.count()) > 0) {
+    await themeBtn.first().click();
+    expect(await auditGrowthContrast(page, growthContrastSelectors)).toEqual(
+      [],
+    );
+    await themeBtn.first().click();
+  }
+
+  // Test stale revision conflict & Reload latest recovery in Setup tab
+  await page
+    .getByRole("tab", { name: "Setup & variants", exact: true })
+    .click();
+  // Bump revision on server behind the scenes
+  const latestUpdate = await user.call(
+    `/workspaces/${org.id}/growth/experiments/${expId}`,
+    "PUT",
+    {
+      title: "Thumbnail A vs B Verified Winner",
+      type: "THUMBNAIL",
+      hypothesis: "High contrast cover raises click-through rate.",
+      objective: "Verify statistically supported comparison dashboard display.",
+      primaryMetric: "clickThroughRate",
+      metricKind: "RATIO",
+      secondaryMetrics: [],
+      platform: "YouTube",
+      campaignId: null,
+      windowStart: "2026-12-01T00:00:00.000Z",
+      windowEnd: "2026-12-15T00:00:00.000Z",
+      minimumSamplePerVariant: 100,
+      confidenceLevel: 0.95,
+      minimumLiftAbsolute: 0.03,
+      notes: "Concurrent background save.",
+      expectedRevision: 2,
+      variants: supportedExp.body.variants.map((v: any) => ({
+        key: v.key,
+        label: v.label,
+        isControl: v.isControl,
+        summary: v.summary,
+        configuration: v.configuration,
+        contentId: v.contentId,
+      })),
+    },
+  );
+  expect(latestUpdate.status).toBe(200);
+
+  await page.getByLabel("Methodology notes").fill("Local stale edit");
+  await page
+    .getByRole("button", { name: "Save experiment changes", exact: true })
+    .click();
+  await expect(
+    page
+      .getByRole("alert")
+      .filter({ hasText: /changed elsewhere\. Reload the latest revision/ }),
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: "Reload latest", exact: true })
+    .click();
+  await expect(page.getByText("rev 3", { exact: true })).toBeVisible();
+
+  // forced-colors emulation check
+  await page.emulateMedia({ forcedColors: "active" });
+  await page
+    .getByRole("tab", { name: "Comparison dashboard", exact: true })
+    .click();
+  await expect(
+    page.getByRole("heading", {
+      name: /Supported winner: Thumbnail B \(Challenger\)/,
+    }),
+  ).toBeVisible();
+  await page.emulateMedia({ forcedColors: "none" });
+
+  // 200% zoom proxy (640x400) & 320px narrow mobile reflow across every tab
+  for (const viewport of [
+    { width: 640, height: 400 },
+    { width: 320, height: 720 },
+  ]) {
+    await page.setViewportSize(viewport);
+    for (const tabMatcher of [
+      "Setup & variants",
+      /Results & evidence/,
+      "Comparison dashboard",
+      /Recommendations/,
+    ]) {
+      await page.getByRole("tab", { name: tabMatcher }).click();
+      await page.waitForTimeout(100);
+      const fits = await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      );
+      expect(fits).toBe(true);
+    }
+  }
 });

@@ -479,4 +479,137 @@ test("GROWTH-01A: growth HTTP API enforces tenant isolation, roles, lifecycle tr
   assert.equal(recList.status, 200);
   assert.equal(recList.body.items.length, 1);
   assert.deepEqual(findForbiddenGrowthFields(recList.body), []);
+
+  // GROWTH-01F: secret rejection, concurrent HTTP race handling, all comparison types & zero-baseline
+  assert.equal(
+    (
+      await owner.call(
+        alphaPath,
+        "POST",
+        experimentPayload({
+          notes: "Should fail secret pattern Bearer abcdefghijklmnop",
+        }),
+      )
+    ).status,
+    400,
+  );
+  assert.equal(
+    (
+      await owner.call(
+        alphaPath,
+        "POST",
+        experimentPayload({
+          variants: [
+            {
+              key: "a",
+              label: "Control",
+              isControl: true,
+              summary: "",
+              configuration: { api_key: "dummy" },
+              contentId: null,
+            },
+            {
+              key: "b",
+              label: "Challenger",
+              isControl: false,
+              summary: "",
+              configuration: {},
+              contentId: null,
+            },
+          ],
+        }),
+      )
+    ).status,
+    400,
+  );
+
+  for (const extraType of [
+    "DURATION",
+    "THUMBNAIL",
+    "CTA",
+    "VISUAL_STYLE",
+  ] as const) {
+    const typedCreated = await creator.call(
+      alphaPath,
+      "POST",
+      experimentPayload({
+        title: `All-type HTTP check ${extraType}`,
+        type: extraType,
+        secondaryMetrics: [],
+      }),
+    );
+    assert.equal(typedCreated.status, 201, extraType);
+  }
+
+  // Zero-baseline HTTP experiment
+  const zeroExp = await owner.call(
+    alphaPath,
+    "POST",
+    experimentPayload({
+      title: "Zero Baseline HTTP Check",
+      type: "CTA",
+      secondaryMetrics: [],
+    }),
+  );
+  assert.equal(zeroExp.status, 201);
+  await editor.call(`${alphaPath}/${zeroExp.body.id}/transition`, "POST", {
+    expectedRevision: 1,
+    nextStatus: "ACTIVE",
+  });
+  await analyst.call(`${alphaPath}/${zeroExp.body.id}/observations`, "POST", {
+    variantId: zeroExp.body.variants[0].id,
+    metricKey: "hookHoldRate",
+    provenance: "VERIFIED_INTERNAL",
+    numerator: 0,
+    denominator: 150,
+    windowStart: "2026-12-01T00:00:00.000Z",
+    windowEnd: "2026-12-15T00:00:00.000Z",
+    observedAt: "2026-12-14T00:00:00.000Z",
+    sourceLabel: "Zero control window",
+    sourceRef: `content:${alphaContent.id}`,
+  });
+  await analyst.call(`${alphaPath}/${zeroExp.body.id}/observations`, "POST", {
+    variantId: zeroExp.body.variants[1].id,
+    metricKey: "hookHoldRate",
+    provenance: "VERIFIED_INTERNAL",
+    numerator: 24,
+    denominator: 150,
+    windowStart: "2026-12-01T00:00:00.000Z",
+    windowEnd: "2026-12-15T00:00:00.000Z",
+    observedAt: "2026-12-14T00:00:00.000Z",
+    sourceLabel: "Positive challenger window",
+    sourceRef: `content:${alphaContent.id}`,
+  });
+  const zeroComp = await analyst.call(
+    `${alphaPath}/${zeroExp.body.id}/comparison`,
+  );
+  assert.equal(zeroComp.status, 200);
+  assert.equal(zeroComp.body.comparison.conclusionStatus, "ZERO_BASELINE");
+  assert.equal(zeroComp.body.comparison.winnerVariantId, null);
+  assert.equal(zeroComp.body.comparison.variants[1].percentDelta, null);
+
+  // Concurrent HTTP revision edits -> 1 succeeds (200), 1 conflicts (409)
+  const raceA = owner.call(
+    `${alphaPath}/${zeroExp.body.id}`,
+    "PUT",
+    experimentPayload({
+      expectedRevision: 2,
+      title: "HTTP Race Edit A",
+      type: "CTA",
+      secondaryMetrics: [],
+    }),
+  );
+  const raceB = admin.call(
+    `${alphaPath}/${zeroExp.body.id}`,
+    "PUT",
+    experimentPayload({
+      expectedRevision: 2,
+      title: "HTTP Race Edit B",
+      type: "CTA",
+      secondaryMetrics: [],
+    }),
+  );
+  const [raceResA, raceResB] = await Promise.all([raceA, raceB]);
+  const statuses = [raceResA.status, raceResB.status].sort();
+  assert.deepEqual(statuses, [200, 409]);
 });

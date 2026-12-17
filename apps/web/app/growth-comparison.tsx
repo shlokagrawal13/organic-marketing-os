@@ -37,6 +37,8 @@ export default function GrowthComparisonPanel({
   const scopeRef = useRef("");
 
   useEffect(() => {
+    setComparison(null);
+    setError("");
     setSelectedMetric(experiment.primaryMetric);
   }, [experiment.id, experiment.primaryMetric]);
 

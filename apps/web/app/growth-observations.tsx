@@ -149,6 +149,11 @@ export default function GrowthObservationsPanel({
   );
 
   useEffect(() => {
+    setItems([]);
+    setSummary(null);
+    setHasMore(false);
+    setNextCursor(null);
+    setError("");
     setDraft(createInitialObservationDraft(experiment));
     setSubmitError("");
     setSubmitNotice("");

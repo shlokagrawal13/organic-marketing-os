@@ -257,22 +257,27 @@ export const ALLOWED_EXPERIMENT_TRANSITIONS: Record<
 
 const FORBIDDEN_GROWTH_FIELDS = new Set([
   "password",
-  "passwordHash",
+  "passwordhash",
   "secret",
   "token",
-  "accessToken",
-  "refreshToken",
-  "apiKey",
+  "accesstoken",
+  "refreshtoken",
+  "apikey",
   "authorization",
   "cookie",
   "credential",
   "credentials",
-  "privateKey",
-  "providerRequestId",
-  "rawPrompt",
+  "privatekey",
+  "providerrequestid",
+  "rawprompt",
   "prompt",
-  "sessionToken",
+  "sessiontoken",
 ]);
+
+function isForbiddenGrowthKey(key: string): boolean {
+  const normalized = key.toLowerCase().replace(/[^a-z0-9]/g, "");
+  return FORBIDDEN_GROWTH_FIELDS.has(normalized);
+}
 
 const SENSITIVE_VALUE_PATTERNS = [
   /\bsk-[A-Za-z0-9]{12,}\b/,
@@ -308,7 +313,7 @@ export function findForbiddenGrowthFields(
       value as Record<string, unknown>,
     )) {
       const nextPath = `${path}.${key}`;
-      if (FORBIDDEN_GROWTH_FIELDS.has(key)) hits.push(nextPath);
+      if (isForbiddenGrowthKey(key)) hits.push(nextPath);
       hits.push(...findForbiddenGrowthFields(nested, nextPath));
     }
   }

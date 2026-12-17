@@ -1413,5 +1413,177 @@ describe("GROWTH-01A Experiment Foundation - Unit & PGlite DB Contracts", () => 
       });
       assert.deepEqual(brandAfter, brandBefore);
     });
+
+    test("GROWTH-01F handles concurrent edits deterministically, locks thresholds in ACTIVE, and blocks case-variant secrets", async () => {
+      const ownerReq = reqFor(ownerA, orgA, "OWNER");
+      const editorReq = reqFor(ownerA, orgA, "OWNER");
+
+      // Case-insensitive secret field rejection
+      assert.throws(
+        () =>
+          parseGrowthExperimentInput(
+            makeExperimentPayload({
+              variants: [
+                {
+                  key: "a",
+                  label: "Control",
+                  isControl: true,
+                  summary: "",
+                  configuration: { api_key: "secret123" },
+                  contentId: null,
+                },
+                {
+                  key: "b",
+                  label: "Challenger",
+                  isControl: false,
+                  summary: "",
+                  configuration: {},
+                  contentId: null,
+                },
+              ],
+            }),
+          ),
+        /restricted or sensitive/,
+      );
+
+      const exp = await service.createExperiment(
+        ownerReq,
+        makeExperimentPayload({
+          type: "VISUAL_STYLE",
+          primaryMetric: "completionRate",
+          secondaryMetrics: [],
+          variants: [
+            {
+              key: "style_a",
+              label: "Visual Style A",
+              isControl: true,
+              summary: "Minimal typography",
+              configuration: { visualDirection: "minimal" },
+              contentId: null,
+            },
+            {
+              key: "style_b",
+              label: "Visual Style B",
+              isControl: false,
+              summary: "High-contrast kinetic captions",
+              configuration: { visualDirection: "kinetic" },
+              contentId: null,
+            },
+          ],
+        }),
+      );
+
+      // Concurrent DRAFT updates with same expectedRevision: 1 -> 1 succeeds, 1 conflicts
+      const [res1, res2] = await Promise.allSettled([
+        service.updateExperiment(
+          ownerReq,
+          exp.id,
+          makeExperimentPayload({
+            expectedRevision: 1,
+            type: "VISUAL_STYLE",
+            primaryMetric: "completionRate",
+            secondaryMetrics: [],
+            title: "Concurrent Edit One",
+            variants: [
+              {
+                key: "style_a",
+                label: "Visual Style A",
+                isControl: true,
+                summary: "Minimal typography",
+                configuration: { visualDirection: "minimal" },
+                contentId: null,
+              },
+              {
+                key: "style_b",
+                label: "Visual Style B",
+                isControl: false,
+                summary: "Kinetic",
+                configuration: { visualDirection: "kinetic" },
+                contentId: null,
+              },
+            ],
+          }),
+        ),
+        service.updateExperiment(
+          editorReq,
+          exp.id,
+          makeExperimentPayload({
+            expectedRevision: 1,
+            type: "VISUAL_STYLE",
+            primaryMetric: "completionRate",
+            secondaryMetrics: [],
+            title: "Concurrent Edit Two",
+            variants: [
+              {
+                key: "style_a",
+                label: "Visual Style A",
+                isControl: true,
+                summary: "Minimal typography",
+                configuration: { visualDirection: "minimal" },
+                contentId: null,
+              },
+              {
+                key: "style_b",
+                label: "Visual Style B",
+                isControl: false,
+                summary: "Kinetic",
+                configuration: { visualDirection: "kinetic" },
+                contentId: null,
+              },
+            ],
+          }),
+        ),
+      ]);
+      const fulfilled = [res1, res2].filter((r) => r.status === "fulfilled");
+      const rejected = [res1, res2].filter((r) => r.status === "rejected");
+      assert.equal(fulfilled.length, 1);
+      assert.equal(rejected.length, 1);
+      assert.equal(
+        (rejected[0] as PromiseRejectedResult).reason?.name,
+        "ConflictException",
+      );
+
+      const activated = await service.transitionStatus(ownerReq, exp.id, {
+        expectedRevision: 2,
+        nextStatus: "ACTIVE",
+        note: "Activate for pre-registration lock verification",
+      });
+      assert.equal(activated.revision, 3);
+
+      // Statistical thresholds cannot be relaxed while ACTIVE
+      await assert.rejects(
+        () =>
+          service.updateExperiment(
+            ownerReq,
+            exp.id,
+            makeExperimentPayload({
+              expectedRevision: 3,
+              type: "VISUAL_STYLE",
+              primaryMetric: "completionRate",
+              secondaryMetrics: [],
+              minimumSamplePerVariant: 20,
+              variants: [
+                {
+                  key: "style_a",
+                  label: "Visual Style A",
+                  isControl: true,
+                  summary: "",
+                  configuration: {},
+                  contentId: null,
+                },
+                {
+                  key: "style_b",
+                  label: "Visual Style B",
+                  isControl: false,
+                  summary: "",
+                  configuration: {},
+                  contentId: null,
+                },
+              ],
+            }),
+          ),
+        { name: "BadRequestException" },
+      );
+    });
   });
 });
