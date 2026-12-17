@@ -2,6 +2,30 @@ import { z } from "zod";
 
 export const DEFAULT_ANALYTICS_TAKE = 25;
 export const MAX_ANALYTICS_TAKE = 100;
+export const DEFAULT_ANALYTICS_TREND_DAYS = 30;
+export const MAX_ANALYTICS_TREND_DAYS = 93;
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
+export const ANALYTICS_TREND_METRIC_DEFINITIONS = {
+  contentCreated: {
+    label: "Content created",
+    sourceTable: "ContentItem",
+    timestampField: "createdAt",
+    rule: "Counts workspace ContentItem records bucketed into UTC calendar days by createdAt within [startDate, endDate].",
+  },
+  rendersSucceeded: {
+    label: "Completed renders",
+    sourceTable: "RenderJob",
+    timestampField: "completedAt",
+    rule: "Counts RenderJob records with status SUCCEEDED and non-null completedAt bucketed into UTC calendar days by completedAt within [startDate, endDate]. Undated, queued, running, failed, and canceled renders are excluded.",
+  },
+  confirmedPublications: {
+    label: "Confirmed publications",
+    sourceTable: "PublicationAttempt",
+    timestampField: "completedAt",
+    rule: "Counts PublicationAttempt records with status CONFIRMED and non-null completedAt bucketed into UTC calendar days by completedAt within [startDate, endDate]. Never inferred from PublicationSchedule records or undated attempts.",
+  },
+} as const;
 
 export const ANALYTICS_ROLES = [
   "OWNER",
@@ -143,6 +167,30 @@ export const analyticsWindowQuerySchema = z
   .strict()
   .superRefine(validateDateOrder);
 
+export const analyticsTrendsQuerySchema = z
+  .object({
+    startDate: isoDatetimeOptional,
+    endDate: isoDatetimeOptional,
+    campaignId: z.string().uuid().optional(),
+    comparePrevious: z.enum(["true", "false"]).optional(),
+  })
+  .strict()
+  .superRefine((value, ctx) => {
+    validateDateOrder(value, ctx);
+    if (value.startDate && value.endDate) {
+      const startDay = toUtcDateKey(new Date(value.startDate));
+      const endDay = toUtcDateKey(new Date(value.endDate));
+      const days = countUtcDaysInclusive(startDay, endDay);
+      if (days > MAX_ANALYTICS_TREND_DAYS) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["endDate"],
+          message: `Trend window cannot exceed ${MAX_ANALYTICS_TREND_DAYS} UTC days.`,
+        });
+      }
+    }
+  });
+
 export const analyticsCampaignsQuerySchema = z
   .object({
     startDate: isoDatetimeOptional,
@@ -190,6 +238,7 @@ export const analyticsDrilldownQuerySchema = z
   });
 
 export type AnalyticsWindowQuery = z.output<typeof analyticsWindowQuerySchema>;
+export type AnalyticsTrendsQuery = z.output<typeof analyticsTrendsQuerySchema>;
 export type AnalyticsCampaignsQuery = z.output<
   typeof analyticsCampaignsQuerySchema
 >;
@@ -199,6 +248,234 @@ export type AnalyticsDrilldownQuery = z.output<
 
 export function parseAnalyticsWindowQuery(raw: unknown): AnalyticsWindowQuery {
   return analyticsWindowQuerySchema.parse(raw ?? {});
+}
+
+export function parseAnalyticsTrendsQuery(raw: unknown): AnalyticsTrendsQuery {
+  return analyticsTrendsQuerySchema.parse(raw ?? {});
+}
+
+export function toUtcDateKey(date: Date): string {
+  const y = date.getUTCFullYear();
+  const m = String(date.getUTCMonth() + 1).padStart(2, "0");
+  const d = String(date.getUTCDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+export function parseUtcDateKeyMs(dayKey: string): number {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dayKey);
+  if (!match) throw new Error(`Invalid UTC day key: ${dayKey}`);
+  return Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+}
+
+export function addUtcDaysToKey(dayKey: string, delta: number): string {
+  return toUtcDateKey(new Date(parseUtcDateKeyMs(dayKey) + delta * MS_PER_DAY));
+}
+
+export function countUtcDaysInclusive(
+  startDayKey: string,
+  endDayKey: string,
+): number {
+  return (
+    Math.floor(
+      (parseUtcDateKeyMs(endDayKey) - parseUtcDateKeyMs(startDayKey)) /
+        MS_PER_DAY,
+    ) + 1
+  );
+}
+
+export function enumerateUtcDayKeys(
+  startDayKey: string,
+  endDayKey: string,
+): string[] {
+  const total = countUtcDaysInclusive(startDayKey, endDayKey);
+  if (total < 1 || total > MAX_ANALYTICS_TREND_DAYS) {
+    throw new Error(
+      `Trend day span (${total}) must be between 1 and ${MAX_ANALYTICS_TREND_DAYS} UTC days.`,
+    );
+  }
+  const out: string[] = [];
+  for (let i = 0; i < total; i += 1) {
+    out.push(addUtcDaysToKey(startDayKey, i));
+  }
+  return out;
+}
+
+function utcStartOfDayDate(dayKey: string): Date {
+  return new Date(parseUtcDateKeyMs(dayKey));
+}
+
+function utcEndOfDayDate(dayKey: string): Date {
+  return new Date(parseUtcDateKeyMs(dayKey) + MS_PER_DAY - 1);
+}
+
+function isUtcDayStartInstant(date: Date): boolean {
+  return (
+    date.getUTCHours() === 0 &&
+    date.getUTCMinutes() === 0 &&
+    date.getUTCSeconds() === 0 &&
+    date.getUTCMilliseconds() === 0
+  );
+}
+
+function isUtcDayEndInstant(date: Date): boolean {
+  return (
+    date.getUTCHours() === 23 &&
+    date.getUTCMinutes() === 59 &&
+    date.getUTCSeconds() === 59
+  );
+}
+
+export type TrendWindowSource =
+  | "EXPLICIT"
+  | "DEFAULT_LAST_30_UTC_DAYS"
+  | "START_BOUNDED_30_UTC_DAYS"
+  | "END_BOUNDED_30_UTC_DAYS";
+
+export type TrendPartialReason =
+  "IN_PROGRESS_UTC_DAY" | "PARTIAL_RANGE_BOUNDARY";
+
+export interface ResolvedAnalyticsTrendWindow {
+  windowSource: TrendWindowSource;
+  boundedDefault: boolean;
+  maxDays: number;
+  startAt: Date;
+  endAt: Date;
+  startDay: string;
+  endDay: string;
+  dayCount: number;
+  isPartial: boolean;
+  dayMeta: Array<{
+    date: string;
+    isPartial: boolean;
+    partialReason: TrendPartialReason | null;
+  }>;
+  previousPeriod: {
+    startAt: Date;
+    endAt: Date;
+    startDay: string;
+    endDay: string;
+    isPartial: boolean;
+  };
+}
+
+export function resolveAnalyticsTrendWindow(
+  query: { startDate?: string; endDate?: string },
+  now = new Date(),
+): ResolvedAnalyticsTrendWindow {
+  const todayUtcDay = toUtcDateKey(now);
+  let startAt: Date;
+  let endAt: Date;
+  let windowSource: TrendWindowSource;
+
+  if (query.startDate && query.endDate) {
+    startAt = new Date(query.startDate);
+    endAt = new Date(query.endDate);
+    windowSource = "EXPLICIT";
+  } else if (query.startDate) {
+    startAt = new Date(query.startDate);
+    const startKey = toUtcDateKey(startAt);
+    endAt = utcEndOfDayDate(
+      addUtcDaysToKey(startKey, DEFAULT_ANALYTICS_TREND_DAYS - 1),
+    );
+    windowSource = "START_BOUNDED_30_UTC_DAYS";
+  } else if (query.endDate) {
+    endAt = new Date(query.endDate);
+    const endKey = toUtcDateKey(endAt);
+    startAt = utcStartOfDayDate(
+      addUtcDaysToKey(endKey, -(DEFAULT_ANALYTICS_TREND_DAYS - 1)),
+    );
+    windowSource = "END_BOUNDED_30_UTC_DAYS";
+  } else {
+    endAt = utcEndOfDayDate(todayUtcDay);
+    startAt = utcStartOfDayDate(
+      addUtcDaysToKey(todayUtcDay, -(DEFAULT_ANALYTICS_TREND_DAYS - 1)),
+    );
+    windowSource = "DEFAULT_LAST_30_UTC_DAYS";
+  }
+
+  const startDay = toUtcDateKey(startAt);
+  const endDay = toUtcDateKey(endAt);
+  const days = enumerateUtcDayKeys(startDay, endDay);
+  const startBoundaryPartial = !isUtcDayStartInstant(startAt);
+  const endBoundaryPartial = !isUtcDayEndInstant(endAt);
+
+  const dayMeta = days.map((day) => {
+    const isCurrentOrFuture = day >= todayUtcDay;
+    const hasBoundaryCut =
+      (day === startDay && startBoundaryPartial) ||
+      (day === endDay && endBoundaryPartial);
+    const partialReason: TrendPartialReason | null = isCurrentOrFuture
+      ? "IN_PROGRESS_UTC_DAY"
+      : hasBoundaryCut
+        ? "PARTIAL_RANGE_BOUNDARY"
+        : null;
+    return {
+      date: day,
+      isPartial: partialReason !== null,
+      partialReason,
+    };
+  });
+
+  const durationMs = endAt.getTime() - startAt.getTime();
+  const previousEndAt = new Date(startAt.getTime() - 1);
+  const previousStartAt = new Date(previousEndAt.getTime() - durationMs);
+  const previousStartDay = toUtcDateKey(previousStartAt);
+  const previousEndDay = toUtcDateKey(previousEndAt);
+  const previousPartial =
+    previousEndDay >= todayUtcDay ||
+    !isUtcDayStartInstant(previousStartAt) ||
+    !isUtcDayEndInstant(previousEndAt);
+
+  return {
+    windowSource,
+    boundedDefault: windowSource !== "EXPLICIT",
+    maxDays: MAX_ANALYTICS_TREND_DAYS,
+    startAt,
+    endAt,
+    startDay,
+    endDay,
+    dayCount: days.length,
+    isPartial: dayMeta.some((entry) => entry.isPartial),
+    dayMeta,
+    previousPeriod: {
+      startAt: previousStartAt,
+      endAt: previousEndAt,
+      startDay: previousStartDay,
+      endDay: previousEndDay,
+      isPartial: previousPartial,
+    },
+  };
+}
+
+export interface PeriodMetricComparison {
+  current: number;
+  previous: number;
+  delta: number;
+  percentChange: number | null;
+  baselineStatus: "ZERO_BASELINE" | "NON_ZERO_BASELINE";
+}
+
+export function compareTrendMetric(
+  current: number,
+  previous: number,
+): PeriodMetricComparison {
+  const delta = current - previous;
+  if (previous <= 0) {
+    return {
+      current,
+      previous,
+      delta,
+      percentChange: null,
+      baselineStatus: "ZERO_BASELINE",
+    };
+  }
+  return {
+    current,
+    previous,
+    delta,
+    percentChange: Math.round((delta / previous) * 1000) / 10,
+    baselineStatus: "NON_ZERO_BASELINE",
+  };
 }
 
 export function parseAnalyticsCampaignsQuery(

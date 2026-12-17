@@ -53,6 +53,7 @@ test("ANALYTICS-01A: workspace analytics enforces role and tenant isolation, win
   // 1. Unauthenticated (401), cross-tenant caller (404), and CLIENT role (403)
   for (const endpoint of [
     `/workspaces/${orgAlpha.id}/analytics/overview`,
+    `/workspaces/${orgAlpha.id}/analytics/trends`,
     `/workspaces/${orgAlpha.id}/analytics/campaigns`,
     `/workspaces/${orgAlpha.id}/analytics/ai-usage`,
     `/workspaces/${orgAlpha.id}/analytics/drilldown?domain=content`,
@@ -84,10 +85,14 @@ test("ANALYTICS-01A: workspace analytics enforces role and tenant isolation, win
     );
   }
 
-  // CREATOR can read workflow analytics, but cannot read raw AI cost/usage analytics
+  // CREATOR can read workflow & trend analytics, but cannot read raw AI cost/usage analytics
   assert.equal(
     (await creator.call(`/workspaces/${orgAlpha.id}/analytics/overview`))
       .status,
+    200,
+  );
+  assert.equal(
+    (await creator.call(`/workspaces/${orgAlpha.id}/analytics/trends`)).status,
     200,
   );
   assert.equal(
@@ -441,12 +446,155 @@ test("ANALYTICS-01A: workspace analytics enforces role and tenant isolation, win
   assert.deepEqual(missingCursorRes.body.items, []);
   assert.equal(missingCursorRes.body.nextCursor, null);
 
+  // ANALYTICS-01C: Tenant-scoped daily trends HTTP contracts
+  await db.renderJob.create({
+    data: {
+      organizationId: orgAlpha.id,
+      contentId: cAlphaApproved.id,
+      contentRevision: 1,
+      actorId: owner.id,
+      requestKey: randomUUID(),
+      requestHash: "alpha-dated-render-req-hash",
+      snapshot: { secretDated: "alpha-dated-render-snapshot-secret" },
+      options: { preset: "landscape" },
+      status: "SUCCEEDED",
+      totalScenes: 1,
+      reusedScenes: 0,
+      completedAt: new Date("2026-12-05T19:00:00.000Z"),
+      createdAt: new Date("2026-12-04T12:15:00.000Z"),
+    },
+  });
+  const intentTwo = await db.publicationIntent.create({
+    data: {
+      organizationId: orgAlpha.id,
+      contentId: cAlphaApproved.id,
+      contentRevision: 1,
+      platform: "LINKEDIN",
+      snapshot: { secretLinkedIn: "alpha-pub-snapshot-secret-2" },
+      requestKey: randomUUID(),
+      requestHash: "alpha-intent-req-hash-2",
+      status: "PREPARED",
+      createdBy: owner.id,
+      createdAt: new Date("2026-12-05T09:00:00.000Z"),
+    },
+  });
+  const scheduledOnlyIntent = await db.publicationIntent.create({
+    data: {
+      organizationId: orgAlpha.id,
+      contentId: cAlphaApproved.id,
+      contentRevision: 1,
+      platform: "YOUTUBE",
+      snapshot: { secretScheduledOnly: "alpha-pub-snapshot-scheduled-only" },
+      requestKey: randomUUID(),
+      requestHash: "alpha-scheduled-only-hash",
+      status: "PREPARED",
+      createdBy: owner.id,
+      createdAt: new Date("2026-12-05T09:05:00.000Z"),
+    },
+  });
+  await db.publicationSchedule.create({
+    data: {
+      organizationId: orgAlpha.id,
+      intentId: scheduledOnlyIntent.id,
+      connectionId: conn.id,
+      actorId: owner.id,
+      requestKey: randomUUID(),
+      dueAt: new Date("2026-12-05T15:00:00.000Z"),
+      status: "SCHEDULED",
+    },
+  });
+  await db.publicationAttempt.create({
+    data: {
+      organizationId: orgAlpha.id,
+      intentId: intentTwo.id,
+      connectionId: conn.id,
+      contentId: cAlphaApproved.id,
+      contentRevision: 1,
+      requestKey: randomUUID(),
+      requestHash: "alpha-attempt-req-hash-2",
+      status: "CONFIRMED",
+      uploadSessionCiphertext: "alpha-upload-cipher-secret-2",
+      completedAt: new Date("2026-12-05T20:00:00.000Z"),
+      createdAt: new Date("2026-12-05T19:55:00.000Z"),
+    },
+  });
+
+  const trendsRes = await analyst.call(
+    `/workspaces/${orgAlpha.id}/analytics/trends?startDate=${encodeURIComponent("2026-12-04T00:00:00.000Z")}&endDate=${encodeURIComponent("2026-12-05T23:59:59.999Z")}&campaignId=${campA1.id}`,
+  );
+  assert.equal(trendsRes.status, 200);
+  assert.equal(trendsRes.body.readOnly, true);
+  assert.equal(trendsRes.body.externalAnalyticsAvailable, false);
+  assert.equal(trendsRes.body.bucketGranularity, "UTC_DAY");
+  assert.deepEqual(trendsRes.body.totals, {
+    contentCreated: 1,
+    rendersSucceeded: 1,
+    confirmedPublications: 1,
+  });
+  assert.deepEqual(
+    trendsRes.body.days.map((d: any) => ({
+      date: d.date,
+      contentCreated: d.contentCreated,
+      rendersSucceeded: d.rendersSucceeded,
+      confirmedPublications: d.confirmedPublications,
+    })),
+    [
+      {
+        date: "2026-12-04",
+        contentCreated: 1,
+        rendersSucceeded: 0,
+        confirmedPublications: 0,
+      },
+      {
+        date: "2026-12-05",
+        contentCreated: 0,
+        rendersSucceeded: 1,
+        confirmedPublications: 1,
+      },
+    ],
+  );
+  assert.equal(trendsRes.body.dataQuality.undatedSucceededRendersExcluded, 1);
+  assert.equal(trendsRes.body.dataQuality.undatedConfirmedAttemptsExcluded, 1);
+  assert.equal(trendsRes.body.dataQuality.scheduleOutcomeInferred, false);
+  assert.deepEqual(findForbiddenAnalyticsFields(trendsRes.body), []);
+
+  assert.equal(
+    (
+      await analyst.call(
+        `/workspaces/${orgAlpha.id}/analytics/trends?campaignId=${campBeta.id}`,
+      )
+    ).status,
+    404,
+  );
+  for (const badTrendsUrl of [
+    `/workspaces/${orgAlpha.id}/analytics/trends?startDate=2026-01-01T00:00:00Z&endDate=2026-04-04T23:59:59Z`,
+    `/workspaces/${orgAlpha.id}/analytics/trends?startDate=2026-12-10T00:00:00Z&endDate=2026-12-01T00:00:00Z`,
+    `/workspaces/${orgAlpha.id}/analytics/trends?campaignId=not-uuid`,
+    `/workspaces/${orgAlpha.id}/analytics/trends?extra=1`,
+  ]) {
+    assert.equal(
+      (await analyst.call(badTrendsUrl)).status,
+      400,
+      `Expected 400 on ${badTrendsUrl}`,
+    );
+  }
+
   // 5. Read-only guarantee
   for (const method of ["POST", "PATCH", "DELETE"]) {
     assert.equal(
       (
         await analyst.call(
           `/workspaces/${orgAlpha.id}/analytics/overview`,
+          method,
+          { mutate: true },
+        )
+      ).status,
+      404,
+    );
+    assert.equal(
+      (
+        await analyst.call(
+          `/workspaces/${orgAlpha.id}/analytics/trends`,
           method,
           { mutate: true },
         )

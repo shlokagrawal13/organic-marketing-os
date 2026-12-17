@@ -12,6 +12,7 @@ import {
   ContentStatus,
   JobStatus,
   MediaGenerationState,
+  Prisma,
   PublicationAttemptStatus,
   PublicationIntentStatus,
   PublicationScheduleStatus,
@@ -19,14 +20,19 @@ import {
 import { AuthedRequest, Db, Roles, TenantGuard, parse } from "./common";
 import {
   ANALYTICS_ROLES,
+  ANALYTICS_TREND_METRIC_DEFINITIONS,
   ANALYTICS_USAGE_ROLES,
   EXTERNAL_ANALYTICS_UNAVAILABLE_NOTICE,
   aggregateAiUsageGroups,
   analyticsCampaignsQuerySchema,
   analyticsDrilldownQuerySchema,
+  analyticsTrendsQuerySchema,
   analyticsWindowQuerySchema,
   buildCreatedAtFilter,
+  compareTrendMetric,
   computeRatePercent,
+  findForbiddenAnalyticsFields,
+  resolveAnalyticsTrendWindow,
   roundUsd,
   type AnalyticsDomain,
 } from "../../../packages/core/analytics";
@@ -899,6 +905,324 @@ export class AnalyticsService {
       createdAt: row.createdAt.toISOString(),
     }));
   }
+
+  private async queryDailyEntityTrends(
+    organizationId: string,
+    startAt: Date,
+    endAt: Date,
+    campaignId?: string,
+  ) {
+    const startIso = startAt.toISOString();
+    const endIso = endAt.toISOString();
+
+    const campaignContentSql = campaignId
+      ? Prisma.sql`AND c."campaignId" = ${campaignId}`
+      : Prisma.empty;
+    const campaignRenderSql = campaignId
+      ? Prisma.sql`AND EXISTS (
+          SELECT 1 FROM "ContentItem" c
+          WHERE c.id = r."contentId"
+            AND c."organizationId" = r."organizationId"
+            AND c."campaignId" = ${campaignId}
+        )`
+      : Prisma.empty;
+    const campaignAttemptSql = campaignId
+      ? Prisma.sql`AND EXISTS (
+          SELECT 1 FROM "ContentItem" c
+          WHERE c.id = a."contentId"
+            AND c."organizationId" = a."organizationId"
+            AND c."campaignId" = ${campaignId}
+        )`
+      : Prisma.empty;
+
+    const [
+      contentDaily,
+      renderDaily,
+      attemptDaily,
+      undatedRenders,
+      undatedAttempts,
+    ] = await Promise.all([
+      this.db.$queryRaw<Array<{ day: string; count: number }>>`
+        SELECT to_char(c."createdAt", 'YYYY-MM-DD') AS day,
+          COUNT(*)::int AS count
+        FROM "ContentItem" c
+        WHERE c."organizationId" = ${organizationId}
+          AND c."createdAt" >= (${startIso}::timestamptz AT TIME ZONE 'UTC')
+          AND c."createdAt" <= (${endIso}::timestamptz AT TIME ZONE 'UTC')
+          ${campaignContentSql}
+        GROUP BY 1
+        ORDER BY 1 ASC
+      `,
+      this.db.$queryRaw<Array<{ day: string; count: number }>>`
+        SELECT to_char(r."completedAt", 'YYYY-MM-DD') AS day,
+          COUNT(*)::int AS count
+        FROM "RenderJob" r
+        WHERE r."organizationId" = ${organizationId}
+          AND r.status = 'SUCCEEDED'
+          AND r."completedAt" IS NOT NULL
+          AND r."completedAt" >= (${startIso}::timestamptz AT TIME ZONE 'UTC')
+          AND r."completedAt" <= (${endIso}::timestamptz AT TIME ZONE 'UTC')
+          ${campaignRenderSql}
+        GROUP BY 1
+        ORDER BY 1 ASC
+      `,
+      this.db.$queryRaw<Array<{ day: string; count: number }>>`
+        SELECT to_char(a."completedAt", 'YYYY-MM-DD') AS day,
+          COUNT(*)::int AS count
+        FROM "PublicationAttempt" a
+        WHERE a."organizationId" = ${organizationId}
+          AND a.status = 'CONFIRMED'
+          AND a."completedAt" IS NOT NULL
+          AND a."completedAt" >= (${startIso}::timestamptz AT TIME ZONE 'UTC')
+          AND a."completedAt" <= (${endIso}::timestamptz AT TIME ZONE 'UTC')
+          ${campaignAttemptSql}
+        GROUP BY 1
+        ORDER BY 1 ASC
+      `,
+      this.db.$queryRaw<Array<{ count: number }>>`
+        SELECT COUNT(*)::int AS count
+        FROM "RenderJob" r
+        WHERE r."organizationId" = ${organizationId}
+          AND r.status = 'SUCCEEDED'
+          AND r."completedAt" IS NULL
+          AND r."createdAt" >= (${startIso}::timestamptz AT TIME ZONE 'UTC')
+          AND r."createdAt" <= (${endIso}::timestamptz AT TIME ZONE 'UTC')
+          ${campaignRenderSql}
+      `,
+      this.db.$queryRaw<Array<{ count: number }>>`
+        SELECT COUNT(*)::int AS count
+        FROM "PublicationAttempt" a
+        WHERE a."organizationId" = ${organizationId}
+          AND a.status = 'CONFIRMED'
+          AND a."completedAt" IS NULL
+          AND a."createdAt" >= (${startIso}::timestamptz AT TIME ZONE 'UTC')
+          AND a."createdAt" <= (${endIso}::timestamptz AT TIME ZONE 'UTC')
+          ${campaignAttemptSql}
+      `,
+    ]);
+
+    return {
+      contentDaily,
+      renderDaily,
+      attemptDaily,
+      undatedSucceededRenders: undatedRenders[0]?.count ?? 0,
+      undatedConfirmedAttempts: undatedAttempts[0]?.count ?? 0,
+    };
+  }
+
+  private async queryEntityPeriodTotals(
+    organizationId: string,
+    startAt: Date,
+    endAt: Date,
+    campaignId?: string,
+  ) {
+    const startIso = startAt.toISOString();
+    const endIso = endAt.toISOString();
+
+    const campaignContentSql = campaignId
+      ? Prisma.sql`AND c."campaignId" = ${campaignId}`
+      : Prisma.empty;
+    const campaignRenderSql = campaignId
+      ? Prisma.sql`AND EXISTS (
+          SELECT 1 FROM "ContentItem" c
+          WHERE c.id = r."contentId"
+            AND c."organizationId" = r."organizationId"
+            AND c."campaignId" = ${campaignId}
+        )`
+      : Prisma.empty;
+    const campaignAttemptSql = campaignId
+      ? Prisma.sql`AND EXISTS (
+          SELECT 1 FROM "ContentItem" c
+          WHERE c.id = a."contentId"
+            AND c."organizationId" = a."organizationId"
+            AND c."campaignId" = ${campaignId}
+        )`
+      : Prisma.empty;
+
+    const [contentRes, renderRes, attemptRes] = await Promise.all([
+      this.db.$queryRaw<Array<{ count: number }>>`
+        SELECT COUNT(*)::int AS count
+        FROM "ContentItem" c
+        WHERE c."organizationId" = ${organizationId}
+          AND c."createdAt" >= (${startIso}::timestamptz AT TIME ZONE 'UTC')
+          AND c."createdAt" <= (${endIso}::timestamptz AT TIME ZONE 'UTC')
+          ${campaignContentSql}
+      `,
+      this.db.$queryRaw<Array<{ count: number }>>`
+        SELECT COUNT(*)::int AS count
+        FROM "RenderJob" r
+        WHERE r."organizationId" = ${organizationId}
+          AND r.status = 'SUCCEEDED'
+          AND r."completedAt" IS NOT NULL
+          AND r."completedAt" >= (${startIso}::timestamptz AT TIME ZONE 'UTC')
+          AND r."completedAt" <= (${endIso}::timestamptz AT TIME ZONE 'UTC')
+          ${campaignRenderSql}
+      `,
+      this.db.$queryRaw<Array<{ count: number }>>`
+        SELECT COUNT(*)::int AS count
+        FROM "PublicationAttempt" a
+        WHERE a."organizationId" = ${organizationId}
+          AND a.status = 'CONFIRMED'
+          AND a."completedAt" IS NOT NULL
+          AND a."completedAt" >= (${startIso}::timestamptz AT TIME ZONE 'UTC')
+          AND a."completedAt" <= (${endIso}::timestamptz AT TIME ZONE 'UTC')
+          ${campaignAttemptSql}
+      `,
+    ]);
+
+    return {
+      contentCreated: contentRes[0]?.count ?? 0,
+      rendersSucceeded: renderRes[0]?.count ?? 0,
+      confirmedPublications: attemptRes[0]?.count ?? 0,
+    };
+  }
+
+  async getTrends(organizationId: string, rawQuery: unknown, now = new Date()) {
+    const query = parse(analyticsTrendsQuerySchema, rawQuery);
+    let campaignName: string | null = null;
+    if (query.campaignId) {
+      const ownedCampaign = await this.db.campaign.findFirst({
+        where: { id: query.campaignId, organizationId },
+        select: { id: true, name: true },
+      });
+      if (!ownedCampaign) throw new NotFoundException("Campaign not found.");
+      campaignName = ownedCampaign.name;
+    }
+
+    const resolved = resolveAnalyticsTrendWindow(query, now);
+    const comparePrevious = query.comparePrevious !== "false";
+
+    const [currentData, previousTotals] = await Promise.all([
+      this.queryDailyEntityTrends(
+        organizationId,
+        resolved.startAt,
+        resolved.endAt,
+        query.campaignId,
+      ),
+      comparePrevious
+        ? this.queryEntityPeriodTotals(
+            organizationId,
+            resolved.previousPeriod.startAt,
+            resolved.previousPeriod.endAt,
+            query.campaignId,
+          )
+        : Promise.resolve(null),
+    ]);
+
+    const contentMap = new Map(
+      currentData.contentDaily.map((r) => [r.day, Number(r.count)]),
+    );
+    const renderMap = new Map(
+      currentData.renderDaily.map((r) => [r.day, Number(r.count)]),
+    );
+    const attemptMap = new Map(
+      currentData.attemptDaily.map((r) => [r.day, Number(r.count)]),
+    );
+
+    let totalContentCreated = 0;
+    let totalRendersSucceeded = 0;
+    let totalConfirmedPublications = 0;
+
+    const days = resolved.dayMeta.map((meta) => {
+      const contentCreated = contentMap.get(meta.date) ?? 0;
+      const rendersSucceeded = renderMap.get(meta.date) ?? 0;
+      const confirmedPublications = attemptMap.get(meta.date) ?? 0;
+      totalContentCreated += contentCreated;
+      totalRendersSucceeded += rendersSucceeded;
+      totalConfirmedPublications += confirmedPublications;
+      return {
+        date: meta.date,
+        contentCreated,
+        rendersSucceeded,
+        confirmedPublications,
+        isPartial: meta.isPartial,
+        partialReason: meta.partialReason,
+      };
+    });
+
+    const totals = {
+      contentCreated: totalContentCreated,
+      rendersSucceeded: totalRendersSucceeded,
+      confirmedPublications: totalConfirmedPublications,
+    };
+
+    const comparison = previousTotals
+      ? {
+          previousWindow: {
+            startDate: resolved.previousPeriod.startAt.toISOString(),
+            endDate: resolved.previousPeriod.endAt.toISOString(),
+            startDay: resolved.previousPeriod.startDay,
+            endDay: resolved.previousPeriod.endDay,
+            dayCount: resolved.dayCount,
+            isPartial: resolved.previousPeriod.isPartial,
+          },
+          metrics: {
+            contentCreated: compareTrendMetric(
+              totals.contentCreated,
+              previousTotals.contentCreated,
+            ),
+            rendersSucceeded: compareTrendMetric(
+              totals.rendersSucceeded,
+              previousTotals.rendersSucceeded,
+            ),
+            confirmedPublications: compareTrendMetric(
+              totals.confirmedPublications,
+              previousTotals.confirmedPublications,
+            ),
+          },
+        }
+      : null;
+
+    const response = {
+      readOnly: true as const,
+      externalAnalyticsAvailable: false as const,
+      externalMetricsNotice: EXTERNAL_ANALYTICS_UNAVAILABLE_NOTICE,
+      bucketGranularity: "UTC_DAY" as const,
+      window: {
+        startDate: query.startDate ?? null,
+        endDate: query.endDate ?? null,
+        resolvedStartDate: resolved.startAt.toISOString(),
+        resolvedEndDate: resolved.endAt.toISOString(),
+        startDay: resolved.startDay,
+        endDay: resolved.endDay,
+        dayCount: resolved.dayCount,
+        maxDays: resolved.maxDays,
+        windowSource: resolved.windowSource,
+        boundedDefault: resolved.boundedDefault,
+        isPartial: resolved.isPartial,
+      },
+      filters: {
+        campaignId: query.campaignId ?? null,
+        campaignName,
+      },
+      totals,
+      comparison,
+      days,
+      dataQuality: {
+        undatedSucceededRendersExcluded: currentData.undatedSucceededRenders,
+        undatedConfirmedAttemptsExcluded: currentData.undatedConfirmedAttempts,
+        scheduleOutcomeInferred: false as const,
+      },
+      definitions: ANALYTICS_TREND_METRIC_DEFINITIONS,
+      provenance: {
+        source:
+          "PostgreSQL workspace tables (ContentItem, RenderJob, PublicationAttempt)",
+        aggregation:
+          "Database-grouped UTC calendar day counts within exact millisecond bounds; separate entity queries prevent join duplicates.",
+        limitations:
+          "External channel reach, followers, engagement, revenue, and attribution are unavailable without verified connectors.",
+      },
+    };
+
+    const leaked = findForbiddenAnalyticsFields(response);
+    if (leaked.length > 0) {
+      throw new Error(
+        `Trends analytics unexpectedly contained forbidden fields: ${leaked.join(", ")}`,
+      );
+    }
+
+    return response;
+  }
 }
 
 @Controller("workspaces/:organizationId/analytics")
@@ -910,6 +1234,11 @@ export class AnalyticsController {
   @Get("overview")
   overview(@Req() req: AuthedRequest, @Query() query: Record<string, unknown>) {
     return this.service.getOverview(req.organizationId, query);
+  }
+
+  @Get("trends")
+  trends(@Req() req: AuthedRequest, @Query() query: Record<string, unknown>) {
+    return this.service.getTrends(req.organizationId, query);
   }
 
   @Get("campaigns")

@@ -41,3 +41,15 @@ Bounded frontend increment wiring the workspace **Performance & usage** view (`a
 - Avoids client-triggered `403` requests for `CREATOR`/`EDITOR` on `/ai-usage` and `CLIENT` across internal `/analytics/*` endpoints, displaying explicit role notices while retaining `"Channel data is unavailable"` until external connectors are built.
 - Preserves JSON report export (`workspace-report.json`) with `generatedAt`, window bounds, and explicit pagination limits.
 - Shared continuity files remain untouched on `analytics-01b` for Codex integration reconciliation; QA evidence is recorded in `docs/qa/analytics01b-evidence.json`.
+
+## ANALYTICS-01C Daily Trends API
+
+Bounded backend increment adding tenant- and role-guarded daily internal trend aggregation under `GET /api/workspaces/:organizationId/analytics/trends`:
+
+- **Roles & isolation**: Accessible to `OWNER`, `ADMIN`, `EDITOR`, `CREATOR`, and `ANALYST` (`CLIENT` denied with `403`, non-members denied with `404`). Optional `campaignId` filters are verified against the workspace (`404` for foreign/missing campaigns).
+- **Exact UTC day bucketing & event definitions**:
+  - `contentCreated`: Workspace `ContentItem` count grouped into UTC calendar days by `createdAt`.
+  - `rendersSucceeded`: `RenderJob` count with `status = 'SUCCEEDED'` and non-null `completedAt` grouped into UTC calendar days by `completedAt`.
+  - `confirmedPublications`: `PublicationAttempt` count with `status = 'CONFIRMED'` and non-null `completedAt` grouped into UTC calendar days by `completedAt`. Never inferred from `PublicationSchedule` or undated attempts.
+- **No join inflation & SQL precision**: Each entity is aggregated in its own PostgreSQL query with session-timezone-independent UTC bounds and correlated `EXISTS` predicates for optional campaign filtering.
+- **Bounded windows & equal-length comparison**: Defaults missing windows to 30 UTC days (`MAX_ANALYTICS_TREND_DAYS = 93` days enforced with `400 Bad Request` on larger spans), marks in-progress UTC days / partial boundaries explicitly (`isPartial`, `partialReason`), returns `ZERO_BASELINE` (`percentChange: null`) instead of fabricated percentages, and discloses excluded legacy undated completions in `dataQuality`.

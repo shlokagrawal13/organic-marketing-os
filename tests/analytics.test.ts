@@ -7,17 +7,23 @@ import { PrismaClient } from "@prisma/client";
 import { fileURLToPath } from "node:url";
 import { applicationMigrations } from "../scripts/application-pitr-fixture.mjs";
 import {
+  ANALYTICS_TREND_METRIC_DEFINITIONS,
   DEFAULT_ANALYTICS_TAKE,
+  DEFAULT_ANALYTICS_TREND_DAYS,
   EXTERNAL_ANALYTICS_UNAVAILABLE_NOTICE,
   MAX_ANALYTICS_TAKE,
+  MAX_ANALYTICS_TREND_DAYS,
   aggregateAiUsageGroups,
   aggregateAiUsageRows,
   buildCreatedAtFilter,
+  compareTrendMetric,
   computeRatePercent,
   findForbiddenAnalyticsFields,
   parseAnalyticsCampaignsQuery,
   parseAnalyticsDrilldownQuery,
+  parseAnalyticsTrendsQuery,
   parseAnalyticsWindowQuery,
+  resolveAnalyticsTrendWindow,
   roundUsd,
 } from "../packages/core/analytics";
 import { AnalyticsService } from "../dist/apps/api/src/analytics";
@@ -568,6 +574,361 @@ describe("ANALYTICS-01A Workspace Analytics - Unit & DB Contracts", () => {
         }),
         [],
       );
+
+      // ANALYTICS-01C: Daily trend bucketing, schedule non-inference, join de-duplication,
+      // UTC timezone safety, undated exclusions, campaign filter, and previous-period comparison.
+      const prevContent = await prisma.contentItem.create({
+        data: {
+          organizationId: orgAlpha.id,
+          campaignId: camp1.id,
+          title: "Prev Period Content",
+          platform: "YouTube",
+          format: "Video",
+          status: "APPROVED",
+          createdBy: owner.id,
+          createdAt: new Date("2026-12-03T11:00:00.000Z"),
+        },
+      });
+      await prisma.renderJob.create({
+        data: {
+          organizationId: orgAlpha.id,
+          contentId: prevContent.id,
+          contentRevision: 1,
+          actorId: owner.id,
+          requestKey: randomUUID(),
+          requestHash: "render-prev-period-secret",
+          snapshot: { secretPrev: "hidden-prev-render" },
+          options: { preset: "landscape" },
+          status: "SUCCEEDED",
+          totalScenes: 1,
+          reusedScenes: 0,
+          completedAt: new Date("2026-12-04T23:59:59.999Z"),
+          createdAt: new Date("2026-12-03T12:00:00.000Z"),
+        },
+      });
+      await prisma.renderJob.create({
+        data: {
+          organizationId: orgAlpha.id,
+          contentId: cApproved.id,
+          contentRevision: 1,
+          actorId: owner.id,
+          requestKey: randomUUID(),
+          requestHash: "render-dated-utc-edge-secret",
+          snapshot: { secretDated: "hidden-dated-render" },
+          options: { preset: "landscape" },
+          status: "SUCCEEDED",
+          totalScenes: 2,
+          reusedScenes: 0,
+          completedAt: new Date("2026-12-05T19:00:00.000Z"),
+          createdAt: new Date("2026-12-04T09:00:00.000Z"),
+        },
+      });
+      await prisma.renderJob.create({
+        data: {
+          organizationId: orgAlpha.id,
+          contentId: cApproved.id,
+          contentRevision: 1,
+          actorId: owner.id,
+          requestKey: randomUUID(),
+          requestHash: "render-failed-dated-secret",
+          snapshot: { secretFailed: "hidden-failed-render" },
+          options: { preset: "landscape" },
+          status: "FAILED",
+          totalScenes: 2,
+          reusedScenes: 0,
+          completedAt: new Date("2026-12-05T20:00:00.000Z"),
+          createdAt: new Date("2026-12-05T18:00:00.000Z"),
+        },
+      });
+      const secondIntent = await prisma.publicationIntent.create({
+        data: {
+          organizationId: orgAlpha.id,
+          contentId: cApproved.id,
+          contentRevision: 1,
+          platform: "LINKEDIN",
+          snapshot: { secretSecondPub: "hidden" },
+          requestKey: randomUUID(),
+          requestHash: "secret-second-pub-hash",
+          status: "PREPARED",
+          createdBy: owner.id,
+          createdAt: new Date("2026-12-05T17:00:00.000Z"),
+        },
+      });
+      // Schedule alone MUST NEVER count as a confirmed publication
+      const scheduledOnlyIntent = await prisma.publicationIntent.create({
+        data: {
+          organizationId: orgAlpha.id,
+          contentId: cApproved.id,
+          contentRevision: 1,
+          platform: "YOUTUBE",
+          snapshot: { secretScheduledOnly: "hidden" },
+          requestKey: randomUUID(),
+          requestHash: "secret-scheduled-only-hash",
+          status: "PREPARED",
+          createdBy: owner.id,
+          createdAt: new Date("2026-12-05T17:10:00.000Z"),
+        },
+      });
+      await prisma.publicationSchedule.create({
+        data: {
+          organizationId: orgAlpha.id,
+          intentId: scheduledOnlyIntent.id,
+          connectionId: conn.id,
+          actorId: owner.id,
+          requestKey: randomUUID(),
+          dueAt: new Date("2026-12-05T21:00:00.000Z"),
+          status: "SCHEDULED",
+        },
+      });
+      await prisma.publicationAttempt.create({
+        data: {
+          organizationId: orgAlpha.id,
+          intentId: secondIntent.id,
+          connectionId: conn.id,
+          contentId: cApproved.id,
+          contentRevision: 1,
+          requestKey: randomUUID(),
+          requestHash: "secret-dated-attempt-hash",
+          status: "CONFIRMED",
+          uploadSessionCiphertext: "secret-upload-cipher-2",
+          completedAt: new Date("2026-12-06T23:59:59.500Z"),
+          createdAt: new Date("2026-12-06T23:55:00.000Z"),
+        },
+      });
+      await prisma.renderJob.create({
+        data: {
+          organizationId: orgBeta.id,
+          contentId: betaContent.id,
+          contentRevision: 1,
+          actorId: owner.id,
+          requestKey: randomUUID(),
+          requestHash: "beta-render-secret",
+          snapshot: { secretBeta: "hidden-beta" },
+          options: { preset: "landscape" },
+          status: "SUCCEEDED",
+          totalScenes: 1,
+          reusedScenes: 0,
+          completedAt: new Date("2026-12-05T19:00:00.000Z"),
+          createdAt: new Date("2026-12-05T18:00:00.000Z"),
+        },
+      });
+
+      // Verify non-UTC Postgres session timezone still buckets in UTC calendar days
+      await prisma.$executeRawUnsafe("SET TIME ZONE 'Asia/Kolkata'");
+      let istSessionTrends;
+      try {
+        istSessionTrends = await service.getTrends(
+          orgAlpha.id,
+          {
+            startDate: "2026-12-05T00:00:00.000Z",
+            endDate: "2026-12-06T23:59:59.999Z",
+          },
+          new Date("2026-12-20T12:00:00.000Z"),
+        );
+      } finally {
+        await prisma.$executeRawUnsafe("SET TIME ZONE 'UTC'");
+      }
+
+      assert.equal(istSessionTrends.bucketGranularity, "UTC_DAY");
+      assert.equal(istSessionTrends.externalAnalyticsAvailable, false);
+      assert.equal(istSessionTrends.window.dayCount, 2);
+      assert.equal(istSessionTrends.window.isPartial, false);
+      assert.equal(istSessionTrends.dataQuality.scheduleOutcomeInferred, false);
+      assert.equal(
+        istSessionTrends.dataQuality.undatedSucceededRendersExcluded,
+        1,
+      );
+      assert.equal(
+        istSessionTrends.dataQuality.undatedConfirmedAttemptsExcluded,
+        1,
+      );
+      // Multiple renders/intents on cApproved must not duplicate contentCreated!
+      assert.deepEqual(istSessionTrends.totals, {
+        contentCreated: 2,
+        rendersSucceeded: 1,
+        confirmedPublications: 1,
+      });
+      assert.deepEqual(istSessionTrends.days, [
+        {
+          date: "2026-12-05",
+          contentCreated: 1,
+          rendersSucceeded: 1,
+          confirmedPublications: 0,
+          isPartial: false,
+          partialReason: null,
+        },
+        {
+          date: "2026-12-06",
+          contentCreated: 1,
+          rendersSucceeded: 0,
+          confirmedPublications: 1,
+          isPartial: false,
+          partialReason: null,
+        },
+      ]);
+      assert.equal(
+        istSessionTrends.comparison?.previousWindow.startDay,
+        "2026-12-03",
+      );
+      assert.equal(
+        istSessionTrends.comparison?.previousWindow.endDay,
+        "2026-12-04",
+      );
+      assert.deepEqual(istSessionTrends.comparison?.metrics.contentCreated, {
+        current: 2,
+        previous: 1,
+        delta: 1,
+        percentChange: 100,
+        baselineStatus: "NON_ZERO_BASELINE",
+      });
+      assert.deepEqual(
+        istSessionTrends.comparison?.metrics.confirmedPublications,
+        {
+          current: 1,
+          previous: 0,
+          delta: 1,
+          percentChange: null,
+          baselineStatus: "ZERO_BASELINE",
+        },
+      );
+
+      // Campaign filter + zero-activity empty window + foreign campaign 404
+      const camp2Trends = await service.getTrends(
+        orgAlpha.id,
+        {
+          startDate: "2026-12-05T00:00:00.000Z",
+          endDate: "2026-12-06T23:59:59.999Z",
+          campaignId: camp2.id,
+        },
+        new Date("2026-12-20T12:00:00.000Z"),
+      );
+      assert.equal(camp2Trends.filters.campaignName, "Evergreen Campaign");
+      assert.deepEqual(camp2Trends.totals, {
+        contentCreated: 0,
+        rendersSucceeded: 0,
+        confirmedPublications: 0,
+      });
+
+      const emptyTrends = await service.getTrends(
+        orgAlpha.id,
+        {
+          startDate: "2026-01-01T00:00:00.000Z",
+          endDate: "2026-01-03T23:59:59.999Z",
+        },
+        new Date("2026-12-20T12:00:00.000Z"),
+      );
+      assert.equal(emptyTrends.days.length, 3);
+      assert.deepEqual(emptyTrends.totals, {
+        contentCreated: 0,
+        rendersSucceeded: 0,
+        confirmedPublications: 0,
+      });
+
+      await assert.rejects(
+        () => service.getTrends(orgAlpha.id, { campaignId: betaCamp.id }),
+        /Campaign not found/,
+      );
+      assert.deepEqual(
+        findForbiddenAnalyticsFields({
+          istSessionTrends,
+          camp2Trends,
+          emptyTrends,
+        }),
+        [],
+      );
     });
+  });
+
+  test("ANALYTICS-01C trend query validation, UTC period resolution, and zero-baseline comparison", () => {
+    const defaults = parseAnalyticsTrendsQuery({});
+    assert.equal(defaults.campaignId, undefined);
+    const maxSpanOk = parseAnalyticsTrendsQuery({
+      startDate: "2026-01-01T00:00:00.000Z",
+      endDate: "2026-04-03T23:59:59.999Z",
+    });
+    assert.ok(maxSpanOk.startDate && maxSpanOk.endDate);
+
+    assert.throws(() =>
+      parseAnalyticsTrendsQuery({
+        startDate: "2026-01-01T00:00:00.000Z",
+        endDate: "2026-04-04T23:59:59.999Z",
+      }),
+    );
+    assert.throws(() =>
+      parseAnalyticsTrendsQuery({
+        startDate: "2026-12-10T00:00:00.000Z",
+        endDate: "2026-12-01T00:00:00.000Z",
+      }),
+    );
+    assert.throws(() =>
+      parseAnalyticsTrendsQuery({ campaignId: "not-a-uuid" }),
+    );
+    assert.throws(() =>
+      parseAnalyticsTrendsQuery({ comparePrevious: "maybe" }),
+    );
+    assert.throws(() => parseAnalyticsTrendsQuery({ unexpected: "1" }));
+
+    const resolvedDefault = resolveAnalyticsTrendWindow(
+      {},
+      new Date("2026-12-18T10:15:00.000Z"),
+    );
+    assert.equal(resolvedDefault.windowSource, "DEFAULT_LAST_30_UTC_DAYS");
+    assert.equal(resolvedDefault.boundedDefault, true);
+    assert.equal(resolvedDefault.dayCount, DEFAULT_ANALYTICS_TREND_DAYS);
+    assert.equal(resolvedDefault.endDay, "2026-12-18");
+    assert.equal(
+      resolvedDefault.dayMeta[resolvedDefault.dayMeta.length - 1]?.isPartial,
+      true,
+    );
+    assert.equal(
+      resolvedDefault.dayMeta[resolvedDefault.dayMeta.length - 1]
+        ?.partialReason,
+      "IN_PROGRESS_UTC_DAY",
+    );
+
+    const leapWindow = resolveAnalyticsTrendWindow(
+      {
+        startDate: "2024-03-01T00:00:00.000Z",
+        endDate: "2024-03-01T23:59:59.999Z",
+      },
+      new Date("2026-12-18T10:15:00.000Z"),
+    );
+    assert.equal(leapWindow.dayCount, 1);
+    assert.equal(leapWindow.previousPeriod.startDay, "2024-02-29");
+    assert.equal(leapWindow.previousPeriod.endDay, "2024-02-29");
+
+    const partialBoundary = resolveAnalyticsTrendWindow(
+      {
+        startDate: "2026-12-05T12:00:00.000Z",
+        endDate: "2026-12-06T23:59:59.999Z",
+      },
+      new Date("2026-12-18T10:15:00.000Z"),
+    );
+    assert.equal(partialBoundary.isPartial, true);
+    assert.equal(
+      partialBoundary.dayMeta[0]?.partialReason,
+      "PARTIAL_RANGE_BOUNDARY",
+    );
+    assert.equal(partialBoundary.dayMeta[1]?.isPartial, false);
+
+    assert.deepEqual(compareTrendMetric(5, 0), {
+      current: 5,
+      previous: 0,
+      delta: 5,
+      percentChange: null,
+      baselineStatus: "ZERO_BASELINE",
+    });
+    assert.deepEqual(compareTrendMetric(2, 3), {
+      current: 2,
+      previous: 3,
+      delta: -1,
+      percentChange: -33.3,
+      baselineStatus: "NON_ZERO_BASELINE",
+    });
+    assert.equal(
+      ANALYTICS_TREND_METRIC_DEFINITIONS.confirmedPublications.timestampField,
+      "completedAt",
+    );
+    assert.ok(MAX_ANALYTICS_TREND_DAYS === 93);
   });
 });
