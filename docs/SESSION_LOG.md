@@ -1,3 +1,15 @@
+## UX-01M - 2026-12-18
+
+Search clears earlier pages when access is denied. Temporary failures preserve results for retry. Keyboard focus follows the first newly added result and duplicate matches across pages are skipped.
+
+Prisma generation, production API and web builds, three search tests, six HTTP scenarios, eight browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/WORKSPACE_SEARCH_FOCUS.md and docs/qa/ux01m-evidence.json.
+
+Check ux01m-final-ci-receipt.json against the published commit and ZIP. Fetch main and review ready PRs. Leave Growth implementation to Antigravity. Continue with independent admin or UX work.
+
+Preserve Antigravity worktrees, applied migrations, private media, real services and credentials. CI uses disposable fixtures only. Live providers, device review, deployment and full acceptance remain open.
+
+ADMIN-01AB closed at [73b08c4, run #468](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50162041914). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
+
 ## ADMIN-01AB - 2026-12-18
 
 Admin provider activity shows failed attempts or jobs as a share of successes and failures, alongside their count out of all records. Unknown, canceled and pending outcomes stay separate. No resolved records means the rate is unavailable.

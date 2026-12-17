@@ -1,0 +1,81 @@
+{
+  "schemaVersion": 1,
+  "taskId": "UX-01M",
+  "title": "Protect search pagination and keyboard focus",
+  "status": "awaiting_exact_ci",
+  "recordedLocalDate": "2026-12-18",
+  "baseCommit": "73b08c4b8312c397d861b1d72c982d5243914cdc",
+  "scope": "Search clears earlier pages when access is denied. Temporary failures preserve results for retry. Keyboard focus follows the first newly added result and duplicate matches across pages are skipped.",
+  "acceptanceChecks": [
+    "Revoke fixture membership before the second page and clear previous results.",
+    "Retry after 503 without losing keyboard focus.",
+    "Insert a record between pages and focus the first nonduplicate match."
+  ],
+  "local": {
+    "unitAndPglitePassed": 3,
+    "httpPassed": 6,
+    "browserPassed": 8,
+    "fixtureMigrations": 27,
+    "build": "Prisma generation, API and Next.js production builds passed",
+    "populatedUpgrade": "All 27 migrations and fresh PGlite restore passed.",
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0,
+    "formatting": "Prettier on two changed TypeScript files and git diff check.",
+    "commands": [
+      "npm run db:generate",
+      "npm run build:api",
+      "npm run build:web",
+      "node --import tsx --test --test-concurrency=1 tests/workspace-search.test.ts",
+      "node scripts/verify-local.mjs --production-web --redis-port=6392 --smtp-port=1026 --skip-recovery --http-spec=workspace-search.test.ts --ui-spec=workspace-search.spec.ts (TEST_REDIS_BINARY via isolated Redis 7.4.12 launcher)",
+      "npm run verify:upgrade",
+      "npm audit --omit=dev --audit-level=moderate",
+      "npm audit --audit-level=moderate"
+    ],
+    "fixture": "Windows with disposable PGlite, Redis 6392, SMTP 1026, S3Proxy and Chrome. No live service was used.",
+    "visualReview": "Chrome pagination, transient failure, keyboard focus and membership loss.",
+    "limits": "Full native and Compose verification require Linux CI. Physical device review remains open."
+  },
+  "previousContinuity": {
+    "taskId": "ADMIN-01AB",
+    "evidence": "docs/qa/admin01ab-evidence.json",
+    "commit": "73b08c4b8312c397d861b1d72c982d5243914cdc",
+    "runId": 50162041914,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50162041914",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "sourcePackageSha256": "f749d60a52c93f8539ab8bd5ff849d6b3ccd92f0b6673480f4f9168e4505675a",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01ab-final-ci-receipt.json"
+  },
+  "openGates": [
+    "Additional search domains and large workspace performance",
+    "Large workspace scan performance, physical devices and assistive technology",
+    "Live providers, production recovery, deployment and full master acceptance"
+  ],
+  "changedPaths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/web/app/workspace-search.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/WORKSPACE_SEARCH_FOCUS.md",
+    "docs/qa/admin01ab-evidence.json",
+    "docs/qa/ux01m-evidence.json",
+    "docs/qa/verification-summary.json",
+    "tests/ui/workspace-search.spec.ts"
+  ],
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-ux01m-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/ux01m-final-ci-receipt.json",
+  "nextAction": "Check ux01m-final-ci-receipt.json against the published commit and ZIP. Fetch main and review ready PRs. Leave Growth implementation to Antigravity. Continue with independent admin or UX work."
+}

@@ -5,3 +5,9 @@ The publication preparation detail is shown inside workspace search, without a r
 Opening a preparation now focuses its detail heading. The heading is programmatically focusable but does not join the normal Tab order. Back to search results restores focus to the exact result button. If the result is no longer present, focus falls back to the search input. The search query, type/archive filters and loaded results are preserved. No publication write or provider call is introduced.
 
 The existing production-browser publication search scenario now activates the result and Back with Enter, checks Shift+Tab to Back and asserts both focus transitions. It retains its frozen preparation, current-content, mobile and no-publication-mutation assertions. This bounded improvement does not close the wider accessibility/device audit or other workspace-search domains.
+
+## UX-01M pagination and revoked access
+
+Load more keeps focus during a request. If the button still has focus at completion, focus moves to the first new match. On a temporary error, the existing matches and button stay available. A 401, 403 or 404 response removes all matches and returns focus from the removed button to the input. This checks permission at request time. It does not monitor access continuously.
+
+Search requests time out after 20 seconds. Editing the query or filters or leaving search cancels the request. A fresh submission clears prior matches. When records move between pages, repeated kind and ID pairs are skipped. Offset pagination can still omit new or moved records. Search again for a fresh first page.

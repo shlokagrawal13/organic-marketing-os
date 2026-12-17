@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "taskId": "ADMIN-01AB",
   "title": "Show provider failure rates with outcome coverage",
-  "status": "awaiting_exact_ci",
+  "status": "completed_published_exact_ci_verified_package_receipt_paired",
   "recordedLocalDate": "2026-12-18",
   "baseCommit": "eb721315ab74660d8482411f513df8fbfe042c36",
   "scope": "Admin provider activity shows failed attempts or jobs as a share of successes and failures, alongside their count out of all records. Unknown, canceled and pending outcomes stay separate. No resolved records means the rate is unavailable.",
@@ -81,5 +81,20 @@
   ],
   "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01ab-source.zip",
   "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01ab-final-ci-receipt.json",
-  "nextAction": "Check admin01ab-final-ci-receipt.json against the published commit and ZIP. Review ready PRs and check Antigravity ownership before further work on platform administration or UX. Growth belongs to Antigravity."
+  "nextAction": "Closed by run #468 and paired receipt. Continue with UX-01M.",
+  "finalCommit": "73b08c4b8312c397d861b1d72c982d5243914cdc",
+  "finalCi": {
+    "runId": 50162041914,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50162041914",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "jobsPassed": 3,
+    "testsPassed": {
+      "unit": 605,
+      "http": 105,
+      "browser": 156,
+      "recovery": 5
+    }
+  },
+  "sourcePackageSha256": "f749d60a52c93f8539ab8bd5ff849d6b3ccd92f0b6673480f4f9168e4505675a"
 }

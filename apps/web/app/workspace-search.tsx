@@ -32,12 +32,16 @@ export default function WorkspaceSearch({
   const [error, setError] = useState("");
   const [publicationId, setPublicationId] = useState<string | null>(null);
   const generation = useRef(0);
+  const moreButton = useRef<HTMLButtonElement>(null);
+  const appendedFocus = useRef<string | null>(null);
+  const request = useRef<AbortController | null>(null);
   const returnFocusId = useRef<string | null>(null);
   const resultButtons = useRef(new Map<string, HTMLButtonElement>());
   const searchInput = useRef<HTMLInputElement>(null);
   useEffect(
     () => () => {
       generation.current++;
+      request.current?.abort();
     },
     [base],
   );
@@ -47,32 +51,64 @@ export default function WorkspaceSearch({
     returnFocusId.current = null;
     (resultButtons.current.get(id) || searchInput.current)?.focus();
   }, [publicationId]);
+  useEffect(() => {
+    const key = appendedFocus.current;
+    appendedFocus.current = null;
+    if (key) resultButtons.current.get(key)?.focus();
+  }, [result]);
   function reset() {
+    request.current?.abort();
+    request.current = null;
+    appendedFocus.current = null;
     generation.current++;
     setResult(null);
     setBusy(false);
     setError("");
   }
   async function search(skip = 0) {
+    if (request.current || query.trim().length < 2) return;
     const current = ++generation.current;
+    const controller = new AbortController();
+    request.current = controller;
+    if (!skip) setResult(null);
     setBusy(true);
     setError("");
     try {
       const next: Results = await api(
         `${base}/search?q=${encodeURIComponent(query.trim())}&kind=${kind}&includeArchived=${archived}&skip=${skip}`,
+        "GET",
+        undefined,
+        AbortSignal.any([controller.signal, AbortSignal.timeout(20000)]),
       );
       if (current !== generation.current) return;
-      setResult((previous) => ({
-        ...next,
-        items: skip ? [...(previous?.items || []), ...next.items] : next.items,
-      }));
+      if (!Array.isArray(next?.items))
+        throw new Error("Search results unavailable. Try again.");
+      if (!skip || !result) {
+        setResult(next);
+        return;
+      }
+      const key = (item: SearchResult) => item.kind + ":" + item.id;
+      const seen = new Set(result.items.map(key));
+      const added = next.items.filter((item) => !seen.has(key(item)));
+      if (document.activeElement === moreButton.current) {
+        if (added.length) appendedFocus.current = key(added[0]);
+        else if (next.nextSkip === null) searchInput.current?.focus();
+      }
+      setResult({ ...next, items: [...result.items, ...added] });
     } catch (e) {
       if (current === generation.current) {
         setError((e as Error).message);
-        if (!skip) setResult(null);
+        if ([401, 403, 404].includes((e as { status?: number }).status ?? 0)) {
+          if (document.activeElement === moreButton.current)
+            searchInput.current?.focus();
+          setResult(null);
+        }
       }
     } finally {
-      if (current === generation.current) setBusy(false);
+      if (current === generation.current) {
+        request.current = null;
+        setBusy(false);
+      }
     }
   }
   if (publicationId)
@@ -194,7 +230,9 @@ export default function WorkspaceSearch({
                     if (button) resultButtons.current.set(key, button);
                     else resultButtons.current.delete(key);
                   }}
+                  aria-disabled={busy}
                   onClick={() => {
+                    if (request.current) return;
                     if (item.kind === "publication") {
                       returnFocusId.current = `${item.kind}:${item.id}`;
                       setPublicationId(item.id);
@@ -212,7 +250,8 @@ export default function WorkspaceSearch({
         {result?.nextSkip !== null && result?.nextSkip !== undefined && (
           <button
             className="button"
-            disabled={busy}
+            ref={moreButton}
+            aria-disabled={busy}
             onClick={() => void search(result.nextSkip!)}
           >
             Load more results

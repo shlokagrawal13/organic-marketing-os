@@ -1,14 +1,14 @@
-## ADMIN-01AB - 2026-12-18
+## UX-01M - 2026-12-18
 
-Admin provider activity shows failed attempts or jobs as a share of successes and failures, alongside their count out of all records. Unknown, canceled and pending outcomes stay separate. No resolved records means the rate is unavailable.
+Search clears earlier pages when access is denied. Temporary failures preserve results for retry. Keyboard focus follows the first newly added result and duplicate matches across pages are skipped.
 
-Prisma generation, production API and web builds, three provider tests, one HTTP scenario, 33 browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/PLATFORM_ADMIN.md and docs/qa/admin01ab-evidence.json.
+Prisma generation, production API and web builds, three search tests, six HTTP scenarios, eight browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/WORKSPACE_SEARCH_FOCUS.md and docs/qa/ux01m-evidence.json.
 
-Check admin01ab-final-ci-receipt.json against the published commit and ZIP. Review ready PRs and check Antigravity ownership before further work on platform administration or UX. Growth belongs to Antigravity.
+Check ux01m-final-ci-receipt.json against the published commit and ZIP. Fetch main and review ready PRs. Leave Growth implementation to Antigravity. Continue with independent admin or UX work.
 
 Preserve Antigravity worktrees, applied migrations, private media, real services and credentials. CI uses disposable fixtures only. Live providers, device review, deployment and full acceptance remain open.
 
-CONTENT-01L closed at [eb72131, run #459](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50156491374). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
+ADMIN-01AB closed at [73b08c4, run #468](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50162041914). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
 
 ## EDITOR-01AP completed
 

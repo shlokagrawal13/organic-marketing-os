@@ -560,3 +560,82 @@ test("research search opens an exact older record without writing and respects w
   );
   expect(writes).toEqual([]);
 });
+
+async function pagedSearch(page: Page) {
+  const w = await setup(page);
+  await db.contentItem.createMany({
+    data: Array.from({ length: 22 }, (_, index) => ({
+      organizationId: w.org.id,
+      createdBy: w.user.id,
+      title: "Paginated " + index,
+      body: "Workspace fixture",
+      platform: "LinkedIn",
+      format: "Text",
+    })),
+  });
+  await page.goto("/");
+  await w.open();
+  const input = page.getByLabel("Search this workspace");
+  await input.fill("Paginated");
+  await input.press("Enter");
+  const buttons = page.locator(".workspace-search-results button");
+  await expect(buttons).toHaveCount(20);
+  const more = page.getByRole("button", { name: "Load more results" });
+  await more.focus();
+  return { w, buttons, more, input };
+}
+test("UX-01M: keyboard pagination keeps results on temporary failure and focuses the first new match", async ({
+  page,
+}) => {
+  const { w, buttons, more } = await pagedSearch(page);
+  const pattern = "**/api/workspaces/" + w.org.id + "/search?*skip=20";
+  await page.route(
+    pattern,
+    (route) =>
+      route.fulfill({
+        status: 503,
+        json: { error: { message: "Try this page again" } },
+      }),
+    { times: 1 },
+  );
+  await more.press("Enter");
+  await expect(page.getByText("Try this page again")).toBeVisible();
+  await expect(buttons).toHaveCount(20);
+  await expect(more).toBeFocused();
+  await db.contentItem.create({
+    data: {
+      organizationId: w.org.id,
+      createdBy: w.user.id,
+      title: "Paginated newer",
+      body: "Workspace fixture",
+      platform: "LinkedIn",
+      format: "Text",
+    },
+  });
+  await more.press("Enter");
+  await expect(buttons).toHaveCount(22);
+  await expect(buttons.nth(20)).toBeFocused();
+  expect(new Set(await buttons.allTextContents()).size).toBe(22);
+  await expect(more).toHaveCount(0);
+});
+test("UX-01M: losing membership during pagination clears previously loaded matches", async ({
+  page,
+}) => {
+  const { w, buttons, more, input } = await pagedSearch(page);
+  await db.membership.deleteMany({
+    where: { organizationId: w.org.id, userId: w.user.id },
+  });
+  const response = page.waitForResponse(
+    (r) =>
+      r.url().includes("/" + w.org.id + "/search?") &&
+      r.url().endsWith("skip=20"),
+  );
+  await more.press("Enter");
+  expect([401, 403, 404]).toContain((await response).status());
+  await expect(buttons).toHaveCount(0);
+  await expect(more).toHaveCount(0);
+  await expect(input).toBeFocused();
+  await expect(
+    page.locator(".workspace-search-panel [role=alert]"),
+  ).toBeVisible();
+});
