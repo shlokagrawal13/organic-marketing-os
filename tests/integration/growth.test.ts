@@ -1,0 +1,270 @@
+import "../support/isolated";
+import { test, after } from "node:test";
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { actor, base, db } from "../support/http";
+import { resetFixtureRateBudget } from "../support/fixture-rate-budget";
+import { findForbiddenGrowthFields } from "../../packages/core/growth";
+
+const createdOrgIds: string[] = [];
+const createdUserIds: string[] = [];
+
+function experimentPayload(overrides: Record<string, unknown> = {}) {
+  return {
+    title: "Synthetic HTTP Hook A/B Experiment",
+    type: "HOOK_AB",
+    hypothesis:
+      "Question hooks outperform declarative hooks in first 3 seconds.",
+    objective: "Measure hook hold stability across paired short-form cuts.",
+    primaryMetric: "hookHoldRate",
+    metricKind: "RATIO",
+    secondaryMetrics: ["saveRate"],
+    platform: "Instagram",
+    campaignId: null,
+    windowStart: "2026-12-01T00:00:00.000Z",
+    windowEnd: "2026-12-15T00:00:00.000Z",
+    minimumSamplePerVariant: 100,
+    confidenceLevel: 0.95,
+    minimumLiftAbsolute: 0.02,
+    notes: "Synthetic HTTP integration fixture.",
+    variants: [
+      {
+        key: "hook_a",
+        label: "Hook A (Control)",
+        isControl: true,
+        summary: "Baseline hook",
+        configuration: { hookStyle: "statement" },
+        contentId: null,
+      },
+      {
+        key: "hook_b",
+        label: "Hook B (Challenger)",
+        isControl: false,
+        summary: "Question hook",
+        configuration: { hookStyle: "question" },
+        contentId: null,
+      },
+    ],
+    ...overrides,
+  };
+}
+
+after(async () => {
+  if (createdOrgIds.length > 0) {
+    await db.organization.deleteMany({
+      where: { id: { in: createdOrgIds } },
+    });
+  }
+  if (createdUserIds.length > 0) {
+    await db.user.deleteMany({
+      where: { id: { in: createdUserIds } },
+    });
+  }
+  await db.$disconnect();
+});
+
+test("GROWTH-01A: growth HTTP API enforces tenant isolation, roles, lifecycle transitions, pagination, and optimistic concurrency", async () => {
+  await resetFixtureRateBudget();
+
+  const orgAlpha = await db.organization.create({
+    data: { name: "Growth HTTP Alpha" },
+  });
+  const orgBeta = await db.organization.create({
+    data: { name: "Growth HTTP Beta" },
+  });
+  createdOrgIds.push(orgAlpha.id, orgBeta.id);
+
+  const owner = await actor(orgAlpha.id, "OWNER");
+  const admin = await actor(orgAlpha.id, "ADMIN");
+  const editor = await actor(orgAlpha.id, "EDITOR");
+  const creator = await actor(orgAlpha.id, "CREATOR");
+  const analyst = await actor(orgAlpha.id, "ANALYST");
+  const client = await actor(orgAlpha.id, "CLIENT");
+  const outsider = await actor(orgBeta.id, "OWNER");
+  createdUserIds.push(
+    owner.id,
+    admin.id,
+    editor.id,
+    creator.id,
+    analyst.id,
+    client.id,
+    outsider.id,
+  );
+
+  const alphaCampaign = await db.campaign.create({
+    data: {
+      organizationId: orgAlpha.id,
+      name: "Alpha Growth Campaign",
+      goal: "Engagement",
+      audience: "Operators",
+    },
+  });
+  const betaCampaign = await db.campaign.create({
+    data: {
+      organizationId: orgBeta.id,
+      name: "Beta Foreign Campaign",
+      goal: "Engagement",
+      audience: "Founders",
+    },
+  });
+
+  const alphaPath = `/workspaces/${orgAlpha.id}/growth/experiments`;
+  const betaPath = `/workspaces/${orgBeta.id}/growth/experiments`;
+
+  // Unauthenticated, missing CSRF header, CLIENT, and cross-tenant guards
+  assert.equal((await fetch(`${base}${alphaPath}`)).status, 401);
+  assert.equal(
+    (
+      await fetch(`${base}${alphaPath}`, {
+        method: "POST",
+        headers: {
+          cookie: owner.headers.cookie,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(experimentPayload()),
+      })
+    ).status,
+    403,
+  );
+  assert.equal((await client.call(alphaPath)).status, 403);
+  assert.equal(
+    (await client.call(alphaPath, "POST", experimentPayload())).status,
+    403,
+  );
+  assert.equal((await outsider.call(alphaPath)).status, 404);
+
+  // Foreign campaign reference rejected cleanly
+  assert.equal(
+    (
+      await owner.call(
+        alphaPath,
+        "POST",
+        experimentPayload({ campaignId: betaCampaign.id }),
+      )
+    ).status,
+    404,
+  );
+
+  // ANALYST reads (200) but cannot create/edit/transition (403)
+  assert.equal((await analyst.call(alphaPath)).status, 200);
+  assert.equal(
+    (await analyst.call(alphaPath, "POST", experimentPayload())).status,
+    403,
+  );
+
+  // CREATOR creates DRAFT experiment (201) but cannot activate (403)
+  const created = await creator.call(
+    alphaPath,
+    "POST",
+    experimentPayload({ campaignId: alphaCampaign.id }),
+  );
+  assert.equal(created.status, 201);
+  assert.equal(created.body.status, "DRAFT");
+  assert.equal(created.body.revision, 1);
+  assert.deepEqual(findForbiddenGrowthFields(created.body), []);
+
+  const expPath = `${alphaPath}/${created.body.id}`;
+  assert.equal((await outsider.call(expPath)).status, 404);
+  assert.equal(
+    (
+      await outsider.call(expPath + "/transition", "POST", {
+        expectedRevision: 1,
+        nextStatus: "ACTIVE",
+      })
+    ).status,
+    404,
+  );
+  assert.equal(
+    (
+      await creator.call(expPath + "/transition", "POST", {
+        expectedRevision: 1,
+        nextStatus: "ACTIVE",
+      })
+    ).status,
+    403,
+  );
+
+  // EDITOR transitions DRAFT -> ACTIVE
+  const activated = await editor.call(expPath + "/transition", "POST", {
+    expectedRevision: 1,
+    nextStatus: "ACTIVE",
+    note: "Ready for active tracking",
+  });
+  assert.equal(activated.status, 201);
+  assert.equal(activated.body.status, "ACTIVE");
+  assert.equal(activated.body.revision, 2);
+
+  // Stale revision fails with 409 Conflict
+  assert.equal(
+    (
+      await admin.call(
+        expPath,
+        "PUT",
+        experimentPayload({
+          expectedRevision: 1,
+          campaignId: alphaCampaign.id,
+        }),
+      )
+    ).status,
+    409,
+  );
+
+  // Pagination & cross-tenant cursor rejection
+  const second = await owner.call(
+    alphaPath,
+    "POST",
+    experimentPayload({
+      title: "Second Format Experiment",
+      type: "FORMAT",
+      primaryMetric: "saveRate",
+      secondaryMetrics: [],
+      variants: [
+        {
+          key: "story",
+          label: "Story",
+          isControl: true,
+          summary: "",
+          configuration: {},
+          contentId: null,
+        },
+        {
+          key: "edu",
+          label: "Education",
+          isControl: false,
+          summary: "",
+          configuration: {},
+          contentId: null,
+        },
+      ],
+    }),
+  );
+  assert.equal(second.status, 201);
+
+  const page1 = await analyst.call(`${alphaPath}?take=1`);
+  assert.equal(page1.status, 200);
+  assert.equal(page1.body.items.length, 1);
+  assert.equal(page1.body.hasMore, true);
+  assert.ok(page1.body.nextCursor);
+
+  const page2 = await analyst.call(
+    `${alphaPath}?take=1&cursor=${page1.body.nextCursor}`,
+  );
+  assert.equal(page2.status, 200);
+  assert.equal(page2.body.items.length, 1);
+  assert.notEqual(page1.body.items[0].id, page2.body.items[0].id);
+
+  assert.equal(
+    (await outsider.call(`${betaPath}?cursor=${page1.body.nextCursor}`)).status,
+    404,
+  );
+
+  // Unknown UUID returns 404; invalid ID returns 400
+  assert.equal((await owner.call(`${alphaPath}/${randomUUID()}`)).status, 404);
+  assert.equal((await owner.call(`${alphaPath}/not-a-uuid`)).status, 400);
+
+  // Detail includes audit history
+  const detail = await owner.call(expPath);
+  assert.equal(detail.status, 200);
+  assert.equal(detail.body.history.length >= 2, true);
+  assert.deepEqual(findForbiddenGrowthFields(detail.body), []);
+});
