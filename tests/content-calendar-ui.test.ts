@@ -3,20 +3,29 @@ import assert from "node:assert/strict";
 import {
   DEFAULT_CONTENT_CALENDAR_TAKE,
   MAX_CONTENT_CALENDAR_WINDOW_DAYS,
+  alignSelectedDateForMonth,
   buildCalendarScopeKey,
   buildContentCalendarQuery,
   formatBlockingReasonLabel,
   formatCalendarButtonAriaLabel,
   formatCalendarStatusLabel,
+  formatCalendarUtcTime,
+  formatCalendarUtcTimestamp,
   formatClaimReviewStatusLabel,
   formatScheduleStatusLabel,
   getDayCalendarEntries,
+  getDayWindow,
   getMonthGridCells,
   getMonthGridWindow,
+  getUtcDayCalendarEntries,
+  getWeekGridWindow,
   localDateKey,
   mergeCalendarPages,
+  parseUtcDateKey,
   shiftMonth,
+  shiftUtcDateKey,
   summarizeReadinessCounts,
+  utcDateKey,
   validateCalendarWindow,
   type ContentCalendarItem,
   type ContentCalendarResponse,
@@ -283,5 +292,104 @@ describe("content calendar UI helpers", () => {
       publishReadyCount: 1,
       blockedCount: 2,
     });
+  });
+
+  test("CONTENT-01C UTC week/day windows, date selection alignment, cross-month & leap dates, and chronological sorting", () => {
+    // Leap day vs non-leap day parsing
+    assert.ok(parseUtcDateKey("2024-02-29"));
+    assert.equal(parseUtcDateKey("2025-02-29"), null);
+    assert.equal(parseUtcDateKey("2026-04-31"), null);
+
+    // Cross-month / leap-day week window (Sun Feb 25 .. Sat Mar 2, 2024 UTC)
+    const leapWeek = getWeekGridWindow("2024-02-29");
+    assert.equal(leapWeek.startDate, "2024-02-25T00:00:00.000Z");
+    assert.equal(leapWeek.endDate, "2024-03-02T23:59:59.999Z");
+    assert.deepEqual(leapWeek.dateKeys, [
+      "2024-02-25",
+      "2024-02-26",
+      "2024-02-27",
+      "2024-02-28",
+      "2024-02-29",
+      "2024-03-01",
+      "2024-03-02",
+    ]);
+
+    // Cross-year week shift
+    assert.equal(shiftUtcDateKey("2026-01-01", -1), "2025-12-31");
+    assert.equal(shiftUtcDateKey("2024-02-28", 1), "2024-02-29");
+    assert.equal(shiftUtcDateKey("2024-02-29", 1), "2024-03-01");
+
+    const dayWin = getDayWindow("2024-02-29");
+    assert.equal(dayWin.startDate, "2024-02-29T00:00:00.000Z");
+    assert.equal(dayWin.endDate, "2024-02-29T23:59:59.999Z");
+    assert.equal(dayWin.dateKey, "2024-02-29");
+
+    // Date selection stays within shifted month or preserves valid day inside target month
+    assert.equal(
+      alignSelectedDateForMonth(
+        new Date(2024, 1, 1),
+        "2024-02-29",
+        "2026-12-17",
+      ),
+      "2024-02-29",
+    );
+    assert.equal(
+      alignSelectedDateForMonth(
+        new Date(2026, 2, 1),
+        "2024-02-29",
+        "2026-03-10",
+      ),
+      "2026-03-10",
+    );
+    assert.equal(
+      alignSelectedDateForMonth(
+        new Date(2026, 4, 1),
+        "2024-02-29",
+        "2026-03-10",
+      ),
+      "2026-05-01",
+    );
+
+    // UTC boundary matching near midnight + chronological ordering
+    const lateUtcItem = makeItem({
+      id: "late-utc",
+      title: "Late UTC Scheduled",
+      plannedAt: null,
+      scheduledFor: "2024-02-29T23:55:00.000Z",
+      scheduleStatus: "SCHEDULED",
+      publishReady: true,
+      blockingReasons: [],
+    });
+    const earlyUtcItem = makeItem({
+      id: "early-utc",
+      title: "Early UTC Planned",
+      plannedAt: "2024-02-29T00:15:00.000Z",
+      scheduledFor: null,
+    });
+    const nextDayItem = makeItem({
+      id: "next-day",
+      title: "March 1 UTC Item",
+      plannedAt: "2024-03-01T00:00:00.000Z",
+      scheduledFor: null,
+    });
+
+    assert.equal(utcDateKey("2024-02-29T23:55:00.000Z"), "2024-02-29");
+    assert.equal(
+      formatCalendarUtcTime("2024-02-29T23:55:00.000Z"),
+      "23:55 UTC",
+    );
+    assert.equal(
+      formatCalendarUtcTimestamp("2024-02-29T23:55:00.000Z"),
+      "2024-02-29 23:55 UTC",
+    );
+
+    const leapDayEntries = getUtcDayCalendarEntries(
+      [lateUtcItem, earlyUtcItem, nextDayItem],
+      "2024-02-29",
+    );
+    assert.deepEqual(
+      leapDayEntries.map((entry) => entry.item.id),
+      ["early-utc", "late-utc"],
+    );
   });
 });

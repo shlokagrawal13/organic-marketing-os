@@ -19,6 +19,7 @@ import {
   CONTENT_CALENDAR_PLATFORMS,
   CONTENT_CALENDAR_STATUSES,
   DEFAULT_CONTENT_CALENDAR_TAKE,
+  alignSelectedDateForMonth,
   buildCalendarScopeKey,
   buildContentCalendarQuery,
   formatBlockingReasonLabel,
@@ -28,17 +29,29 @@ import {
   formatClaimReviewStatusLabel,
   formatScheduleStatusLabel,
   getDayCalendarEntries,
+  getDayWindow,
   getMonthGridWindow,
+  getWeekGridWindow,
   localDateKey,
   mergeCalendarPages,
   normalizeMonthAnchor,
+  parseUtcDateKey,
   shiftMonth,
+  shiftUtcDateKey,
   summarizeReadinessCounts,
+  utcDateKey,
+  utcDateKeyToMonthAnchor,
   type ContentCalendarFilters,
   type ContentCalendarPlatform,
   type ContentCalendarResponse,
   type ContentCalendarStatus,
+  type ContentCalendarViewMode,
 } from "./content-calendar-helpers";
+import {
+  DailyCalendarView,
+  WeeklyCalendarView,
+} from "./content-calendar-views";
+import styles from "./content-calendar-panel.module.css";
 
 export interface ContentCalendarCampaignOption {
   id: string;
@@ -88,6 +101,14 @@ export default function ContentCalendarPanel({
     [onMonthChange],
   );
 
+  const [viewMode, setViewMode] = useState<ContentCalendarViewMode>("month");
+  const [selectedDate, setSelectedDate] = useState<string>(() =>
+    alignSelectedDateForMonth(
+      normalizeMonthAnchor(controlledMonth ?? new Date()),
+      utcDateKey(new Date()),
+      utcDateKey(new Date()),
+    ),
+  );
   const [filters, setFilters] = useState<ContentCalendarFilters>({
     status: "",
     platform: "",
@@ -109,26 +130,70 @@ export default function ContentCalendarPanel({
   const statusFilterId = useId();
   const platformFilterId = useId();
   const campaignFilterId = useId();
+  const datePickerId = useId();
 
   const monthHeading = activeMonth.toLocaleDateString(undefined, {
     month: "long",
     year: "numeric",
   });
   const todayKey = localDateKey(new Date());
+  const todayUtcKey = utcDateKey(new Date());
   const currentMonthKey = localDateKey(normalizeMonthAnchor(new Date()));
   const activeMonthKey = localDateKey(activeMonth);
   const timezoneLabel = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+  const selectDateAndSyncMonth = useCallback(
+    (nextDateKey: string) => {
+      if (!parseUtcDateKey(nextDateKey)) return;
+      setSelectedDate(nextDateKey);
+      const nextMonth = utcDateKeyToMonthAnchor(nextDateKey);
+      if (nextMonth && localDateKey(nextMonth) !== activeMonthKey) {
+        setMonth(nextMonth);
+      }
+    },
+    [activeMonthKey, setMonth],
+  );
+
+  const selectMonthAndAlignDate = useCallback(
+    (nextMonth: Date) => {
+      const normalized = normalizeMonthAnchor(nextMonth);
+      setMonth(normalized);
+      setSelectedDate((current) =>
+        alignSelectedDateForMonth(normalized, current, todayUtcKey),
+      );
+    },
+    [setMonth, todayUtcKey],
+  );
 
   const monthWindow = useMemo(
     () => getMonthGridWindow(activeMonth),
     [activeMonthKey],
   );
+  const weekWindow = useMemo(
+    () => getWeekGridWindow(selectedDate),
+    [selectedDate],
+  );
+  const dayWindow = useMemo(() => getDayWindow(selectedDate), [selectedDate]);
+
+  const activeWindow =
+    viewMode === "week"
+      ? { startDate: weekWindow.startDate, endDate: weekWindow.endDate }
+      : viewMode === "day"
+        ? { startDate: dayWindow.startDate, endDate: dayWindow.endDate }
+        : { startDate: monthWindow.startDate, endDate: monthWindow.endDate };
+
+  const activeHeading =
+    viewMode === "week"
+      ? weekWindow.heading
+      : viewMode === "day"
+        ? dayWindow.heading
+        : monthHeading;
 
   const scopeKey = buildCalendarScopeKey({
     base,
     role,
-    startDate: monthWindow.startDate,
-    endDate: monthWindow.endDate,
+    startDate: activeWindow.startDate,
+    endDate: activeWindow.endDate,
     status: filters.status,
     platform: filters.platform,
     campaignId: filters.campaignId,
@@ -155,9 +220,13 @@ export default function ContentCalendarPanel({
     setSnapshot(null);
     setError("");
     setFilters({ status: "", platform: "", campaignId: "" });
-    setMonth(normalizeMonthAnchor(new Date()));
+    const resetMonth = normalizeMonthAnchor(new Date());
+    setMonth(resetMonth);
+    setSelectedDate(
+      alignSelectedDateForMonth(resetMonth, todayUtcKey, todayUtcKey),
+    );
     setAnnouncement("");
-  }, [base, cancelAllInFlight, setMonth]);
+  }, [base, cancelAllInFlight, setMonth, todayUtcKey]);
 
   useEffect(() => {
     const generation = ++fetchGeneration.current;
@@ -170,8 +239,8 @@ export default function ContentCalendarPanel({
     setLoading(true);
 
     const query = buildContentCalendarQuery({
-      startDate: monthWindow.startDate,
-      endDate: monthWindow.endDate,
+      startDate: activeWindow.startDate,
+      endDate: activeWindow.endDate,
       status: filters.status,
       platform: filters.platform,
       campaignId: filters.campaignId,
@@ -194,7 +263,7 @@ export default function ContentCalendarPanel({
         const data = response as ContentCalendarResponse;
         setSnapshot({ scopeKey, data });
         setAnnouncement(
-          `Loaded ${data.items.length} of ${data.summary.totalInWindow} calendar items for ${monthHeading}.`,
+          `Loaded ${data.items.length} of ${data.summary.totalInWindow} calendar items for ${activeHeading}.`,
         );
       })
       .catch((err) => {
@@ -227,9 +296,9 @@ export default function ContentCalendarPanel({
   }, [
     base,
     role,
-    monthWindow.startDate,
-    monthWindow.endDate,
-    monthHeading,
+    activeWindow.startDate,
+    activeWindow.endDate,
+    activeHeading,
     filters.status,
     filters.platform,
     filters.campaignId,
@@ -258,8 +327,8 @@ export default function ContentCalendarPanel({
     setLoadMoreError("");
 
     const query = buildContentCalendarQuery({
-      startDate: monthWindow.startDate,
-      endDate: monthWindow.endDate,
+      startDate: activeWindow.startDate,
+      endDate: activeWindow.endDate,
       status: filters.status,
       platform: filters.platform,
       campaignId: filters.campaignId,
@@ -292,6 +361,17 @@ export default function ContentCalendarPanel({
       ) {
         return;
       }
+      const status = (err as { status?: number })?.status;
+      if (status === 401 || status === 403 || status === 404) {
+        setSnapshot(null);
+        setLoadMoreError("");
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Calendar access is no longer available.",
+        );
+        return;
+      }
       setLoadMoreError(
         err instanceof Error
           ? err.message
@@ -308,8 +388,8 @@ export default function ContentCalendarPanel({
     loadingMore,
     loading,
     scopeKey,
-    monthWindow.startDate,
-    monthWindow.endDate,
+    activeWindow.startDate,
+    activeWindow.endDate,
     filters.status,
     filters.platform,
     filters.campaignId,
@@ -333,34 +413,111 @@ export default function ContentCalendarPanel({
             <button
               type="button"
               className="icon-button"
-              aria-label="Previous month"
-              onClick={() => setMonth(shiftMonth(activeMonth, -1))}
+              aria-label={
+                viewMode === "week"
+                  ? "Previous week"
+                  : viewMode === "day"
+                    ? "Previous day"
+                    : "Previous month"
+              }
+              onClick={() => {
+                if (viewMode === "week") {
+                  selectDateAndSyncMonth(shiftUtcDateKey(selectedDate, -7));
+                } else if (viewMode === "day") {
+                  selectDateAndSyncMonth(shiftUtcDateKey(selectedDate, -1));
+                } else {
+                  selectMonthAndAlignDate(shiftMonth(activeMonth, -1));
+                }
+              }}
             >
               <ChevronLeft size={19} aria-hidden="true" />
             </button>
-            <h2>{monthHeading}</h2>
+            <h2>{activeHeading}</h2>
             <button
               type="button"
               className="icon-button"
-              aria-label="Next month"
-              onClick={() => setMonth(shiftMonth(activeMonth, 1))}
+              aria-label={
+                viewMode === "week"
+                  ? "Next week"
+                  : viewMode === "day"
+                    ? "Next day"
+                    : "Next month"
+              }
+              onClick={() => {
+                if (viewMode === "week") {
+                  selectDateAndSyncMonth(shiftUtcDateKey(selectedDate, 7));
+                } else if (viewMode === "day") {
+                  selectDateAndSyncMonth(shiftUtcDateKey(selectedDate, 1));
+                } else {
+                  selectMonthAndAlignDate(shiftMonth(activeMonth, 1));
+                }
+              }}
             >
               <ChevronRight size={19} aria-hidden="true" />
             </button>
-            {activeMonthKey !== currentMonthKey && (
+            {(viewMode === "month"
+              ? activeMonthKey !== currentMonthKey
+              : selectedDate !== todayUtcKey) && (
               <button
                 type="button"
                 className="button"
-                onClick={() => setMonth(normalizeMonthAnchor(new Date()))}
+                onClick={() => {
+                  const nowMonth = normalizeMonthAnchor(new Date());
+                  setMonth(nowMonth);
+                  setSelectedDate(todayUtcKey);
+                }}
               >
                 Today
               </button>
             )}
           </div>
           <div className="button-row calendar-meta-pills">
-            <span className="pill">{timezoneLabel}</span>
+            <span className="pill">
+              {viewMode === "month" ? timezoneLabel : "UTC boundary"}
+            </span>
             <span className="pill">Read-only readiness</span>
           </div>
+        </div>
+
+        <div className={styles.viewBar}>
+          <div
+            className={styles.viewTabs}
+            role="group"
+            aria-label="Calendar views"
+          >
+            {(
+              [
+                ["month", "Month"],
+                ["week", "Week"],
+                ["day", "Day"],
+              ] as const
+            ).map(([mode, label]) => (
+              <button
+                key={mode}
+                type="button"
+                className={styles.viewTabButton}
+                aria-pressed={viewMode === mode}
+                onClick={() => setViewMode(mode)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          <label htmlFor={datePickerId} className={styles.datePickerLabel}>
+            Selected date
+            <input
+              id={datePickerId}
+              type="date"
+              className={styles.datePickerInput}
+              value={selectedDate}
+              onChange={(e) => {
+                if (parseUtcDateKey(e.target.value)) {
+                  selectDateAndSyncMonth(e.target.value);
+                }
+              }}
+            />
+          </label>
         </div>
 
         <p className="field-help calendar-boundary-note">
@@ -541,61 +698,95 @@ export default function ContentCalendarPanel({
               </div>
             </dl>
 
-            <div className="calendar-scroll">
-              <div className="calendar-grid">
-                {WEEKDAY_LABELS.map((dayLabel) => (
-                  <div className="day-label" key={dayLabel}>
-                    {dayLabel}
-                  </div>
-                ))}
-                {monthWindow.days.map((day) => {
-                  const key = localDateKey(day);
-                  const sameMonth = day.getMonth() === activeMonth.getMonth();
-                  const isToday = key === todayKey;
-                  const entries = getDayCalendarEntries(activeData.items, day);
-
-                  return (
-                    <div
-                      className={`calendar-day ${sameMonth ? "" : "outside"} ${isToday ? "today" : ""}`}
-                      key={key}
-                    >
-                      <span>{day.getDate()}</span>
-                      {entries.map((entry) => (
-                        <button
-                          type="button"
-                          key={`${entry.item.id}-${entry.kind}`}
-                          className={
-                            entry.item.publishReady
-                              ? "calendar-entry-ready"
-                              : entry.item.approvalReady
-                                ? "calendar-entry-approval"
-                                : "calendar-entry-blocked"
-                          }
-                          aria-label={formatCalendarButtonAriaLabel(day, entry)}
-                          onClick={() => void onOpenItem(entry.item.id)}
-                        >
-                          <small>{entry.item.platform}</small>
-                          <b>{entry.item.title}</b>
-                          <span className="calendar-entry-meta">
-                            {entry.kind === "scheduled"
-                              ? "Scheduled"
-                              : entry.kind === "both"
-                                ? "Planned · Scheduled"
-                                : "Planned"}
-                            {" · "}
-                            {entry.item.publishReady
-                              ? "Publish ready"
-                              : entry.item.approvalReady
-                                ? "Approval ready"
-                                : formatCalendarStatusLabel(entry.item.status)}
-                          </span>
-                        </button>
-                      ))}
+            {viewMode === "month" && (
+              <div className="calendar-scroll">
+                <div className="calendar-grid">
+                  {WEEKDAY_LABELS.map((dayLabel) => (
+                    <div className="day-label" key={dayLabel}>
+                      {dayLabel}
                     </div>
-                  );
-                })}
+                  ))}
+                  {monthWindow.days.map((day) => {
+                    const key = localDateKey(day);
+                    const sameMonth = day.getMonth() === activeMonth.getMonth();
+                    const isToday = key === todayKey;
+                    const entries = getDayCalendarEntries(
+                      activeData.items,
+                      day,
+                    );
+
+                    return (
+                      <div
+                        className={`calendar-day ${sameMonth ? "" : "outside"} ${isToday ? "today" : ""}`}
+                        key={key}
+                      >
+                        <span>{day.getDate()}</span>
+                        {entries.map((entry) => (
+                          <button
+                            type="button"
+                            key={`${entry.item.id}-${entry.kind}`}
+                            className={
+                              entry.item.publishReady
+                                ? "calendar-entry-ready"
+                                : entry.item.approvalReady
+                                  ? "calendar-entry-approval"
+                                  : "calendar-entry-blocked"
+                            }
+                            aria-label={formatCalendarButtonAriaLabel(
+                              day,
+                              entry,
+                            )}
+                            onClick={() => void onOpenItem(entry.item.id)}
+                          >
+                            <small>{entry.item.platform}</small>
+                            <b>{entry.item.title}</b>
+                            <span className="calendar-entry-meta">
+                              {entry.kind === "scheduled"
+                                ? "Scheduled"
+                                : entry.kind === "both"
+                                  ? "Planned · Scheduled"
+                                  : "Planned"}
+                              {" · "}
+                              {entry.item.publishReady
+                                ? "Publish ready"
+                                : entry.item.approvalReady
+                                  ? "Approval ready"
+                                  : formatCalendarStatusLabel(
+                                      entry.item.status,
+                                    )}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
+            )}
+
+            {viewMode === "week" && (
+              <WeeklyCalendarView
+                dateKeys={weekWindow.dateKeys}
+                selectedDate={selectedDate}
+                todayKey={todayUtcKey}
+                items={activeData.items}
+                onSelectDate={selectDateAndSyncMonth}
+                onOpenDay={(dateKey) => {
+                  selectDateAndSyncMonth(dateKey);
+                  setViewMode("day");
+                }}
+                onOpenItem={onOpenItem}
+              />
+            )}
+
+            {viewMode === "day" && (
+              <DailyCalendarView
+                dateKey={dayWindow.dateKey}
+                items={activeData.items}
+                hasActiveFilters={hasActiveFilters}
+                onOpenItem={onOpenItem}
+              />
+            )}
           </>
         )}
       </section>
@@ -610,8 +801,12 @@ export default function ContentCalendarPanel({
               <h2>Approval &amp; publish readiness</h2>
               <p className="field-help">
                 Showing {activeData.items.length} of{" "}
-                {activeData.summary.totalInWindow} items matching this month
-                grid window.
+                {activeData.summary.totalInWindow} items matching{" "}
+                {viewMode === "week"
+                  ? "this UTC week window."
+                  : viewMode === "day"
+                    ? "this UTC day window."
+                    : "this month grid window."}
               </p>
             </div>
           </div>

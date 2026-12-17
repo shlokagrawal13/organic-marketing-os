@@ -1,0 +1,344 @@
+.viewBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.viewTabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.viewTabButton {
+  background: var(--surface-alt);
+  color: var(--ink);
+  border: 1px solid var(--control-line);
+  border-radius: 7px;
+  padding: 0.45rem 0.85rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: normal;
+  max-width: 100%;
+}
+
+.viewTabButton:hover {
+  border-color: var(--accent);
+}
+
+.viewTabButton[aria-pressed="true"] {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+.datePickerLabel {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--ink);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.datePickerInput {
+  width: auto;
+  min-width: 0;
+  max-width: 100%;
+  padding: 0.4rem 0.65rem;
+  border: 1px solid var(--control-line);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.84rem;
+}
+
+.weekScroll {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.weekGrid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(9.5rem, 1fr));
+  gap: 0.65rem;
+  min-width: 66rem;
+  margin: 0.75rem 0 0.5rem;
+}
+
+.weekDayColumn {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.65rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-alt);
+  min-width: 0;
+}
+
+.weekDaySelected {
+  border: 2px solid var(--accent);
+  background: var(--surface);
+}
+
+.weekDayToday {
+  border-top: 3px solid var(--accent);
+}
+
+.weekDayHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.weekDayButton {
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 0.3rem 0.5rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-align: left;
+  white-space: normal;
+  max-width: 100%;
+}
+
+.weekDayButton[aria-pressed="true"] {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+.weekDayAction {
+  background: transparent;
+  color: var(--accent);
+  border: 1px solid transparent;
+  border-radius: 5px;
+  padding: 0.2rem 0.35rem;
+  font-size: 0.74rem;
+  font-weight: 600;
+}
+
+.weekDayAction:hover {
+  border-color: var(--accent);
+}
+
+.dayCountMeta {
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
+.dayList {
+  display: grid;
+  gap: 0.7rem;
+  margin-top: 0.75rem;
+  min-width: 0;
+}
+
+.agendaCard {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  text-align: left;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.agendaCardReady {
+  border-left: 4px solid #367533;
+}
+
+.agendaCardApproval {
+  border-left: 4px solid #986007;
+}
+
+.agendaCardBlocked {
+  border-left: 4px solid var(--danger);
+}
+
+.weekEntryButton {
+  width: 100%;
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.45rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--accent-soft);
+  color: var(--ink);
+  text-align: left;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.weekEntryButtonReady {
+  border-left: 3px solid #367533;
+}
+
+.weekEntryButtonApproval {
+  border-left: 3px solid #986007;
+}
+
+.weekEntryButtonBlocked {
+  border-left: 3px solid var(--danger);
+}
+
+.weekEntryPlatform {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.weekEntryTitle {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.35;
+}
+
+.weekEntryTime {
+  font-size: 0.7rem;
+  color: var(--ink);
+  opacity: 0.9;
+}
+
+.agendaHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.agendaTitle {
+  margin: 0;
+  font-size: 0.96rem;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.badgeRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.metaText {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.blockerList {
+  margin: 0;
+  padding-left: 1.1rem;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.emptyInline {
+  margin: 0;
+  padding: 0.75rem;
+  border: 1px dashed var(--line);
+  border-radius: 7px;
+  font-size: 0.8rem;
+  color: var(--muted);
+  background: var(--surface);
+}
+
+:global(:root[data-theme="dark"]) .viewTabButton[aria-pressed="true"],
+:global(:root[data-theme="dark"]) .weekDayButton[aria-pressed="true"] {
+  color: #111715;
+}
+
+:global(:root[data-theme="dark"]) .agendaCardReady,
+:global(:root[data-theme="dark"]) .weekEntryButtonReady {
+  border-left-color: #7cd97c;
+}
+
+:global(:root[data-theme="dark"]) .agendaCardApproval,
+:global(:root[data-theme="dark"]) .weekEntryButtonApproval {
+  border-left-color: #e8b85a;
+}
+
+@media (max-width: 760px) {
+  .weekGrid {
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+  }
+
+  .datePickerLabel {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
+
+@media (max-width: 420px) {
+  .datePickerInput {
+    width: 100%;
+  }
+}
+
+@media (forced-colors: active) {
+  .viewTabButton,
+  .datePickerInput,
+  .weekDayColumn,
+  .weekDayButton,
+  .weekDayAction,
+  .weekEntryButton,
+  .agendaCard,
+  .emptyInline {
+    border: 1px solid CanvasText;
+  }
+
+  .viewTabButton[aria-pressed="true"],
+  .weekDayButton[aria-pressed="true"] {
+    forced-color-adjust: none;
+    border: 2px solid Highlight;
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  .weekDaySelected {
+    border: 2px solid Highlight;
+  }
+
+  .agendaCardReady,
+  .agendaCardApproval,
+  .agendaCardBlocked,
+  .weekEntryButtonReady,
+  .weekEntryButtonApproval,
+  .weekEntryButtonBlocked {
+    border-left: 3px solid ButtonText;
+  }
+}

@@ -688,3 +688,121 @@ test("CONTENT-01B pagination, aborted cursor recovery, delayed/failed filter cle
   ).toBeVisible();
   expect(forbiddenResponses).toEqual([]);
 });
+
+test("CONTENT-01C: weekly and daily views preserve date selection, UTC boundaries, filtering, and pagination", async ({
+  page,
+}) => {
+  test.setTimeout(120000);
+  await resetFixtureRateBudget();
+
+  const org = await db.organization.create({
+    data: { name: "Calendar Views QA Org", timezone: "UTC" },
+  });
+  orgs.push(org.id);
+
+  const owner = await setupUserSession(page, org.id, "OWNER");
+  const targetDayKey = "2024-02-29";
+  const nextDayKey = "2024-03-01";
+
+  // Seed leap day UTC items near midnight + next-day March 1 item (cross-month week)
+  await db.contentItem.create({
+    data: {
+      ...draft,
+      organizationId: org.id,
+      title: "Leap Early UTC LinkedIn",
+      platform: "LinkedIn",
+      format: "Text",
+      status: "APPROVED",
+      plannedAt: new Date("2024-02-29T00:15:00.000Z"),
+      createdBy: owner.id,
+    },
+  });
+  await db.contentItem.create({
+    data: {
+      ...draft,
+      organizationId: org.id,
+      title: "Leap Late UTC YouTube",
+      platform: "YouTube",
+      format: "Video",
+      status: "DRAFT",
+      plannedAt: new Date("2024-02-29T23:45:00.000Z"),
+      createdBy: owner.id,
+    },
+  });
+  await db.contentItem.create({
+    data: {
+      ...draft,
+      organizationId: org.id,
+      title: "March 1 Cross-Month Item",
+      platform: "X",
+      format: "Text",
+      status: "REVIEW",
+      plannedAt: new Date("2024-03-01T10:00:00.000Z"),
+      createdBy: owner.id,
+    },
+  });
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await openCalendarView(page);
+
+  // Jump via Selected date control to leap day 2024-02-29 -> Month view syncs to Feb 2024
+  const dateInput = page.getByLabel("Selected date");
+  await dateInput.fill(targetDayKey);
+  await expect(page.locator(".calendar-grid")).toContainText(
+    "Leap Early UTC LinkedIn",
+  );
+
+  // Filter before switching views -> filter state must be preserved in Week and Day views
+  await page.getByLabel("Platform").selectOption("YouTube");
+  await expect(page.locator(".calendar-grid")).toContainText(
+    "Leap Late UTC YouTube",
+  );
+  await expect(page.locator(".calendar-grid")).not.toContainText(
+    "Leap Early UTC LinkedIn",
+  );
+
+  // Switch to Week view -> spans Feb 25 - Mar 2, 2024 UTC with YouTube filter still active
+  await page.getByRole("button", { name: "Week", exact: true }).click();
+  const weekRegion = page.getByRole("region", {
+    name: "Weekly calendar view",
+  });
+  await expect(weekRegion).toBeVisible();
+  await expect(weekRegion).toContainText("2024-02-29 UTC");
+  await expect(weekRegion).toContainText("2024-03-01 UTC");
+  await expect(weekRegion).toContainText("Leap Late UTC YouTube");
+  await expect(weekRegion).not.toContainText("Leap Early UTC LinkedIn");
+
+  // Reset filter -> all three leap-week cross-month items appear across Feb 29 and Mar 1 UTC
+  await page.getByRole("button", { name: "Reset filters" }).click();
+  await expect(
+    weekRegion.locator('[data-utc-date="2024-02-29"]'),
+  ).toContainText("Leap Early UTC LinkedIn");
+  await expect(
+    weekRegion.locator('[data-utc-date="2024-02-29"]'),
+  ).toContainText("Leap Late UTC YouTube");
+  await expect(
+    weekRegion.locator('[data-utc-date="2024-03-01"]'),
+  ).toContainText("March 1 Cross-Month Item");
+
+  // Select Mar 1 in Week view then open Day view -> preserves selected date & UTC boundary
+  await weekRegion
+    .getByRole("button", { name: /Open day view for 2024-03-01/i })
+    .click();
+  const dayRegion = page.getByRole("region", { name: "Daily calendar view" });
+  await expect(dayRegion).toBeVisible();
+  await expect(dateInput).toHaveValue(nextDayKey);
+  await expect(dayRegion).toContainText("March 1 Cross-Month Item");
+  await expect(dayRegion).not.toContainText("Leap Late UTC YouTube");
+
+  // Previous day button steps back cleanly from March 1 to Feb 29 (UTC)
+  await page.getByRole("button", { name: "Previous day" }).click();
+  await expect(dateInput).toHaveValue(targetDayKey);
+  await expect(dayRegion).toContainText("Leap Early UTC LinkedIn");
+  await expect(dayRegion).toContainText("Leap Late UTC YouTube");
+  await expect(dayRegion).not.toContainText("March 1 Cross-Month Item");
+
+  // Switch back to Month -> selectedDate and February 2024 month preserved
+  await page.getByRole("button", { name: "Month", exact: true }).click();
+  await expect(dateInput).toHaveValue(targetDayKey);
+  await expect(page.locator(".calendar-grid")).toBeVisible();
+});

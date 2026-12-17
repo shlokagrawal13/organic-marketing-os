@@ -65,6 +65,8 @@ export interface ContentCalendarResponse {
   items: ContentCalendarItem[];
 }
 
+export type ContentCalendarViewMode = "month" | "week" | "day";
+
 export interface ContentCalendarFilters {
   status: ContentCalendarStatus | "";
   platform: ContentCalendarPlatform | "";
@@ -160,6 +162,196 @@ export function localDateKey(value: Date | string | null | undefined): string {
   const date = value instanceof Date ? value : new Date(value);
   if (Number.isNaN(date.getTime())) return "";
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
+export function utcDateKey(value: Date | string | null | undefined): string {
+  if (!value) return "";
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}-${String(date.getUTCDate()).padStart(2, "0")}`;
+}
+
+export function parseUtcDateKey(dateKey: string): Date | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateKey.trim());
+  if (!match) return null;
+  const year = Number(match[1]);
+  const monthIndex = Number(match[2]) - 1;
+  const day = Number(match[3]);
+  const parsed = new Date(Date.UTC(year, monthIndex, day, 0, 0, 0, 0));
+  if (
+    parsed.getUTCFullYear() !== year ||
+    parsed.getUTCMonth() !== monthIndex ||
+    parsed.getUTCDate() !== day
+  ) {
+    return null;
+  }
+  return parsed;
+}
+
+export function shiftUtcDateKey(dateKey: string, deltaDays: number): string {
+  const base = parseUtcDateKey(dateKey);
+  if (!base) return "";
+  const shifted = new Date(base.getTime() + deltaDays * MS_PER_DAY);
+  return utcDateKey(shifted);
+}
+
+export function monthAnchorToUtcDateKey(month: Date): string {
+  const anchor = normalizeMonthAnchor(month);
+  return `${anchor.getFullYear()}-${String(anchor.getMonth() + 1).padStart(2, "0")}-01`;
+}
+
+export function utcDateKeyToMonthAnchor(dateKey: string): Date | null {
+  const parsed = parseUtcDateKey(dateKey);
+  if (!parsed) return null;
+  return new Date(parsed.getUTCFullYear(), parsed.getUTCMonth(), 1);
+}
+
+export function alignSelectedDateForMonth(
+  month: Date,
+  currentSelectedDate: string,
+  todayKey = utcDateKey(new Date()),
+): string {
+  const anchor = normalizeMonthAnchor(month);
+  const monthPrefix = `${anchor.getFullYear()}-${String(anchor.getMonth() + 1).padStart(2, "0")}`;
+  if (
+    parseUtcDateKey(currentSelectedDate) &&
+    currentSelectedDate.startsWith(`${monthPrefix}-`)
+  ) {
+    return currentSelectedDate;
+  }
+  if (parseUtcDateKey(todayKey) && todayKey.startsWith(`${monthPrefix}-`)) {
+    return todayKey;
+  }
+  return `${monthPrefix}-01`;
+}
+
+export function getUtcWeekDateKeys(anchorDateKey: string): string[] {
+  const anchor = parseUtcDateKey(anchorDateKey);
+  if (!anchor) return [];
+  const startOffset = -anchor.getUTCDay();
+  return Array.from({ length: 7 }, (_, index) =>
+    shiftUtcDateKey(anchorDateKey, startOffset + index),
+  );
+}
+
+export function formatUtcDateHeading(
+  dateKey: string,
+  options: Intl.DateTimeFormatOptions = {
+    weekday: "long",
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  },
+): string {
+  const parsed = parseUtcDateKey(dateKey);
+  if (!parsed) return dateKey;
+  return parsed.toLocaleDateString(undefined, {
+    ...options,
+    timeZone: "UTC",
+  });
+}
+
+export function getWeekGridWindow(anchorDateKey: string): {
+  startDate: string;
+  endDate: string;
+  dateKeys: string[];
+  heading: string;
+} {
+  const dateKeys = getUtcWeekDateKeys(anchorDateKey);
+  const firstKey = dateKeys[0] || utcDateKey(new Date());
+  const lastKey = dateKeys[dateKeys.length - 1] || firstKey;
+  const start = new Date(`${firstKey}T00:00:00.000Z`);
+  const end = new Date(`${lastKey}T23:59:59.999Z`);
+  const startLabel = formatUtcDateHeading(firstKey, {
+    month: "short",
+    day: "numeric",
+  });
+  const endLabel = formatUtcDateHeading(lastKey, {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+  return {
+    startDate: start.toISOString(),
+    endDate: end.toISOString(),
+    dateKeys,
+    heading: `${startLabel} – ${endLabel} (UTC)`,
+  };
+}
+
+export function getDayWindow(dateKey: string): {
+  startDate: string;
+  endDate: string;
+  dateKey: string;
+  heading: string;
+} {
+  const normalizedKey = parseUtcDateKey(dateKey)
+    ? dateKey
+    : utcDateKey(new Date());
+  const start = new Date(`${normalizedKey}T00:00:00.000Z`);
+  const end = new Date(`${normalizedKey}T23:59:59.999Z`);
+  return {
+    startDate: start.toISOString(),
+    endDate: end.toISOString(),
+    dateKey: normalizedKey,
+    heading: `${formatUtcDateHeading(normalizedKey)} (UTC)`,
+  };
+}
+
+function getEntrySortTimestamp(entry: CalendarDayEntry): number {
+  const primary = entry.item.scheduledFor ?? entry.item.plannedAt;
+  if (!primary) return Number.MAX_SAFE_INTEGER;
+  const ms = Date.parse(primary);
+  return Number.isFinite(ms) ? ms : Number.MAX_SAFE_INTEGER;
+}
+
+export function sortCalendarDayEntries(
+  entries: CalendarDayEntry[],
+): CalendarDayEntry[] {
+  return [...entries].sort((a, b) => {
+    const diff = getEntrySortTimestamp(a) - getEntrySortTimestamp(b);
+    if (diff !== 0) return diff;
+    return a.item.title.localeCompare(b.item.title);
+  });
+}
+
+export function getUtcDayCalendarEntries(
+  items: ContentCalendarItem[],
+  dateKey: string,
+): CalendarDayEntry[] {
+  if (!parseUtcDateKey(dateKey)) return [];
+  const entries: CalendarDayEntry[] = [];
+  for (const item of items) {
+    const scheduledMatch = utcDateKey(item.scheduledFor) === dateKey;
+    const plannedMatch = utcDateKey(item.plannedAt) === dateKey;
+    if (scheduledMatch && plannedMatch) {
+      entries.push({ item, kind: "both" });
+    } else if (scheduledMatch) {
+      entries.push({ item, kind: "scheduled" });
+    } else if (plannedMatch) {
+      entries.push({ item, kind: "planned" });
+    }
+  }
+  return sortCalendarDayEntries(entries);
+}
+
+export function formatCalendarUtcTimestamp(value: string | null): string {
+  if (!value) return "—";
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return "—";
+  const year = parsed.getUTCFullYear();
+  const month = String(parsed.getUTCMonth() + 1).padStart(2, "0");
+  const day = String(parsed.getUTCDate()).padStart(2, "0");
+  const hour = String(parsed.getUTCHours()).padStart(2, "0");
+  const minute = String(parsed.getUTCMinutes()).padStart(2, "0");
+  return `${year}-${month}-${day} ${hour}:${minute} UTC`;
+}
+
+export function formatCalendarUtcTime(value: string | null): string {
+  if (!value) return "Unscheduled time";
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return "Unscheduled time";
+  return `${String(parsed.getUTCHours()).padStart(2, "0")}:${String(parsed.getUTCMinutes()).padStart(2, "0")} UTC`;
 }
 
 export function getDayCalendarEntries(
