@@ -341,6 +341,43 @@ function Overview({ health, inspect }: { health: Health; inspect: Inspect }) {
             </div>
           ))}
         </section>
+        {infra.youtubeDispatch && (
+          <section
+            className={"panel " + styles.box}
+            aria-label="YouTube publishing"
+          >
+            <h2>YouTube publishing</h2>
+            <p>
+              API settings only. Uploads still require workspace approval and a
+              connected channel. Live connectivity and scheduler health are
+              unverified.
+            </p>
+            {(["manual", "scheduled", "reconciliation"] as const).map((key) => (
+              <div className={styles.line} key={key}>
+                <b>
+                  {
+                    {
+                      manual: "Manual uploads",
+                      scheduled: "Scheduled uploads",
+                      reconciliation: "Upload status checks",
+                    }[key]
+                  }
+                </b>
+                <span>
+                  {
+                    {
+                      enabled: "Enabled",
+                      disabled: "Disabled",
+                      invalid: "Disabled (invalid switch)",
+                      review_required: "Policy review required",
+                      live_required: "Live uploads disabled",
+                    }[infra.youtubeDispatch![key]]
+                  }
+                </span>
+              </div>
+            ))}
+          </section>
+        )}
         <section className={"panel " + styles.box} aria-label="AI providers">
           <h2>
             <Database size={18} />

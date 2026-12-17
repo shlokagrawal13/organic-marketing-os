@@ -1,3 +1,4 @@
+import { youtubeDispatchControls } from "../../../packages/core/youtube-dispatch-controls";
 import {
   BadRequestException,
   Body,
@@ -31,7 +32,6 @@ import {
   youtubeBaseMetadata,
   youtubePolicyFingerprint,
   youtubePolicyReviewLifetimeMs,
-  youtubePolicyMaintenanceCurrent,
   youtubeReviewInput,
   youtubeUploadMetadata,
 } from "../../../packages/core/youtube-policy";
@@ -112,8 +112,7 @@ const scheduleGuidanceQuery = z
   })
   .strict();
 const liveDispatch = () =>
-  process.env.YOUTUBE_LIVE_DISPATCH_ENABLED === "true" &&
-  youtubePolicyMaintenanceCurrent(process.env);
+  youtubeDispatchControls(process.env).manual === "enabled";
 const attemptView = (
   attempt: {
     id: string;
@@ -469,7 +468,7 @@ export class PublicationIntentsController {
       attempt: attemptView(attempt),
       canPublish: liveDispatch() && ["OWNER", "ADMIN"].includes(req.role),
       canReconcile:
-        process.env.YOUTUBE_LIVE_DISPATCH_ENABLED === "true" &&
+        youtubeDispatchControls(process.env).reconciliation === "enabled" &&
         ["OWNER", "ADMIN"].includes(req.role) &&
         attempt?.status === "UNKNOWN" &&
         Boolean(attempt.uploadSessionCiphertext),
@@ -531,7 +530,7 @@ export class PublicationIntentsController {
   ) {
     const intentId = idSchema.parse(id),
       ownedAttemptId = idSchema.parse(attemptId);
-    if (process.env.YOUTUBE_LIVE_DISPATCH_ENABLED !== "true")
+    if (youtubeDispatchControls(process.env).reconciliation !== "enabled")
       throw new ServiceUnavailableException(
         "YouTube status checks are not enabled.",
       );

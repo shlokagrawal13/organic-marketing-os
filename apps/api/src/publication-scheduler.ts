@@ -1,9 +1,10 @@
+import { youtubeDispatchControls } from "../../../packages/core/youtube-dispatch-controls";
 import { workspaceYoutubeReviewCurrent } from "./workspace-youtube-policy";
 import { BadRequestException, ConflictException, NotFoundException, ServiceUnavailableException } from "@nestjs/common";
 import { Prisma, PrismaClient } from "@prisma/client";
 import { digest } from "../../../packages/core/security";
 import { ObjectStore } from "../../../packages/core/object-store";
-import { youtubePolicyFingerprint, youtubePolicyMaintenanceCurrent } from "../../../packages/core/youtube-policy";
+import { youtubePolicyFingerprint } from "../../../packages/core/youtube-policy";
 import { activeConnection, currentApproval } from "./publication-attempts";
 import {
   claimEvidenceChangedCode,
@@ -18,9 +19,7 @@ const claimTimeoutMs = 5 * 60 * 1000;
 type Tx = Prisma.TransactionClient;
 
 export function scheduledDispatchEnabled() {
-  return process.env.YOUTUBE_SCHEDULED_DISPATCH_ENABLED === "true" &&
-    process.env.YOUTUBE_LIVE_DISPATCH_ENABLED === "true" &&
-    youtubePolicyMaintenanceCurrent(process.env);
+  return youtubeDispatchControls(process.env).scheduled === "enabled";
 }
 
 export function scheduleView(row: {

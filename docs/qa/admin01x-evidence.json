@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "taskId": "ADMIN-01X",
   "title": "Independent text AI provider switches",
-  "status": "awaiting_exact_ci",
+  "status": "completed_published_exact_ci_verified_package_receipt_paired",
   "recordedLocalDate": "2026-12-17",
   "baseCommit": "b3a435077626b2fef3a7cd8f675a86ab1695a7bb",
   "scope": "Primary and fallback text AI routes now have separate server switches. Disabled or invalid routes are excluded from dispatch. Verified admins can see each route status without seeing keys, URLs or switch values. Both services must restart together.",
@@ -84,5 +84,20 @@
   ],
   "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01x-source.zip",
   "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01x-final-ci-receipt.json",
-  "nextAction": "Match admin01x-final-ci-receipt.json to main and the source ZIP. Codex owns platform admin and provider controls. Reserve CONTENT-01C through F calendar work for Antigravity. Review publishing rollout controls against sections 54 and 73 before any changes. Keep live dispatch disabled in fixtures."
+  "nextAction": "Closed by run #437 and paired receipt. Continue with ADMIN-01Y.",
+  "finalCommit": "ec7a31e41b4100239643f74e648a9026b00975d4",
+  "finalCi": {
+    "runId": 50043761158,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50043761158",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "jobsPassed": 3,
+    "testsPassed": {
+      "unit": 584,
+      "http": 104,
+      "browser": 135,
+      "recovery": 5
+    }
+  },
+  "sourcePackageSha256": "0cb2b6623f4ad4419e58d2ac9f1ee7a76d6e70e8076f048a5fce6ed614803b27"
 }

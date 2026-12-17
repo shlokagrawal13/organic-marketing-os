@@ -235,3 +235,9 @@ Platform Overview displays the queue age report when the validated health respon
 Set AI_PRIMARY_ENABLED or AI_FALLBACK_ENABLED to false to remove a route from selection. An omitted switch preserves existing configured routes. Only the exact value true enables an explicitly set switch. Blank or malformed values disable that route. A key, model and URL are still required. Plan, capability, cost, priority and cooldown checks still apply. With both routes absent, new requests return HTTP 503 before job creation or reservation. Existing idempotent replays retain their original behavior.
 
 Drain work before changing production configuration. Apply the same configuration to the API and text worker and restart both. The worker reads its route set at startup. Changing the API alone cannot cancel active requests or update an existing worker. Platform Overview shows API configuration only. It does not probe live providers or establish worker configuration parity. Media and publishing have separate controls.
+
+## YouTube publishing controls
+
+The read-only Platform Overview displays API settings for manual uploads, scheduling and existing upload status checks. Only the exact value true enables a switch. YOUTUBE_LIVE_DISPATCH_ENABLED permits status checks on existing unknown uploads. New uploads additionally require current platform policy maintenance. Scheduling also needs YOUTUBE_SCHEDULED_DISPATCH_ENABLED. Malformed switches fail closed. Refresh to see current policy eligibility.
+
+These indicators do not verify scheduler configuration, credentials or live connectivity. Workspace roles, current approvals, revision checks, connection state and duplicate protection still apply. The report makes no provider calls and cannot start an upload. Policy timestamps, fingerprints and environment values are omitted.

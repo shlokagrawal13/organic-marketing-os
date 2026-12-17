@@ -2350,3 +2350,38 @@ suite(
     await expect(fallback).toHaveCount(0);
   },
 );
+
+suite(
+  "YouTube deployment controls distinguish disabled uploads, policy holds and status checks",
+  async ({ page, fixture }) => {
+    await signIn(page, fixture.session);
+    await button(page, navName).click();
+    const card = page.getByRole("region", { name: "YouTube publishing" });
+    await expect(card.getByText("Disabled", { exact: true })).toHaveCount(3);
+    await expect(card.getByRole("button")).toHaveCount(0);
+    await page.route(
+      "**/api/platform/operations/health**",
+      async (route) => {
+        const response = await route.fetch();
+        const json = await response.json();
+        json.infrastructure.youtubeDispatch = {
+          manual: "review_required",
+          scheduled: "review_required",
+          reconciliation: "enabled",
+        };
+        await route.fulfill({ response, json });
+      },
+      { times: 1 },
+    );
+    await button(page, "Refresh").click();
+    await expect(card.getByText("Policy review required")).toHaveCount(2);
+    await expect(card.getByText("Enabled", { exact: true })).toBeVisible();
+    await page.setViewportSize({ width: 320, height: 800 });
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(320);
+    await button(page, "Refresh").click();
+    await expect(card.getByText("Disabled", { exact: true })).toHaveCount(3);
+    await expect(card).not.toContainText("Policy review required");
+  },
+);

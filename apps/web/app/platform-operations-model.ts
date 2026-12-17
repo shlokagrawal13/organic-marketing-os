@@ -149,6 +149,19 @@ export const healthSchema = z.object({
     databaseReady: z.boolean(),
     redisReady: z.boolean(),
     workers: z.object({ ai: heartbeat, render: heartbeat, media: heartbeat }),
+    youtubeDispatch: z
+      .strictObject({
+        manual: z.enum(["enabled", "disabled", "invalid", "review_required"]),
+        scheduled: z.enum([
+          "enabled",
+          "disabled",
+          "invalid",
+          "review_required",
+          "live_required",
+        ]),
+        reconciliation: z.enum(["enabled", "disabled", "invalid"]),
+      })
+      .optional(),
     textProviderAvailability: z
       .strictObject({ primary: providerState, fallback: providerState })
       .optional(),

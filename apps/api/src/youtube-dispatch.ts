@@ -1,3 +1,4 @@
+import { youtubeDispatchControls } from "../../../packages/core/youtube-dispatch-controls";
 import { createHash } from "node:crypto";
 import { createReadStream, createWriteStream } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
@@ -9,7 +10,6 @@ import { ConflictException, ForbiddenException, NotFoundException, ServiceUnavai
 import { PrismaClient } from "@prisma/client";
 import { z } from "zod";
 import { ObjectStore } from "../../../packages/core/object-store";
-import { youtubePolicyMaintenanceCurrent } from "../../../packages/core/youtube-policy";
 import { decryptSocialToken } from "../../../packages/core/social-tokens";
 import { YoutubeVideoMetadata, probeYoutubeUpload, sendYoutubeUploadBytes,
   startYoutubeUploadSession } from "../../../packages/core/youtube-resumable";
@@ -81,8 +81,7 @@ type DispatchInput = { organizationId: string; actorId: string;
   manualGuidance?: { fingerprint: string; checkedAt: Date; acknowledged: boolean } };
 
 function requireCurrentPolicy() {
-  if (process.env.YOUTUBE_LIVE_DISPATCH_ENABLED !== "true" ||
-      !youtubePolicyMaintenanceCurrent(process.env))
+  if (youtubeDispatchControls(process.env).manual !== "enabled")
     throw new ServiceUnavailableException("YouTube dispatch requires an enabled deployment and current platform policy review.");
 }
 

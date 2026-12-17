@@ -1,3 +1,4 @@
+import { youtubeDispatchControls } from "../../../packages/core/youtube-dispatch-controls";
 import {
   Controller,
   Get,
@@ -376,6 +377,7 @@ export class PlatformOperationsService {
         },
         configuredAiProviders: configuredProviders,
         textProviderAvailability: textProviderAvailability(),
+        youtubeDispatch: youtubeDispatchControls(process.env, new Date(nowMs)),
       },
       queues: {
         aiJobs: {

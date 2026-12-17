@@ -326,6 +326,11 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
   );
   assert.equal(baseHealth.status, 200);
   assert.equal(baseHealth.json.readOnly, true);
+  assert.deepEqual(baseHealth.json.infrastructure.youtubeDispatch, {
+    manual: "disabled",
+    scheduled: "disabled",
+    reconciliation: "disabled",
+  });
   assert.equal("queueAge" in baseHealth.json, false);
 
   // Two verified platform admins, only one invited. An invited workspace owner
@@ -336,6 +341,8 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
     env: {
       ...process.env,
       API_PORT: String(previewPort),
+      YOUTUBE_LIVE_DISPATCH_ENABLED: "invalid-private-setting",
+      YOUTUBE_SCHEDULED_DISPATCH_ENABLED: "false",
       AI_PRIMARY_ENABLED: "false",
       AI_PRIMARY_MODEL: "hidden-preview-model",
       AI_FALLBACK_ENABLED: "bad-private-value",
@@ -358,6 +365,12 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
       fallback: "invalid",
     });
     assert.deepEqual(included.json.infrastructure.configuredAiProviders, []);
+    assert.deepEqual(included.json.infrastructure.youtubeDispatch, {
+      manual: "invalid",
+      scheduled: "disabled",
+      reconciliation: "invalid",
+    });
+    assert.equal(included.raw.includes("invalid-private-setting"), false);
     assert.doesNotMatch(included.raw, /hidden-preview-model|bad-private-value/);
     const status = await httpCall(
       previewRoot,

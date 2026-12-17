@@ -1,14 +1,14 @@
-## ADMIN-01X - 2026-12-17
+## ADMIN-01Y - 2026-12-17
 
-Primary and fallback text AI routes now have separate server switches. Disabled or invalid routes are excluded from dispatch. Verified admins can see each route status without seeing keys, URLs or switch values. Both services must restart together.
+Platform Overview shows the effective API settings for manual uploads, scheduled uploads and existing upload status checks. The same rules govern actual dispatch. Missing or expired maintenance blocks new uploads. Status checks remain separate. This view cannot send a request to YouTube.
 
-Prisma generation, production API and web builds, 54 focused unit and PGlite tests, one HTTP scenario, 30 browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/PLATFORM_ADMIN.md and docs/qa/admin01x-evidence.json.
+Prisma generation, production API and web builds, 72 focused tests, 4 HTTP scenarios, 32 browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/PLATFORM_ADMIN.md and docs/qa/admin01y-evidence.json.
 
-Match admin01x-final-ci-receipt.json to main and the source ZIP. Codex owns platform admin and provider controls. Reserve CONTENT-01C through F calendar work for Antigravity. Review publishing rollout controls against sections 54 and 73 before any changes. Keep live dispatch disabled in fixtures.
+Match admin01y-final-ci-receipt.json to main and the source ZIP. Check Antigravity ownership and keep CONTENT-01C through F separate. Next review media generation provider availability for verified admins. Preserve the paid-call and live publishing guards.
 
 Preserve Antigravity worktrees, applied migrations, private media, real services and credentials. CI uses disposable fixtures only. Live providers, device review, deployment and full acceptance remain open.
 
-ADMIN-01W closed at [b3a4350, run #436](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50037609464). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
+ADMIN-01X closed at [ec7a31e, run #437](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50043761158). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
 
 ## EDITOR-01AQ completed
 
