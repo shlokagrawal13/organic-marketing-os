@@ -1,4 +1,8 @@
-import { paymentCsv, providerCsv } from "../packages/core/platform-report-csv";
+import {
+  dailyActivityCsv,
+  paymentCsv,
+  providerCsv,
+} from "../packages/core/platform-report-csv";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -264,4 +268,78 @@ test("ADMIN-01AC: provider CSV separates reported and estimated costs and reject
     providerCsv({ ...raw, groups: [{ ...text, provider: "=1+1" }] }, range),
   );
   assert.throws(() => providerCsv(raw, { ...range, start: range.end }));
+});
+
+test("ADMIN-01AD: export UTC activity with distinct totals, churn cohort and excluded undated jobs", () => {
+  const series = (fields: Record<string, number>) => ({
+    readOnly: true,
+    days: [range.start, range.end].map((day) => ({ day, ...fields })),
+  });
+  const users = { ...series({ users: 2 }), uniqueUsers: 3 };
+  assert.ok(
+    dailyActivityCsv(users, range, "user-activity").endsWith("range,,3\r\n"),
+  );
+  const published = {
+    ...series({ items: 1, revisions: 1, confirmations: 2 }),
+    totals: { items: 1, revisions: 2, confirmations: 4 },
+  };
+  assert.ok(
+    dailyActivityCsv(published, range, "published-activity").endsWith(
+      "range,,1,2,4\r\n",
+    ),
+  );
+  const churn = {
+    ...series({ scheduled: 1, withdrawn: 0, ended: 1 }),
+    activeAtStart: 10,
+    canceledAtEnd: 1,
+    unclassified: 3,
+  };
+  assert.ok(
+    dailyActivityCsv(churn, range, "cancellation-activity").endsWith(
+      "range,,2,0,2,10,1,3\r\n",
+    ),
+  );
+  const renders = {
+    ...series({ succeeded: 2, failed: 0, canceled: 1 }),
+    undatedAllTime: 4,
+  };
+  assert.ok(
+    dailyActivityCsv(renders, range, "render-activity").endsWith(
+      "range,,4,0,2,4\r\n",
+    ),
+  );
+  assert.ok(
+    dailyActivityCsv(
+      series({ consumed: 3, released: 4 }),
+      range,
+      "credit-activity",
+    ).endsWith("range,,6,8\r\n"),
+  );
+  assert.ok(
+    dailyActivityCsv(
+      series({ text: 1, media: 2, renders: 3 }),
+      range,
+      "failure-activity",
+    ).endsWith("range,,2,4,6\r\n"),
+  );
+  assert.ok(
+    dailyActivityCsv(
+      series({ users: 3, organizations: 2, content: 1 }),
+      range,
+      "activity",
+    ).endsWith("range,,6,4,2\r\n"),
+  );
+  assert.throws(() =>
+    dailyActivityCsv({ ...users, privateId: "secret" }, range, "user-activity"),
+  );
+  assert.throws(() =>
+    dailyActivityCsv(users, { ...range, start: range.end }, "user-activity"),
+  );
+  assert.throws(() =>
+    dailyActivityCsv(
+      series({ users: Number.MAX_SAFE_INTEGER, organizations: 0, content: 0 }),
+      range,
+      "activity",
+    ),
+  );
 });

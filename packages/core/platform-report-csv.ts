@@ -1,4 +1,13 @@
 import {
+  parseActivity,
+  parseCancellationActivity,
+  parseCreditActivity,
+  parseFailureActivity,
+  parsePublishedActivity,
+  parsePublishingActivity,
+  parseRenderActivity,
+  parseUserActivity,
+  activityRange,
   paymentRange,
   parsePaymentActivity,
   type ActivityRange,
@@ -70,4 +79,134 @@ export function providerCsv(raw: unknown, range: ActivityRange) {
       isMedia(r.provider) ? (r.costUsd ?? "") : "",
     ]),
   ]);
+}
+
+type DailyMetric =
+  | "activity"
+  | "credit-activity"
+  | "failure-activity"
+  | "render-activity"
+  | "published-activity"
+  | "publishing-activity"
+  | "user-activity"
+  | "cancellation-activity";
+
+// Distinct range counts must come from the server. Daily counts may overlap.
+export function dailyActivityCsv(
+  raw: unknown,
+  range: ActivityRange,
+  metric: DailyMetric,
+  unresolved = false,
+) {
+  activityRange.parse(range);
+  function report<T extends { day: string }>(
+    days: T[],
+    columns: Record<string, (day: T) => number>,
+    options: { distinct?: number[]; metadata?: Record<string, number> } = {},
+  ) {
+    const fields = Object.values(columns);
+    const metadata = options.metadata ?? {};
+    const counts = days.map((day) => fields.map((field) => field(day)));
+    const totals =
+      options.distinct ??
+      fields.map((_, index) =>
+        counts.reduce((sum, row) => sum + row[index], 0),
+      );
+    if (!totals.every(Number.isSafeInteger))
+      throw Error("Activity totals exceed safe precision.");
+    return csv([
+      ["scope", "day_utc", ...Object.keys(columns), ...Object.keys(metadata)],
+      ...days.map((day, i) => [
+        "day",
+        day.day,
+        ...counts[i],
+        ...Object.keys(metadata).map(() => ""),
+      ]),
+      ["range", "", ...totals, ...Object.values(metadata)],
+    ]);
+  }
+  switch (metric) {
+    case "activity":
+      return report(parseActivity(raw, range), {
+        new_users: (r) => r.users,
+        new_organizations: (r) => r.organizations,
+        new_content: (r) => r.content,
+      });
+    case "credit-activity":
+      return report(parseCreditActivity(raw, range), {
+        consumed: (r) => r.consumed,
+        released: (r) => r.released,
+      });
+    case "failure-activity":
+      return report(parseFailureActivity(raw, range), {
+        text_ai: (r) => r.text,
+        media: (r) => r.media,
+        render: (r) => r.renders,
+      });
+    case "user-activity": {
+      const { days, uniqueUsers } = parseUserActivity(raw, range);
+      return report(
+        days,
+        { distinct_audited_users: (r) => r.users },
+        { distinct: [uniqueUsers] },
+      );
+    }
+    case "published-activity": {
+      const { days, totals } = parsePublishedActivity(raw, range);
+      return report(
+        days,
+        {
+          distinct_items: (r) => r.items,
+          distinct_revisions: (r) => r.revisions,
+          confirmations: (r) => r.confirmations,
+        },
+        { distinct: [totals.items, totals.revisions, totals.confirmations] },
+      );
+    }
+    case "publishing-activity": {
+      const days = parsePublishingActivity(raw, range);
+      return unresolved
+        ? report(days, {
+            reserved: (r) => r.reserved,
+            submitting: (r) => r.submitting,
+            unknown: (r) => r.unknown,
+          })
+        : report(days, {
+            confirmed: (r) => r.confirmed,
+            rejected: (r) => r.rejected,
+            blocked: (r) => r.blocked,
+          });
+    }
+    case "render-activity": {
+      const { days, undatedAllTime } = parseRenderActivity(raw, range);
+      return report(
+        days,
+        {
+          succeeded: (r) => r.succeeded,
+          failed: (r) => r.failed,
+          canceled: (r) => r.canceled,
+        },
+        { metadata: { excluded_undated_all_time: undatedAllTime } },
+      );
+    }
+    case "cancellation-activity": {
+      const { days, activeAtStart, canceledAtEnd, unclassified } =
+        parseCancellationActivity(raw, range);
+      return report(
+        days,
+        {
+          scheduled: (r) => r.scheduled,
+          withdrawn: (r) => r.withdrawn,
+          ended: (r) => r.ended,
+        },
+        {
+          metadata: {
+            cohort_active_at_start: activeAtStart,
+            cohort_canceled_at_end: canceledAtEnd,
+            unclassified_changes: unclassified,
+          },
+        },
+      );
+    }
+  }
 }

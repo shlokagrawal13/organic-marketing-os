@@ -1,14 +1,14 @@
-## ADMIN-01AC - 2026-12-18
+## ADMIN-01AD - 2026-12-18
 
-Verified platform admins can export payment and provider activity as CSV. Each download requires a fresh authorized read matching the displayed aggregates. The report preserves currency, missing costs and separate text and media cost fields.
+Admin CSV exports now cover all daily activity views with explicit day and range rows. Published items, revisions and audited users use distinct range counts. Publishing outcomes and unresolved attempts export separately.
 
-Prisma generation, production API and web builds, 15 activity and provider tests, one HTTP scenario, 34 browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/PLATFORM_ADMIN.md and docs/qa/admin01ac-evidence.json.
+Prisma generation, production API and web builds, 16 activity and provider tests, one HTTP scenario, 34 browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/PLATFORM_ADMIN.md and docs/qa/admin01ad-evidence.json.
 
-Check admin01ac-final-ci-receipt.json against the published commit and ZIP. Review ready PRs separately and leave Growth implementation to Antigravity. Continue independent admin reporting or UX work.
+Pair admin01ad-final-ci-receipt.json with the published commit and ZIP. Check updated Antigravity PRs. PR #37 at a213080 needs evidence and inference corrections before integration. Keep Growth and Value worktrees separate.
 
 Preserve Antigravity worktrees, applied migrations, private media, real services and credentials. CI uses disposable fixtures only. Live providers, device review, deployment and full acceptance remain open.
 
-UX-01N closed at [e41bbba, run #474](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50172003867). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
+ADMIN-01AC closed at [efd450e, run #477](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50177105185). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
 
 ## EDITOR-01AP completed
 

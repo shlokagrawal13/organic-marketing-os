@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { api } from "./api-client";
 import {
+  dailyActivityCsv,
   paymentCsv,
   providerCsv,
 } from "../../../packages/core/platform-report-csv";
@@ -88,7 +89,6 @@ function chart(
   if (metric === "provider-activity")
     return {
       providers: parseProviders(raw, range),
-      csv: providerCsv(raw, range),
     };
   if (metric === "cancellation-activity") {
     const { days, ...cohort } = parseCancellationActivity(raw, range);
@@ -105,7 +105,6 @@ function chart(
   if (metric === "payment-activity") {
     const days = parsePaymentActivity(raw, { ...range, currency });
     return {
-      csv: paymentCsv(raw, range, currency),
       headers: ["Invoices", currency + " minor units"],
       undatedAllTime: null,
       exclusions: {
@@ -254,11 +253,28 @@ export function PlatformActivity({
   onDenied: () => void;
 }) {
   const [metric, setMetric] = useState<Metric>("activity");
-  const payments = metric === "payment-activity";
-  const [currency, setCurrency] = useState("USD");
-  const [code, setCode] = useState("USD");
   const [pending, showPending] = useState(false);
   const [range, apply] = useState(() => recentDays(7));
+  const [currency, setCurrency] = useState("USD");
+  const unresolvedView = metric === "publishing-activity" && pending;
+  const serialize = (raw: unknown, unresolved = unresolvedView) =>
+    metric === "provider-activity"
+      ? providerCsv(raw, range)
+      : metric === "payment-activity"
+        ? paymentCsv(raw, range, currency)
+        : dailyActivityCsv(raw, range, metric, unresolved);
+  const reportName =
+    metric === "provider-activity"
+      ? "providers"
+      : metric === "payment-activity"
+        ? "payments-" + currency
+        : unresolvedView
+          ? "publishing-unresolved"
+          : metric;
+  const payments = metric === "payment-activity";
+
+  const [code, setCode] = useState("USD");
+
   const [draft, setDraft] = useState(range);
   const [error, setError] = useState("");
   const path =
@@ -446,27 +462,38 @@ export function PlatformActivity({
       <PlatformRead
         key={version}
         path={path}
-        parse={(raw) => chart(raw, range, metric, currency)}
+        parse={(raw) => ({
+          ...chart(raw, range, metric, currency),
+          csv: serialize(raw, false),
+          pendingCsv:
+            metric === "publishing-activity" ? serialize(raw, true) : null,
+        })}
         onDenied={onDenied}
       >
         {(result) => {
+          const exportButton = (
+            <VerifiedExport
+              key={reportName}
+              path={path}
+              filename={
+                reportName + "-" + range.start + "-" + range.end + ".csv"
+              }
+              displayed={
+                unresolvedView && result.pendingCsv
+                  ? result.pendingCsv
+                  : result.csv
+              }
+              serialize={serialize}
+              onDenied={onDenied}
+            />
+          );
           if (result.providers)
             return (
               <>
                 <h3>
                   Provider activity from {range.start} to {range.end} (UTC)
                 </h3>
-                {result.providers.length > 0 && (
-                  <VerifiedExport
-                    path={path}
-                    filename={
-                      "providers-" + range.start + "-" + range.end + ".csv"
-                    }
-                    displayed={result.csv}
-                    serialize={(raw) => providerCsv(raw, range)}
-                    onDenied={onDenied}
-                  />
-                )}
+                {result.providers.length > 0 && exportButton}
                 {!result.providers.length && (
                   <p role="status">
                     No provider activity recorded for these dates.
@@ -563,23 +590,7 @@ export function PlatformActivity({
                   </p>
                 </div>
               )}
-              {result.exclusions && (
-                <VerifiedExport
-                  path={path}
-                  filename={
-                    "payments-" +
-                    currency +
-                    "-" +
-                    range.start +
-                    "-" +
-                    range.end +
-                    ".csv"
-                  }
-                  displayed={result.csv}
-                  serialize={(raw) => paymentCsv(raw, range, currency)}
-                  onDenied={onDenied}
-                />
-              )}
+              {exportButton}
               {result.exclusions && (
                 <p role="status">
                   Excluded paid invoices across these dates:{" "}

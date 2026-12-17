@@ -569,7 +569,19 @@ suite(
         "Blocked",
       ]);
       await expect(total).toHaveText(["1", "1", "1"]);
+      const outcomes = await activityCsv(
+        page,
+        "publishing-activity-2016-01-01-2016-01-03.csv",
+      );
+      expect(outcomes).toContain("scope,day_utc,confirmed,rejected,blocked");
+      expect(outcomes).toContain("range,,1,1,1");
       await page.getByLabel("Publishing status").selectOption("pending");
+      const attempts = await activityCsv(
+        page,
+        "publishing-unresolved-2016-01-01-2016-01-03.csv",
+      );
+      expect(attempts).toContain("scope,day_utc,reserved,submitting,unknown");
+      expect(attempts).toContain("day,2016-01-03,1,0,1");
       await expect(table.getByRole("columnheader")).toHaveText([
         "Date",
         "Reserved",
@@ -1665,6 +1677,9 @@ suite(
       });
       const total = table.getByRole("row", { name: /Total/ }).getByRole("cell");
       await expect(total).toHaveText(["2", "3", "5"]);
+      expect(
+        await activityCsv(page, "published-activity-2016-02-01-2016-02-03.csv"),
+      ).toContain("range,,2,3,5");
       await page.setViewportSize({ width: 320, height: 800 });
       await db.publicationAttempt.update({
         where: { id: seed.unknownId },
@@ -2249,6 +2264,9 @@ suite(
       name: /Audited users: 2007-01-01 to 2007-01-02/,
     });
     await expect(people.getByRole("cell")).toHaveText(["1", "1", "1"]);
+    expect(
+      await activityCsv(page, "user-activity-2007-01-01-2007-01-02.csv"),
+    ).toContain("range,,1");
     await page.setViewportSize({ width: 320, height: 800 });
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),

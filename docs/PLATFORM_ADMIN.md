@@ -265,3 +265,9 @@ Text AI counts attempts including retries. Media counts jobs in their current st
 Open Activity and choose Payments or Providers. Apply the dates and payment currency first. Export CSV reads the applied filters again through the verified platform endpoint. A changed report requires refresh. A denied read clears access. Navigating away, applying new filters or refreshing cancels a pending download. No report is generated from a failed or unverified read.
 
 Payment rows use UTC recording dates, paid invoice counts and minor units for one currency. Exclusion columns count incomplete invoices and other currencies separately. Provider rows count text attempts and media jobs separately. Text estimates and reported media costs have separate USD columns. A blank cost is unavailable or inapplicable. Zero is preserved. The exports contain no customer details, provider configuration or free text. They cannot establish settlement, refunds, net revenue or historical MRR.
+
+## ADMIN-01AD daily activity downloads
+
+Use Export CSV after applying a date range. The additional reports cover new records, audited users, credits, failed jobs, render outcomes, cancellations, publishing attempts and published content. Each file includes one day row per UTC date followed by a range row. Use the range row directly. Adding it to the daily counts would double count activity. The server supplies distinct counts of users, items and revisions for the full range.
+
+Publishing outcomes and unresolved attempts use separate files matching the selected view. Switching views cancels the previous export. Cancellation reports include the starting cohort, cancellations at the end and unclassified changes only on the range row. Undated render completions are marked separately as all-time exclusions. Payment and provider files keep their earlier formats. All downloads require a matching fresh authorized read.
