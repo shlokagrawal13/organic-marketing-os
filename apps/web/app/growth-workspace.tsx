@@ -820,7 +820,9 @@ export default function GrowthWorkspace({
             </div>
           )}
 
-          {loadingDetail && mode === "VIEW_OR_EDIT" ? (
+          {loadingDetail &&
+          mode === "VIEW_OR_EDIT" &&
+          selectedExperiment?.id !== selectedId ? (
             <p className={styles.mutedText} role="status">
               Loading experiment detail…
             </p>
