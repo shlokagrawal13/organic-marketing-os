@@ -480,7 +480,6 @@ export default function ContentCalendarPanel({
 
         const message = buildSuccessMessage(result);
         setPlanNotice(message);
-        setAnnouncement(message);
         setReloadNonce((n) => n + 1);
       } catch (err) {
         if (
