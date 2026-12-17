@@ -31,7 +31,9 @@ import {
 } from "lucide-react";
 import { api, download } from "./api-client";
 import AnalyticsPanel from "./analytics-panel";
-import ContentCalendarPanel from "./content-calendar-panel";
+import ContentCalendarPanel, {
+  type CalendarEditorTarget,
+} from "./content-calendar-panel";
 import { useDraftPersistence } from "./use-draft-persistence";
 import { RenderPanel } from "./media-workspace";
 import YoutubePolicyReview from "./youtube-policy-review";
@@ -500,10 +502,47 @@ export default function ContentWorkspace({
       ),
     );
   }
-  async function open(id: string) {
+  const planField = useRef<HTMLInputElement>(null);
+  const reviewField = useRef<HTMLInputElement>(null);
+  const focusTarget = useRef<"plan" | "review" | null>(null);
+  useEffect(() => {
+    const target = focusTarget.current;
+    focusTarget.current = null;
+    if (target === "plan") planField.current?.focus();
+    if (target === "review") reviewField.current?.focus();
+  }, [detail]);
+  async function open(id: string, target?: CalendarEditorTarget) {
     const generation = ++selectionGeneration.current;
-    const data = await api(base + `/content/${id}`);
-    if (generation !== selectionGeneration.current) return;
+    const data = await api(
+      base + `/content/${id}`,
+      "GET",
+      undefined,
+      target?.signal,
+    ).catch((error) => {
+      if (target?.signal.aborted || generation !== selectionGeneration.current)
+        return;
+      throw error;
+    });
+    if (generation !== selectionGeneration.current || target?.signal.aborted)
+      return;
+    if (target) {
+      const { item } = target;
+      if (
+        data.item?.id !== item.id ||
+        base !== "/workspaces/" + data.item.organizationId ||
+        data.item.revision !== item.revision ||
+        data.item.status !== item.status ||
+        !(item.status === "DRAFT"
+          ? editable
+          : item.status === "REVIEW" && approver)
+      ) {
+        throw new Error(
+          "This calendar entry changed. Refresh the calendar before continuing.",
+        );
+      }
+      focusTarget.current = item.status === "DRAFT" ? "plan" : "review";
+    }
+    setRejection("");
     setDetail(data);
     setDraft(pick(data.item));
     hydrateClaimResolutions(data);
@@ -849,6 +888,7 @@ export default function ContentWorkspace({
                       Planned date and time
                       <input
                         type="datetime-local"
+                        ref={planField}
                         value={inputTime(draft.plannedAt)}
                         onChange={(e) =>
                           edit(
@@ -1640,6 +1680,7 @@ export default function ContentWorkspace({
                     <label className="review-ack">
                       <input
                         type="checkbox"
+                        ref={reviewField}
                         checked={ack}
                         onChange={(e) => setAck(e.target.checked)}
                       />
@@ -1985,6 +2026,9 @@ export default function ContentWorkspace({
                   }))}
                   month={month}
                   onMonthChange={setMonth}
+                  onEditItem={(target) =>
+                    void run(() => open(target.item.id, target))
+                  }
                   onOpenItem={(id) => run(() => open(id))}
                 />
               )}

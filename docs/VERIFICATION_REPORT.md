@@ -1,14 +1,14 @@
-## INTEGRATION-01J - 2026-12-17
+## CONTENT-01G - 2026-12-17
 
-PR #34 adds daily, weekly, platform and campaign calendar views, format and readiness filters and separate historical evidence. Integration preserves explicit status filters, counts all matches while retaining one page of projections and verifies attempt ownership and revision.
+Calendar readiness rows open the draft planning field for writers or the unchecked review acknowledgement for approvers. The editor verifies workspace, item, revision and status. Switching calendar scope cancels pending shortcut reads. Opening a shortcut does not save, approve, schedule or publish.
 
-Prisma generation, production API and web builds, 14 calendar tests, one HTTP scenario, six browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/CONTENT_CALENDAR.md and docs/qa/integration01j-evidence.json.
+Prisma generation, production API and web builds, 14 calendar tests, one HTTP scenario, eight browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/CONTENT_CALENDAR.md and docs/qa/content01g-evidence.json.
 
-Check integration01j-final-ci-receipt.json against the exact published commit and ZIP. Fetch main and check Antigravity ownership before planning calendar actions through existing tenant and revision guards. Keep publication and schedule changes separate.
+Match content01g-final-ci-receipt.json to the published commit and source ZIP. Fetch main and check Antigravity ownership. Preserve the calendar date, view and filters when returning from the editor without carrying stale rows or another workspace's selection.
 
 Preserve Antigravity worktrees, applied migrations, private media, real services and credentials. CI uses disposable fixtures only. Live providers, device review, deployment and full acceptance remain open.
 
-ADMIN-01AA closed at [0d1d204, run #442](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50069642100). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
+INTEGRATION-01J closed at [c679f56, run #443](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50074740578). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
 
 ## EDITOR-01AP completed
 

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "taskId": "INTEGRATION-01J",
   "title": "Calendar views and filtered publication evidence",
-  "status": "awaiting_exact_ci",
+  "status": "completed_published_exact_ci_verified_package_receipt_paired",
   "recordedLocalDate": "2026-12-17",
   "baseCommit": "0d1d204f42e4626132db733bc646502f5ee963ff",
   "scope": "PR #34 adds daily, weekly, platform and campaign calendar views, format and readiness filters and separate historical evidence. Integration preserves explicit status filters, counts all matches while retaining one page of projections and verifies attempt ownership and revision.",
@@ -90,5 +90,20 @@
   ],
   "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-integration01j-source.zip",
   "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration01j-final-ci-receipt.json",
-  "nextAction": "Check integration01j-final-ci-receipt.json against the exact published commit and ZIP. Fetch main and check Antigravity ownership before planning calendar actions through existing tenant and revision guards. Keep publication and schedule changes separate."
+  "nextAction": "Closed by run #443 and paired receipt. Continue with CONTENT-01G.",
+  "finalCommit": "c679f568b228848f8673fea4506b72f869086327",
+  "finalCi": {
+    "runId": 50074740578,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50074740578",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "jobsPassed": 3,
+    "testsPassed": {
+      "unit": 594,
+      "http": 104,
+      "browser": 142,
+      "recovery": 5
+    }
+  },
+  "sourcePackageSha256": "aad99809424d31c847183256f0ff254bfeafa2e6c16f232f3b2dfca158cd2fac"
 }

@@ -51,6 +51,7 @@ import {
   utcDateKeyToMonthAnchor,
   type ContentCalendarApprovalFilter,
   type ContentCalendarFilters,
+  type ContentCalendarItem,
   type ContentCalendarFormat,
   type ContentCalendarPlatform,
   type ContentCalendarReadinessFilter,
@@ -72,7 +73,13 @@ export interface ContentCalendarCampaignOption {
   status?: string;
 }
 
+export interface CalendarEditorTarget {
+  item: Pick<ContentCalendarItem, "id" | "revision" | "status">;
+  signal: AbortSignal;
+}
+
 export interface ContentCalendarPanelProps {
+  onEditItem: (target: CalendarEditorTarget) => void;
   base: string;
   role: string;
   campaigns: ContentCalendarCampaignOption[];
@@ -102,6 +109,7 @@ export default function ContentCalendarPanel({
   role,
   campaigns,
   onOpenItem,
+  onEditItem,
   month: controlledMonth,
   onMonthChange,
 }: ContentCalendarPanelProps) {
@@ -225,6 +233,18 @@ export default function ContentCalendarPanel({
 
   const activeData =
     snapshot && snapshot.scopeKey === scopeKey ? snapshot.data : null;
+
+  const editorRequest = useRef<AbortController | null>(null);
+  useEffect(
+    () => () => editorRequest.current?.abort(),
+    [scopeKey, viewMode, activeData],
+  );
+  function openEditorTarget(item: ContentCalendarItem) {
+    editorRequest.current?.abort();
+    const request = new AbortController();
+    editorRequest.current = request;
+    onEditItem({ item, signal: request.signal });
+  }
 
   const cancelAllInFlight = useCallback(() => {
     fetchController.current?.abort();
@@ -1106,7 +1126,10 @@ export default function ContentCalendarPanel({
                         </div>
                       </td>
                       <td>
-                        <div className="calendar-row-action">
+                        <div
+                          className="calendar-row-action"
+                          style={{ flexWrap: "wrap", gap: "0.5rem" }}
+                        >
                           <button
                             type="button"
                             className="button"
@@ -1115,6 +1138,23 @@ export default function ContentCalendarPanel({
                           >
                             Open
                           </button>
+                          {((item.status === "DRAFT" &&
+                            ["OWNER", "ADMIN", "EDITOR", "CREATOR"].includes(
+                              role,
+                            )) ||
+                            (item.status === "REVIEW" &&
+                              ["OWNER", "ADMIN", "EDITOR"].includes(role))) && (
+                            <button
+                              type="button"
+                              className="button"
+                              onClick={() => openEditorTarget(item)}
+                            >
+                              {item.status === "DRAFT"
+                                ? "Plan date"
+                                : "Review revision"}
+                              <span className="sr-only"> {item.title}</span>
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>

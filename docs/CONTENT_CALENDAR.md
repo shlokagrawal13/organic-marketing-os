@@ -82,3 +82,9 @@ The scheduled total counts distinct matching items before pagination, using only
 Status and approval filters must both match. Choosing Draft with Approved returns zero items and zero totals. Readiness scans process 100 candidates at a time and retain one result page plus a set of seen IDs. Exact totals still require scanning the matching window.
 
 Attempts must match the workspace, content and intent revision before their status or completion time can be shown. A schedule without its own attempt cannot borrow evidence from a different intent. Claim review rows are scoped to the workspace. These views perform no publishing or scheduling writes.
+
+## Draft planning and review from the calendar
+
+In the readiness table, **Plan date** opens the local date and time field on a draft for owners, admins, editors and creators. **Review revision** opens the unchecked facts and rights acknowledgement on a review item for owners, admins and editors. **Open** remains available for general inspection.
+
+A shortcut reads the current item and checks its workspace, ID, revision and workflow state against the row. A changed entry requires a calendar refresh. Changing the view or filters cancels a pending shortcut. The existing editor handles saving, claim review, feedback and approval with the existing API permissions. The planned date does not schedule delivery. Opening a shortcut creates no publication intent.

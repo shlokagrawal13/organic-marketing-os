@@ -1453,3 +1453,158 @@ test("CONTENT-01F: cross-month/non-leap dates, duplicate schedules, stale view r
     "Alpha Multi Campaign",
   );
 });
+
+test("CONTENT-01G: plan a draft and review the saved revision without publishing", async ({
+  page,
+}) => {
+  test.setTimeout(120000);
+  await resetFixtureRateBudget();
+  const org = await db.organization.create({
+    data: { name: "Calendar action QA", timezone: "UTC" },
+  });
+  orgs.push(org.id);
+  const owner = await setupUserSession(page, org.id, "OWNER");
+  const now = new Date();
+  const day = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 15, 12);
+  const item = await db.contentItem.create({
+    data: {
+      ...draft,
+      organizationId: org.id,
+      createdBy: owner.id,
+      plannedAt: new Date(day),
+    },
+  });
+  const record = () =>
+    db.contentItem.findUniqueOrThrow({ where: { id: item.id } });
+  await openCalendarView(page);
+  const plan = page.getByRole("button", { name: "Plan date " + item.title });
+  const review = page.getByRole("button", {
+    name: "Review revision " + item.title,
+  });
+  await expect(plan).toBeVisible();
+  await db.contentItem.update({
+    where: { id: item.id },
+    data: { revision: { increment: 1 } },
+  });
+  await plan.click();
+  await expect(
+    page.getByRole("alert").filter({ hasText: "This calendar entry changed" }),
+  ).toBeVisible();
+  await expect(page.getByLabel("Planned date and time")).toHaveCount(0);
+  await openCalendarView(page);
+  await plan.click();
+  const field = page.getByLabel("Planned date and time");
+  await expect(field).toBeFocused();
+  expect((await record()).plannedAt?.getTime()).toBe(day);
+  const localValue = new Date(day).toISOString().slice(0, 8) + "16T14:30";
+  await field.fill(localValue);
+  const iso = await field.evaluate((el: HTMLInputElement) =>
+    new Date(el.value).toISOString(),
+  );
+  await page.getByRole("button", { name: "Save draft", exact: true }).click();
+  await expect
+    .poll(async () => (await record()).plannedAt?.toISOString())
+    .toBe(iso);
+  await page
+    .getByRole("button", { name: "Request review", exact: true })
+    .click();
+  await expect(
+    page.getByText("Content sent for review.", { exact: true }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Back to content" }).click();
+  await expect(plan).toHaveCount(0);
+  await review.click();
+  const ack = page.getByRole("checkbox", { name: /I reviewed the facts/ });
+  await expect(ack).toBeFocused();
+  await expect(ack).not.toBeChecked();
+  const approve = page.getByRole("button", { name: "Approve this revision" });
+  await expect(approve).toBeDisabled();
+  expect((await record()).status).toBe("REVIEW");
+  await ack.check();
+  await approve.click();
+  await expect.poll(async () => (await record()).status).toBe("APPROVED");
+  expect(
+    await db.publicationIntent.count({ where: { organizationId: org.id } }),
+  ).toBe(0);
+});
+
+test("CONTENT-01G: role-specific calendar actions and rejected mismatched reads", async ({
+  page,
+}) => {
+  await resetFixtureRateBudget();
+  const org = await db.organization.create({
+    data: { name: "Calendar roles QA", timezone: "UTC" },
+  });
+  orgs.push(org.id);
+  const creator = await setupUserSession(page, org.id, "CREATOR");
+  const plannedAt = new Date();
+  const data = {
+    ...draft,
+    organizationId: org.id,
+    createdBy: creator.id,
+    plannedAt,
+  };
+  const item = await db.contentItem.create({ data });
+  await db.contentItem.create({
+    data: { ...data, title: "Review item", status: "REVIEW" },
+  });
+  await openCalendarView(page);
+  const plan = page.getByRole("button", { name: /Plan date/ });
+  await expect(plan).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /Review revision/ }),
+  ).toHaveCount(0);
+  const path = "**/content/" + item.id;
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(
+    path,
+    async (route) => {
+      await gate;
+      await route.continue().catch(() => {});
+    },
+    { times: 1 },
+  );
+  const started = page.waitForRequest(path);
+  const cancelled = page.waitForEvent("requestfailed", (req) =>
+    req.url().endsWith("/content/" + item.id),
+  );
+  try {
+    await plan.click();
+    await started;
+    await page.getByRole("button", { name: "Next month" }).click();
+  } finally {
+    release();
+  }
+  await cancelled;
+  await expect(page.getByLabel("Planned date and time")).toHaveCount(0);
+  await page.getByRole("button", { name: "Today" }).click();
+  await expect(plan).toBeVisible();
+  await page.route(
+    "**/content/" + item.id,
+    async (route) => {
+      const response = await route.fetch();
+      const body = await response.json();
+      body.item.organizationId = randomUUID();
+      await route.fulfill({ response, json: body });
+    },
+    { times: 1 },
+  );
+  await plan.click();
+  await expect(
+    page.getByText(
+      "This calendar entry changed. Refresh the calendar before continuing.",
+    ),
+  ).toBeVisible();
+  await expect(page.getByLabel("Planned date and time")).toHaveCount(0);
+  await setupUserSession(page, org.id, "CLIENT");
+  await openCalendarView(page);
+  await expect(
+    page.getByRole("button", { name: "Open Review item", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /Plan date|Review revision/ }),
+  ).toHaveCount(0);
+});

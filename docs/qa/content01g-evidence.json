@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 1,
+  "taskId": "CONTENT-01G",
+  "title": "Calendar shortcuts for draft planning and approval review",
+  "status": "awaiting_exact_ci",
+  "recordedLocalDate": "2026-12-17",
+  "baseCommit": "c679f568b228848f8673fea4506b72f869086327",
+  "scope": "Calendar readiness rows open the draft planning field for writers or the unchecked review acknowledgement for approvers. The editor verifies workspace, item, revision and status. Switching calendar scope cancels pending shortcut reads. Opening a shortcut does not save, approve, schedule or publish.",
+  "acceptanceChecks": [
+    "Verify date changes persist and require explicit review and approval without creating publication intents.",
+    "Reject mismatched workspace and stale revisions and cancel outstanding reads after month navigation.",
+    "Check creator and client permissions and keyboard focus."
+  ],
+  "local": {
+    "unitAndPglitePassed": 14,
+    "httpPassed": 1,
+    "browserPassed": 8,
+    "fixtureMigrations": 27,
+    "build": "Prisma generation, API and Next.js production builds passed",
+    "populatedUpgrade": "All 27 migrations and fresh PGlite restore passed.",
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0,
+    "formatting": "Prettier on three changed TypeScript files and git diff check.",
+    "commands": [
+      "npm run db:generate",
+      "npm run build:api",
+      "npm run build:web",
+      "node --import tsx --test --test-concurrency=1 tests/content-calendar.test.ts tests/content-calendar-ui.test.ts",
+      "node scripts/verify-local.mjs --production-web --redis-port=6392 --smtp-port=1026 --skip-recovery --http-spec=content-calendar.test.ts --ui-spec=content-calendar.spec.ts (TEST_REDIS_BINARY via isolated Redis 7.4.12 launcher)",
+      "npm run verify:upgrade",
+      "npm audit --omit=dev --audit-level=moderate",
+      "npm audit --audit-level=moderate"
+    ],
+    "fixture": "Windows with disposable PGlite, Redis 6391, SMTP 1026, S3Proxy and Chrome. No live service was used.",
+    "visualReview": "Chrome date field and acknowledgement focus, existing contrast, mobile and forced colors coverage.",
+    "limits": "Full native and Compose verification require Linux CI. Physical device review remains open."
+  },
+  "previousContinuity": {
+    "taskId": "INTEGRATION-01J",
+    "evidence": "docs/qa/integration01j-evidence.json",
+    "commit": "c679f568b228848f8673fea4506b72f869086327",
+    "runId": 50074740578,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50074740578",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "sourcePackageSha256": "aad99809424d31c847183256f0ff254bfeafa2e6c16f232f3b2dfca158cd2fac",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration01j-final-ci-receipt.json"
+  },
+  "openGates": [
+    "Calendar context restoration and broader planning",
+    "Large workspace scan performance, physical devices and assistive technology",
+    "Live providers, production recovery, deployment and full master acceptance"
+  ],
+  "changedPaths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/web/app/content-calendar-panel.tsx",
+    "apps/web/app/content-workspace.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/CONTENT_CALENDAR.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/content01g-evidence.json",
+    "docs/qa/integration01j-evidence.json",
+    "docs/qa/verification-summary.json",
+    "tests/ui/content-calendar.spec.ts"
+  ],
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-content01g-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/content01g-final-ci-receipt.json",
+  "nextAction": "Match content01g-final-ci-receipt.json to the published commit and source ZIP. Fetch main and check Antigravity ownership. Preserve the calendar date, view and filters when returning from the editor without carrying stale rows or another workspace's selection."
+}
