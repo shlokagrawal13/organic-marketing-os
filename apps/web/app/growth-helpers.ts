@@ -20,10 +20,18 @@ import {
   type GrowthComparisonConclusionStatus,
   type GrowthComparisonVariantSummary,
   type GrowthComparisonReport,
+  type GrowthRecommendationStatus,
+  type GrowthRecommendationTarget,
+  ALLOWED_RECOMMENDATION_TRANSITIONS,
+  GROWTH_RECOMMENDATION_SEPARATION_NOTICE,
+  GROWTH_RECOMMENDATION_TARGETS,
+  GROWTH_RECOMMENDATION_TARGET_LABELS,
+  targetRequiresBrandApproval,
 } from "../../../packages/core/growth";
 
 export {
   ALLOWED_EXPERIMENT_TRANSITIONS,
+  ALLOWED_RECOMMENDATION_TRANSITIONS,
   DEFAULT_GROWTH_TAKE,
   DEFAULT_MINIMUM_SAMPLE_PER_VARIANT,
   EXTERNAL_GROWTH_METRICS_UNAVAILABLE_NOTICE,
@@ -32,6 +40,10 @@ export {
   GROWTH_EXPERIMENT_TYPES,
   GROWTH_EXPERIMENT_TYPE_METADATA,
   GROWTH_METRIC_KINDS,
+  GROWTH_RECOMMENDATION_SEPARATION_NOTICE,
+  GROWTH_RECOMMENDATION_TARGETS,
+  GROWTH_RECOMMENDATION_TARGET_LABELS,
+  targetRequiresBrandApproval,
 };
 
 export type {
@@ -42,6 +54,8 @@ export type {
   GrowthComparisonConclusionStatus,
   GrowthComparisonVariantSummary,
   GrowthComparisonReport,
+  GrowthRecommendationStatus,
+  GrowthRecommendationTarget,
 };
 
 export type GrowthVariantView = {
@@ -612,21 +626,23 @@ export function formatObservationProvenanceLabel(
 }
 
 export function formatObservationValue(
-  obs: Pick<
-    GrowthObservationView,
-    "numerator" | "denominator" | "value" | "sampleSize"
-  >,
+  obs: {
+    numerator?: number | null;
+    denominator?: number | null;
+    value: number;
+    sampleSize: number;
+  },
   metricKind: GrowthMetricKind,
 ): string {
   if (
     metricKind === "RATIO" ||
-    (obs.numerator !== null && obs.denominator !== null)
+    (obs.numerator != null && obs.denominator != null)
   ) {
     const pct = `${(obs.value * 100).toFixed(2)}%`;
-    if (obs.numerator !== null && obs.denominator !== null) {
+    if (obs.numerator != null && obs.denominator != null) {
       return `${pct} (${obs.numerator}/${obs.denominator})`;
     }
-    return pct;
+    return `${pct} (n=${obs.sampleSize})`;
   }
   return `${Number(obs.value).toFixed(2)} (n=${obs.sampleSize})`;
 }
@@ -819,4 +835,137 @@ export function computeChartBarPercent(
     100,
     Math.max(4, Math.round((value / maxPositiveValue) * 100)),
   );
+}
+
+export type GrowthRecommendationLinkedObs = {
+  id: string;
+  metricKey: string;
+  provenance: GrowthObservationProvenance;
+  verified: boolean;
+  value: number;
+  sampleSize: number;
+  sourceLabel: string;
+  variantLabel: string;
+};
+
+export type GrowthRecommendationView = {
+  id: string;
+  organizationId: string;
+  experimentId: string;
+  revision: number;
+  title: string;
+  summary: string;
+  target: GrowthRecommendationTarget;
+  status: GrowthRecommendationStatus;
+  proposedRule: string;
+  evidenceSummary: string;
+  linkedObservationIds: string[];
+  linkedObservations: GrowthRecommendationLinkedObs[];
+  requiresBrandApproval: boolean;
+  brandChangeApproved: boolean;
+  appliedToBrandBrain: false;
+  appliedToPromptsOrPublishing: false;
+  overrideValue: string | null;
+  decisionNote: string | null;
+  decidedBy: string | null;
+  decidedAt: string | null;
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type GrowthRecommendationListResponse = {
+  items: GrowthRecommendationView[];
+  hasMore: boolean;
+  nextCursor: string | null;
+  separationNotice: string;
+};
+
+export type GrowthRecommendationDraft = {
+  title: string;
+  target: GrowthRecommendationTarget;
+  summary: string;
+  proposedRule: string;
+  evidenceSummary: string;
+  linkedObservationIds: string[];
+  requiresBrandApproval: boolean;
+};
+
+export function createInitialRecommendationDraft(): GrowthRecommendationDraft {
+  return {
+    title: "",
+    target: "HOOK_PLAYBOOK",
+    summary: "",
+    proposedRule: "",
+    evidenceSummary: "",
+    linkedObservationIds: [],
+    requiresBrandApproval: false,
+  };
+}
+
+export function validateRecommendationDraft(
+  draft: GrowthRecommendationDraft,
+): string | null {
+  if (!draft.title.trim()) return "Enter a recommendation title.";
+  if (!draft.summary.trim()) return "Enter a recommendation summary.";
+  if (!draft.proposedRule.trim()) {
+    return "Specify the proposed learning rule (stored separately from Brand Brain).";
+  }
+  if (!draft.evidenceSummary.trim()) {
+    return "Summarize how the linked observations support this proposal.";
+  }
+  if (draft.linkedObservationIds.length === 0) {
+    return "Link at least one recorded observation as evidence.";
+  }
+  if (findForbiddenGrowthFields(draft).length > 0) {
+    return "Remove tokens, passwords, or URL credentials from recommendation text.";
+  }
+  return null;
+}
+
+export function formatRecommendationStatusLabel(
+  status: GrowthRecommendationStatus,
+): string {
+  switch (status) {
+    case "PROPOSED":
+      return "Proposed";
+    case "UNDER_REVIEW":
+      return "Under review";
+    case "ACCEPTED":
+      return "Accepted (separate learning)";
+    case "REJECTED":
+      return "Rejected";
+    case "OVERRIDDEN":
+      return "Manual override";
+    case "SUPERSEDED":
+      return "Superseded";
+  }
+}
+
+export function getRecommendationReviewActions(
+  status: GrowthRecommendationStatus,
+  canApprove: boolean,
+): Array<{
+  decision:
+    "UNDER_REVIEW" | "ACCEPTED" | "REJECTED" | "OVERRIDDEN" | "SUPERSEDED";
+  label: string;
+}> {
+  if (!canApprove) return [];
+  const allowed = ALLOWED_RECOMMENDATION_TRANSITIONS[status] ?? [];
+  return allowed.map((decision) => {
+    switch (decision) {
+      case "UNDER_REVIEW":
+        return { decision: "UNDER_REVIEW", label: "Mark under review" };
+      case "ACCEPTED":
+        return { decision: "ACCEPTED", label: "Accept learning" };
+      case "REJECTED":
+        return { decision: "REJECTED", label: "Reject" };
+      case "OVERRIDDEN":
+        return { decision: "OVERRIDDEN", label: "Manual override" };
+      case "SUPERSEDED":
+        return { decision: "SUPERSEDED", label: "Supersede" };
+      default:
+        return { decision: "UNDER_REVIEW", label: decision };
+    }
+  });
 }

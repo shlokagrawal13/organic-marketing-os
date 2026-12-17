@@ -13,6 +13,7 @@ import { api } from "./api-client";
 import styles from "./growth-workspace.module.css";
 import GrowthObservationsPanel from "./growth-observations";
 import GrowthComparisonPanel from "./growth-comparison";
+import GrowthRecommendationsPanel from "./growth-recommendations";
 import {
   DEFAULT_GROWTH_TAKE,
   EXTERNAL_GROWTH_METRICS_UNAVAILABLE_NOTICE,
@@ -81,7 +82,7 @@ export default function GrowthWorkspace({
   );
   const [mode, setMode] = useState<"VIEW_OR_EDIT" | "CREATE">("VIEW_OR_EDIT");
   const [detailTab, setDetailTab] = useState<
-    "SETUP" | "OBSERVATIONS" | "COMPARISON"
+    "SETUP" | "OBSERVATIONS" | "COMPARISON" | "RECOMMENDATIONS"
   >("SETUP");
   const [selectedExperiment, setSelectedExperiment] =
     useState<GrowthExperimentView | null>(null);
@@ -856,6 +857,19 @@ export default function GrowthWorkspace({
                   >
                     Comparison dashboard
                   </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={detailTab === "RECOMMENDATIONS"}
+                    className={`${styles.tabButton} ${
+                      detailTab === "RECOMMENDATIONS"
+                        ? styles.tabButtonActive
+                        : ""
+                    }`}
+                    onClick={() => setDetailTab("RECOMMENDATIONS")}
+                  >
+                    Recommendations ({selectedExperiment.recommendationCount})
+                  </button>
                 </div>
               )}
 
@@ -877,6 +891,18 @@ export default function GrowthWorkspace({
                 <GrowthComparisonPanel
                   base={base}
                   experiment={selectedExperiment}
+                />
+              ) : mode === "VIEW_OR_EDIT" &&
+                selectedExperiment &&
+                detailTab === "RECOMMENDATIONS" ? (
+                <GrowthRecommendationsPanel
+                  base={base}
+                  role={role}
+                  experiment={selectedExperiment}
+                  onRecommendationChanged={async () => {
+                    await loadExperiments();
+                    await loadExperimentDetail(selectedExperiment.id);
+                  }}
                 />
               ) : (
                 <>

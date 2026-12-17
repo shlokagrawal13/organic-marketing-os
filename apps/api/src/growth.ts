@@ -19,6 +19,8 @@ import {
   GrowthExperimentStatus,
   GrowthExperimentType,
   GrowthObservationProvenance,
+  GrowthRecommendationStatus,
+  GrowthRecommendationTarget,
   Prisma,
   Role,
 } from "@prisma/client";
@@ -36,6 +38,7 @@ import {
   GROWTH_EXPERIMENT_TYPE_METADATA,
   GROWTH_OBSERVATION_ROLES,
   GROWTH_READ_ROLES,
+  GROWTH_RECOMMENDATION_SEPARATION_NOTICE,
   GROWTH_WRITER_ROLES,
   canTransitionExperimentStatus,
   computeGrowthComparison,
@@ -44,10 +47,14 @@ import {
   growthComparisonQuerySchema,
   growthListQuerySchema,
   growthObservationsListQuerySchema,
+  growthRecommendationReviewSchema,
+  growthRecommendationsListQuerySchema,
   parseGrowthExperimentInput,
   parseGrowthExperimentUpdate,
   parseGrowthLifecycleTransition,
   parseGrowthObservationInput,
+  parseGrowthRecommendationInput,
+  parseGrowthRecommendationReview,
   type ParsedInternalSourceRef,
 } from "../../../packages/core/growth";
 
@@ -1130,6 +1137,360 @@ export class GrowthService {
       "comparison",
     );
   }
+
+  private async serializeRecommendations(
+    organizationId: string,
+    experimentId: string,
+    rows: Array<{
+      id: string;
+      organizationId: string;
+      experimentId: string;
+      revision: number;
+      title: string;
+      summary: string;
+      target: GrowthRecommendationTarget;
+      status: GrowthRecommendationStatus;
+      proposedRule: string;
+      evidenceSummary: string;
+      linkedObservationIds: Prisma.JsonValue;
+      requiresBrandApproval: boolean;
+      brandChangeApproved: boolean;
+      overrideValue: string | null;
+      decisionNote: string | null;
+      decidedBy: string | null;
+      decidedAt: Date | null;
+      createdBy: string;
+      createdAt: Date;
+      updatedAt: Date;
+    }>,
+  ) {
+    const obsIdSet = new Set<string>();
+    for (const row of rows) {
+      if (Array.isArray(row.linkedObservationIds)) {
+        for (const id of row.linkedObservationIds) {
+          if (typeof id === "string") obsIdSet.add(id);
+        }
+      }
+    }
+    const obsMap = new Map<
+      string,
+      {
+        id: string;
+        metricKey: string;
+        provenance: GrowthObservationProvenance;
+        verified: boolean;
+        value: number;
+        sampleSize: number;
+        sourceLabel: string;
+        variantLabel: string;
+      }
+    >();
+    if (obsIdSet.size > 0) {
+      const obsRows = await this.db.growthObservation.findMany({
+        where: {
+          organizationId,
+          experimentId,
+          id: { in: Array.from(obsIdSet) },
+        },
+        include: { variant: { select: { label: true } } },
+      });
+      for (const obs of obsRows) {
+        obsMap.set(obs.id, {
+          id: obs.id,
+          metricKey: obs.metricKey,
+          provenance: obs.provenance,
+          verified: obs.verified,
+          value: obs.value,
+          sampleSize: obs.sampleSize,
+          sourceLabel: obs.sourceLabel,
+          variantLabel: obs.variant.label,
+        });
+      }
+    }
+
+    return rows.map((row) => {
+      const linkedIds = Array.isArray(row.linkedObservationIds)
+        ? row.linkedObservationIds.filter(
+            (id): id is string => typeof id === "string",
+          )
+        : [];
+      return {
+        id: row.id,
+        organizationId: row.organizationId,
+        experimentId: row.experimentId,
+        revision: row.revision,
+        title: row.title,
+        summary: row.summary,
+        target: row.target,
+        status: row.status,
+        proposedRule: row.proposedRule,
+        evidenceSummary: row.evidenceSummary,
+        linkedObservationIds: linkedIds,
+        linkedObservations: linkedIds
+          .map((id) => obsMap.get(id))
+          .filter((o): o is NonNullable<typeof o> => Boolean(o)),
+        requiresBrandApproval: row.requiresBrandApproval,
+        brandChangeApproved: row.brandChangeApproved,
+        appliedToBrandBrain: false as const,
+        appliedToPromptsOrPublishing: false as const,
+        overrideValue: row.overrideValue,
+        decisionNote: row.decisionNote,
+        decidedBy: row.decidedBy,
+        decidedAt: row.decidedAt?.toISOString() ?? null,
+        createdBy: row.createdBy,
+        createdAt: row.createdAt.toISOString(),
+        updatedAt: row.updatedAt.toISOString(),
+      };
+    });
+  }
+
+  async listRecommendations(
+    organizationId: string,
+    rawExperimentId: string,
+    rawQuery: unknown,
+  ) {
+    const experimentId = parse(idSchema, rawExperimentId);
+    const query = parse(growthRecommendationsListQuerySchema, rawQuery ?? {});
+
+    const experiment = await this.db.growthExperiment.findFirst({
+      where: { id: experimentId, organizationId },
+      select: { id: true },
+    });
+    if (!experiment) {
+      throw new NotFoundException("Growth experiment not found.");
+    }
+
+    if (query.cursor) {
+      const cursorRow = await this.db.growthRecommendation.findFirst({
+        where: { id: query.cursor, organizationId, experimentId },
+        select: { id: true },
+      });
+      if (!cursorRow) {
+        throw new NotFoundException("Recommendation cursor was not found.");
+      }
+    }
+
+    const where: Prisma.GrowthRecommendationWhereInput = {
+      organizationId,
+      experimentId,
+      ...(query.status
+        ? { status: query.status as GrowthRecommendationStatus }
+        : {}),
+      ...(query.target
+        ? { target: query.target as GrowthRecommendationTarget }
+        : {}),
+    };
+
+    const rows = await this.db.growthRecommendation.findMany({
+      where,
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      take: query.take + 1,
+      ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
+    });
+
+    const hasMore = rows.length > query.take;
+    const pageRows = hasMore ? rows.slice(0, query.take) : rows;
+    const nextCursor = hasMore
+      ? (pageRows[pageRows.length - 1]?.id ?? null)
+      : null;
+
+    const items = await this.serializeRecommendations(
+      organizationId,
+      experimentId,
+      pageRows,
+    );
+
+    return this.assertSafeOutput(
+      {
+        items,
+        hasMore,
+        nextCursor,
+        separationNotice: GROWTH_RECOMMENDATION_SEPARATION_NOTICE,
+      },
+      "recommendations-list",
+    );
+  }
+
+  async proposeRecommendation(
+    req: AuthedRequest,
+    rawExperimentId: string,
+    rawBody: unknown,
+  ) {
+    const experimentId = parse(idSchema, rawExperimentId);
+    let input;
+    try {
+      input = parseGrowthRecommendationInput(rawBody);
+    } catch (error) {
+      if ((error as any)?.name === "ZodError") throw error;
+      throw new BadRequestException((error as Error).message);
+    }
+
+    const created = await this.db.$transaction(async (tx) => {
+      await this.lockMember(tx, req, GROWTH_OBSERVATION_ROLES);
+      await tx.$queryRaw`SELECT id FROM "GrowthExperiment" WHERE id=${experimentId} AND "organizationId"=${req.organizationId} FOR UPDATE`;
+
+      const experiment = await tx.growthExperiment.findFirst({
+        where: { id: experimentId, organizationId: req.organizationId },
+        select: { id: true, status: true },
+      });
+      if (!experiment) {
+        throw new NotFoundException("Growth experiment not found.");
+      }
+      if (experiment.status === "DRAFT" || experiment.status === "CANCELED") {
+        throw new BadRequestException(
+          `Cannot propose evidence-linked recommendations while experiment is ${experiment.status}.`,
+        );
+      }
+
+      const linkedCount = await tx.growthObservation.count({
+        where: {
+          organizationId: req.organizationId,
+          experimentId,
+          id: { in: input.linkedObservationIds },
+        },
+      });
+      if (linkedCount !== input.linkedObservationIds.length) {
+        throw new NotFoundException(
+          "One or more linked observations were not found in this experiment.",
+        );
+      }
+
+      const rec = await tx.growthRecommendation.create({
+        data: {
+          organizationId: req.organizationId,
+          experimentId,
+          revision: 1,
+          title: input.title,
+          summary: input.summary,
+          target: input.target,
+          status: "PROPOSED",
+          proposedRule: input.proposedRule,
+          evidenceSummary: input.evidenceSummary,
+          linkedObservationIds: input.linkedObservationIds,
+          requiresBrandApproval: input.requiresBrandApproval,
+          brandChangeApproved: false,
+          createdBy: req.userId,
+        },
+      });
+
+      await tx.auditLog.create({
+        data: {
+          organizationId: req.organizationId,
+          actorId: req.userId,
+          entityId: experimentId,
+          action: "growth.recommendation.proposed",
+          detail: {
+            recommendationId: rec.id,
+            target: rec.target,
+            requiresBrandApproval: rec.requiresBrandApproval,
+            linkedObservationCount: input.linkedObservationIds.length,
+            revision: 1,
+          },
+        },
+      });
+
+      return rec;
+    });
+
+    const [serialized] = await this.serializeRecommendations(
+      req.organizationId,
+      experimentId,
+      [created],
+    );
+    return this.assertSafeOutput(serialized, "recommendation-create");
+  }
+
+  async reviewRecommendation(
+    req: AuthedRequest,
+    rawExperimentId: string,
+    rawRecId: string,
+    rawBody: unknown,
+  ) {
+    const experimentId = parse(idSchema, rawExperimentId);
+    const recId = parse(idSchema, rawRecId);
+
+    const updated = await this.db.$transaction(async (tx) => {
+      await this.lockMember(tx, req, GROWTH_APPROVER_ROLES);
+      await tx.$queryRaw`SELECT id FROM "GrowthRecommendation" WHERE id=${recId} AND "experimentId"=${experimentId} AND "organizationId"=${req.organizationId} FOR UPDATE`;
+
+      const current = await tx.growthRecommendation.findFirst({
+        where: {
+          id: recId,
+          experimentId,
+          organizationId: req.organizationId,
+        },
+      });
+      if (!current) {
+        throw new NotFoundException("Growth recommendation not found.");
+      }
+
+      const preParsed = parse(growthRecommendationReviewSchema, rawBody);
+      if (current.revision !== preParsed.expectedRevision) {
+        throw new ConflictException(
+          "Recommendation changed. Reload its current revision before submitting a review decision.",
+        );
+      }
+
+      let input;
+      try {
+        input = parseGrowthRecommendationReview(rawBody, {
+          status: current.status,
+          requiresBrandApproval: current.requiresBrandApproval,
+        });
+      } catch (error) {
+        if ((error as any)?.name === "ZodError") throw error;
+        throw new BadRequestException((error as Error).message);
+      }
+
+      const nextBrandChangeApproved =
+        current.requiresBrandApproval &&
+        (input.decision === "ACCEPTED" || input.decision === "OVERRIDDEN")
+          ? input.confirmBrandChange
+          : input.decision === "REJECTED" || input.decision === "SUPERSEDED"
+            ? false
+            : current.brandChangeApproved;
+
+      // Never automatically mutate BrandBrain, BrandVersion, AIJob, ContentItem, or Publication tables.
+      const next = await tx.growthRecommendation.update({
+        where: { id: recId },
+        data: {
+          revision: { increment: 1 },
+          status: input.decision,
+          decisionNote: input.decisionNote,
+          overrideValue: input.overrideValue,
+          brandChangeApproved: nextBrandChangeApproved,
+          decidedBy: req.userId,
+          decidedAt: new Date(),
+        },
+      });
+
+      await tx.auditLog.create({
+        data: {
+          organizationId: req.organizationId,
+          actorId: req.userId,
+          entityId: experimentId,
+          action: "growth.recommendation.reviewed",
+          detail: {
+            recommendationId: recId,
+            fromStatus: current.status,
+            toStatus: next.status,
+            revision: next.revision,
+            requiresBrandApproval: next.requiresBrandApproval,
+            brandChangeApproved: next.brandChangeApproved,
+          },
+        },
+      });
+
+      return next;
+    });
+
+    const [serialized] = await this.serializeRecommendations(
+      req.organizationId,
+      experimentId,
+      [updated],
+    );
+    return this.assertSafeOutput(serialized, "recommendation-review");
+  }
 }
 
 @Controller("workspaces/:organizationId/growth")
@@ -1208,6 +1569,36 @@ export class GrowthController {
     @Query() query: Record<string, unknown>,
   ) {
     return this.service.getComparison(req.organizationId, id, query);
+  }
+
+  @Get("experiments/:id/recommendations")
+  listRecommendations(
+    @Req() req: AuthedRequest,
+    @Param("id") id: string,
+    @Query() query: Record<string, unknown>,
+  ) {
+    return this.service.listRecommendations(req.organizationId, id, query);
+  }
+
+  @Post("experiments/:id/recommendations")
+  @Roles(...GROWTH_OBSERVATION_ROLES)
+  proposeRecommendation(
+    @Req() req: AuthedRequest,
+    @Param("id") id: string,
+    @Body() body: unknown,
+  ) {
+    return this.service.proposeRecommendation(req, id, body);
+  }
+
+  @Post("experiments/:id/recommendations/:recId/review")
+  @Roles(...GROWTH_APPROVER_ROLES)
+  reviewRecommendation(
+    @Req() req: AuthedRequest,
+    @Param("id") id: string,
+    @Param("recId") recId: string,
+    @Body() body: unknown,
+  ) {
+    return this.service.reviewRecommendation(req, id, recId, body);
   }
 }
 

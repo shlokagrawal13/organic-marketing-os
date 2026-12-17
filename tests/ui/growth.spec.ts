@@ -147,6 +147,71 @@ test("GROWTH-01B: creates Duration 30s vs 45s and Format experiments, transition
     page.getByRole("img", { name: /30s Cut \(Control\): 37\.50% \(n=120\)/ }),
   ).toBeVisible();
 
+  // GROWTH-01E: propose recommendation requiring explicit Brand approval and approve separately
+  await page.getByRole("tab", { name: /Recommendations/ }).click();
+  await expect(
+    page.getByText(/stored separately from active Brand Brain rules/i),
+  ).toBeVisible();
+  await page
+    .getByLabel("Recommendation title")
+    .fill("30s opening pacing Brand update");
+  await page.getByLabel("Governance target").selectOption("BRAND_BRAIN_CHANGE");
+  await page
+    .getByLabel("Recommendation summary")
+    .fill("Observed 37.5% hold baseline; test formalizing short intro rule.");
+  await page
+    .getByLabel(/Proposed learning \/ rule/)
+    .fill("Test 30-second intro cap in separate learning backlog.");
+  await page
+    .getByLabel("Evidence rationale")
+    .fill("Linked Playwright synthetic 45/120 manual observation.");
+  await page
+    .getByRole("checkbox", {
+      name: /30s Cut \(Control\).*Playwright synthetic check/,
+    })
+    .check();
+  await page
+    .getByRole("button", { name: "Propose recommendation", exact: true })
+    .click();
+
+  await expect(
+    page
+      .getByRole("status")
+      .filter({ hasText: /kept separate from active Brand Brain rules/ }),
+  ).toBeVisible();
+
+  // Explicitly require confirmation checkbox before Accept succeeds
+  await page
+    .getByLabel("Review decision rationale")
+    .fill("Approved after evidence inspection.");
+  await page
+    .getByRole("button", { name: "Accept learning", exact: true })
+    .click();
+  await expect(
+    page
+      .getByRole("alert")
+      .filter({ hasText: /explicit brand-change approval/i }),
+  ).toBeVisible();
+
+  await page
+    .getByRole("checkbox", {
+      name: /Explicitly approve this significant brand change proposal/,
+    })
+    .check();
+  await page
+    .getByRole("button", { name: "Accept learning", exact: true })
+    .click();
+  await expect(
+    page
+      .getByRole("status")
+      .filter({ hasText: /Brand Brain and AI prompts remain unchanged/ }),
+  ).toBeVisible();
+  await expect(
+    page.getByText(
+      "Brand change explicitly approved (separate from Brand Brain)",
+    ),
+  ).toBeVisible();
+
   // Mobile 320px viewport reflow check
   await page.setViewportSize({ width: 320, height: 720 });
   const noHorizontalOverflow = await page.evaluate(

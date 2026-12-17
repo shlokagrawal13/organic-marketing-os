@@ -1480,3 +1480,167 @@ export function computeGrowthComparison(
     variants,
   };
 }
+
+export const GROWTH_RECOMMENDATION_SEPARATION_NOTICE =
+  "Proposed learnings are stored separately from active Brand Brain rules, Creative DNA, AI prompts, and publishing queues. Reviewing, accepting, or overriding a recommendation records governance approval only and never automatically updates Brand Brain, AI prompts, or publishing.";
+
+export const GROWTH_RECOMMENDATION_TARGET_LABELS: Record<
+  GrowthRecommendationTarget,
+  string
+> = {
+  HOOK_PLAYBOOK: "Hook playbook",
+  DURATION_PACING: "Duration & pacing",
+  FORMAT_MIX: "Format mix",
+  THUMBNAIL_SYSTEM: "Thumbnail system",
+  CTA_PATTERN: "CTA pattern",
+  VISUAL_STYLE_RULE: "Visual style guideline",
+  BRAND_BRAIN_CHANGE: "Brand Brain change (Requires explicit Brand approval)",
+  CREATIVE_DNA_CHANGE: "Creative DNA change (Requires explicit Brand approval)",
+};
+
+export const ALLOWED_RECOMMENDATION_TRANSITIONS: Record<
+  GrowthRecommendationStatus,
+  readonly GrowthRecommendationStatus[]
+> = {
+  PROPOSED: ["UNDER_REVIEW", "ACCEPTED", "REJECTED", "OVERRIDDEN"],
+  UNDER_REVIEW: ["ACCEPTED", "REJECTED", "OVERRIDDEN"],
+  ACCEPTED: ["OVERRIDDEN", "SUPERSEDED"],
+  OVERRIDDEN: ["SUPERSEDED"],
+  REJECTED: [],
+  SUPERSEDED: [],
+};
+
+export function canTransitionRecommendationStatus(
+  from: GrowthRecommendationStatus,
+  to: GrowthRecommendationStatus,
+): boolean {
+  return ALLOWED_RECOMMENDATION_TRANSITIONS[from].includes(to);
+}
+
+export function targetRequiresBrandApproval(
+  target: GrowthRecommendationTarget,
+): boolean {
+  return BRAND_APPROVAL_TARGETS.has(target);
+}
+
+export const growthRecommendationInputSchema = z
+  .object({
+    title: safeSingleLineText(1, 160),
+    summary: safeSingleLineText(1, 1500),
+    target: z.enum(GROWTH_RECOMMENDATION_TARGETS),
+    proposedRule: safeSingleLineText(1, 2000),
+    evidenceSummary: safeSingleLineText(1, 1500),
+    linkedObservationIds: z
+      .array(z.string().uuid())
+      .min(1, "Link at least one recorded observation as evidence.")
+      .max(20, "Link at most 20 observations per recommendation."),
+    requiresBrandApproval: z.boolean().default(false),
+  })
+  .strict();
+
+export type GrowthRecommendationInput = z.infer<
+  typeof growthRecommendationInputSchema
+>;
+
+export function parseGrowthRecommendationInput(
+  raw: unknown,
+): GrowthRecommendationInput {
+  const data = growthRecommendationInputSchema.parse(raw);
+  assertSafeGrowthData(data, "recommendation");
+  const dedupedIds = Array.from(new Set(data.linkedObservationIds));
+  if (dedupedIds.length !== data.linkedObservationIds.length) {
+    throw new Error("Duplicate linked observation IDs are not allowed.");
+  }
+  return {
+    ...data,
+    requiresBrandApproval:
+      data.requiresBrandApproval || targetRequiresBrandApproval(data.target),
+  };
+}
+
+export const GROWTH_RECOMMENDATION_REVIEW_DECISIONS = [
+  "UNDER_REVIEW",
+  "ACCEPTED",
+  "REJECTED",
+  "OVERRIDDEN",
+  "SUPERSEDED",
+] as const;
+
+export const growthRecommendationReviewSchema = z
+  .object({
+    expectedRevision: growthRevisionSchema,
+    decision: z.enum(GROWTH_RECOMMENDATION_REVIEW_DECISIONS),
+    decisionNote: safeSingleLineText(1, 1500),
+    overrideValue: safeSingleLineText(0, 2000).nullable().default(null),
+    confirmBrandChange: z.boolean().default(false),
+  })
+  .strict();
+
+export type GrowthRecommendationReviewInput = z.infer<
+  typeof growthRecommendationReviewSchema
+>;
+
+export function parseGrowthRecommendationReview(
+  raw: unknown,
+  current: {
+    status: GrowthRecommendationStatus;
+    requiresBrandApproval: boolean;
+  },
+): GrowthRecommendationReviewInput {
+  const data = growthRecommendationReviewSchema.parse(raw);
+  assertSafeGrowthData(data, "recommendation-review");
+
+  if (!canTransitionRecommendationStatus(current.status, data.decision)) {
+    throw new Error(
+      `Cannot transition recommendation from ${current.status} to ${data.decision}.`,
+    );
+  }
+
+  if (data.decision === "OVERRIDDEN") {
+    if (!data.overrideValue || !data.overrideValue.trim()) {
+      throw new Error(
+        "Manual override requires non-empty overrideValue guidance.",
+      );
+    }
+  } else if (data.overrideValue && data.overrideValue.trim()) {
+    throw new Error(
+      "overrideValue can only be provided when decision is OVERRIDDEN.",
+    );
+  }
+
+  if (
+    current.requiresBrandApproval &&
+    (data.decision === "ACCEPTED" || data.decision === "OVERRIDDEN")
+  ) {
+    if (!data.confirmBrandChange) {
+      throw new Error(
+        "Explicit brand-change approval (confirmBrandChange: true) is required before accepting or overriding a significant brand change proposal.",
+      );
+    }
+    if (data.decisionNote.trim().length < 5) {
+      throw new Error(
+        "Provide a clear approval rationale (at least 5 characters) for significant brand changes.",
+      );
+    }
+  }
+
+  return {
+    ...data,
+    overrideValue:
+      data.decision === "OVERRIDDEN" ? data.overrideValue!.trim() : null,
+  };
+}
+
+export const growthRecommendationsListQuerySchema = z
+  .object({
+    status: z.enum(GROWTH_RECOMMENDATION_STATUSES).optional(),
+    target: z.enum(GROWTH_RECOMMENDATION_TARGETS).optional(),
+    take: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(MAX_GROWTH_TAKE)
+      .default(DEFAULT_GROWTH_TAKE),
+    cursor: z.string().uuid().optional(),
+  })
+  .strict();

@@ -14,14 +14,19 @@ import {
   computeChartBarPercent,
   createInitialExperimentDraft,
   createInitialObservationDraft,
+  createInitialRecommendationDraft,
   formatComparisonConclusionLabel,
   formatComparisonDelta,
   formatComparisonMetricValue,
   formatObservationProvenanceLabel,
   formatObservationValue,
+  formatRecommendationStatusLabel,
   getLifecycleActions,
+  getRecommendationReviewActions,
+  targetRequiresBrandApproval,
   validateExperimentDraft,
   validateObservationDraft,
+  validateRecommendationDraft,
   type GrowthExperimentView,
 } from "../apps/web/app/growth-helpers";
 
@@ -219,5 +224,33 @@ describe("GROWTH-01B UI Helpers - Presets, Permissions, and Validation", () => {
     );
     assert.equal(computeChartBarPercent(null, 0.5), 0);
     assert.equal(computeChartBarPercent(0.25, 0.5), 50);
+  });
+
+  test("GROWTH-01E recommendation helpers require evidence links and enforce brand approval indicators", () => {
+    assert.equal(targetRequiresBrandApproval("BRAND_BRAIN_CHANGE"), true);
+    assert.equal(targetRequiresBrandApproval("CREATIVE_DNA_CHANGE"), true);
+    assert.equal(targetRequiresBrandApproval("HOOK_PLAYBOOK"), false);
+
+    const draft = createInitialRecommendationDraft();
+    draft.title = "Keep 30s pacing in playbook";
+    draft.summary = "30s pacing showed higher retention.";
+    draft.proposedRule = "Prefer 30s pacing for Shorts.";
+    draft.evidenceSummary = "Backed by 2 verified observations.";
+    assert.match(
+      validateRecommendationDraft(draft) ?? "",
+      /at least one recorded observation/,
+    );
+    draft.linkedObservationIds = ["00000000-0000-4000-8000-000000000001"];
+    assert.equal(validateRecommendationDraft(draft), null);
+
+    assert.equal(
+      formatRecommendationStatusLabel("ACCEPTED"),
+      "Accepted (separate learning)",
+    );
+    assert.deepEqual(
+      getRecommendationReviewActions("PROPOSED", true).map((a) => a.decision),
+      ["UNDER_REVIEW", "ACCEPTED", "REJECTED", "OVERRIDDEN"],
+    );
+    assert.deepEqual(getRecommendationReviewActions("PROPOSED", false), []);
   });
 });

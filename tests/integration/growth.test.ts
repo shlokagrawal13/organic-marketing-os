@@ -394,4 +394,89 @@ test("GROWTH-01A: growth HTTP API enforces tenant isolation, roles, lifecycle tr
     400,
   );
   assert.deepEqual(findForbiddenGrowthFields(supportedComp.body), []);
+
+  // GROWTH-01E: governed recommendations, explicit Brand confirmation & BrandBrain isolation
+  const brandBefore = await db.brandBrain.create({
+    data: {
+      organizationId: orgAlpha.id,
+      revision: 1,
+      profile: { tone: "Baseline Brand" },
+      creativeDna: { layout: "Static" },
+    },
+  });
+
+  const proposed = await analyst.call(`${expPath}/recommendations`, "POST", {
+    title: "Adopt question hooks in Brand Brain",
+    summary: "Question hooks held +35pp over baseline.",
+    target: "BRAND_BRAIN_CHANGE",
+    proposedRule: "Lead YouTube Shorts with a direct viewer question.",
+    evidenceSummary: "Verified 40/100 vs 75/100 observation evidence.",
+    linkedObservationIds: [obs1.body.id, challengerObs.body.id],
+  });
+  assert.equal(proposed.status, 201);
+  assert.equal(proposed.body.requiresBrandApproval, true);
+  assert.equal(proposed.body.appliedToBrandBrain, false);
+
+  const reviewPath = `${expPath}/recommendations/${proposed.body.id}/review`;
+  assert.equal(
+    (
+      await creator.call(reviewPath, "POST", {
+        expectedRevision: 1,
+        decision: "ACCEPTED",
+        decisionNote: "Creator forbidden",
+        confirmBrandChange: true,
+      })
+    ).status,
+    403,
+  );
+  assert.equal(
+    (
+      await owner.call(reviewPath, "POST", {
+        expectedRevision: 1,
+        decision: "ACCEPTED",
+        decisionNote: "Unconfirmed Brand Change",
+        confirmBrandChange: false,
+      })
+    ).status,
+    400,
+  );
+
+  const approved = await owner.call(reviewPath, "POST", {
+    expectedRevision: 1,
+    decision: "ACCEPTED",
+    decisionNote: "Approved for separate brand review queue.",
+    confirmBrandChange: true,
+  });
+  assert.equal(approved.status, 201);
+  assert.equal(approved.body.status, "ACCEPTED");
+  assert.equal(approved.body.brandChangeApproved, true);
+  assert.equal(approved.body.revision, 2);
+
+  // Reject missing overrideValue on OVERRIDDEN
+  assert.equal(
+    (
+      await owner.call(reviewPath, "POST", {
+        expectedRevision: 2,
+        decision: "OVERRIDDEN",
+        decisionNote: "Missing override text",
+        confirmBrandChange: true,
+      })
+    ).status,
+    400,
+  );
+
+  // Check BrandBrain row remained untouched
+  const brandAfter = await db.brandBrain.findUnique({
+    where: { organizationId: orgAlpha.id },
+  });
+  assert.equal(brandAfter?.revision, brandBefore.revision);
+  assert.deepEqual(brandAfter?.profile, brandBefore.profile);
+
+  // Check tenant isolation & secret hygiene on listRecommendations
+  assert.equal((await client.call(`${expPath}/recommendations`)).status, 403);
+  assert.equal((await outsider.call(`${expPath}/recommendations`)).status, 404);
+  const recList = await owner.call(`${expPath}/recommendations`);
+  assert.equal(recList.status, 200);
+  assert.equal(recList.body.items.length, 1);
+  assert.deepEqual(findForbiddenGrowthFields(recList.body), []);
 });

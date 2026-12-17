@@ -18,6 +18,8 @@ import {
   parseGrowthLifecycleTransition,
   parseGrowthListQuery,
   parseGrowthObservationInput,
+  parseGrowthRecommendationInput,
+  parseGrowthRecommendationReview,
 } from "../packages/core/growth";
 import { GrowthService } from "../dist/apps/api/src/growth";
 
@@ -1222,6 +1224,194 @@ describe("GROWTH-01A Experiment Foundation - Unit & PGlite DB Contracts", () => 
         supported.variants[1].ciLow !== null &&
           supported.variants[1].ciHigh !== null,
       );
+    });
+
+    test("GROWTH-01E governed recommendations enforce evidence links, explicit brand approval, manual override, conflict locks, and BrandBrain isolation", async () => {
+      const ownerReq = reqFor(ownerA, orgA, "OWNER");
+      const creatorReq = reqFor(creatorA, orgA, "CREATOR");
+      const analystReq = reqFor(analystA, orgA, "ANALYST");
+      const now = new Date("2026-12-14T12:00:00.000Z");
+
+      // Unit parser checks
+      assert.throws(
+        () =>
+          parseGrowthRecommendationInput({
+            title: "No evidence",
+            summary: "Missing links",
+            target: "HOOK_PLAYBOOK",
+            proposedRule: "Use question hooks",
+            evidenceSummary: "None",
+            linkedObservationIds: [],
+          }),
+        /at least one recorded observation/,
+      );
+
+      assert.throws(
+        () =>
+          parseGrowthRecommendationReview(
+            {
+              expectedRevision: 1,
+              decision: "ACCEPTED",
+              decisionNote: "Looks good",
+              overrideValue: null,
+              confirmBrandChange: false,
+            },
+            { status: "PROPOSED", requiresBrandApproval: true },
+          ),
+        /confirmBrandChange/,
+      );
+
+      await prisma.brandBrain.create({
+        data: {
+          organizationId: orgA,
+          revision: 1,
+          profile: { voice: "Original steady tone" },
+          creativeDna: { framing: "Clean tutorial baseline" },
+        },
+      });
+      const brandBefore = await prisma.brandBrain.findUnique({
+        where: { organizationId: orgA },
+      });
+
+      const exp = await service.createExperiment(
+        ownerReq,
+        makeExperimentPayload({
+          windowStart: validWindowStart,
+          windowEnd: validWindowEnd,
+        }),
+      );
+      await service.transitionStatus(ownerReq, exp.id, {
+        expectedRevision: 1,
+        nextStatus: "ACTIVE",
+        note: "Activate for recommendations",
+      });
+      const obs = await service.recordObservation(analystReq, exp.id, {
+        variantId: exp.variants[0].id,
+        metricKey: "hookHoldRate",
+        provenance: "MANUAL",
+        numerator: 50,
+        denominator: 100,
+        windowStart: validWindowStart,
+        windowEnd: validWindowEnd,
+        observedAt: now.toISOString(),
+        sourceLabel: "Manual rec test observation",
+      });
+
+      // Cannot link fake or cross-experiment observation IDs
+      await assert.rejects(
+        () =>
+          service.proposeRecommendation(creatorReq, exp.id, {
+            title: "Bad obs ref",
+            summary: "Attempt link to unknown observation",
+            target: "HOOK_PLAYBOOK",
+            proposedRule: "Try question hook",
+            evidenceSummary: "Unlinked observation",
+            linkedObservationIds: [randomUUID()],
+          }),
+        { name: "NotFoundException" },
+      );
+
+      // BRAND_BRAIN_CHANGE automatically requires explicit brand approval
+      const brandProposal = await service.proposeRecommendation(
+        analystReq,
+        exp.id,
+        {
+          title: "Shift brand voice toward punchy questions",
+          summary: "Manual evidence showed stronger 3s retention on questions.",
+          target: "BRAND_BRAIN_CHANGE",
+          proposedRule:
+            "Prefer provocative opening question within brand guardrails.",
+          evidenceSummary: "Linked manual 50/100 hold sample.",
+          linkedObservationIds: [obs.id],
+          requiresBrandApproval: false,
+        },
+      );
+      assert.equal(brandProposal.status, "PROPOSED");
+      assert.equal(brandProposal.requiresBrandApproval, true);
+      assert.equal(brandProposal.brandChangeApproved, false);
+      assert.equal(brandProposal.appliedToBrandBrain, false);
+
+      // CREATOR/ANALYST cannot approve/review
+      await assert.rejects(
+        () =>
+          service.reviewRecommendation(creatorReq, exp.id, brandProposal.id, {
+            expectedRevision: 1,
+            decision: "ACCEPTED",
+            decisionNote: "Creator cannot approve",
+            overrideValue: null,
+            confirmBrandChange: true,
+          }),
+        { name: "ForbiddenException" },
+      );
+
+      // Accepting without confirmBrandChange fails closed (400)
+      await assert.rejects(
+        () =>
+          service.reviewRecommendation(ownerReq, exp.id, brandProposal.id, {
+            expectedRevision: 1,
+            decision: "ACCEPTED",
+            decisionNote: "Missing checkbox confirmation",
+            overrideValue: null,
+            confirmBrandChange: false,
+          }),
+        { name: "BadRequestException" },
+      );
+
+      // Explicit approval succeeds & updates revision cleanly
+      const accepted = await service.reviewRecommendation(
+        ownerReq,
+        exp.id,
+        brandProposal.id,
+        {
+          expectedRevision: 1,
+          decision: "ACCEPTED",
+          decisionNote:
+            "Explicitly approved for separate manual Brand Brain review later.",
+          overrideValue: null,
+          confirmBrandChange: true,
+        },
+      );
+      assert.equal(accepted.status, "ACCEPTED");
+      assert.equal(accepted.revision, 2);
+      assert.equal(accepted.brandChangeApproved, true);
+      assert.equal(accepted.appliedToBrandBrain, false);
+
+      // Manual override updates rule separately with rationale & expectedRevision
+      const overridden = await service.reviewRecommendation(
+        ownerReq,
+        exp.id,
+        brandProposal.id,
+        {
+          expectedRevision: 2,
+          decision: "OVERRIDDEN",
+          decisionNote: "Restrict to YouTube Shorts only.",
+          overrideValue:
+            "Apply question hooks only to YouTube Shorts; keep long-form unchanged.",
+          confirmBrandChange: true,
+        },
+      );
+      assert.equal(overridden.status, "OVERRIDDEN");
+      assert.equal(overridden.revision, 3);
+      assert.match(overridden.overrideValue ?? "", /YouTube Shorts/);
+
+      // Stale revision fails with 409 Conflict even when terminal status changes concurrently
+      await assert.rejects(
+        () =>
+          service.reviewRecommendation(ownerReq, exp.id, brandProposal.id, {
+            expectedRevision: 2,
+            decision: "REJECTED",
+            decisionNote: "Stale attempt",
+            overrideValue: null,
+            confirmBrandChange: false,
+          }),
+        { name: "ConflictException" },
+      );
+
+      // BrandBrain was NEVER automatically mutated!
+      const brandAfter = await prisma.brandBrain.findUnique({
+        where: { organizationId: orgA },
+      });
+      assert.deepEqual(brandAfter, brandBefore);
     });
   });
 });
