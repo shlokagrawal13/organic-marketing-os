@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "taskId": "ANALYTICS-01G",
   "title": "Integrate analytics trends and exports with accurate token coverage",
-  "status": "awaiting_exact_ci",
+  "status": "completed_published_exact_ci_verified_package_receipt_paired",
   "recordedLocalDate": "2026-12-18",
   "baseCommit": "6e655bed1614e125c2e477a48bd62401871c7348",
   "scope": "PR #36 adds internal daily trends, prior-period comparisons, role-restricted AI cost coverage and CSV exports. The summary now counts each request with either token field once, including mixed input-only and output-only records.",
@@ -88,5 +88,20 @@
   ],
   "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-analytics01g-source.zip",
   "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/analytics01g-final-ci-receipt.json",
-  "nextAction": "Check analytics01g-final-ci-receipt.json against the published commit and ZIP. Fetch main and check Antigravity ownership. Review editorial workflow transitions after connection loss without automatically repeating approvals or publication."
+  "nextAction": "Closed by run #458 and paired receipt. Continue with CONTENT-01L.",
+  "finalCommit": "fa5a5dc910d5cb18f449a16485b2cd3b79bf3d92",
+  "finalCi": {
+    "runId": 50148232191,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50148232191",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "jobsPassed": 3,
+    "testsPassed": {
+      "unit": 603,
+      "http": 105,
+      "browser": 152,
+      "recovery": 5
+    }
+  },
+  "sourcePackageSha256": "dea2ee827980e891418749297c1b92f4ddb00721526d0d7c413d8823f88e8fac"
 }

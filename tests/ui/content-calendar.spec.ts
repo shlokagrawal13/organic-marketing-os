@@ -2149,7 +2149,7 @@ test("CONTENT-01J: calendar protects unsaved planning and feedback on navigation
   ).toBe(0);
 });
 
-async function startUncertainPlan(page: Page) {
+async function startUncertainPlan(page: Page, workflow?: "DRAFT" | "REVIEW") {
   await resetFixtureRateBudget();
   const org = await db.organization.create({
     data: { name: "Plan verification QA", timezone: "UTC" },
@@ -2161,7 +2161,15 @@ async function startUncertainPlan(page: Page) {
     Date.UTC(now.getFullYear(), now.getMonth(), 15, 11),
   );
   const item = await db.contentItem.create({
-    data: { ...draft, organizationId: org.id, createdBy: owner.id, plannedAt },
+    data: {
+      ...draft,
+      organizationId: org.id,
+      createdBy: owner.id,
+      plannedAt,
+      ...(workflow
+        ? { status: workflow, platform: "Instagram", format: "Image" }
+        : {}),
+    },
   });
   await openCalendarView(page);
   await page
@@ -2172,7 +2180,7 @@ async function startUncertainPlan(page: Page) {
   });
   const value = plannedAt.toISOString().slice(0, 10) + "T14:20";
   const date = drawer.getByLabel("Planned date & time (UTC)");
-  await date.fill(value);
+  if (!workflow) await date.fill(value);
   const path = "/api/workspaces/" + org.id + "/content/" + item.id;
   const writes: string[] = [];
   page.on("request", (req) => {
@@ -2291,4 +2299,85 @@ test("CONTENT-01K: incomplete success, conflicting edits and lost access never a
   await expect(drawer).toHaveCount(0);
   await expect(page.getByText(item.title, { exact: true })).toHaveCount(0);
   expect(writes).toHaveLength(2);
+});
+
+for (const [action, label, status, audit] of [
+  ["review", "Send to review", "REVIEW", "content.review_requested"],
+  ["approve", "Approve revision", "APPROVED", "content.approved"],
+  ["reject", "Return to draft", "DRAFT", "content.rejected"],
+] as const) {
+  test(
+    "CONTENT-01L: recover " +
+      action +
+      " after losing the response without replay",
+    async ({ page }) => {
+      const { path, item, drawer } = await startUncertainPlan(
+        page,
+        action === "review" ? "DRAFT" : "REVIEW",
+      );
+      const button = drawer.getByRole("button", { name: label, exact: true });
+      if (action === "approve")
+        await drawer
+          .getByLabel(/Facts, rights, brand fit, and claims reviewed/)
+          .check();
+      if (action === "reject")
+        await drawer
+          .getByLabel("Return-to-draft feedback")
+          .fill("Please verify the sources.");
+      let posts = 0;
+      await page.route("**" + path + "/" + action, async (route) => {
+        posts++;
+        const response = await route.fetch();
+        expect(response.ok()).toBe(true);
+        await route.abort("failed");
+      });
+      await button.click();
+      const check = drawer.getByRole("button", {
+        name: "Check workflow status",
+      });
+      await expect(check).toBeEnabled();
+      await expect(button).toBeDisabled();
+      if (action === "reject")
+        await expect(drawer.getByLabel("Return-to-draft feedback")).toHaveValue(
+          "Please verify the sources.",
+        );
+      await check.click();
+      await expect(
+        page.getByText("Current status confirmed: " + status + ".", {
+          exact: false,
+        }),
+      ).toBeVisible();
+      await expect(check).toHaveCount(0);
+      expect(posts).toBe(1);
+      expect(
+        await db.auditLog.count({
+          where: { entityId: item.id, action: audit },
+        }),
+      ).toBe(1);
+    },
+  );
+}
+test("CONTENT-01L: ambiguous approval never enables a retry on unchanged status", async ({
+  page,
+}) => {
+  const { path, drawer } = await startUncertainPlan(page, "REVIEW");
+  const approve = drawer.getByRole("button", { name: "Approve revision" });
+  await drawer
+    .getByLabel(/Facts, rights, brand fit, and claims reviewed/)
+    .check();
+  let posts = 0;
+  await page.route("**" + path + "/approve", (route) => {
+    posts++;
+    return route.fulfill({ status: 200, json: {} });
+  });
+  await approve.click();
+  const check = drawer.getByRole("button", { name: "Check workflow status" });
+  await page.route("**" + path, (route) => route.abort(), { times: 1 });
+  await check.click();
+  await expect(drawer).toContainText("Unable to check the workflow status");
+  await check.click();
+  await expect(drawer).toContainText("differs from the expected result");
+  await expect(approve).toBeDisabled();
+  await expect(drawer.getByRole("button", { name: /retry/i })).toHaveCount(0);
+  expect(posts).toBe(1);
 });

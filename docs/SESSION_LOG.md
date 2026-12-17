@@ -1,3 +1,15 @@
+## CONTENT-01L - 2026-12-18
+
+Calendar review, approval and return to draft now lock on an uncertain response. Check workflow status reads the current workspace record without repeating the action. A matching status cannot prove feedback delivery.
+
+Prisma generation, production API and web builds, 18 calendar tests, two HTTP scenarios, seventeen browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/CONTENT_CALENDAR.md and docs/qa/content01l-evidence.json.
+
+Check content01l-final-ci-receipt.json against the published commit and ZIP. Check main and Antigravity ownership before continuing with admin reporting. Growth remains assigned to Antigravity.
+
+Preserve Antigravity worktrees, applied migrations, private media, real services and credentials. CI uses disposable fixtures only. Live providers, device review, deployment and full acceptance remain open.
+
+ANALYTICS-01G closed at [fa5a5dc, run #458](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50148232191). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
+
 ## ANALYTICS-01G - 2026-12-18
 
 PR #36 adds internal daily trends, prior-period comparisons, role-restricted AI cost coverage and CSV exports. The summary now counts each request with either token field once, including mixed input-only and output-only records.

@@ -27,6 +27,8 @@ import {
   buildContentCalendarQuery,
   confirmedPlanResponse,
   reconcileCalendarPlan,
+  reconcileCalendarWorkflow,
+  type WorkflowTarget,
   type PlanValues,
   canRoleApproveCalendarContent,
   canRolePlanCalendarContent,
@@ -193,10 +195,15 @@ export default function ContentCalendarPanel({
   const [factsAck, setFactsAck] = useState(false);
   const [rejectFeedback, setRejectFeedback] = useState("");
   const [planBusy, setPlanBusy] = useState(false);
-  const [recovery, setRecovery] = useState<{
-    values: PlanValues;
-    state: "unknown" | "retry" | "conflict";
-  } | null>(null);
+  const [recovery, setRecovery] = useState<
+    | {
+        values: PlanValues;
+        target?: never;
+        state: "unknown" | "retry" | "conflict";
+      }
+    | { target: WorkflowTarget; values?: never; state: "unknown" | "conflict" }
+    | null
+  >(null);
   const [planError, setPlanError] = useState("");
   const [planNotice, setPlanNotice] = useState("");
 
@@ -521,7 +528,7 @@ export default function ContentCalendarPanel({
       method: "PATCH" | "POST",
       body: unknown,
       buildSuccessMessage: (result: Record<string, unknown>) => string,
-      plan?: PlanValues,
+      intent: PlanValues | WorkflowTarget,
     ) => {
       if (mutationController.current) return;
       const generation = ++mutationGeneration.current;
@@ -539,9 +546,7 @@ export default function ContentCalendarPanel({
           `${targetBase}${path}`,
           method,
           body,
-          plan
-            ? AbortSignal.any([controller.signal, AbortSignal.timeout(20000)])
-            : controller.signal,
+          AbortSignal.any([controller.signal, AbortSignal.timeout(20000)]),
         )) as Record<string, unknown>;
 
         if (
@@ -553,6 +558,8 @@ export default function ContentCalendarPanel({
           return;
         }
 
+        if (typeof intent === "string" && result?.ok !== true)
+          throw new Error("Unconfirmed workflow response");
         const message = buildSuccessMessage(result);
         setRecovery(null);
         setPlanNotice(message);
@@ -560,14 +567,17 @@ export default function ContentCalendarPanel({
       } catch (err) {
         if (
           controller.signal.aborted ||
-          generation !== mutationGeneration.current ||
-          (!plan && err instanceof Error && err.name === "AbortError")
+          generation !== mutationGeneration.current
         ) {
           return;
         }
         const status = (err as { status?: number })?.status;
-        if (plan && (!status || status >= 500 || status === 408)) {
-          setRecovery({ values: plan, state: "unknown" });
+        if (!status || status >= 500 || status === 408) {
+          setRecovery(
+            typeof intent === "string"
+              ? { target: intent, state: "unknown" }
+              : { values: intent, state: "unknown" },
+          );
           return;
         }
         setRecovery(null);
@@ -653,7 +663,7 @@ export default function ContentCalendarPanel({
     executeCalendarMutation,
   ]);
 
-  async function checkSavedPlan() {
+  async function checkCalendarAction() {
     if (!selectedPlanItem || !recovery || mutationController.current) return;
     const controller = new AbortController();
     mutationController.current = controller;
@@ -667,6 +677,31 @@ export default function ContentCalendarPanel({
         AbortSignal.any([controller.signal, AbortSignal.timeout(20000)]),
       );
       if (controller.signal.aborted) return;
+      if (recovery.target) {
+        const state = reconcileCalendarWorkflow(
+          base,
+          selectedPlanItem,
+          recovery.target,
+          result?.item,
+        );
+        if (state === "matched") {
+          setRecovery(null);
+          setPlanNotice(
+            "Current status confirmed: " +
+              recovery.target +
+              ". No action was repeated." +
+              (recovery.target === "DRAFT"
+                ? " Feedback delivery could not be verified."
+                : ""),
+          );
+          setReloadNonce((n) => n + 1);
+        } else {
+          setRecovery({ ...recovery, state });
+          if (state === "unknown")
+            setPlanError("Could not verify this item. Check again.");
+        }
+        return;
+      }
       const state = reconcileCalendarPlan(
         base,
         selectedPlanItem,
@@ -693,7 +728,9 @@ export default function ContentCalendarPanel({
         return;
       }
       setPlanError(
-        "Unable to check the saved plan. Check your connection and try again.",
+        recovery.target
+          ? "Unable to check the workflow status. Try again."
+          : "Unable to check the saved plan. Check your connection and try again.",
       );
     } finally {
       if (mutationController.current === controller) {
@@ -710,6 +747,7 @@ export default function ContentCalendarPanel({
       { revision: selectedPlanItem.revision },
       () =>
         `Moved "${selectedPlanItem.title}" (Rev ${selectedPlanItem.revision}) to review.`,
+      "REVIEW",
     );
   }, [selectedPlanItem, canPlan, executeCalendarMutation]);
 
@@ -730,6 +768,7 @@ export default function ContentCalendarPanel({
       },
       () =>
         `Approved "${selectedPlanItem.title}" (Rev ${selectedPlanItem.revision}). Prepare intent and schedule separately when ready to publish.`,
+      "APPROVED",
     );
   }, [selectedPlanItem, canApprove, factsAck, executeCalendarMutation]);
 
@@ -751,6 +790,7 @@ export default function ContentCalendarPanel({
       },
       () =>
         `Returned "${selectedPlanItem.title}" (Rev ${selectedPlanItem.revision}) to draft with review feedback.`,
+      "DRAFT",
     );
   }, [selectedPlanItem, canApprove, rejectFeedback, executeCalendarMutation]);
 
@@ -1447,20 +1487,26 @@ export default function ContentCalendarPanel({
               {recovery && (
                 <div className={styles.badgeRow}>
                   <p role="status">
-                    {recovery.state === "unknown"
-                      ? "Save unconfirmed. Check the saved plan before retrying."
-                      : recovery.state === "retry"
-                        ? "The original plan is still on the server. You can retry this save."
-                        : "The server has a different revision or plan. Reload before editing."}
+                    {recovery.target
+                      ? recovery.state === "unknown"
+                        ? "Workflow action unconfirmed. Check the current status before proceeding."
+                        : "The current revision or status differs from the expected result. Reload before taking another action."
+                      : recovery.state === "unknown"
+                        ? "Save unconfirmed. Check the saved plan before retrying."
+                        : recovery.state === "retry"
+                          ? "The original plan is still on the server. You can retry this save."
+                          : "The server has a different revision or plan. Reload before editing."}
                   </p>
                   {recovery.state === "unknown" && (
                     <button
                       type="button"
                       className="button"
                       disabled={planBusy}
-                      onClick={() => void checkSavedPlan()}
+                      onClick={() => void checkCalendarAction()}
                     >
-                      Check saved plan
+                      {recovery.target
+                        ? "Check workflow status"
+                        : "Check saved plan"}
                     </button>
                   )}
                   <button

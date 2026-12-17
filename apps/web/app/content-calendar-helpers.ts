@@ -973,3 +973,18 @@ export function reconcileCalendarPlan(
   if (matchesPlan(row, before, before)) return "retry";
   return "conflict";
 }
+
+export type WorkflowTarget = "REVIEW" | "APPROVED" | "DRAFT";
+
+export function reconcileCalendarWorkflow(
+  base: string,
+  before: PlanSnapshot,
+  target: WorkflowTarget,
+  row: unknown,
+) {
+  // A transition changes status without changing revision or plan. An unchanged
+  // snapshot cannot rule out a pending transaction and never permits replay.
+  const expected = { ...before, status: target };
+  const state = reconcileCalendarPlan(base, expected, expected, row);
+  return state === "retry" ? "conflict" : state;
+}

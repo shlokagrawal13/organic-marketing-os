@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import {
   confirmedPlanResponse,
   reconcileCalendarPlan,
+  reconcileCalendarWorkflow,
+  type WorkflowTarget,
   DEFAULT_CONTENT_CALENDAR_TAKE,
   MAX_CONTENT_CALENDAR_WINDOW_DAYS,
   alignSelectedDateForMonth,
@@ -618,4 +620,37 @@ test("CONTENT-01K: accept only matching plan responses and verified persisted va
     { ...server, plannedAt: undefined },
   ])
     assert.equal(check(unknown), "unknown");
+});
+
+test("CONTENT-01L: workflow checks require the same workspace, item, plan, revision and target status", () => {
+  for (const target of [
+    "REVIEW",
+    "APPROVED",
+    "DRAFT",
+  ] as const satisfies readonly WorkflowTarget[]) {
+    const before = {
+      id: "a",
+      revision: 3,
+      status: target === "REVIEW" ? ("DRAFT" as const) : ("REVIEW" as const),
+      plannedAt: null,
+      campaignId: null,
+    };
+    const row = { ...before, organizationId: "one", status: target };
+    const check = (value: unknown) =>
+      reconcileCalendarWorkflow("/workspaces/one", before, target, value);
+    assert.equal(check(row), "matched");
+    for (const value of [
+      null,
+      {},
+      { ...row, id: "b" },
+      { ...row, organizationId: "two" },
+    ])
+      assert.equal(check(value), "unknown");
+    for (const value of [
+      { ...row, status: before.status },
+      { ...row, revision: 4 },
+      { ...row, campaignId: "b" },
+    ])
+      assert.equal(check(value), "conflict");
+  }
 });

@@ -122,3 +122,9 @@ The drawer checks the returned ID, revision, workflow status, timestamp, campaig
 Check saved plan reads the exact workspace item even when the proposed date or campaign moves it outside the current filters. Matching values at the expected revision refresh the calendar without another write. Only an unchanged original record allows an explicit Retry save with the original revision, status and values. A concurrent write remains subject to the server lock and revision check. A different revision or plan requires a reload. Failed checks can be repeated. Access denial or missing items clear the protected view.
 
 This applies to inline plan saves. It does not replay workflow transitions, schedule publication, persist drafts across reloads or identify which actor wrote matching values.
+
+## CONTENT-01L workflow checks
+
+A 20 second timeout, network loss, HTTP 408, server error or missing positive acknowledgement locks workflow actions. Check workflow status performs a read only. It compares workspace, item, revision, date, campaign and expected status. A failed read leaves the controls locked. A different or unchanged state requires a reload before taking another action. Access loss clears the protected view.
+
+The check confirms only the current status. It cannot identify the actor or prove delivery of feedback. Workflow requests are never replayed. Plan retries, scheduling and publication retain their existing behavior.

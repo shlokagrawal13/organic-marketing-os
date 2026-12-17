@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 1,
+  "taskId": "CONTENT-01L",
+  "title": "Check calendar workflow status after response loss",
+  "status": "awaiting_exact_ci",
+  "recordedLocalDate": "2026-12-18",
+  "baseCommit": "fa5a5dc910d5cb18f449a16485b2cd3b79bf3d92",
+  "scope": "Calendar review, approval and return to draft now lock on an uncertain response. Check workflow status reads the current workspace record without repeating the action. A matching status cannot prove feedback delivery.",
+  "acceptanceChecks": [
+    "Lose the response after each real transition and verify one POST and one audit.",
+    "Require matching workspace, item, plan, revision and status.",
+    "Malformed approval and unavailable reads stay locked without replay."
+  ],
+  "local": {
+    "unitAndPglitePassed": 18,
+    "httpPassed": 2,
+    "browserPassed": 17,
+    "fixtureMigrations": 27,
+    "build": "Prisma generation, API and Next.js production builds passed",
+    "populatedUpgrade": "All 27 migrations and fresh PGlite restore passed.",
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0,
+    "formatting": "Prettier on four changed TypeScript files and git diff check.",
+    "commands": [
+      "npm run db:generate",
+      "npm run build:api",
+      "npm run build:web",
+      "node --import tsx --test --test-concurrency=1 tests/content-calendar.test.ts tests/content-calendar-ui.test.ts",
+      "node scripts/verify-local.mjs --production-web --redis-port=6392 --smtp-port=1026 --skip-recovery --http-spec=content-calendar.test.ts --ui-spec=content-calendar.spec.ts (TEST_REDIS_BINARY via isolated Redis 7.4.12 launcher)",
+      "npm run verify:upgrade",
+      "npm audit --omit=dev --audit-level=moderate",
+      "npm audit --audit-level=moderate"
+    ],
+    "fixture": "Windows with disposable PGlite, Redis 6392, SMTP 1026, S3Proxy and Chrome. No live service was used.",
+    "visualReview": "Chrome lost-response checks for review, approval and rejection plus existing calendar coverage.",
+    "limits": "Full native and Compose verification require Linux CI. Physical device review remains open."
+  },
+  "previousContinuity": {
+    "taskId": "ANALYTICS-01G",
+    "evidence": "docs/qa/analytics01g-evidence.json",
+    "commit": "fa5a5dc910d5cb18f449a16485b2cd3b79bf3d92",
+    "runId": 50148232191,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50148232191",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "sourcePackageSha256": "dea2ee827980e891418749297c1b92f4ddb00721526d0d7c413d8823f88e8fac",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/analytics01g-final-ci-receipt.json"
+  },
+  "openGates": [
+    "Broader planning and calendar performance",
+    "Large workspace scan performance, physical devices and assistive technology",
+    "Live providers, production recovery, deployment and full master acceptance"
+  ],
+  "changedPaths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/web/app/content-calendar-helpers.ts",
+    "apps/web/app/content-calendar-panel.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/CONTENT_CALENDAR.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/analytics01g-evidence.json",
+    "docs/qa/content01l-evidence.json",
+    "docs/qa/verification-summary.json",
+    "tests/content-calendar-ui.test.ts",
+    "tests/ui/content-calendar.spec.ts"
+  ],
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-content01l-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/content01l-final-ci-receipt.json",
+  "nextAction": "Check content01l-final-ci-receipt.json against the published commit and ZIP. Check main and Antigravity ownership before continuing with admin reporting. Growth remains assigned to Antigravity."
+}
