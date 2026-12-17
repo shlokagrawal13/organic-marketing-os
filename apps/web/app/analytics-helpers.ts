@@ -1,19 +1,33 @@
 import {
   ANALYTICS_DOMAINS,
   ANALYTICS_ROLES,
+  ANALYTICS_TREND_METRIC_DEFINITIONS,
   ANALYTICS_USAGE_ROLES,
   DOMAIN_STATUS_MAP,
   EXTERNAL_ANALYTICS_UNAVAILABLE_NOTICE,
+  MAX_ANALYTICS_TREND_DAYS,
+  countUtcDaysInclusive,
+  toUtcDateKey,
   type AnalyticsDomain,
+  type PeriodMetricComparison,
+  type TrendPartialReason,
+  type TrendWindowSource,
 } from "../../../packages/core/analytics";
 
 export {
   ANALYTICS_DOMAINS,
   ANALYTICS_ROLES,
+  ANALYTICS_TREND_METRIC_DEFINITIONS,
   ANALYTICS_USAGE_ROLES,
   DOMAIN_STATUS_MAP,
   EXTERNAL_ANALYTICS_UNAVAILABLE_NOTICE,
+  MAX_ANALYTICS_TREND_DAYS,
+  countUtcDaysInclusive,
+  toUtcDateKey,
   type AnalyticsDomain,
+  type PeriodMetricComparison,
+  type TrendPartialReason,
+  type TrendWindowSource,
 };
 
 export type AnalyticsWindow = {
@@ -191,6 +205,69 @@ export interface AnalyticsDrilldownResponse {
   take: number;
   nextCursor: string | null;
   items: Array<Record<string, any>>;
+}
+
+export interface AnalyticsTrendDay {
+  date: string;
+  contentCreated: number;
+  rendersSucceeded: number;
+  confirmedPublications: number;
+  isPartial: boolean;
+  partialReason: TrendPartialReason | null;
+}
+
+export interface AnalyticsTrendsResponse {
+  readOnly: boolean;
+  externalAnalyticsAvailable: boolean;
+  externalMetricsNotice: string;
+  bucketGranularity: "UTC_DAY";
+  window: AnalyticsWindow & {
+    resolvedStartDate: string;
+    resolvedEndDate: string;
+    startDay: string;
+    endDay: string;
+    dayCount: number;
+    maxDays: number;
+    windowSource: TrendWindowSource;
+    boundedDefault: boolean;
+    isPartial: boolean;
+  };
+  filters: {
+    campaignId: string | null;
+    campaignName: string | null;
+  };
+  totals: {
+    contentCreated: number;
+    rendersSucceeded: number;
+    confirmedPublications: number;
+  };
+  comparison: {
+    previousWindow: {
+      startDate: string;
+      endDate: string;
+      startDay: string;
+      endDay: string;
+      dayCount: number;
+      isPartial: boolean;
+    };
+    metrics: {
+      contentCreated: PeriodMetricComparison;
+      rendersSucceeded: PeriodMetricComparison;
+      confirmedPublications: PeriodMetricComparison;
+    };
+  } | null;
+  days: AnalyticsTrendDay[];
+  dataQuality: {
+    undatedSucceededRendersExcluded: number;
+    undatedConfirmedAttemptsExcluded: number;
+    scheduleOutcomeInferred: false;
+  };
+  definitions: typeof ANALYTICS_TREND_METRIC_DEFINITIONS;
+  provenance: {
+    source: string;
+    aggregation: string;
+    limitations: string;
+  };
 }
 
 export const ANALYTICS_DOMAIN_LABELS: Record<AnalyticsDomain, string> = {
@@ -431,6 +508,89 @@ export function buildCoreAnalyticsScopeKey(
   return `${base}\u0000${role}\u0000${appliedRange.startDate}\u0000${appliedRange.endDate}`;
 }
 
+export function buildTrendsAnalyticsScopeKey(params: {
+  base: string;
+  role: string;
+  appliedRange: { startDate: string; endDate: string };
+  campaignId: string;
+}): string {
+  return [
+    params.base,
+    params.role,
+    params.appliedRange.startDate,
+    params.appliedRange.endDate,
+    params.campaignId,
+  ].join("\u0000");
+}
+
+export function checkAnalyticsTrendsWindowSupport(appliedRange: {
+  startDate: string;
+  endDate: string;
+}): { supported: true; reason: null } | { supported: false; reason: string } {
+  const isoStart = appliedRange.startDate
+    ? toIsoWindowBoundary(appliedRange.startDate, "start")
+    : undefined;
+  const isoEnd = appliedRange.endDate
+    ? toIsoWindowBoundary(appliedRange.endDate, "end")
+    : undefined;
+  if (isoStart && isoEnd) {
+    const daySpan = countUtcDaysInclusive(
+      toUtcDateKey(new Date(isoStart)),
+      toUtcDateKey(new Date(isoEnd)),
+    );
+    if (daySpan > MAX_ANALYTICS_TREND_DAYS) {
+      return {
+        supported: false,
+        reason: `Daily trend series support up to ${MAX_ANALYTICS_TREND_DAYS} UTC days (${daySpan} selected). Narrow the date window or switch to All time (last 30 UTC days).`,
+      };
+    }
+  }
+  return { supported: true, reason: null };
+}
+
+export function formatSignedDelta(delta: number): string {
+  if (delta > 0) return `+${delta}`;
+  return String(delta);
+}
+
+export function formatComparisonPercent(
+  comparison: PeriodMetricComparison,
+): string {
+  if (
+    comparison.baselineStatus === "ZERO_BASELINE" ||
+    comparison.percentChange === null
+  ) {
+    return "No prior baseline (prev 0)";
+  }
+  const sign = comparison.percentChange > 0 ? "+" : "";
+  return `${sign}${comparison.percentChange}% vs prior (${comparison.previous})`;
+}
+
+export function formatTrendPartialLabel(
+  isPartial: boolean,
+  reason: TrendPartialReason | null,
+): string {
+  if (!isPartial) return "Complete UTC day";
+  if (reason === "IN_PROGRESS_UTC_DAY") return "In-progress UTC day";
+  if (reason === "PARTIAL_RANGE_BOUNDARY") return "Partial range boundary";
+  return "Incomplete period";
+}
+
+export function formatTrendWindowSourceLabel(
+  source: TrendWindowSource,
+): string {
+  switch (source) {
+    case "DEFAULT_LAST_30_UTC_DAYS":
+      return "Bounded default: last 30 UTC days";
+    case "START_BOUNDED_30_UTC_DAYS":
+      return "Bounded forward 30 UTC days from start date";
+    case "END_BOUNDED_30_UTC_DAYS":
+      return "Bounded back 30 UTC days from end date";
+    default:
+      return "Explicit selected window";
+  }
+}
+
 export function buildDrilldownAnalyticsScopeKey(params: {
   base: string;
   role: string;
@@ -459,16 +619,21 @@ export interface AnalyticsExportCheckInput {
   aiUsagePermitted?: boolean;
   appliedRange: { startDate: string; endDate: string };
   drilldownDomain: AnalyticsDomain;
+  trendCampaignId?: string;
   loadingCore: boolean;
+  loadingTrends?: boolean;
   loadingDrilldown: boolean;
   loadingMoreCampaigns: boolean;
   loadingMoreDrilldown: boolean;
   coreError: string;
+  trendsError?: string;
   drilldownError: string;
   campaignMoreError?: string;
   drilldownMoreError?: string;
+  trendsUnavailableReason?: string | null;
   dateError: string;
   overview: AnalyticsOverview | null;
+  trends?: AnalyticsTrendsResponse | null;
   campaigns: AnalyticsCampaignsResponse | null;
   aiUsage: AnalyticsAiUsageResponse | null;
   drilldown: AnalyticsDrilldownResponse | null;
@@ -482,6 +647,7 @@ export function canExportAnalyticsReport(
   }
   if (
     input.loadingCore ||
+    input.loadingTrends ||
     input.loadingDrilldown ||
     input.loadingMoreCampaigns ||
     input.loadingMoreDrilldown
@@ -490,6 +656,7 @@ export function canExportAnalyticsReport(
   }
   if (
     input.coreError ||
+    input.trendsError ||
     input.drilldownError ||
     input.campaignMoreError ||
     input.drilldownMoreError ||
@@ -513,6 +680,17 @@ export function canExportAnalyticsReport(
   ) {
     return false;
   }
+  if (input.trends !== undefined && !input.trendsUnavailableReason) {
+    if (!input.trends) return false;
+    if (!analyticsWindowsMatch(input.trends.window, expectedWindow)) {
+      return false;
+    }
+    if (
+      (input.trends.filters.campaignId ?? "") !== (input.trendCampaignId ?? "")
+    ) {
+      return false;
+    }
+  }
   if (
     usageAllowed &&
     !analyticsWindowsMatch(input.aiUsage?.window, expectedWindow)
@@ -531,7 +709,10 @@ export function buildAnalyticsReportPayload(input: {
   aiUsagePermitted?: boolean;
   appliedRange: { startDate: string; endDate: string };
   drilldownDomain?: AnalyticsDomain;
+  trendCampaignId?: string;
+  trendsUnavailableReason?: string | null;
   overview: AnalyticsOverview | null;
+  trends?: AnalyticsTrendsResponse | null;
   campaigns: AnalyticsCampaignsResponse | null;
   aiUsage: AnalyticsAiUsageResponse | null;
   drilldown: AnalyticsDrilldownResponse | null;
@@ -562,6 +743,25 @@ export function buildAnalyticsReportPayload(input: {
   ) {
     throw new Error("Analytics data does not match the selected date window.");
   }
+  if (input.trends !== undefined && !input.trendsUnavailableReason) {
+    if (!input.trends) {
+      throw new Error(
+        "Daily trend series are incomplete for the current selection.",
+      );
+    }
+    if (!analyticsWindowsMatch(input.trends.window, expectedWindow)) {
+      throw new Error(
+        "Daily trend series do not match the selected date window.",
+      );
+    }
+    if (
+      (input.trends.filters.campaignId ?? "") !== (input.trendCampaignId ?? "")
+    ) {
+      throw new Error(
+        "Daily trend series do not match the selected campaign scope.",
+      );
+    }
+  }
   if (
     input.drilldownDomain &&
     input.drilldown.domain !== input.drilldownDomain
@@ -570,6 +770,15 @@ export function buildAnalyticsReportPayload(input: {
       "Drill-down data does not match the selected analytics domain.",
     );
   }
+
+  const includedTrends =
+    !input.trendsUnavailableReason && input.trends ? input.trends : null;
+  const campaignsTruncated =
+    input.campaigns.nextCursor !== null ||
+    input.campaigns.items.length < input.campaigns.totalCount;
+  const drilldownTruncated =
+    input.drilldown.nextCursor !== null ||
+    input.drilldown.items.length < input.drilldown.totalCount;
 
   return {
     readOnly: true,
@@ -585,9 +794,19 @@ export function buildAnalyticsReportPayload(input: {
       campaignsPageTake: input.campaigns.take ?? 25,
       drilldownPageTake: input.drilldown.take ?? 15,
       campaignsLoaded: input.campaigns.items.length,
+      campaignsTotalCount: input.campaigns.totalCount,
+      campaignsTruncated,
       drilldownLoaded: input.drilldown.items.length,
+      drilldownTotalCount: input.drilldown.totalCount,
+      drilldownTruncated,
+      paginationNotice:
+        "Loaded campaign and drill-down rows represent only the currently fetched cursor page(s); do not treat loaded rows as complete workspace totals when truncated is true.",
+      trendsMaxDays: MAX_ANALYTICS_TREND_DAYS,
+      trendsIncluded: includedTrends !== null,
+      trendsUnavailableReason: input.trendsUnavailableReason ?? null,
     },
     overview: input.overview,
+    trends: includedTrends,
     campaigns: input.campaigns,
     aiUsage: usageAllowed ? input.aiUsage : null,
     drilldown: input.drilldown,

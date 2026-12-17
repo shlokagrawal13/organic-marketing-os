@@ -866,3 +866,303 @@ test("ANALYTICS-01B regression: live role downgrade clears stale AI usage, metri
   await expect(page.getByLabel("Workspace overview metrics")).toHaveCount(0);
   await expect(exportBtn).toHaveCount(0);
 });
+
+test("ANALYTICS-01D: daily trend chart, prior-period comparison, zero-baseline, unavailable span, zero-activity, and stale trend recovery", async ({
+  page,
+}) => {
+  test.setTimeout(120000);
+  await resetFixtureRateBudget();
+
+  const org = await db.organization.create({
+    data: { name: "Analytics Trends QA Org", timezone: "UTC" },
+  });
+  orgs.push(org.id);
+
+  const owner = await setupUserSession(page, org.id, "OWNER");
+  const campA = await db.campaign.create({
+    data: {
+      organizationId: org.id,
+      name: "Winter Video Sprint",
+      goal: "Daily production cadence",
+      audience: "Creators",
+      createdAt: new Date("2026-11-20T10:00:00.000Z"),
+    },
+  });
+  const campB = await db.campaign.create({
+    data: {
+      organizationId: org.id,
+      name: "Quiet Campaign",
+      goal: "Secondary track",
+      audience: "Founders",
+      createdAt: new Date("2026-11-21T10:00:00.000Z"),
+    },
+  });
+
+  // Prior period content (UTC midday so valid across all host TZ offsets)
+  await db.contentItem.create({
+    data: {
+      ...draft,
+      organizationId: org.id,
+      campaignId: campA.id,
+      title: "Prior Period Script",
+      platform: "YouTube",
+      format: "Video",
+      status: "APPROVED",
+      createdBy: owner.id,
+      createdAt: new Date("2026-12-02T12:00:00.000Z"),
+    },
+  });
+
+  // Current period content + dated render + dated confirmed publication + scheduled-only item (never inferred)
+  const curr1 = await db.contentItem.create({
+    data: {
+      ...draft,
+      organizationId: org.id,
+      campaignId: campA.id,
+      title: "Day One Video",
+      platform: "YouTube",
+      format: "Video",
+      status: "APPROVED",
+      createdBy: owner.id,
+      createdAt: new Date("2026-12-04T12:00:00.000Z"),
+    },
+  });
+  await db.contentItem.create({
+    data: {
+      ...draft,
+      organizationId: org.id,
+      campaignId: campA.id,
+      title: "Day Two Video",
+      platform: "YouTube",
+      format: "Video",
+      status: "REVIEW",
+      createdBy: owner.id,
+      createdAt: new Date("2026-12-05T12:00:00.000Z"),
+    },
+  });
+  await db.renderJob.create({
+    data: {
+      organizationId: org.id,
+      contentId: curr1.id,
+      contentRevision: 1,
+      actorId: owner.id,
+      requestKey: randomUUID(),
+      requestHash: randomUUID(),
+      snapshot: { step: "dated" },
+      options: { preset: "landscape" },
+      status: "SUCCEEDED",
+      totalScenes: 2,
+      reusedScenes: 0,
+      completedAt: new Date("2026-12-05T12:30:00.000Z"),
+      createdAt: new Date("2026-12-04T13:00:00.000Z"),
+    },
+  });
+
+  const conn = await db.socialConnection.create({
+    data: {
+      organizationId: org.id,
+      provider: "YOUTUBE",
+      externalAccountId: `yt-${randomUUID()}`,
+      accountLabel: "QA Trends Channel",
+      scopes: ["upload"],
+      accessTokenCiphertext: "cipher-qa",
+    },
+  });
+  const intentConfirmed = await db.publicationIntent.create({
+    data: {
+      organizationId: org.id,
+      contentId: curr1.id,
+      contentRevision: 1,
+      platform: "YOUTUBE",
+      snapshot: { step: "pub" },
+      requestKey: randomUUID(),
+      requestHash: randomUUID(),
+      status: "PREPARED",
+      createdBy: owner.id,
+      createdAt: new Date("2026-12-05T13:00:00.000Z"),
+    },
+  });
+  await db.publicationAttempt.create({
+    data: {
+      organizationId: org.id,
+      intentId: intentConfirmed.id,
+      connectionId: conn.id,
+      contentId: curr1.id,
+      contentRevision: 1,
+      requestKey: randomUUID(),
+      requestHash: randomUUID(),
+      status: "CONFIRMED",
+      completedAt: new Date("2026-12-05T14:00:00.000Z"),
+    },
+  });
+  const intentScheduledOnly = await db.publicationIntent.create({
+    data: {
+      organizationId: org.id,
+      contentId: curr1.id,
+      contentRevision: 1,
+      platform: "YOUTUBE",
+      snapshot: { step: "sched" },
+      requestKey: randomUUID(),
+      requestHash: randomUUID(),
+      status: "PREPARED",
+      createdBy: owner.id,
+      createdAt: new Date("2026-12-05T14:30:00.000Z"),
+    },
+  });
+  await db.publicationSchedule.create({
+    data: {
+      organizationId: org.id,
+      intentId: intentScheduledOnly.id,
+      connectionId: conn.id,
+      actorId: owner.id,
+      requestKey: randomUUID(),
+      dueAt: new Date("2026-12-05T15:00:00.000Z"),
+      status: "SCHEDULED",
+    },
+  });
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await openPerformanceView(page);
+
+  // Default bounded 30 UTC days + incomplete in-progress UTC day notice on All time
+  await expect(
+    page.getByRole("heading", { name: "Daily production trends", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Bounded default: last 30 UTC days"),
+  ).toBeVisible();
+  await expect(page.getByText(/Incomplete period:/)).toBeVisible();
+
+  // Apply explicit Dec 4-5 window -> shows period comparison, zero-baseline handling, chart & table
+  const startInput = page.getByLabel("Start date");
+  const endInput = page.getByLabel("End date");
+  await startInput.fill("2026-12-04");
+  await endInput.fill("2026-12-05");
+  await page.getByRole("button", { name: "Apply range", exact: true }).click();
+
+  const comparison = page.getByRole("region", {
+    name: "Previous period comparison",
+  });
+  await expect(comparison).toContainText("Current period:");
+  await expect(comparison).toContainText("Previous period:");
+  await expect(comparison).toContainText("+100% vs prior (1)");
+  await expect(comparison).toContainText("No prior baseline (prev 0)");
+
+  await expect(
+    page.getByRole("region", { name: "Daily production bar chart" }),
+  ).toBeVisible();
+  const trendTable = page.getByRole("table", {
+    name: "Daily production trends breakdown",
+  });
+  await expect(trendTable).toContainText("2026-12-04");
+  await expect(trendTable).toContainText("2026-12-05");
+
+  // Expand metric definitions & provenance
+  await page.getByText("Metric definitions and provenance").click();
+  await expect(
+    page.getByText(/Never inferred from PublicationSchedule/),
+  ).toBeVisible();
+
+  // Series tabs filter the chart legend cleanly
+  await page
+    .getByRole("group", { name: "Trend series display filter" })
+    .getByRole("button", { name: "Confirmed pubs", exact: true })
+    .click();
+  await expect(page.getByText("Confirmed publications (1)")).toBeVisible();
+  await page
+    .getByRole("group", { name: "Trend series display filter" })
+    .getByRole("button", { name: "All series", exact: true })
+    .click();
+
+  // Filter trends to Quiet Campaign -> zero recorded activity (distinct from unavailable)
+  await page.getByLabel("Campaign scope").selectOption(campB.id);
+  await expect(page.getByText(/Zero recorded internal activity/)).toBeVisible();
+
+  // Reset to all campaigns, test >93 day range -> unavailable disclosure (distinct from zero activity)
+  await page.getByLabel("Campaign scope").selectOption("");
+  await expect(
+    page.getByRole("region", { name: "Daily production bar chart" }),
+  ).toBeVisible();
+
+  await startInput.fill("2026-01-01");
+  await endInput.fill("2026-06-30");
+  await page.getByRole("button", { name: "Apply range", exact: true }).click();
+  await expect(
+    page.getByText(/Trend data unavailable for this window:/),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("table", { name: "Daily production trends breakdown" }),
+  ).toHaveCount(0);
+
+  // Quick recovery via "Use Last 30 days"
+  await page.getByRole("button", { name: "Use Last 30 days" }).click();
+  await expect(
+    page.getByRole("table", { name: "Daily production trends breakdown" }),
+  ).toBeVisible();
+
+  // Simulated /analytics/trends failure blocks export and clears stale trends until Retry trends succeeds
+  let failTrendsOnce = true;
+  await page.route("**/api/workspaces/*/analytics/trends*", async (route) => {
+    if (failTrendsOnce) {
+      failTrendsOnce = false;
+      await route.fulfill({
+        status: 500,
+        contentType: "application/json",
+        body: JSON.stringify({
+          error: { message: "Simulated daily trends failure." },
+        }),
+      });
+      return;
+    }
+    await route.continue();
+  });
+
+  await page.getByLabel("Campaign scope").selectOption(campA.id);
+  await expect(page.getByText("Simulated daily trends failure.")).toBeVisible();
+  await expect(
+    page.getByRole("table", { name: "Daily production trends breakdown" }),
+  ).toHaveCount(0);
+  const exportBtn = page.getByRole("button", {
+    name: "Export report",
+    exact: true,
+  });
+  await expect(exportBtn).toBeDisabled();
+
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+  await page.getByRole("button", { name: "Retry trends", exact: true }).click();
+  await expect(exportBtn).toBeEnabled();
+
+  const report = await readDownloadedReport(page);
+  expect(report.limits.trendsIncluded).toBe(true);
+  expect(report.limits.paginationNotice).toContain(
+    "do not treat loaded rows as complete workspace totals",
+  );
+  expect(report.trends.filters.campaignId).toBe(campA.id);
+
+  // Verify 320px responsive reflow & 640px zoom with Trends active
+  await page.setViewportSize({ width: 320, height: 568 });
+  const reflowInfo = await page.evaluate(() => {
+    const culprits = Array.from(document.querySelectorAll("*"))
+      .filter((el) => {
+        const rect = el.getBoundingClientRect();
+        return rect.right > 320.5 && el.clientWidth > 0;
+      })
+      .slice(0, 10)
+      .map((el) => ({
+        tag: el.tagName,
+        cls: el.className,
+        right: Math.round(el.getBoundingClientRect().right),
+        scrollW: el.scrollWidth,
+      }));
+    return {
+      ok: document.documentElement.scrollWidth <= 320,
+      scrollWidth: document.documentElement.scrollWidth,
+      culprits,
+    };
+  });
+  expect(reflowInfo.ok, JSON.stringify(reflowInfo)).toBe(true);
+  await page.setViewportSize({ width: 640, height: 400 });
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth <= 640),
+  ).toBe(true);
+});

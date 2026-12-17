@@ -3,22 +3,30 @@ import assert from "node:assert/strict";
 import {
   ANALYTICS_DOMAIN_LABELS,
   ANALYTICS_DOMAINS,
+  ANALYTICS_TREND_METRIC_DEFINITIONS,
   EXTERNAL_ANALYTICS_UNAVAILABLE_NOTICE,
+  MAX_ANALYTICS_TREND_DAYS,
   analyticsWindowsMatch,
   buildAnalyticsQueryString,
   buildAnalyticsReportPayload,
   buildCoreAnalyticsScopeKey,
   buildDrilldownAnalyticsScopeKey,
   buildPresetDateRange,
+  buildTrendsAnalyticsScopeKey,
   canExportAnalyticsReport,
   canReadAiUsageAnalytics,
   canReadInternalAnalytics,
+  checkAnalyticsTrendsWindowSupport,
   formatBytes,
+  formatComparisonPercent,
   formatDateRangeSummary,
   formatDurationSeconds,
   formatEnumLabel,
   formatLatencyMs,
   formatPercent,
+  formatSignedDelta,
+  formatTrendPartialLabel,
+  formatTrendWindowSourceLabel,
   formatUsd,
   getDomainStatuses,
   supportsCampaignFilter,
@@ -29,6 +37,7 @@ import {
   type AnalyticsCampaignsResponse,
   type AnalyticsDrilldownResponse,
   type AnalyticsOverview,
+  type AnalyticsTrendsResponse,
 } from "../apps/web/app/analytics-helpers";
 import { DOMAIN_STATUS_MAP } from "../packages/core/analytics";
 
@@ -418,5 +427,200 @@ describe("ANALYTICS-01B Performance UI Helpers", () => {
     assert.equal(creatorPayload.aiUsage, null);
     assert.equal(creatorPayload.limits.campaignsPageTake, 10);
     assert.equal(creatorPayload.limits.drilldownPageTake, 15);
+  });
+
+  test("ANALYTICS-01D trend helpers verify 93-day limits, zero baselines, labels, trend exports, and pagination disclosures", () => {
+    const shortSupport = checkAnalyticsTrendsWindowSupport({
+      startDate: "2026-12-01",
+      endDate: "2026-12-10",
+    });
+    assert.equal(shortSupport.supported, true);
+    assert.equal(shortSupport.reason, null);
+
+    const tooWideSupport = checkAnalyticsTrendsWindowSupport({
+      startDate: "2026-01-01",
+      endDate: "2026-06-30",
+    });
+    assert.equal(tooWideSupport.supported, false);
+    assert.match(tooWideSupport.reason ?? "", /93 UTC days/);
+
+    assert.equal(formatSignedDelta(4), "+4");
+    assert.equal(formatSignedDelta(0), "0");
+    assert.equal(formatSignedDelta(-2), "-2");
+    assert.equal(
+      formatComparisonPercent({
+        current: 5,
+        previous: 0,
+        delta: 5,
+        percentChange: null,
+        baselineStatus: "ZERO_BASELINE",
+      }),
+      "No prior baseline (prev 0)",
+    );
+    assert.equal(
+      formatComparisonPercent({
+        current: 15,
+        previous: 10,
+        delta: 5,
+        percentChange: 50,
+        baselineStatus: "NON_ZERO_BASELINE",
+      }),
+      "+50% vs prior (10)",
+    );
+    assert.equal(
+      formatTrendPartialLabel(true, "IN_PROGRESS_UTC_DAY"),
+      "In-progress UTC day",
+    );
+    assert.equal(formatTrendPartialLabel(false, null), "Complete UTC day");
+    assert.equal(
+      formatTrendWindowSourceLabel("DEFAULT_LAST_30_UTC_DAYS"),
+      "Bounded default: last 30 UTC days",
+    );
+
+    const range = { startDate: "2026-12-01", endDate: "2026-12-10" };
+    const slices = makeSampleSlices(range);
+    const window = toExpectedAnalyticsWindow(range);
+    const sampleTrends: AnalyticsTrendsResponse = {
+      readOnly: true,
+      externalAnalyticsAvailable: false,
+      externalMetricsNotice: EXTERNAL_ANALYTICS_UNAVAILABLE_NOTICE,
+      bucketGranularity: "UTC_DAY",
+      window: {
+        ...window,
+        resolvedStartDate: window.startDate ?? "2026-12-01T00:00:00.000Z",
+        resolvedEndDate: window.endDate ?? "2026-12-10T23:59:59.999Z",
+        startDay: "2026-12-01",
+        endDay: "2026-12-10",
+        dayCount: 10,
+        maxDays: MAX_ANALYTICS_TREND_DAYS,
+        windowSource: "EXPLICIT",
+        boundedDefault: false,
+        isPartial: false,
+      },
+      filters: { campaignId: null, campaignName: null },
+      totals: {
+        contentCreated: 2,
+        rendersSucceeded: 1,
+        confirmedPublications: 1,
+      },
+      comparison: null,
+      days: [
+        {
+          date: "2026-12-01",
+          contentCreated: 2,
+          rendersSucceeded: 1,
+          confirmedPublications: 1,
+          isPartial: false,
+          partialReason: null,
+        },
+      ],
+      dataQuality: {
+        undatedSucceededRendersExcluded: 0,
+        undatedConfirmedAttemptsExcluded: 0,
+        scheduleOutcomeInferred: false,
+      },
+      definitions: ANALYTICS_TREND_METRIC_DEFINITIONS,
+      provenance: {
+        source: "PostgreSQL",
+        aggregation: "UTC_DAY",
+        limitations: "External unavailable",
+      },
+    };
+
+    assert.notEqual(
+      buildTrendsAnalyticsScopeKey({
+        base: "/workspaces/a",
+        role: "OWNER",
+        appliedRange: range,
+        campaignId: "",
+      }),
+      buildTrendsAnalyticsScopeKey({
+        base: "/workspaces/a",
+        role: "OWNER",
+        appliedRange: range,
+        campaignId: "camp-1",
+      }),
+    );
+
+    const trendExportCheck = {
+      role: "OWNER",
+      appliedRange: range,
+      drilldownDomain: "content" as const,
+      trendCampaignId: "",
+      loadingCore: false,
+      loadingTrends: false,
+      loadingDrilldown: false,
+      loadingMoreCampaigns: false,
+      loadingMoreDrilldown: false,
+      coreError: "",
+      trendsError: "",
+      drilldownError: "",
+      campaignMoreError: "",
+      drilldownMoreError: "",
+      trendsUnavailableReason: null,
+      dateError: "",
+      ...slices,
+      trends: sampleTrends,
+    };
+
+    assert.equal(canExportAnalyticsReport(trendExportCheck), true);
+    assert.equal(
+      canExportAnalyticsReport({ ...trendExportCheck, loadingTrends: true }),
+      false,
+    );
+    assert.equal(
+      canExportAnalyticsReport({
+        ...trendExportCheck,
+        trendsError: "Trend load failed",
+      }),
+      false,
+    );
+    assert.equal(
+      canExportAnalyticsReport({ ...trendExportCheck, trends: null }),
+      false,
+    );
+    assert.equal(
+      canExportAnalyticsReport({
+        ...trendExportCheck,
+        trendCampaignId: "camp-1",
+      }),
+      false,
+    );
+
+    // Explicitly unavailable (> 93d) still allows overview/campaigns/drilldown export with trends: null disclosed
+    assert.equal(
+      canExportAnalyticsReport({
+        ...trendExportCheck,
+        trends: null,
+        trendsUnavailableReason:
+          "Daily trend series support up to 93 UTC days.",
+      }),
+      true,
+    );
+
+    const fullPayload = buildAnalyticsReportPayload({
+      role: "OWNER",
+      appliedRange: range,
+      drilldownDomain: "content",
+      trendCampaignId: "",
+      trendsUnavailableReason: null,
+      overview: slices.overview,
+      trends: sampleTrends,
+      campaigns: {
+        ...slices.campaigns,
+        totalCount: 12,
+        nextCursor: "next-cur",
+      },
+      aiUsage: slices.aiUsage,
+      drilldown: slices.drilldown,
+    });
+    assert.equal(fullPayload.trends?.totals.contentCreated, 2);
+    assert.equal(fullPayload.limits.trendsIncluded, true);
+    assert.equal(fullPayload.limits.campaignsTruncated, true);
+    assert.equal(fullPayload.limits.campaignsTotalCount, 12);
+    assert.match(
+      fullPayload.limits.paginationNotice,
+      /do not treat loaded rows/,
+    );
   });
 });
