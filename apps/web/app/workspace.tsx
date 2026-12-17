@@ -1,5 +1,5 @@
 "use client";
-import {PersonalExport} from "./personal-export";
+import { PersonalExport } from "./personal-export";
 import { useState, useEffect, useCallback, useRef } from "react";
 import {
   LayoutDashboard,
@@ -36,6 +36,7 @@ import {
   Layers3,
   Film,
   Image as ImageIcon,
+  FlaskConical,
 } from "lucide-react";
 import { api, download } from "./api-client";
 import { BrandMark } from "./auth-ui";
@@ -47,6 +48,7 @@ import CreditsWorkspace from "./credits-workspace";
 import SocialConnectionsPanel from "./social-connections-panel";
 import WorkspaceYoutubePolicyPanel from "./workspace-youtube-policy-panel";
 import ResearchWorkspace from "./research-workspace";
+import GrowthWorkspace from "./growth-workspace";
 import WorkspaceSearch, { type SearchResult } from "./workspace-search";
 import { useRevisionPersistence } from "./use-revision-persistence";
 import BrandSaveStatus from "./brand-save-status";
@@ -179,6 +181,7 @@ export default function Workspace({
   }, []);
   const [policyDirty, setPolicyDirty] = useState(false);
   const [researchDirty, setResearchDirty] = useState(false);
+  const [growthDirty, setGrowthDirty] = useState(false);
   const [searchTarget, setSearchTarget] = useState<SearchResult | null>(null);
   const [notificationContentId, setNotificationContentId] = useState<
     string | null
@@ -435,14 +438,20 @@ export default function Workspace({
   }, []);
   useEffect(() => {
     function protect(e: BeforeUnloadEvent) {
-      if (dirty || policyDirty || researchDirty || settingsDirty) {
+      if (
+        dirty ||
+        policyDirty ||
+        researchDirty ||
+        growthDirty ||
+        settingsDirty
+      ) {
         e.preventDefault();
         e.returnValue = "";
       }
     }
     window.addEventListener("beforeunload", protect);
     return () => window.removeEventListener("beforeunload", protect);
-  }, [dirty, policyDirty, researchDirty, settingsDirty]);
+  }, [dirty, policyDirty, researchDirty, growthDirty, settingsDirty]);
   useEffect(() => {
     const timer = setInterval(
       () => api("/auth/renew", "POST").catch(() => {}),
@@ -468,6 +477,12 @@ export default function Workspace({
       !discardConfirmed &&
       researchDirty &&
       !confirm("Discard unsaved research changes?")
+    )
+      return;
+    if (
+      !discardConfirmed &&
+      growthDirty &&
+      !confirm("Discard unsaved growth experiment changes?")
     )
       return;
     if (
@@ -591,6 +606,7 @@ export default function Workspace({
         contentDirty ||
         policyDirty ||
         researchDirty ||
+        growthDirty ||
         settingsDirty) &&
       !confirm(
         "Discard unsaved changes and sign out? A save already started may still finish.",
@@ -641,6 +657,7 @@ export default function Workspace({
     { id: "campaigns", label: "Campaigns", icon: Lightbulb },
     { id: "calendar", label: "Calendar", icon: CalendarDays },
     { id: "analytics", label: "Performance", icon: BarChart3 },
+    { id: "growth", label: "Growth & experiments", icon: FlaskConical },
     { id: "activity", label: "Activity", icon: Activity },
     ...(admin
       ? [
@@ -671,6 +688,7 @@ export default function Workspace({
     platform: "Platform operations",
     credits: "Credits & usage",
     research: "Research",
+    growth: "Growth & experiments",
   };
   return (
     <div className="app-shell">
@@ -725,6 +743,7 @@ export default function Workspace({
                       contentDirty ||
                       policyDirty ||
                       researchDirty ||
+                      growthDirty ||
                       settingsDirty) &&
                     !confirm("Discard unsaved workspace changes?")
                   )
@@ -736,6 +755,7 @@ export default function Workspace({
                   setLoading(true);
                   setBusy(false);
                   setDirty(false);
+                  setGrowthDirty(false);
                   setBrain(null);
                   setProgress({ percent: 0, steps: [] });
                   setVersions([]);
@@ -981,6 +1001,14 @@ export default function Workspace({
                       ? searchTarget.id
                       : undefined
                   }
+                />
+              )}
+              {view === "growth" && (
+                <GrowthWorkspace
+                  key={`${base}:${member.role}:${navVersion}`}
+                  base={base}
+                  role={member.role}
+                  onDirtyChange={setGrowthDirty}
                 />
               )}
               {view === "operations" && admin && (
@@ -1798,7 +1826,13 @@ export default function Workspace({
                     </section>
                   </div>
                   <AccountSecurityPanel onSessionExpired={onReload} />
-                  {session.user.verifiedAt && <PersonalExport key={session.user.id} userId={session.user.id} onExpired={onReload}/>}
+                  {session.user.verifiedAt && (
+                    <PersonalExport
+                      key={session.user.id}
+                      userId={session.user.id}
+                      onExpired={onReload}
+                    />
+                  )}
                   {admin && (
                     <Team base={base} owner={member.role === "OWNER"} />
                   )}

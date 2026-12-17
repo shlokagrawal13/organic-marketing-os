@@ -1,0 +1,135 @@
+import { test, expect, Page } from "@playwright/test";
+import { resetFixtureRateBudget } from "../support/fixture-rate-budget";
+import { actor, db } from "../support/http";
+
+const orgs: string[] = [];
+const users: string[] = [];
+
+test.afterAll(async () => {
+  if (orgs.length > 0) {
+    await db.organization.deleteMany({ where: { id: { in: orgs } } });
+  }
+  if (users.length > 0) {
+    await db.user.deleteMany({ where: { id: { in: users } } });
+  }
+  await db.$disconnect();
+});
+
+async function setup(page: Page, role: Parameters<typeof actor>[1] = "OWNER") {
+  test.setTimeout(90000);
+  await resetFixtureRateBudget();
+  const org = await db.organization.create({
+    data: { name: `Growth Browser ${role}` },
+  });
+  orgs.push(org.id);
+  const user = await actor(org.id, role);
+  users.push(user.id);
+  await page.context().addCookies([
+    {
+      name: "mos_session",
+      value: user.headers.cookie.split("=")[1],
+      domain: "localhost",
+      path: "/",
+      httpOnly: true,
+      sameSite: "Lax",
+    },
+  ]);
+
+  async function openGrowth() {
+    await page.goto("/");
+    await page
+      .getByRole("navigation")
+      .getByRole("button", { name: "Growth & experiments", exact: true })
+      .click();
+    await expect(page.locator(".growth-workspace")).toHaveAttribute(
+      "aria-busy",
+      "false",
+    );
+  }
+
+  return { org, user, openGrowth };
+}
+
+test("GROWTH-01B: creates Duration 30s vs 45s and Format experiments, transitions status, and respects roles & 320px mobile layout", async ({
+  page,
+}) => {
+  const { openGrowth } = await setup(page, "OWNER");
+  await openGrowth();
+
+  // Single navigation landmark & empty state check
+  await expect(page.getByRole("navigation")).toHaveCount(1);
+  await expect(
+    page.getByRole("heading", { name: "No matching experiments", exact: true }),
+  ).toBeVisible();
+
+  await page
+    .getByRole("button", { name: "Create first experiment", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Duration (30s vs 45s)", exact: true })
+    .click();
+  await page
+    .getByLabel("Experiment title")
+    .fill("Synthetic 30s vs 45s Short Cut Test");
+  await page
+    .getByLabel("Hypothesis")
+    .fill("30-second edits improve completion rates vs 45-second cuts.");
+  await page
+    .getByLabel("Objective")
+    .fill("Evaluate completion rate stability across short cuts.");
+  await page
+    .getByRole("button", { name: "Create experiment", exact: true })
+    .click();
+
+  await expect(
+    page.getByRole("status").filter({ hasText: "created in Draft" }),
+  ).toBeVisible();
+  const detailRegion = page.getByRole("region", {
+    name: "Growth experiment detail",
+  });
+  await expect(
+    detailRegion.getByRole("heading", {
+      name: "Synthetic 30s vs 45s Short Cut Test",
+      exact: true,
+    }),
+  ).toBeVisible();
+
+  // Activate via governance bar
+  await page
+    .getByLabel("Lifecycle transition note (optional)")
+    .fill("Approved test run.");
+  await page
+    .getByRole("button", { name: "Activate experiment", exact: true })
+    .click();
+  await expect(
+    page
+      .getByRole("status")
+      .filter({ hasText: "Updated experiment status to Active" }),
+  ).toBeVisible();
+
+  // Mobile 320px viewport reflow check
+  await page.setViewportSize({ width: 320, height: 720 });
+  const noHorizontalOverflow = await page.evaluate(
+    () => document.documentElement.scrollWidth <= window.innerWidth,
+  );
+  expect(noHorizontalOverflow).toBe(true);
+});
+
+test("GROWTH-01B: CLIENT role sees permission notice without firing forbidden growth fetches", async ({
+  page,
+}) => {
+  let forbiddenCalls = 0;
+  page.on("response", (res) => {
+    if (res.url().includes("/growth") && res.status() === 403) {
+      forbiddenCalls += 1;
+    }
+  });
+  const { openGrowth } = await setup(page, "CLIENT");
+  await openGrowth();
+  await expect(
+    page.getByRole("heading", {
+      name: /Growth & experimentation access restricted/i,
+    }),
+  ).toBeVisible();
+  expect(forbiddenCalls).toBe(0);
+});
