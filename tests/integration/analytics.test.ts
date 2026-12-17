@@ -39,12 +39,14 @@ test("ANALYTICS-01A: workspace analytics enforces role and tenant isolation, win
 
   const owner = await actor(orgAlpha.id, "OWNER");
   const analyst = await actor(orgAlpha.id, "ANALYST");
+  const editor = await actor(orgAlpha.id, "EDITOR");
   const creator = await actor(orgAlpha.id, "CREATOR");
   const clientRole = await actor(orgAlpha.id, "CLIENT");
   const betaOwner = await actor(orgBeta.id, "OWNER");
   createdUserIds.push(
     owner.id,
     analyst.id,
+    editor.id,
     creator.id,
     clientRole.id,
     betaOwner.id,
@@ -53,8 +55,10 @@ test("ANALYTICS-01A: workspace analytics enforces role and tenant isolation, win
   // 1. Unauthenticated (401), cross-tenant caller (404), and CLIENT role (403)
   for (const endpoint of [
     `/workspaces/${orgAlpha.id}/analytics/overview`,
+    `/workspaces/${orgAlpha.id}/analytics/trends`,
     `/workspaces/${orgAlpha.id}/analytics/campaigns`,
     `/workspaces/${orgAlpha.id}/analytics/ai-usage`,
+    `/workspaces/${orgAlpha.id}/analytics/ai-usage-trends`,
     `/workspaces/${orgAlpha.id}/analytics/drilldown?domain=content`,
   ]) {
     const anonRes = await fetch(`${base}${endpoint}`);
@@ -84,14 +88,28 @@ test("ANALYTICS-01A: workspace analytics enforces role and tenant isolation, win
     );
   }
 
-  // CREATOR can read workflow analytics, but cannot read raw AI cost/usage analytics
+  // CREATOR can read workflow & trend analytics, but cannot read raw AI cost/usage analytics
   assert.equal(
     (await creator.call(`/workspaces/${orgAlpha.id}/analytics/overview`))
       .status,
     200,
   );
   assert.equal(
+    (await creator.call(`/workspaces/${orgAlpha.id}/analytics/trends`)).status,
+    200,
+  );
+  assert.equal(
     (await creator.call(`/workspaces/${orgAlpha.id}/analytics/ai-usage`))
+      .status,
+    403,
+  );
+  assert.equal(
+    (await creator.call(`/workspaces/${orgAlpha.id}/analytics/ai-usage-trends`))
+      .status,
+    403,
+  );
+  assert.equal(
+    (await editor.call(`/workspaces/${orgAlpha.id}/analytics/ai-usage-trends`))
       .status,
     403,
   );
@@ -441,6 +459,139 @@ test("ANALYTICS-01A: workspace analytics enforces role and tenant isolation, win
   assert.deepEqual(missingCursorRes.body.items, []);
   assert.equal(missingCursorRes.body.nextCursor, null);
 
+  // ANALYTICS-01C: Tenant-scoped daily trends HTTP contracts
+  await db.renderJob.create({
+    data: {
+      organizationId: orgAlpha.id,
+      contentId: cAlphaApproved.id,
+      contentRevision: 1,
+      actorId: owner.id,
+      requestKey: randomUUID(),
+      requestHash: "alpha-dated-render-req-hash",
+      snapshot: { secretDated: "alpha-dated-render-snapshot-secret" },
+      options: { preset: "landscape" },
+      status: "SUCCEEDED",
+      totalScenes: 1,
+      reusedScenes: 0,
+      completedAt: new Date("2026-12-05T19:00:00.000Z"),
+      createdAt: new Date("2026-12-04T12:15:00.000Z"),
+    },
+  });
+  const intentTwo = await db.publicationIntent.create({
+    data: {
+      organizationId: orgAlpha.id,
+      contentId: cAlphaApproved.id,
+      contentRevision: 1,
+      platform: "LINKEDIN",
+      snapshot: { secretLinkedIn: "alpha-pub-snapshot-secret-2" },
+      requestKey: randomUUID(),
+      requestHash: "alpha-intent-req-hash-2",
+      status: "PREPARED",
+      createdBy: owner.id,
+      createdAt: new Date("2026-12-05T09:00:00.000Z"),
+    },
+  });
+  const scheduledOnlyIntent = await db.publicationIntent.create({
+    data: {
+      organizationId: orgAlpha.id,
+      contentId: cAlphaApproved.id,
+      contentRevision: 1,
+      platform: "YOUTUBE",
+      snapshot: { secretScheduledOnly: "alpha-pub-snapshot-scheduled-only" },
+      requestKey: randomUUID(),
+      requestHash: "alpha-scheduled-only-hash",
+      status: "PREPARED",
+      createdBy: owner.id,
+      createdAt: new Date("2026-12-05T09:05:00.000Z"),
+    },
+  });
+  await db.publicationSchedule.create({
+    data: {
+      organizationId: orgAlpha.id,
+      intentId: scheduledOnlyIntent.id,
+      connectionId: conn.id,
+      actorId: owner.id,
+      requestKey: randomUUID(),
+      dueAt: new Date("2026-12-05T15:00:00.000Z"),
+      status: "SCHEDULED",
+    },
+  });
+  await db.publicationAttempt.create({
+    data: {
+      organizationId: orgAlpha.id,
+      intentId: intentTwo.id,
+      connectionId: conn.id,
+      contentId: cAlphaApproved.id,
+      contentRevision: 1,
+      requestKey: randomUUID(),
+      requestHash: "alpha-attempt-req-hash-2",
+      status: "CONFIRMED",
+      uploadSessionCiphertext: "alpha-upload-cipher-secret-2",
+      completedAt: new Date("2026-12-05T20:00:00.000Z"),
+      createdAt: new Date("2026-12-05T19:55:00.000Z"),
+    },
+  });
+
+  const trendsRes = await analyst.call(
+    `/workspaces/${orgAlpha.id}/analytics/trends?startDate=${encodeURIComponent("2026-12-04T00:00:00.000Z")}&endDate=${encodeURIComponent("2026-12-05T23:59:59.999Z")}&campaignId=${campA1.id}`,
+  );
+  assert.equal(trendsRes.status, 200);
+  assert.equal(trendsRes.body.readOnly, true);
+  assert.equal(trendsRes.body.externalAnalyticsAvailable, false);
+  assert.equal(trendsRes.body.bucketGranularity, "UTC_DAY");
+  assert.deepEqual(trendsRes.body.totals, {
+    contentCreated: 1,
+    rendersSucceeded: 1,
+    confirmedPublications: 1,
+  });
+  assert.deepEqual(
+    trendsRes.body.days.map((d: any) => ({
+      date: d.date,
+      contentCreated: d.contentCreated,
+      rendersSucceeded: d.rendersSucceeded,
+      confirmedPublications: d.confirmedPublications,
+    })),
+    [
+      {
+        date: "2026-12-04",
+        contentCreated: 1,
+        rendersSucceeded: 0,
+        confirmedPublications: 0,
+      },
+      {
+        date: "2026-12-05",
+        contentCreated: 0,
+        rendersSucceeded: 1,
+        confirmedPublications: 1,
+      },
+    ],
+  );
+  assert.equal(trendsRes.body.dataQuality.undatedSucceededRendersExcluded, 1);
+  assert.equal(trendsRes.body.dataQuality.undatedConfirmedAttemptsExcluded, 1);
+  assert.equal(trendsRes.body.dataQuality.scheduleOutcomeInferred, false);
+  assert.deepEqual(findForbiddenAnalyticsFields(trendsRes.body), []);
+
+  assert.equal(
+    (
+      await analyst.call(
+        `/workspaces/${orgAlpha.id}/analytics/trends?campaignId=${campBeta.id}`,
+      )
+    ).status,
+    404,
+  );
+  for (const badTrendsUrl of [
+    `/workspaces/${orgAlpha.id}/analytics/trends?startDate=2026-01-01T00:00:00Z&endDate=2026-04-04T23:59:59Z`,
+    `/workspaces/${orgAlpha.id}/analytics/trends?startDate=2026-12-10T00:00:00Z&endDate=2026-12-01T00:00:00Z`,
+    `/workspaces/${orgAlpha.id}/analytics/trends?campaignId=not-uuid`,
+    `/workspaces/${orgAlpha.id}/analytics/trends?extra=1`,
+  ]) {
+    assert.equal(
+      (await analyst.call(badTrendsUrl)).status,
+      400,
+      `Expected 400 on ${badTrendsUrl}`,
+    );
+  }
+
   // 5. Read-only guarantee
   for (const method of ["POST", "PATCH", "DELETE"]) {
     assert.equal(
@@ -453,9 +604,115 @@ test("ANALYTICS-01A: workspace analytics enforces role and tenant isolation, win
       ).status,
       404,
     );
+    assert.equal(
+      (
+        await analyst.call(
+          `/workspaces/${orgAlpha.id}/analytics/trends`,
+          method,
+          { mutate: true },
+        )
+      ).status,
+      404,
+    );
+    assert.equal(
+      (
+        await analyst.call(
+          `/workspaces/${orgAlpha.id}/analytics/ai-usage-trends`,
+          method,
+          { mutate: true },
+        )
+      ).status,
+      404,
+    );
   }
   assert.equal(
     await db.auditLog.count({ where: { organizationId: orgAlpha.id } }),
     0,
   );
+
+  // ANALYTICS-01E: Daily AI usage reporting with unknown vs partial cost coverage and separate media charges
+  const unpricedJob = await db.aIJob.create({
+    data: {
+      organizationId: orgAlpha.id,
+      actorId: owner.id,
+      requestKey: randomUUID(),
+      task: "script",
+      input: { secretInput: "alpha-ai-unpriced-prompt-secret" },
+      output: { secretOutput: "alpha-ai-unpriced-output-secret" },
+      runToken: "alpha-ai-unpriced-token-secret",
+      status: "FAILED",
+      attempts: 1,
+      createdAt: new Date("2026-12-05T12:00:00.000Z"),
+    },
+  });
+  await db.aIUsage.create({
+    data: {
+      organizationId: orgAlpha.id,
+      jobId: unpricedJob.id,
+      provider: "anthropic",
+      model: "claude-sonnet",
+      qualityTier: "standard",
+      inputTokens: null,
+      outputTokens: null,
+      estimatedCostUsd: null,
+      latencyMs: 900,
+      success: false,
+      unknownOutcome: true,
+      providerRequestId: "alpha-unpriced-provider-req-secret",
+      routingMetadata: { secretHost: "alpha-unpriced-routing-secret" },
+      createdAt: new Date("2026-12-05T12:05:00.000Z"),
+    },
+  });
+
+  const aiTrendsPartialRes = await owner.call(
+    `/workspaces/${orgAlpha.id}/analytics/ai-usage-trends?startDate=2026-12-04T00:00:00Z&endDate=2026-12-05T23:59:59Z`,
+  );
+  assert.equal(aiTrendsPartialRes.status, 200);
+  assert.equal(
+    aiTrendsPartialRes.body.costSemantics.estimatesAndActualsCombined,
+    false,
+  );
+  assert.equal(
+    aiTrendsPartialRes.body.costSemantics.unknownCostDistinctFromZero,
+    true,
+  );
+  assert.equal(aiTrendsPartialRes.body.totals.events, 2);
+  assert.equal(aiTrendsPartialRes.body.totals.failed, 1);
+  assert.equal(aiTrendsPartialRes.body.totals.unknownOutcomeCount, 1);
+  assert.equal(aiTrendsPartialRes.body.totals.costStatus, "PARTIAL");
+  assert.equal(aiTrendsPartialRes.body.totals.estimateCoveragePercent, 50);
+  assert.equal(aiTrendsPartialRes.body.totals.estimatedCostUsd, 0.015);
+  assert.equal(aiTrendsPartialRes.body.totals.mediaActualCostUsd, 0.08);
+  assert.equal(aiTrendsPartialRes.body.days[1]?.date, "2026-12-05");
+  assert.equal(aiTrendsPartialRes.body.days[1]?.costStatus, "UNKNOWN");
+  assert.equal(aiTrendsPartialRes.body.days[1]?.estimatedCostUsd, null);
+
+  const aiTrendsUnknownRes = await analyst.call(
+    `/workspaces/${orgAlpha.id}/analytics/ai-usage-trends?startDate=2026-12-05T00:00:00Z&endDate=2026-12-05T23:59:59Z`,
+  );
+  assert.equal(aiTrendsUnknownRes.status, 200);
+  assert.equal(aiTrendsUnknownRes.body.totals.costStatus, "UNKNOWN");
+  assert.equal(aiTrendsUnknownRes.body.totals.estimatedCostUsd, null);
+  assert.deepEqual(findForbiddenAnalyticsFields(aiTrendsPartialRes.body), []);
+
+  for (const badAiTrends of [
+    `/workspaces/${orgAlpha.id}/analytics/ai-usage-trends?startDate=2026-01-01T00:00:00Z&endDate=2026-04-04T23:59:59Z`,
+    `/workspaces/${orgAlpha.id}/analytics/ai-usage-trends?campaignId=${campA1.id}`,
+    `/workspaces/${orgAlpha.id}/analytics/ai-usage-trends?extra=1`,
+  ]) {
+    assert.equal((await analyst.call(badAiTrends)).status, 400);
+  }
+  const aiSerialized = JSON.stringify({
+    partial: aiTrendsPartialRes.body,
+    unknown: aiTrendsUnknownRes.body,
+  });
+  for (const secret of [
+    "alpha-ai-unpriced-prompt-secret",
+    "alpha-ai-unpriced-output-secret",
+    "alpha-ai-unpriced-token-secret",
+    "alpha-unpriced-provider-req-secret",
+    "alpha-unpriced-routing-secret",
+  ]) {
+    assert.equal(aiSerialized.includes(secret), false, `Leaked ${secret}`);
+  }
 });

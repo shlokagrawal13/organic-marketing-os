@@ -3,22 +3,33 @@ import assert from "node:assert/strict";
 import {
   ANALYTICS_DOMAIN_LABELS,
   ANALYTICS_DOMAINS,
+  ANALYTICS_TREND_METRIC_DEFINITIONS,
   EXTERNAL_ANALYTICS_UNAVAILABLE_NOTICE,
+  MAX_ANALYTICS_TREND_DAYS,
   analyticsWindowsMatch,
+  buildAnalyticsCsvReport,
   buildAnalyticsQueryString,
   buildAnalyticsReportPayload,
   buildCoreAnalyticsScopeKey,
   buildDrilldownAnalyticsScopeKey,
   buildPresetDateRange,
+  buildTrendsAnalyticsScopeKey,
   canExportAnalyticsReport,
   canReadAiUsageAnalytics,
   canReadInternalAnalytics,
+  checkAnalyticsTrendsWindowSupport,
+  formatAiCostLabel,
   formatBytes,
+  formatComparisonPercent,
   formatDateRangeSummary,
   formatDurationSeconds,
   formatEnumLabel,
+  formatEstimateCoverage,
   formatLatencyMs,
   formatPercent,
+  formatSignedDelta,
+  formatTrendPartialLabel,
+  formatTrendWindowSourceLabel,
   formatUsd,
   getDomainStatuses,
   supportsCampaignFilter,
@@ -26,11 +37,16 @@ import {
   toIsoWindowBoundary,
   validateAnalyticsDateRange,
   type AnalyticsAiUsageResponse,
+  type AnalyticsAiUsageTrendsResponse,
   type AnalyticsCampaignsResponse,
   type AnalyticsDrilldownResponse,
   type AnalyticsOverview,
+  type AnalyticsTrendsResponse,
 } from "../apps/web/app/analytics-helpers";
-import { DOMAIN_STATUS_MAP } from "../packages/core/analytics";
+import {
+  ANALYTICS_AI_USAGE_DEFINITIONS,
+  DOMAIN_STATUS_MAP,
+} from "../packages/core/analytics";
 
 function makeSampleSlices(range = { startDate: "", endDate: "" }): {
   overview: AnalyticsOverview;
@@ -418,5 +434,399 @@ describe("ANALYTICS-01B Performance UI Helpers", () => {
     assert.equal(creatorPayload.aiUsage, null);
     assert.equal(creatorPayload.limits.campaignsPageTake, 10);
     assert.equal(creatorPayload.limits.drilldownPageTake, 15);
+  });
+
+  test("ANALYTICS-01D trend helpers verify 93-day limits, zero baselines, labels, trend exports, and pagination disclosures", () => {
+    const shortSupport = checkAnalyticsTrendsWindowSupport({
+      startDate: "2026-12-01",
+      endDate: "2026-12-10",
+    });
+    assert.equal(shortSupport.supported, true);
+    assert.equal(shortSupport.reason, null);
+
+    const tooWideSupport = checkAnalyticsTrendsWindowSupport({
+      startDate: "2026-01-01",
+      endDate: "2026-06-30",
+    });
+    assert.equal(tooWideSupport.supported, false);
+    assert.match(tooWideSupport.reason ?? "", /93 UTC days/);
+
+    assert.equal(formatSignedDelta(4), "+4");
+    assert.equal(formatSignedDelta(0), "0");
+    assert.equal(formatSignedDelta(-2), "-2");
+    assert.equal(
+      formatComparisonPercent({
+        current: 5,
+        previous: 0,
+        delta: 5,
+        percentChange: null,
+        baselineStatus: "ZERO_BASELINE",
+      }),
+      "No prior baseline (prev 0)",
+    );
+    assert.equal(
+      formatComparisonPercent({
+        current: 15,
+        previous: 10,
+        delta: 5,
+        percentChange: 50,
+        baselineStatus: "NON_ZERO_BASELINE",
+      }),
+      "+50% vs prior (10)",
+    );
+    assert.equal(
+      formatTrendPartialLabel(true, "IN_PROGRESS_UTC_DAY"),
+      "In-progress UTC day",
+    );
+    assert.equal(formatTrendPartialLabel(false, null), "Complete UTC day");
+    assert.equal(
+      formatTrendWindowSourceLabel("DEFAULT_LAST_30_UTC_DAYS"),
+      "Bounded default: last 30 UTC days",
+    );
+
+    const range = { startDate: "2026-12-01", endDate: "2026-12-10" };
+    const slices = makeSampleSlices(range);
+    const window = toExpectedAnalyticsWindow(range);
+    const sampleTrends: AnalyticsTrendsResponse = {
+      readOnly: true,
+      externalAnalyticsAvailable: false,
+      externalMetricsNotice: EXTERNAL_ANALYTICS_UNAVAILABLE_NOTICE,
+      bucketGranularity: "UTC_DAY",
+      window: {
+        ...window,
+        resolvedStartDate: window.startDate ?? "2026-12-01T00:00:00.000Z",
+        resolvedEndDate: window.endDate ?? "2026-12-10T23:59:59.999Z",
+        startDay: "2026-12-01",
+        endDay: "2026-12-10",
+        dayCount: 10,
+        maxDays: MAX_ANALYTICS_TREND_DAYS,
+        windowSource: "EXPLICIT",
+        boundedDefault: false,
+        isPartial: false,
+      },
+      filters: { campaignId: null, campaignName: null },
+      totals: {
+        contentCreated: 2,
+        rendersSucceeded: 1,
+        confirmedPublications: 1,
+      },
+      comparison: null,
+      days: [
+        {
+          date: "2026-12-01",
+          contentCreated: 2,
+          rendersSucceeded: 1,
+          confirmedPublications: 1,
+          isPartial: false,
+          partialReason: null,
+        },
+      ],
+      dataQuality: {
+        undatedSucceededRendersExcluded: 0,
+        undatedConfirmedAttemptsExcluded: 0,
+        scheduleOutcomeInferred: false,
+      },
+      definitions: ANALYTICS_TREND_METRIC_DEFINITIONS,
+      provenance: {
+        source: "PostgreSQL",
+        aggregation: "UTC_DAY",
+        limitations: "External unavailable",
+      },
+    };
+
+    assert.notEqual(
+      buildTrendsAnalyticsScopeKey({
+        base: "/workspaces/a",
+        role: "OWNER",
+        appliedRange: range,
+        campaignId: "",
+      }),
+      buildTrendsAnalyticsScopeKey({
+        base: "/workspaces/a",
+        role: "OWNER",
+        appliedRange: range,
+        campaignId: "camp-1",
+      }),
+    );
+
+    const trendExportCheck = {
+      role: "OWNER",
+      appliedRange: range,
+      drilldownDomain: "content" as const,
+      trendCampaignId: "",
+      loadingCore: false,
+      loadingTrends: false,
+      loadingDrilldown: false,
+      loadingMoreCampaigns: false,
+      loadingMoreDrilldown: false,
+      coreError: "",
+      trendsError: "",
+      drilldownError: "",
+      campaignMoreError: "",
+      drilldownMoreError: "",
+      trendsUnavailableReason: null,
+      dateError: "",
+      ...slices,
+      trends: sampleTrends,
+    };
+
+    assert.equal(canExportAnalyticsReport(trendExportCheck), true);
+    assert.equal(
+      canExportAnalyticsReport({ ...trendExportCheck, loadingTrends: true }),
+      false,
+    );
+    assert.equal(
+      canExportAnalyticsReport({
+        ...trendExportCheck,
+        trendsError: "Trend load failed",
+      }),
+      false,
+    );
+    assert.equal(
+      canExportAnalyticsReport({ ...trendExportCheck, trends: null }),
+      false,
+    );
+    assert.equal(
+      canExportAnalyticsReport({
+        ...trendExportCheck,
+        trendCampaignId: "camp-1",
+      }),
+      false,
+    );
+
+    // Explicitly unavailable (> 93d) still allows overview/campaigns/drilldown export with trends: null disclosed
+    assert.equal(
+      canExportAnalyticsReport({
+        ...trendExportCheck,
+        trends: null,
+        trendsUnavailableReason:
+          "Daily trend series support up to 93 UTC days.",
+      }),
+      true,
+    );
+
+    const fullPayload = buildAnalyticsReportPayload({
+      role: "OWNER",
+      appliedRange: range,
+      drilldownDomain: "content",
+      trendCampaignId: "",
+      trendsUnavailableReason: null,
+      overview: slices.overview,
+      trends: sampleTrends,
+      campaigns: {
+        ...slices.campaigns,
+        totalCount: 12,
+        nextCursor: "next-cur",
+      },
+      aiUsage: slices.aiUsage,
+      drilldown: slices.drilldown,
+    });
+    assert.equal(fullPayload.trends?.totals.contentCreated, 2);
+    assert.equal(fullPayload.limits.trendsIncluded, true);
+    assert.equal(fullPayload.limits.campaignsTruncated, true);
+    assert.equal(fullPayload.limits.campaignsTotalCount, 12);
+    assert.match(
+      fullPayload.limits.paginationNotice,
+      /do not treat loaded rows/,
+    );
+  });
+
+  test("ANALYTICS-01E formats unknown/partial cost coverage cleanly and strips restricted AI trends for non-authorized roles", () => {
+    assert.equal(
+      formatAiCostLabel({
+        costUsd: null,
+        costStatus: "UNKNOWN",
+        totalCount: 2,
+      }),
+      "Unknown cost",
+    );
+    assert.equal(
+      formatAiCostLabel({ costUsd: 0, costStatus: "NONE", totalCount: 0 }),
+      "$0.00",
+    );
+    assert.equal(
+      formatAiCostLabel({
+        costUsd: 0.02,
+        costStatus: "PARTIAL",
+        pricedCount: 1,
+        totalCount: 3,
+      }),
+      "$0.02000 (partial: 1/3 priced)",
+    );
+    assert.equal(formatEstimateCoverage(0, 0, null), "0/0 (N/A)");
+    assert.equal(formatEstimateCoverage(2, 4, 50), "2/4 (50%)");
+
+    const range = { startDate: "2026-12-01", endDate: "2026-12-10" };
+    const slices = makeSampleSlices(range);
+    const window = toExpectedAnalyticsWindow(range);
+    const sampleAiTrends: AnalyticsAiUsageTrendsResponse = {
+      readOnly: true,
+      restrictedRoles: ["OWNER", "ADMIN", "ANALYST"],
+      externalAnalyticsAvailable: false,
+      externalMetricsNotice: EXTERNAL_ANALYTICS_UNAVAILABLE_NOTICE,
+      bucketGranularity: "UTC_DAY",
+      window: {
+        ...window,
+        resolvedStartDate: window.startDate ?? "2026-12-01T00:00:00.000Z",
+        resolvedEndDate: window.endDate ?? "2026-12-10T23:59:59.999Z",
+        startDay: "2026-12-01",
+        endDay: "2026-12-10",
+        dayCount: 10,
+        maxDays: MAX_ANALYTICS_TREND_DAYS,
+        windowSource: "EXPLICIT",
+        boundedDefault: false,
+        isPartial: false,
+      },
+      totals: {
+        events: 2,
+        succeeded: 1,
+        failed: 1,
+        fallbackCount: 0,
+        unknownOutcomeCount: 1,
+        inputTokens: 500,
+        outputTokens: 200,
+        totalTokens: 700,
+        tokenReportedEvents: 1,
+        tokensUnreportedEvents: 1,
+        pricedEvents: 1,
+        unpricedEvents: 1,
+        estimateCoveragePercent: 50,
+        costStatus: "PARTIAL",
+        estimatedCostUsd: 0.015,
+        knownEstimatedCostUsd: 0.015,
+        mediaGenerations: 1,
+        mediaFailed: 0,
+        mediaQuotedCredits: 2,
+        mediaQuotedCostUsd: 0.1,
+        mediaActualPricedCount: 1,
+        mediaActualUnpricedCount: 0,
+        mediaActualCostStatus: "COMPLETE",
+        mediaActualCostUsd: 0.08,
+      },
+      costSemantics: {
+        estimatesAndActualsCombined: false,
+        unknownCostDistinctFromZero: true,
+        partialTotalsLabeled: true,
+      },
+      days: [],
+      definitions: ANALYTICS_AI_USAGE_DEFINITIONS,
+      provenance: {
+        source: "PostgreSQL",
+        eventTimestampField: "createdAt (UTC)",
+        aggregation: "UTC_DAY",
+        limitations: "Estimates and actuals separate",
+      },
+    };
+
+    assert.equal(
+      canExportAnalyticsReport({
+        role: "OWNER",
+        appliedRange: range,
+        drilldownDomain: "content",
+        loadingCore: false,
+        loadingDrilldown: false,
+        loadingMoreCampaigns: false,
+        loadingMoreDrilldown: false,
+        coreError: "",
+        drilldownError: "",
+        dateError: "",
+        ...slices,
+        aiUsageTrends: null,
+      }),
+      false,
+    );
+
+    const creatorExport = buildAnalyticsReportPayload({
+      role: "CREATOR",
+      appliedRange: range,
+      drilldownDomain: "content",
+      ...slices,
+      aiUsageTrends: sampleAiTrends,
+    });
+    assert.equal(creatorExport.aiUsage, null);
+    assert.equal(creatorExport.aiUsageTrends, null);
+    assert.equal(creatorExport.limits.aiUsageTrendsIncluded, false);
+
+    const ownerExport = buildAnalyticsReportPayload({
+      role: "OWNER",
+      appliedRange: range,
+      drilldownDomain: "content",
+      ...slices,
+      aiUsageTrends: sampleAiTrends,
+    });
+    assert.equal(ownerExport.aiUsageTrends?.totals.costStatus, "PARTIAL");
+    assert.equal(ownerExport.limits.aiUsageTrendsIncluded, true);
+  });
+
+  test("ANALYTICS-01F builds safe UTF-8 CSV exports enforcing role permissions, completeness metadata, and formula injection guards", () => {
+    const range = { startDate: "2026-12-01", endDate: "2026-12-10" };
+    const slices = makeSampleSlices(range);
+    const maliciousSlices = {
+      ...slices,
+      campaigns: {
+        ...slices.campaigns,
+        totalCount: 5,
+        nextCursor: "cur-2",
+        items: [
+          {
+            ...slices.campaigns.items[0],
+            name: "=CMD('calc')",
+            goal: 'Goal, "A"\n  +SUM(1,2) 🚀',
+          },
+        ],
+      },
+      drilldown: {
+        ...slices.drilldown,
+        items: [
+          {
+            id: "cnt-bad",
+            title: '\t@HYPERLINK("x") — हिंदी',
+            status: "DRAFT",
+            platform: "LinkedIn",
+            revision: 1,
+            createdAt: "2026-12-02T10:00:00.000Z",
+          },
+        ],
+      },
+    };
+
+    const analystCsv = buildAnalyticsCsvReport({
+      role: "ANALYST",
+      appliedRange: range,
+      drilldownDomain: "content",
+      ...maliciousSlices,
+    });
+    assert.equal(analystCsv.startsWith("\uFEFF"), true);
+    assert.ok(analystCsv.includes("ai_usage,totals"));
+    assert.ok(analystCsv.includes("\"'=CMD('calc')\""));
+    assert.ok(analystCsv.includes("\"'\\t@HYPERLINK".replace("\\t", "\t")));
+    assert.ok(analystCsv.includes('Goal, ""A""\n  +SUM(1,2) 🚀'));
+    assert.ok(analystCsv.includes("partial_cursor_page (1/5)"));
+
+    const creatorCsv = buildAnalyticsCsvReport({
+      role: "CREATOR",
+      appliedRange: range,
+      drilldownDomain: "content",
+      ...maliciousSlices,
+    });
+    assert.equal(creatorCsv.includes("\nai_usage,"), false);
+
+    assert.throws(() =>
+      buildAnalyticsCsvReport({
+        role: "CLIENT",
+        appliedRange: range,
+        drilldownDomain: "content",
+        ...maliciousSlices,
+      }),
+    );
+    assert.throws(() =>
+      buildAnalyticsCsvReport({
+        role: "OWNER",
+        accessRevoked: true,
+        appliedRange: range,
+        drilldownDomain: "content",
+        ...maliciousSlices,
+      }),
+    );
   });
 });

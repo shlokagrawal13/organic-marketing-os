@@ -12,22 +12,32 @@ import {
   ContentStatus,
   JobStatus,
   MediaGenerationState,
+  Prisma,
   PublicationAttemptStatus,
   PublicationIntentStatus,
   PublicationScheduleStatus,
 } from "@prisma/client";
 import { AuthedRequest, Db, Roles, TenantGuard, parse } from "./common";
 import {
+  ANALYTICS_AI_USAGE_DEFINITIONS,
   ANALYTICS_ROLES,
+  ANALYTICS_TREND_METRIC_DEFINITIONS,
   ANALYTICS_USAGE_ROLES,
   EXTERNAL_ANALYTICS_UNAVAILABLE_NOTICE,
   aggregateAiUsageGroups,
+  analyticsAiUsageTrendsQuerySchema,
   analyticsCampaignsQuerySchema,
   analyticsDrilldownQuerySchema,
+  analyticsTrendsQuerySchema,
   analyticsWindowQuerySchema,
   buildCreatedAtFilter,
+  classifyAiCostStatus,
+  compareTrendMetric,
   computeRatePercent,
+  findForbiddenAnalyticsFields,
+  resolveAnalyticsTrendWindow,
   roundUsd,
+  type AiUsageGroupInput,
   type AnalyticsDomain,
 } from "../../../packages/core/analytics";
 
@@ -492,24 +502,17 @@ export class AnalyticsService {
     const orgFilter = { organizationId, ...(createdAt ? { createdAt } : {}) };
 
     const [usageGroups, jobTaskGroups, mediaAggregate] = await Promise.all([
-      this.db.aIUsage.groupBy({
-        by: [
-          "provider",
-          "model",
-          "qualityTier",
-          "success",
-          "fallback",
-          "unknownOutcome",
-        ],
-        where: orgFilter,
-        _count: { _all: true },
-        _sum: {
-          inputTokens: true,
-          outputTokens: true,
-          estimatedCostUsd: true,
-          latencyMs: true,
-        },
-      }),
+      this.db.$queryRaw<AiUsageGroupInput[]>(Prisma.sql`
+        SELECT "provider", "model", "qualityTier", "success", "fallback", "unknownOutcome",
+        COUNT(*)::int AS events, COUNT("estimatedCostUsd")::int AS "pricedEvents",
+        COUNT(*) FILTER (WHERE "inputTokens" IS NOT NULL OR "outputTokens" IS NOT NULL)::int AS "tokenReportedEvents",
+        SUM("inputTokens")::float8 AS "inputTokens", SUM("outputTokens")::float8 AS "outputTokens",
+        SUM("estimatedCostUsd") AS "estimatedCostUsd", SUM("latencyMs")::float8 AS "totalLatencyMs"
+        FROM "AIUsage" WHERE "organizationId" = ${organizationId}
+        ${createdAt?.gte ? Prisma.sql`AND "createdAt" >= ${createdAt.gte}` : Prisma.empty}
+        ${createdAt?.lte ? Prisma.sql`AND "createdAt" <= ${createdAt.lte}` : Prisma.empty}
+        GROUP BY "provider", "model", "qualityTier", "success", "fallback", "unknownOutcome"
+      `),
       this.db.aIJob.groupBy({
         by: ["task", "status"],
         where: orgFilter,
@@ -517,7 +520,7 @@ export class AnalyticsService {
       }),
       this.db.mediaGeneration.aggregate({
         where: orgFilter,
-        _count: { _all: true },
+        _count: { _all: true, actualCostUsd: true, quotedCostUsd: true },
         _sum: {
           quotedCredits: true,
           quotedCostUsd: true,
@@ -526,21 +529,7 @@ export class AnalyticsService {
       }),
     ]);
 
-    const aggregated = aggregateAiUsageGroups(
-      usageGroups.map((row) => ({
-        provider: row.provider,
-        model: row.model,
-        qualityTier: row.qualityTier,
-        success: row.success,
-        fallback: row.fallback,
-        unknownOutcome: row.unknownOutcome,
-        events: row._count._all,
-        inputTokens: row._sum.inputTokens,
-        outputTokens: row._sum.outputTokens,
-        estimatedCostUsd: row._sum.estimatedCostUsd,
-        totalLatencyMs: row._sum.latencyMs,
-      })),
-    );
+    const aggregated = aggregateAiUsageGroups(usageGroups);
     const taskMap = new Map<
       string,
       {
@@ -584,8 +573,20 @@ export class AnalyticsService {
       }))
       .sort((a, b) => b.total - a.total || a.task.localeCompare(b.task));
 
-    return {
+    const mediaActualMeta = classifyAiCostStatus(
+      mediaAggregate._count._all,
+      mediaAggregate._count.actualCostUsd,
+    );
+    const mediaQuotedMeta = classifyAiCostStatus(
+      mediaAggregate._count._all,
+      mediaAggregate._count.quotedCostUsd,
+    );
+
+    const response = {
       readOnly: true,
+      restrictedRoles: ANALYTICS_USAGE_ROLES,
+      externalAnalyticsAvailable: false as const,
+      externalMetricsNotice: EXTERNAL_ANALYTICS_UNAVAILABLE_NOTICE,
       window: {
         startDate: query.startDate ?? null,
         endDate: query.endDate ?? null,
@@ -594,12 +595,44 @@ export class AnalyticsService {
         ...aggregated.totals,
         mediaGenerations: mediaAggregate._count._all,
         mediaQuotedCredits: mediaAggregate._sum.quotedCredits ?? 0,
-        mediaQuotedCostUsd: roundUsd(mediaAggregate._sum.quotedCostUsd ?? 0),
-        mediaActualCostUsd: roundUsd(mediaAggregate._sum.actualCostUsd ?? 0),
+        mediaQuotedCostUsd:
+          mediaQuotedMeta.costStatus === "UNKNOWN"
+            ? null
+            : roundUsd(mediaAggregate._sum.quotedCostUsd ?? 0),
+        mediaActualCostUsd:
+          mediaActualMeta.costStatus === "UNKNOWN"
+            ? null
+            : roundUsd(mediaAggregate._sum.actualCostUsd ?? 0),
+        mediaActualPricedCount: mediaActualMeta.pricedEvents,
+        mediaActualUnpricedCount: mediaActualMeta.unpricedEvents,
+        mediaActualCostStatus: mediaActualMeta.costStatus,
+      },
+      costSemantics: {
+        estimatesAndActualsCombined: false as const,
+        unknownCostDistinctFromZero: true as const,
+        partialTotalsLabeled: true as const,
       },
       byProviderModel: aggregated.byProviderModel,
       byTask,
+      definitions: ANALYTICS_AI_USAGE_DEFINITIONS,
+      provenance: {
+        source: "PostgreSQL AIUsage, AIJob, and MediaGeneration tables",
+        eventTimestampField: "createdAt (UTC)",
+        aggregation:
+          "Database-grouped provider/model and job-task rollups; estimates and media actual charges are aggregated strictly separately.",
+        limitations:
+          "Estimated AI costs rely on model-rate estimates at attempt time and may be partial or unknown. Provider invoice statements remain authoritative. External reach, growth, revenue, and attribution remain unavailable.",
+      },
     };
+
+    const leaked = findForbiddenAnalyticsFields(response);
+    if (leaked.length > 0) {
+      throw new Error(
+        `AI usage analytics unexpectedly contained forbidden fields: ${leaked.join(", ")}`,
+      );
+    }
+
+    return response;
   }
 
   private buildDrilldownPage<Row, Item extends { id: string }>(
@@ -899,6 +932,592 @@ export class AnalyticsService {
       createdAt: row.createdAt.toISOString(),
     }));
   }
+
+  private async queryDailyEntityTrends(
+    organizationId: string,
+    startAt: Date,
+    endAt: Date,
+    campaignId?: string,
+  ) {
+    const startIso = startAt.toISOString();
+    const endIso = endAt.toISOString();
+
+    const campaignContentSql = campaignId
+      ? Prisma.sql`AND c."campaignId" = ${campaignId}`
+      : Prisma.empty;
+    const campaignRenderSql = campaignId
+      ? Prisma.sql`AND EXISTS (
+          SELECT 1 FROM "ContentItem" c
+          WHERE c.id = r."contentId"
+            AND c."organizationId" = r."organizationId"
+            AND c."campaignId" = ${campaignId}
+        )`
+      : Prisma.empty;
+    const campaignAttemptSql = campaignId
+      ? Prisma.sql`AND EXISTS (
+          SELECT 1 FROM "ContentItem" c
+          WHERE c.id = a."contentId"
+            AND c."organizationId" = a."organizationId"
+            AND c."campaignId" = ${campaignId}
+        )`
+      : Prisma.empty;
+
+    const [
+      contentDaily,
+      renderDaily,
+      attemptDaily,
+      undatedRenders,
+      undatedAttempts,
+    ] = await Promise.all([
+      this.db.$queryRaw<Array<{ day: string; count: number }>>`
+        SELECT to_char(c."createdAt", 'YYYY-MM-DD') AS day,
+          COUNT(*)::int AS count
+        FROM "ContentItem" c
+        WHERE c."organizationId" = ${organizationId}
+          AND c."createdAt" >= (${startIso}::timestamptz AT TIME ZONE 'UTC')
+          AND c."createdAt" <= (${endIso}::timestamptz AT TIME ZONE 'UTC')
+          ${campaignContentSql}
+        GROUP BY 1
+        ORDER BY 1 ASC
+      `,
+      this.db.$queryRaw<Array<{ day: string; count: number }>>`
+        SELECT to_char(r."completedAt", 'YYYY-MM-DD') AS day,
+          COUNT(*)::int AS count
+        FROM "RenderJob" r
+        WHERE r."organizationId" = ${organizationId}
+          AND r.status = 'SUCCEEDED'
+          AND r."completedAt" IS NOT NULL
+          AND r."completedAt" >= (${startIso}::timestamptz AT TIME ZONE 'UTC')
+          AND r."completedAt" <= (${endIso}::timestamptz AT TIME ZONE 'UTC')
+          ${campaignRenderSql}
+        GROUP BY 1
+        ORDER BY 1 ASC
+      `,
+      this.db.$queryRaw<Array<{ day: string; count: number }>>`
+        SELECT to_char(a."completedAt", 'YYYY-MM-DD') AS day,
+          COUNT(*)::int AS count
+        FROM "PublicationAttempt" a
+        WHERE a."organizationId" = ${organizationId}
+          AND a.status = 'CONFIRMED'
+          AND a."completedAt" IS NOT NULL
+          AND a."completedAt" >= (${startIso}::timestamptz AT TIME ZONE 'UTC')
+          AND a."completedAt" <= (${endIso}::timestamptz AT TIME ZONE 'UTC')
+          ${campaignAttemptSql}
+        GROUP BY 1
+        ORDER BY 1 ASC
+      `,
+      this.db.$queryRaw<Array<{ count: number }>>`
+        SELECT COUNT(*)::int AS count
+        FROM "RenderJob" r
+        WHERE r."organizationId" = ${organizationId}
+          AND r.status = 'SUCCEEDED'
+          AND r."completedAt" IS NULL
+          AND r."createdAt" >= (${startIso}::timestamptz AT TIME ZONE 'UTC')
+          AND r."createdAt" <= (${endIso}::timestamptz AT TIME ZONE 'UTC')
+          ${campaignRenderSql}
+      `,
+      this.db.$queryRaw<Array<{ count: number }>>`
+        SELECT COUNT(*)::int AS count
+        FROM "PublicationAttempt" a
+        WHERE a."organizationId" = ${organizationId}
+          AND a.status = 'CONFIRMED'
+          AND a."completedAt" IS NULL
+          AND a."createdAt" >= (${startIso}::timestamptz AT TIME ZONE 'UTC')
+          AND a."createdAt" <= (${endIso}::timestamptz AT TIME ZONE 'UTC')
+          ${campaignAttemptSql}
+      `,
+    ]);
+
+    return {
+      contentDaily,
+      renderDaily,
+      attemptDaily,
+      undatedSucceededRenders: undatedRenders[0]?.count ?? 0,
+      undatedConfirmedAttempts: undatedAttempts[0]?.count ?? 0,
+    };
+  }
+
+  private async queryEntityPeriodTotals(
+    organizationId: string,
+    startAt: Date,
+    endAt: Date,
+    campaignId?: string,
+  ) {
+    const startIso = startAt.toISOString();
+    const endIso = endAt.toISOString();
+
+    const campaignContentSql = campaignId
+      ? Prisma.sql`AND c."campaignId" = ${campaignId}`
+      : Prisma.empty;
+    const campaignRenderSql = campaignId
+      ? Prisma.sql`AND EXISTS (
+          SELECT 1 FROM "ContentItem" c
+          WHERE c.id = r."contentId"
+            AND c."organizationId" = r."organizationId"
+            AND c."campaignId" = ${campaignId}
+        )`
+      : Prisma.empty;
+    const campaignAttemptSql = campaignId
+      ? Prisma.sql`AND EXISTS (
+          SELECT 1 FROM "ContentItem" c
+          WHERE c.id = a."contentId"
+            AND c."organizationId" = a."organizationId"
+            AND c."campaignId" = ${campaignId}
+        )`
+      : Prisma.empty;
+
+    const [contentRes, renderRes, attemptRes] = await Promise.all([
+      this.db.$queryRaw<Array<{ count: number }>>`
+        SELECT COUNT(*)::int AS count
+        FROM "ContentItem" c
+        WHERE c."organizationId" = ${organizationId}
+          AND c."createdAt" >= (${startIso}::timestamptz AT TIME ZONE 'UTC')
+          AND c."createdAt" <= (${endIso}::timestamptz AT TIME ZONE 'UTC')
+          ${campaignContentSql}
+      `,
+      this.db.$queryRaw<Array<{ count: number }>>`
+        SELECT COUNT(*)::int AS count
+        FROM "RenderJob" r
+        WHERE r."organizationId" = ${organizationId}
+          AND r.status = 'SUCCEEDED'
+          AND r."completedAt" IS NOT NULL
+          AND r."completedAt" >= (${startIso}::timestamptz AT TIME ZONE 'UTC')
+          AND r."completedAt" <= (${endIso}::timestamptz AT TIME ZONE 'UTC')
+          ${campaignRenderSql}
+      `,
+      this.db.$queryRaw<Array<{ count: number }>>`
+        SELECT COUNT(*)::int AS count
+        FROM "PublicationAttempt" a
+        WHERE a."organizationId" = ${organizationId}
+          AND a.status = 'CONFIRMED'
+          AND a."completedAt" IS NOT NULL
+          AND a."completedAt" >= (${startIso}::timestamptz AT TIME ZONE 'UTC')
+          AND a."completedAt" <= (${endIso}::timestamptz AT TIME ZONE 'UTC')
+          ${campaignAttemptSql}
+      `,
+    ]);
+
+    return {
+      contentCreated: contentRes[0]?.count ?? 0,
+      rendersSucceeded: renderRes[0]?.count ?? 0,
+      confirmedPublications: attemptRes[0]?.count ?? 0,
+    };
+  }
+
+  async getTrends(organizationId: string, rawQuery: unknown, now = new Date()) {
+    const query = parse(analyticsTrendsQuerySchema, rawQuery);
+    let campaignName: string | null = null;
+    if (query.campaignId) {
+      const ownedCampaign = await this.db.campaign.findFirst({
+        where: { id: query.campaignId, organizationId },
+        select: { id: true, name: true },
+      });
+      if (!ownedCampaign) throw new NotFoundException("Campaign not found.");
+      campaignName = ownedCampaign.name;
+    }
+
+    const resolved = resolveAnalyticsTrendWindow(query, now);
+    const comparePrevious = query.comparePrevious !== "false";
+
+    const [currentData, previousTotals] = await Promise.all([
+      this.queryDailyEntityTrends(
+        organizationId,
+        resolved.startAt,
+        resolved.endAt,
+        query.campaignId,
+      ),
+      comparePrevious
+        ? this.queryEntityPeriodTotals(
+            organizationId,
+            resolved.previousPeriod.startAt,
+            resolved.previousPeriod.endAt,
+            query.campaignId,
+          )
+        : Promise.resolve(null),
+    ]);
+
+    const contentMap = new Map(
+      currentData.contentDaily.map((r) => [r.day, Number(r.count)]),
+    );
+    const renderMap = new Map(
+      currentData.renderDaily.map((r) => [r.day, Number(r.count)]),
+    );
+    const attemptMap = new Map(
+      currentData.attemptDaily.map((r) => [r.day, Number(r.count)]),
+    );
+
+    let totalContentCreated = 0;
+    let totalRendersSucceeded = 0;
+    let totalConfirmedPublications = 0;
+
+    const days = resolved.dayMeta.map((meta) => {
+      const contentCreated = contentMap.get(meta.date) ?? 0;
+      const rendersSucceeded = renderMap.get(meta.date) ?? 0;
+      const confirmedPublications = attemptMap.get(meta.date) ?? 0;
+      totalContentCreated += contentCreated;
+      totalRendersSucceeded += rendersSucceeded;
+      totalConfirmedPublications += confirmedPublications;
+      return {
+        date: meta.date,
+        contentCreated,
+        rendersSucceeded,
+        confirmedPublications,
+        isPartial: meta.isPartial,
+        partialReason: meta.partialReason,
+      };
+    });
+
+    const totals = {
+      contentCreated: totalContentCreated,
+      rendersSucceeded: totalRendersSucceeded,
+      confirmedPublications: totalConfirmedPublications,
+    };
+
+    const comparison = previousTotals
+      ? {
+          previousWindow: {
+            startDate: resolved.previousPeriod.startAt.toISOString(),
+            endDate: resolved.previousPeriod.endAt.toISOString(),
+            startDay: resolved.previousPeriod.startDay,
+            endDay: resolved.previousPeriod.endDay,
+            dayCount: resolved.dayCount,
+            isPartial: resolved.previousPeriod.isPartial,
+          },
+          metrics: {
+            contentCreated: compareTrendMetric(
+              totals.contentCreated,
+              previousTotals.contentCreated,
+            ),
+            rendersSucceeded: compareTrendMetric(
+              totals.rendersSucceeded,
+              previousTotals.rendersSucceeded,
+            ),
+            confirmedPublications: compareTrendMetric(
+              totals.confirmedPublications,
+              previousTotals.confirmedPublications,
+            ),
+          },
+        }
+      : null;
+
+    const response = {
+      readOnly: true as const,
+      externalAnalyticsAvailable: false as const,
+      externalMetricsNotice: EXTERNAL_ANALYTICS_UNAVAILABLE_NOTICE,
+      bucketGranularity: "UTC_DAY" as const,
+      window: {
+        startDate: query.startDate ?? null,
+        endDate: query.endDate ?? null,
+        resolvedStartDate: resolved.startAt.toISOString(),
+        resolvedEndDate: resolved.endAt.toISOString(),
+        startDay: resolved.startDay,
+        endDay: resolved.endDay,
+        dayCount: resolved.dayCount,
+        maxDays: resolved.maxDays,
+        windowSource: resolved.windowSource,
+        boundedDefault: resolved.boundedDefault,
+        isPartial: resolved.isPartial,
+      },
+      filters: {
+        campaignId: query.campaignId ?? null,
+        campaignName,
+      },
+      totals,
+      comparison,
+      days,
+      dataQuality: {
+        undatedSucceededRendersExcluded: currentData.undatedSucceededRenders,
+        undatedConfirmedAttemptsExcluded: currentData.undatedConfirmedAttempts,
+        scheduleOutcomeInferred: false as const,
+      },
+      definitions: ANALYTICS_TREND_METRIC_DEFINITIONS,
+      provenance: {
+        source:
+          "PostgreSQL workspace tables (ContentItem, RenderJob, PublicationAttempt)",
+        aggregation:
+          "Database-grouped UTC calendar day counts within exact millisecond bounds; separate entity queries prevent join duplicates.",
+        limitations:
+          "External channel reach, followers, engagement, revenue, and attribution are unavailable without verified connectors.",
+      },
+    };
+
+    const leaked = findForbiddenAnalyticsFields(response);
+    if (leaked.length > 0) {
+      throw new Error(
+        `Trends analytics unexpectedly contained forbidden fields: ${leaked.join(", ")}`,
+      );
+    }
+
+    return response;
+  }
+
+  async getAiUsageTrends(
+    organizationId: string,
+    rawQuery: unknown,
+    now = new Date(),
+  ) {
+    const query = parse(analyticsAiUsageTrendsQuerySchema, rawQuery);
+    const resolved = resolveAnalyticsTrendWindow(query, now);
+    const startIso = resolved.startAt.toISOString();
+    const endIso = resolved.endAt.toISOString();
+
+    const [usageDaily, mediaDaily] = await Promise.all([
+      this.db.$queryRaw<
+        Array<{
+          day: string;
+          events: number;
+          succeeded: number;
+          failed: number;
+          fallbackCount: number;
+          unknownOutcomeCount: number;
+          tokenReportedEvents: number;
+          inputTokens: bigint | number;
+          outputTokens: bigint | number;
+          pricedEvents: number;
+          estimatedCostSum: number;
+        }>
+      >`
+        SELECT to_char(u."createdAt", 'YYYY-MM-DD') AS day,
+          COUNT(*)::int AS events,
+          SUM(CASE WHEN u.success THEN 1 ELSE 0 END)::int AS succeeded,
+          SUM(CASE WHEN NOT u.success THEN 1 ELSE 0 END)::int AS failed,
+          SUM(CASE WHEN u.fallback THEN 1 ELSE 0 END)::int AS "fallbackCount",
+          SUM(CASE WHEN u."unknownOutcome" THEN 1 ELSE 0 END)::int AS "unknownOutcomeCount",
+          SUM(CASE WHEN u."inputTokens" IS NOT NULL OR u."outputTokens" IS NOT NULL THEN 1 ELSE 0 END)::int AS "tokenReportedEvents",
+          COALESCE(SUM(u."inputTokens"), 0)::bigint AS "inputTokens",
+          COALESCE(SUM(u."outputTokens"), 0)::bigint AS "outputTokens",
+          COUNT(u."estimatedCostUsd")::int AS "pricedEvents",
+          COALESCE(SUM(u."estimatedCostUsd"), 0)::double precision AS "estimatedCostSum"
+        FROM "AIUsage" u
+        WHERE u."organizationId" = ${organizationId}
+          AND u."createdAt" >= (${startIso}::timestamptz AT TIME ZONE 'UTC')
+          AND u."createdAt" <= (${endIso}::timestamptz AT TIME ZONE 'UTC')
+        GROUP BY 1
+        ORDER BY 1 ASC
+      `,
+      this.db.$queryRaw<
+        Array<{
+          day: string;
+          mediaGenerations: number;
+          mediaFailed: number;
+          mediaQuotedCredits: bigint | number;
+          mediaQuotedPriced: number;
+          mediaQuotedCostSum: number;
+          mediaActualPriced: number;
+          mediaActualCostSum: number;
+        }>
+      >`
+        SELECT to_char(m."createdAt", 'YYYY-MM-DD') AS day,
+          COUNT(*)::int AS "mediaGenerations",
+          SUM(CASE WHEN m.state = 'FAILED' THEN 1 ELSE 0 END)::int AS "mediaFailed",
+          COALESCE(SUM(m."quotedCredits"), 0)::bigint AS "mediaQuotedCredits",
+          COUNT(m."quotedCostUsd")::int AS "mediaQuotedPriced",
+          COALESCE(SUM(m."quotedCostUsd"), 0)::double precision AS "mediaQuotedCostSum",
+          COUNT(m."actualCostUsd")::int AS "mediaActualPriced",
+          COALESCE(SUM(m."actualCostUsd"), 0)::double precision AS "mediaActualCostSum"
+        FROM "MediaGeneration" m
+        WHERE m."organizationId" = ${organizationId}
+          AND m."createdAt" >= (${startIso}::timestamptz AT TIME ZONE 'UTC')
+          AND m."createdAt" <= (${endIso}::timestamptz AT TIME ZONE 'UTC')
+        GROUP BY 1
+        ORDER BY 1 ASC
+      `,
+    ]);
+
+    const usageMap = new Map(usageDaily.map((r) => [r.day, r]));
+    const mediaMap = new Map(mediaDaily.map((r) => [r.day, r]));
+
+    let events = 0;
+    let succeeded = 0;
+    let failed = 0;
+    let fallbackCount = 0;
+    let unknownOutcomeCount = 0;
+    let tokenReportedEvents = 0;
+    let inputTokens = 0;
+    let outputTokens = 0;
+    let pricedEvents = 0;
+    let estimatedCostSum = 0;
+    let mediaGenerations = 0;
+    let mediaFailed = 0;
+    let mediaQuotedCredits = 0;
+    let mediaQuotedPriced = 0;
+    let mediaQuotedCostSum = 0;
+    let mediaActualPriced = 0;
+    let mediaActualCostSum = 0;
+
+    const days = resolved.dayMeta.map((meta) => {
+      const u = usageMap.get(meta.date);
+      const m = mediaMap.get(meta.date);
+
+      const dEvents = u ? Number(u.events) : 0;
+      const dSucceeded = u ? Number(u.succeeded) : 0;
+      const dFailed = u ? Number(u.failed) : 0;
+      const dFallback = u ? Number(u.fallbackCount) : 0;
+      const dUnknown = u ? Number(u.unknownOutcomeCount) : 0;
+      const dTokReported = u ? Number(u.tokenReportedEvents) : 0;
+      const dTokUnreported = Math.max(0, dEvents - dTokReported);
+      const dInTok = u ? Number(u.inputTokens) : 0;
+      const dOutTok = u ? Number(u.outputTokens) : 0;
+      const dPriced = u ? Number(u.pricedEvents) : 0;
+      const dCostSum = u ? Number(u.estimatedCostSum) : 0;
+
+      const dMediaGens = m ? Number(m.mediaGenerations) : 0;
+      const dMediaFailed = m ? Number(m.mediaFailed) : 0;
+      const dMediaCredits = m ? Number(m.mediaQuotedCredits) : 0;
+      const dMediaQuotedPriced = m ? Number(m.mediaQuotedPriced) : 0;
+      const dMediaQuotedSum = m ? Number(m.mediaQuotedCostSum) : 0;
+      const dMediaActualPriced = m ? Number(m.mediaActualPriced) : 0;
+      const dMediaActualSum = m ? Number(m.mediaActualCostSum) : 0;
+
+      events += dEvents;
+      succeeded += dSucceeded;
+      failed += dFailed;
+      fallbackCount += dFallback;
+      unknownOutcomeCount += dUnknown;
+      tokenReportedEvents += dTokReported;
+      inputTokens += dInTok;
+      outputTokens += dOutTok;
+      pricedEvents += dPriced;
+      estimatedCostSum += dCostSum;
+
+      mediaGenerations += dMediaGens;
+      mediaFailed += dMediaFailed;
+      mediaQuotedCredits += dMediaCredits;
+      mediaQuotedPriced += dMediaQuotedPriced;
+      mediaQuotedCostSum += dMediaQuotedSum;
+      mediaActualPriced += dMediaActualPriced;
+      mediaActualCostSum += dMediaActualSum;
+
+      const dAiCostMeta = classifyAiCostStatus(dEvents, dPriced);
+      const dMediaCostMeta = classifyAiCostStatus(
+        dMediaGens,
+        dMediaActualPriced,
+      );
+
+      return {
+        date: meta.date,
+        events: dEvents,
+        succeeded: dSucceeded,
+        failed: dFailed,
+        fallbackCount: dFallback,
+        unknownOutcomeCount: dUnknown,
+        inputTokens: dInTok,
+        outputTokens: dOutTok,
+        totalTokens: dInTok + dOutTok,
+        tokensUnreportedEvents: dTokUnreported,
+        pricedEvents: dAiCostMeta.pricedEvents,
+        unpricedEvents: dAiCostMeta.unpricedEvents,
+        estimateCoveragePercent: dAiCostMeta.estimateCoveragePercent,
+        costStatus: dAiCostMeta.costStatus,
+        estimatedCostUsd:
+          dAiCostMeta.costStatus === "UNKNOWN" ? null : roundUsd(dCostSum),
+        knownEstimatedCostUsd: dPriced > 0 ? roundUsd(dCostSum) : null,
+        mediaGenerations: dMediaGens,
+        mediaFailed: dMediaFailed,
+        mediaQuotedCredits: dMediaCredits,
+        mediaActualPricedCount: dMediaCostMeta.pricedEvents,
+        mediaActualUnpricedCount: dMediaCostMeta.unpricedEvents,
+        mediaActualCostStatus: dMediaCostMeta.costStatus,
+        mediaActualCostUsd:
+          dMediaCostMeta.costStatus === "UNKNOWN"
+            ? null
+            : roundUsd(dMediaActualSum),
+        isPartial: meta.isPartial,
+        partialReason: meta.partialReason,
+      };
+    });
+
+    const totalAiCostMeta = classifyAiCostStatus(events, pricedEvents);
+    const totalMediaQuotedMeta = classifyAiCostStatus(
+      mediaGenerations,
+      mediaQuotedPriced,
+    );
+    const totalMediaActualMeta = classifyAiCostStatus(
+      mediaGenerations,
+      mediaActualPriced,
+    );
+
+    const response = {
+      readOnly: true as const,
+      restrictedRoles: ANALYTICS_USAGE_ROLES,
+      externalAnalyticsAvailable: false as const,
+      externalMetricsNotice: EXTERNAL_ANALYTICS_UNAVAILABLE_NOTICE,
+      bucketGranularity: "UTC_DAY" as const,
+      window: {
+        startDate: query.startDate ?? null,
+        endDate: query.endDate ?? null,
+        resolvedStartDate: resolved.startAt.toISOString(),
+        resolvedEndDate: resolved.endAt.toISOString(),
+        startDay: resolved.startDay,
+        endDay: resolved.endDay,
+        dayCount: resolved.dayCount,
+        maxDays: resolved.maxDays,
+        windowSource: resolved.windowSource,
+        boundedDefault: resolved.boundedDefault,
+        isPartial: resolved.isPartial,
+      },
+      totals: {
+        events,
+        succeeded,
+        failed,
+        fallbackCount,
+        unknownOutcomeCount,
+        inputTokens,
+        outputTokens,
+        totalTokens: inputTokens + outputTokens,
+        tokenReportedEvents,
+        tokensUnreportedEvents: Math.max(0, events - tokenReportedEvents),
+        pricedEvents: totalAiCostMeta.pricedEvents,
+        unpricedEvents: totalAiCostMeta.unpricedEvents,
+        estimateCoveragePercent: totalAiCostMeta.estimateCoveragePercent,
+        costStatus: totalAiCostMeta.costStatus,
+        estimatedCostUsd:
+          totalAiCostMeta.costStatus === "UNKNOWN"
+            ? null
+            : roundUsd(estimatedCostSum),
+        knownEstimatedCostUsd:
+          pricedEvents > 0 ? roundUsd(estimatedCostSum) : null,
+        mediaGenerations,
+        mediaFailed,
+        mediaQuotedCredits,
+        mediaQuotedCostUsd:
+          totalMediaQuotedMeta.costStatus === "UNKNOWN"
+            ? null
+            : roundUsd(mediaQuotedCostSum),
+        mediaActualPricedCount: totalMediaActualMeta.pricedEvents,
+        mediaActualUnpricedCount: totalMediaActualMeta.unpricedEvents,
+        mediaActualCostStatus: totalMediaActualMeta.costStatus,
+        mediaActualCostUsd:
+          totalMediaActualMeta.costStatus === "UNKNOWN"
+            ? null
+            : roundUsd(mediaActualCostSum),
+      },
+      costSemantics: {
+        estimatesAndActualsCombined: false as const,
+        unknownCostDistinctFromZero: true as const,
+        partialTotalsLabeled: true as const,
+      },
+      days,
+      definitions: ANALYTICS_AI_USAGE_DEFINITIONS,
+      provenance: {
+        source: "PostgreSQL AIUsage and MediaGeneration tables",
+        eventTimestampField: "createdAt (UTC)",
+        aggregation:
+          "Independent PostgreSQL UTC calendar-day aggregations on AIUsage and MediaGeneration; estimates and actual settlement charges are never combined.",
+        limitations:
+          "Estimated AI costs rely on attempt-time rate estimates and may have unknown or partial coverage; null costs are reported as unknown rather than $0.00. External reach, growth, revenue, and attribution remain unavailable.",
+      },
+    };
+
+    const leaked = findForbiddenAnalyticsFields(response);
+    if (leaked.length > 0) {
+      throw new Error(
+        `AI usage trends unexpectedly contained forbidden fields: ${leaked.join(", ")}`,
+      );
+    }
+
+    return response;
+  }
 }
 
 @Controller("workspaces/:organizationId/analytics")
@@ -910,6 +1529,11 @@ export class AnalyticsController {
   @Get("overview")
   overview(@Req() req: AuthedRequest, @Query() query: Record<string, unknown>) {
     return this.service.getOverview(req.organizationId, query);
+  }
+
+  @Get("trends")
+  trends(@Req() req: AuthedRequest, @Query() query: Record<string, unknown>) {
+    return this.service.getTrends(req.organizationId, query);
   }
 
   @Get("campaigns")
@@ -924,6 +1548,15 @@ export class AnalyticsController {
   @Roles(...ANALYTICS_USAGE_ROLES)
   aiUsage(@Req() req: AuthedRequest, @Query() query: Record<string, unknown>) {
     return this.service.getAiUsage(req.organizationId, query);
+  }
+
+  @Get("ai-usage-trends")
+  @Roles(...ANALYTICS_USAGE_ROLES)
+  aiUsageTrends(
+    @Req() req: AuthedRequest,
+    @Query() query: Record<string, unknown>,
+  ) {
+    return this.service.getAiUsageTrends(req.organizationId, query);
   }
 
   @Get("drilldown")

@@ -1,10 +1,10 @@
 # Analytics status
 
-The UI reports only database content counts and actual logged AI provider attempts. Workflow bars are displayed only if content exists. Counts explicitly identify latest-100 limits. Model cost estimates are shown only if token counts and operator-supplied rates exist. Exports include their generation time and limits.
+The dashboard reports internal workspace activity and logged AI usage. Daily trends compare UTC periods. Exports include JSON and CSV. AI estimates and actual media charges remain separate.
 
 Reach, followers, engagement, watch time, conversions and revenue are unavailable because no external source is connected. There are no invented growth charts, time-saved estimates or attribution claims.
 
-Pending: asynchronous official-platform ingestion, raw/source/timestamp metadata, metric normalization, cumulative-vs-incremental semantics, provenance, insights, experiments, attribution and report exports beyond JSON.
+Pending: asynchronous official-platform ingestion, raw/source/timestamp metadata, metric normalization, cumulative-vs-incremental semantics, provenance, insights, experiments, attribution and external reports.
 
 ## ANALYTICS-01A Workspace Internal Analytics & Drill-Down API
 
@@ -41,3 +41,50 @@ Bounded frontend increment wiring the workspace **Performance & usage** view (`a
 - Avoids client-triggered `403` requests for `CREATOR`/`EDITOR` on `/ai-usage` and `CLIENT` across internal `/analytics/*` endpoints, displaying explicit role notices while retaining `"Channel data is unavailable"` until external connectors are built.
 - Preserves JSON report export (`workspace-report.json`) with `generatedAt`, window bounds, and explicit pagination limits.
 - Shared continuity files remain untouched on `analytics-01b` for Codex integration reconciliation; QA evidence is recorded in `docs/qa/analytics01b-evidence.json`.
+
+## ANALYTICS-01C Daily Trends API
+
+Bounded backend increment adding tenant- and role-guarded daily internal trend aggregation under `GET /api/workspaces/:organizationId/analytics/trends`:
+
+- **Roles & isolation**: Accessible to `OWNER`, `ADMIN`, `EDITOR`, `CREATOR`, and `ANALYST` (`CLIENT` denied with `403`, non-members denied with `404`). Optional `campaignId` filters are verified against the workspace (`404` for foreign/missing campaigns).
+- **Exact UTC day bucketing & event definitions**:
+  - `contentCreated`: Workspace `ContentItem` count grouped into UTC calendar days by `createdAt`.
+  - `rendersSucceeded`: `RenderJob` count with `status = 'SUCCEEDED'` and non-null `completedAt` grouped into UTC calendar days by `completedAt`.
+  - `confirmedPublications`: `PublicationAttempt` count with `status = 'CONFIRMED'` and non-null `completedAt` grouped into UTC calendar days by `completedAt`. Never inferred from `PublicationSchedule` or undated attempts.
+- **No join inflation & SQL precision**: Each entity is aggregated in its own PostgreSQL query with session-timezone-independent UTC bounds and correlated `EXISTS` predicates for optional campaign filtering.
+- **Bounded windows & equal-length comparison**: Defaults missing windows to 30 UTC days (`MAX_ANALYTICS_TREND_DAYS = 93` days enforced with `400 Bad Request` on larger spans), marks in-progress UTC days / partial boundaries explicitly (`isPartial`, `partialReason`), returns `ZERO_BASELINE` (`percentChange: null`) instead of fabricated percentages, and discloses excluded legacy undated completions in `dataQuality`.
+
+## ANALYTICS-01D Accessible Trend Charts, Comparison & Breakdown UI
+
+Bounded frontend increment rendering **Daily production trends** in **Performance & usage** (`apps/web/app/analytics-panel.tsx`, `apps/web/app/analytics-helpers.ts`, `apps/web/app/analytics-panel.module.css`):
+
+- **Accessible chart & daily UTC table**: Pairs a keyboard-scrollable grouped bar chart (`role="region"`, `tabIndex={0}`, high-contrast light/dark and `@media (forced-colors: active)` non-color pattern strokes, series filter tabs, screen-reader day summaries) with a sticky-bounded `Daily production trends breakdown` table and expandable metric definitions (`ContentItem.createdAt`, `RenderJob.completedAt`, `PublicationAttempt.completedAt`) plus provenance.
+- **Equal-length period comparison**: Displays explicitly labeled current and prior UTC date ranges, raw deltas, and percentage changes while rendering `"No prior baseline (prev 0)"` whenever previous-period totals are zero.
+- **Filter support & distinct state semantics**: Respects active date presets/ranges (up to 93 UTC days) and trend campaign scoping (`Campaign scope`) while distinguishing zero recorded internal activity (`0` events across selected UTC days) from unavailable data (`>93` UTC day windows or external channels) and incomplete periods (`In-progress UTC day`, `Partial range boundary`, excluded undated legacy completions, and cursor pagination disclosures).
+- **Safe JSON export & stale clearing**: Cancels and clears stale trend snapshots across workspace switches, role/access revocations, date window edits, and campaign changes; updates `workspace-report.json` with `trends` and explicit pagination completeness limits (`campaignsTotalCount`, `campaignsTruncated`, `drilldownTotalCount`, `drilldownTruncated`, `paginationNotice`).
+
+## ANALYTICS-01E Restricted Daily AI Usage & Estimate Coverage
+
+Bounded backend + frontend increment adding restricted daily AI usage and media cost reporting under `GET /api/workspaces/:organizationId/analytics/ai-usage-trends` alongside enriched semantics on `GET /api/workspaces/:organizationId/analytics/ai-usage`:
+
+- **Strict role restriction**: Accessible exclusively to `OWNER`, `ADMIN`, and `ANALYST` (`EDITOR`, `CREATOR`, and `CLIENT` denied with `403`, cross-tenant callers with `404`). Frontend skips restricted requests for unauthorized roles so no client `403` noise is generated.
+- **Explicit cost & token coverage semantics**:
+  - `costStatus` classifies each bucket and period total as `NONE`, `COMPLETE`, `PARTIAL`, or `UNKNOWN`.
+  - Unpriced periods (`events > 0`, `pricedEvents === 0`) return `estimatedCostUsd: null` (`"Unknown cost"` in UI) rather than `$0.00`.
+  - Partial totals are labeled with exact `pricedEvents / events` (`estimateCoveragePercent`), and missing token telemetry is tracked via `tokensUnreportedEvents` rather than fabricated.
+  - `AIUsage.estimatedCostUsd` (model-rate estimates) and `MediaGeneration.actualCostUsd` (billed settlements) are queried in separate PostgreSQL UTC-day aggregations (`createdAt`) and never combined (`costSemantics.estimatesAndActualsCombined: false`).
+- **Provenance, definitions, redaction & limits**: Exposes UTC day bounds, `AIUsage`/`MediaGeneration` event timestamp provenance, metric definitions, partial-day flags, and limitations while redacting raw prompts, outputs, credentials, routing metadata, and `providerRequestId`. Enforces `MAX_ANALYTICS_TREND_DAYS = 93` on daily queries (`400 Bad Request` above 93 UTC days; `ai-usage` rollup continues supporting wider windows).
+
+## ANALYTICS-01F Safe UTF-8 CSV Export & Accessibility Verification
+
+Bounded frontend + core increment adding **Export CSV** (`workspace-analytics-report.csv`) alongside JSON **Export report** (`workspace-report.json`) in **Performance & usage**:
+
+- **UTF-8 BOM & RFC-4180 CSV structure**: Prefixes `\uFEFF` for clean Excel Unicode handling while exporting normalized sections (`metadata`, `overview`, `trends`, restricted `ai_usage` / `ai_usage_trends`, `campaigns`, `drilldown`) including explicit date range, workspace scope, `generatedAt`, external channel unavailability notice, and pagination completeness (`campaignsLoaded`/`totalCount`/`truncated`, `drilldownLoaded`/`totalCount`/`truncated`).
+- **Spreadsheet formula-injection hardening (CWE-1236)**: Strips unsafe C0/C1 control characters (`[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]`), neutralizes string triggers beginning with `=`, `+`, `-`, `@`, `\t`, or `\r` (directly or after leading whitespace/NBSP/BOM/zero-width characters) by prepending `'`, escapes double quotes (`""`), and preserves commas, quotes, multiline LF values, and Unicode inside quoted RFC-4180 fields.
+- **Role permissions, redaction & stale revocation**: Enforces identical `canExportAnalyticsReport` role, error, loading, window, campaign-scope, and domain guards across CSV and JSON downloads; blocks `CLIENT` and revokes stale downloads immediately across filter edits, workspace switches, request races/failures, and live role downgrades (`CREATOR`/`EDITOR` exports omit AI sections); validates payloads with `findForbiddenAnalyticsFields`.
+- **Responsive & accessibility verification**: Scoped CSS module (`apps/web/app/analytics-panel.module.css`) maintains `scrollWidth <= 320` on `320px` mobile viewports, `scrollWidth <= 640` at `200%` zoom, WCAG contrast compliance in Light/Dark themes, `@media (forced-colors: active)` non-color pattern strokes, and keyboard navigation (`focus-visible` outlines on chart viewport, controls, and definition disclosures).
+- Shared continuity files (`PROJECT_CHECKPOINT.json`, `docs/TASK_BOARD.md`, `PROJECT_STATUS.md`, `REQUIREMENTS_MATRIX.md`, `CHECKPOINT_MANIFEST.json`) remain untouched on `analytics-01c-f` for Codex integration reconciliation; sanitized QA evidence is recorded in `docs/qa/analytics01cf-evidence.json`.
+
+## ANALYTICS-01G token coverage
+
+The summary and daily reports count a request once if either token field is present. A reported zero counts as present. Separate input-only and output-only requests in the same group both count. Taking the larger of the two field counts undercounted this case. Tests compare both reports across two days and check a narrower date range.

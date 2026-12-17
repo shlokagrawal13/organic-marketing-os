@@ -1,0 +1,431 @@
+.trendSection {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.trendSection :global(.pill) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+  line-height: 1.35;
+}
+
+.trendHeader {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.trendTitleGroup {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.trendSubtitle {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.trendControls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.trendSelectLabel {
+  display: grid;
+  gap: 4px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--ink);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.trendSelectLabel select {
+  min-height: 36px;
+  max-width: 100%;
+  padding: 6px 10px;
+  border: 1px solid var(--control-line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.statusStrip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.disclosureNote {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  border-radius: 8px;
+  background: var(--surface-alt);
+  color: var(--ink);
+  font-size: 0.88rem;
+  line-height: 1.45;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.comparisonWrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.comparisonRanges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  font-size: 0.86rem;
+  color: var(--muted);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.comparisonGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  min-width: 0;
+}
+
+.comparisonCard {
+  display: grid;
+  gap: 4px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-alt);
+  min-width: 0;
+}
+
+.comparisonLabel {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.comparisonValueRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.comparisonValueRow b {
+  font-size: 1.35rem;
+  color: var(--ink);
+}
+
+.comparisonDelta {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.comparisonBaseline {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.chartFigure {
+  margin: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-alt);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.chartCaption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 14px;
+  font-size: 0.85rem;
+  color: var(--ink);
+}
+
+.chartLegend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.legendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  border: 1px solid var(--ink);
+  flex-shrink: 0;
+}
+
+.swatchContent {
+  background: #335be7;
+}
+
+.swatchRenders {
+  background: #0f766e;
+}
+
+.swatchPubs {
+  background: #b45309;
+}
+
+:global(html[data-theme="dark"]) .swatchContent {
+  background: #91aaff;
+}
+
+:global(html[data-theme="dark"]) .swatchRenders {
+  background: #5eead4;
+}
+
+:global(html[data-theme="dark"]) .swatchPubs {
+  background: #fbbf24;
+}
+
+.chartViewport {
+  position: relative;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-bottom: 6px;
+  min-width: 0;
+}
+
+.chartViewport:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.barList {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  list-style: none;
+  margin: 0;
+  padding: 8px 4px 2px;
+  min-width: max-content;
+  border-bottom: 1px solid var(--control-line);
+}
+
+.barGroup {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  min-width: 28px;
+}
+
+.barGroupPartial {
+  border-bottom: 2px dashed var(--control-line);
+}
+
+.barColumns {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 108px;
+}
+
+.barTrack {
+  display: flex;
+  align-items: flex-end;
+  width: 7px;
+  height: 100%;
+}
+
+.barFill {
+  width: 100%;
+  min-height: 4px;
+  border-radius: 2px 2px 0 0;
+  border: 1px solid transparent;
+}
+
+.barContent {
+  background: #335be7;
+}
+
+.barRenders {
+  background: #0f766e;
+}
+
+.barPubs {
+  background: #b45309;
+}
+
+:global(html[data-theme="dark"]) .barContent {
+  background: #91aaff;
+}
+
+:global(html[data-theme="dark"]) .barRenders {
+  background: #5eead4;
+}
+
+:global(html[data-theme="dark"]) .barPubs {
+  background: #fbbf24;
+}
+
+.barDateLabel {
+  font-size: 0.7rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.trendTableWrap {
+  position: relative;
+  max-height: 320px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.partialCellTag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border: 1px solid var(--control-line);
+  border-radius: 999px;
+  font-size: 0.75rem;
+  color: var(--ink);
+  background: var(--surface-alt);
+}
+
+.definitionsBox {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: var(--surface-alt);
+}
+
+.definitionsBox summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.definitionsBox summary:focus-visible,
+.trendSelectLabel select:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.definitionsList {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding: 0;
+}
+
+.definitionsList div {
+  display: grid;
+  gap: 2px;
+}
+
+.definitionsList dt {
+  font-weight: 600;
+  font-size: 0.85rem;
+  color: var(--ink);
+}
+
+.definitionsList dd {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--muted);
+}
+
+.paginationNote {
+  margin: 8px 0 0;
+  font-size: 0.84rem;
+  color: var(--muted);
+}
+
+@media (max-width: 720px) {
+  .comparisonGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (forced-colors: active) {
+  .swatch,
+  .barFill,
+  .comparisonCard,
+  .chartFigure,
+  .disclosureNote,
+  .partialCellTag {
+    forced-color-adjust: auto;
+    border-color: CanvasText;
+  }
+
+  .barContent,
+  .swatchContent {
+    background: Highlight;
+    border-color: Highlight;
+  }
+
+  .barRenders,
+  .swatchRenders {
+    background: CanvasText;
+    border-style: solid;
+  }
+
+  .barPubs,
+  .swatchPubs {
+    background: ButtonFace;
+    border: 2px dotted CanvasText;
+  }
+}

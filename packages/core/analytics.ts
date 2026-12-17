@@ -2,6 +2,59 @@ import { z } from "zod";
 
 export const DEFAULT_ANALYTICS_TAKE = 25;
 export const MAX_ANALYTICS_TAKE = 100;
+export const DEFAULT_ANALYTICS_TREND_DAYS = 30;
+export const MAX_ANALYTICS_TREND_DAYS = 93;
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
+export const ANALYTICS_TREND_METRIC_DEFINITIONS = {
+  contentCreated: {
+    label: "Content created",
+    sourceTable: "ContentItem",
+    timestampField: "createdAt",
+    rule: "Counts workspace ContentItem records bucketed into UTC calendar days by createdAt within [startDate, endDate].",
+  },
+  rendersSucceeded: {
+    label: "Completed renders",
+    sourceTable: "RenderJob",
+    timestampField: "completedAt",
+    rule: "Counts RenderJob records with status SUCCEEDED and non-null completedAt bucketed into UTC calendar days by completedAt within [startDate, endDate]. Undated, queued, running, failed, and canceled renders are excluded.",
+  },
+  confirmedPublications: {
+    label: "Confirmed publications",
+    sourceTable: "PublicationAttempt",
+    timestampField: "completedAt",
+    rule: "Counts PublicationAttempt records with status CONFIRMED and non-null completedAt bucketed into UTC calendar days by completedAt within [startDate, endDate]. Never inferred from PublicationSchedule records or undated attempts.",
+  },
+} as const;
+
+export const ANALYTICS_AI_USAGE_DEFINITIONS = {
+  aiUsageCalls: {
+    label: "AI usage attempts",
+    sourceTable: "AIUsage",
+    timestampField: "createdAt",
+    rule: "Counts logged AIUsage provider attempts bucketed into UTC calendar days by createdAt within [startDate, endDate]. Raw prompts, outputs, credentials, and providerRequestId values are never exposed.",
+  },
+  tokenTotals: {
+    label: "Reported token totals",
+    sourceTable: "AIUsage",
+    timestampField: "createdAt",
+    rule: "Sums reported inputTokens and outputTokens across logged attempts. Missing/null token telemetry is omitted rather than invented and disclosed via tokensUnreportedEvents.",
+  },
+  estimatedCostUsd: {
+    label: "Estimated AI cost",
+    sourceTable: "AIUsage",
+    timestampField: "createdAt",
+    rule: "Sums operator/model-rate estimatedCostUsd only for attempts with non-null estimates. Unpriced periods return null (Unknown) rather than $0.00, and partial coverage is labeled explicitly.",
+  },
+  mediaActualCostUsd: {
+    label: "Media actual charges",
+    sourceTable: "MediaGeneration",
+    timestampField: "createdAt",
+    rule: "Sums MediaGeneration.actualCostUsd (billed settlement amounts) separately by createdAt. Never combined with AIUsage estimatedCostUsd.",
+  },
+} as const;
+
+export type AiCostStatus = "NONE" | "COMPLETE" | "PARTIAL" | "UNKNOWN";
 
 export const ANALYTICS_ROLES = [
   "OWNER",
@@ -135,6 +188,29 @@ function validateDateOrder(
   }
 }
 
+function validateBoundedTrendDates(
+  value: { startDate?: string; endDate?: string },
+  ctx: z.RefinementCtx,
+) {
+  validateDateOrder(value, ctx);
+  if (value.startDate && value.endDate) {
+    const startAt = new Date(value.startDate);
+    const endAt = new Date(value.endDate);
+    if (startAt <= endAt) {
+      const startDay = toUtcDateKey(startAt);
+      const endDay = toUtcDateKey(endAt);
+      const days = countUtcDaysInclusive(startDay, endDay);
+      if (days > MAX_ANALYTICS_TREND_DAYS) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["endDate"],
+          message: `Trend window cannot exceed ${MAX_ANALYTICS_TREND_DAYS} UTC days.`,
+        });
+      }
+    }
+  }
+}
+
 export const analyticsWindowQuerySchema = z
   .object({
     startDate: isoDatetimeOptional,
@@ -142,6 +218,24 @@ export const analyticsWindowQuerySchema = z
   })
   .strict()
   .superRefine(validateDateOrder);
+
+export const analyticsTrendsQuerySchema = z
+  .object({
+    startDate: isoDatetimeOptional,
+    endDate: isoDatetimeOptional,
+    campaignId: z.string().uuid().optional(),
+    comparePrevious: z.enum(["true", "false"]).optional(),
+  })
+  .strict()
+  .superRefine(validateBoundedTrendDates);
+
+export const analyticsAiUsageTrendsQuerySchema = z
+  .object({
+    startDate: isoDatetimeOptional,
+    endDate: isoDatetimeOptional,
+  })
+  .strict()
+  .superRefine(validateBoundedTrendDates);
 
 export const analyticsCampaignsQuerySchema = z
   .object({
@@ -190,6 +284,10 @@ export const analyticsDrilldownQuerySchema = z
   });
 
 export type AnalyticsWindowQuery = z.output<typeof analyticsWindowQuerySchema>;
+export type AnalyticsTrendsQuery = z.output<typeof analyticsTrendsQuerySchema>;
+export type AnalyticsAiUsageTrendsQuery = z.output<
+  typeof analyticsAiUsageTrendsQuerySchema
+>;
 export type AnalyticsCampaignsQuery = z.output<
   typeof analyticsCampaignsQuerySchema
 >;
@@ -199,6 +297,240 @@ export type AnalyticsDrilldownQuery = z.output<
 
 export function parseAnalyticsWindowQuery(raw: unknown): AnalyticsWindowQuery {
   return analyticsWindowQuerySchema.parse(raw ?? {});
+}
+
+export function parseAnalyticsTrendsQuery(raw: unknown): AnalyticsTrendsQuery {
+  return analyticsTrendsQuerySchema.parse(raw ?? {});
+}
+
+export function parseAnalyticsAiUsageTrendsQuery(
+  raw: unknown,
+): AnalyticsAiUsageTrendsQuery {
+  return analyticsAiUsageTrendsQuerySchema.parse(raw ?? {});
+}
+
+export function toUtcDateKey(date: Date): string {
+  const y = date.getUTCFullYear();
+  const m = String(date.getUTCMonth() + 1).padStart(2, "0");
+  const d = String(date.getUTCDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+export function parseUtcDateKeyMs(dayKey: string): number {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dayKey);
+  if (!match) throw new Error(`Invalid UTC day key: ${dayKey}`);
+  return Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+}
+
+export function addUtcDaysToKey(dayKey: string, delta: number): string {
+  return toUtcDateKey(new Date(parseUtcDateKeyMs(dayKey) + delta * MS_PER_DAY));
+}
+
+export function countUtcDaysInclusive(
+  startDayKey: string,
+  endDayKey: string,
+): number {
+  return (
+    Math.floor(
+      (parseUtcDateKeyMs(endDayKey) - parseUtcDateKeyMs(startDayKey)) /
+        MS_PER_DAY,
+    ) + 1
+  );
+}
+
+export function enumerateUtcDayKeys(
+  startDayKey: string,
+  endDayKey: string,
+): string[] {
+  const total = countUtcDaysInclusive(startDayKey, endDayKey);
+  if (total < 1 || total > MAX_ANALYTICS_TREND_DAYS) {
+    throw new Error(
+      `Trend day span (${total}) must be between 1 and ${MAX_ANALYTICS_TREND_DAYS} UTC days.`,
+    );
+  }
+  const out: string[] = [];
+  for (let i = 0; i < total; i += 1) {
+    out.push(addUtcDaysToKey(startDayKey, i));
+  }
+  return out;
+}
+
+function utcStartOfDayDate(dayKey: string): Date {
+  return new Date(parseUtcDateKeyMs(dayKey));
+}
+
+function utcEndOfDayDate(dayKey: string): Date {
+  return new Date(parseUtcDateKeyMs(dayKey) + MS_PER_DAY - 1);
+}
+
+function isUtcDayStartInstant(date: Date): boolean {
+  return (
+    date.getUTCHours() === 0 &&
+    date.getUTCMinutes() === 0 &&
+    date.getUTCSeconds() === 0 &&
+    date.getUTCMilliseconds() === 0
+  );
+}
+
+function isUtcDayEndInstant(date: Date): boolean {
+  return (
+    date.getUTCHours() === 23 &&
+    date.getUTCMinutes() === 59 &&
+    date.getUTCSeconds() === 59
+  );
+}
+
+export type TrendWindowSource =
+  | "EXPLICIT"
+  | "DEFAULT_LAST_30_UTC_DAYS"
+  | "START_BOUNDED_30_UTC_DAYS"
+  | "END_BOUNDED_30_UTC_DAYS";
+
+export type TrendPartialReason =
+  "IN_PROGRESS_UTC_DAY" | "PARTIAL_RANGE_BOUNDARY";
+
+export interface ResolvedAnalyticsTrendWindow {
+  windowSource: TrendWindowSource;
+  boundedDefault: boolean;
+  maxDays: number;
+  startAt: Date;
+  endAt: Date;
+  startDay: string;
+  endDay: string;
+  dayCount: number;
+  isPartial: boolean;
+  dayMeta: Array<{
+    date: string;
+    isPartial: boolean;
+    partialReason: TrendPartialReason | null;
+  }>;
+  previousPeriod: {
+    startAt: Date;
+    endAt: Date;
+    startDay: string;
+    endDay: string;
+    isPartial: boolean;
+  };
+}
+
+export function resolveAnalyticsTrendWindow(
+  query: { startDate?: string; endDate?: string },
+  now = new Date(),
+): ResolvedAnalyticsTrendWindow {
+  const todayUtcDay = toUtcDateKey(now);
+  let startAt: Date;
+  let endAt: Date;
+  let windowSource: TrendWindowSource;
+
+  if (query.startDate && query.endDate) {
+    startAt = new Date(query.startDate);
+    endAt = new Date(query.endDate);
+    windowSource = "EXPLICIT";
+  } else if (query.startDate) {
+    startAt = new Date(query.startDate);
+    const startKey = toUtcDateKey(startAt);
+    endAt = utcEndOfDayDate(
+      addUtcDaysToKey(startKey, DEFAULT_ANALYTICS_TREND_DAYS - 1),
+    );
+    windowSource = "START_BOUNDED_30_UTC_DAYS";
+  } else if (query.endDate) {
+    endAt = new Date(query.endDate);
+    const endKey = toUtcDateKey(endAt);
+    startAt = utcStartOfDayDate(
+      addUtcDaysToKey(endKey, -(DEFAULT_ANALYTICS_TREND_DAYS - 1)),
+    );
+    windowSource = "END_BOUNDED_30_UTC_DAYS";
+  } else {
+    endAt = utcEndOfDayDate(todayUtcDay);
+    startAt = utcStartOfDayDate(
+      addUtcDaysToKey(todayUtcDay, -(DEFAULT_ANALYTICS_TREND_DAYS - 1)),
+    );
+    windowSource = "DEFAULT_LAST_30_UTC_DAYS";
+  }
+
+  const startDay = toUtcDateKey(startAt);
+  const endDay = toUtcDateKey(endAt);
+  const days = enumerateUtcDayKeys(startDay, endDay);
+  const startBoundaryPartial = !isUtcDayStartInstant(startAt);
+  const endBoundaryPartial = !isUtcDayEndInstant(endAt);
+
+  const dayMeta = days.map((day) => {
+    const isCurrentOrFuture = day >= todayUtcDay;
+    const hasBoundaryCut =
+      (day === startDay && startBoundaryPartial) ||
+      (day === endDay && endBoundaryPartial);
+    const partialReason: TrendPartialReason | null = isCurrentOrFuture
+      ? "IN_PROGRESS_UTC_DAY"
+      : hasBoundaryCut
+        ? "PARTIAL_RANGE_BOUNDARY"
+        : null;
+    return {
+      date: day,
+      isPartial: partialReason !== null,
+      partialReason,
+    };
+  });
+
+  const durationMs = endAt.getTime() - startAt.getTime();
+  const previousEndAt = new Date(startAt.getTime() - 1);
+  const previousStartAt = new Date(previousEndAt.getTime() - durationMs);
+  const previousStartDay = toUtcDateKey(previousStartAt);
+  const previousEndDay = toUtcDateKey(previousEndAt);
+  const previousPartial =
+    previousEndDay >= todayUtcDay ||
+    !isUtcDayStartInstant(previousStartAt) ||
+    !isUtcDayEndInstant(previousEndAt);
+
+  return {
+    windowSource,
+    boundedDefault: windowSource !== "EXPLICIT",
+    maxDays: MAX_ANALYTICS_TREND_DAYS,
+    startAt,
+    endAt,
+    startDay,
+    endDay,
+    dayCount: days.length,
+    isPartial: dayMeta.some((entry) => entry.isPartial),
+    dayMeta,
+    previousPeriod: {
+      startAt: previousStartAt,
+      endAt: previousEndAt,
+      startDay: previousStartDay,
+      endDay: previousEndDay,
+      isPartial: previousPartial,
+    },
+  };
+}
+
+export interface PeriodMetricComparison {
+  current: number;
+  previous: number;
+  delta: number;
+  percentChange: number | null;
+  baselineStatus: "ZERO_BASELINE" | "NON_ZERO_BASELINE";
+}
+
+export function compareTrendMetric(
+  current: number,
+  previous: number,
+): PeriodMetricComparison {
+  const delta = current - previous;
+  if (previous <= 0) {
+    return {
+      current,
+      previous,
+      delta,
+      percentChange: null,
+      baselineStatus: "ZERO_BASELINE",
+    };
+  }
+  return {
+    current,
+    previous,
+    delta,
+    percentChange: Math.round((delta / previous) * 1000) / 10,
+    baselineStatus: "NON_ZERO_BASELINE",
+  };
 }
 
 export function parseAnalyticsCampaignsQuery(
@@ -236,6 +568,50 @@ export function roundUsd(value: number): number {
   return Math.round(value * 1_000_000) / 1_000_000;
 }
 
+export function classifyAiCostStatus(
+  totalEvents: number,
+  pricedEvents: number,
+): {
+  costStatus: AiCostStatus;
+  pricedEvents: number;
+  unpricedEvents: number;
+  estimateCoveragePercent: number | null;
+} {
+  const safeTotal = Math.max(0, totalEvents);
+  const safePriced = Math.min(safeTotal, Math.max(0, pricedEvents));
+  const unpricedEvents = Math.max(0, safeTotal - safePriced);
+  if (safeTotal === 0) {
+    return {
+      costStatus: "NONE",
+      pricedEvents: 0,
+      unpricedEvents: 0,
+      estimateCoveragePercent: null,
+    };
+  }
+  if (safePriced === 0) {
+    return {
+      costStatus: "UNKNOWN",
+      pricedEvents: 0,
+      unpricedEvents: safeTotal,
+      estimateCoveragePercent: 0,
+    };
+  }
+  if (safePriced < safeTotal) {
+    return {
+      costStatus: "PARTIAL",
+      pricedEvents: safePriced,
+      unpricedEvents,
+      estimateCoveragePercent: computeRatePercent(safePriced, safeTotal),
+    };
+  }
+  return {
+    costStatus: "COMPLETE",
+    pricedEvents: safeTotal,
+    unpricedEvents: 0,
+    estimateCoveragePercent: 100,
+  };
+}
+
 export interface AiUsageRecordInput {
   provider: string;
   model: string;
@@ -260,7 +636,12 @@ export interface AiProviderModelBreakdown {
   unknownOutcomeCount: number;
   inputTokens: number;
   outputTokens: number;
-  estimatedCostUsd: number;
+  pricedEvents: number;
+  unpricedEvents: number;
+  estimateCoveragePercent: number | null;
+  costStatus: AiCostStatus;
+  estimatedCostUsd: number | null;
+  knownEstimatedCostUsd: number | null;
   avgLatencyMs: number | null;
 }
 
@@ -276,6 +657,8 @@ export interface AiUsageGroupInput {
   outputTokens: number | null;
   estimatedCostUsd: number | null;
   totalLatencyMs: number | null;
+  pricedEvents?: number;
+  tokenReportedEvents?: number;
 }
 
 export function aggregateAiUsageRows(rows: readonly AiUsageRecordInput[]) {
@@ -284,6 +667,12 @@ export function aggregateAiUsageRows(rows: readonly AiUsageRecordInput[]) {
       ...row,
       events: 1,
       totalLatencyMs: row.latencyMs,
+      pricedEvents:
+        row.estimatedCostUsd !== null && row.estimatedCostUsd !== undefined
+          ? 1
+          : 0,
+      tokenReportedEvents:
+        row.inputTokens !== null || row.outputTokens !== null ? 1 : 0,
     })),
   );
 }
@@ -297,7 +686,15 @@ export function aggregateAiUsageGroups(rows: readonly AiUsageGroupInput[]): {
     unknownOutcomeCount: number;
     inputTokens: number;
     outputTokens: number;
-    estimatedCostUsd: number;
+    totalTokens: number;
+    tokenReportedEvents: number;
+    tokensUnreportedEvents: number;
+    pricedEvents: number;
+    unpricedEvents: number;
+    estimateCoveragePercent: number | null;
+    costStatus: AiCostStatus;
+    estimatedCostUsd: number | null;
+    knownEstimatedCostUsd: number | null;
     avgLatencyMs: number | null;
   };
   byProviderModel: AiProviderModelBreakdown[];
@@ -309,6 +706,8 @@ export function aggregateAiUsageGroups(rows: readonly AiUsageGroupInput[]): {
   let unknownOutcomeCount = 0;
   let inputTokens = 0;
   let outputTokens = 0;
+  let tokenReportedEvents = 0;
+  let pricedEvents = 0;
   let estimatedCostUsd = 0;
   let totalLatency = 0;
 
@@ -325,6 +724,7 @@ export function aggregateAiUsageGroups(rows: readonly AiUsageGroupInput[]): {
       unknownOutcomeCount: number;
       inputTokens: number;
       outputTokens: number;
+      pricedEvents: number;
       estimatedCostUsd: number;
       totalLatency: number;
     }
@@ -338,9 +738,23 @@ export function aggregateAiUsageGroups(rows: readonly AiUsageGroupInput[]): {
     if (row.unknownOutcome) unknownOutcomeCount += row.events;
     const inTok = row.inputTokens ?? 0;
     const outTok = row.outputTokens ?? 0;
+    const rowPriced =
+      row.pricedEvents !== undefined
+        ? row.pricedEvents
+        : row.estimatedCostUsd !== null && row.estimatedCostUsd !== undefined
+          ? row.events
+          : 0;
+    const rowTokReported =
+      row.tokenReportedEvents !== undefined
+        ? row.tokenReportedEvents
+        : row.inputTokens !== null || row.outputTokens !== null
+          ? row.events
+          : 0;
     const cost = row.estimatedCostUsd ?? 0;
     inputTokens += inTok;
     outputTokens += outTok;
+    tokenReportedEvents += rowTokReported;
+    pricedEvents += rowPriced;
     estimatedCostUsd += cost;
     totalLatency += row.totalLatencyMs ?? 0;
 
@@ -356,6 +770,7 @@ export function aggregateAiUsageGroups(rows: readonly AiUsageGroupInput[]): {
       unknownOutcomeCount: 0,
       inputTokens: 0,
       outputTokens: 0,
+      pricedEvents: 0,
       estimatedCostUsd: 0,
       totalLatency: 0,
     };
@@ -366,27 +781,41 @@ export function aggregateAiUsageGroups(rows: readonly AiUsageGroupInput[]): {
     if (row.unknownOutcome) existing.unknownOutcomeCount += row.events;
     existing.inputTokens += inTok;
     existing.outputTokens += outTok;
+    existing.pricedEvents += rowPriced;
     existing.estimatedCostUsd += cost;
     existing.totalLatency += row.totalLatencyMs ?? 0;
     grouped.set(key, existing);
   }
 
   const byProviderModel: AiProviderModelBreakdown[] = [...grouped.values()]
-    .map((item) => ({
-      provider: item.provider,
-      model: item.model,
-      qualityTier: item.qualityTier,
-      events: item.events,
-      succeeded: item.succeeded,
-      failed: item.failed,
-      fallbackCount: item.fallbackCount,
-      unknownOutcomeCount: item.unknownOutcomeCount,
-      inputTokens: item.inputTokens,
-      outputTokens: item.outputTokens,
-      estimatedCostUsd: roundUsd(item.estimatedCostUsd),
-      avgLatencyMs:
-        item.events > 0 ? Math.round(item.totalLatency / item.events) : null,
-    }))
+    .map((item) => {
+      const itemCostMeta = classifyAiCostStatus(item.events, item.pricedEvents);
+      const itemKnown =
+        item.pricedEvents > 0 ? roundUsd(item.estimatedCostUsd) : null;
+      return {
+        provider: item.provider,
+        model: item.model,
+        qualityTier: item.qualityTier,
+        events: item.events,
+        succeeded: item.succeeded,
+        failed: item.failed,
+        fallbackCount: item.fallbackCount,
+        unknownOutcomeCount: item.unknownOutcomeCount,
+        inputTokens: item.inputTokens,
+        outputTokens: item.outputTokens,
+        pricedEvents: itemCostMeta.pricedEvents,
+        unpricedEvents: itemCostMeta.unpricedEvents,
+        estimateCoveragePercent: itemCostMeta.estimateCoveragePercent,
+        costStatus: itemCostMeta.costStatus,
+        estimatedCostUsd:
+          itemCostMeta.costStatus === "UNKNOWN"
+            ? null
+            : roundUsd(item.estimatedCostUsd),
+        knownEstimatedCostUsd: itemKnown,
+        avgLatencyMs:
+          item.events > 0 ? Math.round(item.totalLatency / item.events) : null,
+      };
+    })
     .sort(
       (a, b) =>
         b.events - a.events ||
@@ -394,6 +823,10 @@ export function aggregateAiUsageGroups(rows: readonly AiUsageGroupInput[]): {
         a.model.localeCompare(b.model) ||
         a.qualityTier.localeCompare(b.qualityTier),
     );
+
+  const totalCostMeta = classifyAiCostStatus(events, pricedEvents);
+  const knownEstimatedCostUsd =
+    pricedEvents > 0 ? roundUsd(estimatedCostUsd) : null;
 
   return {
     totals: {
@@ -404,7 +837,18 @@ export function aggregateAiUsageGroups(rows: readonly AiUsageGroupInput[]): {
       unknownOutcomeCount,
       inputTokens,
       outputTokens,
-      estimatedCostUsd: roundUsd(estimatedCostUsd),
+      totalTokens: inputTokens + outputTokens,
+      tokenReportedEvents,
+      tokensUnreportedEvents: Math.max(0, events - tokenReportedEvents),
+      pricedEvents: totalCostMeta.pricedEvents,
+      unpricedEvents: totalCostMeta.unpricedEvents,
+      estimateCoveragePercent: totalCostMeta.estimateCoveragePercent,
+      costStatus: totalCostMeta.costStatus,
+      estimatedCostUsd:
+        totalCostMeta.costStatus === "UNKNOWN"
+          ? null
+          : roundUsd(estimatedCostUsd),
+      knownEstimatedCostUsd,
       avgLatencyMs: events > 0 ? Math.round(totalLatency / events) : null,
     },
     byProviderModel,
@@ -432,4 +876,492 @@ export function findForbiddenAnalyticsFields(
     }
   }
   return hits;
+}
+
+const UNSAFE_CSV_CONTROL_CHARS =
+  /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/g;
+
+/**
+ * Strips unsafe C0/C1 control characters, preserves multiline LF and valid
+ * Unicode, neutralizes spreadsheet formula triggers (CWE-1236) including
+ * leading-whitespace-padded formulas, and applies RFC-4180 quoting.
+ */
+export function sanitizeCsvCell(value: unknown): string {
+  if (value === null || value === undefined) return "";
+  if (typeof value === "number") {
+    return Number.isFinite(value) ? String(value) : "";
+  }
+  if (typeof value === "boolean") {
+    return value ? "true" : "false";
+  }
+
+  const rawText = value instanceof Date ? value.toISOString() : String(value);
+  const cleaned = rawText
+    .replace(/\r\n/g, "\n")
+    .replace(/\r/g, "\n")
+    .replace(UNSAFE_CSV_CONTROL_CHARS, "");
+
+  const strippedLeading = cleaned.replace(
+    /^[\s\u00A0\uFEFF\u200B-\u200D]+/,
+    "",
+  );
+  const isFormulaTrigger =
+    /^[=+\-@\t\r]/.test(cleaned) || /^[=+\-@]/.test(strippedLeading);
+  const formulaSafe = isFormulaTrigger ? `'${cleaned}` : cleaned;
+
+  const escaped = formulaSafe.replace(/"/g, '""');
+  const needsQuotes =
+    /[",\n\r]/.test(formulaSafe) ||
+    isFormulaTrigger ||
+    formulaSafe !== formulaSafe.trim();
+
+  return needsQuotes ? `"${escaped}"` : escaped;
+}
+
+export function formatCsvRow(cells: readonly unknown[]): string {
+  return cells.map((cell) => sanitizeCsvCell(cell)).join(",");
+}
+
+export const ANALYTICS_CSV_HEADERS = [
+  "section",
+  "record_type",
+  "scope_or_id",
+  "date_or_period",
+  "status_or_role",
+  "primary_label",
+  "metric_1_label",
+  "metric_1_value",
+  "metric_2_label",
+  "metric_2_value",
+  "metric_3_label",
+  "metric_3_value",
+  "notes",
+] as const;
+
+export interface AnalyticsCsvReportInput {
+  readOnly: boolean;
+  scope: string;
+  generatedAt: string;
+  role: string;
+  externalAnalyticsAvailable: boolean;
+  externalMetricsNotice: string;
+  window: { startDate: string | null; endDate: string | null };
+  limits: {
+    campaignsPageTake: number;
+    drilldownPageTake: number;
+    campaignsLoaded: number;
+    campaignsTotalCount: number;
+    campaignsTruncated: boolean;
+    drilldownLoaded: number;
+    drilldownTotalCount: number;
+    drilldownTruncated: boolean;
+    paginationNotice: string;
+    trendsMaxDays: number;
+    trendsIncluded: boolean;
+    aiUsageTrendsIncluded?: boolean;
+    trendsUnavailableReason: string | null;
+  };
+  overview: {
+    content: {
+      total: number;
+      byStatus: {
+        DRAFT: number;
+        REVIEW: number;
+        APPROVED: number;
+        ARCHIVED: number;
+      };
+      approvalRatePercent: number | null;
+    };
+    campaigns: { total: number };
+    assets: {
+      total: number;
+      active: number;
+      archived: number;
+      totalBytes: number;
+    };
+    production: {
+      aiJobs: { total: number; succeeded: number; failed: number };
+      renderJobs: { total: number; succeeded: number; approved: number };
+      mediaGenerations: { total: number; succeeded: number; failed: number };
+    };
+    publishing: {
+      activeConnections: number;
+      intents: { total: number };
+      schedules: { total: number; scheduled: number };
+      attempts: { total: number; confirmed: number; unknown: number };
+    };
+  };
+  trends?: {
+    window: {
+      startDay: string;
+      endDay: string;
+      dayCount: number;
+      windowSource: string;
+      isPartial: boolean;
+    };
+    filters: { campaignId: string | null; campaignName: string | null };
+    totals: {
+      contentCreated: number;
+      rendersSucceeded: number;
+      confirmedPublications: number;
+    };
+    comparison: {
+      previousWindow: { startDay: string; endDay: string; dayCount: number };
+      metrics: {
+        contentCreated: PeriodMetricComparison;
+        rendersSucceeded: PeriodMetricComparison;
+        confirmedPublications: PeriodMetricComparison;
+      };
+    } | null;
+    days: Array<{
+      date: string;
+      contentCreated: number;
+      rendersSucceeded: number;
+      confirmedPublications: number;
+      isPartial: boolean;
+      partialReason: string | null;
+    }>;
+  } | null;
+  campaigns: {
+    totalCount: number;
+    nextCursor: string | null;
+    items: Array<{
+      id: string;
+      name: string;
+      goal: string;
+      contentTotal: number;
+      approvalRatePercent: number | null;
+      publicationIntentCount: number;
+      confirmedPublicationCount: number;
+    }>;
+  };
+  aiUsage: {
+    totals: {
+      events: number;
+      succeeded: number;
+      failed: number;
+      unknownOutcomeCount: number;
+      inputTokens: number;
+      outputTokens: number;
+      tokensUnreportedEvents?: number;
+      pricedEvents?: number;
+      unpricedEvents?: number;
+      estimateCoveragePercent?: number | null;
+      costStatus?: AiCostStatus;
+      estimatedCostUsd: number | null;
+      mediaGenerations: number;
+      mediaQuotedCredits: number;
+      mediaActualCostStatus?: AiCostStatus;
+      mediaActualCostUsd: number | null;
+    };
+    byProviderModel: Array<{
+      provider: string;
+      model: string;
+      qualityTier: string;
+      events: number;
+      succeeded: number;
+      failed: number;
+      inputTokens: number;
+      outputTokens: number;
+      pricedEvents?: number;
+      estimateCoveragePercent?: number | null;
+      costStatus?: AiCostStatus;
+      estimatedCostUsd: number | null;
+    }>;
+  } | null;
+  aiUsageTrends?: {
+    window: { startDay: string; endDay: string; dayCount: number };
+    days: Array<{
+      date: string;
+      events: number;
+      succeeded: number;
+      failed: number;
+      unknownOutcomeCount: number;
+      inputTokens: number;
+      outputTokens: number;
+      tokensUnreportedEvents: number;
+      pricedEvents: number;
+      estimateCoveragePercent: number | null;
+      costStatus: AiCostStatus;
+      estimatedCostUsd: number | null;
+      mediaGenerations: number;
+      mediaQuotedCredits: number;
+      mediaActualCostStatus: AiCostStatus;
+      mediaActualCostUsd: number | null;
+      isPartial: boolean;
+      partialReason: string | null;
+    }>;
+  } | null;
+  drilldown: {
+    domain: string;
+    totalCount: number;
+    nextCursor: string | null;
+    items: Array<Record<string, unknown>>;
+  };
+}
+
+export function serializeAnalyticsCsvReport(
+  report: AnalyticsCsvReportInput,
+): string {
+  const forbiddenHits = findForbiddenAnalyticsFields(report);
+  if (forbiddenHits.length > 0) {
+    throw new Error(
+      `Refusing CSV export with forbidden fields: ${forbiddenHits.join(", ")}`,
+    );
+  }
+
+  const windowLabel =
+    report.window.startDate || report.window.endDate
+      ? `${report.window.startDate ?? "beginning"} to ${report.window.endDate ?? "now"}`
+      : "all-recorded-activity";
+  const rows: string[] = [formatCsvRow(ANALYTICS_CSV_HEADERS)];
+
+  rows.push(
+    formatCsvRow([
+      "metadata",
+      "report_info",
+      report.scope,
+      windowLabel,
+      report.role,
+      `Generated ${report.generatedAt}`,
+      "read_only",
+      report.readOnly,
+      "external_analytics_available",
+      report.externalAnalyticsAvailable,
+      "trends_included",
+      report.limits.trendsIncluded,
+      report.externalMetricsNotice,
+    ]),
+  );
+  rows.push(
+    formatCsvRow([
+      "metadata",
+      "completeness",
+      report.drilldown.domain,
+      windowLabel,
+      report.role,
+      "Pagination & window limits",
+      "campaigns_loaded_of_total",
+      `${report.limits.campaignsLoaded}/${report.limits.campaignsTotalCount} (truncated=${report.limits.campaignsTruncated})`,
+      "drilldown_loaded_of_total",
+      `${report.limits.drilldownLoaded}/${report.limits.drilldownTotalCount} (truncated=${report.limits.drilldownTruncated})`,
+      "trends_unavailable_reason",
+      report.limits.trendsUnavailableReason ?? "none",
+      report.limits.paginationNotice,
+    ]),
+  );
+
+  rows.push(
+    formatCsvRow([
+      "overview",
+      "content_summary",
+      "workspace",
+      windowLabel,
+      report.role,
+      "Workspace content workflow",
+      "total",
+      report.overview.content.total,
+      "approved",
+      report.overview.content.byStatus.APPROVED,
+      "approval_rate_pct",
+      report.overview.content.approvalRatePercent ?? "N/A",
+      `DRAFT=${report.overview.content.byStatus.DRAFT}; REVIEW=${report.overview.content.byStatus.REVIEW}; ARCHIVED=${report.overview.content.byStatus.ARCHIVED}`,
+    ]),
+  );
+  rows.push(
+    formatCsvRow([
+      "overview",
+      "production_and_publishing",
+      "workspace",
+      windowLabel,
+      report.role,
+      "Production & publishing totals",
+      "renders_succeeded_approved",
+      `${report.overview.production.renderJobs.succeeded}/${report.overview.production.renderJobs.approved}`,
+      "ai_jobs_total_succeeded",
+      `${report.overview.production.aiJobs.total}/${report.overview.production.aiJobs.succeeded}`,
+      "confirmed_publications",
+      report.overview.publishing.attempts.confirmed,
+      `campaigns=${report.overview.campaigns.total}; active_connections=${report.overview.publishing.activeConnections}; schedules=${report.overview.publishing.schedules.total}`,
+    ]),
+  );
+
+  if (report.trends) {
+    const trendScope =
+      report.trends.filters.campaignName ||
+      report.trends.filters.campaignId ||
+      "all-campaigns";
+    if (report.trends.comparison) {
+      const comp = report.trends.comparison;
+      const priorLabel = `${comp.previousWindow.startDay}..${comp.previousWindow.endDay}`;
+      rows.push(
+        formatCsvRow([
+          "trends",
+          "period_comparison",
+          trendScope,
+          `${report.trends.window.startDay}..${report.trends.window.endDay} vs ${priorLabel}`,
+          report.trends.window.windowSource,
+          "Equal-length period comparison",
+          "content_created_curr_prev",
+          `${comp.metrics.contentCreated.current}/${comp.metrics.contentCreated.previous}`,
+          "renders_succeeded_curr_prev",
+          `${comp.metrics.rendersSucceeded.current}/${comp.metrics.rendersSucceeded.previous}`,
+          "confirmed_pubs_curr_prev",
+          `${comp.metrics.confirmedPublications.current}/${comp.metrics.confirmedPublications.previous}`,
+          `zero_baseline_content=${comp.metrics.contentCreated.baselineStatus}`,
+        ]),
+      );
+    }
+    for (const day of report.trends.days) {
+      rows.push(
+        formatCsvRow([
+          "trends",
+          "daily_utc",
+          trendScope,
+          day.date,
+          day.isPartial ? day.partialReason || "PARTIAL" : "COMPLETE",
+          "Daily workspace production",
+          "content_created",
+          day.contentCreated,
+          "renders_succeeded",
+          day.rendersSucceeded,
+          "confirmed_publications",
+          day.confirmedPublications,
+          "Bucketed in UTC",
+        ]),
+      );
+    }
+  }
+
+  const usageAllowed = new Set<string>(ANALYTICS_USAGE_ROLES).has(report.role);
+  if (usageAllowed && report.aiUsage) {
+    const t = report.aiUsage.totals;
+    rows.push(
+      formatCsvRow([
+        "ai_usage",
+        "totals",
+        "workspace",
+        windowLabel,
+        report.role,
+        "Restricted AI & media usage rollup",
+        "calls_ok_fail",
+        `${t.events} (${t.succeeded}/${t.failed})`,
+        "tokens_in_out",
+        `${t.inputTokens}/${t.outputTokens}`,
+        "estimated_ai_cost_usd",
+        t.costStatus === "UNKNOWN" || t.estimatedCostUsd === null
+          ? "Unknown"
+          : t.estimatedCostUsd,
+        `cost_status=${t.costStatus ?? "COMPLETE"}; coverage=${t.estimateCoveragePercent ?? "N/A"}%; media_actual_usd=${t.mediaActualCostStatus === "UNKNOWN" || t.mediaActualCostUsd === null ? "Unknown" : t.mediaActualCostUsd} (separate from AI estimates)`,
+      ]),
+    );
+    for (const pm of report.aiUsage.byProviderModel) {
+      rows.push(
+        formatCsvRow([
+          "ai_usage",
+          "provider_model",
+          `${pm.provider}/${pm.model}`,
+          windowLabel,
+          pm.qualityTier || "default",
+          `${pm.provider} / ${pm.model}`,
+          "calls_ok_fail",
+          `${pm.events} (${pm.succeeded}/${pm.failed})`,
+          "tokens_in_out",
+          `${pm.inputTokens}/${pm.outputTokens}`,
+          "estimated_ai_cost_usd",
+          pm.costStatus === "UNKNOWN" || pm.estimatedCostUsd === null
+            ? "Unknown"
+            : pm.estimatedCostUsd,
+          `cost_status=${pm.costStatus ?? "COMPLETE"}`,
+        ]),
+      );
+    }
+    for (const day of report.aiUsageTrends?.days ?? []) {
+      rows.push(
+        formatCsvRow([
+          "ai_usage_trends",
+          "daily_utc",
+          "workspace",
+          day.date,
+          day.isPartial ? day.partialReason || "PARTIAL" : "COMPLETE",
+          "Restricted daily AI & media usage",
+          "calls_ok_fail_unknown",
+          `${day.events} (${day.succeeded}/${day.failed}/${day.unknownOutcomeCount})`,
+          "tokens_in_out",
+          `${day.inputTokens}/${day.outputTokens}`,
+          "estimated_ai_cost_usd",
+          day.costStatus === "UNKNOWN" || day.estimatedCostUsd === null
+            ? "Unknown"
+            : day.estimatedCostUsd,
+          `cost_status=${day.costStatus}; media_actual_usd=${day.mediaActualCostStatus === "UNKNOWN" || day.mediaActualCostUsd === null ? "Unknown" : day.mediaActualCostUsd}`,
+        ]),
+      );
+    }
+  }
+
+  const campaignsCompleteness = report.limits.campaignsTruncated
+    ? `partial_cursor_page (${report.campaigns.items.length}/${report.campaigns.totalCount})`
+    : `complete_window (${report.campaigns.items.length}/${report.campaigns.totalCount})`;
+  for (const camp of report.campaigns.items) {
+    rows.push(
+      formatCsvRow([
+        "campaigns",
+        "campaign_row",
+        camp.id,
+        windowLabel,
+        campaignsCompleteness,
+        camp.name,
+        "content_total",
+        camp.contentTotal,
+        "approval_rate_pct",
+        camp.approvalRatePercent ?? "N/A",
+        "confirmed_publications",
+        camp.confirmedPublicationCount,
+        camp.goal,
+      ]),
+    );
+  }
+
+  const drilldownCompleteness = report.limits.drilldownTruncated
+    ? `partial_cursor_page (${report.drilldown.items.length}/${report.drilldown.totalCount})`
+    : `complete_window (${report.drilldown.items.length}/${report.drilldown.totalCount})`;
+  for (const item of report.drilldown.items) {
+    const label =
+      (item.title as string) ||
+      (item.contentTitle as string) ||
+      (item.task as string) ||
+      String(item.id ?? "");
+    const status =
+      (item.status as string) ||
+      (item.state as string) ||
+      (item.attemptStatus as string) ||
+      "";
+    const ts =
+      (item.createdAt as string) ||
+      (item.completedAt as string) ||
+      (item.updatedAt as string) ||
+      windowLabel;
+    rows.push(
+      formatCsvRow([
+        "drilldown",
+        report.drilldown.domain,
+        String(item.id ?? ""),
+        ts,
+        status,
+        label,
+        "completeness",
+        drilldownCompleteness,
+        "platform_or_task",
+        (item.platform as string) || (item.task as string) || "",
+        "revision_or_attempts",
+        (item.contentRevision as number | undefined) ??
+          (item.revision as number | undefined) ??
+          (item.attempts as number | undefined) ??
+          "",
+        (item.campaignName as string) || "",
+      ]),
+    );
+  }
+
+  return `\uFEFF${rows.join("\r\n")}\r\n`;
 }

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "taskId": "CONTENT-01K",
   "title": "Verify uncertain calendar plan saves",
-  "status": "awaiting_exact_ci",
+  "status": "completed_published_exact_ci_verified_package_receipt_paired",
   "recordedLocalDate": "2026-12-18",
   "baseCommit": "2677f3e87148dda0d5ef0558de8ed01a362dc7f1",
   "scope": "Calendar plan saves now verify the returned values and revision. After a timeout, lost response or invalid success body, users can check the saved plan without repeating a write. Retry requires an unchanged original record. Conflicts block retry and access loss clears the view.",
@@ -31,7 +31,7 @@
       "npm audit --omit=dev --audit-level=moderate",
       "npm audit --audit-level=moderate"
     ],
-    "fixture": "Windows with disposable PGlite, Redis 6391, SMTP 1026, S3Proxy and Chrome. No live service was used.",
+    "fixture": "Windows with disposable PGlite, Redis 6392, SMTP 1026, S3Proxy and Chrome. No live service was used.",
     "visualReview": "Chrome plan verification, guarded retry and access clearing plus existing calendar coverage.",
     "limits": "Full native and Compose verification require Linux CI. Physical device review remains open."
   },
@@ -79,5 +79,20 @@
   ],
   "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-content01k-source.zip",
   "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/content01k-final-ci-receipt.json",
-  "nextAction": "Match content01k-final-ci-receipt.json with the published commit and ZIP. Check main and Antigravity Analytics PR #36 for integration readiness. Review remaining editorial workflow response-loss cases separately. Never replay approval or publication automatically."
+  "nextAction": "Closed by run #457 and paired receipt. Continue with ANALYTICS-01G.",
+  "finalCommit": "6e655bed1614e125c2e477a48bd62401871c7348",
+  "finalCi": {
+    "runId": 50142575012,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50142575012",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "jobsPassed": 3,
+    "testsPassed": {
+      "unit": 597,
+      "http": 105,
+      "browser": 149,
+      "recovery": 5
+    }
+  },
+  "sourcePackageSha256": "0e705b449686634f520f03c5239ee06b14070dcf1566075f893b090b97e0fba5"
 }

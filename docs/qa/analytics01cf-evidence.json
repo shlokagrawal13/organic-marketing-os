@@ -1,0 +1,78 @@
+{
+  "schemaVersion": 3,
+  "taskId": "ANALYTICS-01C-F",
+  "recordedAtUtc": "2026-12-17T19:31:07Z",
+  "status": "completed_local_verified_awaiting_final_ci_and_codex_integration",
+  "scope": {
+    "title": "Daily trends API, accessible trend charts and comparison, restricted daily AI usage with cost coverage, and hardened UTF-8 CSV export",
+    "baseCommit": "15ab284f3a590d9d9815624a94027ca3617aafe0",
+    "pullRequest": {
+      "number": 36,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/pull/36",
+      "branch": "analytics-01c-f",
+      "draft": true,
+      "merged": false
+    },
+    "routesAddedOrExtended": [
+      "GET /api/workspaces/:organizationId/analytics/trends",
+      "GET /api/workspaces/:organizationId/analytics/ai-usage",
+      "GET /api/workspaces/:organizationId/analytics/ai-usage-trends"
+    ],
+    "changedFiles": [
+      "packages/core/analytics.ts",
+      "apps/api/src/analytics.ts",
+      "apps/web/app/analytics-helpers.ts",
+      "apps/web/app/analytics-panel.tsx",
+      "apps/web/app/analytics-panel.module.css",
+      "tests/analytics.test.ts",
+      "tests/analytics-ui.test.ts",
+      "tests/integration/analytics.test.ts",
+      "tests/ui/analytics.spec.ts",
+      "docs/ANALYTICS.md",
+      "docs/qa/analytics01cf-evidence.json"
+    ]
+  },
+  "behavior": {
+    "analytics01cDailyTrendsApi": "Adds GET /api/workspaces/:organizationId/analytics/trends grouped in PostgreSQL by UTC calendar day (ContentItem.createdAt, RenderJob.completedAt where SUCCEEDED, PublicationAttempt.completedAt where CONFIRMED) using independent entity queries to avoid join inflation, correlated EXISTS for workspace-verified campaignId filters (404 on foreign/missing campaigns), bounded 30-day default and 93-day maximum UTC window, equal-length prior-period comparison with ZERO_BASELINE (percentChange: null), incomplete-period flags, undated completion exclusions in dataQuality, and never infers published outcomes from PublicationSchedule.",
+    "analytics01dTrendChartsAndComparison": "Renders accessible grouped trend bars, keyboard-scrollable chart region, explicit current/prior UTC comparison windows with zero-baseline labels, filterable campaign scope selector (sourced independently of date-narrowed campaign rollout tables), daily UTC breakdown table, expandable metric definitions/provenance, distinct zero-activity vs >93d unavailable vs partial-period states, cursor-pagination completeness disclosures in UI and JSON export, and synchronous stale clearing on workspace, role, access, campaign, and date changes.",
+    "analytics01eRestrictedDailyAiUsage": "Restricts /analytics/ai-usage and /analytics/ai-usage-trends exclusively to OWNER, ADMIN, and ANALYST roles (403 for EDITOR/CREATOR/CLIENT, skipped client-side for unauthorized roles), surfaces token totals and missing token telemetry counts, classifies costStatus (NONE, COMPLETE, PARTIAL, UNKNOWN) keeping unknown cost (null) distinct from $0.00, keeps model-rate AI estimates separate from MediaGeneration actual charges, exposes UTC timestamps, definitions, provenance, and redacts prompts/credentials/providerRequestId.",
+    "analytics01fHardenedCsvExportAndQa": "Adds Export CSV (UTF-8 BOM workspace-analytics-report.csv) alongside Export report (JSON) with normalized metadata, date range, scope, generation timestamp, completeness disclosures, CWE-1236 formula injection defense (including leading whitespace/BOM/NBSP and unsafe C0/C1 control char stripping before quoting), multiline LF/quote/comma RFC-4180 compliance, Unicode preservation, shared role/stale/race gating, and verified light/dark contrast, keyboard navigation, 320px reflow, 200% zoom, and forced-colors rendering."
+  },
+  "local": {
+    "taskId": "ANALYTICS-01C-F",
+    "typecheckApi": true,
+    "typecheckWeb": true,
+    "prettierCheck": true,
+    "diffCheck": true,
+    "prismaGenerate": true,
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "productionAuditVulnerabilities": 0,
+    "totalAuditVulnerabilities": 0,
+    "unitAndPgliteFocused": {
+      "files": ["tests/analytics.test.ts", "tests/analytics-ui.test.ts"],
+      "passed": 15,
+      "failed": 0,
+      "skipped": 0
+    },
+    "httpIntegrationIsolated": {
+      "file": "tests/integration/analytics.test.ts",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0
+    },
+    "browserPlaywrightIsolated": {
+      "files": ["tests/ui/analytics.spec.ts", "tests/ui/accessibility.spec.ts"],
+      "browser": "Google Chrome via Playwright against isolated PGlite + local Redis + API + Next.js production server",
+      "passed": 11,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "limitations": [
+    "External platform analytics (reach, followers, impressions, engagement, watch time, conversions, revenue, attribution) remain unavailable until verified platform connectors exist.",
+    "Browser automated accessibility and contrast assertions cover deterministic DOM/contrast/keyboard/320px/zoom/forced-colors checks; manual physical hardware screen-reader walkthrough remains outside automated CI.",
+    "Shared checkpoint, manifest, and task-board reconciliation are left untouched on analytics-01c-f for Codex integration.",
+    "Exact post-commit GitHub Actions push and PR CI run details are recorded outside the repository in C:/Users/shlok/Desktop/organic-marketing-os-project-files/analytics01cf-final-ci-receipt.json."
+  ]
+}

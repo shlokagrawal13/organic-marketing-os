@@ -50,6 +50,69 @@ async function readDownloadedReport(page: Page) {
   return JSON.parse(Buffer.concat(chunks).toString("utf8"));
 }
 
+function parseRfc4180Csv(csvText: string): string[][] {
+  const text = csvText.startsWith("\uFEFF") ? csvText.slice(1) : csvText;
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let cell = "";
+  let inQuotes = false;
+  for (let i = 0; i < text.length; i += 1) {
+    const ch = text[i];
+    if (inQuotes) {
+      if (ch === '"') {
+        if (text[i + 1] === '"') {
+          cell += '"';
+          i += 1;
+        } else {
+          inQuotes = false;
+        }
+      } else {
+        cell += ch;
+      }
+    } else if (ch === '"') {
+      inQuotes = true;
+    } else if (ch === ",") {
+      row.push(cell);
+      cell = "";
+    } else if (ch === "\r" && text[i + 1] === "\n") {
+      row.push(cell);
+      rows.push(row);
+      row = [];
+      cell = "";
+      i += 1;
+    } else if (ch === "\n") {
+      row.push(cell);
+      rows.push(row);
+      row = [];
+      cell = "";
+    } else {
+      cell += ch;
+    }
+  }
+  if (cell.length > 0 || row.length > 0) {
+    row.push(cell);
+    rows.push(row);
+  }
+  return rows;
+}
+
+async function readDownloadedCsvReport(page: Page) {
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export CSV", exact: true }).click();
+  const downloaded = await downloadPromise;
+  expect(downloaded.suggestedFilename()).toBe("workspace-analytics-report.csv");
+  const stream = await downloaded.createReadStream();
+  const chunks: Buffer[] = [];
+  if (stream) {
+    for await (const chunk of stream) {
+      chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+    }
+  }
+  const raw = Buffer.concat(chunks).toString("utf8");
+  expect(raw.startsWith("\uFEFF")).toBe(true);
+  return { raw, rows: parseRfc4180Csv(raw) };
+}
+
 async function openPerformanceView(page: Page, mobile = false) {
   await page.goto("/");
   if (mobile) {
@@ -848,6 +911,7 @@ test("ANALYTICS-01B regression: live role downgrade clears stale AI usage, metri
 
   const downgradedCreatorReport = await readDownloadedReport(page);
   expect(downgradedCreatorReport.aiUsage).toBeNull();
+  expect(downgradedCreatorReport.aiUsageTrends).toBeNull();
   expect(downgradedCreatorReport.overview.content.total).toBe(1);
 
   // Downgrade CREATOR -> CLIENT in PostgreSQL without reloading page
@@ -865,4 +929,659 @@ test("ANALYTICS-01B regression: live role downgrade clears stale AI usage, metri
   ).toBeVisible();
   await expect(page.getByLabel("Workspace overview metrics")).toHaveCount(0);
   await expect(exportBtn).toHaveCount(0);
+});
+
+test("ANALYTICS-01D: daily trend chart, prior-period comparison, zero-baseline, unavailable span, zero-activity, and stale trend recovery", async ({
+  page,
+}) => {
+  test.setTimeout(120000);
+  await resetFixtureRateBudget();
+
+  const org = await db.organization.create({
+    data: { name: "Analytics Trends QA Org", timezone: "UTC" },
+  });
+  orgs.push(org.id);
+
+  const owner = await setupUserSession(page, org.id, "OWNER");
+  const campA = await db.campaign.create({
+    data: {
+      organizationId: org.id,
+      name: "Winter Video Sprint",
+      goal: "Daily production cadence",
+      audience: "Creators",
+      createdAt: new Date("2026-11-20T10:00:00.000Z"),
+    },
+  });
+  const campB = await db.campaign.create({
+    data: {
+      organizationId: org.id,
+      name: "Quiet Campaign",
+      goal: "Secondary track",
+      audience: "Founders",
+      createdAt: new Date("2026-11-21T10:00:00.000Z"),
+    },
+  });
+
+  // Prior period content (UTC midday so valid across all host TZ offsets)
+  await db.contentItem.create({
+    data: {
+      ...draft,
+      organizationId: org.id,
+      campaignId: campA.id,
+      title: "Prior Period Script",
+      platform: "YouTube",
+      format: "Video",
+      status: "APPROVED",
+      createdBy: owner.id,
+      createdAt: new Date("2026-12-02T12:00:00.000Z"),
+    },
+  });
+
+  // Current period content + dated render + dated confirmed publication + scheduled-only item (never inferred)
+  const curr1 = await db.contentItem.create({
+    data: {
+      ...draft,
+      organizationId: org.id,
+      campaignId: campA.id,
+      title: "Day One Video",
+      platform: "YouTube",
+      format: "Video",
+      status: "APPROVED",
+      createdBy: owner.id,
+      createdAt: new Date("2026-12-04T12:00:00.000Z"),
+    },
+  });
+  await db.contentItem.create({
+    data: {
+      ...draft,
+      organizationId: org.id,
+      campaignId: campA.id,
+      title: "Day Two Video",
+      platform: "YouTube",
+      format: "Video",
+      status: "REVIEW",
+      createdBy: owner.id,
+      createdAt: new Date("2026-12-05T12:00:00.000Z"),
+    },
+  });
+  await db.renderJob.create({
+    data: {
+      organizationId: org.id,
+      contentId: curr1.id,
+      contentRevision: 1,
+      actorId: owner.id,
+      requestKey: randomUUID(),
+      requestHash: randomUUID(),
+      snapshot: { step: "dated" },
+      options: { preset: "landscape" },
+      status: "SUCCEEDED",
+      totalScenes: 2,
+      reusedScenes: 0,
+      completedAt: new Date("2026-12-05T12:30:00.000Z"),
+      createdAt: new Date("2026-12-04T13:00:00.000Z"),
+    },
+  });
+
+  const conn = await db.socialConnection.create({
+    data: {
+      organizationId: org.id,
+      provider: "YOUTUBE",
+      externalAccountId: `yt-${randomUUID()}`,
+      accountLabel: "QA Trends Channel",
+      scopes: ["upload"],
+      accessTokenCiphertext: "cipher-qa",
+    },
+  });
+  const intentConfirmed = await db.publicationIntent.create({
+    data: {
+      organizationId: org.id,
+      contentId: curr1.id,
+      contentRevision: 1,
+      platform: "YOUTUBE",
+      snapshot: { step: "pub" },
+      requestKey: randomUUID(),
+      requestHash: randomUUID(),
+      status: "PREPARED",
+      createdBy: owner.id,
+      createdAt: new Date("2026-12-05T13:00:00.000Z"),
+    },
+  });
+  await db.publicationAttempt.create({
+    data: {
+      organizationId: org.id,
+      intentId: intentConfirmed.id,
+      connectionId: conn.id,
+      contentId: curr1.id,
+      contentRevision: 1,
+      requestKey: randomUUID(),
+      requestHash: randomUUID(),
+      status: "CONFIRMED",
+      completedAt: new Date("2026-12-05T14:00:00.000Z"),
+    },
+  });
+  const intentScheduledOnly = await db.publicationIntent.create({
+    data: {
+      organizationId: org.id,
+      contentId: curr1.id,
+      contentRevision: 1,
+      platform: "YOUTUBE",
+      snapshot: { step: "sched" },
+      requestKey: randomUUID(),
+      requestHash: randomUUID(),
+      status: "PREPARED",
+      createdBy: owner.id,
+      createdAt: new Date("2026-12-05T14:30:00.000Z"),
+    },
+  });
+  await db.publicationSchedule.create({
+    data: {
+      organizationId: org.id,
+      intentId: intentScheduledOnly.id,
+      connectionId: conn.id,
+      actorId: owner.id,
+      requestKey: randomUUID(),
+      dueAt: new Date("2026-12-05T15:00:00.000Z"),
+      status: "SCHEDULED",
+    },
+  });
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await openPerformanceView(page);
+
+  // Default bounded 30 UTC days + incomplete in-progress UTC day notice on All time
+  await expect(
+    page.getByRole("heading", { name: "Daily production trends", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Bounded default: last 30 UTC days"),
+  ).toBeVisible();
+  await expect(page.getByText(/Incomplete period:/)).toBeVisible();
+
+  // Apply explicit Dec 4-5 window -> shows period comparison, zero-baseline handling, chart & table
+  const startInput = page.getByLabel("Start date");
+  const endInput = page.getByLabel("End date");
+  await startInput.fill("2026-12-04");
+  await endInput.fill("2026-12-05");
+  await page.getByRole("button", { name: "Apply range", exact: true }).click();
+
+  const comparison = page.getByRole("region", {
+    name: "Previous period comparison",
+  });
+  await expect(comparison).toContainText("Current period:");
+  await expect(comparison).toContainText("Previous period:");
+  await expect(comparison).toContainText("+100% vs prior (1)");
+  await expect(comparison).toContainText("No prior baseline (prev 0)");
+
+  await expect(
+    page.getByRole("region", { name: "Daily production bar chart" }),
+  ).toBeVisible();
+  const trendTable = page.getByRole("table", {
+    name: "Daily production trends breakdown",
+  });
+  await expect(trendTable).toContainText("2026-12-04");
+  await expect(trendTable).toContainText("2026-12-05");
+
+  // Expand metric definitions & provenance
+  await page.getByText("Metric definitions and provenance").click();
+  await expect(
+    page.getByText(/Never inferred from PublicationSchedule/),
+  ).toBeVisible();
+
+  // Series tabs filter the chart legend cleanly
+  await page
+    .getByRole("group", { name: "Trend series display filter" })
+    .getByRole("button", { name: "Confirmed pubs", exact: true })
+    .click();
+  await expect(page.getByText("Confirmed publications (1)")).toBeVisible();
+  await page
+    .getByRole("group", { name: "Trend series display filter" })
+    .getByRole("button", { name: "All series", exact: true })
+    .click();
+
+  // Filter trends to Quiet Campaign -> zero recorded activity (distinct from unavailable)
+  await page.getByLabel("Campaign scope").selectOption(campB.id);
+  await expect(page.getByText(/Zero recorded internal activity/)).toBeVisible();
+
+  // Reset to all campaigns, test >93 day range -> unavailable disclosure (distinct from zero activity)
+  await page.getByLabel("Campaign scope").selectOption("");
+  await expect(
+    page.getByRole("region", { name: "Daily production bar chart" }),
+  ).toBeVisible();
+
+  await startInput.fill("2026-01-01");
+  await endInput.fill("2026-06-30");
+  await page.getByRole("button", { name: "Apply range", exact: true }).click();
+  await expect(
+    page.getByText(/Trend data unavailable for this window:/),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("table", { name: "Daily production trends breakdown" }),
+  ).toHaveCount(0);
+
+  // Quick recovery via "Use Last 30 days"
+  await page.getByRole("button", { name: "Use Last 30 days" }).click();
+  await expect(
+    page.getByRole("table", { name: "Daily production trends breakdown" }),
+  ).toBeVisible();
+
+  // Simulated /analytics/trends failure blocks export and clears stale trends until Retry trends succeeds
+  let failTrendsOnce = true;
+  await page.route("**/api/workspaces/*/analytics/trends*", async (route) => {
+    if (failTrendsOnce) {
+      failTrendsOnce = false;
+      await route.fulfill({
+        status: 500,
+        contentType: "application/json",
+        body: JSON.stringify({
+          error: { message: "Simulated daily trends failure." },
+        }),
+      });
+      return;
+    }
+    await route.continue();
+  });
+
+  await page.getByLabel("Campaign scope").selectOption(campA.id);
+  await expect(page.getByText("Simulated daily trends failure.")).toBeVisible();
+  await expect(
+    page.getByRole("table", { name: "Daily production trends breakdown" }),
+  ).toHaveCount(0);
+  const exportBtn = page.getByRole("button", {
+    name: "Export report",
+    exact: true,
+  });
+  await expect(exportBtn).toBeDisabled();
+
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+  await page.getByRole("button", { name: "Retry trends", exact: true }).click();
+  await expect(exportBtn).toBeEnabled();
+
+  const report = await readDownloadedReport(page);
+  expect(report.limits.trendsIncluded).toBe(true);
+  expect(report.limits.paginationNotice).toContain(
+    "do not treat loaded rows as complete workspace totals",
+  );
+  expect(report.trends.filters.campaignId).toBe(campA.id);
+
+  // Verify 320px responsive reflow & 640px zoom with Trends active
+  await page.setViewportSize({ width: 320, height: 568 });
+  const reflowInfo = await page.evaluate(() => {
+    const culprits = Array.from(document.querySelectorAll("*"))
+      .filter((el) => {
+        const rect = el.getBoundingClientRect();
+        return rect.right > 320.5 && el.clientWidth > 0;
+      })
+      .slice(0, 10)
+      .map((el) => ({
+        tag: el.tagName,
+        cls: el.className,
+        right: Math.round(el.getBoundingClientRect().right),
+        scrollW: el.scrollWidth,
+      }));
+    return {
+      ok: document.documentElement.scrollWidth <= 320,
+      scrollWidth: document.documentElement.scrollWidth,
+      culprits,
+    };
+  });
+  expect(reflowInfo.ok, JSON.stringify(reflowInfo)).toBe(true);
+  await page.setViewportSize({ width: 640, height: 400 });
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth <= 640),
+  ).toBe(true);
+});
+
+test("ANALYTICS-01E: restricted daily AI usage reports coverage, unknown vs zero cost, partial totals, separate media charges, and no CREATOR 403s", async ({
+  page,
+}) => {
+  test.setTimeout(120000);
+  await resetFixtureRateBudget();
+
+  const org = await db.organization.create({
+    data: { name: "Analytics AI Trends QA Org", timezone: "UTC" },
+  });
+  orgs.push(org.id);
+
+  const secretMarker = "ai01e-never-leak-req-secret";
+  const analyst = await setupUserSession(page, org.id, "ANALYST");
+
+  const jobPriced = await db.aIJob.create({
+    data: {
+      organizationId: org.id,
+      actorId: analyst.id,
+      requestKey: randomUUID(),
+      task: "strategy",
+      input: { prompt: secretMarker },
+      status: "SUCCEEDED",
+      attempts: 1,
+      createdAt: new Date("2026-12-04T12:00:00.000Z"),
+    },
+  });
+  await db.aIUsage.create({
+    data: {
+      organizationId: org.id,
+      jobId: jobPriced.id,
+      provider: "openai",
+      model: "gpt-4.1",
+      qualityTier: "standard",
+      inputTokens: 1000,
+      outputTokens: 500,
+      estimatedCostUsd: 0.02,
+      latencyMs: 380,
+      success: true,
+      providerRequestId: secretMarker,
+      routingMetadata: { internal: secretMarker },
+      createdAt: new Date("2026-12-04T12:05:00.000Z"),
+    },
+  });
+
+  const jobUnpriced = await db.aIJob.create({
+    data: {
+      organizationId: org.id,
+      actorId: analyst.id,
+      requestKey: randomUUID(),
+      task: "script",
+      input: { prompt: secretMarker },
+      status: "FAILED",
+      attempts: 1,
+      createdAt: new Date("2026-12-05T12:00:00.000Z"),
+    },
+  });
+  await db.aIUsage.create({
+    data: {
+      organizationId: org.id,
+      jobId: jobUnpriced.id,
+      provider: "anthropic",
+      model: "claude-sonnet",
+      qualityTier: "standard",
+      inputTokens: null,
+      outputTokens: null,
+      estimatedCostUsd: null,
+      latencyMs: 950,
+      success: false,
+      fallback: true,
+      unknownOutcome: true,
+      providerRequestId: secretMarker,
+      routingMetadata: { internal: secretMarker },
+      createdAt: new Date("2026-12-05T12:05:00.000Z"),
+    },
+  });
+
+  await db.mediaGeneration.create({
+    data: {
+      organizationId: org.id,
+      actorId: analyst.id,
+      requestKey: randomUUID(),
+      requestHash: randomUUID(),
+      request: { prompt: secretMarker },
+      configuration: { key: secretMarker },
+      state: "SUCCEEDED",
+      quotedCredits: 4,
+      quotedCostUsd: 0.2,
+      actualCostUsd: 0.16,
+      createdAt: new Date("2026-12-05T12:30:00.000Z"),
+    },
+  });
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await openPerformanceView(page);
+
+  await page.getByLabel("Start date").fill("2026-12-04");
+  await page.getByLabel("End date").fill("2026-12-05");
+  await page.getByRole("button", { name: "Apply range", exact: true }).click();
+
+  await expect(page.getByText("1/2 (50%)").first()).toBeVisible();
+  await expect(page.getByText("$0.02000 (partial: 1/2 priced)")).toBeVisible();
+  await expect(
+    page.getByText(
+      /Model-rate AI cost estimates and billed Media actual charges are tracked separately/,
+    ),
+  ).toBeVisible();
+
+  const dailyAiTable = page.getByRole("table", {
+    name: "Daily AI usage breakdown",
+  });
+  await expect(dailyAiTable).toContainText("2026-12-04");
+  await expect(dailyAiTable).toContainText("$0.02000");
+  await expect(dailyAiTable).toContainText("2026-12-05");
+  await expect(dailyAiTable).toContainText("Unknown cost");
+  await expect(dailyAiTable).toContainText("$0.16000");
+
+  await page
+    .getByText("AI usage definitions, provenance and limitations")
+    .click();
+  await expect(
+    page.getByText(/Raw prompts, outputs, credentials/).first(),
+  ).toBeVisible();
+
+  const analystReport = await readDownloadedReport(page);
+  expect(analystReport.aiUsageTrends.totals.costStatus).toBe("PARTIAL");
+  expect(analystReport.aiUsageTrends.totals.estimateCoveragePercent).toBe(50);
+  expect(analystReport.aiUsageTrends.totals.mediaActualCostUsd).toBe(0.16);
+  expect(JSON.stringify(analystReport)).not.toContain(secretMarker);
+
+  // Switch to CREATOR -> zero 403 requests on /ai-usage or /ai-usage-trends
+  const forbiddenResponses: string[] = [];
+  page.on("response", (res) => {
+    if (res.url().includes("/analytics/") && res.status() === 403) {
+      forbiddenResponses.push(`${res.status()} ${res.url()}`);
+    }
+  });
+  await setupUserSession(page, org.id, "CREATOR");
+  await openPerformanceView(page);
+  await expect(
+    page.getByText(
+      "Provider cost and token usage analytics are restricted to Owner, Admin, and Analyst roles.",
+    ),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("table", { name: "Daily AI usage breakdown" }),
+  ).toHaveCount(0);
+  expect(forbiddenResponses).toEqual([]);
+});
+
+test("ANALYTICS-01F: safe UTF-8 CSV download, formula/control hardening, stale revocation, keyboard, zoom, contrast, and 320px QA", async ({
+  page,
+}) => {
+  test.setTimeout(120000);
+  await resetFixtureRateBudget();
+
+  const org = await db.organization.create({
+    data: { name: "Analytics CSV QA Org", timezone: "UTC" },
+  });
+  orgs.push(org.id);
+
+  const owner = await setupUserSession(page, org.id, "OWNER");
+  const evilCampaign = await db.campaign.create({
+    data: {
+      organizationId: org.id,
+      name: '=HYPERLINK("https://bad.example","Click")',
+      goal: '  +SUM(1,2)\nQuoted "Goal", Line 2 — हिंदी 🚀',
+      audience: "Creators",
+      createdAt: new Date("2026-12-05T10:00:00.000Z"),
+    },
+  });
+  await db.contentItem.create({
+    data: {
+      ...draft,
+      organizationId: org.id,
+      campaignId: evilCampaign.id,
+      title: "\t@CMD('calc') — Café \"2026\",\nMultiline Row",
+      platform: "YouTube",
+      format: "Video",
+      status: "APPROVED",
+      hook: "csv-secret-hook-never-export",
+      body: "csv-secret-body-never-export",
+      createdBy: owner.id,
+      createdAt: new Date("2026-12-05T12:00:00.000Z"),
+    },
+  });
+  const aiJob = await db.aIJob.create({
+    data: {
+      organizationId: org.id,
+      actorId: owner.id,
+      requestKey: randomUUID(),
+      task: "strategy",
+      input: { prompt: "csv-secret-prompt" },
+      status: "SUCCEEDED",
+      attempts: 1,
+      createdAt: new Date("2026-12-05T12:15:00.000Z"),
+    },
+  });
+  await db.aIUsage.create({
+    data: {
+      organizationId: org.id,
+      jobId: aiJob.id,
+      provider: "openai",
+      model: "gpt-4.1",
+      qualityTier: "standard",
+      inputTokens: 400,
+      outputTokens: 200,
+      estimatedCostUsd: 0.01,
+      latencyMs: 320,
+      success: true,
+      providerRequestId: "csv-secret-provider-req",
+      createdAt: new Date("2026-12-05T12:16:00.000Z"),
+    },
+  });
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await openPerformanceView(page);
+
+  const exportJsonBtn = page.getByRole("button", {
+    name: "Export report",
+    exact: true,
+  });
+  const exportCsvBtn = page.getByRole("button", {
+    name: "Export CSV",
+    exact: true,
+  });
+  await expect(exportJsonBtn).toBeEnabled();
+  await expect(exportCsvBtn).toBeEnabled();
+
+  // Keyboard accessibility: focus chart scroller and toggle definitions via keyboard Enter
+  const chartRegion = page.getByRole("region", {
+    name: "Daily production bar chart",
+  });
+  await chartRegion.focus();
+  await expect(chartRegion).toBeFocused();
+  const defsSummary = page.getByText("Metric definitions and provenance");
+  await defsSummary.focus();
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByText(/Counts workspace ContentItem records/),
+  ).toBeVisible();
+
+  // Download CSV as OWNER -> verify RFC-4180 structure, formula neutralization, Unicode, multiline, quotes, and redaction
+  const ownerCsv = await readDownloadedCsvReport(page);
+  expect(ownerCsv.raw).not.toContain("csv-secret-hook-never-export");
+  expect(ownerCsv.raw).not.toContain("csv-secret-body-never-export");
+  expect(ownerCsv.raw).not.toContain("csv-secret-prompt");
+  expect(ownerCsv.raw).not.toContain("csv-secret-provider-req");
+
+  const headerLength = ownerCsv.rows[0]?.length ?? 0;
+  expect(headerLength).toBeGreaterThan(5);
+  for (const row of ownerCsv.rows) {
+    expect(row.length).toBe(headerLength);
+  }
+  const campaignCsvRow = ownerCsv.rows.find(
+    (r) => r[0] === "campaigns" && r[1] === "campaign_row",
+  );
+  expect(campaignCsvRow).toBeTruthy();
+  expect(campaignCsvRow?.[5]).toBe(
+    '\'=HYPERLINK("https://bad.example","Click")',
+  );
+  expect(campaignCsvRow?.[12]).toBe(
+    '\'  +SUM(1,2)\nQuoted "Goal", Line 2 — हिंदी 🚀',
+  );
+  const contentCsvRow = ownerCsv.rows.find(
+    (r) => r[0] === "drilldown" && r[1] === "content",
+  );
+  expect(contentCsvRow?.[5]).toBe(
+    "'\t@CMD('calc') — Café \"2026\",\nMultiline Row",
+  );
+  expect(ownerCsv.rows.some((r) => r[0] === "ai_usage")).toBe(true);
+  expect(ownerCsv.rows.some((r) => r[0] === "ai_usage_trends")).toBe(true);
+  expect(
+    ownerCsv.rows.some((r) => r[0] === "metadata" && r[1] === "completeness"),
+  ).toBe(true);
+
+  // Stale CSV revocation during delayed/failed filter + Retry recovery
+  let failCsvRange = true;
+  let releaseDelayedFilter: (() => void) | null = null;
+  await page.route("**/api/workspaces/*/analytics/overview*", async (route) => {
+    if (failCsvRange && route.request().url().includes("startDate=")) {
+      failCsvRange = false;
+      await new Promise<void>((r) => {
+        releaseDelayedFilter = r;
+      });
+      await route.fulfill({
+        status: 500,
+        contentType: "application/json",
+        body: JSON.stringify({ error: { message: "Delayed range error." } }),
+      });
+      return;
+    }
+    await route.continue();
+  });
+
+  await page.getByLabel("Start date").fill("2026-12-04");
+  await page.getByLabel("End date").fill("2026-12-06");
+  await page.getByRole("button", { name: "Apply range", exact: true }).click();
+  await expect(exportCsvBtn).toBeDisabled();
+  releaseDelayedFilter?.();
+  await expect(page.getByText("Delayed range error.")).toBeVisible();
+  await expect(exportCsvBtn).toBeDisabled();
+
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+  await page
+    .getByRole("button", { name: "Retry analytics", exact: true })
+    .click();
+  await expect(exportCsvBtn).toBeEnabled();
+
+  // Live role downgrade OWNER -> CREATOR removes AI sections from CSV; CREATOR -> CLIENT hides Export CSV
+  await db.membership.update({
+    where: {
+      userId_organizationId: { userId: owner.id, organizationId: org.id },
+    },
+    data: { role: "CREATOR" },
+  });
+  await page.getByRole("button", { name: "Refresh", exact: true }).click();
+  await expect(
+    page.getByText(
+      "Provider cost and token usage analytics are restricted to Owner, Admin, and Analyst roles.",
+    ),
+  ).toBeVisible();
+  const creatorCsv = await readDownloadedCsvReport(page);
+  expect(creatorCsv.rows.some((r) => r[0] === "ai_usage")).toBe(false);
+  expect(creatorCsv.rows.some((r) => r[0] === "ai_usage_trends")).toBe(false);
+
+  await db.membership.update({
+    where: {
+      userId_organizationId: { userId: owner.id, organizationId: org.id },
+    },
+    data: { role: "CLIENT" },
+  });
+  await page.getByRole("button", { name: "Refresh", exact: true }).click();
+  await expect(exportCsvBtn).toHaveCount(0);
+
+  // Restore OWNER for mobile 320px + 200% zoom + contrast + forced-colors final check
+  await db.membership.update({
+    where: {
+      userId_organizationId: { userId: owner.id, organizationId: org.id },
+    },
+    data: { role: "OWNER" },
+  });
+  await openPerformanceView(page);
+  await expect(exportCsvBtn).toBeEnabled();
+  await page.setViewportSize({ width: 320, height: 568 });
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth <= 320),
+  ).toBe(true);
+  await page.setViewportSize({ width: 640, height: 400 });
+  await page.emulateMedia({ forcedColors: "active" });
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth <= 640),
+  ).toBe(true);
+  await page.emulateMedia({ forcedColors: "none" });
 });

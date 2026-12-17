@@ -1,3 +1,15 @@
+## ANALYTICS-01G - 2026-12-18
+
+PR #36 adds internal daily trends, prior-period comparisons, role-restricted AI cost coverage and CSV exports. The summary now counts each request with either token field once, including mixed input-only and output-only records.
+
+Prisma generation, production API and web builds, 15 analytics tests, one HTTP scenario, seven browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/ANALYTICS.md and docs/qa/analytics01g-evidence.json.
+
+Check analytics01g-final-ci-receipt.json against the published commit and ZIP. Fetch main and check Antigravity ownership. Review editorial workflow transitions after connection loss without automatically repeating approvals or publication.
+
+Preserve Antigravity worktrees, applied migrations, private media, real services and credentials. CI uses disposable fixtures only. Live providers, device review, deployment and full acceptance remain open.
+
+CONTENT-01K closed at [6e655be, run #457](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50142575012). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
+
 ## CONTENT-01K - 2026-12-18
 
 Calendar plan saves now verify the returned values and revision. After a timeout, lost response or invalid success body, users can check the saved plan without repeating a write. Retry requires an unchanged original record. Conflicts block retry and access loss clears the view.
