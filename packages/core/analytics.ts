@@ -27,6 +27,35 @@ export const ANALYTICS_TREND_METRIC_DEFINITIONS = {
   },
 } as const;
 
+export const ANALYTICS_AI_USAGE_DEFINITIONS = {
+  aiUsageCalls: {
+    label: "AI usage attempts",
+    sourceTable: "AIUsage",
+    timestampField: "createdAt",
+    rule: "Counts logged AIUsage provider attempts bucketed into UTC calendar days by createdAt within [startDate, endDate]. Raw prompts, outputs, credentials, and providerRequestId values are never exposed.",
+  },
+  tokenTotals: {
+    label: "Reported token totals",
+    sourceTable: "AIUsage",
+    timestampField: "createdAt",
+    rule: "Sums reported inputTokens and outputTokens across logged attempts. Missing/null token telemetry is omitted rather than invented and disclosed via tokensUnreportedEvents.",
+  },
+  estimatedCostUsd: {
+    label: "Estimated AI cost",
+    sourceTable: "AIUsage",
+    timestampField: "createdAt",
+    rule: "Sums operator/model-rate estimatedCostUsd only for attempts with non-null estimates. Unpriced periods return null (Unknown) rather than $0.00, and partial coverage is labeled explicitly.",
+  },
+  mediaActualCostUsd: {
+    label: "Media actual charges",
+    sourceTable: "MediaGeneration",
+    timestampField: "createdAt",
+    rule: "Sums MediaGeneration.actualCostUsd (billed settlement amounts) separately by createdAt. Never combined with AIUsage estimatedCostUsd.",
+  },
+} as const;
+
+export type AiCostStatus = "NONE" | "COMPLETE" | "PARTIAL" | "UNKNOWN";
+
 export const ANALYTICS_ROLES = [
   "OWNER",
   "ADMIN",
@@ -159,6 +188,29 @@ function validateDateOrder(
   }
 }
 
+function validateBoundedTrendDates(
+  value: { startDate?: string; endDate?: string },
+  ctx: z.RefinementCtx,
+) {
+  validateDateOrder(value, ctx);
+  if (value.startDate && value.endDate) {
+    const startAt = new Date(value.startDate);
+    const endAt = new Date(value.endDate);
+    if (startAt <= endAt) {
+      const startDay = toUtcDateKey(startAt);
+      const endDay = toUtcDateKey(endAt);
+      const days = countUtcDaysInclusive(startDay, endDay);
+      if (days > MAX_ANALYTICS_TREND_DAYS) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["endDate"],
+          message: `Trend window cannot exceed ${MAX_ANALYTICS_TREND_DAYS} UTC days.`,
+        });
+      }
+    }
+  }
+}
+
 export const analyticsWindowQuerySchema = z
   .object({
     startDate: isoDatetimeOptional,
@@ -175,21 +227,15 @@ export const analyticsTrendsQuerySchema = z
     comparePrevious: z.enum(["true", "false"]).optional(),
   })
   .strict()
-  .superRefine((value, ctx) => {
-    validateDateOrder(value, ctx);
-    if (value.startDate && value.endDate) {
-      const startDay = toUtcDateKey(new Date(value.startDate));
-      const endDay = toUtcDateKey(new Date(value.endDate));
-      const days = countUtcDaysInclusive(startDay, endDay);
-      if (days > MAX_ANALYTICS_TREND_DAYS) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          path: ["endDate"],
-          message: `Trend window cannot exceed ${MAX_ANALYTICS_TREND_DAYS} UTC days.`,
-        });
-      }
-    }
-  });
+  .superRefine(validateBoundedTrendDates);
+
+export const analyticsAiUsageTrendsQuerySchema = z
+  .object({
+    startDate: isoDatetimeOptional,
+    endDate: isoDatetimeOptional,
+  })
+  .strict()
+  .superRefine(validateBoundedTrendDates);
 
 export const analyticsCampaignsQuerySchema = z
   .object({
@@ -239,6 +285,9 @@ export const analyticsDrilldownQuerySchema = z
 
 export type AnalyticsWindowQuery = z.output<typeof analyticsWindowQuerySchema>;
 export type AnalyticsTrendsQuery = z.output<typeof analyticsTrendsQuerySchema>;
+export type AnalyticsAiUsageTrendsQuery = z.output<
+  typeof analyticsAiUsageTrendsQuerySchema
+>;
 export type AnalyticsCampaignsQuery = z.output<
   typeof analyticsCampaignsQuerySchema
 >;
@@ -252,6 +301,12 @@ export function parseAnalyticsWindowQuery(raw: unknown): AnalyticsWindowQuery {
 
 export function parseAnalyticsTrendsQuery(raw: unknown): AnalyticsTrendsQuery {
   return analyticsTrendsQuerySchema.parse(raw ?? {});
+}
+
+export function parseAnalyticsAiUsageTrendsQuery(
+  raw: unknown,
+): AnalyticsAiUsageTrendsQuery {
+  return analyticsAiUsageTrendsQuerySchema.parse(raw ?? {});
 }
 
 export function toUtcDateKey(date: Date): string {
@@ -513,6 +568,50 @@ export function roundUsd(value: number): number {
   return Math.round(value * 1_000_000) / 1_000_000;
 }
 
+export function classifyAiCostStatus(
+  totalEvents: number,
+  pricedEvents: number,
+): {
+  costStatus: AiCostStatus;
+  pricedEvents: number;
+  unpricedEvents: number;
+  estimateCoveragePercent: number | null;
+} {
+  const safeTotal = Math.max(0, totalEvents);
+  const safePriced = Math.min(safeTotal, Math.max(0, pricedEvents));
+  const unpricedEvents = Math.max(0, safeTotal - safePriced);
+  if (safeTotal === 0) {
+    return {
+      costStatus: "NONE",
+      pricedEvents: 0,
+      unpricedEvents: 0,
+      estimateCoveragePercent: null,
+    };
+  }
+  if (safePriced === 0) {
+    return {
+      costStatus: "UNKNOWN",
+      pricedEvents: 0,
+      unpricedEvents: safeTotal,
+      estimateCoveragePercent: 0,
+    };
+  }
+  if (safePriced < safeTotal) {
+    return {
+      costStatus: "PARTIAL",
+      pricedEvents: safePriced,
+      unpricedEvents,
+      estimateCoveragePercent: computeRatePercent(safePriced, safeTotal),
+    };
+  }
+  return {
+    costStatus: "COMPLETE",
+    pricedEvents: safeTotal,
+    unpricedEvents: 0,
+    estimateCoveragePercent: 100,
+  };
+}
+
 export interface AiUsageRecordInput {
   provider: string;
   model: string;
@@ -537,7 +636,12 @@ export interface AiProviderModelBreakdown {
   unknownOutcomeCount: number;
   inputTokens: number;
   outputTokens: number;
-  estimatedCostUsd: number;
+  pricedEvents: number;
+  unpricedEvents: number;
+  estimateCoveragePercent: number | null;
+  costStatus: AiCostStatus;
+  estimatedCostUsd: number | null;
+  knownEstimatedCostUsd: number | null;
   avgLatencyMs: number | null;
 }
 
@@ -553,6 +657,8 @@ export interface AiUsageGroupInput {
   outputTokens: number | null;
   estimatedCostUsd: number | null;
   totalLatencyMs: number | null;
+  pricedEvents?: number;
+  tokenReportedEvents?: number;
 }
 
 export function aggregateAiUsageRows(rows: readonly AiUsageRecordInput[]) {
@@ -561,6 +667,12 @@ export function aggregateAiUsageRows(rows: readonly AiUsageRecordInput[]) {
       ...row,
       events: 1,
       totalLatencyMs: row.latencyMs,
+      pricedEvents:
+        row.estimatedCostUsd !== null && row.estimatedCostUsd !== undefined
+          ? 1
+          : 0,
+      tokenReportedEvents:
+        row.inputTokens !== null || row.outputTokens !== null ? 1 : 0,
     })),
   );
 }
@@ -574,7 +686,15 @@ export function aggregateAiUsageGroups(rows: readonly AiUsageGroupInput[]): {
     unknownOutcomeCount: number;
     inputTokens: number;
     outputTokens: number;
-    estimatedCostUsd: number;
+    totalTokens: number;
+    tokenReportedEvents: number;
+    tokensUnreportedEvents: number;
+    pricedEvents: number;
+    unpricedEvents: number;
+    estimateCoveragePercent: number | null;
+    costStatus: AiCostStatus;
+    estimatedCostUsd: number | null;
+    knownEstimatedCostUsd: number | null;
     avgLatencyMs: number | null;
   };
   byProviderModel: AiProviderModelBreakdown[];
@@ -586,6 +706,8 @@ export function aggregateAiUsageGroups(rows: readonly AiUsageGroupInput[]): {
   let unknownOutcomeCount = 0;
   let inputTokens = 0;
   let outputTokens = 0;
+  let tokenReportedEvents = 0;
+  let pricedEvents = 0;
   let estimatedCostUsd = 0;
   let totalLatency = 0;
 
@@ -602,6 +724,7 @@ export function aggregateAiUsageGroups(rows: readonly AiUsageGroupInput[]): {
       unknownOutcomeCount: number;
       inputTokens: number;
       outputTokens: number;
+      pricedEvents: number;
       estimatedCostUsd: number;
       totalLatency: number;
     }
@@ -615,9 +738,23 @@ export function aggregateAiUsageGroups(rows: readonly AiUsageGroupInput[]): {
     if (row.unknownOutcome) unknownOutcomeCount += row.events;
     const inTok = row.inputTokens ?? 0;
     const outTok = row.outputTokens ?? 0;
+    const rowPriced =
+      row.pricedEvents !== undefined
+        ? row.pricedEvents
+        : row.estimatedCostUsd !== null && row.estimatedCostUsd !== undefined
+          ? row.events
+          : 0;
+    const rowTokReported =
+      row.tokenReportedEvents !== undefined
+        ? row.tokenReportedEvents
+        : row.inputTokens !== null || row.outputTokens !== null
+          ? row.events
+          : 0;
     const cost = row.estimatedCostUsd ?? 0;
     inputTokens += inTok;
     outputTokens += outTok;
+    tokenReportedEvents += rowTokReported;
+    pricedEvents += rowPriced;
     estimatedCostUsd += cost;
     totalLatency += row.totalLatencyMs ?? 0;
 
@@ -633,6 +770,7 @@ export function aggregateAiUsageGroups(rows: readonly AiUsageGroupInput[]): {
       unknownOutcomeCount: 0,
       inputTokens: 0,
       outputTokens: 0,
+      pricedEvents: 0,
       estimatedCostUsd: 0,
       totalLatency: 0,
     };
@@ -643,27 +781,41 @@ export function aggregateAiUsageGroups(rows: readonly AiUsageGroupInput[]): {
     if (row.unknownOutcome) existing.unknownOutcomeCount += row.events;
     existing.inputTokens += inTok;
     existing.outputTokens += outTok;
+    existing.pricedEvents += rowPriced;
     existing.estimatedCostUsd += cost;
     existing.totalLatency += row.totalLatencyMs ?? 0;
     grouped.set(key, existing);
   }
 
   const byProviderModel: AiProviderModelBreakdown[] = [...grouped.values()]
-    .map((item) => ({
-      provider: item.provider,
-      model: item.model,
-      qualityTier: item.qualityTier,
-      events: item.events,
-      succeeded: item.succeeded,
-      failed: item.failed,
-      fallbackCount: item.fallbackCount,
-      unknownOutcomeCount: item.unknownOutcomeCount,
-      inputTokens: item.inputTokens,
-      outputTokens: item.outputTokens,
-      estimatedCostUsd: roundUsd(item.estimatedCostUsd),
-      avgLatencyMs:
-        item.events > 0 ? Math.round(item.totalLatency / item.events) : null,
-    }))
+    .map((item) => {
+      const itemCostMeta = classifyAiCostStatus(item.events, item.pricedEvents);
+      const itemKnown =
+        item.pricedEvents > 0 ? roundUsd(item.estimatedCostUsd) : null;
+      return {
+        provider: item.provider,
+        model: item.model,
+        qualityTier: item.qualityTier,
+        events: item.events,
+        succeeded: item.succeeded,
+        failed: item.failed,
+        fallbackCount: item.fallbackCount,
+        unknownOutcomeCount: item.unknownOutcomeCount,
+        inputTokens: item.inputTokens,
+        outputTokens: item.outputTokens,
+        pricedEvents: itemCostMeta.pricedEvents,
+        unpricedEvents: itemCostMeta.unpricedEvents,
+        estimateCoveragePercent: itemCostMeta.estimateCoveragePercent,
+        costStatus: itemCostMeta.costStatus,
+        estimatedCostUsd:
+          itemCostMeta.costStatus === "UNKNOWN"
+            ? null
+            : roundUsd(item.estimatedCostUsd),
+        knownEstimatedCostUsd: itemKnown,
+        avgLatencyMs:
+          item.events > 0 ? Math.round(item.totalLatency / item.events) : null,
+      };
+    })
     .sort(
       (a, b) =>
         b.events - a.events ||
@@ -671,6 +823,10 @@ export function aggregateAiUsageGroups(rows: readonly AiUsageGroupInput[]): {
         a.model.localeCompare(b.model) ||
         a.qualityTier.localeCompare(b.qualityTier),
     );
+
+  const totalCostMeta = classifyAiCostStatus(events, pricedEvents);
+  const knownEstimatedCostUsd =
+    pricedEvents > 0 ? roundUsd(estimatedCostUsd) : null;
 
   return {
     totals: {
@@ -681,7 +837,18 @@ export function aggregateAiUsageGroups(rows: readonly AiUsageGroupInput[]): {
       unknownOutcomeCount,
       inputTokens,
       outputTokens,
-      estimatedCostUsd: roundUsd(estimatedCostUsd),
+      totalTokens: inputTokens + outputTokens,
+      tokenReportedEvents,
+      tokensUnreportedEvents: Math.max(0, events - tokenReportedEvents),
+      pricedEvents: totalCostMeta.pricedEvents,
+      unpricedEvents: totalCostMeta.unpricedEvents,
+      estimateCoveragePercent: totalCostMeta.estimateCoveragePercent,
+      costStatus: totalCostMeta.costStatus,
+      estimatedCostUsd:
+        totalCostMeta.costStatus === "UNKNOWN"
+          ? null
+          : roundUsd(estimatedCostUsd),
+      knownEstimatedCostUsd,
       avgLatencyMs: events > 0 ? Math.round(totalLatency / events) : null,
     },
     byProviderModel,

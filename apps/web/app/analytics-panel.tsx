@@ -10,6 +10,7 @@ import {
 import { api, download } from "./api-client";
 import styles from "./analytics-panel.module.css";
 import {
+  ANALYTICS_AI_USAGE_DEFINITIONS,
   ANALYTICS_DOMAINS,
   ANALYTICS_DOMAIN_LABELS,
   ANALYTICS_TREND_METRIC_DEFINITIONS,
@@ -24,11 +25,13 @@ import {
   canReadAiUsageAnalytics,
   canReadInternalAnalytics,
   checkAnalyticsTrendsWindowSupport,
+  formatAiCostLabel,
   formatBytes,
   formatComparisonPercent,
   formatDateRangeSummary,
   formatDurationSeconds,
   formatEnumLabel,
+  formatEstimateCoverage,
   formatLatencyMs,
   formatPercent,
   formatSignedDelta,
@@ -40,6 +43,7 @@ import {
   supportsCampaignFilter,
   validateAnalyticsDateRange,
   type AnalyticsAiUsageResponse,
+  type AnalyticsAiUsageTrendsResponse,
   type AnalyticsCampaignItem,
   type AnalyticsCampaignsResponse,
   type AnalyticsDomain,
@@ -744,16 +748,45 @@ function AiUsageSection({
   headingId,
   canViewUsage,
   aiUsage,
+  aiUsageTrends,
+  trendsUnavailableReason,
   loading,
 }: {
   headingId: string;
   canViewUsage: boolean;
   aiUsage: AnalyticsAiUsageResponse | null;
+  aiUsageTrends: AnalyticsAiUsageTrendsResponse | null;
+  trendsUnavailableReason: string | null;
   loading: boolean;
 }) {
+  const aiEstimatedLabel = aiUsage
+    ? formatAiCostLabel({
+        costUsd: aiUsage.totals.estimatedCostUsd,
+        costStatus: aiUsage.totals.costStatus,
+        pricedCount: aiUsage.totals.pricedEvents,
+        totalCount: aiUsage.totals.events,
+      })
+    : "$0.00";
+  const mediaActualLabel = aiUsage
+    ? formatAiCostLabel({
+        costUsd: aiUsage.totals.mediaActualCostUsd,
+        costStatus: aiUsage.totals.mediaActualCostStatus,
+        pricedCount: aiUsage.totals.mediaActualPricedCount,
+        totalCount: aiUsage.totals.mediaGenerations,
+      })
+    : "$0.00";
+  const coverageText = aiUsage
+    ? formatEstimateCoverage(
+        aiUsage.totals.pricedEvents,
+        aiUsage.totals.events,
+        aiUsage.totals.estimateCoveragePercent,
+      )
+    : "0/0 (N/A)";
+  const unreportedTokens = aiUsage?.totals.tokensUnreportedEvents ?? 0;
+
   return (
     <section
-      className="panel usage-panel analytics-panel"
+      className={`panel usage-panel analytics-panel ${styles.trendSection}`}
       aria-labelledby={headingId}
     >
       <div className="analytics-section-head">
@@ -785,33 +818,49 @@ function AiUsageSection({
               <dd>{aiUsage.totals.events}</dd>
             </div>
             <div>
-              <dt>Succeeded / failed</dt>
+              <dt>Succeeded / failed / unknown</dt>
               <dd>
-                {aiUsage.totals.succeeded} / {aiUsage.totals.failed}
+                {aiUsage.totals.succeeded} / {aiUsage.totals.failed} /{" "}
+                {aiUsage.totals.unknownOutcomeCount}
               </dd>
             </div>
             <div>
               <dt>Tokens (in / out)</dt>
               <dd>
                 {aiUsage.totals.inputTokens} / {aiUsage.totals.outputTokens}
+                {unreportedTokens > 0
+                  ? ` (${unreportedTokens} missing telemetry)`
+                  : ""}
               </dd>
             </div>
             <div>
-              <dt>Estimated AI cost</dt>
-              <dd>{formatUsd(aiUsage.totals.estimatedCostUsd)}</dd>
+              <dt>Estimate coverage</dt>
+              <dd>{coverageText}</dd>
+            </div>
+            <div>
+              <dt>Estimated AI cost (rates)</dt>
+              <dd>{aiEstimatedLabel}</dd>
             </div>
             <div>
               <dt>Average latency</dt>
               <dd>{formatLatencyMs(aiUsage.totals.avgLatencyMs)}</dd>
             </div>
             <div>
-              <dt>Media credits / actual cost</dt>
+              <dt>Media credits / actual charges</dt>
               <dd>
-                {aiUsage.totals.mediaQuotedCredits} cr ·{" "}
-                {formatUsd(aiUsage.totals.mediaActualCostUsd)}
+                {aiUsage.totals.mediaQuotedCredits} cr · {mediaActualLabel}
               </dd>
             </div>
           </dl>
+
+          <p className={styles.disclosureNote}>
+            Model-rate AI cost estimates and billed Media actual charges are
+            tracked separately and never combined.
+            {aiUsage.totals.costStatus === "UNKNOWN" &&
+              " No AI calls in this range carried cost estimates; cost is Unknown rather than $0.00."}
+            {aiUsage.totals.costStatus === "PARTIAL" &&
+              ` Partial total: ${aiUsage.totals.unpricedEvents} of ${aiUsage.totals.events} AI calls lacked estimates.`}
+          </p>
 
           {aiUsage.byProviderModel.length ? (
             <div className="content-table-wrap">
@@ -825,6 +874,7 @@ function AiUsageSection({
                     <th scope="col">Quality tier</th>
                     <th scope="col">Calls (ok / fail)</th>
                     <th scope="col">Tokens (in / out)</th>
+                    <th scope="col">Estimate coverage</th>
                     <th scope="col">Avg latency</th>
                     <th scope="col">Estimated cost</th>
                   </tr>
@@ -852,8 +902,22 @@ function AiUsageSection({
                       <td>
                         {row.inputTokens} / {row.outputTokens}
                       </td>
+                      <td>
+                        {formatEstimateCoverage(
+                          row.pricedEvents,
+                          row.events,
+                          row.estimateCoveragePercent,
+                        )}
+                      </td>
                       <td>{formatLatencyMs(row.avgLatencyMs)}</td>
-                      <td>{formatUsd(row.estimatedCostUsd)}</td>
+                      <td>
+                        {formatAiCostLabel({
+                          costUsd: row.estimatedCostUsd,
+                          costStatus: row.costStatus,
+                          pricedCount: row.pricedEvents,
+                          totalCount: row.events,
+                        })}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -864,6 +928,88 @@ function AiUsageSection({
               No AI provider calls were logged in this date range.
             </p>
           )}
+
+          <div className="analytics-subsection">
+            <h3>Daily AI &amp; media usage</h3>
+            {trendsUnavailableReason ? (
+              <p className={styles.disclosureNote}>
+                Daily AI usage breakdown unavailable for this window:{" "}
+                {trendsUnavailableReason}
+              </p>
+            ) : aiUsageTrends ? (
+              <div className={styles.trendTableWrap}>
+                <table
+                  className="content-table"
+                  aria-label="Daily AI usage breakdown"
+                >
+                  <thead>
+                    <tr>
+                      <th scope="col">UTC date</th>
+                      <th scope="col">Calls (ok / fail / unknown)</th>
+                      <th scope="col">Tokens (in / out)</th>
+                      <th scope="col">Estimate coverage</th>
+                      <th scope="col">Estimated AI cost</th>
+                      <th scope="col">Media jobs &amp; actual charges</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {aiUsageTrends.days.map((day) => (
+                      <tr key={day.date}>
+                        <th scope="row">
+                          {day.date}
+                          {day.isPartial && (
+                            <span className={styles.partialCellTag}>
+                              Partial
+                            </span>
+                          )}
+                        </th>
+                        <td>
+                          {day.events} ({day.succeeded} / {day.failed} /{" "}
+                          {day.unknownOutcomeCount})
+                        </td>
+                        <td>
+                          {day.inputTokens} / {day.outputTokens}
+                          {day.tokensUnreportedEvents > 0 && (
+                            <small>
+                              {day.tokensUnreportedEvents} unreported
+                            </small>
+                          )}
+                        </td>
+                        <td>
+                          {formatEstimateCoverage(
+                            day.pricedEvents,
+                            day.events,
+                            day.estimateCoveragePercent,
+                          )}
+                        </td>
+                        <td>
+                          {formatAiCostLabel({
+                            costUsd: day.estimatedCostUsd,
+                            costStatus: day.costStatus,
+                            pricedCount: day.pricedEvents,
+                            totalCount: day.events,
+                          })}
+                        </td>
+                        <td>
+                          {day.mediaGenerations} ({day.mediaQuotedCredits} cr) ·{" "}
+                          {formatAiCostLabel({
+                            costUsd: day.mediaActualCostUsd,
+                            costStatus: day.mediaActualCostStatus,
+                            pricedCount: day.mediaActualPricedCount,
+                            totalCount: day.mediaGenerations,
+                          })}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <p className="muted">
+                No daily AI usage breakdown available for this selection.
+              </p>
+            )}
+          </div>
 
           {aiUsage.byTask.length > 0 && (
             <div className="analytics-subsection">
@@ -904,10 +1050,41 @@ function AiUsageSection({
             </div>
           )}
 
-          <p className="field-help">
-            Cost estimates use configured model rates and returned token counts.
-            Your provider invoice is authoritative.
-          </p>
+          <details className={styles.definitionsBox}>
+            <summary>AI usage definitions, provenance and limitations</summary>
+            <dl className={styles.definitionsList}>
+              {Object.entries(
+                aiUsage.definitions ??
+                  aiUsageTrends?.definitions ??
+                  ANALYTICS_AI_USAGE_DEFINITIONS,
+              ).map(([key, def]) => (
+                <div key={key}>
+                  <dt>
+                    {def.label} ({def.sourceTable}.{def.timestampField})
+                  </dt>
+                  <dd>{def.rule}</dd>
+                </div>
+              ))}
+              <div>
+                <dt>Source, event timestamps &amp; redaction</dt>
+                <dd>
+                  {aiUsage.provenance?.source ??
+                    "PostgreSQL AIUsage, AIJob, and MediaGeneration tables"}{" "}
+                  (timestamp:{" "}
+                  {aiUsage.provenance?.eventTimestampField ?? "createdAt (UTC)"}
+                  ). Raw prompts, outputs, credentials, routing metadata, and
+                  provider request IDs are never exposed.
+                </dd>
+              </div>
+              <div>
+                <dt>Cost semantics &amp; limitations</dt>
+                <dd>
+                  {aiUsage.provenance?.limitations ??
+                    "Cost estimates use configured model rates and returned token counts. Your provider invoice is authoritative. External reach, growth, revenue, and attribution remain unavailable."}
+                </dd>
+              </div>
+            </dl>
+          </details>
         </>
       ) : (
         <p className="muted">No AI usage summary is available yet.</p>
@@ -947,6 +1124,7 @@ export default function AnalyticsPanel({
     campaigns: AnalyticsCampaignsResponse;
     campaignOptions: AnalyticsCampaignItem[];
     aiUsage: AnalyticsAiUsageResponse | null;
+    aiUsageTrends: AnalyticsAiUsageTrendsResponse | null;
   } | null>(null);
   const [trendsSnapshot, setTrendsSnapshot] = useState<{
     scopeKey: string;
@@ -1051,6 +1229,12 @@ export default function AnalyticsPanel({
   const aiUsage =
     canViewUsage && coreSnapshot?.scopeKey === currentCoreScopeKey
       ? coreSnapshot.aiUsage
+      : null;
+  const aiUsageTrends =
+    canViewUsage &&
+    !trendsUnavailableReason &&
+    coreSnapshot?.scopeKey === currentCoreScopeKey
+      ? coreSnapshot.aiUsageTrends
       : null;
   const trends =
     canRead &&
@@ -1165,51 +1349,70 @@ export default function AnalyticsPanel({
 
     try {
       let usageForbiddenDuringFetch = false;
-      const [nextOverview, nextCampaigns, allCampaignsPage, nextAiUsage] =
-        await Promise.all([
-          api(
-            `${base}/analytics/overview${windowQuery}`,
-            "GET",
-            undefined,
-            controller.signal,
-          ),
-          api(
-            `${base}/analytics/campaigns${campaignsQuery}`,
-            "GET",
-            undefined,
-            controller.signal,
-          ),
-          windowQuery
-            ? api(
-                `${base}/analytics/campaigns?take=100`,
-                "GET",
-                undefined,
-                controller.signal,
-              ).catch((err) => {
-                if (
-                  (err as { status?: number })?.status === 403 ||
-                  (err as { status?: number })?.status === 404
-                ) {
-                  throw err;
-                }
-                return null;
-              })
-            : Promise.resolve(null),
-          fetchUsage
-            ? api(
-                `${base}/analytics/ai-usage${windowQuery}`,
-                "GET",
-                undefined,
-                controller.signal,
-              ).catch((err) => {
-                if ((err as { status?: number })?.status === 403) {
-                  usageForbiddenDuringFetch = true;
-                  return null;
-                }
+      const [
+        nextOverview,
+        nextCampaigns,
+        allCampaignsPage,
+        nextAiUsage,
+        nextAiUsageTrends,
+      ] = await Promise.all([
+        api(
+          `${base}/analytics/overview${windowQuery}`,
+          "GET",
+          undefined,
+          controller.signal,
+        ),
+        api(
+          `${base}/analytics/campaigns${campaignsQuery}`,
+          "GET",
+          undefined,
+          controller.signal,
+        ),
+        windowQuery
+          ? api(
+              `${base}/analytics/campaigns?take=100`,
+              "GET",
+              undefined,
+              controller.signal,
+            ).catch((err) => {
+              if (
+                (err as { status?: number })?.status === 403 ||
+                (err as { status?: number })?.status === 404
+              ) {
                 throw err;
-              })
-            : Promise.resolve(null),
-        ]);
+              }
+              return null;
+            })
+          : Promise.resolve(null),
+        fetchUsage
+          ? api(
+              `${base}/analytics/ai-usage${windowQuery}`,
+              "GET",
+              undefined,
+              controller.signal,
+            ).catch((err) => {
+              if ((err as { status?: number })?.status === 403) {
+                usageForbiddenDuringFetch = true;
+                return null;
+              }
+              throw err;
+            })
+          : Promise.resolve(null),
+        fetchUsage && !trendsUnavailableReason
+          ? api(
+              `${base}/analytics/ai-usage-trends${windowQuery}`,
+              "GET",
+              undefined,
+              controller.signal,
+            ).catch((err) => {
+              if ((err as { status?: number })?.status === 403) {
+                usageForbiddenDuringFetch = true;
+                return null;
+              }
+              throw err;
+            })
+          : Promise.resolve(null),
+      ]);
       if (controller.signal.aborted || generation !== coreGeneration.current) {
         return;
       }
@@ -1229,6 +1432,7 @@ export default function AnalyticsPanel({
         campaigns: nextCampaigns,
         campaignOptions: Array.from(optionsMap.values()),
         aiUsage: usageForbiddenDuringFetch ? null : nextAiUsage,
+        aiUsageTrends: usageForbiddenDuringFetch ? null : nextAiUsageTrends,
       });
     } catch (err) {
       if (
@@ -1264,6 +1468,7 @@ export default function AnalyticsPanel({
     role,
     roleCanRead,
     roleCanViewUsage,
+    trendsUnavailableReason,
   ]);
 
   const loadDrilldown = useCallback(async () => {
@@ -1720,6 +1925,7 @@ export default function AnalyticsPanel({
     trends,
     campaigns,
     aiUsage,
+    aiUsageTrends,
     drilldown,
   });
 
@@ -1737,6 +1943,7 @@ export default function AnalyticsPanel({
       trends,
       campaigns,
       aiUsage,
+      aiUsageTrends,
       drilldown,
     });
     download("workspace-report.json", payload);
@@ -2351,6 +2558,8 @@ export default function AnalyticsPanel({
             headingId={aiUsageHeadingId}
             canViewUsage={canViewUsage}
             aiUsage={aiUsage}
+            aiUsageTrends={aiUsageTrends}
+            trendsUnavailableReason={trendsUnavailableReason}
             loading={loadingCore}
           />
         </>

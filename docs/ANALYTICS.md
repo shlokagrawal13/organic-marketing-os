@@ -62,3 +62,15 @@ Bounded frontend increment rendering **Daily production trends** in **Performanc
 - **Equal-length period comparison**: Displays explicitly labeled current and prior UTC date ranges, raw deltas, and percentage changes while rendering `"No prior baseline (prev 0)"` whenever previous-period totals are zero.
 - **Filter support & distinct state semantics**: Respects active date presets/ranges (up to 93 UTC days) and trend campaign scoping (`Campaign scope`) while distinguishing zero recorded internal activity (`0` events across selected UTC days) from unavailable data (`>93` UTC day windows or external channels) and incomplete periods (`In-progress UTC day`, `Partial range boundary`, excluded undated legacy completions, and cursor pagination disclosures).
 - **Safe JSON export & stale clearing**: Cancels and clears stale trend snapshots across workspace switches, role/access revocations, date window edits, and campaign changes; updates `workspace-report.json` with `trends` and explicit pagination completeness limits (`campaignsTotalCount`, `campaignsTruncated`, `drilldownTotalCount`, `drilldownTruncated`, `paginationNotice`).
+
+## ANALYTICS-01E Restricted Daily AI Usage & Estimate Coverage
+
+Bounded backend + frontend increment adding restricted daily AI usage and media cost reporting under `GET /api/workspaces/:organizationId/analytics/ai-usage-trends` alongside enriched semantics on `GET /api/workspaces/:organizationId/analytics/ai-usage`:
+
+- **Strict role restriction**: Accessible exclusively to `OWNER`, `ADMIN`, and `ANALYST` (`EDITOR`, `CREATOR`, and `CLIENT` denied with `403`, cross-tenant callers with `404`). Frontend skips restricted requests for unauthorized roles so no client `403` noise is generated.
+- **Explicit cost & token coverage semantics**:
+  - `costStatus` classifies each bucket and period total as `NONE`, `COMPLETE`, `PARTIAL`, or `UNKNOWN`.
+  - Unpriced periods (`events > 0`, `pricedEvents === 0`) return `estimatedCostUsd: null` (`"Unknown cost"` in UI) rather than `$0.00`.
+  - Partial totals are labeled with exact `pricedEvents / events` (`estimateCoveragePercent`), and missing token telemetry is tracked via `tokensUnreportedEvents` rather than fabricated.
+  - `AIUsage.estimatedCostUsd` (model-rate estimates) and `MediaGeneration.actualCostUsd` (billed settlements) are queried in separate PostgreSQL UTC-day aggregations (`createdAt`) and never combined (`costSemantics.estimatesAndActualsCombined: false`).
+- **Provenance, definitions, redaction & limits**: Exposes UTC day bounds, `AIUsage`/`MediaGeneration` event timestamp provenance, metric definitions, partial-day flags, and limitations while redacting raw prompts, outputs, credentials, routing metadata, and `providerRequestId`. Enforces `MAX_ANALYTICS_TREND_DAYS = 93` on daily queries (`400 Bad Request` above 93 UTC days; `ai-usage` rollup continues supporting wider windows).

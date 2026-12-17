@@ -19,16 +19,19 @@ import {
 } from "@prisma/client";
 import { AuthedRequest, Db, Roles, TenantGuard, parse } from "./common";
 import {
+  ANALYTICS_AI_USAGE_DEFINITIONS,
   ANALYTICS_ROLES,
   ANALYTICS_TREND_METRIC_DEFINITIONS,
   ANALYTICS_USAGE_ROLES,
   EXTERNAL_ANALYTICS_UNAVAILABLE_NOTICE,
   aggregateAiUsageGroups,
+  analyticsAiUsageTrendsQuerySchema,
   analyticsCampaignsQuerySchema,
   analyticsDrilldownQuerySchema,
   analyticsTrendsQuerySchema,
   analyticsWindowQuerySchema,
   buildCreatedAtFilter,
+  classifyAiCostStatus,
   compareTrendMetric,
   computeRatePercent,
   findForbiddenAnalyticsFields,
@@ -508,7 +511,12 @@ export class AnalyticsService {
           "unknownOutcome",
         ],
         where: orgFilter,
-        _count: { _all: true },
+        _count: {
+          _all: true,
+          estimatedCostUsd: true,
+          inputTokens: true,
+          outputTokens: true,
+        },
         _sum: {
           inputTokens: true,
           outputTokens: true,
@@ -523,7 +531,7 @@ export class AnalyticsService {
       }),
       this.db.mediaGeneration.aggregate({
         where: orgFilter,
-        _count: { _all: true },
+        _count: { _all: true, actualCostUsd: true, quotedCostUsd: true },
         _sum: {
           quotedCredits: true,
           quotedCostUsd: true,
@@ -541,6 +549,11 @@ export class AnalyticsService {
         fallback: row.fallback,
         unknownOutcome: row.unknownOutcome,
         events: row._count._all,
+        pricedEvents: row._count.estimatedCostUsd,
+        tokenReportedEvents: Math.max(
+          row._count.inputTokens,
+          row._count.outputTokens,
+        ),
         inputTokens: row._sum.inputTokens,
         outputTokens: row._sum.outputTokens,
         estimatedCostUsd: row._sum.estimatedCostUsd,
@@ -590,8 +603,20 @@ export class AnalyticsService {
       }))
       .sort((a, b) => b.total - a.total || a.task.localeCompare(b.task));
 
-    return {
+    const mediaActualMeta = classifyAiCostStatus(
+      mediaAggregate._count._all,
+      mediaAggregate._count.actualCostUsd,
+    );
+    const mediaQuotedMeta = classifyAiCostStatus(
+      mediaAggregate._count._all,
+      mediaAggregate._count.quotedCostUsd,
+    );
+
+    const response = {
       readOnly: true,
+      restrictedRoles: ANALYTICS_USAGE_ROLES,
+      externalAnalyticsAvailable: false as const,
+      externalMetricsNotice: EXTERNAL_ANALYTICS_UNAVAILABLE_NOTICE,
       window: {
         startDate: query.startDate ?? null,
         endDate: query.endDate ?? null,
@@ -600,12 +625,44 @@ export class AnalyticsService {
         ...aggregated.totals,
         mediaGenerations: mediaAggregate._count._all,
         mediaQuotedCredits: mediaAggregate._sum.quotedCredits ?? 0,
-        mediaQuotedCostUsd: roundUsd(mediaAggregate._sum.quotedCostUsd ?? 0),
-        mediaActualCostUsd: roundUsd(mediaAggregate._sum.actualCostUsd ?? 0),
+        mediaQuotedCostUsd:
+          mediaQuotedMeta.costStatus === "UNKNOWN"
+            ? null
+            : roundUsd(mediaAggregate._sum.quotedCostUsd ?? 0),
+        mediaActualCostUsd:
+          mediaActualMeta.costStatus === "UNKNOWN"
+            ? null
+            : roundUsd(mediaAggregate._sum.actualCostUsd ?? 0),
+        mediaActualPricedCount: mediaActualMeta.pricedEvents,
+        mediaActualUnpricedCount: mediaActualMeta.unpricedEvents,
+        mediaActualCostStatus: mediaActualMeta.costStatus,
+      },
+      costSemantics: {
+        estimatesAndActualsCombined: false as const,
+        unknownCostDistinctFromZero: true as const,
+        partialTotalsLabeled: true as const,
       },
       byProviderModel: aggregated.byProviderModel,
       byTask,
+      definitions: ANALYTICS_AI_USAGE_DEFINITIONS,
+      provenance: {
+        source: "PostgreSQL AIUsage, AIJob, and MediaGeneration tables",
+        eventTimestampField: "createdAt (UTC)",
+        aggregation:
+          "Database-grouped provider/model and job-task rollups; estimates and media actual charges are aggregated strictly separately.",
+        limitations:
+          "Estimated AI costs rely on model-rate estimates at attempt time and may be partial or unknown. Provider invoice statements remain authoritative. External reach, growth, revenue, and attribution remain unavailable.",
+      },
     };
+
+    const leaked = findForbiddenAnalyticsFields(response);
+    if (leaked.length > 0) {
+      throw new Error(
+        `AI usage analytics unexpectedly contained forbidden fields: ${leaked.join(", ")}`,
+      );
+    }
+
+    return response;
   }
 
   private buildDrilldownPage<Row, Item extends { id: string }>(
@@ -1223,6 +1280,274 @@ export class AnalyticsService {
 
     return response;
   }
+
+  async getAiUsageTrends(
+    organizationId: string,
+    rawQuery: unknown,
+    now = new Date(),
+  ) {
+    const query = parse(analyticsAiUsageTrendsQuerySchema, rawQuery);
+    const resolved = resolveAnalyticsTrendWindow(query, now);
+    const startIso = resolved.startAt.toISOString();
+    const endIso = resolved.endAt.toISOString();
+
+    const [usageDaily, mediaDaily] = await Promise.all([
+      this.db.$queryRaw<
+        Array<{
+          day: string;
+          events: number;
+          succeeded: number;
+          failed: number;
+          fallbackCount: number;
+          unknownOutcomeCount: number;
+          tokenReportedEvents: number;
+          inputTokens: bigint | number;
+          outputTokens: bigint | number;
+          pricedEvents: number;
+          estimatedCostSum: number;
+        }>
+      >`
+        SELECT to_char(u."createdAt", 'YYYY-MM-DD') AS day,
+          COUNT(*)::int AS events,
+          SUM(CASE WHEN u.success THEN 1 ELSE 0 END)::int AS succeeded,
+          SUM(CASE WHEN NOT u.success THEN 1 ELSE 0 END)::int AS failed,
+          SUM(CASE WHEN u.fallback THEN 1 ELSE 0 END)::int AS "fallbackCount",
+          SUM(CASE WHEN u."unknownOutcome" THEN 1 ELSE 0 END)::int AS "unknownOutcomeCount",
+          SUM(CASE WHEN u."inputTokens" IS NOT NULL OR u."outputTokens" IS NOT NULL THEN 1 ELSE 0 END)::int AS "tokenReportedEvents",
+          COALESCE(SUM(u."inputTokens"), 0)::bigint AS "inputTokens",
+          COALESCE(SUM(u."outputTokens"), 0)::bigint AS "outputTokens",
+          COUNT(u."estimatedCostUsd")::int AS "pricedEvents",
+          COALESCE(SUM(u."estimatedCostUsd"), 0)::double precision AS "estimatedCostSum"
+        FROM "AIUsage" u
+        WHERE u."organizationId" = ${organizationId}
+          AND u."createdAt" >= (${startIso}::timestamptz AT TIME ZONE 'UTC')
+          AND u."createdAt" <= (${endIso}::timestamptz AT TIME ZONE 'UTC')
+        GROUP BY 1
+        ORDER BY 1 ASC
+      `,
+      this.db.$queryRaw<
+        Array<{
+          day: string;
+          mediaGenerations: number;
+          mediaFailed: number;
+          mediaQuotedCredits: bigint | number;
+          mediaQuotedPriced: number;
+          mediaQuotedCostSum: number;
+          mediaActualPriced: number;
+          mediaActualCostSum: number;
+        }>
+      >`
+        SELECT to_char(m."createdAt", 'YYYY-MM-DD') AS day,
+          COUNT(*)::int AS "mediaGenerations",
+          SUM(CASE WHEN m.state = 'FAILED' THEN 1 ELSE 0 END)::int AS "mediaFailed",
+          COALESCE(SUM(m."quotedCredits"), 0)::bigint AS "mediaQuotedCredits",
+          COUNT(m."quotedCostUsd")::int AS "mediaQuotedPriced",
+          COALESCE(SUM(m."quotedCostUsd"), 0)::double precision AS "mediaQuotedCostSum",
+          COUNT(m."actualCostUsd")::int AS "mediaActualPriced",
+          COALESCE(SUM(m."actualCostUsd"), 0)::double precision AS "mediaActualCostSum"
+        FROM "MediaGeneration" m
+        WHERE m."organizationId" = ${organizationId}
+          AND m."createdAt" >= (${startIso}::timestamptz AT TIME ZONE 'UTC')
+          AND m."createdAt" <= (${endIso}::timestamptz AT TIME ZONE 'UTC')
+        GROUP BY 1
+        ORDER BY 1 ASC
+      `,
+    ]);
+
+    const usageMap = new Map(usageDaily.map((r) => [r.day, r]));
+    const mediaMap = new Map(mediaDaily.map((r) => [r.day, r]));
+
+    let events = 0;
+    let succeeded = 0;
+    let failed = 0;
+    let fallbackCount = 0;
+    let unknownOutcomeCount = 0;
+    let tokenReportedEvents = 0;
+    let inputTokens = 0;
+    let outputTokens = 0;
+    let pricedEvents = 0;
+    let estimatedCostSum = 0;
+    let mediaGenerations = 0;
+    let mediaFailed = 0;
+    let mediaQuotedCredits = 0;
+    let mediaQuotedPriced = 0;
+    let mediaQuotedCostSum = 0;
+    let mediaActualPriced = 0;
+    let mediaActualCostSum = 0;
+
+    const days = resolved.dayMeta.map((meta) => {
+      const u = usageMap.get(meta.date);
+      const m = mediaMap.get(meta.date);
+
+      const dEvents = u ? Number(u.events) : 0;
+      const dSucceeded = u ? Number(u.succeeded) : 0;
+      const dFailed = u ? Number(u.failed) : 0;
+      const dFallback = u ? Number(u.fallbackCount) : 0;
+      const dUnknown = u ? Number(u.unknownOutcomeCount) : 0;
+      const dTokReported = u ? Number(u.tokenReportedEvents) : 0;
+      const dTokUnreported = Math.max(0, dEvents - dTokReported);
+      const dInTok = u ? Number(u.inputTokens) : 0;
+      const dOutTok = u ? Number(u.outputTokens) : 0;
+      const dPriced = u ? Number(u.pricedEvents) : 0;
+      const dCostSum = u ? Number(u.estimatedCostSum) : 0;
+
+      const dMediaGens = m ? Number(m.mediaGenerations) : 0;
+      const dMediaFailed = m ? Number(m.mediaFailed) : 0;
+      const dMediaCredits = m ? Number(m.mediaQuotedCredits) : 0;
+      const dMediaQuotedPriced = m ? Number(m.mediaQuotedPriced) : 0;
+      const dMediaQuotedSum = m ? Number(m.mediaQuotedCostSum) : 0;
+      const dMediaActualPriced = m ? Number(m.mediaActualPriced) : 0;
+      const dMediaActualSum = m ? Number(m.mediaActualCostSum) : 0;
+
+      events += dEvents;
+      succeeded += dSucceeded;
+      failed += dFailed;
+      fallbackCount += dFallback;
+      unknownOutcomeCount += dUnknown;
+      tokenReportedEvents += dTokReported;
+      inputTokens += dInTok;
+      outputTokens += dOutTok;
+      pricedEvents += dPriced;
+      estimatedCostSum += dCostSum;
+
+      mediaGenerations += dMediaGens;
+      mediaFailed += dMediaFailed;
+      mediaQuotedCredits += dMediaCredits;
+      mediaQuotedPriced += dMediaQuotedPriced;
+      mediaQuotedCostSum += dMediaQuotedSum;
+      mediaActualPriced += dMediaActualPriced;
+      mediaActualCostSum += dMediaActualSum;
+
+      const dAiCostMeta = classifyAiCostStatus(dEvents, dPriced);
+      const dMediaCostMeta = classifyAiCostStatus(
+        dMediaGens,
+        dMediaActualPriced,
+      );
+
+      return {
+        date: meta.date,
+        events: dEvents,
+        succeeded: dSucceeded,
+        failed: dFailed,
+        fallbackCount: dFallback,
+        unknownOutcomeCount: dUnknown,
+        inputTokens: dInTok,
+        outputTokens: dOutTok,
+        totalTokens: dInTok + dOutTok,
+        tokensUnreportedEvents: dTokUnreported,
+        pricedEvents: dAiCostMeta.pricedEvents,
+        unpricedEvents: dAiCostMeta.unpricedEvents,
+        estimateCoveragePercent: dAiCostMeta.estimateCoveragePercent,
+        costStatus: dAiCostMeta.costStatus,
+        estimatedCostUsd:
+          dAiCostMeta.costStatus === "UNKNOWN" ? null : roundUsd(dCostSum),
+        knownEstimatedCostUsd: dPriced > 0 ? roundUsd(dCostSum) : null,
+        mediaGenerations: dMediaGens,
+        mediaFailed: dMediaFailed,
+        mediaQuotedCredits: dMediaCredits,
+        mediaActualPricedCount: dMediaCostMeta.pricedEvents,
+        mediaActualUnpricedCount: dMediaCostMeta.unpricedEvents,
+        mediaActualCostStatus: dMediaCostMeta.costStatus,
+        mediaActualCostUsd:
+          dMediaCostMeta.costStatus === "UNKNOWN"
+            ? null
+            : roundUsd(dMediaActualSum),
+        isPartial: meta.isPartial,
+        partialReason: meta.partialReason,
+      };
+    });
+
+    const totalAiCostMeta = classifyAiCostStatus(events, pricedEvents);
+    const totalMediaQuotedMeta = classifyAiCostStatus(
+      mediaGenerations,
+      mediaQuotedPriced,
+    );
+    const totalMediaActualMeta = classifyAiCostStatus(
+      mediaGenerations,
+      mediaActualPriced,
+    );
+
+    const response = {
+      readOnly: true as const,
+      restrictedRoles: ANALYTICS_USAGE_ROLES,
+      externalAnalyticsAvailable: false as const,
+      externalMetricsNotice: EXTERNAL_ANALYTICS_UNAVAILABLE_NOTICE,
+      bucketGranularity: "UTC_DAY" as const,
+      window: {
+        startDate: query.startDate ?? null,
+        endDate: query.endDate ?? null,
+        resolvedStartDate: resolved.startAt.toISOString(),
+        resolvedEndDate: resolved.endAt.toISOString(),
+        startDay: resolved.startDay,
+        endDay: resolved.endDay,
+        dayCount: resolved.dayCount,
+        maxDays: resolved.maxDays,
+        windowSource: resolved.windowSource,
+        boundedDefault: resolved.boundedDefault,
+        isPartial: resolved.isPartial,
+      },
+      totals: {
+        events,
+        succeeded,
+        failed,
+        fallbackCount,
+        unknownOutcomeCount,
+        inputTokens,
+        outputTokens,
+        totalTokens: inputTokens + outputTokens,
+        tokenReportedEvents,
+        tokensUnreportedEvents: Math.max(0, events - tokenReportedEvents),
+        pricedEvents: totalAiCostMeta.pricedEvents,
+        unpricedEvents: totalAiCostMeta.unpricedEvents,
+        estimateCoveragePercent: totalAiCostMeta.estimateCoveragePercent,
+        costStatus: totalAiCostMeta.costStatus,
+        estimatedCostUsd:
+          totalAiCostMeta.costStatus === "UNKNOWN"
+            ? null
+            : roundUsd(estimatedCostSum),
+        knownEstimatedCostUsd:
+          pricedEvents > 0 ? roundUsd(estimatedCostSum) : null,
+        mediaGenerations,
+        mediaFailed,
+        mediaQuotedCredits,
+        mediaQuotedCostUsd:
+          totalMediaQuotedMeta.costStatus === "UNKNOWN"
+            ? null
+            : roundUsd(mediaQuotedCostSum),
+        mediaActualPricedCount: totalMediaActualMeta.pricedEvents,
+        mediaActualUnpricedCount: totalMediaActualMeta.unpricedEvents,
+        mediaActualCostStatus: totalMediaActualMeta.costStatus,
+        mediaActualCostUsd:
+          totalMediaActualMeta.costStatus === "UNKNOWN"
+            ? null
+            : roundUsd(mediaActualCostSum),
+      },
+      costSemantics: {
+        estimatesAndActualsCombined: false as const,
+        unknownCostDistinctFromZero: true as const,
+        partialTotalsLabeled: true as const,
+      },
+      days,
+      definitions: ANALYTICS_AI_USAGE_DEFINITIONS,
+      provenance: {
+        source: "PostgreSQL AIUsage and MediaGeneration tables",
+        eventTimestampField: "createdAt (UTC)",
+        aggregation:
+          "Independent PostgreSQL UTC calendar-day aggregations on AIUsage and MediaGeneration; estimates and actual settlement charges are never combined.",
+        limitations:
+          "Estimated AI costs rely on attempt-time rate estimates and may have unknown or partial coverage; null costs are reported as unknown rather than $0.00. External reach, growth, revenue, and attribution remain unavailable.",
+      },
+    };
+
+    const leaked = findForbiddenAnalyticsFields(response);
+    if (leaked.length > 0) {
+      throw new Error(
+        `AI usage trends unexpectedly contained forbidden fields: ${leaked.join(", ")}`,
+      );
+    }
+
+    return response;
+  }
 }
 
 @Controller("workspaces/:organizationId/analytics")
@@ -1253,6 +1578,15 @@ export class AnalyticsController {
   @Roles(...ANALYTICS_USAGE_ROLES)
   aiUsage(@Req() req: AuthedRequest, @Query() query: Record<string, unknown>) {
     return this.service.getAiUsage(req.organizationId, query);
+  }
+
+  @Get("ai-usage-trends")
+  @Roles(...ANALYTICS_USAGE_ROLES)
+  aiUsageTrends(
+    @Req() req: AuthedRequest,
+    @Query() query: Record<string, unknown>,
+  ) {
+    return this.service.getAiUsageTrends(req.organizationId, query);
   }
 
   @Get("drilldown")

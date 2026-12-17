@@ -39,12 +39,14 @@ test("ANALYTICS-01A: workspace analytics enforces role and tenant isolation, win
 
   const owner = await actor(orgAlpha.id, "OWNER");
   const analyst = await actor(orgAlpha.id, "ANALYST");
+  const editor = await actor(orgAlpha.id, "EDITOR");
   const creator = await actor(orgAlpha.id, "CREATOR");
   const clientRole = await actor(orgAlpha.id, "CLIENT");
   const betaOwner = await actor(orgBeta.id, "OWNER");
   createdUserIds.push(
     owner.id,
     analyst.id,
+    editor.id,
     creator.id,
     clientRole.id,
     betaOwner.id,
@@ -56,6 +58,7 @@ test("ANALYTICS-01A: workspace analytics enforces role and tenant isolation, win
     `/workspaces/${orgAlpha.id}/analytics/trends`,
     `/workspaces/${orgAlpha.id}/analytics/campaigns`,
     `/workspaces/${orgAlpha.id}/analytics/ai-usage`,
+    `/workspaces/${orgAlpha.id}/analytics/ai-usage-trends`,
     `/workspaces/${orgAlpha.id}/analytics/drilldown?domain=content`,
   ]) {
     const anonRes = await fetch(`${base}${endpoint}`);
@@ -97,6 +100,16 @@ test("ANALYTICS-01A: workspace analytics enforces role and tenant isolation, win
   );
   assert.equal(
     (await creator.call(`/workspaces/${orgAlpha.id}/analytics/ai-usage`))
+      .status,
+    403,
+  );
+  assert.equal(
+    (await creator.call(`/workspaces/${orgAlpha.id}/analytics/ai-usage-trends`))
+      .status,
+    403,
+  );
+  assert.equal(
+    (await editor.call(`/workspaces/${orgAlpha.id}/analytics/ai-usage-trends`))
       .status,
     403,
   );
@@ -601,9 +614,105 @@ test("ANALYTICS-01A: workspace analytics enforces role and tenant isolation, win
       ).status,
       404,
     );
+    assert.equal(
+      (
+        await analyst.call(
+          `/workspaces/${orgAlpha.id}/analytics/ai-usage-trends`,
+          method,
+          { mutate: true },
+        )
+      ).status,
+      404,
+    );
   }
   assert.equal(
     await db.auditLog.count({ where: { organizationId: orgAlpha.id } }),
     0,
   );
+
+  // ANALYTICS-01E: Daily AI usage reporting with unknown vs partial cost coverage and separate media charges
+  const unpricedJob = await db.aIJob.create({
+    data: {
+      organizationId: orgAlpha.id,
+      actorId: owner.id,
+      requestKey: randomUUID(),
+      task: "script",
+      input: { secretInput: "alpha-ai-unpriced-prompt-secret" },
+      output: { secretOutput: "alpha-ai-unpriced-output-secret" },
+      runToken: "alpha-ai-unpriced-token-secret",
+      status: "FAILED",
+      attempts: 1,
+      createdAt: new Date("2026-12-05T12:00:00.000Z"),
+    },
+  });
+  await db.aIUsage.create({
+    data: {
+      organizationId: orgAlpha.id,
+      jobId: unpricedJob.id,
+      provider: "anthropic",
+      model: "claude-sonnet",
+      qualityTier: "standard",
+      inputTokens: null,
+      outputTokens: null,
+      estimatedCostUsd: null,
+      latencyMs: 900,
+      success: false,
+      unknownOutcome: true,
+      providerRequestId: "alpha-unpriced-provider-req-secret",
+      routingMetadata: { secretHost: "alpha-unpriced-routing-secret" },
+      createdAt: new Date("2026-12-05T12:05:00.000Z"),
+    },
+  });
+
+  const aiTrendsPartialRes = await owner.call(
+    `/workspaces/${orgAlpha.id}/analytics/ai-usage-trends?startDate=2026-12-04T00:00:00Z&endDate=2026-12-05T23:59:59Z`,
+  );
+  assert.equal(aiTrendsPartialRes.status, 200);
+  assert.equal(
+    aiTrendsPartialRes.body.costSemantics.estimatesAndActualsCombined,
+    false,
+  );
+  assert.equal(
+    aiTrendsPartialRes.body.costSemantics.unknownCostDistinctFromZero,
+    true,
+  );
+  assert.equal(aiTrendsPartialRes.body.totals.events, 2);
+  assert.equal(aiTrendsPartialRes.body.totals.failed, 1);
+  assert.equal(aiTrendsPartialRes.body.totals.unknownOutcomeCount, 1);
+  assert.equal(aiTrendsPartialRes.body.totals.costStatus, "PARTIAL");
+  assert.equal(aiTrendsPartialRes.body.totals.estimateCoveragePercent, 50);
+  assert.equal(aiTrendsPartialRes.body.totals.estimatedCostUsd, 0.015);
+  assert.equal(aiTrendsPartialRes.body.totals.mediaActualCostUsd, 0.08);
+  assert.equal(aiTrendsPartialRes.body.days[1]?.date, "2026-12-05");
+  assert.equal(aiTrendsPartialRes.body.days[1]?.costStatus, "UNKNOWN");
+  assert.equal(aiTrendsPartialRes.body.days[1]?.estimatedCostUsd, null);
+
+  const aiTrendsUnknownRes = await analyst.call(
+    `/workspaces/${orgAlpha.id}/analytics/ai-usage-trends?startDate=2026-12-05T00:00:00Z&endDate=2026-12-05T23:59:59Z`,
+  );
+  assert.equal(aiTrendsUnknownRes.status, 200);
+  assert.equal(aiTrendsUnknownRes.body.totals.costStatus, "UNKNOWN");
+  assert.equal(aiTrendsUnknownRes.body.totals.estimatedCostUsd, null);
+  assert.deepEqual(findForbiddenAnalyticsFields(aiTrendsPartialRes.body), []);
+
+  for (const badAiTrends of [
+    `/workspaces/${orgAlpha.id}/analytics/ai-usage-trends?startDate=2026-01-01T00:00:00Z&endDate=2026-04-04T23:59:59Z`,
+    `/workspaces/${orgAlpha.id}/analytics/ai-usage-trends?campaignId=${campA1.id}`,
+    `/workspaces/${orgAlpha.id}/analytics/ai-usage-trends?extra=1`,
+  ]) {
+    assert.equal((await analyst.call(badAiTrends)).status, 400);
+  }
+  const aiSerialized = JSON.stringify({
+    partial: aiTrendsPartialRes.body,
+    unknown: aiTrendsUnknownRes.body,
+  });
+  for (const secret of [
+    "alpha-ai-unpriced-prompt-secret",
+    "alpha-ai-unpriced-output-secret",
+    "alpha-ai-unpriced-token-secret",
+    "alpha-unpriced-provider-req-secret",
+    "alpha-unpriced-routing-secret",
+  ]) {
+    assert.equal(aiSerialized.includes(secret), false, `Leaked ${secret}`);
+  }
 });

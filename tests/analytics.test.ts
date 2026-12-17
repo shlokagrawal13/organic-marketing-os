@@ -7,6 +7,7 @@ import { PrismaClient } from "@prisma/client";
 import { fileURLToPath } from "node:url";
 import { applicationMigrations } from "../scripts/application-pitr-fixture.mjs";
 import {
+  ANALYTICS_AI_USAGE_DEFINITIONS,
   ANALYTICS_TREND_METRIC_DEFINITIONS,
   DEFAULT_ANALYTICS_TAKE,
   DEFAULT_ANALYTICS_TREND_DAYS,
@@ -16,9 +17,11 @@ import {
   aggregateAiUsageGroups,
   aggregateAiUsageRows,
   buildCreatedAtFilter,
+  classifyAiCostStatus,
   compareTrendMetric,
   computeRatePercent,
   findForbiddenAnalyticsFields,
+  parseAnalyticsAiUsageTrendsQuery,
   parseAnalyticsCampaignsQuery,
   parseAnalyticsDrilldownQuery,
   parseAnalyticsTrendsQuery,
@@ -836,6 +839,167 @@ describe("ANALYTICS-01A Workspace Analytics - Unit & DB Contracts", () => {
         }),
         [],
       );
+
+      // ANALYTICS-01E: Daily AI usage trends, estimate coverage, unknown vs $0.00 cost,
+      // partial labeling, separate media charges, non-UTC safety, and secret redaction.
+      const unpricedFailedJob = await prisma.aIJob.create({
+        data: {
+          organizationId: orgAlpha.id,
+          actorId: owner.id,
+          requestKey: randomUUID(),
+          task: "script",
+          input: { secretPrompt: "never-expose-ai-prompt-2" },
+          output: { draft: "never-expose-ai-output-2" },
+          runToken: "secret-ai-run-token-2",
+          status: "FAILED",
+          attempts: 1,
+          createdAt: new Date("2026-12-06T20:00:00.000Z"),
+        },
+      });
+      await prisma.aIUsage.create({
+        data: {
+          organizationId: orgAlpha.id,
+          jobId: unpricedFailedJob.id,
+          provider: "anthropic",
+          model: "claude-sonnet",
+          qualityTier: "standard",
+          inputTokens: null,
+          outputTokens: null,
+          estimatedCostUsd: null,
+          latencyMs: 1200,
+          success: false,
+          fallback: true,
+          unknownOutcome: true,
+          providerRequestId: "req_secret_provider_id_unpriced",
+          routingMetadata: { internalEndpoint: "secret-url-2" },
+          createdAt: new Date("2026-12-06T20:05:00.000Z"),
+        },
+      });
+      await prisma.mediaGeneration.create({
+        data: {
+          organizationId: orgAlpha.id,
+          actorId: owner.id,
+          requestKey: randomUUID(),
+          requestHash: "media-priced-hash",
+          request: { prompt: "secret-media-prompt" },
+          configuration: { apiKey: "secret-media-key" },
+          state: "SUCCEEDED",
+          quotedCredits: 3,
+          quotedCostUsd: 0.15,
+          actualCostUsd: 0.12,
+          outputKey: "secret-media-output-key",
+          createdAt: new Date("2026-12-06T12:00:00.000Z"),
+        },
+      });
+      await prisma.mediaGeneration.create({
+        data: {
+          organizationId: orgBeta.id,
+          actorId: owner.id,
+          requestKey: randomUUID(),
+          requestHash: "beta-media-hash",
+          request: { prompt: "beta-secret-media-prompt" },
+          configuration: { apiKey: "beta-secret-media-key" },
+          state: "SUCCEEDED",
+          quotedCredits: 9,
+          quotedCostUsd: 0.9,
+          actualCostUsd: 0.85,
+          createdAt: new Date("2026-12-06T12:00:00.000Z"),
+        },
+      });
+
+      await prisma.$executeRawUnsafe("SET TIME ZONE 'Asia/Kolkata'");
+      let partialAiTrends;
+      let unknownDayAiTrends;
+      try {
+        partialAiTrends = await service.getAiUsageTrends(
+          orgAlpha.id,
+          {
+            startDate: "2026-12-05T00:00:00.000Z",
+            endDate: "2026-12-06T23:59:59.999Z",
+          },
+          new Date("2026-12-20T12:00:00.000Z"),
+        );
+        unknownDayAiTrends = await service.getAiUsageTrends(
+          orgAlpha.id,
+          {
+            startDate: "2026-12-06T00:00:00.000Z",
+            endDate: "2026-12-06T23:59:59.999Z",
+          },
+          new Date("2026-12-20T12:00:00.000Z"),
+        );
+      } finally {
+        await prisma.$executeRawUnsafe("SET TIME ZONE 'UTC'");
+      }
+
+      assert.equal(partialAiTrends.externalAnalyticsAvailable, false);
+      assert.equal(
+        partialAiTrends.costSemantics.estimatesAndActualsCombined,
+        false,
+      );
+      assert.equal(
+        partialAiTrends.costSemantics.unknownCostDistinctFromZero,
+        true,
+      );
+      assert.equal(partialAiTrends.totals.events, 2);
+      assert.equal(partialAiTrends.totals.succeeded, 1);
+      assert.equal(partialAiTrends.totals.failed, 1);
+      assert.equal(partialAiTrends.totals.unknownOutcomeCount, 1);
+      assert.equal(partialAiTrends.totals.inputTokens, 1200);
+      assert.equal(partialAiTrends.totals.outputTokens, 600);
+      assert.equal(partialAiTrends.totals.tokensUnreportedEvents, 1);
+      assert.equal(partialAiTrends.totals.pricedEvents, 1);
+      assert.equal(partialAiTrends.totals.unpricedEvents, 1);
+      assert.equal(partialAiTrends.totals.estimateCoveragePercent, 50);
+      assert.equal(partialAiTrends.totals.costStatus, "PARTIAL");
+      assert.equal(partialAiTrends.totals.estimatedCostUsd, 0.024);
+      // Never combines AI estimatedCostUsd (0.024) with Media actualCostUsd (0.12)
+      assert.equal(partialAiTrends.totals.mediaGenerations, 1);
+      assert.equal(partialAiTrends.totals.mediaActualCostUsd, 0.12);
+      assert.equal(partialAiTrends.days.length, 2);
+      assert.equal(partialAiTrends.days[0]?.date, "2026-12-05");
+      assert.equal(partialAiTrends.days[0]?.costStatus, "COMPLETE");
+      assert.equal(partialAiTrends.days[1]?.date, "2026-12-06");
+      assert.equal(partialAiTrends.days[1]?.costStatus, "UNKNOWN");
+      assert.equal(partialAiTrends.days[1]?.estimatedCostUsd, null);
+
+      // Single-day unpriced query -> unknown cost strictly null, distinct from $0.00
+      assert.equal(unknownDayAiTrends.totals.events, 1);
+      assert.equal(unknownDayAiTrends.totals.costStatus, "UNKNOWN");
+      assert.equal(unknownDayAiTrends.totals.estimatedCostUsd, null);
+      assert.equal(unknownDayAiTrends.totals.estimateCoveragePercent, 0);
+
+      const updatedAiUsage = await service.getAiUsage(orgAlpha.id, {});
+      assert.equal(updatedAiUsage.totals.costStatus, "PARTIAL");
+      assert.equal(updatedAiUsage.totals.estimateCoveragePercent, 50);
+      assert.equal(updatedAiUsage.totals.mediaActualCostUsd, 0.12);
+
+      const aiSerialized = JSON.stringify({
+        partialAiTrends,
+        unknownDayAiTrends,
+        updatedAiUsage,
+      });
+      for (const secret of [
+        "never-expose-ai-prompt-2",
+        "never-expose-ai-output-2",
+        "secret-ai-run-token-2",
+        "req_secret_provider_id_unpriced",
+        "secret-url-2",
+        "secret-media-prompt",
+        "secret-media-key",
+        "secret-media-output-key",
+        "beta-secret-media-prompt",
+        "beta-secret-media-key",
+      ]) {
+        assert.equal(aiSerialized.includes(secret), false, `Leaked ${secret}`);
+      }
+      assert.deepEqual(
+        findForbiddenAnalyticsFields({
+          partialAiTrends,
+          unknownDayAiTrends,
+          updatedAiUsage,
+        }),
+        [],
+      );
     });
   });
 
@@ -930,5 +1094,102 @@ describe("ANALYTICS-01A Workspace Analytics - Unit & DB Contracts", () => {
       "completedAt",
     );
     assert.ok(MAX_ANALYTICS_TREND_DAYS === 93);
+  });
+
+  test("ANALYTICS-01E classifies unknown vs partial vs zero cost, token omissions, and AI trend queries", () => {
+    assert.deepEqual(classifyAiCostStatus(0, 0), {
+      costStatus: "NONE",
+      pricedEvents: 0,
+      unpricedEvents: 0,
+      estimateCoveragePercent: null,
+    });
+    assert.deepEqual(classifyAiCostStatus(3, 0), {
+      costStatus: "UNKNOWN",
+      pricedEvents: 0,
+      unpricedEvents: 3,
+      estimateCoveragePercent: 0,
+    });
+    assert.deepEqual(classifyAiCostStatus(4, 1), {
+      costStatus: "PARTIAL",
+      pricedEvents: 1,
+      unpricedEvents: 3,
+      estimateCoveragePercent: 25,
+    });
+    assert.deepEqual(classifyAiCostStatus(2, 2), {
+      costStatus: "COMPLETE",
+      pricedEvents: 2,
+      unpricedEvents: 0,
+      estimateCoveragePercent: 100,
+    });
+
+    const partialAgg = aggregateAiUsageRows([
+      {
+        provider: "openai",
+        model: "gpt-4.1",
+        qualityTier: "standard",
+        inputTokens: 500,
+        outputTokens: 200,
+        estimatedCostUsd: 0.01,
+        latencyMs: 300,
+        success: true,
+        fallback: false,
+        unknownOutcome: false,
+      },
+      {
+        provider: "openai",
+        model: "gpt-4.1",
+        qualityTier: "standard",
+        inputTokens: null,
+        outputTokens: null,
+        estimatedCostUsd: null,
+        latencyMs: 400,
+        success: false,
+        fallback: true,
+        unknownOutcome: true,
+      },
+    ]);
+    assert.equal(partialAgg.totals.costStatus, "PARTIAL");
+    assert.equal(partialAgg.totals.pricedEvents, 1);
+    assert.equal(partialAgg.totals.unpricedEvents, 1);
+    assert.equal(partialAgg.totals.estimateCoveragePercent, 50);
+    assert.equal(partialAgg.totals.tokensUnreportedEvents, 1);
+    assert.equal(partialAgg.totals.estimatedCostUsd, 0.01);
+
+    const unknownAgg = aggregateAiUsageRows([
+      {
+        provider: "anthropic",
+        model: "claude",
+        qualityTier: "standard",
+        inputTokens: null,
+        outputTokens: null,
+        estimatedCostUsd: null,
+        latencyMs: 500,
+        success: false,
+        fallback: false,
+        unknownOutcome: true,
+      },
+    ]);
+    assert.equal(unknownAgg.totals.costStatus, "UNKNOWN");
+    assert.equal(unknownAgg.totals.estimatedCostUsd, null);
+    assert.equal(unknownAgg.totals.knownEstimatedCostUsd, null);
+
+    const okQuery = parseAnalyticsAiUsageTrendsQuery({
+      startDate: "2026-12-01T00:00:00Z",
+      endDate: "2026-12-10T23:59:59Z",
+    });
+    assert.ok(okQuery.startDate && okQuery.endDate);
+    assert.throws(() =>
+      parseAnalyticsAiUsageTrendsQuery({
+        startDate: "2026-01-01T00:00:00Z",
+        endDate: "2026-04-04T23:59:59Z",
+      }),
+    );
+    assert.throws(() =>
+      parseAnalyticsAiUsageTrendsQuery({ campaignId: "invalid" }),
+    );
+    assert.equal(
+      ANALYTICS_AI_USAGE_DEFINITIONS.mediaActualCostUsd.sourceTable,
+      "MediaGeneration",
+    );
   });
 });

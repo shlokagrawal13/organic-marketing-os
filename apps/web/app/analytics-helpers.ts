@@ -1,4 +1,5 @@
 import {
+  ANALYTICS_AI_USAGE_DEFINITIONS,
   ANALYTICS_DOMAINS,
   ANALYTICS_ROLES,
   ANALYTICS_TREND_METRIC_DEFINITIONS,
@@ -6,8 +7,10 @@ import {
   DOMAIN_STATUS_MAP,
   EXTERNAL_ANALYTICS_UNAVAILABLE_NOTICE,
   MAX_ANALYTICS_TREND_DAYS,
+  classifyAiCostStatus,
   countUtcDaysInclusive,
   toUtcDateKey,
+  type AiCostStatus,
   type AnalyticsDomain,
   type PeriodMetricComparison,
   type TrendPartialReason,
@@ -15,6 +18,7 @@ import {
 } from "../../../packages/core/analytics";
 
 export {
+  ANALYTICS_AI_USAGE_DEFINITIONS,
   ANALYTICS_DOMAINS,
   ANALYTICS_ROLES,
   ANALYTICS_TREND_METRIC_DEFINITIONS,
@@ -22,8 +26,10 @@ export {
   DOMAIN_STATUS_MAP,
   EXTERNAL_ANALYTICS_UNAVAILABLE_NOTICE,
   MAX_ANALYTICS_TREND_DAYS,
+  classifyAiCostStatus,
   countUtcDaysInclusive,
   toUtcDateKey,
+  type AiCostStatus,
   type AnalyticsDomain,
   type PeriodMetricComparison,
   type TrendPartialReason,
@@ -155,6 +161,9 @@ export interface AnalyticsCampaignsResponse {
 
 export interface AnalyticsAiUsageResponse {
   readOnly: boolean;
+  restrictedRoles?: readonly string[];
+  externalAnalyticsAvailable?: false;
+  externalMetricsNotice?: string;
   window: AnalyticsWindow;
   totals: {
     events: number;
@@ -164,12 +173,28 @@ export interface AnalyticsAiUsageResponse {
     unknownOutcomeCount: number;
     inputTokens: number;
     outputTokens: number;
-    estimatedCostUsd: number;
+    totalTokens?: number;
+    tokenReportedEvents?: number;
+    tokensUnreportedEvents?: number;
+    pricedEvents?: number;
+    unpricedEvents?: number;
+    estimateCoveragePercent?: number | null;
+    costStatus?: AiCostStatus;
+    estimatedCostUsd: number | null;
+    knownEstimatedCostUsd?: number | null;
     avgLatencyMs: number | null;
     mediaGenerations: number;
     mediaQuotedCredits: number;
-    mediaQuotedCostUsd: number;
-    mediaActualCostUsd: number;
+    mediaQuotedCostUsd: number | null;
+    mediaActualCostUsd: number | null;
+    mediaActualPricedCount?: number;
+    mediaActualUnpricedCount?: number;
+    mediaActualCostStatus?: AiCostStatus;
+  };
+  costSemantics?: {
+    estimatesAndActualsCombined: false;
+    unknownCostDistinctFromZero: true;
+    partialTotalsLabeled: true;
   };
   byProviderModel: Array<{
     provider: string;
@@ -182,7 +207,12 @@ export interface AnalyticsAiUsageResponse {
     unknownOutcomeCount: number;
     inputTokens: number;
     outputTokens: number;
-    estimatedCostUsd: number;
+    pricedEvents?: number;
+    unpricedEvents?: number;
+    estimateCoveragePercent?: number | null;
+    costStatus?: AiCostStatus;
+    estimatedCostUsd: number | null;
+    knownEstimatedCostUsd?: number | null;
     avgLatencyMs: number | null;
   }>;
   byTask: Array<{
@@ -195,6 +225,99 @@ export interface AnalyticsAiUsageResponse {
     canceled: number;
     completionRatePercent: number | null;
   }>;
+  definitions?: typeof ANALYTICS_AI_USAGE_DEFINITIONS;
+  provenance?: {
+    source: string;
+    eventTimestampField: string;
+    aggregation: string;
+    limitations: string;
+  };
+}
+
+export interface AnalyticsAiUsageTrendDay {
+  date: string;
+  events: number;
+  succeeded: number;
+  failed: number;
+  fallbackCount: number;
+  unknownOutcomeCount: number;
+  inputTokens: number;
+  outputTokens: number;
+  totalTokens: number;
+  tokensUnreportedEvents: number;
+  pricedEvents: number;
+  unpricedEvents: number;
+  estimateCoveragePercent: number | null;
+  costStatus: AiCostStatus;
+  estimatedCostUsd: number | null;
+  knownEstimatedCostUsd: number | null;
+  mediaGenerations: number;
+  mediaFailed: number;
+  mediaQuotedCredits: number;
+  mediaActualPricedCount: number;
+  mediaActualUnpricedCount: number;
+  mediaActualCostStatus: AiCostStatus;
+  mediaActualCostUsd: number | null;
+  isPartial: boolean;
+  partialReason: TrendPartialReason | null;
+}
+
+export interface AnalyticsAiUsageTrendsResponse {
+  readOnly: true;
+  restrictedRoles: readonly string[];
+  externalAnalyticsAvailable: false;
+  externalMetricsNotice: string;
+  bucketGranularity: "UTC_DAY";
+  window: AnalyticsWindow & {
+    resolvedStartDate: string;
+    resolvedEndDate: string;
+    startDay: string;
+    endDay: string;
+    dayCount: number;
+    maxDays: number;
+    windowSource: TrendWindowSource;
+    boundedDefault: boolean;
+    isPartial: boolean;
+  };
+  totals: {
+    events: number;
+    succeeded: number;
+    failed: number;
+    fallbackCount: number;
+    unknownOutcomeCount: number;
+    inputTokens: number;
+    outputTokens: number;
+    totalTokens: number;
+    tokenReportedEvents: number;
+    tokensUnreportedEvents: number;
+    pricedEvents: number;
+    unpricedEvents: number;
+    estimateCoveragePercent: number | null;
+    costStatus: AiCostStatus;
+    estimatedCostUsd: number | null;
+    knownEstimatedCostUsd: number | null;
+    mediaGenerations: number;
+    mediaFailed: number;
+    mediaQuotedCredits: number;
+    mediaQuotedCostUsd: number | null;
+    mediaActualPricedCount: number;
+    mediaActualUnpricedCount: number;
+    mediaActualCostStatus: AiCostStatus;
+    mediaActualCostUsd: number | null;
+  };
+  costSemantics: {
+    estimatesAndActualsCombined: false;
+    unknownCostDistinctFromZero: true;
+    partialTotalsLabeled: true;
+  };
+  days: AnalyticsAiUsageTrendDay[];
+  definitions: typeof ANALYTICS_AI_USAGE_DEFINITIONS;
+  provenance: {
+    source: string;
+    eventTimestampField: string;
+    aggregation: string;
+    limitations: string;
+  };
 }
 
 export interface AnalyticsDrilldownResponse {
@@ -591,6 +714,52 @@ export function formatTrendWindowSourceLabel(
   }
 }
 
+export function formatAiCostLabel(params: {
+  costUsd: number | null | undefined;
+  costStatus?: AiCostStatus;
+  pricedCount?: number;
+  totalCount?: number;
+}): string {
+  if (params.costStatus === "NONE") {
+    return "$0.00";
+  }
+  if (params.costStatus === "UNKNOWN") {
+    return "Unknown cost";
+  }
+  if (params.costUsd === null || params.costUsd === undefined) {
+    return params.totalCount && params.totalCount > 0 ? "Unknown cost" : "—";
+  }
+  if (params.costStatus === "PARTIAL") {
+    const coverage =
+      params.pricedCount !== undefined && params.totalCount !== undefined
+        ? `${params.pricedCount}/${params.totalCount} priced`
+        : "partial";
+    return `${formatUsd(params.costUsd)} (partial: ${coverage})`;
+  }
+  return formatUsd(params.costUsd);
+}
+
+export function formatEstimateCoverage(
+  pricedCount: number | undefined,
+  totalCount: number | undefined,
+  coveragePercent: number | null | undefined,
+): string {
+  if (!totalCount || totalCount <= 0) {
+    return "0/0 (N/A)";
+  }
+  const priced = pricedCount ?? totalCount;
+  const pct = coveragePercent ?? computeRatePercentCompat(priced, totalCount);
+  return `${priced}/${totalCount} (${pct}%)`;
+}
+
+function computeRatePercentCompat(
+  numerator: number,
+  denominator: number,
+): number {
+  if (denominator <= 0) return 0;
+  return Math.round((numerator / denominator) * 1000) / 10;
+}
+
 export function buildDrilldownAnalyticsScopeKey(params: {
   base: string;
   role: string;
@@ -636,6 +805,7 @@ export interface AnalyticsExportCheckInput {
   trends?: AnalyticsTrendsResponse | null;
   campaigns: AnalyticsCampaignsResponse | null;
   aiUsage: AnalyticsAiUsageResponse | null;
+  aiUsageTrends?: AnalyticsAiUsageTrendsResponse | null;
   drilldown: AnalyticsDrilldownResponse | null;
 }
 
@@ -697,6 +867,16 @@ export function canExportAnalyticsReport(
   ) {
     return false;
   }
+  if (
+    usageAllowed &&
+    input.aiUsageTrends !== undefined &&
+    !input.trendsUnavailableReason
+  ) {
+    if (!input.aiUsageTrends) return false;
+    if (!analyticsWindowsMatch(input.aiUsageTrends.window, expectedWindow)) {
+      return false;
+    }
+  }
   if (input.drilldown.domain !== input.drilldownDomain) {
     return false;
   }
@@ -715,6 +895,7 @@ export function buildAnalyticsReportPayload(input: {
   trends?: AnalyticsTrendsResponse | null;
   campaigns: AnalyticsCampaignsResponse | null;
   aiUsage: AnalyticsAiUsageResponse | null;
+  aiUsageTrends?: AnalyticsAiUsageTrendsResponse | null;
   drilldown: AnalyticsDrilldownResponse | null;
 }) {
   if (!canReadInternalAnalytics(input.role) || input.accessRevoked) {
@@ -763,6 +944,22 @@ export function buildAnalyticsReportPayload(input: {
     }
   }
   if (
+    usageAllowed &&
+    input.aiUsageTrends !== undefined &&
+    !input.trendsUnavailableReason
+  ) {
+    if (!input.aiUsageTrends) {
+      throw new Error(
+        "Daily AI usage trend series are incomplete for the current selection.",
+      );
+    }
+    if (!analyticsWindowsMatch(input.aiUsageTrends.window, expectedWindow)) {
+      throw new Error(
+        "Daily AI usage trend series do not match the selected date window.",
+      );
+    }
+  }
+  if (
     input.drilldownDomain &&
     input.drilldown.domain !== input.drilldownDomain
   ) {
@@ -773,6 +970,10 @@ export function buildAnalyticsReportPayload(input: {
 
   const includedTrends =
     !input.trendsUnavailableReason && input.trends ? input.trends : null;
+  const includedAiUsageTrends =
+    usageAllowed && !input.trendsUnavailableReason && input.aiUsageTrends
+      ? input.aiUsageTrends
+      : null;
   const campaignsTruncated =
     input.campaigns.nextCursor !== null ||
     input.campaigns.items.length < input.campaigns.totalCount;
@@ -803,12 +1004,14 @@ export function buildAnalyticsReportPayload(input: {
         "Loaded campaign and drill-down rows represent only the currently fetched cursor page(s); do not treat loaded rows as complete workspace totals when truncated is true.",
       trendsMaxDays: MAX_ANALYTICS_TREND_DAYS,
       trendsIncluded: includedTrends !== null,
+      aiUsageTrendsIncluded: includedAiUsageTrends !== null,
       trendsUnavailableReason: input.trendsUnavailableReason ?? null,
     },
     overview: input.overview,
     trends: includedTrends,
     campaigns: input.campaigns,
     aiUsage: usageAllowed ? input.aiUsage : null,
+    aiUsageTrends: includedAiUsageTrends,
     drilldown: input.drilldown,
   };
 }

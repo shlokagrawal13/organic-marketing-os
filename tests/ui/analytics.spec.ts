@@ -848,6 +848,7 @@ test("ANALYTICS-01B regression: live role downgrade clears stale AI usage, metri
 
   const downgradedCreatorReport = await readDownloadedReport(page);
   expect(downgradedCreatorReport.aiUsage).toBeNull();
+  expect(downgradedCreatorReport.aiUsageTrends).toBeNull();
   expect(downgradedCreatorReport.overview.content.total).toBe(1);
 
   // Downgrade CREATOR -> CLIENT in PostgreSQL without reloading page
@@ -1165,4 +1166,153 @@ test("ANALYTICS-01D: daily trend chart, prior-period comparison, zero-baseline, 
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth <= 640),
   ).toBe(true);
+});
+
+test("ANALYTICS-01E: restricted daily AI usage reports coverage, unknown vs zero cost, partial totals, separate media charges, and no CREATOR 403s", async ({
+  page,
+}) => {
+  test.setTimeout(120000);
+  await resetFixtureRateBudget();
+
+  const org = await db.organization.create({
+    data: { name: "Analytics AI Trends QA Org", timezone: "UTC" },
+  });
+  orgs.push(org.id);
+
+  const secretMarker = "ai01e-never-leak-req-secret";
+  const analyst = await setupUserSession(page, org.id, "ANALYST");
+
+  const jobPriced = await db.aIJob.create({
+    data: {
+      organizationId: org.id,
+      actorId: analyst.id,
+      requestKey: randomUUID(),
+      task: "strategy",
+      input: { prompt: secretMarker },
+      status: "SUCCEEDED",
+      attempts: 1,
+      createdAt: new Date("2026-12-04T12:00:00.000Z"),
+    },
+  });
+  await db.aIUsage.create({
+    data: {
+      organizationId: org.id,
+      jobId: jobPriced.id,
+      provider: "openai",
+      model: "gpt-4.1",
+      qualityTier: "standard",
+      inputTokens: 1000,
+      outputTokens: 500,
+      estimatedCostUsd: 0.02,
+      latencyMs: 380,
+      success: true,
+      providerRequestId: secretMarker,
+      routingMetadata: { internal: secretMarker },
+      createdAt: new Date("2026-12-04T12:05:00.000Z"),
+    },
+  });
+
+  const jobUnpriced = await db.aIJob.create({
+    data: {
+      organizationId: org.id,
+      actorId: analyst.id,
+      requestKey: randomUUID(),
+      task: "script",
+      input: { prompt: secretMarker },
+      status: "FAILED",
+      attempts: 1,
+      createdAt: new Date("2026-12-05T12:00:00.000Z"),
+    },
+  });
+  await db.aIUsage.create({
+    data: {
+      organizationId: org.id,
+      jobId: jobUnpriced.id,
+      provider: "anthropic",
+      model: "claude-sonnet",
+      qualityTier: "standard",
+      inputTokens: null,
+      outputTokens: null,
+      estimatedCostUsd: null,
+      latencyMs: 950,
+      success: false,
+      fallback: true,
+      unknownOutcome: true,
+      providerRequestId: secretMarker,
+      routingMetadata: { internal: secretMarker },
+      createdAt: new Date("2026-12-05T12:05:00.000Z"),
+    },
+  });
+
+  await db.mediaGeneration.create({
+    data: {
+      organizationId: org.id,
+      actorId: analyst.id,
+      requestKey: randomUUID(),
+      requestHash: randomUUID(),
+      request: { prompt: secretMarker },
+      configuration: { key: secretMarker },
+      state: "SUCCEEDED",
+      quotedCredits: 4,
+      quotedCostUsd: 0.2,
+      actualCostUsd: 0.16,
+      createdAt: new Date("2026-12-05T12:30:00.000Z"),
+    },
+  });
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await openPerformanceView(page);
+
+  await page.getByLabel("Start date").fill("2026-12-04");
+  await page.getByLabel("End date").fill("2026-12-05");
+  await page.getByRole("button", { name: "Apply range", exact: true }).click();
+
+  await expect(page.getByText("1/2 (50%)").first()).toBeVisible();
+  await expect(page.getByText("$0.02000 (partial: 1/2 priced)")).toBeVisible();
+  await expect(
+    page.getByText(
+      /Model-rate AI cost estimates and billed Media actual charges are tracked separately/,
+    ),
+  ).toBeVisible();
+
+  const dailyAiTable = page.getByRole("table", {
+    name: "Daily AI usage breakdown",
+  });
+  await expect(dailyAiTable).toContainText("2026-12-04");
+  await expect(dailyAiTable).toContainText("$0.02000");
+  await expect(dailyAiTable).toContainText("2026-12-05");
+  await expect(dailyAiTable).toContainText("Unknown cost");
+  await expect(dailyAiTable).toContainText("$0.16000");
+
+  await page
+    .getByText("AI usage definitions, provenance and limitations")
+    .click();
+  await expect(
+    page.getByText(/Raw prompts, outputs, credentials/).first(),
+  ).toBeVisible();
+
+  const analystReport = await readDownloadedReport(page);
+  expect(analystReport.aiUsageTrends.totals.costStatus).toBe("PARTIAL");
+  expect(analystReport.aiUsageTrends.totals.estimateCoveragePercent).toBe(50);
+  expect(analystReport.aiUsageTrends.totals.mediaActualCostUsd).toBe(0.16);
+  expect(JSON.stringify(analystReport)).not.toContain(secretMarker);
+
+  // Switch to CREATOR -> zero 403 requests on /ai-usage or /ai-usage-trends
+  const forbiddenResponses: string[] = [];
+  page.on("response", (res) => {
+    if (res.url().includes("/analytics/") && res.status() === 403) {
+      forbiddenResponses.push(`${res.status()} ${res.url()}`);
+    }
+  });
+  await setupUserSession(page, org.id, "CREATOR");
+  await openPerformanceView(page);
+  await expect(
+    page.getByText(
+      "Provider cost and token usage analytics are restricted to Owner, Admin, and Analyst roles.",
+    ),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("table", { name: "Daily AI usage breakdown" }),
+  ).toHaveCount(0);
+  expect(forbiddenResponses).toEqual([]);
 });

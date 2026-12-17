@@ -17,11 +17,13 @@ import {
   canReadAiUsageAnalytics,
   canReadInternalAnalytics,
   checkAnalyticsTrendsWindowSupport,
+  formatAiCostLabel,
   formatBytes,
   formatComparisonPercent,
   formatDateRangeSummary,
   formatDurationSeconds,
   formatEnumLabel,
+  formatEstimateCoverage,
   formatLatencyMs,
   formatPercent,
   formatSignedDelta,
@@ -34,12 +36,16 @@ import {
   toIsoWindowBoundary,
   validateAnalyticsDateRange,
   type AnalyticsAiUsageResponse,
+  type AnalyticsAiUsageTrendsResponse,
   type AnalyticsCampaignsResponse,
   type AnalyticsDrilldownResponse,
   type AnalyticsOverview,
   type AnalyticsTrendsResponse,
 } from "../apps/web/app/analytics-helpers";
-import { DOMAIN_STATUS_MAP } from "../packages/core/analytics";
+import {
+  ANALYTICS_AI_USAGE_DEFINITIONS,
+  DOMAIN_STATUS_MAP,
+} from "../packages/core/analytics";
 
 function makeSampleSlices(range = { startDate: "", endDate: "" }): {
   overview: AnalyticsOverview;
@@ -622,5 +628,132 @@ describe("ANALYTICS-01B Performance UI Helpers", () => {
       fullPayload.limits.paginationNotice,
       /do not treat loaded rows/,
     );
+  });
+
+  test("ANALYTICS-01E formats unknown/partial cost coverage cleanly and strips restricted AI trends for non-authorized roles", () => {
+    assert.equal(
+      formatAiCostLabel({
+        costUsd: null,
+        costStatus: "UNKNOWN",
+        totalCount: 2,
+      }),
+      "Unknown cost",
+    );
+    assert.equal(
+      formatAiCostLabel({ costUsd: 0, costStatus: "NONE", totalCount: 0 }),
+      "$0.00",
+    );
+    assert.equal(
+      formatAiCostLabel({
+        costUsd: 0.02,
+        costStatus: "PARTIAL",
+        pricedCount: 1,
+        totalCount: 3,
+      }),
+      "$0.02000 (partial: 1/3 priced)",
+    );
+    assert.equal(formatEstimateCoverage(0, 0, null), "0/0 (N/A)");
+    assert.equal(formatEstimateCoverage(2, 4, 50), "2/4 (50%)");
+
+    const range = { startDate: "2026-12-01", endDate: "2026-12-10" };
+    const slices = makeSampleSlices(range);
+    const window = toExpectedAnalyticsWindow(range);
+    const sampleAiTrends: AnalyticsAiUsageTrendsResponse = {
+      readOnly: true,
+      restrictedRoles: ["OWNER", "ADMIN", "ANALYST"],
+      externalAnalyticsAvailable: false,
+      externalMetricsNotice: EXTERNAL_ANALYTICS_UNAVAILABLE_NOTICE,
+      bucketGranularity: "UTC_DAY",
+      window: {
+        ...window,
+        resolvedStartDate: window.startDate ?? "2026-12-01T00:00:00.000Z",
+        resolvedEndDate: window.endDate ?? "2026-12-10T23:59:59.999Z",
+        startDay: "2026-12-01",
+        endDay: "2026-12-10",
+        dayCount: 10,
+        maxDays: MAX_ANALYTICS_TREND_DAYS,
+        windowSource: "EXPLICIT",
+        boundedDefault: false,
+        isPartial: false,
+      },
+      totals: {
+        events: 2,
+        succeeded: 1,
+        failed: 1,
+        fallbackCount: 0,
+        unknownOutcomeCount: 1,
+        inputTokens: 500,
+        outputTokens: 200,
+        totalTokens: 700,
+        tokenReportedEvents: 1,
+        tokensUnreportedEvents: 1,
+        pricedEvents: 1,
+        unpricedEvents: 1,
+        estimateCoveragePercent: 50,
+        costStatus: "PARTIAL",
+        estimatedCostUsd: 0.015,
+        knownEstimatedCostUsd: 0.015,
+        mediaGenerations: 1,
+        mediaFailed: 0,
+        mediaQuotedCredits: 2,
+        mediaQuotedCostUsd: 0.1,
+        mediaActualPricedCount: 1,
+        mediaActualUnpricedCount: 0,
+        mediaActualCostStatus: "COMPLETE",
+        mediaActualCostUsd: 0.08,
+      },
+      costSemantics: {
+        estimatesAndActualsCombined: false,
+        unknownCostDistinctFromZero: true,
+        partialTotalsLabeled: true,
+      },
+      days: [],
+      definitions: ANALYTICS_AI_USAGE_DEFINITIONS,
+      provenance: {
+        source: "PostgreSQL",
+        eventTimestampField: "createdAt (UTC)",
+        aggregation: "UTC_DAY",
+        limitations: "Estimates and actuals separate",
+      },
+    };
+
+    assert.equal(
+      canExportAnalyticsReport({
+        role: "OWNER",
+        appliedRange: range,
+        drilldownDomain: "content",
+        loadingCore: false,
+        loadingDrilldown: false,
+        loadingMoreCampaigns: false,
+        loadingMoreDrilldown: false,
+        coreError: "",
+        drilldownError: "",
+        dateError: "",
+        ...slices,
+        aiUsageTrends: null,
+      }),
+      false,
+    );
+
+    const creatorExport = buildAnalyticsReportPayload({
+      role: "CREATOR",
+      appliedRange: range,
+      drilldownDomain: "content",
+      ...slices,
+      aiUsageTrends: sampleAiTrends,
+    });
+    assert.equal(creatorExport.aiUsage, null);
+    assert.equal(creatorExport.aiUsageTrends, null);
+    assert.equal(creatorExport.limits.aiUsageTrendsIncluded, false);
+
+    const ownerExport = buildAnalyticsReportPayload({
+      role: "OWNER",
+      appliedRange: range,
+      drilldownDomain: "content",
+      ...slices,
+      aiUsageTrends: sampleAiTrends,
+    });
+    assert.equal(ownerExport.aiUsageTrends?.totals.costStatus, "PARTIAL");
+    assert.equal(ownerExport.limits.aiUsageTrendsIncluded, true);
   });
 });
