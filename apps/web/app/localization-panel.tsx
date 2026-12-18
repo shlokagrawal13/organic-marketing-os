@@ -48,13 +48,41 @@ export default function LocalizationPanel({
   const [checking, setChecking] = useState(false);
   const [checkError, setCheckError] = useState("");
 
+  const mountedRef = useRef(true);
+  const deniedRef = useRef(denied);
+  deniedRef.current = denied;
   const abortRef = useRef<AbortController | null>(null);
   const seqRef = useRef(0);
-  const activeScopeKey = `${base}|${targetLocale}|${skip}|${savedRevision}`;
+  const exportAbortRef = useRef<AbortController | null>(null);
+  const exportSeqRef = useRef(0);
+  const checkAbortRef = useRef<AbortController | null>(null);
+  const checkSeqRef = useRef(0);
+
+  const activeScopeKey = `${base}|${targetLocale}|${skip}|${savedRevision}|${reloadNonce}`;
   const latestScopeRef = useRef(activeScopeKey);
   latestScopeRef.current = activeScopeKey;
 
   useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      seqRef.current += 1;
+      exportSeqRef.current += 1;
+      checkSeqRef.current += 1;
+      abortRef.current?.abort();
+      exportAbortRef.current?.abort();
+      checkAbortRef.current?.abort();
+    };
+  }, []);
+
+  useEffect(() => {
+    exportSeqRef.current += 1;
+    exportAbortRef.current?.abort();
+    setExporting(false);
+    checkSeqRef.current += 1;
+    checkAbortRef.current?.abort();
+    setChecking(false);
+
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
@@ -83,20 +111,30 @@ export default function LocalizationPanel({
       controller.signal,
     )
       .then((data: LocalizationAuditReport) => {
-        if (controller.signal.aborted || seq !== seqRef.current) return;
+        if (
+          !mountedRef.current ||
+          controller.signal.aborted ||
+          seq !== seqRef.current ||
+          scopeAtStart !== latestScopeRef.current
+        )
+          return;
         setReport(data);
         setReportScopeKey(scopeAtStart);
-        if (!targetLocale && data.targetLocale) {
-          setTargetLocale(data.targetLocale);
-        }
         setLoading(false);
       })
       .catch((err: unknown) => {
-        if (controller.signal.aborted || seq !== seqRef.current) return;
+        if (
+          !mountedRef.current ||
+          controller.signal.aborted ||
+          seq !== seqRef.current
+        )
+          return;
         if (err instanceof DOMException && err.name === "AbortError") return;
         const status = (err as Error & { status?: number })?.status;
         if (status === 403) {
           setDenied(true);
+          setReport(null);
+          setReportScopeKey(null);
           setLoading(false);
           return;
         }
@@ -126,6 +164,10 @@ export default function LocalizationPanel({
   const handleExport = useCallback(
     async (format: "csv" | "json") => {
       if (!canExport || !report) return;
+      exportAbortRef.current?.abort();
+      const controller = new AbortController();
+      exportAbortRef.current = controller;
+      const seq = ++exportSeqRef.current;
       const scopeSnapshot = activeScopeKey;
       setExporting(true);
       setExportError("");
@@ -143,8 +185,17 @@ export default function LocalizationPanel({
               method: "GET",
               credentials: "include",
               headers: { "X-Requested-With": "MarketingOS" },
+              signal: controller.signal,
             },
           );
+          if (res.status === 403) {
+            if (mountedRef.current) {
+              setDenied(true);
+              setReport(null);
+              setReportScopeKey(null);
+            }
+            return;
+          }
           if (!res.ok) {
             const payload = await res.json().catch(() => ({}));
             throw new Error(
@@ -152,7 +203,14 @@ export default function LocalizationPanel({
             );
           }
           const rawBytes = await res.arrayBuffer();
-          if (scopeSnapshot !== latestScopeRef.current) return;
+          if (
+            !mountedRef.current ||
+            deniedRef.current ||
+            controller.signal.aborted ||
+            seq !== exportSeqRef.current ||
+            scopeSnapshot !== latestScopeRef.current
+          )
+            return;
           const blob = new Blob([rawBytes], {
             type: "text/csv;charset=utf-8;",
           });
@@ -166,24 +224,58 @@ export default function LocalizationPanel({
           const payload = await api(
             `${base}/localization/export?${params.toString()}`,
             "GET",
+            undefined,
+            controller.signal,
           );
-          if (scopeSnapshot !== latestScopeRef.current) return;
+          if (
+            !mountedRef.current ||
+            deniedRef.current ||
+            controller.signal.aborted ||
+            seq !== exportSeqRef.current ||
+            scopeSnapshot !== latestScopeRef.current
+          )
+            return;
           download(
             `localization-audit-${report.targetLocale.toLowerCase()}.json`,
             payload,
           );
         }
+        if (
+          !mountedRef.current ||
+          deniedRef.current ||
+          controller.signal.aborted ||
+          seq !== exportSeqRef.current ||
+          scopeSnapshot !== latestScopeRef.current
+        )
+          return;
         setExportNotice(
           `Downloaded ${format.toUpperCase()} localization readiness audit.`,
         );
       } catch (err: unknown) {
+        if (
+          !mountedRef.current ||
+          controller.signal.aborted ||
+          seq !== exportSeqRef.current ||
+          scopeSnapshot !== latestScopeRef.current
+        )
+          return;
+        if (err instanceof DOMException && err.name === "AbortError") return;
+        const status = (err as Error & { status?: number })?.status;
+        if (status === 403) {
+          setDenied(true);
+          setReport(null);
+          setReportScopeKey(null);
+          return;
+        }
         setExportError(
           err instanceof Error
             ? err.message
             : "Could not export localization readiness report.",
         );
       } finally {
-        setExporting(false);
+        if (mountedRef.current && seq === exportSeqRef.current) {
+          setExporting(false);
+        }
       }
     },
     [canExport, report, activeScopeKey, base],
@@ -193,29 +285,56 @@ export default function LocalizationPanel({
     async (e: React.FormEvent) => {
       e.preventDefault();
       if (!report || !draftTitle.trim()) return;
+      checkAbortRef.current?.abort();
+      const controller = new AbortController();
+      checkAbortRef.current = controller;
+      const seq = ++checkSeqRef.current;
+      const scopeSnapshot = activeScopeKey;
       setChecking(true);
       setCheckError("");
       try {
-        const res = await api(`${base}/localization/check`, "POST", {
-          targetLocale: report.targetLocale,
-          platform: "Instagram",
-          title: draftTitle,
-          hook: draftHook,
-          body: draftBody,
-          cta: draftCta,
-        });
+        const res = await api(
+          `${base}/localization/check`,
+          "POST",
+          {
+            targetLocale: report.targetLocale,
+            platform: "Instagram",
+            title: draftTitle,
+            hook: draftHook,
+            body: draftBody,
+            cta: draftCta,
+          },
+          controller.signal,
+        );
+        if (
+          !mountedRef.current ||
+          deniedRef.current ||
+          controller.signal.aborted ||
+          seq !== checkSeqRef.current ||
+          scopeSnapshot !== latestScopeRef.current
+        )
+          return;
         setPreviewEval(res.evaluation);
       } catch (err: unknown) {
+        if (
+          !mountedRef.current ||
+          controller.signal.aborted ||
+          seq !== checkSeqRef.current
+        )
+          return;
+        if (err instanceof DOMException && err.name === "AbortError") return;
         setCheckError(
           err instanceof Error
             ? err.message
             : "Could not evaluate localization readiness.",
         );
       } finally {
-        setChecking(false);
+        if (mountedRef.current && seq === checkSeqRef.current) {
+          setChecking(false);
+        }
       }
     },
-    [report, base, draftTitle, draftHook, draftBody, draftCta],
+    [report, activeScopeKey, base, draftTitle, draftHook, draftBody, draftCta],
   );
 
   if (denied) {
@@ -397,6 +516,12 @@ export default function LocalizationPanel({
             <strong>Methodology ({report.analysisBasis}):</strong>{" "}
             {report.methodologyNotice}
           </div>
+
+          {report.coverage?.disclosure && (
+            <div className={styles.disclosureNote} role="status">
+              <strong>Partial scan notice:</strong> {report.coverage.disclosure}
+            </div>
+          )}
 
           <div className={styles.guideGrid}>
             <div className={styles.guideCard}>

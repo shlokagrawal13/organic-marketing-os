@@ -24,4 +24,5 @@
 ## Explicit Limits
 
 - Lexical/structural checks (`STRUCTURAL_LOCALE_HEURISTIC`) catch script, currency, timezone, CTA, and common terminology friction; human native-speaker review remains required for idiomatic fluency, humor timing, and nuanced cultural sensitivity.
+- Bounded scan coverage (`1,000` active drafts / `100` active seasonal/audience research records by default) checks total tenant counts in SQL and explicitly sets `coverage.complete=false` (`pagination.truncated=true`) with a disclosure notice whenever limits are reached; UI exports abort cleanly on locale switches, refresh, access loss, or unmount.
 - External live regional trend ingestion remains separate from workspace manual `ResearchRecord` context.

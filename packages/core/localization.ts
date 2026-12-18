@@ -724,6 +724,17 @@ export function evaluateTextLocalization(input: {
   };
 }
 
+export interface LocalizationCoverage {
+  complete: boolean;
+  contentsComplete: boolean;
+  seasonalComplete: boolean;
+  evaluatedContents: number;
+  totalTenantContents: number;
+  evaluatedSeasonal: number;
+  totalTenantSeasonal: number;
+  disclosure: string | null;
+}
+
 export interface LocalizationAuditReport {
   readOnly: true;
   organizationId: string;
@@ -739,6 +750,7 @@ export interface LocalizationAuditReport {
   analysisBasis: typeof LOCALIZATION_ANALYSIS_BASIS;
   methodologyNotice: string;
   generatedAt: string;
+  coverage: LocalizationCoverage;
   brandContext: {
     hasBrandBrain: boolean;
     declaredMarket: string;
@@ -804,6 +816,7 @@ export function buildLocalizationAuditReport(input: {
   seasonalResearch: LocalizationResearchInput[];
   query: LocalizationAuditQuery;
   now?: Date;
+  coverage?: LocalizationCoverage;
 }): LocalizationAuditReport {
   const targetLocale =
     input.query.targetLocale ??
@@ -871,6 +884,16 @@ export function buildLocalizationAuditReport(input: {
     input.query.skip,
     input.query.skip + input.query.take,
   );
+  const coverage: LocalizationCoverage = input.coverage ?? {
+    complete: true,
+    contentsComplete: true,
+    seasonalComplete: true,
+    evaluatedContents: input.contents.length,
+    totalTenantContents: input.contents.length,
+    evaluatedSeasonal: input.seasonalResearch.length,
+    totalTenantSeasonal: input.seasonalResearch.length,
+    disclosure: null,
+  };
 
   return {
     readOnly: true,
@@ -885,8 +908,11 @@ export function buildLocalizationAuditReport(input: {
       timezoneDisplayLabel: LOCALE_PROFILES[code].timezoneDisplayLabel,
     })),
     analysisBasis: LOCALIZATION_ANALYSIS_BASIS,
-    methodologyNotice: LOCALIZATION_METHODOLOGY_NOTICE,
+    methodologyNotice: coverage.disclosure
+      ? `${LOCALIZATION_METHODOLOGY_NOTICE} ${coverage.disclosure}`
+      : LOCALIZATION_METHODOLOGY_NOTICE,
     generatedAt: (input.now ?? new Date()).toISOString(),
+    coverage,
     brandContext: {
       hasBrandBrain: Boolean(input.brandProfile || input.creativeDna),
       declaredMarket,
@@ -943,6 +969,7 @@ export function buildLocalizationAuditReport(input: {
       take: input.query.take,
       hasMore: input.query.skip + paged.length < evaluations.length,
       truncated:
+        !coverage.complete ||
         evaluations.length > paged.length ||
         input.query.skip + paged.length < evaluations.length,
     },
@@ -1019,7 +1046,7 @@ export function serializeLocalizationAuditCsv(
       `currency_mismatches=${report.summary.currencyMismatchCount}`,
       `tz_mismatches=${report.summary.timezoneMismatchCount}`,
       `term_flags=${report.summary.terminologyFlagCount}`,
-      `showing=${report.items.length}/${report.pagination.totalCount} (truncated=${report.pagination.truncated}); ${report.methodologyNotice}`,
+      `showing=${report.items.length}/${report.pagination.totalCount} (truncated=${report.pagination.truncated}; coverage_complete=${report.coverage.complete}; evaluated=${report.coverage.evaluatedContents}/${report.coverage.totalTenantContents}); ${report.methodologyNotice}`,
     ]),
   );
 

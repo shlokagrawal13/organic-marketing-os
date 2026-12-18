@@ -23,14 +23,48 @@ import {
   localizationCheckInputSchema,
   localizationExportQuerySchema,
   serializeLocalizationAuditCsv,
+  type LocalizationCoverage,
 } from "../../../packages/core/localization";
+
+export interface LocalizationScanLimits {
+  contentLimit?: number;
+  researchLimit?: number;
+}
+
+const DEFAULT_CONTENT_SCAN_LIMIT = 1000;
+const DEFAULT_RESEARCH_SCAN_LIMIT = 100;
 
 @Injectable()
 export class LocalizationService {
   constructor(private db: Db) {}
 
-  private async fetchTenantContext(organizationId: string) {
-    const [org, brain, contents, seasonal] = await Promise.all([
+  private async fetchTenantContext(
+    organizationId: string,
+    scanLimits?: LocalizationScanLimits,
+  ) {
+    const contentLimit = Math.max(
+      1,
+      scanLimits?.contentLimit ?? DEFAULT_CONTENT_SCAN_LIMIT,
+    );
+    const researchLimit = Math.max(
+      1,
+      scanLimits?.researchLimit ?? DEFAULT_RESEARCH_SCAN_LIMIT,
+    );
+    const seasonalWhere = {
+      organizationId,
+      category: { in: ["SEASONAL", "AUDIENCE", "COMMUNITY"] as const },
+      temporalScope: { not: "EXPIRED" as const },
+      reviewStatus: { not: "REJECTED" as const },
+    };
+
+    const [
+      org,
+      brain,
+      contentRows,
+      totalTenantContents,
+      seasonalRows,
+      totalTenantSeasonal,
+    ] = await Promise.all([
       this.db.organization.findUnique({
         where: { id: organizationId },
         select: { id: true, name: true, timezone: true },
@@ -52,16 +86,14 @@ export class LocalizationService {
           cta: true,
           updatedAt: true,
         },
-        orderBy: { updatedAt: "desc" },
-        take: 1000,
+        orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
+        take: contentLimit + 1,
+      }),
+      this.db.contentItem.count({
+        where: { organizationId, status: { not: "ARCHIVED" } },
       }),
       this.db.researchRecord.findMany({
-        where: {
-          organizationId,
-          category: { in: ["SEASONAL", "AUDIENCE", "COMMUNITY"] },
-          temporalScope: { not: "EXPIRED" },
-          reviewStatus: { not: "REJECTED" },
-        },
+        where: seasonalWhere as any,
         select: {
           id: true,
           title: true,
@@ -71,12 +103,47 @@ export class LocalizationService {
           summary: true,
           observedAt: true,
         },
-        orderBy: [{ observedAt: "desc" }, { updatedAt: "desc" }],
-        take: 100,
+        orderBy: [{ observedAt: "desc" }, { updatedAt: "desc" }, { id: "asc" }],
+        take: researchLimit + 1,
       }),
+      this.db.researchRecord.count({ where: seasonalWhere as any }),
     ]);
 
     if (!org) throw new NotFoundException("Workspace not found.");
+
+    const contentsTruncated = contentRows.length > contentLimit;
+    const seasonalTruncated = seasonalRows.length > researchLimit;
+    const contents = contentsTruncated
+      ? contentRows.slice(0, contentLimit)
+      : contentRows;
+    const seasonal = seasonalTruncated
+      ? seasonalRows.slice(0, researchLimit)
+      : seasonalRows;
+
+    const parts: string[] = [];
+    if (contentsTruncated) {
+      parts.push(
+        `audited newest ${contents.length} of ${totalTenantContents} active content drafts`,
+      );
+    }
+    if (seasonalTruncated) {
+      parts.push(
+        `inspected newest ${seasonal.length} of ${totalTenantSeasonal} seasonal/audience research records`,
+      );
+    }
+    const coverage: LocalizationCoverage = {
+      complete: !contentsTruncated && !seasonalTruncated,
+      contentsComplete: !contentsTruncated,
+      seasonalComplete: !seasonalTruncated,
+      evaluatedContents: contents.length,
+      totalTenantContents,
+      evaluatedSeasonal: seasonal.length,
+      totalTenantSeasonal,
+      disclosure:
+        parts.length > 0
+          ? `Partial scan notice: ${parts.join("; ")}. Older items beyond the scan limit are omitted.`
+          : null,
+    };
 
     const brandProfile =
       brain?.profile &&
@@ -97,12 +164,17 @@ export class LocalizationService {
       creativeDna,
       contents,
       seasonal,
+      coverage,
     };
   }
 
-  async getAudit(organizationId: string, rawQuery: unknown) {
+  async getAudit(
+    organizationId: string,
+    rawQuery: unknown,
+    scanLimits?: LocalizationScanLimits,
+  ) {
     const query = parse(localizationAuditQuerySchema, rawQuery);
-    const ctx = await this.fetchTenantContext(organizationId);
+    const ctx = await this.fetchTenantContext(organizationId, scanLimits);
     return buildLocalizationAuditReport({
       organizationId: ctx.org.id,
       organizationName: ctx.org.name,
@@ -112,6 +184,7 @@ export class LocalizationService {
       contents: ctx.contents,
       seasonalResearch: ctx.seasonal,
       query,
+      coverage: ctx.coverage,
     });
   }
 
@@ -170,9 +243,10 @@ export class LocalizationService {
     organizationId: string,
     actorId: string,
     rawQuery: unknown,
+    scanLimits?: LocalizationScanLimits,
   ) {
     const query = parse(localizationExportQuerySchema, rawQuery);
-    const ctx = await this.fetchTenantContext(organizationId);
+    const ctx = await this.fetchTenantContext(organizationId, scanLimits);
     const report = buildLocalizationAuditReport({
       organizationId: ctx.org.id,
       organizationName: ctx.org.name,
@@ -186,6 +260,7 @@ export class LocalizationService {
         skip: query.skip,
         take: query.take,
       },
+      coverage: ctx.coverage,
     });
 
     const filename = `localization-audit-${report.targetLocale.toLowerCase()}-${report.generatedAt.slice(0, 10)}.${query.format}`;

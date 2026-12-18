@@ -397,6 +397,38 @@ describe("LOCALIZATION-01A-C: Unit Contracts & PGlite Isolation", () => {
         where: { organizationId: orgAlpha.id, action: "localization.exported" },
       });
       assert.equal(audits.length, 1);
+
+      // Scan limit coverage disclosure verification
+      await prisma.contentItem.create({
+        data: {
+          organizationId: orgAlpha.id,
+          title: "Second Active Draft",
+          platform: "YouTube",
+          format: "Video",
+          status: "DRAFT",
+          scenes: [],
+          createdBy: user.id,
+        },
+      });
+      const partial = await service.getAudit(
+        orgAlpha.id,
+        {},
+        { contentLimit: 1 },
+      );
+      assert.equal(partial.coverage.complete, false);
+      assert.equal(partial.coverage.contentsComplete, false);
+      assert.equal(partial.coverage.evaluatedContents, 1);
+      assert.equal(partial.coverage.totalTenantContents, 2);
+      assert.equal(partial.pagination.truncated, true);
+      assert.ok(partial.coverage.disclosure?.includes("1 of 2"));
+
+      const partialCsv = await service.exportReport(
+        orgAlpha.id,
+        user.id,
+        { format: "csv" },
+        { contentLimit: 1 },
+      );
+      assert.ok(partialCsv.body.includes("coverage_complete=false"));
     });
   });
 });

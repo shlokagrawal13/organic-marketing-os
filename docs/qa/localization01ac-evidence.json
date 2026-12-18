@@ -1,8 +1,8 @@
 {
   "schemaVersion": 3,
   "taskId": "LOCALIZATION-01A-C",
-  "recordedAtUtc": "2026-12-18T01:05:00Z",
-  "status": "completed_local_verified_awaiting_ci_and_codex_integration",
+  "recordedAtUtc": "2026-12-18T07:35:47.042Z",
+  "status": "hardened_verified_local_awaiting_ci_and_codex_integration",
   "scope": {
     "title": "Tenant-scoped 10-dimension market localization intelligence, interactive adaptation preview, and CWE-1236 BOM CSV/JSON audit export",
     "baseCommit": "6aa3f526cec0986626e8c244dbd7b215c329a334",
@@ -77,15 +77,20 @@
         "tests/ui/accessibility.spec.ts"
       ],
       "browser": "Google Chrome via Playwright against isolated PGlite + local Redis + S3Proxy + API + Next.js production server",
-      "passed": 21,
+      "passed": 22,
       "failed": 0,
       "skipped": 0
-    }
+    },
+    "recordedAtUtc": "2026-12-18T07:35:47.042Z"
   },
   "limitations": [
     "Automated checks are lexical and structural (STRUCTURAL_LOCALE_HEURISTIC); human native-speaker review remains required for idiomatic translation, humor timing, and nuanced cultural tone.",
     "Live external regional trend ingestion remains unimplemented and separate from persisted workspace ResearchRecord records.",
     "Linux Noto/librsvg font render tests and Redis 7-alpine worker E2E cases run on GitHub Actions Ubuntu runners.",
     "Shared checkpoint, manifest, requirements matrix, and task-board reconciliation are left untouched on localization-01a-c for Codex integration."
+  ],
+  "proactiveHardening": [
+    "Added exact SQL tenant count checks and coverage flags across 1,000-draft and 100-research scan bounds with partial-scan notices in overview and CSV exports.",
+    "Added mountedRef, exportAbortRef, checkAbortRef, reloadNonce scope key, and 403 access-loss cleanup to abort delayed exports/checks on locale change, refresh, or panel unmount and eliminated double-fetch on auto-detected mount locale."
   ]
 }

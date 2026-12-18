@@ -309,3 +309,57 @@ test("LOCALIZATION-01: CLIENT role sees restriction notice in Settings without e
   ).toBeVisible();
   await expect(page.locator("main .alert.error")).toHaveCount(0);
 });
+
+test("LOCALIZATION-01 regression: aborts delayed exports cleanly on locale switch and unmount", async ({
+  page,
+}) => {
+  test.setTimeout(90000);
+  await seedLocaleSession(page, "Loc Export Abort Studio", "OWNER");
+  const downloads: string[] = [];
+  page.on("download", (dl) => downloads.push(dl.suggestedFilename()));
+
+  await page.route("**/localization/export*", async (route) => {
+    await new Promise((r) => setTimeout(r, 900));
+    try {
+      await route.continue();
+    } catch {
+      // Expected abort on navigation/filter change
+    }
+  });
+
+  await page.goto("/");
+  await page
+    .locator(".sidebar")
+    .getByRole("button", { name: "Settings", exact: true })
+    .click();
+
+  const locPanel = page.locator("section", {
+    has: page.getByRole("heading", {
+      name: "Localization & cultural readiness",
+      exact: true,
+    }),
+  });
+  await expect(locPanel).toBeVisible();
+
+  await locPanel
+    .getByRole("button", { name: "Export localization CSV" })
+    .click();
+  await locPanel
+    .getByLabel("Target market locale", { exact: true })
+    .selectOption("US_EN");
+  await page.waitForTimeout(1100);
+  expect(downloads).toEqual([]);
+
+  await expect(
+    locPanel.getByRole("button", { name: "Export localization CSV" }),
+  ).toBeEnabled();
+  await locPanel
+    .getByRole("button", { name: "Export localization CSV" })
+    .click();
+  await page
+    .getByRole("navigation")
+    .getByRole("button", { name: "Content library", exact: true })
+    .click();
+  await page.waitForTimeout(1100);
+  expect(downloads).toEqual([]);
+});
