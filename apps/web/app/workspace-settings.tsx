@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { api, download } from "./api-client";
+import LocalizationPanel from "./localization-panel";
 
 type Settings = {
   id: string;
@@ -445,225 +446,234 @@ export default function WorkspaceSettings({
     }
   }
   return (
-    <section className="panel" aria-label="Workspace details">
-      <h3>Workspace details</h3>
-      <p>
-        Settings use manual Save by default. You can enable autosave for this
-        editor session.
-      </p>
-      <p>
-        Unsaved settings are backed up in this browser for this account and
-        workspace. Recovery requires your choice; saving or signing out clears
-        the backup.
-      </p>
-      <form onSubmit={(event) => void save(event)}>
-        <label className="check-label">
-          <input
-            type="checkbox"
-            checked={autosaveEnabled}
-            disabled={
-              !editable ||
-              busy ||
-              !saved ||
-              uncertain ||
-              conflicted ||
-              !!localBackup
-            }
-            onChange={(event) => {
-              autosaveEnabledRef.current = event.target.checked;
-              setAutosaveEnabled(event.target.checked);
-            }}
-          />
-          Autosave workspace settings after two seconds of inactivity (this
-          editor session)
-        </label>
-        <label>
-          Name
-          <input
-            name="name"
-            value={draft.name}
-            minLength={2}
-            maxLength={100}
-            required
-            disabled={!editable || busy || !saved || !!localBackup}
-            onChange={(e) => {
-              edited.current = true;
-              setDraft({ ...draft, name: e.target.value });
-            }}
-          />
-        </label>
-        <label>
-          Timezone
-          <input
-            name="timezone"
-            value={draft.timezone}
-            required
-            disabled={!editable || busy || !saved || !!localBackup}
-            onChange={(e) => {
-              edited.current = true;
-              setDraft({ ...draft, timezone: e.target.value });
-            }}
-          />
-        </label>
-        <p role="status" aria-label="Workspace settings status">
-          {busy
-            ? "Updating workspace settings…"
-            : uncertain
-              ? "Save unconfirmed. Reload before saving again."
-              : conflicted
-                ? "Settings conflict. Review or reload before saving again."
-                : dirty
-                  ? "Unsaved settings changes."
-                  : notice ||
-                    (saved
-                      ? "No unsaved settings changes."
-                      : "Settings are unavailable.")}
+    <>
+      <section className="panel" aria-label="Workspace details">
+        <h3>Workspace details</h3>
+        <p>
+          Settings use manual Save by default. You can enable autosave for this
+          editor session.
         </p>
-        {error && <p role="alert">{error}</p>}
-        {localBackup && saved && editable && (
-          <div role="group" aria-label="Browser settings draft backup">
-            <p>
-              A local settings draft from this account and workspace is
-              available. Review it before any server save.
-            </p>
-            <button
-              type="button"
-              className="button"
-              disabled={busy}
-              onClick={() => void recoverLocalBackup()}
-            >
-              Recover browser draft
-            </button>
-            <button
-              type="button"
-              className="button"
-              disabled={busy}
-              onClick={clearLocalBackup}
-            >
-              Discard browser draft
-            </button>
-          </div>
-        )}
-        {conflicted && (
-          <div aria-label="Settings conflict review">
-            <button
-              type="button"
-              className="button"
-              disabled={busy || !editable}
-              onClick={() => void reviewConflict()}
-            >
-              Review latest settings
-            </button>
-            {latest && saved && (
-              <div>
-                <p>
-                  Review each value before accepting revision{" "}
-                  {latest.settingsRevision}. Nothing is saved by this step.
-                </p>
-                <p>
-                  Name: previously saved “{saved.name}”; latest “{latest.name}”;
-                  your draft “{draft.name}”.
-                </p>
-                <button
-                  type="button"
-                  className="button"
-                  disabled={busy}
-                  onClick={() =>
-                    setDraft((current) => ({ ...current, name: latest.name }))
-                  }
-                >
-                  Use latest name
-                </button>
-                <p>
-                  Timezone: previously saved “{saved.timezone}”; latest “
-                  {latest.timezone}”; your draft “{draft.timezone}”.
-                </p>
-                <button
-                  type="button"
-                  className="button"
-                  disabled={busy}
-                  onClick={() =>
-                    setDraft((current) => ({
-                      ...current,
-                      timezone: latest.timezone,
-                    }))
-                  }
-                >
-                  Use latest timezone
-                </button>
-                <button
-                  type="button"
-                  className="button"
-                  disabled={busy}
-                  onClick={acceptReviewedRevision}
-                >
-                  Accept reviewed revision
-                </button>
-              </div>
-            )}
-          </div>
-        )}
-        <div className="button-row">
-          <button
-            type="submit"
-            className="button primary"
-            disabled={!editable || busy || !dirty || uncertain || conflicted}
-          >
-            Save workspace
-          </button>
-          <button
-            type="button"
-            className="button"
-            disabled={!saved}
-            onClick={() =>
-              download("workspace-settings-local.json", {
-                workspaceId: saved?.id,
-                settings: draft,
-                savedSettings: { name: saved?.name, timezone: saved?.timezone },
-                savedRevision: saved?.settingsRevision,
-                saveUnconfirmed: uncertain,
-                settingsConflict: conflicted,
-                reviewedLatest: latest && {
-                  name: latest.name,
-                  timezone: latest.timezone,
-                  revision: latest.settingsRevision,
-                },
-              })
-            }
-          >
-            Export local settings
-          </button>
-          <label>
-            Import local settings JSON
+        <p>
+          Unsaved settings are backed up in this browser for this account and
+          workspace. Recovery requires your choice; saving or signing out clears
+          the backup.
+        </p>
+        <form onSubmit={(event) => void save(event)}>
+          <label className="check-label">
             <input
-              type="file"
-              accept=".json,application/json"
-              disabled={!editable || !saved || busy}
+              type="checkbox"
+              checked={autosaveEnabled}
+              disabled={
+                !editable ||
+                busy ||
+                !saved ||
+                uncertain ||
+                conflicted ||
+                !!localBackup
+              }
               onChange={(event) => {
-                const file = event.currentTarget.files?.[0];
-                event.currentTarget.value = "";
-                if (file) void importLocal(file);
+                autosaveEnabledRef.current = event.target.checked;
+                setAutosaveEnabled(event.target.checked);
+              }}
+            />
+            Autosave workspace settings after two seconds of inactivity (this
+            editor session)
+          </label>
+          <label>
+            Name
+            <input
+              name="name"
+              value={draft.name}
+              minLength={2}
+              maxLength={100}
+              required
+              disabled={!editable || busy || !saved || !!localBackup}
+              onChange={(e) => {
+                edited.current = true;
+                setDraft({ ...draft, name: e.target.value });
               }}
             />
           </label>
-          <button
-            type="button"
-            className="button"
-            disabled={busy}
-            onClick={() => {
-              if (
-                !(protectedEdits || localBackup) ||
-                confirm(
-                  "Discard local settings edits and reload the latest saved settings? Export first if you need to keep them.",
+          <label>
+            Timezone
+            <input
+              name="timezone"
+              value={draft.timezone}
+              required
+              disabled={!editable || busy || !saved || !!localBackup}
+              onChange={(e) => {
+                edited.current = true;
+                setDraft({ ...draft, timezone: e.target.value });
+              }}
+            />
+          </label>
+          <p role="status" aria-label="Workspace settings status">
+            {busy
+              ? "Updating workspace settings…"
+              : uncertain
+                ? "Save unconfirmed. Reload before saving again."
+                : conflicted
+                  ? "Settings conflict. Review or reload before saving again."
+                  : dirty
+                    ? "Unsaved settings changes."
+                    : notice ||
+                      (saved
+                        ? "No unsaved settings changes."
+                        : "Settings are unavailable.")}
+          </p>
+          {error && <p role="alert">{error}</p>}
+          {localBackup && saved && editable && (
+            <div role="group" aria-label="Browser settings draft backup">
+              <p>
+                A local settings draft from this account and workspace is
+                available. Review it before any server save.
+              </p>
+              <button
+                type="button"
+                className="button"
+                disabled={busy}
+                onClick={() => void recoverLocalBackup()}
+              >
+                Recover browser draft
+              </button>
+              <button
+                type="button"
+                className="button"
+                disabled={busy}
+                onClick={clearLocalBackup}
+              >
+                Discard browser draft
+              </button>
+            </div>
+          )}
+          {conflicted && (
+            <div aria-label="Settings conflict review">
+              <button
+                type="button"
+                className="button"
+                disabled={busy || !editable}
+                onClick={() => void reviewConflict()}
+              >
+                Review latest settings
+              </button>
+              {latest && saved && (
+                <div>
+                  <p>
+                    Review each value before accepting revision{" "}
+                    {latest.settingsRevision}. Nothing is saved by this step.
+                  </p>
+                  <p>
+                    Name: previously saved “{saved.name}”; latest “{latest.name}
+                    ”; your draft “{draft.name}”.
+                  </p>
+                  <button
+                    type="button"
+                    className="button"
+                    disabled={busy}
+                    onClick={() =>
+                      setDraft((current) => ({ ...current, name: latest.name }))
+                    }
+                  >
+                    Use latest name
+                  </button>
+                  <p>
+                    Timezone: previously saved “{saved.timezone}”; latest “
+                    {latest.timezone}”; your draft “{draft.timezone}”.
+                  </p>
+                  <button
+                    type="button"
+                    className="button"
+                    disabled={busy}
+                    onClick={() =>
+                      setDraft((current) => ({
+                        ...current,
+                        timezone: latest.timezone,
+                      }))
+                    }
+                  >
+                    Use latest timezone
+                  </button>
+                  <button
+                    type="button"
+                    className="button"
+                    disabled={busy}
+                    onClick={acceptReviewedRevision}
+                  >
+                    Accept reviewed revision
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+          <div className="button-row">
+            <button
+              type="submit"
+              className="button primary"
+              disabled={!editable || busy || !dirty || uncertain || conflicted}
+            >
+              Save workspace
+            </button>
+            <button
+              type="button"
+              className="button"
+              disabled={!saved}
+              onClick={() =>
+                download("workspace-settings-local.json", {
+                  workspaceId: saved?.id,
+                  settings: draft,
+                  savedSettings: {
+                    name: saved?.name,
+                    timezone: saved?.timezone,
+                  },
+                  savedRevision: saved?.settingsRevision,
+                  saveUnconfirmed: uncertain,
+                  settingsConflict: conflicted,
+                  reviewedLatest: latest && {
+                    name: latest.name,
+                    timezone: latest.timezone,
+                    revision: latest.settingsRevision,
+                  },
+                })
+              }
+            >
+              Export local settings
+            </button>
+            <label>
+              Import local settings JSON
+              <input
+                type="file"
+                accept=".json,application/json"
+                disabled={!editable || !saved || busy}
+                onChange={(event) => {
+                  const file = event.currentTarget.files?.[0];
+                  event.currentTarget.value = "";
+                  if (file) void importLocal(file);
+                }}
+              />
+            </label>
+            <button
+              type="button"
+              className="button"
+              disabled={busy}
+              onClick={() => {
+                if (
+                  !(protectedEdits || localBackup) ||
+                  confirm(
+                    "Discard local settings edits and reload the latest saved settings? Export first if you need to keep them.",
+                  )
                 )
-              )
-                void read();
-            }}
-          >
-            Reload settings
-          </button>
-        </div>
-      </form>
-    </section>
+                  void read();
+              }}
+            >
+              Reload settings
+            </button>
+          </div>
+        </form>
+      </section>
+      <LocalizationPanel
+        base={base}
+        savedRevision={saved?.settingsRevision ?? 0}
+      />
+    </>
   );
 }
