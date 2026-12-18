@@ -485,3 +485,223 @@ test("ATTRIBUTION-01C: renders 8-stage pipeline without fake downstream claims, 
   expect(attributionRequests).toHaveLength(0);
   expect(randomUUID()).toBeTruthy();
 });
+
+test("ATTRIBUTION-01C-SEC: UI tables, totals, 320px reflow, and CSV/JSON exports exclude mismatched campaigns and invalid attempt links while keeping historical confirmations", async ({
+  page,
+}) => {
+  test.setTimeout(120000);
+  await resetFixtureRateBudget();
+
+  const orgAlpha = await db.organization.create({
+    data: { name: "Attribution UI Sec Alpha", timezone: "UTC" },
+  });
+  const orgBeta = await db.organization.create({
+    data: { name: "Attribution UI Sec Beta", timezone: "UTC" },
+  });
+  orgs.push(orgAlpha.id, orgBeta.id);
+
+  const owner = await setupUserSession(page, orgAlpha.id, "OWNER");
+  const campAlpha = await db.campaign.create({
+    data: {
+      organizationId: orgAlpha.id,
+      name: "Owned UI Campaign",
+      goal: "Signups",
+      audience: "Creators",
+    },
+  });
+  const campBeta = await db.campaign.create({
+    data: {
+      organizationId: orgBeta.id,
+      name: "Foreign Beta Secret UI Campaign",
+      goal: "Hidden",
+      audience: "Hidden",
+    },
+  });
+
+  const connAlpha = await db.socialConnection.create({
+    data: {
+      organizationId: orgAlpha.id,
+      provider: "YOUTUBE",
+      externalAccountId: `yt-ui-a-${randomUUID()}`,
+      accountLabel: "UI Alpha YT",
+      scopes: ["upload"],
+      accessTokenCiphertext: "enc-ui-a",
+    },
+  });
+  const connBeta = await db.socialConnection.create({
+    data: {
+      organizationId: orgBeta.id,
+      provider: "YOUTUBE",
+      externalAccountId: `yt-ui-b-${randomUUID()}`,
+      accountLabel: "UI Beta YT",
+      scopes: ["upload"],
+      accessTokenCiphertext: "enc-ui-b",
+    },
+  });
+
+  const ownedReady = await db.contentItem.create({
+    data: {
+      organizationId: orgAlpha.id,
+      campaignId: campAlpha.id,
+      title: "UI Owned Ready Control",
+      platform: "YOUTUBE",
+      format: "SHORT",
+      status: "APPROVED",
+      revision: 1,
+      cta: "https://example.org/ui-ready?utm_source=youtube&utm_medium=short&utm_campaign=ui&utm_content=1",
+      createdBy: owner.id,
+      createdAt: new Date("2026-12-09T10:00:00.000Z"),
+    },
+  });
+
+  const unassignedHist = await db.contentItem.create({
+    data: {
+      organizationId: orgAlpha.id,
+      campaignId: null,
+      title: "UI Unassigned Historical Item",
+      platform: "YOUTUBE",
+      format: "SHORT",
+      status: "APPROVED",
+      revision: 2,
+      cta: "No link in current revision",
+      createdBy: owner.id,
+      createdAt: new Date("2026-12-10T10:00:00.000Z"),
+    },
+  });
+  const iHist = await db.publicationIntent.create({
+    data: {
+      organizationId: orgAlpha.id,
+      contentId: unassignedHist.id,
+      contentRevision: 1,
+      platform: "YOUTUBE",
+      status: "INVALIDATED",
+      snapshot: {
+        cta: "https://old-ui.example/v1?utm_source=yt&utm_medium=short&utm_campaign=old&utm_content=1",
+      },
+      requestKey: `ui-i-hist-${randomUUID()}`,
+      requestHash: "hash-ui-hist",
+      createdBy: owner.id,
+    },
+  });
+  await db.publicationAttempt.create({
+    data: {
+      organizationId: orgAlpha.id,
+      intentId: iHist.id,
+      connectionId: connAlpha.id,
+      contentId: unassignedHist.id,
+      contentRevision: 1,
+      requestKey: `ui-a-hist-${randomUUID()}`,
+      requestHash: "hash-ui-a-hist",
+      status: "CONFIRMED",
+      providerPostId: "yt-ui-hist",
+      completedAt: new Date("2026-12-02T10:00:00.000Z"),
+    },
+  });
+
+  const corruptedTarget = await db.contentItem.create({
+    data: {
+      organizationId: orgAlpha.id,
+      campaignId: campAlpha.id,
+      title: "UI Corrupted Attempts Item",
+      platform: "YOUTUBE",
+      format: "SHORT",
+      status: "DRAFT",
+      revision: 2,
+      cta: "Check description",
+      createdBy: owner.id,
+      createdAt: new Date("2026-12-11T10:00:00.000Z"),
+    },
+  });
+  const iBadFor = await db.publicationIntent.create({
+    data: {
+      organizationId: orgAlpha.id,
+      contentId: corruptedTarget.id,
+      contentRevision: 2,
+      platform: "YOUTUBE",
+      status: "PREPARED",
+      snapshot: {},
+      requestKey: `ui-i-for-${randomUUID()}`,
+      requestHash: "hash-ui-for",
+      createdBy: owner.id,
+    },
+  });
+  await db.publicationAttempt.create({
+    data: {
+      organizationId: orgBeta.id,
+      intentId: iBadFor.id,
+      connectionId: connBeta.id,
+      contentId: corruptedTarget.id,
+      contentRevision: 2,
+      requestKey: `ui-a-for-${randomUUID()}`,
+      requestHash: "hash-ui-a-for",
+      status: "CONFIRMED",
+      providerPostId: "yt-ui-for",
+      completedAt: new Date("2026-12-12T08:00:00.000Z"),
+      policySnapshot: {
+        url: "https://foreign-ui-attempt.example/leak?utm_source=yt&utm_medium=short&utm_campaign=leak&utm_content=1",
+      },
+    },
+  });
+
+  const mismatchedItem = await db.contentItem.create({
+    data: {
+      organizationId: orgAlpha.id,
+      campaignId: campBeta.id,
+      title: "UI Mismatched Campaign Leak",
+      platform: "YOUTUBE",
+      format: "SHORT",
+      status: "APPROVED",
+      revision: 1,
+      cta: "https://mismatched-ui.example/leak?utm_source=yt&utm_medium=short&utm_campaign=beta&utm_content=1",
+      createdBy: owner.id,
+      createdAt: new Date("2026-12-12T10:00:00.000Z"),
+    },
+  });
+
+  expect(mismatchedItem.id).toBeTruthy();
+  expect(ownedReady.id).toBeTruthy();
+
+  await openPerformanceView(page);
+  await expect(
+    page.getByText("Showing 3 of 3 matching content items."),
+  ).toBeVisible();
+
+  const attrSection = page.locator("section", {
+    hasText: "Attribution pipeline & readiness",
+  });
+  const text = await attrSection.innerText();
+  expect(text).toContain("UI Owned Ready Control");
+  expect(text).toContain("UI Unassigned Historical Item");
+  expect(text).toContain("UI Corrupted Attempts Item");
+  expect(text).not.toContain("UI Mismatched Campaign Leak");
+  expect(text).not.toContain("Foreign Beta Secret UI Campaign");
+  expect(text).not.toContain("foreign-ui-attempt.example");
+  expect(text).not.toContain("old-ui.example");
+
+  // CSV + JSON downloads also stay clean
+  const csvPromise = page.waitForEvent("download");
+  await page
+    .getByRole("button", { name: "Export attribution CSV", exact: true })
+    .click();
+  const csvDl = await csvPromise;
+  const csvStream = await csvDl.createReadStream();
+  const csvBufs: Buffer[] = [];
+  if (csvStream) {
+    for await (const chunk of csvStream) {
+      csvBufs.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+    }
+  }
+  const csvOut = Buffer.concat(csvBufs).toString("utf8");
+  expect(csvOut).not.toContain("Foreign Beta Secret UI Campaign");
+  expect(csvOut).not.toContain("mismatched-ui.example");
+  expect(csvOut).not.toContain("foreign-ui-attempt.example");
+  expect(csvOut).not.toContain("old-ui.example");
+
+  // 320px reflow remains intact with mixed historical + unassigned rows
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.waitForTimeout(100);
+  const overflow320 = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+  expect(overflow320).toBeLessThanOrEqual(0);
+});

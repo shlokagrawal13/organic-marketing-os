@@ -13,6 +13,7 @@ import {
 } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { AuthedRequest, Db, Roles, TenantGuard, parse } from "./common";
+import { contentWorkspaceScope } from "./content-calendar";
 import { buildCreatedAtFilter } from "../../../packages/core/analytics";
 import {
   ATTRIBUTION_CRM_CONTRACT,
@@ -30,6 +31,8 @@ import {
 
 type ContentRowForAttribution = {
   id: string;
+  organizationId: string;
+  revision: number;
   title: string;
   platform: string;
   format: string;
@@ -38,11 +41,28 @@ type ContentRowForAttribution = {
   cta: string;
   body: string;
   createdAt: Date;
-  campaign: { name: string } | null;
-  renders: Array<{ id: string }>;
+  campaign: {
+    id: string;
+    organizationId: string;
+    name: string;
+  } | null;
+  renders: Array<{
+    id: string;
+    contentRevision: number;
+  }>;
   publicationIntents: Array<{
+    id: string;
+    organizationId: string;
+    contentId: string;
+    contentRevision: number;
+    status: string;
     snapshot: unknown;
     attempt: {
+      id: string;
+      organizationId: string;
+      intentId: string;
+      contentId: string;
+      contentRevision: number;
       status: string;
       policySnapshot: unknown;
       completedAt: Date | null;
@@ -75,7 +95,10 @@ export class AttributionService {
   ): Promise<{ id: string; title: string } | null> {
     if (!contentId) return null;
     const found = await this.db.contentItem.findFirst({
-      where: { id: contentId, organizationId },
+      where: {
+        id: contentId,
+        ...contentWorkspaceScope(organizationId),
+      },
       select: { id: true, title: true },
     });
     if (!found) {
@@ -84,27 +107,56 @@ export class AttributionService {
     return found;
   }
 
-  private evaluateRow(row: ContentRowForAttribution) {
+  private evaluateRow(row: ContentRowForAttribution, organizationId: string) {
     let confirmedPublicationCount = 0;
     let latestConfirmedAtMs = -1;
     const intentSnapshots: unknown[] = [];
     const policySnapshots: unknown[] = [];
 
+    const hasOwnedCampaign =
+      row.campaignId !== null &&
+      row.campaign !== null &&
+      row.campaign.id === row.campaignId &&
+      row.campaign.organizationId === organizationId;
+
     for (const intent of row.publicationIntents) {
-      intentSnapshots.push(intent.snapshot);
-      if (intent.attempt) {
-        if (intent.attempt.policySnapshot) {
-          policySnapshots.push(intent.attempt.policySnapshot);
+      if (
+        intent.organizationId !== organizationId ||
+        intent.contentId !== row.id ||
+        intent.contentRevision < 1 ||
+        intent.contentRevision > row.revision
+      ) {
+        continue;
+      }
+
+      const validAttempt =
+        intent.attempt &&
+        intent.attempt.organizationId === organizationId &&
+        intent.attempt.intentId === intent.id &&
+        intent.attempt.contentId === intent.contentId &&
+        intent.attempt.contentRevision === intent.contentRevision
+          ? intent.attempt
+          : null;
+
+      if (
+        validAttempt &&
+        validAttempt.status === "CONFIRMED" &&
+        validAttempt.completedAt
+      ) {
+        confirmedPublicationCount += 1;
+        const ms = validAttempt.completedAt.getTime();
+        if (ms > latestConfirmedAtMs) {
+          latestConfirmedAtMs = ms;
         }
-        if (
-          intent.attempt.status === "CONFIRMED" &&
-          intent.attempt.completedAt
-        ) {
-          confirmedPublicationCount += 1;
-          const ms = intent.attempt.completedAt.getTime();
-          if (ms > latestConfirmedAtMs) {
-            latestConfirmedAtMs = ms;
-          }
+      }
+
+      if (
+        intent.contentRevision === row.revision &&
+        intent.status === "PREPARED"
+      ) {
+        intentSnapshots.push(intent.snapshot);
+        if (validAttempt?.policySnapshot) {
+          policySnapshots.push(validAttempt.policySnapshot);
         }
       }
     }
@@ -126,10 +178,13 @@ export class AttributionService {
       platform: row.platform,
       format: row.format,
       status: row.status,
-      campaignId: row.campaignId,
-      campaignName: row.campaign?.name ?? null,
+      campaignId: hasOwnedCampaign ? row.campaignId : null,
+      campaignName: hasOwnedCampaign ? (row.campaign?.name ?? null) : null,
       createdAt: row.createdAt.toISOString(),
-      hasSucceededRender: row.renders.length > 0,
+      hasSucceededRender: row.renders.some(
+        (render) =>
+          render.contentRevision >= 1 && render.contentRevision <= row.revision,
+      ),
       confirmedPublicationCount,
       latestConfirmedAt:
         latestConfirmedAtMs >= 0
@@ -169,7 +224,7 @@ export class AttributionService {
 
     return this.db.contentItem.findMany({
       where: {
-        organizationId: params.organizationId,
+        ...contentWorkspaceScope(params.organizationId),
         ...(params.campaignId ? { campaignId: params.campaignId } : {}),
         ...(params.createdAt ? { createdAt: params.createdAt } : {}),
         ...keysetCondition,
@@ -178,6 +233,8 @@ export class AttributionService {
       take: params.take,
       select: {
         id: true,
+        organizationId: true,
+        revision: true,
         title: true,
         platform: true,
         format: true,
@@ -186,21 +243,42 @@ export class AttributionService {
         cta: true,
         body: true,
         createdAt: true,
-        campaign: { select: { name: true } },
+        campaign: {
+          select: {
+            id: true,
+            organizationId: true,
+            name: true,
+          },
+        },
         renders: {
           where: {
             organizationId: params.organizationId,
             status: "SUCCEEDED",
           },
-          take: 1,
-          select: { id: true },
+          orderBy: [{ completedAt: "desc" }, { createdAt: "desc" }],
+          take: 5,
+          select: {
+            id: true,
+            contentRevision: true,
+          },
         },
         publicationIntents: {
           where: { organizationId: params.organizationId },
+          orderBy: [{ contentRevision: "desc" }, { createdAt: "desc" }],
           select: {
+            id: true,
+            organizationId: true,
+            contentId: true,
+            contentRevision: true,
+            status: true,
             snapshot: true,
             attempt: {
               select: {
+                id: true,
+                organizationId: true,
+                intentId: true,
+                contentId: true,
+                contentRevision: true,
                 status: true,
                 policySnapshot: true,
                 completedAt: true,
@@ -221,24 +299,33 @@ export class AttributionService {
     const createdAt = buildCreatedAtFilter(query);
 
     const contentSqlCampaign = query.campaignId
-      ? Prisma.sql`AND "campaignId" = ${query.campaignId}`
+      ? Prisma.sql`AND c."campaignId" = ${query.campaignId}`
       : Prisma.empty;
     const contentSqlStart = createdAt?.gte
-      ? Prisma.sql`AND "createdAt" >= ${createdAt.gte}`
+      ? Prisma.sql`AND c."createdAt" >= ${createdAt.gte}`
       : Prisma.empty;
     const contentSqlEnd = createdAt?.lte
-      ? Prisma.sql`AND "createdAt" <= ${createdAt.lte}`
+      ? Prisma.sql`AND c."createdAt" <= ${createdAt.lte}`
       : Prisma.empty;
 
-    const childCampaignFilter = (alias: string) =>
-      query.campaignId
-        ? Prisma.sql`AND EXISTS (
-            SELECT 1 FROM "ContentItem" c
-            WHERE c."id" = ${Prisma.raw(`${alias}."contentId"`)}
-              AND c."organizationId" = ${organizationId}
-              AND c."campaignId" = ${query.campaignId}
-          )`
-        : Prisma.empty;
+    const childContentScopeFilter = (alias: string) => Prisma.sql`
+      AND EXISTS (
+        SELECT 1 FROM "ContentItem" c
+        WHERE c."id" = ${Prisma.raw(`${alias}."contentId"`)}
+          AND c."organizationId" = ${organizationId}
+          AND (
+            c."campaignId" IS NULL
+            OR EXISTS (
+              SELECT 1 FROM "Campaign" camp
+              WHERE camp."id" = c."campaignId"
+                AND camp."organizationId" = ${organizationId}
+            )
+          )
+          AND ${Prisma.raw(`${alias}."contentRevision"`)} >= 1
+          AND ${Prisma.raw(`${alias}."contentRevision"`)} <= c."revision"
+          ${contentSqlCampaign}
+      )
+    `;
 
     const renderStart = createdAt?.gte
       ? Prisma.sql`AND r."completedAt" >= ${createdAt.gte}`
@@ -271,12 +358,20 @@ export class AttributionService {
       this.db.$queryRaw<Array<{ total: number; approved: number }>>(Prisma.sql`
         SELECT
           COUNT(*)::int AS total,
-          COUNT(*) FILTER (WHERE "status" = 'APPROVED')::int AS approved
-        FROM "ContentItem"
-        WHERE "organizationId" = ${organizationId}
-        ${contentSqlCampaign}
-        ${contentSqlStart}
-        ${contentSqlEnd}
+          COUNT(*) FILTER (WHERE c."status" = 'APPROVED')::int AS approved
+        FROM "ContentItem" c
+        WHERE c."organizationId" = ${organizationId}
+          AND (
+            c."campaignId" IS NULL
+            OR EXISTS (
+              SELECT 1 FROM "Campaign" camp
+              WHERE camp."id" = c."campaignId"
+                AND camp."organizationId" = ${organizationId}
+            )
+          )
+          ${contentSqlCampaign}
+          ${contentSqlStart}
+          ${contentSqlEnd}
       `),
       this.db.$queryRaw<Array<{ succeeded: number }>>(Prisma.sql`
         SELECT COUNT(*)::int AS succeeded
@@ -284,18 +379,18 @@ export class AttributionService {
         WHERE r."organizationId" = ${organizationId}
           AND r."status" = 'SUCCEEDED'
           AND r."completedAt" IS NOT NULL
-        ${renderStart}
-        ${renderEnd}
-        ${childCampaignFilter("r")}
+          ${renderStart}
+          ${renderEnd}
+          ${childContentScopeFilter("r")}
       `),
       this.db.$queryRaw<Array<{ prepared: number }>>(Prisma.sql`
         SELECT COUNT(*)::int AS prepared
         FROM "PublicationIntent" i
         WHERE i."organizationId" = ${organizationId}
           AND i."status" = 'PREPARED'
-        ${intentStart}
-        ${intentEnd}
-        ${childCampaignFilter("i")}
+          ${intentStart}
+          ${intentEnd}
+          ${childContentScopeFilter("i")}
       `),
       this.db.$queryRaw<Array<{ confirmed: number }>>(Prisma.sql`
         SELECT COUNT(*)::int AS confirmed
@@ -303,9 +398,28 @@ export class AttributionService {
         WHERE a."organizationId" = ${organizationId}
           AND a."status" = 'CONFIRMED'
           AND a."completedAt" IS NOT NULL
-        ${attemptStart}
-        ${attemptEnd}
-        ${childCampaignFilter("a")}
+          ${attemptStart}
+          ${attemptEnd}
+          AND EXISTS (
+            SELECT 1 FROM "PublicationIntent" i
+            INNER JOIN "ContentItem" c ON c."id" = i."contentId"
+            WHERE i."id" = a."intentId"
+              AND i."organizationId" = ${organizationId}
+              AND i."contentId" = a."contentId"
+              AND i."contentRevision" = a."contentRevision"
+              AND i."contentRevision" >= 1
+              AND i."contentRevision" <= c."revision"
+              AND c."organizationId" = ${organizationId}
+              AND (
+                c."campaignId" IS NULL
+                OR EXISTS (
+                  SELECT 1 FROM "Campaign" camp
+                  WHERE camp."id" = c."campaignId"
+                    AND camp."organizationId" = ${organizationId}
+                )
+              )
+              ${contentSqlCampaign}
+          )
       `),
       this.db.socialConnection.count({
         where: { organizationId, revokedAt: null },
@@ -340,7 +454,7 @@ export class AttributionService {
       if (chunk.length === 0) break;
       scannedItems += chunk.length;
       for (const row of chunk) {
-        const evaluated = this.evaluateRow(row);
+        const evaluated = this.evaluateRow(row, organizationId);
         if (evaluated.readinessStatus === "READY") ready += 1;
         else if (evaluated.readinessStatus === "PARTIAL") partial += 1;
         else if (evaluated.readinessStatus === "MISSING_UTM") missingUtm += 1;
@@ -434,7 +548,7 @@ export class AttributionService {
       const found = await this.db.contentItem.findFirst({
         where: {
           id: query.cursor,
-          organizationId,
+          ...contentWorkspaceScope(organizationId),
           ...(query.campaignId ? { campaignId: query.campaignId } : {}),
           ...(createdAt ? { createdAt } : {}),
         },
@@ -449,7 +563,7 @@ export class AttributionService {
 
     const totalScopeItems = await this.db.contentItem.count({
       where: {
-        organizationId,
+        ...contentWorkspaceScope(organizationId),
         ...(query.campaignId ? { campaignId: query.campaignId } : {}),
         ...(createdAt ? { createdAt } : {}),
       },
@@ -491,7 +605,9 @@ export class AttributionService {
       });
       const hasMore = chunk.length > query.take;
       const pageRows = hasMore ? chunk.slice(0, query.take) : chunk;
-      const items = pageRows.map((row) => this.evaluateRow(row));
+      const items = pageRows.map((row) =>
+        this.evaluateRow(row, organizationId),
+      );
       const response = {
         readOnly: true,
         window: {
@@ -547,7 +663,7 @@ export class AttributionService {
       scannedTotal += chunk.length;
 
       for (const row of chunk) {
-        const evaluated = this.evaluateRow(row);
+        const evaluated = this.evaluateRow(row, organizationId);
         if (evaluated.readinessStatus === readinessFilter) {
           totalMatching += 1;
           if (passedCursor && matchedPage.length <= query.take) {

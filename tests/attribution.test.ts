@@ -571,5 +571,456 @@ describe("ATTRIBUTION-01A/B Core & PostgreSQL Attribution Contracts", () => {
       assert.equal(foreignCursor.items.length, 0);
       assert.equal(foreignCursor.nextCursor, null);
     });
+
+    test("excludes mismatched campaign links, foreign attempts, wrong-item attempts, and wrong-revision attempts while separating historical evidence from current readiness", async () => {
+      const user = await prisma.user.create({
+        data: {
+          name: "Attr Isolation User",
+          email: `attr-iso-${randomUUID()}@example.test`,
+          passwordHash: "scrypt:unit:iso",
+          verifiedAt: new Date(),
+        },
+      });
+      const orgAlpha = await prisma.organization.create({
+        data: { name: "Attribution Iso Alpha" },
+      });
+      const orgBeta = await prisma.organization.create({
+        data: { name: "Attribution Iso Beta" },
+      });
+
+      const campAlpha = await prisma.campaign.create({
+        data: {
+          organizationId: orgAlpha.id,
+          name: "Iso Alpha Owned",
+          goal: "Pipeline",
+          audience: "Creators",
+        },
+      });
+      const campBeta = await prisma.campaign.create({
+        data: {
+          organizationId: orgBeta.id,
+          name: "Iso Beta Foreign Secret Campaign",
+          goal: "Launch",
+          audience: "Ops",
+        },
+      });
+
+      const connAlpha = await prisma.socialConnection.create({
+        data: {
+          organizationId: orgAlpha.id,
+          provider: "YOUTUBE",
+          externalAccountId: `yt-iso-a-${randomUUID()}`,
+          accountLabel: "Iso Alpha YT",
+          scopes: ["upload"],
+          accessTokenCiphertext: "enc-iso-alpha",
+        },
+      });
+      const connBeta = await prisma.socialConnection.create({
+        data: {
+          organizationId: orgBeta.id,
+          provider: "YOUTUBE",
+          externalAccountId: `yt-iso-b-${randomUUID()}`,
+          accountLabel: "Iso Beta YT",
+          scopes: ["upload"],
+          accessTokenCiphertext: "enc-iso-beta",
+        },
+      });
+
+      // Control 1: owned campaign READY post with valid render + current PREPARED intent + valid CONFIRMED attempt
+      const cReadyOwned = await prisma.contentItem.create({
+        data: {
+          organizationId: orgAlpha.id,
+          campaignId: campAlpha.id,
+          title: "Iso Owned Ready Control",
+          platform: "YOUTUBE",
+          format: "SHORT",
+          status: "APPROVED",
+          revision: 1,
+          cta: "https://example.org/owned?utm_source=youtube&utm_medium=short&utm_campaign=iso&utm_content=owned",
+          createdBy: user.id,
+          createdAt: new Date("2026-12-10T10:00:00.000Z"),
+        },
+      });
+      await prisma.renderJob.create({
+        data: {
+          organizationId: orgAlpha.id,
+          contentId: cReadyOwned.id,
+          contentRevision: 1,
+          actorId: user.id,
+          requestKey: `render-owned-${randomUUID()}`,
+          requestHash: "hash-r-owned",
+          snapshot: {},
+          options: {},
+          status: "SUCCEEDED",
+          totalScenes: 1,
+          completedAt: new Date("2026-12-10T10:15:00.000Z"),
+        },
+      });
+      const intentOwned = await prisma.publicationIntent.create({
+        data: {
+          organizationId: orgAlpha.id,
+          contentId: cReadyOwned.id,
+          contentRevision: 1,
+          platform: "YOUTUBE",
+          status: "PREPARED",
+          snapshot: { cta: cReadyOwned.cta },
+          requestKey: `intent-owned-${randomUUID()}`,
+          requestHash: "hash-i-owned",
+          createdBy: user.id,
+          createdAt: new Date("2026-12-10T10:20:00.000Z"),
+        },
+      });
+      await prisma.publicationAttempt.create({
+        data: {
+          organizationId: orgAlpha.id,
+          intentId: intentOwned.id,
+          connectionId: connAlpha.id,
+          contentId: cReadyOwned.id,
+          contentRevision: 1,
+          requestKey: `attempt-owned-${randomUUID()}`,
+          requestHash: "hash-a-owned",
+          status: "CONFIRMED",
+          providerPostId: "yt-owned-1",
+          completedAt: new Date("2026-12-10T10:30:00.000Z"),
+        },
+      });
+
+      // Control 2: unassigned (campaignId: null) item at revision 2.
+      // Rev 1 has a legitimate historical CONFIRMED attempt whose snapshot was READY,
+      // while rev 2 downgraded the CTA to NO_DESTINATION_URL and only has an INVALIDATED v1 intent.
+      // Must preserve unassigned item + historical confirmedPublicationCount=1 while keeping current readiness=NO_DESTINATION_URL.
+      const cUnassignedRev2 = await prisma.contentItem.create({
+        data: {
+          organizationId: orgAlpha.id,
+          campaignId: null,
+          title: "Iso Unassigned Rev2 Historical",
+          platform: "YOUTUBE",
+          format: "SHORT",
+          status: "APPROVED",
+          revision: 2,
+          cta: "Read more in pinned note",
+          body: "Updated revision body without URL",
+          createdBy: user.id,
+          createdAt: new Date("2026-12-11T10:00:00.000Z"),
+        },
+      });
+      const intentHistV1 = await prisma.publicationIntent.create({
+        data: {
+          organizationId: orgAlpha.id,
+          contentId: cUnassignedRev2.id,
+          contentRevision: 1,
+          platform: "YOUTUBE",
+          status: "INVALIDATED",
+          snapshot: {
+            cta: "https://historical-v1.example/promo?utm_source=youtube&utm_medium=short&utm_campaign=v1&utm_content=hist",
+          },
+          requestKey: `intent-hist-v1-${randomUUID()}`,
+          requestHash: "hash-i-hist",
+          createdBy: user.id,
+          createdAt: new Date("2026-12-02T08:00:00.000Z"),
+        },
+      });
+      await prisma.publicationAttempt.create({
+        data: {
+          organizationId: orgAlpha.id,
+          intentId: intentHistV1.id,
+          connectionId: connAlpha.id,
+          contentId: cUnassignedRev2.id,
+          contentRevision: 1,
+          requestKey: `attempt-hist-v1-${randomUUID()}`,
+          requestHash: "hash-a-hist",
+          status: "CONFIRMED",
+          providerPostId: "yt-hist-v1",
+          completedAt: new Date("2026-12-02T09:00:00.000Z"),
+          policySnapshot: {
+            landingUrl:
+              "https://historical-policy.example/v1?utm_source=youtube&utm_medium=short&utm_campaign=v1&utm_content=p",
+          },
+        },
+      });
+
+      // Control 3: owned campaign item with NO URL at revision 2, targeted by 3 invalid/inconsistent attempts:
+      // (a) foreign orgBeta attempt on orgAlpha intent,
+      // (b) same-tenant wrong contentId attempt,
+      // (c) wrong contentRevision attempt.
+      const cBadLinks = await prisma.contentItem.create({
+        data: {
+          organizationId: orgAlpha.id,
+          campaignId: campAlpha.id,
+          title: "Iso Owned With Corrupted Attempt Links",
+          platform: "YOUTUBE",
+          format: "SHORT",
+          status: "DRAFT",
+          revision: 2,
+          cta: "No tracking link present",
+          createdBy: user.id,
+          createdAt: new Date("2026-12-12T10:00:00.000Z"),
+        },
+      });
+      const intentForeignAttempt = await prisma.publicationIntent.create({
+        data: {
+          organizationId: orgAlpha.id,
+          contentId: cBadLinks.id,
+          contentRevision: 2,
+          platform: "YOUTUBE",
+          status: "PREPARED",
+          snapshot: {},
+          requestKey: `intent-fa-${randomUUID()}`,
+          requestHash: "hash-i-fa",
+          createdBy: user.id,
+          createdAt: new Date("2026-12-12T11:00:00.000Z"),
+        },
+      });
+      await prisma.publicationAttempt.create({
+        data: {
+          organizationId: orgBeta.id,
+          intentId: intentForeignAttempt.id,
+          connectionId: connBeta.id,
+          contentId: cBadLinks.id,
+          contentRevision: 2,
+          requestKey: `attempt-foreign-${randomUUID()}`,
+          requestHash: "hash-a-foreign",
+          status: "CONFIRMED",
+          providerPostId: "yt-foreign-99",
+          completedAt: new Date("2026-12-13T11:11:11.000Z"),
+          policySnapshot: {
+            url: "https://foreign-attempt.example/secret?utm_source=yt&utm_medium=social&utm_campaign=leak&utm_content=fa",
+          },
+        },
+      });
+
+      const intentWrongItem = await prisma.publicationIntent.create({
+        data: {
+          organizationId: orgAlpha.id,
+          contentId: cBadLinks.id,
+          contentRevision: 2,
+          platform: "YOUTUBE",
+          status: "PREPARED",
+          snapshot: {},
+          requestKey: `intent-wi-${randomUUID()}`,
+          requestHash: "hash-i-wi",
+          createdBy: user.id,
+          createdAt: new Date("2026-12-12T11:05:00.000Z"),
+        },
+      });
+      await prisma.publicationAttempt.create({
+        data: {
+          organizationId: orgAlpha.id,
+          intentId: intentWrongItem.id,
+          connectionId: connAlpha.id,
+          contentId: cReadyOwned.id,
+          contentRevision: 2,
+          requestKey: `attempt-wrong-item-${randomUUID()}`,
+          requestHash: "hash-a-wi",
+          status: "CONFIRMED",
+          providerPostId: "yt-wrong-item-1",
+          completedAt: new Date("2026-12-14T12:12:12.000Z"),
+          policySnapshot: {
+            url: "https://wrong-item-policy.example/x?utm_source=yt&utm_medium=social&utm_campaign=wi&utm_content=1",
+          },
+        },
+      });
+
+      const intentWrongRev = await prisma.publicationIntent.create({
+        data: {
+          organizationId: orgAlpha.id,
+          contentId: cBadLinks.id,
+          contentRevision: 2,
+          platform: "YOUTUBE",
+          status: "PREPARED",
+          snapshot: {},
+          requestKey: `intent-wr-${randomUUID()}`,
+          requestHash: "hash-i-wr",
+          createdBy: user.id,
+          createdAt: new Date("2026-12-12T11:10:00.000Z"),
+        },
+      });
+      await prisma.publicationAttempt.create({
+        data: {
+          organizationId: orgAlpha.id,
+          intentId: intentWrongRev.id,
+          connectionId: connAlpha.id,
+          contentId: cBadLinks.id,
+          contentRevision: 1,
+          requestKey: `attempt-wrong-rev-${randomUUID()}`,
+          requestHash: "hash-a-wr",
+          status: "CONFIRMED",
+          providerPostId: "yt-wrong-rev-1",
+          completedAt: new Date("2026-12-15T13:13:13.000Z"),
+          policySnapshot: {
+            url: "https://wrong-rev-policy.example/y?utm_source=yt&utm_medium=social&utm_campaign=wr&utm_content=1",
+          },
+        },
+      });
+
+      // Mismatched campaign item: belongs to orgAlpha, links campBeta (owned by orgBeta), has renders/intents/attempts
+      const cMismatchedCamp = await prisma.contentItem.create({
+        data: {
+          organizationId: orgAlpha.id,
+          campaignId: campBeta.id,
+          title: "Iso Mismatched Foreign Campaign Post",
+          platform: "YOUTUBE",
+          format: "SHORT",
+          status: "APPROVED",
+          revision: 1,
+          cta: "https://mismatched-camp.example/leak?utm_source=yt&utm_medium=short&utm_campaign=beta&utm_content=bad",
+          createdBy: user.id,
+          createdAt: new Date("2026-12-16T10:00:00.000Z"),
+        },
+      });
+      await prisma.renderJob.create({
+        data: {
+          organizationId: orgAlpha.id,
+          contentId: cMismatchedCamp.id,
+          contentRevision: 1,
+          actorId: user.id,
+          requestKey: `render-mm-${randomUUID()}`,
+          requestHash: "hash-r-mm",
+          snapshot: {},
+          options: {},
+          status: "SUCCEEDED",
+          totalScenes: 1,
+          completedAt: new Date("2026-12-16T10:15:00.000Z"),
+        },
+      });
+      const intentMismatch = await prisma.publicationIntent.create({
+        data: {
+          organizationId: orgAlpha.id,
+          contentId: cMismatchedCamp.id,
+          contentRevision: 1,
+          platform: "YOUTUBE",
+          status: "PREPARED",
+          snapshot: { cta: cMismatchedCamp.cta },
+          requestKey: `intent-mm-${randomUUID()}`,
+          requestHash: "hash-i-mm",
+          createdBy: user.id,
+          createdAt: new Date("2026-12-16T10:20:00.000Z"),
+        },
+      });
+      await prisma.publicationAttempt.create({
+        data: {
+          organizationId: orgAlpha.id,
+          intentId: intentMismatch.id,
+          connectionId: connAlpha.id,
+          contentId: cMismatchedCamp.id,
+          contentRevision: 1,
+          requestKey: `attempt-mm-${randomUUID()}`,
+          requestHash: "hash-a-mm",
+          status: "CONFIRMED",
+          providerPostId: "yt-mm-1",
+          completedAt: new Date("2026-12-16T10:30:00.000Z"),
+        },
+      });
+
+      // Unfiltered overview must include cReadyOwned, cUnassignedRev2, cBadLinks (3), exclude cMismatchedCamp,
+      // count only 1 succeeded render, 4 prepared intents (1 owned + 3 on cBadLinks; excludes invalidated hist + mismatched),
+      // and count only 2 confirmed publications (owned + historical v1 on unassigned; excludes foreign/wrong-item/wrong-rev/mismatched).
+      const unfilteredOverview = await service.getOverview(orgAlpha.id, {});
+      assert.equal(unfilteredOverview.internalSummary.contentCreated, 3);
+      assert.equal(unfilteredOverview.internalSummary.approvedContent, 2);
+      assert.equal(unfilteredOverview.internalSummary.succeededRenders, 1);
+      assert.equal(unfilteredOverview.internalSummary.preparedIntents, 4);
+      assert.equal(unfilteredOverview.internalSummary.confirmedPublications, 2);
+      assert.equal(unfilteredOverview.readinessSummary.total, 3);
+      assert.equal(unfilteredOverview.readinessSummary.ready, 1);
+      assert.equal(unfilteredOverview.readinessSummary.noDestinationUrl, 2);
+      assert.equal(unfilteredOverview.coverage.totalMatchingItems, 3);
+      const overviewJson = JSON.stringify(unfilteredOverview);
+      for (const forbidden of [
+        campBeta.id,
+        "Iso Beta Foreign Secret Campaign",
+        "mismatched-camp.example",
+        "foreign-attempt.example",
+        "wrong-item-policy.example",
+        "wrong-rev-policy.example",
+        "historical-v1.example",
+        "historical-policy.example",
+      ]) {
+        assert.ok(!overviewJson.includes(forbidden), `Leaked ${forbidden}`);
+      }
+
+      // Unfiltered items paginated page-by-page (take=1 preserves keyset OR logic & excludes mismatched item while keeping unassigned)
+      const p1 = await service.getItems(orgAlpha.id, { take: 1 });
+      assert.equal(p1.totalCount, 3);
+      assert.equal(p1.items.length, 1);
+      assert.equal(p1.items[0].id, cBadLinks.id);
+      assert.equal(p1.items[0].confirmedPublicationCount, 0);
+      assert.equal(p1.items[0].latestConfirmedAt, null);
+      assert.equal(p1.items[0].readinessStatus, "NO_DESTINATION_URL");
+      assert.deepEqual(p1.items[0].sanitizedOrigins, []);
+      assert.ok(p1.nextCursor);
+
+      const p2 = await service.getItems(orgAlpha.id, {
+        take: 1,
+        cursor: p1.nextCursor!,
+      });
+      assert.equal(p2.totalCount, 3);
+      assert.equal(p2.items.length, 1);
+      assert.equal(p2.items[0].id, cUnassignedRev2.id);
+      assert.equal(p2.items[0].campaignId, null);
+      assert.equal(p2.items[0].campaignName, null);
+      assert.equal(p2.items[0].confirmedPublicationCount, 1);
+      assert.equal(p2.items[0].latestConfirmedAt, "2026-12-02T09:00:00.000Z");
+      assert.equal(p2.items[0].readinessStatus, "NO_DESTINATION_URL");
+      assert.deepEqual(p2.items[0].sanitizedOrigins, []);
+      assert.ok(p2.nextCursor);
+
+      const p3 = await service.getItems(orgAlpha.id, {
+        take: 1,
+        cursor: p2.nextCursor!,
+      });
+      assert.equal(p3.totalCount, 3);
+      assert.equal(p3.items.length, 1);
+      assert.equal(p3.items[0].id, cReadyOwned.id);
+      assert.equal(p3.items[0].campaignName, "Iso Alpha Owned");
+      assert.equal(p3.items[0].confirmedPublicationCount, 1);
+      assert.equal(p3.items[0].readinessStatus, "READY");
+      assert.equal(p3.nextCursor, null);
+
+      // Mismatched-campaign item rejected as cursor & UTM preview contentId
+      const mismatchedCursorRes = await service.getItems(orgAlpha.id, {
+        cursor: cMismatchedCamp.id,
+      });
+      assert.equal(mismatchedCursorRes.items.length, 0);
+      assert.equal(mismatchedCursorRes.nextCursor, null);
+
+      await assert.rejects(() =>
+        service.previewUtmUrl(orgAlpha.id, {
+          destinationUrl: "https://example.org/preview",
+          utmSource: "youtube",
+          utmMedium: "short",
+          utmCampaign: "iso",
+          utmContent: "bad",
+          contentId: cMismatchedCamp.id,
+        }),
+      );
+
+      // Unassigned contentItem works in UTM preview
+      const unassignedPreview = await service.previewUtmUrl(orgAlpha.id, {
+        destinationUrl: "https://example.org/preview",
+        utmSource: "youtube",
+        utmMedium: "short",
+        utmCampaign: "unassigned",
+        utmContent: "ok",
+        contentId: cUnassignedRev2.id,
+      });
+      assert.equal(unassignedPreview.contentId, cUnassignedRev2.id);
+
+      // Campaign-filtered queries exclude unassigned + mismatched items cleanly
+      const filteredOverview = await service.getOverview(orgAlpha.id, {
+        campaignId: campAlpha.id,
+      });
+      assert.equal(filteredOverview.internalSummary.contentCreated, 2);
+      assert.equal(filteredOverview.internalSummary.confirmedPublications, 1);
+      assert.equal(filteredOverview.readinessSummary.ready, 1);
+      assert.equal(filteredOverview.readinessSummary.noDestinationUrl, 1);
+
+      const filteredNoUrl = await service.getItems(orgAlpha.id, {
+        campaignId: campAlpha.id,
+        readiness: "NO_DESTINATION_URL",
+      });
+      assert.equal(filteredNoUrl.totalCount, 1);
+      assert.equal(filteredNoUrl.items[0].id, cBadLinks.id);
+    });
   });
 });
