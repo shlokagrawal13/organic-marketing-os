@@ -520,6 +520,7 @@ export type GrowthObservationView = {
 export type GrowthObservationsSummary = {
   totalCount: number;
   manualCount: number;
+  sourceLinkedUnverifiedCount?: number;
   verifiedInternalCount: number;
   insufficientOrPartialCount: number;
   missingPrimaryVariants: Array<{ id: string; key: string; label: string }>;
@@ -577,6 +578,7 @@ export function createInitialObservationDraft(
     Math.max(now.getTime(), expStartMs + 60_000),
     expEndMs,
   );
+  const defaultEndMs = Math.min(expEndMs, nowClampedMs);
   return {
     variantId: experiment.variants[0]?.id ?? "",
     metricKey: experiment.primaryMetric,
@@ -586,11 +588,11 @@ export function createInitialObservationDraft(
     value: "",
     sampleSize: "",
     windowStartLocal: isoToUtcInputValue(experiment.windowStart),
-    windowEndLocal: isoToUtcInputValue(experiment.windowEnd),
+    windowEndLocal: isoToUtcInputValue(new Date(defaultEndMs).toISOString()),
     observedAtLocal: isoToUtcInputValue(new Date(nowClampedMs).toISOString()),
     sourceLabel: "",
     sourceRef: "",
-    isPartial: false,
+    isPartial: defaultEndMs + 60_000 < expEndMs,
     notes: "",
   };
 }
@@ -618,6 +620,9 @@ export function formatObservationProvenanceLabel(
 ): string {
   if (provenance === "VERIFIED_INTERNAL" && verified) {
     return "Verified internal";
+  }
+  if (provenance === "VERIFIED_INTERNAL") {
+    return "Source-linked (counts unverified)";
   }
   if (provenance === "EXTERNAL_SYNC") {
     return "External sync (unavailable)";
@@ -667,6 +672,9 @@ export function validateObservationDraft(
   }
   if (Date.parse(winEnd) <= Date.parse(winStart)) {
     return "Observation window end must be strictly after window start.";
+  }
+  if (Date.parse(winEnd) > Date.parse(observedAt) + 5 * 60_000) {
+    return "Observation window end cannot exceed the observation timestamp.";
   }
   const isPrimaryRatio =
     draft.metricKey === experiment.primaryMetric &&
@@ -757,6 +765,8 @@ export function formatComparisonConclusionLabel(
       return "No observations yet";
     case "MISSING_VARIANT_DATA":
       return "Incomplete variant coverage";
+    case "DUPLICATE_OR_OVERLAPPING_EVIDENCE":
+      return "Duplicate / overlapping evidence";
     case "ZERO_SAMPLE":
       return "Zero sample size";
     case "UNVERIFIED_PROVENANCE":

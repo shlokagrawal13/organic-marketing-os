@@ -673,8 +673,9 @@ export class GrowthService {
             completedAt: true,
             intent: {
               select: {
+                organizationId: true,
                 platform: true,
-                content: { select: { title: true } },
+                content: { select: { organizationId: true, title: true } },
               },
             },
           },
@@ -690,7 +691,7 @@ export class GrowthService {
           select: {
             id: true,
             completedAt: true,
-            content: { select: { title: true } },
+            content: { select: { organizationId: true, title: true } },
           },
         }),
         this.db.contentItem.findMany({
@@ -703,16 +704,24 @@ export class GrowthService {
 
     return this.assertSafeOutput(
       {
-        confirmedPublications: confirmedPublications.map((p) => ({
-          ref: `publication_attempt:${p.id}`,
-          label: `${p.intent.content.title} (${p.intent.platform})`,
-          completedAt: p.completedAt?.toISOString() ?? null,
-        })),
-        succeededRenders: succeededRenders.map((r) => ({
-          ref: `render_job:${r.id}`,
-          label: `Render: ${r.content.title}`,
-          completedAt: r.completedAt?.toISOString() ?? null,
-        })),
+        confirmedPublications: confirmedPublications
+          .filter(
+            (p) =>
+              p.intent.organizationId === organizationId &&
+              p.intent.content.organizationId === organizationId,
+          )
+          .map((p) => ({
+            ref: `publication_attempt:${p.id}`,
+            label: `${p.intent.content.title} (${p.intent.platform})`,
+            completedAt: p.completedAt?.toISOString() ?? null,
+          })),
+        succeededRenders: succeededRenders
+          .filter((r) => r.content.organizationId === organizationId)
+          .map((r) => ({
+            ref: `render_job:${r.id}`,
+            label: `Render: ${r.content.title}`,
+            completedAt: r.completedAt?.toISOString() ?? null,
+          })),
         contentItems: contentItems.map((c) => ({
           ref: `content:${c.id}`,
           label: `${c.title} (${c.platform}, ${c.status})`,
@@ -790,6 +799,8 @@ export class GrowthService {
           isPartial: true,
           windowStart: true,
           windowEnd: true,
+          observedAt: true,
+          sourceRef: true,
         },
       }),
     ]);
@@ -810,15 +821,18 @@ export class GrowthService {
       .map((v) => ({ id: v.id, key: v.key, label: v.label }));
 
     let manualCount = 0;
-    let verifiedInternalCount = 0;
+    let sourceLinkedUnverifiedCount = 0;
+    const verifiedInternalCount = 0;
     let insufficientOrPartialCount = 0;
     for (const row of allSummaryRows) {
-      if (row.provenance === "VERIFIED_INTERNAL" && row.verified) {
-        verifiedInternalCount += 1;
+      // Persisted operator-entered counts stay measurement-unverified (including historical rows).
+      const effectiveRow = { ...row, verified: false };
+      if (row.provenance === "VERIFIED_INTERNAL" && Boolean(row.sourceRef)) {
+        sourceLinkedUnverifiedCount += 1;
       } else {
         manualCount += 1;
       }
-      const q = evaluateObservationDataQuality(row, experiment);
+      const q = evaluateObservationDataQuality(effectiveRow, experiment);
       if (q.qualityStatus === "INSUFFICIENT_OR_PARTIAL") {
         insufficientOrPartialCount += 1;
       }
@@ -826,38 +840,45 @@ export class GrowthService {
 
     return this.assertSafeOutput(
       {
-        items: pageRows.map((row) => ({
-          id: row.id,
-          organizationId: row.organizationId,
-          experimentId: row.experimentId,
-          variantId: row.variantId,
-          variantKey: row.variant.key,
-          variantLabel: row.variant.label,
-          variantIsControl: row.variant.isControl,
-          metricKey: row.metricKey,
-          provenance: row.provenance,
-          verified: row.verified,
-          numerator: row.numerator,
-          denominator: row.denominator,
-          value: row.value,
-          sampleSize: row.sampleSize,
-          windowStart: row.windowStart.toISOString(),
-          windowEnd: row.windowEnd.toISOString(),
-          observedAt: row.observedAt.toISOString(),
-          sourceLabel: row.sourceLabel,
-          sourceRef: row.sourceRef,
-          idempotencyKey: row.idempotencyKey,
-          isPartial: row.isPartial,
-          notes: row.notes,
-          recordedBy: row.recordedBy,
-          createdAt: row.createdAt.toISOString(),
-          quality: evaluateObservationDataQuality(row, experiment),
-        })),
+        items: pageRows.map((row) => {
+          const sourceIdentityVerified =
+            row.provenance === "VERIFIED_INTERNAL" && Boolean(row.sourceRef);
+          const effectiveRow = { ...row, verified: false };
+          return {
+            id: row.id,
+            organizationId: row.organizationId,
+            experimentId: row.experimentId,
+            variantId: row.variantId,
+            variantKey: row.variant.key,
+            variantLabel: row.variant.label,
+            variantIsControl: row.variant.isControl,
+            metricKey: row.metricKey,
+            provenance: row.provenance,
+            verified: false,
+            sourceIdentityVerified,
+            numerator: row.numerator,
+            denominator: row.denominator,
+            value: row.value,
+            sampleSize: row.sampleSize,
+            windowStart: row.windowStart.toISOString(),
+            windowEnd: row.windowEnd.toISOString(),
+            observedAt: row.observedAt.toISOString(),
+            sourceLabel: row.sourceLabel,
+            sourceRef: row.sourceRef,
+            idempotencyKey: row.idempotencyKey,
+            isPartial: row.isPartial,
+            notes: row.notes,
+            recordedBy: row.recordedBy,
+            createdAt: row.createdAt.toISOString(),
+            quality: evaluateObservationDataQuality(effectiveRow, experiment),
+          };
+        }),
         hasMore,
         nextCursor,
         summary: {
           totalCount: allSummaryRows.length,
           manualCount,
+          sourceLinkedUnverifiedCount,
           verifiedInternalCount,
           insufficientOrPartialCount,
           missingPrimaryVariants: missingVariants,
@@ -923,15 +944,18 @@ export class GrowthService {
         );
       }
 
-      let verified = false;
+      let sourceIdentityVerified = false;
       if (input.provenance === "VERIFIED_INTERNAL" && input.internalRef) {
         await this.assertVerifiedInternalSource(
           tx,
           req.organizationId,
           input.internalRef,
         );
-        verified = true;
+        sourceIdentityVerified = true;
       }
+      // Internal record validation establishes source identity only; caller-entered counts
+      // remain measurement-unverified until derived independently per variant and window.
+      const verified = false;
 
       if (input.idempotencyKey) {
         const dupKey = await tx.growthObservation.findFirst({
@@ -949,24 +973,37 @@ export class GrowthService {
         }
       }
 
-      const structuralDuplicate = await tx.growthObservation.findFirst({
+      if (input.sourceRef) {
+        const crossArmSource = await tx.growthObservation.findFirst({
+          where: {
+            organizationId: req.organizationId,
+            experimentId,
+            sourceRef: input.sourceRef,
+            variantId: { not: input.variantId },
+          },
+          select: { id: true, variantId: true },
+        });
+        if (crossArmSource) {
+          throw new ConflictException(
+            "Cross-arm evidence conflict: this internal sourceRef is already linked to a competing variant in this experiment.",
+          );
+        }
+      }
+
+      const overlappingOrDuplicate = await tx.growthObservation.findFirst({
         where: {
           organizationId: req.organizationId,
           experimentId,
           variantId: input.variantId,
           metricKey: input.metricKey,
-          provenance: input.provenance,
-          sourceLabel: input.sourceLabel,
-          windowStart: new Date(input.windowStart),
-          windowEnd: new Date(input.windowEnd),
-          value: input.value,
-          sampleSize: input.sampleSize,
+          windowStart: { lt: new Date(input.windowEnd) },
+          windowEnd: { gt: new Date(input.windowStart) },
         },
         select: { id: true },
       });
-      if (structuralDuplicate) {
+      if (overlappingOrDuplicate) {
         throw new ConflictException(
-          "Duplicate observation already exists for this variant, metric, window, value, and source.",
+          "An observation with an overlapping measurement window already exists for this variant and metric.",
         );
       }
 
@@ -1010,14 +1047,15 @@ export class GrowthService {
             variantKey: row.variant.key,
             metricKey: row.metricKey,
             provenance: row.provenance,
-            verified: row.verified,
+            verified: false,
+            sourceIdentityVerified,
             sampleSize: row.sampleSize,
             isPartial: row.isPartial,
           },
         },
       });
 
-      return { row, experiment };
+      return { row, experiment, sourceIdentityVerified };
     });
 
     return this.assertSafeOutput(
@@ -1031,7 +1069,8 @@ export class GrowthService {
         variantIsControl: created.row.variant.isControl,
         metricKey: created.row.metricKey,
         provenance: created.row.provenance,
-        verified: created.row.verified,
+        verified: false,
+        sourceIdentityVerified: created.sourceIdentityVerified,
         numerator: created.row.numerator,
         denominator: created.row.denominator,
         value: created.row.value,
@@ -1047,7 +1086,7 @@ export class GrowthService {
         recordedBy: created.row.recordedBy,
         createdAt: created.row.createdAt.toISOString(),
         quality: evaluateObservationDataQuality(
-          created.row,
+          { ...created.row, verified: false },
           created.experiment,
         ),
       },
@@ -1112,9 +1151,18 @@ export class GrowthService {
         sampleSize: true,
         windowStart: true,
         windowEnd: true,
+        observedAt: true,
+        sourceRef: true,
         isPartial: true,
       },
     });
+
+    // All persisted user-entered observations (including historical rows) remain
+    // measurement-unverified until an independent metrics pipeline derives counts.
+    const normalizedObservations = observations.map((obs) => ({
+      ...obs,
+      verified: false,
+    }));
 
     const comparison = computeGrowthComparison(
       {
@@ -1129,7 +1177,7 @@ export class GrowthService {
         minimumLiftAbsolute: experiment.minimumLiftAbsolute,
         variants: experiment.variants,
       },
-      observations,
+      normalizedObservations,
       targetMetric,
     );
 
@@ -1203,7 +1251,7 @@ export class GrowthService {
           id: obs.id,
           metricKey: obs.metricKey,
           provenance: obs.provenance,
-          verified: obs.verified,
+          verified: false,
           value: obs.value,
           sampleSize: obs.sampleSize,
           sourceLabel: obs.sourceLabel,

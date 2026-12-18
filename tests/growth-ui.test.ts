@@ -128,7 +128,7 @@ describe("GROWTH-01B UI Helpers - Presets, Permissions, and Validation", () => {
       platform: "YouTube",
       campaignId: null,
       windowStart: "2026-12-01T00:00:00.000Z",
-      windowEnd: "2026-12-30T00:00:00.000Z",
+      windowEnd: "2026-12-15T00:00:00.000Z",
       minimumSamplePerVariant: 100,
       confidenceLevel: 0.95,
       minimumLiftAbsolute: 0.02,
@@ -162,8 +162,9 @@ describe("GROWTH-01B UI Helpers - Presets, Permissions, and Validation", () => {
 
     const obsDraft = createInitialObservationDraft(
       exp,
-      new Date("2026-12-10T12:00:00.000Z"),
+      new Date("2026-12-16T12:00:00.000Z"),
     );
+    obsDraft.windowEndLocal = "2026-12-15T00:00";
     obsDraft.sourceLabel = "Operator CSV";
     obsDraft.numerator = "60";
     obsDraft.denominator = "120";
@@ -181,6 +182,10 @@ describe("GROWTH-01B UI Helpers - Presets, Permissions, and Validation", () => {
     assert.equal(
       formatObservationProvenanceLabel("MANUAL", false),
       "Manual (unverified)",
+    );
+    assert.equal(
+      formatObservationProvenanceLabel("VERIFIED_INTERNAL", false),
+      "Source-linked (counts unverified)",
     );
     assert.equal(
       formatObservationProvenanceLabel("VERIFIED_INTERNAL", true),
@@ -206,6 +211,10 @@ describe("GROWTH-01B UI Helpers - Presets, Permissions, and Validation", () => {
     assert.equal(
       formatComparisonConclusionLabel("ZERO_BASELINE"),
       "Zero baseline",
+    );
+    assert.equal(
+      formatComparisonConclusionLabel("DUPLICATE_OR_OVERLAPPING_EVIDENCE"),
+      "Duplicate / overlapping evidence",
     );
     assert.equal(formatComparisonMetricValue(null, "RATIO"), "Unavailable");
     assert.equal(formatComparisonMetricValue(0.325, "RATIO"), "32.50%");

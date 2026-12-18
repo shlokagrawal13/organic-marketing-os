@@ -343,7 +343,16 @@ test("GROWTH-01F: verifies keyboard accessibility, light/dark contrast, forced-c
   const contentItem = await db.contentItem.create({
     data: {
       organizationId: org.id,
-      title: "Verified Growth Fixture Video",
+      title: "Verified Growth Fixture Video A",
+      platform: "YouTube",
+      format: "Short",
+      createdBy: user.id,
+    },
+  });
+  const contentItemB = await db.contentItem.create({
+    data: {
+      organizationId: org.id,
+      title: "Verified Growth Fixture Video B",
       platform: "YouTube",
       format: "Short",
       createdBy: user.id,
@@ -385,7 +394,7 @@ test("GROWTH-01F: verifies keyboard accessibility, light/dark contrast, forced-c
           isControl: false,
           summary: "Minimal focal subject",
           configuration: { thumbnailConcept: "focal-face" },
-          contentId: contentItem.id,
+          contentId: contentItemB.id,
         },
       ],
     },
@@ -413,8 +422,8 @@ test("GROWTH-01F: verifies keyboard accessibility, light/dark contrast, forced-c
       denominator: 200,
       windowStart: "2026-12-01T00:00:00.000Z",
       windowEnd: "2026-12-15T00:00:00.000Z",
-      observedAt: "2026-12-14T00:00:00.000Z",
-      sourceLabel: "Verified Baseline",
+      observedAt: "2026-12-15T00:00:00.000Z",
+      sourceLabel: "Source-linked Baseline",
       sourceRef: `content:${contentItem.id}`,
     },
   );
@@ -429,16 +438,16 @@ test("GROWTH-01F: verifies keyboard accessibility, light/dark contrast, forced-c
       denominator: 200,
       windowStart: "2026-12-01T00:00:00.000Z",
       windowEnd: "2026-12-15T00:00:00.000Z",
-      observedAt: "2026-12-14T00:00:00.000Z",
-      sourceLabel: "Verified Challenger",
-      sourceRef: `content:${contentItem.id}`,
+      observedAt: "2026-12-15T00:00:00.000Z",
+      sourceLabel: "Source-linked Challenger",
+      sourceRef: `content:${contentItemB.id}`,
     },
   );
 
   await page.setViewportSize({ width: 1280, height: 800 });
   await openGrowth();
 
-  // Keyboard activation of Comparison dashboard tab
+  // Keyboard activation of Comparison dashboard tab — source-linked entered counts stay descriptive only
   const compTab = page.getByRole("tab", {
     name: "Comparison dashboard",
     exact: true,
@@ -447,12 +456,31 @@ test("GROWTH-01F: verifies keyboard accessibility, light/dark contrast, forced-c
   await page.keyboard.press("Enter");
   await expect(
     page.getByRole("heading", {
-      name: /Supported winner: Thumbnail B \(Challenger\)/,
+      name: "No statistical winner declared",
+      exact: true,
     }),
   ).toBeVisible();
   await expect(
-    page.getByText("Statistically supported winner", { exact: true }),
+    page.getByText("Manual / unverified provenance only", { exact: true }),
   ).toBeVisible();
+  await expect(
+    page.getByText("Descriptive only (blocked / unverified)", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("SOURCE_LINKED_UNVERIFIED").first(),
+  ).toBeVisible();
+
+  await page.getByRole("tab", { name: /Results & evidence/ }).click();
+  await expect(
+    page.getByText("Verified metrics: 0", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Source-linked (unverified counts): 2", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Source-linked (counts unverified)").first(),
+  ).toBeVisible();
+  await compTab.click();
 
   // Contrast audit in Light theme
   const growthContrastSelectors = [
@@ -535,7 +563,8 @@ test("GROWTH-01F: verifies keyboard accessibility, light/dark contrast, forced-c
     .click();
   await expect(
     page.getByRole("heading", {
-      name: /Supported winner: Thumbnail B \(Challenger\)/,
+      name: "No statistical winner declared",
+      exact: true,
     }),
   ).toBeVisible();
   await page.emulateMedia({ forcedColors: "none" });

@@ -689,7 +689,61 @@ describe("GROWTH-01A Experiment Foundation - Unit & PGlite DB Contracts", () => 
     test("GROWTH-01C records observations with provenance, verified internal links, duplicate blocking, and quality flags", async () => {
       const ownerReq = reqFor(ownerA, orgA, "OWNER");
       const analystReq = reqFor(analystA, orgA, "ANALYST");
-      const now = new Date("2026-12-14T12:00:00.000Z");
+      const now = new Date("2026-12-16T00:00:00.000Z");
+
+      // Future windowEnd and windowEnd > observedAt are rejected before persistence
+      assert.throws(
+        () =>
+          parseGrowthObservationInput(
+            {
+              variantId: randomUUID(),
+              metricKey: "hookHoldRate",
+              provenance: "MANUAL",
+              numerator: 40,
+              denominator: 100,
+              windowStart: validWindowStart,
+              windowEnd: validWindowEnd,
+              observedAt: "2026-12-02T00:00:00.000Z",
+              sourceLabel: "Incomplete Dec 2 snapshot claiming Dec 15 end",
+            },
+            {
+              primaryMetric: "hookHoldRate",
+              metricKind: "RATIO",
+              secondaryMetrics: [],
+              windowStart: validWindowStart,
+              windowEnd: validWindowEnd,
+              minimumSamplePerVariant: 100,
+            },
+            now,
+          ),
+        /exceed the observation timestamp/,
+      );
+      assert.throws(
+        () =>
+          parseGrowthObservationInput(
+            {
+              variantId: randomUUID(),
+              metricKey: "hookHoldRate",
+              provenance: "MANUAL",
+              numerator: 40,
+              denominator: 100,
+              windowStart: "2026-12-01T00:00:00.000Z",
+              windowEnd: "2026-12-15T00:00:00.000Z",
+              observedAt: "2026-12-02T00:00:00.000Z",
+              sourceLabel: "Future windowEnd relative to Dec 2",
+            },
+            {
+              primaryMetric: "hookHoldRate",
+              metricKind: "RATIO",
+              secondaryMetrics: [],
+              windowStart: "2026-12-01T00:00:00.000Z",
+              windowEnd: "2026-12-15T00:00:00.000Z",
+              minimumSamplePerVariant: 100,
+            },
+            new Date("2026-12-02T12:00:00.000Z"),
+          ),
+        /cannot be in the future/,
+      );
 
       // Unit parser checks
       assert.throws(
@@ -820,7 +874,7 @@ describe("GROWTH-01A Experiment Foundation - Unit & PGlite DB Contracts", () => 
         { name: "ConflictException" },
       );
 
-      // Structural duplicate without idempotencyKey fails with 409
+      // Changing mutable sourceLabel still fails duplicate/overlap check with 409
       await assert.rejects(
         () =>
           service.recordObservation(analystReq, exp.id, {
@@ -832,10 +886,62 @@ describe("GROWTH-01A Experiment Foundation - Unit & PGlite DB Contracts", () => 
             windowStart: validWindowStart,
             windowEnd: validWindowEnd,
             observedAt: now.toISOString(),
-            sourceLabel: "Operator sheet v1",
+            sourceLabel: "Different label bypass attempt",
           }),
         { name: "ConflictException" },
       );
+
+      // Concurrent overlapping requests without idempotencyKey: 1 wins (created), 1 conflicts (409)
+      const [concObsA, concObsB] = await Promise.allSettled([
+        service.recordObservation(analystReq, exp.id, {
+          variantId: vControl.id,
+          metricKey: "completionRate",
+          provenance: "MANUAL",
+          numerator: 15,
+          denominator: 40,
+          windowStart: "2026-12-01T00:00:00.000Z",
+          windowEnd: "2026-12-08T00:00:00.000Z",
+          observedAt: "2026-12-08T00:00:00.000Z",
+          sourceLabel: "Concurrent Race Label One",
+        }),
+        service.recordObservation(analystReq, exp.id, {
+          variantId: vControl.id,
+          metricKey: "completionRate",
+          provenance: "MANUAL",
+          numerator: 15,
+          denominator: 40,
+          windowStart: "2026-12-01T00:00:00.000Z",
+          windowEnd: "2026-12-08T00:00:00.000Z",
+          observedAt: "2026-12-08T00:00:00.000Z",
+          sourceLabel: "Concurrent Race Label Two",
+        }),
+      ]);
+      assert.equal(
+        [concObsA, concObsB].filter((r) => r.status === "fulfilled").length,
+        1,
+      );
+      const rejectedConcurrent = [concObsA, concObsB].find(
+        (r) => r.status === "rejected",
+      ) as PromiseRejectedResult | undefined;
+      assert.equal(rejectedConcurrent?.reason?.name, "ConflictException");
+
+      // Distinct adjacent non-overlapping interval on same variant + metric succeeds cleanly
+      const adjacentNextWeek = await service.recordObservation(
+        analystReq,
+        exp.id,
+        {
+          variantId: vControl.id,
+          metricKey: "completionRate",
+          provenance: "MANUAL",
+          numerator: 20,
+          denominator: 50,
+          windowStart: "2026-12-08T00:00:00.000Z",
+          windowEnd: "2026-12-15T00:00:00.000Z",
+          observedAt: now.toISOString(),
+          sourceLabel: "Week 2 non-overlapping window",
+        },
+      );
+      assert.equal(adjacentNextWeek.value, 0.4);
 
       // VERIFIED_INTERNAL rejects cross-tenant contentId (404) and unconfirmed PublicationAttempt (400)
       await assert.rejects(
@@ -945,16 +1051,64 @@ describe("GROWTH-01A Experiment Foundation - Unit & PGlite DB Contracts", () => 
         sourceLabel: "Confirmed YouTube publication snapshot",
         sourceRef: `publication_attempt:${confirmedAttempt.id}`,
       });
-      assert.equal(verifiedObs.verified, true);
+      // Source identity verified, but operator-entered counts stay measurement-unverified
+      assert.equal(verifiedObs.verified, false);
+      assert.equal(verifiedObs.sourceIdentityVerified, true);
       assert.equal(verifiedObs.provenance, "VERIFIED_INTERNAL");
-      assert.equal(verifiedObs.quality.qualityStatus, "VERIFIED_SUFFICIENT");
+      assert.equal(verifiedObs.quality.unverifiedManual, true);
+      assert.equal(verifiedObs.quality.qualityStatus, "MANUAL_ONLY");
+
+      // Cross-arm reuse of the exact same sourceRef fails closed with 409 Conflict
+      await assert.rejects(
+        () =>
+          service.recordObservation(analystReq, exp.id, {
+            variantId: vControl.id,
+            metricKey: "completionRate",
+            provenance: "VERIFIED_INTERNAL",
+            numerator: 50,
+            denominator: 120,
+            windowStart: validWindowStart,
+            windowEnd: validWindowEnd,
+            observedAt: now.toISOString(),
+            sourceLabel: "Cross-arm reuse attempt",
+            sourceRef: `publication_attempt:${confirmedAttempt.id}`,
+          }),
+        { name: "ConflictException" },
+      );
+
+      // Even historical DB rows with verified: true stay labeled unverified across list & comparison
+      await prisma.growthObservation.update({
+        where: { id: verifiedObs.id },
+        data: { verified: true },
+      });
 
       const list = await service.listObservations(orgA, exp.id, {});
-      assert.equal(list.items.length, 2);
-      assert.equal(list.summary.manualCount, 1);
-      assert.equal(list.summary.verifiedInternalCount, 1);
-      assert.equal(list.summary.insufficientOrPartialCount, 1);
+      assert.equal(list.items.length, 4);
+      assert.equal(list.summary.manualCount, 3);
+      assert.equal(list.summary.sourceLinkedUnverifiedCount, 1);
+      assert.equal(list.summary.verifiedInternalCount, 0);
+      assert.equal(list.summary.insufficientOrPartialCount, 3);
       assert.equal(list.summary.missingPrimaryVariants.length, 0);
+      assert.equal(
+        list.items.every((item) => item.verified === false),
+        true,
+      );
+
+      const compAfterHistorical = await service.getComparison(orgA, exp.id, {});
+      assert.equal(
+        compAfterHistorical.comparison.conclusionStatus,
+        "UNVERIFIED_PROVENANCE",
+      );
+      assert.equal(compAfterHistorical.comparison.winnerVariantId, null);
+      assert.equal(
+        compAfterHistorical.comparison.variants.every(
+          (v) =>
+            v.statisticallySignificantVsControl === false &&
+            v.zScore === null &&
+            v.pValue === null,
+        ),
+        true,
+      );
 
       const qZero = evaluateObservationDataQuality(
         {
@@ -1010,63 +1164,209 @@ describe("GROWTH-01A Experiment Foundation - Unit & PGlite DB Contracts", () => 
         isPartial: false,
       };
 
+      const comparisonNow = new Date("2026-12-16T00:00:00.000Z");
+
       // 1. Zero baseline -> ZERO_BASELINE, percentDelta: null, winnerVariantId: null
-      const zeroBaseline = computeGrowthComparison(baseExp, [
-        {
-          variantId: "v-ctrl",
-          metricKey: "hookHoldRate",
-          provenance: "VERIFIED_INTERNAL",
-          verified: true,
-          numerator: 0,
-          denominator: 150,
-          value: 0,
-          sampleSize: 150,
-          ...fullWindow,
-        },
-        {
-          variantId: "v-chall",
-          metricKey: "hookHoldRate",
-          provenance: "VERIFIED_INTERNAL",
-          verified: true,
-          numerator: 30,
-          denominator: 150,
-          value: 0.2,
-          sampleSize: 150,
-          ...fullWindow,
-        },
-      ]);
+      const zeroBaseline = computeGrowthComparison(
+        baseExp,
+        [
+          {
+            variantId: "v-ctrl",
+            metricKey: "hookHoldRate",
+            provenance: "VERIFIED_INTERNAL",
+            verified: true,
+            numerator: 0,
+            denominator: 150,
+            value: 0,
+            sampleSize: 150,
+            ...fullWindow,
+          },
+          {
+            variantId: "v-chall",
+            metricKey: "hookHoldRate",
+            provenance: "VERIFIED_INTERNAL",
+            verified: true,
+            numerator: 30,
+            denominator: 150,
+            value: 0.2,
+            sampleSize: 150,
+            ...fullWindow,
+          },
+        ],
+        undefined,
+        comparisonNow,
+      );
       assert.equal(zeroBaseline.conclusionStatus, "ZERO_BASELINE");
       assert.equal(zeroBaseline.winnerVariantId, null);
       assert.equal(zeroBaseline.variants[1].percentDelta, null);
       assert.equal(zeroBaseline.variants[1].baselineState, "ZERO_BASELINE");
 
-      // 2. Manual provenance mixed in -> UNVERIFIED_PROVENANCE, no statistical winner
-      const manualOnly = computeGrowthComparison(baseExp, [
-        {
-          variantId: "v-ctrl",
-          metricKey: "hookHoldRate",
-          provenance: "MANUAL",
-          verified: false,
-          numerator: 30,
-          denominator: 200,
-          value: 0.15,
-          sampleSize: 200,
-          ...fullWindow,
-        },
-        {
-          variantId: "v-chall",
-          metricKey: "hookHoldRate",
-          provenance: "VERIFIED_INTERNAL",
-          verified: true,
-          numerator: 120,
-          denominator: 200,
-          value: 0.6,
-          sampleSize: 200,
-          ...fullWindow,
-        },
-      ]);
+      // 2. Manual 40/100 vs 75/100 -> UNVERIFIED_PROVENANCE, no significance flags or inferential fields
+      const manualOnly = computeGrowthComparison(
+        baseExp,
+        [
+          {
+            variantId: "v-ctrl",
+            metricKey: "hookHoldRate",
+            provenance: "MANUAL",
+            verified: false,
+            numerator: 40,
+            denominator: 100,
+            value: 0.4,
+            sampleSize: 100,
+            ...fullWindow,
+          },
+          {
+            variantId: "v-chall",
+            metricKey: "hookHoldRate",
+            provenance: "MANUAL",
+            verified: false,
+            numerator: 75,
+            denominator: 100,
+            value: 0.75,
+            sampleSize: 100,
+            ...fullWindow,
+          },
+        ],
+        undefined,
+        comparisonNow,
+      );
       assert.equal(manualOnly.conclusionStatus, "UNVERIFIED_PROVENANCE");
       assert.equal(manualOnly.winnerVariantId, null);
+      assert.equal(
+        manualOnly.variants.every(
+          (v) =>
+            v.statisticallySignificantVsControl === false &&
+            v.zScore === null &&
+            v.pValue === null &&
+            v.ciLow === null &&
+            v.ciHigh === null,
+        ),
+        true,
+      );
+
+      // 2b. Observation dated Dec 2 claiming Dec 1-15 window -> PARTIAL_OR_INCOMPLETE, coverage=PARTIAL, no winner/significance
+      const truncatedDec2 = computeGrowthComparison(
+        baseExp,
+        [
+          {
+            variantId: "v-ctrl",
+            metricKey: "hookHoldRate",
+            provenance: "VERIFIED_INTERNAL",
+            verified: true,
+            numerator: 40,
+            denominator: 100,
+            value: 0.4,
+            sampleSize: 100,
+            observedAt: "2026-12-02T00:00:00.000Z",
+            ...fullWindow,
+          },
+          {
+            variantId: "v-chall",
+            metricKey: "hookHoldRate",
+            provenance: "VERIFIED_INTERNAL",
+            verified: true,
+            numerator: 75,
+            denominator: 100,
+            value: 0.75,
+            sampleSize: 100,
+            observedAt: "2026-12-02T00:00:00.000Z",
+            ...fullWindow,
+          },
+        ],
+        undefined,
+        comparisonNow,
+      );
+      assert.equal(truncatedDec2.conclusionStatus, "PARTIAL_OR_INCOMPLETE");
+      assert.equal(truncatedDec2.winnerVariantId, null);
+      assert.equal(truncatedDec2.variants[0].coverageStatus, "PARTIAL");
+      assert.equal(
+        truncatedDec2.variants[1].statisticallySignificantVsControl,
+        false,
+      );
+
+      // 2c. Future experiment windowEnd relative to now -> never COMPLETE, blocks winner
+      const futureWindowBlocked = computeGrowthComparison(
+        baseExp,
+        [
+          {
+            variantId: "v-ctrl",
+            metricKey: "hookHoldRate",
+            provenance: "VERIFIED_INTERNAL",
+            verified: true,
+            numerator: 40,
+            denominator: 100,
+            value: 0.4,
+            sampleSize: 100,
+            observedAt: "2026-12-10T00:00:00.000Z",
+            windowStart: "2026-12-01T00:00:00.000Z",
+            windowEnd: "2026-12-10T00:00:00.000Z",
+            isPartial: false,
+          },
+          {
+            variantId: "v-chall",
+            metricKey: "hookHoldRate",
+            provenance: "VERIFIED_INTERNAL",
+            verified: true,
+            numerator: 75,
+            denominator: 100,
+            value: 0.75,
+            sampleSize: 100,
+            observedAt: "2026-12-10T00:00:00.000Z",
+            windowStart: "2026-12-01T00:00:00.000Z",
+            windowEnd: "2026-12-10T00:00:00.000Z",
+            isPartial: false,
+          },
+        ],
+        undefined,
+        new Date("2026-12-10T12:00:00.000Z"),
+      );
+      assert.equal(
+        futureWindowBlocked.conclusionStatus,
+        "PARTIAL_OR_INCOMPLETE",
+      );
+      assert.equal(futureWindowBlocked.winnerVariantId, null);
+      assert.equal(futureWindowBlocked.variants[1].coverageStatus, "PARTIAL");
+
+      // 2d. Repeated/overlapping 5/20 vs 15/20 x5 cannot inflate sample to STATISTICALLY_SUPPORTED
+      const repeatedOverlapping = computeGrowthComparison(
+        baseExp,
+        [
+          ...Array.from({ length: 5 }, () => ({
+            variantId: "v-ctrl",
+            metricKey: "hookHoldRate",
+            provenance: "VERIFIED_INTERNAL" as const,
+            verified: true,
+            numerator: 5,
+            denominator: 20,
+            value: 0.25,
+            sampleSize: 20,
+            ...fullWindow,
+          })),
+          ...Array.from({ length: 5 }, () => ({
+            variantId: "v-chall",
+            metricKey: "hookHoldRate",
+            provenance: "VERIFIED_INTERNAL" as const,
+            verified: true,
+            numerator: 15,
+            denominator: 20,
+            value: 0.75,
+            sampleSize: 20,
+            ...fullWindow,
+          })),
+        ],
+        undefined,
+        comparisonNow,
+      );
+      assert.equal(
+        repeatedOverlapping.conclusionStatus,
+        "DUPLICATE_OR_OVERLAPPING_EVIDENCE",
+      );
+      assert.equal(repeatedOverlapping.winnerVariantId, null);
+      assert.equal(
+        repeatedOverlapping.variants[1].statisticallySignificantVsControl,
+        false,
+      );
 
       // 3. Partial reporting window -> PARTIAL_OR_INCOMPLETE, no winner
       const partialRes = computeGrowthComparison(baseExp, [
@@ -1189,33 +1489,60 @@ describe("GROWTH-01A Experiment Foundation - Unit & PGlite DB Contracts", () => 
       );
       assert.equal(countRes.winnerVariantId, null);
 
-      // 7. Complete verified sufficient significant RATIO lift -> STATISTICALLY_SUPPORTED
-      const supported = computeGrowthComparison(baseExp, [
-        {
-          variantId: "v-ctrl",
-          metricKey: "hookHoldRate",
-          provenance: "VERIFIED_INTERNAL",
-          verified: true,
-          numerator: 60,
-          denominator: 200,
-          value: 0.3,
-          sampleSize: 200,
-          ...fullWindow,
-        },
-        {
-          variantId: "v-chall",
-          metricKey: "hookHoldRate",
-          provenance: "VERIFIED_INTERNAL",
-          verified: true,
-          numerator: 110,
-          denominator: 200,
-          value: 0.55,
-          sampleSize: 200,
-          ...fullWindow,
-        },
-      ]);
+      // 7. Complete verified sufficient significant RATIO lift (including contiguous non-overlapping segments) -> STATISTICALLY_SUPPORTED
+      const supported = computeGrowthComparison(
+        baseExp,
+        [
+          {
+            variantId: "v-ctrl",
+            metricKey: "hookHoldRate",
+            provenance: "VERIFIED_INTERNAL",
+            verified: true,
+            numerator: 30,
+            denominator: 100,
+            value: 0.3,
+            sampleSize: 100,
+            windowStart: "2026-12-01T00:00:00.000Z",
+            windowEnd: "2026-12-08T00:00:00.000Z",
+            observedAt: "2026-12-08T00:00:00.000Z",
+            isPartial: false,
+          },
+          {
+            variantId: "v-ctrl",
+            metricKey: "hookHoldRate",
+            provenance: "VERIFIED_INTERNAL",
+            verified: true,
+            numerator: 30,
+            denominator: 100,
+            value: 0.3,
+            sampleSize: 100,
+            windowStart: "2026-12-08T00:00:00.000Z",
+            windowEnd: "2026-12-15T00:00:00.000Z",
+            observedAt: "2026-12-15T00:00:00.000Z",
+            isPartial: false,
+          },
+          {
+            variantId: "v-chall",
+            metricKey: "hookHoldRate",
+            provenance: "VERIFIED_INTERNAL",
+            verified: true,
+            numerator: 110,
+            denominator: 200,
+            value: 0.55,
+            sampleSize: 200,
+            observedAt: "2026-12-15T00:00:00.000Z",
+            ...fullWindow,
+          },
+        ],
+        undefined,
+        comparisonNow,
+      );
       assert.equal(supported.conclusionStatus, "STATISTICALLY_SUPPORTED");
       assert.equal(supported.winnerVariantId, "v-chall");
+      assert.equal(
+        supported.variants[1].statisticallySignificantVsControl,
+        true,
+      );
       assert.ok(
         supported.variants[1].pValue !== null &&
           supported.variants[1].pValue < 0.01,
@@ -1230,7 +1557,7 @@ describe("GROWTH-01A Experiment Foundation - Unit & PGlite DB Contracts", () => 
       const ownerReq = reqFor(ownerA, orgA, "OWNER");
       const creatorReq = reqFor(creatorA, orgA, "CREATOR");
       const analystReq = reqFor(analystA, orgA, "ANALYST");
-      const now = new Date("2026-12-14T12:00:00.000Z");
+      const now = new Date("2026-12-15T12:00:00.000Z");
 
       // Unit parser checks
       assert.throws(

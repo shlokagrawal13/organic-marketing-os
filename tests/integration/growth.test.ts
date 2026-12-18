@@ -274,7 +274,16 @@ test("GROWTH-01A: growth HTTP API enforces tenant isolation, roles, lifecycle tr
   const alphaContent = await db.contentItem.create({
     data: {
       organizationId: orgAlpha.id,
-      title: "Verified Internal Content Item",
+      title: "Verified Internal Content Item A",
+      platform: "Instagram",
+      format: "Reel",
+      createdBy: owner.id,
+    },
+  });
+  const alphaContentB = await db.contentItem.create({
+    data: {
+      organizationId: orgAlpha.id,
+      title: "Verified Internal Content Item B",
       platform: "Instagram",
       format: "Reel",
       createdBy: owner.id,
@@ -291,7 +300,7 @@ test("GROWTH-01A: growth HTTP API enforces tenant isolation, roles, lifecycle tr
     ),
   );
 
-  // Reject EXTERNAL_SYNC attempt
+  // Reject EXTERNAL_SYNC attempt & incomplete Dec 2 snapshot claiming Dec 15 window end
   const externalRejected = await analyst.call(
     `${expPath}/observations`,
     "POST",
@@ -303,13 +312,31 @@ test("GROWTH-01A: growth HTTP API enforces tenant isolation, roles, lifecycle tr
       denominator: 100,
       windowStart: "2026-12-01T00:00:00.000Z",
       windowEnd: "2026-12-15T00:00:00.000Z",
-      observedAt: "2026-12-14T00:00:00.000Z",
+      observedAt: "2026-12-15T00:00:00.000Z",
       sourceLabel: "External stub",
     },
   );
   assert.equal(externalRejected.status, 400);
 
-  // Record verified internal observation for control
+  const prematureEndRejected = await analyst.call(
+    `${expPath}/observations`,
+    "POST",
+    {
+      variantId: controlVariantId,
+      metricKey: "hookHoldRate",
+      provenance: "VERIFIED_INTERNAL",
+      numerator: 40,
+      denominator: 100,
+      windowStart: "2026-12-01T00:00:00.000Z",
+      windowEnd: "2026-12-15T00:00:00.000Z",
+      observedAt: "2026-12-02T00:00:00.000Z",
+      sourceLabel: "Incomplete Dec 2 claim",
+      sourceRef: `content:${alphaContent.id}`,
+    },
+  );
+  assert.equal(prematureEndRejected.status, 400);
+
+  // Record source-linked observation for control (source identity validated, entered counts unverified)
   const obs1 = await analyst.call(`${expPath}/observations`, "POST", {
     variantId: controlVariantId,
     metricKey: "hookHoldRate",
@@ -318,14 +345,53 @@ test("GROWTH-01A: growth HTTP API enforces tenant isolation, roles, lifecycle tr
     denominator: 100,
     windowStart: "2026-12-01T00:00:00.000Z",
     windowEnd: "2026-12-15T00:00:00.000Z",
-    observedAt: "2026-12-14T00:00:00.000Z",
+    observedAt: "2026-12-15T00:00:00.000Z",
     sourceLabel: "Internal content baseline",
     sourceRef: `content:${alphaContent.id}`,
     idempotencyKey: "http-obs-1",
   });
   assert.equal(obs1.status, 201);
-  assert.equal(obs1.body.verified, true);
+  assert.equal(obs1.body.verified, false);
+  assert.equal(obs1.body.sourceIdentityVerified, true);
   assert.equal(obs1.body.value, 0.4);
+
+  // Mutable sourceLabel change or overlapping duplicate fails with 409 Conflict
+  assert.equal(
+    (
+      await analyst.call(`${expPath}/observations`, "POST", {
+        variantId: controlVariantId,
+        metricKey: "hookHoldRate",
+        provenance: "VERIFIED_INTERNAL",
+        numerator: 40,
+        denominator: 100,
+        windowStart: "2026-12-01T00:00:00.000Z",
+        windowEnd: "2026-12-15T00:00:00.000Z",
+        observedAt: "2026-12-15T00:00:00.000Z",
+        sourceLabel: "Mutated duplicate label",
+        sourceRef: `content:${alphaContent.id}`,
+      })
+    ).status,
+    409,
+  );
+
+  // Cross-arm reuse of the exact same content record fails with 409 Conflict
+  assert.equal(
+    (
+      await analyst.call(`${expPath}/observations`, "POST", {
+        variantId: challengerVariantId,
+        metricKey: "hookHoldRate",
+        provenance: "VERIFIED_INTERNAL",
+        numerator: 75,
+        denominator: 100,
+        windowStart: "2026-12-01T00:00:00.000Z",
+        windowEnd: "2026-12-15T00:00:00.000Z",
+        observedAt: "2026-12-15T00:00:00.000Z",
+        sourceLabel: "Cross-arm reuse blocked",
+        sourceRef: `content:${alphaContent.id}`,
+      })
+    ).status,
+    409,
+  );
 
   // Duplicate idempotencyKey blocked (409) and CLIENT blocked (403)
   assert.equal(
@@ -338,7 +404,7 @@ test("GROWTH-01A: growth HTTP API enforces tenant isolation, roles, lifecycle tr
         denominator: 100,
         windowStart: "2026-12-01T00:00:00.000Z",
         windowEnd: "2026-12-15T00:00:00.000Z",
-        observedAt: "2026-12-14T00:00:00.000Z",
+        observedAt: "2026-12-15T00:00:00.000Z",
         sourceLabel: "Retry check",
         idempotencyKey: "http-obs-1",
       })
@@ -350,11 +416,12 @@ test("GROWTH-01A: growth HTTP API enforces tenant isolation, roles, lifecycle tr
 
   const obsList = await owner.call(`${expPath}/observations`);
   assert.equal(obsList.status, 200);
-  assert.equal(obsList.body.summary.verifiedInternalCount, 1);
+  assert.equal(obsList.body.summary.verifiedInternalCount, 0);
+  assert.equal(obsList.body.summary.sourceLinkedUnverifiedCount, 1);
   assert.equal(obsList.body.summary.missingPrimaryVariants.length, 1);
   assert.deepEqual(findForbiddenGrowthFields(obsList.body), []);
 
-  // GROWTH-01D: comparison endpoint refuses winner with missing variant, then awards verified significant winner
+  // GROWTH-01D: comparison stays descriptive without declaring winners or significance flags for entered counts
   const partialComp = await analyst.call(`${expPath}/comparison`);
   assert.equal(partialComp.status, 200);
   assert.equal(
@@ -371,21 +438,37 @@ test("GROWTH-01A: growth HTTP API enforces tenant isolation, roles, lifecycle tr
     denominator: 100,
     windowStart: "2026-12-01T00:00:00.000Z",
     windowEnd: "2026-12-15T00:00:00.000Z",
-    observedAt: "2026-12-14T00:00:00.000Z",
-    sourceLabel: "Verified challenger complete window",
-    sourceRef: `content:${alphaContent.id}`,
+    observedAt: "2026-12-15T00:00:00.000Z",
+    sourceLabel: "Challenger entered against distinct variant record",
+    sourceRef: `content:${alphaContentB.id}`,
   });
   assert.equal(challengerObs.status, 201);
+  assert.equal(challengerObs.body.verified, false);
 
-  const supportedComp = await owner.call(`${expPath}/comparison`);
-  assert.equal(supportedComp.status, 200);
+  // Also simulate historical verified:true DB rows to confirm comparison & lists still keep them descriptive/unverified
+  await db.growthObservation.updateMany({
+    where: {
+      organizationId: orgAlpha.id,
+      experimentId: expPath.split("/").pop()!,
+    },
+    data: { verified: true },
+  });
+
+  const descriptiveComp = await owner.call(`${expPath}/comparison`);
+  assert.equal(descriptiveComp.status, 200);
   assert.equal(
-    supportedComp.body.comparison.conclusionStatus,
-    "STATISTICALLY_SUPPORTED",
+    descriptiveComp.body.comparison.conclusionStatus,
+    "UNVERIFIED_PROVENANCE",
   );
+  assert.equal(descriptiveComp.body.comparison.winnerVariantId, null);
   assert.equal(
-    supportedComp.body.comparison.winnerVariantId,
-    challengerVariantId,
+    descriptiveComp.body.comparison.variants.every(
+      (v: any) =>
+        v.statisticallySignificantVsControl === false &&
+        v.zScore === null &&
+        v.pValue === null,
+    ),
+    true,
   );
   assert.equal((await client.call(`${expPath}/comparison`)).status, 403);
   assert.equal((await outsider.call(`${expPath}/comparison`)).status, 404);
@@ -393,7 +476,7 @@ test("GROWTH-01A: growth HTTP API enforces tenant isolation, roles, lifecycle tr
     (await owner.call(`${expPath}/comparison?metricKey=unknownMetric`)).status,
     400,
   );
-  assert.deepEqual(findForbiddenGrowthFields(supportedComp.body), []);
+  assert.deepEqual(findForbiddenGrowthFields(descriptiveComp.body), []);
 
   // GROWTH-01E: governed recommendations, explicit Brand confirmation & BrandBrain isolation
   const brandBefore = await db.brandBrain.create({
@@ -564,7 +647,7 @@ test("GROWTH-01A: growth HTTP API enforces tenant isolation, roles, lifecycle tr
     denominator: 150,
     windowStart: "2026-12-01T00:00:00.000Z",
     windowEnd: "2026-12-15T00:00:00.000Z",
-    observedAt: "2026-12-14T00:00:00.000Z",
+    observedAt: "2026-12-15T00:00:00.000Z",
     sourceLabel: "Zero control window",
     sourceRef: `content:${alphaContent.id}`,
   });
@@ -576,17 +659,28 @@ test("GROWTH-01A: growth HTTP API enforces tenant isolation, roles, lifecycle tr
     denominator: 150,
     windowStart: "2026-12-01T00:00:00.000Z",
     windowEnd: "2026-12-15T00:00:00.000Z",
-    observedAt: "2026-12-14T00:00:00.000Z",
+    observedAt: "2026-12-15T00:00:00.000Z",
     sourceLabel: "Positive challenger window",
-    sourceRef: `content:${alphaContent.id}`,
+    sourceRef: `content:${alphaContentB.id}`,
   });
   const zeroComp = await analyst.call(
     `${alphaPath}/${zeroExp.body.id}/comparison`,
   );
   assert.equal(zeroComp.status, 200);
-  assert.equal(zeroComp.body.comparison.conclusionStatus, "ZERO_BASELINE");
+  assert.equal(
+    zeroComp.body.comparison.conclusionStatus,
+    "UNVERIFIED_PROVENANCE",
+  );
   assert.equal(zeroComp.body.comparison.winnerVariantId, null);
+  assert.equal(
+    zeroComp.body.comparison.variants[1].baselineState,
+    "ZERO_BASELINE",
+  );
   assert.equal(zeroComp.body.comparison.variants[1].percentDelta, null);
+  assert.equal(
+    zeroComp.body.comparison.variants[1].statisticallySignificantVsControl,
+    false,
+  );
 
   // Concurrent HTTP revision edits -> 1 succeeds (200), 1 conflicts (409)
   const raceA = owner.call(

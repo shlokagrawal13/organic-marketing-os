@@ -159,7 +159,8 @@ export default function GrowthComparisonPanel({
           >
             <div className={styles.cardHeader}>
               <h3>
-                {comparison.winnerVariantLabel
+                {comparison.conclusionStatus === "STATISTICALLY_SUPPORTED" &&
+                comparison.winnerVariantLabel
                   ? `Supported winner: ${comparison.winnerVariantLabel}`
                   : "No statistical winner declared"}
               </h3>
@@ -328,9 +329,15 @@ export default function GrowthComparisonPanel({
                         <td>
                           {variant.isControl
                             ? "Control"
-                            : variant.pValue !== null
-                              ? `z=${variant.zScore}, p=${variant.pValue}`
-                              : "Blocked / incomplete"}
+                            : variant.pValue !== null &&
+                                comparison.conclusionStatus !==
+                                  "UNVERIFIED_PROVENANCE" &&
+                                comparison.conclusionStatus !==
+                                  "PARTIAL_OR_INCOMPLETE" &&
+                                comparison.conclusionStatus !==
+                                  "DUPLICATE_OR_OVERLAPPING_EVIDENCE"
+                              ? `z=${variant.zScore}, p=${variant.pValue}${variant.statisticallySignificantVsControl ? " (significant)" : ""}`
+                              : "Descriptive only (blocked / unverified)"}
                         </td>
                       </tr>
                     ))}

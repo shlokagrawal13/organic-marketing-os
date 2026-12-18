@@ -710,6 +710,16 @@ export function parseGrowthObservationInput(
   if (observedAtMs > now.getTime() + OBSERVATION_FUTURE_SKEW_MS) {
     throw new Error("Observation timestamp cannot be in the future.");
   }
+  if (obsEndMs > now.getTime() + OBSERVATION_FUTURE_SKEW_MS) {
+    throw new Error(
+      "Observation measurement window end cannot be in the future.",
+    );
+  }
+  if (obsEndMs > observedAtMs + OBSERVATION_FUTURE_SKEW_MS) {
+    throw new Error(
+      "Observation measurement window end cannot exceed the observation timestamp (incomplete window cannot be recorded as complete).",
+    );
+  }
 
   let internalRef: ParsedInternalSourceRef | null = null;
   let normalizedSourceRef = data.sourceRef;
@@ -821,25 +831,42 @@ export function evaluateObservationDataQuality(
     isPartial: boolean;
     windowStart: Date | string;
     windowEnd: Date | string;
+    observedAt?: Date | string;
   },
   experiment: {
     minimumSamplePerVariant: number;
     windowStart: Date | string;
     windowEnd: Date | string;
   },
+  now = new Date(),
 ): ObservationQualityFlags {
   const zeroSample = observation.sampleSize <= 0;
   const insufficientSample =
     observation.sampleSize < experiment.minimumSamplePerVariant;
   const partialReport = observation.isPartial;
 
-  const obsSpan =
-    new Date(observation.windowEnd).getTime() -
-    new Date(observation.windowStart).getTime();
-  const expSpan =
-    new Date(experiment.windowEnd).getTime() -
-    new Date(experiment.windowStart).getTime();
-  const partialWindow = obsSpan + 60_000 < expSpan;
+  const obsStartMs = new Date(observation.windowStart).getTime();
+  const obsEndMs = new Date(observation.windowEnd).getTime();
+  const obsAtMs = observation.observedAt
+    ? new Date(observation.observedAt).getTime()
+    : obsEndMs;
+  const nowMs = now.getTime();
+  const expStartMs = new Date(experiment.windowStart).getTime();
+  const expEndMs = new Date(experiment.windowEnd).getTime();
+
+  const effectiveEndMs = Math.min(
+    obsEndMs,
+    Number.isFinite(obsAtMs) ? obsAtMs : obsEndMs,
+    nowMs,
+  );
+  const effectiveObsSpan = Math.max(0, effectiveEndMs - obsStartMs);
+  const expSpan = expEndMs - expStartMs;
+  const futureOrTruncatedEnd =
+    (Number.isFinite(obsAtMs) && obsEndMs > obsAtMs + 60_000) ||
+    obsEndMs > nowMs + 60_000 ||
+    expEndMs > nowMs + 60_000;
+  const partialWindow =
+    futureOrTruncatedEnd || effectiveObsSpan + 60_000 < expSpan;
   const unverifiedManual =
     observation.provenance === "MANUAL" || !observation.verified;
 
@@ -851,9 +878,20 @@ export function evaluateObservationDataQuality(
     );
   }
   if (partialReport) notes.push("Marked as partial observation period.");
-  if (partialWindow)
+  if (futureOrTruncatedEnd) {
+    notes.push(
+      "Observation or experiment window end extends beyond observed/current time and is treated as incomplete.",
+    );
+  } else if (partialWindow) {
     notes.push("Covers only part of the full experiment window.");
-  if (unverifiedManual) notes.push("Manual unverified observation.");
+  }
+  if (observation.provenance === "VERIFIED_INTERNAL" && !observation.verified) {
+    notes.push(
+      "Internal workspace record verifies source identity only; operator-entered metric counts remain measurement-unverified.",
+    );
+  } else if (unverifiedManual) {
+    notes.push("Manual unverified observation.");
+  }
 
   const qualityStatus =
     zeroSample || insufficientSample || partialReport || partialWindow
@@ -882,6 +920,7 @@ export const growthComparisonQuerySchema = z
 export type GrowthComparisonConclusionStatus =
   | "NO_OBSERVATIONS"
   | "MISSING_VARIANT_DATA"
+  | "DUPLICATE_OR_OVERLAPPING_EVIDENCE"
   | "ZERO_SAMPLE"
   | "UNVERIFIED_PROVENANCE"
   | "PARTIAL_OR_INCOMPLETE"
@@ -899,9 +938,15 @@ export type GrowthComparisonVariantSummary = {
   isControl: boolean;
   observationCount: number;
   verifiedCount: number;
+  sourceLinkedUnverifiedCount: number;
   manualCount: number;
   partialCount: number;
-  provenanceMix: "NONE" | "VERIFIED_INTERNAL" | "MANUAL" | "MIXED";
+  provenanceMix:
+    | "NONE"
+    | "VERIFIED_INTERNAL"
+    | "SOURCE_LINKED_UNVERIFIED"
+    | "MANUAL"
+    | "MIXED";
   coverageStatus: "MISSING" | "PARTIAL" | "COMPLETE";
   coveredWindowRatio: number;
   sampleSize: number;
@@ -1046,9 +1091,12 @@ export function computeGrowthComparison(
     sampleSize: number;
     windowStart: Date | string;
     windowEnd: Date | string;
+    observedAt?: Date | string;
+    sourceRef?: string | null;
     isPartial: boolean;
   }>,
   requestedMetricKey?: string,
+  now = new Date(),
 ): GrowthComparisonReport {
   const allowedMetrics = [
     experiment.primaryMetric,
@@ -1074,6 +1122,8 @@ export function computeGrowthComparison(
 
   const expStartMs = new Date(experiment.windowStart).getTime();
   const expEndMs = new Date(experiment.windowEnd).getTime();
+  const nowMs = now.getTime();
+  const experimentHasFutureEnd = expEndMs > nowMs + 60_000;
   const zCrit = zCriticalForConfidence(experiment.confidenceLevel);
   const requiredSamplePerVariant = Math.max(
     MIN_STATISTICAL_SAMPLE_PER_VARIANT,
@@ -1083,6 +1133,22 @@ export function computeGrowthComparison(
   const orderedVariants = [...experiment.variants].sort(
     (a, b) => a.sortOrder - b.sortOrder || a.id.localeCompare(b.id),
   );
+
+  // Detect canonical evidence sourceRef reused across distinct variants (cross-arm attribution leakage).
+  const sourceRefVariants = new Map<string, Set<string>>();
+  for (const o of metricObs) {
+    const ref = typeof o.sourceRef === "string" ? o.sourceRef.trim() : "";
+    if (ref) {
+      if (!sourceRefVariants.has(ref)) sourceRefVariants.set(ref, new Set());
+      sourceRefVariants.get(ref)!.add(o.variantId);
+    }
+  }
+  const crossArmSourceRefs = Array.from(sourceRefVariants.entries())
+    .filter(([, variantIds]) => variantIds.size > 1)
+    .map(([ref]) => ref);
+  const crossArmConflict = crossArmSourceRefs.length > 0;
+
+  let anyArmOverlapOrDuplicate = false;
 
   const preSummaries: Array<
     Omit<
@@ -1104,6 +1170,7 @@ export function computeGrowthComparison(
         isControl: variant.isControl,
         observationCount: 0,
         verifiedCount: 0,
+        sourceLinkedUnverifiedCount: 0,
         manualCount: 0,
         partialCount: 0,
         provenanceMix: "NONE",
@@ -1120,24 +1187,71 @@ export function computeGrowthComparison(
     }
 
     let verifiedCount = 0;
+    let sourceLinkedUnverifiedCount = 0;
     let manualCount = 0;
     let partialCount = 0;
+    let variantOverlap = false;
     const nonPartialIntervals: Array<{ start: number; end: number }> = [];
+    const rawIntervals: Array<{ start: number; end: number }> = [];
+    const seenSourceRefs = new Set<string>();
 
     for (const o of vObs) {
       if (o.provenance === "VERIFIED_INTERNAL" && o.verified) {
         verifiedCount += 1;
+      } else if (o.provenance === "VERIFIED_INTERNAL") {
+        sourceLinkedUnverifiedCount += 1;
+        manualCount += 1;
       } else {
         manualCount += 1;
       }
-      if (o.isPartial) {
+
+      const startMs = new Date(o.windowStart).getTime();
+      const rawEndMs = new Date(o.windowEnd).getTime();
+      const obsAtMs = o.observedAt
+        ? new Date(o.observedAt).getTime()
+        : rawEndMs;
+      const effectiveEndMs = Math.min(
+        rawEndMs,
+        Number.isFinite(obsAtMs) ? obsAtMs : rawEndMs,
+        nowMs,
+      );
+      const truncatedEnd =
+        (Number.isFinite(obsAtMs) && rawEndMs > obsAtMs + 60_000) ||
+        rawEndMs > nowMs + 60_000;
+
+      rawIntervals.push({ start: startMs, end: rawEndMs });
+
+      const ref = typeof o.sourceRef === "string" ? o.sourceRef.trim() : "";
+      if (ref) {
+        if (seenSourceRefs.has(ref)) {
+          variantOverlap = true;
+        }
+        seenSourceRefs.add(ref);
+      }
+
+      if (o.isPartial || truncatedEnd) {
         partialCount += 1;
-      } else {
+      }
+      if (!o.isPartial && effectiveEndMs > startMs) {
         nonPartialIntervals.push({
-          start: new Date(o.windowStart).getTime(),
-          end: new Date(o.windowEnd).getTime(),
+          start: startMs,
+          end: effectiveEndMs,
         });
       }
+    }
+
+    const sortedIntervals = [...rawIntervals].sort(
+      (a, b) => a.start - b.start || a.end - b.end,
+    );
+    for (let i = 1; i < sortedIntervals.length; i += 1) {
+      // Allow touching contiguous windows (end === next.start), flag overlap or identical duplicates.
+      if (sortedIntervals[i].start + 1000 < sortedIntervals[i - 1].end) {
+        variantOverlap = true;
+        break;
+      }
+    }
+    if (variantOverlap) {
+      anyArmOverlapOrDuplicate = true;
     }
 
     const coveredWindowRatio = roundTo(
@@ -1145,13 +1259,24 @@ export function computeGrowthComparison(
       4,
     );
     const coverageStatus =
-      partialCount > 0 || coveredWindowRatio < 0.95 ? "PARTIAL" : "COMPLETE";
+      partialCount > 0 ||
+      coveredWindowRatio < 0.95 ||
+      experimentHasFutureEnd ||
+      variantOverlap
+        ? "PARTIAL"
+        : "COMPLETE";
     const provenanceMix =
       verifiedCount > 0 && manualCount === 0
         ? "VERIFIED_INTERNAL"
-        : manualCount > 0 && verifiedCount === 0
-          ? "MANUAL"
-          : "MIXED";
+        : verifiedCount === 0 &&
+            sourceLinkedUnverifiedCount > 0 &&
+            sourceLinkedUnverifiedCount === vObs.length
+          ? "SOURCE_LINKED_UNVERIFIED"
+          : sourceLinkedUnverifiedCount === 0 &&
+              manualCount > 0 &&
+              verifiedCount === 0
+            ? "MANUAL"
+            : "MIXED";
 
     let sampleSize = 0;
     let numeratorTotal: number | null = null;
@@ -1172,9 +1297,16 @@ export function computeGrowthComparison(
       sampleSize = Math.trunc(sumDen);
       if (sumDen > 0) {
         observedValue = roundTo(sumNum / sumDen, 6);
-        const ci = wilsonScoreInterval(sumNum, sumDen, zCrit);
-        ciLow = ci?.low ?? null;
-        ciHigh = ci?.high ?? null;
+        if (
+          manualCount === 0 &&
+          coverageStatus === "COMPLETE" &&
+          !variantOverlap &&
+          !crossArmConflict
+        ) {
+          const ci = wilsonScoreInterval(sumNum, sumDen, zCrit);
+          ciLow = ci?.low ?? null;
+          ciHigh = ci?.high ?? null;
+        }
       } else {
         observedValue = null;
       }
@@ -1210,6 +1342,7 @@ export function computeGrowthComparison(
       isControl: variant.isControl,
       observationCount: vObs.length,
       verifiedCount,
+      sourceLinkedUnverifiedCount,
       manualCount,
       partialCount,
       provenanceMix,
@@ -1221,7 +1354,8 @@ export function computeGrowthComparison(
       observedValue,
       ciLow,
       ciHigh,
-      meetsMinimumSample: sampleSize >= requiredSamplePerVariant,
+      meetsMinimumSample:
+        !variantOverlap && sampleSize >= requiredSamplePerVariant,
     };
   });
 
@@ -1231,7 +1365,45 @@ export function computeGrowthComparison(
   const alphaAdjusted =
     challengers.length > 0 ? alphaTotal / challengers.length : alphaTotal;
 
+  const missingVariantsPre = preSummaries.filter(
+    (v) => v.observationCount === 0,
+  );
+  const zeroSampleVariantsPre = preSummaries.filter(
+    (v) =>
+      v.observationCount > 0 &&
+      (v.sampleSize === 0 || v.observedValue === null),
+  );
+  const manualOrMixedVariantsPre = preSummaries.filter(
+    (v) => v.manualCount > 0,
+  );
+  const partialVariantsPre = preSummaries.filter(
+    (v) => v.observationCount > 0 && v.coverageStatus !== "COMPLETE",
+  );
+  const lowSampleVariantsPre = preSummaries.filter(
+    (v) => v.observationCount > 0 && !v.meetsMinimumSample,
+  );
+
+  // Never compute or surface inferential p-values, z-scores, or significance flags
+  // when evidence is unverified, incomplete, missing, zero-baseline, or overlapping.
+  const allowStatisticalInference =
+    metricObs.length > 0 &&
+    !anyArmOverlapOrDuplicate &&
+    !crossArmConflict &&
+    missingVariantsPre.length === 0 &&
+    zeroSampleVariantsPre.length === 0 &&
+    manualOrMixedVariantsPre.length === 0 &&
+    partialVariantsPre.length === 0 &&
+    !experimentHasFutureEnd &&
+    effectiveMetricKind === "RATIO" &&
+    lowSampleVariantsPre.length === 0 &&
+    Boolean(
+      control && control.observedValue !== null && control.observedValue > 0,
+    );
+
   const variants: GrowthComparisonVariantSummary[] = preSummaries.map((v) => {
+    const safeCiLow = allowStatisticalInference ? v.ciLow : null;
+    const safeCiHigh = allowStatisticalInference ? v.ciHigh : null;
+
     if (
       !control ||
       control.observedValue === null ||
@@ -1239,6 +1411,8 @@ export function computeGrowthComparison(
     ) {
       return {
         ...v,
+        ciLow: safeCiLow,
+        ciHigh: safeCiHigh,
         baselineState: "MISSING",
         absoluteDelta: null,
         percentDelta: null,
@@ -1251,6 +1425,8 @@ export function computeGrowthComparison(
     if (v.observedValue === null || v.sampleSize === 0) {
       return {
         ...v,
+        ciLow: safeCiLow,
+        ciHigh: safeCiHigh,
         baselineState: control.observedValue === 0 ? "ZERO_BASELINE" : "ACTIVE",
         absoluteDelta: null,
         percentDelta: null,
@@ -1274,6 +1450,7 @@ export function computeGrowthComparison(
         : null;
 
     if (
+      !allowStatisticalInference ||
       v.isControl ||
       effectiveMetricKind !== "RATIO" ||
       control.numeratorTotal === null ||
@@ -1285,6 +1462,8 @@ export function computeGrowthComparison(
     ) {
       return {
         ...v,
+        ciLow: safeCiLow,
+        ciHigh: safeCiHigh,
         baselineState,
         absoluteDelta,
         percentDelta,
@@ -1321,11 +1500,13 @@ export function computeGrowthComparison(
 
     return {
       ...v,
+      ciLow: normalApproxOk ? safeCiLow : null,
+      ciHigh: normalApproxOk ? safeCiHigh : null,
       baselineState,
       absoluteDelta,
       percentDelta,
-      zScore,
-      pValue,
+      zScore: normalApproxOk ? zScore : null,
+      pValue: normalApproxOk ? pValue : null,
       statisticallySignificantVsControl: significant,
     };
   });
@@ -1345,6 +1526,21 @@ export function computeGrowthComparison(
     (v) => v.observationCount > 0 && !v.meetsMinimumSample,
   );
 
+  if (crossArmConflict) {
+    limitations.push(
+      `Canonical evidence reference (${crossArmSourceRefs.join(", ")}) is shared across competing variants; cross-arm attribution must use distinct variant records.`,
+    );
+  }
+  if (anyArmOverlapOrDuplicate) {
+    limitations.push(
+      "Duplicate or overlapping observation intervals detected on one or more variants; pooled totals and inference are blocked until deduplicated.",
+    );
+  }
+  if (experimentHasFutureEnd) {
+    limitations.push(
+      "Experiment observation window end is in the future; window coverage cannot be treated as complete yet.",
+    );
+  }
   if (missingVariants.length > 0) {
     limitations.push(
       `Missing observations for: ${missingVariants.map((v) => v.label).join(", ")}.`,
@@ -1352,7 +1548,7 @@ export function computeGrowthComparison(
   }
   if (manualOrMixedVariants.length > 0) {
     limitations.push(
-      `Manual (unverified) observations are present on: ${manualOrMixedVariants.map((v) => v.label).join(", ")}. Manual observations cannot establish a statistical winner.`,
+      `Measurement-unverified observations (manual or operator-entered counts) are present on: ${manualOrMixedVariants.map((v) => v.label).join(", ")}. Comparisons stay descriptive only.`,
     );
   }
   if (partialVariants.length > 0) {
@@ -1380,6 +1576,12 @@ export function computeGrowthComparison(
     conclusionReason =
       "No observations have been recorded for this metric yet. Results cannot be compared until actual measurements are recorded.";
     methodology = "Awaiting recorded observations.";
+  } else if (anyArmOverlapOrDuplicate || crossArmConflict) {
+    conclusionStatus = "DUPLICATE_OR_OVERLAPPING_EVIDENCE";
+    conclusionReason =
+      "Overlapping time intervals or shared cross-arm evidence references prevent reliable aggregation. Remove overlapping duplicates and link distinct per-variant evidence before comparing.";
+    methodology =
+      "Evidence deduplication gate: overlapping windows and cross-arm shared source references block pooled inference and winner selection.";
   } else if (missingVariants.length > 0) {
     conclusionStatus = "MISSING_VARIANT_DATA";
     conclusionReason = `Cannot compare variants reliably because ${missingVariants.length} variant(s) have zero observations recorded for "${metricKey}".`;
@@ -1392,15 +1594,15 @@ export function computeGrowthComparison(
   } else if (manualOrMixedVariants.length > 0) {
     conclusionStatus = "UNVERIFIED_PROVENANCE";
     conclusionReason =
-      "Recorded data includes manual (unverified) observations. Statistical winners require verified internal provenance across all compared variants.";
+      "Recorded data relies on manual or operator-entered counts without independent variant measurement verification. Comparisons remain descriptive only until verified metrics attribution is available.";
     methodology =
-      "Provenance gate: manual observations are shown for inspection only and excluded from automated winner claims.";
-  } else if (partialVariants.length > 0) {
+      "Descriptive only: measurement-unverified observations are displayed for inspection and excluded from statistical significance testing and winner claims.";
+  } else if (partialVariants.length > 0 || experimentHasFutureEnd) {
     conclusionStatus = "PARTIAL_OR_INCOMPLETE";
     conclusionReason =
-      "One or more variants have partial reports or cover less than 95% of the configured observation window. Complete full-window verified data before concluding.";
+      "One or more variants have partial reports, observation timestamps before window end, or an unfinished future experiment window (< 95% complete). Complete full-window verified data before concluding.";
     methodology =
-      "Window completeness gate: partial reporting periods block early winner declarations.";
+      "Window completeness gate: partial or ongoing periods block statistical inference and early winner declarations.";
   } else if (ctrlSummary && ctrlSummary.observedValue === 0) {
     conclusionStatus = "ZERO_BASELINE";
     conclusionReason =

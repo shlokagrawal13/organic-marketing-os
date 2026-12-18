@@ -208,7 +208,7 @@ export default function GrowthObservationsPanel({
       setSubmitNotice(
         `Recorded ${
           draft.provenance === "VERIFIED_INTERNAL"
-            ? "verified internal"
+            ? "source-linked (counts unverified)"
             : "manual (unverified)"
         } observation.`,
       );
@@ -249,10 +249,10 @@ export default function GrowthObservationsPanel({
     <div className={styles.growthRoot}>
       <p className={styles.disclosureBanner} role="note">
         Distinguish observation provenance: <strong>Manual</strong> observations
-        reflect operator-entered checks without automated platform verification;{" "}
-        <strong>Verified internal</strong> observations link confirmed workspace
-        publication attempts, succeeded renders, or content items. Live external
-        analytics sync remains unavailable.
+        reflect operator-entered checks; <strong>Source-linked internal</strong>{" "}
+        records confirm workspace publication attempts, succeeded renders, or
+        content items for source identity, while operator-entered counts stay
+        measurement-unverified until independent analytics attribution is wired.
       </p>
 
       {summary && (
@@ -265,7 +265,11 @@ export default function GrowthObservationsPanel({
             Total observations: {summary.totalCount}
           </span>
           <span className={styles.statusBadge}>
-            Verified internal: {summary.verifiedInternalCount}
+            Verified metrics: {summary.verifiedInternalCount}
+          </span>
+          <span className={styles.statusBadge}>
+            Source-linked (unverified counts):{" "}
+            {summary.sourceLinkedUnverifiedCount ?? 0}
           </span>
           <span className={styles.statusBadge}>
             Manual (unverified): {summary.manualCount}
@@ -358,7 +362,7 @@ export default function GrowthObservationsPanel({
               >
                 <option value="MANUAL">Manual observation (unverified)</option>
                 <option value="VERIFIED_INTERNAL">
-                  Verified internal workspace record
+                  Source-linked internal workspace record (counts unverified)
                 </option>
               </select>
             </label>
