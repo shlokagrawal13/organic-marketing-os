@@ -34,6 +34,7 @@ import {
   parse,
 } from "./common";
 import { NOTIFICATION_ROLES } from "./notification-events";
+import { AlertsController, AlertsService } from "./alerts";
 
 export * from "./notification-events";
 
@@ -73,9 +74,7 @@ export class NotificationsController {
 
   private userScope(req: AuthedRequest): Prisma.NotificationWhereInput {
     const isElevated = ["OWNER", "ADMIN"].includes(req.role);
-    return isElevated
-      ? {}
-      : { OR: [{ userId: req.userId }, { userId: null }] };
+    return isElevated ? {} : { OR: [{ userId: req.userId }, { userId: null }] };
   }
 
   private async streamSnapshot(
@@ -416,6 +415,7 @@ export class NotificationsController {
 }
 
 @Module({
-  controllers: [NotificationsController],
+  controllers: [NotificationsController, AlertsController],
+  providers: [AlertsService, TenantGuard],
 })
 export class NotificationsModule {}
