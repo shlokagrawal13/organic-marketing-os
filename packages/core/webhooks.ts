@@ -1,0 +1,573 @@
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
+import { z } from "zod";
+import { formatCsvRow } from "./analytics";
+
+export const WEBHOOKS_ROLES = ["OWNER", "ADMIN"] as const;
+export const WEBHOOK_REPLAY_WINDOW_SECONDS = 300;
+export const WEBHOOKS_METHODOLOGY_NOTICE =
+  "Reports existing tenant-scoped BillingEvent webhook inbox deliveries alongside internal idempotent transition keys across RenderJob, PublicationAttempt, and MediaGeneration records. Outbound webhook HTTP push endpoints remain unconfigured until explicit subscriber URL storage and async retry workers are added; signature & SSRF destination verification is provided as a dry-run security validator only.";
+
+export const WEBHOOK_DOMAINS = [
+  "ALL",
+  "PAYMENT",
+  "RENDERING",
+  "PUBLISHING",
+  "AI_MEDIA",
+  "SOCIAL",
+] as const;
+
+export type WebhookDomainFilter = (typeof WEBHOOK_DOMAINS)[number];
+
+export interface WebhookDomainStatus {
+  domain: Exclude<WebhookDomainFilter, "ALL">;
+  label: string;
+  specRequirement: string;
+  inboundMechanism: string;
+  outboundPushStatus: "NOT_IMPLEMENTED_OUTBOUND_PUSH" | "INBOUND_SIGNED_ONLY";
+  idempotencyGuarantee: string;
+  recordedEventsCount: number;
+  failedOrUnknownCount: number;
+}
+
+export const webhooksOverviewQuerySchema = z
+  .object({
+    domain: z.enum(WEBHOOK_DOMAINS).default("ALL"),
+    skip: z.coerce.number().int().min(0).max(10000).default(0),
+    take: z.coerce.number().int().min(1).max(50).default(20),
+  })
+  .strict();
+
+export const webhooksVerifyInputSchema = z
+  .object({
+    destinationUrl: z.string().trim().min(1).max(500).optional(),
+    idempotencyKey: z.string().trim().min(1).max(200),
+    timestampUnix: z.coerce.number().int().min(0).max(9999999999),
+    rawPayload: z.string().min(2).max(32000),
+    signingSecret: z.string().min(16).max(256),
+    signatureHex: z
+      .string()
+      .trim()
+      .regex(/^[a-fA-F0-9]{64}$/)
+      .optional(),
+  })
+  .strict();
+
+export const webhooksExportQuerySchema = z
+  .object({
+    format: z.enum(["csv", "json"]).default("csv"),
+    domain: z.enum(WEBHOOK_DOMAINS).default("ALL"),
+    skip: z.coerce.number().int().min(0).max(10000).default(0),
+    take: z.coerce.number().int().min(1).max(100).default(100),
+  })
+  .strict();
+
+export type WebhooksOverviewQuery = z.output<
+  typeof webhooksOverviewQuerySchema
+>;
+export type WebhooksVerifyInput = z.output<typeof webhooksVerifyInputSchema>;
+export type WebhooksExportQuery = z.output<typeof webhooksExportQuerySchema>;
+
+function isPrivateOrBlockedIpv4(host: string): boolean {
+  const parts = host.split(".");
+  if (parts.length !== 4 || parts.some((p) => !/^\d+$/.test(p))) return false;
+  const nums = parts.map(Number);
+  if (nums.some((n) => n < 0 || n > 255)) return true;
+  const [a, b] = nums;
+  if (a === 0 || a === 10 || a === 127) return true;
+  if (a === 169 && b === 254) return true; // Cloud metadata link-local
+  if (a === 172 && b >= 16 && b <= 31) return true;
+  if (a === 192 && b === 168) return true;
+  if (a === 100 && b >= 64 && b <= 127) return true; // CGNAT
+  if (a >= 224) return true; // Multicast/reserved
+  return false;
+}
+
+export function validateWebhookDestinationUrl(rawUrl: string): {
+  valid: boolean;
+  reason: string | null;
+  normalizedOrigin: string | null;
+} {
+  let parsed: URL;
+  try {
+    parsed = new URL(rawUrl);
+  } catch {
+    return {
+      valid: false,
+      reason: "Invalid URL syntax.",
+      normalizedOrigin: null,
+    };
+  }
+
+  if (parsed.protocol !== "https:") {
+    return {
+      valid: false,
+      reason: "Webhook destinations must use HTTPS.",
+      normalizedOrigin: null,
+    };
+  }
+  if (parsed.username || parsed.password) {
+    return {
+      valid: false,
+      reason: "URLs with embedded credentials are rejected.",
+      normalizedOrigin: null,
+    };
+  }
+  const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+  if (
+    !host.includes(".") ||
+    host === "localhost" ||
+    host.endsWith(".localhost") ||
+    host.endsWith(".local") ||
+    host.endsWith(".internal") ||
+    host === "::1" ||
+    host === "::" ||
+    host.startsWith("fe80:") ||
+    host.startsWith("fc") ||
+    host.startsWith("fd") ||
+    host.startsWith("::ffff:") ||
+    isPrivateOrBlockedIpv4(host)
+  ) {
+    return {
+      valid: false,
+      reason:
+        "Private, loopback, metadata, or internal hostnames are blocked (SSRF protection).",
+      normalizedOrigin: null,
+    };
+  }
+  return {
+    valid: true,
+    reason: null,
+    normalizedOrigin: parsed.origin,
+  };
+}
+
+export function verifyWebhookSignatureAndReplay(input: {
+  idempotencyKey: string;
+  timestampUnix: number;
+  rawPayload: string;
+  signingSecret: string;
+  signatureHex?: string;
+  destinationUrl?: string;
+  existingPayloadHash?: string | null;
+  nowSeconds?: number;
+}) {
+  const nowSec = input.nowSeconds ?? Math.floor(Date.now() / 1000);
+  const ageSeconds = Math.abs(nowSec - input.timestampUnix);
+  const withinReplayWindow = ageSeconds <= WEBHOOK_REPLAY_WINDOW_SECONDS;
+
+  const signedString = `${input.timestampUnix}.${input.rawPayload}`;
+  const expectedHmac = createHmac("sha256", input.signingSecret)
+    .update(signedString)
+    .digest("hex");
+  const payloadHash = createHash("sha256")
+    .update(input.rawPayload)
+    .digest("hex");
+
+  let signatureValid = false;
+  if (input.signatureHex) {
+    const a = Buffer.from(input.signatureHex.toLowerCase(), "hex");
+    const b = Buffer.from(expectedHmac, "hex");
+    signatureValid = a.length === b.length && timingSafeEqual(a, b);
+  }
+
+  let idempotencyOutcome:
+    "NEW_EVENT" | "IDEMPOTENT_REPLAY" | "PAYLOAD_CONFLICT_409" = "NEW_EVENT";
+  if (input.existingPayloadHash) {
+    idempotencyOutcome =
+      input.existingPayloadHash === payloadHash
+        ? "IDEMPOTENT_REPLAY"
+        : "PAYLOAD_CONFLICT_409";
+  }
+
+  const urlCheck = input.destinationUrl
+    ? validateWebhookDestinationUrl(input.destinationUrl)
+    : null;
+
+  // SECURITY: signingSecret is intentionally never returned or logged.
+  return {
+    readOnly: true,
+    withinReplayWindow,
+    replayToleranceSeconds: WEBHOOK_REPLAY_WINDOW_SECONDS,
+    timestampAgeSeconds: ageSeconds,
+    payloadHash,
+    signatureSupplied: Boolean(input.signatureHex),
+    signatureValid,
+    idempotencyKey: input.idempotencyKey,
+    idempotencyOutcome,
+    destinationCheck: urlCheck,
+  };
+}
+
+export interface WebhookSourceEventItem {
+  id: string;
+  domain: Exclude<WebhookDomainFilter, "ALL">;
+  eventType: string;
+  providerOrSource: string;
+  status: string;
+  idempotencyKeyOrHash: string;
+  appliedOrConfirmed: boolean;
+  failedOrUnknown: boolean;
+  occurredAt: string;
+}
+
+export interface WebhooksOverviewReport {
+  readOnly: true;
+  organizationId: string;
+  organizationName: string;
+  methodologyNotice: string;
+  generatedAt: string;
+  domainMatrix: WebhookDomainStatus[];
+  summary: {
+    totalRecordedEvents: number;
+    paymentInboxEvents: number;
+    renderingCompletionEvents: number;
+    publishingAttemptEvents: number;
+    aiMediaCallbackEvents: number;
+    activeSocialConnections: number;
+    failedOrUnknownEvents: number;
+    outboundDeliveryConfigured: false;
+  };
+  pagination: {
+    totalCount: number;
+    skip: number;
+    take: number;
+    hasMore: boolean;
+    truncated: boolean;
+  };
+  events: WebhookSourceEventItem[];
+}
+
+export function buildWebhooksOverviewReport(input: {
+  organizationId: string;
+  organizationName: string;
+  billingEvents: Array<{
+    id: string;
+    provider: string;
+    type: string;
+    status: string;
+    applied: boolean;
+    payloadHash: string;
+    providerCreatedAt: Date;
+    receivedAt: Date;
+  }>;
+  renderJobs: Array<{
+    id: string;
+    status: string;
+    requestKey: string;
+    contentRevision: number;
+    completedAt: Date | null;
+    createdAt: Date;
+  }>;
+  publicationAttempts: Array<{
+    id: string;
+    status: string;
+    requestKey: string;
+    contentRevision: number;
+    outcomeCode: string | null;
+    completedAt: Date | null;
+    createdAt: Date;
+  }>;
+  mediaGenerations: Array<{
+    id: string;
+    state: string;
+    requestKey: string;
+    completedAt: Date | null;
+    createdAt: Date;
+  }>;
+  socialConnections: Array<{
+    id: string;
+    provider: string;
+    revokedAt: Date | null;
+    createdAt: Date;
+  }>;
+  query: WebhooksOverviewQuery;
+  now?: Date;
+}): WebhooksOverviewReport {
+  const allEvents: WebhookSourceEventItem[] = [];
+
+  for (const b of input.billingEvents) {
+    allEvents.push({
+      id: b.id,
+      domain: "PAYMENT",
+      eventType: b.type,
+      providerOrSource: b.provider,
+      status: b.status,
+      idempotencyKeyOrHash: b.payloadHash.slice(0, 16),
+      appliedOrConfirmed: b.applied,
+      failedOrUnknown: b.status === "FAILED",
+      occurredAt: b.providerCreatedAt.toISOString(),
+    });
+  }
+
+  for (const r of input.renderJobs) {
+    allEvents.push({
+      id: r.id,
+      domain: "RENDERING",
+      eventType: `render.job.${r.status.toLowerCase()} (rev ${r.contentRevision})`,
+      providerOrSource: "internal-render-worker",
+      status: r.status,
+      idempotencyKeyOrHash: r.requestKey,
+      appliedOrConfirmed: r.status === "SUCCEEDED",
+      failedOrUnknown: r.status === "FAILED",
+      occurredAt: (r.completedAt ?? r.createdAt).toISOString(),
+    });
+  }
+
+  for (const p of input.publicationAttempts) {
+    allEvents.push({
+      id: p.id,
+      domain: "PUBLISHING",
+      eventType: `publication.attempt.${p.status.toLowerCase()}${p.outcomeCode ? ` (${p.outcomeCode})` : ""}`,
+      providerOrSource: "youtube-dispatch",
+      status: p.status,
+      idempotencyKeyOrHash: p.requestKey,
+      appliedOrConfirmed: p.status === "CONFIRMED",
+      failedOrUnknown:
+        p.status === "REJECTED" ||
+        p.status === "UNKNOWN" ||
+        p.status === "BLOCKED",
+      occurredAt: (p.completedAt ?? p.createdAt).toISOString(),
+    });
+  }
+
+  for (const m of input.mediaGenerations) {
+    allEvents.push({
+      id: m.id,
+      domain: "AI_MEDIA",
+      eventType: `media.generation.${m.state.toLowerCase()}`,
+      providerOrSource: "openai-media-worker",
+      status: m.state,
+      idempotencyKeyOrHash: m.requestKey,
+      appliedOrConfirmed: m.state === "SUCCEEDED",
+      failedOrUnknown: m.state === "FAILED" || m.state === "UNKNOWN",
+      occurredAt: (m.completedAt ?? m.createdAt).toISOString(),
+    });
+  }
+
+  for (const s of input.socialConnections) {
+    allEvents.push({
+      id: s.id,
+      domain: "SOCIAL",
+      eventType: s.revokedAt
+        ? "social.connection.revoked"
+        : "social.connection.oauth_callback",
+      providerOrSource: s.provider,
+      status: s.revokedAt ? "REVOKED" : "CONNECTED",
+      idempotencyKeyOrHash: `conn:${s.id.slice(0, 8)}`,
+      appliedOrConfirmed: !s.revokedAt,
+      failedOrUnknown: false,
+      occurredAt: (s.revokedAt ?? s.createdAt).toISOString(),
+    });
+  }
+
+  allEvents.sort(
+    (a, b) =>
+      b.occurredAt.localeCompare(a.occurredAt) || a.id.localeCompare(b.id),
+  );
+
+  const countDomain = (d: Exclude<WebhookDomainFilter, "ALL">) =>
+    allEvents.filter((e) => e.domain === d);
+
+  const domainMatrix: WebhookDomainStatus[] = [
+    {
+      domain: "PAYMENT",
+      label: "Payment events",
+      specRequirement: "Payment events (Stripe & signed test webhook inbox)",
+      inboundMechanism:
+        "Raw-body HMAC-SHA256 / Stripe SDK signature + 5m replay window",
+      outboundPushStatus: "INBOUND_SIGNED_ONLY",
+      idempotencyGuarantee:
+        "BillingEvent unique (provider, externalId) + payloadHash conflict 409",
+      recordedEventsCount: countDomain("PAYMENT").length,
+      failedOrUnknownCount: countDomain("PAYMENT").filter(
+        (e) => e.failedOrUnknown,
+      ).length,
+    },
+    {
+      domain: "SOCIAL",
+      label: "Social platform events",
+      specRequirement: "Social platform events where supported",
+      inboundMechanism:
+        "PKCE + single-use state OAuth callbacks; live push subscriptions pending",
+      outboundPushStatus: "NOT_IMPLEMENTED_OUTBOUND_PUSH",
+      idempotencyGuarantee:
+        "Single-use auth state token + per-account AES-GCM connection",
+      recordedEventsCount: countDomain("SOCIAL").length,
+      failedOrUnknownCount: 0,
+    },
+    {
+      domain: "AI_MEDIA",
+      label: "AI provider callbacks",
+      specRequirement: "AI provider callbacks where supported",
+      inboundMechanism:
+        "Durable worker state machine & runToken ledger (async HTTP callback pending)",
+      outboundPushStatus: "NOT_IMPLEMENTED_OUTBOUND_PUSH",
+      idempotencyGuarantee:
+        "MediaGeneration unique (organizationId, requestKey) + hash guard",
+      recordedEventsCount: countDomain("AI_MEDIA").length,
+      failedOrUnknownCount: countDomain("AI_MEDIA").filter(
+        (e) => e.failedOrUnknown,
+      ).length,
+    },
+    {
+      domain: "RENDERING",
+      label: "Rendering completion",
+      specRequirement: "Rendering completion hooks & status updates",
+      inboundMechanism:
+        "Internal worker completion + Notification eventKey deduplication",
+      outboundPushStatus: "NOT_IMPLEMENTED_OUTBOUND_PUSH",
+      idempotencyGuarantee:
+        "RenderJob unique (organizationId, requestKey) + snapshot revision",
+      recordedEventsCount: countDomain("RENDERING").length,
+      failedOrUnknownCount: countDomain("RENDERING").filter(
+        (e) => e.failedOrUnknown,
+      ).length,
+    },
+    {
+      domain: "PUBLISHING",
+      label: "Publishing events",
+      specRequirement: "Publishing events & dispatch outcomes",
+      inboundMechanism:
+        "Single-attempt dispatch ledger with explicit UNKNOWN non-replay guard",
+      outboundPushStatus: "NOT_IMPLEMENTED_OUTBOUND_PUSH",
+      idempotencyGuarantee:
+        "PublicationAttempt unique (organizationId, requestKey) + policy snapshot",
+      recordedEventsCount: countDomain("PUBLISHING").length,
+      failedOrUnknownCount: countDomain("PUBLISHING").filter(
+        (e) => e.failedOrUnknown,
+      ).length,
+    },
+  ];
+
+  const filtered =
+    input.query.domain === "ALL"
+      ? allEvents
+      : allEvents.filter((e) => e.domain === input.query.domain);
+  const paged = filtered.slice(
+    input.query.skip,
+    input.query.skip + input.query.take,
+  );
+
+  return {
+    readOnly: true,
+    organizationId: input.organizationId,
+    organizationName: input.organizationName,
+    methodologyNotice: WEBHOOKS_METHODOLOGY_NOTICE,
+    generatedAt: (input.now ?? new Date()).toISOString(),
+    domainMatrix,
+    summary: {
+      totalRecordedEvents: allEvents.length,
+      paymentInboxEvents: input.billingEvents.length,
+      renderingCompletionEvents: input.renderJobs.length,
+      publishingAttemptEvents: input.publicationAttempts.length,
+      aiMediaCallbackEvents: input.mediaGenerations.length,
+      activeSocialConnections: input.socialConnections.filter(
+        (s) => !s.revokedAt,
+      ).length,
+      failedOrUnknownEvents: allEvents.filter((e) => e.failedOrUnknown).length,
+      outboundDeliveryConfigured: false,
+    },
+    pagination: {
+      totalCount: filtered.length,
+      skip: input.query.skip,
+      take: input.query.take,
+      hasMore: input.query.skip + paged.length < filtered.length,
+      truncated:
+        filtered.length > paged.length ||
+        input.query.skip + paged.length < filtered.length,
+    },
+    events: paged,
+  };
+}
+
+const FORBIDDEN_WEBHOOK_KEYS = new Set([
+  "signingsecret",
+  "passwordhash",
+  "accesstokenciphertext",
+  "refreshtokenciphertext",
+  "uploadsessionciphertext",
+  "runtoken",
+  "providerrequestid",
+  "outputkey",
+  "tokenhash",
+  "payload",
+  "externalid",
+]);
+
+export function findForbiddenWebhookFields(
+  value: unknown,
+  path = "$",
+): string[] {
+  if (value === null || typeof value !== "object") return [];
+  if (Array.isArray(value)) {
+    return value.flatMap((entry, idx) =>
+      findForbiddenWebhookFields(entry, `${path}[${idx}]`),
+    );
+  }
+  const hits: string[] = [];
+  for (const [key, child] of Object.entries(value as Record<string, unknown>)) {
+    const next = `${path}.${key}`;
+    if (FORBIDDEN_WEBHOOK_KEYS.has(key.toLowerCase())) hits.push(next);
+    if (child && typeof child === "object") {
+      hits.push(...findForbiddenWebhookFields(child, next));
+    }
+  }
+  return hits;
+}
+
+export const WEBHOOKS_CSV_HEADERS = [
+  "record_type",
+  "id",
+  "domain",
+  "event_type",
+  "source",
+  "status",
+  "idempotency_key_or_hash",
+  "confirmed_or_applied",
+  "failed_or_unknown",
+  "occurred_at",
+] as const;
+
+export function serializeWebhooksCsv(report: WebhooksOverviewReport): string {
+  const forbidden = findForbiddenWebhookFields(report);
+  if (forbidden.length > 0) {
+    throw new Error(
+      `Refusing webhooks CSV export with forbidden fields: ${forbidden.join(", ")}`,
+    );
+  }
+
+  const rows: string[] = [formatCsvRow([...WEBHOOKS_CSV_HEADERS])];
+  rows.push(
+    formatCsvRow([
+      "metadata",
+      report.organizationId,
+      report.organizationName,
+      `outbound_push=${report.summary.outboundDeliveryConfigured}`,
+      "webhook-architecture",
+      `events=${report.summary.totalRecordedEvents}`,
+      `showing=${report.events.length}/${report.pagination.totalCount} (truncated=${report.pagination.truncated})`,
+      report.summary.paymentInboxEvents,
+      report.summary.failedOrUnknownEvents,
+      report.generatedAt,
+    ]),
+  );
+
+  for (const ev of report.events) {
+    rows.push(
+      formatCsvRow([
+        "webhook_event",
+        ev.id,
+        ev.domain,
+        ev.eventType,
+        ev.providerOrSource,
+        ev.status,
+        ev.idempotencyKeyOrHash,
+        ev.appliedOrConfirmed,
+        ev.failedOrUnknown,
+        ev.occurredAt,
+      ]),
+    );
+  }
+
+  return `\uFEFF${rows.join("\r\n")}\r\n`;
+}
