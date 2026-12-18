@@ -7,9 +7,11 @@ import CampaignSearchAnalyticsDetail from "./campaign-search-analytics";
 import { searchCapabilitiesSchema } from "../../../packages/core/analytics";
 import {
   ASSET_SEARCH_MEDIA_TYPES,
+  SEARCH_SORT_OPTIONS,
   isValidCalendarDate,
   statusesForSearchKind,
   type SearchKind,
+  type SearchSort,
 } from "../../../packages/core/workspace-search";
 import styles from "./campaign-search-analytics.module.css";
 import searchStyles from "./workspace-search.module.css";
@@ -37,6 +39,7 @@ export default function WorkspaceSearch({
   const [toDate, setToDate] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [assetKindFilter, setAssetKindFilter] = useState("");
+  const [sortOrder, setSortOrder] = useState<SearchSort>("relevance");
   const [result, setResult] = useState<Results | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -134,6 +137,9 @@ export default function WorkspaceSearch({
     if (kind === "asset" && assetKindFilter) {
       params.set("assetKind", assetKindFilter);
     }
+    if (sortOrder !== "relevance") {
+      params.set("sort", sortOrder);
+    }
     return params;
   }
   async function search(skip = 0) {
@@ -166,6 +172,7 @@ export default function WorkspaceSearch({
       ...(kind === "asset" && assetKindFilter
         ? { assetKind: assetKindFilter }
         : {}),
+      sort: sortOrder,
     };
     try {
       const raw: unknown = await api(
@@ -350,6 +357,31 @@ export default function WorkspaceSearch({
           <div className={searchStyles.filtersGrid}>
             <label
               className={searchStyles.filterField}
+              htmlFor="workspace-search-sort"
+            >
+              Sort order
+              <select
+                id="workspace-search-sort"
+                name="sort"
+                value={sortOrder}
+                onChange={(e) => {
+                  reset();
+                  setSortOrder(e.target.value as SearchSort);
+                }}
+              >
+                {SEARCH_SORT_OPTIONS.map((option) => (
+                  <option key={option} value={option}>
+                    {option === "relevance"
+                      ? "Relevance"
+                      : option === "newest"
+                        ? "Newest first"
+                        : "Oldest first"}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label
+              className={searchStyles.filterField}
               htmlFor="workspace-search-from"
             >
               From date (UTC)
@@ -457,7 +489,8 @@ export default function WorkspaceSearch({
               toDate ||
               statusFilter ||
               assetKindFilter ||
-              archived) && (
+              archived ||
+              sortOrder !== "relevance") && (
               <button
                 type="button"
                 className="button"
@@ -469,6 +502,7 @@ export default function WorkspaceSearch({
                   setStatusFilter("");
                   setAssetKindFilter("");
                   setArchived(false);
+                  setSortOrder("relevance");
                 }}
               >
                 Clear filters

@@ -4,6 +4,7 @@ import {
   ALL_SEARCH_STATUSES,
   ASSET_SEARCH_MEDIA_TYPES,
   SEARCH_KINDS,
+  SEARCH_SORT_OPTIONS,
   calendarDateSchema,
   statusesForSearchKind,
   utcDayEndExclusive,
@@ -19,6 +20,7 @@ export const workspaceSearchQuery = z
     to: calendarDateSchema.optional(),
     status: z.enum(ALL_SEARCH_STATUSES).optional(),
     assetKind: z.enum(ASSET_SEARCH_MEDIA_TYPES).optional(),
+    sort: z.enum(SEARCH_SORT_OPTIONS).default("relevance"),
     skip: z.coerce.number().int().min(0).max(1000).default(0),
     take: z.coerce.number().int().min(1).max(50).default(20),
   })
@@ -84,7 +86,7 @@ export function workspaceSearchSql(
   organizationId: string,
   input: z.output<typeof workspaceSearchQuery>,
 ) {
-  const { q, kind, skip, take, from, to, status, assetKind } = input;
+  const { q, kind, skip, take, from, to, status, assetKind, sort } = input;
   const archived = input.includeArchived === "true";
   const updatedRange = dateRangePredicate(Prisma.sql`"updatedAt"`, from, to);
   const createdRange = dateRangePredicate(Prisma.sql`"createdAt"`, from, to);
@@ -164,12 +166,18 @@ export function workspaceSearchSql(
     kind === "all"
       ? Prisma.join(Object.values(sources), " UNION ALL ")
       : sources[kind];
+  const orderBy =
+    sort === "newest"
+      ? Prisma.sql`ORDER BY "updatedAt" DESC, rank DESC, kind ASC, id ASC`
+      : sort === "oldest"
+        ? Prisma.sql`ORDER BY "updatedAt" ASC, rank DESC, kind ASC, id ASC`
+        : Prisma.sql`ORDER BY rank DESC, "updatedAt" DESC, kind ASC, id ASC`;
   return Prisma.sql`
     WITH needle AS (SELECT plainto_tsquery('simple', ${q}) AS query),
     matches(kind, id, title, summary, status, archived, "updatedAt", rank) AS (
       ${matches}
     )
     SELECT kind, id, title, summary, status, archived, "updatedAt"
-    FROM matches ORDER BY rank DESC, "updatedAt" DESC, kind ASC, id ASC
+    FROM matches ${orderBy}
     LIMIT ${take + 1} OFFSET ${skip}`;
 }

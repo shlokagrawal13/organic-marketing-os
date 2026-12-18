@@ -55,6 +55,7 @@ export function parseSearchPage(
     return null;
   }
   const seen = new Set<string>();
+  let prevTs: number | null = null;
   for (const item of items) {
     const key = item.kind + ":" + item.id;
     if (seen.has(key) || (kind !== "all" && kind !== item.kind)) return null;
@@ -74,12 +75,21 @@ export function parseSearchPage(
       (item.kind !== "asset" || item.status !== filters.assetKind)
     )
       return null;
+    const ts = Date.parse(item.updatedAt);
     if (fromMs !== null || toExclusiveMs !== null) {
-      const ts = Date.parse(item.updatedAt);
       if (!Number.isFinite(ts)) return null;
       if (fromMs !== null && ts < fromMs) return null;
       if (toExclusiveMs !== null && ts >= toExclusiveMs) return null;
     }
+    if (
+      prevTs !== null &&
+      Number.isFinite(ts) &&
+      ((filters?.sort === "newest" && ts > prevTs) ||
+        (filters?.sort === "oldest" && ts < prevTs))
+    ) {
+      return null;
+    }
+    if (Number.isFinite(ts)) prevTs = ts;
     seen.add(key);
   }
   return parsed.data;

@@ -93,4 +93,5 @@ export type SearchPageFilters = {
   to?: string;
   status?: string;
   assetKind?: string;
+  sort?: SearchSort;
 };
