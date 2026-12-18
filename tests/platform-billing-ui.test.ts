@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import {
   planHistoryQuery,
   readPlanHistory,
+  readPaymentFailures,
   billingQuery,
   billingState,
 } from "../packages/core/platform-billing";
@@ -144,5 +145,28 @@ test("plan history requires scoped queries and rejects leaked fields and inconsi
         ...page,
         items: [{ ...page.items[0], ...extra }],
       }),
+    );
+});
+
+test("payment history rejects foreign, duplicate, leaking and mispaged responses", () => {
+  const organizationId = randomUUID(),
+    item = {
+      id: randomUUID(),
+      reportedAt: new Date().toISOString(),
+      receivedAt: new Date().toISOString(),
+    };
+  const page = { organizationId, items: [item], nextCursor: null };
+  assert.deepEqual(readPaymentFailures(organizationId, page), page);
+  for (const bad of [
+    { organizationId: randomUUID() },
+    { items: [item, item] },
+    { items: [{ ...item, error: "private" }] },
+    { nextCursor: item.id },
+    {
+      items: Array.from({ length: 11 }, () => ({ ...item, id: randomUUID() })),
+    },
+  ])
+    assert.throws(() =>
+      readPaymentFailures(organizationId, { ...page, ...bad }),
     );
 });

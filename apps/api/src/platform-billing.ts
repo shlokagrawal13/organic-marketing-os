@@ -8,6 +8,8 @@ import {
 import type { z } from "zod";
 import {
   billingQuery,
+  billingHistoryQuery,
+  paymentFailurePage,
   planHistoryQuery,
   planHistoryPage,
   billingState,
@@ -57,6 +59,52 @@ const orderBy = [{ createdAt: "desc" as const }, { id: "desc" as const }];
 @UseGuards(PlatformGuard)
 export class PlatformBillingController {
   constructor(private db: Db) {}
+
+  @Get("payment-failures")
+  async paymentFailures(@Query() raw: Record<string, unknown>) {
+    const { organizationId, take, cursor } = parse(billingHistoryQuery, raw);
+    // Failure events are recorded independently of invoices. Never infer a
+    // settlement or an invoice match from dates or provider payloads.
+    const scope = {
+      organizationId,
+      type: "invoice.payment_failed",
+      status: "PROCESSED",
+      applied: true,
+    };
+    const anchor = cursor
+      ? await this.db.billingEvent.findFirst({
+          where: { ...scope, id: cursor },
+          select: { id: true, receivedAt: true },
+        })
+      : null;
+    if (cursor && !anchor)
+      throw new BadRequestException("Invalid payment history cursor");
+    const rows = await this.db.billingEvent.findMany({
+      where: {
+        ...scope,
+        ...(anchor
+          ? {
+              OR: [
+                { receivedAt: { lt: anchor.receivedAt } },
+                { receivedAt: anchor.receivedAt, id: { lt: anchor.id } },
+              ],
+            }
+          : {}),
+      },
+      orderBy: [{ receivedAt: "desc" }, { id: "desc" }],
+      take: take + 1,
+      select: { id: true, providerCreatedAt: true, receivedAt: true },
+    });
+    return paymentFailurePage.parse({
+      organizationId,
+      items: rows.slice(0, take).map((row) => ({
+        id: row.id,
+        reportedAt: row.providerCreatedAt.toISOString(),
+        receivedAt: row.receivedAt.toISOString(),
+      })),
+      nextCursor: rows.length > take ? rows[take - 1].id : null,
+    });
+  }
 
   @Get("plan-history")
   async planHistory(@Query() raw: Record<string, unknown>) {

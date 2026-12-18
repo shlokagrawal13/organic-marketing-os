@@ -3,6 +3,7 @@ import { ArrowUpRight, ReceiptText } from "lucide-react";
 import {
   billingStates,
   readPlanHistory,
+  readPaymentFailures,
   type BillingView,
 } from "../../../packages/core/platform-billing";
 import {
@@ -105,6 +106,18 @@ export function PlatformBilling({
           Reset filters
         </button>
       </div>
+      {path && filters.organizationId.trim() ? (
+        <PaymentFailures
+          key={"failures:" + path + "#" + version}
+          organizationId={filters.organizationId.trim()}
+          onDenied={onDenied}
+        />
+      ) : !filters.organizationId.trim() ? (
+        <p>
+          Filter by organization ID to check failed payments, including events
+          without an invoice.
+        </p>
+      ) : null}
       {!path ? (
         <p role="alert" className="alert error">
           {error}
@@ -235,6 +248,73 @@ export function PlatformBilling({
         </PlatformPages>
       )}
     </>
+  );
+}
+
+function PaymentFailures({
+  organizationId,
+  onDenied,
+}: {
+  organizationId: string;
+  onDenied: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <section className={"panel " + styles.box} aria-label="Payment failures">
+      <button
+        className={styles.link}
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
+        Payment failures
+      </button>
+      {open && (
+        <>
+          <p>
+            All dates for this organization, newest received first. Each entry
+            is a reported failure, even if no invoice was recorded. A later
+            payment may have succeeded.
+          </p>
+          <PlatformPages
+            path={
+              "/platform/billing/payment-failures?organizationId=" +
+              organizationId +
+              "&take=10"
+            }
+            onDenied={onDenied}
+            parse={(raw) => readPaymentFailures(organizationId, raw)}
+          >
+            {({ items, nextCursor }, paging) => (
+              <>
+                {!items.length && (
+                  <p role="status">No recorded payment failures.</p>
+                )}
+                {items.map((item) => (
+                  <article key={item.id} className={styles.record}>
+                    <strong>Payment failed</strong>
+                    <dl className={styles.facts}>
+                      <div>
+                        <dt>Reported</dt>
+                        <dd>{when(item.reportedAt)}</dd>
+                      </div>
+                      <div>
+                        <dt>Received</dt>
+                        <dd>{when(item.receivedAt)}</dd>
+                      </div>
+                      <div>
+                        <dt>Internal event ID</dt>
+                        <dd>{item.id}</dd>
+                      </div>
+                    </dl>
+                  </article>
+                ))}
+                <PageControls {...paging} nextCursor={nextCursor} />
+              </>
+            )}
+          </PlatformPages>
+        </>
+      )}
+    </section>
   );
 }
 

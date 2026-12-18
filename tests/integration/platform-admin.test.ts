@@ -9,6 +9,7 @@ import {
 import {
   seedCancellationHistory,
   seedPlanHistory,
+  seedPaymentFailures,
   seedPlatformInvoices,
 } from "../support/platform-billing";
 import { billingPage } from "../../packages/core/platform-billing";
@@ -253,6 +254,7 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
     "/platform/billing/subscriptions",
     "/platform/billing/invoices",
     "/platform/billing/plan-history",
+    "/platform/billing/payment-failures",
     "/platform/overview/cancellation-activity?start=2001-02-01&end=2001-02-03",
     "/platform/overview/payment-activity?start=2015-01-01&end=2015-01-03&currency=USD",
     "/platform/overview/publishing-activity?start=2016-01-01&end=2016-01-03",
@@ -978,6 +980,53 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
     assert.equal((await billingGet(path)).status, 400);
   await db.billingEvent.deleteMany({
     where: { id: { in: historyEvents.map((row) => row.id) } },
+  });
+
+  const paymentFailurePath = "payment-failures?organizationId=" + orgPage3.id;
+  assert.deepEqual((await billingGet(paymentFailurePath)).json.items, []);
+  const failureEvents = await seedPaymentFailures(
+    orgPage3.id,
+    secretStripeCust,
+  );
+  const failureIds = failureEvents
+    .slice(0, 11)
+    .map((row) => row.id)
+    .sort()
+    .reverse();
+  const expectedFailures = failureIds.map((id) => ({
+    id,
+    reportedAt: "2026-01-01T03:00:00.000Z",
+    receivedAt: "2026-01-02T03:00:00.000Z",
+  }));
+  const firstFailures = await billingGet(paymentFailurePath + "&take=10");
+  assert.deepEqual(firstFailures.json, {
+    organizationId: orgPage3.id,
+    items: expectedFailures.slice(0, 10),
+    nextCursor: failureIds[9],
+  });
+  assert.deepEqual(
+    (await billingGet(paymentFailurePath + "&cursor=" + failureIds[9])).json,
+    {
+      organizationId: orgPage3.id,
+      items: expectedFailures.slice(10),
+      nextCursor: null,
+    },
+  );
+  for (const invalid of [
+    "payment-failures",
+    "payment-failures?organizationId=" +
+      orgPage2.id +
+      "&cursor=" +
+      failureIds[0],
+    paymentFailurePath + "&take=51",
+    paymentFailurePath + "&payload=true",
+    ...failureEvents
+      .slice(11)
+      .map((row) => paymentFailurePath + "&cursor=" + row.id),
+  ])
+    assert.equal((await billingGet(invalid)).status, 400);
+  await db.billingEvent.deleteMany({
+    where: { id: { in: failureEvents.map((row) => row.id) } },
   });
   const subPath = "subscriptions?organizationId=" + orgPage3.id;
   const invoicePath = "invoices?organizationId=" + orgPage3.id;

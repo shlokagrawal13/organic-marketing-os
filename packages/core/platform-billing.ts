@@ -85,7 +85,7 @@ function page<V extends BillingView, S extends z.ZodRawShape>(
   });
 }
 
-export const planHistoryQuery = z.strictObject({
+export const billingHistoryQuery = z.strictObject({
   organizationId: z.uuid(),
   take: z
     .string()
@@ -95,6 +95,35 @@ export const planHistoryQuery = z.strictObject({
     .default(20),
   cursor: z.uuid().optional(),
 });
+
+export const planHistoryQuery = billingHistoryQuery;
+
+export const paymentFailurePage = z.strictObject({
+  organizationId: z.uuid(),
+  items: z
+    .array(
+      z.strictObject({
+        id: z.uuid(),
+        reportedAt: z.iso.datetime(),
+        receivedAt: z.iso.datetime(),
+      }),
+    )
+    .max(50),
+  nextCursor: z.uuid().nullable(),
+});
+
+export function readPaymentFailures(organizationId: string, raw: unknown) {
+  const page = paymentFailurePage.parse(raw);
+  if (
+    page.organizationId !== organizationId ||
+    page.items.length > 10 ||
+    new Set(page.items.map((row) => row.id)).size !== page.items.length ||
+    (page.nextCursor &&
+      (page.items.length !== 10 || page.nextCursor !== page.items.at(-1)?.id))
+  )
+    throw new Error("Unexpected payment failure history.");
+  return page;
+}
 
 const observation = z.object({ at: z.iso.datetime() });
 export const planHistoryPage = z.strictObject({

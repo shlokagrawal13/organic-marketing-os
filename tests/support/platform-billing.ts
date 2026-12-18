@@ -149,3 +149,27 @@ export async function seedPlanHistory(
   await db.billingEvent.createMany({ data: events.slice().reverse() });
   return events;
 }
+
+export async function seedPaymentFailures(
+  organizationId: string,
+  secret: string,
+) {
+  const receivedAt = new Date("2026-01-02T03:00:00Z");
+  const events = Array.from({ length: 14 }, (_, index) => ({
+    id: randomUUID(),
+    organizationId,
+    provider: "fixture",
+    externalId: randomUUID(),
+    type: index === 11 ? "invoice.paid" : "invoice.payment_failed",
+    status: index === 12 ? "FAILED" : "PROCESSED",
+    applied: index !== 13,
+    receivedAt,
+    providerCreatedAt: new Date("2026-01-01T03:00:00Z"),
+    processedAt: receivedAt,
+    error: secret,
+    payload: { secret },
+    payloadHash: secret,
+  }));
+  await db.billingEvent.createMany({ data: events });
+  return events;
+}

@@ -106,6 +106,12 @@ Open verified users, unverified users or erased organizations to see the corresp
 
 The view uses the existing guarded GET summary endpoint. It discards unknown fields, rejects inconsistent totals and shows Retry when a response cannot be used. A denied request closes the platform panel. The view has no write actions.
 
+## ADMIN-01AH payment failure history
+
+In Platform operations, open Billing and enter an organization ID or use View billing from Organizations. Expand Payment failures to see events even when no subscription or invoice is listed. The panel covers all dates regardless of the status and creation filters on the main list. Each event shows its internal ID, the provider's reported time and the time the system received it. Multiple failures can refer to the same invoice. A later successful payment may exist.
+
+GET /api/platform/billing/payment-failures requires platform access and an organizationId. It returns only processed, applied invoice.payment_failed events for that organization, ordered by receivedAt and then internal ID descending. The API accepts take from 1 to 50 (default 20) and an optional matching cursor. The UI requests ten at a time. Provider IDs, payloads and failure messages stay private. This read does not change credits or contact a payment provider.
+
 ## ADMIN-01G billing investigation
 
 Open **Platform operations** and select **Billing**. Subscriptions shows the current record per organization. Expand a row to inspect period dates and the cancellation flag. **View invoices** opens the organization's invoice history and clears date and status restrictions. Switching manually between views keeps the organization and dates and resets status.

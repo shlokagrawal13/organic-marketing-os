@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "taskId": "SUPPORT-01EH",
   "title": "Integrate publication attempt and credit reservation support traces",
-  "status": "awaiting_exact_ci",
+  "status": "completed_published_exact_ci_verified_package_receipt_paired",
   "recordedLocalDate": "2026-12-18",
   "baseCommit": "b05036602f2b75c7176dab6a25cc6d8c8d968c06",
   "scope": "PR #46 adds read-only publication attempt and credit reservation traces with explicit reference copying. The integration verifies workspace, reference and unique job linkage before exposing reservation job IDs or statuses. It also withholds foreign campaign IDs and sanitizes publication list outcome codes.",
@@ -95,5 +95,20 @@
   ],
   "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-support01eh-integration-source.zip",
   "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/support01eh-integration-final-ci-receipt.json",
-  "nextAction": "Pair support01eh-integration-final-ci-receipt.json with the published SHA and ZIP. Check Antigravity assignments before extending admin billing history and payment coverage. Preserve all worktrees."
+  "nextAction": "Closed by run #543 and paired receipt. Continue with ADMIN-01AH.",
+  "finalCommit": "16ee72f208233c06a282f64c7572473936ffaf7a",
+  "finalCi": {
+    "runId": 50342753299,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50342753299",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "jobsPassed": 3,
+    "testsPassed": {
+      "unit": 671,
+      "http": 120,
+      "browser": 183,
+      "recovery": 5
+    }
+  },
+  "sourcePackageSha256": "e2d27d22085693d9dfa176641008a6cf259bdc55ab336e7f030927a6c5f53527"
 }

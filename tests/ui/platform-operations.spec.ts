@@ -8,6 +8,7 @@ import {
 import {
   seedCancellationHistory,
   seedPlanHistory,
+  seedPaymentFailures,
   seedPlatformInvoices,
 } from "../support/platform-billing";
 import { actor, db } from "../support/http";
@@ -1752,6 +1753,53 @@ suite(
   },
 );
 
+suite(
+  "payment failures are visible without invoices and cleared on access loss",
+  async ({ page, fixture }) => {
+    test.setTimeout(90000);
+    const organizationId = fixture.org;
+    try {
+      await signIn(page, fixture.session);
+      await button(page, navName).click();
+      await button(page, "Billing").click();
+      const org = page.getByLabel("Organization ID");
+      await org.fill(organizationId);
+      const toggle = button(page, "Payment failures");
+      await toggle.press("Enter");
+      const region = page.getByRole("region", { name: "Payment failures" });
+      await expect(region).toContainText("No recorded payment failures.");
+      await toggle.press("Space");
+      await seedPaymentFailures(organizationId, secret);
+      await toggle.click();
+      await expect(region.getByRole("article")).toHaveCount(10);
+      await expect(region).not.toContainText(secret);
+      await page.setViewportSize({ width: 320, height: 800 });
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBeLessThanOrEqual(320);
+      await region.getByRole("button", { name: "Next page" }).click();
+      await expect(region.getByRole("article")).toHaveCount(1);
+      await region.getByRole("button", { name: "Previous" }).click();
+      await expect(region.getByRole("article")).toHaveCount(10);
+      await org.press("ControlOrMeta+a");
+      await org.press("Backspace");
+      await expect(org).toHaveValue("");
+      await expect(region).toHaveCount(0);
+      await org.fill(organizationId);
+      await db.user.update({
+        where: { id: platformId },
+        data: { verifiedAt: null },
+      });
+      await toggle.click();
+      await expect(page.getByRole("main").getByRole("alert")).toContainText(
+        "Platform access is unavailable",
+      );
+      await expect(region).toHaveCount(0);
+    } finally {
+      await db.billingEvent.deleteMany({ where: { organizationId } });
+    }
+  },
+);
 suite(
   "platform plan history distinguishes missing records and clears on access loss",
   async ({ page, fixture }) => {
