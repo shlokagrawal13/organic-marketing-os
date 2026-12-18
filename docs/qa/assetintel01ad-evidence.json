@@ -1,0 +1,92 @@
+{
+  "schemaVersion": 3,
+  "taskId": "ASSET-INTEL-01A-D",
+  "recordedAtUtc": "2026-12-18T00:25:00Z",
+  "status": "completed_local_verified_awaiting_ci_and_codex_integration",
+  "scope": {
+    "title": "Tenant-scoped Asset Intelligence, category classification, duplicate-avoidance reuse recommender, archived-in-draft warnings, asset lineage, and CWE-1236 CSV/JSON export",
+    "baseCommit": "b74ed7b67f49ee8723a2c79d6d7810ce5f423943",
+    "branch": "asset-intel-01a-d",
+    "routesAdded": [
+      "GET /api/workspaces/:organizationId/asset-intelligence/overview",
+      "GET /api/workspaces/:organizationId/asset-intelligence/recommendations",
+      "GET /api/workspaces/:organizationId/asset-intelligence/:assetId/lineage",
+      "GET /api/workspaces/:organizationId/asset-intelligence/export"
+    ],
+    "changedFiles": [
+      "packages/core/asset-intelligence.ts",
+      "apps/api/src/asset-intelligence.ts",
+      "apps/api/src/assets.ts",
+      "apps/web/app/asset-intelligence-panel.tsx",
+      "apps/web/app/asset-intelligence.module.css",
+      "apps/web/app/media-workspace.tsx",
+      "tests/asset-intelligence.test.ts",
+      "tests/integration/asset-intelligence.test.ts",
+      "tests/ui/asset-intelligence.spec.ts",
+      "docs/ASSETS.md",
+      "docs/qa/assetintel01ad-evidence.json"
+    ]
+  },
+  "behavior": {
+    "assetIntel01aClassificationAndOverview": "Implements deterministic metadata-based asset classification across PRODUCT, PEOPLE, SCENE, LOGO, OBJECT, BACKGROUND, AUDIO_BED, VOICEOVER, and UNCATEGORIZED, aspect-fit compatibility (9:16, 16:9, 1:1), active/archived/uploaded/AI-generated KPIs, untagged/unused active counts, duplicate filename grouping, and archived-asset-in-active-draft warnings.",
+    "assetIntel01bReuseRecommenderAndLineage": "Adds GET /recommendations scored from filenames, tags, rights notes, media kind, aspect preset compatibility, and validated render usage so creators can reuse existing active assets instead of duplicating AI generation spend, plus GET /:assetId/lineage surfacing draft scenes, RenderJob history, and MediaGeneration provenance without exposing secrets.",
+    "assetIntel01cUiAndAccessibility": "Adds AssetIntelligencePanel inside AssetLibrary with explicit-htmlFor controls, AbortController + sequence cancellation, live Focus-in-library integration, paginated breakdown, lineage inspector drawer, CLIENT role gate with zero background requests, light/dark >= 4.5:1 contrast, forced-colors support, and 320px single-column responsiveness.",
+    "assetIntel01dSafeCsvAndJsonExport": "Adds UTF-8 BOM (0xEF 0xBB 0xBF) RFC-4180 CSV and JSON inventory exports supporting category, kind, archive, and provenance filters, CWE-1236 spreadsheet formula escaping, forbidden-field refusal, Cache-Control: private, no-store, X-Content-Type-Options: nosniff, and asset_intelligence.exported audit logging."
+  },
+  "local": {
+    "taskId": "ASSET-INTEL-01A-D",
+    "prismaGenerate": true,
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "prettierCheck": true,
+    "diffCheck": true,
+    "productionAuditVulnerabilities": 0,
+    "totalAuditVulnerabilities": 0,
+    "upgradeVerification": {
+      "passed": true,
+      "engine": "PGlite WASM PostgreSQL",
+      "migrations": 27
+    },
+    "unitAndPgliteFocused": {
+      "files": [
+        "tests/asset-intelligence.test.ts",
+        "tests/application-snapshot.test.ts"
+      ],
+      "passed": 8,
+      "failed": 0,
+      "skipped": 0
+    },
+    "unitNonRenderWindowsSweep": {
+      "fileCount": 79,
+      "excludedLocalFontRenderFiles": 18,
+      "passed": 446,
+      "failed": 0,
+      "skipped": 0
+    },
+    "httpIntegrationIsolated": {
+      "files": [
+        "tests/integration/asset-intelligence.test.ts",
+        "tests/integration/analytics.test.ts"
+      ],
+      "passed": 2,
+      "failed": 0,
+      "skipped": 0
+    },
+    "browserPlaywrightIsolated": {
+      "files": [
+        "tests/ui/asset-intelligence.spec.ts",
+        "tests/ui/accessibility.spec.ts"
+      ],
+      "browser": "Google Chrome via Playwright against isolated PGlite + local Redis + API + Next.js production server",
+      "passed": 6,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "limitations": [
+    "Categorization and reuse matching run on persisted asset and draft metadata (METADATA_HEURISTIC); computer-vision frame analysis and speech transcription are not implemented.",
+    "On Windows without Linux Noto render fonts and FFmpeg librsvg, 17 render-*.test.ts files and fontkit-patch.test.ts plus full Redis 7-alpine render E2E tests are verified on GitHub Actions Ubuntu runners.",
+    "Physical assistive-technology / screen-reader hardware verification remains outside automated Playwright assertions.",
+    "Shared checkpoint, manifest, requirements matrix, and task-board reconciliation are left untouched on asset-intel-01a-d for Codex integration."
+  ]
+}
