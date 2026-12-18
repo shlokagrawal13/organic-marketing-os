@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 1,
+  "taskId": "ADMIN-01AL",
+  "title": "Inspect a single billing event timeline",
+  "status": "awaiting_exact_ci",
+  "recordedLocalDate": "2026-12-19",
+  "baseCommit": "886ba2d74bd8b046d0587d446b9775cd67628adb",
+  "scope": "Platform administrators can expand an individual webhook from current failures or processing history. Timeline pages contain only recorded outcomes for that event in its current organization or unassigned scope.",
+  "acceptanceChecks": [
+    "Scope rows and cursors to one event and its current organization",
+    "Reject mismatched response items",
+    "Expand from history and failures with keyboard and clear on scope change"
+  ],
+  "local": {
+    "unitAndPglitePassed": 10,
+    "httpPassed": 1,
+    "browserPassed": 35,
+    "fixtureMigrations": 29,
+    "build": "Prisma generation and production API and web builds passed",
+    "populatedUpgrade": "PGlite 29 migrations passed including restore",
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0,
+    "formatting": "Prettier on changed TypeScript and git diff --check",
+    "fixture": "Isolated Windows copy with Chrome, Redis 5.0.14.1, S3Proxy and PGlite on dedicated loopback ports. Temporary verifier, Playwright, test storage and media fixture origin adjusted for port isolation. Production builds used the original source and a dedicated API destination.",
+    "commands": [
+      "npm ci --prefer-offline --no-audit",
+      "npm run build",
+      "npm run verify:upgrade",
+      "node --import tsx --test tests/application-snapshot.test.ts",
+      "node --import tsx --test tests/platform-billing-ui.test.ts",
+      "npm audit --omit=dev --audit-level=moderate",
+      "npm audit --audit-level=moderate",
+      "verify-local.mjs --production-web --redis-port=6397 --smtp-port=1029 --http-spec=platform-admin.test.ts --ui-spec=platform-operations.spec.ts --skip-recovery"
+    ]
+  },
+  "previousContinuity": {
+    "taskId": "ADMIN-01AK",
+    "evidence": "docs/qa/admin01ak-evidence.json",
+    "commit": "886ba2d74bd8b046d0587d446b9775cd67628adb",
+    "runId": 50388804177,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50388804177",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "sourcePackageSha256": "0fc75875499d5218e9811d1a790a4817746881bebead33d3b6e9d0e90208d43a",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01ak-final-ci-receipt.json"
+  },
+  "openGates": [
+    "Historical evidence gaps and live reconciliation",
+    "Live providers, real devices, deployment and full acceptance"
+  ],
+  "changedPaths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/api/src/platform-billing.ts",
+    "apps/web/app/platform-billing.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PLATFORM_ADMIN.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/admin01ak-evidence.json",
+    "docs/qa/admin01al-evidence.json",
+    "docs/qa/verification-summary.json",
+    "packages/core/platform-billing.ts",
+    "tests/integration/platform-admin.test.ts",
+    "tests/platform-billing-ui.test.ts",
+    "tests/ui/platform-operations.spec.ts"
+  ],
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01al-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01al-final-ci-receipt.json",
+  "nextAction": "Pair admin01al-final-ci-receipt.json with the exact CI and ZIP. Review PR #49 before integrating search. Preserve all worktrees.",
+  "evidence": "docs/qa/admin01al-evidence.json"
+}

@@ -1031,7 +1031,35 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
       (await billingGet(path + "&cursor=" + second.id)).json.items[0].id,
       first.id,
     );
+    const other = await db.billingAttempt.create({
+      data: { eventId: failureEvents[0].id, outcome: "APPLIED" },
+    });
+    const timeline = path + "&eventId=" + assigned.id;
+    assert.deepEqual((await billingGet(timeline + "&take=1")).json, page.json);
+    assert.deepEqual(
+      (await billingGet(timeline + "&cursor=" + second.id)).json.items.map(
+        (row: { id: string }) => row.id,
+      ),
+      [first.id],
+    );
+    assert.deepEqual(
+      (await billingGet("webhook-attempts?eventId=" + assigned.id)).json.items,
+      [],
+    );
+    assert.deepEqual(
+      (
+        await billingGet(
+          "webhook-attempts?organizationId=" +
+            orgPage2.id +
+            "&eventId=" +
+            assigned.id,
+        )
+      ).json.items,
+      [],
+    );
     for (const invalid of [
+      timeline + "&cursor=" + other.id,
+      path + "&eventId=invalid",
       "webhook-attempts?cursor=" + second.id,
       "webhook-attempts?organizationId=" + orgPage2.id + "&cursor=" + second.id,
       path + "&payload=true",
@@ -1092,7 +1120,9 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
       400,
     );
   } finally {
-    await db.billingAttempt.deleteMany({ where: { eventId: assigned.id } });
+    await db.billingAttempt.deleteMany({
+      where: { eventId: { in: [assigned.id, failureEvents[0].id] } },
+    });
     await db.billingEvent.deleteMany({
       where: { id: { in: unassigned.map((row) => row.id) } },
     });

@@ -108,6 +108,10 @@ export const webhookKind = z.enum([
   "credits.expired",
   "other",
 ]);
+export const webhookAttemptQuery = webhookFailureQuery.extend({
+  eventId: z.uuid().optional(),
+});
+
 export const webhookAttemptPage = z.strictObject({
   organizationId: z.uuid().nullable(),
   items: z
@@ -127,8 +131,14 @@ export const webhookAttemptPage = z.strictObject({
 export function readWebhookAttempts(
   organizationId: string | null,
   raw: unknown,
+  eventId?: string,
 ) {
   const page = webhookAttemptPage.parse(raw);
+  if (
+    eventId !== undefined &&
+    page.items.some((item) => item.eventId !== eventId)
+  )
+    throw new Error("Unexpected webhook event.");
   if (
     page.organizationId !== organizationId ||
     page.items.length > 10 ||

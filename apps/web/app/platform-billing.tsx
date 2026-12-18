@@ -267,6 +267,67 @@ export function PlatformBilling({
   );
 }
 
+function EventTimeline({
+  eventId,
+  organizationId,
+  onDenied,
+}: {
+  eventId: string;
+  organizationId: string | null;
+  onDenied: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const query = new URLSearchParams({ eventId, take: "10" });
+  if (organizationId) query.set("organizationId", organizationId);
+  return (
+    <>
+      <button
+        type="button"
+        className={styles.link}
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
+        {open ? "Hide event timeline" : "View event timeline"}
+      </button>
+      {open && (
+        <section aria-label="Event timeline">
+          <p>
+            Recorded attempts for this event, newest first. Earlier attempts may
+            be missing. Processing does not confirm payment.
+          </p>
+          <PlatformPages
+            path={"/platform/billing/webhook-attempts?" + query}
+            onDenied={onDenied}
+            parse={(raw) => readWebhookAttempts(organizationId, raw, eventId)}
+          >
+            {({ items, nextCursor }, paging) => (
+              <>
+                {!items.length ? (
+                  <p role="status">
+                    No attempts recorded for this event in this view.
+                  </p>
+                ) : (
+                  <ol>
+                    {items.map((item) => (
+                      <li key={item.id}>
+                        <strong>{label(item.outcome)}</strong>{" "}
+                        <time dateTime={item.recordedAt}>
+                          {when(item.recordedAt)}
+                        </time>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+                <PageControls {...paging} nextCursor={nextCursor} />
+              </>
+            )}
+          </PlatformPages>
+        </section>
+      )}
+    </>
+  );
+}
+
 function WebhookAttempts({
   organizationId,
   onDenied,
@@ -328,6 +389,11 @@ function WebhookAttempts({
                         <dd>{item.eventId}</dd>
                       </div>
                     </dl>
+                    <EventTimeline
+                      eventId={item.eventId}
+                      organizationId={organizationId}
+                      onDenied={onDenied}
+                    />
                   </article>
                 ))}
                 <PageControls {...paging} nextCursor={nextCursor} />
@@ -402,6 +468,11 @@ function WebhookFailures({
                         <dd>{item.id}</dd>
                       </div>
                     </dl>
+                    <EventTimeline
+                      eventId={item.id}
+                      organizationId={organizationId}
+                      onDenied={onDenied}
+                    />
                   </article>
                 ))}
                 <PageControls {...paging} nextCursor={nextCursor} />

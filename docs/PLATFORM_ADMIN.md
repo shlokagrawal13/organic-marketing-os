@@ -106,6 +106,12 @@ Open verified users, unverified users or erased organizations to see the corresp
 
 The view uses the existing guarded GET summary endpoint. It discards unknown fields, rejects inconsistent totals and shows Retry when a response cannot be used. A denied request closes the platform panel. The view has no write actions.
 
+## ADMIN-01AL event timeline
+
+Use **View event timeline** on a current failure or a recorded attempt. The panel loads ten attempts at a time, most recently recorded first. Close it with the same button. Changing organization clears the panel. An empty view can mean an older event has no recorded attempts or its assignment has changed.
+
+The optional eventId UUID on GET /api/platform/billing/webhook-attempts narrows both the cursor lookup and results inside the existing snapshot. The browser checks every returned event ID against the selected record. The timeline is read-only and cannot trigger retries or confirm settlement.
+
 ## ADMIN-01AK processing history
 
 Open **Unassigned webhook history** under Billing or enter an organization ID to review that organization's history. Each processing outcome shows the internal event ID, kind and recording time. Failed means processing failed. Ignored means processing completed without applying the event. Applied indicates an internal change. Verify settlement separately.

@@ -10,6 +10,7 @@ import {
   billingQuery,
   billingHistoryQuery,
   webhookFailureQuery,
+  webhookAttemptQuery,
   webhookFailurePage,
   webhookAttemptPage,
   webhookKind,
@@ -70,9 +71,13 @@ export class PlatformBillingController {
       organizationId = null,
       take,
       cursor,
-    } = parse(webhookFailureQuery, raw);
+      eventId,
+    } = parse(webhookAttemptQuery, raw);
     // Follow the event's current assignment, including failures before a successful retry.
-    const scope = { event: { organizationId } };
+    const scope = {
+      event: { organizationId },
+      ...(eventId ? { eventId } : {}),
+    };
     return this.db.$transaction(
       async (tx) => {
         const anchor = cursor

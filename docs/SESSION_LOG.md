@@ -1,3 +1,15 @@
+## ADMIN-01AL - 2026-12-19
+
+Platform administrators can expand an individual webhook from current failures or processing history. Timeline pages contain only recorded outcomes for that event in its current organization or unassigned scope.
+
+Prisma generation, production API and web builds, 10 focused tests, one HTTP suite, 35 browser cases and a populated 29-migration upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/qa/admin01al-evidence.json.
+
+Pair admin01al-final-ci-receipt.json with the exact CI and ZIP. Review PR #49 before integrating search. Preserve all worktrees.
+
+Earlier attempts before migration 29 remain unknown. Processing does not confirm settlement. Live providers, devices, deployment and full acceptance remain open.
+
+ADMIN-01AK closed at [886ba2d, run #552](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50388804177). All 41 steps across three jobs passed. The source ZIP and receipt match.
+
 ## ADMIN-01AK - 2026-12-19
 
 Platform billing now lists failed, applied and ignored processing attempts by current organization, including a separate unassigned view. Retrying a failed invoice preserves the failure. Already processed duplicates add no attempt.

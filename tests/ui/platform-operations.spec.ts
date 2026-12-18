@@ -1803,6 +1803,19 @@ suite(
       await db.billingAttempt.create({
         data: { eventId: events[12].id, outcome: "FAILED" },
       });
+      const viewTimeline = webhooks.getByRole("button", {
+        name: "View event timeline",
+      });
+      await viewTimeline.press("Enter");
+      const timeline = webhooks.getByRole("region", { name: "Event timeline" });
+      await expect(timeline.getByRole("listitem")).toHaveCount(1);
+      await expect(timeline.getByRole("listitem")).toContainText("Failed");
+      await expect(timeline).not.toContainText(secret);
+      await webhooks
+        .getByRole("button", { name: "Hide event timeline" })
+        .press("Space");
+      await expect(viewTimeline).toBeFocused();
+      await expect(timeline).toHaveCount(0);
       const history = page.getByRole("region", {
         name: "Webhook history for this organization",
       });
@@ -1810,6 +1823,10 @@ suite(
       await expect(history).toContainText(events[12].id);
       await expect(history).toContainText("Failed");
       await expect(history).not.toContainText(secret);
+      await history
+        .getByRole("button", { name: "View event timeline" })
+        .click();
+      await expect(history.getByRole("listitem")).toContainText("Failed");
       await toggle.click();
       await expect(region.getByRole("article")).toHaveCount(10);
       await expect(region).not.toContainText(secret);

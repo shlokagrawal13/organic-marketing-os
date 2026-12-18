@@ -205,6 +205,11 @@ test("webhook history rejects foreign, leaked and inconsistent pages", () => {
   const page = { organizationId, items: [item], nextCursor: null };
   assert.deepEqual(readWebhookAttempts(organizationId, page), page);
   assert.throws(() => readWebhookAttempts(null, page));
+  assert.deepEqual(
+    readWebhookAttempts(organizationId, page, item.eventId),
+    page,
+  );
+  assert.throws(() => readWebhookAttempts(organizationId, page, randomUUID()));
   for (const invalid of [
     { items: [item, item] },
     { nextCursor: item.id },
