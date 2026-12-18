@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { PGlite } from "@electric-sql/pglite";
 import { PGLiteSocketServer } from "@electric-sql/pglite-socket";
-import { PrismaClient } from "@prisma/client";
+import { type Prisma, PrismaClient } from "@prisma/client";
 import {
   BadRequestException,
   ConflictException,
@@ -284,6 +284,66 @@ describe("CONTENT-01A Workspace Content Calendar - Unit & DB Contracts", () => {
       await socketServer?.stop();
       await new Promise((resolve) => setTimeout(resolve, 50));
       await pg?.close();
+    });
+
+    test("CONTENT-01R: one read-only repeatable snapshot per ordinary or filtered calendar request", async () => {
+      const org = await prisma.organization.create({
+        data: { name: "Snapshot scope" },
+      });
+      const now = new Date("2026-12-10T12:00:00Z");
+      await prisma.contentItem.createMany({
+        data: Array.from({ length: 101 }, (_, i) => ({
+          organizationId: org.id,
+          createdBy: randomUUID(),
+          title: "Snapshot " + i,
+          platform: "LinkedIn",
+          format: "Text",
+          scenes: [],
+          plannedAt: now,
+        })),
+      });
+      let transactions = 0;
+      // Only expose the transaction entry point. Reads on the root client would
+      // escape the snapshot, including evidence fetched after the first chunk.
+      const calendarDb = {
+        async $transaction<T>(
+          callback: (tx: Prisma.TransactionClient) => Promise<T>,
+          options: { isolationLevel: Prisma.TransactionIsolationLevel },
+        ) {
+          transactions++;
+          return prisma.$transaction(async (tx) => {
+            const result = await callback(tx);
+            const [settings] = await tx.$queryRaw<
+              Array<{ isolation: string; mode: string }>
+            >`
+              SELECT current_setting('transaction_isolation') AS isolation,
+              current_setting('transaction_read_only') AS mode
+            `;
+            assert.deepEqual(settings, {
+              isolation: "repeatable read",
+              mode: "on",
+            });
+            return result;
+          }, options);
+        },
+      };
+      for (const filters of [{}, { readiness: "BLOCKED" }]) {
+        const page = await queryWorkspaceContentCalendar(
+          calendarDb as any,
+          org.id,
+          {
+            startDate: "2026-12-10T00:00:00Z",
+            endDate: "2026-12-11T00:00:00Z",
+            take: 2,
+            ...filters,
+          },
+          now,
+        );
+        assert.equal(page.summary.totalInWindow, 101);
+        assert.equal(page.items.length, 2);
+        assert.ok(page.nextCursor);
+      }
+      assert.equal(transactions, 2);
     });
 
     test("CONTENT-01P: batch approved renders by workspace, item and revision without loading render history", async () => {

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "taskId": "CONTENT-01Q",
   "title": "Detect calendar changes between pages",
-  "status": "awaiting_exact_ci",
+  "status": "completed_published_exact_ci_verified_package_receipt_paired",
   "recordedLocalDate": "2026-12-18",
   "baseCommit": "b47a5ee7ba54663e53d5fdbc26600b7967c45ddb",
   "scope": "Approval and readiness scans version the ordered set of matching content IDs, revisions, statuses and update times. When results change between pages, the calendar keeps the loaded items and offers a guarded refresh. All views reject detected gaps, duplicate rows and inconsistent totals.",
@@ -81,5 +81,20 @@
   ],
   "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-content01q-source.zip",
   "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/content01q-final-ci-receipt.json",
-  "nextAction": "Match content01q-final-ci-receipt.json to the published commit and ZIP. Review consistency within a single multi-chunk calendar scan. Preserve Antigravity worktrees. Separate review notes for PRs #37–42 are in project-files."
+  "nextAction": "Closed by run #512 and paired receipt. Continue with CONTENT-01R.",
+  "finalCommit": "14d63afc8564c54fbea0dbec32935adf56dfdffa",
+  "finalCi": {
+    "runId": 50259307729,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50259307729",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "jobsPassed": 3,
+    "testsPassed": {
+      "unit": 614,
+      "http": 106,
+      "browser": 162,
+      "recovery": 5
+    }
+  },
+  "sourcePackageSha256": "1cce98224123fd17c9a8370907c7c02cf83ef7e4de16f0dd6cd69824045590bf"
 }

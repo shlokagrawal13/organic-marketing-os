@@ -1,3 +1,15 @@
+## CONTENT-01R - 2026-12-18
+
+Each calendar request uses one read-only PostgreSQL Repeatable Read transaction for counts, content, publication evidence, claim reviews and render approvals. An edit during a filtered scan can no longer move an unread item ahead of that scan’s cursor.
+
+Prisma generation, production API and web builds, 23 calendar and claim tests, two HTTP scenarios, 17 browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. The browser tests keep failed verification reads blocked through the error assertion before restoring connectivity. See docs/CONTENT_CALENDAR.md and docs/qa/content01r-evidence.json.
+
+Match content01r-final-ci-receipt.json to the published commit and ZIP. Review the latest Antigravity PRs #37–44 against the follow-up notes in project-files. Preserve their worktrees.
+
+Preserve Antigravity worktrees, applied migrations, private media, real services and credentials. CI uses disposable fixtures only. Live providers, device review, deployment and full acceptance remain open.
+
+CONTENT-01Q closed at [14d63af, run #512](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50259307729). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
+
 ## CONTENT-01Q - 2026-12-18
 
 Approval and readiness scans version the ordered set of matching content IDs, revisions, statuses and update times. When results change between pages, the calendar keeps the loaded items and offers a guarded refresh. All views reject detected gaps, duplicate rows and inconsistent totals.

@@ -150,3 +150,9 @@ Calendar pages and filtered scans request grouped render approvals for the exact
 ## CONTENT-01Q pagination during edits
 
 Approval and readiness scans version the ordered set of matching content IDs, revisions, statuses and update times. When results change between pages, the calendar keeps the loaded items and offers a guarded refresh. All views reject detected gaps, duplicate rows and inconsistent totals. The optional resultVersion is a SHA-256 digest computed during the existing full filtered scan and excludes the cursor and page size. It conveys no authority. The refresh action keeps filters and uses the existing unsaved-edit prompt. Network failures still allow retry. Unfiltered pages use structural checks only, so same-count changes without visible gaps or overlap may go undetected. This does not provide a transaction snapshot across concurrent edits or detect every related record change.
+
+## CONTENT-01R consistency during a scan
+
+Each calendar request uses one read-only PostgreSQL Repeatable Read transaction for counts, content, publication evidence, claim reviews and render approvals. An edit during a filtered scan can no longer move an unread item ahead of that scan’s cursor. A request holds one connection for the transaction with a 30-second timeout. Each subsequent request sees its own snapshot. CONTENT-01Q still guards changes between requests. Unfiltered pages cannot detect all changes with unchanged counts. Production latency and pool capacity remain unmeasured.
+
+To reproduce with disposable PostgreSQL, seed 101 blocked drafts with distinct descending update times. After the first 100 rows return and before the second chunk, commit a revision increment on row 101 from a second connection and set its update time ahead of the first row. The initial filtered request must still count 101 and return a cursor. The next request must count 101 with the new revision first and a different resultVersion.

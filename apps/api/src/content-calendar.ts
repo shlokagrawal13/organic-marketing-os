@@ -18,6 +18,7 @@ import {
   summarizeContentCalendarReadiness,
   type ContentCalendarScheduleEvidence,
   type ContentCalendarStatus,
+  type ContentCalendarQuery,
 } from "../../../packages/core/content-calendar";
 import { claimPolicyForContent, isCurrentClaimEvidence } from "./claim-reviews";
 import { Db, idSchema, parse } from "./common";
@@ -97,7 +98,7 @@ type CalendarIntent = {
 };
 
 async function publicationEvidenceByItem(
-  db: Db,
+  db: Prisma.TransactionClient,
   organizationId: string,
   rows: CalendarDbRow[],
   window: { startAt: Date; endAt: Date },
@@ -181,7 +182,7 @@ async function publicationEvidenceByItem(
 }
 
 async function projectCalendarRows(
-  db: Db,
+  db: Prisma.TransactionClient,
   organizationId: string,
   rows: CalendarDbRow[],
   window: { startAt: Date; endAt: Date },
@@ -423,6 +424,26 @@ export async function queryWorkspaceContentCalendar(
   now = new Date(),
 ) {
   const query = parse(contentCalendarQuerySchema, rawQuery);
+  // Counts, content chunks and related evidence must observe the same rows.
+  // A concurrent edit can otherwise move an unseen item ahead of the scan cursor.
+  return db.$transaction(
+    async (tx) => {
+      await tx.$executeRaw`SET TRANSACTION READ ONLY`;
+      return readCalendarSnapshot(tx, organizationId, query, now);
+    },
+    {
+      isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead,
+      timeout: 30000,
+    },
+  );
+}
+
+async function readCalendarSnapshot(
+  db: Prisma.TransactionClient,
+  organizationId: string,
+  query: ContentCalendarQuery,
+  now: Date,
+) {
   const window = resolveContentCalendarWindow(query, now);
 
   if (query.campaignId) {

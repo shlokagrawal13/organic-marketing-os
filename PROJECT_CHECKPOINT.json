@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "project": "Organic Marketing OS",
   "applicationVersion": "0.9.2",
-  "checkpointRevision": "content01q-20261218",
-  "savedAtUtc": "2026-12-18T08:42:12.219Z",
-  "currentMilestone": "Approval and readiness scans version the ordered set of matching content IDs, revisions, statuses and update times. When results change between pages, the calendar keeps the loaded items and offers a guarded refresh. All views reject detected gaps, duplicate rows and inconsistent totals.",
-  "activeTaskId": "CONTENT-01Q",
+  "checkpointRevision": "content01r-20261218",
+  "savedAtUtc": "2026-12-18T09:25:51.861Z",
+  "currentMilestone": "Each calendar request uses one read-only PostgreSQL Repeatable Read transaction for counts, content, publication evidence, claim reviews and render approvals. An edit during a filtered scan can no longer move an unread item ahead of that scan’s cursor.",
+  "activeTaskId": "CONTENT-01R",
   "workInProgress": true,
   "policy01bRecovery": {
     "baseCommit": "d1fe69b6b0ac4af3c36f3045e4df8434bd7d7938",
@@ -74,8 +74,8 @@
     "publicCommit": "da352cb78355ca98a985288d82ca84995018b382",
     "publicTree": "71563c7c27216d0ffc3ef32233998821881b157f"
   },
-  "nextTaskId": "CONTENT-01Q",
-  "nextAction": "Match content01q-final-ci-receipt.json to the published commit and ZIP. Review consistency within a single multi-chunk calendar scan. Preserve Antigravity worktrees. Separate review notes for PRs #37–42 are in project-files.",
+  "nextTaskId": "CONTENT-01R",
+  "nextAction": "Match content01r-final-ci-receipt.json to the published commit and ZIP. Review the latest Antigravity PRs #37–44 against the follow-up notes in project-files. Preserve their worktrees.",
   "userIntent": [
     "Build the full supplied V3 specification while preserving the existing architecture.",
     "Do routine implementation and verification independently; do not assign routine testing to the user.",
@@ -92,8 +92,6 @@
     "RESUME_PROMPT.txt",
     "START_HERE.md",
     "apps/api/src/content-calendar.ts",
-    "apps/web/app/content-calendar-helpers.ts",
-    "apps/web/app/content-calendar-panel.tsx",
     "docs/ACTIVE_HANDOFF.md",
     "docs/CHANGELOG.md",
     "docs/CONTENT_CALENDAR.md",
@@ -104,10 +102,9 @@
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/content01p-evidence.json",
     "docs/qa/content01q-evidence.json",
+    "docs/qa/content01r-evidence.json",
     "docs/qa/verification-summary.json",
-    "tests/content-calendar-ui.test.ts",
     "tests/content-calendar.test.ts",
     "tests/ui/content-calendar.spec.ts"
   ],
@@ -6834,8 +6831,8 @@
   "repository": {
     "remote": "https://github.com/shlokagrawal13/organic-marketing-os.git",
     "branch": "main",
-    "commit": "b47a5ee7ba54663e53d5fdbc26600b7967c45ddb",
-    "status": "CONTENT01P_VERIFIED_CONTENT01Q_AWAITING_EXACT_CI",
+    "commit": "14d63afc8564c54fbea0dbec32935adf56dfdffa",
+    "status": "CONTENT01Q_VERIFIED_CONTENT01R_AWAITING_EXACT_CI",
     "excludedTarget": "https://github.com/shlokagrawal13/OrganicMarketing.git",
     "abandonedPreparation": {
       "localCommit": "3eb01d9d1588a5460e212014760873cffcb04863",
@@ -6848,11 +6845,11 @@
     },
     "visibility": "public",
     "id": 1389748509,
-    "sourceTree": "1dbab33b68d2f0dbdbac5bef9b27eae2dad92f27",
+    "sourceTree": "6aa9a24dc4b4e8b68c60bcd24dd979ad782d4c35",
     "independentRootCommit": "40e552455688260db0c878b162535e41bb39bfb6",
-    "commitMeaning": "Verified base for CONTENT-01Q. The external receipt records the exact publication of this package.",
+    "commitMeaning": "Verified base for CONTENT-01R. The external receipt records the exact publication of this package.",
     "latestHeadCommand": "git rev-parse origin/main",
-    "lastLocalCheckpointCommit": "b47a5ee7ba54663e53d5fdbc26600b7967c45ddb",
+    "lastLocalCheckpointCommit": "14d63afc8564c54fbea0dbec32935adf56dfdffa",
     "beforeEditor01AS_uploadGate": {
       "taskId": "UX-01E",
       "status": "local_verified_own_exact_commit_ci_pending",
@@ -7159,7 +7156,7 @@
       "requiresAllThreeJobsOnOwnCommit": true,
       "finalReceipt": "External ux01e-final-ci-receipt.json paired with portable source ZIP"
     },
-    "lastLocalCheckpointCommitMeaning": "Verified base for CONTENT-01Q. The external receipt records the exact publication of this package.",
+    "lastLocalCheckpointCommitMeaning": "Verified base for CONTENT-01R. The external receipt records the exact publication of this package.",
     "editor01iUploadGate": {
       "slice": "EDITOR-01I CI portability follow-up",
       "initialRejected": false,
@@ -7877,14 +7874,14 @@
       },
       "receipt": "docs/qa/ux01j-final-ci-receipt.json"
     },
-    "latestApplicationSourceCommit": "b47a5ee7ba54663e53d5fdbc26600b7967c45ddb",
+    "latestApplicationSourceCommit": "14d63afc8564c54fbea0dbec32935adf56dfdffa",
     "localBranch": "main",
     "publication": {
-      "taskId": "CONTENT-01P",
-      "commit": "b47a5ee7ba54663e53d5fdbc26600b7967c45ddb",
-      "tree": "1dbab33b68d2f0dbdbac5bef9b27eae2dad92f27",
-      "runId": 50254392822,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50254392822",
+      "taskId": "CONTENT-01Q",
+      "commit": "14d63afc8564c54fbea0dbec32935adf56dfdffa",
+      "tree": "6aa9a24dc4b4e8b68c60bcd24dd979ad782d4c35",
+      "runId": 50259307729,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50259307729",
       "status": "completed",
       "conclusion": "success",
       "allThreeJobsAndRequiredStepsPassed": true,
@@ -7894,14 +7891,14 @@
         "browser": 162,
         "recovery": 5
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/content01p-final-ci-receipt.json"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/content01q-final-ci-receipt.json"
     },
     "latestPublication": {
-      "taskId": "CONTENT-01P",
-      "commit": "b47a5ee7ba54663e53d5fdbc26600b7967c45ddb",
-      "tree": "1dbab33b68d2f0dbdbac5bef9b27eae2dad92f27",
-      "runId": 50254392822,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50254392822",
+      "taskId": "CONTENT-01Q",
+      "commit": "14d63afc8564c54fbea0dbec32935adf56dfdffa",
+      "tree": "6aa9a24dc4b4e8b68c60bcd24dd979ad782d4c35",
+      "runId": 50259307729,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50259307729",
       "status": "completed",
       "conclusion": "success",
       "allThreeJobsAndRequiredStepsPassed": true,
@@ -7911,12 +7908,12 @@
         "browser": 162,
         "recovery": 5
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/content01p-final-ci-receipt.json"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/content01q-final-ci-receipt.json"
     },
     "currentUploadGate": {
-      "taskId": "CONTENT-01Q",
+      "taskId": "CONTENT-01R",
       "status": "awaiting_exact_ci",
-      "baseCommit": "b47a5ee7ba54663e53d5fdbc26600b7967c45ddb",
+      "baseCommit": "14d63afc8564c54fbea0dbec32935adf56dfdffa",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7926,8 +7923,6 @@
         "RESUME_PROMPT.txt",
         "START_HERE.md",
         "apps/api/src/content-calendar.ts",
-        "apps/web/app/content-calendar-helpers.ts",
-        "apps/web/app/content-calendar-panel.tsx",
         "docs/ACTIVE_HANDOFF.md",
         "docs/CHANGELOG.md",
         "docs/CONTENT_CALENDAR.md",
@@ -7938,21 +7933,20 @@
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/content01p-evidence.json",
         "docs/qa/content01q-evidence.json",
+        "docs/qa/content01r-evidence.json",
         "docs/qa/verification-summary.json",
-        "tests/content-calendar-ui.test.ts",
         "tests/content-calendar.test.ts",
         "tests/ui/content-calendar.spec.ts"
       ],
-      "evidence": "docs/qa/content01q-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-content01q-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/content01q-final-ci-receipt.json"
+      "evidence": "docs/qa/content01r-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-content01r-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/content01r-final-ci-receipt.json"
     },
     "nextPublication": {
-      "taskId": "CONTENT-01Q",
+      "taskId": "CONTENT-01R",
       "status": "awaiting_exact_ci",
-      "baseCommit": "b47a5ee7ba54663e53d5fdbc26600b7967c45ddb",
+      "baseCommit": "14d63afc8564c54fbea0dbec32935adf56dfdffa",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7962,8 +7956,6 @@
         "RESUME_PROMPT.txt",
         "START_HERE.md",
         "apps/api/src/content-calendar.ts",
-        "apps/web/app/content-calendar-helpers.ts",
-        "apps/web/app/content-calendar-panel.tsx",
         "docs/ACTIVE_HANDOFF.md",
         "docs/CHANGELOG.md",
         "docs/CONTENT_CALENDAR.md",
@@ -7974,16 +7966,15 @@
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/content01p-evidence.json",
         "docs/qa/content01q-evidence.json",
+        "docs/qa/content01r-evidence.json",
         "docs/qa/verification-summary.json",
-        "tests/content-calendar-ui.test.ts",
         "tests/content-calendar.test.ts",
         "tests/ui/content-calendar.spec.ts"
       ],
-      "evidence": "docs/qa/content01q-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-content01q-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/content01q-final-ci-receipt.json"
+      "evidence": "docs/qa/content01r-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-content01r-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/content01r-final-ci-receipt.json"
     }
   },
   "credentialsIncluded": false,
@@ -8114,9 +8105,9 @@
       "id": "CONTENT-01",
       "state": "ready_for_local_work",
       "title": "Content planning, calendar and approval experience",
-      "completedIncrement": "CONTENT-01A tenant calendar API and CONTENT-01B filterable month view with readiness, retries, pagination and editor navigation. Broader workflow actions remain. Calendar views and filtered publication evidence. Guarded draft and review shortcuts. Content type, inline planning, review and return context. Protected pending calendar changes. Explicit verification and guarded retry for uncertain plan saves.  Read-only workflow status verification after response loss. CONTENT-01M batches tenant-bound current claim evidence. CONTENT-01N checks campaign ownership. CONTENT-01O bounds publication history per item. CONTENT-01P groups current approved renders. CONTENT-01Q detects changes between filtered pages.",
-      "currentEvidence": "docs/qa/content01q-evidence.json",
-      "nextAction": "Review consistency within a single multi-chunk calendar scan."
+      "completedIncrement": "CONTENT-01A tenant calendar API and CONTENT-01B filterable month view with readiness, retries, pagination and editor navigation. Broader workflow actions remain. Calendar views and filtered publication evidence. Guarded draft and review shortcuts. Content type, inline planning, review and return context. Protected pending calendar changes. Explicit verification and guarded retry for uncertain plan saves.  Read-only workflow status verification after response loss. CONTENT-01M batches tenant-bound current claim evidence. CONTENT-01N checks campaign ownership. CONTENT-01O bounds publication history per item. CONTENT-01P groups current approved renders. CONTENT-01Q detects changes between filtered pages. CONTENT-01R reads one snapshot per request.",
+      "currentEvidence": "docs/qa/content01r-evidence.json",
+      "nextAction": "Benchmark calendar reads on large workspaces before production rollout."
     },
     {
       "id": "NOTIFY-01",
@@ -8904,13 +8895,22 @@
     {
       "id": "CONTENT-01Q",
       "title": "Detect calendar changes between pages",
-      "state": "awaiting_exact_ci",
+      "state": "completed_published_exact_ci_verified_package_receipt_paired",
       "currentEvidence": "docs/qa/content01q-evidence.json",
       "scope": "Approval and readiness scans version the ordered set of matching content IDs, revisions, statuses and update times. When results change between pages, the calendar keeps the loaded items and offers a guarded refresh. All views reject detected gaps, duplicate rows and inconsistent totals.",
-      "nextAction": "Match content01q-final-ci-receipt.json to the published commit and ZIP. Review consistency within a single multi-chunk calendar scan. Preserve Antigravity worktrees. Separate review notes for PRs #37–42 are in project-files."
+      "nextAction": "Closed by run #512 and paired receipt. Continue with CONTENT-01R."
+    },
+    {
+      "id": "CONTENT-01R",
+      "title": "Keep calendar reads consistent within a request",
+      "state": "awaiting_exact_ci",
+      "currentEvidence": "docs/qa/content01r-evidence.json",
+      "scope": "Each calendar request uses one read-only PostgreSQL Repeatable Read transaction for counts, content, publication evidence, claim reviews and render approvals. An edit during a filtered scan can no longer move an unread item ahead of that scan’s cursor.",
+      "nextAction": "Match content01r-final-ci-receipt.json to the published commit and ZIP. Review the latest Antigravity PRs #37–44 against the follow-up notes in project-files. Preserve their worktrees."
     }
   ],
   "lastChanges": [
+    "2026-12-18 CONTENT-01R. Each calendar request uses one read-only PostgreSQL Repeatable Read transaction for counts, content, publication evidence, claim reviews and render approvals. An edit during a filtered scan can no longer move an unread item ahead of that scan’s cursor.",
     "2026-12-18 CONTENT-01Q. Approval and readiness scans version the ordered set of matching content IDs, revisions, statuses and update times. When results change between pages, the calendar keeps the loaded items and offers a guarded refresh. All views reject detected gaps, duplicate rows and inconsistent totals.",
     "2026-12-18 CONTENT-01P. Calendar pages and filtered scans request grouped render approvals for the exact workspace, content IDs and revisions in each batch. A successful render with an approval timestamp remains required. Multiple approved renders for one revision return one group.",
     "2026-12-18 CONTENT-01O. Calendar requests fetch current publication intents for the exact revisions on each page or scan chunk. PostgreSQL returns up to ten earlier schedules per item in deterministic order. Future and nonpositive revisions cannot appear as history. Historical attempts must match the workspace, item and revision.",
@@ -9160,10 +9160,40 @@
     "prisma/migrations/202610180002_research_insight/migration.sql": "d2a34db75ff259354558fb777a55801ca37ebfd8221c67ce65b5be59501c0b57",
     "prisma/migrations/202610310001_workspace_settings_revision/migration.sql": "138149c9a946a6580db74b53f0c04ee131fd2de6dade526cd2d31c0ae8ee36ae"
   },
-  "checkpointVerificationEvidence": "docs/qa/content01q-evidence.json",
+  "checkpointVerificationEvidence": "docs/qa/content01r-evidence.json",
   "latestStatus": {
-    "taskId": "CONTENT-01Q",
+    "taskId": "CONTENT-01R",
     "status": "awaiting_exact_ci",
+    "changedPaths": [
+      "AGENTS.md",
+      "CHECKPOINT_MANIFEST.json",
+      "PROJECT_CHECKPOINT.json",
+      "PROJECT_STATUS.md",
+      "REQUIREMENTS_MATRIX.md",
+      "RESUME_PROMPT.txt",
+      "START_HERE.md",
+      "apps/api/src/content-calendar.ts",
+      "docs/ACTIVE_HANDOFF.md",
+      "docs/CHANGELOG.md",
+      "docs/CONTENT_CALENDAR.md",
+      "docs/HANDOFF.md",
+      "docs/PROJECT_STATUS.md",
+      "docs/REQUIREMENTS_MATRIX.md",
+      "docs/RESUME_CONTEXT.md",
+      "docs/SESSION_LOG.md",
+      "docs/TASK_BOARD.md",
+      "docs/VERIFICATION_REPORT.md",
+      "docs/qa/content01q-evidence.json",
+      "docs/qa/content01r-evidence.json",
+      "docs/qa/verification-summary.json",
+      "tests/content-calendar.test.ts",
+      "tests/ui/content-calendar.spec.ts"
+    ],
+    "nextAction": "Match content01r-final-ci-receipt.json to the published commit and ZIP. Review the latest Antigravity PRs #37–44 against the follow-up notes in project-files. Preserve their worktrees."
+  },
+  "previousLatestStatus": {
+    "taskId": "CONTENT-01Q",
+    "status": "completed_published_exact_ci_verified_package_receipt_paired",
     "changedPaths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -9192,40 +9222,11 @@
       "tests/content-calendar.test.ts",
       "tests/ui/content-calendar.spec.ts"
     ],
-    "nextAction": "Match content01q-final-ci-receipt.json to the published commit and ZIP. Review consistency within a single multi-chunk calendar scan. Preserve Antigravity worktrees. Separate review notes for PRs #37–42 are in project-files."
-  },
-  "previousLatestStatus": {
-    "taskId": "CONTENT-01P",
-    "status": "completed_published_exact_ci_verified_package_receipt_paired",
-    "changedPaths": [
-      "AGENTS.md",
-      "CHECKPOINT_MANIFEST.json",
-      "PROJECT_CHECKPOINT.json",
-      "PROJECT_STATUS.md",
-      "REQUIREMENTS_MATRIX.md",
-      "RESUME_PROMPT.txt",
-      "START_HERE.md",
-      "apps/api/src/content-calendar.ts",
-      "docs/ACTIVE_HANDOFF.md",
-      "docs/CHANGELOG.md",
-      "docs/CONTENT_CALENDAR.md",
-      "docs/HANDOFF.md",
-      "docs/PROJECT_STATUS.md",
-      "docs/REQUIREMENTS_MATRIX.md",
-      "docs/RESUME_CONTEXT.md",
-      "docs/SESSION_LOG.md",
-      "docs/TASK_BOARD.md",
-      "docs/VERIFICATION_REPORT.md",
-      "docs/qa/content01o-evidence.json",
-      "docs/qa/content01p-evidence.json",
-      "docs/qa/verification-summary.json",
-      "tests/content-calendar.test.ts"
-    ],
-    "nextAction": "Closed by run #509 and paired receipt. Continue with CONTENT-01Q."
+    "nextAction": "Closed by run #512 and paired receipt. Continue with CONTENT-01R."
   },
   "activeTask": {
-    "id": "CONTENT-01Q",
-    "title": "Detect calendar changes between pages",
+    "id": "CONTENT-01R",
+    "title": "Keep calendar reads consistent within a request",
     "status": "awaiting_exact_ci"
   },
   "workspaceRecovery": {
@@ -9239,9 +9240,9 @@
     "evidence": "docs/qa/policy01b-evidence-source-evidence.json"
   },
   "pendingPublication": {
-    "taskId": "CONTENT-01Q",
+    "taskId": "CONTENT-01R",
     "status": "awaiting_exact_ci",
-    "baseCommit": "b47a5ee7ba54663e53d5fdbc26600b7967c45ddb",
+    "baseCommit": "14d63afc8564c54fbea0dbec32935adf56dfdffa",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -9251,8 +9252,6 @@
       "RESUME_PROMPT.txt",
       "START_HERE.md",
       "apps/api/src/content-calendar.ts",
-      "apps/web/app/content-calendar-helpers.ts",
-      "apps/web/app/content-calendar-panel.tsx",
       "docs/ACTIVE_HANDOFF.md",
       "docs/CHANGELOG.md",
       "docs/CONTENT_CALENDAR.md",
@@ -9263,16 +9262,15 @@
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/content01p-evidence.json",
       "docs/qa/content01q-evidence.json",
+      "docs/qa/content01r-evidence.json",
       "docs/qa/verification-summary.json",
-      "tests/content-calendar-ui.test.ts",
       "tests/content-calendar.test.ts",
       "tests/ui/content-calendar.spec.ts"
     ],
-    "evidence": "docs/qa/content01q-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-content01q-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/content01q-final-ci-receipt.json"
+    "evidence": "docs/qa/content01r-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-content01r-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/content01r-final-ci-receipt.json"
   },
   "previousNotificationPublication": {
     "taskId": "NOTIFY-01M",
@@ -9792,11 +9790,11 @@
     ]
   },
   "publishedIncrement": {
-    "taskId": "CONTENT-01P",
-    "commit": "b47a5ee7ba54663e53d5fdbc26600b7967c45ddb",
-    "tree": "1dbab33b68d2f0dbdbac5bef9b27eae2dad92f27",
-    "runId": 50254392822,
-    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50254392822",
+    "taskId": "CONTENT-01Q",
+    "commit": "14d63afc8564c54fbea0dbec32935adf56dfdffa",
+    "tree": "6aa9a24dc4b4e8b68c60bcd24dd979ad782d4c35",
+    "runId": 50259307729,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50259307729",
     "status": "completed",
     "conclusion": "success",
     "allThreeJobsAndRequiredStepsPassed": true,
@@ -9806,7 +9804,7 @@
       "browser": 162,
       "recovery": 5
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/content01p-final-ci-receipt.json"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/content01q-final-ci-receipt.json"
   },
   "social01Evidence": {
     "slice": "SOCIAL-01 local foundation",
@@ -9903,19 +9901,19 @@
   },
   "currentVerification": {
     "schemaVersion": 1,
-    "taskId": "CONTENT-01Q",
-    "title": "Detect calendar changes between pages",
+    "taskId": "CONTENT-01R",
+    "title": "Keep calendar reads consistent within a request",
     "status": "awaiting_exact_ci",
     "recordedLocalDate": "2026-12-18",
-    "baseCommit": "b47a5ee7ba54663e53d5fdbc26600b7967c45ddb",
-    "scope": "Approval and readiness scans version the ordered set of matching content IDs, revisions, statuses and update times. When results change between pages, the calendar keeps the loaded items and offers a guarded refresh. All views reject detected gaps, duplicate rows and inconsistent totals.",
+    "baseCommit": "14d63afc8564c54fbea0dbec32935adf56dfdffa",
+    "scope": "Each calendar request uses one read-only PostgreSQL Repeatable Read transaction for counts, content, publication evidence, claim reviews and render approvals. An edit during a filtered scan can no longer move an unread item ahead of that scan’s cursor.",
     "acceptanceChecks": [
-      "Check equal versions on successive filtered pages and a changed version after editing an already loaded row with unchanged totals and page two.",
-      "Reject duplicate, empty and inconsistent pages. Keep network retry separate.",
-      "Move the unseen 26th item above the cursor and verify explicit refresh preserves the approval filter and loads all 26 items."
+      "Check actual PostgreSQL transaction settings and one transaction per plain or filtered request.",
+      "Verify 101 rows across two chunks while a second PostgreSQL connection updates the last item.",
+      "Retain change detection on the next request."
     ],
     "local": {
-      "unitAndPglitePassed": 22,
+      "unitAndPglitePassed": 23,
       "httpPassed": 2,
       "browserPassed": 17,
       "fixtureMigrations": 27,
@@ -9936,18 +9934,33 @@
       ],
       "fixture": "Windows with disposable PGlite, Redis 6392, SMTP 1026, S3Proxy and Chrome. No live service was used.",
       "visualReview": "Automated Chrome calendar flows only.",
-      "limits": "Full native and Compose verification require Linux CI. Physical device review remains open."
+      "limits": "Full native and Compose verification require Linux CI. Physical device review remains open.",
+      "concurrency": {
+        "database": "Disposable PostgreSQL 15 with all 27 migrations and two independent connections",
+        "beforeFix": [
+          100,
+          101
+        ],
+        "afterFix": [
+          101,
+          101
+        ],
+        "updatedRevisionFirstOnNextRead": true,
+        "fixtureRemoved": true,
+        "procedure": "docs/CONTENT_CALENDAR.md CONTENT-01R"
+      },
+      "retry": "First browser run passed 16/17. The failed-read scenario observed success with a one-shot outage. Kept verification GETs blocked until the error assertion, confirmed interception and restored reads for the explicit second check in plan and workflow tests. Both HTTP and all 17 browser scenarios passed on rerun."
     },
     "previousContinuity": {
-      "taskId": "CONTENT-01P",
-      "evidence": "docs/qa/content01p-evidence.json",
-      "commit": "b47a5ee7ba54663e53d5fdbc26600b7967c45ddb",
-      "runId": 50254392822,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50254392822",
+      "taskId": "CONTENT-01Q",
+      "evidence": "docs/qa/content01q-evidence.json",
+      "commit": "14d63afc8564c54fbea0dbec32935adf56dfdffa",
+      "runId": 50259307729,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50259307729",
       "conclusion": "success",
       "requiredStepsPassed": 41,
-      "sourcePackageSha256": "dcaba1c8238ea60cd87833910fe220fcfc3de43ea31474c966d453d93969b137",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/content01p-final-ci-receipt.json"
+      "sourcePackageSha256": "1cce98224123fd17c9a8370907c7c02cf83ef7e4de16f0dd6cd69824045590bf",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/content01q-final-ci-receipt.json"
     },
     "openGates": [
       "Broader planning and calendar performance",
@@ -9963,8 +9976,6 @@
       "RESUME_PROMPT.txt",
       "START_HERE.md",
       "apps/api/src/content-calendar.ts",
-      "apps/web/app/content-calendar-helpers.ts",
-      "apps/web/app/content-calendar-panel.tsx",
       "docs/ACTIVE_HANDOFF.md",
       "docs/CHANGELOG.md",
       "docs/CONTENT_CALENDAR.md",
@@ -9975,17 +9986,16 @@
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/content01p-evidence.json",
       "docs/qa/content01q-evidence.json",
+      "docs/qa/content01r-evidence.json",
       "docs/qa/verification-summary.json",
-      "tests/content-calendar-ui.test.ts",
       "tests/content-calendar.test.ts",
       "tests/ui/content-calendar.spec.ts"
     ],
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-content01q-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/content01q-final-ci-receipt.json",
-    "nextAction": "Match content01q-final-ci-receipt.json to the published commit and ZIP. Review consistency within a single multi-chunk calendar scan. Preserve Antigravity worktrees. Separate review notes for PRs #37–42 are in project-files.",
-    "evidence": "docs/qa/content01q-evidence.json"
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-content01r-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/content01r-final-ci-receipt.json",
+    "nextAction": "Match content01r-final-ci-receipt.json to the published commit and ZIP. Review the latest Antigravity PRs #37–44 against the follow-up notes in project-files. Preserve their worktrees.",
+    "evidence": "docs/qa/content01r-evidence.json"
   },
   "social01PolicyReview": {
     "status": "local_verified_not_published",
@@ -23420,8 +23430,6 @@
     "RESUME_PROMPT.txt",
     "START_HERE.md",
     "apps/api/src/content-calendar.ts",
-    "apps/web/app/content-calendar-helpers.ts",
-    "apps/web/app/content-calendar-panel.tsx",
     "docs/ACTIVE_HANDOFF.md",
     "docs/CHANGELOG.md",
     "docs/CONTENT_CALENDAR.md",
@@ -23432,10 +23440,9 @@
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/content01p-evidence.json",
     "docs/qa/content01q-evidence.json",
+    "docs/qa/content01r-evidence.json",
     "docs/qa/verification-summary.json",
-    "tests/content-calendar-ui.test.ts",
     "tests/content-calendar.test.ts",
     "tests/ui/content-calendar.spec.ts"
   ],
@@ -25298,11 +25305,11 @@
     }
   },
   "previousVerifiedTask": {
-    "id": "CONTENT-01P",
+    "id": "CONTENT-01Q",
     "status": "completed_published_exact_ci_verified_package_receipt_paired",
-    "commit": "b47a5ee7ba54663e53d5fdbc26600b7967c45ddb",
-    "evidence": "docs/qa/content01p-evidence.json",
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/content01p-final-ci-receipt.json"
+    "commit": "14d63afc8564c54fbea0dbec32935adf56dfdffa",
+    "evidence": "docs/qa/content01q-evidence.json",
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/content01q-final-ci-receipt.json"
   },
   "priorVerificationBeforeNotify01P": {
     "taskId": "NOTIFY-01O",
@@ -28113,7 +28120,7 @@
     "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-integration01c-source.zip",
     "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration01c-final-ci-receipt.json"
   },
-  "lastPublishedCommit": "b47a5ee7ba54663e53d5fdbc26600b7967c45ddb",
+  "lastPublishedCommit": "14d63afc8564c54fbea0dbec32935adf56dfdffa",
   "editor01ao": {
     "implementationCommit": "422fb3c8e3cb6174215167adf743f572c8213c0a",
     "implementationRunId": 49131405740,
@@ -28310,10 +28317,10 @@
     "artifactInspectionGap": "API digests recorded. Direct Compose ZIP API returned HTTP 401. Connector provided a file reference. Artifact bytes and reports uninspected."
   },
   "verification": {
-    "taskId": "CONTENT-01Q",
+    "taskId": "CONTENT-01R",
     "status": "awaiting_exact_ci",
     "local": {
-      "unitAndPglitePassed": 22,
+      "unitAndPglitePassed": 23,
       "httpPassed": 2,
       "browserPassed": 17,
       "fixtureMigrations": 27,
@@ -28334,16 +28341,31 @@
       ],
       "fixture": "Windows with disposable PGlite, Redis 6392, SMTP 1026, S3Proxy and Chrome. No live service was used.",
       "visualReview": "Automated Chrome calendar flows only.",
-      "limits": "Full native and Compose verification require Linux CI. Physical device review remains open."
+      "limits": "Full native and Compose verification require Linux CI. Physical device review remains open.",
+      "concurrency": {
+        "database": "Disposable PostgreSQL 15 with all 27 migrations and two independent connections",
+        "beforeFix": [
+          100,
+          101
+        ],
+        "afterFix": [
+          101,
+          101
+        ],
+        "updatedRevisionFirstOnNextRead": true,
+        "fixtureRemoved": true,
+        "procedure": "docs/CONTENT_CALENDAR.md CONTENT-01R"
+      },
+      "retry": "First browser run passed 16/17. The failed-read scenario observed success with a one-shot outage. Kept verification GETs blocked until the error assertion, confirmed interception and restored reads for the explicit second check in plan and workflow tests. Both HTTP and all 17 browser scenarios passed on rerun."
     },
-    "evidence": "docs/qa/content01q-evidence.json"
+    "evidence": "docs/qa/content01r-evidence.json"
   },
   "lastVerifiedPublication": {
-    "taskId": "CONTENT-01P",
-    "commit": "b47a5ee7ba54663e53d5fdbc26600b7967c45ddb",
-    "tree": "1dbab33b68d2f0dbdbac5bef9b27eae2dad92f27",
-    "runId": 50254392822,
-    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50254392822",
+    "taskId": "CONTENT-01Q",
+    "commit": "14d63afc8564c54fbea0dbec32935adf56dfdffa",
+    "tree": "6aa9a24dc4b4e8b68c60bcd24dd979ad782d4c35",
+    "runId": 50259307729,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50259307729",
     "status": "completed",
     "conclusion": "success",
     "allThreeJobsAndRequiredStepsPassed": true,
@@ -28353,14 +28375,14 @@
       "browser": 162,
       "recovery": 5
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/content01p-final-ci-receipt.json"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/content01q-final-ci-receipt.json"
   },
   "recentPublicationClosure": {
-    "taskId": "CONTENT-01P",
-    "commit": "b47a5ee7ba54663e53d5fdbc26600b7967c45ddb",
-    "tree": "1dbab33b68d2f0dbdbac5bef9b27eae2dad92f27",
-    "runId": 50254392822,
-    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50254392822",
+    "taskId": "CONTENT-01Q",
+    "commit": "14d63afc8564c54fbea0dbec32935adf56dfdffa",
+    "tree": "6aa9a24dc4b4e8b68c60bcd24dd979ad782d4c35",
+    "runId": 50259307729,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50259307729",
     "status": "completed",
     "conclusion": "success",
     "allThreeJobsAndRequiredStepsPassed": true,
@@ -28370,7 +28392,7 @@
       "browser": 162,
       "recovery": 5
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/content01p-final-ci-receipt.json"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/content01q-final-ci-receipt.json"
   },
   "beforeIntegration01F_publishedIncrement": {
     "taskId": "UX-01C",
@@ -34755,5 +34777,106 @@
     },
     "sourcePackageSha256": "dcaba1c8238ea60cd87833910fe220fcfc3de43ea31474c966d453d93969b137",
     "evidence": "docs/qa/content01p-evidence.json"
+  },
+  "beforeContent01R_currentVerification": {
+    "schemaVersion": 1,
+    "taskId": "CONTENT-01Q",
+    "title": "Detect calendar changes between pages",
+    "status": "completed_published_exact_ci_verified_package_receipt_paired",
+    "recordedLocalDate": "2026-12-18",
+    "baseCommit": "b47a5ee7ba54663e53d5fdbc26600b7967c45ddb",
+    "scope": "Approval and readiness scans version the ordered set of matching content IDs, revisions, statuses and update times. When results change between pages, the calendar keeps the loaded items and offers a guarded refresh. All views reject detected gaps, duplicate rows and inconsistent totals.",
+    "acceptanceChecks": [
+      "Check equal versions on successive filtered pages and a changed version after editing an already loaded row with unchanged totals and page two.",
+      "Reject duplicate, empty and inconsistent pages. Keep network retry separate.",
+      "Move the unseen 26th item above the cursor and verify explicit refresh preserves the approval filter and loads all 26 items."
+    ],
+    "local": {
+      "unitAndPglitePassed": 22,
+      "httpPassed": 2,
+      "browserPassed": 17,
+      "fixtureMigrations": 27,
+      "build": "Prisma generation, API and Next.js production builds passed",
+      "populatedUpgrade": "All 27 migrations and fresh PGlite restore passed.",
+      "productionAuditVulnerabilities": 0,
+      "fullAuditVulnerabilities": 0,
+      "formatting": "Prettier on changed TypeScript files and git diff check.",
+      "commands": [
+        "npm run db:generate",
+        "npm run build:api",
+        "npm run build:web",
+        "node --import tsx --test --test-concurrency=1 tests/content-calendar.test.ts tests/content-calendar-ui.test.ts tests/claim-policy.test.ts",
+        "node scripts/verify-local.mjs --production-web --redis-port=6392 --smtp-port=1026 --skip-recovery --http-spec=content-calendar.test.ts --ui-spec=content-calendar.spec.ts (TEST_REDIS_BINARY via isolated Redis 7.4.12 launcher)",
+        "npm run verify:upgrade",
+        "npm audit --omit=dev --audit-level=moderate",
+        "npm audit --audit-level=moderate"
+      ],
+      "fixture": "Windows with disposable PGlite, Redis 6392, SMTP 1026, S3Proxy and Chrome. No live service was used.",
+      "visualReview": "Automated Chrome calendar flows only.",
+      "limits": "Full native and Compose verification require Linux CI. Physical device review remains open."
+    },
+    "previousContinuity": {
+      "taskId": "CONTENT-01P",
+      "evidence": "docs/qa/content01p-evidence.json",
+      "commit": "b47a5ee7ba54663e53d5fdbc26600b7967c45ddb",
+      "runId": 50254392822,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50254392822",
+      "conclusion": "success",
+      "requiredStepsPassed": 41,
+      "sourcePackageSha256": "dcaba1c8238ea60cd87833910fe220fcfc3de43ea31474c966d453d93969b137",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/content01p-final-ci-receipt.json"
+    },
+    "openGates": [
+      "Broader planning and calendar performance",
+      "Large workspace scan performance, physical devices and assistive technology",
+      "Live providers, production recovery, deployment and full master acceptance"
+    ],
+    "changedPaths": [
+      "AGENTS.md",
+      "CHECKPOINT_MANIFEST.json",
+      "PROJECT_CHECKPOINT.json",
+      "PROJECT_STATUS.md",
+      "REQUIREMENTS_MATRIX.md",
+      "RESUME_PROMPT.txt",
+      "START_HERE.md",
+      "apps/api/src/content-calendar.ts",
+      "apps/web/app/content-calendar-helpers.ts",
+      "apps/web/app/content-calendar-panel.tsx",
+      "docs/ACTIVE_HANDOFF.md",
+      "docs/CHANGELOG.md",
+      "docs/CONTENT_CALENDAR.md",
+      "docs/HANDOFF.md",
+      "docs/PROJECT_STATUS.md",
+      "docs/REQUIREMENTS_MATRIX.md",
+      "docs/RESUME_CONTEXT.md",
+      "docs/SESSION_LOG.md",
+      "docs/TASK_BOARD.md",
+      "docs/VERIFICATION_REPORT.md",
+      "docs/qa/content01p-evidence.json",
+      "docs/qa/content01q-evidence.json",
+      "docs/qa/verification-summary.json",
+      "tests/content-calendar-ui.test.ts",
+      "tests/content-calendar.test.ts",
+      "tests/ui/content-calendar.spec.ts"
+    ],
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-content01q-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/content01q-final-ci-receipt.json",
+    "nextAction": "Closed by run #512 and paired receipt. Continue with CONTENT-01R.",
+    "finalCommit": "14d63afc8564c54fbea0dbec32935adf56dfdffa",
+    "finalCi": {
+      "runId": 50259307729,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50259307729",
+      "conclusion": "success",
+      "requiredStepsPassed": 41,
+      "jobsPassed": 3,
+      "testsPassed": {
+        "unit": 614,
+        "http": 106,
+        "browser": 162,
+        "recovery": 5
+      }
+    },
+    "sourcePackageSha256": "1cce98224123fd17c9a8370907c7c02cf83ef7e4de16f0dd6cd69824045590bf",
+    "evidence": "docs/qa/content01q-evidence.json"
   }
 }

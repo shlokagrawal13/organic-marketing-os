@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page, type Route } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { claimPolicyForContent } from "../../apps/api/src/claim-reviews";
 import { actor, db, draft } from "../support/http";
@@ -2169,6 +2169,23 @@ test("CONTENT-01J: calendar protects unsaved planning and feedback on navigation
   ).toBe(0);
 });
 
+// Keep the outage active until the UI acknowledges it. A one-shot route
+// can be consumed before the explicit verification read.
+async function blockVerificationReads(page: Page, path: string) {
+  const match = "**" + path;
+  let reads = 0;
+  const handler = (route: Route) => {
+    if (route.request().method() !== "GET") return route.fallback();
+    reads++;
+    return route.abort("failed");
+  };
+  await page.route(match, handler);
+  return async () => {
+    await page.unroute(match, handler);
+    expect(reads).toBeGreaterThan(0);
+  };
+}
+
 async function startUncertainPlan(page: Page, workflow?: "DRAFT" | "REVIEW") {
   await resetFixtureRateBudget();
   const org = await db.organization.create({
@@ -2266,11 +2283,12 @@ test("CONTENT-01K: failed reads keep the plan locked and retry requires the unch
   );
   await save.click();
   await expect(check).toBeVisible();
-  await page.route("**" + path, (route) => route.abort(), { times: 1 });
+  const restoreReads = await blockVerificationReads(page, path);
   await check.click();
   await expect(drawer).toContainText("Unable to check the saved plan");
   await expect(retry).toHaveCount(0);
   await expect(date).toHaveValue(value);
+  await restoreReads();
   await check.click();
   await expect(retry).toBeEnabled();
   expect(writes).toHaveLength(1);
@@ -2392,9 +2410,10 @@ test("CONTENT-01L: ambiguous approval never enables a retry on unchanged status"
   });
   await approve.click();
   const check = drawer.getByRole("button", { name: "Check workflow status" });
-  await page.route("**" + path, (route) => route.abort(), { times: 1 });
+  const restoreReads = await blockVerificationReads(page, path);
   await check.click();
   await expect(drawer).toContainText("Unable to check the workflow status");
+  await restoreReads();
   await check.click();
   await expect(drawer).toContainText("differs from the expected result");
   await expect(approve).toBeDisabled();
