@@ -1,0 +1,112 @@
+{
+  "schemaVersion": 1,
+  "taskId": "SEARCH-01A-E",
+  "title": "Integrate Workspace Search filters and asset lineage",
+  "status": "awaiting_exact_ci",
+  "recordedLocalDate": "2026-12-19",
+  "baseCommit": "cbc2e29f32eb8c5e5e1d108c3245fd4bfe46027e",
+  "scope": "PR #49 adds UTC date, status and media filters, deterministic sorting and read-only asset lineage to workspace search. Tenant checks, archive rules, role checks and existing detail navigation remain in place.",
+  "review": {
+    "head": "d1cad715ab03ddccff4974e315f8cd5b0413e610",
+    "testedAgainst": "cbc2e29f32eb8c5e5e1d108c3245fd4bfe46027e",
+    "branchRuns": [
+      50389891194,
+      50389945672
+    ],
+    "stepsPassedPerRun": 41,
+    "files": 14,
+    "scope": "Reviewed date and domain predicates, stable ordering, role capabilities, asset response checks, request cancellation and workspace remount. No overlapping paths.",
+    "local": {
+      "environment": "Temporary source copy with 14 PR paths over cbc2e29, dedicated loopback ports, fixture media origin, Redis 5 and Chrome",
+      "apiAndWebBuilds": true,
+      "unit": 12,
+      "http": 11,
+      "browser": 13,
+      "tests": [
+        "search-enhancements",
+        "workspace-search"
+      ]
+    },
+    "remaining": "Require exact main CI. Physical devices and large native database benchmarks remain open."
+  },
+  "acceptanceChecks": [
+    "Verify date ranges, sorting, domain filters and authorized asset lineage",
+    "Check workspace switching, keyboard navigation, stale responses and access loss",
+    "Preserve campaign and publication detail navigation"
+  ],
+  "local": {
+    "unitAndPglitePassed": 12,
+    "httpPassed": 13,
+    "browserPassed": 19,
+    "fixtureMigrations": 29,
+    "build": "Prisma generation and production API and web builds passed",
+    "populatedUpgrade": "PGlite 29 migrations passed including restore",
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0,
+    "formatting": "Prettier on changed TypeScript and git diff --check",
+    "fixture": "Combined temporary copy of cbc2e29 plus the 14 reviewed PR files. Dedicated local ports, Redis 5, S3Proxy, Chrome and adjusted development fixture media origin. Native CI uses unchanged source.",
+    "commands": [
+      "npm run build:api",
+      "npm run build:web",
+      "node --import tsx --test tests/search-enhancements.test.ts tests/workspace-search.test.ts",
+      "npm run verify:upgrade",
+      "npm audit --omit=dev --audit-level=moderate",
+      "npm audit --audit-level=moderate",
+      "verify-local.mjs production web with search-enhancements, workspace-search, publication-search-status and campaign-search-analytics (UI only for campaign)"
+    ]
+  },
+  "previousContinuity": {
+    "taskId": "ADMIN-01AL",
+    "evidence": "docs/qa/admin01al-evidence.json",
+    "commit": "cbc2e29f32eb8c5e5e1d108c3245fd4bfe46027e",
+    "runId": 50398609771,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50398609771",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "sourcePackageSha256": "ad07d5e5ab62b15a4e78700ef12b7504f9a750dc896a30262245f42e0af41675",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01al-final-ci-receipt.json"
+  },
+  "openGates": [
+    "Historical evidence gaps and live reconciliation",
+    "Live providers, real devices, deployment and full acceptance"
+  ],
+  "changedPaths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/api/src/search-query.ts",
+    "apps/api/src/search.ts",
+    "apps/web/app/asset-search-lineage.module.css",
+    "apps/web/app/asset-search-lineage.tsx",
+    "apps/web/app/search-page.ts",
+    "apps/web/app/workspace-search.module.css",
+    "apps/web/app/workspace-search.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/WORKSPACE_SEARCH.md",
+    "docs/qa/admin01al-evidence.json",
+    "docs/qa/search-enhancements-01ae-evidence.json",
+    "docs/qa/search01ae-integration-evidence.json",
+    "docs/qa/verification-summary.json",
+    "packages/core/asset-search-lineage.ts",
+    "packages/core/workspace-search.ts",
+    "tests/integration/search-enhancements.test.ts",
+    "tests/search-enhancements.test.ts",
+    "tests/ui/search-enhancements.spec.ts"
+  ],
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-search01ae-integration-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/search01ae-integration-final-ci-receipt.json",
+  "nextAction": "Pair search01ae-integration-final-ci-receipt.json with the exact main run and ZIP. Check assignments before continuing Admin support and investigation tools.",
+  "evidence": "docs/qa/search01ae-integration-evidence.json"
+}

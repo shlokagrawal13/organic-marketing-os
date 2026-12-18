@@ -1,0 +1,205 @@
+{
+  "schemaVersion": 1,
+  "taskId": "SEARCH-01A-E",
+  "title": "Workspace Search Enhancements: filters, sorting, asset usage lineage, reliability/a11y, and query-plan review",
+  "status": "branch_and_pr_ci_passed",
+  "reviewedHead": "d1cad715ab03ddccff4974e315f8cd5b0413e610",
+  "pushRun": 50389891194,
+  "pullRequestRun": 50389945672,
+  "stepsPassedPerRun": 41,
+  "integrationEvidence": "docs/qa/search01ae-integration-evidence.json",
+  "recordedLocalDate": "2026-12-19",
+  "branch": "search-enhancements-01a-e",
+  "baseCommit": "d3f37ec13ee1af5e737d543c2b61e8c1e75d363c",
+  "latestOriginMainChecked": "886ba2d74bd8b046d0587d446b9775cd67628adb",
+  "overlappingChangedFilesWithOriginMain": 0,
+  "scope": "Adds validated UTC date-range (from/to), domain-specific status, and asset media-type (assetKind) filters; relevance/newest/oldest sorting with deterministic kind/id tie-breaking and preserved filters on detail return; strictly read-only asset usage and version lineage integration reusing GET /workspaces/:organizationId/asset-intelligence/:assetId/lineage via a separate /search/asset-capabilities check with private storage key, hash, signed URL, and cost exclusion; workspace-switch reset, revocation clearing, linked aria-invalid/aria-describedby date errors, and 320px/forced-colors layout hardening; plus disposable PGlite EXPLAIN (ANALYZE, BUFFERS) query-plan review and full unit, HTTP, and Playwright regression suites.",
+  "increments": [
+    {
+      "id": "SEARCH-01A",
+      "commit": "7f6f664",
+      "summary": "Added shared calendar date/domain status/media-type contracts (packages/core/workspace-search.ts), strict Zod + superRefine query validation and optional bound predicates in search-query.ts, search-page.ts invariants, and scoped filter UI."
+    },
+    {
+      "id": "SEARCH-01B",
+      "commit": "ea69779",
+      "summary": "Added relevance/newest/oldest sorting with deterministic kind ASC, id ASC tie-breakers, response monotonicity checks, Sort order control, Clear filters, and preserved filters/focus on detail return."
+    },
+    {
+      "id": "SEARCH-01C",
+      "commit": "2db6f71",
+      "summary": "Added GET /workspaces/:organizationId/search/asset-capabilities without modifying /search/capabilities, strict forbidden-field validator (packages/core/asset-search-lineage.ts), and read-only AssetSearchLineageDetail reusing the existing asset-intelligence lineage endpoint."
+    },
+    {
+      "id": "SEARCH-01D",
+      "commit": "09caf80",
+      "summary": "Hardened state reset on workspace changes, revocation capability clearing with input focus return, #workspace-search-error aria-describedby linkage, and 320px filter overflow constraints."
+    },
+    {
+      "id": "SEARCH-01E-fix",
+      "commit": "449e359",
+      "summary": "Bound UTC date boundaries explicitly via ::timestamptz AT TIME ZONE 'UTC' matching repository conventions after local Asia/Calcutta PGlite testing caught a +05:30 shift, and removed native min/max date constraints so out-of-order ranges surface the accessible #workspace-search-error alert."
+    }
+  ],
+  "local": {
+    "unitAndPglitePassed": 23,
+    "unitBreakdown": {
+      "searchEnhancementsAndWorkspaceSearchPostFix": 12,
+      "analyticsAndPublicationSearchStatusPreFixUntouched": 11
+    },
+    "httpPassed": 16,
+    "httpFiles": [
+      "tests/integration/search-enhancements.test.ts",
+      "tests/integration/workspace-search.test.ts",
+      "tests/integration/publication-search-status.test.ts",
+      "tests/integration/publications.test.ts",
+      "tests/integration/analytics.test.ts",
+      "tests/integration/asset-intelligence.test.ts"
+    ],
+    "browserPassed": 23,
+    "browserBreakdown": {
+      "searchEnhancements": 2,
+      "workspaceSearch": 11,
+      "campaignSearchAnalytics": 3,
+      "publicationSearchStatus": 3,
+      "accessibility": 4
+    },
+    "fixtureMigrations": 28,
+    "originMainNote": "origin/main at 886ba2d adds unrelated billing migration 202612190001_billing_attempts (29 total) with 0 overlapping files; PR CI tests the merged candidate.",
+    "upgradeArchiveBytes": 5054376,
+    "upgradeArchiveSha256": "c720811692905359da365bee5f415185374289e94f5a99bc824b7eb78c604a2a",
+    "nativePostgresRestoreVerified": false,
+    "build": "Prisma Client v6.19.3 generation, Nest API build (tsc), and Next.js 16.4.6 Turbopack production build passed.",
+    "populatedUpgrade": "All 28 base migrations, v0.1 seeded data preservation, and fresh PGlite restore passed.",
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0,
+    "queryPlanBenchmark": {
+      "engine": "Disposable in-memory PGlite WASM PostgreSQL (28 migrations, Asia/Calcutta session)",
+      "seededCounts": {
+        "tenantContent": 450,
+        "foreignContent": 150,
+        "tenantCampaign": 250,
+        "tenantAsset": 300,
+        "tenantPublicationIntent": 250,
+        "tenantResearchRecord": 250,
+        "totalRows": 1650
+      },
+      "cases": [
+        {
+          "case": "all_relevance_page1",
+          "executionTimeMs": 128.999,
+          "planningTimeMs": 10.85,
+          "rowsReturned": 21,
+          "foreignLeak": false,
+          "nodeTypes": [
+            "Append",
+            "CTE Scan",
+            "Limit",
+            "Nested Loop",
+            "Result",
+            "Seq Scan",
+            "Sort"
+          ],
+          "indexesUsed": []
+        },
+        {
+          "case": "all_newest_offset_500",
+          "executionTimeMs": 98.853,
+          "planningTimeMs": 11.1,
+          "rowsReturned": 21,
+          "foreignLeak": false,
+          "nodeTypes": [
+            "Append",
+            "CTE Scan",
+            "Limit",
+            "Nested Loop",
+            "Result",
+            "Seq Scan",
+            "Sort"
+          ],
+          "indexesUsed": []
+        },
+        {
+          "case": "content_status_date_range",
+          "executionTimeMs": 6.912,
+          "planningTimeMs": 6.9,
+          "rowsReturned": 21,
+          "foreignLeak": false,
+          "nodeTypes": [
+            "Bitmap Heap Scan",
+            "Bitmap Index Scan",
+            "BitmapAnd",
+            "Limit",
+            "Sort"
+          ],
+          "indexesUsed": [
+            "ContentItem_organizationId_plannedAt_idx",
+            "content_search_idx"
+          ]
+        },
+        {
+          "case": "asset_kind_video",
+          "executionTimeMs": 5.328,
+          "planningTimeMs": 1.527,
+          "rowsReturned": 21,
+          "foreignLeak": false,
+          "nodeTypes": ["Limit", "Seq Scan", "Sort"],
+          "indexesUsed": []
+        },
+        {
+          "case": "publication_status_prepared",
+          "executionTimeMs": 6.295,
+          "planningTimeMs": 0.814,
+          "rowsReturned": 21,
+          "foreignLeak": false,
+          "nodeTypes": ["Limit", "Seq Scan", "Sort"],
+          "indexesUsed": []
+        },
+        {
+          "case": "research_status_accepted",
+          "executionTimeMs": 5.502,
+          "planningTimeMs": 1.154,
+          "rowsReturned": 21,
+          "foreignLeak": false,
+          "nodeTypes": ["Limit", "Seq Scan", "Sort"],
+          "indexesUsed": []
+        }
+      ]
+    },
+    "commands": [
+      "npm run build:api",
+      "node --import tsx --test --test-concurrency=1 tests/search-enhancements.test.ts tests/workspace-search.test.ts tests/analytics.test.ts tests/publication-search-status.test.ts",
+      "run-platform-http.mjs <worktree> tests/integration/search-enhancements.test.ts tests/integration/workspace-search.test.ts tests/integration/publication-search-status.test.ts tests/integration/publications.test.ts tests/integration/analytics.test.ts tests/integration/asset-intelligence.test.ts",
+      "run-platform-ui.mjs <worktree> tests/ui/search-enhancements.spec.ts tests/ui/workspace-search.spec.ts (post-edit)",
+      "run-platform-ui.mjs <worktree> tests/ui/campaign-search-analytics.spec.ts tests/ui/publication-search-status.spec.ts tests/ui/accessibility.spec.ts (post-edit)",
+      "benchmark-search-explain.mjs <worktree> (disposable PGlite EXPLAIN ANALYZE BUFFERS)",
+      "npm run verify:upgrade",
+      "npm audit --omit=dev --audit-level=moderate",
+      "npm audit --audit-level=moderate"
+    ],
+    "fixture": "Isolated PGlite, disposable Redis 5.0.14.1, S3Proxy 4.1.1, Nest API and Next.js production servers on free ports with Chromium. No real .env, services, or populated databases used."
+  },
+  "openGates": [
+    "Only ContentItem currently has a GIN full-text expression index (content_search_idx); Campaign, Asset, PublicationIntent, and ResearchRecord full-text queries rely on tenant indexes or sequential scans at small fixture sizes.",
+    "Large-tenant native PostgreSQL load testing and production readiness remain unverified by disposable PGlite fixture benchmarks.",
+    "Stemming, fuzzy matching, and semantic search remain unimplemented (PostgreSQL simple dictionary whole-word matching only).",
+    "Physical mobile devices and manual screen-reader assistive-technology verification remain open.",
+    "Live external platform analytics and YouTube upload status verification remain unavailable from Workspace Search."
+  ],
+  "changedPaths": [
+    "apps/api/src/search-query.ts",
+    "apps/api/src/search.ts",
+    "apps/web/app/asset-search-lineage.module.css",
+    "apps/web/app/asset-search-lineage.tsx",
+    "apps/web/app/search-page.ts",
+    "apps/web/app/workspace-search.module.css",
+    "apps/web/app/workspace-search.tsx",
+    "docs/WORKSPACE_SEARCH.md",
+    "docs/qa/search-enhancements-01ae-evidence.json",
+    "packages/core/asset-search-lineage.ts",
+    "packages/core/workspace-search.ts",
+    "tests/integration/search-enhancements.test.ts",
+    "tests/search-enhancements.test.ts",
+    "tests/ui/search-enhancements.spec.ts"
+  ]
+}

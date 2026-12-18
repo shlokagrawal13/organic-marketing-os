@@ -1,4 +1,10 @@
 import { z } from "zod";
+import {
+  isValidCalendarDate,
+  utcDayEndExclusive,
+  utcDayStart,
+  type SearchPageFilters,
+} from "../../../packages/core/workspace-search";
 
 // PostgreSQL left(..., 240) counts Unicode code points, not UTF-16 units.
 const excerpt = z
@@ -25,6 +31,7 @@ export function parseSearchPage(
   skip: number,
   kind: string,
   includeArchived: boolean,
+  filters?: SearchPageFilters,
 ) {
   const parsed = page.safeParse(raw);
   if (!parsed.success) return null;
@@ -33,7 +40,22 @@ export function parseSearchPage(
     return null;
   if (truncated && (skip !== 1000 || items.length !== 20 || nextSkip !== null))
     return null;
+  const fromMs =
+    filters?.from && isValidCalendarDate(filters.from)
+      ? utcDayStart(filters.from).getTime()
+      : null;
+  const toExclusiveMs =
+    filters?.to && isValidCalendarDate(filters.to)
+      ? utcDayEndExclusive(filters.to).getTime()
+      : null;
+  if (
+    (filters?.from && fromMs === null) ||
+    (filters?.to && toExclusiveMs === null)
+  ) {
+    return null;
+  }
   const seen = new Set<string>();
+  let prevTs: number | null = null;
   for (const item of items) {
     const key = item.kind + ":" + item.id;
     if (seen.has(key) || (kind !== "all" && kind !== item.kind)) return null;
@@ -47,6 +69,27 @@ export function parseSearchPage(
       item.archived !== (item.status === "ARCHIVED")
     )
       return null;
+    if (filters?.status && item.status !== filters.status) return null;
+    if (
+      filters?.assetKind &&
+      (item.kind !== "asset" || item.status !== filters.assetKind)
+    )
+      return null;
+    const ts = Date.parse(item.updatedAt);
+    if (fromMs !== null || toExclusiveMs !== null) {
+      if (!Number.isFinite(ts)) return null;
+      if (fromMs !== null && ts < fromMs) return null;
+      if (toExclusiveMs !== null && ts >= toExclusiveMs) return null;
+    }
+    if (
+      prevTs !== null &&
+      Number.isFinite(ts) &&
+      ((filters?.sort === "newest" && ts > prevTs) ||
+        (filters?.sort === "oldest" && ts < prevTs))
+    ) {
+      return null;
+    }
+    if (Number.isFinite(ts)) prevTs = ts;
     seen.add(key);
   }
   return parsed.data;

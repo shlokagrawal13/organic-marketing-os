@@ -1,6 +1,7 @@
 import { Controller, Get, Module, Query, Req, UseGuards } from "@nestjs/common";
 import { AuthedRequest, Db, TenantGuard, parse } from "./common";
 import { ANALYTICS_ROLES } from "../../../packages/core/analytics";
+import { ASSET_INTELLIGENCE_ROLES } from "../../../packages/core/asset-intelligence";
 
 import {
   workspaceSearchQuery,
@@ -18,6 +19,14 @@ export class SearchController {
       canViewCampaignAnalytics: (ANALYTICS_ROLES as readonly string[]).includes(
         req.role,
       ),
+    };
+  }
+  @Get("asset-capabilities")
+  assetCapabilities(@Req() req: AuthedRequest) {
+    return {
+      canViewAssetIntelligence: (
+        ASSET_INTELLIGENCE_ROLES as readonly string[]
+      ).includes(req.role),
     };
   }
   @Get() async search(@Req() req: AuthedRequest, @Query() query: unknown) {

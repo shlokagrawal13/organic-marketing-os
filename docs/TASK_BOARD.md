@@ -1,14 +1,14 @@
-## ADMIN-01AL - 2026-12-19
+## SEARCH-01A-E - 2026-12-19
 
-Platform administrators can expand an individual webhook from current failures or processing history. Timeline pages contain only recorded outcomes for that event in its current organization or unassigned scope.
+PR #49 adds UTC date, status and media filters, deterministic sorting and read-only asset lineage to workspace search. Tenant checks, archive rules, role checks and existing detail navigation remain in place.
 
-Prisma generation, production API and web builds, 10 focused tests, one HTTP suite, 35 browser cases and a populated 29-migration upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/qa/admin01al-evidence.json.
+Combined search verification passed with 12 unit tests, 13 HTTP cases, 19 browser flows, production builds and the populated upgrade. Both dependency audits found zero vulnerabilities. See docs/qa/search01ae-integration-evidence.json.
 
-Pair admin01al-final-ci-receipt.json with the exact CI and ZIP. Review PR #49 before integrating search. Preserve all worktrees.
+Pair search01ae-integration-final-ci-receipt.json with the exact main run and ZIP. Check assignments before continuing Admin support and investigation tools.
 
-Earlier attempts before migration 29 remain unknown. Processing does not confirm settlement. Live providers, devices, deployment and full acceptance remain open.
+Native large-tenant performance and manual assistive technology testing remain open. Live providers, devices, deployment and full acceptance remain open.
 
-ADMIN-01AK closed at [886ba2d, run #552](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50388804177). All 41 steps across three jobs passed. The source ZIP and receipt match.
+ADMIN-01AL closed at [cbc2e29, run #555](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50398609771). All 41 steps across three jobs passed. The source ZIP and receipt match.
 
 ## EDITOR-01AQ completed
 
@@ -1189,7 +1189,8 @@ EDITOR-01K covers narration trim/padding, scene boundaries, silence, music loopi
 | EDITOR-01AS | completed_published_exact_ci_verified_package_receipt_paired | Timed Japanese captions and mapped/default glyphs | 64eb603 passed #363, all 41 steps and three jobs | ZIP and receipt paired | docs/qa/editor01as-evidence.json |
 | INTEGRATION-01F | completed_published_exact_ci_verified_package_receipt_paired | ADMIN-01B, CONTENT-01B and EDITOR-01AT | 8332a2b passed #367, 41 steps across three jobs | Final ZIP and receipt paired | docs/qa/integration01f-evidence.json |
 | ADMIN-01C | completed_published_exact_ci_verified_package_receipt_paired | Read-only Platform operations dashboard | beaa9f6 passed #368 across three jobs and 41 steps | Source ZIP and receipt paired | docs/qa/admin01c-evidence.json |
-| ADMIN-01AL | awaiting_exact_ci | Admin billing | Single event timeline | Match ZIP and receipt | docs/qa/admin01al-evidence.json |
+| SEARCH-01A-E | awaiting_exact_ci | Workspace search | Filters, sorting and asset lineage | Match ZIP and receipt | docs/qa/search01ae-integration-evidence.json |
+| ADMIN-01AL | completed_published_exact_ci_verified_package_receipt_paired | Event timeline | cbc2e29 passed #555 | ZIP and receipt paired | docs/qa/admin01al-evidence.json |
 | ADMIN-01AK | completed_published_exact_ci_verified_package_receipt_paired | Billing history | 886ba2d passed #552 | ZIP and receipt paired | docs/qa/admin01ak-evidence.json |
 | ADMIN-01AJ | completed_published_exact_ci_verified_package_receipt_paired | PR #48 and admin | d3f37ec passed #551 | ZIP and receipt paired | docs/qa/admin01aj-evidence.json |
 | ADMIN-01AI | completed_published_exact_ci_verified_package_receipt_paired | Admin reporting | Payment currency breakdown | Match receipt and ZIP | docs/qa/admin01ai-evidence.json |
