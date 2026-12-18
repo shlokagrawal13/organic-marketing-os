@@ -1,0 +1,90 @@
+{
+  "schemaVersion": 3,
+  "taskId": "AI-COST-01A-C",
+  "recordedAtUtc": "2026-12-18T00:43:00Z",
+  "status": "completed_local_verified_awaiting_ci_and_codex_integration",
+  "scope": {
+    "title": "AI Cost Baseline tier matrix (INR benchmarks), failed/uncertain cost visibility, per-production unit economics, and CWE-1236 CSV/JSON export",
+    "baseCommit": "b74ed7b67f49ee8723a2c79d6d7810ce5f423943",
+    "branch": "ai-cost-01a-c",
+    "routesAdded": [
+      "GET /api/workspaces/:organizationId/ai-cost-baseline/overview",
+      "GET /api/workspaces/:organizationId/ai-cost-baseline/export"
+    ],
+    "changedFiles": [
+      "packages/core/ai-cost-baseline.ts",
+      "apps/api/src/ai-cost-baseline.ts",
+      "apps/api/src/credits.ts",
+      "apps/web/app/ai-cost-baseline-panel.tsx",
+      "apps/web/app/ai-cost-baseline.module.css",
+      "apps/web/app/credits-workspace.tsx",
+      "tests/ai-cost-baseline.test.ts",
+      "tests/integration/ai-cost-baseline.test.ts",
+      "tests/ui/ai-cost-baseline.spec.ts",
+      "docs/BILLING.md",
+      "docs/qa/aicost01ac-evidence.json"
+    ]
+  },
+  "behavior": {
+    "aiCost01aBaselineTierEngineAndApi": "Implements tenant-scoped AI Cost Baseline overview and export endpoints restricted to OWNER, ADMIN, and ANALYST (403 for EDITOR/CREATOR/CLIENT, 404 cross-tenant), mapping Master Spec Section 53 INR benchmarks (10-25 simple, 25-60 normal with 30-40 optimized / 40-60 initial video goal, 60-120 high-quality, 120-250+ premium) against recorded AIUsage estimates, MediaGeneration settled actuals vs quotes, and RenderJob unit durations without coercing null cost to $0.00 or excluding failed/unknown operations.",
+    "aiCost01bSafeCsvJsonExportAndRedaction": "Adds audited (ai_cost_baseline.exported) CWE-1236 UTF-8 BOM CSV and JSON exports with Cache-Control: private, no-store, X-Content-Type-Options: nosniff, strict query validation, and hard-refusal redaction blocking prompts, raw model outputs, runToken, providerRequestId, routingMetadata, brandContext, and storage objectKey.",
+    "aiCost01cCreditsUiPanelAndAccessibility": "Mounts AiCostBaselinePanel inside CreditsWorkspace without disturbing existing credit balance/history controls, featuring explicit htmlFor labels, AbortController race cancellation, paginated per-video breakdown, INR/USD disclosures, light/dark >= 4.5:1 contrast, forced-colors styling, and 320px responsive reflow."
+  },
+  "local": {
+    "taskId": "AI-COST-01A-C",
+    "prismaGenerate": true,
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "prettierCheck": true,
+    "diffCheck": true,
+    "productionAuditVulnerabilities": 0,
+    "totalAuditVulnerabilities": 0,
+    "upgradeVerification": {
+      "passed": true,
+      "engine": "PGlite WASM PostgreSQL",
+      "migrations": 27
+    },
+    "unitAndPgliteFocused": {
+      "files": [
+        "tests/ai-cost-baseline.test.ts",
+        "tests/application-snapshot.test.ts"
+      ],
+      "passed": 6,
+      "failed": 0,
+      "skipped": 0
+    },
+    "unitNonRenderWindowsSweep": {
+      "fileCount": 79,
+      "excludedLocalFontRenderFiles": 18,
+      "passed": 444,
+      "failed": 0,
+      "skipped": 0
+    },
+    "httpIntegrationIsolated": {
+      "files": [
+        "tests/integration/ai-cost-baseline.test.ts",
+        "tests/integration/analytics.test.ts"
+      ],
+      "passed": 2,
+      "failed": 0,
+      "skipped": 0
+    },
+    "browserPlaywrightIsolated": {
+      "files": [
+        "tests/ui/ai-cost-baseline.spec.ts",
+        "tests/ui/credits.spec.ts",
+        "tests/ui/accessibility.spec.ts"
+      ],
+      "browser": "Google Chrome via Playwright against isolated PGlite + local Redis + S3Proxy + API + Next.js production server",
+      "passed": 6,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "limitations": [
+    "USD-to-INR conversions use configured AI_COST_INR_PER_USD (default 85) as a planning benchmark rather than live FX settlement statements.",
+    "Text AI provider costs reflect estimatedCostUsd telemetry where reported; unpriced provider events stay null/UNKNOWN rather than inferred.",
+    "Linux Noto/librsvg font render tests and Redis 7-alpine worker E2E cases run on GitHub Actions Ubuntu runners.",
+    "Shared checkpoint, manifest, requirements matrix, and task-board reconciliation are left untouched on ai-cost-01a-c for Codex integration."
+  ]
+}

@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { api } from "./api-client";
+import AiCostBaselinePanel from "./ai-cost-baseline-panel";
 
 export default function CreditsWorkspace({
   base,
@@ -18,7 +19,8 @@ export default function CreditsWorkspace({
     [entries, setEntries] = useState<any[]>([]),
     [next, setNext] = useState<number | null>(null),
     [invoices, setInvoices] = useState<any[]>([]),
-    [nextInvoiceBefore, setNextInvoiceBefore] = useState<string | null>(null);
+    [nextInvoiceBefore, setNextInvoiceBefore] = useState<string | null>(null),
+    [costRefresh, setCostRefresh] = useState(0);
   const [admin, setAdmin] = useState(false),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
@@ -46,6 +48,7 @@ export default function CreditsWorkspace({
       setInvoices(invoiceHistory.items);
       setNextInvoiceBefore(invoiceHistory.nextBefore);
       setAdmin(access.allowed);
+      setCostRefresh((n) => n + 1);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -468,6 +471,7 @@ export default function CreditsWorkspace({
               </button>
             )}
           </section>
+          <AiCostBaselinePanel base={base} refreshNonce={costRefresh} />
           {admin && (
             <section className="panel">
               <h2>Platform credit adjustment</h2>

@@ -75,3 +75,11 @@ Next BILLING-01 gate: authorized Stripe sandbox Checkout/renewal/cancel/refund l
 ## Platform billing investigation
 
 Verified platform administrators can inspect current subscriptions and recorded invoices in [Platform operations](PLATFORM_ADMIN.md#admin-01g-billing-investigation). These read-only routes omit hosted payment links and provider identifiers. Workspace invoice permissions and all credit and payment flows are unchanged.
+
+## AI cost baseline & unit economics (AI-COST-01A-C)
+
+`packages/core/ai-cost-baseline.ts`, `apps/api/src/ai-cost-baseline.ts`, and `apps/web/app/ai-cost-baseline-panel.tsx` measure real recorded provider usage and compare per-video costs against the Master Spec Section 53 INR planning benchmarks (`10-25 INR` simple 20-30s, `25-60 INR` normal 30-60s with optimization target `30-40 INR/video` from `40-60 INR/video`, `60-120 INR` high-quality 30-60s, and `120-250+ INR` premium/heavy):
+
+- **Role & tenant boundary**: `GET /api/workspaces/:organizationId/ai-cost-baseline/overview` and `GET /api/workspaces/:organizationId/ai-cost-baseline/export` are restricted to `OWNER`, `ADMIN`, and `ANALYST` (`EDITOR`, `CREATOR`, and `CLIENT` receive `403`, cross-tenant callers receive `404`). Prompts, raw model outputs, `runToken`, `providerRequestId`, `routingMetadata`, `brandContext`, and object keys are redacted.
+- **No hidden costs**: Failed and `UNKNOWN` text AI attempts (`AIUsage`) and `FAILED`/`UNKNOWN` media generation jobs (`MediaGeneration`) stay included in summary totals and model route breakdowns. Unpriced events keep cost as `null` (`UNKNOWN` / `PARTIAL`) rather than `$0.00`, and estimated text costs stay separated from settled media charges (`MediaGeneration.actualCostUsd`) and quoted estimates (`quotedCostUsd`).
+- **Benchmark FX & exports**: INR displays use `AI_COST_INR_PER_USD` (default `85` INR/USD planning benchmark) with explicit disclosure that real settled invoices may differ. Exports support JSON and CWE-1236 UTF-8 BOM (`0xEF 0xBB 0xBF`) CSV with `Cache-Control: private, no-store`, `X-Content-Type-Options: nosniff`, and an `ai_cost_baseline.exported` `AuditLog` entry.
