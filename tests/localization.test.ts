@@ -1,0 +1,402 @@
+import { test, describe, before, after } from "node:test";
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { fileURLToPath } from "node:url";
+import { PGlite } from "@electric-sql/pglite";
+import { PGLiteSocketServer } from "@electric-sql/pglite-socket";
+import { PrismaClient } from "@prisma/client";
+import { applicationMigrations } from "../scripts/application-pitr-fixture.mjs";
+import {
+  LOCALE_PROFILES,
+  LOCALIZATION_ANALYSIS_BASIS,
+  LOCALIZATION_CSV_HEADERS,
+  TARGET_LOCALES,
+  buildLocalizationAuditReport,
+  evaluateTextLocalization,
+  findForbiddenLocalizationFields,
+  inferDefaultTargetLocale,
+  localizationAuditQuerySchema,
+  localizationCheckInputSchema,
+  localizationExportQuerySchema,
+  serializeLocalizationAuditCsv,
+} from "../packages/core/localization";
+import { LocalizationService } from "../dist/apps/api/src/localization";
+
+function parseRfc4180Csv(raw: string): string[][] {
+  const text = raw.startsWith("\uFEFF") ? raw.slice(1) : raw;
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let cell = "";
+  let inQuotes = false;
+
+  for (let i = 0; i < text.length; i += 1) {
+    const ch = text[i];
+    if (inQuotes) {
+      if (ch === '"') {
+        if (text[i + 1] === '"') {
+          cell += '"';
+          i += 1;
+        } else {
+          inQuotes = false;
+        }
+      } else {
+        cell += ch;
+      }
+    } else if (ch === '"') {
+      inQuotes = true;
+    } else if (ch === ",") {
+      row.push(cell);
+      cell = "";
+    } else if (ch === "\r" && text[i + 1] === "\n") {
+      row.push(cell);
+      rows.push(row);
+      row = [];
+      cell = "";
+      i += 1;
+    } else if (ch === "\n") {
+      row.push(cell);
+      rows.push(row);
+      row = [];
+      cell = "";
+    } else {
+      cell += ch;
+    }
+  }
+  if (cell.length > 0 || row.length > 0) {
+    row.push(cell);
+    rows.push(row);
+  }
+  return rows;
+}
+
+describe("LOCALIZATION-01A-C: Unit Contracts & PGlite Isolation", () => {
+  test("maps workspace timezones, validates schemas, and detects currency, timezone, script, CTA, and terminology friction", () => {
+    assert.equal(TARGET_LOCALES.length, 8);
+    assert.equal(inferDefaultTargetLocale("Asia/Kolkata"), "IN_EN_HINGLISH");
+    assert.equal(inferDefaultTargetLocale("America/Los_Angeles"), "US_EN");
+    assert.equal(inferDefaultTargetLocale("Europe/London"), "UK_EN");
+    assert.equal(inferDefaultTargetLocale("Asia/Dubai"), "UAE_EN");
+    assert.equal(inferDefaultTargetLocale("Asia/Tokyo"), "JP_JA");
+
+    assert.throws(() => localizationAuditQuerySchema.parse({ extra: 1 }));
+    assert.throws(() =>
+      localizationAuditQuerySchema.parse({ targetLocale: "XX" }),
+    );
+    assert.throws(() =>
+      localizationCheckInputSchema.parse({ targetLocale: "IN_EN_HINGLISH" }),
+    );
+    assert.throws(() =>
+      localizationExportQuerySchema.parse({ format: "xlsx" }),
+    );
+
+    // India Hinglish profile flags USD ($), PST, zip code, sales tax, and missing CTA
+    const friction = evaluateTextLocalization({
+      contentId: "c1",
+      title: "US Webinar Deal",
+      platform: "Instagram",
+      format: "Video",
+      status: "DRAFT",
+      hook: "Only $49 before PST midnight!",
+      body: "Enter your zip code plus sales tax at checkout.",
+      cta: "",
+      workspaceTimezone: "Asia/Kolkata",
+      profile: LOCALE_PROFILES.IN_EN_HINGLISH,
+      matchingSeasonalTitles: ["Diwali Gifting Push"],
+    });
+    assert.deepEqual(friction.detectedForeignCurrencies, ["USD ($)"]);
+    assert.deepEqual(friction.detectedForeignTimezones, ["PST"]);
+    assert.deepEqual(friction.detectedTerminologyFlags, [
+      "zip code",
+      "sales tax",
+    ]);
+    assert.equal(friction.hasCta, false);
+    assert.equal(friction.readinessTier, "HIGH_FRICTION");
+
+    // Devanagari & Japanese script requirements check
+    const missingHindiScript = evaluateTextLocalization({
+      contentId: "c2",
+      title: "Plain English Headline",
+      platform: "YouTube",
+      format: "Video",
+      status: "DRAFT",
+      hook: "Try our skincare today",
+      body: "Simple affordable price ₹499",
+      cta: "Link in bio",
+      workspaceTimezone: "Asia/Kolkata",
+      profile: LOCALE_PROFILES.IN_HI,
+      matchingSeasonalTitles: [],
+    });
+    assert.ok(
+      missingHindiScript.issues.some((i) => i.dimension === "LANGUAGE"),
+    );
+
+    const hindiAdapted = evaluateTextLocalization({
+      contentId: "c3",
+      title: "दीवाली स्किनकेयर गाइड",
+      platform: "YouTube",
+      format: "Video",
+      status: "DRAFT",
+      hook: "सिर्फ ₹499 में त्योहार की चमक",
+      body: "UPI से तुरंत ऑर्डर करें।",
+      cta: "नीचे कमेंट करें और लिंक पाएं",
+      workspaceTimezone: "Asia/Kolkata",
+      profile: LOCALE_PROFILES.IN_HI,
+      matchingSeasonalTitles: [],
+    });
+    assert.equal(hindiAdapted.issues.length, 0);
+    assert.equal(hindiAdapted.readinessScore, 100);
+    assert.equal(hindiAdapted.readinessTier, "READY_FOR_NATIVE_REVIEW");
+  });
+
+  test("builds workspace audit with Brand Brain and seasonal research, and serializes CWE-1236 BOM CSV", () => {
+    const now = new Date("2026-12-18T00:00:00.000Z");
+    const report = buildLocalizationAuditReport({
+      organizationId: "org-loc",
+      organizationName: '=HYPERLINK("https://evil.test")',
+      workspaceTimezone: "Asia/Kolkata",
+      brandProfile: { market: "India", languages: "English, Hindi" },
+      creativeDna: {
+        humor: "Warm observational banter",
+        ctaStyle: "DM / UPI link",
+      },
+      contents: [
+        {
+          id: "draft-1",
+          title: "=CMD('calc') Festive Café 🚀",
+          platform: "Instagram",
+          format: "Video",
+          status: "DRAFT",
+          hook: "Save $20 on your PST launch!",
+          body: "Drop your zip code for Diwali festive offers.",
+          cta: "Comment DIWALI",
+          updatedAt: now,
+        },
+      ],
+      seasonalResearch: [
+        {
+          id: "res-1",
+          title: "Diwali Gifting Spike Q4",
+          category: "SEASONAL",
+          market: "India",
+          language: "English",
+          summary: "Early bundle search peaks 2 weeks pre-Diwali.",
+          observedAt: now,
+        },
+      ],
+      query: localizationAuditQuerySchema.parse({
+        targetLocale: "IN_EN_HINGLISH",
+      }),
+      now,
+    });
+
+    assert.equal(report.analysisBasis, LOCALIZATION_ANALYSIS_BASIS);
+    assert.equal(report.brandContext.declaredMarket, "India");
+    assert.equal(report.summary.currencyMismatchCount, 1);
+    assert.equal(report.summary.timezoneMismatchCount, 1);
+    assert.equal(report.summary.terminologyFlagCount, 1);
+    assert.equal(report.summary.matchingSeasonalRecordsCount, 1);
+    assert.deepEqual(findForbiddenLocalizationFields(report), []);
+
+    const csv = serializeLocalizationAuditCsv(report);
+    assert.equal(csv.startsWith("\uFEFF"), true);
+    const matrix = parseRfc4180Csv(csv);
+    assert.deepEqual(matrix[0], [...LOCALIZATION_CSV_HEADERS]);
+    const joined = matrix.map((r) => r.join("|")).join("\n");
+    assert.ok(joined.includes("'=HYPERLINK("));
+    assert.ok(joined.includes("'=CMD('calc') Festive Café 🚀"));
+
+    assert.throws(() =>
+      serializeLocalizationAuditCsv({
+        ...report,
+        items: [{ ...report.items[0]!, tokenHash: "secret-leak" } as any],
+      }),
+    );
+  });
+
+  describe("PostgreSQL LocalizationService Contracts (PGlite)", () => {
+    let pg: PGlite;
+    let socketServer: PGLiteSocketServer;
+    let prisma: PrismaClient;
+    let service: LocalizationService;
+
+    before(async () => {
+      pg = await PGlite.create();
+      for (const migration of applicationMigrations(
+        fileURLToPath(new URL("..", import.meta.url)),
+      )) {
+        await pg.exec(migration.sql);
+      }
+      socketServer = new PGLiteSocketServer({
+        db: pg,
+        host: "127.0.0.1",
+        port: 0,
+      });
+      await socketServer.start();
+      const rawUrl = socketServer.getServerConn();
+      const baseUrl = rawUrl.startsWith("postgresql://")
+        ? rawUrl
+        : `postgresql://postgres:postgres@${rawUrl}/postgres`;
+      const connUrl = `${baseUrl}${baseUrl.includes("?") ? "&" : "?"}connection_limit=1&schema=public`;
+      prisma = new PrismaClient({ datasources: { db: { url: connUrl } } });
+      await prisma.$connect();
+      service = new LocalizationService(prisma as any);
+    });
+
+    after(async () => {
+      await prisma?.$disconnect();
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      await socketServer?.stop();
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      await pg?.close();
+    });
+
+    test("isolates tenants, excludes expired/rejected seasonal research, evaluates checks read-only, and logs exports", async () => {
+      const user = await prisma.user.create({
+        data: {
+          name: "Localization Tester",
+          email: `loc-pg-${randomUUID()}@example.test`,
+          passwordHash: "scrypt:test",
+          verifiedAt: new Date(),
+        },
+      });
+      const orgAlpha = await prisma.organization.create({
+        data: { name: "Loc Alpha Studio", timezone: "Asia/Kolkata" },
+      });
+      const orgBeta = await prisma.organization.create({
+        data: { name: "Loc Beta Studio", timezone: "America/New_York" },
+      });
+
+      await prisma.brandBrain.create({
+        data: {
+          organizationId: orgAlpha.id,
+          profile: {
+            name: "Alpha Skincare",
+            market: "India",
+            languages: "English, Hindi",
+          },
+          creativeDna: {
+            humor: "Relatable everyday humor",
+            ctaStyle: "DM 'GLOW'",
+          },
+        },
+      });
+
+      await prisma.researchRecord.createMany({
+        data: [
+          {
+            organizationId: orgAlpha.id,
+            title: "Active Holi Color-Care Surge",
+            category: "SEASONAL",
+            temporalScope: "CURRENT",
+            summary: "Post-Holi skin recovery demand",
+            market: "India",
+            language: "English",
+            authorizedSource: true,
+            createdBy: user.id,
+            reviewStatus: "ACCEPTED",
+            reviewedBy: user.id,
+            reviewedAt: new Date(),
+            reviewNote: "Verified seasonal fixture",
+          },
+          {
+            organizationId: orgAlpha.id,
+            title: "Expired Old Festival Note",
+            category: "SEASONAL",
+            temporalScope: "EXPIRED",
+            summary: "Should be excluded",
+            market: "India",
+            language: "English",
+            authorizedSource: true,
+            createdBy: user.id,
+            reviewStatus: "ACCEPTED",
+            reviewedBy: user.id,
+            reviewedAt: new Date(),
+            reviewNote: "Verified seasonal fixture",
+          },
+          {
+            organizationId: orgBeta.id,
+            title: "Beta Confidential Seasonal Plan",
+            category: "SEASONAL",
+            temporalScope: "CURRENT",
+            summary: "Should never leak to Alpha",
+            market: "Global",
+            language: "English",
+            authorizedSource: true,
+            createdBy: user.id,
+            reviewStatus: "ACCEPTED",
+            reviewedBy: user.id,
+            reviewedAt: new Date(),
+            reviewNote: "Verified seasonal fixture",
+          },
+        ],
+      });
+
+      await prisma.contentItem.create({
+        data: {
+          organizationId: orgAlpha.id,
+          title: "Serum Launch Reel",
+          platform: "Instagram",
+          format: "Video",
+          status: "DRAFT",
+          hook: "Grab yours for $29",
+          body: "Join our EST drop this Friday",
+          cta: "Link in bio",
+          scenes: [],
+          createdBy: user.id,
+        },
+      });
+      await prisma.contentItem.create({
+        data: {
+          organizationId: orgBeta.id,
+          title: "Beta Private Draft",
+          platform: "YouTube",
+          format: "Video",
+          status: "DRAFT",
+          hook: "Beta secret hook",
+          body: "Beta secret body",
+          cta: "Beta CTA",
+          scenes: [],
+          createdBy: user.id,
+        },
+      });
+
+      const audit = await service.getAudit(orgAlpha.id, {});
+      assert.equal(audit.targetLocale, "IN_EN_HINGLISH");
+      assert.equal(audit.workspaceSeasonalResearch.length, 1);
+      assert.equal(
+        audit.workspaceSeasonalResearch[0]?.title,
+        "Active Holi Color-Care Surge",
+      );
+      assert.equal(audit.summary.auditedDraftCount, 1);
+      assert.equal(audit.summary.currencyMismatchCount, 1);
+      assert.equal(audit.summary.timezoneMismatchCount, 1);
+      assert.equal(JSON.stringify(audit).includes("Beta Confidential"), false);
+      assert.equal(JSON.stringify(audit).includes("Beta Private Draft"), false);
+
+      const preview = await service.checkDraft(orgAlpha.id, {
+        targetLocale: "IN_EN_HINGLISH",
+        title: "Holi Bundle Check",
+        hook: "Only $15 with zip code checkout!",
+        body: "Live at 5pm PST",
+        cta: "DM HOLI",
+      });
+      assert.equal(preview.evaluation.detectedForeignCurrencies.length, 1);
+      // Read-only check must not create any ContentItem
+      assert.equal(
+        await prisma.contentItem.count({
+          where: { organizationId: orgAlpha.id },
+        }),
+        1,
+      );
+
+      const exported = await service.exportReport(orgAlpha.id, user.id, {
+        format: "csv",
+      });
+      assert.equal(exported.body.startsWith("\uFEFF"), true);
+      const audits = await prisma.auditLog.findMany({
+        where: { organizationId: orgAlpha.id, action: "localization.exported" },
+      });
+      assert.equal(audits.length, 1);
+    });
+  });
+});

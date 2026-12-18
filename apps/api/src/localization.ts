@@ -1,0 +1,258 @@
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Injectable,
+  NotFoundException,
+  Post,
+  Query,
+  Req,
+  Res,
+  UseGuards,
+} from "@nestjs/common";
+import { Response } from "express";
+import { AuthedRequest, Db, Roles, TenantGuard, parse } from "./common";
+import {
+  LOCALIZATION_ROLES,
+  LOCALE_PROFILES,
+  buildLocalizationAuditReport,
+  evaluateTextLocalization,
+  inferDefaultTargetLocale,
+  localizationAuditQuerySchema,
+  localizationCheckInputSchema,
+  localizationExportQuerySchema,
+  serializeLocalizationAuditCsv,
+} from "../../../packages/core/localization";
+
+@Injectable()
+export class LocalizationService {
+  constructor(private db: Db) {}
+
+  private async fetchTenantContext(organizationId: string) {
+    const [org, brain, contents, seasonal] = await Promise.all([
+      this.db.organization.findUnique({
+        where: { id: organizationId },
+        select: { id: true, name: true, timezone: true },
+      }),
+      this.db.brandBrain.findUnique({
+        where: { organizationId },
+        select: { profile: true, creativeDna: true },
+      }),
+      this.db.contentItem.findMany({
+        where: { organizationId, status: { not: "ARCHIVED" } },
+        select: {
+          id: true,
+          title: true,
+          platform: true,
+          format: true,
+          status: true,
+          hook: true,
+          body: true,
+          cta: true,
+          updatedAt: true,
+        },
+        orderBy: { updatedAt: "desc" },
+        take: 1000,
+      }),
+      this.db.researchRecord.findMany({
+        where: {
+          organizationId,
+          category: { in: ["SEASONAL", "AUDIENCE", "COMMUNITY"] },
+          temporalScope: { not: "EXPIRED" },
+          reviewStatus: { not: "REJECTED" },
+        },
+        select: {
+          id: true,
+          title: true,
+          category: true,
+          market: true,
+          language: true,
+          summary: true,
+          observedAt: true,
+        },
+        orderBy: [{ observedAt: "desc" }, { updatedAt: "desc" }],
+        take: 100,
+      }),
+    ]);
+
+    if (!org) throw new NotFoundException("Workspace not found.");
+
+    const brandProfile =
+      brain?.profile &&
+      typeof brain.profile === "object" &&
+      !Array.isArray(brain.profile)
+        ? (brain.profile as Record<string, unknown>)
+        : null;
+    const creativeDna =
+      brain?.creativeDna &&
+      typeof brain.creativeDna === "object" &&
+      !Array.isArray(brain.creativeDna)
+        ? (brain.creativeDna as Record<string, unknown>)
+        : null;
+
+    return {
+      org,
+      brandProfile,
+      creativeDna,
+      contents,
+      seasonal,
+    };
+  }
+
+  async getAudit(organizationId: string, rawQuery: unknown) {
+    const query = parse(localizationAuditQuerySchema, rawQuery);
+    const ctx = await this.fetchTenantContext(organizationId);
+    return buildLocalizationAuditReport({
+      organizationId: ctx.org.id,
+      organizationName: ctx.org.name,
+      workspaceTimezone: ctx.org.timezone,
+      brandProfile: ctx.brandProfile,
+      creativeDna: ctx.creativeDna,
+      contents: ctx.contents,
+      seasonalResearch: ctx.seasonal,
+      query,
+    });
+  }
+
+  async checkDraft(organizationId: string, rawBody: unknown) {
+    const data = parse(localizationCheckInputSchema, rawBody);
+    const ctx = await this.fetchTenantContext(organizationId);
+    const profile = LOCALE_PROFILES[data.targetLocale];
+    const regionToken = profile.countryOrRegion
+      .toLowerCase()
+      .split("/")[0]!
+      .trim();
+    const matchingTitles = ctx.seasonal
+      .filter((r) => {
+        const m = r.market.toLowerCase();
+        return !m || m.includes(regionToken) || m.includes("global");
+      })
+      .map((r) => r.title);
+
+    const evaluation = evaluateTextLocalization({
+      contentId: "preview-draft",
+      title: data.title,
+      platform: data.platform,
+      format: "Preview",
+      status: "PREVIEW",
+      hook: data.hook,
+      body: data.body,
+      cta: data.cta,
+      workspaceTimezone: ctx.org.timezone,
+      profile,
+      matchingSeasonalTitles: matchingTitles,
+    });
+
+    return {
+      readOnly: true,
+      organizationId: ctx.org.id,
+      workspaceTimezone: ctx.org.timezone,
+      defaultTargetLocale: inferDefaultTargetLocale(ctx.org.timezone),
+      profileGuide: {
+        code: profile.code,
+        label: profile.label,
+        currencyCode: profile.currencyCode,
+        currencySymbol: profile.currencySymbol,
+        timezoneDisplayLabel: profile.timezoneDisplayLabel,
+        culturalGuidance: profile.culturalGuidance,
+        humorGuidance: profile.humorGuidance,
+        examplesGuidance: profile.examplesGuidance,
+        ctaGuidance: profile.ctaGuidance,
+        localTerminologyExamples: profile.localTerminologyExamples,
+        seasonalMilestones: profile.seasonalMilestones,
+      },
+      evaluation,
+    };
+  }
+
+  async exportReport(
+    organizationId: string,
+    actorId: string,
+    rawQuery: unknown,
+  ) {
+    const query = parse(localizationExportQuerySchema, rawQuery);
+    const ctx = await this.fetchTenantContext(organizationId);
+    const report = buildLocalizationAuditReport({
+      organizationId: ctx.org.id,
+      organizationName: ctx.org.name,
+      workspaceTimezone: ctx.org.timezone,
+      brandProfile: ctx.brandProfile,
+      creativeDna: ctx.creativeDna,
+      contents: ctx.contents,
+      seasonalResearch: ctx.seasonal,
+      query: {
+        targetLocale: query.targetLocale,
+        skip: query.skip,
+        take: query.take,
+      },
+    });
+
+    const filename = `localization-audit-${report.targetLocale.toLowerCase()}-${report.generatedAt.slice(0, 10)}.${query.format}`;
+    const body =
+      query.format === "csv"
+        ? serializeLocalizationAuditCsv(report)
+        : JSON.stringify(report, null, 2);
+
+    await this.db.auditLog.create({
+      data: {
+        organizationId,
+        actorId,
+        action: "localization.exported",
+        detail: {
+          format: query.format,
+          targetLocale: report.targetLocale,
+          itemCount: report.items.length,
+        },
+      },
+    });
+
+    return {
+      filename,
+      contentType:
+        query.format === "csv"
+          ? "text/csv; charset=utf-8"
+          : "application/json; charset=utf-8",
+      body,
+    };
+  }
+}
+
+@Controller("workspaces/:organizationId/localization")
+@UseGuards(TenantGuard)
+@Roles(...LOCALIZATION_ROLES)
+export class LocalizationController {
+  constructor(private service: LocalizationService) {}
+
+  @Get("audit")
+  audit(@Req() req: AuthedRequest, @Query() query: unknown) {
+    return this.service.getAudit(req.organizationId, query);
+  }
+
+  @Post("check")
+  @HttpCode(200)
+  check(@Req() req: AuthedRequest, @Body() body: unknown) {
+    return this.service.checkDraft(req.organizationId, body);
+  }
+
+  @Get("export")
+  async exportCsvOrJson(
+    @Req() req: AuthedRequest,
+    @Query() query: unknown,
+    @Res() res: Response,
+  ) {
+    const result = await this.service.exportReport(
+      req.organizationId,
+      req.userId,
+      query,
+    );
+    res.setHeader(
+      "Content-Disposition",
+      `attachment; filename="${result.filename}"`,
+    );
+    res.setHeader("Content-Type", result.contentType);
+    res.setHeader("Cache-Control", "private, no-store");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.send(result.body);
+  }
+}

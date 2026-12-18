@@ -24,6 +24,7 @@ import {
 } from "./common";
 import { token, digest } from "../../../packages/core/security";
 import { AuthModule, Mailer } from "./auth";
+import { LocalizationController, LocalizationService } from "./localization";
 const timezone = z.string().refine((v) => {
   try {
     new Intl.DateTimeFormat("en", { timeZone: v });
@@ -262,7 +263,11 @@ export class WorkspaceController {
 }
 @Module({
   imports: [AuthModule],
-  controllers: [OrganizationsController, WorkspaceController],
-  providers: [TenantGuard],
+  controllers: [
+    OrganizationsController,
+    WorkspaceController,
+    LocalizationController,
+  ],
+  providers: [TenantGuard, LocalizationService],
 })
 export class OrganizationsModule {}
