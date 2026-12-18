@@ -1,8 +1,8 @@
 {
   "schemaVersion": 3,
   "taskId": "AI-COST-01A-C",
-  "recordedAtUtc": "2026-12-18T00:43:00Z",
-  "status": "completed_local_verified_awaiting_ci_and_codex_integration",
+  "recordedAtUtc": "2026-12-18T07:30:07.911Z",
+  "status": "review_fixes_verified_local_awaiting_ci_and_codex_integration",
   "scope": {
     "title": "AI Cost Baseline tier matrix (INR benchmarks), failed/uncertain cost visibility, per-production unit economics, and CWE-1236 CSV/JSON export",
     "baseCommit": "b74ed7b67f49ee8723a2c79d6d7810ce5f423943",
@@ -49,7 +49,7 @@
         "tests/ai-cost-baseline.test.ts",
         "tests/application-snapshot.test.ts"
       ],
-      "passed": 6,
+      "passed": 7,
       "failed": 0,
       "skipped": 0
     },
@@ -76,15 +76,22 @@
         "tests/ui/accessibility.spec.ts"
       ],
       "browser": "Google Chrome via Playwright against isolated PGlite + local Redis + S3Proxy + API + Next.js production server",
-      "passed": 6,
+      "passed": 7,
       "failed": 0,
       "skipped": 0
-    }
+    },
+    "recordedAtUtc": "2026-12-18T07:30:07.911Z"
   },
   "limitations": [
     "USD-to-INR conversions use configured AI_COST_INR_PER_USD (default 85) as a planning benchmark rather than live FX settlement statements.",
     "Text AI provider costs reflect estimatedCostUsd telemetry where reported; unpriced provider events stay null/UNKNOWN rather than inferred.",
     "Linux Noto/librsvg font render tests and Redis 7-alpine worker E2E cases run on GitHub Actions Ubuntu runners.",
     "Shared checkpoint, manifest, requirements matrix, and task-board reconciliation are left untouched on ai-cost-01a-c for Codex integration."
+  ],
+  "reviewFindingsAddressed": [
+    "Withheld MEETS_OPTIMIZED_TARGET and /video averages when renders reuse uploaded/unattributed assets (NONE media) or when attributed media telemetry is partial, separating workspaceSpendPerSucceededRenderInr from attributed media unit economics.",
+    "Separated attempt-level failures (!success || unknownOutcome) from successful retries on FAILED parent jobs (parentJobFailedAttempts/parentJobFailedEstimatedCostUsd) and removed synthetic openai defaults on unattributed media rows (UNATTRIBUTED_KIND_GROUP).",
+    "Added full-window SQL summary and byModel aggregates plus coverage flags/disclosures across scan limits, enforced tenant ownership on joined job/content/asset/renderInput relations, and chunked orphan target lookups.",
+    "Froze UTC 30-day window bounds across overview paging and CSV/JSON exports, added mountedRef/exportAbortRef/denied handling for filter/window/refresh/role-loss/unmount transitions."
   ]
 }

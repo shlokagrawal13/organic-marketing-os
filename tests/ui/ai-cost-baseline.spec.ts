@@ -354,3 +354,157 @@ test("AI-COST-01A-C: credits view displays INR baseline bands, separated estimat
   }));
   expect(overflow.scrollWidth).toBeLessThanOrEqual(overflow.innerWidth);
 });
+
+test("AI-COST-01 regression: freezes 30d window bounds across paging/export, aborts delayed export on scope change/unmount, and handles 403/unattributed renders", async ({
+  page,
+}) => {
+  test.setTimeout(90000);
+  const { org, user } = await seedCostSession(
+    page,
+    "AI Cost Window & Abort Studio",
+  );
+
+  // Reused/uploaded render with zero MediaGeneration (NONE attribution)
+  const content = await db.contentItem.create({
+    data: {
+      organizationId: org.id,
+      title: "Uploaded Media Video",
+      platform: "YouTube",
+      format: "Video",
+      status: "APPROVED",
+      revision: 1,
+      scenes: [],
+      createdBy: user.id,
+    },
+  });
+  await db.renderJob.create({
+    data: {
+      organizationId: org.id,
+      contentId: content.id,
+      contentRevision: 1,
+      actorId: user.id,
+      requestKey: randomUUID(),
+      requestHash: "ui-cost-none-media",
+      snapshot: {},
+      options: { preset: "9:16" },
+      status: "SUCCEEDED",
+      totalScenes: 1,
+      duration: 30,
+      completedAt: new Date(),
+      createdAt: new Date(),
+    },
+  });
+
+  const captured30dWindows: Array<{
+    kind: string;
+    startDate: string | null;
+    endDate: string | null;
+  }> = [];
+  let delayExports = false;
+  let forceForbidden = false;
+
+  await page.route("**/ai-cost-baseline/**", async (route) => {
+    const url = new URL(route.request().url());
+    const startDate = url.searchParams.get("startDate");
+    const endDate = url.searchParams.get("endDate");
+    if (forceForbidden) {
+      await route.fulfill({
+        status: 403,
+        contentType: "application/json",
+        body: JSON.stringify({
+          error: { message: "Forbidden for current workspace role." },
+        }),
+      });
+      return;
+    }
+    if (startDate || endDate) {
+      captured30dWindows.push({
+        kind: url.pathname.endsWith("/export") ? "export" : "overview",
+        startDate,
+        endDate,
+      });
+    }
+    if (url.pathname.endsWith("/export") && delayExports) {
+      await new Promise((r) => setTimeout(r, 900));
+      try {
+        await route.continue();
+      } catch {
+        // Expected abort
+      }
+      return;
+    }
+    await route.continue();
+  });
+
+  const downloads: string[] = [];
+  page.on("download", (dl) => downloads.push(dl.suggestedFilename()));
+
+  await page.goto("/");
+  await page
+    .getByRole("navigation")
+    .getByRole("button", { name: "Credits & usage", exact: true })
+    .click();
+
+  const panel = page.locator("section", {
+    has: page.getByRole("heading", {
+      name: "AI cost baseline & unit economics",
+      exact: true,
+    }),
+  });
+  await expect(panel).toBeVisible();
+  await expect(
+    panel.getByText(/INSUFFICIENT_OR_PARTIAL_TELEMETRY/),
+  ).toBeVisible();
+  await expect(panel.getByText(/None attributed/)).toBeVisible();
+
+  // Switch to Last 30 days and export both CSV and JSON -> verify frozen identical startDate/endDate
+  await panel.getByLabel("Usage window", { exact: true }).selectOption("30d");
+  await expect(panel.getByText("Uploaded Media Video")).toBeVisible();
+  await page.waitForTimeout(25);
+  await Promise.all([
+    page.waitForEvent("download"),
+    panel.getByRole("button", { name: "Export baseline CSV" }).click(),
+  ]);
+  await Promise.all([
+    page.waitForEvent("download"),
+    panel.getByRole("button", { name: "Export baseline JSON" }).click(),
+  ]);
+  expect(captured30dWindows.length).toBe(3);
+  const firstWindow = captured30dWindows[0]!;
+  expect(firstWindow.startDate).toBeTruthy();
+  for (const call of captured30dWindows) {
+    expect(call.startDate).toBe(firstWindow.startDate);
+    expect(call.endDate).toBe(firstWindow.endDate);
+  }
+
+  // Delayed export aborted when filter changes or panel unmounts
+  const countBeforeAbortTests = downloads.length;
+  delayExports = true;
+  await panel.getByRole("button", { name: "Export baseline CSV" }).click();
+  await panel
+    .getByLabel("Production tier filter", { exact: true })
+    .selectOption("SIMPLE_20_30S");
+  await page.waitForTimeout(1100);
+  expect(downloads.length).toBe(countBeforeAbortTests);
+
+  await expect(
+    panel.getByRole("button", { name: "Export baseline CSV" }),
+  ).toBeEnabled();
+  await panel.getByRole("button", { name: "Export baseline CSV" }).click();
+  await page
+    .getByRole("navigation")
+    .getByRole("button", { name: "Content library", exact: true })
+    .click();
+  await page.waitForTimeout(1100);
+  expect(downloads.length).toBe(countBeforeAbortTests);
+
+  // Return to Credits & usage and simulate access loss (403)
+  forceForbidden = true;
+  await page
+    .getByRole("navigation")
+    .getByRole("button", { name: "Credits & usage", exact: true })
+    .click();
+  await expect(
+    page.getByText(/restricted to workspace OWNER, ADMIN, and ANALYST/i),
+  ).toBeVisible();
+});

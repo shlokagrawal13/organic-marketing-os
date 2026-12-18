@@ -318,4 +318,57 @@ test("AI-COST-01A-C: HTTP API enforces role/tenant boundaries, preserves failed/
     where: { organizationId: orgAlpha.id, action: "ai_cost_baseline.exported" },
   });
   assert.equal(audits.length, 1);
+
+  // 4. Verify coverage metadata, non-synthetic media attribution, and unattributed-render guard
+  assert.equal(overviewRes.body.coverage.complete, true);
+  assert.equal(overviewRes.body.coverage.summaryExactAcrossWindow, true);
+
+  // Add a succeeded render reusing uploaded asset (no MediaGeneration linked)
+  const reusedContent = await db.contentItem.create({
+    data: {
+      organizationId: orgAlpha.id,
+      title: "Reused Uploaded Asset Video",
+      platform: "YouTube",
+      format: "Video",
+      status: "APPROVED",
+      revision: 1,
+      scenes: [],
+      createdBy: owner.id,
+    },
+  });
+  await db.renderJob.create({
+    data: {
+      organizationId: orgAlpha.id,
+      contentId: reusedContent.id,
+      contentRevision: 1,
+      actorId: owner.id,
+      requestKey: randomUUID(),
+      requestHash: "http-render-reused-only",
+      snapshot: {},
+      options: { preset: "9:16" },
+      status: "SUCCEEDED",
+      totalScenes: 1,
+      duration: 30,
+      completedAt: new Date("2026-12-12T14:00:00.000Z"),
+      createdAt: new Date("2026-12-12T13:30:00.000Z"),
+    },
+  });
+
+  const mixedOverview = await analyst.call(
+    `/workspaces/${orgAlpha.id}/ai-cost-baseline/overview`,
+  );
+  assert.equal(mixedOverview.status, 200);
+  assert.equal(
+    mixedOverview.body.summary.videoUnitEconomics.unattributedSucceededRenders,
+    1,
+  );
+  assert.equal(
+    mixedOverview.body.summary.videoUnitEconomics.optimizationStatus,
+    "INSUFFICIENT_OR_PARTIAL_TELEMETRY",
+  );
+  assert.equal(
+    mixedOverview.body.summary.videoUnitEconomics
+      .measuredMediaActualPerVideoUsd,
+    null,
+  );
 });

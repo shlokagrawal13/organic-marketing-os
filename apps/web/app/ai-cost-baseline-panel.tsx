@@ -12,6 +12,26 @@ import {
 
 const PAGE_TAKE = 10;
 
+export function computeUtcLast30DaysWindow(refDate = new Date()): {
+  startDate: string;
+  endDate: string;
+} {
+  const endMs = Date.UTC(
+    refDate.getUTCFullYear(),
+    refDate.getUTCMonth(),
+    refDate.getUTCDate(),
+    23,
+    59,
+    59,
+    999,
+  );
+  const startMs = endMs - 30 * 24 * 60 * 60 * 1000 + 1;
+  return {
+    startDate: new Date(startMs).toISOString(),
+    endDate: new Date(endMs).toISOString(),
+  };
+}
+
 export function formatUsdOrUnknown(usd: number | null | undefined): string {
   if (usd === null || usd === undefined || !Number.isFinite(usd)) {
     return "Unknown (unpriced)";
@@ -38,6 +58,10 @@ export default function AiCostBaselinePanel({
   const tierSelectId = useId();
 
   const [windowPreset, setWindowPreset] = useState<"all" | "30d">("all");
+  const [frozenWindow, setFrozenWindow] = useState<{
+    startDate: string;
+    endDate: string;
+  }>(() => computeUtcLast30DaysWindow());
   const [selectedTier, setSelectedTier] = useState<AiCostTier | "">("");
   const [skip, setSkip] = useState(0);
   const [reloadNonce, setReloadNonce] = useState(0);
@@ -45,31 +69,47 @@ export default function AiCostBaselinePanel({
   const [report, setReport] = useState<AiCostBaselineReport | null>(null);
   const [reportScopeKey, setReportScopeKey] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [denied, setDenied] = useState(false);
   const [error, setError] = useState("");
   const [exportError, setExportError] = useState("");
   const [exportNotice, setExportNotice] = useState("");
   const [exporting, setExporting] = useState(false);
 
+  const mountedRef = useRef(true);
+  const deniedRef = useRef(denied);
+  deniedRef.current = denied;
   const abortRef = useRef<AbortController | null>(null);
   const seqRef = useRef(0);
-  const activeScopeKey = `${base}|${windowPreset}|${selectedTier}|${skip}`;
+  const exportAbortRef = useRef<AbortController | null>(null);
+  const exportSeqRef = useRef(0);
+  const windowDates =
+    windowPreset === "30d"
+      ? frozenWindow
+      : { startDate: undefined, endDate: undefined };
+  const activeScopeKey = `${base}|${windowPreset}|${windowDates.startDate ?? ""}|${windowDates.endDate ?? ""}|${selectedTier}|${skip}|${reloadNonce}|${refreshNonce}`;
   const latestScopeRef = useRef(activeScopeKey);
   latestScopeRef.current = activeScopeKey;
 
-  const buildWindowDates = useCallback(
-    (preset: "all" | "30d"): { startDate?: string; endDate?: string } => {
-      if (preset === "all") return {};
-      const end = new Date();
-      const start = new Date(end.getTime() - 29 * 24 * 60 * 60 * 1000);
-      return {
-        startDate: start.toISOString(),
-        endDate: end.toISOString(),
-      };
-    },
-    [],
-  );
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      seqRef.current += 1;
+      exportSeqRef.current += 1;
+      abortRef.current?.abort();
+      exportAbortRef.current?.abort();
+    };
+  }, []);
 
   useEffect(() => {
+    setFrozenWindow(computeUtcLast30DaysWindow());
+  }, [base, refreshNonce]);
+
+  useEffect(() => {
+    exportSeqRef.current += 1;
+    exportAbortRef.current?.abort();
+    setExporting(false);
+
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
@@ -78,6 +118,7 @@ export default function AiCostBaselinePanel({
 
     setReport(null);
     setReportScopeKey(null);
+    setDenied(false);
     setExportError("");
     setExportNotice("");
     setLoading(true);
@@ -87,9 +128,8 @@ export default function AiCostBaselinePanel({
     params.set("skip", String(skip));
     params.set("take", String(PAGE_TAKE));
     if (selectedTier) params.set("tier", selectedTier);
-    const dates = buildWindowDates(windowPreset);
-    if (dates.startDate) params.set("startDate", dates.startDate);
-    if (dates.endDate) params.set("endDate", dates.endDate);
+    if (windowDates.startDate) params.set("startDate", windowDates.startDate);
+    if (windowDates.endDate) params.set("endDate", windowDates.endDate);
 
     void api(
       `${base}/ai-cost-baseline/overview?${params.toString()}`,
@@ -98,14 +138,33 @@ export default function AiCostBaselinePanel({
       controller.signal,
     )
       .then((data: AiCostBaselineReport) => {
-        if (controller.signal.aborted || seq !== seqRef.current) return;
+        if (
+          !mountedRef.current ||
+          controller.signal.aborted ||
+          seq !== seqRef.current ||
+          scopeAtStart !== latestScopeRef.current
+        )
+          return;
         setReport(data);
         setReportScopeKey(scopeAtStart);
         setLoading(false);
       })
       .catch((err: unknown) => {
-        if (controller.signal.aborted || seq !== seqRef.current) return;
+        if (
+          !mountedRef.current ||
+          controller.signal.aborted ||
+          seq !== seqRef.current
+        )
+          return;
         if (err instanceof DOMException && err.name === "AbortError") return;
+        const status = (err as Error & { status?: number })?.status;
+        if (status === 403) {
+          setDenied(true);
+          setReport(null);
+          setReportScopeKey(null);
+          setLoading(false);
+          return;
+        }
         setReport(null);
         setReportScopeKey(null);
         setError(
@@ -125,12 +184,14 @@ export default function AiCostBaselinePanel({
     skip,
     selectedTier,
     windowPreset,
+    windowDates.startDate,
+    windowDates.endDate,
     refreshNonce,
     reloadNonce,
-    buildWindowDates,
   ]);
 
   const canExport =
+    !denied &&
     !loading &&
     !error &&
     !exporting &&
@@ -140,6 +201,10 @@ export default function AiCostBaselinePanel({
   const handleExport = useCallback(
     async (format: "csv" | "json") => {
       if (!canExport) return;
+      exportAbortRef.current?.abort();
+      const controller = new AbortController();
+      exportAbortRef.current = controller;
+      const seq = ++exportSeqRef.current;
       const scopeSnapshot = activeScopeKey;
       setExporting(true);
       setExportError("");
@@ -149,9 +214,9 @@ export default function AiCostBaselinePanel({
         params.set("format", format);
         params.set("take", "100");
         if (selectedTier) params.set("tier", selectedTier);
-        const dates = buildWindowDates(windowPreset);
-        if (dates.startDate) params.set("startDate", dates.startDate);
-        if (dates.endDate) params.set("endDate", dates.endDate);
+        if (windowDates.startDate)
+          params.set("startDate", windowDates.startDate);
+        if (windowDates.endDate) params.set("endDate", windowDates.endDate);
 
         if (format === "csv") {
           const res = await fetch(
@@ -160,8 +225,17 @@ export default function AiCostBaselinePanel({
               method: "GET",
               credentials: "include",
               headers: { "X-Requested-With": "MarketingOS" },
+              signal: controller.signal,
             },
           );
+          if (res.status === 403) {
+            if (mountedRef.current) {
+              setDenied(true);
+              setReport(null);
+              setReportScopeKey(null);
+            }
+            return;
+          }
           if (!res.ok) {
             const payload = await res.json().catch(() => ({}));
             throw new Error(
@@ -169,7 +243,14 @@ export default function AiCostBaselinePanel({
             );
           }
           const rawBytes = await res.arrayBuffer();
-          if (scopeSnapshot !== latestScopeRef.current) return;
+          if (
+            !mountedRef.current ||
+            deniedRef.current ||
+            controller.signal.aborted ||
+            seq !== exportSeqRef.current ||
+            scopeSnapshot !== latestScopeRef.current
+          )
+            return;
           const blob = new Blob([rawBytes], {
             type: "text/csv;charset=utf-8;",
           });
@@ -183,33 +264,67 @@ export default function AiCostBaselinePanel({
           const payload = await api(
             `${base}/ai-cost-baseline/export?${params.toString()}`,
             "GET",
+            undefined,
+            controller.signal,
           );
-          if (scopeSnapshot !== latestScopeRef.current) return;
+          if (
+            !mountedRef.current ||
+            deniedRef.current ||
+            controller.signal.aborted ||
+            seq !== exportSeqRef.current ||
+            scopeSnapshot !== latestScopeRef.current
+          )
+            return;
           download(
             `ai-cost-baseline-${new Date().toISOString().slice(0, 10)}.json`,
             payload,
           );
         }
+        if (
+          !mountedRef.current ||
+          deniedRef.current ||
+          controller.signal.aborted ||
+          seq !== exportSeqRef.current ||
+          scopeSnapshot !== latestScopeRef.current
+        )
+          return;
         setExportNotice(
           `Downloaded ${format.toUpperCase()} AI cost baseline report.`,
         );
       } catch (err: unknown) {
+        if (
+          !mountedRef.current ||
+          controller.signal.aborted ||
+          seq !== exportSeqRef.current ||
+          scopeSnapshot !== latestScopeRef.current
+        )
+          return;
+        if (err instanceof DOMException && err.name === "AbortError") return;
+        const status = (err as Error & { status?: number })?.status;
+        if (status === 403) {
+          setDenied(true);
+          setReport(null);
+          setReportScopeKey(null);
+          return;
+        }
         setExportError(
           err instanceof Error
             ? err.message
             : "Could not export AI cost baseline.",
         );
       } finally {
-        setExporting(false);
+        if (mountedRef.current && seq === exportSeqRef.current) {
+          setExporting(false);
+        }
       }
     },
     [
       canExport,
       activeScopeKey,
       selectedTier,
-      windowPreset,
+      windowDates.startDate,
+      windowDates.endDate,
       base,
-      buildWindowDates,
     ],
   );
 
@@ -233,7 +348,10 @@ export default function AiCostBaselinePanel({
             type="button"
             className="button"
             disabled={loading}
-            onClick={() => setReloadNonce((n) => n + 1)}
+            onClick={() => {
+              setFrozenWindow(computeUtcLast30DaysWindow());
+              setReloadNonce((n) => n + 1);
+            }}
           >
             <RefreshCw size={15} aria-hidden="true" />
             Refresh baseline
@@ -266,7 +384,9 @@ export default function AiCostBaselinePanel({
             id={windowSelectId}
             value={windowPreset}
             onChange={(e) => {
-              setWindowPreset(e.target.value as "all" | "30d");
+              const next = e.target.value as "all" | "30d";
+              if (next === "30d") setFrozenWindow(computeUtcLast30DaysWindow());
+              setWindowPreset(next);
               setSkip(0);
             }}
           >
@@ -304,13 +424,23 @@ export default function AiCostBaselinePanel({
           {exportError}
         </div>
       )}
+      {denied && (
+        <div className="alert error" role="alert">
+          AI cost baseline telemetry is restricted to workspace OWNER, ADMIN,
+          and ANALYST roles.
+        </div>
+      )}
+
       {error && (
         <div className="alert error" role="alert">
           <span>{error}</span>{" "}
           <button
             type="button"
             className="text-button"
-            onClick={() => setReloadNonce((n) => n + 1)}
+            onClick={() => {
+              setFrozenWindow(computeUtcLast30DaysWindow());
+              setReloadNonce((n) => n + 1);
+            }}
           >
             Retry
           </button>
@@ -323,7 +453,7 @@ export default function AiCostBaselinePanel({
         </p>
       )}
 
-      {!loading && !error && report && (
+      {!denied && !loading && !error && report && (
         <>
           <div className={styles.statGrid}>
             <article className={styles.statCard}>
@@ -364,7 +494,7 @@ export default function AiCostBaselinePanel({
             </article>
 
             <article className={styles.statCard}>
-              <span className={styles.statLabel}>Measured media / video</span>
+              <span className={styles.statLabel}>Attributed media / video</span>
               <strong className={styles.statValue}>
                 {formatInrOrUnknown(
                   report.summary.videoUnitEconomics
@@ -373,7 +503,14 @@ export default function AiCostBaselinePanel({
               </strong>
               <small className="muted">
                 {report.summary.videoUnitEconomics.succeededVideoRenders}{" "}
-                succeeded render(s) · Target: ₹30–₹40 (initial ₹40–₹60)
+                succeeded render(s) · Target: ₹30–₹40 (initial ₹40–₹60) ·{" "}
+                {report.summary.videoUnitEconomics.optimizationStatus}
+                {report.summary.videoUnitEconomics
+                  .workspaceSpendPerSucceededRenderInr !== null &&
+                report.summary.videoUnitEconomics
+                  .measuredMediaActualPerVideoInr === null
+                  ? ` · Workspace spend/render ratio: ₹${report.summary.videoUnitEconomics.workspaceSpendPerSucceededRenderInr.toFixed(2)}`
+                  : ""}
               </small>
             </article>
 
@@ -393,6 +530,9 @@ export default function AiCostBaselinePanel({
                       report.summary.textAi.failedAndUnknownEstimatedCostUsd,
                     )
                   : "None / unknown"}{" "}
+                {report.summary.textAi.parentJobFailedAttempts > 0
+                  ? `· Failed parent jobs' ok retries (${report.summary.textAi.parentJobFailedAttempts}): ${formatUsdOrUnknown(report.summary.textAi.parentJobFailedEstimatedCostUsd)} `
+                  : ""}
                 · Media quoted:{" "}
                 {formatUsdOrUnknown(
                   report.summary.mediaGeneration.failedAndUnknownQuotedUsd,
@@ -407,6 +547,13 @@ export default function AiCostBaselinePanel({
             <strong>Target evaluation:</strong>{" "}
             {report.summary.videoUnitEconomics.optimizationNotice}
           </div>
+
+          {report.coverage?.disclosure && (
+            <div className={styles.disclosureNote} role="status">
+              <strong>Partial attribution notice:</strong>{" "}
+              {report.coverage.disclosure}
+            </div>
+          )}
 
           {/* Planning Tier Benchmark Matrix */}
           <div>
@@ -483,7 +630,12 @@ export default function AiCostBaselinePanel({
                       >
                         <td>
                           <strong>{m.model}</strong> ({m.qualityTier})
-                          <div className="muted">{m.provider}</div>
+                          <div className="muted">
+                            {m.provider}
+                            {m.providerAttribution === "KIND_GROUP_UNATTRIBUTED"
+                              ? " · kind grouping"
+                              : ""}
+                          </div>
                         </td>
                         <td>
                           {m.category === "TEXT_AI_ESTIMATE"
@@ -492,7 +644,11 @@ export default function AiCostBaselinePanel({
                         </td>
                         <td>
                           {m.attempts} ({m.failedAttempts} fail /{" "}
-                          {m.unknownOutcomeCount} unknown)
+                          {m.unknownOutcomeCount} unknown
+                          {m.parentJobFailedAttempts > 0
+                            ? ` / ${m.parentJobFailedAttempts} parent-fail retry`
+                            : ""}
+                          )
                         </td>
                         <td>
                           {m.costStatus} (
@@ -567,11 +723,25 @@ export default function AiCostBaselinePanel({
                           </td>
                           <td>{formatUsdOrUnknown(item.mediaQuotedUsd)}</td>
                           <td>
-                            {formatUsdOrUnknown(item.mediaActualUsd)} (
-                            {formatInrOrUnknown(item.mediaActualInrBenchmark)})
-                            <div className="muted">
-                              Status: {item.mediaActualStatus}
-                            </div>
+                            {item.mediaActualStatus === "NONE" ? (
+                              <>
+                                None attributed
+                                <div className="muted">
+                                  Reused / uploaded or external-window assets
+                                </div>
+                              </>
+                            ) : (
+                              <>
+                                {formatUsdOrUnknown(item.mediaActualUsd)} (
+                                {formatInrOrUnknown(
+                                  item.mediaActualInrBenchmark,
+                                )}
+                                )
+                                <div className="muted">
+                                  Status: {item.mediaActualStatus}
+                                </div>
+                              </>
+                            )}
                           </td>
                           <td>{item.bandComparison}</td>
                         </tr>

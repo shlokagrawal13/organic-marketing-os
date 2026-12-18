@@ -176,6 +176,8 @@ export interface MediaGenCostRecord {
   id: string;
   state: string;
   kind: "image" | "video" | "voice" | "unknown";
+  provider?: string | null;
+  model?: string | null;
   targetContentId: string | null;
   assetId: string | null;
   quotedCostUsd: number;
@@ -211,15 +213,18 @@ export interface AiCostModelBreakdownItem {
   taskOrKind: string;
   provider: string;
   model: string;
+  providerAttribution?: "VERIFIED_TELEMETRY" | "KIND_GROUP_UNATTRIBUTED";
   qualityTier: string;
   attempts: number;
   failedAttempts: number;
   unknownOutcomeCount: number;
+  parentJobFailedAttempts: number;
   costStatus: AiCostStatus;
   estimateCoveragePercent: number | null;
   knownUsd: number | null;
   knownInrBenchmark: number | null;
   failedKnownUsd: number | null;
+  parentJobFailedKnownUsd: number | null;
   avgLatencyMs: number | null;
 }
 
@@ -250,6 +255,24 @@ export interface ProductionUnitCostItem {
   latestActivityAt: string;
 }
 
+export interface AiCostBaselineCoverage {
+  complete: boolean;
+  usagesComplete: boolean;
+  mediaComplete: boolean;
+  rendersComplete: boolean;
+  reservationsComplete: boolean;
+  evaluatedUsages: number;
+  totalUsages: number;
+  evaluatedMedia: number;
+  totalMedia: number;
+  evaluatedRenders: number;
+  totalRenders: number;
+  evaluatedReservations: number;
+  totalReservations: number;
+  summaryExactAcrossWindow: boolean;
+  disclosure: string | null;
+}
+
 export interface AiCostBaselineReport {
   readOnly: true;
   organizationId: string;
@@ -271,11 +294,13 @@ export interface AiCostBaselineReport {
     endDate: string | null;
   };
   generatedAt: string;
+  coverage: AiCostBaselineCoverage;
   summary: {
     textAi: {
       totalAttempts: number;
       failedAttempts: number;
       unknownOutcomeCount: number;
+      parentJobFailedAttempts: number;
       inputTokens: number;
       outputTokens: number;
       tokensUnreportedEvents: number;
@@ -285,6 +310,7 @@ export interface AiCostBaselineReport {
       knownEstimatedCostUsd: number | null;
       estimatedCostInrBenchmark: number | null;
       failedAndUnknownEstimatedCostUsd: number | null;
+      parentJobFailedEstimatedCostUsd: number | null;
     };
     mediaGeneration: {
       totalJobs: number;
@@ -309,9 +335,14 @@ export interface AiCostBaselineReport {
     };
     videoUnitEconomics: {
       succeededVideoRenders: number;
+      attributedSucceededRenders: number;
+      unattributedSucceededRenders: number;
+      partiallyPricedSucceededRenders: number;
       avgVideoDurationSec: number | null;
       measuredMediaActualPerVideoUsd: number | null;
       measuredMediaActualPerVideoInr: number | null;
+      workspaceSpendPerSucceededRenderUsd: number | null;
+      workspaceSpendPerSucceededRenderInr: number | null;
       optimizationTargetInr: {
         initialMin: number;
         initialMax: number;
@@ -380,6 +411,29 @@ export function extractMediaKind(
   return "unknown";
 }
 
+export function extractMediaProviderAndModel(configuration: unknown): {
+  provider: string | null;
+  model: string | null;
+} {
+  if (
+    configuration &&
+    typeof configuration === "object" &&
+    !Array.isArray(configuration)
+  ) {
+    const cfg = configuration as Record<string, unknown>;
+    const provider =
+      typeof cfg.provider === "string" && cfg.provider.trim().length > 0
+        ? cfg.provider.trim()
+        : null;
+    const model =
+      typeof cfg.model === "string" && cfg.model.trim().length > 0
+        ? cfg.model.trim()
+        : null;
+    return { provider, model };
+  }
+  return { provider: null, model: null };
+}
+
 export function extractTargetContentId(request: unknown): string | null {
   if (request && typeof request === "object" && !Array.isArray(request)) {
     const target = (request as Record<string, unknown>).target;
@@ -398,6 +452,15 @@ export interface TargetedContentStub {
   format: string;
 }
 
+export interface AiCostBaselineFullSummaryOverrides {
+  textAi: AiCostBaselineReport["summary"]["textAi"];
+  mediaGeneration: AiCostBaselineReport["summary"]["mediaGeneration"];
+  credits: AiCostBaselineReport["summary"]["credits"];
+  byModel: AiCostModelBreakdownItem[];
+  succeededVideoRendersTotal: number;
+  avgVideoDurationSecTotal: number | null;
+}
+
 export function buildAiCostBaselineReport(input: {
   organizationId: string;
   organizationName: string;
@@ -409,11 +472,13 @@ export function buildAiCostBaselineReport(input: {
   query: AiCostBaselineQuery;
   inrPerUsdRaw?: string;
   now?: Date;
+  coverage?: AiCostBaselineCoverage;
+  fullSummaryOverrides?: AiCostBaselineFullSummaryOverrides;
 }): AiCostBaselineReport {
   const fx = resolveUsdToInrBenchmark(input.inrPerUsdRaw);
   const nowIso = (input.now ?? new Date()).toISOString();
 
-  // 1. Text AI summary (never hiding failed/unknown operations; keeping unknown distinct from zero)
+  // 1. Text AI summary (keep attempt failures distinct from parent-job-failed retry steps)
   let textInputTokens = 0;
   let textOutputTokens = 0;
   let textTokenReported = 0;
@@ -421,8 +486,11 @@ export function buildAiCostBaselineReport(input: {
   let textEstUsd = 0;
   let textFailedCount = 0;
   let textUnknownOutcome = 0;
+  let textParentFailedCount = 0;
   let textFailedPriced = 0;
   let textFailedEstUsd = 0;
+  let textParentFailedPriced = 0;
+  let textParentFailedEstUsd = 0;
 
   const modelMap = new Map<
     string,
@@ -431,23 +499,29 @@ export function buildAiCostBaselineReport(input: {
       taskOrKind: string;
       provider: string;
       model: string;
+      providerAttribution: "VERIFIED_TELEMETRY" | "KIND_GROUP_UNATTRIBUTED";
       qualityTier: string;
       attempts: number;
       failedAttempts: number;
       unknownOutcomeCount: number;
+      parentJobFailedAttempts: number;
       pricedEvents: number;
       knownUsd: number;
       failedPricedEvents: number;
       failedKnownUsd: number;
+      parentJobFailedPricedEvents: number;
+      parentJobFailedKnownUsd: number;
       totalLatency: number;
     }
   >();
 
   for (const row of input.aiUsages) {
-    const isFailed =
-      !row.success || row.unknownOutcome || row.jobStatus === "FAILED";
+    const isAttemptBad = !row.success || row.unknownOutcome;
+    const isParentFailedOnly =
+      row.success && !row.unknownOutcome && row.jobStatus === "FAILED";
     if (!row.success) textFailedCount += 1;
     if (row.unknownOutcome) textUnknownOutcome += 1;
+    if (isParentFailedOnly) textParentFailedCount += 1;
     if (row.inputTokens !== null || row.outputTokens !== null) {
       textTokenReported += 1;
       textInputTokens += row.inputTokens ?? 0;
@@ -459,9 +533,12 @@ export function buildAiCostBaselineReport(input: {
     ) {
       textPriced += 1;
       textEstUsd += row.estimatedCostUsd;
-      if (isFailed) {
+      if (isAttemptBad) {
         textFailedPriced += 1;
         textFailedEstUsd += row.estimatedCostUsd;
+      } else if (isParentFailedOnly) {
+        textParentFailedPriced += 1;
+        textParentFailedEstUsd += row.estimatedCostUsd;
       }
     }
 
@@ -471,28 +548,36 @@ export function buildAiCostBaselineReport(input: {
       taskOrKind: row.task,
       provider: row.provider,
       model: row.model,
+      providerAttribution: "VERIFIED_TELEMETRY" as const,
       qualityTier: row.qualityTier,
       attempts: 0,
       failedAttempts: 0,
       unknownOutcomeCount: 0,
+      parentJobFailedAttempts: 0,
       pricedEvents: 0,
       knownUsd: 0,
       failedPricedEvents: 0,
       failedKnownUsd: 0,
+      parentJobFailedPricedEvents: 0,
+      parentJobFailedKnownUsd: 0,
       totalLatency: 0,
     };
     entry.attempts += 1;
     if (!row.success) entry.failedAttempts += 1;
     if (row.unknownOutcome) entry.unknownOutcomeCount += 1;
+    if (isParentFailedOnly) entry.parentJobFailedAttempts += 1;
     if (
       row.estimatedCostUsd !== null &&
       Number.isFinite(row.estimatedCostUsd)
     ) {
       entry.pricedEvents += 1;
       entry.knownUsd += row.estimatedCostUsd;
-      if (isFailed) {
+      if (isAttemptBad) {
         entry.failedPricedEvents += 1;
         entry.failedKnownUsd += row.estimatedCostUsd;
+      } else if (isParentFailedOnly) {
+        entry.parentJobFailedPricedEvents += 1;
+        entry.parentJobFailedKnownUsd += row.estimatedCostUsd;
       }
     }
     entry.totalLatency += row.latencyMs;
@@ -542,20 +627,30 @@ export function buildAiCostBaselineReport(input: {
       }
     }
 
-    const mKey = `MEDIA\u0000${m.kind}\u0000openai\u0000media-${m.kind}`;
+    const hasVerifiedModel = Boolean(m.provider && m.model);
+    const mediaProvider = m.provider ?? "UNATTRIBUTED_KIND_GROUP";
+    const mediaModel =
+      m.model ?? `kind:${m.kind} (model metadata not recorded)`;
+    const attribution: "VERIFIED_TELEMETRY" | "KIND_GROUP_UNATTRIBUTED" =
+      hasVerifiedModel ? "VERIFIED_TELEMETRY" : "KIND_GROUP_UNATTRIBUTED";
+    const mKey = `MEDIA\u0000${m.kind}\u0000${mediaProvider}\u0000${mediaModel}`;
     const mEntry = modelMap.get(mKey) ?? {
       category: "MEDIA_GENERATION_ACTUAL" as const,
       taskOrKind: `media:${m.kind}`,
-      provider: "openai",
-      model: `media-${m.kind}`,
+      provider: mediaProvider,
+      model: mediaModel,
+      providerAttribution: attribution,
       qualityTier: "actual",
       attempts: 0,
       failedAttempts: 0,
       unknownOutcomeCount: 0,
+      parentJobFailedAttempts: 0,
       pricedEvents: 0,
       knownUsd: 0,
       failedPricedEvents: 0,
       failedKnownUsd: 0,
+      parentJobFailedPricedEvents: 0,
+      parentJobFailedKnownUsd: 0,
       totalLatency: 0,
     };
     mEntry.attempts += 1;
@@ -715,9 +810,7 @@ export function buildAiCostBaselineReport(input: {
         ? roundUsd(actualSum)
         : mediaMeta.costStatus === "PARTIAL"
           ? roundUsd(actualSum)
-          : mediaMeta.costStatus === "NONE"
-            ? 0
-            : null;
+          : null;
     const mediaActualInr =
       mediaMeta.costStatus === "COMPLETE"
         ? usdToInr(mediaActualUsd, fx.rate)
@@ -783,34 +876,170 @@ export function buildAiCostBaselineReport(input: {
   );
 
   // 5. Video unit economics summary
+  const coverage: AiCostBaselineCoverage = input.coverage ?? {
+    complete: true,
+    usagesComplete: true,
+    mediaComplete: true,
+    rendersComplete: true,
+    reservationsComplete: true,
+    evaluatedUsages: input.aiUsages.length,
+    totalUsages: input.aiUsages.length,
+    evaluatedMedia: input.mediaGenerations.length,
+    totalMedia: input.mediaGenerations.length,
+    evaluatedRenders: input.renders.length,
+    totalRenders: input.renders.length,
+    evaluatedReservations: input.creditReservations.length,
+    totalReservations: input.creditReservations.length,
+    summaryExactAcrossWindow: true,
+    disclosure: null,
+  };
+
+  const finalTextSummary = input.fullSummaryOverrides?.textAi ?? {
+    totalAttempts: input.aiUsages.length,
+    failedAttempts: textFailedCount,
+    unknownOutcomeCount: textUnknownOutcome,
+    parentJobFailedAttempts: textParentFailedCount,
+    inputTokens: textInputTokens,
+    outputTokens: textOutputTokens,
+    tokensUnreportedEvents: Math.max(
+      0,
+      input.aiUsages.length - textTokenReported,
+    ),
+    costStatus: textCostMeta.costStatus,
+    estimateCoveragePercent: textCostMeta.estimateCoveragePercent,
+    estimatedCostUsd:
+      textCostMeta.costStatus === "UNKNOWN"
+        ? null
+        : textCostMeta.costStatus === "NONE"
+          ? 0
+          : roundUsd(textEstUsd),
+    knownEstimatedCostUsd: textKnownUsd,
+    estimatedCostInrBenchmark:
+      textCostMeta.costStatus === "UNKNOWN"
+        ? null
+        : usdToInr(
+            textCostMeta.costStatus === "NONE" ? 0 : roundUsd(textEstUsd),
+            fx.rate,
+          ),
+    failedAndUnknownEstimatedCostUsd:
+      textFailedPriced > 0 ? roundUsd(textFailedEstUsd) : null,
+    parentJobFailedEstimatedCostUsd:
+      textParentFailedPriced > 0 ? roundUsd(textParentFailedEstUsd) : null,
+  };
+
+  const finalMediaSummary = input.fullSummaryOverrides?.mediaGeneration ?? {
+    totalJobs: input.mediaGenerations.length,
+    succeededJobs: mediaSucceeded,
+    failedAndUnknownJobs: mediaFailedOrUnknown,
+    canceledJobs: mediaCanceled,
+    quotedCostUsd: roundUsd(mediaQuotedUsd),
+    quotedCostInrBenchmark: usdToInr(roundUsd(mediaQuotedUsd), fx.rate) ?? 0,
+    actualCostStatus: mediaCostMeta.costStatus,
+    actualCoveragePercent: mediaCostMeta.estimateCoveragePercent,
+    actualCostUsd:
+      mediaCostMeta.costStatus === "UNKNOWN"
+        ? null
+        : mediaCostMeta.costStatus === "NONE"
+          ? 0
+          : roundUsd(mediaActualUsd),
+    knownActualCostUsd: mediaKnownUsd,
+    actualCostInrBenchmark:
+      mediaCostMeta.costStatus === "UNKNOWN"
+        ? null
+        : usdToInr(
+            mediaCostMeta.costStatus === "NONE" ? 0 : roundUsd(mediaActualUsd),
+            fx.rate,
+          ),
+    failedAndUnknownQuotedUsd: roundUsd(mediaFailedQuotedUsd),
+    failedAndUnknownActualUsd:
+      mediaFailedActualPriced > 0 ? roundUsd(mediaFailedActualUsd) : null,
+  };
+
+  const finalCreditsSummary = input.fullSummaryOverrides?.credits ?? {
+    totalReservations: input.creditReservations.length,
+    reservedCredits,
+    settledConsumedCredits,
+    reviewHeldCount,
+  };
+
   const succeededRenders = input.renders.filter(
     (r) => r.status === "SUCCEEDED",
   );
+  const succeededRenderTotalCount =
+    input.fullSummaryOverrides?.succeededVideoRendersTotal ??
+    succeededRenders.length;
   const durations = succeededRenders
     .map((r) => r.durationSec)
     .filter((d): d is number => d !== null && Number.isFinite(d) && d > 0);
   const avgDurationSec =
-    durations.length > 0
-      ? Math.round(
-          (durations.reduce((s, d) => s + d, 0) / durations.length) * 10,
-        ) / 10
+    input.fullSummaryOverrides !== undefined
+      ? input.fullSummaryOverrides.avgVideoDurationSecTotal
+      : durations.length > 0
+        ? Math.round(
+            (durations.reduce((s, d) => s + d, 0) / durations.length) * 10,
+          ) / 10
+        : null;
+
+  let attributedSucceededRenders = 0;
+  let unattributedSucceededRenders = 0;
+  let partiallyPricedSucceededRenders = 0;
+  for (const item of allProductionItems) {
+    if (item.succeededRenders <= 0) continue;
+    if (item.mediaActualStatus === "NONE") {
+      unattributedSucceededRenders += item.succeededRenders;
+    } else if (item.mediaActualStatus === "COMPLETE") {
+      attributedSucceededRenders += item.succeededRenders;
+    } else {
+      partiallyPricedSucceededRenders += item.succeededRenders;
+    }
+  }
+
+  const completeMediaSpendUsd =
+    finalMediaSummary.actualCostStatus === "COMPLETE" &&
+    finalMediaSummary.actualCostUsd !== null
+      ? finalMediaSummary.actualCostUsd
       : null;
+
+  const workspaceSpendPerSucceededRenderUsd =
+    succeededRenderTotalCount > 0 && completeMediaSpendUsd !== null
+      ? roundUsd(completeMediaSpendUsd / succeededRenderTotalCount)
+      : null;
+  const workspaceSpendPerSucceededRenderInr = usdToInr(
+    workspaceSpendPerSucceededRenderUsd,
+    fx.rate,
+  );
 
   let measuredMediaPerVideoUsd: number | null = null;
   let measuredMediaPerVideoInr: number | null = null;
   let optimizationStatus: AiCostBaselineReport["summary"]["videoUnitEconomics"]["optimizationStatus"] =
     "INSUFFICIENT_OR_PARTIAL_TELEMETRY";
   let optimizationNotice =
-    "Complete per-video actual cost requires both at least one succeeded video render and COMPLETE media cost coverage (or 0 unpriced media jobs).";
+    "Complete per-video actual cost requires at least one succeeded video render with COMPLETE attributed media cost coverage.";
 
-  if (
-    succeededRenders.length > 0 &&
-    (mediaCostMeta.costStatus === "COMPLETE" ||
-      mediaCostMeta.costStatus === "NONE")
+  if (!coverage.mediaComplete || !coverage.rendersComplete) {
+    optimizationNotice = `Per-video target evaluation is withheld (${coverage.evaluatedMedia}/${coverage.totalMedia} media, ${coverage.evaluatedRenders}/${coverage.totalRenders} renders evaluated) because scan limits truncated production attribution; summary totals use full-window SQL aggregates.`;
+  } else if (
+    succeededRenderTotalCount > 0 &&
+    finalMediaSummary.actualCostStatus === "NONE"
   ) {
-    const totalUsd =
-      mediaCostMeta.costStatus === "COMPLETE" ? mediaActualUsd : 0;
-    measuredMediaPerVideoUsd = roundUsd(totalUsd / succeededRenders.length);
+    optimizationNotice =
+      "Succeeded render(s) used uploaded, reused, or outside-window assets without in-window MediaGeneration charges (actualCostStatus=NONE); optimization target status is withheld rather than scoring $0.00/video.";
+  } else if (
+    succeededRenderTotalCount > 0 &&
+    unattributedSucceededRenders > 0 &&
+    completeMediaSpendUsd !== null
+  ) {
+    optimizationNotice = `${unattributedSucceededRenders} of ${succeededRenderTotalCount} succeeded render(s) lack attributed in-window MediaGeneration charges (reused/uploaded assets). Workspace spend/render ratio is ${workspaceSpendPerSucceededRenderInr} INR, but optimization target evaluation is withheld so reused assets do not mask true generation cost.`;
+  } else if (
+    succeededRenderTotalCount > 0 &&
+    finalMediaSummary.actualCostStatus === "COMPLETE" &&
+    completeMediaSpendUsd !== null &&
+    partiallyPricedSucceededRenders === 0 &&
+    unattributedSucceededRenders === 0
+  ) {
+    measuredMediaPerVideoUsd = roundUsd(
+      completeMediaSpendUsd / succeededRenderTotalCount,
+    );
     measuredMediaPerVideoInr = usdToInr(measuredMediaPerVideoUsd, fx.rate);
     if (measuredMediaPerVideoInr !== null) {
       if (measuredMediaPerVideoInr <= 40) {
@@ -825,38 +1054,48 @@ export function buildAiCostBaselineReport(input: {
       }
     }
   } else if (
-    mediaCostMeta.costStatus === "PARTIAL" ||
-    mediaCostMeta.costStatus === "UNKNOWN"
+    finalMediaSummary.actualCostStatus === "PARTIAL" ||
+    finalMediaSummary.actualCostStatus === "UNKNOWN"
   ) {
-    optimizationNotice = `Actual per-video media cost is withheld (${mediaCostMeta.costStatus}) because ${mediaCostMeta.unpricedEvents} of ${input.mediaGenerations.length} media generation(s) have unknown actual USD charges.`;
+    optimizationNotice = `Actual per-video media cost is withheld (${finalMediaSummary.actualCostStatus}) because some media generation job(s) have unknown actual USD charges.`;
   }
 
-  const byModel: AiCostModelBreakdownItem[] = [...modelMap.values()]
-    .map((m) => {
-      const meta = classifyAiCostStatus(m.attempts, m.pricedEvents);
-      const knownUsd = m.pricedEvents > 0 ? roundUsd(m.knownUsd) : null;
-      return {
-        category: m.category,
-        taskOrKind: m.taskOrKind,
-        provider: m.provider,
-        model: m.model,
-        qualityTier: m.qualityTier,
-        attempts: m.attempts,
-        failedAttempts: m.failedAttempts,
-        unknownOutcomeCount: m.unknownOutcomeCount,
-        costStatus: meta.costStatus,
-        estimateCoveragePercent: meta.estimateCoveragePercent,
-        knownUsd,
-        knownInrBenchmark: usdToInr(knownUsd, fx.rate),
-        failedKnownUsd:
-          m.failedPricedEvents > 0 ? roundUsd(m.failedKnownUsd) : null,
-        avgLatencyMs:
-          m.category === "TEXT_AI_ESTIMATE" && m.attempts > 0
-            ? Math.round(m.totalLatency / m.attempts)
-            : null,
-      };
-    })
-    .sort((a, b) => b.attempts - a.attempts || a.model.localeCompare(b.model));
+  const byModel: AiCostModelBreakdownItem[] =
+    input.fullSummaryOverrides?.byModel ??
+    [...modelMap.values()]
+      .map((m) => {
+        const meta = classifyAiCostStatus(m.attempts, m.pricedEvents);
+        const knownUsd = m.pricedEvents > 0 ? roundUsd(m.knownUsd) : null;
+        return {
+          category: m.category,
+          taskOrKind: m.taskOrKind,
+          provider: m.provider,
+          model: m.model,
+          providerAttribution: m.providerAttribution,
+          qualityTier: m.qualityTier,
+          attempts: m.attempts,
+          failedAttempts: m.failedAttempts,
+          unknownOutcomeCount: m.unknownOutcomeCount,
+          parentJobFailedAttempts: m.parentJobFailedAttempts,
+          costStatus: meta.costStatus,
+          estimateCoveragePercent: meta.estimateCoveragePercent,
+          knownUsd,
+          knownInrBenchmark: usdToInr(knownUsd, fx.rate),
+          failedKnownUsd:
+            m.failedPricedEvents > 0 ? roundUsd(m.failedKnownUsd) : null,
+          parentJobFailedKnownUsd:
+            m.parentJobFailedPricedEvents > 0
+              ? roundUsd(m.parentJobFailedKnownUsd)
+              : null,
+          avgLatencyMs:
+            m.category === "TEXT_AI_ESTIMATE" && m.attempts > 0
+              ? Math.round(m.totalLatency / m.attempts)
+              : null,
+        };
+      })
+      .sort(
+        (a, b) => b.attempts - a.attempts || a.model.localeCompare(b.model),
+      );
 
   return {
     readOnly: true,
@@ -868,84 +1107,30 @@ export function buildAiCostBaselineReport(input: {
       tiers: "MASTER_SPEC_53_INR_PLANNING_BENCHMARKS",
       currencyConversion: "CONFIGURED_OR_DEFAULT_PLANNING_RATE",
     },
-    methodologyNotice: AI_COST_BASELINE_NOTICE,
+    methodologyNotice: coverage.disclosure
+      ? `${AI_COST_BASELINE_NOTICE} ${coverage.disclosure}`
+      : AI_COST_BASELINE_NOTICE,
     fxBenchmark: fx,
     window: {
       startDate: input.query.startDate ?? null,
       endDate: input.query.endDate ?? null,
     },
     generatedAt: nowIso,
+    coverage,
     summary: {
-      textAi: {
-        totalAttempts: input.aiUsages.length,
-        failedAttempts: textFailedCount,
-        unknownOutcomeCount: textUnknownOutcome,
-        inputTokens: textInputTokens,
-        outputTokens: textOutputTokens,
-        tokensUnreportedEvents: Math.max(
-          0,
-          input.aiUsages.length - textTokenReported,
-        ),
-        costStatus: textCostMeta.costStatus,
-        estimateCoveragePercent: textCostMeta.estimateCoveragePercent,
-        estimatedCostUsd:
-          textCostMeta.costStatus === "UNKNOWN"
-            ? null
-            : textCostMeta.costStatus === "NONE"
-              ? 0
-              : roundUsd(textEstUsd),
-        knownEstimatedCostUsd: textKnownUsd,
-        estimatedCostInrBenchmark:
-          textCostMeta.costStatus === "UNKNOWN"
-            ? null
-            : usdToInr(
-                textCostMeta.costStatus === "NONE" ? 0 : roundUsd(textEstUsd),
-                fx.rate,
-              ),
-        failedAndUnknownEstimatedCostUsd:
-          textFailedPriced > 0 ? roundUsd(textFailedEstUsd) : null,
-      },
-      mediaGeneration: {
-        totalJobs: input.mediaGenerations.length,
-        succeededJobs: mediaSucceeded,
-        failedAndUnknownJobs: mediaFailedOrUnknown,
-        canceledJobs: mediaCanceled,
-        quotedCostUsd: roundUsd(mediaQuotedUsd),
-        quotedCostInrBenchmark:
-          usdToInr(roundUsd(mediaQuotedUsd), fx.rate) ?? 0,
-        actualCostStatus: mediaCostMeta.costStatus,
-        actualCoveragePercent: mediaCostMeta.estimateCoveragePercent,
-        actualCostUsd:
-          mediaCostMeta.costStatus === "UNKNOWN"
-            ? null
-            : mediaCostMeta.costStatus === "NONE"
-              ? 0
-              : roundUsd(mediaActualUsd),
-        knownActualCostUsd: mediaKnownUsd,
-        actualCostInrBenchmark:
-          mediaCostMeta.costStatus === "UNKNOWN"
-            ? null
-            : usdToInr(
-                mediaCostMeta.costStatus === "NONE"
-                  ? 0
-                  : roundUsd(mediaActualUsd),
-                fx.rate,
-              ),
-        failedAndUnknownQuotedUsd: roundUsd(mediaFailedQuotedUsd),
-        failedAndUnknownActualUsd:
-          mediaFailedActualPriced > 0 ? roundUsd(mediaFailedActualUsd) : null,
-      },
-      credits: {
-        totalReservations: input.creditReservations.length,
-        reservedCredits,
-        settledConsumedCredits,
-        reviewHeldCount,
-      },
+      textAi: finalTextSummary,
+      mediaGeneration: finalMediaSummary,
+      credits: finalCreditsSummary,
       videoUnitEconomics: {
-        succeededVideoRenders: succeededRenders.length,
+        succeededVideoRenders: succeededRenderTotalCount,
+        attributedSucceededRenders,
+        unattributedSucceededRenders,
+        partiallyPricedSucceededRenders,
         avgVideoDurationSec: avgDurationSec,
         measuredMediaActualPerVideoUsd: measuredMediaPerVideoUsd,
         measuredMediaActualPerVideoInr: measuredMediaPerVideoInr,
+        workspaceSpendPerSucceededRenderUsd,
+        workspaceSpendPerSucceededRenderInr,
         optimizationTargetInr: {
           initialMin: 40,
           initialMax: 60,
@@ -977,6 +1162,7 @@ export function buildAiCostBaselineReport(input: {
       take: input.query.take,
       hasMore: input.query.skip + pageItems.length < filteredItems.length,
       truncated:
+        !coverage.complete ||
         filteredItems.length > pageItems.length ||
         input.query.skip + pageItems.length < filteredItems.length,
     },
@@ -1059,7 +1245,7 @@ export function serializeAiCostBaselineCsv(
       report.summary.mediaGeneration.actualCostUsd ?? "Unknown",
       report.summary.videoUnitEconomics.measuredMediaActualPerVideoInr ??
         "Unknown",
-      `showing=${report.items.length}/${report.pagination.totalCount} (truncated=${report.pagination.truncated}); ${report.methodologyNotice}`,
+      `showing=${report.items.length}/${report.pagination.totalCount} (truncated=${report.pagination.truncated}; coverage_complete=${report.coverage.complete}; usages=${report.coverage.evaluatedUsages}/${report.coverage.totalUsages}; media=${report.coverage.evaluatedMedia}/${report.coverage.totalMedia}; renders=${report.coverage.evaluatedRenders}/${report.coverage.totalRenders}); ${report.methodologyNotice}`,
     ]),
   );
 
@@ -1080,7 +1266,7 @@ export function serializeAiCostBaselineCsv(
           ? (modelRow.knownUsd ?? "Unknown")
           : "",
         modelRow.knownInrBenchmark ?? "Unknown",
-        `coverage=${modelRow.estimateCoveragePercent ?? "N/A"}%; failed_known_usd=${modelRow.failedKnownUsd ?? "None/Unknown"}`,
+        `coverage=${modelRow.estimateCoveragePercent ?? "N/A"}%; failed_known_usd=${modelRow.failedKnownUsd ?? "None/Unknown"}; parent_job_failed_attempts=${modelRow.parentJobFailedAttempts}; parent_job_failed_usd=${modelRow.parentJobFailedKnownUsd ?? "None/Unknown"}`,
       ]),
     );
   }

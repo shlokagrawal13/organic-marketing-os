@@ -555,5 +555,284 @@ describe("AI-COST-01A-C: Unit Contracts & PGlite Isolation", () => {
       });
       assert.equal(audits.length, 1);
     });
+
+    test("withholds target pass for unattributed/reused renders, aligns failure vs parent-job accounting, avoids fake openai label, and keeps SQL totals under scan caps", async () => {
+      const now = new Date("2026-12-18T00:00:00.000Z");
+
+      // Case A: Succeeded render reusing uploaded/unattributed assets (0 MediaGeneration) must NOT claim MEETS_OPTIMIZED_TARGET or $0/video
+      const reusedOnly = buildAiCostBaselineReport({
+        organizationId: "org-reused",
+        organizationName: "Reused Assets Studio",
+        aiUsages: [],
+        mediaGenerations: [],
+        renders: [
+          {
+            id: "r-reused",
+            contentId: "c-reused",
+            contentTitle: "Uploaded Asset Video",
+            platform: "YouTube",
+            format: "Video",
+            status: "SUCCEEDED",
+            durationSec: 35,
+            totalScenes: 2,
+            inputAssetIds: ["a-uploaded"],
+            hasExtraMargins: false,
+            createdAt: now,
+            completedAt: now,
+          },
+        ],
+        creditReservations: [],
+        query: aiCostBaselineQuerySchema.parse({}),
+        now,
+      });
+      assert.equal(
+        reusedOnly.summary.videoUnitEconomics.optimizationStatus,
+        "INSUFFICIENT_OR_PARTIAL_TELEMETRY",
+      );
+      assert.equal(
+        reusedOnly.summary.videoUnitEconomics.measuredMediaActualPerVideoUsd,
+        null,
+      );
+      assert.equal(
+        reusedOnly.summary.videoUnitEconomics.measuredMediaActualPerVideoInr,
+        null,
+      );
+      assert.equal(
+        reusedOnly.summary.videoUnitEconomics.unattributedSucceededRenders,
+        1,
+      );
+      assert.equal(reusedOnly.items[0]?.mediaActualUsd, null);
+
+      // Case B: Mixed attributed + reused renders, retry step with parent FAILED job, and unattributed media kind label
+      const mixed = buildAiCostBaselineReport({
+        organizationId: "org-mixed",
+        organizationName: "Mixed Studio",
+        aiUsages: [
+          {
+            id: "u-ok-retry",
+            jobId: "j-parent-fail",
+            task: "strategy",
+            jobStatus: "FAILED",
+            provider: "openai",
+            model: "gpt-4.1",
+            qualityTier: "standard",
+            inputTokens: 400,
+            outputTokens: 100,
+            estimatedCostUsd: 0.05,
+            latencyMs: 300,
+            success: true,
+            fallback: false,
+            unknownOutcome: false,
+            createdAt: now,
+          },
+          {
+            id: "u-real-fail",
+            jobId: "j-parent-fail",
+            task: "strategy",
+            jobStatus: "FAILED",
+            provider: "openai",
+            model: "gpt-4.1",
+            qualityTier: "standard",
+            inputTokens: 200,
+            outputTokens: 0,
+            estimatedCostUsd: 0.02,
+            latencyMs: 500,
+            success: false,
+            fallback: true,
+            unknownOutcome: false,
+            createdAt: now,
+          },
+        ],
+        mediaGenerations: [
+          {
+            id: "m-attr",
+            state: "SUCCEEDED",
+            kind: "image",
+            provider: null,
+            model: null,
+            targetContentId: "c-paid",
+            assetId: "a-gen",
+            quotedCostUsd: 0.1,
+            quotedCredits: 1,
+            actualCostUsd: 0.1,
+            createdAt: now,
+          },
+        ],
+        renders: [
+          {
+            id: "r-paid",
+            contentId: "c-paid",
+            contentTitle: "Attributed Video",
+            platform: "YouTube",
+            format: "Video",
+            status: "SUCCEEDED",
+            durationSec: 32,
+            totalScenes: 1,
+            inputAssetIds: ["a-gen"],
+            hasExtraMargins: false,
+            createdAt: now,
+            completedAt: now,
+          },
+          {
+            id: "r-reused-2",
+            contentId: "c-reused-2",
+            contentTitle: "Reused Second Video",
+            platform: "Instagram",
+            format: "Reel",
+            status: "SUCCEEDED",
+            durationSec: 28,
+            totalScenes: 1,
+            inputAssetIds: ["a-upload-2"],
+            hasExtraMargins: false,
+            createdAt: now,
+            completedAt: now,
+          },
+        ],
+        creditReservations: [],
+        query: aiCostBaselineQuerySchema.parse({}),
+        inrPerUsdRaw: "85",
+        now,
+      });
+      assert.equal(mixed.summary.textAi.failedAttempts, 1);
+      assert.equal(mixed.summary.textAi.parentJobFailedAttempts, 1);
+      assert.equal(mixed.summary.textAi.failedAndUnknownEstimatedCostUsd, 0.02);
+      assert.equal(mixed.summary.textAi.parentJobFailedEstimatedCostUsd, 0.05);
+      const textRoute = mixed.byModel.find(
+        (m) => m.category === "TEXT_AI_ESTIMATE",
+      );
+      assert.equal(textRoute?.failedAttempts, 1);
+      assert.equal(textRoute?.failedKnownUsd, 0.02);
+      assert.equal(textRoute?.parentJobFailedAttempts, 1);
+      assert.equal(textRoute?.parentJobFailedKnownUsd, 0.05);
+
+      const mediaRoute = mixed.byModel.find(
+        (m) => m.category === "MEDIA_GENERATION_ACTUAL",
+      );
+      assert.equal(mediaRoute?.provider, "UNATTRIBUTED_KIND_GROUP");
+      assert.notEqual(mediaRoute?.provider, "openai");
+      assert.equal(mediaRoute?.providerAttribution, "KIND_GROUP_UNATTRIBUTED");
+
+      assert.equal(
+        mixed.summary.videoUnitEconomics.attributedSucceededRenders,
+        1,
+      );
+      assert.equal(
+        mixed.summary.videoUnitEconomics.unattributedSucceededRenders,
+        1,
+      );
+      assert.equal(
+        mixed.summary.videoUnitEconomics.workspaceSpendPerSucceededRenderInr,
+        4.25,
+      );
+      assert.equal(
+        mixed.summary.videoUnitEconomics.measuredMediaActualPerVideoUsd,
+        null,
+      );
+      assert.equal(
+        mixed.summary.videoUnitEconomics.optimizationStatus,
+        "INSUFFICIENT_OR_PARTIAL_TELEMETRY",
+      );
+
+      // Case C: PGlite SQL full-window totals when scan limits are reached
+      const u2 = await prisma.user.create({
+        data: {
+          name: "Scale Cost Tester",
+          email: `ai-cost-scale-${randomUUID()}@example.test`,
+          passwordHash: "scrypt:test",
+          verifiedAt: new Date(),
+        },
+      });
+      const orgCap = await prisma.organization.create({
+        data: { name: "Cost Scan Cap Org" },
+      });
+      const content = await prisma.contentItem.create({
+        data: {
+          organizationId: orgCap.id,
+          title: "Cap Production Item",
+          platform: "YouTube",
+          format: "Video",
+          status: "DRAFT",
+          scenes: [],
+          createdBy: u2.id,
+        },
+      });
+      const job = await prisma.aIJob.create({
+        data: {
+          organizationId: orgCap.id,
+          actorId: u2.id,
+          requestKey: randomUUID(),
+          task: "script",
+          input: {},
+          status: "SUCCEEDED",
+        },
+      });
+      for (let i = 0; i < 4; i += 1) {
+        await prisma.aIUsage.create({
+          data: {
+            organizationId: orgCap.id,
+            jobId: job.id,
+            provider: "openai",
+            model: "gpt-4.1",
+            estimatedCostUsd: 0.01,
+            latencyMs: 100,
+            success: true,
+          },
+        });
+        await prisma.mediaGeneration.create({
+          data: {
+            organizationId: orgCap.id,
+            actorId: u2.id,
+            requestKey: randomUUID(),
+            requestHash: `cap-mg-${i}`,
+            request: { kind: "image", target: { contentId: content.id } },
+            configuration: {},
+            state: "SUCCEEDED",
+            quotedCostUsd: 0.1,
+            quotedCredits: 1,
+            actualCostUsd: 0.1,
+          },
+        });
+      }
+      for (let i = 0; i < 3; i += 1) {
+        await prisma.renderJob.create({
+          data: {
+            organizationId: orgCap.id,
+            contentId: content.id,
+            contentRevision: 1,
+            actorId: u2.id,
+            requestKey: randomUUID(),
+            requestHash: `cap-ren-${i}`,
+            snapshot: {},
+            options: {},
+            status: "SUCCEEDED",
+            totalScenes: 1,
+            duration: 30,
+          },
+        });
+      }
+
+      const capped = await service.getOverview(
+        orgCap.id,
+        {},
+        { usageLimit: 2, mediaLimit: 2, renderLimit: 2 },
+      );
+      assert.equal(capped.coverage.complete, false);
+      assert.equal(capped.coverage.evaluatedUsages, 2);
+      assert.equal(capped.coverage.totalUsages, 4);
+      assert.equal(capped.coverage.evaluatedMedia, 2);
+      assert.equal(capped.coverage.totalMedia, 4);
+      assert.equal(capped.coverage.evaluatedRenders, 2);
+      assert.equal(capped.coverage.totalRenders, 3);
+      assert.equal(capped.coverage.summaryExactAcrossWindow, true);
+      assert.equal(capped.summary.textAi.totalAttempts, 4);
+      assert.equal(capped.summary.textAi.estimatedCostUsd, 0.04);
+      assert.equal(capped.summary.mediaGeneration.totalJobs, 4);
+      assert.equal(capped.summary.mediaGeneration.actualCostUsd, 0.4);
+      assert.equal(capped.summary.videoUnitEconomics.succeededVideoRenders, 3);
+      assert.equal(
+        capped.summary.videoUnitEconomics.optimizationStatus,
+        "INSUFFICIENT_OR_PARTIAL_TELEMETRY",
+      );
+    });
   });
 });
