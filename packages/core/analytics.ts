@@ -1422,7 +1422,13 @@ export function parseCampaignAnalyticsLookup(
     return { status: "invalid" };
   }
   const { items, totalCount, nextCursor, window } = parsed.data;
-  if (nextCursor !== null || totalCount !== items.length) {
+  if (
+    parsed.data.take !== 1 ||
+    window.startDate !== null ||
+    window.endDate !== null ||
+    nextCursor !== null ||
+    totalCount !== items.length
+  ) {
     return { status: "invalid" };
   }
   if (items.length === 0) {
@@ -1439,6 +1445,11 @@ export function parseCampaignAnalyticsLookup(
     item.statusCounts.ARCHIVED;
   if (
     item.contentTotal !== statusSum ||
+    item.approvalRatePercent !==
+      computeRatePercent(
+        item.statusCounts.APPROVED,
+        statusSum - item.statusCounts.ARCHIVED,
+      ) ||
     item.confirmedPublicationCount > item.publicationIntentCount
   ) {
     return { status: "invalid" };

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "taskId": "CAMPAIGN-SEARCH-ANALYTICS",
   "title": "Campaign analytics from Workspace Search (Parts A-D)",
-  "status": "local_verified_awaiting_exact_ci",
+  "status": "branch_push_and_pr_verified",
   "recordedLocalDate": "2026-12-18",
   "branch": "campaign-search-analytics",
   "baseCommit": "16ee72f208233c06a282f64c7572473936ffaf7a",
@@ -58,7 +58,6 @@
     "fixture": "Windows isolated PGlite, disposable Redis 7.4.12, S3Proxy 4.1.1, API and Next.js production servers on free ports with Chromium. No real .env, services, or populated databases used."
   },
   "openGates": [
-    "Linux CI verification (3 jobs across Push and Pull Request workflows) on exact pushed Commit 4 head and PR test merge SHA.",
     "External platform analytics ingestion, reach, impressions, clicks, and revenue remain unavailable.",
     "Real physical mobile device and screen-reader assistive-technology manual verification remain open."
   ],
@@ -77,5 +76,12 @@
     "tests/integration/workspace-search.test.ts",
     "tests/ui/campaign-search-analytics.spec.ts",
     "tests/workspace-search.test.ts"
-  ]
+  ],
+  "branchVerification": {
+    "head": "c4f23fcf3343c0f5034d9a75250b733d119cd2f7",
+    "pushRun": 50355492867,
+    "prRun": 50355552309,
+    "stepsPassedEach": 41,
+    "mainEvidence": "docs/qa/campaign-search-integration-evidence.json"
+  }
 }

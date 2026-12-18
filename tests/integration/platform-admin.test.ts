@@ -1235,6 +1235,26 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
     (await paymentRead(dates + "&currency=EUR")).json.days[2].amount,
     300,
   );
+  // Changing currency must never reclassify a missing amount as a
+  // complete invoice. Known zero amounts still count in other currencies.
+  for (const currency of ["EUR", "JPY"]) {
+    const result = await paymentRead(dates + "&currency=" + currency);
+    assert.equal(result.status, 200);
+    assert.deepEqual(result.json.days[0], {
+      day: "2015-01-01",
+      invoices: 0,
+      amount: 0,
+      other: 1,
+      incomplete: 0,
+    });
+    assert.deepEqual(result.json.days[2], {
+      day: "2015-01-03",
+      invoices: currency === "EUR" ? 1 : 0,
+      amount: currency === "EUR" ? 300 : 0,
+      other: currency === "EUR" ? 2 : 3,
+      incomplete: 4,
+    });
+  }
   const activityRead = (params: string) =>
     httpCall(
       apiRoot,

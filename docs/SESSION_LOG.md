@@ -1,3 +1,15 @@
+## SEARCH-ANALYTICS-01 - 2026-12-18
+
+PR #47 adds role-checked campaign analytics to workspace search. Confirmation counts require matching workspace, content and revision. The detail rejects unexpected date windows and inconsistent approval rates. Payment report tests also check EUR and JPY exclusions and zero amounts.
+
+Prisma generation, production API and web builds, 28 focused tests, two HTTP cases, 14 browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/qa/campaign-search-integration-evidence.json.
+
+Pair campaign-search-integration-final-ci-receipt.json with the published SHA and ZIP. Check assignments before expanding workspace search under master section 57. External analytics and payment settlement verification remain open. Preserve all worktrees.
+
+Preserve applied migrations, private media, real services and credentials. Historical gaps remain. CI uses disposable fixtures only. Live providers, device review, deployment and full acceptance remain open.
+
+ADMIN-01AH closed at [b3607af, run #544](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50354627026). All 41 steps across three jobs passed. The source ZIP and receipt match.
+
 ## ADMIN-01AH - 2026-12-18
 
 Platform admins can inspect applied payment failure events by organization across all dates, even without an invoice or current subscription. Only the internal event ID and reported and received times appear. Event history does not establish an outstanding balance.

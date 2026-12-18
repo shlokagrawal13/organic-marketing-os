@@ -115,6 +115,28 @@ describe("ANALYTICS-01A Workspace Analytics - Unit & DB Contracts", () => {
     if (validLookup.status === "ok") {
       assert.equal(validLookup.campaign?.id, exactCampId);
     }
+    for (const invalid of [
+      { take: 2 },
+      { window: { startDate: validCampaignItem.createdAt, endDate: null } },
+      { items: [{ ...validCampaignItem, approvalRatePercent: 100 }] },
+    ]) {
+      assert.equal(
+        parseCampaignAnalyticsLookup(
+          {
+            readOnly: true,
+            externalAnalyticsAvailable: false,
+            window: { startDate: null, endDate: null },
+            totalCount: 1,
+            take: 1,
+            nextCursor: null,
+            items: [validCampaignItem],
+            ...invalid,
+          },
+          exactCampId,
+        ).status,
+        "invalid",
+      );
+    }
     const emptyLookup = parseCampaignAnalyticsLookup(
       {
         readOnly: true,
@@ -1329,6 +1351,19 @@ describe("ANALYTICS-01A Workspace Analytics - Unit & DB Contracts", () => {
       assert.equal(exactOne.items[0].approvalRatePercent, 100);
       assert.equal(exactOne.items[0].publicationIntentCount, 2);
       assert.equal(exactOne.items[0].confirmedPublicationCount, 1);
+
+      // The intent remains valid, but an attempt for a different revision
+      // cannot confirm it, even with matching organization and content IDs.
+      await prisma.publicationAttempt.update({
+        where: { intentId: validIntent.id },
+        data: { contentRevision: 2 },
+      });
+      const mismatch = await service.getCampaigns(orgOne.id, {
+        campaignId: twinOne.id,
+        take: "1",
+      });
+      assert.equal(mismatch.items[0].publicationIntentCount, 2);
+      assert.equal(mismatch.items[0].confirmedPublicationCount, 0);
 
       const exactTwo = await service.getCampaigns(orgOne.id, {
         campaignId: twinTwo.id,

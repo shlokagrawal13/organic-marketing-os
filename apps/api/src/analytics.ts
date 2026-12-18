@@ -421,12 +421,13 @@ export class AnalyticsService {
               select: {
                 organizationId: true,
                 contentId: true,
-                status: true,
+                contentRevision: true,
                 content: { select: { organizationId: true, campaignId: true } },
                 attempt: {
                   select: {
                     organizationId: true,
                     contentId: true,
+                    contentRevision: true,
                     status: true,
                   },
                 },
@@ -474,6 +475,7 @@ export class AnalyticsService {
         row.attempt &&
         row.attempt.organizationId === organizationId &&
         row.attempt.contentId === row.contentId &&
+        row.attempt.contentRevision === row.contentRevision &&
         row.attempt.status === "CONFIRMED"
       ) {
         bucket.confirmed += 1;
