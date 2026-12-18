@@ -88,3 +88,7 @@ Bounded frontend + core increment adding **Export CSV** (`workspace-analytics-re
 ## ANALYTICS-01G token coverage
 
 The summary and daily reports count a request once if either token field is present. A reported zero counts as present. Separate input-only and output-only requests in the same group both count. Taking the larger of the two field counts undercounted this case. Tests compare both reports across two days and check a narrower date range.
+
+## Exact campaign lookup from Workspace Search
+
+`GET /workspaces/:organizationId/analytics/campaigns` accepts an optional validated UUID `campaignId` query parameter while keeping existing `from`, `to`, `cursor`, `take`, and `ANALYTICS_ROLES` (`OWNER`, `ADMIN`, `EDITOR`, `CREATOR`, `ANALYST`, denying `CLIENT` with `403`) enforcement. `totalCount` and `items` share the same `{ organizationId, ...(campaignId ? { id: campaignId } : {}), ...(createdAt ? { createdAt } : {}) }` filter. `AnalyticsService.getCampaigns` independently checks workspace ownership across campaigns, linked content items, publication intents, and confirmed publication attempts before counting or serializing rows. Missing campaign IDs and foreign-organization campaign IDs return the same empty authorized shape (`200`, `totalCount: 0`, `items: []`) without leaking existence, raw payloads, billing data, or provider metrics. External reach, impressions, clicks, and revenue remain unavailable unless verified platform sources exist.
