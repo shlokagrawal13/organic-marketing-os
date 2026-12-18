@@ -23,3 +23,9 @@ The detail read has a 20 second timeout. Leaving the view cancels it. A temporar
 Search checks the five result kinds, UUID targets, date and text fields, archive and type filters, and the 20-row paging contract. The 240-character limit counts Unicode code points as PostgreSQL does. Duplicate keys within a response invalidate it. Overlap between pages after edits is still deduplicated.
 
 Invalid responses show a generic error. Load more results can retry without discarding verified matches. Denied requests still clear the results. Tenant authorization remains on the server. Pagination does not provide a frozen snapshot.
+
+## UX-01P filtered query scope and paging boundary
+
+The server selects a static Prisma SQL fragment for each validated search type. All types combines all five fragments. Each fragment binds the organization, and the query text stays parameterized. Projection names, ordering, archive filters and the existing offset limit are unchanged.
+
+An HTTP fixture with 1,021 equal scores and timestamps checks both content and all types at offsets 980 and 1,000. The last page signals truncation when a further match exists. This verifies the query shape and result contract. Production latency and snapshot consistency during edits remain open.

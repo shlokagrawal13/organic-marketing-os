@@ -534,3 +534,36 @@ test("research search is tenant-bound, read-only and opens an exact record outsi
     before,
   );
 });
+
+test("UX-01P: 1021 tied content matches preserve ordering and signal the final search boundary", async () => {
+  const w = await setup();
+  const ids = Array.from({ length: 1021 }, () => randomUUID()).sort();
+  const updatedAt = new Date("2025-03-01T00:00:00Z");
+  await db.contentItem.createMany({
+    data: ids.map((id) => ({
+      id,
+      organizationId: w.org.id,
+      createdBy: w.user.id,
+      title: "Largefixtureword",
+      body: "Same body",
+      platform: "LinkedIn",
+      format: "Text",
+      updatedAt,
+    })),
+  });
+  const path = w.path + "/search?q=largefixtureword&take=20";
+  for (const kind of ["content", "all"]) {
+    for (const skip of [980, 1000]) {
+      const response = await w.user.call(
+        path + "&kind=" + kind + "&skip=" + skip,
+      );
+      assert.equal(response.status, 200);
+      assert.deepEqual(
+        response.body.items.map((x: { id: string }) => x.id),
+        ids.slice(skip, skip + 20),
+      );
+      assert.equal(response.body.nextSkip, skip === 980 ? 1000 : null);
+      assert.equal(response.body.truncated, skip === 1000);
+    }
+  }
+});

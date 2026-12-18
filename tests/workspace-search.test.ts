@@ -117,3 +117,25 @@ test("search pagination rejects duplicate targets, cursor loops and premature tr
   assert.equal(parse(0, null, false, [items[0], items[0]]), null);
   assert.equal(parse(0, null, false, [...items, items[0]]), null);
 });
+
+test("filtered search SQL references only the requested table with tenant and text parameters", () => {
+  const tables = {
+    content: "ContentItem",
+    asset: "Asset",
+    campaign: "Campaign",
+    publication: "PublicationIntent",
+    research: "ResearchRecord",
+  };
+  for (const [kind, table] of Object.entries(tables)) {
+    const query = workspaceSearchQuery.parse({ q: "query-marker", kind });
+    const sql = workspaceSearchSql("tenant-marker", query);
+    assert.deepEqual(
+      [...sql.text.matchAll(/FROM "([a-zA-Z]+)", needle/g)].map((m) => m[1]),
+      [table],
+    );
+    assert.equal(sql.text.includes("UNION ALL"), false);
+    assert.equal(sql.values.filter((v) => v === "tenant-marker").length, 1);
+    assert.ok(sql.values.includes("query-marker"));
+    assert.doesNotMatch(sql.text, /query-marker|tenant-marker/);
+  }
+});
