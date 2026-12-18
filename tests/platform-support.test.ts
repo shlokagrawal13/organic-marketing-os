@@ -1979,6 +1979,128 @@ describe("SUPPORT-01A Platform Job Trace Contracts & Same-Workspace Ownership", 
           (g) => g.code === "pending_reservation_terminal_job",
         ),
       );
+
+      // 6. SUPPORT-01H negative boundaries: wrong writer prefix (media: pointing to AIJob), "other" unlinked source with missing CreditAccount, RELEASED ledger check, and ambiguous reference redaction
+      const prefixAi = await prisma.aIJob.create({
+        data: {
+          organizationId: org1.id,
+          actorId: user.id,
+          requestKey: randomUUID(),
+          task: "scene",
+          input: {},
+          status: "FAILED",
+        },
+      });
+      const wrongPrefixRes = await prisma.creditReservation.create({
+        data: {
+          organizationId: org1.id,
+          reference: `media:${prefixAi.id}`,
+          credits: 2,
+          state: "REVIEW",
+        },
+      });
+      await prisma.aIJob.update({
+        where: { id: prefixAi.id },
+        data: { creditReservationId: wrongPrefixRes.id },
+      });
+      const wrongPrefixTrace = parsePlatformSupportTrace(
+        await service.getJobTrace({
+          kind: "reservations",
+          organizationId: org1.id,
+          jobId: wrongPrefixRes.id,
+        }),
+      );
+      if (wrongPrefixTrace.related.kind !== "reservations") assert.fail();
+      assert.equal(
+        wrongPrefixTrace.related.linkStatus,
+        "excluded_foreign_or_mismatched",
+      );
+      assert.equal(wrongPrefixTrace.related.linkedJob, null);
+      assert.equal(
+        JSON.stringify(wrongPrefixTrace).includes(prefixAi.id),
+        false,
+      );
+
+      // "other" source without CreditAccount + RELEASED entry delta mismatch
+      const noAcctOrg = await prisma.organization.create({
+        data: { name: "Support No Account Org", timezone: "UTC" },
+      });
+      const releasedOtherRes = await prisma.creditReservation.create({
+        data: {
+          organizationId: noAcctOrg.id,
+          reference: `manual:${randomUUID()}`,
+          credits: 7,
+          consumed: 0,
+          state: "RELEASED",
+          resolvedAt: new Date("2026-12-16T09:00:00.000Z"),
+        },
+      });
+      await prisma.creditEntry.create({
+        data: {
+          organizationId: noAcctOrg.id,
+          operationKey: `reserve:${releasedOtherRes.id}`,
+          requestHash: randomUUID(),
+          kind: "RESERVE",
+          availableDelta: -7,
+          reservedDelta: 6, // delta mismatch against reservation.credits=7!
+          availableAfter: 93,
+          reservedAfter: 6,
+          sequence: 1,
+          reference: releasedOtherRes.reference,
+          reason: `secret mismatch ${secretRes}`,
+          actorId: user.id,
+        },
+      });
+      await prisma.creditEntry.create({
+        data: {
+          organizationId: noAcctOrg.id,
+          operationKey: `settle:${releasedOtherRes.id}`,
+          requestHash: randomUUID(),
+          kind: "RELEASE",
+          availableDelta: 7,
+          reservedDelta: -7,
+          availableAfter: 100,
+          reservedAfter: 0,
+          sequence: 2,
+          reference: releasedOtherRes.reference,
+          reason: `released secret ${secretRes}`,
+          actorId: user.id,
+        },
+      });
+      const releasedTrace = parsePlatformSupportTrace(
+        await service.getJobTrace({
+          kind: "reservations",
+          organizationId: noAcctOrg.id,
+          jobId: releasedOtherRes.id,
+        }),
+      );
+      if (
+        releasedTrace.job.kind !== "reservations" ||
+        releasedTrace.related.kind !== "reservations"
+      )
+        assert.fail();
+      assert.equal(releasedTrace.job.referenceSource, "other");
+      assert.equal(releasedTrace.related.linkStatus, "unlinked");
+      assert.equal(releasedTrace.related.currentAccountBalance, null);
+      assert.equal(releasedTrace.related.hasReserveEntry, true);
+      assert.equal(releasedTrace.related.hasSettlementEntry, true);
+      assert.ok(
+        releasedTrace.correlation.gaps.some(
+          (g) => g.code === "credit_account_missing",
+        ),
+      );
+      assert.ok(
+        releasedTrace.correlation.gaps.some(
+          (g) => g.code === "credit_ledger_inconsistent",
+        ),
+      );
+      assert.equal(JSON.stringify(releasedTrace).includes(secretRes), false);
+
+      // Ambiguous reservation reference string omits excluded IDs and marks error_recorded=no
+      const ambRef = buildSupportReference(ambTrace);
+      assert.equal(ambRef.includes(ambAi.id), false);
+      assert.equal(ambRef.includes(ambMedia.id), false);
+      assert.ok(ambRef.includes("error_recorded=no"));
     });
   });
 });
