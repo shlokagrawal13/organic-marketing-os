@@ -9,7 +9,8 @@
   "acceptanceChecks": [
     "Verify two current-revision reads across 101 blocked drafts.",
     "Keep tenant, policy, fingerprint and expiry checks.",
-    "Preserve calendar counts, workflow recovery and pagination."
+    "Preserve calendar counts, workflow recovery and pagination.",
+    "Restore Refresh sessions focus after single and bulk revocation."
   ],
   "local": {
     "unitAndPglitePassed": 21,
@@ -34,7 +35,17 @@
     "fixture": "Windows with disposable PGlite, Redis 6392, SMTP 1026, S3Proxy and Chrome. No live service was used.",
     "visualReview": "Chrome lost-response checks for review, approval and rejection plus existing calendar coverage.",
     "limits": "Full native and Compose verification require Linux CI. Physical device review remains open.",
-    "retry": "The new fixture initially used AWAITING_APPROVAL for drafts blocked by missing evidence. Corrected the fixture to APPROVAL_BLOCKED and reran all 21 tests."
+    "retry": "The new fixture initially used AWAITING_APPROVAL for drafts blocked by missing evidence. Corrected the fixture to APPROVAL_BLOCKED and reran all 21 tests.",
+    "securityFollowup": {
+      "unit": 8,
+      "http": 1,
+      "browser": 4,
+      "build": "Production web build passed. Prettier and both audits passed.",
+      "commands": [
+        "node --import tsx --test --test-concurrency=1 tests/security.test.ts tests/security-ui.test.ts",
+        "node --require ./.local/ikredis/launch.cjs scripts/verify-local.mjs --production-web --redis-port=6392 --smtp-port=1026 --skip-recovery --http-spec=security-sessions.test.ts --ui-spec=security.spec.ts"
+      ]
+    }
   },
   "previousContinuity": {
     "taskId": "ADMIN-01AF",
@@ -62,6 +73,7 @@
     "START_HERE.md",
     "apps/api/src/claim-reviews.ts",
     "apps/api/src/content-calendar.ts",
+    "apps/web/app/account-security-panel.tsx",
     "docs/ACTIVE_HANDOFF.md",
     "docs/CHANGELOG.md",
     "docs/CONTENT_CALENDAR.md",
@@ -75,9 +87,15 @@
     "docs/qa/admin01af-evidence.json",
     "docs/qa/content01m-evidence.json",
     "docs/qa/verification-summary.json",
-    "tests/content-calendar.test.ts"
+    "tests/content-calendar.test.ts",
+    "tests/ui/security.spec.ts"
   ],
-  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-content01m-source.zip",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-content01m-focus-source.zip",
   "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/content01m-final-ci-receipt.json",
-  "nextAction": "Pair content01m-final-ci-receipt.json with the published commit and ZIP. Check updated Antigravity PRs. PR #37 at a213080 needs evidence and inference corrections before integration. PR #38 at 0fec886 needs tenant checks, correct savings and accurate counts. PR #39 and #40 have review notes in project-files. Preserve Antigravity worktrees."
+  "nextAction": "Pair content01m-final-ci-receipt.json with the published commit and ZIP. Check updated Antigravity PRs. PR #37 at a213080 needs evidence and inference corrections before integration. PR #38 at 0fec886 needs tenant checks, correct savings and accurate counts. PR #39 and #40 have review notes in project-files. Preserve Antigravity worktrees.",
+  "failedAttempt": {
+    "sha": "a3b557647fd1725bfd5531a4359b2f249c4202ee",
+    "runId": 50211491026,
+    "summary": "Run #493 failed the keyboard focus check after session revocation. Account Security now restores focus to Refresh sessions when React commits the success notice, unless focus moved elsewhere. The original check remains and both single and bulk revocation now verify the exact control. Eight security tests, one HTTP scenario and four browser flows passed locally. Check the replacement commit and ZIP against the external receipt."
+  }
 }

@@ -4,6 +4,8 @@ Calendar pages and filtered scans fetch claim evidence in one tenant-bound batch
 
 Prisma generation, production API and web builds, 21 calendar and claim tests, two HTTP scenarios, 17 browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/CONTENT_CALENDAR.md and docs/qa/content01m-evidence.json.
 
+Run #493 failed the keyboard focus check after session revocation. Account Security now restores focus to Refresh sessions when React commits the success notice, unless focus moved elsewhere. The original check remains and both single and bulk revocation now verify the exact control. Eight security tests, one HTTP scenario and four browser flows passed locally. Check the replacement commit and ZIP against the external receipt.
+
 Pair content01m-final-ci-receipt.json with the published commit and ZIP. Check updated Antigravity PRs. PR #37 at a213080 needs evidence and inference corrections before integration. PR #38 at 0fec886 needs tenant checks, correct savings and accurate counts. PR #39 and #40 have review notes in project-files. Preserve Antigravity worktrees.
 
 Preserve Antigravity worktrees, applied migrations, private media, real services and credentials. CI uses disposable fixtures only. Live providers, device review, deployment and full acceptance remain open.

@@ -263,6 +263,8 @@ test("SECURITY-01B: active session listing, single keyboard revocation with focu
     () => document.activeElement?.tagName,
   );
   expect(focusTagAfterRevoke).not.toBe("BODY");
+  const refresh = region.getByRole("button", { name: "Refresh sessions" });
+  await expect(refresh).toBeFocused();
 
   // Revoke all other peer sessions cleanly while keeping current session signed in
   await region
@@ -276,6 +278,7 @@ test("SECURITY-01B: active session listing, single keyboard revocation with focu
     region.getByRole("button", { name: "Revoke all other sessions" }),
   ).toBeDisabled();
 
+  await expect(refresh).toBeFocused();
   const remaining = await db.session.findMany({ where: { userId: user.id } });
   expect(remaining.length).toBe(1);
   expect(remaining[0]!.id).toBe(currentSession.id);

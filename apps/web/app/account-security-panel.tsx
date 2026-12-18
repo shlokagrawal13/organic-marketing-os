@@ -1,5 +1,11 @@
 "use client";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { KeyRound, RefreshCw, ShieldAlert } from "lucide-react";
 import { api } from "./api-client";
 import {
@@ -81,6 +87,17 @@ export default function AccountSecurityPanel({
     };
   }, [loadSessions]);
 
+  // Restore focus after React commits the refreshed list and enables Refresh.
+  // Respect focus moved elsewhere while the request was pending.
+  useLayoutEffect(() => {
+    if (
+      sessionsNotice &&
+      (!document.activeElement || document.activeElement === document.body)
+    ) {
+      refreshButtonRef.current?.focus();
+    }
+  }, [sessionsNotice]);
+
   async function revokeSingleSession(sessionId: string) {
     setSessionsBusy(true);
     setSessionsError("");
@@ -91,14 +108,6 @@ export default function AccountSecurityPanel({
       await loadSessions();
       if (!mountedRef.current) return;
       setSessionsNotice(`Signed out session ending ${sessionId.slice(-6)}.`);
-      requestAnimationFrame(() => {
-        if (
-          document.activeElement === document.body ||
-          !document.activeElement
-        ) {
-          refreshButtonRef.current?.focus();
-        }
-      });
     } catch (error) {
       if (!mountedRef.current) return;
       const err = error as Error & { status?: number };
@@ -131,14 +140,6 @@ export default function AccountSecurityPanel({
             ? "Signed out 1 other active session."
             : `Signed out ${result.revokedCount} other active sessions.`,
       );
-      requestAnimationFrame(() => {
-        if (
-          document.activeElement === document.body ||
-          !document.activeElement
-        ) {
-          refreshButtonRef.current?.focus();
-        }
-      });
     } catch (error) {
       if (!mountedRef.current) return;
       const err = error as Error & { status?: number };

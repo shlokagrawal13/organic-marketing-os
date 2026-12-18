@@ -849,7 +849,17 @@
     "fullAuditVulnerabilities": 0,
     "migrations": 27,
     "http": 2,
-    "browser": 17
+    "browser": 17,
+    "securityFollowup": {
+      "unit": 8,
+      "http": 1,
+      "browser": 4,
+      "build": "Production web build passed. Prettier and both audits passed.",
+      "commands": [
+        "node --import tsx --test --test-concurrency=1 tests/security.test.ts tests/security-ui.test.ts",
+        "node --require ./.local/ikredis/launch.cjs scripts/verify-local.mjs --production-web --redis-port=6392 --smtp-port=1026 --skip-recovery --http-spec=security-sessions.test.ts --ui-spec=security.spec.ts"
+      ]
+    }
   },
   "editor01pEvidence": {
     "scope": "UI-only immutable saved-render review navigation",
@@ -14832,21 +14842,9 @@
     }
   },
   "latestAttempt": {
-    "taskId": "ADMIN-01AF",
-    "commit": "70777149698e3d85a2727c6cce846767dc9f256f",
-    "tree": "6de684aa5d2a41450e4fdba115c008747868a9ad",
-    "runId": 50207247893,
-    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50207247893",
-    "status": "completed",
-    "conclusion": "success",
-    "allThreeJobsAndRequiredStepsPassed": true,
-    "results": {
-      "unit": 612,
-      "http": 106,
-      "browser": 162,
-      "recovery": 5
-    },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01af-final-ci-receipt.json"
+    "sha": "a3b557647fd1725bfd5531a4359b2f249c4202ee",
+    "runId": 50211491026,
+    "summary": "Run #493 failed the keyboard focus check after session revocation. Account Security now restores focus to Refresh sessions when React commits the success notice, unless focus moved elsewhere. The original check remains and both single and bulk revocation now verify the exact control. Eight security tests, one HTTP scenario and four browser flows passed locally. Check the replacement commit and ZIP against the external receipt."
   },
   "recovery01o": {
     "priorVerifiedPublication": {
@@ -15270,7 +15268,17 @@
     "fullAuditVulnerabilities": 0,
     "migrations": 27,
     "http": 2,
-    "browser": 17
+    "browser": 17,
+    "securityFollowup": {
+      "unit": 8,
+      "http": 1,
+      "browser": 4,
+      "build": "Production web build passed. Prettier and both audits passed.",
+      "commands": [
+        "node --import tsx --test --test-concurrency=1 tests/security.test.ts tests/security-ui.test.ts",
+        "node --require ./.local/ikredis/launch.cjs scripts/verify-local.mjs --production-web --redis-port=6392 --smtp-port=1026 --skip-recovery --http-spec=security-sessions.test.ts --ui-spec=security.spec.ts"
+      ]
+    }
   },
   "currentLocalIncrement": {
     "taskId": "CONTENT-01M",
