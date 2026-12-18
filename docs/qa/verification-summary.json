@@ -7,7 +7,7 @@
     "Next.js web production build"
   ],
   "passed": {
-    "unit": 614,
+    "unit": 615,
     "httpScenarios": 106,
     "browserScenarios": 162,
     "recoveryAndConfigurationScenarios": 5,
@@ -83,12 +83,12 @@
     "freshFullHarnessExecution": true
   },
   "latestIncrement": {
-    "taskId": "CONTENT-01R",
+    "taskId": "INTEGRATION-01K",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/content01r-evidence.json",
-    "baseCommit": "14d63afc8564c54fbea0dbec32935adf56dfdffa",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/content01r-final-ci-receipt.json",
-    "nextAction": "Match content01r-final-ci-receipt.json to the published commit and ZIP. Review the latest Antigravity PRs #37–44 against the follow-up notes in project-files. Preserve their worktrees."
+    "evidence": "docs/qa/integration01k-evidence.json",
+    "baseCommit": "ed57be28b4b00393fcfbdbbe2f235e4f5d9214e3",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration01k-final-ci-receipt.json",
+    "nextAction": "Pair integration01k-final-ci-receipt.json with the exact main SHA and ZIP. Check support work before starting overlapping tasks. Review growth data export coverage and retention. Preserve all Antigravity worktrees."
   },
   "policy01dPlatformPolicyProvenance": {
     "status": "source_public_native_ci_verified_closure_local",
@@ -148,21 +148,21 @@
     "nativeUnitReceipts": "docs/qa/policy01c-dispatch-freshness-native-unit-receipts.json"
   },
   "latestNativeRun": {
-    "taskId": "CONTENT-01Q",
-    "commit": "14d63afc8564c54fbea0dbec32935adf56dfdffa",
-    "tree": "6aa9a24dc4b4e8b68c60bcd24dd979ad782d4c35",
-    "runId": 50259307729,
-    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50259307729",
+    "taskId": "CONTENT-01R",
+    "commit": "ed57be28b4b00393fcfbdbbe2f235e4f5d9214e3",
+    "tree": "b6c84a8bd7b6a809019589ebc42ecdfc25692f11",
+    "runId": 50266184652,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50266184652",
     "status": "completed",
     "conclusion": "success",
     "allThreeJobsAndRequiredStepsPassed": true,
     "results": {
-      "unit": 614,
+      "unit": 615,
       "http": 106,
       "browser": 162,
       "recovery": 5
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/content01q-final-ci-receipt.json"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/content01r-final-ci-receipt.json"
   },
   "priorFullSuite": {
     "sourceCommit": "51cd7ae5cb2f3898dd3dea49d464ee156f7449a0",
@@ -223,21 +223,21 @@
     "ciConclusion": "success"
   },
   "githubActions": {
-    "taskId": "CONTENT-01Q",
-    "commit": "14d63afc8564c54fbea0dbec32935adf56dfdffa",
-    "tree": "6aa9a24dc4b4e8b68c60bcd24dd979ad782d4c35",
-    "runId": 50259307729,
-    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50259307729",
+    "taskId": "CONTENT-01R",
+    "commit": "ed57be28b4b00393fcfbdbbe2f235e4f5d9214e3",
+    "tree": "b6c84a8bd7b6a809019589ebc42ecdfc25692f11",
+    "runId": 50266184652,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50266184652",
     "status": "completed",
     "conclusion": "success",
     "allThreeJobsAndRequiredStepsPassed": true,
     "results": {
-      "unit": 614,
+      "unit": 615,
       "http": 106,
       "browser": 162,
       "recovery": 5
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/content01q-final-ci-receipt.json"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/content01r-final-ci-receipt.json"
   },
   "verifiedDateTimezone": "Asia/Calcutta",
   "editor01cEvidence": {
@@ -822,34 +822,34 @@
     "remoteTreeMatchesLocalVerifiedTree": true
   },
   "latestFullSuite": {
-    "taskId": "CONTENT-01Q",
-    "commit": "14d63afc8564c54fbea0dbec32935adf56dfdffa",
-    "tree": "6aa9a24dc4b4e8b68c60bcd24dd979ad782d4c35",
-    "runId": 50259307729,
-    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50259307729",
+    "taskId": "CONTENT-01R",
+    "commit": "ed57be28b4b00393fcfbdbbe2f235e4f5d9214e3",
+    "tree": "b6c84a8bd7b6a809019589ebc42ecdfc25692f11",
+    "runId": 50266184652,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50266184652",
     "status": "completed",
     "conclusion": "success",
     "allThreeJobsAndRequiredStepsPassed": true,
     "results": {
-      "unit": 614,
+      "unit": 615,
       "http": 106,
       "browser": 162,
       "recovery": 5
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/content01q-final-ci-receipt.json"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/content01r-final-ci-receipt.json"
   },
   "currentIncrementChecks": {
-    "taskId": "CONTENT-01R",
-    "focusedUnit": 23,
+    "taskId": "INTEGRATION-01K",
+    "focusedUnit": 52,
     "passed": true,
-    "evidence": "docs/qa/content01r-evidence.json",
+    "evidence": "docs/qa/integration01k-evidence.json",
     "apiBuild": true,
     "webProductionBuild": true,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "migrations": 27,
-    "http": 2,
-    "browser": 17
+    "migrations": 28,
+    "http": 10,
+    "browser": 20
   },
   "editor01pEvidence": {
     "scope": "UI-only immutable saved-render review navigation",
@@ -7159,21 +7159,21 @@
     "scope": "Local synthetic loud narration/music AAC peak regression and isolated production media flow; not native own CI."
   },
   "latestPublicNativeCi": {
-    "taskId": "CONTENT-01Q",
-    "commit": "14d63afc8564c54fbea0dbec32935adf56dfdffa",
-    "tree": "6aa9a24dc4b4e8b68c60bcd24dd979ad782d4c35",
-    "runId": 50259307729,
-    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50259307729",
+    "taskId": "CONTENT-01R",
+    "commit": "ed57be28b4b00393fcfbdbbe2f235e4f5d9214e3",
+    "tree": "b6c84a8bd7b6a809019589ebc42ecdfc25692f11",
+    "runId": 50266184652,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50266184652",
     "status": "completed",
     "conclusion": "success",
     "allThreeJobsAndRequiredStepsPassed": true,
     "results": {
-      "unit": 614,
+      "unit": 615,
       "http": 106,
       "browser": 162,
       "recovery": 5
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/content01q-final-ci-receipt.json"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/content01r-final-ci-receipt.json"
   },
   "localEditor01AeBusyReadability": {
     "blackBackgroundOcrPassed": 36,
@@ -7597,14 +7597,14 @@
     ],
     "closureRecordPublicWriteAttempted": false
   },
-  "latestLocalUiEvidence": "docs/qa/content01r-evidence.json",
+  "latestLocalUiEvidence": "docs/qa/integration01k-evidence.json",
   "latestLocalIncrement": {
-    "taskId": "CONTENT-01R",
+    "taskId": "INTEGRATION-01K",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/content01r-evidence.json",
-    "baseCommit": "14d63afc8564c54fbea0dbec32935adf56dfdffa",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/content01r-final-ci-receipt.json",
-    "nextAction": "Match content01r-final-ci-receipt.json to the published commit and ZIP. Review the latest Antigravity PRs #37–44 against the follow-up notes in project-files. Preserve their worktrees."
+    "evidence": "docs/qa/integration01k-evidence.json",
+    "baseCommit": "ed57be28b4b00393fcfbdbbe2f235e4f5d9214e3",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration01k-final-ci-receipt.json",
+    "nextAction": "Pair integration01k-final-ci-receipt.json with the exact main SHA and ZIP. Check support work before starting overlapping tasks. Review growth data export coverage and retention. Preserve all Antigravity worktrees."
   },
   "social01PolicyMaintenance": {
     "localEvidence": "docs/qa/social01-policy-maintenance-evidence.json",
@@ -13302,32 +13302,32 @@
     },
     "environment": "POLICY-01D exact public source and own successful native GitHub Actions run 39020625965"
   },
-  "sourceCommit": "14d63afc8564c54fbea0dbec32935adf56dfdffa",
-  "taskId": "CONTENT-01R",
+  "sourceCommit": "ed57be28b4b00393fcfbdbbe2f235e4f5d9214e3",
+  "taskId": "INTEGRATION-01K",
   "currentWork": {
-    "taskId": "CONTENT-01R",
+    "taskId": "INTEGRATION-01K",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/content01r-evidence.json",
-    "baseCommit": "14d63afc8564c54fbea0dbec32935adf56dfdffa",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/content01r-final-ci-receipt.json",
-    "nextAction": "Match content01r-final-ci-receipt.json to the published commit and ZIP. Review the latest Antigravity PRs #37–44 against the follow-up notes in project-files. Preserve their worktrees."
+    "evidence": "docs/qa/integration01k-evidence.json",
+    "baseCommit": "ed57be28b4b00393fcfbdbbe2f235e4f5d9214e3",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration01k-final-ci-receipt.json",
+    "nextAction": "Pair integration01k-final-ci-receipt.json with the exact main SHA and ZIP. Check support work before starting overlapping tasks. Review growth data export coverage and retention. Preserve all Antigravity worktrees."
   },
   "nativeCi": {
-    "taskId": "CONTENT-01Q",
-    "commit": "14d63afc8564c54fbea0dbec32935adf56dfdffa",
-    "tree": "6aa9a24dc4b4e8b68c60bcd24dd979ad782d4c35",
-    "runId": 50259307729,
-    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50259307729",
+    "taskId": "CONTENT-01R",
+    "commit": "ed57be28b4b00393fcfbdbbe2f235e4f5d9214e3",
+    "tree": "b6c84a8bd7b6a809019589ebc42ecdfc25692f11",
+    "runId": 50266184652,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50266184652",
     "status": "completed",
     "conclusion": "success",
     "allThreeJobsAndRequiredStepsPassed": true,
     "results": {
-      "unit": 614,
+      "unit": 615,
       "http": 106,
       "browser": 162,
       "recovery": 5
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/content01q-final-ci-receipt.json"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/content01r-final-ci-receipt.json"
   },
   "preRecovery01FActiveViews": {
     "latestIncrement": "RECOVERY-01A local native interruption/rollback/retry verified; read current exact-source BOTH CI jobs",
@@ -13557,8 +13557,8 @@
     ]
   },
   "fixtureNativeAcceptance": {
-    "sourceCommit": "14d63afc8564c54fbea0dbec32935adf56dfdffa",
-    "runId": 50259307729,
+    "sourceCommit": "ed57be28b4b00393fcfbdbbe2f235e4f5d9214e3",
+    "runId": 50266184652,
     "threeJobsPassed": true,
     "requiredStepsPassed": 41,
     "compose": {
@@ -13964,7 +13964,7 @@
     },
     "dependencyAuditDate": "2026-10-16"
   },
-  "passedMeaning": "CONTENT-01Q verified base 14d63af, run #512. Check the CONTENT-01R external receipt for its own CI.",
+  "passedMeaning": "CONTENT-01R verified base ed57be2, run #517. Check the INTEGRATION-01K external receipt for its own CI.",
   "reconciliationHistory01K": {
     "passed": {
       "unit": 307,
@@ -14832,21 +14832,21 @@
     }
   },
   "latestAttempt": {
-    "taskId": "CONTENT-01Q",
-    "commit": "14d63afc8564c54fbea0dbec32935adf56dfdffa",
-    "tree": "6aa9a24dc4b4e8b68c60bcd24dd979ad782d4c35",
-    "runId": 50259307729,
-    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50259307729",
+    "taskId": "CONTENT-01R",
+    "commit": "ed57be28b4b00393fcfbdbbe2f235e4f5d9214e3",
+    "tree": "b6c84a8bd7b6a809019589ebc42ecdfc25692f11",
+    "runId": 50266184652,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50266184652",
     "status": "completed",
     "conclusion": "success",
     "allThreeJobsAndRequiredStepsPassed": true,
     "results": {
-      "unit": 614,
+      "unit": 615,
       "http": 106,
       "browser": 162,
       "recovery": 5
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/content01q-final-ci-receipt.json"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/content01r-final-ci-receipt.json"
   },
   "recovery01o": {
     "priorVerifiedPublication": {
@@ -15035,21 +15035,21 @@
     "receipt": "docs/qa/ux01b-final-ci-receipt.json"
   },
   "lastVerifiedPublication": {
-    "taskId": "CONTENT-01Q",
-    "commit": "14d63afc8564c54fbea0dbec32935adf56dfdffa",
-    "tree": "6aa9a24dc4b4e8b68c60bcd24dd979ad782d4c35",
-    "runId": 50259307729,
-    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50259307729",
+    "taskId": "CONTENT-01R",
+    "commit": "ed57be28b4b00393fcfbdbbe2f235e4f5d9214e3",
+    "tree": "b6c84a8bd7b6a809019589ebc42ecdfc25692f11",
+    "runId": 50266184652,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50266184652",
     "status": "completed",
     "conclusion": "success",
     "allThreeJobsAndRequiredStepsPassed": true,
     "results": {
-      "unit": 614,
+      "unit": 615,
       "http": 106,
       "browser": 162,
       "recovery": 5
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/content01q-final-ci-receipt.json"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/content01r-final-ci-receipt.json"
   },
   "ux01c": {
     "taskId": "UX-01C",
@@ -15260,25 +15260,25 @@
     }
   },
   "currentLocal": {
-    "taskId": "CONTENT-01R",
-    "focusedUnit": 23,
+    "taskId": "INTEGRATION-01K",
+    "focusedUnit": 52,
     "passed": true,
-    "evidence": "docs/qa/content01r-evidence.json",
+    "evidence": "docs/qa/integration01k-evidence.json",
     "apiBuild": true,
     "webProductionBuild": true,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "migrations": 27,
-    "http": 2,
-    "browser": 17
+    "migrations": 28,
+    "http": 10,
+    "browser": 20
   },
   "currentLocalIncrement": {
-    "taskId": "CONTENT-01R",
+    "taskId": "INTEGRATION-01K",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/content01r-evidence.json",
-    "baseCommit": "14d63afc8564c54fbea0dbec32935adf56dfdffa",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/content01r-final-ci-receipt.json",
-    "nextAction": "Match content01r-final-ci-receipt.json to the published commit and ZIP. Review the latest Antigravity PRs #37–44 against the follow-up notes in project-files. Preserve their worktrees."
+    "evidence": "docs/qa/integration01k-evidence.json",
+    "baseCommit": "ed57be28b4b00393fcfbdbbe2f235e4f5d9214e3",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration01k-final-ci-receipt.json",
+    "nextAction": "Pair integration01k-final-ci-receipt.json with the exact main SHA and ZIP. Check support work before starting overlapping tasks. Review growth data export coverage and retention. Preserve all Antigravity worktrees."
   },
   "historicalBeforeAdmin01D": {
     "verifiedDate": "2026-11-18",

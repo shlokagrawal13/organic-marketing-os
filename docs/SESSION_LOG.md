@@ -1,3 +1,15 @@
+## INTEGRATION-01K - 2026-12-18
+
+Integrated growth experiments, command center and time saved, asset intelligence, AI costs, localization, webhook simulation, attribution and alerts. Preserved all eight PR heads. Resolved the Growth and Value module and navigation conflicts. Migration 28 adds the growth tables.
+
+Prisma generation, production API and web builds, 52 focused tests, 10 HTTP scenarios, 20 browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. The 16 branch and PR runs were checked independently of combined main. See docs/qa/integration01k-evidence.json.
+
+Pair integration01k-final-ci-receipt.json with the exact main SHA and ZIP. Check support work before starting overlapping tasks. Review growth data export coverage and retention. Preserve all Antigravity worktrees.
+
+Preserve Antigravity worktrees, applied migrations, private media, real services and credentials. CI uses disposable fixtures only. Live providers, device review, deployment and full acceptance remain open.
+
+CONTENT-01R closed at [ed57be2, run #517](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50266184652). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
+
 ## CONTENT-01R - 2026-12-18
 
 Each calendar request uses one read-only PostgreSQL Repeatable Read transaction for counts, content, publication evidence, claim reviews and render approvals. An edit during a filtered scan can no longer move an unread item ahead of that scan’s cursor.

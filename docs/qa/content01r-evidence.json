@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "taskId": "CONTENT-01R",
   "title": "Keep calendar reads consistent within a request",
-  "status": "awaiting_exact_ci",
+  "status": "completed_published_exact_ci_verified_package_receipt_paired",
   "recordedLocalDate": "2026-12-18",
   "baseCommit": "14d63afc8564c54fbea0dbec32935adf56dfdffa",
   "scope": "Each calendar request uses one read-only PostgreSQL Repeatable Read transaction for counts, content, publication evidence, claim reviews and render approvals. An edit during a filtered scan can no longer move an unread item ahead of that scan’s cursor.",
@@ -93,5 +93,20 @@
   ],
   "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-content01r-source.zip",
   "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/content01r-final-ci-receipt.json",
-  "nextAction": "Match content01r-final-ci-receipt.json to the published commit and ZIP. Review the latest Antigravity PRs #37–44 against the follow-up notes in project-files. Preserve their worktrees."
+  "nextAction": "Closed by run #517 and paired receipt. Continue with INTEGRATION-01K.",
+  "finalCommit": "ed57be28b4b00393fcfbdbbe2f235e4f5d9214e3",
+  "finalCi": {
+    "runId": 50266184652,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50266184652",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "jobsPassed": 3,
+    "testsPassed": {
+      "unit": 615,
+      "http": 106,
+      "browser": 162,
+      "recovery": 5
+    }
+  },
+  "sourcePackageSha256": "165dec714d81723641e2654efa89e799f5382c6f50a329925935f584ea7abf55"
 }
