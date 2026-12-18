@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "taskId": "PUBLICATION-SEARCH-STATUS",
+  "title": "Read-only YouTube publishing status in Workspace Search (Parts A-D)",
+  "status": "local_verified_awaiting_exact_ci",
+  "recordedLocalDate": "2026-12-19",
+  "branch": "publication-search-status",
+  "baseCommit": "0b293e5967584ca4916bb0be1f23177ea87a8fc6",
+  "latestOriginMainChecked": "0b293e5967584ca4916bb0be1f23177ea87a8fc6",
+  "overlappingChangedFilesWithOriginMain": 0,
+  "scope": "Adds server-derived canViewYoutubePublishingStatus on GET /workspaces/:organizationId/publication-intents/:id (approverRoles + owned YouTube preparation only) and strictly read-only GET /workspaces/:organizationId/publication-intents/:id/youtube-status returning allowlisted internal schedule and upload attempt status records with tenant, platform, content, revision, and connection consistency validation. Wires explicit View publishing status disclosure with scoped CSS into PublicationSearchDetail without mutating records or calling providers.",
+  "increments": [
+    {
+      "id": "A",
+      "commit": "c123c23",
+      "summary": "Added strict shared Zod schemas/forbidden-field guard (packages/core/publication-status.ts), relation-checked read-only loader (apps/api/src/publication-status.ts), canViewYoutubePublishingStatus on single preparation GET, and GET :id/youtube-status with TenantGuard, approverRoles, and Cache-Control: no-store."
+    },
+    {
+      "id": "B",
+      "commit": "9f300bc",
+      "summary": "Added explicit View publishing status toggle, separate Scheduled upload and Upload attempt cards, NONE/UNAVAILABLE/enum wording, historical revision notice, nested Escape focus restoration, revocation clearing, and scoped responsive/forced-colors CSS."
+    },
+    {
+      "id": "C",
+      "commit": "800176c",
+      "summary": "Added focused unit, HTTP integration, and Playwright regressions covering allowlist/forbidden fields, all 6 role boundaries, platform eligibility, historical moved-on drafts, foreign/wrong-revision withholding, stale out-of-order cancellation, retry, malformed JSON, 403/404 revocation, Light/Dark contrast, 320px reflow, 200% zoom, and forced-colors."
+    }
+  ],
+  "local": {
+    "unitAndPglitePassed": 18,
+    "unitSuites": 2,
+    "httpPassed": 12,
+    "browserPassed": 21,
+    "browserBreakdown": {
+      "publicationSearchStatus": 3,
+      "workspaceSearch": 11,
+      "campaignSearchAnalytics": 3,
+      "accessibility": 4
+    },
+    "fixtureMigrations": 28,
+    "upgradeArchiveBytes": 5054443,
+    "upgradeArchiveSha256": "106a5b5a7647d4f9f57bcf25128c6197a16e2c111d8e6449d916658baa60fbd7",
+    "nativePostgresRestoreVerified": false,
+    "build": "Prisma Client v6.19.3 generation, Nest API build (tsc), and Next.js 16.4.6 production build passed.",
+    "populatedUpgrade": "All 28 migrations, v0.1 seeded data preservation, and fresh PGlite restore passed.",
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0,
+    "commands": [
+      "npm run db:generate",
+      "npm run build",
+      "node --import tsx --test --test-concurrency=1 tests/publication-search-status.test.ts tests/workspace-search.test.ts tests/analytics.test.ts",
+      "run-platform-http.mjs <worktree> tests/integration/publication-search-status.test.ts tests/integration/publications.test.ts tests/integration/workspace-search.test.ts",
+      "run-platform-ui.mjs <worktree> tests/ui/publication-search-status.spec.ts tests/ui/workspace-search.spec.ts tests/ui/campaign-search-analytics.spec.ts tests/ui/accessibility.spec.ts",
+      "npm run verify:upgrade",
+      "npm audit --omit=dev --audit-level=moderate",
+      "npm audit --audit-level=moderate"
+    ],
+    "fixture": "Isolated PGlite, disposable Redis 5.0.14.1, S3Proxy 4.1.1, Nest API and Next.js production servers on free ports with Chromium. No real .env, services, or populated databases used."
+  },
+  "openGates": [
+    "Linux CI verification (3 jobs across Push and Pull Request workflows) on exact pushed Commit 4 head and PR test merge SHA.",
+    "Live YouTube upload status verification, playback checks, and reach remain unavailable from Workspace Search.",
+    "Physical mobile devices and manual screen-reader assistive-technology verification remain open."
+  ],
+  "changedPaths": [
+    "apps/api/src/publication-status.ts",
+    "apps/api/src/publications.ts",
+    "apps/web/app/publication-search-detail.module.css",
+    "apps/web/app/publication-search-detail.tsx",
+    "docs/WORKSPACE_SEARCH.md",
+    "docs/qa/publication-search-status-evidence.json",
+    "packages/core/publication-status.ts",
+    "tests/integration/publication-search-status.test.ts",
+    "tests/publication-search-status.test.ts",
+    "tests/ui/publication-search-status.spec.ts"
+  ]
+}
