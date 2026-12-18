@@ -289,3 +289,53 @@ test("WEBHOOKS-01A-C: Workspace health displays webhook domain matrix, SSRF/HMAC
   }));
   expect(overflow.scrollWidth).toBeLessThanOrEqual(overflow.innerWidth);
 });
+
+test("WEBHOOKS-01 regression: aborts delayed exports cleanly on domain filter switch and unmount", async ({
+  page,
+}) => {
+  test.setTimeout(90000);
+  await seedWebhookSession(page, "Webhook Export Abort Studio");
+  const downloads: string[] = [];
+  page.on("download", (dl) => downloads.push(dl.suggestedFilename()));
+
+  await page.route("**/webhooks/export*", async (route) => {
+    await new Promise((r) => setTimeout(r, 900));
+    try {
+      await route.continue();
+    } catch {
+      // Expected abort
+    }
+  });
+
+  await page.goto("/");
+  await page
+    .getByRole("navigation")
+    .getByRole("button", { name: "Workspace health", exact: true })
+    .click();
+
+  const panel = page.locator("section", {
+    has: page.getByRole("heading", {
+      name: "Webhook architecture & signed event inbox",
+      exact: true,
+    }),
+  });
+  await expect(panel).toBeVisible();
+
+  await panel.getByRole("button", { name: "Export webhooks CSV" }).click();
+  await panel
+    .getByLabel("Webhook domain filter", { exact: true })
+    .selectOption("PAYMENT");
+  await page.waitForTimeout(1100);
+  expect(downloads).toEqual([]);
+
+  await expect(
+    panel.getByRole("button", { name: "Export webhooks CSV" }),
+  ).toBeEnabled();
+  await panel.getByRole("button", { name: "Export webhooks CSV" }).click();
+  await page
+    .getByRole("navigation")
+    .getByRole("button", { name: "Content library", exact: true })
+    .click();
+  await page.waitForTimeout(1100);
+  expect(downloads).toEqual([]);
+});

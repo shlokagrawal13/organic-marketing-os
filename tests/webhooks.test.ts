@@ -340,6 +340,59 @@ describe("WEBHOOKS-01A-C: Unit Contracts & PGlite Isolation", () => {
         where: { organizationId: orgAlpha.id, action: "webhooks.exported" },
       });
       assert.equal(audits.length, 1);
+
+      // SQL exact domain totals under scan limits + non-synthetic media provider label
+      const targetContent = await prisma.contentItem.findFirstOrThrow({
+        where: { organizationId: orgAlpha.id },
+      });
+      await prisma.renderJob.create({
+        data: {
+          organizationId: orgAlpha.id,
+          contentId: targetContent.id,
+          contentRevision: 1,
+          actorId: user.id,
+          requestKey: `rk-cap-${randomUUID()}`,
+          requestHash: "rh-cap-2",
+          snapshot: {},
+          options: {},
+          status: "FAILED",
+          totalScenes: 1,
+        },
+      });
+      await prisma.mediaGeneration.create({
+        data: {
+          organizationId: orgAlpha.id,
+          actorId: user.id,
+          requestKey: `rk-mg-${randomUUID()}`,
+          requestHash: "rh-mg-cap",
+          request: { kind: "image" },
+          configuration: {},
+          state: "SUCCEEDED",
+          quotedCostUsd: 0.1,
+          quotedCredits: 1,
+        },
+      });
+
+      const capped = await service.getOverview(
+        orgAlpha.id,
+        {},
+        { eventLimit: 1, socialLimit: 1 },
+      );
+      assert.equal(capped.coverage.complete, false);
+      assert.equal(capped.coverage.summaryExactAcrossTenant, true);
+      assert.equal(capped.summary.renderingCompletionEvents, 2);
+      assert.equal(capped.summary.aiMediaCallbackEvents, 1);
+      const mediaEv = capped.events.find((e) => e.domain === "AI_MEDIA");
+      assert.equal(mediaEv?.providerOrSource, "internal-media-worker");
+      assert.notEqual(mediaEv?.providerOrSource, "openai-media-worker");
+
+      const cappedCsv = await service.exportReport(
+        orgAlpha.id,
+        user.id,
+        { format: "csv" },
+        { eventLimit: 1, socialLimit: 1 },
+      );
+      assert.ok(cappedCsv.body.includes("coverage_complete=false"));
     });
   });
 });

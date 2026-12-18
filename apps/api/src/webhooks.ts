@@ -21,20 +21,64 @@ import {
   webhooksExportQuerySchema,
   webhooksOverviewQuerySchema,
   webhooksVerifyInputSchema,
+  type WebhooksCoverage,
+  type WebhooksFullDomainTotals,
 } from "../../../packages/core/webhooks";
+
+export interface WebhooksScanLimits {
+  eventLimit?: number;
+  socialLimit?: number;
+}
+
+const DEFAULT_EVENT_SCAN_LIMIT = 250;
+const DEFAULT_SOCIAL_SCAN_LIMIT = 50;
+
+function extractCfgProvider(configuration: unknown): string | null {
+  if (
+    configuration &&
+    typeof configuration === "object" &&
+    !Array.isArray(configuration)
+  ) {
+    const p = (configuration as Record<string, unknown>).provider;
+    if (typeof p === "string" && p.trim().length > 0) return p.trim();
+  }
+  return null;
+}
 
 @Injectable()
 export class WebhooksService {
   constructor(private db: Db) {}
 
-  private async fetchTenantWebhookEvents(organizationId: string) {
+  private async fetchTenantWebhookEvents(
+    organizationId: string,
+    scanLimits?: WebhooksScanLimits,
+  ) {
+    const eventLimit = Math.max(
+      1,
+      scanLimits?.eventLimit ?? DEFAULT_EVENT_SCAN_LIMIT,
+    );
+    const socialLimit = Math.max(
+      1,
+      scanLimits?.socialLimit ?? DEFAULT_SOCIAL_SCAN_LIMIT,
+    );
+
     const [
       org,
       billingEvents,
+      paymentTotal,
+      paymentFailed,
       renderJobs,
+      renderTotal,
+      renderFailed,
       publicationAttempts,
+      publishTotal,
+      publishFailed,
       mediaGenerations,
+      mediaTotal,
+      mediaFailed,
       socialConnections,
+      socialTotal,
+      socialActive,
     ] = await Promise.all([
       this.db.organization.findUnique({
         where: { id: organizationId },
@@ -52,8 +96,12 @@ export class WebhooksService {
           providerCreatedAt: true,
           receivedAt: true,
         },
-        orderBy: { receivedAt: "desc" },
-        take: 250,
+        orderBy: [{ receivedAt: "desc" }, { id: "asc" }],
+        take: eventLimit + 1,
+      }),
+      this.db.billingEvent.count({ where: { organizationId } }),
+      this.db.billingEvent.count({
+        where: { organizationId, status: "FAILED" },
       }),
       this.db.renderJob.findMany({
         where: { organizationId },
@@ -65,9 +113,11 @@ export class WebhooksService {
           completedAt: true,
           createdAt: true,
         },
-        orderBy: { createdAt: "desc" },
-        take: 250,
+        orderBy: [{ createdAt: "desc" }, { id: "asc" }],
+        take: eventLimit + 1,
       }),
+      this.db.renderJob.count({ where: { organizationId } }),
+      this.db.renderJob.count({ where: { organizationId, status: "FAILED" } }),
       this.db.publicationAttempt.findMany({
         where: { organizationId },
         select: {
@@ -79,8 +129,15 @@ export class WebhooksService {
           completedAt: true,
           createdAt: true,
         },
-        orderBy: { createdAt: "desc" },
-        take: 250,
+        orderBy: [{ createdAt: "desc" }, { id: "asc" }],
+        take: eventLimit + 1,
+      }),
+      this.db.publicationAttempt.count({ where: { organizationId } }),
+      this.db.publicationAttempt.count({
+        where: {
+          organizationId,
+          status: { in: ["REJECTED", "UNKNOWN", "BLOCKED"] },
+        },
       }),
       this.db.mediaGeneration.findMany({
         where: { organizationId },
@@ -88,11 +145,16 @@ export class WebhooksService {
           id: true,
           state: true,
           requestKey: true,
+          configuration: true,
           completedAt: true,
           createdAt: true,
         },
-        orderBy: { createdAt: "desc" },
-        take: 250,
+        orderBy: [{ createdAt: "desc" }, { id: "asc" }],
+        take: eventLimit + 1,
+      }),
+      this.db.mediaGeneration.count({ where: { organizationId } }),
+      this.db.mediaGeneration.count({
+        where: { organizationId, state: { in: ["FAILED", "UNKNOWN"] } },
       }),
       this.db.socialConnection.findMany({
         where: { organizationId },
@@ -102,25 +164,98 @@ export class WebhooksService {
           revokedAt: true,
           createdAt: true,
         },
-        orderBy: { createdAt: "desc" },
-        take: 50,
+        orderBy: [{ createdAt: "desc" }, { id: "asc" }],
+        take: socialLimit + 1,
+      }),
+      this.db.socialConnection.count({ where: { organizationId } }),
+      this.db.socialConnection.count({
+        where: { organizationId, revokedAt: null },
       }),
     ]);
 
     if (!org) throw new NotFoundException("Workspace not found.");
+
+    const boundedBilling = billingEvents.slice(0, eventLimit);
+    const boundedRenders = renderJobs.slice(0, eventLimit);
+    const boundedPublishes = publicationAttempts.slice(0, eventLimit);
+    const boundedMedia = mediaGenerations.slice(0, eventLimit);
+    const boundedSocial = socialConnections.slice(0, socialLimit);
+
+    const truncatedDomains: string[] = [];
+    if (billingEvents.length > eventLimit) {
+      truncatedDomains.push(
+        `payments (${boundedBilling.length}/${paymentTotal})`,
+      );
+    }
+    if (renderJobs.length > eventLimit) {
+      truncatedDomains.push(
+        `renders (${boundedRenders.length}/${renderTotal})`,
+      );
+    }
+    if (publicationAttempts.length > eventLimit) {
+      truncatedDomains.push(
+        `publishing (${boundedPublishes.length}/${publishTotal})`,
+      );
+    }
+    if (mediaGenerations.length > eventLimit) {
+      truncatedDomains.push(`media (${boundedMedia.length}/${mediaTotal})`);
+    }
+    if (socialConnections.length > socialLimit) {
+      truncatedDomains.push(`social (${boundedSocial.length}/${socialTotal})`);
+    }
+
+    const complete = truncatedDomains.length === 0;
+    const coverage: WebhooksCoverage = {
+      complete,
+      evaluatedPerDomainLimit: eventLimit,
+      evaluatedSocialLimit: socialLimit,
+      totalPaymentEvents: paymentTotal,
+      totalRenderEvents: renderTotal,
+      totalPublishEvents: publishTotal,
+      totalMediaEvents: mediaTotal,
+      totalSocialConnections: socialTotal,
+      summaryExactAcrossTenant: true,
+      disclosure: complete
+        ? null
+        : `Partial ledger notice: event table evaluated newest records within cap for ${truncatedDomains.join(", ")}. Domain summary totals reflect full workspace SQL counts.`,
+    };
+    const fullTotals: WebhooksFullDomainTotals = {
+      payment: { total: paymentTotal, failed: paymentFailed },
+      rendering: { total: renderTotal, failed: renderFailed },
+      publishing: { total: publishTotal, failed: publishFailed },
+      aiMedia: { total: mediaTotal, failed: mediaFailed },
+      social: { total: socialTotal, active: socialActive },
+    };
+
     return {
       org,
-      billingEvents,
-      renderJobs,
-      publicationAttempts,
-      mediaGenerations,
-      socialConnections,
+      coverage,
+      fullTotals,
+      billingEvents: boundedBilling,
+      renderJobs: boundedRenders,
+      publicationAttempts: boundedPublishes,
+      mediaGenerations: boundedMedia.map((m) => ({
+        id: m.id,
+        state: m.state,
+        requestKey: m.requestKey,
+        provider: extractCfgProvider(m.configuration),
+        completedAt: m.completedAt,
+        createdAt: m.createdAt,
+      })),
+      socialConnections: boundedSocial,
     };
   }
 
-  async getOverview(organizationId: string, rawQuery: unknown) {
+  async getOverview(
+    organizationId: string,
+    rawQuery: unknown,
+    scanLimits?: WebhooksScanLimits,
+  ) {
     const query = parse(webhooksOverviewQuerySchema, rawQuery);
-    const data = await this.fetchTenantWebhookEvents(organizationId);
+    const data = await this.fetchTenantWebhookEvents(
+      organizationId,
+      scanLimits,
+    );
     return buildWebhooksOverviewReport({
       organizationId: data.org.id,
       organizationName: data.org.name,
@@ -130,6 +265,8 @@ export class WebhooksService {
       mediaGenerations: data.mediaGenerations,
       socialConnections: data.socialConnections,
       query,
+      coverage: data.coverage,
+      fullTotals: data.fullTotals,
     });
   }
 
@@ -172,9 +309,13 @@ export class WebhooksService {
     organizationId: string,
     actorId: string,
     rawQuery: unknown,
+    scanLimits?: WebhooksScanLimits,
   ) {
     const query = parse(webhooksExportQuerySchema, rawQuery);
-    const data = await this.fetchTenantWebhookEvents(organizationId);
+    const data = await this.fetchTenantWebhookEvents(
+      organizationId,
+      scanLimits,
+    );
     const report = buildWebhooksOverviewReport({
       organizationId: data.org.id,
       organizationName: data.org.name,
@@ -188,6 +329,8 @@ export class WebhooksService {
         skip: query.skip,
         take: query.take,
       },
+      coverage: data.coverage,
+      fullTotals: data.fullTotals,
     });
 
     const filename = `webhook-events-${report.generatedAt.slice(0, 10)}.${query.format}`;

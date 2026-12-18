@@ -47,13 +47,41 @@ export default function WebhooksPanel({
   const [verifying, setVerifying] = useState(false);
   const [verifyError, setVerifyError] = useState("");
 
+  const mountedRef = useRef(true);
+  const deniedRef = useRef(denied);
+  deniedRef.current = denied;
   const abortRef = useRef<AbortController | null>(null);
   const seqRef = useRef(0);
-  const activeScopeKey = `${base}|${domainFilter}|${skip}`;
+  const exportAbortRef = useRef<AbortController | null>(null);
+  const exportSeqRef = useRef(0);
+  const verifyAbortRef = useRef<AbortController | null>(null);
+  const verifySeqRef = useRef(0);
+
+  const activeScopeKey = `${base}|${domainFilter}|${skip}|${reloadNonce}`;
   const latestScopeRef = useRef(activeScopeKey);
   latestScopeRef.current = activeScopeKey;
 
   useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      seqRef.current += 1;
+      exportSeqRef.current += 1;
+      verifySeqRef.current += 1;
+      abortRef.current?.abort();
+      exportAbortRef.current?.abort();
+      verifyAbortRef.current?.abort();
+    };
+  }, []);
+
+  useEffect(() => {
+    exportSeqRef.current += 1;
+    exportAbortRef.current?.abort();
+    setExporting(false);
+    verifySeqRef.current += 1;
+    verifyAbortRef.current?.abort();
+    setVerifying(false);
+
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
@@ -82,17 +110,30 @@ export default function WebhooksPanel({
       controller.signal,
     )
       .then((data: WebhooksOverviewReport) => {
-        if (controller.signal.aborted || seq !== seqRef.current) return;
+        if (
+          !mountedRef.current ||
+          controller.signal.aborted ||
+          seq !== seqRef.current ||
+          scopeAtStart !== latestScopeRef.current
+        )
+          return;
         setReport(data);
         setReportScopeKey(scopeAtStart);
         setLoading(false);
       })
       .catch((err: unknown) => {
-        if (controller.signal.aborted || seq !== seqRef.current) return;
+        if (
+          !mountedRef.current ||
+          controller.signal.aborted ||
+          seq !== seqRef.current
+        )
+          return;
         if (err instanceof DOMException && err.name === "AbortError") return;
         const status = (err as Error & { status?: number })?.status;
         if (status === 403) {
           setDenied(true);
+          setReport(null);
+          setReportScopeKey(null);
           setLoading(false);
           onDenied?.();
           return;
@@ -123,6 +164,10 @@ export default function WebhooksPanel({
   const handleExport = useCallback(
     async (format: "csv" | "json") => {
       if (!canExport) return;
+      exportAbortRef.current?.abort();
+      const controller = new AbortController();
+      exportAbortRef.current = controller;
+      const seq = ++exportSeqRef.current;
       const scopeSnapshot = activeScopeKey;
       setExporting(true);
       setExportError("");
@@ -140,8 +185,18 @@ export default function WebhooksPanel({
               method: "GET",
               credentials: "include",
               headers: { "X-Requested-With": "MarketingOS" },
+              signal: controller.signal,
             },
           );
+          if (res.status === 403) {
+            if (mountedRef.current) {
+              setDenied(true);
+              setReport(null);
+              setReportScopeKey(null);
+              onDenied?.();
+            }
+            return;
+          }
           if (!res.ok) {
             const payload = await res.json().catch(() => ({}));
             throw new Error(
@@ -149,7 +204,14 @@ export default function WebhooksPanel({
             );
           }
           const rawBytes = await res.arrayBuffer();
-          if (scopeSnapshot !== latestScopeRef.current) return;
+          if (
+            !mountedRef.current ||
+            deniedRef.current ||
+            controller.signal.aborted ||
+            seq !== exportSeqRef.current ||
+            scopeSnapshot !== latestScopeRef.current
+          )
+            return;
           const blob = new Blob([rawBytes], {
             type: "text/csv;charset=utf-8;",
           });
@@ -163,55 +225,117 @@ export default function WebhooksPanel({
           const payload = await api(
             `${base}/webhooks/export?${params.toString()}`,
             "GET",
+            undefined,
+            controller.signal,
           );
-          if (scopeSnapshot !== latestScopeRef.current) return;
+          if (
+            !mountedRef.current ||
+            deniedRef.current ||
+            controller.signal.aborted ||
+            seq !== exportSeqRef.current ||
+            scopeSnapshot !== latestScopeRef.current
+          )
+            return;
           download(
             `webhook-events-${domainFilter.toLowerCase()}.json`,
             payload,
           );
         }
+        if (
+          !mountedRef.current ||
+          deniedRef.current ||
+          controller.signal.aborted ||
+          seq !== exportSeqRef.current ||
+          scopeSnapshot !== latestScopeRef.current
+        )
+          return;
         setExportNotice(
           `Downloaded ${format.toUpperCase()} webhook event ledger.`,
         );
       } catch (err: unknown) {
+        if (
+          !mountedRef.current ||
+          controller.signal.aborted ||
+          seq !== exportSeqRef.current ||
+          scopeSnapshot !== latestScopeRef.current
+        )
+          return;
+        if (err instanceof DOMException && err.name === "AbortError") return;
+        const status = (err as Error & { status?: number })?.status;
+        if (status === 403) {
+          setDenied(true);
+          setReport(null);
+          setReportScopeKey(null);
+          onDenied?.();
+          return;
+        }
         setExportError(
           err instanceof Error
             ? err.message
             : "Could not export webhook event ledger.",
         );
       } finally {
-        setExporting(false);
+        if (mountedRef.current && seq === exportSeqRef.current) {
+          setExporting(false);
+        }
       }
     },
-    [canExport, activeScopeKey, domainFilter, base],
+    [canExport, activeScopeKey, domainFilter, base, onDenied],
   );
 
   const runVerifyContract = useCallback(
     async (e: React.FormEvent) => {
       e.preventDefault();
       if (signingSecret.length < 16 || !rawPayload.trim()) return;
+      verifyAbortRef.current?.abort();
+      const controller = new AbortController();
+      verifyAbortRef.current = controller;
+      const seq = ++verifySeqRef.current;
+      const scopeSnapshot = activeScopeKey;
       setVerifying(true);
       setVerifyError("");
       try {
-        const res = await api(`${base}/webhooks/verify`, "POST", {
-          destinationUrl: destUrl.trim() || undefined,
-          idempotencyKey: idemKey.trim(),
-          timestampUnix: Math.floor(Date.now() / 1000),
-          rawPayload,
-          signingSecret,
-        });
+        const res = await api(
+          `${base}/webhooks/verify`,
+          "POST",
+          {
+            destinationUrl: destUrl.trim() || undefined,
+            idempotencyKey: idemKey.trim(),
+            timestampUnix: Math.floor(Date.now() / 1000),
+            rawPayload,
+            signingSecret,
+          },
+          controller.signal,
+        );
+        if (
+          !mountedRef.current ||
+          deniedRef.current ||
+          controller.signal.aborted ||
+          seq !== verifySeqRef.current ||
+          scopeSnapshot !== latestScopeRef.current
+        )
+          return;
         setVerifyResult(res);
       } catch (err: unknown) {
+        if (
+          !mountedRef.current ||
+          controller.signal.aborted ||
+          seq !== verifySeqRef.current
+        )
+          return;
+        if (err instanceof DOMException && err.name === "AbortError") return;
         setVerifyError(
           err instanceof Error
             ? err.message
             : "Webhook verification request failed.",
         );
       } finally {
-        setVerifying(false);
+        if (mountedRef.current && seq === verifySeqRef.current) {
+          setVerifying(false);
+        }
       }
     },
-    [base, destUrl, idemKey, signingSecret, rawPayload],
+    [base, activeScopeKey, destUrl, idemKey, signingSecret, rawPayload],
   );
 
   if (denied) return null;
@@ -356,6 +480,13 @@ export default function WebhooksPanel({
           <div className={styles.disclosureNote} role="status">
             <strong>Architecture boundary:</strong> {report.methodologyNotice}
           </div>
+
+          {report.coverage?.disclosure && (
+            <div className={styles.disclosureNote} role="status">
+              <strong>Ledger coverage notice:</strong>{" "}
+              {report.coverage.disclosure}
+            </div>
+          )}
 
           {/* 5-Domain Coverage Matrix */}
           <div>

@@ -210,12 +210,34 @@ export interface WebhookSourceEventItem {
   occurredAt: string;
 }
 
+export interface WebhooksCoverage {
+  complete: boolean;
+  evaluatedPerDomainLimit: number;
+  evaluatedSocialLimit: number;
+  totalPaymentEvents: number;
+  totalRenderEvents: number;
+  totalPublishEvents: number;
+  totalMediaEvents: number;
+  totalSocialConnections: number;
+  summaryExactAcrossTenant: boolean;
+  disclosure: string | null;
+}
+
+export interface WebhooksFullDomainTotals {
+  payment: { total: number; failed: number };
+  rendering: { total: number; failed: number };
+  publishing: { total: number; failed: number };
+  aiMedia: { total: number; failed: number };
+  social: { total: number; active: number };
+}
+
 export interface WebhooksOverviewReport {
   readOnly: true;
   organizationId: string;
   organizationName: string;
   methodologyNotice: string;
   generatedAt: string;
+  coverage: WebhooksCoverage;
   domainMatrix: WebhookDomainStatus[];
   summary: {
     totalRecordedEvents: number;
@@ -271,6 +293,7 @@ export function buildWebhooksOverviewReport(input: {
     id: string;
     state: string;
     requestKey: string;
+    provider?: string | null;
     completedAt: Date | null;
     createdAt: Date;
   }>;
@@ -282,6 +305,8 @@ export function buildWebhooksOverviewReport(input: {
   }>;
   query: WebhooksOverviewQuery;
   now?: Date;
+  coverage?: WebhooksCoverage;
+  fullTotals?: WebhooksFullDomainTotals;
 }): WebhooksOverviewReport {
   const allEvents: WebhookSourceEventItem[] = [];
 
@@ -335,7 +360,9 @@ export function buildWebhooksOverviewReport(input: {
       id: m.id,
       domain: "AI_MEDIA",
       eventType: `media.generation.${m.state.toLowerCase()}`,
-      providerOrSource: "openai-media-worker",
+      providerOrSource: m.provider
+        ? `media-worker:${m.provider}`
+        : "internal-media-worker",
       status: m.state,
       idempotencyKeyOrHash: m.requestKey,
       appliedOrConfirmed: m.state === "SUCCEEDED",
@@ -367,6 +394,28 @@ export function buildWebhooksOverviewReport(input: {
 
   const countDomain = (d: Exclude<WebhookDomainFilter, "ALL">) =>
     allEvents.filter((e) => e.domain === d);
+  const full = input.fullTotals;
+  const activeSocial =
+    full?.social.active ??
+    input.socialConnections.filter((s) => !s.revokedAt).length;
+  const paymentCount = full?.payment.total ?? input.billingEvents.length;
+  const paymentFailed =
+    full?.payment.failed ??
+    countDomain("PAYMENT").filter((e) => e.failedOrUnknown).length;
+  const renderCount = full?.rendering.total ?? input.renderJobs.length;
+  const renderFailed =
+    full?.rendering.failed ??
+    countDomain("RENDERING").filter((e) => e.failedOrUnknown).length;
+  const publishCount =
+    full?.publishing.total ?? input.publicationAttempts.length;
+  const publishFailed =
+    full?.publishing.failed ??
+    countDomain("PUBLISHING").filter((e) => e.failedOrUnknown).length;
+  const mediaCount = full?.aiMedia.total ?? input.mediaGenerations.length;
+  const mediaFailed =
+    full?.aiMedia.failed ??
+    countDomain("AI_MEDIA").filter((e) => e.failedOrUnknown).length;
+  const socialCount = full?.social.total ?? input.socialConnections.length;
 
   const domainMatrix: WebhookDomainStatus[] = [
     {
@@ -378,10 +427,8 @@ export function buildWebhooksOverviewReport(input: {
       outboundPushStatus: "INBOUND_SIGNED_ONLY",
       idempotencyGuarantee:
         "BillingEvent unique (provider, externalId) + payloadHash conflict 409",
-      recordedEventsCount: countDomain("PAYMENT").length,
-      failedOrUnknownCount: countDomain("PAYMENT").filter(
-        (e) => e.failedOrUnknown,
-      ).length,
+      recordedEventsCount: paymentCount,
+      failedOrUnknownCount: paymentFailed,
     },
     {
       domain: "SOCIAL",
@@ -392,7 +439,7 @@ export function buildWebhooksOverviewReport(input: {
       outboundPushStatus: "NOT_IMPLEMENTED_OUTBOUND_PUSH",
       idempotencyGuarantee:
         "Single-use auth state token + per-account AES-GCM connection",
-      recordedEventsCount: countDomain("SOCIAL").length,
+      recordedEventsCount: socialCount,
       failedOrUnknownCount: 0,
     },
     {
@@ -404,10 +451,8 @@ export function buildWebhooksOverviewReport(input: {
       outboundPushStatus: "NOT_IMPLEMENTED_OUTBOUND_PUSH",
       idempotencyGuarantee:
         "MediaGeneration unique (organizationId, requestKey) + hash guard",
-      recordedEventsCount: countDomain("AI_MEDIA").length,
-      failedOrUnknownCount: countDomain("AI_MEDIA").filter(
-        (e) => e.failedOrUnknown,
-      ).length,
+      recordedEventsCount: mediaCount,
+      failedOrUnknownCount: mediaFailed,
     },
     {
       domain: "RENDERING",
@@ -418,10 +463,8 @@ export function buildWebhooksOverviewReport(input: {
       outboundPushStatus: "NOT_IMPLEMENTED_OUTBOUND_PUSH",
       idempotencyGuarantee:
         "RenderJob unique (organizationId, requestKey) + snapshot revision",
-      recordedEventsCount: countDomain("RENDERING").length,
-      failedOrUnknownCount: countDomain("RENDERING").filter(
-        (e) => e.failedOrUnknown,
-      ).length,
+      recordedEventsCount: renderCount,
+      failedOrUnknownCount: renderFailed,
     },
     {
       domain: "PUBLISHING",
@@ -432,10 +475,8 @@ export function buildWebhooksOverviewReport(input: {
       outboundPushStatus: "NOT_IMPLEMENTED_OUTBOUND_PUSH",
       idempotencyGuarantee:
         "PublicationAttempt unique (organizationId, requestKey) + policy snapshot",
-      recordedEventsCount: countDomain("PUBLISHING").length,
-      failedOrUnknownCount: countDomain("PUBLISHING").filter(
-        (e) => e.failedOrUnknown,
-      ).length,
+      recordedEventsCount: publishCount,
+      failedOrUnknownCount: publishFailed,
     },
   ];
 
@@ -447,24 +488,46 @@ export function buildWebhooksOverviewReport(input: {
     input.query.skip,
     input.query.skip + input.query.take,
   );
+  const coverage: WebhooksCoverage = input.coverage ?? {
+    complete: true,
+    evaluatedPerDomainLimit: Math.max(
+      input.billingEvents.length,
+      input.renderJobs.length,
+      input.publicationAttempts.length,
+      input.mediaGenerations.length,
+    ),
+    evaluatedSocialLimit: input.socialConnections.length,
+    totalPaymentEvents: paymentCount,
+    totalRenderEvents: renderCount,
+    totalPublishEvents: publishCount,
+    totalMediaEvents: mediaCount,
+    totalSocialConnections: socialCount,
+    summaryExactAcrossTenant: true,
+    disclosure: null,
+  };
+  const totalEventsAllDomains =
+    paymentCount + renderCount + publishCount + mediaCount + socialCount;
+  const totalFailedAllDomains =
+    paymentFailed + renderFailed + publishFailed + mediaFailed;
 
   return {
     readOnly: true,
     organizationId: input.organizationId,
     organizationName: input.organizationName,
-    methodologyNotice: WEBHOOKS_METHODOLOGY_NOTICE,
+    methodologyNotice: coverage.disclosure
+      ? `${WEBHOOKS_METHODOLOGY_NOTICE} ${coverage.disclosure}`
+      : WEBHOOKS_METHODOLOGY_NOTICE,
     generatedAt: (input.now ?? new Date()).toISOString(),
+    coverage,
     domainMatrix,
     summary: {
-      totalRecordedEvents: allEvents.length,
-      paymentInboxEvents: input.billingEvents.length,
-      renderingCompletionEvents: input.renderJobs.length,
-      publishingAttemptEvents: input.publicationAttempts.length,
-      aiMediaCallbackEvents: input.mediaGenerations.length,
-      activeSocialConnections: input.socialConnections.filter(
-        (s) => !s.revokedAt,
-      ).length,
-      failedOrUnknownEvents: allEvents.filter((e) => e.failedOrUnknown).length,
+      totalRecordedEvents: totalEventsAllDomains,
+      paymentInboxEvents: paymentCount,
+      renderingCompletionEvents: renderCount,
+      publishingAttemptEvents: publishCount,
+      aiMediaCallbackEvents: mediaCount,
+      activeSocialConnections: activeSocial,
+      failedOrUnknownEvents: totalFailedAllDomains,
       outboundDeliveryConfigured: false,
     },
     pagination: {
@@ -473,6 +536,7 @@ export function buildWebhooksOverviewReport(input: {
       take: input.query.take,
       hasMore: input.query.skip + paged.length < filtered.length,
       truncated:
+        !coverage.complete ||
         filtered.length > paged.length ||
         input.query.skip + paged.length < filtered.length,
     },
@@ -545,7 +609,7 @@ export function serializeWebhooksCsv(report: WebhooksOverviewReport): string {
       `outbound_push=${report.summary.outboundDeliveryConfigured}`,
       "webhook-architecture",
       `events=${report.summary.totalRecordedEvents}`,
-      `showing=${report.events.length}/${report.pagination.totalCount} (truncated=${report.pagination.truncated})`,
+      `showing=${report.events.length}/${report.pagination.totalCount} (truncated=${report.pagination.truncated}; coverage_complete=${report.coverage.complete})`,
       report.summary.paymentInboxEvents,
       report.summary.failedOrUnknownEvents,
       report.generatedAt,
