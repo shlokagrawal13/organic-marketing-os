@@ -358,8 +358,10 @@ test("ANALYTICS-01A: workspace analytics enforces role and tenant isolation, win
   assert.equal(campaignsP2.body.items[0].confirmedPublicationCount, 1);
   assert.equal(campaignsP2.body.nextCursor, null);
 
-  // Exact campaignId lookup across authorized roles + indistinguishable missing/foreign IDs + validation + no secrets
-  for (const caller of [owner, analyst, editor, creator]) {
+  // Exact campaignId lookup across all authorized roles + indistinguishable missing/foreign IDs + validation + no secrets
+  const admin = await actor(orgAlpha.id, "ADMIN");
+  createdUserIds.push(admin.id);
+  for (const caller of [owner, admin, analyst, editor, creator]) {
     const exactLookup = await caller.call(
       `/workspaces/${orgAlpha.id}/analytics/campaigns?campaignId=${campA1.id}&take=1`,
     );
