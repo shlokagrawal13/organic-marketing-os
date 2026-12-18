@@ -5,6 +5,7 @@ import {
   ConflictException,
   Controller,
   Get,
+  Header,
   Module,
   NotFoundException,
   Param,
@@ -54,6 +55,10 @@ import {
   scheduledDispatchEnabled,
 } from "./publication-scheduler";
 import { createApprovalRequiredNotification } from "./notification-events";
+import {
+  canReadYoutubePublishingStatus,
+  loadYoutubePublishingStatus,
+} from "./publication-status";
 
 const prepareInput = z
   .object({
@@ -169,7 +174,32 @@ export class PublicationIntentsController {
     });
     if (!intent)
       throw new NotFoundException("Publication preparation not found.");
-    return view(intent);
+    const content =
+      intent.platform === "YouTube" && approverRoles.includes(req.role)
+        ? await this.db.contentItem.findFirst({
+            where: { id: intent.contentId, organizationId: req.organizationId },
+            select: { id: true, organizationId: true },
+          })
+        : null;
+    return {
+      ...view(intent),
+      canViewYoutubePublishingStatus: canReadYoutubePublishingStatus(
+        req.role,
+        intent,
+        content,
+      ),
+    };
+  }
+
+  @Get(":id/youtube-status")
+  @Roles(...approverRoles)
+  @Header("Cache-Control", "no-store")
+  async youtubeStatus(@Req() req: AuthedRequest, @Param("id") id: string) {
+    return loadYoutubePublishingStatus(
+      this.db,
+      req.organizationId,
+      idSchema.parse(id),
+    );
   }
 
   @Get(":id/youtube-policy-preview")
@@ -180,7 +210,10 @@ export class PublicationIntentsController {
       await tx.$queryRaw`SELECT id FROM "Organization" WHERE id=${req.organizationId} FOR UPDATE`;
       const intent = await currentApproval(tx, req.organizationId, intentId);
       try {
-        const workspacePolicy = await effectiveWorkspaceYoutubePolicy(tx, req.organizationId);
+        const workspacePolicy = await effectiveWorkspaceYoutubePolicy(
+          tx,
+          req.organizationId,
+        );
         return {
           intentId,
           contentRevision: intent.contentRevision,
@@ -244,12 +277,21 @@ export class PublicationIntentsController {
       if (!connection)
         throw new NotFoundException("Social connection not found.");
       activeConnection(connection, req.organizationId);
-      const workspacePolicy = await effectiveWorkspaceYoutubePolicy(tx, req.organizationId);
+      const workspacePolicy = await effectiveWorkspaceYoutubePolicy(
+        tx,
+        req.organizationId,
+      );
       if (reviewInput.workspacePolicyRevision !== workspacePolicy.revision)
-        throw new ConflictException("Workspace policy changed. Reload the upload preview before reviewing.");
+        throw new ConflictException(
+          "Workspace policy changed. Reload the upload preview before reviewing.",
+        );
       let metadata;
       try {
-        metadata = youtubeUploadMetadata(intent.snapshot, reviewInput, workspacePolicy.policy);
+        metadata = youtubeUploadMetadata(
+          intent.snapshot,
+          reviewInput,
+          workspacePolicy.policy,
+        );
       } catch (error) {
         throw new BadRequestException(
           error instanceof Error ? error.message : "Invalid YouTube metadata.",
