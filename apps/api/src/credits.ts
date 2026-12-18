@@ -47,6 +47,10 @@ import {
   createSubscriptionEventNotification,
 } from "./notification-events";
 import { PlatformCreditsService } from "./platform-credits";
+import {
+  AiCostBaselineController,
+  AiCostBaselineService,
+} from "./ai-cost-baseline";
 
 function stripeHostedUrl(value: string | null, hostname: string) {
   if (!value) throw new CreditError(502, "Stripe did not return a hosted URL.");
@@ -662,8 +666,14 @@ class PlatformCreditController {
     BillingWebhookController,
     PlatformAccessController,
     PlatformCreditController,
+    AiCostBaselineController,
   ],
-  providers: [TenantGuard, PlatformGuard, PlatformCreditsService],
+  providers: [
+    TenantGuard,
+    PlatformGuard,
+    PlatformCreditsService,
+    AiCostBaselineService,
+  ],
   exports: [PlatformGuard],
 })
 export class CreditsModule {}
