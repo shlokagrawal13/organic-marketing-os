@@ -282,6 +282,14 @@ Publishing outcomes and unresolved attempts use separate files matching the sele
 
 Use Previous period or Next period to load the adjacent UTC dates for the same metric and applied currency. A seven-day report moves by seven days. A month boundary does not change the width. The next full period must end by today. Today may be incomplete. Apply dates or choose Discard date edits to unlock navigation after editing. Changing periods replaces the report and cancels any pending export.
 
+## ADMIN-01AI recorded payments by currency
+
+In Activity > Payments, choose Show all currencies to see the paid invoice count and sum in minor units for each recorded code over the applied UTC dates. Select another code to open its daily report and keep the same dates. The focused currency input reflects the selection. The existing CSV and comparison still cover one currency at a time.
+
+GET /api/platform/overview/payment-currencies uses PlatformGuard and accepts only start and end for 1 to 90 UTC days. The query groups the same eligible invoices as payment-activity. Three ASCII letters are normalized to uppercase. Unknown amounts, negative amounts and malformed currencies are excluded. Zero counts as a recorded amount. The codes are recorded labels without exchange rates or currency validation against an external registry. No combined monetary total is calculated.
+
+The breakdown is a separate read. If the selected amount, selected count or total eligible count differs from the daily report, refresh is required. Concurrent changes that leave those values unchanged are not detected. Settlement, refunds and net revenue require separate evidence.
+
 ## ADMIN-01AF recorded payment comparison
 
 Open Payments and choose Compare previous period. This reads the immediately preceding UTC dates of the same length in the applied currency. Change subtracts the previous count or amount from the applied one. Other currencies and incomplete records remain separate. A failed comparison can be retried. Access denial clears the platform view. Changing applied filters or refreshing closes the comparison.

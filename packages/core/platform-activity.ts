@@ -105,6 +105,23 @@ export function parsePublishingActivity(raw: unknown, range: ActivityRange) {
 export const paymentRange = activityRange.safeExtend({
   currency: z.string().regex(/^[A-Z]{3}$/),
 });
+export const paymentCurrencies = z.strictObject({
+  readOnly: z.literal(true),
+  range: activityRange,
+  items: z
+    .array(
+      z.strictObject({
+        currency: paymentRange.shape.currency,
+        invoices: z.int().positive(),
+        amount: count,
+      }),
+    )
+    .max(26 ** 3)
+    .refine(
+      (rows) => new Set(rows.map((r) => r.currency)).size === rows.length,
+    ),
+});
+
 const paymentDay = z
   .strictObject({
     day,

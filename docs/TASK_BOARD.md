@@ -1,14 +1,14 @@
-## SEARCH-ANALYTICS-01 - 2026-12-18
+## ADMIN-01AI - 2026-12-19
 
-PR #47 adds role-checked campaign analytics to workspace search. Confirmation counts require matching workspace, content and revision. The detail rejects unexpected date windows and inconsistent approval rates. Payment report tests also check EUR and JPY exclusions and zero amounts.
+Platform operators can review paid invoice counts and amounts separately for each recorded currency over the applied UTC dates and switch to a daily view. The report excludes incomplete invoices and warns when counts or the selected amount disagree.
 
-Prisma generation, production API and web builds, 28 focused tests, two HTTP cases, 14 browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/qa/campaign-search-integration-evidence.json.
+Prisma generation, production API and web builds, 20 focused tests, one admin HTTP case, 35 browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/qa/admin01ai-evidence.json.
 
-Pair campaign-search-integration-final-ci-receipt.json with the published SHA and ZIP. Check assignments before expanding workspace search under master section 57. External analytics and payment settlement verification remain open. Preserve all worktrees.
+Pair admin01ai-final-ci-receipt.json with the published SHA and ZIP. Keep publication search with Antigravity. Review billing webhook processing failures and missing operational history. Payment settlement verification remains open. Preserve all worktrees.
 
 Preserve applied migrations, private media, real services and credentials. Historical gaps remain. CI uses disposable fixtures only. Live providers, device review, deployment and full acceptance remain open.
 
-ADMIN-01AH closed at [b3607af, run #544](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50354627026). All 41 steps across three jobs passed. The source ZIP and receipt match.
+SEARCH-ANALYTICS-01 closed at [dd05325, run #547](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50360989846). All 41 steps across three jobs passed. The source ZIP and receipt match.
 
 ## EDITOR-01AQ completed
 
@@ -1189,7 +1189,8 @@ EDITOR-01K covers narration trim/padding, scene boundaries, silence, music loopi
 | EDITOR-01AS | completed_published_exact_ci_verified_package_receipt_paired | Timed Japanese captions and mapped/default glyphs | 64eb603 passed #363, all 41 steps and three jobs | ZIP and receipt paired | docs/qa/editor01as-evidence.json |
 | INTEGRATION-01F | completed_published_exact_ci_verified_package_receipt_paired | ADMIN-01B, CONTENT-01B and EDITOR-01AT | 8332a2b passed #367, 41 steps across three jobs | Final ZIP and receipt paired | docs/qa/integration01f-evidence.json |
 | ADMIN-01C | completed_published_exact_ci_verified_package_receipt_paired | Read-only Platform operations dashboard | beaa9f6 passed #368 across three jobs and 41 steps | Source ZIP and receipt paired | docs/qa/admin01c-evidence.json |
-| SEARCH-ANALYTICS-01 | awaiting_exact_ci | PR #47 | Campaign analytics from workspace search | Match receipt and ZIP | docs/qa/campaign-search-integration-evidence.json |
+| ADMIN-01AI | awaiting_exact_ci | Admin reporting | Payment currency breakdown | Match receipt and ZIP | docs/qa/admin01ai-evidence.json |
+| SEARCH-ANALYTICS-01 | completed_published_exact_ci_verified_package_receipt_paired | PR #47 | Campaign analytics from workspace search | Match receipt and ZIP | docs/qa/campaign-search-integration-evidence.json |
 | ADMIN-01AH | completed_published_exact_ci_verified_package_receipt_paired | Admin Billing | Read-only payment failure history | Match receipt and ZIP | docs/qa/admin01ah-evidence.json |
 | SUPPORT-01EH | completed_published_exact_ci_verified_package_receipt_paired | PR #46 | Publication and credit support traces | Match receipt and ZIP | docs/qa/support01eh-integration-evidence.json |
 | ADMIN-01AG | completed_published_exact_ci_verified_package_receipt_paired | Admin overview | Worker isolation and exact audit count | Match receipt and ZIP | docs/qa/admin01ag-evidence.json |

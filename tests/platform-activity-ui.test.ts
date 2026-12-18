@@ -12,6 +12,7 @@ import {
   parseFailureActivity,
   parseUserActivity,
   parseCancellationActivity,
+  paymentCurrencies,
   parsePaymentActivity,
   comparePaymentPeriods,
   parsePublishedActivity,
@@ -377,4 +378,20 @@ test("ADMIN-01AD: export UTC activity with distinct totals, churn cohort and exc
       "activity",
     ),
   );
+});
+
+test("currency breakdown preserves known zero and rejects duplicate, unsafe or private rows", () => {
+  const row = { currency: "JPY", invoices: 1, amount: 0 };
+  const parse = (items: unknown[]) =>
+    paymentCurrencies.parse({ range, items, readOnly: true });
+  assert.deepEqual(parse([row]).items, [row]);
+  for (const items of [
+    [row, row],
+    [{ ...row, amount: 2 ** 53 }],
+    [{ ...row, invoices: 0 }],
+    [{ ...row, currency: "usd" }],
+    [{ ...row, externalId: "private" }],
+    [{ ...row, amount: -1 }],
+  ])
+    assert.throws(() => parse(items));
 });

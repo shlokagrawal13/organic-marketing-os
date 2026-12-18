@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "taskId": "SEARCH-ANALYTICS-01",
   "title": "Open campaign analytics from workspace search",
-  "status": "awaiting_exact_ci",
+  "status": "completed_published_exact_ci_verified_package_receipt_paired",
   "recordedLocalDate": "2026-12-18",
   "baseCommit": "b3607af840e6aa25eb0f72d367e6561416fa6d2e",
   "scope": "PR #47 adds role-checked campaign analytics to workspace search. Confirmation counts require matching workspace, content and revision. The detail rejects unexpected date windows and inconsistent approval rates. Payment report tests also check EUR and JPY exclusions and zero amounts.",
@@ -96,5 +96,20 @@
   ],
   "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-campaign-search-integration-source.zip",
   "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/campaign-search-integration-final-ci-receipt.json",
-  "nextAction": "Pair campaign-search-integration-final-ci-receipt.json with the published SHA and ZIP. Check assignments before expanding workspace search under master section 57. External analytics and payment settlement verification remain open. Preserve all worktrees."
+  "nextAction": "Closed by run #547 and paired receipt. Continue with ADMIN-01AI.",
+  "finalCommit": "dd05325a3815db7df84812a0ea8b4822223f6edd",
+  "finalCi": {
+    "runId": 50360989846,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50360989846",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "jobsPassed": 3,
+    "testsPassed": {
+      "unit": 674,
+      "http": 122,
+      "browser": 187,
+      "recovery": 5
+    }
+  },
+  "sourcePackageSha256": "4e2fccd472c68f7f672387353601a5f02aa2f5ae068c94d1092d829943409aa9"
 }

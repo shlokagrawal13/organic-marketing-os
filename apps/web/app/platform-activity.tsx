@@ -12,6 +12,7 @@ import {
   activityRange,
   adjacentActivityRange,
   parseCancellationActivity,
+  paymentCurrencies,
   parsePaymentActivity,
   comparePaymentPeriods,
   type PaymentDay,
@@ -250,6 +251,116 @@ function VerifiedExport({
   );
 }
 
+function CurrencyBreakdown({
+  range,
+  current,
+  currency,
+  onSelect,
+  onDenied,
+}: {
+  range: ActivityRange;
+  current: PaymentDay[];
+  currency: string;
+  onSelect: (code: string) => void;
+  onDenied: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <section aria-label="Payments by currency">
+      <button
+        type="button"
+        className="button"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
+        {open ? "Hide currencies" : "Show all currencies"}
+      </button>
+      {open && (
+        <PlatformRead
+          path={
+            "/platform/overview/payment-currencies?" +
+            new URLSearchParams(range)
+          }
+          onDenied={onDenied}
+          parse={(raw) => {
+            const data = paymentCurrencies.parse(raw);
+            if (
+              data.range.start !== range.start ||
+              data.range.end !== range.end
+            )
+              throw new Error("Unexpected payment dates");
+            return data.items;
+          }}
+        >
+          {(items) => {
+            const selected = items.find((i) => i.currency === currency);
+            if (
+              (selected?.amount ?? 0) !==
+                current.reduce((n, d) => n + d.amount, 0) ||
+              (selected?.invoices ?? 0) !==
+                current.reduce((n, d) => n + d.invoices, 0) ||
+              items.reduce((n, i) => n + i.invoices, 0) !==
+                current.reduce((n, d) => n + d.invoices + d.other, 0)
+            )
+              return (
+                <p role="alert">
+                  Payments changed. Refresh to see the latest totals.
+                </p>
+              );
+            if (!items.length)
+              return (
+                <p role="status">
+                  No paid invoices with a valid currency and amount.
+                </p>
+              );
+            return (
+              <table className={styles.activity}>
+                <caption>
+                  Paid invoices by recorded currency, {range.start} to{" "}
+                  {range.end} (UTC)
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Currency</th>
+                    <th scope="col">Invoices</th>
+                    <th scope="col">Minor units</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {items.map((row) => (
+                    <tr key={row.currency}>
+                      <th scope="row">
+                        {row.currency === currency ? (
+                          row.currency
+                        ) : (
+                          <button
+                            type="button"
+                            className={styles.link}
+                            aria-label={
+                              "Show daily payments in " + row.currency
+                            }
+                            onClick={() => onSelect(row.currency)}
+                          >
+                            {row.currency}
+                          </button>
+                        )}
+                      </th>
+                      <td>{row.invoices.toLocaleString("en-US")}</td>
+                      <td style={{ overflowWrap: "anywhere" }}>
+                        {row.amount.toLocaleString("en-US")}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            );
+          }}
+        </PlatformRead>
+      )}
+    </section>
+  );
+}
+
 function PaymentComparison({
   current,
   range,
@@ -365,6 +476,7 @@ export function PlatformActivity({
           : metric;
   const payments = metric === "payment-activity";
 
+  const currencyInput = useRef<HTMLInputElement>(null);
   const [code, setCode] = useState("USD");
 
   const [draft, setDraft] = useState(range);
@@ -462,6 +574,7 @@ export function PlatformActivity({
             <label>
               Currency code
               <input
+                ref={currencyInput}
                 value={code}
                 required
                 pattern="[A-Za-z]{3}"
@@ -727,6 +840,19 @@ export function PlatformActivity({
                   {result.exclusions.incomplete} with missing or invalid
                   currency or amount.
                 </p>
+              )}
+              {result.paymentDays && (
+                <CurrencyBreakdown
+                  range={range}
+                  current={result.paymentDays}
+                  currency={currency}
+                  onDenied={onDenied}
+                  onSelect={(value) => {
+                    setCode(value);
+                    setCurrency(value);
+                    currencyInput.current?.focus();
+                  }}
+                />
               )}
               {result.paymentDays && previous && (
                 <PaymentComparison

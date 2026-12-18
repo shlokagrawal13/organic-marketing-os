@@ -8,6 +8,7 @@ import {
   Query,
   UseGuards,
 } from "@nestjs/common";
+import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import {
   storageReport,
@@ -23,6 +24,7 @@ import {
 import {
   type CancellationDay,
   paymentRange,
+  paymentCurrencies,
   parsePaymentActivity,
   type PaymentDay,
   type PublishedCounts,
@@ -67,6 +69,17 @@ function literalSearch(term: string) {
     contains: term.replace(/[\\%_]/g, "\\$&"),
     mode: "insensitive" as const,
   };
+}
+
+function paidInvoices(start: string, end: string) {
+  return Prisma.sql`WITH paid AS (
+        SELECT "createdAt"::date AS recorded, "amountPaid" AS amount,
+          CASE WHEN currency COLLATE "C" ~ '^[A-Za-z]{3}$' AND "amountPaid" >= 0
+            THEN upper(currency COLLATE "C") END AS code
+        FROM "BillingInvoice"
+        WHERE "createdAt" >= ${start}::date AND "createdAt" < ${end}::date + 1
+          AND upper(status COLLATE "C") = 'PAID'
+      )`;
 }
 
 @Injectable()
@@ -288,6 +301,21 @@ GROUP BY GROUPING SETS ((to_char(a."createdAt",'YYYY-MM-DD')),())`;
     };
   }
 
+  async paymentCurrencies(raw: Record<string, unknown>) {
+    const range = parse(activityRange, raw);
+    const rows = await this.db.$queryRaw<
+      { currency: string; invoices: number; amount: bigint }[]
+    >`
+      ${paidInvoices(range.start, range.end)}
+      SELECT code AS currency, count(*)::int AS invoices, sum(amount) AS amount
+      FROM paid WHERE code IS NOT NULL GROUP BY code ORDER BY code`;
+    return paymentCurrencies.parse({
+      readOnly: true,
+      range,
+      items: rows.map((row) => ({ ...row, amount: Number(row.amount) })),
+    });
+  }
+
   async paymentActivity(raw: Record<string, unknown>) {
     const query = parse(paymentRange, raw);
     const { start, end, currency } = query;
@@ -296,14 +324,7 @@ GROUP BY GROUPING SETS ((to_char(a."createdAt",'YYYY-MM-DD')),())`;
     const rows = await this.db.$queryRaw<
       (Omit<PaymentDay, "amount"> & { amount: bigint })[]
     >`
-      WITH paid AS (
-        SELECT "createdAt"::date AS recorded, "amountPaid" AS amount,
-          CASE WHEN currency COLLATE "C" ~ '^[A-Za-z]{3}$' AND "amountPaid" >= 0
-            THEN upper(currency COLLATE "C") END AS code
-        FROM "BillingInvoice"
-        WHERE "createdAt" >= ${start}::date AND "createdAt" < ${end}::date + 1
-          AND upper(status COLLATE "C") = 'PAID'
-      )
+      ${paidInvoices(start, end)}
       SELECT to_char(recorded,'YYYY-MM-DD') AS day,
         (count(*) FILTER (WHERE code=${currency}))::int AS invoices,
         coalesce(sum(amount) FILTER (WHERE code=${currency}),0) AS amount,
@@ -998,6 +1019,11 @@ export class PlatformAdminController {
   @Get("cancellation-activity")
   cancellationActivity(@Query() query: Record<string, unknown>) {
     return this.service.cancellationActivity(query);
+  }
+
+  @Get("payment-currencies")
+  paymentCurrencies(@Query() query: Record<string, unknown>) {
+    return this.service.paymentCurrencies(query);
   }
 
   @Get("payment-activity")

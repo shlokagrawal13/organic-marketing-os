@@ -1422,6 +1422,24 @@ suite(
         .getByRole("row", { name: /Total/ })
         .getByRole("cell");
       await expect(totals).toHaveText(["20", "20,900"]);
+      const breakdown = page.getByRole("region", {
+        name: "Payments by currency",
+      });
+      const showCurrencies = button(page, "Show all currencies");
+      await showCurrencies.press("Enter");
+      await expect(breakdown.getByRole("cell")).toHaveText([
+        "1",
+        "100",
+        "20",
+        "20,900",
+      ]);
+      await button(page, "Show daily payments in INR").press("Enter");
+      await expect(page.getByLabel("Currency code")).toBeFocused();
+      await expect(totals).toHaveText(["1", "100"]);
+      await expect(showCurrencies).toHaveAttribute("aria-expanded", "false");
+      await showCurrencies.click();
+      await button(page, "Show daily payments in USD").click();
+      await expect(totals).toHaveText(["20", "20,900"]);
       const compare = button(page, "Compare previous period");
       const comparison = page.getByRole("region", {
         name: "Payment comparison",
@@ -1478,6 +1496,11 @@ suite(
         where: { id: ids[1] },
         data: { amountPaid: 200 },
       });
+      await showCurrencies.click();
+      await expect(breakdown.getByRole("alert")).toContainText(
+        "Payments changed",
+      );
+      await expect(breakdown.getByRole("table")).toHaveCount(0);
       await button(page, "Export CSV").click();
       await expect(
         page.getByText("Report changed. Refresh before exporting."),

@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 1,
+  "taskId": "ADMIN-01AI",
+  "title": "Inspect recorded payments by currency",
+  "status": "awaiting_exact_ci",
+  "recordedLocalDate": "2026-12-19",
+  "baseCommit": "dd05325a3815db7df84812a0ea8b4822223f6edd",
+  "scope": "Platform operators can review paid invoice counts and amounts separately for each recorded currency over the applied UTC dates and switch to a daily view. The report excludes incomplete invoices and warns when counts or the selected amount disagree.",
+  "acceptanceChecks": [
+    "Guard the aggregate endpoint and enforce a 90-day range.",
+    "Keep zero, malformed and missing values distinct. Never add amounts across currencies.",
+    "Check keyboard navigation, filter preservation, changed totals and revocation."
+  ],
+  "local": {
+    "unitAndPglitePassed": 20,
+    "httpPassed": 1,
+    "browserPassed": 35,
+    "fixtureMigrations": 28,
+    "build": "Prisma generation and production API and web builds passed",
+    "populatedUpgrade": "28 migrations passed",
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0,
+    "formatting": "Prettier on changed TS and TSX files and git diff --check",
+    "fixture": "Temporary tracked source copy on Windows because the active preview owns the Prisma DLL and default ports. Production builds used unchanged source. For HTTP and UI only, adjusted temporary verifier, S3Proxy and Playwright ports plus the matching development-only media fixture origin from 4998 to 14998. CI runs unchanged sources.",
+    "commands": [
+      "npm run db:generate",
+      "npm run build:api",
+      "npm run build:web",
+      "npm run verify:upgrade",
+      "npm audit --omit=dev --audit-level=moderate",
+      "npm audit --audit-level=moderate",
+      "node --import tsx --test --test-concurrency=1 tests/platform-activity-ui.test.ts tests/platform-admin.test.ts",
+      "verify-local.mjs production web, Redis 6395, SMTP 1028, platform-admin.test.ts and platform-operations.spec.ts"
+    ]
+  },
+  "previousContinuity": {
+    "taskId": "SEARCH-ANALYTICS-01",
+    "evidence": "docs/qa/campaign-search-integration-evidence.json",
+    "commit": "dd05325a3815db7df84812a0ea8b4822223f6edd",
+    "runId": 50360989846,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50360989846",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "sourcePackageSha256": "4e2fccd472c68f7f672387353601a5f02aa2f5ae068c94d1092d829943409aa9",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/campaign-search-integration-final-ci-receipt.json"
+  },
+  "openGates": [
+    "Historical evidence gaps and live reconciliation",
+    "Live providers, real devices, deployment and full acceptance"
+  ],
+  "changedPaths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/api/src/platform-admin.ts",
+    "apps/web/app/platform-activity.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PLATFORM_ADMIN.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/admin01ai-evidence.json",
+    "docs/qa/campaign-search-integration-evidence.json",
+    "docs/qa/verification-summary.json",
+    "packages/core/platform-activity.ts",
+    "tests/integration/platform-admin.test.ts",
+    "tests/platform-activity-ui.test.ts",
+    "tests/ui/platform-operations.spec.ts"
+  ],
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01ai-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01ai-final-ci-receipt.json",
+  "nextAction": "Pair admin01ai-final-ci-receipt.json with the published SHA and ZIP. Keep publication search with Antigravity. Review billing webhook processing failures and missing operational history. Payment settlement verification remains open. Preserve all worktrees."
+}

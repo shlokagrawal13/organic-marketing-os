@@ -256,6 +256,7 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
     "/platform/billing/plan-history",
     "/platform/billing/payment-failures",
     "/platform/overview/cancellation-activity?start=2001-02-01&end=2001-02-03",
+    "/platform/overview/payment-currencies?start=2015-01-01&end=2015-01-03",
     "/platform/overview/payment-activity?start=2015-01-01&end=2015-01-03&currency=USD",
     "/platform/overview/publishing-activity?start=2016-01-01&end=2016-01-03",
     "/platform/overview/render-activity?start=2018-01-01&end=2018-01-03",
@@ -1213,6 +1214,28 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
       },
     });
   }
+  const currenciesRead = (params: string) =>
+    httpCall(
+      apiRoot,
+      unverifiedAdmin.cookie,
+      "/platform/overview/payment-currencies?" + params,
+    );
+  assert.equal((await currenciesRead(dates + "&currency=USD")).status, 400);
+  const breakdown = await currenciesRead(dates);
+  assert.equal(breakdown.status, 200);
+  assert.equal(breakdown.cacheControl, "private, no-store");
+  assert.deepEqual(breakdown.json, {
+    readOnly: true,
+    range: { start: "2015-01-01", end: "2015-01-03" },
+    items: [
+      { currency: "EUR", invoices: 1, amount: 300 },
+      { currency: "USD", invoices: 3, amount: 4200000000 },
+    ],
+  });
+  assert.deepEqual(
+    (await currenciesRead("start=2015-01-02&end=2015-01-02")).json.items,
+    [],
+  );
   const payments = await paymentRead(dates + "&currency=USD");
   assert.equal(payments.status, 200);
   assert.equal(payments.cacheControl, "private, no-store");
