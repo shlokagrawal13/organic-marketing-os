@@ -8,9 +8,11 @@ import {
   LoaderCircle,
   RotateCcw,
   Settings2,
+  ShieldAlert,
   X,
 } from "lucide-react";
 import { api } from "./api-client";
+import WorkspaceAlertsView from "./workspace-alerts";
 import {
   notificationStreamRetryDelay,
   notificationStreamRetryDelayForHint,
@@ -120,6 +122,7 @@ export default function NotificationsPanel({
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [preferencesOpen, setPreferencesOpen] = useState(false);
+  const [alertsOpen, setAlertsOpen] = useState(false);
   const [mutedCategories, setMutedCategories] = useState<string[]>([]);
   const [savedMutedCategories, setSavedMutedCategories] = useState<string[]>(
     [],
@@ -233,6 +236,7 @@ export default function NotificationsPanel({
     categoryFilterRef.current = "ALL";
     setHasMore(false);
     setPreferencesOpen(false);
+    setAlertsOpen(false);
     setMutedCategories([]);
     setSavedMutedCategories([]);
     setPreferencesError("");
@@ -326,6 +330,7 @@ export default function NotificationsPanel({
       if (event.key === "Escape") {
         event.preventDefault();
         setPreferencesOpen(false);
+        setAlertsOpen(false);
         setOpen(false);
         window.requestAnimationFrame(() => triggerRef.current?.focus());
         return;
@@ -501,6 +506,7 @@ export default function NotificationsPanel({
     if (!notification.readAt && !(await setRead(notification, true))) return;
     setOpen(false);
     setPreferencesOpen(false);
+    setAlertsOpen(false);
     onOpenNotification?.(notification);
   }
 
@@ -546,9 +552,13 @@ export default function NotificationsPanel({
             <div>
               <span className="eyebrow muted">WORKSPACE UPDATES</span>
               <h2 id={dialogTitleId}>
-                {preferencesOpen ? "Notification preferences" : "Notifications"}
+                {preferencesOpen
+                  ? "Notification preferences"
+                  : alertsOpen
+                    ? "Workspace alerts"
+                    : "Notifications"}
               </h2>
-              {!preferencesOpen && (
+              {!preferencesOpen && !alertsOpen && (
                 <span className="notification-stream-status" role="status">
                   {streamState === "live"
                     ? "Live updates"
@@ -561,35 +571,55 @@ export default function NotificationsPanel({
               )}
             </div>
             <div className="notification-popover-actions">
-              {preferencesOpen ? (
+              {preferencesOpen || alertsOpen ? (
                 <button
                   className="icon-button"
                   type="button"
                   aria-label="Back to notifications"
                   title="Back to notifications"
-                  disabled={preferencesBusy}
-                  onClick={closePreferences}
+                  disabled={preferencesOpen && preferencesBusy}
+                  onClick={() => {
+                    if (preferencesOpen) {
+                      closePreferences();
+                    } else {
+                      setAlertsOpen(false);
+                    }
+                  }}
                 >
                   <ArrowLeft size={16} />
                 </button>
               ) : (
-                <button
-                  className="icon-button"
-                  type="button"
-                  aria-label="Notification preferences"
-                  title="Notification preferences"
-                  disabled={loading || busyId !== null}
-                  onClick={openPreferences}
-                >
-                  <Settings2 size={16} />
-                </button>
+                <>
+                  <button
+                    className="icon-button"
+                    type="button"
+                    aria-label="Workspace alerts"
+                    title="Workspace alerts"
+                    disabled={busyId !== null}
+                    onClick={() => setAlertsOpen(true)}
+                  >
+                    <ShieldAlert size={16} />
+                  </button>
+                  <button
+                    className="icon-button"
+                    type="button"
+                    aria-label="Notification preferences"
+                    title="Notification preferences"
+                    disabled={loading || busyId !== null}
+                    onClick={openPreferences}
+                  >
+                    <Settings2 size={16} />
+                  </button>
+                </>
               )}
               <button
                 className="icon-button"
                 type="button"
                 aria-label="Refresh notifications"
                 title="Refresh notifications"
-                disabled={preferencesOpen || loading || busyId !== null}
+                disabled={
+                  preferencesOpen || alertsOpen || loading || busyId !== null
+                }
                 onClick={() => {
                   setLoading(true);
                   void load();
@@ -604,6 +634,7 @@ export default function NotificationsPanel({
                 aria-label="Close notifications"
                 onClick={() => {
                   if (preferencesOpen) closePreferences();
+                  setAlertsOpen(false);
                   setOpen(false);
                   window.requestAnimationFrame(() =>
                     triggerRef.current?.focus(),
@@ -614,7 +645,9 @@ export default function NotificationsPanel({
               </button>
             </div>
           </div>
-          {preferencesOpen ? (
+          {alertsOpen ? (
+            <WorkspaceAlertsView base={base} active={open && alertsOpen} />
+          ) : preferencesOpen ? (
             <div className="notification-preferences">
               <p className="notification-preferences-copy">
                 Choose which in-app categories appear in your feed and unread

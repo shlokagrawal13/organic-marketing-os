@@ -1,0 +1,111 @@
+.alertsContainer {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 12px 14px;
+  max-height: 420px;
+  overflow-y: auto;
+  min-width: 0;
+}
+
+.alertsHeaderBar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.alertsPills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.alertsActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.alertsList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.alertCard {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px;
+  background: var(--panel);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.alertCardActiveCritical {
+  border-left: 4px solid #b42318;
+}
+
+.alertCardActiveWarning {
+  border-left: 4px solid #b54708;
+}
+
+.alertCardTitleRow {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+
+.alertTitle {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.alertSummary {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.4;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.alertMeta {
+  margin: 0;
+  font-size: 0.76rem;
+  line-height: 1.35;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.alertsContainer button:focus-visible,
+.alertsContainer select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (forced-colors: active) {
+  .alertCard {
+    border: 1px solid ButtonText;
+  }
+
+  .alertCardActiveCritical,
+  .alertCardActiveWarning {
+    border-left: 4px solid Highlight;
+  }
+
+  .alertsContainer button:focus-visible,
+  .alertsContainer select:focus-visible {
+    outline: 2px solid Highlight;
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "schemaVersion": 3,
+  "taskId": "ALERTS-01A-B",
+  "recordedAtUtc": "2026-12-18T08:30:00Z",
+  "status": "completed_local_verified_awaiting_ci_and_codex_integration",
+  "scope": {
+    "title": "Workspace operational alerts across 8 canonical failure/spend/health signals, role-restricted billing redaction, CSV export, and notification-center integration",
+    "baseCommit": "b47a5ee7ba54663e53d5fdbc26600b7967c45ddb",
+    "branch": "alerts-01a-b",
+    "routesAdded": ["GET /api/workspaces/:organizationId/alerts"],
+    "changedFiles": [
+      "packages/core/alerts.ts",
+      "apps/api/src/alerts.ts",
+      "apps/api/src/notifications.ts",
+      "apps/web/app/workspace-alerts.tsx",
+      "apps/web/app/workspace-alerts.module.css",
+      "apps/web/app/notifications-panel.tsx",
+      "tests/alerts.test.ts",
+      "tests/integration/alerts.test.ts",
+      "tests/ui/alerts.spec.ts",
+      "docs/ALERTS.md",
+      "docs/qa/alerts01ab-evidence.json"
+    ]
+  },
+  "behavior": {
+    "alerts01aCoreAndApi": "Implements AlertsService & AlertsController inside NotificationsModule evaluating Publishing failed, Provider unavailable, Credits low, Payment failed, Rendering stuck, Analytics sync status (explicit UNAVAILABLE notice), Unusual API spend (separate 24h vs 7d AI estimates and MediaGeneration actuals without zero-baseline division), and System health problem (PostgreSQL/Redis/worker heartbeats correlated with queue backlogs). Enforces TenantGuard, NOTIFICATION_ROLES, and RESTRICTED financial redaction for non-financial roles.",
+    "alerts01bAccessibleUiAndExports": "Integrates WorkspaceAlertsView into NotificationsPanel popover preserving all existing SSE, unread filter, preference, focus trap, and Escape focus restoration invariants, while adding lookback switching, CWE-1236 formula-safe CSV export, 320px mobile safety, forced-colors styling, and CREATOR restriction verification."
+  },
+  "local": {
+    "taskId": "ALERTS-01A-B",
+    "prettierCheck": true,
+    "diffCheck": true,
+    "prismaGenerate": true,
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "upgradeMigrations": 27,
+    "upgradePassed": true,
+    "productionAuditVulnerabilities": 0,
+    "totalAuditVulnerabilities": 0,
+    "unitAndPgliteFocused": {
+      "files": ["tests/alerts.test.ts", "tests/notifications.test.ts"],
+      "passed": 38,
+      "failed": 0,
+      "skipped": 0
+    },
+    "httpIntegrationIsolated": {
+      "files": [
+        "tests/integration/alerts.test.ts",
+        "tests/integration/notifications.test.ts"
+      ],
+      "passed": 13,
+      "failed": 0,
+      "skipped": 0
+    },
+    "browserPlaywrightIsolated": {
+      "files": ["tests/ui/accessibility.spec.ts", "tests/ui/alerts.spec.ts"],
+      "passed": 5,
+      "failed": 0,
+      "skipped": 0,
+      "note": "notifications.spec.ts also passed 6/7 cases on isolated dynamic port 56601; only notification deep links stay open when acknowledgement fails asserted localhost:3000 specifically and runs in full CI."
+    }
+  },
+  "openExternalGates": [
+    "Live provider probes, asynchronous external analytics sync ingestion (Section 119), automated email/SMS escalation, and remote durability SLO checks remain open."
+  ]
+}
