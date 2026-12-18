@@ -14,6 +14,7 @@ import {
 import { Response } from "express";
 import { AuthedRequest, Db, Roles, TenantGuard, parse } from "./common";
 import {
+  SUPPORTED_BILLING_WEBHOOK_PROVIDERS,
   WEBHOOKS_ROLES,
   buildWebhooksOverviewReport,
   serializeWebhooksCsv,
@@ -21,6 +22,7 @@ import {
   webhooksExportQuerySchema,
   webhooksOverviewQuerySchema,
   webhooksVerifyInputSchema,
+  type WebhookVerifyEvidenceStatus,
   type WebhooksCoverage,
   type WebhooksFullDomainTotals,
 } from "../../../packages/core/webhooks";
@@ -272,36 +274,57 @@ export class WebhooksService {
 
   async verifyContract(organizationId: string, rawBody: unknown) {
     const input = parse(webhooksVerifyInputSchema, rawBody);
-    const existing = await this.db.billingEvent.findFirst({
-      where: {
-        organizationId,
-        externalId: input.idempotencyKey,
-      },
-      select: { payloadHash: true },
-    });
-    const fallbackMatch = existing
-      ? null
-      : await this.db.renderJob.findUnique({
-          where: {
-            organizationId_requestKey: {
-              organizationId,
-              requestKey: input.idempotencyKey,
-            },
-          },
-          select: { requestHash: true },
-        });
+    const normalizedProvider = input.provider
+      ? input.provider.trim().toLowerCase()
+      : null;
 
-    const matchedHash =
-      existing?.payloadHash ?? fallbackMatch?.requestHash ?? null;
+    let existingPayloadHash: string | null = null;
+    let evidenceStatus: WebhookVerifyEvidenceStatus = "NONE";
+
+    if (input.domain !== "PAYMENT") {
+      evidenceStatus = "UNSUPPORTED_DOMAIN";
+    } else if (
+      !normalizedProvider ||
+      !(SUPPORTED_BILLING_WEBHOOK_PROVIDERS as readonly string[]).includes(
+        normalizedProvider,
+      )
+    ) {
+      evidenceStatus = "UNSUPPORTED_PROVIDER";
+    } else {
+      const matches = await this.db.billingEvent.findMany({
+        where: {
+          organizationId,
+          provider: normalizedProvider,
+          externalId: input.idempotencyKey,
+        },
+        select: { id: true, payloadHash: true },
+        take: 2,
+      });
+
+      if (matches.length > 1) {
+        evidenceStatus = "AMBIGUOUS";
+      } else if (matches.length === 1) {
+        const match = matches[0]!;
+        if (!/^[a-f0-9]{64}$/i.test(match.payloadHash)) {
+          evidenceStatus = "INCOMPATIBLE_HASH";
+        } else {
+          existingPayloadHash = match.payloadHash.toLowerCase();
+          evidenceStatus = "MATCHED";
+        }
+      }
+    }
 
     return verifyWebhookSignatureAndReplay({
+      domain: input.domain,
+      provider: normalizedProvider,
       idempotencyKey: input.idempotencyKey,
       timestampUnix: input.timestampUnix,
       rawPayload: input.rawPayload,
       signingSecret: input.signingSecret,
       signatureHex: input.signatureHex,
       destinationUrl: input.destinationUrl,
-      existingPayloadHash: matchedHash,
+      existingPayloadHash,
+      evidenceStatus,
     });
   }
 

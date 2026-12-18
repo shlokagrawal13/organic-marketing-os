@@ -7,14 +7,19 @@ export const WEBHOOK_REPLAY_WINDOW_SECONDS = 300;
 export const WEBHOOKS_METHODOLOGY_NOTICE =
   "Reports existing tenant-scoped BillingEvent webhook inbox deliveries alongside internal idempotent transition keys across RenderJob, PublicationAttempt, and MediaGeneration records. Outbound webhook HTTP push endpoints remain unconfigured until explicit subscriber URL storage and async retry workers are added; signature & SSRF destination verification is provided as a dry-run security validator only.";
 
-export const WEBHOOK_DOMAINS = [
-  "ALL",
+export const WEBHOOK_VERIFY_DOMAINS = [
   "PAYMENT",
   "RENDERING",
   "PUBLISHING",
   "AI_MEDIA",
   "SOCIAL",
 ] as const;
+
+export type WebhookVerifyDomain = (typeof WEBHOOK_VERIFY_DOMAINS)[number];
+
+export const SUPPORTED_BILLING_WEBHOOK_PROVIDERS = ["stripe", "test"] as const;
+
+export const WEBHOOK_DOMAINS = ["ALL", ...WEBHOOK_VERIFY_DOMAINS] as const;
 
 export type WebhookDomainFilter = (typeof WEBHOOK_DOMAINS)[number];
 
@@ -39,6 +44,14 @@ export const webhooksOverviewQuerySchema = z
 
 export const webhooksVerifyInputSchema = z
   .object({
+    domain: z.enum(WEBHOOK_VERIFY_DOMAINS),
+    provider: z
+      .string()
+      .trim()
+      .min(1)
+      .max(60)
+      .transform((value) => value.toLowerCase())
+      .optional(),
     destinationUrl: z.string().trim().min(1).max(500).optional(),
     idempotencyKey: z.string().trim().min(1).max(200),
     timestampUnix: z.coerce.number().int().min(0).max(9999999999),
@@ -50,7 +63,16 @@ export const webhooksVerifyInputSchema = z
       .regex(/^[a-fA-F0-9]{64}$/)
       .optional(),
   })
-  .strict();
+  .strict()
+  .superRefine((value, ctx) => {
+    if (value.domain === "PAYMENT" && !value.provider) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["provider"],
+        message: "Billing provider is required when domain is PAYMENT.",
+      });
+    }
+  });
 
 export const webhooksExportQuerySchema = z
   .object({
@@ -141,7 +163,20 @@ export function validateWebhookDestinationUrl(rawUrl: string): {
   };
 }
 
+export type WebhookIdempotencyOutcome =
+  "NEW_EVENT" | "IDEMPOTENT_REPLAY" | "PAYLOAD_CONFLICT_409" | "UNVERIFIED";
+
+export type WebhookVerifyEvidenceStatus =
+  | "NONE"
+  | "MATCHED"
+  | "UNSUPPORTED_DOMAIN"
+  | "UNSUPPORTED_PROVIDER"
+  | "AMBIGUOUS"
+  | "INCOMPATIBLE_HASH";
+
 export function verifyWebhookSignatureAndReplay(input: {
+  domain?: WebhookVerifyDomain;
+  provider?: string | null;
   idempotencyKey: string;
   timestampUnix: number;
   rawPayload: string;
@@ -149,8 +184,11 @@ export function verifyWebhookSignatureAndReplay(input: {
   signatureHex?: string;
   destinationUrl?: string;
   existingPayloadHash?: string | null;
+  evidenceStatus?: WebhookVerifyEvidenceStatus;
   nowSeconds?: number;
 }) {
+  const domain: WebhookVerifyDomain = input.domain ?? "PAYMENT";
+  const provider = input.provider ? input.provider.trim().toLowerCase() : null;
   const nowSec = input.nowSeconds ?? Math.floor(Date.now() / 1000);
   const ageSeconds = Math.abs(nowSec - input.timestampUnix);
   const withinReplayWindow = ageSeconds <= WEBHOOK_REPLAY_WINDOW_SECONDS;
@@ -163,6 +201,7 @@ export function verifyWebhookSignatureAndReplay(input: {
     .update(input.rawPayload)
     .digest("hex");
 
+  const signatureSupplied = Boolean(input.signatureHex);
   let signatureValid = false;
   if (input.signatureHex) {
     const a = Buffer.from(input.signatureHex.toLowerCase(), "hex");
@@ -170,13 +209,57 @@ export function verifyWebhookSignatureAndReplay(input: {
     signatureValid = a.length === b.length && timingSafeEqual(a, b);
   }
 
-  let idempotencyOutcome:
-    "NEW_EVENT" | "IDEMPOTENT_REPLAY" | "PAYLOAD_CONFLICT_409" = "NEW_EVENT";
-  if (input.existingPayloadHash) {
+  const signatureStatus = !signatureSupplied
+    ? ("MISSING_SIGNATURE" as const)
+    : !signatureValid
+      ? ("INVALID_SIGNATURE" as const)
+      : !withinReplayWindow
+        ? ("EXPIRED_TIMESTAMP" as const)
+        : ("VALID" as const);
+
+  let idempotencyOutcome: WebhookIdempotencyOutcome = "NEW_EVENT";
+  let idempotencyVerified = true;
+  let idempotencyReason =
+    "No existing payment inbox event found for this tenant and provider.";
+
+  if (domain !== "PAYMENT" || input.evidenceStatus === "UNSUPPORTED_DOMAIN") {
+    idempotencyOutcome = "UNVERIFIED";
+    idempotencyVerified = false;
+    idempotencyReason = `Domain ${domain} uses internal request/state keys rather than raw-body HTTP webhook SHA-256 hashes; stored replay verification stays unverified.`;
+  } else if (
+    input.evidenceStatus === "UNSUPPORTED_PROVIDER" ||
+    (provider !== null &&
+      !(SUPPORTED_BILLING_WEBHOOK_PROVIDERS as readonly string[]).includes(
+        provider,
+      ))
+  ) {
+    idempotencyOutcome = "UNVERIFIED";
+    idempotencyVerified = false;
+    idempotencyReason =
+      "Unsupported billing webhook provider for raw-body SHA-256 hash comparison; replay verification stays unverified.";
+  } else if (input.evidenceStatus === "AMBIGUOUS") {
+    idempotencyOutcome = "UNVERIFIED";
+    idempotencyVerified = false;
+    idempotencyReason =
+      "Ambiguous tenant event records prevent deterministic replay verification; stays unverified.";
+  } else if (
+    input.evidenceStatus === "INCOMPATIBLE_HASH" ||
+    (input.existingPayloadHash &&
+      !/^[a-f0-9]{64}$/i.test(input.existingPayloadHash))
+  ) {
+    idempotencyOutcome = "UNVERIFIED";
+    idempotencyVerified = false;
+    idempotencyReason =
+      "Stored record hash is incompatible with raw-body SHA-256 verification; stays unverified.";
+  } else if (input.existingPayloadHash) {
     idempotencyOutcome =
-      input.existingPayloadHash === payloadHash
+      input.existingPayloadHash.toLowerCase() === payloadHash.toLowerCase()
         ? "IDEMPOTENT_REPLAY"
         : "PAYLOAD_CONFLICT_409";
+    idempotencyReason =
+      idempotencyOutcome === "IDEMPOTENT_REPLAY"
+        ? "Matches recorded raw-body SHA-256 digest for this tenant and billing provider."
+        : "Conflict (409 semantics): raw payload SHA-256 differs from recorded event for this tenant and billing provider.";
   }
 
   const urlCheck = input.destinationUrl
@@ -186,14 +269,20 @@ export function verifyWebhookSignatureAndReplay(input: {
   // SECURITY: signingSecret is intentionally never returned or logged.
   return {
     readOnly: true,
+    simulationOnly: true,
+    domain,
+    provider,
     withinReplayWindow,
     replayToleranceSeconds: WEBHOOK_REPLAY_WINDOW_SECONDS,
     timestampAgeSeconds: ageSeconds,
     payloadHash,
-    signatureSupplied: Boolean(input.signatureHex),
+    signatureSupplied,
     signatureValid,
+    signatureStatus,
     idempotencyKey: input.idempotencyKey,
     idempotencyOutcome,
+    idempotencyVerified,
+    idempotencyReason,
     destinationCheck: urlCheck,
   };
 }

@@ -5,12 +5,36 @@ import { Download, RefreshCw, ShieldCheck } from "lucide-react";
 import { api, download } from "./api-client";
 import styles from "./webhooks-panel.module.css";
 import {
+  SUPPORTED_BILLING_WEBHOOK_PROVIDERS,
   WEBHOOK_DOMAINS,
+  WEBHOOK_VERIFY_DOMAINS,
   type WebhookDomainFilter,
+  type WebhookVerifyDomain,
   type WebhooksOverviewReport,
 } from "../../../packages/core/webhooks";
 
 const PAGE_TAKE = 10;
+
+interface VerifyUiResult {
+  domain: string;
+  provider: string | null;
+  withinReplayWindow: boolean;
+  timestampAgeSeconds: number;
+  payloadHash: string;
+  signatureSupplied: boolean;
+  signatureValid: boolean;
+  signatureStatus:
+    "MISSING_SIGNATURE" | "INVALID_SIGNATURE" | "EXPIRED_TIMESTAMP" | "VALID";
+  idempotencyOutcome:
+    "NEW_EVENT" | "IDEMPOTENT_REPLAY" | "PAYLOAD_CONFLICT_409" | "UNVERIFIED";
+  idempotencyReason: string;
+  destinationCheck: {
+    valid: boolean;
+    reason: string | null;
+    normalizedOrigin: string | null;
+  } | null;
+  clientGeneratedTimestamp: boolean;
+}
 
 export default function WebhooksPanel({
   base,
@@ -21,9 +45,14 @@ export default function WebhooksPanel({
 }) {
   const headingId = useId();
   const domainSelectId = useId();
+  const verifyDomainId = useId();
+  const verifyProviderId = useId();
+  const providerListId = useId();
   const urlInputId = useId();
   const keyInputId = useId();
   const secretInputId = useId();
+  const timestampInputId = useId();
+  const signatureInputId = useId();
   const payloadInputId = useId();
 
   const [domainFilter, setDomainFilter] = useState<WebhookDomainFilter>("ALL");
@@ -39,11 +68,16 @@ export default function WebhooksPanel({
   const [exportNotice, setExportNotice] = useState("");
   const [exporting, setExporting] = useState(false);
 
+  const [verifyDomain, setVerifyDomain] =
+    useState<WebhookVerifyDomain>("PAYMENT");
+  const [verifyProvider, setVerifyProvider] = useState("stripe");
   const [destUrl, setDestUrl] = useState("https://hooks.example.org/mos");
   const [idemKey, setIdemKey] = useState("evt_sample_idempotent_01");
   const [signingSecret, setSigningSecret] = useState("");
+  const [timestampInput, setTimestampInput] = useState("");
+  const [signatureHex, setSignatureHex] = useState("");
   const [rawPayload, setRawPayload] = useState('{"event":"render.succeeded"}');
-  const [verifyResult, setVerifyResult] = useState<any | null>(null);
+  const [verifyResult, setVerifyResult] = useState<VerifyUiResult | null>(null);
   const [verifying, setVerifying] = useState(false);
   const [verifyError, setVerifyError] = useState("");
 
@@ -283,6 +317,17 @@ export default function WebhooksPanel({
     [canExport, activeScopeKey, domainFilter, base, onDenied],
   );
 
+  const invalidateVerify = useCallback(() => {
+    verifySeqRef.current += 1;
+    verifyAbortRef.current?.abort();
+    verifyAbortRef.current = null;
+    if (mountedRef.current) {
+      setVerifying(false);
+      setVerifyResult(null);
+      setVerifyError("");
+    }
+  }, []);
+
   const runVerifyContract = useCallback(
     async (e: React.FormEvent) => {
       e.preventDefault();
@@ -292,21 +337,52 @@ export default function WebhooksPanel({
       verifyAbortRef.current = controller;
       const seq = ++verifySeqRef.current;
       const scopeSnapshot = activeScopeKey;
-      setVerifying(true);
+      setVerifyResult(null);
       setVerifyError("");
+
+      const trimmedTimestamp = timestampInput.trim();
+      const clientGeneratedTimestamp = trimmedTimestamp.length === 0;
+      let parsedTimestamp = Math.floor(Date.now() / 1000);
+      if (!clientGeneratedTimestamp) {
+        if (!/^\d+$/.test(trimmedTimestamp)) {
+          setVerifyError(
+            "Synthetic delivery timestamp must be a non-negative integer Unix timestamp in seconds.",
+          );
+          return;
+        }
+        parsedTimestamp = Number(trimmedTimestamp);
+      }
+
+      const trimmedProvider = verifyProvider.trim().toLowerCase();
+      if (verifyDomain === "PAYMENT" && !trimmedProvider) {
+        setVerifyError(
+          "Billing provider is required when verifying PAYMENT domain webhooks.",
+        );
+        return;
+      }
+
+      const trimmedSignatureHex = signatureHex.trim();
+      setVerifying(true);
       try {
-        const res = await api(
+        const res = (await api(
           `${base}/webhooks/verify`,
           "POST",
           {
+            domain: verifyDomain,
+            ...(verifyDomain === "PAYMENT"
+              ? { provider: trimmedProvider }
+              : {}),
             destinationUrl: destUrl.trim() || undefined,
             idempotencyKey: idemKey.trim(),
-            timestampUnix: Math.floor(Date.now() / 1000),
+            timestampUnix: parsedTimestamp,
             rawPayload,
             signingSecret,
+            ...(trimmedSignatureHex
+              ? { signatureHex: trimmedSignatureHex }
+              : {}),
           },
           controller.signal,
-        );
+        )) as Omit<VerifyUiResult, "clientGeneratedTimestamp">;
         if (
           !mountedRef.current ||
           deniedRef.current ||
@@ -315,27 +391,56 @@ export default function WebhooksPanel({
           scopeSnapshot !== latestScopeRef.current
         )
           return;
-        setVerifyResult(res);
+        setVerifyResult({
+          ...res,
+          clientGeneratedTimestamp,
+        });
       } catch (err: unknown) {
         if (
           !mountedRef.current ||
           controller.signal.aborted ||
-          seq !== verifySeqRef.current
+          seq !== verifySeqRef.current ||
+          scopeSnapshot !== latestScopeRef.current
         )
           return;
         if (err instanceof DOMException && err.name === "AbortError") return;
+        const status = (err as Error & { status?: number })?.status;
+        if (status === 403) {
+          setDenied(true);
+          setReport(null);
+          setReportScopeKey(null);
+          setVerifyResult(null);
+          onDenied?.();
+          return;
+        }
+        setVerifyResult(null);
         setVerifyError(
           err instanceof Error
             ? err.message
             : "Webhook verification request failed.",
         );
       } finally {
+        if (verifyAbortRef.current === controller) {
+          verifyAbortRef.current = null;
+        }
         if (mountedRef.current && seq === verifySeqRef.current) {
           setVerifying(false);
         }
       }
     },
-    [base, activeScopeKey, destUrl, idemKey, signingSecret, rawPayload],
+    [
+      base,
+      activeScopeKey,
+      verifyDomain,
+      verifyProvider,
+      destUrl,
+      idemKey,
+      signingSecret,
+      timestampInput,
+      signatureHex,
+      rawPayload,
+      onDenied,
+    ],
   );
 
   if (denied) return null;
@@ -529,7 +634,60 @@ export default function WebhooksPanel({
             className={styles.formGrid}
             onSubmit={(e) => void runVerifyContract(e)}
           >
-            <h3>Dry-run signature &amp; destination validator</h3>
+            <h3>Dry-run signature &amp; destination simulator</h3>
+            <p className="muted">
+              Simulation only: performs zero outbound network delivery, uses
+              synthetic inputs, leaves original external delivery age unchecked
+              unless you enter a signed Unix timestamp, and keeps missing
+              signatures unverified.
+            </p>
+            <div className={styles.fieldGroup}>
+              <label htmlFor={verifyDomainId}>Verification domain</label>
+              <select
+                id={verifyDomainId}
+                value={verifyDomain}
+                onChange={(e) => {
+                  setVerifyDomain(e.target.value as WebhookVerifyDomain);
+                  invalidateVerify();
+                }}
+              >
+                {WEBHOOK_VERIFY_DOMAINS.map((d) => (
+                  <option key={d} value={d}>
+                    {d}
+                  </option>
+                ))}
+              </select>
+            </div>
+            {verifyDomain === "PAYMENT" ? (
+              <div className={styles.fieldGroup}>
+                <label htmlFor={verifyProviderId}>
+                  Billing provider (stripe or test)
+                </label>
+                <input
+                  id={verifyProviderId}
+                  list={providerListId}
+                  type="text"
+                  required
+                  value={verifyProvider}
+                  onChange={(e) => {
+                    setVerifyProvider(e.target.value);
+                    invalidateVerify();
+                  }}
+                  maxLength={60}
+                />
+                <datalist id={providerListId}>
+                  {SUPPORTED_BILLING_WEBHOOK_PROVIDERS.map((p) => (
+                    <option key={p} value={p} />
+                  ))}
+                </datalist>
+              </div>
+            ) : (
+              <p className="muted">
+                Domain {verifyDomain} uses internal request/state keys rather
+                than raw-body webhook SHA-256 hashes; stored idempotency remains
+                unverified.
+              </p>
+            )}
             <div className={styles.fieldGroup}>
               <label htmlFor={urlInputId}>
                 HTTPS destination URL (SSRF check)
@@ -538,7 +696,10 @@ export default function WebhooksPanel({
                 id={urlInputId}
                 type="text"
                 value={destUrl}
-                onChange={(e) => setDestUrl(e.target.value)}
+                onChange={(e) => {
+                  setDestUrl(e.target.value);
+                  invalidateVerify();
+                }}
                 maxLength={500}
               />
             </div>
@@ -551,7 +712,10 @@ export default function WebhooksPanel({
                 type="text"
                 required
                 value={idemKey}
-                onChange={(e) => setIdemKey(e.target.value)}
+                onChange={(e) => {
+                  setIdemKey(e.target.value);
+                  invalidateVerify();
+                }}
                 maxLength={200}
               />
             </div>
@@ -565,8 +729,46 @@ export default function WebhooksPanel({
                 required
                 minLength={16}
                 value={signingSecret}
-                onChange={(e) => setSigningSecret(e.target.value)}
+                onChange={(e) => {
+                  setSigningSecret(e.target.value);
+                  invalidateVerify();
+                }}
                 maxLength={256}
+              />
+            </div>
+            <div className={styles.fieldGroup}>
+              <label htmlFor={timestampInputId}>
+                Synthetic delivery timestamp (Unix sec, optional — blank uses
+                simulated current time; original age unchecked)
+              </label>
+              <input
+                id={timestampInputId}
+                type="text"
+                inputMode="numeric"
+                placeholder="Blank = browser simulated current Unix time"
+                value={timestampInput}
+                onChange={(e) => {
+                  setTimestampInput(e.target.value);
+                  invalidateVerify();
+                }}
+                maxLength={16}
+              />
+            </div>
+            <div className={styles.fieldGroup}>
+              <label htmlFor={signatureInputId}>
+                Synthetic signature hex (64 hex chars, optional — leave blank to
+                test missing-signature guard)
+              </label>
+              <input
+                id={signatureInputId}
+                type="text"
+                placeholder="Optional 64-char HMAC-SHA256 hex digest"
+                value={signatureHex}
+                onChange={(e) => {
+                  setSignatureHex(e.target.value);
+                  invalidateVerify();
+                }}
+                maxLength={128}
               />
             </div>
             <div className={styles.fieldGroup}>
@@ -576,7 +778,10 @@ export default function WebhooksPanel({
                 rows={2}
                 required
                 value={rawPayload}
-                onChange={(e) => setRawPayload(e.target.value)}
+                onChange={(e) => {
+                  setRawPayload(e.target.value);
+                  invalidateVerify();
+                }}
                 maxLength={32000}
               />
             </div>
@@ -597,11 +802,29 @@ export default function WebhooksPanel({
             )}
             {verifyResult && (
               <div className={styles.disclosureNote} role="status">
-                <strong>Validator output:</strong> Payload SHA-256{" "}
-                <code>{verifyResult.payloadHash.slice(0, 16)}…</code> · Replay
-                window:{" "}
-                {verifyResult.withinReplayWindow ? "Within 300s" : "Expired"} ·
-                Idempotency: {verifyResult.idempotencyOutcome}
+                <strong>
+                  Validator output: (dry-run simulation — no network delivery)
+                </strong>{" "}
+                Signature:{" "}
+                {verifyResult.signatureStatus === "MISSING_SIGNATURE"
+                  ? "Not supplied (missing-signature guard active — unverified)"
+                  : verifyResult.signatureStatus === "INVALID_SIGNATURE"
+                    ? "INVALID HMAC-SHA256 (rejected)"
+                    : verifyResult.signatureStatus === "EXPIRED_TIMESTAMP"
+                      ? "VALID HMAC-SHA256 (expired delivery timestamp)"
+                      : "VALID HMAC-SHA256"}{" "}
+                · Timestamp check:{" "}
+                {verifyResult.clientGeneratedTimestamp
+                  ? `Simulated browser current time (${verifyResult.timestampAgeSeconds}s age; original delivery age unchecked)`
+                  : verifyResult.withinReplayWindow
+                    ? `Within 300s replay window (${verifyResult.timestampAgeSeconds}s age; synthetic delivery timestamp)`
+                    : `Expired (>300s replay window; ${verifyResult.timestampAgeSeconds}s age)`}{" "}
+                · Payload SHA-256{" "}
+                <code>{verifyResult.payloadHash.slice(0, 16)}…</code> · Domain{" "}
+                {verifyResult.domain}
+                {verifyResult.provider ? ` (${verifyResult.provider})` : ""} ·
+                Idempotency: {verifyResult.idempotencyOutcome} (
+                {verifyResult.idempotencyReason})
                 {verifyResult.destinationCheck
                   ? ` · Destination SSRF check: ${verifyResult.destinationCheck.valid ? `ALLOWED (${verifyResult.destinationCheck.normalizedOrigin})` : `BLOCKED (${verifyResult.destinationCheck.reason})`}`
                   : ""}

@@ -314,8 +314,10 @@ describe("WEBHOOKS-01A-C: Unit Contracts & PGlite Isolation", () => {
       assert.equal(serialized.includes("beta-secret-payload"), false);
       assert.equal(serialized.includes("evt_beta_paid_1"), false);
 
-      // Idempotency match vs conflict via verifyContract
+      // Idempotency match vs conflict via verifyContract (explicit PAYMENT domain & provider required)
       const replay = await service.verifyContract(orgAlpha.id, {
+        domain: "PAYMENT",
+        provider: "stripe",
         idempotencyKey: "evt_alpha_paid_1",
         timestampUnix: Math.floor(Date.now() / 1000),
         rawPayload,
@@ -325,6 +327,8 @@ describe("WEBHOOKS-01A-C: Unit Contracts & PGlite Isolation", () => {
       assert.equal(replay.idempotencyOutcome, "IDEMPOTENT_REPLAY");
 
       const conflict = await service.verifyContract(orgAlpha.id, {
+        domain: "PAYMENT",
+        provider: "stripe",
         idempotencyKey: "evt_alpha_paid_1",
         timestampUnix: Math.floor(Date.now() / 1000),
         rawPayload: '{"tampered":true}',
@@ -393,6 +397,240 @@ describe("WEBHOOKS-01A-C: Unit Contracts & PGlite Isolation", () => {
         { eventLimit: 1, socialLimit: 1 },
       );
       assert.ok(cappedCsv.body.includes("coverage_complete=false"));
+    });
+
+    test("isolates idempotency verification across billing providers, render fallback removal, incompatible hashes, and foreign workspaces", async () => {
+      const user = await prisma.user.create({
+        data: {
+          name: "Webhook Collision Tester",
+          email: `wh-col-${randomUUID()}@example.test`,
+          passwordHash: "scrypt:col",
+          verifiedAt: new Date(),
+        },
+      });
+      const orgAlpha = await prisma.organization.create({
+        data: { name: "WH Collision Alpha" },
+      });
+      const orgBeta = await prisma.organization.create({
+        data: { name: "WH Collision Beta" },
+      });
+      const content = await prisma.contentItem.create({
+        data: {
+          organizationId: orgAlpha.id,
+          title: "WH Collision Content",
+          platform: "YouTube",
+          format: "Video",
+          status: "APPROVED",
+          revision: 1,
+          scenes: [],
+          createdBy: user.id,
+        },
+      });
+
+      const sharedKey = "evt_shared_collision_01";
+      const payloadStripeShared = '{"provider":"stripe","shared":1}';
+      const payloadTestShared = '{"provider":"test","shared":2}';
+      const payloadForeignShared = '{"provider":"foreign","shared":3}';
+      const hashStripeShared = createHash("sha256")
+        .update(payloadStripeShared)
+        .digest("hex");
+      const hashTestShared = createHash("sha256")
+        .update(payloadTestShared)
+        .digest("hex");
+      const hashForeignShared = createHash("sha256")
+        .update(payloadForeignShared)
+        .digest("hex");
+
+      await prisma.billingEvent.createMany({
+        data: [
+          {
+            provider: "stripe",
+            externalId: sharedKey,
+            type: "invoice.paid",
+            organizationId: orgAlpha.id,
+            providerCreatedAt: new Date("2026-12-18T01:00:00.000Z"),
+            payload: {},
+            payloadHash: hashStripeShared,
+            status: "PROCESSED",
+            applied: true,
+          },
+          {
+            provider: "test",
+            externalId: sharedKey,
+            type: "invoice.paid",
+            organizationId: orgAlpha.id,
+            providerCreatedAt: new Date("2026-12-18T01:01:00.000Z"),
+            payload: {},
+            payloadHash: hashTestShared,
+            status: "PROCESSED",
+            applied: true,
+          },
+          {
+            provider: "custom",
+            externalId: sharedKey,
+            type: "invoice.paid",
+            organizationId: orgBeta.id,
+            providerCreatedAt: new Date("2026-12-18T01:02:00.000Z"),
+            payload: {},
+            payloadHash: hashForeignShared,
+            status: "PROCESSED",
+            applied: true,
+          },
+          {
+            provider: "stripe",
+            externalId: "evt_foreign_only_beta",
+            type: "invoice.paid",
+            organizationId: orgBeta.id,
+            providerCreatedAt: new Date("2026-12-18T01:03:00.000Z"),
+            payload: {},
+            payloadHash: hashForeignShared,
+            status: "PROCESSED",
+            applied: true,
+          },
+          {
+            provider: "stripe",
+            externalId: "evt_legacy_non_sha256",
+            type: "invoice.paid",
+            organizationId: orgAlpha.id,
+            providerCreatedAt: new Date("2026-12-18T01:04:00.000Z"),
+            payload: {},
+            payloadHash: "md5:not-a-sha256-digest",
+            status: "PROCESSED",
+            applied: true,
+          },
+        ],
+      });
+      await prisma.renderJob.create({
+        data: {
+          organizationId: orgAlpha.id,
+          contentId: content.id,
+          contentRevision: 1,
+          actorId: user.id,
+          requestKey: sharedKey,
+          requestHash: hashForeignShared,
+          snapshot: {},
+          options: {},
+          status: "SUCCEEDED",
+          totalScenes: 1,
+        },
+      });
+      await prisma.renderJob.create({
+        data: {
+          organizationId: orgAlpha.id,
+          contentId: content.id,
+          contentRevision: 1,
+          actorId: user.id,
+          requestKey: "rk-render-only-no-billing",
+          requestHash: hashStripeShared,
+          snapshot: {},
+          options: {},
+          status: "SUCCEEDED",
+          totalScenes: 1,
+        },
+      });
+
+      const stripeHit = await service.verifyContract(orgAlpha.id, {
+        domain: "PAYMENT",
+        provider: "stripe",
+        idempotencyKey: sharedKey,
+        timestampUnix: Math.floor(Date.now() / 1000),
+        rawPayload: payloadStripeShared,
+        signingSecret: "signing-secret-long-enough",
+      });
+      assert.equal(stripeHit.idempotencyOutcome, "IDEMPOTENT_REPLAY");
+      assert.equal(stripeHit.signatureStatus, "MISSING_SIGNATURE");
+      assert.equal(stripeHit.signatureSupplied, false);
+      assert.equal(stripeHit.signatureValid, false);
+
+      const testHit = await service.verifyContract(orgAlpha.id, {
+        domain: "PAYMENT",
+        provider: "test",
+        idempotencyKey: sharedKey,
+        timestampUnix: Math.floor(Date.now() / 1000),
+        rawPayload: payloadTestShared,
+        signingSecret: "signing-secret-long-enough",
+      });
+      assert.equal(testHit.idempotencyOutcome, "IDEMPOTENT_REPLAY");
+
+      const wrongProvider = await service.verifyContract(orgAlpha.id, {
+        domain: "PAYMENT",
+        provider: "stripe",
+        idempotencyKey: sharedKey,
+        timestampUnix: Math.floor(Date.now() / 1000),
+        rawPayload: payloadTestShared,
+        signingSecret: "signing-secret-long-enough",
+      });
+      assert.equal(wrongProvider.idempotencyOutcome, "PAYLOAD_CONFLICT_409");
+
+      const noRenderFallback = await service.verifyContract(orgAlpha.id, {
+        domain: "PAYMENT",
+        provider: "stripe",
+        idempotencyKey: "rk-render-only-no-billing",
+        timestampUnix: Math.floor(Date.now() / 1000),
+        rawPayload: payloadStripeShared,
+        signingSecret: "signing-secret-long-enough",
+      });
+      assert.equal(noRenderFallback.idempotencyOutcome, "NEW_EVENT");
+
+      const renderingDomain = await service.verifyContract(orgAlpha.id, {
+        domain: "RENDERING",
+        idempotencyKey: sharedKey,
+        timestampUnix: Math.floor(Date.now() / 1000),
+        rawPayload: payloadForeignShared,
+        signingSecret: "signing-secret-long-enough",
+      });
+      assert.equal(renderingDomain.idempotencyOutcome, "UNVERIFIED");
+      assert.equal(renderingDomain.idempotencyVerified, false);
+
+      const foreignStripe = await service.verifyContract(orgAlpha.id, {
+        domain: "PAYMENT",
+        provider: "stripe",
+        idempotencyKey: "evt_foreign_only_beta",
+        timestampUnix: Math.floor(Date.now() / 1000),
+        rawPayload: payloadForeignShared,
+        signingSecret: "signing-secret-long-enough",
+      });
+      assert.equal(foreignStripe.idempotencyOutcome, "NEW_EVENT");
+
+      const unsupportedProvider = await service.verifyContract(orgAlpha.id, {
+        domain: "PAYMENT",
+        provider: "custom",
+        idempotencyKey: sharedKey,
+        timestampUnix: Math.floor(Date.now() / 1000),
+        rawPayload: payloadForeignShared,
+        signingSecret: "signing-secret-long-enough",
+      });
+      assert.equal(unsupportedProvider.idempotencyOutcome, "UNVERIFIED");
+      assert.equal(unsupportedProvider.idempotencyVerified, false);
+
+      const incompatibleHash = await service.verifyContract(orgAlpha.id, {
+        domain: "PAYMENT",
+        provider: "stripe",
+        idempotencyKey: "evt_legacy_non_sha256",
+        timestampUnix: Math.floor(Date.now() / 1000),
+        rawPayload: payloadForeignShared,
+        signingSecret: "signing-secret-long-enough",
+      });
+      assert.equal(incompatibleHash.idempotencyOutcome, "UNVERIFIED");
+      assert.equal(incompatibleHash.idempotencyVerified, false);
+
+      await assert.rejects(() =>
+        service.verifyContract(orgAlpha.id, {
+          idempotencyKey: sharedKey,
+          timestampUnix: Math.floor(Date.now() / 1000),
+          rawPayload: payloadStripeShared,
+          signingSecret: "signing-secret-long-enough",
+        }),
+      );
+      await assert.rejects(() =>
+        service.verifyContract(orgAlpha.id, {
+          domain: "PAYMENT",
+          idempotencyKey: sharedKey,
+          timestampUnix: Math.floor(Date.now() / 1000),
+          rawPayload: payloadStripeShared,
+          signingSecret: "signing-secret-long-enough",
+        }),
+      );
     });
   });
 });

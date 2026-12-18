@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { createHash, randomUUID } from "node:crypto";
+import { createHash, createHmac, randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { actor, db } from "../support/http";
 import { resetFixtureRateBudget } from "../support/fixture-rate-budget";
@@ -338,4 +338,152 @@ test("WEBHOOKS-01 regression: aborts delayed exports cleanly on domain filter sw
     .click();
   await page.waitForTimeout(1100);
   expect(downloads).toEqual([]);
+});
+
+test("WEBHOOKS-01 validator simulator: missing, invalid, expired, and valid synthetic signatures, edit/error invalidation, and late response suppression", async ({
+  page,
+}) => {
+  test.setTimeout(90000);
+  const { org } = await seedWebhookSession(
+    page,
+    "Webhook Simulator Guard Studio",
+  );
+  const payload = '{"event":"invoice.paid","amount":4200}';
+  const key = `evt_sim_${randomUUID()}`;
+  const secret = "synth-sim-webhook-secret-1234";
+
+  await db.billingEvent.create({
+    data: {
+      provider: "stripe",
+      externalId: key,
+      type: "invoice.paid",
+      organizationId: org.id,
+      providerCreatedAt: new Date("2026-12-18T00:00:00.000Z"),
+      payload: {},
+      payloadHash: createHash("sha256").update(payload).digest("hex"),
+      status: "PROCESSED",
+      applied: true,
+    },
+  });
+
+  await page.goto("/");
+  await page
+    .getByRole("navigation")
+    .getByRole("button", { name: "Workspace health", exact: true })
+    .click();
+
+  const panel = page.locator("section", {
+    has: page.getByRole("heading", {
+      name: "Webhook architecture & signed event inbox",
+      exact: true,
+    }),
+  });
+  await expect(panel).toBeVisible();
+  await expect(
+    panel.getByText(/Simulation only: performs zero outbound network delivery/),
+  ).toBeVisible();
+
+  await panel.getByLabel("Idempotency key / external event ID").fill(key);
+  await panel
+    .getByLabel("Signing secret (min 16 chars, never stored or echoed)")
+    .fill(secret);
+  await panel.getByLabel("Raw JSON payload").fill(payload);
+
+  // 1. Missing signature & blank timestamp -> missing-signature guard + unchecked original delivery age
+  await panel
+    .getByRole("button", { name: "Verify signature & destination" })
+    .click();
+  await expect(
+    panel.getByText(
+      /Not supplied \(missing-signature guard active — unverified\)/,
+    ),
+  ).toBeVisible();
+  await expect(
+    panel.getByText(/original delivery age unchecked/i),
+  ).toBeVisible();
+  await expect(panel.getByText(/IDEMPOTENT_REPLAY/)).toBeVisible();
+
+  // 2. Editing a field immediately invalidates/clears the stale result
+  await panel.getByLabel("Verification domain").selectOption("RENDERING");
+  await expect(panel.getByText(/Validator output:/)).toHaveCount(0);
+  await expect(
+    panel.getByText(/uses internal request\/state keys rather than raw-body/),
+  ).toBeVisible();
+
+  // Switch back to PAYMENT + test error clears stale result
+  await panel.getByLabel("Verification domain").selectOption("PAYMENT");
+  await panel.getByLabel("Billing provider (stripe or test)").fill("stripe");
+  await panel
+    .getByRole("button", { name: "Verify signature & destination" })
+    .click();
+  await expect(panel.getByText(/IDEMPOTENT_REPLAY/)).toBeVisible();
+
+  await panel.getByLabel(/Synthetic delivery timestamp/).fill("not-an-integer");
+  await expect(panel.getByText(/Validator output:/)).toHaveCount(0);
+  await panel
+    .getByRole("button", { name: "Verify signature & destination" })
+    .click();
+  await expect(panel.locator(".alert.error")).toBeVisible();
+  await expect(panel.getByText(/Validator output:/)).toHaveCount(0);
+
+  // 3. Invalid synthetic signature (valid synthetic timestamp + wrong 64-hex signature)
+  const freshTs = Math.floor(Date.now() / 1000);
+  await panel.getByLabel(/Synthetic delivery timestamp/).fill(String(freshTs));
+  await panel.getByLabel(/Synthetic signature hex/).fill("0".repeat(64));
+  await panel
+    .getByRole("button", { name: "Verify signature & destination" })
+    .click();
+  await expect(
+    panel.getByText(/INVALID HMAC-SHA256 \(rejected\)/),
+  ).toBeVisible();
+
+  // 4. Expired synthetic signature (valid HMAC for old timestamp)
+  const expiredTs = freshTs - 900;
+  const expiredSig = createHmac("sha256", secret)
+    .update(`${expiredTs}.${payload}`)
+    .digest("hex");
+  await panel
+    .getByLabel(/Synthetic delivery timestamp/)
+    .fill(String(expiredTs));
+  await panel.getByLabel(/Synthetic signature hex/).fill(expiredSig);
+  await panel
+    .getByRole("button", { name: "Verify signature & destination" })
+    .click();
+  await expect(
+    panel.getByText(/VALID HMAC-SHA256 \(expired delivery timestamp\)/),
+  ).toBeVisible();
+  await expect(panel.getByText(/Expired \(>300s replay window/)).toBeVisible();
+
+  // 5. Valid synthetic signature (within 300s window)
+  const validSig = createHmac("sha256", secret)
+    .update(`${freshTs}.${payload}`)
+    .digest("hex");
+  await panel.getByLabel(/Synthetic delivery timestamp/).fill(String(freshTs));
+  await panel.getByLabel(/Synthetic signature hex/).fill(validSig);
+  await panel
+    .getByRole("button", { name: "Verify signature & destination" })
+    .click();
+  await expect(panel.getByText(/Signature: VALID HMAC-SHA256 ·/)).toBeVisible();
+  await expect(panel.getByText(/Within 300s replay window/)).toBeVisible();
+  await expect(panel.getByText(/IDEMPOTENT_REPLAY/)).toBeVisible();
+
+  // 6. Delayed response suppressed when edited mid-flight
+  let sawDelayed = false;
+  await page.route("**/webhooks/verify", async (route) => {
+    if (!sawDelayed) {
+      sawDelayed = true;
+      await new Promise((r) => setTimeout(r, 700));
+    }
+    await route.continue().catch(() => {});
+  });
+  await panel
+    .getByRole("button", { name: "Verify signature & destination" })
+    .click();
+  await expect.poll(() => sawDelayed).toBe(true);
+  await panel
+    .getByLabel("HTTPS destination URL (SSRF check)")
+    .fill("https://hooks.example.org/edited-midflight");
+  await page.waitForTimeout(850);
+  await expect(panel.getByText(/Validator output:/)).toHaveCount(0);
+  await page.unroute("**/webhooks/verify");
 });

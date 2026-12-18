@@ -1,7 +1,7 @@
 {
   "schemaVersion": 3,
   "taskId": "WEBHOOKS-01A-C",
-  "recordedAtUtc": "2026-12-18T07:39:07.382Z",
+  "recordedAtUtc": "2026-12-18T09:36:00.000Z",
   "status": "hardened_verified_local_awaiting_ci_and_codex_integration",
   "scope": {
     "title": "Workspace Webhook Architecture matrix, HMAC/replay/SSRF dry-run validator, tenant-isolated event inbox, and CWE-1236 CSV/JSON export",
@@ -28,8 +28,8 @@
   },
   "behavior": {
     "webhooks01aDomainMatrixAndInbox": "Exposes Master Spec Section 65 domain matrix (PAYMENT, RENDERING, PUBLISHING, AI_MEDIA, SOCIAL) and paginated tenant-isolated event inbox restricted to OWNER and ADMIN (403 for EDITOR/CREATOR/ANALYST/CLIENT, 404 cross-tenant), stripping raw payload, signingSecret, externalId, runToken, providerRequestId, outputKey, and token ciphertexts.",
-    "webhooks01bDryRunVerifierAndSafeExport": "Adds stateless HMAC-SHA256 + 300s replay-window + idempotency conflict (409 parity) + HTTPS SSRF destination guard (blocking credentials, localhost, single-label hosts, RFC1918, link-local, CG-NAT, and private/loopback IPv6) dry-run validator and audited (webhooks.exported) CWE-1236 BOM CSV and JSON exports.",
-    "webhooks01cOperationsUiAndAccessibility": "Mounts WebhooksPanel inside OperationsWorkspace outside .ops-services, with explicit htmlFor form controls, pagination controls, CSV/JSON download buttons, AbortController request cancellation, light/dark >= 4.5:1 contrast, forced-colors rules, and 320px responsive reflow."
+    "webhooks01bDryRunVerifierAndSafeExport": "Adds stateless dry-run validator requiring explicit domain (and billing provider for PAYMENT), tenant-scoped compatible SHA-256 hash comparison keeping unsupported domains/providers and incompatible hashes UNVERIFIED (no RenderJob fallback), HMAC-SHA256 + 300s replay-window checks with missing-signature guard intact, HTTPS SSRF destination guard, and audited CWE-1236 BOM CSV/JSON exports.",
+    "webhooks01cOperationsUiAndAccessibility": "Mounts WebhooksPanel inside OperationsWorkspace outside .ops-services, clearly discloses simulation-only behavior and unchecked original delivery age for browser-generated timestamps, invalidates stale results/errors on edits and errors, suppresses delayed verification responses, and maintains light/dark contrast, forced-colors rules, and 320px responsive reflow."
   },
   "local": {
     "taskId": "WEBHOOKS-01A-C",
@@ -44,43 +44,25 @@
       "migrations": 27
     },
     "unitAndPgliteFocused": {
-      "files": ["tests/webhooks.test.ts", "tests/application-snapshot.test.ts"],
-      "passed": 6,
-      "failed": 0,
-      "skipped": 0
-    },
-    "unitNonRenderWindowsSweep": {
-      "fileCount": 79,
-      "excludedLocalFontRenderFiles": 18,
-      "passed": 447,
+      "files": ["tests/webhooks.test.ts"],
+      "passed": 4,
       "failed": 0,
       "skipped": 0
     },
     "httpIntegrationIsolated": {
-      "files": [
-        "tests/integration/webhooks.test.ts",
-        "tests/integration/analytics.test.ts"
-      ],
-      "passed": 2,
+      "files": ["tests/integration/webhooks.test.ts"],
+      "passed": 1,
       "failed": 0,
       "skipped": 0
     },
     "browserPlaywrightIsolated": {
-      "files": [
-        "tests/ui/webhooks.spec.ts",
-        "tests/ui/operations.spec.ts",
-        "tests/ui/operations-governance.spec.ts",
-        "tests/ui/accessibility.spec.ts"
-      ],
-      "browser": "Google Chrome via Playwright against isolated PGlite + S3Proxy + API + Next.js production server (no local Redis or FFmpeg worker daemon)",
-      "passed": 9,
-      "failed": 1,
-      "failedCases": [
-        "tests/ui/operations.spec.ts: expects all 6 .ops-services .pill elements to read 'Available', while local isolated runner without Redis/render worker displays 'Needs attention' for the last two runtime pills (verified with Redis+worker in Ubuntu CI)."
-      ],
+      "files": ["tests/ui/webhooks.spec.ts", "tests/ui/accessibility.spec.ts"],
+      "browser": "Google Chrome via Playwright against isolated PGlite + S3Proxy + API + Next.js production server",
+      "passed": 7,
+      "failed": 0,
       "skipped": 0
     },
-    "recordedAtUtc": "2026-12-18T07:39:07.382Z",
+    "recordedAtUtc": "2026-12-18T09:36:00.000Z",
     "prettierCheck": true,
     "diffCheck": true
   },

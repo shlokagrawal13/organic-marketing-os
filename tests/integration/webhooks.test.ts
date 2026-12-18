@@ -92,6 +92,8 @@ test("WEBHOOKS-01A-C: HTTP API enforces OWNER/ADMIN & tenant boundaries, SSRF/HM
       path: `/workspaces/${orgAlpha.id}/webhooks/verify`,
       method: "POST" as const,
       body: {
+        domain: "PAYMENT",
+        provider: "stripe",
         idempotencyKey: "k1",
         timestampUnix: Math.floor(Date.now() / 1000),
         rawPayload: '{"ok":true}',
@@ -170,6 +172,8 @@ test("WEBHOOKS-01A-C: HTTP API enforces OWNER/ADMIN & tenant boundaries, SSRF/HM
     `/workspaces/${orgAlpha.id}/webhooks/verify`,
     "POST",
     {
+      domain: "PAYMENT",
+      provider: "stripe",
       destinationUrl: "http://169.254.169.254/latest/meta-data",
       idempotencyKey: "k-verify",
       timestampUnix: ts,
@@ -182,6 +186,175 @@ test("WEBHOOKS-01A-C: HTTP API enforces OWNER/ADMIN & tenant boundaries, SSRF/HM
   assert.equal(verifyRes.body.signatureValid, true);
   assert.equal(verifyRes.body.destinationCheck.valid, false);
   assert.equal(JSON.stringify(verifyRes.body).includes(secret), false);
+
+  // Explicit domain + provider required (400 when omitted or ALL)
+  for (const invalidVerify of [
+    {
+      idempotencyKey: "k-verify",
+      timestampUnix: ts,
+      rawPayload,
+      signingSecret: secret,
+    },
+    {
+      domain: "ALL",
+      idempotencyKey: "k-verify",
+      timestampUnix: ts,
+      rawPayload,
+      signingSecret: secret,
+    },
+    {
+      domain: "PAYMENT",
+      idempotencyKey: "k-verify",
+      timestampUnix: ts,
+      rawPayload,
+      signingSecret: secret,
+    },
+  ]) {
+    assert.equal(
+      (
+        await owner.call(
+          `/workspaces/${orgAlpha.id}/webhooks/verify`,
+          "POST",
+          invalidVerify,
+        )
+      ).status,
+      400,
+    );
+  }
+
+  // Same key seeded in stripe, test, RenderJob, and foreign orgBeta
+  const collisionKey = `evt_http_shared_${randomUUID()}`;
+  const stripePayload = '{"provider":"stripe","n":1}';
+  const testPayload = '{"provider":"test","n":2}';
+  const betaPayload = '{"provider":"beta","n":3}';
+  const stripeHash = createHash("sha256").update(stripePayload).digest("hex");
+  const testHash = createHash("sha256").update(testPayload).digest("hex");
+  const betaHash = createHash("sha256").update(betaPayload).digest("hex");
+
+  await db.billingEvent.createMany({
+    data: [
+      {
+        provider: "stripe",
+        externalId: collisionKey,
+        type: "invoice.paid",
+        organizationId: orgAlpha.id,
+        providerCreatedAt: new Date("2026-12-18T02:00:00.000Z"),
+        payload: {},
+        payloadHash: stripeHash,
+        status: "PROCESSED",
+        applied: true,
+      },
+      {
+        provider: "test",
+        externalId: collisionKey,
+        type: "invoice.paid",
+        organizationId: orgAlpha.id,
+        providerCreatedAt: new Date("2026-12-18T02:01:00.000Z"),
+        payload: {},
+        payloadHash: testHash,
+        status: "PROCESSED",
+        applied: true,
+      },
+      {
+        provider: "stripe",
+        externalId: "evt_http_beta_only",
+        type: "invoice.paid",
+        organizationId: orgBeta.id,
+        providerCreatedAt: new Date("2026-12-18T02:02:00.000Z"),
+        payload: {},
+        payloadHash: betaHash,
+        status: "PROCESSED",
+        applied: true,
+      },
+    ],
+  });
+  const contentAlpha = await db.contentItem.create({
+    data: {
+      organizationId: orgAlpha.id,
+      title: "HTTP Collision Render Content",
+      platform: "YouTube",
+      format: "Video",
+      status: "APPROVED",
+      revision: 1,
+      scenes: [],
+      createdBy: owner.id,
+    },
+  });
+  await db.renderJob.create({
+    data: {
+      organizationId: orgAlpha.id,
+      contentId: contentAlpha.id,
+      contentRevision: 1,
+      actorId: owner.id,
+      requestKey: collisionKey,
+      requestHash: betaHash,
+      snapshot: {},
+      options: {},
+      status: "SUCCEEDED",
+      totalScenes: 1,
+    },
+  });
+
+  const httpStripeReplay = await owner.call(
+    `/workspaces/${orgAlpha.id}/webhooks/verify`,
+    "POST",
+    {
+      domain: "PAYMENT",
+      provider: "stripe",
+      idempotencyKey: collisionKey,
+      timestampUnix: ts,
+      rawPayload: stripePayload,
+      signingSecret: secret,
+    },
+  );
+  assert.equal(httpStripeReplay.status, 200);
+  assert.equal(httpStripeReplay.body.idempotencyOutcome, "IDEMPOTENT_REPLAY");
+  assert.equal(httpStripeReplay.body.signatureSupplied, false);
+  assert.equal(httpStripeReplay.body.signatureValid, false);
+
+  const httpTestReplay = await owner.call(
+    `/workspaces/${orgAlpha.id}/webhooks/verify`,
+    "POST",
+    {
+      domain: "PAYMENT",
+      provider: "test",
+      idempotencyKey: collisionKey,
+      timestampUnix: ts,
+      rawPayload: testPayload,
+      signingSecret: secret,
+    },
+  );
+  assert.equal(httpTestReplay.status, 200);
+  assert.equal(httpTestReplay.body.idempotencyOutcome, "IDEMPOTENT_REPLAY");
+
+  const httpRenderUnverified = await owner.call(
+    `/workspaces/${orgAlpha.id}/webhooks/verify`,
+    "POST",
+    {
+      domain: "RENDERING",
+      idempotencyKey: collisionKey,
+      timestampUnix: ts,
+      rawPayload: betaPayload,
+      signingSecret: secret,
+    },
+  );
+  assert.equal(httpRenderUnverified.status, 200);
+  assert.equal(httpRenderUnverified.body.idempotencyOutcome, "UNVERIFIED");
+
+  const httpBetaIsolated = await owner.call(
+    `/workspaces/${orgAlpha.id}/webhooks/verify`,
+    "POST",
+    {
+      domain: "PAYMENT",
+      provider: "stripe",
+      idempotencyKey: "evt_http_beta_only",
+      timestampUnix: ts,
+      rawPayload: betaPayload,
+      signingSecret: secret,
+    },
+  );
+  assert.equal(httpBetaIsolated.status, 200);
+  assert.equal(httpBetaIsolated.body.idempotencyOutcome, "NEW_EVENT");
 
   // 3. CWE-1236 BOM CSV export + security headers + AuditLog
   const csvRes = await fetch(
