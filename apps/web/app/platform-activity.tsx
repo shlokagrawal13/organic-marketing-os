@@ -10,6 +10,7 @@ import {
   parseFailureActivity,
   parseUserActivity,
   activityRange,
+  adjacentActivityRange,
   parseCancellationActivity,
   parsePaymentActivity,
   parseActivity,
@@ -282,6 +283,9 @@ export function PlatformActivity({
     metric +
     "?" +
     new URLSearchParams(payments ? { ...range, currency } : range);
+  const dirtyDates = draft.start !== range.start || draft.end !== range.end;
+  const previous = adjacentActivityRange(range, -1);
+  const nextPeriod = adjacentActivityRange(range, 1);
   function submit(next: typeof range) {
     if (!activityRange.safeParse(next).success) {
       setError("Select 1 to 90 UTC days in order, ending no later than today.");
@@ -458,6 +462,40 @@ export function PlatformActivity({
           </button>
         ))}
       </form>
+      <div
+        role="group"
+        aria-label="Navigate applied dates"
+        className={styles.filters}
+      >
+        <button
+          className={styles.link}
+          type="button"
+          disabled={dirtyDates || !previous}
+          onClick={() => previous && submit(previous)}
+        >
+          Previous period
+        </button>
+        <span role="status">
+          Applied {range.start} to {range.end} (UTC)
+        </span>
+        <button
+          className={styles.link}
+          type="button"
+          disabled={dirtyDates || !nextPeriod}
+          onClick={() => nextPeriod && submit(nextPeriod)}
+        >
+          Next period
+        </button>
+        {dirtyDates && (
+          <button
+            type="button"
+            className={styles.link}
+            onClick={() => submit(range)}
+          >
+            Discard date edits
+          </button>
+        )}
+      </div>
       {error && <p role="alert">{error}</p>}
       <PlatformRead
         key={version}

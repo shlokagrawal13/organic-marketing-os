@@ -271,3 +271,7 @@ Payment rows use UTC recording dates, paid invoice counts and minor units for on
 Use Export CSV after applying a date range. The additional reports cover new records, audited users, credits, failed jobs, render outcomes, cancellations, publishing attempts and published content. Each file includes one day row per UTC date followed by a range row. Use the range row directly. Adding it to the daily counts would double count activity. The server supplies distinct counts of users, items and revisions for the full range.
 
 Publishing outcomes and unresolved attempts use separate files matching the selected view. Switching views cancels the previous export. Cancellation reports include the starting cohort, cancellations at the end and unclassified changes only on the range row. Undated render completions are marked separately as all-time exclusions. Payment and provider files keep their earlier formats. All downloads require a matching fresh authorized read.
+
+## ADMIN-01AE activity period navigation
+
+Use Previous period or Next period to load the adjacent UTC dates for the same metric and applied currency. A seven-day report moves by seven days. A month boundary does not change the width. The next full period must end by today. Today may be incomplete. Apply dates or choose Discard date edits to unlock navigation after editing. Changing periods replaces the report and cancels any pending export.

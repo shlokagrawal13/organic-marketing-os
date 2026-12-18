@@ -7,6 +7,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   activityRange,
+  adjacentActivityRange,
   parseCreditActivity,
   parseFailureActivity,
   parseUserActivity,
@@ -19,6 +20,29 @@ import {
   recentDays,
 } from "../packages/core/platform-activity";
 const range = { start: "2024-02-28", end: "2024-02-29" };
+test("adjacent periods preserve inclusive UTC widths without overlaps or future days", () => {
+  const next = { start: "2024-03-01", end: "2024-03-02" };
+  assert.deepEqual(adjacentActivityRange(range, 1), next);
+  assert.deepEqual(adjacentActivityRange(next, -1), range);
+  assert.deepEqual(
+    adjacentActivityRange({ start: "2024-01-01", end: "2024-01-01" }, -1),
+    { start: "2023-12-31", end: "2023-12-31" },
+  );
+  assert.equal(
+    adjacentActivityRange({ start: "0001-01-01", end: "0001-01-02" }, -1),
+    null,
+  );
+  assert.equal(
+    adjacentActivityRange({ start: "2024-01-01", end: "2024-04-01" }, -1),
+    null,
+  );
+  const current = recentDays(90);
+  assert.equal(adjacentActivityRange(current, 1), null);
+  assert.deepEqual(
+    adjacentActivityRange(adjacentActivityRange(current, -1)!, 1),
+    current,
+  );
+});
 const row = { day: range.start, users: 0, organizations: 2, content: 3 };
 const last = { ...row, day: range.end };
 test("inclusive UTC ranges handle leap years and cap at 90 days", () => {

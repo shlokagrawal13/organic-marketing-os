@@ -1,3 +1,15 @@
+## ADMIN-01AE - 2026-12-18
+
+Admin activity now moves backward and forward by the applied number of UTC days. The controls show the applied dates, protect pending date edits and prevent navigation beyond today.
+
+Prisma generation, production API and web builds, 17 activity and provider tests, one HTTP scenario, 34 browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/PLATFORM_ADMIN.md and docs/qa/admin01ae-evidence.json.
+
+Pair admin01ae-final-ci-receipt.json with the published commit and ZIP. Check updated Antigravity PRs. PR #37 at a213080 needs evidence and inference corrections before integration. PR #38 at 0fec886 needs tenant checks, correct savings and accurate counts. Leave Growth, Value and asset intelligence worktrees separate.
+
+Preserve Antigravity worktrees, applied migrations, private media, real services and credentials. CI uses disposable fixtures only. Live providers, device review, deployment and full acceptance remain open.
+
+ADMIN-01AD closed at [b74ed7b, run #480](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50186799138). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
+
 ## ADMIN-01AD - 2026-12-18
 
 Admin CSV exports now cover all daily activity views with explicit day and range rows. Published items, revisions and audited users use distinct range counts. Publishing outcomes and unresolved attempts export separately.

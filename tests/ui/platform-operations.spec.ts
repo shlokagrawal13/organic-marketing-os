@@ -441,15 +441,24 @@ suite(
     await button(page, "Activity").click();
     const table = page.getByRole("table", { name: /Bars share/ });
     await expect(table.getByRole("row")).toHaveCount(8);
+    await expect(button(page, "Next period")).toBeDisabled();
     await button(page, "Last 90 days").click();
     await expect(table.getByRole("row")).toHaveCount(91);
     await page.getByLabel("From (UTC)").fill("2019-04-02");
     await page.getByLabel("Through (UTC)").fill("2019-04-01");
     await button(page, "Apply dates").click();
     await expect(page.getByText(/Select 1 to 90 UTC/)).toBeVisible();
+    await expect(button(page, "Previous period")).toBeDisabled();
+    await button(page, "Discard date edits").click();
+    await expect(page.getByText(/Select 1 to 90 UTC/)).toHaveCount(0);
+    await page.getByLabel("From (UTC)").fill("2019-04-02");
     await page.getByLabel("Through (UTC)").fill("2019-04-03");
     await button(page, "Apply dates").press("Enter");
     await expect(table.getByRole("row")).toHaveCount(3);
+    await button(page, "Previous period").press("Enter");
+    await expect(table.getByRole("row", { name: /2019-03-31/ })).toBeVisible();
+    await expect(page.getByLabel("Through (UTC)")).toHaveValue("2019-04-01");
+    await button(page, "Next period").click();
     await expect(
       table.getByRole("row", { name: /2019-04-02/ }).getByRole("cell"),
     ).toHaveText(["0", "1", "0"]);

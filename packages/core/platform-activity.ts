@@ -18,6 +18,21 @@ export function recentDays(count: 7 | 30 | 90): ActivityRange {
   const now = Date.now();
   return { start: utcDay(now - (count - 1) * ms), end: utcDay(now) };
 }
+export function adjacentActivityRange(
+  range: ActivityRange,
+  direction: -1 | 1,
+): ActivityRange | null {
+  if (!activityRange.safeParse(range).success) return null;
+  const start = Date.parse(range.start);
+  const end = Date.parse(range.end);
+  const shift = direction * (end - start + ms);
+  if (
+    start + shift < Date.parse("0001-01-01") ||
+    end + shift > Date.parse(utcDay())
+  )
+    return null;
+  return { start: utcDay(start + shift), end: utcDay(end + shift) };
+}
 const count = z.int().nonnegative();
 const response = z.strictObject({
   readOnly: z.literal(true),
