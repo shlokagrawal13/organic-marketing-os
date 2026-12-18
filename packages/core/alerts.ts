@@ -90,88 +90,259 @@ export function canViewFinancialAlerts(role: string): boolean {
   return (ANALYTICS_USAGE_ROLES as readonly string[]).includes(role);
 }
 
+export type SpendCoverageStatus =
+  "KNOWN_ZERO" | "COMPLETE" | "PARTIAL" | "UNAVAILABLE";
+
+export const SPEND_SPIKE_MIN_RATIO = 2;
+export const SPEND_SPIKE_MIN_DELTA_USD = 0.25;
+
+export function classifyCostWindowCoverage(
+  events: number,
+  pricedEvents: number,
+  totalUsd: number | null,
+): SpendCoverageStatus {
+  if (events <= 0) return "KNOWN_ZERO";
+  if (pricedEvents <= 0 || totalUsd === null || !Number.isFinite(totalUsd)) {
+    return "UNAVAILABLE";
+  }
+  if (pricedEvents < events) return "PARTIAL";
+  return totalUsd === 0 ? "KNOWN_ZERO" : "COMPLETE";
+}
+
+function isPricingComplete(status: SpendCoverageStatus): boolean {
+  return status === "KNOWN_ZERO" || status === "COMPLETE";
+}
+
+function evaluateSingleSpendSource(input: {
+  label: string;
+  recentUsd: number | null;
+  recentEvents: number;
+  recentPricedEvents: number;
+  baselineUsd: number | null;
+  baselineEvents: number;
+  baselinePricedEvents: number;
+}): {
+  recentCoverage: SpendCoverageStatus;
+  baselineCoverage: SpendCoverageStatus;
+  pricingComplete: boolean;
+  comparableWithPositiveBaseline: boolean;
+  zeroBaselineWithSpend: boolean;
+  knownZeroBothWindows: boolean;
+  spike: boolean;
+  ratio: number | null;
+} {
+  const recentCoverage = classifyCostWindowCoverage(
+    input.recentEvents,
+    input.recentPricedEvents,
+    input.recentUsd,
+  );
+  const baselineCoverage = classifyCostWindowCoverage(
+    input.baselineEvents,
+    input.baselinePricedEvents,
+    input.baselineUsd,
+  );
+  const pricingComplete =
+    isPricingComplete(recentCoverage) && isPricingComplete(baselineCoverage);
+
+  const effectiveRecent = recentCoverage === "KNOWN_ZERO" ? 0 : input.recentUsd;
+  const effectiveBaseline =
+    baselineCoverage === "KNOWN_ZERO" ? 0 : input.baselineUsd;
+
+  const zeroBaselineWithSpend =
+    pricingComplete &&
+    effectiveBaseline === 0 &&
+    effectiveRecent !== null &&
+    effectiveRecent > 0;
+
+  const knownZeroBothWindows =
+    pricingComplete && effectiveBaseline === 0 && effectiveRecent === 0;
+
+  let ratio: number | null = null;
+  let spike = false;
+  let comparableWithPositiveBaseline = false;
+
+  if (
+    pricingComplete &&
+    effectiveRecent !== null &&
+    effectiveBaseline !== null &&
+    effectiveBaseline > 0
+  ) {
+    const dailyBaseline = effectiveBaseline / 7;
+    if (dailyBaseline > 0) {
+      comparableWithPositiveBaseline = true;
+      const unroundedRatio = effectiveRecent / dailyBaseline;
+      const unroundedDelta = effectiveRecent - dailyBaseline;
+      ratio = Math.round(unroundedRatio * 100) / 100;
+      if (
+        unroundedRatio >= SPEND_SPIKE_MIN_RATIO &&
+        unroundedDelta >= SPEND_SPIKE_MIN_DELTA_USD
+      ) {
+        spike = true;
+      }
+    }
+  }
+
+  return {
+    recentCoverage,
+    baselineCoverage,
+    pricingComplete,
+    comparableWithPositiveBaseline,
+    zeroBaselineWithSpend,
+    knownZeroBothWindows,
+    spike,
+    ratio,
+  };
+}
+
 /**
  * Evaluates recent 24h AI estimated spend and MediaGeneration actual settlement
- * spend separately against 7-day prior daily averages without mixing currency semantics
- * or masking unknown costs as $0.00.
+ * spend separately against 7-day prior daily averages without mixing currency semantics,
+ * pre-rounding comparison thresholds, or masking unknown/partial/zero-baseline gaps as CLEAR.
  */
 export function evaluateSpendSpikeSignal(input: {
   recentAiUsd: number | null;
   recentAiEvents: number;
   recentAiPricedEvents: number;
   baseline7dAiUsd: number | null;
+  baseline7dAiEvents?: number;
+  baseline7dAiPricedEvents?: number;
   baseline7dAiDaysWithData: number;
   recentMediaActualUsd: number | null;
   recentMediaEvents: number;
+  recentMediaPricedEvents?: number;
   baseline7dMediaActualUsd: number | null;
+  baseline7dMediaEvents?: number;
+  baseline7dMediaPricedEvents?: number;
 }): {
   unusual: boolean;
+  state: "ACTIVE" | "CLEAR" | "UNAVAILABLE";
   hasUnknownCost: boolean;
+  recentAiCoverage: SpendCoverageStatus;
+  baselineAiCoverage: SpendCoverageStatus;
+  recentMediaCoverage: SpendCoverageStatus;
+  baselineMediaCoverage: SpendCoverageStatus;
   aiRatio: number | null;
   mediaRatio: number | null;
   reason: string;
 } {
-  const hasUnknownCost =
-    input.recentAiEvents > input.recentAiPricedEvents ||
-    (input.recentAiEvents > 0 && input.recentAiUsd === null);
+  const baselineAiEvents =
+    input.baseline7dAiEvents ?? (input.baseline7dAiUsd !== null ? 1 : 0);
+  const baselineAiPricedEvents =
+    input.baseline7dAiPricedEvents ??
+    (input.baseline7dAiUsd !== null ? baselineAiEvents : 0);
 
-  let aiRatio: number | null = null;
-  let aiSpike = false;
-  if (
-    input.recentAiUsd !== null &&
-    input.baseline7dAiUsd !== null &&
-    input.baseline7dAiUsd > 0
-  ) {
-    const dailyBaseline = input.baseline7dAiUsd / 7;
-    if (dailyBaseline > 0) {
-      aiRatio = Math.round((input.recentAiUsd / dailyBaseline) * 100) / 100;
-      if (aiRatio >= 2 && roundUsd(input.recentAiUsd - dailyBaseline) >= 0.25) {
-        aiSpike = true;
-      }
+  const recentMediaPricedEvents =
+    input.recentMediaPricedEvents ??
+    (input.recentMediaActualUsd !== null ? input.recentMediaEvents : 0);
+  const baselineMediaEvents =
+    input.baseline7dMediaEvents ??
+    (input.baseline7dMediaActualUsd !== null ? 1 : 0);
+  const baselineMediaPricedEvents =
+    input.baseline7dMediaPricedEvents ??
+    (input.baseline7dMediaActualUsd !== null ? baselineMediaEvents : 0);
+
+  const ai = evaluateSingleSpendSource({
+    label: "AI estimates",
+    recentUsd: input.recentAiUsd,
+    recentEvents: input.recentAiEvents,
+    recentPricedEvents: input.recentAiPricedEvents,
+    baselineUsd: input.baseline7dAiUsd,
+    baselineEvents: baselineAiEvents,
+    baselinePricedEvents: baselineAiPricedEvents,
+  });
+
+  const media = evaluateSingleSpendSource({
+    label: "Media actuals",
+    recentUsd: input.recentMediaActualUsd,
+    recentEvents: input.recentMediaEvents,
+    recentPricedEvents: recentMediaPricedEvents,
+    baselineUsd: input.baseline7dMediaActualUsd,
+    baselineEvents: baselineMediaEvents,
+    baselinePricedEvents: baselineMediaPricedEvents,
+  });
+
+  const hasUnknownCost = !ai.pricingComplete || !media.pricingComplete;
+  const unusual = ai.spike || media.spike;
+  const zeroBaselineGap =
+    ai.zeroBaselineWithSpend || media.zeroBaselineWithSpend;
+
+  const state: "ACTIVE" | "CLEAR" | "UNAVAILABLE" = unusual
+    ? "ACTIVE"
+    : hasUnknownCost || zeroBaselineGap
+      ? "UNAVAILABLE"
+      : "CLEAR";
+
+  const describeGap = (
+    name: string,
+    recentCov: SpendCoverageStatus,
+    baseCov: SpendCoverageStatus,
+    zeroBaseSpend: boolean,
+  ): string | null => {
+    const parts: string[] = [];
+    if (recentCov === "PARTIAL" || recentCov === "UNAVAILABLE") {
+      parts.push(`recent 24h=${recentCov.toLowerCase()}`);
     }
-  }
-
-  let mediaRatio: number | null = null;
-  let mediaSpike = false;
-  if (
-    input.recentMediaActualUsd !== null &&
-    input.baseline7dMediaActualUsd !== null &&
-    input.baseline7dMediaActualUsd > 0
-  ) {
-    const mediaDailyBaseline = input.baseline7dMediaActualUsd / 7;
-    if (mediaDailyBaseline > 0) {
-      mediaRatio =
-        Math.round((input.recentMediaActualUsd / mediaDailyBaseline) * 100) /
-        100;
-      if (
-        mediaRatio >= 2 &&
-        roundUsd(input.recentMediaActualUsd - mediaDailyBaseline) >= 0.25
-      ) {
-        mediaSpike = true;
-      }
+    if (baseCov === "PARTIAL" || baseCov === "UNAVAILABLE") {
+      parts.push(`baseline 7d=${baseCov.toLowerCase()}`);
     }
-  }
+    if (zeroBaseSpend) {
+      parts.push("baseline 7d=known $0.00 (no positive baseline for 2x check)");
+    }
+    return parts.length > 0 ? `${name} (${parts.join(", ")})` : null;
+  };
 
-  const unusual = aiSpike || mediaSpike;
-  let reason =
-    "No unusual spend spike detected against the prior 7-day daily baseline.";
+  const gapNotes = [
+    describeGap(
+      "AI estimated cost",
+      ai.recentCoverage,
+      ai.baselineCoverage,
+      ai.zeroBaselineWithSpend,
+    ),
+    describeGap(
+      "Media actual cost",
+      media.recentCoverage,
+      media.baselineCoverage,
+      media.zeroBaselineWithSpend,
+    ),
+  ].filter((v): v is string => Boolean(v));
+
+  let reason: string;
   if (unusual) {
+    const spikeParts: string[] = [];
+    if (ai.spike) {
+      spikeParts.push(
+        `Estimated AI spend reached ${ai.ratio}x the prior 7-day daily average (estimates only)`,
+      );
+    }
+    if (media.spike) {
+      spikeParts.push(
+        `Billed media settlement spend reached ${media.ratio}x the prior 7-day daily average`,
+      );
+    }
     reason =
-      aiSpike && mediaSpike
-        ? `Both estimated AI spend (${aiRatio}x) and actual media charges (${mediaRatio}x) exceeded 2x their prior 7-day daily averages.`
-        : aiSpike
-          ? `Estimated AI spend reached ${aiRatio}x the prior 7-day daily average (estimates only).`
-          : `Billed media settlement spend reached ${mediaRatio}x the prior 7-day daily average.`;
-  } else if (hasUnknownCost) {
+      gapNotes.length > 0
+        ? `${spikeParts.join("; ")}. Incomplete/zero-baseline disclosure on other stream: ${gapNotes.join("; ")}.`
+        : `${spikeParts.join("; ")}.`;
+  } else if (state === "UNAVAILABLE") {
+    reason = `Spend comparison unavailable (cannot assert clear or spike without complete baseline/recent pricing): ${gapNotes.join("; ")} (unknown/partial costs kept distinct from $0.00).`;
+  } else if (ai.knownZeroBothWindows && media.knownZeroBothWindows) {
     reason =
-      "Some recent AI attempts lack estimated cost telemetry (unknown cost kept distinct from $0.00).";
+      "Known $0.00 spend in both recent 24h and prior 7d windows across AI estimates and media actuals; no spend anomaly.";
+  } else {
+    reason =
+      "No unusual spend spike detected against complete prior 7-day daily baselines.";
   }
 
   return {
     unusual,
+    state,
     hasUnknownCost,
-    aiRatio,
-    mediaRatio,
+    recentAiCoverage: ai.recentCoverage,
+    baselineAiCoverage: ai.baselineCoverage,
+    recentMediaCoverage: media.recentCoverage,
+    baselineMediaCoverage: media.baselineCoverage,
+    aiRatio: ai.ratio,
+    mediaRatio: media.ratio,
     reason,
   };
 }

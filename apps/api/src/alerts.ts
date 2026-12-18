@@ -42,7 +42,9 @@ export class AlertsService {
       now.getTime() - query.lookbackHours * 60 * 60 * 1000,
     );
     const recent24hSince = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+    const recent24hSinceIso = recent24hSince.toISOString();
     const baseline7dStart = new Date(now.getTime() - 8 * 24 * 60 * 60 * 1000);
+    const baseline7dStartIso = baseline7dStart.toISOString();
     const staleRunningBefore = new Date(now.getTime() - STALE_JOB_HEARTBEAT_MS);
     const staleQueuedBefore = new Date(
       now.getTime() - 5 * STALE_JOB_HEARTBEAT_MS,
@@ -81,7 +83,7 @@ export class AlertsService {
         where: {
           organizationId,
           status: { in: ["REJECTED", "BLOCKED", "UNKNOWN"] },
-          createdAt: { gte: lookbackSince },
+          createdAt: { gte: lookbackSince, lt: now },
         },
       }),
       this.db.publicationAttempt.count({
@@ -127,7 +129,7 @@ export class AlertsService {
         where: {
           organizationId,
           status: "FAILED",
-          completedAt: { gte: lookbackSince },
+          completedAt: { gte: lookbackSince, lt: now },
         },
       }),
       Promise.all([
@@ -166,7 +168,7 @@ export class AlertsService {
             where: {
               organizationId,
               status: "FAILED",
-              receivedAt: { gte: lookbackSince },
+              receivedAt: { gte: lookbackSince, lt: now },
             },
           })
         : Promise.resolve(0),
@@ -205,7 +207,8 @@ export class AlertsService {
               SUM("estimatedCostUsd")::float8 AS "estimatedCostUsd"
             FROM "AIUsage"
             WHERE "organizationId" = ${organizationId}
-              AND "createdAt" >= ${recent24hSince}
+              AND "createdAt" >= (${recent24hSinceIso}::timestamptz AT TIME ZONE 'UTC')
+              AND "createdAt" < (${nowIso}::timestamptz AT TIME ZONE 'UTC')
           `)
         : Promise.resolve([]),
       includeFinancial
@@ -221,36 +224,47 @@ export class AlertsService {
               COUNT(*)::int AS events,
               COUNT("estimatedCostUsd")::int AS "pricedEvents",
               SUM("estimatedCostUsd")::float8 AS "estimatedCostUsd",
-              COUNT(DISTINCT TO_CHAR("createdAt" AT TIME ZONE 'UTC', 'YYYY-MM-DD'))::int AS "daysWithData"
+              COUNT(DISTINCT TO_CHAR("createdAt", 'YYYY-MM-DD'))::int AS "daysWithData"
             FROM "AIUsage"
             WHERE "organizationId" = ${organizationId}
-              AND "createdAt" >= ${baseline7dStart}
-              AND "createdAt" < ${recent24hSince}
+              AND "createdAt" >= (${baseline7dStartIso}::timestamptz AT TIME ZONE 'UTC')
+              AND "createdAt" < (${recent24hSinceIso}::timestamptz AT TIME ZONE 'UTC')
           `)
         : Promise.resolve([]),
       includeFinancial
         ? this.db.$queryRaw<
-            Array<{ events: number; actualCostUsd: number | null }>
+            Array<{
+              events: number;
+              pricedEvents: number;
+              actualCostUsd: number | null;
+            }>
           >(Prisma.sql`
             SELECT
               COUNT(*)::int AS events,
+              COUNT("actualCostUsd")::int AS "pricedEvents",
               SUM("actualCostUsd")::float8 AS "actualCostUsd"
             FROM "MediaGeneration"
             WHERE "organizationId" = ${organizationId}
-              AND "createdAt" >= ${recent24hSince}
+              AND "createdAt" >= (${recent24hSinceIso}::timestamptz AT TIME ZONE 'UTC')
+              AND "createdAt" < (${nowIso}::timestamptz AT TIME ZONE 'UTC')
           `)
         : Promise.resolve([]),
       includeFinancial
         ? this.db.$queryRaw<
-            Array<{ events: number; actualCostUsd: number | null }>
+            Array<{
+              events: number;
+              pricedEvents: number;
+              actualCostUsd: number | null;
+            }>
           >(Prisma.sql`
             SELECT
               COUNT(*)::int AS events,
+              COUNT("actualCostUsd")::int AS "pricedEvents",
               SUM("actualCostUsd")::float8 AS "actualCostUsd"
             FROM "MediaGeneration"
             WHERE "organizationId" = ${organizationId}
-              AND "createdAt" >= ${baseline7dStart}
-              AND "createdAt" < ${recent24hSince}
+              AND "createdAt" >= (${baseline7dStartIso}::timestamptz AT TIME ZONE 'UTC')
+              AND "createdAt" < (${recent24hSinceIso}::timestamptz AT TIME ZONE 'UTC')
           `)
         : Promise.resolve([]),
     ]);
@@ -562,55 +576,84 @@ export class AlertsService {
         estimatedCostUsd: null,
         daysWithData: 0,
       };
-      const rMedia = recentMediaRows[0] ?? { events: 0, actualCostUsd: null };
-      const bMedia = baselineMediaRows[0] ?? { events: 0, actualCostUsd: null };
+      const rMedia = recentMediaRows[0] ?? {
+        events: 0,
+        pricedEvents: 0,
+        actualCostUsd: null,
+      };
+      const bMedia = baselineMediaRows[0] ?? {
+        events: 0,
+        pricedEvents: 0,
+        actualCostUsd: null,
+      };
 
+      // Pass raw unrounded totals into evaluateSpendSpikeSignal so threshold comparisons
+      // happen before display rounding, and track priced counts for both windows/sources.
       const spike = evaluateSpendSpikeSignal({
-        recentAiUsd:
-          rAi.estimatedCostUsd !== null ? roundUsd(rAi.estimatedCostUsd) : null,
+        recentAiUsd: rAi.estimatedCostUsd,
         recentAiEvents: rAi.events,
         recentAiPricedEvents: rAi.pricedEvents,
-        baseline7dAiUsd:
-          bAi.estimatedCostUsd !== null ? roundUsd(bAi.estimatedCostUsd) : null,
+        baseline7dAiUsd: bAi.estimatedCostUsd,
+        baseline7dAiEvents: bAi.events,
+        baseline7dAiPricedEvents: bAi.pricedEvents,
         baseline7dAiDaysWithData: bAi.daysWithData,
-        recentMediaActualUsd:
-          rMedia.actualCostUsd !== null ? roundUsd(rMedia.actualCostUsd) : null,
+        recentMediaActualUsd: rMedia.actualCostUsd,
         recentMediaEvents: rMedia.events,
-        baseline7dMediaActualUsd:
-          bMedia.actualCostUsd !== null ? roundUsd(bMedia.actualCostUsd) : null,
+        recentMediaPricedEvents: rMedia.pricedEvents,
+        baseline7dMediaActualUsd: bMedia.actualCostUsd,
+        baseline7dMediaEvents: bMedia.events,
+        baseline7dMediaPricedEvents: bMedia.pricedEvents,
       });
 
       alerts.push({
         id: "UNUSUAL_API_SPEND",
         title: "Unusual API spend",
-        severity: spike.unusual
-          ? "WARNING"
-          : spike.hasUnknownCost
-            ? "INFO"
-            : "INFO",
-        state: spike.unusual ? "ACTIVE" : "CLEAR",
+        severity: spike.unusual ? "WARNING" : "INFO",
+        state: spike.state,
         financialRestricted: true,
         count: rAi.events + rMedia.events,
         summary: spike.reason,
         remediation: spike.unusual
           ? "Review recent AI jobs, retries, and media generations in Performance & usage and Credits & usage."
-          : "Estimates and billed media charges remain tracked separately without anomalies.",
+          : spike.state === "UNAVAILABLE"
+            ? "Inspect unpriced or baseline-free usage in Performance & usage before relying on clear status."
+            : "Estimates and billed media charges remain tracked separately without anomalies.",
         source: "AIUsage (estimates) & MediaGeneration (actuals)",
         checkedAt: nowIso,
         details: {
           recentAiEvents24h: rAi.events,
+          recentAiPricedEvents24h: rAi.pricedEvents,
           recentAiEstimatedUsd24h:
             rAi.estimatedCostUsd !== null
               ? roundUsd(rAi.estimatedCostUsd)
               : null,
+          recentAiCoverage: spike.recentAiCoverage,
+          baseline7dAiEvents: bAi.events,
+          baseline7dAiPricedEvents: bAi.pricedEvents,
+          baseline7dAiEstimatedUsd:
+            bAi.estimatedCostUsd !== null
+              ? roundUsd(bAi.estimatedCostUsd)
+              : null,
+          baseline7dAiCoverage: spike.baselineAiCoverage,
           aiBaselineRatio: spike.aiRatio,
+          recentMediaEvents24h: rMedia.events,
+          recentMediaPricedEvents24h: rMedia.pricedEvents,
           recentMediaActualUsd24h:
             rMedia.actualCostUsd !== null
               ? roundUsd(rMedia.actualCostUsd)
               : null,
+          recentMediaCoverage: spike.recentMediaCoverage,
+          baseline7dMediaEvents: bMedia.events,
+          baseline7dMediaPricedEvents: bMedia.pricedEvents,
+          baseline7dMediaActualUsd:
+            bMedia.actualCostUsd !== null
+              ? roundUsd(bMedia.actualCostUsd)
+              : null,
+          baseline7dMediaCoverage: spike.baselineMediaCoverage,
           mediaBaselineRatio: spike.mediaRatio,
           hasUnknownCost: spike.hasUnknownCost,
           estimatesAndActualsCombined: false,
+          windowEndUtc: nowIso,
         },
       });
     }

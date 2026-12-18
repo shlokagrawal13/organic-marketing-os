@@ -42,9 +42,153 @@ describe("ALERTS-01A/B Core & PostgreSQL Workspace Alerts", () => {
       baseline7dMediaActualUsd: null,
     });
     assert.equal(zeroBaselineUnknown.unusual, false);
+    assert.equal(zeroBaselineUnknown.state, "UNAVAILABLE");
     assert.equal(zeroBaselineUnknown.hasUnknownCost, true);
+    assert.equal(zeroBaselineUnknown.recentAiCoverage, "UNAVAILABLE");
+    assert.equal(zeroBaselineUnknown.baselineAiCoverage, "KNOWN_ZERO");
     assert.equal(zeroBaselineUnknown.aiRatio, null);
-    assert.ok(zeroBaselineUnknown.reason.includes("unknown"));
+    assert.ok(zeroBaselineUnknown.reason.includes("unavailable"));
+
+    // Known $0.00 across all windows -> CLEAR
+    const knownZeroAll = evaluateSpendSpikeSignal({
+      recentAiUsd: 0,
+      recentAiEvents: 0,
+      recentAiPricedEvents: 0,
+      baseline7dAiUsd: 0,
+      baseline7dAiEvents: 0,
+      baseline7dAiPricedEvents: 0,
+      baseline7dAiDaysWithData: 0,
+      recentMediaActualUsd: 0,
+      recentMediaEvents: 0,
+      recentMediaPricedEvents: 0,
+      baseline7dMediaActualUsd: 0,
+      baseline7dMediaEvents: 0,
+      baseline7dMediaPricedEvents: 0,
+    });
+    assert.equal(knownZeroAll.state, "CLEAR");
+    assert.equal(knownZeroAll.hasUnknownCost, false);
+    assert.equal(knownZeroAll.recentAiCoverage, "KNOWN_ZERO");
+
+    // Partial/null baseline AI or nullable Media actualCostUsd must stay UNAVAILABLE (never CLEAR or bogus ACTIVE spike)
+    const partialBaselineAi = evaluateSpendSpikeSignal({
+      recentAiUsd: 1.0,
+      recentAiEvents: 2,
+      recentAiPricedEvents: 2,
+      baseline7dAiUsd: 0.7,
+      baseline7dAiEvents: 5,
+      baseline7dAiPricedEvents: 2,
+      baseline7dAiDaysWithData: 1,
+      recentMediaActualUsd: null,
+      recentMediaEvents: 0,
+      recentMediaPricedEvents: 0,
+      baseline7dMediaActualUsd: null,
+      baseline7dMediaEvents: 0,
+      baseline7dMediaPricedEvents: 0,
+    });
+    assert.equal(partialBaselineAi.unusual, false);
+    assert.equal(partialBaselineAi.state, "UNAVAILABLE");
+    assert.equal(partialBaselineAi.hasUnknownCost, true);
+    assert.equal(partialBaselineAi.baselineAiCoverage, "PARTIAL");
+
+    const partialRecentMedia = evaluateSpendSpikeSignal({
+      recentAiUsd: null,
+      recentAiEvents: 0,
+      recentAiPricedEvents: 0,
+      baseline7dAiUsd: null,
+      baseline7dAiEvents: 0,
+      baseline7dAiPricedEvents: 0,
+      baseline7dAiDaysWithData: 0,
+      recentMediaActualUsd: 4.0,
+      recentMediaEvents: 3,
+      recentMediaPricedEvents: 1,
+      baseline7dMediaActualUsd: 3.5,
+      baseline7dMediaEvents: 4,
+      baseline7dMediaPricedEvents: 4,
+    });
+    assert.equal(partialRecentMedia.unusual, false);
+    assert.equal(partialRecentMedia.state, "UNAVAILABLE");
+    assert.equal(partialRecentMedia.hasUnknownCost, true);
+    assert.equal(partialRecentMedia.recentMediaCoverage, "PARTIAL");
+
+    // Preserve valid spike in an independently complete source while the other stream is partial/null
+    const independentCompleteMediaSpike = evaluateSpendSpikeSignal({
+      recentAiUsd: 0.2,
+      recentAiEvents: 3,
+      recentAiPricedEvents: 1,
+      baseline7dAiUsd: 0.5,
+      baseline7dAiEvents: 2,
+      baseline7dAiPricedEvents: 2,
+      baseline7dAiDaysWithData: 1,
+      recentMediaActualUsd: 4.0,
+      recentMediaEvents: 2,
+      recentMediaPricedEvents: 2,
+      baseline7dMediaActualUsd: 7.0, // $1.00/day -> 4x complete spike
+      baseline7dMediaEvents: 7,
+      baseline7dMediaPricedEvents: 7,
+    });
+    assert.equal(independentCompleteMediaSpike.unusual, true);
+    assert.equal(independentCompleteMediaSpike.state, "ACTIVE");
+    assert.equal(independentCompleteMediaSpike.hasUnknownCost, true);
+    assert.equal(independentCompleteMediaSpike.mediaRatio, 4);
+
+    // Zero baseline with positive recent complete spend stays UNAVAILABLE (no invented ratio / no unsupported CLEAR)
+    const zeroBasePositiveRecent = evaluateSpendSpikeSignal({
+      recentAiUsd: 2.5,
+      recentAiEvents: 4,
+      recentAiPricedEvents: 4,
+      baseline7dAiUsd: 0,
+      baseline7dAiEvents: 0,
+      baseline7dAiPricedEvents: 0,
+      baseline7dAiDaysWithData: 0,
+      recentMediaActualUsd: 0,
+      recentMediaEvents: 0,
+      recentMediaPricedEvents: 0,
+      baseline7dMediaActualUsd: 0,
+      baseline7dMediaEvents: 0,
+      baseline7dMediaPricedEvents: 0,
+    });
+    assert.equal(zeroBasePositiveRecent.unusual, false);
+    assert.equal(zeroBasePositiveRecent.state, "UNAVAILABLE");
+    assert.equal(zeroBasePositiveRecent.aiRatio, null);
+
+    // Unrounded threshold comparison BEFORE display rounding:
+    // dailyBaseline = 0.25005, recent = 0.499 -> ratio = 1.9956 (<2), delta = 0.24895 (<0.25) -> CLEAR
+    const justBelowThreshold = evaluateSpendSpikeSignal({
+      recentAiUsd: 0.499,
+      recentAiEvents: 1,
+      recentAiPricedEvents: 1,
+      baseline7dAiUsd: 1.75035,
+      baseline7dAiEvents: 7,
+      baseline7dAiPricedEvents: 7,
+      baseline7dAiDaysWithData: 7,
+      recentMediaActualUsd: 0,
+      recentMediaEvents: 0,
+      recentMediaPricedEvents: 0,
+      baseline7dMediaActualUsd: 0,
+      baseline7dMediaEvents: 0,
+      baseline7dMediaPricedEvents: 0,
+    });
+    assert.equal(justBelowThreshold.unusual, false);
+    assert.equal(justBelowThreshold.state, "CLEAR");
+    assert.equal(justBelowThreshold.aiRatio, 2); // Rounded display shows 2, yet unrounded guard stayed CLEAR!
+
+    const justAboveThreshold = evaluateSpendSpikeSignal({
+      recentAiUsd: 0.5002,
+      recentAiEvents: 1,
+      recentAiPricedEvents: 1,
+      baseline7dAiUsd: 1.75,
+      baseline7dAiEvents: 7,
+      baseline7dAiPricedEvents: 7,
+      baseline7dAiDaysWithData: 7,
+      recentMediaActualUsd: 0,
+      recentMediaEvents: 0,
+      recentMediaPricedEvents: 0,
+      baseline7dMediaActualUsd: 0,
+      baseline7dMediaEvents: 0,
+      baseline7dMediaPricedEvents: 0,
+    });
+    assert.equal(justAboveThreshold.unusual, true);
+    assert.equal(justAboveThreshold.state, "ACTIVE");
 
     assert.equal(canViewFinancialAlerts("OWNER"), true);
     assert.equal(canViewFinancialAlerts("ADMIN"), true);
@@ -343,6 +487,303 @@ describe("ALERTS-01A/B Core & PostgreSQL Workspace Alerts", () => {
       // Clean Beta workspace sees zero Alpha alerts
       const betaAlerts = await service.getAlerts(orgBeta.id, "OWNER", {});
       assert.equal(betaAlerts.summary.activeCount, 0);
+    });
+
+    test("pins nonoverlapping upper bounds (excluding future rows), tracks baseline/media nullable costs, and preserves independent complete spikes", async () => {
+      const cacheState = new Map<string, string>();
+      const fakeCache = {
+        client: {
+          ping: async () => "PONG",
+          get: async (key: string) => cacheState.get(key) ?? null,
+        },
+      };
+      const service = new AlertsService(prisma as any, fakeCache as any);
+
+      const user = await prisma.user.create({
+        data: {
+          name: "Boundary Alerts User",
+          email: `alerts-bnd-${randomUUID()}@example.test`,
+          passwordHash: "scrypt:unit:bnd",
+          verifiedAt: new Date(),
+        },
+      });
+      const orgMixed = await prisma.organization.create({
+        data: { name: "Alerts Mixed Cost Org" },
+      });
+      const orgIndependent = await prisma.organization.create({
+        data: { name: "Alerts Independent Spike Org" },
+      });
+      const orgNear = await prisma.organization.create({
+        data: { name: "Alerts Near Threshold Org" },
+      });
+
+      const baseNow = Date.now();
+      // Future AI & Media rows (+2h) must be excluded by createdAt < now; old rows (-9d) excluded by baseline >= now-8d
+      const aiFutureJob = randomUUID();
+      const aiOldJob = randomUUID();
+      const aiBaseNullJob = randomUUID();
+      await prisma.aIJob.createMany({
+        data: [
+          {
+            id: aiFutureJob,
+            organizationId: orgMixed.id,
+            actorId: user.id,
+            task: "SCRIPT",
+            input: {},
+            requestKey: `fut-${randomUUID()}`,
+            status: "SUCCEEDED",
+            createdAt: new Date(baseNow + 2 * 60 * 60 * 1000),
+          },
+          {
+            id: aiOldJob,
+            organizationId: orgMixed.id,
+            actorId: user.id,
+            task: "SCRIPT",
+            input: {},
+            requestKey: `old-${randomUUID()}`,
+            status: "SUCCEEDED",
+            createdAt: new Date(baseNow - 9 * 24 * 60 * 60 * 1000),
+          },
+          {
+            id: aiBaseNullJob,
+            organizationId: orgMixed.id,
+            actorId: user.id,
+            task: "SCRIPT",
+            input: {},
+            requestKey: `nullb-${randomUUID()}`,
+            status: "SUCCEEDED",
+            createdAt: new Date(baseNow - 3 * 24 * 60 * 60 * 1000),
+          },
+        ],
+      });
+      await prisma.aIUsage.createMany({
+        data: [
+          {
+            organizationId: orgMixed.id,
+            jobId: aiFutureJob,
+            provider: "openai",
+            model: "gpt-4.1",
+            qualityTier: "premium",
+            estimatedCostUsd: 999.0,
+            latencyMs: 100,
+            success: true,
+            createdAt: new Date(baseNow + 2 * 60 * 60 * 1000),
+          },
+          {
+            organizationId: orgMixed.id,
+            jobId: aiOldJob,
+            provider: "openai",
+            model: "gpt-4.1",
+            qualityTier: "premium",
+            estimatedCostUsd: 50.0,
+            latencyMs: 100,
+            success: true,
+            createdAt: new Date(baseNow - 9 * 24 * 60 * 60 * 1000),
+          },
+          {
+            organizationId: orgMixed.id,
+            jobId: aiBaseNullJob,
+            provider: "openai",
+            model: "gpt-4.1",
+            qualityTier: "premium",
+            estimatedCostUsd: null,
+            latencyMs: 100,
+            success: true,
+            createdAt: new Date(baseNow - 3 * 24 * 60 * 60 * 1000),
+          },
+        ],
+      });
+      // Nullable MediaGeneration: 1 priced ($2) + 1 unpriced (null) in recent window, plus 1 future ($500) excluded
+      await prisma.mediaGeneration.createMany({
+        data: [
+          {
+            organizationId: orgMixed.id,
+            actorId: user.id,
+            requestKey: `mg-rec-priced-${randomUUID()}`,
+            requestHash: "h1",
+            request: { kind: "image" },
+            configuration: {},
+            state: "SUCCEEDED",
+            quotedCostUsd: 2.0,
+            actualCostUsd: 2.0,
+            quotedCredits: 1,
+            createdAt: new Date(baseNow - 60 * 60 * 1000),
+          },
+          {
+            organizationId: orgMixed.id,
+            actorId: user.id,
+            requestKey: `mg-rec-null-${randomUUID()}`,
+            requestHash: "h2",
+            request: { kind: "image" },
+            configuration: {},
+            state: "SUCCEEDED",
+            quotedCostUsd: 1.0,
+            actualCostUsd: null,
+            quotedCredits: 1,
+            createdAt: new Date(baseNow - 2 * 60 * 60 * 1000),
+          },
+          {
+            organizationId: orgMixed.id,
+            actorId: user.id,
+            requestKey: `mg-future-${randomUUID()}`,
+            requestHash: "h3",
+            request: { kind: "image" },
+            configuration: {},
+            state: "SUCCEEDED",
+            quotedCostUsd: 500.0,
+            actualCostUsd: 500.0,
+            quotedCredits: 10,
+            createdAt: new Date(baseNow + 2 * 60 * 60 * 1000),
+          },
+        ],
+      });
+
+      const mixedAlerts = await service.getAlerts(orgMixed.id, "OWNER", {});
+      const mixedSpend = mixedAlerts.alerts.find(
+        (a) => a.id === "UNUSUAL_API_SPEND",
+      )!;
+      assert.equal(mixedSpend.state, "UNAVAILABLE");
+      assert.equal(mixedSpend.details.recentAiEvents24h, 0);
+      assert.equal(mixedSpend.details.baseline7dAiEvents, 1);
+      assert.equal(mixedSpend.details.baseline7dAiPricedEvents, 0);
+      assert.equal(mixedSpend.details.baseline7dAiCoverage, "UNAVAILABLE");
+      assert.equal(mixedSpend.details.recentMediaEvents24h, 2);
+      assert.equal(mixedSpend.details.recentMediaPricedEvents24h, 1);
+      assert.equal(mixedSpend.details.recentMediaCoverage, "PARTIAL");
+      assert.equal(mixedSpend.details.recentMediaActualUsd24h, 2);
+
+      // orgIndependent: AI has null/partial gap, while Media settlement is completely priced & spikes (4.00 vs 7.00/7=1.00) -> ACTIVE!
+      const aiPartialJob = randomUUID();
+      await prisma.aIJob.create({
+        data: {
+          id: aiPartialJob,
+          organizationId: orgIndependent.id,
+          actorId: user.id,
+          task: "SCRIPT",
+          input: {},
+          requestKey: `part-${randomUUID()}`,
+          status: "SUCCEEDED",
+          createdAt: new Date(baseNow - 60 * 60 * 1000),
+        },
+      });
+      await prisma.aIUsage.create({
+        data: {
+          organizationId: orgIndependent.id,
+          jobId: aiPartialJob,
+          provider: "openai",
+          model: "gpt-4.1",
+          qualityTier: "standard",
+          estimatedCostUsd: null,
+          latencyMs: 100,
+          success: true,
+          createdAt: new Date(baseNow - 60 * 60 * 1000),
+        },
+      });
+      await prisma.mediaGeneration.createMany({
+        data: [
+          {
+            organizationId: orgIndependent.id,
+            actorId: user.id,
+            requestKey: `mg-ind-rec-${randomUUID()}`,
+            requestHash: "hi1",
+            request: { kind: "image" },
+            configuration: {},
+            state: "SUCCEEDED",
+            quotedCostUsd: 4.0,
+            actualCostUsd: 4.0,
+            quotedCredits: 2,
+            createdAt: new Date(baseNow - 60 * 60 * 1000),
+          },
+          {
+            organizationId: orgIndependent.id,
+            actorId: user.id,
+            requestKey: `mg-ind-base-${randomUUID()}`,
+            requestHash: "hi2",
+            request: { kind: "image" },
+            configuration: {},
+            state: "SUCCEEDED",
+            quotedCostUsd: 7.0,
+            actualCostUsd: 7.0,
+            quotedCredits: 2,
+            createdAt: new Date(baseNow - 4 * 24 * 60 * 60 * 1000),
+          },
+        ],
+      });
+
+      const indAlerts = await service.getAlerts(
+        orgIndependent.id,
+        "ANALYST",
+        {},
+      );
+      const indSpend = indAlerts.alerts.find(
+        (a) => a.id === "UNUSUAL_API_SPEND",
+      )!;
+      assert.equal(indSpend.state, "ACTIVE");
+      assert.equal(indSpend.severity, "WARNING");
+      assert.equal(indSpend.details.mediaBaselineRatio, 4);
+      assert.equal(indSpend.details.hasUnknownCost, true);
+
+      // orgNear: unrounded ratio < 2 despite 2dp rounding to 2.00 stays CLEAR; baseline vs recent boundary non-overlapping (-23h vs -25h)
+      const jobRec = randomUUID();
+      const jobBase = randomUUID();
+      await prisma.aIJob.createMany({
+        data: [
+          {
+            id: jobRec,
+            organizationId: orgNear.id,
+            actorId: user.id,
+            task: "SCRIPT",
+            input: {},
+            requestKey: `near-r-${randomUUID()}`,
+            status: "SUCCEEDED",
+            createdAt: new Date(baseNow - 23 * 60 * 60 * 1000),
+          },
+          {
+            id: jobBase,
+            organizationId: orgNear.id,
+            actorId: user.id,
+            task: "SCRIPT",
+            input: {},
+            requestKey: `near-b-${randomUUID()}`,
+            status: "SUCCEEDED",
+            createdAt: new Date(baseNow - 25 * 60 * 60 * 1000),
+          },
+        ],
+      });
+      await prisma.aIUsage.createMany({
+        data: [
+          {
+            organizationId: orgNear.id,
+            jobId: jobRec,
+            provider: "openai",
+            model: "gpt-4.1",
+            qualityTier: "standard",
+            estimatedCostUsd: 0.499,
+            latencyMs: 100,
+            success: true,
+            createdAt: new Date(baseNow - 23 * 60 * 60 * 1000),
+          },
+          {
+            organizationId: orgNear.id,
+            jobId: jobBase,
+            provider: "openai",
+            model: "gpt-4.1",
+            qualityTier: "standard",
+            estimatedCostUsd: 1.75035,
+            latencyMs: 100,
+            success: true,
+            createdAt: new Date(baseNow - 25 * 60 * 60 * 1000),
+          },
+        ],
+      });
+      const nearAlerts = await service.getAlerts(orgNear.id, "OWNER", {});
+      const nearSpend = nearAlerts.alerts.find(
+        (a) => a.id === "UNUSUAL_API_SPEND",
+      )!;
+      assert.equal(nearSpend.state, "CLEAR");
+      assert.equal(nearSpend.details.recentAiEvents24h, 1);
+      assert.equal(nearSpend.details.baseline7dAiEvents, 1);
+      assert.equal(nearSpend.details.aiBaselineRatio, 2);
     });
   });
 });

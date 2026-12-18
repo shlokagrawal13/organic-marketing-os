@@ -273,6 +273,28 @@ export default function WorkspaceAlertsView({
                       </span>
                     </div>
                     <p className={styles.alertSummary}>{item.summary}</p>
+                    {currentData.includeFinancial &&
+                      item.state !== "RESTRICTED" &&
+                      typeof item.details.recentAiCoverage === "string" && (
+                        <p className={styles.alertMeta}>
+                          AI coverage: 24h{" "}
+                          {String(item.details.recentAiCoverage)} (
+                          {String(item.details.recentAiPricedEvents24h ?? 0)}/
+                          {String(item.details.recentAiEvents24h ?? 0)}) · 7d{" "}
+                          {String(item.details.baseline7dAiCoverage)} (
+                          {String(item.details.baseline7dAiPricedEvents ?? 0)}/
+                          {String(item.details.baseline7dAiEvents ?? 0)}) ·
+                          Media coverage: 24h{" "}
+                          {String(item.details.recentMediaCoverage)} (
+                          {String(item.details.recentMediaPricedEvents24h ?? 0)}
+                          /{String(item.details.recentMediaEvents24h ?? 0)}) ·
+                          7d {String(item.details.baseline7dMediaCoverage)} (
+                          {String(
+                            item.details.baseline7dMediaPricedEvents ?? 0,
+                          )}
+                          /{String(item.details.baseline7dMediaEvents ?? 0)})
+                        </p>
+                      )}
                     <p className={styles.alertMeta}>
                       Source: {item.source} · Action: {item.remediation}
                     </p>

@@ -164,3 +164,120 @@ test("ALERTS-01B: renders all 8 workspace alert signals, protects CREATOR financ
   await page.getByRole("button", { name: "Workspace alerts" }).click();
   await expect(page.getByText("Restricted: 3", { exact: true })).toBeVisible();
 });
+
+test("ALERTS-01B-SEC: UI shows UNAVAILABLE on nullable/partial spend telemetry, preserves complete media spike, and hides details from EDITOR", async ({
+  page,
+}) => {
+  test.setTimeout(90000);
+  await resetFixtureRateBudget();
+
+  const org = await db.organization.create({
+    data: { name: "Alerts Spend Coverage UI Org" },
+  });
+  organizations.push(org.id);
+
+  const owner = await setupUserSession(page, org.id, "OWNER");
+  const nowMs = Date.now();
+  const gapJob = randomUUID();
+  await db.aIJob.create({
+    data: {
+      id: gapJob,
+      organizationId: org.id,
+      actorId: owner.id,
+      task: "SCRIPT",
+      input: {},
+      requestKey: `ui-gap-${randomUUID()}`,
+      status: "SUCCEEDED",
+      createdAt: new Date(nowMs - 30 * 60 * 1000),
+    },
+  });
+  await db.aIUsage.create({
+    data: {
+      organizationId: org.id,
+      jobId: gapJob,
+      provider: "openai",
+      model: "gpt-4.1",
+      qualityTier: "standard",
+      estimatedCostUsd: null,
+      latencyMs: 100,
+      success: true,
+      createdAt: new Date(nowMs - 30 * 60 * 1000),
+    },
+  });
+  await db.mediaGeneration.create({
+    data: {
+      organizationId: org.id,
+      actorId: owner.id,
+      requestKey: `ui-mg-null-${randomUUID()}`,
+      requestHash: "ui-m1",
+      request: { kind: "image" },
+      configuration: {},
+      state: "SUCCEEDED",
+      quotedCostUsd: 2.0,
+      actualCostUsd: null,
+      quotedCredits: 1,
+      createdAt: new Date(nowMs - 30 * 60 * 1000),
+    },
+  });
+
+  await page.goto("/");
+  await page.getByRole("button", { name: /Notifications/ }).click();
+  await page.getByRole("button", { name: "Workspace alerts" }).click();
+
+  const spendCard = page
+    .getByRole("list", { name: "Workspace operational alert signals" })
+    .locator("li", { hasText: "Unusual API spend" });
+  await expect(spendCard).toContainText("UNAVAILABLE");
+  await expect(spendCard).toContainText("AI coverage: 24h UNAVAILABLE (0/1)");
+  await expect(spendCard).toContainText(
+    "Media coverage: 24h UNAVAILABLE (0/1)",
+  );
+
+  // Add complete Media spike -> state flips to WARNING while still disclosing AI gap
+  await db.mediaGeneration.deleteMany({ where: { organizationId: org.id } });
+  await db.mediaGeneration.createMany({
+    data: [
+      {
+        organizationId: org.id,
+        actorId: owner.id,
+        requestKey: `ui-mg-rec-${randomUUID()}`,
+        requestHash: "ui-mr",
+        request: { kind: "image" },
+        configuration: {},
+        state: "SUCCEEDED",
+        quotedCostUsd: 4.0,
+        actualCostUsd: 4.0,
+        quotedCredits: 2,
+        createdAt: new Date(nowMs - 30 * 60 * 1000),
+      },
+      {
+        organizationId: org.id,
+        actorId: owner.id,
+        requestKey: `ui-mg-base-${randomUUID()}`,
+        requestHash: "ui-mb",
+        request: { kind: "image" },
+        configuration: {},
+        state: "SUCCEEDED",
+        quotedCostUsd: 7.0,
+        actualCostUsd: 7.0,
+        quotedCredits: 2,
+        createdAt: new Date(nowMs - 3 * 24 * 60 * 60 * 1000),
+      },
+    ],
+  });
+
+  await page
+    .getByRole("button", { name: "Refresh alerts", exact: true })
+    .click();
+  await expect(spendCard).toContainText("WARNING");
+  await expect(spendCard).toContainText("4x the prior 7-day daily average");
+
+  // EDITOR role sees RESTRICTED with zero coverage or cost details exposed
+  await setupUserSession(page, org.id, "EDITOR");
+  await page.goto("/");
+  await page.getByRole("button", { name: /Notifications/ }).click();
+  await page.getByRole("button", { name: "Workspace alerts" }).click();
+  await expect(spendCard).toContainText("RESTRICTED");
+  await expect(spendCard).not.toContainText("4x");
+  await expect(spendCard).not.toContainText("AI coverage:");
+});
