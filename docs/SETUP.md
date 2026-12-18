@@ -35,7 +35,7 @@ In separate terminals run `npm run dev:web`, `node --env-file=.env dist/apps/api
 
 ## Providers and storage
 
-Text providers must support compatible `POST /chat/completions`, JSON object output and `max_completion_tokens`. Configure primary URL/key/model, optionally fallback, and current input/output token rates. `AI_DAILY_JOB_LIMIT` defaults to 50 and at most 5 pending text jobs per organization. These are count limits, not dollar budgets.
+Text providers must support compatible `POST /chat/completions`, JSON object output and `max_completion_tokens`. Configure primary URL/key/model, optionally fallback, and current input/output token rates. `AI_DAILY_JOB_LIMIT` defaults to 50 when omitted. Use a nonnegative safe integer in decimal digits. Zero disables new text jobs. Blank, fractional, negative and malformed settings block new text jobs until corrected. Each workspace can have at most five queued and running text jobs combined. These are count limits, not dollar budgets.
 
 Compose overrides `S3_ENDPOINT` to its internal MinIO service and enables bucket creation. Existing setup-generated S3 credentials work for the new service. For an external private S3-compatible bucket configure endpoint/region/bucket/credentials (or an operator-managed AWS credential chain); provision appropriate permissions. Auto-creation defaults off outside Compose. Cloud-provider behavior is not live-verified. Do not make the bucket public.
 

@@ -1,3 +1,4 @@
+import { textJobLimitsSchema } from "../../../packages/core/text-job-limits";
 import { z } from "zod";
 import {
   queueAgeReport,
@@ -176,6 +177,7 @@ export const healthSchema = z.object({
     databaseReady: z.boolean(),
     redisReady: z.boolean(),
     workers: z.object({ ai: heartbeat, render: heartbeat, media: heartbeat }),
+    textJobLimits: textJobLimitsSchema.optional(),
     textCreditPolicy: textCreditPolicySchema.optional(),
     mediaPresets: mediaPresetsSchema.optional(),
     youtubeDispatch: z

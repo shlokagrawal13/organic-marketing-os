@@ -1,3 +1,15 @@
+## ADMIN-01AN - 2026-12-19
+
+Platform Overview shows daily and pending text AI job limits per workspace. New jobs use the same policy. Invalid daily settings block new submissions and keep raw input private.
+
+Prisma, API and web builds, 8 focused tests, one HTTP case, 35 browser flows and a populated 29-migration upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/qa/admin01an-evidence.json.
+
+Pair admin01an-final-ci-receipt.json with its exact main run and source ZIP. Check assignments and review Admin analytics gaps against section 55.
+
+Policy changes still require operator configuration. Live providers, devices, deployment and full acceptance remain open.
+
+ADMIN-01AM closed at [6f985c8, run #557](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50407682461). All 41 steps across three jobs passed. The source ZIP and receipt match.
+
 ## ADMIN-01AM - 2026-12-19
 
 Platform admins can review applied refund and expiry events for a selected organization. Only a matching credit adjustment reveals the removed amount. Missing matches remain explicit and cash refunds are outside this report.

@@ -1,3 +1,4 @@
+import { textJobLimits } from "../../../packages/core/text-job-limits";
 import {
   Body,
   Controller,
@@ -84,7 +85,7 @@ export class AIController {
         }),
       ),
       workerActive: !!heartbeat && Date.now() - Number(heartbeat) < 30000,
-      limits: { dailyJobs: Number(process.env.AI_DAILY_JOB_LIMIT || 50) },
+      limits: { dailyJobs: textJobLimits(process.env.AI_DAILY_JOB_LIMIT).dailyJobs },
       credits: {
         ...policy,
         available: account?.available || 0,
@@ -215,6 +216,11 @@ export class AIController {
         },
       });
       if (duplicate) return replay(duplicate);
+      const limits = textJobLimits(process.env.AI_DAILY_JOB_LIMIT);
+      if (limits.source === "invalid")
+        throw new ServiceUnavailableException(
+          "The daily AI job limit needs administrator attention.",
+        );
       const policy = creditPolicy(),
         quotedCredits = policy.prices[data.task];
       if (
@@ -256,7 +262,7 @@ export class AIController {
           createdAt: { gte: today },
         },
       });
-      if (count >= Number(process.env.AI_DAILY_JOB_LIMIT || 50))
+      if (count >= limits.dailyJobs)
         throw new BadRequestException(
           "This workspace reached its daily AI job limit.",
         );
@@ -266,7 +272,7 @@ export class AIController {
           status: { in: ["QUEUED", "RUNNING"] },
         },
       });
-      if (pending >= 5)
+      if (pending >= limits.pendingJobs)
         throw new BadRequestException(
           "Five jobs are already pending. Wait for them to finish.",
         );

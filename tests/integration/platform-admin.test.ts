@@ -337,6 +337,11 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
   );
   assert.equal(baseHealth.status, 200);
   assert.equal(baseHealth.json.readOnly, true);
+  assert.deepEqual(baseHealth.json.infrastructure.textJobLimits, {
+    source: "default",
+    dailyJobs: 50,
+    pendingJobs: 5,
+  });
   assert.equal(
     baseHealth.json.infrastructure.textCreditPolicy.mode,
     "self_hosted",
@@ -364,6 +369,7 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
       ...process.env,
       API_PORT: String(previewPort),
       BILLING_MODE: "credits",
+      AI_DAILY_JOB_LIMIT: "27",
       AI_STRATEGY_CREDITS: "21",
       AI_CONTENT_CREDITS: "8",
       AI_SCENE_CREDITS: "2",
@@ -426,6 +432,12 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
       "/workspaces/" + seedOrg.id + "/ai/status",
     );
     assert.equal(status.status, 200);
+    assert.deepEqual(included.json.infrastructure.textJobLimits, {
+      source: "configured",
+      dailyJobs: 27,
+      pendingJobs: 5,
+    });
+    assert.equal(status.json.limits.dailyJobs, 27);
     assert.equal(status.json.configured, false);
     assert.deepEqual(status.json.providers, []);
     assert.equal("textProviderAvailability" in status.json, false);
@@ -468,6 +480,71 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
       const done = new Promise((resolve) => preview.once("close", resolve));
       preview.kill("SIGTERM");
       const force = setTimeout(() => preview.kill("SIGKILL"), 3000);
+      await done;
+      clearTimeout(force);
+    }
+  }
+
+  const limitPort = await findFreePort();
+  const limitRoot = "http://127.0.0.1:" + limitPort + "/api";
+  const invalidLimit = spawn("node", ["dist/apps/api/src/main.js"], {
+    env: {
+      ...process.env,
+      API_PORT: String(limitPort),
+      PLATFORM_ADMIN_USER_IDS: unverifiedAdmin.id,
+      AI_DAILY_JOB_LIMIT: "private-malformed-limit",
+    },
+    stdio: "ignore",
+  });
+  try {
+    await waitForHealth(limitRoot, invalidLimit);
+    const health = await httpCall(
+      limitRoot,
+      unverifiedAdmin.cookie,
+      "/platform/operations/health",
+    );
+    assert.equal(health.status, 200);
+    assert.deepEqual(health.json.infrastructure.textJobLimits, {
+      source: "invalid",
+      dailyJobs: 0,
+      pendingJobs: 5,
+    });
+    const path = "/workspaces/" + seedOrg.id + "/ai/";
+    const status = await httpCall(
+      limitRoot,
+      tenantOwner.cookie,
+      path + "status",
+    );
+    assert.equal(status.json.limits.dailyJobs, 0);
+    assert.equal(status.json.configured, true);
+    const denied = await httpCall(
+      limitRoot,
+      tenantOwner.cookie,
+      path + "jobs",
+      "POST",
+      {
+        task: "content",
+        prompt: "Invalid limits must block generation",
+        requestKey: randomUUID(),
+      },
+    );
+    assert.equal(denied.status, 503);
+    assert.match(denied.raw, /daily AI job limit/);
+    assert.doesNotMatch(
+      health.raw + status.raw + denied.raw,
+      /private-malformed-limit/,
+    );
+    assert.equal(
+      await db.aIJob.count({ where: { organizationId: seedOrg.id } }),
+      0,
+    );
+  } finally {
+    if (invalidLimit.exitCode === null && invalidLimit.signalCode === null) {
+      const done = new Promise((resolve) =>
+        invalidLimit.once("close", resolve),
+      );
+      invalidLimit.kill("SIGTERM");
+      const force = setTimeout(() => invalidLimit.kill("SIGKILL"), 3000);
       await done;
       clearTimeout(force);
     }

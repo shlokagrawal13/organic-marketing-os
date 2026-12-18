@@ -1,3 +1,7 @@
+import {
+  textJobLimits,
+  textJobLimitsSchema,
+} from "../packages/core/text-job-limits";
 import { test, describe, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -719,6 +723,51 @@ test("provider rate coverage distinguishes absent rates from zero without return
   assert.equal(providerPricing({ outputPrice: 0 }), "missing_input");
   assert.equal(providerPricing({ inputPrice: 0, outputPrice: 0 }), "complete");
 });
+test("daily text job caps distinguish missing, zero and invalid settings without revealing input", () => {
+  assert.deepEqual(textJobLimits(undefined), {
+    source: "default",
+    dailyJobs: 50,
+    pendingJobs: 5,
+  });
+  for (const raw of ["0", " 23 ", "001"]) {
+    assert.deepEqual(textJobLimitsSchema.parse(textJobLimits(raw)), {
+      source: "configured",
+      dailyJobs: Number(raw),
+      pendingJobs: 5,
+    });
+  }
+  for (const raw of [
+    "",
+    " ",
+    "-1",
+    "1.2",
+    "1e3",
+    "0x10",
+    "Infinity",
+    "private-value",
+    "9007199254740992",
+  ]) {
+    assert.deepEqual(textJobLimitsSchema.parse(textJobLimits(raw)), {
+      source: "invalid",
+      dailyJobs: 0,
+      pendingJobs: 5,
+    });
+  }
+  for (const patch of [
+    { dailyJobs: 1 },
+    { pendingJobs: 6 },
+    { raw: "secret" },
+    { source: "invalid", dailyJobs: 10 },
+    { source: "configured", dailyJobs: -1 },
+  ]) {
+    assert.equal(
+      textJobLimitsSchema.safeParse({ ...textJobLimits(undefined), ...patch })
+        .success,
+      false,
+    );
+  }
+});
+
 test("text credit settings reject invalid prices, thresholds and extra fields", () => {
   const prices = { strategy: 10000, content: 5, scene: 1 };
   const policy = { mode: "credits", prices, lowBalanceThreshold: 0 };

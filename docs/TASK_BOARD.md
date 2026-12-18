@@ -1,14 +1,14 @@
-## ADMIN-01AM - 2026-12-19
+## ADMIN-01AN - 2026-12-19
 
-Platform admins can review applied refund and expiry events for a selected organization. Only a matching credit adjustment reveals the removed amount. Missing matches remain explicit and cash refunds are outside this report.
+Platform Overview shows daily and pending text AI job limits per workspace. New jobs use the same policy. Invalid daily settings block new submissions and keep raw input private.
 
-Prisma generation, API and web production builds, 11 focused tests, two HTTP cases, 35 browser flows and a populated 29-migration upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/qa/admin01am-evidence.json.
+Prisma, API and web builds, 8 focused tests, one HTTP case, 35 browser flows and a populated 29-migration upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/qa/admin01an-evidence.json.
 
-Pair admin01am-final-ci-receipt.json with its exact main run and source ZIP. Check assignments and the master requirements for Admin feature and policy visibility.
+Pair admin01an-final-ci-receipt.json with its exact main run and source ZIP. Check assignments and review Admin analytics gaps against section 55.
 
-Only the signed test integration produces these event types. Live providers, devices, deployment and full acceptance remain open.
+Policy changes still require operator configuration. Live providers, devices, deployment and full acceptance remain open.
 
-SEARCH-01A-E closed at [51fc9f4, run #556](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50403026690). All 41 steps across three jobs passed. The source ZIP and receipt match.
+ADMIN-01AM closed at [6f985c8, run #557](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50407682461). All 41 steps across three jobs passed. The source ZIP and receipt match.
 
 ## EDITOR-01AQ completed
 
@@ -1189,7 +1189,8 @@ EDITOR-01K covers narration trim/padding, scene boundaries, silence, music loopi
 | EDITOR-01AS | completed_published_exact_ci_verified_package_receipt_paired | Timed Japanese captions and mapped/default glyphs | 64eb603 passed #363, all 41 steps and three jobs | ZIP and receipt paired | docs/qa/editor01as-evidence.json |
 | INTEGRATION-01F | completed_published_exact_ci_verified_package_receipt_paired | ADMIN-01B, CONTENT-01B and EDITOR-01AT | 8332a2b passed #367, 41 steps across three jobs | Final ZIP and receipt paired | docs/qa/integration01f-evidence.json |
 | ADMIN-01C | completed_published_exact_ci_verified_package_receipt_paired | Read-only Platform operations dashboard | beaa9f6 passed #368 across three jobs and 41 steps | Source ZIP and receipt paired | docs/qa/admin01c-evidence.json |
-| ADMIN-01AM | awaiting_exact_ci | Platform billing | Refund and expiry adjustments | Match ZIP and receipt | docs/qa/admin01am-evidence.json |
+| ADMIN-01AN | awaiting_exact_ci | Platform operations | Text job limits | Match ZIP and receipt | docs/qa/admin01an-evidence.json |
+| ADMIN-01AM | completed_published_exact_ci_verified_package_receipt_paired | Platform billing | 6f985c8 passed #557 | ZIP and receipt paired | docs/qa/admin01am-evidence.json |
 | SEARCH-01A-E | completed_published_exact_ci_verified_package_receipt_paired | Search integration | 51fc9f4 passed #556 | ZIP and receipt paired | docs/qa/search01ae-integration-evidence.json |
 | ADMIN-01AL | completed_published_exact_ci_verified_package_receipt_paired | Event timeline | cbc2e29 passed #555 | ZIP and receipt paired | docs/qa/admin01al-evidence.json |
 | ADMIN-01AK | completed_published_exact_ci_verified_package_receipt_paired | Billing history | 886ba2d passed #552 | ZIP and receipt paired | docs/qa/admin01ak-evidence.json |

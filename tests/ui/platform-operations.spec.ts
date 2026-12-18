@@ -2690,6 +2690,11 @@ suite(
   async ({ page, fixture }) => {
     await signIn(page, fixture.session);
     await button(page, navName).click();
+    const limits = page.getByRole("region", { name: "Text AI job limits" });
+    await expect(limits).toContainText("midnight UTC");
+    await expect(limits).toContainText("50 (default)");
+    await expect(limits.getByText("5", { exact: true })).toBeVisible();
+    await expect(limits.getByRole("button")).toHaveCount(0);
     const card = page.getByRole("region", { name: "Text AI credit settings" });
     await expect(card).toContainText("Self-hosted. These rates are inactive.");
     await expect(card.getByText("1 credit", { exact: true })).toBeVisible();
@@ -2700,6 +2705,11 @@ suite(
       async (route) => {
         const response = await route.fetch();
         const json = await response.json();
+        json.infrastructure.textJobLimits = {
+          source: "invalid",
+          dailyJobs: 0,
+          pendingJobs: 5,
+        };
         json.infrastructure.textCreditPolicy = {
           mode: "credits",
           prices: { strategy: 21, content: 8, scene: 2 },
@@ -2714,6 +2724,9 @@ suite(
     await expect(card).toContainText("Credit billing.");
     await expect(card).toContainText("21 credits");
     await expect(card).toContainText("At zero balance");
+    await expect(limits).toContainText(
+      "Invalid daily limit. New text jobs are blocked.",
+    );
     await expect(
       page.getByRole("region", { name: "AI providers" }),
     ).toContainText("Input rate missing");
@@ -2724,6 +2737,8 @@ suite(
     await button(page, "Refresh").click();
     await expect(card).toContainText("Self-hosted.");
     await expect(card).not.toContainText("21 credits");
+    await expect(limits).toContainText("50 (default)");
+    await expect(limits).not.toContainText("blocked");
   },
 );
 

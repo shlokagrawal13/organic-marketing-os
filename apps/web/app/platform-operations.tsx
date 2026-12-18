@@ -453,6 +453,36 @@ function Overview({ health, inspect }: { health: Health; inspect: Inspect }) {
             </div>
           ))}
         </section>
+        {infra.textJobLimits && (
+          <section
+            className={"panel " + styles.box}
+            aria-label="Text AI job limits"
+          >
+            <h2>Text AI job limits</h2>
+            <p>
+              Per workspace. The daily count includes all text jobs created
+              since midnight UTC, including failures.
+            </p>
+            <div className={styles.line}>
+              <b>Daily limit</b>
+              <span>
+                {number(infra.textJobLimits.dailyJobs)} (
+                {infra.textJobLimits.source})
+              </span>
+            </div>
+            <div className={styles.line}>
+              <b>Queued and running combined</b>
+              <span>{number(infra.textJobLimits.pendingJobs)}</span>
+            </div>
+            {infra.textJobLimits.dailyJobs === 0 && (
+              <p>
+                {infra.textJobLimits.source === "invalid"
+                  ? "Invalid daily limit. New text jobs are blocked."
+                  : "New text jobs are disabled by configuration."}
+              </p>
+            )}
+          </section>
+        )}
         {infra.textCreditPolicy && (
           <TextCreditPolicy policy={infra.textCreditPolicy} />
         )}

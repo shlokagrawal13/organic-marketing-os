@@ -1,14 +1,14 @@
-## ADMIN-01AM - 2026-12-19
+## ADMIN-01AN - 2026-12-19
 
-Platform admins can review applied refund and expiry events for a selected organization. Only a matching credit adjustment reveals the removed amount. Missing matches remain explicit and cash refunds are outside this report.
+Platform Overview shows daily and pending text AI job limits per workspace. New jobs use the same policy. Invalid daily settings block new submissions and keep raw input private.
 
-Prisma generation, API and web production builds, 11 focused tests, two HTTP cases, 35 browser flows and a populated 29-migration upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/qa/admin01am-evidence.json.
+Prisma, API and web builds, 8 focused tests, one HTTP case, 35 browser flows and a populated 29-migration upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/qa/admin01an-evidence.json.
 
-Pair admin01am-final-ci-receipt.json with its exact main run and source ZIP. Check assignments and the master requirements for Admin feature and policy visibility.
+Pair admin01an-final-ci-receipt.json with its exact main run and source ZIP. Check assignments and review Admin analytics gaps against section 55.
 
-Only the signed test integration produces these event types. Live providers, devices, deployment and full acceptance remain open.
+Policy changes still require operator configuration. Live providers, devices, deployment and full acceptance remain open.
 
-SEARCH-01A-E closed at [51fc9f4, run #556](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50403026690). All 41 steps across three jobs passed. The source ZIP and receipt match.
+ADMIN-01AM closed at [6f985c8, run #557](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50407682461). All 41 steps across three jobs passed. The source ZIP and receipt match.
 
 ## EDITOR-01AP completed
 

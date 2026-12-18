@@ -379,3 +379,9 @@ All correlated records require explicit ID/foreign-key references **and** matchi
 ### PR #45 integration checks
 
 A missing or foreign render content link yields a null content ID. The support reference then omits content and revision. Publication rows require an owned content relation and matching revision. Media asset and credit IDs come from validated records. Usage step IDs must belong to the agent run for the exact workspace and job. See [integration evidence](qa/support01ad-integration-evidence.json).
+
+## Text AI job limits
+
+Platform Overview shows the effective daily cap and the combined queued and running cap per workspace. All text jobs created since midnight UTC count toward the daily cap, including failed jobs. Pending jobs also count across day boundaries. The panel reports configuration only. It cannot change policy or estimate remaining capacity.
+
+The API shares the same limits with the submission path. Missing configuration uses 50 per day. An explicit zero disables submissions. Invalid configuration shows zero and blocks new requests with HTTP 503 before reservation. Existing request keys can still replay. The workspace status reports the effective daily number without exposing raw settings.

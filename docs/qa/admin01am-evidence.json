@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "taskId": "ADMIN-01AM",
   "title": "Inspect product credit reversals",
-  "status": "awaiting_exact_ci",
+  "status": "completed_published_exact_ci_verified_package_receipt_paired",
   "recordedLocalDate": "2026-12-19",
   "baseCommit": "51fc9f49deb1b98a11af53d52197e4c7f589d395",
   "scope": "Platform admins can review applied refund and expiry events for a selected organization. Only a matching credit adjustment reveals the removed amount. Missing matches remain explicit and cash refunds are outside this report.",
@@ -78,6 +78,21 @@
   ],
   "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01am-source.zip",
   "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01am-final-ci-receipt.json",
-  "nextAction": "Pair admin01am-final-ci-receipt.json with its exact main run and source ZIP. Check assignments and the master requirements for Admin feature and policy visibility.",
-  "evidence": "docs/qa/admin01am-evidence.json"
+  "nextAction": "Closed by run #557 and paired receipt. Continue with ADMIN-01AN.",
+  "evidence": "docs/qa/admin01am-evidence.json",
+  "finalCommit": "6f985c8638f73eb6dafae4293fbd5b3384ae30de",
+  "finalCi": {
+    "runId": 50407682461,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50407682461",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "jobsPassed": 3,
+    "testsPassed": {
+      "unit": 687,
+      "http": 126,
+      "browser": 192,
+      "recovery": 5
+    }
+  },
+  "sourcePackageSha256": "9c79d90e4349a0c0946a998fb26efcdbec5f79d22c04c368ce4adf74a84f6866"
 }

@@ -1,3 +1,4 @@
+import { textJobLimits } from "../../../packages/core/text-job-limits";
 import { sanitizeSafeCode } from "../../../packages/core/platform-support";
 import {
   creditPolicy,
@@ -377,6 +378,7 @@ export class PlatformOperationsService {
         },
         configuredAiProviders: configuredProviders,
         textProviderAvailability: textProviderAvailability(),
+        textJobLimits: textJobLimits(process.env.AI_DAILY_JOB_LIMIT),
         textCreditPolicy: textCreditPolicySchema.parse({
           ...creditPolicy(),
           lowBalanceThreshold: creditsLowThreshold(),
