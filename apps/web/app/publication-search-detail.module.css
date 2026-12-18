@@ -1,0 +1,192 @@
+.detailSection {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.detailSection h2,
+.detailSection h3,
+.detailSection h4,
+.detailSection p,
+.detailSection dl,
+.detailSection dt,
+.detailSection dd {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.actionRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.statusSection {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-alt);
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.statusHeading {
+  margin: 0;
+  font-size: 1.05rem;
+  color: var(--ink);
+}
+
+.scopeNotice {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.statusGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  min-width: 0;
+}
+
+.statusCard {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.cardHeader {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.cardTitle {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.statusBadge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface-alt);
+  color: var(--ink);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  overflow-wrap: anywhere;
+}
+
+.statusBadgePending,
+.statusBadgeUnknown {
+  border-left: 3px solid var(--accent);
+}
+
+.statusBadgeConfirmed,
+.statusBadgeFailed,
+.statusBadgeCanceled,
+.statusBadgeNone,
+.statusBadgeUnavailable {
+  border-left: 3px solid var(--ink);
+}
+
+.statusLabel {
+  margin: 0;
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.statusGuidance {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.metaList {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  margin: 4px 0 0;
+  min-width: 0;
+}
+
+.metaRow {
+  min-width: 0;
+}
+
+.metaRow dt {
+  margin: 0;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.metaRow dd {
+  margin: 2px 0 0;
+  font-size: 0.88rem;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.detailSection :global(button):focus-visible,
+.statusHeading:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+@media (max-width: 520px) {
+  .statusGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .statusSection,
+  .statusCard {
+    padding: 10px;
+  }
+}
+
+@media (forced-colors: active) {
+  .statusSection,
+  .scopeNotice,
+  .statusCard,
+  .statusBadge {
+    border: 1px solid CanvasText;
+  }
+
+  .detailSection :global(button):focus-visible,
+  .statusHeading:focus-visible {
+    outline: 2px solid Highlight;
+  }
+}
