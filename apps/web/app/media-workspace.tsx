@@ -31,6 +31,7 @@ import {
 } from "lucide-react";
 import { api, uploadAsset } from "./api-client";
 import GeneratedMediaPanel from "./generated-media-panel";
+import AssetIntelligencePanel from "./asset-intelligence-panel";
 import {
   RENDER_PRESETS,
   renderPreset,
@@ -92,6 +93,7 @@ function AssetLibrary({
 }) {
   const [focusedId, setFocusedId] = useState(initialAssetId);
   const [showGeneration, setShowGeneration] = useState(false);
+  const [intelRefresh, setIntelRefresh] = useState(0);
   const [items, setItems] = useState<Any[]>([]),
     [total, setTotal] = useState(0),
     [status, setStatus] = useState<Any | null>(null),
@@ -173,6 +175,7 @@ function AssetLibrary({
       setFile(null);
       setRights(false);
       form.reset();
+      setIntelRefresh((n) => n + 1);
       await load();
     } catch (e) {
       setError((e as Error).message);
@@ -187,6 +190,7 @@ function AssetLibrary({
       await api(`${base}/assets/${id}`, "PATCH", data);
       dialog.current?.close();
       setEditing(null);
+      setIntelRefresh((n) => n + 1);
       await load();
       setNotice(
         data.archived === true
@@ -207,7 +211,14 @@ function AssetLibrary({
           <h1>Asset library</h1>
           <p>A private home for your images, video clips and audio.</p>
         </div>
-        <button className="button" onClick={load} disabled={busy}>
+        <button
+          className="button"
+          onClick={() => {
+            setIntelRefresh((n) => n + 1);
+            void load();
+          }}
+          disabled={busy}
+        >
           <RefreshCw size={17} />
           Refresh
         </button>
@@ -245,7 +256,14 @@ function AssetLibrary({
         </button>
       </div>
       {showGeneration && (
-        <GeneratedMediaPanel base={base} role={role} onAssetsChanged={load} />
+        <GeneratedMediaPanel
+          base={base}
+          role={role}
+          onAssetsChanged={async () => {
+            setIntelRefresh((n) => n + 1);
+            await load();
+          }}
+        />
       )}
       {canWrite(role) && !showGeneration && (
         <form className="panel asset-upload" onSubmit={upload}>
@@ -501,6 +519,15 @@ function AssetLibrary({
           for existing work.
         </p>
       </section>
+      <AssetIntelligencePanel
+        base={base}
+        role={role}
+        refreshNonce={intelRefresh}
+        onFocusAsset={(assetId) => {
+          setShowGeneration(false);
+          setFocusedId(assetId);
+        }}
+      />
       <dialog
         ref={dialog}
         className="asset-dialog"

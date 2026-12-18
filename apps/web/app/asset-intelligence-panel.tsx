@@ -1,0 +1,1090 @@
+"use client";
+
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { Download, Layers3, RefreshCw, Search, Sparkles } from "lucide-react";
+import { api, download } from "./api-client";
+import styles from "./asset-intelligence.module.css";
+import {
+  ASSET_CATEGORY_LABELS,
+  ASSET_INTELLIGENCE_NOTICE,
+  ASSET_INTELLIGENCE_ROLES,
+  type AssetCategory,
+  type AssetIntelligenceOverview,
+  type AssetRecommendationResult,
+} from "../../../packages/core/asset-intelligence";
+
+const PAGE_TAKE = 10;
+
+export function canReadAssetIntelligence(
+  role: string | null | undefined,
+): boolean {
+  return Boolean(
+    role && (ASSET_INTELLIGENCE_ROLES as readonly string[]).includes(role),
+  );
+}
+
+export function formatAssetBytes(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes <= 0) return "0 KB";
+  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  return `${Math.max(1, Math.ceil(bytes / 1024))} KB`;
+}
+
+type AssetLineageResponse = {
+  readOnly: true;
+  organizationId: string;
+  asset: {
+    id: string;
+    name: string;
+    kind: "IMAGE" | "VIDEO" | "AUDIO";
+    mimeType: string;
+    bytes: number;
+    width: number | null;
+    height: number | null;
+    duration: number | null;
+    tags: string[];
+    rightsNotePresent: boolean;
+    archived: boolean;
+    provenance: "AI_GENERATED" | "UPLOADED";
+    primaryCategory: AssetCategory;
+    detectedCategories: AssetCategory[];
+    aspectProfile: string;
+    compatiblePresets: string[];
+  };
+  draftSceneUsage: Array<{
+    contentId: string;
+    contentTitle: string;
+    contentStatus: string;
+    platform: string;
+    sceneId: string;
+    sceneNumber: number;
+    field: "visualAssetId" | "audioAssetId";
+  }>;
+  usageTotals?: {
+    draftSceneCount: number;
+    draftSceneTruncated: boolean;
+    renderUsageCount: number;
+    renderUsageTruncated: boolean;
+    generationCount: number;
+    generationTruncated: boolean;
+  };
+  renderUsage: Array<{
+    renderId: string;
+    status: string;
+    contentId: string;
+    contentTitle: string;
+    contentStatus: string;
+    contentRevision: number;
+    approved: boolean;
+    createdAt: string;
+  }>;
+  generationProvenance: Array<{
+    id: string;
+    state: string;
+    quotedCostUsd: number;
+    actualCostUsd: number | null;
+    attachedRevision: number | null;
+    createdAt: string;
+    completedAt: string | null;
+  }>;
+};
+
+export default function AssetIntelligencePanel({
+  base,
+  role,
+  refreshNonce,
+  onFocusAsset,
+}: {
+  base: string;
+  role: string;
+  refreshNonce: number;
+  onFocusAsset: (assetId: string) => void;
+}) {
+  const headingId = useId();
+  const reuseQueryId = useId();
+  const reuseKindId = useId();
+  const reuseAspectId = useId();
+
+  const allowed = canReadAssetIntelligence(role);
+
+  const [selectedCategory, setSelectedCategory] = useState<AssetCategory | "">(
+    "",
+  );
+  const [selectedProvenance, setSelectedProvenance] = useState<
+    "" | "AI_GENERATED" | "UPLOADED"
+  >("");
+  const [skip, setSkip] = useState(0);
+
+  const [overview, setOverview] = useState<AssetIntelligenceOverview | null>(
+    null,
+  );
+  const [overviewScopeKey, setOverviewScopeKey] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [exportError, setExportError] = useState("");
+  const [exportNotice, setExportNotice] = useState("");
+  const [exporting, setExporting] = useState(false);
+  const [reloadNonce, setReloadNonce] = useState(0);
+
+  const [reuseQuery, setReuseQuery] = useState("");
+  const [reuseKind, setReuseKind] = useState<"" | "IMAGE" | "VIDEO" | "AUDIO">(
+    "",
+  );
+  const [reuseAspect, setReuseAspect] = useState<"" | "9:16" | "16:9" | "1:1">(
+    "",
+  );
+  const [reuseResult, setReuseResult] =
+    useState<AssetRecommendationResult | null>(null);
+  const [reuseLoading, setReuseLoading] = useState(false);
+  const [reuseError, setReuseError] = useState("");
+
+  const [lineage, setLineage] = useState<AssetLineageResponse | null>(null);
+  const [lineageLoading, setLineageLoading] = useState(false);
+  const [lineageError, setLineageError] = useState("");
+
+  const mountedRef = useRef(true);
+  const allowedRef = useRef(allowed);
+  allowedRef.current = allowed;
+
+  const overviewSeq = useRef(0);
+  const overviewAbort = useRef<AbortController | null>(null);
+  const reuseSeq = useRef(0);
+  const reuseAbort = useRef<AbortController | null>(null);
+  const lineageSeq = useRef(0);
+  const lineageAbort = useRef<AbortController | null>(null);
+  const exportSeq = useRef(0);
+  const exportAbort = useRef<AbortController | null>(null);
+
+  const overviewQueryString = useMemo(() => {
+    const params = new URLSearchParams();
+    params.set("archived", "all");
+    params.set("skip", String(skip));
+    params.set("take", String(PAGE_TAKE));
+    if (selectedCategory) params.set("category", selectedCategory);
+    if (selectedProvenance) params.set("provenance", selectedProvenance);
+    return params.toString();
+  }, [skip, selectedCategory, selectedProvenance]);
+
+  const activeScopeKey = `${base}|${role}|${refreshNonce}|${reloadNonce}|${overviewQueryString}`;
+  const latestScopeRef = useRef(activeScopeKey);
+  latestScopeRef.current = activeScopeKey;
+  const tenantRoleKey = `${base}|${role}`;
+  const latestTenantRoleRef = useRef(tenantRoleKey);
+  latestTenantRoleRef.current = tenantRoleKey;
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      overviewSeq.current += 1;
+      reuseSeq.current += 1;
+      lineageSeq.current += 1;
+      exportSeq.current += 1;
+      overviewAbort.current?.abort();
+      reuseAbort.current?.abort();
+      lineageAbort.current?.abort();
+      exportAbort.current?.abort();
+    };
+  }, []);
+
+  useEffect(() => {
+    reuseSeq.current += 1;
+    reuseAbort.current?.abort();
+    lineageSeq.current += 1;
+    lineageAbort.current?.abort();
+    exportSeq.current += 1;
+    exportAbort.current?.abort();
+    setReuseLoading(false);
+    setLineageLoading(false);
+    setExporting(false);
+    setOverview(null);
+    setOverviewScopeKey(null);
+    setReuseResult(null);
+    setReuseError("");
+    setLineage(null);
+    setLineageError("");
+    setExportError("");
+    setExportNotice("");
+  }, [base, role]);
+
+  useEffect(() => {
+    exportSeq.current += 1;
+    exportAbort.current?.abort();
+    setExporting(false);
+
+    if (!allowed) {
+      overviewSeq.current += 1;
+      overviewAbort.current?.abort();
+      reuseSeq.current += 1;
+      reuseAbort.current?.abort();
+      lineageSeq.current += 1;
+      lineageAbort.current?.abort();
+      setOverview(null);
+      setOverviewScopeKey(null);
+      setReuseResult(null);
+      setReuseError("");
+      setReuseLoading(false);
+      setLineage(null);
+      setLineageError("");
+      setLineageLoading(false);
+      setLoading(false);
+      return;
+    }
+
+    overviewAbort.current?.abort();
+    const controller = new AbortController();
+    overviewAbort.current = controller;
+    const seq = ++overviewSeq.current;
+    const scopeAtStart = activeScopeKey;
+
+    setLoading(true);
+    setError("");
+    setExportError("");
+
+    api(
+      `${base}/asset-intelligence/overview?${overviewQueryString}`,
+      "GET",
+      undefined,
+      controller.signal,
+    )
+      .then((data: AssetIntelligenceOverview) => {
+        if (
+          !mountedRef.current ||
+          !allowedRef.current ||
+          controller.signal.aborted ||
+          seq !== overviewSeq.current ||
+          scopeAtStart !== latestScopeRef.current
+        )
+          return;
+        setOverview(data);
+        setOverviewScopeKey(scopeAtStart);
+        setLoading(false);
+      })
+      .catch((err: unknown) => {
+        if (
+          !mountedRef.current ||
+          controller.signal.aborted ||
+          seq !== overviewSeq.current
+        )
+          return;
+        if (err instanceof DOMException && err.name === "AbortError") return;
+        setOverview(null);
+        setOverviewScopeKey(null);
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Could not load asset intelligence metrics.",
+        );
+        setLoading(false);
+      });
+
+    return () => {
+      controller.abort();
+    };
+  }, [
+    allowed,
+    base,
+    activeScopeKey,
+    overviewQueryString,
+    refreshNonce,
+    reloadNonce,
+  ]);
+
+  const findReusableAssets = useCallback(
+    async (e?: React.FormEvent) => {
+      if (e) e.preventDefault();
+      if (!allowedRef.current) return;
+      reuseAbort.current?.abort();
+      const controller = new AbortController();
+      reuseAbort.current = controller;
+      const seq = ++reuseSeq.current;
+      const tenantRoleAtStart = `${base}|${role}`;
+
+      setReuseLoading(true);
+      setReuseError("");
+      try {
+        const params = new URLSearchParams();
+        if (reuseQuery.trim()) params.set("q", reuseQuery.trim());
+        if (reuseKind) params.set("kind", reuseKind);
+        if (reuseAspect) params.set("aspect", reuseAspect);
+        params.set("take", "10");
+
+        const result = await api(
+          `${base}/asset-intelligence/recommendations?${params.toString()}`,
+          "GET",
+          undefined,
+          controller.signal,
+        );
+        if (
+          !mountedRef.current ||
+          !allowedRef.current ||
+          controller.signal.aborted ||
+          seq !== reuseSeq.current ||
+          tenantRoleAtStart !== latestTenantRoleRef.current
+        )
+          return;
+        setReuseResult(result);
+        setReuseLoading(false);
+      } catch (err: unknown) {
+        if (
+          !mountedRef.current ||
+          controller.signal.aborted ||
+          seq !== reuseSeq.current
+        )
+          return;
+        if (err instanceof DOMException && err.name === "AbortError") return;
+        if (tenantRoleAtStart !== latestTenantRoleRef.current) return;
+        setReuseResult(null);
+        setReuseError(
+          err instanceof Error
+            ? err.message
+            : "Could not search reusable assets.",
+        );
+        setReuseLoading(false);
+      }
+    },
+    [base, role, reuseQuery, reuseKind, reuseAspect],
+  );
+
+  const inspectAssetLineage = useCallback(
+    async (assetId: string) => {
+      if (!allowedRef.current) return;
+      lineageAbort.current?.abort();
+      const controller = new AbortController();
+      lineageAbort.current = controller;
+      const seq = ++lineageSeq.current;
+      const tenantRoleAtStart = `${base}|${role}`;
+
+      setLineageLoading(true);
+      setLineageError("");
+      try {
+        const data = await api(
+          `${base}/asset-intelligence/${assetId}/lineage`,
+          "GET",
+          undefined,
+          controller.signal,
+        );
+        if (
+          !mountedRef.current ||
+          !allowedRef.current ||
+          controller.signal.aborted ||
+          seq !== lineageSeq.current ||
+          tenantRoleAtStart !== latestTenantRoleRef.current
+        )
+          return;
+        setLineage(data);
+        setLineageLoading(false);
+      } catch (err: unknown) {
+        if (
+          !mountedRef.current ||
+          controller.signal.aborted ||
+          seq !== lineageSeq.current
+        )
+          return;
+        if (err instanceof DOMException && err.name === "AbortError") return;
+        if (tenantRoleAtStart !== latestTenantRoleRef.current) return;
+        setLineage(null);
+        setLineageError(
+          err instanceof Error
+            ? err.message
+            : "Could not load asset usage lineage.",
+        );
+        setLineageLoading(false);
+      }
+    },
+    [base, role],
+  );
+
+  const canExport =
+    allowed &&
+    !loading &&
+    !error &&
+    !exporting &&
+    Boolean(overview) &&
+    overviewScopeKey === activeScopeKey;
+
+  const handleExport = useCallback(
+    async (format: "csv" | "json") => {
+      if (!canExport) return;
+      exportAbort.current?.abort();
+      const controller = new AbortController();
+      exportAbort.current = controller;
+      const seq = ++exportSeq.current;
+      const scopeSnapshot = activeScopeKey;
+      setExporting(true);
+      setExportError("");
+      setExportNotice("");
+      try {
+        const params = new URLSearchParams();
+        params.set("format", format);
+        params.set("archived", "all");
+        params.set("take", "100");
+        if (selectedCategory) params.set("category", selectedCategory);
+        if (selectedProvenance) params.set("provenance", selectedProvenance);
+
+        if (format === "csv") {
+          const res = await fetch(
+            `/api${base}/asset-intelligence/export?${params.toString()}`,
+            {
+              method: "GET",
+              credentials: "include",
+              headers: { "X-Requested-With": "MarketingOS" },
+              signal: controller.signal,
+            },
+          );
+          if (!res.ok) {
+            const payload = await res.json().catch(() => ({}));
+            throw new Error(
+              payload?.error?.message || "Asset inventory CSV export failed.",
+            );
+          }
+          const rawBytes = await res.arrayBuffer();
+          if (
+            !mountedRef.current ||
+            !allowedRef.current ||
+            controller.signal.aborted ||
+            seq !== exportSeq.current ||
+            scopeSnapshot !== latestScopeRef.current
+          )
+            return;
+          const blob = new Blob([rawBytes], {
+            type: "text/csv;charset=utf-8;",
+          });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = `asset-intelligence-${new Date().toISOString().slice(0, 10)}.csv`;
+          a.click();
+          URL.revokeObjectURL(url);
+        } else {
+          const payload = await api(
+            `${base}/asset-intelligence/export?${params.toString()}`,
+            "GET",
+            undefined,
+            controller.signal,
+          );
+          if (
+            !mountedRef.current ||
+            !allowedRef.current ||
+            controller.signal.aborted ||
+            seq !== exportSeq.current ||
+            scopeSnapshot !== latestScopeRef.current
+          )
+            return;
+          download(
+            `asset-intelligence-${new Date().toISOString().slice(0, 10)}.json`,
+            payload,
+          );
+        }
+        if (
+          !mountedRef.current ||
+          !allowedRef.current ||
+          controller.signal.aborted ||
+          seq !== exportSeq.current ||
+          scopeSnapshot !== latestScopeRef.current
+        )
+          return;
+        setExportNotice(
+          `Downloaded ${format.toUpperCase()} asset intelligence report.`,
+        );
+      } catch (err: unknown) {
+        if (
+          !mountedRef.current ||
+          controller.signal.aborted ||
+          seq !== exportSeq.current ||
+          scopeSnapshot !== latestScopeRef.current
+        )
+          return;
+        if (err instanceof DOMException && err.name === "AbortError") return;
+        setExportError(
+          err instanceof Error
+            ? err.message
+            : "Could not export asset intelligence report.",
+        );
+      } finally {
+        if (mountedRef.current && seq === exportSeq.current) {
+          setExporting(false);
+        }
+      }
+    },
+    [canExport, activeScopeKey, selectedCategory, selectedProvenance, base],
+  );
+
+  if (!allowed) {
+    return (
+      <section
+        className={`panel ${styles.panelSection}`}
+        aria-labelledby={headingId}
+      >
+        <div className="section-top">
+          <h2 id={headingId}>Asset intelligence &amp; reuse</h2>
+        </div>
+        <p className="muted">
+          Asset reuse diagnostics, usage lineage, and inventory exports are
+          restricted to workspace staff roles.
+        </p>
+      </section>
+    );
+  }
+
+  return (
+    <section
+      className={`panel ${styles.panelSection}`}
+      aria-labelledby={headingId}
+    >
+      <div className="section-top">
+        <div>
+          <span className="eyebrow muted">32 · ASSET INTELLIGENCE</span>
+          <h2 id={headingId}>Asset intelligence &amp; reuse finder</h2>
+          <p className="muted">
+            Discover existing media before generating duplicates, track asset
+            versions &amp; render usage, and spot archived references in active
+            drafts.
+          </p>
+        </div>
+        <div className={styles.chipRow}>
+          <button
+            type="button"
+            className="button"
+            disabled={loading}
+            onClick={() => setReloadNonce((n) => n + 1)}
+          >
+            <RefreshCw size={15} aria-hidden="true" />
+            Refresh intelligence
+          </button>
+          <button
+            type="button"
+            className="button"
+            disabled={!canExport}
+            onClick={() => void handleExport("csv")}
+          >
+            <Download size={15} aria-hidden="true" />
+            Export inventory CSV
+          </button>
+        </div>
+      </div>
+
+      {exportNotice && (
+        <div className="inline-notice" role="status">
+          {exportNotice}
+        </div>
+      )}
+      {exportError && (
+        <div className="alert error" role="alert">
+          {exportError}
+        </div>
+      )}
+      {error && (
+        <div className="alert error" role="alert">
+          <span>{error}</span>{" "}
+          <button
+            type="button"
+            className="text-button"
+            onClick={() => setReloadNonce((n) => n + 1)}
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
+      {loading && (
+        <p className="muted" role="status">
+          Analyzing workspace asset catalog and draft references…
+        </p>
+      )}
+
+      {!loading && !error && overview && (
+        <>
+          <div className={styles.statGrid}>
+            <article className={styles.statCard}>
+              <span className={styles.statLabel}>Active assets</span>
+              <strong className={styles.statValue}>
+                {overview.summary.activeCount}
+              </strong>
+              <small className="muted">
+                {formatAssetBytes(overview.summary.totalActiveBytes)} ·{" "}
+                {overview.summary.archivedCount} archived
+              </small>
+            </article>
+            <article className={styles.statCard}>
+              <span className={styles.statLabel}>Uploaded vs AI generated</span>
+              <strong className={styles.statValue}>
+                {overview.summary.uploadedCount} /{" "}
+                {overview.summary.aiGeneratedCount}
+              </strong>
+              <small className="muted">
+                Active originals vs generated assets
+              </small>
+            </article>
+            <article className={styles.statCard}>
+              <span className={styles.statLabel}>Untagged / unused active</span>
+              <strong className={styles.statValue}>
+                {overview.summary.untaggedActiveCount} /{" "}
+                {overview.summary.unusedActiveCount}
+              </strong>
+              <small className="muted">
+                {overview.summary.duplicateNameGroupsCount} duplicate filename
+                group(s)
+              </small>
+            </article>
+            <article className={styles.statCard}>
+              <span className={styles.statLabel}>Archived refs in drafts</span>
+              <strong className={styles.statValue}>
+                {overview.summary.archivedInActiveDraftsCount}
+              </strong>
+              <small className="muted">
+                {overview.summary.archivedInActiveDraftsCount > 0
+                  ? "Replace archived scenes before rendering"
+                  : overview.coverage &&
+                      !overview.coverage.warningsExactAcrossAllAssets
+                    ? "Partial scan: older archived links may not be inspected"
+                    : "No broken archived scene links"}
+              </small>
+            </article>
+          </div>
+
+          <div className={styles.disclosureNote}>
+            <strong>Analysis basis ({overview.analysisBasis}):</strong>{" "}
+            {ASSET_INTELLIGENCE_NOTICE}
+          </div>
+
+          {overview.coverage?.disclosure && (
+            <div className={styles.warningCard} role="status">
+              <strong>Partial catalog scan notice:</strong>{" "}
+              {overview.coverage.disclosure}
+            </div>
+          )}
+
+          {overview.warnings.archivedReferencedInDrafts.length > 0 && (
+            <div className={styles.warningCard} role="status">
+              <strong>
+                Archived assets referenced in non-archived content drafts:
+              </strong>
+              <ul>
+                {overview.warnings.archivedReferencedInDrafts.map((w, idx) => (
+                  <li key={`${w.contentId}:${w.sceneId}:${idx}`}>
+                    <strong>{w.contentTitle}</strong> (Scene {w.sceneNumber},{" "}
+                    {w.field}) references archived asset{" "}
+                    <strong>{w.assetName}</strong>.{" "}
+                    <button
+                      type="button"
+                      className="text-button"
+                      onClick={() => void inspectAssetLineage(w.assetId)}
+                    >
+                      Inspect asset lineage
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {overview.warnings.duplicateFilenameGroups.length > 0 && (
+            <div className={styles.disclosureNote}>
+              <strong>Duplicate filename candidates:</strong>{" "}
+              {overview.warnings.duplicateFilenameGroups
+                .map((g) => `${g.normalizedName} (${g.count} versions)`)
+                .join("; ")}
+            </div>
+          )}
+
+          {/* Before-You-Generate Reuse Recommender */}
+          <div>
+            <h3>Find existing assets before generating</h3>
+            <form className={styles.reuseForm} onSubmit={findReusableAssets}>
+              <div className={styles.reuseField}>
+                <label htmlFor={reuseQueryId}>
+                  Topic, tag, or scene description
+                </label>
+                <input
+                  id={reuseQueryId}
+                  type="search"
+                  value={reuseQuery}
+                  onChange={(e) => setReuseQuery(e.target.value)}
+                  placeholder="e.g. product bottle portrait background 9:16..."
+                  maxLength={300}
+                />
+              </div>
+              <div className={styles.reuseSelect}>
+                <label htmlFor={reuseKindId}>Kind</label>
+                <select
+                  id={reuseKindId}
+                  value={reuseKind}
+                  onChange={(e) =>
+                    setReuseKind(
+                      e.target.value as "" | "IMAGE" | "VIDEO" | "AUDIO",
+                    )
+                  }
+                >
+                  <option value="">All kinds</option>
+                  <option value="IMAGE">Image</option>
+                  <option value="VIDEO">Video</option>
+                  <option value="AUDIO">Audio</option>
+                </select>
+              </div>
+              <div className={styles.reuseSelect}>
+                <label htmlFor={reuseAspectId}>Target aspect</label>
+                <select
+                  id={reuseAspectId}
+                  value={reuseAspect}
+                  onChange={(e) =>
+                    setReuseAspect(
+                      e.target.value as "" | "9:16" | "16:9" | "1:1",
+                    )
+                  }
+                >
+                  <option value="">Any aspect</option>
+                  <option value="9:16">9:16 Reels/Shorts</option>
+                  <option value="16:9">16:9 Landscape</option>
+                  <option value="1:1">1:1 Square</option>
+                </select>
+              </div>
+              <button
+                type="submit"
+                className="button primary"
+                disabled={reuseLoading}
+              >
+                <Search size={15} aria-hidden="true" />
+                Recommend existing assets
+              </button>
+            </form>
+
+            {reuseError && (
+              <div className="alert error" role="alert">
+                {reuseError}
+              </div>
+            )}
+
+            {reuseResult && (
+              <div className={styles.recommendationList}>
+                <div className="inline-notice" role="status">
+                  <Sparkles size={15} aria-hidden="true" />{" "}
+                  <strong>
+                    {reuseResult.shouldReuseExisting
+                      ? "Reuse recommended:"
+                      : "Search guidance:"}
+                  </strong>{" "}
+                  {reuseResult.guidance}
+                </div>
+                {reuseResult.coverage?.disclosure && (
+                  <div className={styles.disclosureNote} role="status">
+                    {reuseResult.coverage.disclosure}
+                  </div>
+                )}
+                {reuseResult.recommendations.map((rec) => (
+                  <div key={rec.assetId} className={styles.recommendationCard}>
+                    <div>
+                      <strong>{rec.name}</strong>{" "}
+                      <span className="pill">
+                        {ASSET_CATEGORY_LABELS[rec.primaryCategory]}
+                      </span>{" "}
+                      <span className="pill">{rec.provenance}</span>{" "}
+                      <span className="pill">Score {rec.score}</span>
+                      <div className="muted">
+                        {rec.matchReasons.join(" · ")} · Used in{" "}
+                        {rec.renderUsageCount} render(s)
+                      </div>
+                    </div>
+                    <div className={styles.chipRow}>
+                      <button
+                        type="button"
+                        className="button"
+                        onClick={() => onFocusAsset(rec.assetId)}
+                      >
+                        Focus in library
+                      </button>
+                      <button
+                        type="button"
+                        className="text-button"
+                        onClick={() => void inspectAssetLineage(rec.assetId)}
+                      >
+                        Inspect lineage
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Category Facets & Provenance Filter */}
+          <div>
+            <h3>Catalog breakdown</h3>
+            <div
+              className={styles.chipRow}
+              role="group"
+              aria-label="Filter asset intelligence by category"
+            >
+              <button
+                type="button"
+                className={styles.chipButton}
+                aria-pressed={selectedCategory === ""}
+                onClick={() => {
+                  setSelectedCategory("");
+                  setSkip(0);
+                }}
+              >
+                All active &amp; archived (
+                {overview.summary.activeCount + overview.summary.archivedCount})
+              </button>
+              {overview.categoryBreakdown
+                .filter(
+                  (c) => c.activeCount > 0 || selectedCategory === c.category,
+                )
+                .map((cat) => (
+                  <button
+                    key={cat.category}
+                    type="button"
+                    className={styles.chipButton}
+                    aria-pressed={selectedCategory === cat.category}
+                    onClick={() => {
+                      setSelectedCategory(cat.category);
+                      setSkip(0);
+                    }}
+                  >
+                    {cat.label} ({cat.activeCount})
+                  </button>
+                ))}
+              <button
+                type="button"
+                className={styles.chipButton}
+                aria-pressed={selectedProvenance === "AI_GENERATED"}
+                onClick={() => {
+                  setSelectedProvenance((p) =>
+                    p === "AI_GENERATED" ? "" : "AI_GENERATED",
+                  );
+                  setSkip(0);
+                }}
+              >
+                AI generated only
+              </button>
+            </div>
+          </div>
+
+          {/* Catalog Intelligence Table */}
+          {overview.items.length === 0 ? (
+            <div className="empty">
+              <div className="empty-icon" aria-hidden="true">
+                <Layers3 size={22} />
+              </div>
+              <p className="muted">
+                No assets match the selected intelligence filters yet.
+              </p>
+            </div>
+          ) : (
+            <>
+              <div className={styles.tableWrap}>
+                <table>
+                  <caption className="sr-only">
+                    Asset classification, provenance, preset fit, and usage
+                    summary
+                  </caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Asset</th>
+                      <th scope="col">Category</th>
+                      <th scope="col">Provenance</th>
+                      <th scope="col">Aspect fit</th>
+                      <th scope="col">Render / draft uses</th>
+                      <th scope="col">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {overview.items.map((item) => (
+                      <tr key={item.id}>
+                        <td>
+                          <strong>{item.name}</strong>{" "}
+                          {item.archived && (
+                            <span className="pill">Archived</span>
+                          )}
+                          <div className="muted">
+                            {item.kind} · {formatAssetBytes(item.bytes)}
+                            {item.tags.length > 0
+                              ? ` · Tags: ${item.tags.join(", ")}`
+                              : " · Untagged"}
+                          </div>
+                        </td>
+                        <td>{ASSET_CATEGORY_LABELS[item.primaryCategory]}</td>
+                        <td>{item.provenance}</td>
+                        <td>
+                          {item.aspectProfile}
+                          {item.compatiblePresets.length > 0
+                            ? ` (${item.compatiblePresets.join(", ")})`
+                            : ""}
+                        </td>
+                        <td>
+                          {item.renderUsageCount} render /{" "}
+                          {item.draftSceneUsageCount} draft scene
+                        </td>
+                        <td>
+                          <div className={styles.chipRow}>
+                            <button
+                              type="button"
+                              className="text-button"
+                              onClick={() => void inspectAssetLineage(item.id)}
+                            >
+                              Lineage
+                            </button>
+                            <button
+                              type="button"
+                              className="text-button"
+                              onClick={() => onFocusAsset(item.id)}
+                            >
+                              Focus
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              {overview.pagination.totalCount > PAGE_TAKE && (
+                <div className={styles.paginationRow}>
+                  <button
+                    type="button"
+                    className="button"
+                    disabled={skip === 0 || loading}
+                    onClick={() => setSkip((s) => Math.max(0, s - PAGE_TAKE))}
+                  >
+                    Previous assets page
+                  </button>
+                  <span className="muted">
+                    Showing {skip + 1}–{skip + overview.items.length} of{" "}
+                    {overview.pagination.totalCount}
+                  </span>
+                  <button
+                    type="button"
+                    className="button"
+                    disabled={!overview.pagination.hasMore || loading}
+                    onClick={() => setSkip((s) => s + PAGE_TAKE)}
+                  >
+                    Next assets page
+                  </button>
+                </div>
+              )}
+            </>
+          )}
+
+          {/* Selected Asset Usage & Version Lineage */}
+          {(lineageLoading || lineageError || lineage) && (
+            <div
+              className={styles.lineagePanel}
+              role="region"
+              aria-label="Selected asset lineage"
+            >
+              {lineageLoading && (
+                <p className="muted" role="status">
+                  Loading asset usage &amp; version lineage…
+                </p>
+              )}
+              {lineageError && (
+                <div className="alert error" role="alert">
+                  {lineageError}
+                </div>
+              )}
+              {!lineageLoading && !lineageError && lineage && (
+                <>
+                  <div className="section-top">
+                    <h3>Lineage: {lineage.asset.name}</h3>
+                    <button
+                      type="button"
+                      className="text-button"
+                      onClick={() => setLineage(null)}
+                    >
+                      Close lineage
+                    </button>
+                  </div>
+                  <p className="muted">
+                    Provenance: {lineage.asset.provenance} · Category:{" "}
+                    {ASSET_CATEGORY_LABELS[lineage.asset.primaryCategory]} ·
+                    Aspect: {lineage.asset.aspectProfile}
+                  </p>
+                  <div>
+                    <strong>
+                      Active draft scene references (
+                      {lineage.usageTotals?.draftSceneTruncated
+                        ? `showing ${lineage.draftSceneUsage.length} of ${lineage.usageTotals.draftSceneCount}`
+                        : (lineage.usageTotals?.draftSceneCount ??
+                          lineage.draftSceneUsage.length)}
+                      ):
+                    </strong>
+                    {lineage.draftSceneUsage.length === 0 ? (
+                      <p className="muted">
+                        Not currently attached to any active draft scene.
+                      </p>
+                    ) : (
+                      <ul>
+                        {lineage.draftSceneUsage.map((d, idx) => (
+                          <li key={`${d.contentId}:${d.sceneId}:${idx}`}>
+                            {d.contentTitle} ({d.contentStatus}) — Scene{" "}
+                            {d.sceneNumber} ({d.field})
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                  <div>
+                    <strong>
+                      Render jobs using this asset (
+                      {lineage.usageTotals?.renderUsageTruncated
+                        ? `showing ${lineage.renderUsage.length} of ${lineage.usageTotals.renderUsageCount}`
+                        : (lineage.usageTotals?.renderUsageCount ??
+                          lineage.renderUsage.length)}
+                      ):
+                    </strong>
+                    {lineage.renderUsage.length === 0 ? (
+                      <p className="muted">
+                        No render jobs reference this asset yet.
+                      </p>
+                    ) : (
+                      <ul>
+                        {lineage.renderUsage.map((r) => (
+                          <li key={r.renderId}>
+                            {r.contentTitle} (rev {r.contentRevision}) —{" "}
+                            {r.status}
+                            {r.approved ? " · Approved" : ""}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                  {lineage.generationProvenance.length > 0 && (
+                    <div>
+                      <strong>
+                        AI generation provenance (
+                        {lineage.usageTotals?.generationTruncated
+                          ? `showing ${lineage.generationProvenance.length} of ${lineage.usageTotals.generationCount}`
+                          : (lineage.usageTotals?.generationCount ??
+                            lineage.generationProvenance.length)}
+                        ):
+                      </strong>
+                      <ul>
+                        {lineage.generationProvenance.map((g) => (
+                          <li key={g.id}>
+                            State {g.state} · Quoted $
+                            {g.quotedCostUsd.toFixed(4)}
+                            {g.actualCostUsd !== null
+                              ? ` · Actual $${g.actualCostUsd.toFixed(4)}`
+                              : ""}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
