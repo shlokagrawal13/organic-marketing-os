@@ -417,6 +417,48 @@ suite(
     );
     expect(ownerTraceRes.status()).toBe(403);
 
+    // Track all clipboard write attempts & platform writes across browser session (never automatic)
+    await page.addInitScript(() => {
+      const state = {
+        mode: "allow" as "allow" | "deny" | "delayed",
+        calls: [] as string[],
+        pendingResolve: null as (() => void) | null,
+      };
+      (window as any).__supportClipboard = state;
+      Object.defineProperty(navigator, "clipboard", {
+        configurable: true,
+        value: {
+          writeText(text: string) {
+            state.calls.push(String(text));
+            if (state.mode === "deny") {
+              return Promise.reject(
+                new DOMException(
+                  "Clipboard permission denied",
+                  "NotAllowedError",
+                ),
+              );
+            }
+            if (state.mode === "delayed") {
+              return new Promise<void>((resolve) => {
+                state.pendingResolve = resolve;
+              });
+            }
+            return Promise.resolve();
+          },
+        },
+      });
+    });
+
+    const nonGetPlatformRequests: string[] = [];
+    page.on("request", (req) => {
+      if (
+        req.url().includes("/api/platform/") &&
+        req.method().toUpperCase() !== "GET"
+      ) {
+        nonGetPlatformRequests.push(`${req.method()} ${req.url()}`);
+      }
+    });
+
     // Give verified platform admin a regular workspace ANALYST membership so full Workspace shell + theme toggle renders
     await db.membership.create({
       data: { organizationId: org, userId: platformId, role: "ANALYST" },
@@ -681,11 +723,90 @@ suite(
       .click();
     await expect(renderAuditBtn).toBeFocused();
 
-    // 7. Immediate clearing on role/verification revocation (403)
-    await renderAuditBtn.click();
+    // 7. SUPPORT-01D: explicit allowlisted support reference copy, zero auto-writes, no stale references, and denied clipboard handling
+    await page.getByRole("button", { name: "Jobs", exact: true }).click();
+    await page.getByLabel("Organization ID").fill(org);
+    const clipRowA = main.getByRole("article").filter({ hasText: aiJobA.id });
+    const clipRowB = main.getByRole("article").filter({ hasText: aiJobB.id });
+
+    // No automatic clipboard write happened on browsing/opening traces so far
+    expect(
+      await page.evaluate(
+        () => (window as any).__supportClipboard.calls.length,
+      ),
+    ).toBe(0);
+
+    await clipRowA
+      .getByRole("button", { name: "Inspect trace", exact: true })
+      .click();
     await expect(
-      main.getByRole("heading", { name: "Job trace · Video render" }),
+      main.getByRole("heading", { name: "Job trace · Text AI" }),
     ).toBeVisible();
+    await expect(main.getByText("Correlated audit events (22)")).toBeVisible();
+    expect(
+      await page.evaluate(
+        () => (window as any).__supportClipboard.calls.length,
+      ),
+    ).toBe(0);
+
+    await page
+      .getByRole("button", { name: "Copy support reference", exact: true })
+      .click();
+    await expect(
+      main.getByText("Copied allowlisted support reference."),
+    ).toBeVisible();
+    const copiedRef = await page.evaluate(
+      () => (window as any).__supportClipboard.calls[0],
+    );
+    expect(copiedRef).toContain("MOS-SUPPORT-REF v1");
+    expect(copiedRef).toContain(`org=${org}`);
+    expect(copiedRef).toContain(`job=${aiJobA.id}`);
+    expect(copiedRef).toContain("kind=ai");
+    expect(copiedRef).toContain("error_recorded=yes");
+    expect(copiedRef).not.toContain(secret);
+    expect(copiedRef).not.toContain("Trace Studio Alpha");
+    expect(copiedRef).not.toContain(platformId);
+
+    // Switching A -> B clears previous reference & confirmation immediately (no stale reference), including delayed async write
+    await page.evaluate(() => {
+      (window as any).__supportClipboard.mode = "delayed";
+    });
+    await page
+      .getByRole("button", { name: "Copy support reference", exact: true })
+      .click();
+    await clipRowB
+      .getByRole("button", { name: "Inspect trace", exact: true })
+      .click();
+    await page.evaluate(() => {
+      (window as any).__supportClipboard.pendingResolve?.();
+    });
+    await expect(
+      main.getByText("Copied allowlisted support reference."),
+    ).toHaveCount(0);
+    await expect(main.getByText(new RegExp(`job=${aiJobA.id}`))).toHaveCount(0);
+
+    // Denied clipboard permission shows accessible alert + allowlisted fallback cleanly for B (zero uncaught failure, fits 320px)
+    await expect(
+      main.getByText("No provider usage attempts recorded for this job."),
+    ).toBeVisible();
+    await page.evaluate(() => {
+      (window as any).__supportClipboard.mode = "deny";
+    });
+    await page
+      .getByRole("button", { name: "Copy support reference", exact: true })
+      .click();
+    await expect(
+      main
+        .getByRole("alert")
+        .filter({ hasText: "Clipboard permission was denied" }),
+    ).toBeVisible();
+    await expect(main.getByText(new RegExp(`job=${aiJobB.id}`))).toBeVisible();
+    await expect(
+      main.getByText("Copied allowlisted support reference."),
+    ).toHaveCount(0);
+    expect(nonGetPlatformRequests).toEqual([]);
+
+    // 8. Immediate clearing on role/verification revocation (403)
     await db.user.update({
       where: { id: platformId },
       data: { verifiedAt: null },

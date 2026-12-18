@@ -2,6 +2,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import {
+  buildSupportReference,
+  parsePlatformSupportTrace,
+} from "../packages/core/platform-support";
+import {
   auditRowTraceTarget,
   formatSupportBytes,
   formatSupportUsd,
@@ -222,4 +226,27 @@ test("parseSupportTraceForTarget rejects target mismatches and strips/rejects un
       job: { ...valid.job, error: "leaked-raw-error" },
     }),
   );
+
+  // SUPPORT-01D: buildSupportReference enforces allowlist redaction and excludes org name/actor IDs
+  const secretNameTrace = {
+    ...valid,
+    target: {
+      ...valid.target,
+      organizationName: "https://evil.invalid/org?secret=leak",
+    },
+    job: {
+      ...valid.job,
+      task: "strategy https://secret.invalid",
+    },
+  };
+  const aiRef = buildSupportReference(
+    parsePlatformSupportTrace(secretNameTrace),
+  );
+  assert.equal(
+    aiRef,
+    `MOS-SUPPORT-REF v1 | kind=ai | org=${orgId} | job=${jobId} | task=REDACTED_CODE | status=FAILED | evidence=partial | error_recorded=yes | trace_at=${now}`,
+  );
+  assert.equal(aiRef.includes("evil.invalid"), false);
+  assert.equal(aiRef.includes(actorId), false);
+  assert.equal(aiRef.includes("\n"), false);
 });
