@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "taskId": "SEARCH-01A-E",
   "title": "Integrate Workspace Search filters and asset lineage",
-  "status": "awaiting_exact_ci",
+  "status": "completed_published_exact_ci_verified_package_receipt_paired",
   "recordedLocalDate": "2026-12-19",
   "baseCommit": "cbc2e29f32eb8c5e5e1d108c3245fd4bfe46027e",
   "scope": "PR #49 adds UTC date, status and media filters, deterministic sorting and read-only asset lineage to workspace search. Tenant checks, archive rules, role checks and existing detail navigation remain in place.",
@@ -107,6 +107,21 @@
   ],
   "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-search01ae-integration-source.zip",
   "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/search01ae-integration-final-ci-receipt.json",
-  "nextAction": "Pair search01ae-integration-final-ci-receipt.json with the exact main run and ZIP. Check assignments before continuing Admin support and investigation tools.",
-  "evidence": "docs/qa/search01ae-integration-evidence.json"
+  "nextAction": "Closed by run #556 and paired receipt. Continue with ADMIN-01AM.",
+  "evidence": "docs/qa/search01ae-integration-evidence.json",
+  "finalCommit": "51fc9f49deb1b98a11af53d52197e4c7f589d395",
+  "finalCi": {
+    "runId": 50403026690,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50403026690",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "jobsPassed": 3,
+    "testsPassed": {
+      "unit": 686,
+      "http": 126,
+      "browser": 192,
+      "recovery": 5
+    }
+  },
+  "sourcePackageSha256": "1f8b78b4b838d5ec9776e560e8212b9b9689f00923a4db3969d6ed6f04074ef1"
 }

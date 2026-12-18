@@ -106,6 +106,14 @@ Open verified users, unverified users or erased organizations to see the corresp
 
 The view uses the existing guarded GET summary endpoint. It discards unknown fields, rejects inconsistent totals and shows Retry when a response cannot be used. A denied request closes the platform panel. The view has no write actions.
 
+## ADMIN-01AM product credit reversals
+
+Under Billing, select an organization and expand **Credit reversals**. The read-only panel shows applied refund and expiry events across all dates. Each event opens its recorded processing timeline. An unavailable match means the amount cannot be verified. Never interpret it as zero, or treat a product credit adjustment as confirmation of a cash refund.
+
+GET /api/platform/billing/credit-reversals requires verified platform access and an organization UUID. The endpoint reads only processed, applied events from the signed test adapter. Stripe does not currently map these types. Event receipt time and internal ID determine descending order. The cursor must belong to the same filtered scope. The API bounds pages to 50 rows and the panel requests 10.
+
+One repeatable-read snapshot matches the normalized event identity, provider timestamp, type and tenant against the stored row, then checks the exact operation key, negative available delta, zero reserved delta, absent actor and reference on the same organization's adjustment. The API withholds provider IDs, keys, raw payloads, references and errors. It relies on signature verification at ingestion. It cannot reverify raw signatures or initiate refunds.
+
 ## ADMIN-01AL event timeline
 
 Use **View event timeline** on a current failure or a recorded attempt. The panel loads ten attempts at a time, most recently recorded first. Close it with the same button. Changing organization clears the panel. An empty view can mean an older event has no recorded attempts or its assignment has changed.

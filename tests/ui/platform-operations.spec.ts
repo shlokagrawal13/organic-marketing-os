@@ -1792,7 +1792,29 @@ suite(
       const region = page.getByRole("region", { name: "Payment failures" });
       await expect(region).toContainText("No recorded payment failures.");
       await toggle.press("Space");
+      const reversals = page.getByRole("region", { name: "Credit reversals" });
+      await reversals.getByRole("button").press("Enter");
+      await expect(reversals).toContainText("No recorded credit reversals.");
+      await reversals.getByRole("button").press("Space");
       const events = await seedPaymentFailures(organizationId, secret);
+      const reversal = await db.billingEvent.create({
+        data: {
+          ...events[0],
+          id: randomUUID(),
+          externalId: randomUUID(),
+          type: "credits.expired",
+          provider: "test",
+        },
+      });
+      await reversals.getByRole("button").press("Enter");
+      await expect(reversals).toContainText(reversal.id);
+      await expect(reversals).toContainText("Ledger match unavailable");
+      await expect(reversals).not.toContainText(secret);
+      await reversals
+        .getByRole("button", { name: "View event timeline" })
+        .click();
+      await expect(reversals).toContainText("No attempts recorded");
+
       const webhooks = page.getByRole("region", {
         name: "Webhook failures for this organization",
       });
@@ -1842,6 +1864,7 @@ suite(
       await org.press("Backspace");
       await expect(org).toHaveValue("");
       await expect(webhooks).toHaveCount(0);
+      await expect(reversals).toHaveCount(0);
       await expect(history).toHaveCount(0);
       await expect(button(page, "Unassigned webhook failures")).toHaveAttribute(
         "aria-expanded",

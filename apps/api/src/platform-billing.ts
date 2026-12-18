@@ -8,6 +8,7 @@ import {
 import type { z } from "zod";
 import {
   billingQuery,
+  creditReversalPage,
   billingHistoryQuery,
   webhookFailureQuery,
   webhookAttemptQuery,
@@ -21,6 +22,7 @@ import {
   billingStates,
   type BillingView,
 } from "../../../packages/core/platform-billing";
+import { billingEventSchema } from "../../../packages/core/billing";
 import { Db, parse } from "./common";
 import { PlatformGuard } from "./credits";
 
@@ -64,6 +66,97 @@ const orderBy = [{ createdAt: "desc" as const }, { id: "desc" as const }];
 @UseGuards(PlatformGuard)
 export class PlatformBillingController {
   constructor(private db: Db) {}
+
+  @Get("credit-reversals")
+  async creditReversals(@Query() raw: Record<string, unknown>) {
+    const { organizationId, take, cursor } = parse(billingHistoryQuery, raw);
+    // Only the signed test adapter currently produces these normalized events.
+    const scope = {
+      organizationId,
+      provider: "test",
+      status: "PROCESSED",
+      applied: true,
+      type: { in: ["credits.refunded", "credits.expired"] },
+    };
+    return this.db.$transaction(
+      async (tx) => {
+        const anchor = cursor
+          ? await tx.billingEvent.findFirst({
+              where: { ...scope, id: cursor },
+              select: { receivedAt: true },
+            })
+          : null;
+        if (cursor && !anchor)
+          throw new BadRequestException("Invalid credit reversal cursor");
+        const events = await tx.billingEvent.findMany({
+          where: {
+            ...scope,
+            ...(anchor
+              ? {
+                  OR: [
+                    { receivedAt: { lt: anchor.receivedAt } },
+                    { receivedAt: anchor.receivedAt, id: { lt: cursor } },
+                  ],
+                }
+              : {}),
+          },
+          orderBy: [{ receivedAt: "desc" }, { id: "desc" }],
+          take: take + 1,
+          select: {
+            id: true,
+            externalId: true,
+            type: true,
+            receivedAt: true,
+            payload: true,
+            providerCreatedAt: true,
+          },
+        });
+        const page = events.slice(0, take).map((event) => ({
+          ...event,
+          key: "billing:test:" + event.externalId + ":" + event.type,
+        }));
+        const entries = await tx.creditEntry.findMany({
+          where: {
+            organizationId,
+            operationKey: { in: page.map((row) => row.key) },
+            kind: "ADJUSTMENT",
+            reservedDelta: 0,
+            actorId: null,
+          },
+          select: { operationKey: true, availableDelta: true, reference: true },
+        });
+        const ledger = new Map(
+          entries.map((entry) => [entry.operationKey, entry]),
+        );
+        return creditReversalPage.parse({
+          organizationId,
+          items: page.map((row) => {
+            const entry = ledger.get(row.key);
+            const event = billingEventSchema.safeParse(row.payload).data;
+            const matches =
+              entry &&
+              event &&
+              (event.type === "credits.refunded" ||
+                event.type === "credits.expired") &&
+              event.type === row.type &&
+              event.id === row.externalId &&
+              event.created * 1000 === row.providerCreatedAt.getTime() &&
+              event.data.organizationId === organizationId &&
+              event.data.reference === entry.reference &&
+              entry.availableDelta === -event.data.credits;
+            return {
+              id: row.id,
+              kind: row.type,
+              receivedAt: row.receivedAt.toISOString(),
+              creditsRemoved: matches ? -entry.availableDelta : null,
+            };
+          }),
+          nextCursor: events.length > take ? page[take - 1].id : null,
+        });
+      },
+      { isolationLevel: "RepeatableRead" },
+    );
+  }
 
   @Get("webhook-attempts")
   async webhookAttempts(@Query() raw: Record<string, unknown>) {

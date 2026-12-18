@@ -96,6 +96,35 @@ export const billingHistoryQuery = z.strictObject({
   cursor: z.uuid().optional(),
 });
 
+export const creditReversalPage = z.strictObject({
+  organizationId: z.uuid(),
+  items: z
+    .array(
+      z.strictObject({
+        id: z.uuid(),
+        kind: z.enum(["credits.refunded", "credits.expired"]),
+        receivedAt: z.iso.datetime(),
+        // A missing or inconsistent ledger match must never appear as zero.
+        creditsRemoved: z.int().positive().max(1_000_000).nullable(),
+      }),
+    )
+    .max(50),
+  nextCursor: z.uuid().nullable(),
+});
+
+export function readCreditReversals(organizationId: string, raw: unknown) {
+  const page = creditReversalPage.parse(raw);
+  if (
+    page.organizationId !== organizationId ||
+    page.items.length > 10 ||
+    new Set(page.items.map((i) => i.id)).size !== page.items.length ||
+    (page.nextCursor &&
+      (page.items.length !== 10 || page.nextCursor !== page.items.at(-1)?.id))
+  )
+    throw new Error("Unexpected credit reversal page.");
+  return page;
+}
+
 export const webhookFailureQuery = billingHistoryQuery.extend({
   organizationId: z.uuid().optional(),
 });

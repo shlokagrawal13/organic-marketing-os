@@ -1,3 +1,15 @@
+## ADMIN-01AM - 2026-12-19
+
+Platform admins can review applied refund and expiry events for a selected organization. Only a matching credit adjustment reveals the removed amount. Missing matches remain explicit and cash refunds are outside this report.
+
+Prisma generation, API and web production builds, 11 focused tests, two HTTP cases, 35 browser flows and a populated 29-migration upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/qa/admin01am-evidence.json.
+
+Pair admin01am-final-ci-receipt.json with its exact main run and source ZIP. Check assignments and the master requirements for Admin feature and policy visibility.
+
+Only the signed test integration produces these event types. Live providers, devices, deployment and full acceptance remain open.
+
+SEARCH-01A-E closed at [51fc9f4, run #556](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50403026690). All 41 steps across three jobs passed. The source ZIP and receipt match.
+
 ## SEARCH-01A-E - 2026-12-19
 
 PR #49 adds UTC date, status and media filters, deterministic sorting and read-only asset lineage to workspace search. Tenant checks, archive rules, role checks and existing detail navigation remain in place.

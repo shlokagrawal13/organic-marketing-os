@@ -7,6 +7,7 @@ import {
   readPaymentFailures,
   readWebhookFailures,
   readWebhookAttempts,
+  readCreditReversals,
   billingQuery,
   billingState,
 } from "../packages/core/platform-billing";
@@ -218,5 +219,31 @@ test("webhook history rejects foreign, leaked and inconsistent pages", () => {
   ])
     assert.throws(() =>
       readWebhookAttempts(organizationId, { ...page, ...invalid }),
+    );
+});
+
+test("credit reversals reject foreign, duplicate, zero and private fields", () => {
+  const organizationId = randomUUID();
+  const row = {
+    id: randomUUID(),
+    receivedAt: new Date().toISOString(),
+    kind: "credits.expired",
+    creditsRemoved: 5,
+  };
+  const page = { organizationId, items: [row], nextCursor: null };
+  assert.deepEqual(readCreditReversals(organizationId, page), page);
+  assert.throws(() => readCreditReversals(randomUUID(), page));
+  for (const invalid of [
+    { items: [row, row] },
+    { nextCursor: row.id },
+    ...[
+      { creditsRemoved: 0 },
+      { creditsRemoved: -1 },
+      { kind: "invoice.paid" },
+      { externalId: "private" },
+    ].map((fields) => ({ items: [{ ...row, ...fields }] })),
+  ])
+    assert.throws(() =>
+      readCreditReversals(organizationId, { ...page, ...invalid }),
     );
 });

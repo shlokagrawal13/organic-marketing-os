@@ -72,11 +72,17 @@ test(
     await new Promise<void>((resolve) =>
       stripeServer!.listen(4555, "127.0.0.1", resolve),
     );
+    const operator = await actor(null);
+    await db.user.update({
+      where: { id: operator.id },
+      data: { verifiedAt: new Date() },
+    });
     const url = "http://127.0.0.1:4003/api";
     server = spawn(process.execPath, ["dist/apps/api/src/main.js"], {
       env: {
         ...process.env,
         API_PORT: "4003",
+        PLATFORM_ADMIN_USER_IDS: operator.id,
         BILLING_MODE: "credits",
         BILLING_WEBHOOK_SECRET: secret,
         STRIPE_MODE: "test",
@@ -624,6 +630,98 @@ test(
     );
     assert.equal(stripeInvoices.status, 200);
     assert.equal(stripeInvoices.body.items.length, 2);
+    const reversals =
+      "/platform/billing/credit-reversals?organizationId=" + org.id;
+    assert.equal((await stripeApiCall(owner, reversals)).status, 403);
+    const list = await stripeApiCall(operator, reversals);
+    assert.equal(list.status, 200);
+    assert.deepEqual(
+      list.body.items.map((item: { kind: string; creditsRemoved: number }) => [
+        item.kind,
+        item.creditsRemoved,
+      ]),
+      [
+        ["credits.expired", 5],
+        ["credits.refunded", 10],
+      ],
+    );
+    assert.doesNotMatch(
+      JSON.stringify(list.body),
+      /evt_|refund_test|expiry_test|operationKey|reference|payload/i,
+    );
+    const firstPage = await stripeApiCall(operator, reversals + "&take=1");
+    assert.equal(firstPage.body.nextCursor, list.body.items[0].id);
+    assert.deepEqual(
+      (
+        await stripeApiCall(
+          operator,
+          reversals + "&cursor=" + firstPage.body.nextCursor,
+        )
+      ).body.items,
+      list.body.items.slice(1),
+    );
+    assert.equal(
+      (
+        await stripeApiCall(
+          operator,
+          "/platform/billing/credit-reversals?organizationId=" +
+            randomUUID() +
+            "&cursor=" +
+            firstPage.body.nextCursor,
+        )
+      ).status,
+      400,
+    );
+    assert.equal(
+      (await stripeApiCall(operator, reversals + "&take=51")).status,
+      400,
+    );
+    const otherOrg = await db.organization.create({
+      data: { name: "Other credit QA" },
+    });
+    const original = await db.billingEvent.findUniqueOrThrow({
+      where: { id: list.body.items[0].id },
+    });
+    const originalPayload = original.payload as {
+      data: { credits: number; reference: string; organizationId: string };
+    };
+    for (const data of [
+      { credits: 7 },
+      { reference: "different" },
+      { organizationId: otherOrg.id },
+    ]) {
+      await db.billingEvent.update({
+        where: { id: original.id },
+        data: {
+          payload: {
+            ...originalPayload,
+            data: { ...originalPayload.data, ...data },
+          },
+        },
+      });
+      assert.equal(
+        (await stripeApiCall(operator, reversals)).body.items[0].creditsRemoved,
+        null,
+      );
+    }
+    await db.billingEvent.update({
+      where: { id: original.id },
+      data: { payload: originalPayload, organizationId: otherOrg.id },
+    });
+    assert.equal(
+      (await stripeApiCall(operator, reversals + "&cursor=" + original.id))
+        .status,
+      400,
+    );
+    const otherList = await stripeApiCall(
+      operator,
+      "/platform/billing/credit-reversals?organizationId=" + otherOrg.id,
+    );
+    assert.equal(otherList.body.items[0].creditsRemoved, null);
+    await db.billingEvent.update({
+      where: { id: original.id },
+      data: { organizationId: org.id },
+    });
     const storedStripeInvoice = stripeInvoices.body.items.find(
       (item: any) => item.externalInvoiceId === "in_stripe_fixture",
     );

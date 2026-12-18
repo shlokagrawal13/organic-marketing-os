@@ -4,6 +4,7 @@ import {
   billingStates,
   readPlanHistory,
   readPaymentFailures,
+  readCreditReversals,
   readWebhookFailures,
   readWebhookAttempts,
   type BillingView,
@@ -122,6 +123,13 @@ export function PlatformBilling({
           onDenied={onDenied}
         />
       )}
+      {path && filters.organizationId.trim() && (
+        <CreditReversals
+          key={"reversals:" + path + "#" + version}
+          organizationId={filters.organizationId.trim()}
+          onDenied={onDenied}
+        />
+      )}
       {path && filters.organizationId.trim() ? (
         <PaymentFailures
           key={"failures:" + path + "#" + version}
@@ -130,8 +138,8 @@ export function PlatformBilling({
         />
       ) : !filters.organizationId.trim() ? (
         <p>
-          Filter by organization ID to check failed payments, including events
-          without an invoice.
+          Filter by organization ID to review credit reversals and check failed
+          payments, including events without an invoice.
         </p>
       ) : null}
       {!path ? (
@@ -264,6 +272,84 @@ export function PlatformBilling({
         </PlatformPages>
       )}
     </>
+  );
+}
+
+function CreditReversals({
+  organizationId,
+  onDenied,
+}: {
+  organizationId: string;
+  onDenied: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <section className={"panel " + styles.box} aria-label="Credit reversals">
+      <button
+        className={styles.link}
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
+        Credit reversals
+      </button>
+      {open && (
+        <>
+          <p>
+            Applied refund and expiry events from the signed test integration
+            across all dates. Product credits only. These records do not confirm
+            a cash refund.
+          </p>
+          <PlatformPages
+            path={
+              "/platform/billing/credit-reversals?" +
+              new URLSearchParams({ organizationId, take: "10" })
+            }
+            parse={(raw) => readCreditReversals(organizationId, raw)}
+            onDenied={onDenied}
+          >
+            {({ items, nextCursor }, paging) => (
+              <>
+                {!items.length && (
+                  <p role="status">No recorded credit reversals.</p>
+                )}
+                {items.map((item) => (
+                  <article className={styles.record} key={item.id}>
+                    <strong>
+                      {item.kind === "credits.refunded"
+                        ? "Refund adjustment"
+                        : "Expired credits"}
+                    </strong>
+                    <dl>
+                      <div>
+                        <dt>Credits removed</dt>
+                        <dd>
+                          {item.creditsRemoved ?? "Ledger match unavailable"}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt>Received</dt>
+                        <dd>{when(item.receivedAt)}</dd>
+                      </div>
+                      <div>
+                        <dt>Internal event ID</dt>
+                        <dd>{item.id}</dd>
+                      </div>
+                    </dl>
+                    <EventTimeline
+                      eventId={item.id}
+                      organizationId={organizationId}
+                      onDenied={onDenied}
+                    />
+                  </article>
+                ))}
+                <PageControls {...paging} nextCursor={nextCursor} />
+              </>
+            )}
+          </PlatformPages>
+        </>
+      )}
+    </section>
   );
 }
 
