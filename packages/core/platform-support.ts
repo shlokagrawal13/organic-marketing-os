@@ -193,7 +193,7 @@ const renderJobSchema = z.strictObject({
   kind: z.literal("renders"),
   id: uuidSchema,
   organizationId: uuidSchema,
-  contentId: uuidSchema,
+  contentId: uuidSchema.nullable(),
   contentRevision: z.number().int().positive(),
   actorId: z.string().min(1).max(120),
   status: z.enum(JOB_STATUSES),
@@ -546,7 +546,7 @@ export function buildSupportReference(trace: PlatformSupportTrace): string {
     `org=${valid.target.organizationId}`,
     `job=${valid.target.jobId}`,
   ];
-  if (valid.job.kind === "renders") {
+  if (valid.job.kind === "renders" && valid.job.contentId) {
     parts.push(`content=${valid.job.contentId}`);
     parts.push(`rev=${valid.job.contentRevision}`);
   } else if (valid.job.kind === "ai") {

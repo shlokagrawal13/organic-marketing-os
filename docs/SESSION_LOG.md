@@ -1,3 +1,15 @@
+## SUPPORT-01AD - 2026-12-18
+
+PR #45 adds read-only render, AI and media job traces for platform operators. The integration withholds unrelated content, publication, asset, credit and agent step identifiers. Copying a support reference requires an explicit action and omits unavailable content.
+
+Prisma generation, production API and web builds, 17 focused tests, 1 HTTP scenario, 1 browser flow and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/qa/support01ad-integration-evidence.json.
+
+Pair support01ad-integration-final-ci-receipt.json with the published SHA and ZIP. Check Antigravity assignments before extending terminal audit coverage for failed render and text AI jobs. Preserve all worktrees.
+
+Preserve Antigravity worktrees, applied migrations, private media, real services and credentials. CI uses disposable fixtures only. Live providers, device review, deployment and full acceptance remain open.
+
+DATA-01M closed at [1acb5f4, run #531](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50279985140). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
+
 ## DATA-01M - 2026-12-18
 
 Workspace NDJSON now includes Growth experiments, variants, observations and recommendations. The export checks parent ownership and variant membership, keeps measurement claims unverified and preserves archived history through routine pruning.

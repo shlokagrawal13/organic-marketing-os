@@ -1,14 +1,14 @@
-## DATA-01M - 2026-12-18
+## SUPPORT-01AD - 2026-12-18
 
-Workspace NDJSON now includes Growth experiments, variants, observations and recommendations. The export checks parent ownership and variant membership, keeps measurement claims unverified and preserves archived history through routine pruning.
+PR #45 adds read-only render, AI and media job traces for platform operators. The integration withholds unrelated content, publication, asset, credit and agent step identifiers. Copying a support reference requires an explicit action and omits unavailable content.
 
-Prisma generation, production API and web builds, 33 focused tests, 20 HTTP scenarios, 1 browser flow and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/qa/data01m-evidence.json.
+Prisma generation, production API and web builds, 17 focused tests, 1 HTTP scenario, 1 browser flow and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/qa/support01ad-integration-evidence.json.
 
-Pair data01m-final-ci-receipt.json with the exact main SHA and ZIP. Review PR #45 when its support UI and checks are ready. Preserve Antigravity worktrees.
+Pair support01ad-integration-final-ci-receipt.json with the published SHA and ZIP. Check Antigravity assignments before extending terminal audit coverage for failed render and text AI jobs. Preserve all worktrees.
 
 Preserve Antigravity worktrees, applied migrations, private media, real services and credentials. CI uses disposable fixtures only. Live providers, device review, deployment and full acceptance remain open.
 
-INTEGRATION-01K closed at [7768ae0, run #526](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50275055155). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
+DATA-01M closed at [1acb5f4, run #531](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50279985140). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
 
 ## EDITOR-01AQ completed
 
@@ -1189,7 +1189,8 @@ EDITOR-01K covers narration trim/padding, scene boundaries, silence, music loopi
 | EDITOR-01AS | completed_published_exact_ci_verified_package_receipt_paired | Timed Japanese captions and mapped/default glyphs | 64eb603 passed #363, all 41 steps and three jobs | ZIP and receipt paired | docs/qa/editor01as-evidence.json |
 | INTEGRATION-01F | completed_published_exact_ci_verified_package_receipt_paired | ADMIN-01B, CONTENT-01B and EDITOR-01AT | 8332a2b passed #367, 41 steps across three jobs | Final ZIP and receipt paired | docs/qa/integration01f-evidence.json |
 | ADMIN-01C | completed_published_exact_ci_verified_package_receipt_paired | Read-only Platform operations dashboard | beaa9f6 passed #368 across three jobs and 41 steps | Source ZIP and receipt paired | docs/qa/admin01c-evidence.json |
-| DATA-01M | awaiting_exact_ci | Growth history | Workspace export and retention | Match receipt and ZIP | docs/qa/data01m-evidence.json |
+| SUPPORT-01AD | awaiting_exact_ci | PR #45 | Job traces and safe reference copy | Match receipt and ZIP | docs/qa/support01ad-integration-evidence.json |
+| DATA-01M | completed_published_exact_ci_verified_package_receipt_paired | Growth history | Workspace export and retention | Match receipt and ZIP | docs/qa/data01m-evidence.json |
 | INTEGRATION-01K | completed_published_exact_ci_verified_package_receipt_paired | PRs 37-44 | Eight workspace features | Match receipt and ZIP | docs/qa/integration01k-evidence.json |
 | CONTENT-01R | completed_published_exact_ci_verified_package_receipt_paired | Calendar | Keep one snapshot per request | Closed by run #517 | docs/qa/content01r-evidence.json |
 | CONTENT-01Q | completed_published_exact_ci_verified_package_receipt_paired | Calendar | Detect changes between pages | Closed by run #512 | docs/qa/content01q-evidence.json |

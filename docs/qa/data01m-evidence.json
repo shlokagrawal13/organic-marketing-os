@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "taskId": "DATA-01M",
   "title": "Export tenant-scoped Growth history",
-  "status": "awaiting_exact_ci",
+  "status": "completed_published_exact_ci_verified_package_receipt_paired",
   "recordedLocalDate": "2026-12-18",
   "baseCommit": "7768ae0006243c5f7c84da70db5de5c234b91371",
   "scope": "Workspace NDJSON now includes Growth experiments, variants, observations and recommendations. The export checks parent ownership and variant membership, keeps measurement claims unverified and preserves archived history through routine pruning.",
@@ -76,5 +76,20 @@
   ],
   "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-data01m-source.zip",
   "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/data01m-final-ci-receipt.json",
-  "nextAction": "Pair data01m-final-ci-receipt.json with the exact main SHA and ZIP. Review PR #45 when its support UI and checks are ready. Preserve Antigravity worktrees."
+  "nextAction": "Closed by run #531 and paired receipt. Continue with SUPPORT-01AD.",
+  "finalCommit": "1acb5f4cc18fb83e5f2e58f67e5e73b2c6a6547c",
+  "finalCi": {
+    "runId": 50279985140,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50279985140",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "jobsPassed": 3,
+    "testsPassed": {
+      "unit": 664,
+      "http": 117,
+      "browser": 182,
+      "recovery": 5
+    }
+  },
+  "sourcePackageSha256": "ef832e988fe59daae19ba28713e7a6299d41476efbbc4234c2da266d36ee8c13"
 }

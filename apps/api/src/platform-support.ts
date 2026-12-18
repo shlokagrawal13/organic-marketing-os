@@ -405,6 +405,7 @@ export class PlatformSupportService {
             organizationId: organization.id,
             renderId: row.id,
             contentId: row.contentId,
+            content: { is: { organizationId: organization.id } },
             contentRevision: row.contentRevision,
           },
         }),
@@ -423,6 +424,7 @@ export class PlatformSupportService {
             organizationId: organization.id,
             renderId: row.id,
             contentId: row.contentId,
+            content: { is: { organizationId: organization.id } },
             contentRevision: row.contentRevision,
           },
           orderBy: [{ createdAt: "asc" }, { id: "asc" }],
@@ -667,7 +669,7 @@ export class PlatformSupportService {
           kind: "renders",
           id: row.id,
           organizationId: row.organizationId,
-          contentId: row.contentId,
+          contentId: content?.id ?? null,
           contentRevision: row.contentRevision,
           actorId: row.actorId,
           status: row.status,
@@ -798,7 +800,7 @@ export class PlatformSupportService {
           take: MAX_PLATFORM_SUPPORT_RELATED_ITEMS + 1,
           select: {
             id: true,
-            agentStepId: true,
+            agentStep: { select: { id: true, runId: true } },
             provider: true,
             model: true,
             qualityTier: true,
@@ -1089,7 +1091,7 @@ export class PlatformSupportService {
           task: row.task,
           status: row.status,
           attempts: row.attempts,
-          creditReservationId: row.creditReservationId,
+          creditReservationId: creditEvidence.reservation?.id ?? null,
           hasError: Boolean(row.error),
           stuck: isJobHeartbeatStale(
             {
@@ -1115,7 +1117,10 @@ export class PlatformSupportService {
           foreignUsageExcludedCount,
           usageAttempts: boundedUsage.map((item) => ({
             id: item.id,
-            agentStepId: item.agentStepId,
+            agentStepId:
+              item.agentStep && item.agentStep.runId === agentRunRow?.id
+                ? item.agentStep.id
+                : null,
             aiProvider: item.provider,
             model: item.model,
             qualityTier: item.qualityTier,
@@ -1405,8 +1410,8 @@ export class PlatformSupportService {
         quotedCostUsd: row.quotedCostUsd,
         actualCostUsd: row.actualCostUsd,
         costStatus: row.actualCostUsd === null ? "unknown" : "reported",
-        assetId: row.assetId,
-        creditReservationId: row.creditReservationId,
+        assetId: asset?.id ?? null,
+        creditReservationId: creditEvidence.reservation?.id ?? null,
         attachedRevision: row.attachedRevision,
         cancellationRequestedAt: row.cancellationRequestedAt
           ? row.cancellationRequestedAt.toISOString()

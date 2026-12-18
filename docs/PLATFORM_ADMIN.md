@@ -324,3 +324,7 @@ All correlated records require explicit ID/foreign-key references **and** matchi
 - Text AI and Render worker failure paths do not write terminal `AuditLog` rows (they update job status and create workspace notifications), so failed/canceled runs surface `missing_terminal_audit` until/unless audit logging is expanded.
 - Pruned historical records (`AuditLog`, `ContentVersion`) cannot be reconstructed once deleted and are surfaced explicitly as `missing`/`partial` history gaps.
 - Live external provider status, physical hardware assistive-technology verification, and production operational monitoring remain open outside isolated disposable CI fixtures.
+
+### PR #45 integration checks
+
+A missing or foreign render content link yields a null content ID. The support reference then omits content and revision. Publication rows require an owned content relation and matching revision. Media asset and credit IDs come from validated records. Usage step IDs must belong to the agent run for the exact workspace and job. See [integration evidence](qa/support01ad-integration-evidence.json).

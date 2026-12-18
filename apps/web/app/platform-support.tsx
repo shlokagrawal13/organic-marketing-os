@@ -492,7 +492,9 @@ function ReadyTraceBody({
               <div>
                 <dt>Content / Revision</dt>
                 <dd className={styles.mono}>
-                  {job.contentId} · rev {job.contentRevision}
+                  {job.contentId
+                    ? job.contentId + " · rev " + job.contentRevision
+                    : "Content unavailable"}
                 </dd>
               </div>
               <div>

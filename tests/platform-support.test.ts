@@ -12,6 +12,7 @@ import {
   PLATFORM_SUPPORT_JOB_KINDS,
   findForbiddenSupportTraceFields,
   inferTraceKindFromAuditAction,
+  buildSupportReference,
   parsePlatformSupportTrace,
   parsePlatformSupportTraceQuery,
   sanitizeRenderStage,
@@ -339,6 +340,7 @@ describe("SUPPORT-01A Platform Job Trace Contracts & Same-Workspace Ownership", 
           organizationId: orgBeta.id,
           actorId: actorUser.id,
           requestKey: randomUUID(),
+          assetId: ownedAsset.id,
           requestHash: "media-hash-1",
           request: { kind: "image", prompt: secret, sourceAssetIds: [] },
           configuration: { apiKey: secret },
@@ -384,6 +386,8 @@ describe("SUPPORT-01A Platform Job Trace Contracts & Same-Workspace Ownership", 
         }),
       );
       if (mediaTrace.job.kind !== "media") assert.fail();
+      assert.equal(mediaTrace.job.assetId, null);
+      assert.equal(JSON.stringify(mediaTrace).includes(ownedAsset.id), false);
       assert.equal(mediaTrace.job.costStatus, "unknown");
       assert.equal(mediaTrace.job.actualCostUsd, null);
       assert.equal(mediaTrace.job.hasRetainedOutput, true);
@@ -640,6 +644,14 @@ describe("SUPPORT-01A Platform Job Trace Contracts & Same-Workspace Ownership", 
         },
       });
 
+      const step = await prisma.aIAgentStep.findFirstOrThrow({
+        where: { runId: agentRunA.id },
+      });
+      const usageWhere = { organizationId: orgA.id, jobId: sharedId };
+      await prisma.aIUsage.updateMany({
+        where: usageWhere,
+        data: { agentStepId: step.id },
+      });
       const mismatchedMediaRes = await prisma.creditReservation.create({
         data: {
           organizationId: orgA.id,
@@ -828,6 +840,7 @@ describe("SUPPORT-01A Platform Job Trace Contracts & Same-Workspace Ownership", 
         }),
       );
       if (aiPage1.related.kind !== "ai") assert.fail();
+      assert.equal(aiPage1.related.usageAttempts[0].agentStepId, step.id);
       assert.equal(aiPage1.related.foreignUsageExcludedCount, 1);
       assert.equal(aiPage1.related.usageAttempts.length, 1);
       assert.equal(
@@ -916,6 +929,58 @@ describe("SUPPORT-01A Platform Job Trace Contracts & Same-Workspace Ownership", 
           (g) => g.code === "missing_terminal_audit",
         ),
       );
+
+      assert.equal(
+        JSON.stringify(mediaTrace).includes(mismatchedMediaRes.id),
+        false,
+      );
+      // Inconsistent foreign keys must not disclose IDs via either the trace or the clipboard.
+      await prisma.renderJob.update({
+        where: { id: sharedId },
+        data: { contentId: foreignContent.id },
+      });
+      const brokenRender = parsePlatformSupportTrace(
+        await service.getJobTrace({
+          kind: "renders",
+          organizationId: orgA.id,
+          jobId: sharedId,
+        }),
+      );
+      if (
+        brokenRender.job.kind !== "renders" ||
+        brokenRender.related.kind !== "renders"
+      )
+        assert.fail();
+      assert.equal(brokenRender.job.contentId, null);
+      assert.equal(brokenRender.related.contentMissingOrForeign, true);
+      assert.equal(
+        JSON.stringify(brokenRender).includes(foreignContent.id),
+        false,
+      );
+      assert.doesNotMatch(buildSupportReference(brokenRender), /content=|rev=/);
+      const anotherJob = await prisma.aIJob.create({
+        data: {
+          organizationId: orgA.id,
+          actorId: actorA.id,
+          requestKey: randomUUID(),
+          task: "strategy",
+          input: {},
+        },
+      });
+      await prisma.aIAgentRun.update({
+        where: { id: agentRunA.id },
+        data: { jobId: anotherJob.id },
+      });
+      const brokenAi = parsePlatformSupportTrace(
+        await service.getJobTrace({
+          kind: "ai",
+          organizationId: orgA.id,
+          jobId: sharedId,
+        }),
+      );
+      if (brokenAi.related.kind !== "ai") assert.fail();
+      assert.equal(brokenAi.related.usageAttempts[0].agentStepId, null);
+      assert.equal(JSON.stringify(brokenAi).includes(step.id), false);
 
       // Redaction check across all 3 collision traces
       for (const trace of [renderTrace, aiPage1, aiPage2, mediaTrace]) {
