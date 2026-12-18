@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 3,
+  "taskId": "ATTRIBUTION-01A-C",
+  "recordedAtUtc": "2026-12-18T08:06:00Z",
+  "status": "completed_local_verified_awaiting_ci_and_codex_integration",
+  "scope": {
+    "title": "Marketing attribution 8-stage funnel, URL/UTM readiness & sanitization, future CRM integration contract, CSV/JSON export, and accessible UI",
+    "baseCommit": "26dcd57930e7634609a5fb5d90eb455b7d231432",
+    "branch": "attribution-01a-c",
+    "routesAdded": [
+      "GET /api/workspaces/:organizationId/analytics/attribution/overview",
+      "GET /api/workspaces/:organizationId/analytics/attribution/items",
+      "GET /api/workspaces/:organizationId/analytics/attribution/crm-contract",
+      "POST /api/workspaces/:organizationId/analytics/attribution/utm-preview"
+    ],
+    "changedFiles": [
+      "packages/core/attribution.ts",
+      "apps/api/src/attribution.ts",
+      "apps/api/src/analytics.ts",
+      "apps/web/app/attribution-panel.tsx",
+      "apps/web/app/attribution-panel.module.css",
+      "apps/web/app/analytics-panel.tsx",
+      "tests/attribution.test.ts",
+      "tests/integration/attribution.test.ts",
+      "tests/ui/attribution.spec.ts",
+      "docs/ATTRIBUTION.md",
+      "docs/qa/attribution01ac-evidence.json"
+    ]
+  },
+  "behavior": {
+    "attribution01aCoreAndCrmContract": "Defines canonical 8-stage funnel (CONTENT internal count vs UNAVAILABLE downstream ENGAGEMENT, PROFILE_VISIT, WEBSITE, LEAD, CRM, CONVERSION, REVENUE), public HTTPS URL extraction redacting PII/credentials/tokens/@handles and rejecting SSRF loopback/private IPs, UTM link builder, versioned CRM contract (causal ordering occurredAt >= confirmedAt, tenant/confirmed/non-negative checks, integer minor-unit FIRST_TOUCH/LAST_TOUCH/LINEAR allocation), and CWE-1236 CSV export.",
+    "attribution01bTenantGuardedApi": "Mounts AttributionController inside AnalyticsModule enforcing TenantGuard and ANALYTICS_ROLES (403 CLIENT, 404 cross-tenant/foreign campaign or content), PostgreSQL overview counts, bounded full-scope keyset readiness audit (MAX_ATTRIBUTION_SCAN_ITEMS=5000 with explicit truncation disclosure), tenant-checked cursor pagination, and stateless UTM preview validation.",
+    "attribution01cAccessibleUi": "Mounts AttributionPanel inside AnalyticsPanel with 8-stage funnel cards, unavailable-stage disclosures, readiness filter tabs, cursor pagination, sanitized origin projection, interactive UTM builder with inline aria-invalid errors, expandable CRM contract panel, CWE-1236 CSV/JSON downloads with delayed abort cleanup, live 403 revocation, and CLIENT zero-request gating."
+  },
+  "local": {
+    "taskId": "ATTRIBUTION-01A-C",
+    "prettierCheck": true,
+    "diffCheck": true,
+    "prismaGenerate": true,
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "upgradeMigrations": 29,
+    "upgradePassed": true,
+    "productionAuditVulnerabilities": 0,
+    "totalAuditVulnerabilities": 0,
+    "unitAndPgliteFocused": {
+      "files": [
+        "tests/attribution.test.ts",
+        "tests/analytics.test.ts",
+        "tests/analytics-ui.test.ts"
+      ],
+      "passed": 21,
+      "failed": 0,
+      "skipped": 0
+    },
+    "httpIntegrationIsolated": {
+      "files": [
+        "tests/integration/attribution.test.ts",
+        "tests/integration/analytics.test.ts"
+      ],
+      "passed": 2,
+      "failed": 0,
+      "skipped": 0
+    },
+    "browserPlaywrightIsolated": {
+      "files": [
+        "tests/ui/accessibility.spec.ts",
+        "tests/ui/attribution.spec.ts",
+        "tests/ui/analytics.spec.ts"
+      ],
+      "passed": 12,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "openExternalGates": [
+    "External web analytics/UTM click ingestion, social platform engagement sync, live CRM OAuth/webhooks (HubSpot/Salesforce/Pipedrive), and verified revenue attribution remain open pending external connectors.",
+    "Real screen-reader and physical device verification remain open beyond automated Chromium Playwright coverage."
+  ]
+}

@@ -1,0 +1,254 @@
+.attributionSection {
+  margin-top: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.attributionHeader {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.attributionHeaderMeta {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  flex: 1 1 240px;
+}
+
+.attributionSubtitle {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+
+.attributionActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.availabilityBanner {
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--accent);
+  border-radius: 10px;
+  padding: 12px 14px;
+  background: var(--surface-subtle, rgba(127, 127, 127, 0.06));
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: var(--ink);
+  min-width: 0;
+}
+
+.stageGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+
+.stageCard {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  background: var(--panel);
+}
+
+.stageCardAvailable {
+  border-color: var(--accent);
+}
+
+.stageCardUnavailable {
+  opacity: 0.94;
+}
+
+.stageHeader {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+
+.stageOrder {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.stageTitle {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.stageValue {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.stageNote {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.readinessBar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.readinessSummaryGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+  gap: 10px;
+  min-width: 0;
+}
+
+.readinessStat {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.readinessStatLabel {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.readinessStatValue {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.tableWrap {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.wrapCell {
+  overflow-wrap: anywhere;
+  max-width: 240px;
+}
+
+.utmFormGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+  min-width: 0;
+}
+
+.utmFormField {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  font-size: 0.85rem;
+}
+
+.utmFormField input,
+.utmFormField select {
+  width: 100%;
+  min-width: 0;
+}
+
+.previewResult {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: var(--surface-subtle, rgba(127, 127, 127, 0.06));
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.previewUrl {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.82rem;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+}
+
+.crmContractGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+  min-width: 0;
+}
+
+.crmContractCard {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 0.84rem;
+  line-height: 1.45;
+  min-width: 0;
+}
+
+.attributionSection button:focus-visible,
+.attributionSection input:focus-visible,
+.attributionSection select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (forced-colors: active) {
+  .stageCard,
+  .stageCardAvailable,
+  .availabilityBanner,
+  .readinessStat,
+  .previewResult,
+  .crmContractCard {
+    border: 1px solid ButtonText;
+    forced-color-adjust: auto;
+  }
+
+  .stageCardAvailable {
+    border: 2px solid Highlight;
+  }
+
+  .attributionSection button:focus-visible,
+  .attributionSection input:focus-visible,
+  .attributionSection select:focus-visible {
+    outline: 2px solid Highlight;
+  }
+}
+
+@media (max-width: 480px) {
+  .stageGrid,
+  .readinessSummaryGrid,
+  .utmFormGrid,
+  .crmContractGrid {
+    grid-template-columns: 1fr;
+  }
+}

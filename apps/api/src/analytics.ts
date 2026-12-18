@@ -18,6 +18,7 @@ import {
   PublicationScheduleStatus,
 } from "@prisma/client";
 import { AuthedRequest, Db, Roles, TenantGuard, parse } from "./common";
+import { AttributionController, AttributionService } from "./attribution";
 import {
   ANALYTICS_AI_USAGE_DEFINITIONS,
   ANALYTICS_ROLES,
@@ -1569,7 +1570,7 @@ export class AnalyticsController {
 }
 
 @Module({
-  controllers: [AnalyticsController],
-  providers: [AnalyticsService, TenantGuard],
+  controllers: [AnalyticsController, AttributionController],
+  providers: [AnalyticsService, AttributionService, TenantGuard],
 })
 export class AnalyticsModule {}
