@@ -362,7 +362,11 @@ export class AnalyticsService {
       "campaigns",
     );
     const createdAt = buildCreatedAtFilter(query);
-    const where = { organizationId, ...(createdAt ? { createdAt } : {}) };
+    const where = {
+      organizationId,
+      ...(query.campaignId ? { id: query.campaignId } : {}),
+      ...(createdAt ? { createdAt } : {}),
+    };
 
     const [totalCount, rows] = await Promise.all([
       this.db.campaign.count({ where }),
@@ -374,6 +378,7 @@ export class AnalyticsService {
             ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
             select: {
               id: true,
+              organizationId: true,
               name: true,
               goal: true,
               audience: true,
@@ -386,8 +391,11 @@ export class AnalyticsService {
     ]);
 
     const hasMore = rows.length > query.take;
-    const pageRows = hasMore ? rows.slice(0, query.take) : rows;
+    const pageRows = (hasMore ? rows.slice(0, query.take) : rows).filter(
+      (campaign) => campaign.organizationId === organizationId,
+    );
     const campaignIds = pageRows.map((c) => c.id);
+    const campaignIdSet = new Set(campaignIds);
 
     const [contentGroups, intentRows] =
       campaignIds.length === 0
@@ -406,12 +414,22 @@ export class AnalyticsService {
               where: {
                 organizationId,
                 ...(createdAt ? { createdAt } : {}),
-                content: { campaignId: { in: campaignIds } },
+                content: {
+                  is: { organizationId, campaignId: { in: campaignIds } },
+                },
               },
               select: {
+                organizationId: true,
+                contentId: true,
                 status: true,
-                content: { select: { campaignId: true } },
-                attempt: { select: { status: true } },
+                content: { select: { organizationId: true, campaignId: true } },
+                attempt: {
+                  select: {
+                    organizationId: true,
+                    contentId: true,
+                    status: true,
+                  },
+                },
               },
             }),
           ]);
@@ -421,7 +439,7 @@ export class AnalyticsService {
       { DRAFT: number; REVIEW: number; APPROVED: number; ARCHIVED: number }
     >();
     for (const row of contentGroups) {
-      if (!row.campaignId) continue;
+      if (!row.campaignId || !campaignIdSet.has(row.campaignId)) continue;
       const bucket = contentCountsByCampaign.get(row.campaignId) ?? {
         DRAFT: 0,
         REVIEW: 0,
@@ -437,14 +455,29 @@ export class AnalyticsService {
       { intents: number; confirmed: number }
     >();
     for (const row of intentRows) {
-      const cId = row.content.campaignId;
-      if (!cId) continue;
+      if (row.organizationId !== organizationId) continue;
+      const cId = row.content?.campaignId;
+      if (
+        !row.content ||
+        row.content.organizationId !== organizationId ||
+        !cId ||
+        !campaignIdSet.has(cId)
+      ) {
+        continue;
+      }
       const bucket = pubCountsByCampaign.get(cId) ?? {
         intents: 0,
         confirmed: 0,
       };
       bucket.intents += 1;
-      if (row.attempt?.status === "CONFIRMED") bucket.confirmed += 1;
+      if (
+        row.attempt &&
+        row.attempt.organizationId === organizationId &&
+        row.attempt.contentId === row.contentId &&
+        row.attempt.status === "CONFIRMED"
+      ) {
+        bucket.confirmed += 1;
+      }
       pubCountsByCampaign.set(cId, bucket);
     }
 
@@ -483,7 +516,7 @@ export class AnalyticsService {
       };
     });
 
-    return {
+    const response = {
       readOnly: true,
       externalAnalyticsAvailable: false,
       window: {
@@ -495,6 +528,15 @@ export class AnalyticsService {
       nextCursor: hasMore ? items[items.length - 1].id : null,
       items,
     };
+
+    const leaked = findForbiddenAnalyticsFields(response);
+    if (leaked.length > 0) {
+      throw new Error(
+        `Campaign analytics unexpectedly contained forbidden fields: ${leaked.join(", ")}`,
+      );
+    }
+
+    return response;
   }
 
   async getAiUsage(organizationId: string, rawQuery: unknown) {

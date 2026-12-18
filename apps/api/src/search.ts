@@ -1,5 +1,6 @@
 import { Controller, Get, Module, Query, Req, UseGuards } from "@nestjs/common";
 import { AuthedRequest, Db, TenantGuard, parse } from "./common";
+import { ANALYTICS_ROLES } from "../../../packages/core/analytics";
 
 import {
   workspaceSearchQuery,
@@ -11,6 +12,14 @@ import {
 @UseGuards(TenantGuard)
 export class SearchController {
   constructor(private db: Db) {}
+  @Get("capabilities")
+  capabilities(@Req() req: AuthedRequest) {
+    return {
+      canViewCampaignAnalytics: (ANALYTICS_ROLES as readonly string[]).includes(
+        req.role,
+      ),
+    };
+  }
   @Get() async search(@Req() req: AuthedRequest, @Query() query: unknown) {
     const input = parse(workspaceSearchQuery, query);
     const rows = await this.db.$queryRaw<SearchRow[]>(

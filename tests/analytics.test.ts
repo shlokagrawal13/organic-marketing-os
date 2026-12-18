@@ -28,6 +28,7 @@ import {
   parseAnalyticsDrilldownQuery,
   parseAnalyticsTrendsQuery,
   parseAnalyticsWindowQuery,
+  parseCampaignAnalyticsLookup,
   resolveAnalyticsTrendWindow,
   roundUsd,
   sanitizeCsvCell,
@@ -70,6 +71,128 @@ describe("ANALYTICS-01A Workspace Analytics - Unit & DB Contracts", () => {
       parseAnalyticsCampaignsQuery({ take: String(MAX_ANALYTICS_TAKE + 1) }),
     );
     assert.throws(() => parseAnalyticsCampaignsQuery({ cursor: "not-a-uuid" }));
+    const exactCampId = "00000000-0000-4000-8000-000000000002";
+    const campaignLookupQuery = parseAnalyticsCampaignsQuery({
+      campaignId: exactCampId,
+      take: "1",
+    });
+    assert.equal(campaignLookupQuery.campaignId, exactCampId);
+    assert.equal(campaignLookupQuery.take, 1);
+    assert.throws(() =>
+      parseAnalyticsCampaignsQuery({ campaignId: "not-a-uuid" }),
+    );
+    assert.throws(() =>
+      parseAnalyticsCampaignsQuery({ campaignId: exactCampId, extra: "bad" }),
+    );
+
+    const validCampaignItem = {
+      id: exactCampId,
+      name: "Spring Launch",
+      goal: "Awareness",
+      audience: "Creators",
+      startsAt: null,
+      endsAt: null,
+      createdAt: "2026-12-01T00:00:00.000Z",
+      contentTotal: 2,
+      statusCounts: { DRAFT: 1, REVIEW: 0, APPROVED: 1, ARCHIVED: 0 },
+      approvalRatePercent: 50,
+      publicationIntentCount: 1,
+      confirmedPublicationCount: 1,
+    };
+    const validLookup = parseCampaignAnalyticsLookup(
+      {
+        readOnly: true,
+        externalAnalyticsAvailable: false,
+        window: { startDate: null, endDate: null },
+        totalCount: 1,
+        take: 1,
+        nextCursor: null,
+        items: [validCampaignItem],
+      },
+      exactCampId,
+    );
+    assert.equal(validLookup.status, "ok");
+    if (validLookup.status === "ok") {
+      assert.equal(validLookup.campaign?.id, exactCampId);
+    }
+    const emptyLookup = parseCampaignAnalyticsLookup(
+      {
+        readOnly: true,
+        externalAnalyticsAvailable: false,
+        window: { startDate: null, endDate: null },
+        totalCount: 0,
+        take: 1,
+        nextCursor: null,
+        items: [],
+      },
+      exactCampId,
+    );
+    assert.deepEqual(emptyLookup, {
+      status: "ok",
+      campaign: null,
+      window: { startDate: null, endDate: null },
+    });
+    for (const badLookup of [
+      {
+        readOnly: true,
+        externalAnalyticsAvailable: false,
+        window: { startDate: null, endDate: null },
+        totalCount: 1,
+        take: 1,
+        nextCursor: null,
+        items: [{ ...validCampaignItem, id: randomUUID() }],
+      },
+      {
+        readOnly: true,
+        externalAnalyticsAvailable: false,
+        window: { startDate: null, endDate: null },
+        totalCount: 2,
+        take: 1,
+        nextCursor: null,
+        items: [validCampaignItem],
+      },
+      {
+        readOnly: true,
+        externalAnalyticsAvailable: false,
+        window: { startDate: null, endDate: null },
+        totalCount: 1,
+        take: 1,
+        nextCursor: exactCampId,
+        items: [validCampaignItem],
+      },
+      {
+        readOnly: true,
+        externalAnalyticsAvailable: false,
+        window: { startDate: null, endDate: null },
+        totalCount: 1,
+        take: 1,
+        nextCursor: null,
+        items: [{ ...validCampaignItem, contentTotal: 9 }],
+      },
+      {
+        readOnly: true,
+        externalAnalyticsAvailable: false,
+        window: { startDate: null, endDate: null },
+        totalCount: 1,
+        take: 1,
+        nextCursor: null,
+        items: [{ ...validCampaignItem, confirmedPublicationCount: 2 }],
+      },
+      {
+        readOnly: true,
+        externalAnalyticsAvailable: false,
+        window: { startDate: null, endDate: null },
+        totalCount: 1,
+        take: 1,
+        nextCursor: null,
+        items: [{ ...validCampaignItem, hook: "secret" }],
+      },
+    ]) {
+      assert.equal(
+        parseCampaignAnalyticsLookup(badLookup, exactCampId).status,
+        "invalid",
+      );
+    }
 
     const validDrilldown = parseAnalyticsDrilldownQuery({
       domain: "content",
@@ -1040,6 +1163,206 @@ describe("ANALYTICS-01A Workspace Analytics - Unit & DB Contracts", () => {
       });
       assert.equal(day.totals.tokenReportedEvents, 1);
       assert.equal(day.totals.totalTokens, 600);
+    });
+
+    test("exact campaignId lookup disambiguates same-name campaigns, checks campaign/content/publication ownership independently, and returns indistinguishable missing/foreign responses", async () => {
+      const orgOne = await prisma.organization.create({
+        data: { name: "Search Campaign Alpha" },
+      });
+      const orgTwo = await prisma.organization.create({
+        data: { name: "Search Campaign Beta" },
+      });
+      const memberOne = await prisma.user.create({
+        data: {
+          name: "Search Campaign Owner",
+          email: `camp-lookup-${randomUUID()}@example.test`,
+          passwordHash: "hash",
+        },
+      });
+      const twinOne = await prisma.campaign.create({
+        data: {
+          organizationId: orgOne.id,
+          name: "Same Name Spring Launch",
+          goal: "Launch one goal",
+          audience: "Operators",
+          createdAt: new Date("2026-12-01T10:00:00.000Z"),
+        },
+      });
+      const twinTwo = await prisma.campaign.create({
+        data: {
+          organizationId: orgOne.id,
+          name: "Same Name Spring Launch",
+          goal: "Launch two empty goal",
+          audience: "Analysts",
+          createdAt: new Date("2026-12-02T10:00:00.000Z"),
+        },
+      });
+      const foreignCamp = await prisma.campaign.create({
+        data: {
+          organizationId: orgTwo.id,
+          name: "Same Name Spring Launch",
+          goal: "Beta confidential goal",
+          audience: "Beta audience",
+          createdAt: new Date("2026-12-01T10:00:00.000Z"),
+        },
+      });
+
+      const ownedItem = await prisma.contentItem.create({
+        data: {
+          organizationId: orgOne.id,
+          campaignId: twinOne.id,
+          title: "Twin one owned piece",
+          platform: "YouTube",
+          format: "Video",
+          status: "APPROVED",
+          createdBy: memberOne.id,
+          createdAt: new Date("2026-12-02T12:00:00.000Z"),
+        },
+      });
+      const foreignContentOnTwin = await prisma.contentItem.create({
+        data: {
+          organizationId: orgTwo.id,
+          campaignId: twinOne.id,
+          title: "Foreign content attached to twinOne",
+          platform: "YouTube",
+          format: "Video",
+          status: "DRAFT",
+          createdBy: memberOne.id,
+        },
+      });
+      const ownedConn = await prisma.socialConnection.create({
+        data: {
+          organizationId: orgOne.id,
+          provider: "YOUTUBE",
+          externalAccountId: "ext-owned",
+          accountLabel: "Owned Channel",
+          scopes: ["upload"],
+          accessTokenCiphertext: "tok-owned",
+        },
+      });
+      const validIntent = await prisma.publicationIntent.create({
+        data: {
+          organizationId: orgOne.id,
+          contentId: ownedItem.id,
+          contentRevision: 1,
+          platform: "YOUTUBE",
+          snapshot: { title: "Valid" },
+          requestKey: randomUUID(),
+          requestHash: "h1",
+          status: "PREPARED",
+          createdBy: memberOne.id,
+        },
+      });
+      await prisma.publicationAttempt.create({
+        data: {
+          organizationId: orgOne.id,
+          intentId: validIntent.id,
+          connectionId: ownedConn.id,
+          contentId: ownedItem.id,
+          contentRevision: 1,
+          requestKey: randomUUID(),
+          requestHash: "ah1",
+          status: "CONFIRMED",
+        },
+      });
+      // Cross-tenant attempt pointing at an owned intent must NOT count as confirmed
+      const foreignConn = await prisma.socialConnection.create({
+        data: {
+          organizationId: orgTwo.id,
+          provider: "YOUTUBE",
+          externalAccountId: "ext-foreign",
+          accountLabel: "Foreign Channel",
+          scopes: ["upload"],
+          accessTokenCiphertext: "tok-foreign",
+        },
+      });
+      const mismatchedAttemptIntent = await prisma.publicationIntent.create({
+        data: {
+          organizationId: orgOne.id,
+          contentId: ownedItem.id,
+          contentRevision: 1,
+          platform: "YOUTUBE",
+          snapshot: { title: "Mismatched Attempt Org" },
+          requestKey: randomUUID(),
+          requestHash: "h2",
+          status: "PREPARED",
+          createdBy: memberOne.id,
+        },
+      });
+      await prisma.publicationAttempt.create({
+        data: {
+          organizationId: orgTwo.id,
+          intentId: mismatchedAttemptIntent.id,
+          connectionId: foreignConn.id,
+          contentId: ownedItem.id,
+          contentRevision: 1,
+          requestKey: randomUUID(),
+          requestHash: "ah2",
+          status: "CONFIRMED",
+        },
+      });
+      // Cross-tenant intent pointing at foreignContentOnTwin must NOT count in intents
+      await prisma.publicationIntent.create({
+        data: {
+          organizationId: orgOne.id,
+          contentId: foreignContentOnTwin.id,
+          contentRevision: 1,
+          platform: "YOUTUBE",
+          snapshot: { title: "Foreign Content Intent" },
+          requestKey: randomUUID(),
+          requestHash: "h3",
+          status: "PREPARED",
+          createdBy: memberOne.id,
+        },
+      });
+
+      const exactOne = await service.getCampaigns(orgOne.id, {
+        campaignId: twinOne.id,
+        take: "1",
+      });
+      assert.equal(exactOne.totalCount, 1);
+      assert.equal(exactOne.nextCursor, null);
+      assert.equal(exactOne.items.length, 1);
+      assert.equal(exactOne.items[0].id, twinOne.id);
+      assert.equal(exactOne.items[0].goal, "Launch one goal");
+      assert.equal(exactOne.items[0].contentTotal, 1);
+      assert.equal(exactOne.items[0].approvalRatePercent, 100);
+      assert.equal(exactOne.items[0].publicationIntentCount, 2);
+      assert.equal(exactOne.items[0].confirmedPublicationCount, 1);
+
+      const exactTwo = await service.getCampaigns(orgOne.id, {
+        campaignId: twinTwo.id,
+        take: "1",
+      });
+      assert.equal(exactTwo.totalCount, 1);
+      assert.equal(exactTwo.items[0].id, twinTwo.id);
+      assert.equal(exactTwo.items[0].goal, "Launch two empty goal");
+      assert.equal(exactTwo.items[0].contentTotal, 0);
+      assert.equal(exactTwo.items[0].approvalRatePercent, null);
+      assert.equal(exactTwo.items[0].publicationIntentCount, 0);
+      assert.equal(exactTwo.items[0].confirmedPublicationCount, 0);
+
+      // Missing UUID vs foreign campaign UUID must be completely indistinguishable
+      const missingRes = await service.getCampaigns(orgOne.id, {
+        campaignId: randomUUID(),
+        take: "1",
+      });
+      const foreignRes = await service.getCampaigns(orgOne.id, {
+        campaignId: foreignCamp.id,
+        take: "1",
+      });
+      assert.deepEqual(foreignRes, missingRes);
+      assert.equal(missingRes.totalCount, 0);
+      assert.deepEqual(missingRes.items, []);
+      assert.equal(missingRes.nextCursor, null);
+
+      // Window filter excludes campaign outside createdAt range for both totalCount & items
+      const windowedEmpty = await service.getCampaigns(orgOne.id, {
+        campaignId: twinOne.id,
+        startDate: "2026-12-05T00:00:00.000Z",
+      });
+      assert.equal(windowedEmpty.totalCount, 0);
+      assert.deepEqual(windowedEmpty.items, []);
     });
   });
 

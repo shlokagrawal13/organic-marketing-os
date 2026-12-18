@@ -1,0 +1,81 @@
+{
+  "schemaVersion": 1,
+  "taskId": "CAMPAIGN-SEARCH-ANALYTICS",
+  "title": "Campaign analytics from Workspace Search (Parts A-D)",
+  "status": "local_verified_awaiting_exact_ci",
+  "recordedLocalDate": "2026-12-18",
+  "branch": "campaign-search-analytics",
+  "baseCommit": "16ee72f208233c06a282f64c7572473936ffaf7a",
+  "latestOriginMainChecked": "b3607af840e6aa25eb0f72d367e6561416fa6d2e",
+  "overlappingChangedFilesWithOriginMain": 0,
+  "scope": "Adds exact campaign lookup (campaignId filter on GET /workspaces/:organizationId/analytics/campaigns) with shared count/row filter and independent campaign, content, intent, and attempt workspace ownership checks; adds server-derived GET /workspaces/:organizationId/search/capabilities; adds authorized secondary View analytics action and read-only CampaignSearchAnalyticsDetail panel inside WorkspaceSearch without altering search pagination/ranking, shell, or global CSS.",
+  "increments": [
+    {
+      "id": "A",
+      "commit": "bfd9915",
+      "summary": "Optional validated campaignId filter on getCampaigns, shared count/row filter, independent ownership verification, indistinguishable missing vs foreign empty response, and TenantGuard search capabilities endpoint."
+    },
+    {
+      "id": "B",
+      "commit": "8265f47",
+      "summary": "Secondary View analytics button for authorized roles on campaign search results, scoped CSS module, accessible read-only detail view, honest zero/unavailable live reach and revenue copy, and focus management."
+    },
+    {
+      "id": "C",
+      "commit": "aa7bda8",
+      "summary": "Regression tests for schema capabilities, ADMIN exact lookup, page-2 lookup, same-name disambiguation, CLIENT hiding/downgrade, membership revocation, rapid stale responses, retry, malformed JSON, contrast, 320px reflow, 200% zoom, and forced-colors."
+    }
+  ],
+  "local": {
+    "unitAndPglitePassed": 23,
+    "unitSuites": 3,
+    "httpPassed": 10,
+    "browserPassed": 25,
+    "browserBreakdown": {
+      "campaignSearchAnalytics": 3,
+      "workspaceSearch": 11,
+      "analytics": 7,
+      "accessibility": 4
+    },
+    "fixtureMigrations": 28,
+    "upgradeArchiveBytes": 5054179,
+    "upgradeArchiveSha256": "1761333ea630324963a38d300eb474d1caa702e9e153300863e9b705c266a2f2",
+    "nativePostgresRestoreVerified": false,
+    "build": "Prisma Client v6.19.3 generation, Nest API build (tsc), and Next.js 16.4.6 production build passed.",
+    "populatedUpgrade": "All 28 migrations, v0.1 seeded data preservation, and fresh PGlite restore passed.",
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0,
+    "commands": [
+      "npm run db:generate",
+      "npm run build",
+      "node --import tsx --test --test-concurrency=1 tests/analytics.test.ts tests/analytics-ui.test.ts tests/workspace-search.test.ts",
+      "run-platform-http.mjs <worktree> tests/integration/analytics.test.ts tests/integration/workspace-search.test.ts",
+      "run-platform-ui.mjs <worktree> tests/ui/campaign-search-analytics.spec.ts tests/ui/workspace-search.spec.ts tests/ui/analytics.spec.ts tests/ui/accessibility.spec.ts",
+      "npm run verify:upgrade",
+      "npm audit --omit=dev --audit-level=moderate",
+      "npm audit --audit-level=moderate"
+    ],
+    "fixture": "Windows isolated PGlite, disposable Redis 7.4.12, S3Proxy 4.1.1, API and Next.js production servers on free ports with Chromium. No real .env, services, or populated databases used."
+  },
+  "openGates": [
+    "Linux CI verification (3 jobs across Push and Pull Request workflows) on exact pushed Commit 4 head and PR test merge SHA.",
+    "External platform analytics ingestion, reach, impressions, clicks, and revenue remain unavailable.",
+    "Real physical mobile device and screen-reader assistive-technology manual verification remain open."
+  ],
+  "changedPaths": [
+    "apps/api/src/analytics.ts",
+    "apps/api/src/search.ts",
+    "apps/web/app/campaign-search-analytics.module.css",
+    "apps/web/app/campaign-search-analytics.tsx",
+    "apps/web/app/workspace-search.tsx",
+    "docs/ANALYTICS.md",
+    "docs/WORKSPACE_SEARCH.md",
+    "docs/qa/campaign-search-analytics-evidence.json",
+    "packages/core/analytics.ts",
+    "tests/analytics.test.ts",
+    "tests/integration/analytics.test.ts",
+    "tests/integration/workspace-search.test.ts",
+    "tests/ui/campaign-search-analytics.spec.ts",
+    "tests/workspace-search.test.ts"
+  ]
+}

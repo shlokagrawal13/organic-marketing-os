@@ -242,6 +242,7 @@ export const analyticsCampaignsQuerySchema = z
     startDate: isoDatetimeOptional,
     endDate: isoDatetimeOptional,
     cursor: z.string().uuid().optional(),
+    campaignId: z.string().uuid().optional(),
     take: takeQuerySchema,
   })
   .strict()
@@ -1364,4 +1365,83 @@ export function serializeAnalyticsCsvReport(
   }
 
   return `\uFEFF${rows.join("\r\n")}\r\n`;
+}
+
+export const searchCapabilitiesSchema = z.strictObject({
+  canViewCampaignAnalytics: z.boolean(),
+});
+
+export const analyticsCampaignItemSchema = z.strictObject({
+  id: z.string().uuid(),
+  name: z.string().min(1).max(240),
+  goal: z.string().max(4000),
+  audience: z.string().max(4000),
+  startsAt: z.string().datetime({ offset: true }).nullable(),
+  endsAt: z.string().datetime({ offset: true }).nullable(),
+  createdAt: z.string().datetime({ offset: true }),
+  contentTotal: z.number().int().nonnegative(),
+  statusCounts: z.strictObject({
+    DRAFT: z.number().int().nonnegative(),
+    REVIEW: z.number().int().nonnegative(),
+    APPROVED: z.number().int().nonnegative(),
+    ARCHIVED: z.number().int().nonnegative(),
+  }),
+  approvalRatePercent: z.number().min(0).max(100).nullable(),
+  publicationIntentCount: z.number().int().nonnegative(),
+  confirmedPublicationCount: z.number().int().nonnegative(),
+});
+
+export const analyticsCampaignsLookupResponseSchema = z.strictObject({
+  readOnly: z.literal(true),
+  externalAnalyticsAvailable: z.literal(false),
+  window: z.strictObject({
+    startDate: z.string().datetime({ offset: true }).nullable(),
+    endDate: z.string().datetime({ offset: true }).nullable(),
+  }),
+  totalCount: z.number().int().nonnegative(),
+  take: z.number().int().positive().max(MAX_ANALYTICS_TAKE),
+  nextCursor: z.string().uuid().nullable(),
+  items: z.array(analyticsCampaignItemSchema).max(1),
+});
+
+export type AnalyticsCampaignLookupResult =
+  | {
+      status: "ok";
+      campaign: z.infer<typeof analyticsCampaignItemSchema> | null;
+      window: { startDate: string | null; endDate: string | null };
+    }
+  | { status: "invalid" };
+
+export function parseCampaignAnalyticsLookup(
+  raw: unknown,
+  expectedCampaignId: string,
+): AnalyticsCampaignLookupResult {
+  const parsed = analyticsCampaignsLookupResponseSchema.safeParse(raw);
+  if (!parsed.success) return { status: "invalid" };
+  if (findForbiddenAnalyticsFields(parsed.data).length > 0) {
+    return { status: "invalid" };
+  }
+  const { items, totalCount, nextCursor, window } = parsed.data;
+  if (nextCursor !== null || totalCount !== items.length) {
+    return { status: "invalid" };
+  }
+  if (items.length === 0) {
+    return { status: "ok", campaign: null, window };
+  }
+  const item = items[0];
+  if (item.id !== expectedCampaignId) {
+    return { status: "invalid" };
+  }
+  const statusSum =
+    item.statusCounts.DRAFT +
+    item.statusCounts.REVIEW +
+    item.statusCounts.APPROVED +
+    item.statusCounts.ARCHIVED;
+  if (
+    item.contentTotal !== statusSum ||
+    item.confirmedPublicationCount > item.publicationIntentCount
+  ) {
+    return { status: "invalid" };
+  }
+  return { status: "ok", campaign: item, window };
 }

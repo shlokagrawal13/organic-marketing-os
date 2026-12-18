@@ -567,3 +567,90 @@ test("UX-01P: 1021 tied content matches preserve ordering and signal the final s
     }
   }
 });
+
+test("workspace search capabilities enforce authentication, tenant membership, and analytics role permissions", async () => {
+  const a = await setup(),
+    b = await setup();
+  assert.equal(
+    (await fetch(base + a.path + "/search/capabilities")).status,
+    401,
+  );
+  assert.equal(
+    (await b.user.call(a.path + "/search/capabilities")).status,
+    404,
+  );
+
+  for (const role of [
+    "OWNER",
+    "ADMIN",
+    "EDITOR",
+    "CREATOR",
+    "ANALYST",
+    "CLIENT",
+  ] as const) {
+    const member = await actor(a.org.id, role);
+    users.push(member.id);
+    const res = await member.call(a.path + "/search/capabilities");
+    assert.equal(res.status, 200);
+    assert.deepEqual(res.body, {
+      canViewCampaignAnalytics: role !== "CLIENT",
+    });
+    await db.membership.delete({
+      where: {
+        userId_organizationId: { userId: member.id, organizationId: a.org.id },
+      },
+    });
+    assert.equal(
+      (await member.call(a.path + "/search/capabilities")).status,
+      404,
+    );
+  }
+});
+
+test("campaign on later search result page resolves via direct campaignId analytics lookup without scanning pages", async () => {
+  const w = await setup();
+  const olderCamp = await db.campaign.create({
+    data: {
+      organizationId: w.org.id,
+      name: "PageTwoHorizon Campaign",
+      goal: "Horizon older goal",
+      audience: "Operators",
+      createdAt: new Date("2020-01-01T00:00:00.000Z"),
+    },
+  });
+  await db.contentItem.createMany({
+    data: Array.from({ length: 21 }, (_, idx) => ({
+      organizationId: w.org.id,
+      createdBy: w.user.id,
+      title: `PageTwoHorizon Content ${idx}`,
+      body: "Search fixture",
+      platform: "LinkedIn",
+      format: "Text",
+      createdAt: new Date(Date.UTC(2026, 0, 1 + idx)),
+    })),
+  });
+  const p1 = await w.user.call(w.path + "/search?q=PageTwoHorizon&skip=0");
+  assert.equal(p1.status, 200);
+  assert.equal(p1.body.items.length, 20);
+  assert.equal(
+    p1.body.items.some((x: { kind: string }) => x.kind === "campaign"),
+    false,
+  );
+  assert.equal(p1.body.nextSkip, 20);
+  const p2 = await w.user.call(w.path + "/search?q=PageTwoHorizon&skip=20");
+  assert.equal(p2.status, 200);
+  assert.equal(p2.body.items.length, 2);
+  assert.ok(
+    p2.body.items.some(
+      (x: { kind: string; id: string }) =>
+        x.kind === "campaign" && x.id === olderCamp.id,
+    ),
+  );
+  const lookup = await w.user.call(
+    w.path + `/analytics/campaigns?campaignId=${olderCamp.id}&take=1`,
+  );
+  assert.equal(lookup.status, 200);
+  assert.equal(lookup.body.totalCount, 1);
+  assert.equal(lookup.body.items[0].id, olderCamp.id);
+  assert.equal(lookup.body.items[0].goal, "Horizon older goal");
+});

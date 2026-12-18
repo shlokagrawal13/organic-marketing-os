@@ -358,6 +358,63 @@ test("ANALYTICS-01A: workspace analytics enforces role and tenant isolation, win
   assert.equal(campaignsP2.body.items[0].confirmedPublicationCount, 1);
   assert.equal(campaignsP2.body.nextCursor, null);
 
+  // Exact campaignId lookup across all authorized roles + indistinguishable missing/foreign IDs + validation + no secrets
+  const admin = await actor(orgAlpha.id, "ADMIN");
+  createdUserIds.push(admin.id);
+  for (const caller of [owner, admin, analyst, editor, creator]) {
+    const exactLookup = await caller.call(
+      `/workspaces/${orgAlpha.id}/analytics/campaigns?campaignId=${campA1.id}&take=1`,
+    );
+    assert.equal(exactLookup.status, 200);
+    assert.equal(exactLookup.body.totalCount, 1);
+    assert.equal(exactLookup.body.nextCursor, null);
+    assert.equal(exactLookup.body.items.length, 1);
+    assert.equal(exactLookup.body.items[0].id, campA1.id);
+    assert.equal(exactLookup.body.items[0].contentTotal, 1);
+    assert.equal(exactLookup.body.items[0].confirmedPublicationCount, 1);
+  }
+  assert.equal(
+    (
+      await clientRole.call(
+        `/workspaces/${orgAlpha.id}/analytics/campaigns?campaignId=${campA1.id}&take=1`,
+      )
+    ).status,
+    403,
+  );
+  assert.equal(
+    (
+      await betaOwner.call(
+        `/workspaces/${orgAlpha.id}/analytics/campaigns?campaignId=${campA1.id}&take=1`,
+      )
+    ).status,
+    404,
+  );
+  const missingCampaignLookup = await analyst.call(
+    `/workspaces/${orgAlpha.id}/analytics/campaigns?campaignId=${randomUUID()}&take=1`,
+  );
+  const foreignCampaignLookup = await analyst.call(
+    `/workspaces/${orgAlpha.id}/analytics/campaigns?campaignId=${campBeta.id}&take=1`,
+  );
+  assert.equal(missingCampaignLookup.status, 200);
+  assert.equal(foreignCampaignLookup.status, 200);
+  assert.deepEqual(foreignCampaignLookup.body, missingCampaignLookup.body);
+  assert.equal(missingCampaignLookup.body.totalCount, 0);
+  assert.deepEqual(missingCampaignLookup.body.items, []);
+  assert.equal(
+    (
+      await analyst.call(
+        `/workspaces/${orgAlpha.id}/analytics/campaigns?campaignId=not-a-uuid`,
+      )
+    ).status,
+    400,
+  );
+  const windowOutLookup = await analyst.call(
+    `/workspaces/${orgAlpha.id}/analytics/campaigns?campaignId=${campA1.id}&startDate=${encodeURIComponent("2026-12-10T00:00:00Z")}`,
+  );
+  assert.equal(windowOutLookup.status, 200);
+  assert.equal(windowOutLookup.body.totalCount, 0);
+  assert.deepEqual(windowOutLookup.body.items, []);
+
   // AI usage analytics
   const usageRes = await analyst.call(
     `/workspaces/${orgAlpha.id}/analytics/ai-usage`,

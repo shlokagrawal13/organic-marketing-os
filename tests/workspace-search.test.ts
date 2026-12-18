@@ -6,6 +6,7 @@ import {
   workspaceSearchQuery,
   workspaceSearchSql,
 } from "../apps/api/src/search-query";
+import { searchCapabilitiesSchema } from "../packages/core/analytics";
 
 test("workspace search accepts bounded plain text and rejects unbounded or forged filters", () => {
   assert.equal(
@@ -137,5 +138,23 @@ test("filtered search SQL references only the requested table with tenant and te
     assert.equal(sql.values.filter((v) => v === "tenant-marker").length, 1);
     assert.ok(sql.values.includes("query-marker"));
     assert.doesNotMatch(sql.text, /query-marker|tenant-marker/);
+  }
+});
+
+test("searchCapabilitiesSchema validates strict boolean capability flag", () => {
+  assert.deepEqual(
+    searchCapabilitiesSchema.parse({ canViewCampaignAnalytics: true }),
+    { canViewCampaignAnalytics: true },
+  );
+  assert.deepEqual(
+    searchCapabilitiesSchema.parse({ canViewCampaignAnalytics: false }),
+    { canViewCampaignAnalytics: false },
+  );
+  for (const invalid of [
+    {},
+    { canViewCampaignAnalytics: "true" },
+    { canViewCampaignAnalytics: true, role: "OWNER" },
+  ]) {
+    assert.equal(searchCapabilitiesSchema.safeParse(invalid).success, false);
   }
 });
