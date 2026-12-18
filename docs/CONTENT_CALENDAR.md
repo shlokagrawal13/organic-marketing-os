@@ -134,3 +134,7 @@ The check confirms only the current status. It cannot identify the actor or prov
 Calendar reads select current content and revision pairs for rows with detected claims. One workspace-scoped query retrieves the policy, fingerprint and evidence for those pairs per page or scan chunk. Pages without claims skip the read. The shared validation routine checks the same resolution set and time as the individual approval path. No evidence details enter the response.
 
 A disposable database test with 101 blocked drafts observes two batches of 100 and one, with exact totals and a two-row page. The test measures application calls. Database execution plans, concurrent edits and production latency remain unmeasured.
+
+## CONTENT-01N campaign ownership
+
+Content lists, details and calendar queries now exclude items linked to another workspace's campaign. The same check protects counts, plan changes, edits and review transitions. Unassigned items remain eligible. No stored data was repaired or removed. The campaign foreign key checks the ID alone. The application checks the workspace before pagination, including filtered scans, and repeats the condition in the SQL scheduled count. Both unchanged and changed plan requests return 404 for inconsistent links. A regular edit retains its existing conflict response. The regression fixture reproduced three rows instead of two before the fix. No live data was inspected.

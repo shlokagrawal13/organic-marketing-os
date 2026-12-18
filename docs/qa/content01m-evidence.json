@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "taskId": "CONTENT-01M",
   "title": "Batch calendar claim evidence by current revision",
-  "status": "awaiting_exact_ci",
+  "status": "completed_published_exact_ci_verified_package_receipt_paired",
   "recordedLocalDate": "2026-12-18",
   "baseCommit": "70777149698e3d85a2727c6cce846767dc9f256f",
   "scope": "Calendar pages and filtered scans fetch claim evidence in one tenant-bound batch per chunk with claims. Only the requested content revisions are eligible. Approval checks retain the same evidence expiry, policy and fingerprint rules.",
@@ -92,10 +92,25 @@
   ],
   "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-content01m-focus-source.zip",
   "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/content01m-final-ci-receipt.json",
-  "nextAction": "Pair content01m-final-ci-receipt.json with the published commit and ZIP. Check updated Antigravity PRs. PR #37 at a213080 needs evidence and inference corrections before integration. PR #38 at 0fec886 needs tenant checks, correct savings and accurate counts. PR #39 and #40 have review notes in project-files. Preserve Antigravity worktrees.",
+  "nextAction": "Closed by run #494 and paired receipt. Continue with CONTENT-01N.",
   "failedAttempt": {
     "sha": "a3b557647fd1725bfd5531a4359b2f249c4202ee",
     "runId": 50211491026,
     "summary": "Run #493 failed the keyboard focus check after session revocation. Account Security now restores focus to Refresh sessions when React commits the success notice, unless focus moved elsewhere. The original check remains and both single and bulk revocation now verify the exact control. Eight security tests, one HTTP scenario and four browser flows passed locally. Check the replacement commit and ZIP against the external receipt."
-  }
+  },
+  "finalCommit": "9f4974f468c5acf5a1ed83bc75e9efd422c18680",
+  "finalCi": {
+    "runId": 50216974101,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50216974101",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "jobsPassed": 3,
+    "testsPassed": {
+      "unit": 613,
+      "http": 106,
+      "browser": 162,
+      "recovery": 5
+    }
+  },
+  "sourcePackageSha256": "da9c27bc55f730522b1019b8774d0e6b9b8b15d3d59bd93e2c62167b4ede5372"
 }

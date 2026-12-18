@@ -1,3 +1,15 @@
+## CONTENT-01N - 2026-12-18
+
+Content lists, details and calendar queries now exclude items linked to another workspace's campaign. The same check protects counts, plan changes, edits and review transitions. Unassigned items remain eligible. No stored data was repaired or removed.
+
+Prisma generation, production API and web builds, 21 calendar and claim tests, two HTTP scenarios, 17 browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/CONTENT_CALENDAR.md and docs/qa/content01n-evidence.json.
+
+Match content01n-final-ci-receipt.json to the published commit and ZIP. Review large workspace calendar projections. Preserve Antigravity worktrees. Separate review notes for PRs #37–42 are in project-files.
+
+Preserve Antigravity worktrees, applied migrations, private media, real services and credentials. CI uses disposable fixtures only. Live providers, device review, deployment and full acceptance remain open.
+
+CONTENT-01M closed at [9f4974f, run #494](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50216974101). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
+
 ## CONTENT-01M - 2026-12-18
 
 Calendar pages and filtered scans fetch claim evidence in one tenant-bound batch per chunk with claims. Only the requested content revisions are eligible. Approval checks retain the same evidence expiry, policy and fingerprint rules.

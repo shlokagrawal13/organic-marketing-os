@@ -29,6 +29,17 @@ const SCHEDULED_SUMMARY_STATUSES = new Set([
 ]);
 const FILTER_SCAN_CHUNK_SIZE = 100;
 
+// The campaign foreign key alone does not enforce workspace ownership.
+// Keep the alternatives inside AND so callers can add their own window OR.
+export function contentWorkspaceScope(organizationId: string) {
+  return {
+    organizationId,
+    AND: {
+      OR: [{ campaignId: null }, { campaign: { is: { organizationId } } }],
+    },
+  } satisfies Prisma.ContentItemWhereInput;
+}
+
 function contentCalendarRowSelect(organizationId: string) {
   return {
     id: true,
@@ -396,7 +407,7 @@ export async function queryWorkspaceContentCalendar(
   };
 
   const where: Prisma.ContentItemWhereInput = {
-    organizationId,
+    ...contentWorkspaceScope(organizationId),
     ...(query.campaignId ? { campaignId: query.campaignId } : {}),
     ...(query.status ? { status: query.status } : {}),
     ...(query.platform ? { platform: query.platform } : {}),
@@ -440,6 +451,10 @@ export async function queryWorkspaceContentCalendar(
           JOIN "PublicationSchedule" s ON s."intentId" = i.id
             AND s."organizationId" = c."organizationId"
           WHERE c."organizationId" = ${organizationId}
+            AND (c."campaignId" IS NULL OR EXISTS (
+              SELECT 1 FROM "Campaign" ca
+              WHERE ca.id = c."campaignId" AND ca."organizationId" = c."organizationId"
+            ))
             AND s."dueAt" BETWEEN ${window.startAt} AND ${window.endAt}
             AND s.status IN ('SCHEDULED', 'CLAIMED', 'CONFIRMED')
             ${query.campaignId ? Prisma.sql`AND c."campaignId" = ${query.campaignId}` : Prisma.empty}
@@ -631,8 +646,8 @@ export async function updateContentCalendarPlan(
       throw new NotFoundException("Content not found.");
     }
 
-    const existing = await tx.contentItem.findFirstOrThrow({
-      where: { id: contentId, organizationId },
+    const existing = await tx.contentItem.findFirst({
+      where: { id: contentId, ...contentWorkspaceScope(organizationId) },
       select: {
         id: true,
         title: true,
@@ -662,6 +677,7 @@ export async function updateContentCalendarPlan(
       },
     });
 
+    if (!existing) throw new NotFoundException("Content not found.");
     if (existing.status === "ARCHIVED") {
       throw new ConflictException(
         "Archived content cannot be planned. Restore or duplicate it from the editor first.",

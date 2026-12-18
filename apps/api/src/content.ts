@@ -38,6 +38,7 @@ import {
 } from "./claim-reviews";
 import { createContentReadyNotification } from "./notification-events";
 import {
+  contentWorkspaceScope,
   queryWorkspaceContentCalendar,
   updateContentCalendarPlan,
 } from "./content-calendar";
@@ -49,7 +50,7 @@ export class ContentController {
   private async owned(org: string, id: string) {
     idSchema.parse(id);
     const row = await this.db.contentItem.findFirst({
-      where: { id, organizationId: org },
+      where: { id, ...contentWorkspaceScope(org) },
     });
     if (!row) throw new NotFoundException("Content not found.");
     return row;
@@ -85,7 +86,7 @@ export class ContentController {
       ids = results.map((r) => r.id);
     }
     const where = {
-      organizationId: req.organizationId,
+      ...contentWorkspaceScope(req.organizationId),
       ...(q.status
         ? { status: q.status }
         : { status: { not: "ARCHIVED" as const } }),
@@ -184,7 +185,7 @@ export class ContentController {
     return this.db.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM "ContentItem" WHERE id=${contentId} AND "organizationId"=${req.organizationId} FOR UPDATE`;
       const content = await tx.contentItem.findFirst({
-        where: { id: contentId, organizationId: req.organizationId },
+        where: { id: contentId, ...contentWorkspaceScope(req.organizationId) },
       });
       if (!content) throw new NotFoundException("Content not found.");
       if (content.revision !== data.revision || content.status !== "REVIEW")
@@ -273,7 +274,7 @@ export class ContentController {
       const result = await tx.contentItem.updateMany({
         where: {
           id,
-          organizationId: req.organizationId,
+          ...contentWorkspaceScope(req.organizationId),
           revision,
           status: autosave ? "DRAFT" : { not: "ARCHIVED" },
         },
@@ -383,7 +384,7 @@ export class ContentController {
         const content = await tx.contentItem.findFirst({
           where: {
             id,
-            organizationId: req.organizationId,
+            ...contentWorkspaceScope(req.organizationId),
             revision,
             status: from,
           },
@@ -397,7 +398,7 @@ export class ContentController {
       const r = await tx.contentItem.updateMany({
         where: {
           id,
-          organizationId: req.organizationId,
+          ...contentWorkspaceScope(req.organizationId),
           revision,
           status: from,
         },

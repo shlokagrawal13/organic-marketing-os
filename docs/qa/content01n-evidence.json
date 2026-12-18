@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 1,
+  "taskId": "CONTENT-01N",
+  "title": "Guard calendar campaign ownership",
+  "status": "awaiting_exact_ci",
+  "recordedLocalDate": "2026-12-18",
+  "baseCommit": "9f4974f468c5acf5a1ed83bc75e9efd422c18680",
+  "scope": "Content lists, details and calendar queries now exclude items linked to another workspace's campaign. The same check protects counts, plan changes, edits and review transitions. Unassigned items remain eligible. No stored data was repaired or removed.",
+  "acceptanceChecks": [
+    "Reproduced total 3 instead of 2 before the fix. Check total, approved and scheduled counts with an inconsistent campaign.",
+    "Exclude the linked draft on ordinary and readiness-filtered reads, list and detail.",
+    "Reject review, edit and both no-op and changed planning. Verify unchanged revision, campaign and date."
+  ],
+  "local": {
+    "unitAndPglitePassed": 21,
+    "httpPassed": 2,
+    "browserPassed": 17,
+    "fixtureMigrations": 27,
+    "build": "Prisma generation, API and Next.js production builds passed",
+    "populatedUpgrade": "All 27 migrations and fresh PGlite restore passed.",
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0,
+    "formatting": "Prettier on changed TypeScript files and git diff check.",
+    "commands": [
+      "npm run db:generate",
+      "npm run build:api",
+      "npm run build:web",
+      "node --import tsx --test --test-concurrency=1 tests/content-calendar.test.ts tests/content-calendar-ui.test.ts tests/claim-policy.test.ts",
+      "node scripts/verify-local.mjs --production-web --redis-port=6392 --smtp-port=1026 --skip-recovery --http-spec=content-calendar.test.ts --ui-spec=content-calendar.spec.ts (TEST_REDIS_BINARY via isolated Redis 7.4.12 launcher)",
+      "npm run verify:upgrade",
+      "npm audit --omit=dev --audit-level=moderate",
+      "npm audit --audit-level=moderate"
+    ],
+    "fixture": "Windows with disposable PGlite, Redis 6392, SMTP 1026, S3Proxy and Chrome. No live service was used.",
+    "visualReview": "Automated Chrome calendar flows only.",
+    "limits": "Full native and Compose verification require Linux CI. Physical device review remains open."
+  },
+  "previousContinuity": {
+    "taskId": "CONTENT-01M",
+    "evidence": "docs/qa/content01m-evidence.json",
+    "commit": "9f4974f468c5acf5a1ed83bc75e9efd422c18680",
+    "runId": 50216974101,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50216974101",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "sourcePackageSha256": "da9c27bc55f730522b1019b8774d0e6b9b8b15d3d59bd93e2c62167b4ede5372",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/content01m-final-ci-receipt.json"
+  },
+  "openGates": [
+    "Broader planning and calendar performance",
+    "Large workspace scan performance, physical devices and assistive technology",
+    "Live providers, production recovery, deployment and full master acceptance"
+  ],
+  "changedPaths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/api/src/content-calendar.ts",
+    "apps/api/src/content.ts",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/CONTENT_CALENDAR.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/content01m-evidence.json",
+    "docs/qa/content01n-evidence.json",
+    "docs/qa/verification-summary.json",
+    "tests/content-calendar.test.ts",
+    "tests/integration/content-calendar.test.ts"
+  ],
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-content01n-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/content01n-final-ci-receipt.json",
+  "nextAction": "Match content01n-final-ci-receipt.json to the published commit and ZIP. Review large workspace calendar projections. Preserve Antigravity worktrees. Separate review notes for PRs #37–42 are in project-files."
+}

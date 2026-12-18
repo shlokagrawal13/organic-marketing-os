@@ -389,6 +389,58 @@ test("CONTENT-01H HTTP: guarded calendar planning endpoint enforces RBAC, tenant
 
   const planPath = `/workspaces/${org.id}/content/${draftItem.body.id}/plan`;
 
+  // Simulate a persisted cross-workspace link that normal writes reject.
+  const contentPath = `/workspaces/${org.id}/content`;
+  const where = { id: draftItem.body.id };
+  await db.contentItem.update({ where, data: { campaignId: campB.body.id } });
+  for (const suffix of ["", "&readiness=BLOCKED"]) {
+    const page = await creator.call(
+      contentPath + "/calendar?" + windowQs + suffix,
+    );
+    assert.equal(page.status, 200);
+    assert.deepEqual(page.body.items, []);
+    assert.equal(page.body.summary.totalInWindow, 0);
+  }
+  const list = await creator.call(contentPath);
+  assert.equal(list.status, 200);
+  assert.deepEqual(list.body, { items: [], total: 0 });
+  const itemPath = contentPath + "/" + where.id;
+  assert.equal((await creator.call(itemPath)).status, 404);
+  assert.equal(
+    (await creator.call(itemPath + "/review", "POST", { revision: 1 })).status,
+    404,
+  );
+  assert.equal(
+    (
+      await creator.call(itemPath, "PUT", {
+        ...draft,
+        revision: 1,
+        campaignId: null,
+        plannedAt: updatedPlanned,
+      })
+    ).status,
+    409,
+  );
+  for (const plannedAt of [initialPlanned, updatedPlanned]) {
+    assert.equal(
+      (await creator.call(planPath, "PATCH", { revision: 1, plannedAt }))
+        .status,
+      404,
+    );
+  }
+  assert.deepEqual(
+    await db.contentItem.findUniqueOrThrow({
+      where,
+      select: { revision: true, campaignId: true, plannedAt: true },
+    }),
+    {
+      revision: 1,
+      campaignId: campB.body.id,
+      plannedAt: new Date(initialPlanned),
+    },
+  );
+  await db.contentItem.update({ where, data: { campaignId: null } });
+
   // Unauthenticated, non-writer roles, and outsider rejection
   const unauthPatch = await fetch(`${base}${planPath}`, {
     method: "PATCH",

@@ -1,16 +1,14 @@
-CONTENT-01M - 2026-12-18
+CONTENT-01N - 2026-12-18
 
-Calendar pages and filtered scans fetch claim evidence in one tenant-bound batch per chunk with claims. Only the requested content revisions are eligible. Approval checks retain the same evidence expiry, policy and fingerprint rules.
+Content lists, details and calendar queries now exclude items linked to another workspace's campaign. The same check protects counts, plan changes, edits and review transitions. Unassigned items remain eligible. No stored data was repaired or removed.
 
-Prisma generation, production API and web builds, 21 calendar and claim tests, two HTTP scenarios, 17 browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/CONTENT_CALENDAR.md and docs/qa/content01m-evidence.json.
+Prisma generation, production API and web builds, 21 calendar and claim tests, two HTTP scenarios, 17 browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/CONTENT_CALENDAR.md and docs/qa/content01n-evidence.json.
 
-Run #493 failed the keyboard focus check after session revocation. Account Security now restores focus to Refresh sessions when React commits the success notice, unless focus moved elsewhere. The original check remains and both single and bulk revocation now verify the exact control. Eight security tests, one HTTP scenario and four browser flows passed locally. Check the replacement commit and ZIP against the external receipt.
-
-Pair content01m-final-ci-receipt.json with the published commit and ZIP. Check updated Antigravity PRs. PR #37 at a213080 needs evidence and inference corrections before integration. PR #38 at 0fec886 needs tenant checks, correct savings and accurate counts. PR #39 and #40 have review notes in project-files. Preserve Antigravity worktrees.
+Match content01n-final-ci-receipt.json to the published commit and ZIP. Review large workspace calendar projections. Preserve Antigravity worktrees. Separate review notes for PRs #37–42 are in project-files.
 
 Preserve Antigravity worktrees, applied migrations, private media, real services and credentials. CI uses disposable fixtures only. Live providers, device review, deployment and full acceptance remain open.
 
-ADMIN-01AF closed at [7077714, run #492](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50207247893). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
+CONTENT-01M closed at [9f4974f, run #494](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50216974101). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
 
 Historical prompts below are superseded.
 

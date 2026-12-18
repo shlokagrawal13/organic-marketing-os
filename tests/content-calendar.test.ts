@@ -725,6 +725,28 @@ describe("CONTENT-01A Workspace Content Calendar - Unit & DB Contracts", () => {
         NotFoundException,
       );
 
+      // A foreign campaign must also exclude a scheduled row from raw SQL totals.
+      await prisma.contentItem.update({
+        where: { id: approvedScheduled.id },
+        data: { campaignId: campB.id },
+      });
+      const guarded = await queryWorkspaceContentCalendar(
+        prisma as any,
+        orgA.id,
+        { startDate: windowStart, endDate: windowEnd },
+        now,
+      );
+      assert.equal(guarded.summary.totalInWindow, 2);
+      assert.equal(guarded.summary.byStatus.APPROVED, 0);
+      assert.equal(guarded.summary.scheduledInWindowCount, 0);
+      assert.ok(
+        !guarded.items.some((item) => item.id === approvedScheduled.id),
+      );
+      await prisma.contentItem.update({
+        where: { id: approvedScheduled.id },
+        data: { campaignId: campA.id },
+      });
+
       // A schedule from an older content revision remains historical context,
       // but cannot make the current revision appear scheduled or publish-ready.
       await prisma.contentItem.update({
