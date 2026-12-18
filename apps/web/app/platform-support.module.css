@@ -1,0 +1,313 @@
+.lookupWrapper {
+  margin-bottom: 1rem;
+  min-width: 0;
+}
+
+.lookupToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 44px;
+  padding: 0;
+  border: none;
+  background: none;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.lookupToggle:hover {
+  text-decoration: underline;
+}
+
+.lookupForm {
+  margin-top: 0.65rem;
+  padding: 1rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 0.85rem;
+  align-items: end;
+}
+
+.lookupForm label {
+  min-width: 0;
+  font-size: 0.8rem;
+}
+
+.lookupForm input,
+.lookupForm select {
+  min-height: 44px;
+  padding: 0.55rem 0.7rem;
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+
+.tracePanel {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  margin-bottom: 1.4rem;
+  border: 2px solid var(--accent);
+}
+
+.traceHeader {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.75rem 1rem;
+  margin-bottom: 0.9rem;
+}
+
+.traceHeadingGroup {
+  min-width: 0;
+}
+
+.traceHeadingGroup h2 {
+  margin: 0 0 0.25rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 1.15rem;
+}
+
+.traceHeadingGroup h2:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+.traceActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+}
+
+.metaBanner {
+  margin: 0 0 1rem;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.badgeRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-bottom: 0.9rem;
+  align-items: center;
+}
+
+.badgeComplete,
+.badgePartial,
+.badgeMissing,
+.badgeNotice {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  border: 1px solid transparent;
+}
+
+.badgeComplete {
+  background: #eaf7f1;
+  border-color: #9fd5be;
+  color: #14654a;
+}
+
+.badgePartial {
+  background: #fff6e0;
+  border-color: #e0b86b;
+  color: #6b4400;
+}
+
+.badgeMissing {
+  background: #fff2f3;
+  border-color: #f0bcc4;
+  color: #9d1b30;
+}
+
+.badgeNotice {
+  background: var(--surface-alt);
+  border-color: var(--line);
+  color: var(--ink);
+}
+
+:global(:root[data-theme="dark"]) .badgeComplete {
+  background: #153325;
+  border-color: #346d51;
+  color: #a8ebc9;
+}
+
+:global(:root[data-theme="dark"]) .badgePartial {
+  background: #36280d;
+  border-color: #806020;
+  color: #ffe09e;
+}
+
+:global(:root[data-theme="dark"]) .badgeMissing {
+  background: #3a1a20;
+  border-color: #8b3b49;
+  color: #ffd9de;
+}
+
+.sectionBlock {
+  border-top: 1px solid var(--line);
+  padding-top: 1rem;
+  margin-top: 1rem;
+  min-width: 0;
+}
+
+.sectionBlock h3 {
+  font-size: 0.98rem;
+  margin: 0 0 0.65rem;
+}
+
+.factsGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 0.75rem 1rem;
+  background: var(--surface-alt);
+  padding: 0.85rem 1rem;
+  border-radius: 8px;
+  margin: 0;
+  min-width: 0;
+}
+
+.factsGrid > div {
+  min-width: 0;
+}
+
+.factsGrid dt {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.factsGrid dd {
+  margin: 0.2rem 0 0;
+  font-size: 0.86rem;
+  color: var(--ink);
+}
+
+.mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.listStack {
+  display: grid;
+  gap: 0.65rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cardItem {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-alt);
+  padding: 0.75rem 0.9rem;
+  min-width: 0;
+  display: grid;
+  gap: 0.4rem;
+}
+
+.cardLine {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.35rem 0.75rem;
+}
+
+.gapList {
+  display: grid;
+  gap: 0.5rem;
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+}
+
+.gapItem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.45rem 0.65rem;
+  font-size: 0.85rem;
+  color: var(--ink);
+}
+
+.stateActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin-top: 0.75rem;
+}
+
+.referenceBox {
+  margin-top: 0.85rem;
+  padding: 0.85rem 1rem;
+  border-radius: 8px;
+  background: var(--surface-alt);
+  border: 1px solid var(--line);
+  display: grid;
+  gap: 0.55rem;
+}
+
+.referenceCode {
+  display: block;
+  padding: 0.55rem 0.7rem;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+@container (max-width: 24rem) {
+  .mono,
+  .referenceCode {
+    word-break: break-all;
+  }
+
+  .tracePanel {
+    padding: 0.95rem;
+  }
+
+  .traceActions {
+    width: 100%;
+  }
+}
+
+@media (forced-colors: active) {
+  .lookupToggle {
+    color: LinkText;
+  }
+
+  .tracePanel,
+  .lookupForm,
+  .cardItem,
+  .factsGrid,
+  .referenceBox,
+  .badgeComplete,
+  .badgePartial,
+  .badgeMissing,
+  .badgeNotice {
+    border: 1px solid ButtonText;
+    forced-color-adjust: auto;
+  }
+
+  .tracePanel {
+    border-color: Highlight;
+  }
+}
