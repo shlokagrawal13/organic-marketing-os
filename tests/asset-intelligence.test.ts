@@ -639,5 +639,193 @@ describe("ASSET-INTEL-01A-D: Unit Contracts & PGlite Isolation", () => {
       });
       assert.equal(audits.length, 1);
     });
+
+    test("detects oldest archived-in-draft warning and active draft usage beyond 2,000 assets, reports partial coverage, and bounds lineage deterministically", async () => {
+      const user = await prisma.user.create({
+        data: {
+          name: "Scale Tester",
+          email: `asset-scale-${randomUUID()}@example.test`,
+          passwordHash: "scrypt:test",
+          verifiedAt: new Date(),
+        },
+      });
+      const orgScale = await prisma.organization.create({
+        data: { name: "Asset Scale Studio" },
+      });
+      const orgOther = await prisma.organization.create({
+        data: { name: "Asset Foreign Studio" },
+      });
+
+      // Oldest archived + oldest used active asset created earlier than 2,003 newer filler assets
+      const oldArchived = await prisma.asset.create({
+        data: {
+          organizationId: orgScale.id,
+          name: "legacy_archived_broll.mp4",
+          kind: "VIDEO",
+          mimeType: "video/mp4",
+          bytes: 5000,
+          sha256: `scale-arch-${randomUUID()}`,
+          objectKey: `secret/scale/arch-${randomUUID()}`,
+          createdBy: user.id,
+          createdAt: new Date("2026-01-01T00:00:00.000Z"),
+          archivedAt: new Date("2026-01-02T00:00:00.000Z"),
+        },
+      });
+      const oldUsed = await prisma.asset.create({
+        data: {
+          organizationId: orgScale.id,
+          name: "legacy_active_used.png",
+          kind: "IMAGE",
+          mimeType: "image/png",
+          bytes: 4000,
+          sha256: `scale-used-${randomUUID()}`,
+          objectKey: `secret/scale/used-${randomUUID()}`,
+          createdBy: user.id,
+          createdAt: new Date("2026-01-01T00:05:00.000Z"),
+        },
+      });
+
+      // Bulk-create 2,003 newer active assets so total = 2,005 (> 2,000 scan limit)
+      const baseTimeMs = new Date("2026-06-01T00:00:00.000Z").getTime();
+      await prisma.asset.createMany({
+        data: Array.from({ length: 2003 }, (_, idx) => ({
+          organizationId: orgScale.id,
+          name: `filler_clip_${idx}.png`,
+          kind: "IMAGE" as const,
+          mimeType: "image/png",
+          bytes: 1000,
+          sha256: `scale-fill-${idx}-${randomUUID()}`,
+          objectKey: `secret/scale/fill-${idx}-${randomUUID()}`,
+          createdBy: user.id,
+          createdAt: new Date(baseTimeMs + idx * 1000),
+        })),
+      });
+
+      await prisma.contentItem.create({
+        data: {
+          organizationId: orgScale.id,
+          title: "Oldest Draft Referencing Oldest Assets",
+          platform: "YouTube",
+          format: "Video",
+          status: "DRAFT",
+          scenes: [
+            { id: "s1", visualAssetId: oldArchived.id, audioAssetId: null },
+            { id: "s2", visualAssetId: oldUsed.id, audioAssetId: null },
+          ],
+          createdBy: user.id,
+        },
+      });
+
+      // Foreign org draft referencing oldUsed ID must never count toward orgScale
+      await prisma.contentItem.create({
+        data: {
+          organizationId: orgOther.id,
+          title: "Foreign Tenant Cross Reference Attempt",
+          platform: "Instagram",
+          format: "Reel",
+          status: "DRAFT",
+          scenes: [
+            { id: "sf1", visualAssetId: oldUsed.id, audioAssetId: null },
+          ],
+          createdBy: user.id,
+        },
+      });
+
+      const overview = await service.getOverview(orgScale.id, {});
+      assert.equal(overview.coverage.complete, false);
+      assert.equal(overview.coverage.assetsComplete, false);
+      assert.equal(overview.coverage.evaluatedAssets, 2000);
+      assert.equal(overview.coverage.totalTenantAssets, 2005);
+      assert.equal(overview.coverage.summaryExactAcrossAllAssets, true);
+      assert.equal(overview.coverage.warningsExactAcrossAllAssets, true);
+      assert.ok(overview.coverage.disclosure?.includes("2000 of 2005"));
+      assert.equal(overview.summary.activeCount, 2004);
+      assert.equal(overview.summary.archivedCount, 1);
+      assert.equal(overview.summary.archivedInActiveDraftsCount, 1);
+      assert.equal(
+        overview.warnings.archivedReferencedInDrafts[0]?.assetId,
+        oldArchived.id,
+      );
+      // Only the 2,003 filler assets are unused; oldUsed (beyond 2,000 cutoff) is NOT mislabeled unused.
+      assert.equal(overview.summary.unusedActiveCount, 2003);
+
+      const rec = await service.getRecommendations(orgScale.id, {
+        q: "zzzqqqnonexistenttoken",
+      });
+      assert.equal(rec.coverage.complete, false);
+      assert.ok(rec.guidance.includes("2000 of 2005"));
+
+      const csv = await service.exportReport(orgScale.id, user.id, {
+        format: "csv",
+        archived: "all",
+      });
+      assert.ok(csv.body.includes("complete=false; evaluated=2000/2005"));
+
+      // Lineage determinism + totals + cross-tenant guard
+      const targetContent = await prisma.contentItem.findFirstOrThrow({
+        where: { organizationId: orgScale.id },
+      });
+      const renderRows = Array.from({ length: 55 }, (_, i) => ({
+        organizationId: orgScale.id,
+        contentId: targetContent.id,
+        contentRevision: 1,
+        actorId: user.id,
+        requestKey: randomUUID(),
+        requestHash: `scale-render-${i}`,
+        snapshot: {},
+        options: { preset: "9:16" },
+        status: "SUCCEEDED" as const,
+        totalScenes: 1,
+        createdAt: new Date(baseTimeMs + i * 60000),
+      }));
+      await prisma.renderJob.createMany({ data: renderRows });
+      const createdRenders = await prisma.renderJob.findMany({
+        where: { organizationId: orgScale.id },
+        select: { id: true, createdAt: true },
+        orderBy: { createdAt: "desc" },
+      });
+      await prisma.renderInput.createMany({
+        data: createdRenders.map((r) => ({
+          renderId: r.id,
+          assetId: oldUsed.id,
+        })),
+      });
+      await prisma.mediaGeneration.createMany({
+        data: Array.from({ length: 22 }, (_, i) => ({
+          organizationId: orgScale.id,
+          actorId: user.id,
+          requestKey: randomUUID(),
+          requestHash: `scale-mg-${i}`,
+          request: { kind: "image" },
+          configuration: {},
+          state: "SUCCEEDED" as const,
+          assetId: oldUsed.id,
+          quotedCostUsd: 0.1,
+          quotedCredits: 1,
+          createdAt: new Date(baseTimeMs + i * 60000),
+        })),
+      });
+
+      const lineage = await service.getAssetLineage(orgScale.id, oldUsed.id);
+      assert.equal(lineage.renderUsage.length, 50);
+      assert.equal(lineage.usageTotals.renderUsageCount, 55);
+      assert.equal(lineage.usageTotals.renderUsageTruncated, true);
+      assert.equal(lineage.generationProvenance.length, 20);
+      assert.equal(lineage.usageTotals.generationCount, 22);
+      assert.equal(lineage.usageTotals.generationTruncated, true);
+      assert.equal(lineage.usageTotals.draftSceneCount, 1);
+      assert.equal(lineage.asset.provenance, "AI_GENERATED");
+      assert.equal(
+        lineage.renderUsage[0]!.createdAt >=
+          lineage.renderUsage[lineage.renderUsage.length - 1]!.createdAt,
+        true,
+      );
+      assert.equal(
+        JSON.stringify(lineage).includes(
+          "Foreign Tenant Cross Reference Attempt",
+        ),
+        false,
+      );
+    });
   });
 });

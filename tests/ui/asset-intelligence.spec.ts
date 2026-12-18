@@ -461,3 +461,89 @@ test("ASSET-INTEL-01: CLIENT role sees restriction notice and zero asset-intelli
   ).toBeVisible();
   expect(assetIntelRequests).toEqual([]);
 });
+
+test("ASSET-INTEL-01 regression: aborts delayed exports on filter switch and unmount, and withholds false absence claim on partial coverage", async ({
+  page,
+}) => {
+  test.setTimeout(90000);
+  await seedBrowserSession(page, "Asset Intel Race Studio", "OWNER");
+  const downloads: string[] = [];
+  page.on("download", (dl) => downloads.push(dl.suggestedFilename()));
+
+  let firstOverview = true;
+  await page.route("**/asset-intelligence/overview*", async (route) => {
+    const resp = await route.fetch();
+    const json = await resp.json();
+    if (firstOverview) {
+      firstOverview = false;
+      json.summary.archivedInActiveDraftsCount = 0;
+      json.warnings.archivedReferencedInDrafts = [];
+      json.coverage = {
+        complete: false,
+        assetsComplete: false,
+        contentsComplete: false,
+        evaluatedAssets: 2,
+        totalTenantAssets: 5,
+        evaluatedContents: 1,
+        totalTenantContents: 2,
+        summaryExactAcrossAllAssets: false,
+        warningsExactAcrossAllAssets: false,
+        disclosure:
+          "Partial scan covered 2 of 5 workspace assets; older archived links cannot be ruled out.",
+      };
+    }
+    await route.fulfill({
+      status: resp.status(),
+      headers: resp.headers(),
+      body: JSON.stringify(json),
+    });
+  });
+
+  await page.route("**/asset-intelligence/export*", async (route) => {
+    await new Promise((r) => setTimeout(r, 900));
+    try {
+      await route.continue();
+    } catch {
+      // Aborted by navigation/filter change
+    }
+  });
+
+  await page.goto("/");
+  await page
+    .getByRole("navigation")
+    .getByRole("button", { name: "Asset library", exact: true })
+    .click();
+
+  const panel = page.locator("section", {
+    has: page.getByRole("heading", {
+      name: "Asset intelligence & reuse finder",
+      exact: true,
+    }),
+  });
+  await expect(panel).toBeVisible();
+  await expect(panel.getByText(/Partial catalog scan notice:/i)).toBeVisible();
+  await expect(
+    panel.getByText("No broken archived scene links", { exact: true }),
+  ).toHaveCount(0);
+
+  // Trigger delayed CSV export then immediately switch filter -> must cancel & produce 0 downloads
+  await panel.getByRole("button", { name: "Export inventory CSV" }).click();
+  await panel.getByRole("button", { name: "AI generated only" }).click();
+  await page.waitForTimeout(1100);
+  expect(downloads).toEqual([]);
+  await expect(
+    panel.getByText(/Downloaded CSV asset intelligence report/i),
+  ).toHaveCount(0);
+
+  // Wait for reload to settle, then trigger delayed CSV export and unmount via tab navigation
+  await panel.getByRole("button", { name: "AI generated only" }).click();
+  const exportBtn = panel.getByRole("button", { name: "Export inventory CSV" });
+  await expect(exportBtn).toBeEnabled();
+  await exportBtn.click();
+  await page
+    .getByRole("navigation")
+    .getByRole("button", { name: "Content library", exact: true })
+    .click();
+  await page.waitForTimeout(1100);
+  expect(downloads).toEqual([]);
+});

@@ -66,6 +66,14 @@ type AssetLineageResponse = {
     sceneNumber: number;
     field: "visualAssetId" | "audioAssetId";
   }>;
+  usageTotals?: {
+    draftSceneCount: number;
+    draftSceneTruncated: boolean;
+    renderUsageCount: number;
+    renderUsageTruncated: boolean;
+    generationCount: number;
+    generationTruncated: boolean;
+  };
   renderUsage: Array<{
     renderId: string;
     status: string;
@@ -140,12 +148,18 @@ export default function AssetIntelligencePanel({
   const [lineageLoading, setLineageLoading] = useState(false);
   const [lineageError, setLineageError] = useState("");
 
+  const mountedRef = useRef(true);
+  const allowedRef = useRef(allowed);
+  allowedRef.current = allowed;
+
   const overviewSeq = useRef(0);
   const overviewAbort = useRef<AbortController | null>(null);
   const reuseSeq = useRef(0);
   const reuseAbort = useRef<AbortController | null>(null);
   const lineageSeq = useRef(0);
   const lineageAbort = useRef<AbortController | null>(null);
+  const exportSeq = useRef(0);
+  const exportAbort = useRef<AbortController | null>(null);
 
   const overviewQueryString = useMemo(() => {
     const params = new URLSearchParams();
@@ -157,11 +171,38 @@ export default function AssetIntelligencePanel({
     return params.toString();
   }, [skip, selectedCategory, selectedProvenance]);
 
-  const activeScopeKey = `${base}|${role}|${overviewQueryString}`;
+  const activeScopeKey = `${base}|${role}|${refreshNonce}|${reloadNonce}|${overviewQueryString}`;
   const latestScopeRef = useRef(activeScopeKey);
   latestScopeRef.current = activeScopeKey;
+  const tenantRoleKey = `${base}|${role}`;
+  const latestTenantRoleRef = useRef(tenantRoleKey);
+  latestTenantRoleRef.current = tenantRoleKey;
 
   useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      overviewSeq.current += 1;
+      reuseSeq.current += 1;
+      lineageSeq.current += 1;
+      exportSeq.current += 1;
+      overviewAbort.current?.abort();
+      reuseAbort.current?.abort();
+      lineageAbort.current?.abort();
+      exportAbort.current?.abort();
+    };
+  }, []);
+
+  useEffect(() => {
+    reuseSeq.current += 1;
+    reuseAbort.current?.abort();
+    lineageSeq.current += 1;
+    lineageAbort.current?.abort();
+    exportSeq.current += 1;
+    exportAbort.current?.abort();
+    setReuseLoading(false);
+    setLineageLoading(false);
+    setExporting(false);
     setOverview(null);
     setOverviewScopeKey(null);
     setReuseResult(null);
@@ -173,10 +214,25 @@ export default function AssetIntelligencePanel({
   }, [base, role]);
 
   useEffect(() => {
+    exportSeq.current += 1;
+    exportAbort.current?.abort();
+    setExporting(false);
+
     if (!allowed) {
+      overviewSeq.current += 1;
       overviewAbort.current?.abort();
+      reuseSeq.current += 1;
+      reuseAbort.current?.abort();
+      lineageSeq.current += 1;
+      lineageAbort.current?.abort();
       setOverview(null);
       setOverviewScopeKey(null);
+      setReuseResult(null);
+      setReuseError("");
+      setReuseLoading(false);
+      setLineage(null);
+      setLineageError("");
+      setLineageLoading(false);
       setLoading(false);
       return;
     }
@@ -198,13 +254,25 @@ export default function AssetIntelligencePanel({
       controller.signal,
     )
       .then((data: AssetIntelligenceOverview) => {
-        if (controller.signal.aborted || seq !== overviewSeq.current) return;
+        if (
+          !mountedRef.current ||
+          !allowedRef.current ||
+          controller.signal.aborted ||
+          seq !== overviewSeq.current ||
+          scopeAtStart !== latestScopeRef.current
+        )
+          return;
         setOverview(data);
         setOverviewScopeKey(scopeAtStart);
         setLoading(false);
       })
       .catch((err: unknown) => {
-        if (controller.signal.aborted || seq !== overviewSeq.current) return;
+        if (
+          !mountedRef.current ||
+          controller.signal.aborted ||
+          seq !== overviewSeq.current
+        )
+          return;
         if (err instanceof DOMException && err.name === "AbortError") return;
         setOverview(null);
         setOverviewScopeKey(null);
@@ -231,11 +299,12 @@ export default function AssetIntelligencePanel({
   const findReusableAssets = useCallback(
     async (e?: React.FormEvent) => {
       if (e) e.preventDefault();
-      if (!allowed) return;
+      if (!allowedRef.current) return;
       reuseAbort.current?.abort();
       const controller = new AbortController();
       reuseAbort.current = controller;
       const seq = ++reuseSeq.current;
+      const tenantRoleAtStart = `${base}|${role}`;
 
       setReuseLoading(true);
       setReuseError("");
@@ -252,12 +321,25 @@ export default function AssetIntelligencePanel({
           undefined,
           controller.signal,
         );
-        if (controller.signal.aborted || seq !== reuseSeq.current) return;
+        if (
+          !mountedRef.current ||
+          !allowedRef.current ||
+          controller.signal.aborted ||
+          seq !== reuseSeq.current ||
+          tenantRoleAtStart !== latestTenantRoleRef.current
+        )
+          return;
         setReuseResult(result);
         setReuseLoading(false);
       } catch (err: unknown) {
-        if (controller.signal.aborted || seq !== reuseSeq.current) return;
+        if (
+          !mountedRef.current ||
+          controller.signal.aborted ||
+          seq !== reuseSeq.current
+        )
+          return;
         if (err instanceof DOMException && err.name === "AbortError") return;
+        if (tenantRoleAtStart !== latestTenantRoleRef.current) return;
         setReuseResult(null);
         setReuseError(
           err instanceof Error
@@ -267,16 +349,17 @@ export default function AssetIntelligencePanel({
         setReuseLoading(false);
       }
     },
-    [allowed, base, reuseQuery, reuseKind, reuseAspect],
+    [base, role, reuseQuery, reuseKind, reuseAspect],
   );
 
   const inspectAssetLineage = useCallback(
     async (assetId: string) => {
-      if (!allowed) return;
+      if (!allowedRef.current) return;
       lineageAbort.current?.abort();
       const controller = new AbortController();
       lineageAbort.current = controller;
       const seq = ++lineageSeq.current;
+      const tenantRoleAtStart = `${base}|${role}`;
 
       setLineageLoading(true);
       setLineageError("");
@@ -287,12 +370,25 @@ export default function AssetIntelligencePanel({
           undefined,
           controller.signal,
         );
-        if (controller.signal.aborted || seq !== lineageSeq.current) return;
+        if (
+          !mountedRef.current ||
+          !allowedRef.current ||
+          controller.signal.aborted ||
+          seq !== lineageSeq.current ||
+          tenantRoleAtStart !== latestTenantRoleRef.current
+        )
+          return;
         setLineage(data);
         setLineageLoading(false);
       } catch (err: unknown) {
-        if (controller.signal.aborted || seq !== lineageSeq.current) return;
+        if (
+          !mountedRef.current ||
+          controller.signal.aborted ||
+          seq !== lineageSeq.current
+        )
+          return;
         if (err instanceof DOMException && err.name === "AbortError") return;
+        if (tenantRoleAtStart !== latestTenantRoleRef.current) return;
         setLineage(null);
         setLineageError(
           err instanceof Error
@@ -302,7 +398,7 @@ export default function AssetIntelligencePanel({
         setLineageLoading(false);
       }
     },
-    [allowed, base],
+    [base, role],
   );
 
   const canExport =
@@ -316,6 +412,10 @@ export default function AssetIntelligencePanel({
   const handleExport = useCallback(
     async (format: "csv" | "json") => {
       if (!canExport) return;
+      exportAbort.current?.abort();
+      const controller = new AbortController();
+      exportAbort.current = controller;
+      const seq = ++exportSeq.current;
       const scopeSnapshot = activeScopeKey;
       setExporting(true);
       setExportError("");
@@ -335,6 +435,7 @@ export default function AssetIntelligencePanel({
               method: "GET",
               credentials: "include",
               headers: { "X-Requested-With": "MarketingOS" },
+              signal: controller.signal,
             },
           );
           if (!res.ok) {
@@ -344,7 +445,14 @@ export default function AssetIntelligencePanel({
             );
           }
           const rawBytes = await res.arrayBuffer();
-          if (scopeSnapshot !== latestScopeRef.current) return;
+          if (
+            !mountedRef.current ||
+            !allowedRef.current ||
+            controller.signal.aborted ||
+            seq !== exportSeq.current ||
+            scopeSnapshot !== latestScopeRef.current
+          )
+            return;
           const blob = new Blob([rawBytes], {
             type: "text/csv;charset=utf-8;",
           });
@@ -358,24 +466,51 @@ export default function AssetIntelligencePanel({
           const payload = await api(
             `${base}/asset-intelligence/export?${params.toString()}`,
             "GET",
+            undefined,
+            controller.signal,
           );
-          if (scopeSnapshot !== latestScopeRef.current) return;
+          if (
+            !mountedRef.current ||
+            !allowedRef.current ||
+            controller.signal.aborted ||
+            seq !== exportSeq.current ||
+            scopeSnapshot !== latestScopeRef.current
+          )
+            return;
           download(
             `asset-intelligence-${new Date().toISOString().slice(0, 10)}.json`,
             payload,
           );
         }
+        if (
+          !mountedRef.current ||
+          !allowedRef.current ||
+          controller.signal.aborted ||
+          seq !== exportSeq.current ||
+          scopeSnapshot !== latestScopeRef.current
+        )
+          return;
         setExportNotice(
           `Downloaded ${format.toUpperCase()} asset intelligence report.`,
         );
       } catch (err: unknown) {
+        if (
+          !mountedRef.current ||
+          controller.signal.aborted ||
+          seq !== exportSeq.current ||
+          scopeSnapshot !== latestScopeRef.current
+        )
+          return;
+        if (err instanceof DOMException && err.name === "AbortError") return;
         setExportError(
           err instanceof Error
             ? err.message
             : "Could not export asset intelligence report.",
         );
       } finally {
-        setExporting(false);
+        if (mountedRef.current && seq === exportSeq.current) {
+          setExporting(false);
+        }
       }
     },
     [canExport, activeScopeKey, selectedCategory, selectedProvenance, base],
@@ -506,7 +641,10 @@ export default function AssetIntelligencePanel({
               <small className="muted">
                 {overview.summary.archivedInActiveDraftsCount > 0
                   ? "Replace archived scenes before rendering"
-                  : "No broken archived scene links"}
+                  : overview.coverage &&
+                      !overview.coverage.warningsExactAcrossAllAssets
+                    ? "Partial scan: older archived links may not be inspected"
+                    : "No broken archived scene links"}
               </small>
             </article>
           </div>
@@ -515,6 +653,13 @@ export default function AssetIntelligencePanel({
             <strong>Analysis basis ({overview.analysisBasis}):</strong>{" "}
             {ASSET_INTELLIGENCE_NOTICE}
           </div>
+
+          {overview.coverage?.disclosure && (
+            <div className={styles.warningCard} role="status">
+              <strong>Partial catalog scan notice:</strong>{" "}
+              {overview.coverage.disclosure}
+            </div>
+          )}
 
           {overview.warnings.archivedReferencedInDrafts.length > 0 && (
             <div className={styles.warningCard} role="status">
@@ -627,6 +772,11 @@ export default function AssetIntelligencePanel({
                   </strong>{" "}
                   {reuseResult.guidance}
                 </div>
+                {reuseResult.coverage?.disclosure && (
+                  <div className={styles.disclosureNote} role="status">
+                    {reuseResult.coverage.disclosure}
+                  </div>
+                )}
                 {reuseResult.recommendations.map((rec) => (
                   <div key={rec.assetId} className={styles.recommendationCard}>
                     <div>
@@ -860,7 +1010,11 @@ export default function AssetIntelligencePanel({
                   <div>
                     <strong>
                       Active draft scene references (
-                      {lineage.draftSceneUsage.length}):
+                      {lineage.usageTotals?.draftSceneTruncated
+                        ? `showing ${lineage.draftSceneUsage.length} of ${lineage.usageTotals.draftSceneCount}`
+                        : (lineage.usageTotals?.draftSceneCount ??
+                          lineage.draftSceneUsage.length)}
+                      ):
                     </strong>
                     {lineage.draftSceneUsage.length === 0 ? (
                       <p className="muted">
@@ -879,7 +1033,11 @@ export default function AssetIntelligencePanel({
                   </div>
                   <div>
                     <strong>
-                      Render jobs using this asset ({lineage.renderUsage.length}
+                      Render jobs using this asset (
+                      {lineage.usageTotals?.renderUsageTruncated
+                        ? `showing ${lineage.renderUsage.length} of ${lineage.usageTotals.renderUsageCount}`
+                        : (lineage.usageTotals?.renderUsageCount ??
+                          lineage.renderUsage.length)}
                       ):
                     </strong>
                     {lineage.renderUsage.length === 0 ? (
@@ -902,7 +1060,11 @@ export default function AssetIntelligencePanel({
                     <div>
                       <strong>
                         AI generation provenance (
-                        {lineage.generationProvenance.length}):
+                        {lineage.usageTotals?.generationTruncated
+                          ? `showing ${lineage.generationProvenance.length} of ${lineage.usageTotals.generationCount}`
+                          : (lineage.usageTotals?.generationCount ??
+                            lineage.generationProvenance.length)}
+                        ):
                       </strong>
                       <ul>
                         {lineage.generationProvenance.map((g) => (

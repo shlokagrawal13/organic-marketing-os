@@ -1,8 +1,8 @@
 {
   "schemaVersion": 3,
   "taskId": "ASSET-INTEL-01A-D",
-  "recordedAtUtc": "2026-12-18T00:25:00Z",
-  "status": "completed_local_verified_awaiting_ci_and_codex_integration",
+  "recordedAtUtc": "2026-12-18T07:24:13.161Z",
+  "status": "review_fixes_verified_local_awaiting_ci_and_codex_integration",
   "scope": {
     "title": "Tenant-scoped Asset Intelligence, category classification, duplicate-avoidance reuse recommender, archived-in-draft warnings, asset lineage, and CWE-1236 CSV/JSON export",
     "baseCommit": "b74ed7b67f49ee8723a2c79d6d7810ce5f423943",
@@ -52,7 +52,7 @@
         "tests/asset-intelligence.test.ts",
         "tests/application-snapshot.test.ts"
       ],
-      "passed": 8,
+      "passed": 9,
       "failed": 0,
       "skipped": 0
     },
@@ -78,15 +78,21 @@
         "tests/ui/accessibility.spec.ts"
       ],
       "browser": "Google Chrome via Playwright against isolated PGlite + local Redis + API + Next.js production server",
-      "passed": 6,
+      "passed": 7,
       "failed": 0,
       "skipped": 0
-    }
+    },
+    "recordedAtUtc": "2026-12-18T07:24:13.161Z"
   },
   "limitations": [
     "Categorization and reuse matching run on persisted asset and draft metadata (METADATA_HEURISTIC); computer-vision frame analysis and speech transcription are not implemented.",
     "On Windows without Linux Noto render fonts and FFmpeg librsvg, 17 render-*.test.ts files and fontkit-patch.test.ts plus full Redis 7-alpine render E2E tests are verified on GitHub Actions Ubuntu runners.",
     "Physical assistive-technology / screen-reader hardware verification remains outside automated Playwright assertions.",
     "Shared checkpoint, manifest, requirements matrix, and task-board reconciliation are left untouched on asset-intel-01a-d for Codex integration."
+  ],
+  "reviewFindingsAddressed": [
+    "Added full-tenant SQL aggregate counts, archived-in-draft warning detection, duplicate filename grouping, and unused-active verification across >2,000 assets/drafts plus explicit coverage flags suppressing false absence claims on partial scans.",
+    "Fixed getAssetLineage deterministic ordering, exact usageTotals counts across draft scenes/renders/generations, and strict organizationId verification on ContentItem and RenderInput links.",
+    "Added mountedRef, exportAbort, reuse/lineage cleanup, and refreshNonce/reloadNonce scope keys to abort in-flight exports and stale requests on filter, scope, role-loss, or unmount transitions."
   ]
 }

@@ -420,6 +420,26 @@ export interface DuplicateNameGroup {
   }>;
 }
 
+export interface AssetIntelligenceCoverage {
+  complete: boolean;
+  assetsComplete: boolean;
+  contentsComplete: boolean;
+  evaluatedAssets: number;
+  totalTenantAssets: number;
+  evaluatedContents: number;
+  totalTenantContents: number;
+  summaryExactAcrossAllAssets: boolean;
+  warningsExactAcrossAllAssets: boolean;
+  disclosure: string | null;
+}
+
+export interface AssetIntelligenceFullMetrics {
+  summary: AssetIntelligenceOverview["summary"];
+  archivedReferencedInDrafts: ArchivedAssetWarning[];
+  duplicateFilenameGroups?: DuplicateNameGroup[];
+  draftSceneUsageCountByAsset?: ReadonlyMap<string, number>;
+}
+
 export interface AssetIntelligenceOverview {
   readOnly: true;
   organizationId: string;
@@ -427,6 +447,7 @@ export interface AssetIntelligenceOverview {
   analysisBasis: typeof ASSET_INTELLIGENCE_BASIS;
   methodologyNotice: string;
   generatedAt: string;
+  coverage: AssetIntelligenceCoverage;
   summary: {
     activeCount: number;
     archivedCount: number;
@@ -513,9 +534,12 @@ export function buildAssetIntelligenceOverview(input: {
   contents: ContentSceneReferenceInput[];
   query: AssetOverviewQuery;
   now?: Date;
+  coverage?: AssetIntelligenceCoverage;
+  fullMetrics?: AssetIntelligenceFullMetrics;
 }): AssetIntelligenceOverview {
   const now = input.now ?? new Date();
   const { linksByAsset, allLinks } = extractContentSceneLinks(input.contents);
+  const draftCountOverrides = input.fullMetrics?.draftSceneUsageCountByAsset;
   const assetById = new Map<string, AssetIntelSourceRecord>(
     input.assets.map((a) => [a.id, a]),
   );
@@ -629,38 +653,75 @@ export function buildAssetIntelligenceOverview(input: {
       aspectProfile: meta.aspectProfile,
       compatiblePresets: meta.compatiblePresets,
       renderUsageCount: asset.renderUsageCount,
-      draftSceneUsageCount: draftLinks.length,
+      draftSceneUsageCount:
+        draftCountOverrides?.get(asset.id) ?? draftLinks.length,
     });
   }
 
   const archivedReferencedInDrafts: ArchivedAssetWarning[] = [];
-  for (const link of allLinks) {
-    const asset = assetById.get(link.assetId);
-    if (asset && asset.archivedAt !== null) {
-      archivedReferencedInDrafts.push({
-        assetId: asset.id,
-        assetName: asset.name,
-        contentId: link.contentId,
-        contentTitle: link.contentTitle,
-        contentStatus: link.contentStatus,
-        sceneId: link.sceneId,
-        sceneNumber: link.sceneNumber,
-        field: link.field,
-      });
+  if (input.fullMetrics) {
+    archivedReferencedInDrafts.push(
+      ...input.fullMetrics.archivedReferencedInDrafts,
+    );
+  } else {
+    for (const link of allLinks) {
+      const asset = assetById.get(link.assetId);
+      if (asset && asset.archivedAt !== null) {
+        archivedReferencedInDrafts.push({
+          assetId: asset.id,
+          assetName: asset.name,
+          contentId: link.contentId,
+          contentTitle: link.contentTitle,
+          contentStatus: link.contentStatus,
+          sceneId: link.sceneId,
+          sceneNumber: link.sceneNumber,
+          field: link.field,
+        });
+      }
     }
   }
 
   const duplicateFilenameGroups: DuplicateNameGroup[] = [];
-  for (const [normalizedName, members] of nameGroups.entries()) {
-    if (members.length > 1) {
-      duplicateFilenameGroups.push({
-        normalizedName,
-        count: members.length,
-        assets: members,
-      });
+  if (input.fullMetrics?.duplicateFilenameGroups) {
+    duplicateFilenameGroups.push(...input.fullMetrics.duplicateFilenameGroups);
+  } else {
+    for (const [normalizedName, members] of nameGroups.entries()) {
+      if (members.length > 1) {
+        duplicateFilenameGroups.push({
+          normalizedName,
+          count: members.length,
+          assets: members,
+        });
+      }
     }
+    duplicateFilenameGroups.sort((a, b) => b.count - a.count);
   }
-  duplicateFilenameGroups.sort((a, b) => b.count - a.count);
+
+  const summary = input.fullMetrics?.summary ?? {
+    activeCount,
+    archivedCount,
+    uploadedCount,
+    aiGeneratedCount,
+    totalActiveBytes,
+    totalArchivedBytes,
+    untaggedActiveCount,
+    unusedActiveCount,
+    duplicateNameGroupsCount: duplicateFilenameGroups.length,
+    archivedInActiveDraftsCount: archivedReferencedInDrafts.length,
+  };
+
+  const coverage: AssetIntelligenceCoverage = input.coverage ?? {
+    complete: true,
+    assetsComplete: true,
+    contentsComplete: true,
+    evaluatedAssets: input.assets.length,
+    totalTenantAssets: input.assets.length,
+    evaluatedContents: input.contents.length,
+    totalTenantContents: input.contents.length,
+    summaryExactAcrossAllAssets: true,
+    warningsExactAcrossAllAssets: true,
+    disclosure: null,
+  };
 
   const qLower = input.query.q?.toLowerCase() ?? "";
   const filtered = enrichedAll.filter((item) => {
@@ -692,20 +753,12 @@ export function buildAssetIntelligenceOverview(input: {
     organizationId: input.organizationId,
     organizationName: input.organizationName,
     analysisBasis: ASSET_INTELLIGENCE_BASIS,
-    methodologyNotice: ASSET_INTELLIGENCE_NOTICE,
+    methodologyNotice: coverage.disclosure
+      ? `${ASSET_INTELLIGENCE_NOTICE} ${coverage.disclosure}`
+      : ASSET_INTELLIGENCE_NOTICE,
     generatedAt: now.toISOString(),
-    summary: {
-      activeCount,
-      archivedCount,
-      uploadedCount,
-      aiGeneratedCount,
-      totalActiveBytes,
-      totalArchivedBytes,
-      untaggedActiveCount,
-      unusedActiveCount,
-      duplicateNameGroupsCount: duplicateFilenameGroups.length,
-      archivedInActiveDraftsCount: archivedReferencedInDrafts.length,
-    },
+    coverage,
+    summary,
     categoryBreakdown: ASSET_CATEGORIES.map((cat) => ({
       category: cat,
       label: ASSET_CATEGORY_LABELS[cat],
@@ -721,7 +774,9 @@ export function buildAssetIntelligenceOverview(input: {
       skip: input.query.skip,
       take: input.query.take,
       hasMore: input.query.skip + paged.length < filtered.length,
-      truncated: filtered.length > input.query.skip + paged.length,
+      truncated:
+        !coverage.assetsComplete ||
+        filtered.length > input.query.skip + paged.length,
     },
     items: paged,
   };
@@ -749,6 +804,12 @@ export interface AssetRecommendationResult {
   query: string;
   shouldReuseExisting: boolean;
   guidance: string;
+  coverage: {
+    complete: boolean;
+    evaluatedAssets: number;
+    totalTenantAssets: number;
+    disclosure: string | null;
+  };
   recommendations: AssetRecommendationItem[];
 }
 
@@ -756,6 +817,12 @@ export function recommendReusableAssets(input: {
   organizationId: string;
   assets: AssetIntelSourceRecord[];
   query: AssetRecommendQuery;
+  coverage?: {
+    complete: boolean;
+    evaluatedAssets: number;
+    totalTenantAssets: number;
+    disclosure: string | null;
+  };
 }): AssetRecommendationResult {
   const queryTokens = tokenizeText(input.query.q);
   const scored: AssetRecommendationItem[] = [];
@@ -874,6 +941,12 @@ export function recommendReusableAssets(input: {
 
   const top = scored.slice(0, input.query.take);
   const shouldReuseExisting = top.some((r) => r.score >= 35);
+  const coverage = input.coverage ?? {
+    complete: true,
+    evaluatedAssets: input.assets.length,
+    totalTenantAssets: input.assets.length,
+    disclosure: null,
+  };
 
   return {
     readOnly: true,
@@ -885,7 +958,10 @@ export function recommendReusableAssets(input: {
       ? "Existing active assets match your query. Reuse an existing asset to avoid duplicate AI generation cost and clutter."
       : top.length > 0
         ? "Partial matches found in your workspace library. Review before generating new media."
-        : "No close active asset match found in workspace metadata. Uploading or generating a new asset may be appropriate.",
+        : coverage.complete
+          ? "No close active asset match found in workspace metadata. Uploading or generating a new asset may be appropriate."
+          : `Partial reuse scan checked only ${coverage.evaluatedAssets} of ${coverage.totalTenantAssets} workspace assets; absence of older matching assets cannot be confirmed.`,
+    coverage,
     recommendations: top,
   };
 }
@@ -958,7 +1034,7 @@ export function serializeAssetIntelligenceCsv(
       `generated=${overview.generatedAt}`,
       `active=${overview.summary.activeCount}`,
       `archived=${overview.summary.archivedCount}`,
-      `showing=${overview.items.length}/${overview.pagination.totalCount} (truncated=${overview.pagination.truncated})`,
+      `showing=${overview.items.length}/${overview.pagination.totalCount} (truncated=${overview.pagination.truncated}; complete=${overview.coverage.complete}; evaluated=${overview.coverage.evaluatedAssets}/${overview.coverage.totalTenantAssets})`,
       overview.summary.totalActiveBytes,
       `untagged=${overview.summary.untaggedActiveCount}`,
       `unused=${overview.summary.unusedActiveCount}`,

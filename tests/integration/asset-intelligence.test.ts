@@ -327,4 +327,43 @@ test("ASSET-INTEL-01A-D: HTTP API enforces auth, tenant isolation, role access, 
     },
   });
   assert.equal(exportAudits.length, 1);
+
+  // 6. Verify coverage and lineage usageTotals metadata contracts & foreign-org scene isolation
+  assert.equal(overviewRes.body.coverage.complete, true);
+  assert.equal(
+    overviewRes.body.coverage.evaluatedAssets,
+    overviewRes.body.coverage.totalTenantAssets,
+  );
+  assert.equal(recRes.body.coverage.complete, true);
+  assert.equal(typeof lineageRes.body.usageTotals.draftSceneCount, "number");
+  assert.equal(typeof lineageRes.body.usageTotals.renderUsageCount, "number");
+  assert.equal(typeof lineageRes.body.usageTotals.generationCount, "number");
+
+  await db.contentItem.create({
+    data: {
+      organizationId: orgBeta.id,
+      title: "beta-foreign-scene-pointer-secret",
+      platform: "YouTube",
+      format: "Video",
+      status: "DRAFT",
+      scenes: [
+        {
+          id: "foreign-s1",
+          visualAssetId: lineageRes.body.asset.id,
+          audioAssetId: null,
+        },
+      ],
+      createdBy: betaOwner.id,
+    },
+  });
+  const scopedLineageAfterForeignDraft = await owner.call(
+    `/workspaces/${orgAlpha.id}/asset-intelligence/${lineageRes.body.asset.id}/lineage`,
+  );
+  assert.equal(scopedLineageAfterForeignDraft.status, 200);
+  assert.equal(
+    JSON.stringify(scopedLineageAfterForeignDraft.body).includes(
+      "beta-foreign-scene-pointer-secret",
+    ),
+    false,
+  );
 });
