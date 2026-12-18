@@ -4,14 +4,8 @@ import { Search } from "lucide-react";
 import { api } from "./api-client";
 import PublicationSearchDetail from "./publication-search-detail";
 
-export type SearchResult = {
-  kind: "content" | "campaign" | "asset" | "publication" | "research";
-  id: string;
-  title: string;
-  summary: string;
-  status: string;
-  archived: boolean;
-};
+import { parseSearchPage, type SearchResult } from "./search-page";
+export type { SearchResult } from "./search-page";
 type Results = {
   items: SearchResult[];
   nextSkip: number | null;
@@ -74,15 +68,15 @@ export default function WorkspaceSearch({
     setBusy(true);
     setError("");
     try {
-      const next: Results = await api(
+      const raw: unknown = await api(
         `${base}/search?q=${encodeURIComponent(query.trim())}&kind=${kind}&includeArchived=${archived}&skip=${skip}`,
         "GET",
         undefined,
         AbortSignal.any([controller.signal, AbortSignal.timeout(20000)]),
       );
       if (current !== generation.current) return;
-      if (!Array.isArray(next?.items))
-        throw new Error("Search results unavailable. Try again.");
+      const next = parseSearchPage(raw, skip, kind, archived);
+      if (!next) throw new Error("Search results unavailable. Try again.");
       if (!skip || !result) {
         setResult(next);
         return;

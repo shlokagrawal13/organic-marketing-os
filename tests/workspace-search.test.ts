@@ -1,3 +1,5 @@
+import { parseSearchPage } from "../apps/web/app/search-page";
+import { randomUUID } from "node:crypto";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -57,4 +59,61 @@ test("publication search uses frozen text with null defaults and excludes intern
     "accessTokenCiphertext",
   ])
     assert.equal(sql.text.includes(field), false);
+});
+
+test("search matches reject wrong filters, unsafe targets and unexpected fields", () => {
+  const item = {
+    kind: "content",
+    id: randomUUID(),
+    status: "DRAFT",
+    archived: false,
+    title: "😀".repeat(240),
+    summary: "",
+    updatedAt: new Date().toISOString(),
+  };
+  const parse = (change: object, kind = "all", archived = false) =>
+    parseSearchPage(
+      { items: [{ ...item, ...change }], nextSkip: null, truncated: false },
+      0,
+      kind,
+      archived,
+    );
+  assert.ok(parse({}));
+  assert.ok(parse({ status: "ARCHIVED", archived: true }, "content", true));
+  assert.equal(parse({}, "asset"), null);
+  for (const change of [
+    { id: "../private" },
+    { kind: "unknown" },
+    { status: null },
+    { title: item.title + "x" },
+    { storageKey: "private" },
+    { archived: true, status: "ARCHIVED" },
+    { status: "ARCHIVED" },
+  ])
+    assert.equal(parse(change), null);
+});
+test("search pagination rejects duplicate targets, cursor loops and premature truncation", () => {
+  const items = Array.from({ length: 20 }, () => ({
+    kind: "campaign",
+    id: randomUUID(),
+    status: "CAMPAIGN",
+    archived: false,
+    title: "",
+    summary: "",
+    updatedAt: new Date().toISOString(),
+  }));
+  const parse = (
+    skip: number,
+    nextSkip: number | null,
+    truncated = false,
+    rows = items,
+  ) =>
+    parseSearchPage({ items: rows, nextSkip, truncated }, skip, "all", false);
+  assert.ok(parse(980, 1000));
+  assert.ok(parse(1000, null, true));
+  assert.equal(parse(20, 20), null);
+  assert.equal(parse(0, null, true), null);
+  assert.equal(parse(0, 20, false, items.slice(1)), null);
+  assert.equal(parse(0, null, false, [items[0], items[0]]), null);
+  assert.equal(parse(0, null, false, [...items, items[0]]), null);
 });

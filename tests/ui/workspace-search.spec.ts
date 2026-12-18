@@ -727,3 +727,28 @@ test("UX-01N: preparation retry only opens the requested workspace record after 
   ).toBeFocused();
   expect(requests).toEqual(Array(invalid.length + 2).fill("GET"));
 });
+
+test("UX-01O: malformed search pages preserve verified matches and keyboard retry", async ({
+  page,
+}) => {
+  const { w, buttons, more } = await pagedSearch(page);
+  await page.route(
+    "**/api/workspaces/" + w.org.id + "/search?*skip=20",
+    async (route) => {
+      const response = await route.fetch();
+      const data = await response.json();
+      data.items[0].status = null;
+      await route.fulfill({ response, json: data });
+    },
+    { times: 1 },
+  );
+  await more.press("Enter");
+  await expect(
+    page.getByText("Search results unavailable. Try again."),
+  ).toBeVisible();
+  await expect(buttons).toHaveCount(20);
+  await expect(more).toBeFocused();
+  await more.press("Enter");
+  await expect(buttons).toHaveCount(22);
+  await expect(buttons.nth(20)).toBeFocused();
+});

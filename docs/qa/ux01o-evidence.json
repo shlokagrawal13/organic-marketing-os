@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 1,
+  "taskId": "UX-01O",
+  "title": "Validate workspace search pages before rendering",
+  "status": "awaiting_exact_ci",
+  "recordedLocalDate": "2026-12-18",
+  "baseCommit": "6aa3f526cec0986626e8c244dbd7b215c329a334",
+  "scope": "Workspace search validates the complete page before displaying links. Malformed pages cannot crash status rendering or loop pagination. A failed continuation preserves verified rows and keyboard retry.",
+  "acceptanceChecks": [
+    "Reject malformed matches, conflicting filters and cursor loops.",
+    "Preserve verified matches on malformed continuation and allow keyboard retry.",
+    "Clear matches on revoked access."
+  ],
+  "local": {
+    "unitAndPglitePassed": 5,
+    "httpPassed": 6,
+    "browserPassed": 11,
+    "fixtureMigrations": 27,
+    "build": "Prisma generation, API and Next.js production builds passed",
+    "populatedUpgrade": "All 27 migrations and fresh PGlite restore passed.",
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0,
+    "formatting": "Prettier on four changed TypeScript files and git diff check.",
+    "commands": [
+      "npm run db:generate",
+      "npm run build:api",
+      "npm run build:web",
+      "node --import tsx --test --test-concurrency=1 tests/workspace-search.test.ts",
+      "node scripts/verify-local.mjs --production-web --redis-port=6392 --smtp-port=1026 --skip-recovery --http-spec=workspace-search.test.ts --ui-spec=workspace-search.spec.ts (TEST_REDIS_BINARY via isolated Redis 7.4.12 launcher)",
+      "npm run verify:upgrade",
+      "npm audit --omit=dev --audit-level=moderate",
+      "npm audit --audit-level=moderate"
+    ],
+    "fixture": "Windows with disposable PGlite, Redis 6392, SMTP 1026, S3Proxy and Chrome. No live service was used.",
+    "visualReview": "Chrome malformed page retry, keyboard focus, tenant switch and revoked access.",
+    "limits": "Full native and Compose verification require Linux CI. Physical device review remains open."
+  },
+  "previousContinuity": {
+    "taskId": "ADMIN-01AE",
+    "evidence": "docs/qa/admin01ae-evidence.json",
+    "commit": "6aa3f526cec0986626e8c244dbd7b215c329a334",
+    "runId": 50193834306,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50193834306",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "sourcePackageSha256": "8afb4556c63bdc5a76264465e22cb123bae9e3615c2090270519d1052066a572",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01ae-final-ci-receipt.json"
+  },
+  "openGates": [
+    "Additional search domains and large workspace performance",
+    "Large workspace scan performance, physical devices and assistive technology",
+    "Live providers, production recovery, deployment and full master acceptance"
+  ],
+  "changedPaths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/web/app/search-page.ts",
+    "apps/web/app/workspace-search.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/WORKSPACE_SEARCH_FOCUS.md",
+    "docs/qa/admin01ae-evidence.json",
+    "docs/qa/ux01o-evidence.json",
+    "docs/qa/verification-summary.json",
+    "tests/ui/workspace-search.spec.ts",
+    "tests/workspace-search.test.ts"
+  ],
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-ux01o-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/ux01o-final-ci-receipt.json",
+  "nextAction": "Pair ux01o-final-ci-receipt.json with the published commit and ZIP. Check updated Antigravity PRs. PR #37 at a213080 needs evidence and inference corrections before integration. PR #38 at 0fec886 needs tenant checks, correct savings and accurate counts. Keep Growth, Value, asset intelligence and AI cost worktrees separate."
+}
