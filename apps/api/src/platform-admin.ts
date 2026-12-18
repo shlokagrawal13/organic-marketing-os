@@ -17,6 +17,10 @@ import {
 import { providerReport } from "../../../packages/core/platform-providers";
 import { PlatformBillingController } from "./platform-billing";
 import {
+  PlatformSupportController,
+  PlatformSupportService,
+} from "./platform-support";
+import {
   type CancellationDay,
   paymentRange,
   parsePaymentActivity,
@@ -1053,7 +1057,12 @@ export class PlatformAdminController {
     PlatformAdminController,
     PlatformOperationsController,
     PlatformBillingController,
+    PlatformSupportController,
   ],
-  providers: [PlatformAdminService, PlatformOperationsService],
+  providers: [
+    PlatformAdminService,
+    PlatformOperationsService,
+    PlatformSupportService,
+  ],
 })
 export class PlatformAdminModule {}
