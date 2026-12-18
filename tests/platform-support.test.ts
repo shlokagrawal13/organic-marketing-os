@@ -22,6 +22,7 @@ import { hashPassword } from "../packages/core/security";
 import { findForbiddenPlatformOpsFields } from "../packages/core/platform-operations";
 import { reserveCredits, settleCredits } from "../packages/core/credits";
 import { PlatformSupportService } from "../dist/apps/api/src/platform-support";
+import { PlatformOperationsService } from "../dist/apps/api/src/platform-operations";
 
 describe("SUPPORT-01A Platform Job Trace Contracts & Same-Workspace Ownership", () => {
   test("query parser, sanitization helpers, and forbidden-field scanner enforce strict contracts", () => {
@@ -54,7 +55,7 @@ describe("SUPPORT-01A Platform Job Trace Contracts & Same-Workspace Ownership", 
 
     for (const invalid of [
       {},
-      { kind: "publications", organizationId: orgId, jobId },
+      { kind: "billing", organizationId: orgId, jobId },
       { kind: "reservations", organizationId: orgId, jobId },
       { kind: "render", organizationId: orgId, jobId },
       { kind: ["ai", "renders"], organizationId: orgId, jobId },
@@ -93,6 +94,26 @@ describe("SUPPORT-01A Platform Job Trace Contracts & Same-Workspace Ownership", 
     assert.equal(
       inferTraceKindFromAuditAction("media_generation.failed", jobId),
       "media",
+    );
+    assert.equal(
+      inferTraceKindFromAuditAction("publication.attempt_reserved", jobId),
+      "publications",
+    );
+    assert.equal(
+      inferTraceKindFromAuditAction("publication.unknown", jobId),
+      "publications",
+    );
+    assert.equal(
+      inferTraceKindFromAuditAction("publication.prepared", jobId),
+      null,
+    );
+    assert.equal(
+      inferTraceKindFromAuditAction("publication.scheduled", jobId),
+      null,
+    );
+    assert.equal(
+      inferTraceKindFromAuditAction("publication.schedule_needs_review", jobId),
+      null,
     );
     assert.equal(
       inferTraceKindFromAuditAction("ai.agent_run.approved", jobId),
@@ -991,6 +1012,463 @@ describe("SUPPORT-01A Platform Job Trace Contracts & Same-Workspace Ownership", 
         assert.equal(raw.includes(secretUrl), false);
         assert.equal(raw.includes("Collision Bait Title"), false);
       }
+    });
+
+    test("SUPPORT-01E resolves publication attempt trace independently without substituting current content, excludes inconsistent/foreign links and IDs, and hardens listJobs publications projection", async () => {
+      const secretPub = `pub-secret-${randomUUID()}`;
+      const opsService = new PlatformOperationsService(
+        prisma as any,
+        {
+          client: { ping: async () => "PONG", get: async () => null },
+        } as any,
+      );
+
+      const user = await prisma.user.create({
+        data: {
+          name: "Pub Trace Operator",
+          email: "pub-trace-op@example.test",
+          passwordHash: await hashPassword("SupportPass-123456"),
+          verifiedAt: new Date(),
+        },
+      });
+      const org1 = await prisma.organization.create({
+        data: { name: "Pub Studio One" },
+      });
+      const org2 = await prisma.organization.create({
+        data: { name: "Pub Studio Two" },
+      });
+
+      const conn1 = await prisma.socialConnection.create({
+        data: {
+          organizationId: org1.id,
+          provider: "YOUTUBE",
+          externalAccountId: `UC_${secretPub}`,
+          accountLabel: `Channel ${secretPub}`,
+          scopes: ["https://www.googleapis.com/auth/youtube.upload"],
+          accessTokenCiphertext: `tok_${secretPub}`,
+          refreshTokenCiphertext: `ref_${secretPub}`,
+          revokedAt: new Date("2026-12-16T08:00:00.000Z"),
+        },
+      });
+      const content1 = await prisma.contentItem.create({
+        data: {
+          organizationId: org1.id,
+          title: `Latest Title ${secretPub}`,
+          platform: "YouTube",
+          format: "Video",
+          status: "DRAFT",
+          revision: 3,
+          hook: secretPub,
+          body: secretPub,
+          createdBy: user.id,
+        },
+      });
+      // Only revision 2 version exists; current content is rev 3
+      const version2 = await prisma.contentVersion.create({
+        data: {
+          contentId: content1.id,
+          revision: 2,
+          snapshot: { hook: secretPub },
+          actorId: user.id,
+        },
+      });
+      const render2 = await prisma.renderJob.create({
+        data: {
+          organizationId: org1.id,
+          contentId: content1.id,
+          contentRevision: 2,
+          actorId: user.id,
+          requestKey: randomUUID(),
+          requestHash: randomUUID(),
+          snapshot: { secretPub },
+          options: {},
+          status: "SUCCEEDED",
+          progress: 100,
+          stage: "Ready for review",
+          totalScenes: 1,
+          approvedAt: new Date("2026-12-16T07:00:00.000Z"),
+          approvedBy: user.id,
+          outputKey: `${org1.id}/${secretPub}.mp4`,
+          outputBytes: 4096,
+        },
+      });
+      const intent1 = await prisma.publicationIntent.create({
+        data: {
+          organizationId: org1.id,
+          contentId: content1.id,
+          contentRevision: 2,
+          renderId: render2.id,
+          platform: "YouTube",
+          snapshot: { hook: secretPub },
+          requestKey: `req_${secretPub}`,
+          requestHash: `hash_${secretPub}`,
+          createdBy: user.id,
+        },
+      });
+      const review1 = await prisma.publicationPolicyReview.create({
+        data: {
+          organizationId: org1.id,
+          intentId: intent1.id,
+          connectionId: conn1.id,
+          contentRevision: 2,
+          policyVersion: "yt-2026.12",
+          metadata: { title: secretPub },
+          snapshotHash: `snap_${secretPub}`,
+          reviewedBy: user.id,
+          expiresAt: new Date("2026-12-17T09:00:00.000Z"),
+        },
+      });
+
+      const sharedPubCollisionId = randomUUID();
+      const attempt1 = await prisma.publicationAttempt.create({
+        data: {
+          id: sharedPubCollisionId,
+          organizationId: org1.id,
+          intentId: intent1.id,
+          connectionId: conn1.id,
+          contentId: content1.id,
+          contentRevision: 2,
+          requestKey: `ak_${secretPub}`,
+          requestHash: `ah_${secretPub}`,
+          status: "UNKNOWN",
+          version: 3,
+          outcomeCode: "Bearer upload_secret_token",
+          mediaSha256: "a".repeat(64),
+          mediaBytes: 4096,
+          policySnapshot: { secret: secretPub },
+          uploadSessionCiphertext: `sess_${secretPub}`,
+          providerRequestId: `req_id_${secretPub}`,
+          providerPostId: `post_id_${secretPub}`,
+          createdAt: new Date("2026-12-16T07:30:00.000Z"),
+          startedAt: new Date("2026-12-16T07:31:00.000Z"),
+        },
+      });
+      // Same UUID on a RenderJob in org1 should never bleed into publications audit/lookup
+      await prisma.renderJob.create({
+        data: {
+          id: sharedPubCollisionId,
+          organizationId: org1.id,
+          contentId: content1.id,
+          contentRevision: 3,
+          actorId: user.id,
+          requestKey: randomUUID(),
+          requestHash: randomUUID(),
+          snapshot: {},
+          options: {},
+          status: "FAILED",
+          totalScenes: 1,
+        },
+      });
+      const schedule1 = await prisma.publicationSchedule.create({
+        data: {
+          organizationId: org1.id,
+          intentId: intent1.id,
+          connectionId: conn1.id,
+          actorId: user.id,
+          requestKey: `sk_${secretPub}`,
+          guidanceFingerprint: `fp_${secretPub}`,
+          dueAt: new Date("2026-12-16T07:30:00.000Z"),
+          status: "NEEDS_REVIEW",
+          claimedAt: new Date("2026-12-16T07:30:05.000Z"),
+          completedAt: new Date("2026-12-16T07:32:00.000Z"),
+          outcomeCode: "UPLOAD_UNCERTAIN",
+          attemptId: attempt1.id,
+        },
+      });
+
+      const aIntent = await prisma.auditLog.create({
+        data: {
+          organizationId: org1.id,
+          actorId: user.id,
+          action: "publication.prepared",
+          entityId: intent1.id,
+          detail: { secret: secretPub },
+          createdAt: new Date("2026-12-16T07:10:00.000Z"),
+        },
+      });
+      const aSchedule = await prisma.auditLog.create({
+        data: {
+          organizationId: org1.id,
+          actorId: user.id,
+          action: "publication.schedule_needs_review",
+          entityId: schedule1.id,
+          createdAt: new Date("2026-12-16T07:20:00.000Z"),
+        },
+      });
+      const aReserved = await prisma.auditLog.create({
+        data: {
+          organizationId: org1.id,
+          actorId: user.id,
+          action: "publication.attempt_reserved",
+          entityId: attempt1.id,
+          detail: { requestKey: secretPub },
+          createdAt: new Date("2026-12-16T07:30:00.000Z"),
+        },
+      });
+      // Bait audits (same colliding UUID on render/intent actions on attempt1.id, proximity content edit, connection revoke)
+      await prisma.auditLog.createMany({
+        data: [
+          {
+            organizationId: org1.id,
+            actorId: user.id,
+            action: "render.failed",
+            entityId: attempt1.id,
+            createdAt: new Date("2026-12-16T07:30:01.000Z"),
+          },
+          {
+            organizationId: org1.id,
+            actorId: user.id,
+            action: "publication.prepared",
+            entityId: attempt1.id,
+            createdAt: new Date("2026-12-16T07:30:02.000Z"),
+          },
+          {
+            organizationId: org1.id,
+            actorId: user.id,
+            action: "social_connection.revoked",
+            entityId: conn1.id,
+            createdAt: new Date("2026-12-16T07:30:03.000Z"),
+          },
+          {
+            organizationId: org2.id,
+            actorId: user.id,
+            action: "publication.confirmed",
+            entityId: attempt1.id,
+            createdAt: new Date("2026-12-16T07:30:04.000Z"),
+          },
+        ],
+      });
+
+      const pubTrace = parsePlatformSupportTrace(
+        await service.getJobTrace({
+          kind: "publications",
+          organizationId: org1.id,
+          jobId: attempt1.id,
+          auditTake: "2",
+        }),
+      );
+      if (
+        pubTrace.job.kind !== "publications" ||
+        pubTrace.related.kind !== "publications"
+      )
+        assert.fail();
+      assert.equal(pubTrace.job.outcomeCode, "REDACTED_CODE");
+      assert.equal(pubTrace.job.hasMediaDigest, true);
+      assert.equal(pubTrace.job.hasUploadSession, true);
+      assert.equal(pubTrace.job.hasProviderPostId, true);
+      assert.equal(pubTrace.related.intent?.id, intent1.id);
+      assert.equal(pubTrace.related.intent?.renderId, render2.id);
+      assert.equal(pubTrace.related.connection?.id, conn1.id);
+      assert.equal(pubTrace.related.connection?.socialProvider, "YOUTUBE");
+      assert.equal(pubTrace.related.content?.revision, 3);
+      assert.equal(pubTrace.related.content?.revisionMatchesAttempt, false);
+      assert.equal(pubTrace.related.contentVersion?.id, version2.id);
+      assert.equal(pubTrace.related.policyReview?.id, review1.id);
+      assert.equal(pubTrace.related.schedule?.id, schedule1.id);
+      assert.equal(pubTrace.related.schedule?.linkBasis, "attempt_and_intent");
+      assert.equal(pubTrace.related.render?.id, render2.id);
+      const gapCodes = new Set(pubTrace.correlation.gaps.map((g) => g.code));
+      assert.ok(gapCodes.has("content_revision_superseded"));
+      assert.ok(gapCodes.has("connection_revoked"));
+      assert.ok(gapCodes.has("publication_outcome_unknown"));
+      assert.ok(gapCodes.has("missing_terminal_audit"));
+      assert.equal(pubTrace.auditTrail.totalCount, 3);
+      assert.deepEqual(
+        pubTrace.auditTrail.items.map((x) => [x.id, x.action, x.linkType]),
+        [
+          [aIntent.id, "publication.prepared", "publication_intent"],
+          [
+            aSchedule.id,
+            "publication.schedule_needs_review",
+            "publication_schedule",
+          ],
+        ],
+      );
+      const pubPage2 = parsePlatformSupportTrace(
+        await service.getJobTrace({
+          kind: "publications",
+          organizationId: org1.id,
+          jobId: attempt1.id,
+          auditCursor: pubTrace.auditTrail.nextCursor!,
+          auditTake: "2",
+        }),
+      );
+      assert.deepEqual(
+        pubPage2.auditTrail.items.map((x) => x.id),
+        [aReserved.id],
+      );
+      assert.equal(pubPage2.auditTrail.hasMore, false);
+
+      assert.deepEqual(findForbiddenSupportTraceFields(pubTrace), []);
+      assert.equal(JSON.stringify(pubTrace).includes(secretPub), false);
+      assert.equal(JSON.stringify(pubTrace).includes("a".repeat(64)), false);
+      assert.doesNotMatch(buildSupportReference(pubTrace), /\n|Latest Title/);
+      assert.match(
+        buildSupportReference(pubTrace),
+        new RegExp(
+          `intent=${intent1.id}.*content=${content1.id}.*rev=2.*outcome=REDACTED_CODE`,
+        ),
+      );
+
+      // Missing historical ContentVersion stays missing even though ContentItem is rev 3
+      await prisma.contentVersion.delete({ where: { id: version2.id } });
+      const missingVerTrace = parsePlatformSupportTrace(
+        await service.getJobTrace({
+          kind: "publications",
+          organizationId: org1.id,
+          jobId: attempt1.id,
+        }),
+      );
+      if (missingVerTrace.related.kind !== "publications") assert.fail();
+      assert.equal(missingVerTrace.related.contentVersion, null);
+      assert.ok(
+        missingVerTrace.correlation.gaps.some(
+          (g) => g.code === "missing_content_version",
+        ),
+      );
+
+      // Inconsistent / foreign ownership links on attempt & listJobs("publications")
+      const foreignContent = await prisma.contentItem.create({
+        data: {
+          organizationId: org2.id,
+          title: `Foreign Pub ${secretPub}`,
+          platform: "YouTube",
+          format: "Video",
+          createdBy: user.id,
+        },
+      });
+      const wrongRevRender = await prisma.renderJob.create({
+        data: {
+          organizationId: org1.id,
+          contentId: content1.id,
+          contentRevision: 3,
+          actorId: user.id,
+          requestKey: randomUUID(),
+          requestHash: randomUUID(),
+          snapshot: {},
+          options: {},
+          status: "SUCCEEDED",
+          totalScenes: 1,
+        },
+      });
+      const foreignSchedule = await prisma.publicationSchedule.create({
+        data: {
+          organizationId: org2.id,
+          intentId: (
+            await prisma.publicationIntent.create({
+              data: {
+                organizationId: org2.id,
+                contentId: foreignContent.id,
+                contentRevision: 1,
+                platform: "YouTube",
+                snapshot: {},
+                requestKey: randomUUID(),
+                requestHash: randomUUID(),
+                createdBy: user.id,
+              },
+            })
+          ).id,
+          connectionId: (
+            await prisma.socialConnection.create({
+              data: {
+                organizationId: org2.id,
+                provider: "YOUTUBE",
+                externalAccountId: `UC_F_${secretPub}`,
+                accountLabel: "Foreign",
+                scopes: [],
+                accessTokenCiphertext: secretPub,
+              },
+            })
+          ).id,
+          actorId: user.id,
+          requestKey: randomUUID(),
+          dueAt: new Date("2026-12-16T08:00:00.000Z"),
+          attemptId: attempt1.id,
+        },
+      });
+      await prisma.publicationIntent.update({
+        where: { id: intent1.id },
+        data: { renderId: wrongRevRender.id },
+      });
+      const brokenLinksTrace = parsePlatformSupportTrace(
+        await service.getJobTrace({
+          kind: "publications",
+          organizationId: org1.id,
+          jobId: attempt1.id,
+        }),
+      );
+      if (
+        brokenLinksTrace.job.kind !== "publications" ||
+        brokenLinksTrace.related.kind !== "publications"
+      )
+        assert.fail();
+      assert.equal(brokenLinksTrace.related.intent?.renderId, null);
+      assert.equal(brokenLinksTrace.related.render, null);
+      assert.equal(brokenLinksTrace.related.renderMissingOrMismatched, true);
+      assert.equal(brokenLinksTrace.related.schedule, null);
+      assert.equal(
+        brokenLinksTrace.related.scheduleMismatchedOrAmbiguous,
+        true,
+      );
+      assert.equal(
+        JSON.stringify(brokenLinksTrace).includes(foreignSchedule.id),
+        false,
+      );
+      assert.equal(
+        JSON.stringify(brokenLinksTrace).includes(wrongRevRender.id),
+        false,
+      );
+
+      // Foreign content & mismatched intent revision withhold unverified IDs in both trace & listJobs("publications")
+      await prisma.publicationIntent.update({
+        where: { id: intent1.id },
+        data: { contentRevision: 3 },
+      });
+      await prisma.publicationAttempt.update({
+        where: { id: attempt1.id },
+        data: { contentId: foreignContent.id },
+      });
+      const inconsistentTrace = parsePlatformSupportTrace(
+        await service.getJobTrace({
+          kind: "publications",
+          organizationId: org1.id,
+          jobId: attempt1.id,
+        }),
+      );
+      if (
+        inconsistentTrace.job.kind !== "publications" ||
+        inconsistentTrace.related.kind !== "publications"
+      )
+        assert.fail();
+      assert.equal(inconsistentTrace.job.intentId, null);
+      assert.equal(inconsistentTrace.job.contentId, null);
+      assert.equal(inconsistentTrace.related.intent, null);
+      assert.equal(inconsistentTrace.related.intentMismatched, true);
+      assert.equal(inconsistentTrace.related.content, null);
+      assert.equal(inconsistentTrace.related.contentMissingOrForeign, true);
+      assert.equal(
+        JSON.stringify(inconsistentTrace).includes(foreignContent.id),
+        false,
+      );
+      assert.equal(
+        JSON.stringify(inconsistentTrace).includes(intent1.id),
+        false,
+      );
+
+      const listedPubs = await opsService.listJobs({
+        domain: "publications",
+        organizationId: org1.id,
+      });
+      const corruptedRow = listedPubs.items.find(
+        (i: { id: string }) => i.id === attempt1.id,
+      ) as {
+        intentId: string | null;
+        contentId: string | null;
+        platform: string | null;
+      };
+      assert.equal(corruptedRow.intentId, null);
+      assert.equal(corruptedRow.contentId, null);
+      assert.equal(corruptedRow.platform, null);
     });
   });
 });

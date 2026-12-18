@@ -20,6 +20,7 @@ export const SUPPORT_KIND_LABELS: Record<PlatformSupportJobKind, string> = {
   renders: "Video render",
   ai: "Text AI",
   media: "Media generation",
+  publications: "Publishing attempt",
 };
 
 const uuidSchema = z.string().uuid();
@@ -150,6 +151,10 @@ export function formatSupportLinkType(
       return "Linked credit review";
     case "retry_source":
       return "Retry successor event";
+    case "publication_intent":
+      return "Linked publication preparation";
+    case "publication_schedule":
+      return "Linked publication schedule";
   }
 }
 

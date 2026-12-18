@@ -454,8 +454,10 @@ function ReadyTraceBody({
           <span className={styles.badgeNotice}>
             Status: {formatSupportStatus(currentStatus)}
           </span>
-          {job.stuck && <span className={styles.badgeMissing}>Stalled</span>}
-          {job.hasError && (
+          {"stuck" in job && job.stuck && (
+            <span className={styles.badgeMissing}>Stalled</span>
+          )}
+          {"hasError" in job && job.hasError && (
             <span className={styles.badgeNotice}>
               Error recorded (raw message withheld)
             </span>
@@ -467,26 +469,38 @@ function ReadyTraceBody({
             <dt>Organization</dt>
             <dd>{target.organizationName}</dd>
           </div>
-          <div>
-            <dt>Actor ID</dt>
-            <dd className={styles.mono}>{job.actorId}</dd>
-          </div>
+          {"actorId" in job && (
+            <div>
+              <dt>Actor ID</dt>
+              <dd className={styles.mono}>{job.actorId}</dd>
+            </div>
+          )}
           <div>
             <dt>Created (UTC)</dt>
             <dd>{when(job.createdAt)}</dd>
           </div>
-          <div>
-            <dt>Started (UTC)</dt>
-            <dd>{job.startedAt ? when(job.startedAt) : "Not started"}</dd>
-          </div>
-          <div>
-            <dt>Last heartbeat (UTC)</dt>
-            <dd>{job.heartbeatAt ? when(job.heartbeatAt) : "None recorded"}</dd>
-          </div>
-          <div>
-            <dt>Completed (UTC)</dt>
-            <dd>{job.completedAt ? when(job.completedAt) : "Not completed"}</dd>
-          </div>
+          {"startedAt" in job && (
+            <div>
+              <dt>Started (UTC)</dt>
+              <dd>{job.startedAt ? when(job.startedAt) : "Not started"}</dd>
+            </div>
+          )}
+          {"heartbeatAt" in job && (
+            <div>
+              <dt>Last heartbeat (UTC)</dt>
+              <dd>
+                {job.heartbeatAt ? when(job.heartbeatAt) : "None recorded"}
+              </dd>
+            </div>
+          )}
+          {"completedAt" in job && (
+            <div>
+              <dt>Completed (UTC)</dt>
+              <dd>
+                {job.completedAt ? when(job.completedAt) : "Not completed"}
+              </dd>
+            </div>
+          )}
           {job.kind === "renders" && (
             <>
               <div>

@@ -26,7 +26,7 @@ test("platform support UI target helpers validate UUIDs, job domains, and explic
   );
   assert.ok(
     validateSupportTraceTarget({
-      kind: "publications",
+      kind: "billing",
       organizationId: orgId,
       jobId,
     }).error,
