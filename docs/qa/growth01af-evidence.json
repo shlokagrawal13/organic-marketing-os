@@ -1,0 +1,76 @@
+{
+  "schemaVersion": 1,
+  "taskId": "GROWTH-01A-F",
+  "title": "Growth Engine and Experimentation (GROWTH-01A through GROWTH-01F)",
+  "status": "awaiting_exact_ci",
+  "recordedLocalDate": "2026-12-18",
+  "baseCommit": "fa5a5dc",
+  "latestOriginMainChecked": "9f4974f",
+  "mergeCompatibleWithLatestOriginMain": true,
+  "pullRequest": 37,
+  "branch": "growth-01a-f",
+  "incrementsCompleted": [
+    "GROWTH-01A: Experiment foundation models, additive Prisma migration 28, CRUD/lifecycle REST APIs, optimistic concurrency, role/tenant guards, AuditLog history",
+    "GROWTH-01B: Accessible GrowthWorkspace UI supporting Hook A/B, Duration 30s vs 45s, Format Story vs Education, Thumbnail, CTA, and Visual style experiments across desktop and 320px viewports",
+    "GROWTH-01C: Results and observation evidence tracking distinguishing MANUAL (unverified) vs VERIFIED_INTERNAL source-linked identity (while keeping operator-entered counts measurement-unverified), cross-arm and overlapping interval duplicate guards, future/truncated window validation, and quality flags",
+    "GROWTH-01D: Guarded Variant Comparison Dashboard blocking statistical inference, p-values/z-scores, significance flags, and winner declarations for unverified, partial/future, or overlapping evidence while preserving descriptive metrics and zero-baseline guards",
+    "GROWTH-01E: Governed recommendations separated from BrandBrain, AI prompts, and publishing with explicit brand-change approval and manual override audit history",
+    "GROWTH-01F: Comprehensive unit, PGlite, HTTP integration, Chrome Playwright accessibility/responsive tests, independent review hardening, upgrade checks, audits, and documentation"
+  ],
+  "local": {
+    "growthUnitUiAndSnapshotPassed": 15,
+    "growthAndAnalyticsHttpPassed": 2,
+    "playwrightBrowserPassed": 7,
+    "playwrightBreakdown": {
+      "growthSpecPassed": 3,
+      "accessibilitySpecPassed": 4
+    },
+    "fixtureMigrations": 28,
+    "build": "Prisma generation, API TypeScript compilation, and Next.js 16.4.6 production build passed (exit 0)",
+    "populatedUpgrade": "npm run verify:upgrade passed across all 28 migrations with PGlite dump/restore preservation",
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0,
+    "formatting": "Prettier passed on all Growth files, tests, and docs/GROWTH_ENGINE.md; git diff --check clean",
+    "commands": [
+      "npx prettier --write ... && npx prettier --check ...",
+      "npm run build",
+      "node --import tsx --test tests/growth.test.ts tests/growth-ui.test.ts tests/application-snapshot.test.ts",
+      "node run-value-http.mjs tests/integration/growth.test.ts tests/integration/analytics.test.ts",
+      "node run-value-ui.mjs tests/ui/growth.spec.ts tests/ui/accessibility.spec.ts",
+      "npm run verify:upgrade",
+      "npm audit --omit=dev",
+      "npm audit"
+    ],
+    "windowsHostUnitLimitation": "Linux Noto/librsvg font render suites run on Ubuntu 24.04 CI; all modified growth, UI helper, upgrade snapshot, HTTP, and Playwright suites ran locally after the final edit.",
+    "fixture": "Isolated disposable PGlite, isolated HTTP/Next servers on dynamic free ports, and headless Chrome Playwright. No live external services, production data, real .env, or real user accounts touched.",
+    "visualAndA11yReview": "Chrome Playwright verified keyboard Tab/Enter navigation, light & dark WCAG contrast ratios across Growth UI elements, 320px narrow reflow across all 4 tabs, 640x400 200% zoom proxy reflow, forced-colors active mode, and descriptive-only display for source-linked entered counts."
+  },
+  "openDependenciesAndLimitations": [
+    "External platform analytics ingestion (YouTube/Instagram/TikTok/LinkedIn API sync) remains pending; live external reach, watch-time curves, revenue, and platform attribution are unavailable and EXTERNAL_SYNC submissions fail closed.",
+    "Real physical mobile device and screen-reader assistive technology (NVDA/JAWS/VoiceOver) verification remain open manual gates beyond automated Chrome accessibility checks.",
+    "Live production deployment, physical PostgreSQL PITR, and Docker Compose restore runtime checks execute on Ubuntu CI rather than the Windows developer host."
+  ],
+  "changedPaths": [
+    "apps/api/src/growth.ts",
+    "apps/api/src/main.ts",
+    "apps/web/app/growth-comparison.tsx",
+    "apps/web/app/growth-helpers.ts",
+    "apps/web/app/growth-observations.tsx",
+    "apps/web/app/growth-recommendations.tsx",
+    "apps/web/app/growth-workspace.module.css",
+    "apps/web/app/growth-workspace.tsx",
+    "apps/web/app/workspace.tsx",
+    "docs/GROWTH_ENGINE.md",
+    "docs/qa/growth01af-evidence.json",
+    "packages/core/growth.ts",
+    "prisma/migrations/202612180001_growth_engine/migration.sql",
+    "prisma/schema.prisma",
+    "scripts/application-pitr-fixture.mjs",
+    "scripts/verify-native-upgrade.mjs",
+    "tests/application-snapshot.test.ts",
+    "tests/growth-ui.test.ts",
+    "tests/growth.test.ts",
+    "tests/integration/growth.test.ts",
+    "tests/ui/growth.spec.ts"
+  ]
+}

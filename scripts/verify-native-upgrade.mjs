@@ -53,7 +53,7 @@ const root = resolve(import.meta.dirname, ".."),
   beforeHashes = protectedHashes();
 assert.equal(
   migrations.length,
-  27,
+  28,
   "Review predecessor boundaries when adding application migrations.",
 );
 mkdirSync(privateRoot, { recursive: true, mode: 0o700 });
@@ -370,7 +370,7 @@ try {
       ]),
     );
   let preserved = {};
-  for (const count of [4, 7, 23, 24, 25, 26, 27]) {
+  for (const count of [4, 7, 23, 24, 25, 26, 27, 28]) {
     copyMigrations(upgrade, count);
     await prisma("upgrade", ["deploy"]);
     await verifyHistory("fixture_upgrade", count);
@@ -408,6 +408,18 @@ try {
       );
       tables.push("AccountExportEvent");
     }
+    if (count === 28) {
+      await sql(
+        "fixture_upgrade",
+        `INSERT INTO "GrowthExperiment" (id,"organizationId",title,type,hypothesis,objective,"primaryMetric","windowStart","windowEnd","createdBy","updatedAt") VALUES ('${randomUUID()}','${ids.org}','Synthetic growth fixture','HOOK_AB','Synthetic hypothesis','Synthetic objective','completionRate',now()-interval '1 day',now()+interval '6 days','${ids.user}',now());`,
+      );
+      tables.push(
+        "GrowthExperiment",
+        "GrowthVariant",
+        "GrowthObservation",
+        "GrowthRecommendation",
+      );
+    }
     if (count === 25)
       assert.equal(
         await query(
@@ -425,18 +437,18 @@ try {
       rowValuesPreserved: true,
       prismaChecksumsVerified: true,
     });
-    console.log(`NATIVE UPGRADE CHECK: predecessor ${count}/27 preserved`);
+    console.log(`NATIVE UPGRADE CHECK: predecessor ${count}/28 preserved`);
   }
   assert.equal(preserved.AIJob[0].brandContext, null);
   assert.equal(preserved.AIJob[0].status, "QUEUED");
   assert.equal(preserved.ResearchRecord[0].insight, null);
   await immutable("fixture_upgrade");
-  const baselineHistory = await verifyHistory("fixture_upgrade", 27);
+  const baselineHistory = await verifyHistory("fixture_upgrade", 28);
   for (const atomic of [false, true]) {
     const kind = atomic ? "fault-atomic" : "fault-default",
       caseRoot = packageFor(kind),
       name = `209901010001_fixture_${atomic ? "atomic" : "default"}`;
-    copyMigrations(caseRoot, 27);
+    copyMigrations(caseRoot, 28);
     await owned();
     await docker([
       "exec",
@@ -514,7 +526,7 @@ ${atomic ? "COMMIT;\n" : ""}`;
       }
       const failedHistory = await history("fixture_fault"),
         failedRow = failedHistory.find((r) => r.migration_name === name);
-      assert.equal(failedHistory.length, 28);
+      assert.equal(failedHistory.length, 29);
       assert.ok(
         failedRow && !failedRow.finished_at && !failedRow.rolled_back_at,
       );
@@ -542,7 +554,7 @@ ${atomic ? "COMMIT;\n" : ""}`;
       await prisma(kind, ["deploy"]);
       const recovered = await history("fixture_fault"),
         attempts = recovered.filter((r) => r.migration_name === name);
-      assert.equal(recovered.length, 29);
+      assert.equal(recovered.length, 30);
       assert.equal(attempts.length, 2);
       assert.ok(
         attempts.some(

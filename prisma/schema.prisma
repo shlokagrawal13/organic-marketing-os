@@ -95,6 +95,10 @@ model Organization {
   youtubePolicy            WorkspaceYoutubePolicy?
   research                 ResearchRecord[]
   notifications            Notification[]
+  growthExperiments        GrowthExperiment[]
+  growthVariants           GrowthVariant[]
+  growthObservations       GrowthObservation[]
+  growthRecommendations    GrowthRecommendation[]
 }
 
 enum ResearchCategory {
@@ -897,4 +901,172 @@ model Notification {
   @@unique([organizationId, eventKey])
   @@index([organizationId, createdAt])
   @@index([organizationId, userId, readAt])
+}
+
+enum GrowthExperimentType {
+  HOOK_AB
+  DURATION
+  FORMAT
+  THUMBNAIL
+  CTA
+  VISUAL_STYLE
+}
+
+enum GrowthExperimentStatus {
+  DRAFT
+  ACTIVE
+  PAUSED
+  COMPLETED
+  ARCHIVED
+  CANCELED
+}
+
+enum GrowthMetricKind {
+  RATIO
+  CONTINUOUS
+  COUNT
+}
+
+enum GrowthObservationProvenance {
+  MANUAL
+  VERIFIED_INTERNAL
+  EXTERNAL_SYNC
+}
+
+enum GrowthRecommendationStatus {
+  PROPOSED
+  UNDER_REVIEW
+  ACCEPTED
+  REJECTED
+  OVERRIDDEN
+  SUPERSEDED
+}
+
+enum GrowthRecommendationTarget {
+  HOOK_PLAYBOOK
+  DURATION_PACING
+  FORMAT_MIX
+  THUMBNAIL_SYSTEM
+  CTA_PATTERN
+  VISUAL_STYLE_RULE
+  BRAND_BRAIN_CHANGE
+  CREATIVE_DNA_CHANGE
+}
+
+model GrowthExperiment {
+  id                      String                 @id @default(uuid())
+  organizationId          String
+  organization            Organization           @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  revision                Int                    @default(1)
+  title                   String
+  type                    GrowthExperimentType
+  status                  GrowthExperimentStatus @default(DRAFT)
+  hypothesis              String
+  objective               String
+  primaryMetric           String
+  metricKind              GrowthMetricKind       @default(RATIO)
+  secondaryMetrics        Json                   @default("[]")
+  platform                String                 @default("")
+  campaignId              String?
+  windowStart             DateTime
+  windowEnd               DateTime
+  minimumSamplePerVariant Int                    @default(100)
+  confidenceLevel         Float                  @default(0.95)
+  minimumLiftAbsolute     Float                  @default(0.02)
+  notes                   String                 @default("")
+  createdBy               String
+  activatedAt             DateTime?
+  pausedAt                DateTime?
+  completedAt             DateTime?
+  archivedAt              DateTime?
+  canceledAt              DateTime?
+  createdAt               DateTime               @default(now())
+  updatedAt               DateTime               @updatedAt
+  variants                GrowthVariant[]
+  observations            GrowthObservation[]
+  recommendations         GrowthRecommendation[]
+
+  @@index([organizationId, status, updatedAt(sort: Desc)])
+  @@index([organizationId, type, updatedAt(sort: Desc)])
+  @@index([organizationId, createdAt(sort: Desc), id(sort: Desc)])
+}
+
+model GrowthVariant {
+  id             String              @id @default(uuid())
+  organizationId String
+  organization   Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  experimentId   String
+  experiment     GrowthExperiment    @relation(fields: [experimentId], references: [id], onDelete: Cascade)
+  label          String
+  key            String
+  isControl      Boolean             @default(false)
+  summary        String              @default("")
+  configuration  Json                @default("{}")
+  contentId      String?
+  sortOrder      Int                 @default(0)
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+  observations   GrowthObservation[]
+
+  @@unique([experimentId, key])
+  @@index([organizationId, experimentId, sortOrder])
+}
+
+model GrowthObservation {
+  id             String                      @id @default(uuid())
+  organizationId String
+  organization   Organization                @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  experimentId   String
+  experiment     GrowthExperiment            @relation(fields: [experimentId], references: [id], onDelete: Cascade)
+  variantId      String
+  variant        GrowthVariant               @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  metricKey      String
+  provenance     GrowthObservationProvenance
+  verified       Boolean                     @default(false)
+  numerator      Float?
+  denominator    Float?
+  value          Float
+  sampleSize     Int                         @default(0)
+  windowStart    DateTime
+  windowEnd      DateTime
+  observedAt     DateTime
+  sourceLabel    String
+  sourceRef      String?
+  idempotencyKey String?
+  isPartial      Boolean                     @default(false)
+  notes          String                      @default("")
+  recordedBy     String
+  createdAt      DateTime                    @default(now())
+
+  @@unique([organizationId, experimentId, idempotencyKey])
+  @@index([organizationId, experimentId, observedAt(sort: Desc)])
+  @@index([experimentId, variantId, metricKey, windowStart, windowEnd])
+}
+
+model GrowthRecommendation {
+  id                   String                     @id @default(uuid())
+  organizationId       String
+  organization         Organization               @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  experimentId         String
+  experiment           GrowthExperiment           @relation(fields: [experimentId], references: [id], onDelete: Cascade)
+  revision             Int                        @default(1)
+  title                String
+  summary              String
+  target               GrowthRecommendationTarget
+  status               GrowthRecommendationStatus @default(PROPOSED)
+  proposedRule         String
+  evidenceSummary      String
+  linkedObservationIds Json                       @default("[]")
+  requiresBrandApproval Boolean                   @default(false)
+  brandChangeApproved  Boolean                    @default(false)
+  overrideValue        String?
+  decisionNote         String?
+  decidedBy            String?
+  decidedAt            DateTime?
+  createdBy            String
+  createdAt            DateTime                   @default(now())
+  updatedAt            DateTime                   @updatedAt
+
+  @@index([organizationId, status, updatedAt(sort: Desc)])
+  @@index([organizationId, experimentId, createdAt(sort: Desc)])
 }
