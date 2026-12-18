@@ -5,7 +5,14 @@ import { api } from "./api-client";
 import PublicationSearchDetail from "./publication-search-detail";
 import CampaignSearchAnalyticsDetail from "./campaign-search-analytics";
 import { searchCapabilitiesSchema } from "../../../packages/core/analytics";
+import {
+  ASSET_SEARCH_MEDIA_TYPES,
+  isValidCalendarDate,
+  statusesForSearchKind,
+  type SearchKind,
+} from "../../../packages/core/workspace-search";
 import styles from "./campaign-search-analytics.module.css";
+import searchStyles from "./workspace-search.module.css";
 
 import { parseSearchPage, type SearchResult } from "./search-page";
 export type { SearchResult } from "./search-page";
@@ -24,8 +31,12 @@ export default function WorkspaceSearch({
   onOpen: (result: SearchResult) => void;
 }) {
   const [query, setQuery] = useState("");
-  const [kind, setKind] = useState("all");
+  const [kind, setKind] = useState<SearchKind>("all");
   const [archived, setArchived] = useState(false);
+  const [fromDate, setFromDate] = useState("");
+  const [toDate, setToDate] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
+  const [assetKindFilter, setAssetKindFilter] = useState("");
   const [result, setResult] = useState<Results | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -110,8 +121,35 @@ export default function WorkspaceSearch({
       return false;
     }
   }
+  function buildSearchParams(skip: number): URLSearchParams {
+    const params = new URLSearchParams({
+      q: query.trim(),
+      kind,
+      includeArchived: String(archived),
+      skip: String(skip),
+    });
+    if (fromDate) params.set("from", fromDate);
+    if (toDate) params.set("to", toDate);
+    if (statusFilter) params.set("status", statusFilter);
+    if (kind === "asset" && assetKindFilter) {
+      params.set("assetKind", assetKindFilter);
+    }
+    return params;
+  }
   async function search(skip = 0) {
     if (request.current || query.trim().length < 2) return;
+    if (fromDate && !isValidCalendarDate(fromDate)) {
+      setError("Enter a valid start date in YYYY-MM-DD format.");
+      return;
+    }
+    if (toDate && !isValidCalendarDate(toDate)) {
+      setError("Enter a valid end date in YYYY-MM-DD format.");
+      return;
+    }
+    if (fromDate && toDate && fromDate > toDate) {
+      setError("End date must be on or after start date.");
+      return;
+    }
     const current = ++generation.current;
     const controller = new AbortController();
     request.current = controller;
@@ -121,15 +159,23 @@ export default function WorkspaceSearch({
     }
     setBusy(true);
     setError("");
+    const activeFilters = {
+      ...(fromDate ? { from: fromDate } : {}),
+      ...(toDate ? { to: toDate } : {}),
+      ...(statusFilter ? { status: statusFilter } : {}),
+      ...(kind === "asset" && assetKindFilter
+        ? { assetKind: assetKindFilter }
+        : {}),
+    };
     try {
       const raw: unknown = await api(
-        `${base}/search?q=${encodeURIComponent(query.trim())}&kind=${kind}&includeArchived=${archived}&skip=${skip}`,
+        `${base}/search?${buildSearchParams(skip).toString()}`,
         "GET",
         undefined,
         AbortSignal.any([controller.signal, AbortSignal.timeout(20000)]),
       );
       if (current !== generation.current) return;
-      const next = parseSearchPage(raw, skip, kind, archived);
+      const next = parseSearchPage(raw, skip, kind, archived, activeFilters);
       if (!next) throw new Error("Search results unavailable. Try again.");
       const hasCampaigns = next.items.some((item) => item.kind === "campaign");
       const nextCapability = hasCampaigns
@@ -229,7 +275,9 @@ export default function WorkspaceSearch({
           </p>
         </div>
       </div>
-      <section className="panel workspace-search-panel">
+      <section
+        className={`panel workspace-search-panel ${searchStyles.searchPanel}`}
+      >
         <form
           role="search"
           onSubmit={(e) => {
@@ -237,9 +285,11 @@ export default function WorkspaceSearch({
             void search();
           }}
         >
-          <label>
+          <label htmlFor="workspace-search-input">
             Search this workspace
             <input
+              id="workspace-search-input"
+              name="q"
               ref={searchInput}
               value={query}
               minLength={2}
@@ -253,13 +303,18 @@ export default function WorkspaceSearch({
             />
           </label>
           <div className="form-grid">
-            <label>
+            <label htmlFor="workspace-search-kind">
               Search type
               <select
+                id="workspace-search-kind"
+                name="kind"
                 value={kind}
                 onChange={(e) => {
                   reset();
-                  setKind(e.target.value);
+                  const nextKind = e.target.value as SearchKind;
+                  setKind(nextKind);
+                  setStatusFilter("");
+                  setAssetKindFilter("");
                 }}
               >
                 <option value="all">All types</option>
@@ -270,28 +325,161 @@ export default function WorkspaceSearch({
                 <option value="research">Research</option>
               </select>
             </label>
-            <label className="check-label">
+            <label className="check-label" htmlFor="workspace-search-archived">
               <input
+                id="workspace-search-archived"
+                name="includeArchived"
                 type="checkbox"
                 checked={archived}
                 onChange={(e) => {
                   reset();
-                  setArchived(e.target.checked);
+                  const checked = e.target.checked;
+                  setArchived(checked);
+                  if (
+                    !checked &&
+                    kind === "content" &&
+                    statusFilter === "ARCHIVED"
+                  ) {
+                    setStatusFilter("");
+                  }
                 }}
               />
               Include archived content and assets
             </label>
           </div>
-          <button
-            className="button primary"
-            disabled={busy || query.trim().length < 2}
-          >
-            <Search size={17} />
-            {busy ? "Searching…" : "Search workspace"}
-          </button>
+          <div className={searchStyles.filtersGrid}>
+            <label
+              className={searchStyles.filterField}
+              htmlFor="workspace-search-from"
+            >
+              From date (UTC)
+              <input
+                id="workspace-search-from"
+                name="from"
+                type="date"
+                value={fromDate}
+                max={toDate || undefined}
+                aria-invalid={
+                  Boolean(fromDate && !isValidCalendarDate(fromDate)) ||
+                  undefined
+                }
+                onChange={(e) => {
+                  reset();
+                  setFromDate(e.target.value);
+                }}
+              />
+            </label>
+            <label
+              className={searchStyles.filterField}
+              htmlFor="workspace-search-to"
+            >
+              To date (UTC)
+              <input
+                id="workspace-search-to"
+                name="to"
+                type="date"
+                value={toDate}
+                min={fromDate || undefined}
+                aria-invalid={
+                  Boolean(
+                    (toDate && !isValidCalendarDate(toDate)) ||
+                    (fromDate && toDate && fromDate > toDate),
+                  ) || undefined
+                }
+                onChange={(e) => {
+                  reset();
+                  setToDate(e.target.value);
+                }}
+              />
+            </label>
+            {statusesForSearchKind(kind).length > 0 && (
+              <label
+                className={searchStyles.filterField}
+                htmlFor="workspace-search-status"
+              >
+                Status filter
+                <select
+                  id="workspace-search-status"
+                  name="status"
+                  value={statusFilter}
+                  onChange={(e) => {
+                    reset();
+                    const nextStatus = e.target.value;
+                    setStatusFilter(nextStatus);
+                    if (kind === "content" && nextStatus === "ARCHIVED") {
+                      setArchived(true);
+                    }
+                  }}
+                >
+                  <option value="">All statuses</option>
+                  {statusesForSearchKind(kind).map((value) => (
+                    <option key={value} value={value}>
+                      {value.toLowerCase().replaceAll("_", " ")}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            {kind === "asset" && (
+              <label
+                className={searchStyles.filterField}
+                htmlFor="workspace-search-asset-kind"
+              >
+                Media type
+                <select
+                  id="workspace-search-asset-kind"
+                  name="assetKind"
+                  value={assetKindFilter}
+                  onChange={(e) => {
+                    reset();
+                    setAssetKindFilter(e.target.value);
+                  }}
+                >
+                  <option value="">All media types</option>
+                  {ASSET_SEARCH_MEDIA_TYPES.map((value) => (
+                    <option key={value} value={value}>
+                      {value.toLowerCase()}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+          </div>
+          <div className={searchStyles.filterActions}>
+            <button
+              className="button primary"
+              disabled={busy || query.trim().length < 2}
+            >
+              <Search size={17} />
+              {busy ? "Searching…" : "Search workspace"}
+            </button>
+            {(fromDate ||
+              toDate ||
+              statusFilter ||
+              assetKindFilter ||
+              archived) && (
+              <button
+                type="button"
+                className="button"
+                disabled={busy}
+                onClick={() => {
+                  reset();
+                  setFromDate("");
+                  setToDate("");
+                  setStatusFilter("");
+                  setAssetKindFilter("");
+                  setArchived(false);
+                }}
+              >
+                Clear filters
+              </button>
+            )}
+          </div>
         </form>
         <p className="field-help">
-          Enter whole words; all entered words must match. Results show saved
+          Enter whole words; all entered words must match. Date bounds apply in
+          UTC (updated date for content and research; created date for
+          campaigns, assets, and publication preparations). Results show saved
           records. Publication results include every preparation state; they do
           not indicate a successful external post.
         </p>

@@ -1,0 +1,42 @@
+.filtersGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+  min-width: 0;
+  margin-top: 10px;
+}
+
+.filterField {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.filterActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin-top: 10px;
+}
+
+.searchPanel :global(input):focus-visible,
+.searchPanel :global(select):focus-visible,
+.searchPanel :global(button):focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+@media (max-width: 520px) {
+  .filtersGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (forced-colors: active) {
+  .searchPanel :global(input):focus-visible,
+  .searchPanel :global(select):focus-visible,
+  .searchPanel :global(button):focus-visible {
+    outline: 2px solid Highlight;
+  }
+}
