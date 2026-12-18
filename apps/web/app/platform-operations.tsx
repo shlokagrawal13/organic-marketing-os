@@ -50,6 +50,16 @@ import {
   type Section,
 } from "./platform-operations-model";
 import { platformTime as when } from "./platform-time";
+import {
+  PlatformSupportLookup,
+  PlatformSupportTrace,
+} from "./platform-support";
+import {
+  auditRowTraceTarget,
+  jobRowTraceTarget,
+  supportTraceTargetKey,
+  type SupportTraceTarget,
+} from "./platform-support-model";
 import styles from "./platform-operations.module.css";
 
 type Inspect = (
@@ -620,14 +630,22 @@ function Records({
   page,
   previous,
   next,
+  activeTrace,
+  onInspectTrace,
 }: {
   result: RecordsResult;
   onDenied: () => void;
+  activeTrace: SupportTraceTarget | null;
+  onInspectTrace: (
+    target: SupportTraceTarget,
+    trigger: HTMLButtonElement | null,
+  ) => void;
 } & Paging) {
   const [actorRow, setActorRow] = useState<string>();
   const { items, totalCount, nextCursor } = result.data;
   const label =
     result.kind === "jobs" ? queues[result.data.domain] : "Audit events";
+  const activeKey = activeTrace ? supportTraceTargetKey(activeTrace) : "";
   return (
     <section className={"panel " + styles.box} aria-label={label}>
       <h2>{label}</h2>
@@ -642,75 +660,102 @@ function Records({
             : "No records match these filters."}
         </p>
       )}
-      {items.map((row) => (
-        <article key={row.id} className={styles.record}>
-          <div className={styles.line}>
-            <div>
-              <b>{row.organizationName}</b>
-              <small>{when(row.createdAt)}</small>
-            </div>
-            {"action" in row ? (
-              <strong>{row.action}</strong>
-            ) : (
-              <div className={styles.counts}>
-                {row.stuck && <span className={styles.danger}>Stalled</span>}
-                {row.hasError && (
-                  <span className={styles.danger}>Error recorded</span>
-                )}
-                <strong>{statusLabel(row.status ?? row.state!)}</strong>
-              </div>
-            )}
-          </div>
-          <details>
-            <summary>Record details</summary>
-            <dl>
+      {items.map((row) => {
+        const traceTarget =
+          "action" in row
+            ? auditRowTraceTarget(row)
+            : result.kind === "jobs"
+              ? jobRowTraceTarget(result.data.domain, row)
+              : null;
+        const traceSelected =
+          Boolean(traceTarget) &&
+          supportTraceTargetKey(traceTarget!) === activeKey;
+        return (
+          <article key={row.id} className={styles.record}>
+            <div className={styles.line}>
               <div>
-                <dt>Record ID</dt>
-                <dd>{row.id}</dd>
-              </div>
-              <div>
-                <dt>Organization ID</dt>
-                <dd>{row.organizationId}</dd>
+                <b>{row.organizationName}</b>
+                <small>{when(row.createdAt)}</small>
               </div>
               {"action" in row ? (
-                <>
-                  <div>
-                    <dt>Actor ID</dt>
-                    <dd>{row.actorId}</dd>
-                  </div>
-                  {row.entityId && (
-                    <div>
-                      <dt>Entity ID</dt>
-                      <dd>{row.entityId}</dd>
-                    </div>
-                  )}
-                  <div>
-                    <dt>Event details</dt>
-                    <dd>{row.hasDetail ? "Withheld" : "None"}</dd>
-                  </div>
-                </>
+                <strong>{row.action}</strong>
               ) : (
-                row.heartbeatAt && (
-                  <div>
-                    <dt>Last heartbeat</dt>
-                    <dd>{when(row.heartbeatAt)}</dd>
-                  </div>
-                )
+                <div className={styles.counts}>
+                  {row.stuck && <span className={styles.danger}>Stalled</span>}
+                  {row.hasError && (
+                    <span className={styles.danger}>Error recorded</span>
+                  )}
+                  <strong>{statusLabel(row.status ?? row.state!)}</strong>
+                </div>
               )}
-            </dl>
-          </details>
-          {"action" in row && (
-            <AuditActor
-              actorId={row.actorId}
-              open={actorRow === row.id}
-              toggle={() =>
-                setActorRow(actorRow === row.id ? undefined : row.id)
-              }
-              onDenied={onDenied}
-            />
-          )}
-        </article>
-      ))}
+            </div>
+            <details>
+              <summary>Record details</summary>
+              <dl>
+                <div>
+                  <dt>Record ID</dt>
+                  <dd>{row.id}</dd>
+                </div>
+                <div>
+                  <dt>Organization ID</dt>
+                  <dd>{row.organizationId}</dd>
+                </div>
+                {"action" in row ? (
+                  <>
+                    <div>
+                      <dt>Actor ID</dt>
+                      <dd>{row.actorId}</dd>
+                    </div>
+                    {row.entityId && (
+                      <div>
+                        <dt>Entity ID</dt>
+                        <dd>{row.entityId}</dd>
+                      </div>
+                    )}
+                    <div>
+                      <dt>Event details</dt>
+                      <dd>{row.hasDetail ? "Withheld" : "None"}</dd>
+                    </div>
+                  </>
+                ) : (
+                  row.heartbeatAt && (
+                    <div>
+                      <dt>Last heartbeat</dt>
+                      <dd>{when(row.heartbeatAt)}</dd>
+                    </div>
+                  )
+                )}
+              </dl>
+            </details>
+            {("action" in row || traceTarget) && (
+              <div className={styles.counts}>
+                {"action" in row && (
+                  <AuditActor
+                    actorId={row.actorId}
+                    open={actorRow === row.id}
+                    toggle={() =>
+                      setActorRow(actorRow === row.id ? undefined : row.id)
+                    }
+                    onDenied={onDenied}
+                  />
+                )}
+                {traceTarget && (
+                  <button
+                    type="button"
+                    className={styles.link}
+                    aria-pressed={traceSelected}
+                    onClick={(e) =>
+                      onInspectTrace(traceTarget, e.currentTarget)
+                    }
+                  >
+                    Inspect trace
+                  </button>
+                )}
+              </div>
+            )}
+          </article>
+        );
+      })}
       <PageControls {...{ page, previous, next, nextCursor }} />
     </section>
   );
@@ -863,8 +908,50 @@ function FilteredOperations({
 }) {
   const { domain, status, onlyStuck, start, end } = filters;
   const query = operationsQuery(section, filters);
-  const update = (change: Partial<Filters>) =>
+  const [activeTrace, setActiveTrace] = useState<SupportTraceTarget | null>(
+    null,
+  );
+  const [traceSection, setTraceSection] = useState<Section>(section);
+  const [traceFocusNonce, setTraceFocusNonce] = useState(0);
+  const traceOriginRef = useRef<HTMLButtonElement | null>(null);
+
+  if (section !== traceSection) {
+    setTraceSection(section);
+    setActiveTrace(null);
+    traceOriginRef.current = null;
+  }
+
+  const update = (change: Partial<Filters>) => {
+    if ("domain" in change || "organizationId" in change) {
+      setActiveTrace(null);
+      traceOriginRef.current = null;
+    }
     setFilters((prev) => ({ ...prev, ...change }));
+  };
+
+  function handleInspectTrace(
+    target: SupportTraceTarget,
+    trigger: HTMLButtonElement | null,
+  ) {
+    traceOriginRef.current = trigger;
+    setActiveTrace(target);
+    setTraceFocusNonce((n) => n + 1);
+  }
+
+  function handleCloseTrace() {
+    const origin = traceOriginRef.current;
+    traceOriginRef.current = null;
+    setActiveTrace(null);
+    if (origin && origin.isConnected) {
+      requestAnimationFrame(() => origin.focus());
+    }
+  }
+
+  function handleDenied() {
+    traceOriginRef.current = null;
+    setActiveTrace(null);
+    onDenied();
+  }
   return (
     <>
       <div
@@ -981,10 +1068,37 @@ function FilteredOperations({
             onChange={(e) => update({ end: e.target.value })}
           />
         </label>
-        <button className={styles.link} onClick={() => setFilters(defaults)}>
+        <button
+          className={styles.link}
+          onClick={() => {
+            setActiveTrace(null);
+            traceOriginRef.current = null;
+            setFilters(defaults);
+          }}
+        >
           Reset filters
         </button>
       </div>
+      {(section === "jobs" || section === "audit") && (
+        <PlatformSupportLookup
+          defaultKind={
+            domain === "ai" || domain === "renders" || domain === "media"
+              ? domain
+              : "ai"
+          }
+          defaultOrganizationId={filters.organizationId}
+          onOpenTrace={handleInspectTrace}
+        />
+      )}
+      {activeTrace && (section === "jobs" || section === "audit") && (
+        <PlatformSupportTrace
+          target={activeTrace}
+          refreshVersion={version}
+          focusNonce={traceFocusNonce}
+          onClose={handleCloseTrace}
+          onDenied={handleDenied}
+        />
+      )}
       {query.path ? (
         <PlatformPages
           key={query.path + "#" + version}
@@ -992,7 +1106,7 @@ function FilteredOperations({
           parse={(raw) =>
             parseOperations(section, domain, raw, filters.actorId)
           }
-          onDenied={onDenied}
+          onDenied={handleDenied}
           missing="Organization not found. Check the organization ID."
           delay={section === "audit" ? 250 : 0}
         >
@@ -1000,7 +1114,13 @@ function FilteredOperations({
             result.kind === "health" ? (
               <Overview health={result.data} inspect={inspect} />
             ) : (
-              <Records onDenied={onDenied} result={result} {...paging} />
+              <Records
+                onDenied={handleDenied}
+                result={result}
+                activeTrace={activeTrace}
+                onInspectTrace={handleInspectTrace}
+                {...paging}
+              />
             )
           }
         </PlatformPages>
