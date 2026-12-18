@@ -8,6 +8,7 @@ import {
   verifyWorkspaceExportResponse,
 } from "./ndjson-export-verifier";
 import { OperationsGovernancePanel } from "./operations-governance-panel";
+import WebhooksPanel from "./webhooks-panel";
 const size = (n: number) => `${(n / 1024 / 1024).toFixed(1)} MiB`;
 export default function OperationsWorkspace({ base }: { base: string }) {
   return <WorkspaceHealth key={base} base={base} />;
@@ -420,6 +421,7 @@ function WorkspaceHealth({ base }: { base: string }) {
             base={base}
             onMutated={load}
           />
+          <WebhooksPanel onDenied={onDenied} base={base} />
         </>
       )}
     </>

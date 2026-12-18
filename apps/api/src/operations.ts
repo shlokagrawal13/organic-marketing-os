@@ -32,6 +32,7 @@ import {
   RedisProviderHealthStore,
 } from "../../../packages/core/ai";
 import { evaluateYoutubeLiveReadiness } from "../../../packages/core/youtube-live-readiness";
+import { WebhooksController, WebhooksService } from "./webhooks";
 
 const legalHoldEnableSchema = z.object({
   reason: z.string().min(3).max(500),
@@ -65,11 +66,15 @@ function parseAuditDateRange(startDate?: string, endDate?: string) {
     if (value === undefined) return undefined;
     const parsed = z.string().datetime({ offset: true }).safeParse(value);
     if (!parsed.success) {
-      throw new BadRequestException(`Invalid ${label}; expected an ISO-8601 date.`);
+      throw new BadRequestException(
+        `Invalid ${label}; expected an ISO-8601 date.`,
+      );
     }
     const date = new Date(value);
     if (!Number.isFinite(date.getTime())) {
-      throw new BadRequestException(`Invalid ${label}; expected an ISO-8601 date.`);
+      throw new BadRequestException(
+        `Invalid ${label}; expected an ISO-8601 date.`,
+      );
     }
     return date;
   };
@@ -77,7 +82,9 @@ function parseAuditDateRange(startDate?: string, endDate?: string) {
   const startAt = parseDate(startDate, "startDate");
   const endAt = parseDate(endDate, "endDate");
   if (startAt && endAt && startAt > endAt) {
-    throw new BadRequestException("startDate must be before or equal to endDate.");
+    throw new BadRequestException(
+      "startDate must be before or equal to endDate.",
+    );
   }
   return { startAt, endAt };
 }
@@ -451,10 +458,11 @@ export class OperationsController {
         },
         { isolationLevel: "RepeatableRead", maxWait: 5000, timeout: 120000 },
       );
-      const trailer = JSON.stringify({
-        type: "complete",
-        data: { counts, sha256: hash.digest("hex") },
-      }) + "\n";
+      const trailer =
+        JSON.stringify({
+          type: "complete",
+          data: { counts, sha256: hash.digest("hex") },
+        }) + "\n";
       if (bytes + Buffer.byteLength(trailer) > 64 * 1024 * 1024) {
         throw new HttpException(
           "Workspace export exceeds 64 MiB. Ask the administrator for an offline export.",
@@ -1299,73 +1307,80 @@ export class OperationsController {
           {
             statusCode: 423,
             error: "Locked",
-            message: "Asset reconciliation is locked: workspace is under an active legal hold.",
+            message:
+              "Asset reconciliation is locked: workspace is under an active legal hold.",
             legalHold: holdStatus.hold,
           },
           423,
         );
       }
 
-    const candidateWhere: Prisma.AssetWhereInput = {
-      organizationId: org,
-      OR: [
-        { archivedAt: { not: null } },
-        {
-          AND: [
-            { renderInputs: { none: {} } },
-            { generations: { none: {} } },
-          ],
-        },
-      ],
-    };
-
-    const [count, bytesAggregate, candidates] = await Promise.all([
-      tx.asset.count({ where: candidateWhere }),
-      tx.asset.aggregate({ where: candidateWhere, _sum: { bytes: true } }),
-      tx.asset.findMany({
-        where: candidateWhere,
-        select: { id: true, name: true, bytes: true, mimeType: true, archivedAt: true },
-        take: 100,
-      }),
-    ]);
-    const totalBytes = bytesAggregate._sum.bytes ?? 0;
-
-    if (isDryRun) {
-      return {
-        dryRun: true,
-        reconciled: false,
+      const candidateWhere: Prisma.AssetWhereInput = {
         organizationId: org,
-        totalCandidates: count,
-        estimatedBytes: totalBytes,
-        candidates,
+        OR: [
+          { archivedAt: { not: null } },
+          {
+            AND: [
+              { renderInputs: { none: {} } },
+              { generations: { none: {} } },
+            ],
+          },
+        ],
       };
-    }
 
-    const deleteResult = await tx.asset.deleteMany({
-      where: candidateWhere,
-    });
+      const [count, bytesAggregate, candidates] = await Promise.all([
+        tx.asset.count({ where: candidateWhere }),
+        tx.asset.aggregate({ where: candidateWhere, _sum: { bytes: true } }),
+        tx.asset.findMany({
+          where: candidateWhere,
+          select: {
+            id: true,
+            name: true,
+            bytes: true,
+            mimeType: true,
+            archivedAt: true,
+          },
+          take: 100,
+        }),
+      ]);
+      const totalBytes = bytesAggregate._sum.bytes ?? 0;
 
-    await tx.auditLog.create({
-      data: {
-        organizationId: org,
-        actorId: req.userId,
-        action: "data.assets.reconciled",
-        entityId: org,
-        detail: {
-          prunedCount: deleteResult.count,
+      if (isDryRun) {
+        return {
+          dryRun: true,
+          reconciled: false,
+          organizationId: org,
+          totalCandidates: count,
           estimatedBytes: totalBytes,
-          reconciledBy: req.userId,
-        },
-      },
-    });
+          candidates,
+        };
+      }
 
-    return {
-      dryRun: false,
-      reconciled: true,
-      organizationId: org,
-      prunedCount: deleteResult.count,
-      freedBytes: totalBytes,
-    };
+      const deleteResult = await tx.asset.deleteMany({
+        where: candidateWhere,
+      });
+
+      await tx.auditLog.create({
+        data: {
+          organizationId: org,
+          actorId: req.userId,
+          action: "data.assets.reconciled",
+          entityId: org,
+          detail: {
+            prunedCount: deleteResult.count,
+            estimatedBytes: totalBytes,
+            reconciledBy: req.userId,
+          },
+        },
+      });
+
+      return {
+        dryRun: false,
+        reconciled: true,
+        organizationId: org,
+        prunedCount: deleteResult.count,
+        freedBytes: totalBytes,
+      };
     });
   }
 
@@ -1383,12 +1398,11 @@ export class OperationsController {
    *  - Appends final audit event: data.workspace.erased.
    */
   @Post("erasure")
-  async eraseWorkspace(
-    @Req() req: AuthedRequest,
-    @Body() body: unknown,
-  ) {
+  async eraseWorkspace(@Req() req: AuthedRequest, @Body() body: unknown) {
     if (req.role !== "OWNER") {
-      throw new ForbiddenException("Only workspace OWNER can request workspace erasure.");
+      throw new ForbiddenException(
+        "Only workspace OWNER can request workspace erasure.",
+      );
     }
 
     const org = req.organizationId;
@@ -1403,7 +1417,8 @@ export class OperationsController {
           {
             statusCode: 423,
             error: "Locked",
-            message: "Workspace erasure is prohibited: workspace is under an active legal hold.",
+            message:
+              "Workspace erasure is prohibited: workspace is under an active legal hold.",
             legalHold: holdStatus.hold,
           },
           423,
@@ -1433,27 +1448,43 @@ export class OperationsController {
       }
 
       // 1. Purge content and reviews
-      await tx.contentComment.deleteMany({ where: { content: { organizationId: org } } });
-      await tx.contentClaimReview.deleteMany({ where: { content: { organizationId: org } } });
-      await tx.contentVersion.deleteMany({ where: { content: { organizationId: org } } });
+      await tx.contentComment.deleteMany({
+        where: { content: { organizationId: org } },
+      });
+      await tx.contentClaimReview.deleteMany({
+        where: { content: { organizationId: org } },
+      });
+      await tx.contentVersion.deleteMany({
+        where: { content: { organizationId: org } },
+      });
       await tx.contentItem.deleteMany({ where: { organizationId: org } });
       await tx.campaign.deleteMany({ where: { organizationId: org } });
 
       // 2. Purge publications
-      await tx.publicationAttempt.deleteMany({ where: { organizationId: org } });
-      await tx.publicationSchedule.deleteMany({ where: { organizationId: org } });
+      await tx.publicationAttempt.deleteMany({
+        where: { organizationId: org },
+      });
+      await tx.publicationSchedule.deleteMany({
+        where: { organizationId: org },
+      });
       await tx.publicationIntent.deleteMany({ where: { organizationId: org } });
-      await tx.publicationPolicyReview.deleteMany({ where: { organizationId: org } });
+      await tx.publicationPolicyReview.deleteMany({
+        where: { organizationId: org },
+      });
       await tx.socialConnection.deleteMany({ where: { organizationId: org } });
 
       // 3. Purge renders and assets
-      await tx.renderInput.deleteMany({ where: { render: { organizationId: org } } });
+      await tx.renderInput.deleteMany({
+        where: { render: { organizationId: org } },
+      });
       await tx.renderJob.deleteMany({ where: { organizationId: org } });
       await tx.mediaGeneration.deleteMany({ where: { organizationId: org } });
       await tx.asset.deleteMany({ where: { organizationId: org } });
 
       // 4. Purge AI jobs & agent steps
-      await tx.aIAgentStep.deleteMany({ where: { run: { organizationId: org } } });
+      await tx.aIAgentStep.deleteMany({
+        where: { run: { organizationId: org } },
+      });
       await tx.aIAgentRun.deleteMany({ where: { organizationId: org } });
       await tx.aIUsage.deleteMany({ where: { organizationId: org } });
       await tx.aIJob.deleteMany({ where: { organizationId: org } });
@@ -1506,5 +1537,9 @@ export class OperationsController {
     };
   }
 }
-@Module({ imports: [AssetsModule], controllers: [OperationsController] })
+@Module({
+  imports: [AssetsModule],
+  controllers: [OperationsController, WebhooksController],
+  providers: [WebhooksService],
+})
 export class OperationsModule {}

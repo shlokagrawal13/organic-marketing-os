@@ -1,0 +1,79 @@
+{
+  "schemaVersion": 3,
+  "taskId": "WEBHOOKS-01A-C",
+  "recordedAtUtc": "2026-12-18T09:36:00.000Z",
+  "status": "hardened_verified_local_awaiting_ci_and_codex_integration",
+  "scope": {
+    "title": "Workspace Webhook Architecture matrix, HMAC/replay/SSRF dry-run validator, tenant-isolated event inbox, and CWE-1236 CSV/JSON export",
+    "baseCommit": "040dfb99da2abf543376142bedc8da61ffbd052b",
+    "branch": "webhooks-01a-c",
+    "routesAdded": [
+      "GET /api/workspaces/:organizationId/webhooks/overview",
+      "POST /api/workspaces/:organizationId/webhooks/verify",
+      "GET /api/workspaces/:organizationId/webhooks/export"
+    ],
+    "changedFiles": [
+      "packages/core/webhooks.ts",
+      "apps/api/src/webhooks.ts",
+      "apps/api/src/operations.ts",
+      "apps/web/app/webhooks-panel.tsx",
+      "apps/web/app/webhooks-panel.module.css",
+      "apps/web/app/operations-workspace.tsx",
+      "tests/webhooks.test.ts",
+      "tests/integration/webhooks.test.ts",
+      "tests/ui/webhooks.spec.ts",
+      "docs/WEBHOOKS.md",
+      "docs/qa/webhooks01ac-evidence.json"
+    ]
+  },
+  "behavior": {
+    "webhooks01aDomainMatrixAndInbox": "Exposes Master Spec Section 65 domain matrix (PAYMENT, RENDERING, PUBLISHING, AI_MEDIA, SOCIAL) and paginated tenant-isolated event inbox restricted to OWNER and ADMIN (403 for EDITOR/CREATOR/ANALYST/CLIENT, 404 cross-tenant), stripping raw payload, signingSecret, externalId, runToken, providerRequestId, outputKey, and token ciphertexts.",
+    "webhooks01bDryRunVerifierAndSafeExport": "Adds stateless dry-run validator requiring explicit domain (and billing provider for PAYMENT), tenant-scoped compatible SHA-256 hash comparison keeping unsupported domains/providers and incompatible hashes UNVERIFIED (no RenderJob fallback), HMAC-SHA256 + 300s replay-window checks with missing-signature guard intact, HTTPS SSRF destination guard, and audited CWE-1236 BOM CSV/JSON exports.",
+    "webhooks01cOperationsUiAndAccessibility": "Mounts WebhooksPanel inside OperationsWorkspace outside .ops-services, clearly discloses simulation-only behavior and unchecked original delivery age for browser-generated timestamps, invalidates stale results/errors on edits and errors, suppresses delayed verification responses, and maintains light/dark contrast, forced-colors rules, and 320px responsive reflow."
+  },
+  "local": {
+    "taskId": "WEBHOOKS-01A-C",
+    "prismaGenerate": true,
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "productionAuditVulnerabilities": 0,
+    "totalAuditVulnerabilities": 0,
+    "upgradeVerification": {
+      "passed": true,
+      "engine": "PGlite WASM PostgreSQL",
+      "migrations": 27
+    },
+    "unitAndPgliteFocused": {
+      "files": ["tests/webhooks.test.ts"],
+      "passed": 4,
+      "failed": 0,
+      "skipped": 0
+    },
+    "httpIntegrationIsolated": {
+      "files": ["tests/integration/webhooks.test.ts"],
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0
+    },
+    "browserPlaywrightIsolated": {
+      "files": ["tests/ui/webhooks.spec.ts", "tests/ui/accessibility.spec.ts"],
+      "browser": "Google Chrome via Playwright against isolated PGlite + S3Proxy + API + Next.js production server",
+      "passed": 7,
+      "failed": 0,
+      "skipped": 0
+    },
+    "recordedAtUtc": "2026-12-18T09:36:00.000Z",
+    "prettierCheck": true,
+    "diffCheck": true
+  },
+  "limitations": [
+    "Does not add background outbound webhook dispatch workers or external provider push receivers for AI_MEDIA/SOCIAL callbacks; verified status reflects durable database state and explicit unconfigured disclosures.",
+    "Local Windows Chrome runner excludes Linux Noto/librsvg font tests and Redis/render-worker daemons; Ubuntu GitHub Actions runs complete end-to-end verification.",
+    "Shared checkpoint, manifest, requirements matrix, and task-board reconciliation remain untouched for Codex integration."
+  ],
+  "proactiveHardening": [
+    "Added exact SQL count and failure-count totals across all 5 webhook domains plus explicit coverage disclosures when the 250-event/50-social ledger limit is reached.",
+    "Replaced static openai-media-worker string with verified MediaGeneration.configuration.provider or internal-media-worker.",
+    "Added mountedRef, exportAbortRef, verifyAbortRef, reloadNonce scope keys, and 403 access-loss cleanup so delayed exports and verifier calls abort cleanly on filter, scope, or unmount transitions."
+  ]
+}
