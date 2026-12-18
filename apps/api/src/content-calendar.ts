@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import {
   BadRequestException,
   ConflictException,
@@ -563,6 +564,9 @@ export async function queryWorkspaceContentCalendar(
         : {}),
   };
 
+  // The filtered scan already visits every match. Version the ordered set
+  // independently of page size and cursor without storing another copy.
+  const version = createHash("sha256");
   const seenIds = new Set<string>();
   const byStatus = Object.fromEntries(
     CONTENT_CALENDAR_STATUSES.map((status) => [status, 0]),
@@ -601,6 +605,8 @@ export async function queryWorkspaceContentCalendar(
       if (seenIds.has(entry.item.id)) continue;
       seenIds.add(entry.item.id);
       if (matchesContentCalendarFilters(entry.item, query)) {
+        const { id, revision, status, updatedAt } = entry.item;
+        version.update(JSON.stringify([id, revision, status, updatedAt]));
         totalInWindow++;
         byStatus[entry.item.status as ContentCalendarStatus]++;
         if (entry.countsAsScheduledInWindow) scheduledInWindowCount++;
@@ -637,6 +643,7 @@ export async function queryWorkspaceContentCalendar(
     },
     take: query.take,
     nextCursor,
+    resultVersion: version.digest("hex"),
     items: pagedEntries.map((entry) => entry.item),
   };
 

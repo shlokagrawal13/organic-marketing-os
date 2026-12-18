@@ -897,6 +897,26 @@ test("CONTENT-01D: pre-pagination format, approval, and readiness filters comput
   await expect(
     page.getByText("Showing 25 of 26 items matching this month grid window."),
   ).toBeVisible();
+  // A concurrent edit moves the unseen row ahead of the cursor without changing the total.
+  const moved = await db.contentItem.updateMany({
+    where: { organizationId: org.id, title: "Blocked Claim Text 26" },
+    data: { revision: { increment: 1 }, updatedAt: new Date() },
+  });
+  expect(moved.count).toBe(1);
+  await page.getByRole("button", { name: "Load more items" }).click();
+  await expect(
+    page.getByText("Calendar changed. Refresh to load the latest items."),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Load more items" }),
+  ).toHaveCount(0);
+  await page.getByRole("button", { name: "Refresh calendar results" }).click();
+  await expect(page.getByLabel("Approval state")).toHaveValue(
+    "APPROVAL_BLOCKED",
+  );
+  await expect(
+    page.getByText("Showing 25 of 26 items matching this month grid window."),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Load more items" }).click();
   await expect(
     page.getByText("Showing 26 of 26 items matching this month grid window."),

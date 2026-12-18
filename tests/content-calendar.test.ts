@@ -1079,6 +1079,34 @@ describe("CONTENT-01A Workspace Content Calendar - Unit & DB Contracts", () => {
       assert.equal(videoReadyP2.summary.totalInWindow, 2);
       assert.equal(videoReadyP2.items.length, 1);
       assert.equal(videoReadyP2.nextCursor, null);
+      assert.ok(
+        "resultVersion" in videoReadyP1 && "resultVersion" in videoReadyP2,
+      );
+      assert.match(String(videoReadyP1.resultVersion), /^[a-f0-9]{64}$/);
+      assert.equal(videoReadyP1.resultVersion, videoReadyP2.resultVersion);
+      // A change to an already displayed row must invalidate the next page even
+      // if the cursor location, remaining IDs and total all stay the same.
+      await prisma.contentItem.update({
+        where: { id: videoReadyP1.items[0]!.id },
+        data: { updatedAt: new Date(now.getTime() + 60000) },
+      });
+      const edited = await queryWorkspaceContentCalendar(
+        prisma as any,
+        org.id,
+        {
+          startDate: windowStart,
+          endDate: windowEnd,
+          format: "Video",
+          readiness: "PUBLISH_READY",
+          cursor: videoReadyP1.nextCursor!,
+          take: 1,
+        },
+        now,
+      );
+      assert.deepEqual(edited.items, videoReadyP2.items);
+      assert.deepEqual(edited.summary, videoReadyP2.summary);
+      assert.ok("resultVersion" in edited);
+      assert.notEqual(edited.resultVersion, videoReadyP1.resultVersion);
       assert.notEqual(videoReadyP2.items[0]!.id, videoReadyP1.items[0]!.id);
 
       // Awaiting approval filter returns only ready-but-unapproved items across pages

@@ -48,6 +48,7 @@ import {
   getWeekGridWindow,
   hasActiveCurrentSchedule,
   localDateKey,
+  canAppendCalendarPage,
   mergeCalendarPages,
   normalizeMonthAnchor,
   parseUtcDateKey,
@@ -111,6 +112,7 @@ export interface ContentCalendarPanelProps {
 }
 
 interface CalendarSnapshot {
+  needsRefresh?: boolean;
   scopeKey: string;
   data: ContentCalendarResponse;
 }
@@ -832,6 +834,14 @@ export default function ContentCalendarPanel({
         return;
       }
 
+      if (!canAppendCalendarPage(currentSnapshotData, nextPage)) {
+        setSnapshot({
+          scopeKey: targetScopeKey,
+          data: currentSnapshotData,
+          needsRefresh: true,
+        });
+        return;
+      }
       const merged = mergeCalendarPages(currentSnapshotData, nextPage);
       setSnapshot({ scopeKey: targetScopeKey, data: merged });
       setAnnouncement(
@@ -2026,17 +2036,36 @@ export default function ContentCalendarPanel({
             </div>
           )}
 
-          {activeData.nextCursor && (
-            <div className="analytics-load-more">
+          {snapshot?.needsRefresh ? (
+            <div className="analytics-error-banner" role="alert">
+              <div className="alert">
+                Calendar changed. Refresh to load the latest items.
+              </div>
               <button
                 type="button"
                 className="button"
-                disabled={loadingMore || loading}
-                onClick={() => void handleLoadMore()}
+                disabled={loading || planBusy}
+                onClick={() => {
+                  if (allowLeave()) setReloadNonce((n) => n + 1);
+                }}
               >
-                {loadingMore ? "Loading more…" : "Load more items"}
+                <RefreshCw size={15} aria-hidden="true" />
+                Refresh calendar results
               </button>
             </div>
+          ) : (
+            activeData.nextCursor && (
+              <div className="analytics-load-more">
+                <button
+                  type="button"
+                  className="button"
+                  disabled={loadingMore || loading}
+                  onClick={() => void handleLoadMore()}
+                >
+                  {loadingMore ? "Loading more…" : "Load more items"}
+                </button>
+              </div>
+            )
           )}
         </section>
       )}

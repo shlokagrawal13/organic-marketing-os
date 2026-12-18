@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "taskId": "CONTENT-01P",
   "title": "Batch current render approvals for the calendar",
-  "status": "awaiting_exact_ci",
+  "status": "completed_published_exact_ci_verified_package_receipt_paired",
   "recordedLocalDate": "2026-12-18",
   "baseCommit": "26dcd57930e7634609a5fb5d90eb455b7d231432",
   "scope": "Calendar pages and filtered scans request grouped render approvals for the exact workspace, content IDs and revisions in each batch. A successful render with an approval timestamp remains required. Multiple approved renders for one revision return one group.",
@@ -77,5 +77,20 @@
   ],
   "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-content01p-source.zip",
   "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/content01p-final-ci-receipt.json",
-  "nextAction": "Match content01p-final-ci-receipt.json to the published commit and ZIP. Review filtered calendar cursor behavior under concurrent edits. Preserve Antigravity worktrees. Separate review notes for PRs #37–42 are in project-files."
+  "nextAction": "Closed by run #509 and paired receipt. Continue with CONTENT-01Q.",
+  "finalCommit": "b47a5ee7ba54663e53d5fdbc26600b7967c45ddb",
+  "finalCi": {
+    "runId": 50254392822,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50254392822",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "jobsPassed": 3,
+    "testsPassed": {
+      "unit": 614,
+      "http": 106,
+      "browser": 162,
+      "recovery": 5
+    }
+  },
+  "sourcePackageSha256": "dcaba1c8238ea60cd87833910fe220fcfc3de43ea31474c966d453d93969b137"
 }

@@ -81,6 +81,7 @@ export interface ContentCalendarSummary {
 }
 
 export interface ContentCalendarResponse {
+  resultVersion?: string;
   readOnly: boolean;
   window: {
     startDate: string;
@@ -489,6 +490,29 @@ export function buildCalendarScopeKey(params: {
   ]);
 }
 
+// Unfiltered pages have no full scan version. Also detect observable gaps
+// and overlaps so a moved cursor cannot silently truncate a list.
+export function canAppendCalendarPage(
+  existing: ContentCalendarResponse,
+  next: ContentCalendarResponse,
+): boolean {
+  if (
+    existing.resultVersion !== next.resultVersion ||
+    existing.summary.totalInWindow !== next.summary.totalInWindow ||
+    !next.items.length
+  )
+    return false;
+  const ids = new Set(existing.items.map((item) => item.id));
+  for (const item of next.items) {
+    if (ids.has(item.id)) return false;
+    ids.add(item.id);
+  }
+  return next.nextCursor === null
+    ? ids.size === next.summary.totalInWindow
+    : ids.size < next.summary.totalInWindow &&
+        next.nextCursor === next.items.at(-1)?.id;
+}
+
 export function mergeCalendarPages(
   existing: ContentCalendarResponse,
   nextPage: ContentCalendarResponse,
@@ -502,6 +526,7 @@ export function mergeCalendarPages(
     }
   }
   return {
+    resultVersion: nextPage.resultVersion,
     readOnly: nextPage.readOnly,
     window: nextPage.window,
     summary: nextPage.summary,

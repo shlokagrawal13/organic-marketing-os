@@ -33,6 +33,7 @@ import {
   groupCalendarItemsByPlatform,
   hasActiveCurrentSchedule,
   localDateKey,
+  canAppendCalendarPage,
   mergeCalendarPages,
   parseUtcDateKey,
   parseUtcDateTimeInputValue,
@@ -272,6 +273,31 @@ describe("content calendar UI helpers", () => {
         makeItem({ id: "c", publishReady: true, blockingReasons: [] }),
       ],
     };
+    const clean = {
+      ...page2,
+      items: [page2.items[1]!],
+      resultVersion: "first",
+    };
+    const initial = { ...page1, resultVersion: "first" };
+    assert.ok(canAppendCalendarPage(initial, clean));
+    assert.equal(mergeCalendarPages(initial, clean).resultVersion, "first");
+    assert.equal(
+      canAppendCalendarPage(initial, { ...clean, resultVersion: "edited" }),
+      false,
+    );
+    assert.equal(canAppendCalendarPage(page1, page2), false);
+    assert.equal(canAppendCalendarPage(page1, { ...page2, items: [] }), false);
+    assert.equal(
+      canAppendCalendarPage(initial, { ...clean, nextCursor: "loop" }),
+      false,
+    );
+    assert.equal(
+      canAppendCalendarPage(initial, {
+        ...clean,
+        summary: { ...clean.summary, totalInWindow: 4 },
+      }),
+      false,
+    );
     const merged = mergeCalendarPages(page1, page2);
     assert.deepEqual(
       merged.items.map((item) => item.id),

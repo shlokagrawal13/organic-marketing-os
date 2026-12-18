@@ -146,3 +146,7 @@ Calendar requests fetch current publication intents for the exact revisions on e
 ## CONTENT-01P render approvals
 
 Calendar pages and filtered scans request grouped render approvals for the exact workspace, content IDs and revisions in each batch. A successful render with an approval timestamp remains required. Multiple approved renders for one revision return one group. Each nonempty page or filtered scan chunk needs one render query. The ordinary page excludes the extra pagination row. The 101-item test checks two batches of 100 and 1 on both paths, with 40 approvals for one revision. This bounds data transferred to the API. Database execution time on production data remains unmeasured.
+
+## CONTENT-01Q pagination during edits
+
+Approval and readiness scans version the ordered set of matching content IDs, revisions, statuses and update times. When results change between pages, the calendar keeps the loaded items and offers a guarded refresh. All views reject detected gaps, duplicate rows and inconsistent totals. The optional resultVersion is a SHA-256 digest computed during the existing full filtered scan and excludes the cursor and page size. It conveys no authority. The refresh action keeps filters and uses the existing unsaved-edit prompt. Network failures still allow retry. Unfiltered pages use structural checks only, so same-count changes without visible gaps or overlap may go undetected. This does not provide a transaction snapshot across concurrent edits or detect every related record change.
