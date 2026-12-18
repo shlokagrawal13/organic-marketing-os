@@ -291,10 +291,11 @@ describe("ADMIN-01B Platform Operations & Audit Overview - Unit & DB Contracts",
         },
       });
 
+      const failedJobId = randomUUID();
       const resAi = await prisma.creditReservation.create({
         data: {
-          organizationId: orgAlpha.id,
-          reference: `ai:${randomUUID()}`,
+          organizationId: orgBeta.id,
+          reference: `ai:${failedJobId}`,
           credits: 5,
           state: "REVIEW",
           createdAt: new Date("2026-12-05T10:00:00.000Z"),
@@ -319,6 +320,7 @@ describe("ADMIN-01B Platform Operations & Audit Overview - Unit & DB Contracts",
       });
       const aiFailed = await prisma.aIJob.create({
         data: {
+          id: failedJobId,
           organizationId: orgBeta.id,
           actorId: actorUser.id,
           requestKey: randomUUID(),
@@ -551,6 +553,62 @@ describe("ADMIN-01B Platform Operations & Audit Overview - Unit & DB Contracts",
       });
       assert.equal(resList.totalCount, 1);
       assert.equal(resList.items[0].linkedId, aiFailed.id);
+
+      // A relation alone is insufficient. Reject links to the wrong tenant,
+      // conflicting dual links and references to a different job.
+      const checkHidden = async (id: string) => {
+        const page = await service.listJobs({ domain: "reservations" });
+        const item = page.items.find((r) => r.id === id);
+        assert.ok(item);
+        assert.equal(item.linkedKind, "unlinked");
+        assert.equal(item.linkedId, null);
+        assert.equal(item.linkedStatus, null);
+      };
+      const foreign = await prisma.creditReservation.create({
+        data: {
+          organizationId: orgBeta.id,
+          reference: "ai:" + aiStuck.id,
+          credits: 1,
+        },
+      });
+      await prisma.aIJob.update({
+        where: { id: aiStuck.id },
+        data: { creditReservationId: foreign.id },
+      });
+      await checkHidden(foreign.id);
+      await prisma.mediaGeneration.update({
+        where: { id: mediaStuck.id },
+        data: { creditReservationId: resAi.id },
+      });
+      await checkHidden(resAi.id);
+      const wrong = await prisma.creditReservation.create({
+        data: {
+          organizationId: orgBeta.id,
+          reference: "media:" + randomUUID(),
+          credits: 1,
+        },
+      });
+      await prisma.mediaGeneration.update({
+        where: { id: mediaStuck.id },
+        data: { creditReservationId: wrong.id },
+      });
+      await checkHidden(wrong.id);
+      const valid = await prisma.creditReservation.create({
+        data: {
+          organizationId: orgBeta.id,
+          reference: "media:" + mediaStuck.id,
+          credits: 1,
+        },
+      });
+      await prisma.mediaGeneration.update({
+        where: { id: mediaStuck.id },
+        data: { creditReservationId: valid.id },
+      });
+      const linkedMedia = (
+        await service.listJobs({ domain: "reservations" })
+      ).items.find((r) => r.id === valid.id);
+      assert.equal(linkedMedia?.linkedId, mediaStuck.id);
+      assert.equal(linkedMedia?.linkedStatus, mediaStuck.state);
 
       // Foreign/wrong-org cursor returns empty page without exposing another tenant's rows
       const foreignCursor = await service.listJobs({

@@ -310,7 +310,7 @@ All correlated records require explicit ID/foreign-key references **and** matchi
 ### List Projection Ownership & Audit Resolution Boundaries (`SUPPORT-01E`..`G`)
 
 - **`listJobs("publications")` hardening**: Batch-validates `intent.organizationId`, `intent.contentId`, `intent.contentRevision`, and owned `ContentItem` rows; foreign or mismatched `intentId`, `contentId`, and derived `platform` values are withheld as `null`.
-- **`listJobs("reservations")` open integration note**: `tests/platform-operations.test.ts` (lines 294–333 and 553) asserts a pre-existing cross-org `linkedId` fixture row alongside the foreign cursor fixture (`line 559`). To preserve all existing assertions cleanly, `listJobs("reservations")` retains fixture compatibility while `GET /api/platform/operations/trace?kind=reservations` strictly excludes foreign, mismatched, or ambiguous dual links (including their IDs) and flags `foreign_or_mismatched_credit_job` / `ambiguous_credit_job_link`.
+- Reservation list and trace links require a single job in the same workspace and an exact AI or media reference. Both withhold ambiguous or mismatched IDs. Render and publication content summaries also withhold foreign campaign IDs.
 - **Single-target Audit Log UI wiring**: **Inspect trace** appears on `AuditLog` entries only when `action` + `entityId` resolve unambiguously to one trace target (`publication.prepared`, `publication.canceled`, `publication.youtube_policy_reviewed` targeting `PublicationIntent.id`, `publication.scheduled` / `schedule_*` targeting `PublicationSchedule.id`, `ai.agent_run.*` targeting `AIAgentRun.id`, and `credits.adjusted` targeting `CreditEntry.id` remain non-traceable from the log).
 
 ### Redaction & Missing/Partial History Labeling
@@ -328,8 +328,7 @@ All correlated records require explicit ID/foreign-key references **and** matchi
 
 ### Remaining Gaps & Boundaries (`SUPPORT-01A`..`H`)
 
-- Terminal worker `AuditLog` writes for failed/canceled render and text AI jobs are owned by Codex's parallel worker-audit track (left untouched on this branch; jobs without a terminal `AuditLog` entry surface `missing_terminal_audit`).
-- `listJobs("reservations")` retains fixture compatibility with `tests/platform-operations.test.ts:553` (cross-org `linkedId` assertion) until Codex reconciles that legacy test in integration.
+- WORKER-AUDIT-01 records new render and text AI failures. Earlier gaps remain visible as missing_terminal_audit.
 - Pruned historical records (`AuditLog`, `ContentVersion`) and deleted/superseded historical content snapshots cannot be reconstructed once deleted and are surfaced explicitly as `missing`/`partial` history gaps without substituting current content.
 - Live external provider status (`UNKNOWN` upload outcomes, unconfirmed AI token usage, actual media cost reporting), physical hardware assistive-technology verification, and production operational monitoring remain open outside isolated disposable CI fixtures.
 

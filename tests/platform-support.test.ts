@@ -1054,9 +1054,18 @@ describe("SUPPORT-01A Platform Job Trace Contracts & Same-Workspace Ownership", 
           revokedAt: new Date("2026-12-16T08:00:00.000Z"),
         },
       });
+      const foreignCampaign = await prisma.campaign.create({
+        data: {
+          organizationId: org2.id,
+          name: "Other",
+          goal: "Reach",
+          audience: "Readers",
+        },
+      });
       const content1 = await prisma.contentItem.create({
         data: {
           organizationId: org1.id,
+          campaignId: foreignCampaign.id,
           title: `Latest Title ${secretPub}`,
           platform: "YouTube",
           format: "Video",
@@ -1264,6 +1273,11 @@ describe("SUPPORT-01A Platform Job Trace Contracts & Same-Workspace Ownership", 
       assert.equal(pubTrace.related.intent?.renderId, render2.id);
       assert.equal(pubTrace.related.connection?.id, conn1.id);
       assert.equal(pubTrace.related.connection?.socialProvider, "YOUTUBE");
+      assert.equal(pubTrace.related.content?.campaignId, null);
+      assert.equal(
+        JSON.stringify(pubTrace).includes(foreignCampaign.id),
+        false,
+      );
       assert.equal(pubTrace.related.content?.revision, 3);
       assert.equal(pubTrace.related.content?.revisionMatchesAttempt, false);
       assert.equal(pubTrace.related.contentVersion?.id, version2.id);

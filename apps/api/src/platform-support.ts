@@ -365,7 +365,7 @@ export class PlatformSupportService {
           revision: true,
           platform: true,
           format: true,
-          campaignId: true,
+          campaign: { select: { id: true, organizationId: true } },
           approvedAt: true,
           approvedBy: true,
           createdAt: true,
@@ -731,7 +731,10 @@ export class PlatformSupportService {
                 revision: content.revision,
                 platform: content.platform,
                 format: content.format,
-                campaignId: content.campaignId,
+                campaignId:
+                  content.campaign?.organizationId === organization.id
+                    ? content.campaign.id
+                    : null,
                 approvedAt: content.approvedAt
                   ? content.approvedAt.toISOString()
                   : null,
@@ -1272,7 +1275,7 @@ export class PlatformSupportService {
             revision: true,
             platform: true,
             format: true,
-            campaignId: true,
+            campaign: { select: { id: true, organizationId: true } },
             approvedAt: true,
             approvedBy: true,
             createdAt: true,
@@ -1710,7 +1713,10 @@ export class PlatformSupportService {
                 revision: content.revision,
                 platform: content.platform,
                 format: content.format,
-                campaignId: content.campaignId,
+                campaignId:
+                  content.campaign?.organizationId === organization.id
+                    ? content.campaign.id
+                    : null,
                 approvedAt: content.approvedAt
                   ? content.approvedAt.toISOString()
                   : null,

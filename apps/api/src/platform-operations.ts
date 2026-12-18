@@ -1,3 +1,4 @@
+import { sanitizeSafeCode } from "../../../packages/core/platform-support";
 import {
   creditPolicy,
   creditsLowThreshold,
@@ -767,7 +768,7 @@ export class PlatformOperationsService {
             platform: intentOwned ? row.intent.platform : null,
             status: row.status,
             version: row.version,
-            outcomeCode: row.outcomeCode,
+            outcomeCode: sanitizeSafeCode(row.outcomeCode),
             mediaBytes: row.mediaBytes,
             startedAt: row.startedAt ? row.startedAt.toISOString() : null,
             completedAt: row.completedAt ? row.completedAt.toISOString() : null,
@@ -805,8 +806,11 @@ export class PlatformOperationsService {
               createdAt: true,
               resolvedAt: true,
               organization: { select: { name: true } },
-              job: { select: { id: true, task: true, status: true } },
-              mediaGeneration: { select: { id: true, state: true } },
+              reference: true,
+              job: { select: { id: true, organizationId: true, status: true } },
+              mediaGeneration: {
+                select: { id: true, organizationId: true, state: true },
+              },
             },
           })
         : Promise.resolve([]),
@@ -814,19 +818,33 @@ export class PlatformOperationsService {
 
     return {
       domain: query.domain,
-      ...this.buildPaginatedResult(query, totalCount, rows, (row) => ({
-        id: row.id,
-        organizationId: row.organizationId,
-        organizationName: row.organization.name,
-        state: row.state,
-        credits: row.credits,
-        consumed: row.consumed,
-        linkedKind: row.job ? "ai" : row.mediaGeneration ? "media" : "unlinked",
-        linkedId: row.job?.id ?? row.mediaGeneration?.id ?? null,
-        linkedStatus: row.job?.status ?? row.mediaGeneration?.state ?? null,
-        createdAt: row.createdAt.toISOString(),
-        resolvedAt: row.resolvedAt ? row.resolvedAt.toISOString() : null,
-      })),
+      ...this.buildPaginatedResult(query, totalCount, rows, (row) => {
+        const ai =
+          !row.mediaGeneration &&
+          row.job?.organizationId === row.organizationId &&
+          row.reference === "ai:" + row.job.id
+            ? row.job
+            : null;
+        const media =
+          !row.job &&
+          row.mediaGeneration?.organizationId === row.organizationId &&
+          row.reference === "media:" + row.mediaGeneration.id
+            ? row.mediaGeneration
+            : null;
+        return {
+          id: row.id,
+          organizationId: row.organizationId,
+          organizationName: row.organization.name,
+          state: row.state,
+          credits: row.credits,
+          consumed: row.consumed,
+          linkedKind: ai ? "ai" : media ? "media" : "unlinked",
+          linkedId: ai?.id ?? media?.id ?? null,
+          linkedStatus: ai?.status ?? media?.state ?? null,
+          createdAt: row.createdAt.toISOString(),
+          resolvedAt: row.resolvedAt ? row.resolvedAt.toISOString() : null,
+        };
+      }),
     };
   }
 
