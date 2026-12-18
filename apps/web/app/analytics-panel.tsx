@@ -8,6 +8,7 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { api, download } from "./api-client";
+import AttributionPanel from "./attribution-panel";
 import styles from "./analytics-panel.module.css";
 import {
   ANALYTICS_AI_USAGE_DEFINITIONS,
@@ -1155,6 +1156,7 @@ export default function AnalyticsPanel({
   const [campaignMoreError, setCampaignMoreError] = useState("");
   const [drilldownMoreError, setDrilldownMoreError] = useState("");
   const [announcement, setAnnouncement] = useState("");
+  const [attributionRefreshNonce, setAttributionRefreshNonce] = useState(0);
 
   const coreGeneration = useRef(0);
   const trendsGeneration = useRef(0);
@@ -1996,6 +1998,7 @@ export default function AnalyticsPanel({
                 void loadCoreAnalytics();
                 void loadTrends();
                 void loadDrilldown();
+                setAttributionRefreshNonce((n) => n + 1);
               }}
             >
               <RefreshCw size={16} aria-hidden="true" />
@@ -2592,6 +2595,17 @@ export default function AnalyticsPanel({
             aiUsageTrends={aiUsageTrends}
             trendsUnavailableReason={trendsUnavailableReason}
             loading={loadingCore}
+          />
+          <AttributionPanel
+            base={base}
+            role={role}
+            startDate={appliedStartDate}
+            endDate={appliedEndDate}
+            campaignId={trendCampaignId}
+            campaignOptions={campaignOptions}
+            externalAccessRevoked={accessRevoked}
+            refreshNonce={attributionRefreshNonce}
+            onAccessRevoked={revokeAccessState}
           />
         </>
       )}
