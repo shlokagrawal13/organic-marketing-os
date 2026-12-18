@@ -1,14 +1,14 @@
-## ADMIN-01AF - 2026-12-18
+## CONTENT-01M - 2026-12-18
 
-Platform admins can compare recorded paid invoices, minor units and exclusions for adjacent UTC periods in the applied currency. The prior period loads on demand through the existing verified endpoint.
+Calendar pages and filtered scans fetch claim evidence in one tenant-bound batch per chunk with claims. Only the requested content revisions are eligible. Approval checks retain the same evidence expiry, policy and fingerprint rules.
 
-Prisma generation, production API and web builds, 17 activity and provider tests, one HTTP scenario, 34 browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/PLATFORM_ADMIN.md and docs/qa/admin01af-evidence.json.
+Prisma generation, production API and web builds, 21 calendar and claim tests, two HTTP scenarios, 17 browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/CONTENT_CALENDAR.md and docs/qa/content01m-evidence.json.
 
-Pair admin01af-final-ci-receipt.json with the published commit and ZIP. Check updated Antigravity PRs. PR #37 at a213080 needs evidence and inference corrections before integration. PR #38 at 0fec886 needs tenant checks, correct savings and accurate counts. PR #39 and #40 have review notes in project-files. Preserve Antigravity worktrees.
+Pair content01m-final-ci-receipt.json with the published commit and ZIP. Check updated Antigravity PRs. PR #37 at a213080 needs evidence and inference corrections before integration. PR #38 at 0fec886 needs tenant checks, correct savings and accurate counts. PR #39 and #40 have review notes in project-files. Preserve Antigravity worktrees.
 
 Preserve Antigravity worktrees, applied migrations, private media, real services and credentials. CI uses disposable fixtures only. Live providers, device review, deployment and full acceptance remain open.
 
-UX-01P closed at [561835e, run #491](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50203283627). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
+ADMIN-01AF closed at [7077714, run #492](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50207247893). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
 
 ## EDITOR-01AP completed
 

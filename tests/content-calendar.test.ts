@@ -286,6 +286,78 @@ describe("CONTENT-01A Workspace Content Calendar - Unit & DB Contracts", () => {
       await pg?.close();
     });
 
+    test("CONTENT-01M: batches current claim evidence across filtered scan chunks", async () => {
+      const org = await prisma.organization.create({
+        data: { name: "Batch calendar" },
+      });
+      const owner = await prisma.user.create({
+        data: {
+          name: "Reviewer",
+          email: "batch-reviewer@example.test",
+          passwordHash: "scrypt:test:batch",
+        },
+      });
+      const now = new Date("2026-12-10T12:00:00Z");
+      await prisma.contentItem.createMany({
+        data: Array.from({ length: 101 }, (_, i) => ({
+          organizationId: org.id,
+          createdBy: owner.id,
+          title: "Claim " + i,
+          platform: "LinkedIn",
+          format: "Text",
+          hook: "See the numbers",
+          body: "Trusted by 50% more teams in Q4.",
+          cta: "Learn more",
+          scenes: [],
+          status: "DRAFT" as const,
+          revision: 2,
+          plannedAt: now,
+          updatedAt: now,
+        })),
+      });
+      const sizes: number[] = [];
+      const measured = prisma.$extends({
+        query: {
+          contentClaimReview: {
+            async findMany({ args, query }) {
+              assert.equal(args.where?.organizationId, org.id);
+              const pairs = args.where?.OR ?? [];
+              assert.ok(
+                pairs.every(
+                  (pair) => pair.contentRevision === 2 && !!pair.contentId,
+                ),
+              );
+              sizes.push(pairs.length);
+              return query(args);
+            },
+            async findUnique() {
+              throw Error("Unexpected per-row claim lookup");
+            },
+          },
+        },
+      });
+      const result = await queryWorkspaceContentCalendar(
+        measured as any,
+        org.id,
+        {
+          startDate: "2026-12-10T00:00:00Z",
+          endDate: "2026-12-11T00:00:00Z",
+          approval: "APPROVAL_BLOCKED",
+          take: 2,
+        },
+        now,
+      );
+      assert.deepEqual(sizes, [100, 1]);
+      assert.equal(result.summary.totalInWindow, 101);
+      assert.equal(result.items.length, 2);
+      assert.ok(result.nextCursor);
+      assert.ok(
+        result.items.every(
+          (item) => item.detectedClaimCount > 0 && !item.approvalReady,
+        ),
+      );
+    });
+
     test("matches plannedAt and PublicationSchedule.dueAt in window, enforces claim review currency, paginates deterministically, and isolates tenants", async () => {
       const now = new Date("2026-12-10T12:00:00.000Z");
       const windowStart = "2026-12-10T00:00:00.000Z";

@@ -18,7 +18,7 @@ import {
   type ContentCalendarScheduleEvidence,
   type ContentCalendarStatus,
 } from "../../../packages/core/content-calendar";
-import { currentClaimPolicy } from "./claim-reviews";
+import { claimPolicyForContent, isCurrentClaimEvidence } from "./claim-reviews";
 import { Db, idSchema, parse } from "./common";
 
 const ACTIVE_SCHEDULE_STATUSES = new Set(["SCHEDULED", "CLAIMED"]);
@@ -47,10 +47,6 @@ function contentCalendarRowSelect(organizationId: string) {
     approvedAt: true,
     createdAt: true,
     updatedAt: true,
-    claimReviews: {
-      where: { organizationId },
-      select: { contentRevision: true },
-    },
     renders: {
       where: { organizationId },
       select: {
@@ -103,7 +99,6 @@ type CalendarDbRow = {
   approvedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
-  claimReviews: Array<{ contentRevision: number }>;
   renders: Array<{
     contentRevision: number;
     status: string;
@@ -128,23 +123,74 @@ type CalendarDbRow = {
   }>;
 };
 
-async function projectCalendarRow(
+async function projectCalendarRows(
   db: Db,
   organizationId: string,
-  row: CalendarDbRow,
+  rows: CalendarDbRow[],
   window: { startAt: Date; endAt: Date },
   now: Date,
 ) {
-  const parsedDraft = draftSchema.strip().safeParse(row);
-  const structuralChecksPassed = parsedDraft.success
-    ? checkContent(parsedDraft.data).passed
-    : false;
-  const claimPolicy = parsedDraft.success
-    ? await currentClaimPolicy(db, organizationId, row, now)
-    : { claims: [], complete: false };
-  const hasClaimReviewRow = row.claimReviews.some(
-    (review) => review.contentRevision === row.revision,
+  const prepared = rows.map((row) => {
+    const draft = draftSchema.strip().safeParse(row);
+    return {
+      row,
+      structuralChecksPassed: draft.success && checkContent(draft.data).passed,
+      policy: draft.success ? claimPolicyForContent(row) : null,
+    };
+  });
+  const pairs = prepared
+    .filter(({ policy }) => policy?.claims.length)
+    .map(({ row }) => ({ contentId: row.id, contentRevision: row.revision }));
+  // One tenant-bound read per page or scan chunk. Do not load historical resolutions.
+  const reviews = pairs.length
+    ? await db.contentClaimReview.findMany({
+        where: { organizationId, OR: pairs },
+        select: {
+          organizationId: true,
+          contentId: true,
+          contentRevision: true,
+          policyVersion: true,
+          claimSetFingerprint: true,
+          resolutions: true,
+        },
+      })
+    : [];
+  const byContent = new Map(
+    reviews.map((review) => [review.contentId, review]),
   );
+  return prepared.map(({ row, structuralChecksPassed, policy }) => {
+    const candidate = byContent.get(row.id);
+    const review =
+      candidate?.organizationId === organizationId &&
+      candidate.contentRevision === row.revision
+        ? candidate
+        : null;
+    const claimPolicy = {
+      claims: policy?.claims ?? [],
+      complete:
+        !!policy &&
+        (!policy.claims.length ||
+          isCurrentClaimEvidence(policy, organizationId, review, now)),
+    };
+    return projectCalendarRow(
+      row,
+      organizationId,
+      window,
+      structuralChecksPassed,
+      claimPolicy,
+      !!review,
+    );
+  });
+}
+
+function projectCalendarRow(
+  row: CalendarDbRow,
+  organizationId: string,
+  window: { startAt: Date; endAt: Date },
+  structuralChecksPassed: boolean,
+  claimPolicy: { claims: readonly unknown[]; complete: boolean },
+  hasClaimReviewRow: boolean,
+) {
   const hasApprovedRenderForRevision = row.renders.some(
     (render) =>
       render.contentRevision === row.revision &&
@@ -428,16 +474,12 @@ export async function queryWorkspaceContentCalendar(
     const pageRows = hasMore ? rows.slice(0, query.take) : rows;
     const nextCursor = hasMore ? pageRows[pageRows.length - 1]!.id : null;
 
-    const projected = await Promise.all(
-      pageRows.map((row) =>
-        projectCalendarRow(
-          db,
-          organizationId,
-          row as unknown as CalendarDbRow,
-          window,
-          now,
-        ),
-      ),
+    const projected = await projectCalendarRows(
+      db,
+      organizationId,
+      pageRows,
+      window,
+      now,
     );
 
     const response = {
@@ -485,8 +527,7 @@ export async function queryWorkspaceContentCalendar(
   let totalInWindow = 0;
   let afterCursor = !query.cursor;
   let hasMore = false;
-  const pagedEntries: Array<Awaited<ReturnType<typeof projectCalendarRow>>> =
-    [];
+  const pagedEntries: Awaited<ReturnType<typeof projectCalendarRows>> = [];
   let scanCursor: string | undefined;
 
   while (true) {
@@ -500,16 +541,12 @@ export async function queryWorkspaceContentCalendar(
 
     if (chunk.length === 0) break;
 
-    const projectedChunk = await Promise.all(
-      chunk.map((row) =>
-        projectCalendarRow(
-          db,
-          organizationId,
-          row as unknown as CalendarDbRow,
-          window,
-          now,
-        ),
-      ),
+    const projectedChunk = await projectCalendarRows(
+      db,
+      organizationId,
+      chunk,
+      window,
+      now,
     );
 
     for (const entry of projectedChunk) {

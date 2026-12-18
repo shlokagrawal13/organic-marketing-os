@@ -128,3 +128,9 @@ This applies to inline plan saves. It does not replay workflow transitions, sche
 A 20 second timeout, network loss, HTTP 408, server error or missing positive acknowledgement locks workflow actions. Check workflow status performs a read only. It compares workspace, item, revision, date, campaign and expected status. A failed read leaves the controls locked. A different or unchanged state requires a reload before taking another action. Access loss clears the protected view.
 
 The check confirms only the current status. It cannot identify the actor or prove delivery of feedback. Workflow requests are never replayed. Plan retries, scheduling and publication retain their existing behavior.
+
+## CONTENT-01M calendar claim review batches
+
+Calendar reads select current content and revision pairs for rows with detected claims. One workspace-scoped query retrieves the policy, fingerprint and evidence for those pairs per page or scan chunk. Pages without claims skip the read. The shared validation routine checks the same resolution set and time as the individual approval path. No evidence details enter the response.
+
+A disposable database test with 101 blocked drafts observes two batches of 100 and one, with exact totals and a two-row page. The test measures application calls. Database execution plans, concurrent edits and production latency remain unmeasured.

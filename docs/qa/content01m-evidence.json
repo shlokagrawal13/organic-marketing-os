@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 1,
+  "taskId": "CONTENT-01M",
+  "title": "Batch calendar claim evidence by current revision",
+  "status": "awaiting_exact_ci",
+  "recordedLocalDate": "2026-12-18",
+  "baseCommit": "70777149698e3d85a2727c6cce846767dc9f256f",
+  "scope": "Calendar pages and filtered scans fetch claim evidence in one tenant-bound batch per chunk with claims. Only the requested content revisions are eligible. Approval checks retain the same evidence expiry, policy and fingerprint rules.",
+  "acceptanceChecks": [
+    "Verify two current-revision reads across 101 blocked drafts.",
+    "Keep tenant, policy, fingerprint and expiry checks.",
+    "Preserve calendar counts, workflow recovery and pagination."
+  ],
+  "local": {
+    "unitAndPglitePassed": 21,
+    "httpPassed": 2,
+    "browserPassed": 17,
+    "fixtureMigrations": 27,
+    "build": "Prisma generation, API and Next.js production builds passed",
+    "populatedUpgrade": "All 27 migrations and fresh PGlite restore passed.",
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0,
+    "formatting": "Prettier on three changed TypeScript files and git diff check.",
+    "commands": [
+      "npm run db:generate",
+      "npm run build:api",
+      "npm run build:web",
+      "node --import tsx --test --test-concurrency=1 tests/content-calendar.test.ts tests/content-calendar-ui.test.ts tests/claim-policy.test.ts",
+      "node scripts/verify-local.mjs --production-web --redis-port=6392 --smtp-port=1026 --skip-recovery --http-spec=content-calendar.test.ts --ui-spec=content-calendar.spec.ts (TEST_REDIS_BINARY via isolated Redis 7.4.12 launcher)",
+      "npm run verify:upgrade",
+      "npm audit --omit=dev --audit-level=moderate",
+      "npm audit --audit-level=moderate"
+    ],
+    "fixture": "Windows with disposable PGlite, Redis 6392, SMTP 1026, S3Proxy and Chrome. No live service was used.",
+    "visualReview": "Chrome lost-response checks for review, approval and rejection plus existing calendar coverage.",
+    "limits": "Full native and Compose verification require Linux CI. Physical device review remains open.",
+    "retry": "The new fixture initially used AWAITING_APPROVAL for drafts blocked by missing evidence. Corrected the fixture to APPROVAL_BLOCKED and reran all 21 tests."
+  },
+  "previousContinuity": {
+    "taskId": "ADMIN-01AF",
+    "evidence": "docs/qa/admin01af-evidence.json",
+    "commit": "70777149698e3d85a2727c6cce846767dc9f256f",
+    "runId": 50207247893,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50207247893",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "sourcePackageSha256": "eaab3a4079d49a0585b311ff758801724bcd648a6c33ee361f4df799bcbb300d",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01af-final-ci-receipt.json"
+  },
+  "openGates": [
+    "Broader planning and calendar performance",
+    "Large workspace scan performance, physical devices and assistive technology",
+    "Live providers, production recovery, deployment and full master acceptance"
+  ],
+  "changedPaths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/api/src/claim-reviews.ts",
+    "apps/api/src/content-calendar.ts",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/CONTENT_CALENDAR.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/admin01af-evidence.json",
+    "docs/qa/content01m-evidence.json",
+    "docs/qa/verification-summary.json",
+    "tests/content-calendar.test.ts"
+  ],
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-content01m-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/content01m-final-ci-receipt.json",
+  "nextAction": "Pair content01m-final-ci-receipt.json with the published commit and ZIP. Check updated Antigravity PRs. PR #37 at a213080 needs evidence and inference corrections before integration. PR #38 at 0fec886 needs tenant checks, correct savings and accurate counts. PR #39 and #40 have review notes in project-files. Preserve Antigravity worktrees."
+}

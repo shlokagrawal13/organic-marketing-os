@@ -144,6 +144,35 @@ export const claimReviewView = (review: any) =>
         .sort()[0] || null,
   };
 
+export function isCurrentClaimEvidence(
+  policy: ReturnType<typeof claimPolicyForContent>,
+  organizationId: string,
+  review:
+    | {
+        organizationId: string;
+        policyVersion: string;
+        claimSetFingerprint: string;
+        resolutions: unknown;
+      }
+    | null
+    | undefined,
+  now: Date,
+) {
+  if (
+    !review ||
+    review.organizationId !== organizationId ||
+    review.policyVersion !== policy.policyVersion ||
+    review.claimSetFingerprint !== policy.claimSetFingerprint
+  )
+    return false;
+  try {
+    validateResolutionSet(policy.claims, review.resolutions, now);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export async function currentClaimPolicy(
   tx: any,
   organizationId: string,
@@ -160,19 +189,7 @@ export async function currentClaimPolicy(
       },
     },
   });
-  let complete = false;
-  if (
-    review?.organizationId === organizationId &&
-    review.policyVersion === policy.policyVersion &&
-    review.claimSetFingerprint === policy.claimSetFingerprint
-  ) {
-    try {
-      validateResolutionSet(policy.claims, review.resolutions, now);
-      complete = true;
-    } catch {
-      complete = false;
-    }
-  }
+  const complete = isCurrentClaimEvidence(policy, organizationId, review, now);
   return {
     ...policy,
     complete,
@@ -186,12 +203,7 @@ export async function requireCurrentClaimReview(
   content: any,
   now = new Date(),
 ) {
-  const current = await currentClaimPolicy(
-    tx,
-    organizationId,
-    content,
-    now,
-  );
+  const current = await currentClaimPolicy(tx, organizationId, content, now);
   if (!current.complete)
     throw new ConflictException(
       "Link evidence for every detected claim, or have an owner document an override, before approval.",
@@ -219,14 +231,8 @@ export async function requireCurrentPublicationClaimReview(
   content: any,
   now = new Date(),
 ) {
-  const current = await currentClaimPolicy(
-    tx,
-    organizationId,
-    content,
-    now,
-  );
-  if (!current.complete)
-    throw new PublicationClaimReviewChangedException();
+  const current = await currentClaimPolicy(tx, organizationId, content, now);
+  if (!current.complete) throw new PublicationClaimReviewChangedException();
   return current;
 }
 

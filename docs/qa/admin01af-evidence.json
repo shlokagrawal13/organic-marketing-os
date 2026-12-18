@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "taskId": "ADMIN-01AF",
   "title": "Compare recorded payments across UTC periods",
-  "status": "awaiting_exact_ci",
+  "status": "completed_published_exact_ci_verified_package_receipt_paired",
   "recordedLocalDate": "2026-12-18",
   "baseCommit": "561835e1ac9caf5fc4c2dc3b5dae0c88d49c047d",
   "scope": "Platform admins can compare recorded paid invoices, minor units and exclusions for adjacent UTC periods in the applied currency. The prior period loads on demand through the existing verified endpoint.",
@@ -79,5 +79,20 @@
   ],
   "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01af-source.zip",
   "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01af-final-ci-receipt.json",
-  "nextAction": "Pair admin01af-final-ci-receipt.json with the published commit and ZIP. Check updated Antigravity PRs. PR #37 at a213080 needs evidence and inference corrections before integration. PR #38 at 0fec886 needs tenant checks, correct savings and accurate counts. PR #39 and #40 have review notes in project-files. Preserve Antigravity worktrees."
+  "nextAction": "Closed by run #492 and paired receipt. Continue with CONTENT-01M.",
+  "finalCommit": "70777149698e3d85a2727c6cce846767dc9f256f",
+  "finalCi": {
+    "runId": 50207247893,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50207247893",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "jobsPassed": 3,
+    "testsPassed": {
+      "unit": 612,
+      "http": 106,
+      "browser": 162,
+      "recovery": 5
+    }
+  },
+  "sourcePackageSha256": "eaab3a4079d49a0585b311ff758801724bcd648a6c33ee361f4df799bcbb300d"
 }
