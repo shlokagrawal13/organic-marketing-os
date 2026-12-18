@@ -1,0 +1,94 @@
+{
+  "schemaVersion": 3,
+  "taskId": "VALUE-01A-E",
+  "recordedAtUtc": "2026-12-18T07:06:19.995Z",
+  "status": "review_fixes_verified_local_awaiting_ci_and_codex_integration",
+  "scope": {
+    "title": "Time Saved Engine, 8-Stage Onboarding Journey, Workspace Timezone Today Plan, and Operational Alerts",
+    "baseCommit": "efd450e0cbecdcd482bb28a420f881010f78f12f",
+    "branch": "value-01a-e",
+    "routesAdded": [
+      "GET /api/workspaces/:organizationId/time-saved",
+      "GET /api/workspaces/:organizationId/time-saved/export",
+      "GET /api/workspaces/:organizationId/command-center"
+    ],
+    "changedFiles": [
+      "packages/core/time-saved.ts",
+      "packages/core/onboarding.ts",
+      "apps/api/src/value.ts",
+      "apps/api/src/main.ts",
+      "apps/web/app/value-helpers.ts",
+      "apps/web/app/value-workspace.module.css",
+      "apps/web/app/time-saved-workspace.tsx",
+      "apps/web/app/command-center-cards.tsx",
+      "apps/web/app/workspace.tsx",
+      "tests/time-saved.test.ts",
+      "tests/value-ui.test.ts",
+      "tests/integration/value.test.ts",
+      "tests/ui/value.spec.ts",
+      "docs/TIME_SAVED_AND_ONBOARDING.md",
+      "docs/qa/value01ae-evidence.json"
+    ]
+  },
+  "behavior": {
+    "value01aTimeSavedEngine": "Adds versioned benchmark assumptions (2026-12-18.v1) subtracted by recorded server execution elapsed time (completedAt minus startedAt, capped at 24h) across AI strategy/content/scene, AI image/voice/video generation, FFmpeg renders with scene-reuse credit, and confirmed scheduled dispatches. Aggregates Current, equal-length Previous-period (NO_BASELINE on zero prior activity), and Historical totals plus automation, paginated by-content, and paginated by-campaign breakdowns via independent queries with zero SQL join multiplication.",
+    "value01bOnboardingAndCommandCenter": "Adds GET /command-center evaluating all 8 Master Spec Section 85 milestones (business setup, brand identity, social connections, audience, goals, first strategy, first content, first publication—distinguishing internal PREPARED/SCHEDULED state from CONFIRMED attempts), exact workspace-timezone [todayStartUtc, todayEndUtc) Today's plan, Content ready summary, and least-privilege role-filtered operational alerts.",
+    "value01cSafeExports": "Adds audited UTF-8 BOM CSV (CWE-1236 formula injection neutralization, RFC-4180 escaping, completeness metadata, CRLF line endings) and JSON exports under strict private/no-store/nosniff headers with recursive forbidden-field redaction.",
+    "value01dAccessibleUi": "Adds dedicated Time Saved Engine workspace view and Command Center dashboard sections preserving existing Brand foundation controls, with AbortController + sequence-based stale-response cancellation, synchronous CSV raw-byte BOM download preservation, keyboard tab navigation, dark/light contrast compliance, 320px single-column reflow, forced-colors support, and CLIENT role exclusion.",
+    "value01eQualityAndDocs": "Adds unit, PGlite ValueService, isolated HTTP integration, and headless Chrome Playwright regressions alongside docs/TIME_SAVED_AND_ONBOARDING.md; preserves all 27 existing Prisma migrations with zero schema conflicts."
+  },
+  "local": {
+    "typecheckApi": true,
+    "typecheckWeb": true,
+    "prismaGenerate": true,
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "prettierFormatted": true,
+    "diffCheck": true,
+    "productionAuditVulnerabilities": 0,
+    "totalAuditVulnerabilities": 0,
+    "unitNonRenderWindows": {
+      "filesCount": 72,
+      "including": [
+        "tests/time-saved.test.ts",
+        "tests/value-ui.test.ts",
+        "tests/analytics.test.ts",
+        "tests/application-snapshot.test.ts"
+      ],
+      "passed": 389,
+      "failed": 0,
+      "skipped": 0,
+      "excludedFromWindowsSweep": "render-*, fontkit-patch*, and physical-* suites require Ubuntu HarfBuzz/Noto font/worker packages verified in GitHub Actions CI."
+    },
+    "httpIntegrationIsolated": {
+      "files": [
+        "tests/integration/value.test.ts",
+        "tests/integration/analytics.test.ts"
+      ],
+      "passed": 2,
+      "failed": 0,
+      "skipped": 0
+    },
+    "browserPlaywrightIsolated": {
+      "files": ["tests/ui/value.spec.ts", "tests/ui/accessibility.spec.ts"],
+      "browser": "Google Chrome via Playwright against isolated PGlite + local Redis + API + Next.js production server",
+      "passed": 5,
+      "failed": 0,
+      "skipped": 0,
+      "note": "foundation.spec.ts UI flow failed locally only at BullMQ job queuing step because Windows Redis 3.0.504 < BullMQ 5.0.0 minimum; verified in GitHub Actions Ubuntu CI with redis:7-alpine."
+    },
+    "recordedAtUtc": "2026-12-18T07:06:19.995Z",
+    "prettierCheck": true
+  },
+  "limitations": [
+    "Manual effort baselines represent explicit reference assumptions rather than empirical team time-tracking.",
+    "External social reach, follower growth, impressions, and CRM attribution remain unavailable until external analytics connectors are verified.",
+    "Shared checkpoint, manifest, task board, and changelog continuity files are untouched for Codex integration."
+  ],
+  "reviewFindingsAddressed": [
+    "Excluded missing-timing items from comparable measured-vs-manual totals and floored signedMeasuredNetMinutes across comparable items rather than summing floored positive items.",
+    "Scoped ValueService queries cleanly to [previousStartAt, endAt), added SQL aggregateHistoricalTotals with explicit UTC timezone casting for full-history cumulative counters, bounded metadata lookups, and checked organizationId across nested relations.",
+    "Unified todaysPlan pending-publication count and deterministic top-6 (dueAt ASC, id ASC) SQL preview excluding canceled/rejected/stale-revision/cross-tenant items.",
+    "Removed dueAt fallback when claimedAt is missing so time-saved averages reflect observed execution timing only."
+  ]
+}
