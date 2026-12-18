@@ -275,3 +275,9 @@ Publishing outcomes and unresolved attempts use separate files matching the sele
 ## ADMIN-01AE activity period navigation
 
 Use Previous period or Next period to load the adjacent UTC dates for the same metric and applied currency. A seven-day report moves by seven days. A month boundary does not change the width. The next full period must end by today. Today may be incomplete. Apply dates or choose Discard date edits to unlock navigation after editing. Changing periods replaces the report and cancels any pending export.
+
+## ADMIN-01AF recorded payment comparison
+
+Open Payments and choose Compare previous period. This reads the immediately preceding UTC dates of the same length in the applied currency. Change subtracts the previous count or amount from the applied one. Other currencies and incomplete records remain separate. A failed comparison can be retried. Access denial clears the platform view. Changing applied filters or refreshing closes the comparison.
+
+The periods are separate reads. Today may be incomplete and backfilled records may change. CSV still covers only the applied range. Neither settlement dates nor refunds are available, so this comparison cannot measure net revenue or recurring revenue.

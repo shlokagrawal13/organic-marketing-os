@@ -1,3 +1,15 @@
+## ADMIN-01AF - 2026-12-18
+
+Platform admins can compare recorded paid invoices, minor units and exclusions for adjacent UTC periods in the applied currency. The prior period loads on demand through the existing verified endpoint.
+
+Prisma generation, production API and web builds, 17 activity and provider tests, one HTTP scenario, 34 browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/PLATFORM_ADMIN.md and docs/qa/admin01af-evidence.json.
+
+Pair admin01af-final-ci-receipt.json with the published commit and ZIP. Check updated Antigravity PRs. PR #37 at a213080 needs evidence and inference corrections before integration. PR #38 at 0fec886 needs tenant checks, correct savings and accurate counts. PR #39 and #40 have review notes in project-files. Preserve Antigravity worktrees.
+
+Preserve Antigravity worktrees, applied migrations, private media, real services and credentials. CI uses disposable fixtures only. Live providers, device review, deployment and full acceptance remain open.
+
+UX-01P closed at [561835e, run #491](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50203283627). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
+
 ## UX-01P - 2026-12-18
 
 Filtered workspace searches now reference only the selected table. All types retains five tenant-scoped sources. An isolated test checks ordering and truncation with 1,021 equally ranked matches.

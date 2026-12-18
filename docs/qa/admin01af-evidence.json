@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 1,
+  "taskId": "ADMIN-01AF",
+  "title": "Compare recorded payments across UTC periods",
+  "status": "awaiting_exact_ci",
+  "recordedLocalDate": "2026-12-18",
+  "baseCommit": "561835e1ac9caf5fc4c2dc3b5dae0c88d49c047d",
+  "scope": "Platform admins can compare recorded paid invoices, minor units and exclusions for adjacent UTC periods in the applied currency. The prior period loads on demand through the existing verified endpoint.",
+  "acceptanceChecks": [
+    "Check signed changes, UTC adjacency and equal widths.",
+    "Retry failed reads and reset comparison on currency change.",
+    "Preserve revocation, narrow screens and applied-range CSV."
+  ],
+  "local": {
+    "unitAndPglitePassed": 17,
+    "httpPassed": 1,
+    "browserPassed": 34,
+    "fixtureMigrations": 27,
+    "build": "Prisma generation, API and Next.js production builds passed",
+    "populatedUpgrade": "All 27 migrations and fresh PGlite restore passed.",
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0,
+    "formatting": "Prettier on four changed TypeScript files and git diff check.",
+    "commands": [
+      "npm run db:generate",
+      "npm run build:api",
+      "npm run build:web",
+      "node --import tsx --test --test-concurrency=1 tests/platform-providers.test.ts tests/platform-activity-ui.test.ts",
+      "node scripts/verify-local.mjs --production-web --redis-port=6392 --smtp-port=1026 --skip-recovery --http-spec=platform-admin.test.ts --ui-spec=platform-operations.spec.ts (TEST_REDIS_BINARY via isolated Redis 7.4.12 launcher)",
+      "npm run verify:upgrade",
+      "npm audit --omit=dev --audit-level=moderate",
+      "npm audit --audit-level=moderate"
+    ],
+    "fixture": "Windows with disposable PGlite, Redis 6392, SMTP 1026, S3Proxy and Chrome. No live service was used.",
+    "visualReview": "Chrome prior payments, retry, currency reset, revocation, CSV and narrow screens.",
+    "limits": "Full native and Compose verification require Linux CI. Physical device review remains open."
+  },
+  "previousContinuity": {
+    "taskId": "UX-01P",
+    "evidence": "docs/qa/ux01p-evidence.json",
+    "commit": "561835e1ac9caf5fc4c2dc3b5dae0c88d49c047d",
+    "runId": 50203283627,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50203283627",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "sourcePackageSha256": "bd1f666e08c2c4711606e8c351f670dd27f54516a286538ef8384de6ff9fa77e",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/ux01p-final-ci-receipt.json"
+  },
+  "openGates": [
+    "Historical revenue, revenue churn and external platform reporting",
+    "Large workspace scan performance, physical devices and assistive technology",
+    "Live providers, production recovery, deployment and full master acceptance"
+  ],
+  "changedPaths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/web/app/platform-activity.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PLATFORM_ADMIN.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/admin01af-evidence.json",
+    "docs/qa/ux01p-evidence.json",
+    "docs/qa/verification-summary.json",
+    "packages/core/platform-activity.ts",
+    "tests/platform-activity-ui.test.ts",
+    "tests/ui/platform-operations.spec.ts"
+  ],
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01af-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01af-final-ci-receipt.json",
+  "nextAction": "Pair admin01af-final-ci-receipt.json with the published commit and ZIP. Check updated Antigravity PRs. PR #37 at a213080 needs evidence and inference corrections before integration. PR #38 at 0fec886 needs tenant checks, correct savings and accurate counts. PR #39 and #40 have review notes in project-files. Preserve Antigravity worktrees."
+}

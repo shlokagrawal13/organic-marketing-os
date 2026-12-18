@@ -13,6 +13,7 @@ import {
   parseUserActivity,
   parseCancellationActivity,
   parsePaymentActivity,
+  comparePaymentPeriods,
   parsePublishedActivity,
   parsePublishingActivity,
   parseActivity,
@@ -124,6 +125,16 @@ test("payment rows preserve currency, date order and exact range totals", () => 
   const second = { ...first, day: range.end, amount: 100 };
   const body = { readOnly: true, currency: "USD", days: [first, second] };
   assert.deepEqual(parsePaymentActivity(body, query), body.days);
+  const prior = [
+    { ...first, day: "2024-02-26", amount: 120, incomplete: 1 },
+    { ...first, day: "2024-02-27" },
+  ];
+  assert.deepEqual(
+    comparePaymentPeriods(body.days, prior).map((r) => r.change),
+    [0, -20, 0, -1],
+  );
+  assert.throws(() => comparePaymentPeriods(body.days, prior.slice(1)));
+  assert.throws(() => comparePaymentPeriods(body.days, body.days));
   for (const bad of [
     { currency: "EUR" },
     { days: [second, first] },

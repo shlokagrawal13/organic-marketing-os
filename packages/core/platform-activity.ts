@@ -133,6 +133,30 @@ export function parsePaymentActivity(
   return days;
 }
 
+// Both series come from parsePaymentActivity with the same applied currency.
+export function comparePaymentPeriods(
+  current: PaymentDay[],
+  previous: PaymentDay[],
+) {
+  if (
+    !current.length ||
+    current.length !== previous.length ||
+    Date.parse(current[0].day) -
+      Date.parse(previous[previous.length - 1].day) !==
+      ms
+  )
+    throw Error("Expected adjacent payment periods of equal length");
+  return (["invoices", "amount", "other", "incomplete"] as const).map(
+    (field) => {
+      const sum = (days: PaymentDay[]) =>
+        days.reduce((n, row) => n + row[field], 0);
+      const applied = sum(current),
+        prior = sum(previous);
+      return { field, applied, prior, change: applied - prior };
+    },
+  );
+}
+
 const cancellationDay = z.strictObject({
   day,
   scheduled: count,

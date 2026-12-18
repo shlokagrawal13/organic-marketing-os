@@ -13,6 +13,9 @@ import {
   adjacentActivityRange,
   parseCancellationActivity,
   parsePaymentActivity,
+  comparePaymentPeriods,
+  type PaymentDay,
+  type ActivityRange,
   parseActivity,
   parseRenderActivity,
   parsePublishedActivity,
@@ -106,6 +109,7 @@ function chart(
   if (metric === "payment-activity") {
     const days = parsePaymentActivity(raw, { ...range, currency });
     return {
+      paymentDays: days,
       headers: ["Invoices", currency + " minor units"],
       undatedAllTime: null,
       exclusions: {
@@ -243,6 +247,93 @@ function VerifiedExport({
       </button>
       {error && <p role="alert">{error}</p>}
     </>
+  );
+}
+
+function PaymentComparison({
+  current,
+  range,
+  previous,
+  currency,
+  onDenied,
+}: {
+  current: PaymentDay[];
+  range: ActivityRange;
+  previous: ActivityRange;
+  currency: string;
+  onDenied: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const query = { ...previous, currency };
+  const labels = {
+    invoices: "Invoices",
+    amount: currency + " minor units",
+    other: "Excluded · other currencies",
+    incomplete: "Excluded · incomplete",
+  };
+  return (
+    <section aria-label="Payment comparison">
+      <button
+        type="button"
+        className="button"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
+        {open ? "Hide comparison" : "Compare previous period"}
+      </button>
+      {open && (
+        <PlatformRead
+          path={
+            "/platform/overview/payment-activity?" + new URLSearchParams(query)
+          }
+          onDenied={onDenied}
+          parse={(raw) =>
+            comparePaymentPeriods(current, parsePaymentActivity(raw, query))
+          }
+        >
+          {(rows) => (
+            <>
+              <table
+                className={styles.activity}
+                style={{ overflowWrap: "anywhere" }}
+              >
+                <caption>
+                  Recorded payments in {currency}. Applied {range.start} to{" "}
+                  {range.end} versus previous {previous.start} to {previous.end}{" "}
+                  (UTC).
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Measure</th>
+                    <th scope="col">Previous</th>
+                    <th scope="col">Applied</th>
+                    <th scope="col">Change</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map(({ field, prior, applied, change }) => (
+                    <tr key={field}>
+                      <th scope="row">{labels[field]}</th>
+                      <td>{prior.toLocaleString("en-US")}</td>
+                      <td>{applied.toLocaleString("en-US")}</td>
+                      <td>
+                        {change.toLocaleString("en-US", {
+                          signDisplay: "exceptZero",
+                        })}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <p>
+                Change is the applied total minus the previous total. The two
+                periods load separately. CSV includes only the applied dates.
+              </p>
+            </>
+          )}
+        </PlatformRead>
+      )}
+    </section>
   );
 }
 
@@ -636,6 +727,15 @@ export function PlatformActivity({
                   {result.exclusions.incomplete} with missing or invalid
                   currency or amount.
                 </p>
+              )}
+              {result.paymentDays && previous && (
+                <PaymentComparison
+                  current={result.paymentDays}
+                  range={range}
+                  previous={previous}
+                  currency={currency}
+                  onDenied={onDenied}
+                />
               )}
               {undatedAllTime !== null && (
                 <p role="status">

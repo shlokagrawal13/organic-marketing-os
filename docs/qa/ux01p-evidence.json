@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "taskId": "UX-01P",
   "title": "Restrict filtered search SQL and verify large result boundaries",
-  "status": "awaiting_exact_ci",
+  "status": "completed_published_exact_ci_verified_package_receipt_paired",
   "recordedLocalDate": "2026-12-18",
   "baseCommit": "040dfb99da2abf543376142bedc8da61ffbd052b",
   "scope": "Filtered workspace searches now reference only the selected table. All types retains five tenant-scoped sources. An isolated test checks ordering and truncation with 1,021 equally ranked matches.",
@@ -78,5 +78,20 @@
   ],
   "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-ux01p-source.zip",
   "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/ux01p-final-ci-receipt.json",
-  "nextAction": "Pair ux01p-final-ci-receipt.json with the published commit and ZIP. Check updated Antigravity PRs. PR #37 at a213080 needs evidence and inference corrections before integration. PR #38 at 0fec886 needs tenant checks, correct savings and accurate counts. PR #39 at e124361 and #40 at f73b0b4 have separate review notes in project-files. Preserve all Antigravity worktrees."
+  "nextAction": "Closed by run #491 and paired receipt. Continue with ADMIN-01AF.",
+  "finalCommit": "561835e1ac9caf5fc4c2dc3b5dae0c88d49c047d",
+  "finalCi": {
+    "runId": 50203283627,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50203283627",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "jobsPassed": 3,
+    "testsPassed": {
+      "unit": 612,
+      "http": 106,
+      "browser": 162,
+      "recovery": 5
+    }
+  },
+  "sourcePackageSha256": "bd1f666e08c2c4711606e8c351f670dd27f54516a286538ef8384de6ff9fa77e"
 }

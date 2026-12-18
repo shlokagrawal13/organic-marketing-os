@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "project": "Organic Marketing OS",
   "applicationVersion": "0.9.2",
-  "checkpointRevision": "ux01p-20261218",
-  "savedAtUtc": "2026-12-18T01:41:18.899Z",
-  "currentMilestone": "Filtered workspace searches now reference only the selected table. All types retains five tenant-scoped sources. An isolated test checks ordering and truncation with 1,021 equally ranked matches.",
-  "activeTaskId": "UX-01P",
+  "checkpointRevision": "admin01af-20261218",
+  "savedAtUtc": "2026-12-18T02:10:19.570Z",
+  "currentMilestone": "Platform admins can compare recorded paid invoices, minor units and exclusions for adjacent UTC periods in the applied currency. The prior period loads on demand through the existing verified endpoint.",
+  "activeTaskId": "ADMIN-01AF",
   "workInProgress": true,
   "policy01bRecovery": {
     "baseCommit": "d1fe69b6b0ac4af3c36f3045e4df8434bd7d7938",
@@ -74,8 +74,8 @@
     "publicCommit": "da352cb78355ca98a985288d82ca84995018b382",
     "publicTree": "71563c7c27216d0ffc3ef32233998821881b157f"
   },
-  "nextTaskId": "UX-01P",
-  "nextAction": "Pair ux01p-final-ci-receipt.json with the published commit and ZIP. Check updated Antigravity PRs. PR #37 at a213080 needs evidence and inference corrections before integration. PR #38 at 0fec886 needs tenant checks, correct savings and accurate counts. PR #39 at e124361 and #40 at f73b0b4 have separate review notes in project-files. Preserve all Antigravity worktrees.",
+  "nextTaskId": "ADMIN-01AF",
+  "nextAction": "Pair admin01af-final-ci-receipt.json with the published commit and ZIP. Check updated Antigravity PRs. PR #37 at a213080 needs evidence and inference corrections before integration. PR #38 at 0fec886 needs tenant checks, correct savings and accurate counts. PR #39 and #40 have review notes in project-files. Preserve Antigravity worktrees.",
   "userIntent": [
     "Build the full supplied V3 specification while preserving the existing architecture.",
     "Do routine implementation and verification independently; do not assign routine testing to the user.",
@@ -91,22 +91,23 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
-    "apps/api/src/search-query.ts",
+    "apps/web/app/platform-activity.tsx",
     "docs/ACTIVE_HANDOFF.md",
     "docs/CHANGELOG.md",
     "docs/HANDOFF.md",
+    "docs/PLATFORM_ADMIN.md",
     "docs/PROJECT_STATUS.md",
     "docs/REQUIREMENTS_MATRIX.md",
     "docs/RESUME_CONTEXT.md",
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/WORKSPACE_SEARCH_FOCUS.md",
-    "docs/qa/ux01o-evidence.json",
+    "docs/qa/admin01af-evidence.json",
     "docs/qa/ux01p-evidence.json",
     "docs/qa/verification-summary.json",
-    "tests/integration/workspace-search.test.ts",
-    "tests/workspace-search.test.ts"
+    "packages/core/platform-activity.ts",
+    "tests/platform-activity-ui.test.ts",
+    "tests/ui/platform-operations.spec.ts"
   ],
   "sourceOfTruth": {
     "spec": "docs/MASTER_SPEC.md",
@@ -6831,8 +6832,8 @@
   "repository": {
     "remote": "https://github.com/shlokagrawal13/organic-marketing-os.git",
     "branch": "main",
-    "commit": "040dfb99da2abf543376142bedc8da61ffbd052b",
-    "status": "UX01O_VERIFIED_UX01P_AWAITING_EXACT_CI",
+    "commit": "561835e1ac9caf5fc4c2dc3b5dae0c88d49c047d",
+    "status": "UX01P_VERIFIED_ADMIN01AF_AWAITING_EXACT_CI",
     "excludedTarget": "https://github.com/shlokagrawal13/OrganicMarketing.git",
     "abandonedPreparation": {
       "localCommit": "3eb01d9d1588a5460e212014760873cffcb04863",
@@ -6845,11 +6846,11 @@
     },
     "visibility": "public",
     "id": 1389748509,
-    "sourceTree": "6628fe8cf84fdcda9372073e4b66b2905967ec6d",
+    "sourceTree": "11a10a9611a9df8eb03c616e893f49bc1f1b6747",
     "independentRootCommit": "40e552455688260db0c878b162535e41bb39bfb6",
-    "commitMeaning": "Verified base for UX-01P. The external receipt records the exact publication of this package.",
+    "commitMeaning": "Verified base for ADMIN-01AF. The external receipt records the exact publication of this package.",
     "latestHeadCommand": "git rev-parse origin/main",
-    "lastLocalCheckpointCommit": "040dfb99da2abf543376142bedc8da61ffbd052b",
+    "lastLocalCheckpointCommit": "561835e1ac9caf5fc4c2dc3b5dae0c88d49c047d",
     "beforeEditor01AS_uploadGate": {
       "taskId": "UX-01E",
       "status": "local_verified_own_exact_commit_ci_pending",
@@ -7156,7 +7157,7 @@
       "requiresAllThreeJobsOnOwnCommit": true,
       "finalReceipt": "External ux01e-final-ci-receipt.json paired with portable source ZIP"
     },
-    "lastLocalCheckpointCommitMeaning": "Verified base for UX-01P. The external receipt records the exact publication of this package.",
+    "lastLocalCheckpointCommitMeaning": "Verified base for ADMIN-01AF. The external receipt records the exact publication of this package.",
     "editor01iUploadGate": {
       "slice": "EDITOR-01I CI portability follow-up",
       "initialRejected": false,
@@ -7874,46 +7875,46 @@
       },
       "receipt": "docs/qa/ux01j-final-ci-receipt.json"
     },
-    "latestApplicationSourceCommit": "040dfb99da2abf543376142bedc8da61ffbd052b",
+    "latestApplicationSourceCommit": "561835e1ac9caf5fc4c2dc3b5dae0c88d49c047d",
     "localBranch": "main",
     "publication": {
-      "taskId": "UX-01O",
-      "commit": "040dfb99da2abf543376142bedc8da61ffbd052b",
-      "tree": "6628fe8cf84fdcda9372073e4b66b2905967ec6d",
-      "runId": 50197645382,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50197645382",
+      "taskId": "UX-01P",
+      "commit": "561835e1ac9caf5fc4c2dc3b5dae0c88d49c047d",
+      "tree": "11a10a9611a9df8eb03c616e893f49bc1f1b6747",
+      "runId": 50203283627,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50203283627",
       "status": "completed",
       "conclusion": "success",
       "allThreeJobsAndRequiredStepsPassed": true,
       "results": {
-        "unit": 611,
-        "http": 105,
+        "unit": 612,
+        "http": 106,
         "browser": 162,
         "recovery": 5
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/ux01o-final-ci-receipt.json"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/ux01p-final-ci-receipt.json"
     },
     "latestPublication": {
-      "taskId": "UX-01O",
-      "commit": "040dfb99da2abf543376142bedc8da61ffbd052b",
-      "tree": "6628fe8cf84fdcda9372073e4b66b2905967ec6d",
-      "runId": 50197645382,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50197645382",
+      "taskId": "UX-01P",
+      "commit": "561835e1ac9caf5fc4c2dc3b5dae0c88d49c047d",
+      "tree": "11a10a9611a9df8eb03c616e893f49bc1f1b6747",
+      "runId": 50203283627,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50203283627",
       "status": "completed",
       "conclusion": "success",
       "allThreeJobsAndRequiredStepsPassed": true,
       "results": {
-        "unit": 611,
-        "http": 105,
+        "unit": 612,
+        "http": 106,
         "browser": 162,
         "recovery": 5
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/ux01o-final-ci-receipt.json"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/ux01p-final-ci-receipt.json"
     },
     "currentUploadGate": {
-      "taskId": "UX-01P",
+      "taskId": "ADMIN-01AF",
       "status": "awaiting_exact_ci",
-      "baseCommit": "040dfb99da2abf543376142bedc8da61ffbd052b",
+      "baseCommit": "561835e1ac9caf5fc4c2dc3b5dae0c88d49c047d",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7922,31 +7923,32 @@
         "REQUIREMENTS_MATRIX.md",
         "RESUME_PROMPT.txt",
         "START_HERE.md",
-        "apps/api/src/search-query.ts",
+        "apps/web/app/platform-activity.tsx",
         "docs/ACTIVE_HANDOFF.md",
         "docs/CHANGELOG.md",
         "docs/HANDOFF.md",
+        "docs/PLATFORM_ADMIN.md",
         "docs/PROJECT_STATUS.md",
         "docs/REQUIREMENTS_MATRIX.md",
         "docs/RESUME_CONTEXT.md",
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/WORKSPACE_SEARCH_FOCUS.md",
-        "docs/qa/ux01o-evidence.json",
+        "docs/qa/admin01af-evidence.json",
         "docs/qa/ux01p-evidence.json",
         "docs/qa/verification-summary.json",
-        "tests/integration/workspace-search.test.ts",
-        "tests/workspace-search.test.ts"
+        "packages/core/platform-activity.ts",
+        "tests/platform-activity-ui.test.ts",
+        "tests/ui/platform-operations.spec.ts"
       ],
-      "evidence": "docs/qa/ux01p-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-ux01p-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/ux01p-final-ci-receipt.json"
+      "evidence": "docs/qa/admin01af-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01af-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01af-final-ci-receipt.json"
     },
     "nextPublication": {
-      "taskId": "UX-01P",
+      "taskId": "ADMIN-01AF",
       "status": "awaiting_exact_ci",
-      "baseCommit": "040dfb99da2abf543376142bedc8da61ffbd052b",
+      "baseCommit": "561835e1ac9caf5fc4c2dc3b5dae0c88d49c047d",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7955,26 +7957,27 @@
         "REQUIREMENTS_MATRIX.md",
         "RESUME_PROMPT.txt",
         "START_HERE.md",
-        "apps/api/src/search-query.ts",
+        "apps/web/app/platform-activity.tsx",
         "docs/ACTIVE_HANDOFF.md",
         "docs/CHANGELOG.md",
         "docs/HANDOFF.md",
+        "docs/PLATFORM_ADMIN.md",
         "docs/PROJECT_STATUS.md",
         "docs/REQUIREMENTS_MATRIX.md",
         "docs/RESUME_CONTEXT.md",
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/WORKSPACE_SEARCH_FOCUS.md",
-        "docs/qa/ux01o-evidence.json",
+        "docs/qa/admin01af-evidence.json",
         "docs/qa/ux01p-evidence.json",
         "docs/qa/verification-summary.json",
-        "tests/integration/workspace-search.test.ts",
-        "tests/workspace-search.test.ts"
+        "packages/core/platform-activity.ts",
+        "tests/platform-activity-ui.test.ts",
+        "tests/ui/platform-operations.spec.ts"
       ],
-      "evidence": "docs/qa/ux01p-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-ux01p-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/ux01p-final-ci-receipt.json"
+      "evidence": "docs/qa/admin01af-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01af-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01af-final-ci-receipt.json"
     }
   },
   "credentialsIncluded": false,
@@ -8097,8 +8100,8 @@
       "id": "ADMIN-01",
       "state": "partial",
       "title": "Platform administration and support",
-      "completedIncrement": "Overview, operations, directory, ledger, credit review, platform totals and read-only subscription and invoice investigation. Daily user, organization and content creation counts. Daily render outcomes. Daily publishing attempt statuses and totals. Daily paid invoice counts and minor units per selected currency. Daily subscription transitions and workspace churn from applied events. Recorded media references and sizes by type. Text AI and media provider activity and cost coverage. Distinct published items and revisions. Applied subscription plan history. Organization investigation shortcuts. User audit and membership investigation. Audit actor identity. Credit usage, failed jobs and audited users. Optional queue analytics. Admin preview list for queue analytics. Queue report availability and fallback navigation. Independent text AI provider switches. YouTube publishing controls in Platform Overview. Media generation configuration in Platform Overview. Text AI credit settings and provider rate coverage. Provider activity shows failure rates and outcome coverage. ADMIN-01AC exports verified activity reports. ADMIN-01AD covers all daily reports and distinct totals. ADMIN-01AE adds adjacent period navigation.",
-      "currentEvidence": "docs/qa/admin01ae-evidence.json",
+      "completedIncrement": "Overview, operations, directory, ledger, credit review, platform totals and read-only subscription and invoice investigation. Daily user, organization and content creation counts. Daily render outcomes. Daily publishing attempt statuses and totals. Daily paid invoice counts and minor units per selected currency. Daily subscription transitions and workspace churn from applied events. Recorded media references and sizes by type. Text AI and media provider activity and cost coverage. Distinct published items and revisions. Applied subscription plan history. Organization investigation shortcuts. User audit and membership investigation. Audit actor identity. Credit usage, failed jobs and audited users. Optional queue analytics. Admin preview list for queue analytics. Queue report availability and fallback navigation. Independent text AI provider switches. YouTube publishing controls in Platform Overview. Media generation configuration in Platform Overview. Text AI credit settings and provider rate coverage. Provider activity shows failure rates and outcome coverage. ADMIN-01AC exports verified activity reports. ADMIN-01AD covers all daily reports and distinct totals. ADMIN-01AE adds adjacent period navigation. ADMIN-01AF compares recorded payments over adjacent periods.",
+      "currentEvidence": "docs/qa/admin01af-evidence.json",
       "nextAction": "Review historical billing data availability and audited administration."
     },
     {
@@ -8847,13 +8850,22 @@
     {
       "id": "UX-01P",
       "title": "Restrict filtered search SQL and verify large result boundaries",
-      "state": "awaiting_exact_ci",
+      "state": "completed_published_exact_ci_verified_package_receipt_paired",
       "currentEvidence": "docs/qa/ux01p-evidence.json",
       "scope": "Filtered workspace searches now reference only the selected table. All types retains five tenant-scoped sources. An isolated test checks ordering and truncation with 1,021 equally ranked matches.",
-      "nextAction": "Pair ux01p-final-ci-receipt.json with the published commit and ZIP. Check updated Antigravity PRs. PR #37 at a213080 needs evidence and inference corrections before integration. PR #38 at 0fec886 needs tenant checks, correct savings and accurate counts. PR #39 at e124361 and #40 at f73b0b4 have separate review notes in project-files. Preserve all Antigravity worktrees."
+      "nextAction": "Closed by run #491 and paired receipt. Continue with ADMIN-01AF."
+    },
+    {
+      "id": "ADMIN-01AF",
+      "title": "Compare recorded payments across UTC periods",
+      "state": "awaiting_exact_ci",
+      "currentEvidence": "docs/qa/admin01af-evidence.json",
+      "scope": "Platform admins can compare recorded paid invoices, minor units and exclusions for adjacent UTC periods in the applied currency. The prior period loads on demand through the existing verified endpoint.",
+      "nextAction": "Pair admin01af-final-ci-receipt.json with the published commit and ZIP. Check updated Antigravity PRs. PR #37 at a213080 needs evidence and inference corrections before integration. PR #38 at 0fec886 needs tenant checks, correct savings and accurate counts. PR #39 and #40 have review notes in project-files. Preserve Antigravity worktrees."
     }
   ],
   "lastChanges": [
+    "2026-12-18 ADMIN-01AF. Platform admins can compare recorded paid invoices, minor units and exclusions for adjacent UTC periods in the applied currency. The prior period loads on demand through the existing verified endpoint.",
     "2026-12-18 UX-01P. Filtered workspace searches now reference only the selected table. All types retains five tenant-scoped sources. An isolated test checks ordering and truncation with 1,021 equally ranked matches.",
     "2026-12-18 UX-01O. Workspace search validates the complete page before displaying links. Malformed pages cannot crash status rendering or loop pagination. A failed continuation preserves verified rows and keyboard retry.",
     "2026-12-18 ADMIN-01AE. Admin activity now moves backward and forward by the applied number of UTC days. The controls show the applied dates, protect pending date edits and prevent navigation beyond today.",
@@ -9096,10 +9108,41 @@
     "prisma/migrations/202610180002_research_insight/migration.sql": "d2a34db75ff259354558fb777a55801ca37ebfd8221c67ce65b5be59501c0b57",
     "prisma/migrations/202610310001_workspace_settings_revision/migration.sql": "138149c9a946a6580db74b53f0c04ee131fd2de6dade526cd2d31c0ae8ee36ae"
   },
-  "checkpointVerificationEvidence": "docs/qa/ux01p-evidence.json",
+  "checkpointVerificationEvidence": "docs/qa/admin01af-evidence.json",
   "latestStatus": {
-    "taskId": "UX-01P",
+    "taskId": "ADMIN-01AF",
     "status": "awaiting_exact_ci",
+    "changedPaths": [
+      "AGENTS.md",
+      "CHECKPOINT_MANIFEST.json",
+      "PROJECT_CHECKPOINT.json",
+      "PROJECT_STATUS.md",
+      "REQUIREMENTS_MATRIX.md",
+      "RESUME_PROMPT.txt",
+      "START_HERE.md",
+      "apps/web/app/platform-activity.tsx",
+      "docs/ACTIVE_HANDOFF.md",
+      "docs/CHANGELOG.md",
+      "docs/HANDOFF.md",
+      "docs/PLATFORM_ADMIN.md",
+      "docs/PROJECT_STATUS.md",
+      "docs/REQUIREMENTS_MATRIX.md",
+      "docs/RESUME_CONTEXT.md",
+      "docs/SESSION_LOG.md",
+      "docs/TASK_BOARD.md",
+      "docs/VERIFICATION_REPORT.md",
+      "docs/qa/admin01af-evidence.json",
+      "docs/qa/ux01p-evidence.json",
+      "docs/qa/verification-summary.json",
+      "packages/core/platform-activity.ts",
+      "tests/platform-activity-ui.test.ts",
+      "tests/ui/platform-operations.spec.ts"
+    ],
+    "nextAction": "Pair admin01af-final-ci-receipt.json with the published commit and ZIP. Check updated Antigravity PRs. PR #37 at a213080 needs evidence and inference corrections before integration. PR #38 at 0fec886 needs tenant checks, correct savings and accurate counts. PR #39 and #40 have review notes in project-files. Preserve Antigravity worktrees."
+  },
+  "previousLatestStatus": {
+    "taskId": "UX-01P",
+    "status": "completed_published_exact_ci_verified_package_receipt_paired",
     "changedPaths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -9125,42 +9168,11 @@
       "tests/integration/workspace-search.test.ts",
       "tests/workspace-search.test.ts"
     ],
-    "nextAction": "Pair ux01p-final-ci-receipt.json with the published commit and ZIP. Check updated Antigravity PRs. PR #37 at a213080 needs evidence and inference corrections before integration. PR #38 at 0fec886 needs tenant checks, correct savings and accurate counts. PR #39 at e124361 and #40 at f73b0b4 have separate review notes in project-files. Preserve all Antigravity worktrees."
-  },
-  "previousLatestStatus": {
-    "taskId": "UX-01O",
-    "status": "completed_published_exact_ci_verified_package_receipt_paired",
-    "changedPaths": [
-      "AGENTS.md",
-      "CHECKPOINT_MANIFEST.json",
-      "PROJECT_CHECKPOINT.json",
-      "PROJECT_STATUS.md",
-      "REQUIREMENTS_MATRIX.md",
-      "RESUME_PROMPT.txt",
-      "START_HERE.md",
-      "apps/web/app/search-page.ts",
-      "apps/web/app/workspace-search.tsx",
-      "docs/ACTIVE_HANDOFF.md",
-      "docs/CHANGELOG.md",
-      "docs/HANDOFF.md",
-      "docs/PROJECT_STATUS.md",
-      "docs/REQUIREMENTS_MATRIX.md",
-      "docs/RESUME_CONTEXT.md",
-      "docs/SESSION_LOG.md",
-      "docs/TASK_BOARD.md",
-      "docs/VERIFICATION_REPORT.md",
-      "docs/WORKSPACE_SEARCH_FOCUS.md",
-      "docs/qa/admin01ae-evidence.json",
-      "docs/qa/ux01o-evidence.json",
-      "docs/qa/verification-summary.json",
-      "tests/ui/workspace-search.spec.ts",
-      "tests/workspace-search.test.ts"
-    ],
-    "nextAction": "Closed by run #486 and paired receipt. Continue with UX-01P."
+    "nextAction": "Closed by run #491 and paired receipt. Continue with ADMIN-01AF."
   },
   "activeTask": {
-    "id": "UX-01P",
-    "title": "Restrict filtered search SQL and verify large result boundaries",
+    "id": "ADMIN-01AF",
+    "title": "Compare recorded payments across UTC periods",
     "status": "awaiting_exact_ci"
   },
   "workspaceRecovery": {
@@ -9174,9 +9186,9 @@
     "evidence": "docs/qa/policy01b-evidence-source-evidence.json"
   },
   "pendingPublication": {
-    "taskId": "UX-01P",
+    "taskId": "ADMIN-01AF",
     "status": "awaiting_exact_ci",
-    "baseCommit": "040dfb99da2abf543376142bedc8da61ffbd052b",
+    "baseCommit": "561835e1ac9caf5fc4c2dc3b5dae0c88d49c047d",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -9185,26 +9197,27 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
-      "apps/api/src/search-query.ts",
+      "apps/web/app/platform-activity.tsx",
       "docs/ACTIVE_HANDOFF.md",
       "docs/CHANGELOG.md",
       "docs/HANDOFF.md",
+      "docs/PLATFORM_ADMIN.md",
       "docs/PROJECT_STATUS.md",
       "docs/REQUIREMENTS_MATRIX.md",
       "docs/RESUME_CONTEXT.md",
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/WORKSPACE_SEARCH_FOCUS.md",
-      "docs/qa/ux01o-evidence.json",
+      "docs/qa/admin01af-evidence.json",
       "docs/qa/ux01p-evidence.json",
       "docs/qa/verification-summary.json",
-      "tests/integration/workspace-search.test.ts",
-      "tests/workspace-search.test.ts"
+      "packages/core/platform-activity.ts",
+      "tests/platform-activity-ui.test.ts",
+      "tests/ui/platform-operations.spec.ts"
     ],
-    "evidence": "docs/qa/ux01p-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-ux01p-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/ux01p-final-ci-receipt.json"
+    "evidence": "docs/qa/admin01af-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01af-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01af-final-ci-receipt.json"
   },
   "previousNotificationPublication": {
     "taskId": "NOTIFY-01M",
@@ -9724,21 +9737,21 @@
     ]
   },
   "publishedIncrement": {
-    "taskId": "UX-01O",
-    "commit": "040dfb99da2abf543376142bedc8da61ffbd052b",
-    "tree": "6628fe8cf84fdcda9372073e4b66b2905967ec6d",
-    "runId": 50197645382,
-    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50197645382",
+    "taskId": "UX-01P",
+    "commit": "561835e1ac9caf5fc4c2dc3b5dae0c88d49c047d",
+    "tree": "11a10a9611a9df8eb03c616e893f49bc1f1b6747",
+    "runId": 50203283627,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50203283627",
     "status": "completed",
     "conclusion": "success",
     "allThreeJobsAndRequiredStepsPassed": true,
     "results": {
-      "unit": 611,
-      "http": 105,
+      "unit": 612,
+      "http": 106,
       "browser": 162,
       "recovery": 5
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/ux01o-final-ci-receipt.json"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/ux01p-final-ci-receipt.json"
   },
   "social01Evidence": {
     "slice": "SOCIAL-01 local foundation",
@@ -9835,54 +9848,54 @@
   },
   "currentVerification": {
     "schemaVersion": 1,
-    "taskId": "UX-01P",
-    "title": "Restrict filtered search SQL and verify large result boundaries",
+    "taskId": "ADMIN-01AF",
+    "title": "Compare recorded payments across UTC periods",
     "status": "awaiting_exact_ci",
     "recordedLocalDate": "2026-12-18",
-    "baseCommit": "040dfb99da2abf543376142bedc8da61ffbd052b",
-    "scope": "Filtered workspace searches now reference only the selected table. All types retains five tenant-scoped sources. An isolated test checks ordering and truncation with 1,021 equally ranked matches.",
+    "baseCommit": "561835e1ac9caf5fc4c2dc3b5dae0c88d49c047d",
+    "scope": "Platform admins can compare recorded paid invoices, minor units and exclusions for adjacent UTC periods in the applied currency. The prior period loads on demand through the existing verified endpoint.",
     "acceptanceChecks": [
-      "Check each typed SQL source and bound tenant and query parameters.",
-      "Compare deterministic final pages with 1021 equal ranks for content and all types.",
-      "Retain browser retry, denied access and filter coverage."
+      "Check signed changes, UTC adjacency and equal widths.",
+      "Retry failed reads and reset comparison on currency change.",
+      "Preserve revocation, narrow screens and applied-range CSV."
     ],
     "local": {
-      "unitAndPglitePassed": 6,
-      "httpPassed": 7,
-      "browserPassed": 11,
+      "unitAndPglitePassed": 17,
+      "httpPassed": 1,
+      "browserPassed": 34,
       "fixtureMigrations": 27,
       "build": "Prisma generation, API and Next.js production builds passed",
       "populatedUpgrade": "All 27 migrations and fresh PGlite restore passed.",
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0,
-      "formatting": "Prettier on three changed TypeScript files and git diff check.",
+      "formatting": "Prettier on four changed TypeScript files and git diff check.",
       "commands": [
         "npm run db:generate",
         "npm run build:api",
         "npm run build:web",
-        "node --import tsx --test --test-concurrency=1 tests/workspace-search.test.ts",
-        "node scripts/verify-local.mjs --production-web --redis-port=6392 --smtp-port=1026 --skip-recovery --http-spec=workspace-search.test.ts --ui-spec=workspace-search.spec.ts (TEST_REDIS_BINARY via isolated Redis 7.4.12 launcher)",
+        "node --import tsx --test --test-concurrency=1 tests/platform-providers.test.ts tests/platform-activity-ui.test.ts",
+        "node scripts/verify-local.mjs --production-web --redis-port=6392 --smtp-port=1026 --skip-recovery --http-spec=platform-admin.test.ts --ui-spec=platform-operations.spec.ts (TEST_REDIS_BINARY via isolated Redis 7.4.12 launcher)",
         "npm run verify:upgrade",
         "npm audit --omit=dev --audit-level=moderate",
         "npm audit --audit-level=moderate"
       ],
       "fixture": "Windows with disposable PGlite, Redis 6392, SMTP 1026, S3Proxy and Chrome. No live service was used.",
-      "visualReview": "Chrome malformed page retry, keyboard focus, tenant switch and revoked access.",
+      "visualReview": "Chrome prior payments, retry, currency reset, revocation, CSV and narrow screens.",
       "limits": "Full native and Compose verification require Linux CI. Physical device review remains open."
     },
     "previousContinuity": {
-      "taskId": "UX-01O",
-      "evidence": "docs/qa/ux01o-evidence.json",
-      "commit": "040dfb99da2abf543376142bedc8da61ffbd052b",
-      "runId": 50197645382,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50197645382",
+      "taskId": "UX-01P",
+      "evidence": "docs/qa/ux01p-evidence.json",
+      "commit": "561835e1ac9caf5fc4c2dc3b5dae0c88d49c047d",
+      "runId": 50203283627,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50203283627",
       "conclusion": "success",
       "requiredStepsPassed": 41,
-      "sourcePackageSha256": "780a2316bfcbbe6a97c421a223da09474f95acc9a04917ab479b615ae823d12e",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/ux01o-final-ci-receipt.json"
+      "sourcePackageSha256": "bd1f666e08c2c4711606e8c351f670dd27f54516a286538ef8384de6ff9fa77e",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/ux01p-final-ci-receipt.json"
     },
     "openGates": [
-      "Additional search domains and large workspace performance",
+      "Historical revenue, revenue churn and external platform reporting",
       "Large workspace scan performance, physical devices and assistive technology",
       "Live providers, production recovery, deployment and full master acceptance"
     ],
@@ -9894,27 +9907,28 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
-      "apps/api/src/search-query.ts",
+      "apps/web/app/platform-activity.tsx",
       "docs/ACTIVE_HANDOFF.md",
       "docs/CHANGELOG.md",
       "docs/HANDOFF.md",
+      "docs/PLATFORM_ADMIN.md",
       "docs/PROJECT_STATUS.md",
       "docs/REQUIREMENTS_MATRIX.md",
       "docs/RESUME_CONTEXT.md",
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/WORKSPACE_SEARCH_FOCUS.md",
-      "docs/qa/ux01o-evidence.json",
+      "docs/qa/admin01af-evidence.json",
       "docs/qa/ux01p-evidence.json",
       "docs/qa/verification-summary.json",
-      "tests/integration/workspace-search.test.ts",
-      "tests/workspace-search.test.ts"
+      "packages/core/platform-activity.ts",
+      "tests/platform-activity-ui.test.ts",
+      "tests/ui/platform-operations.spec.ts"
     ],
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-ux01p-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/ux01p-final-ci-receipt.json",
-    "nextAction": "Pair ux01p-final-ci-receipt.json with the published commit and ZIP. Check updated Antigravity PRs. PR #37 at a213080 needs evidence and inference corrections before integration. PR #38 at 0fec886 needs tenant checks, correct savings and accurate counts. PR #39 at e124361 and #40 at f73b0b4 have separate review notes in project-files. Preserve all Antigravity worktrees.",
-    "evidence": "docs/qa/ux01p-evidence.json"
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01af-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01af-final-ci-receipt.json",
+    "nextAction": "Pair admin01af-final-ci-receipt.json with the published commit and ZIP. Check updated Antigravity PRs. PR #37 at a213080 needs evidence and inference corrections before integration. PR #38 at 0fec886 needs tenant checks, correct savings and accurate counts. PR #39 and #40 have review notes in project-files. Preserve Antigravity worktrees.",
+    "evidence": "docs/qa/admin01af-evidence.json"
   },
   "social01PolicyReview": {
     "status": "local_verified_not_published",
@@ -23348,22 +23362,23 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
-    "apps/api/src/search-query.ts",
+    "apps/web/app/platform-activity.tsx",
     "docs/ACTIVE_HANDOFF.md",
     "docs/CHANGELOG.md",
     "docs/HANDOFF.md",
+    "docs/PLATFORM_ADMIN.md",
     "docs/PROJECT_STATUS.md",
     "docs/REQUIREMENTS_MATRIX.md",
     "docs/RESUME_CONTEXT.md",
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/WORKSPACE_SEARCH_FOCUS.md",
-    "docs/qa/ux01o-evidence.json",
+    "docs/qa/admin01af-evidence.json",
     "docs/qa/ux01p-evidence.json",
     "docs/qa/verification-summary.json",
-    "tests/integration/workspace-search.test.ts",
-    "tests/workspace-search.test.ts"
+    "packages/core/platform-activity.ts",
+    "tests/platform-activity-ui.test.ts",
+    "tests/ui/platform-operations.spec.ts"
   ],
   "secondUx01bPublication": {
     "taskId": "UX-01B",
@@ -25224,11 +25239,11 @@
     }
   },
   "previousVerifiedTask": {
-    "id": "UX-01O",
+    "id": "UX-01P",
     "status": "completed_published_exact_ci_verified_package_receipt_paired",
-    "commit": "040dfb99da2abf543376142bedc8da61ffbd052b",
-    "evidence": "docs/qa/ux01o-evidence.json",
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/ux01o-final-ci-receipt.json"
+    "commit": "561835e1ac9caf5fc4c2dc3b5dae0c88d49c047d",
+    "evidence": "docs/qa/ux01p-evidence.json",
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/ux01p-final-ci-receipt.json"
   },
   "priorVerificationBeforeNotify01P": {
     "taskId": "NOTIFY-01O",
@@ -28039,7 +28054,7 @@
     "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-integration01c-source.zip",
     "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration01c-final-ci-receipt.json"
   },
-  "lastPublishedCommit": "040dfb99da2abf543376142bedc8da61ffbd052b",
+  "lastPublishedCommit": "561835e1ac9caf5fc4c2dc3b5dae0c88d49c047d",
   "editor01ao": {
     "implementationCommit": "422fb3c8e3cb6174215167adf743f572c8213c0a",
     "implementationRunId": 49131405740,
@@ -28236,67 +28251,67 @@
     "artifactInspectionGap": "API digests recorded. Direct Compose ZIP API returned HTTP 401. Connector provided a file reference. Artifact bytes and reports uninspected."
   },
   "verification": {
-    "taskId": "UX-01P",
+    "taskId": "ADMIN-01AF",
     "status": "awaiting_exact_ci",
     "local": {
-      "unitAndPglitePassed": 6,
-      "httpPassed": 7,
-      "browserPassed": 11,
+      "unitAndPglitePassed": 17,
+      "httpPassed": 1,
+      "browserPassed": 34,
       "fixtureMigrations": 27,
       "build": "Prisma generation, API and Next.js production builds passed",
       "populatedUpgrade": "All 27 migrations and fresh PGlite restore passed.",
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0,
-      "formatting": "Prettier on three changed TypeScript files and git diff check.",
+      "formatting": "Prettier on four changed TypeScript files and git diff check.",
       "commands": [
         "npm run db:generate",
         "npm run build:api",
         "npm run build:web",
-        "node --import tsx --test --test-concurrency=1 tests/workspace-search.test.ts",
-        "node scripts/verify-local.mjs --production-web --redis-port=6392 --smtp-port=1026 --skip-recovery --http-spec=workspace-search.test.ts --ui-spec=workspace-search.spec.ts (TEST_REDIS_BINARY via isolated Redis 7.4.12 launcher)",
+        "node --import tsx --test --test-concurrency=1 tests/platform-providers.test.ts tests/platform-activity-ui.test.ts",
+        "node scripts/verify-local.mjs --production-web --redis-port=6392 --smtp-port=1026 --skip-recovery --http-spec=platform-admin.test.ts --ui-spec=platform-operations.spec.ts (TEST_REDIS_BINARY via isolated Redis 7.4.12 launcher)",
         "npm run verify:upgrade",
         "npm audit --omit=dev --audit-level=moderate",
         "npm audit --audit-level=moderate"
       ],
       "fixture": "Windows with disposable PGlite, Redis 6392, SMTP 1026, S3Proxy and Chrome. No live service was used.",
-      "visualReview": "Chrome malformed page retry, keyboard focus, tenant switch and revoked access.",
+      "visualReview": "Chrome prior payments, retry, currency reset, revocation, CSV and narrow screens.",
       "limits": "Full native and Compose verification require Linux CI. Physical device review remains open."
     },
-    "evidence": "docs/qa/ux01p-evidence.json"
+    "evidence": "docs/qa/admin01af-evidence.json"
   },
   "lastVerifiedPublication": {
-    "taskId": "UX-01O",
-    "commit": "040dfb99da2abf543376142bedc8da61ffbd052b",
-    "tree": "6628fe8cf84fdcda9372073e4b66b2905967ec6d",
-    "runId": 50197645382,
-    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50197645382",
+    "taskId": "UX-01P",
+    "commit": "561835e1ac9caf5fc4c2dc3b5dae0c88d49c047d",
+    "tree": "11a10a9611a9df8eb03c616e893f49bc1f1b6747",
+    "runId": 50203283627,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50203283627",
     "status": "completed",
     "conclusion": "success",
     "allThreeJobsAndRequiredStepsPassed": true,
     "results": {
-      "unit": 611,
-      "http": 105,
+      "unit": 612,
+      "http": 106,
       "browser": 162,
       "recovery": 5
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/ux01o-final-ci-receipt.json"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/ux01p-final-ci-receipt.json"
   },
   "recentPublicationClosure": {
-    "taskId": "UX-01O",
-    "commit": "040dfb99da2abf543376142bedc8da61ffbd052b",
-    "tree": "6628fe8cf84fdcda9372073e4b66b2905967ec6d",
-    "runId": 50197645382,
-    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50197645382",
+    "taskId": "UX-01P",
+    "commit": "561835e1ac9caf5fc4c2dc3b5dae0c88d49c047d",
+    "tree": "11a10a9611a9df8eb03c616e893f49bc1f1b6747",
+    "runId": 50203283627,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50203283627",
     "status": "completed",
     "conclusion": "success",
     "allThreeJobsAndRequiredStepsPassed": true,
     "results": {
-      "unit": 611,
-      "http": 105,
+      "unit": 612,
+      "http": 106,
       "browser": 162,
       "recovery": 5
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/ux01o-final-ci-receipt.json"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/ux01p-final-ci-receipt.json"
   },
   "beforeIntegration01F_publishedIncrement": {
     "taskId": "UX-01C",
@@ -34074,5 +34089,103 @@
     },
     "sourcePackageSha256": "780a2316bfcbbe6a97c421a223da09474f95acc9a04917ab479b615ae823d12e",
     "evidence": "docs/qa/ux01o-evidence.json"
+  },
+  "beforeUx01P_currentVerification": {
+    "schemaVersion": 1,
+    "taskId": "UX-01P",
+    "title": "Restrict filtered search SQL and verify large result boundaries",
+    "status": "completed_published_exact_ci_verified_package_receipt_paired",
+    "recordedLocalDate": "2026-12-18",
+    "baseCommit": "040dfb99da2abf543376142bedc8da61ffbd052b",
+    "scope": "Filtered workspace searches now reference only the selected table. All types retains five tenant-scoped sources. An isolated test checks ordering and truncation with 1,021 equally ranked matches.",
+    "acceptanceChecks": [
+      "Check each typed SQL source and bound tenant and query parameters.",
+      "Compare deterministic final pages with 1021 equal ranks for content and all types.",
+      "Retain browser retry, denied access and filter coverage."
+    ],
+    "local": {
+      "unitAndPglitePassed": 6,
+      "httpPassed": 7,
+      "browserPassed": 11,
+      "fixtureMigrations": 27,
+      "build": "Prisma generation, API and Next.js production builds passed",
+      "populatedUpgrade": "All 27 migrations and fresh PGlite restore passed.",
+      "productionAuditVulnerabilities": 0,
+      "fullAuditVulnerabilities": 0,
+      "formatting": "Prettier on three changed TypeScript files and git diff check.",
+      "commands": [
+        "npm run db:generate",
+        "npm run build:api",
+        "npm run build:web",
+        "node --import tsx --test --test-concurrency=1 tests/workspace-search.test.ts",
+        "node scripts/verify-local.mjs --production-web --redis-port=6392 --smtp-port=1026 --skip-recovery --http-spec=workspace-search.test.ts --ui-spec=workspace-search.spec.ts (TEST_REDIS_BINARY via isolated Redis 7.4.12 launcher)",
+        "npm run verify:upgrade",
+        "npm audit --omit=dev --audit-level=moderate",
+        "npm audit --audit-level=moderate"
+      ],
+      "fixture": "Windows with disposable PGlite, Redis 6392, SMTP 1026, S3Proxy and Chrome. No live service was used.",
+      "visualReview": "Chrome malformed page retry, keyboard focus, tenant switch and revoked access.",
+      "limits": "Full native and Compose verification require Linux CI. Physical device review remains open."
+    },
+    "previousContinuity": {
+      "taskId": "UX-01O",
+      "evidence": "docs/qa/ux01o-evidence.json",
+      "commit": "040dfb99da2abf543376142bedc8da61ffbd052b",
+      "runId": 50197645382,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50197645382",
+      "conclusion": "success",
+      "requiredStepsPassed": 41,
+      "sourcePackageSha256": "780a2316bfcbbe6a97c421a223da09474f95acc9a04917ab479b615ae823d12e",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/ux01o-final-ci-receipt.json"
+    },
+    "openGates": [
+      "Additional search domains and large workspace performance",
+      "Large workspace scan performance, physical devices and assistive technology",
+      "Live providers, production recovery, deployment and full master acceptance"
+    ],
+    "changedPaths": [
+      "AGENTS.md",
+      "CHECKPOINT_MANIFEST.json",
+      "PROJECT_CHECKPOINT.json",
+      "PROJECT_STATUS.md",
+      "REQUIREMENTS_MATRIX.md",
+      "RESUME_PROMPT.txt",
+      "START_HERE.md",
+      "apps/api/src/search-query.ts",
+      "docs/ACTIVE_HANDOFF.md",
+      "docs/CHANGELOG.md",
+      "docs/HANDOFF.md",
+      "docs/PROJECT_STATUS.md",
+      "docs/REQUIREMENTS_MATRIX.md",
+      "docs/RESUME_CONTEXT.md",
+      "docs/SESSION_LOG.md",
+      "docs/TASK_BOARD.md",
+      "docs/VERIFICATION_REPORT.md",
+      "docs/WORKSPACE_SEARCH_FOCUS.md",
+      "docs/qa/ux01o-evidence.json",
+      "docs/qa/ux01p-evidence.json",
+      "docs/qa/verification-summary.json",
+      "tests/integration/workspace-search.test.ts",
+      "tests/workspace-search.test.ts"
+    ],
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-ux01p-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/ux01p-final-ci-receipt.json",
+    "nextAction": "Closed by run #491 and paired receipt. Continue with ADMIN-01AF.",
+    "finalCommit": "561835e1ac9caf5fc4c2dc3b5dae0c88d49c047d",
+    "finalCi": {
+      "runId": 50203283627,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50203283627",
+      "conclusion": "success",
+      "requiredStepsPassed": 41,
+      "jobsPassed": 3,
+      "testsPassed": {
+        "unit": 612,
+        "http": 106,
+        "browser": 162,
+        "recovery": 5
+      }
+    },
+    "sourcePackageSha256": "bd1f666e08c2c4711606e8c351f670dd27f54516a286538ef8384de6ff9fa77e",
+    "evidence": "docs/qa/ux01p-evidence.json"
   }
 }

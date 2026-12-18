@@ -1421,12 +1421,47 @@ suite(
         .getByRole("row", { name: /Total/ })
         .getByRole("cell");
       await expect(totals).toHaveText(["20", "20,900"]);
+      const compare = button(page, "Compare previous period");
+      const comparison = page.getByRole("region", {
+        name: "Payment comparison",
+      });
+      await page.route(
+        "**/platform/overview/payment-activity?*start=2014-04-29*",
+        (route) => route.fulfill({ status: 503, json: {} }),
+        { times: 1 },
+      );
+      await compare.press("Enter");
+      await comparison.getByRole("button", { name: "Retry" }).click();
+      await expect(
+        comparison
+          .getByRole("row", { name: /USD minor units/ })
+          .getByRole("cell"),
+      ).toHaveText(["0", "20,900", "+20,900"]);
+      await expect(comparison).toContainText(
+        "previous 2014-04-29 to 2014-04-30",
+      );
+      await button(page, "Hide comparison").click();
+      await expect(comparison.getByRole("table")).toHaveCount(0);
+      await compare.click();
+      await expect(comparison.getByRole("table")).toBeVisible();
       await page.setViewportSize({ width: 320, height: 800 });
       await page.getByLabel("Currency code").fill("inr");
       await expect(table.getByText("USD minor units")).toBeVisible();
       await button(page, "Apply currency").click();
       await expect(table.getByText("INR minor units")).toBeVisible();
       await expect(totals).toHaveText(["1", "100"]);
+      await expect(compare).toHaveAttribute("aria-expanded", "false");
+      await compare.click();
+      await expect(
+        comparison
+          .getByRole("row", { name: /INR minor units/ })
+          .getByRole("cell"),
+      ).toHaveText(["0", "100", "+100"]);
+      await expect(
+        comparison
+          .getByRole("row", { name: /other currencies/ })
+          .getByRole("cell"),
+      ).toHaveText(["0", "20", "+20"]);
       const file = await activityCsv(
         page,
         "payments-INR-2014-05-01-2014-05-02.csv",

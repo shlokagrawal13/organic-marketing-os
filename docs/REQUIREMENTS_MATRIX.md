@@ -1,14 +1,14 @@
-## UX-01P - 2026-12-18
+## ADMIN-01AF - 2026-12-18
 
-Filtered workspace searches now reference only the selected table. All types retains five tenant-scoped sources. An isolated test checks ordering and truncation with 1,021 equally ranked matches.
+Platform admins can compare recorded paid invoices, minor units and exclusions for adjacent UTC periods in the applied currency. The prior period loads on demand through the existing verified endpoint.
 
-Prisma generation, production API and web builds, six search tests, seven HTTP scenarios, 11 browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/WORKSPACE_SEARCH_FOCUS.md and docs/qa/ux01p-evidence.json.
+Prisma generation, production API and web builds, 17 activity and provider tests, one HTTP scenario, 34 browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/PLATFORM_ADMIN.md and docs/qa/admin01af-evidence.json.
 
-Pair ux01p-final-ci-receipt.json with the published commit and ZIP. Check updated Antigravity PRs. PR #37 at a213080 needs evidence and inference corrections before integration. PR #38 at 0fec886 needs tenant checks, correct savings and accurate counts. PR #39 at e124361 and #40 at f73b0b4 have separate review notes in project-files. Preserve all Antigravity worktrees.
+Pair admin01af-final-ci-receipt.json with the published commit and ZIP. Check updated Antigravity PRs. PR #37 at a213080 needs evidence and inference corrections before integration. PR #38 at 0fec886 needs tenant checks, correct savings and accurate counts. PR #39 and #40 have review notes in project-files. Preserve Antigravity worktrees.
 
 Preserve Antigravity worktrees, applied migrations, private media, real services and credentials. CI uses disposable fixtures only. Live providers, device review, deployment and full acceptance remain open.
 
-UX-01O closed at [040dfb9, run #486](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50197645382). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
+UX-01P closed at [561835e, run #491](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50203283627). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
 
 ## EDITOR-01AQ completed
 
@@ -1125,7 +1125,7 @@ and twelve migrations. Labels are not completion percentages.
 | 38 | PUBLISHING ENGINE | Partial | Tenant/role-guarded approved-revision preparation, one-attempt ledger/UNKNOWN recovery, guarded manual/scheduled YouTube sends, reviewed configurable posting guidance and readiness receipt capture | publication-intents; social-connections; schedules; operations/youtube-live-readiness; capture CLI | PublicationIntent, SocialConnection, PublicationAttempt, PublicationSchedule | Manual/scheduled send guidance plus operator capture CLI | publications.ts; publication-attempts.ts; publication-scheduler.ts; capture-youtube-deployed-readiness-receipt.ts | Published capture runner own native CI: 205 unit, 14 HTTP, 8 browser, 5 recovery; mock CLI cookie-safety and failure cases; receipt artifact inspected | Real configured-deployment receipt, authorized live Google grant/upload and full master acceptance remain open. Closure docs/evidence are local until separately approved |
 | 39 | POSTING-FREQUENCY SAFETY | Partial | Draft/review/planning core | content; campaigns; activity | ContentItem, ContentVersion, ContentComment, Campaign, AuditLog | Library/editor/calendar | — | HTTP/browser | Core and uploaded-media flow locally verified; extended generated media and platform features remain incomplete |
 | 40 | POLICY ENGINE | Partial | Draft/review/planning core | content; campaigns; activity | ContentItem, ContentVersion, ContentComment, Campaign, AuditLog | Library/editor/calendar | — | HTTP/browser | Core and uploaded-media flow locally verified; extended generated media and platform features remain incomplete |
-| 41 | ANALYTICS ENGINE | Partial | Daily internal counts, previous period and AI cost coverage | analytics/trends and analytics/ai-usage-trends | Workspace records, AIUsage and MediaGeneration | Trends, role-guarded JSON and CSV, platform activity CSV and UTC period navigation | Read-only | ANALYTICS-01G and ADMIN-01AE | External metrics and attribution remain open |
+| 41 | ANALYTICS ENGINE | Partial | Daily internal counts, previous period and AI cost coverage | analytics/trends and analytics/ai-usage-trends | Workspace records, AIUsage and MediaGeneration | Trends, role-guarded JSON and CSV, platform activity CSV and UTC payment comparisons | Read-only | ANALYTICS-01G and ADMIN-01AF | External metrics and attribution remain open |
 | 42 | ANALYTICS DRILL-DOWN | Partial | Internal workflow and usage metrics | analytics/drilldown | Workspace content and usage records | Performance and usage filters, details and role-guarded export | Read-only | INTEGRATION-01E run #356 | External social metrics and attribution remain open |
 | 43 | REQUIRED DASHBOARD GRAPHS | Partial | Daily internal counts, previous period and AI cost coverage | analytics/trends and analytics/ai-usage-trends | Workspace records, AIUsage and MediaGeneration | Trends and role-guarded JSON and CSV | Read-only | ANALYTICS-01G | External metrics and attribution remain open |
 | 44 | CONTENT INTELLIGENCE | Missing | Not implemented | — | — | Availability notice where relevant | — | — | Requires engineering and later verification |
