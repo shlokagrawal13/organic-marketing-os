@@ -96,6 +96,48 @@ export const billingHistoryQuery = z.strictObject({
   cursor: z.uuid().optional(),
 });
 
+export const webhookFailureQuery = billingHistoryQuery.extend({
+  organizationId: z.uuid().optional(),
+});
+export const webhookKind = z.enum([
+  "subscription.upserted",
+  "subscription.canceled",
+  "invoice.paid",
+  "invoice.payment_failed",
+  "credits.refunded",
+  "credits.expired",
+  "other",
+]);
+export const webhookFailurePage = z.strictObject({
+  organizationId: z.uuid().nullable(),
+  items: z
+    .array(
+      z.strictObject({
+        id: z.uuid(),
+        kind: webhookKind,
+        receivedAt: z.iso.datetime(),
+      }),
+    )
+    .max(50),
+  nextCursor: z.uuid().nullable(),
+});
+
+export function readWebhookFailures(
+  organizationId: string | null,
+  raw: unknown,
+) {
+  const page = webhookFailurePage.parse(raw);
+  if (
+    page.organizationId !== organizationId ||
+    page.items.length > 10 ||
+    new Set(page.items.map((item) => item.id)).size !== page.items.length ||
+    (page.nextCursor &&
+      (page.items.length !== 10 || page.nextCursor !== page.items.at(-1)?.id))
+  )
+    throw new Error("Unexpected webhook failure page.");
+  return page;
+}
+
 export const planHistoryQuery = billingHistoryQuery;
 
 export const paymentFailurePage = z.strictObject({

@@ -195,10 +195,11 @@ export class PublicationIntentsController {
   @Roles(...approverRoles)
   @Header("Cache-Control", "no-store")
   async youtubeStatus(@Req() req: AuthedRequest, @Param("id") id: string) {
-    return loadYoutubePublishingStatus(
-      this.db,
-      req.organizationId,
-      idSchema.parse(id),
+    const intentId = idSchema.parse(id);
+    // A dispatch can update the schedule and attempt while the panel opens.
+    return this.db.$transaction(
+      (tx) => loadYoutubePublishingStatus(tx, req.organizationId, intentId),
+      { isolationLevel: "RepeatableRead" },
     );
   }
 

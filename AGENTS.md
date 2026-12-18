@@ -1,14 +1,14 @@
-## ADMIN-01AI - 2026-12-19
+## ADMIN-01AJ - 2026-12-19
 
-Platform operators can review paid invoice counts and amounts separately for each recorded currency over the applied UTC dates and switch to a daily view. The report excludes incomplete invoices and warns when counts or the selected amount disagree.
+PR #48 exposes read-only YouTube status from search with a consistent database snapshot and exact intent checks. Platform billing separates unassigned webhook failures from assigned failures and hides external IDs, payloads and errors.
 
-Prisma generation, production API and web builds, 20 focused tests, one admin HTTP case, 35 browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/qa/admin01ai-evidence.json.
+Prisma generation, production API and web builds, 17 focused tests, three HTTP cases, 38 browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/qa/admin01aj-evidence.json.
 
-Pair admin01ai-final-ci-receipt.json with the published SHA and ZIP. Keep publication search with Antigravity. Review billing webhook processing failures and missing operational history. Payment settlement verification remains open. Preserve all worktrees.
+Pair admin01aj-final-ci-receipt.json with the published SHA and ZIP. Check Antigravity assignments before extending billing support. Earlier processing attempts, live YouTube and payment settlement remain open. Preserve all worktrees.
 
 Preserve applied migrations, private media, real services and credentials. Historical gaps remain. CI uses disposable fixtures only. Live providers, device review, deployment and full acceptance remain open.
 
-SEARCH-ANALYTICS-01 closed at [dd05325, run #547](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50360989846). All 41 steps across three jobs passed. The source ZIP and receipt match.
+ADMIN-01AI closed at [0b293e5, run #548](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50372067883). All 41 steps across three jobs passed. The source ZIP and receipt match.
 
 ## EDITOR-01AQ completed
 

@@ -234,6 +234,10 @@ test("loadYoutubePublishingStatus preserves historical evidence, fails closed on
   for (const scenario of [
     makeFakeDb({ intent: null, content: movedContent }),
     makeFakeDb({
+      intent: { ...intent, id: randomUUID() },
+      content: movedContent,
+    }),
+    makeFakeDb({
       intent: { ...intent, organizationId: ids.otherOrg },
       content: movedContent,
     }),

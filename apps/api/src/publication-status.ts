@@ -159,6 +159,7 @@ export async function loadYoutubePublishingStatus(
   });
   if (
     !intent ||
+    intent.id !== intentId ||
     intent.organizationId !== organizationId ||
     intent.platform !== "YouTube"
   ) {

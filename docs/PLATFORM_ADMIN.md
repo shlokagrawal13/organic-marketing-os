@@ -106,6 +106,14 @@ Open verified users, unverified users or erased organizations to see the corresp
 
 The view uses the existing guarded GET summary endpoint. It discards unknown fields, rejects inconsistent totals and shows Retry when a response cannot be used. A denied request closes the platform panel. The view has no write actions.
 
+## ADMIN-01AJ billing webhook processing failures
+
+Under Billing, expand Unassigned webhook failures to see failed events without a recorded organization. Enter an organization ID to switch to failures assigned to that organization. The list spans all dates, independent of subscription and invoice status filters. A webhook processing failure alone cannot establish a payment outcome.
+
+GET /api/platform/billing/webhook-failures requires platform access. Omitting organizationId selects only unassigned records. The optional cursor must reference a still-failed event in the same scope. Results follow receipt time and internal ID descending, with take from 1 to 50 and ten entries per UI page. The response contains only allowlisted event types, receipt times and internal IDs. Unknown types appear as other. Payloads, external IDs and error messages stay private. There is no retry or billing mutation action.
+
+Only current FAILED inbox rows are visible. Successfully reprocessed events leave this list. Earlier attempts and requests rejected before insertion cannot be reconstructed from the current inbox.
+
 ## ADMIN-01AH payment failure history
 
 In Platform operations, open Billing and enter an organization ID or use View billing from Organizations. Expand Payment failures to see events even when no subscription or invoice is listed. The panel covers all dates regardless of the status and creation filters on the main list. Each event shows its internal ID, the provider's reported time and the time the system received it. Multiple failures can refer to the same invoice. A later successful payment may exist.

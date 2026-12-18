@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "taskId": "PUBLICATION-SEARCH-STATUS",
   "title": "Read-only YouTube publishing status in Workspace Search (Parts A-D)",
-  "status": "local_verified_awaiting_exact_ci",
+  "status": "branch_push_and_pr_verified",
   "recordedLocalDate": "2026-12-19",
   "branch": "publication-search-status",
   "baseCommit": "0b293e5967584ca4916bb0be1f23177ea87a8fc6",
@@ -58,7 +58,6 @@
     "fixture": "Isolated PGlite, disposable Redis 5.0.14.1, S3Proxy 4.1.1, Nest API and Next.js production servers on free ports with Chromium. No real .env, services, or populated databases used."
   },
   "openGates": [
-    "Linux CI verification (3 jobs across Push and Pull Request workflows) on exact pushed Commit 4 head and PR test merge SHA.",
     "Live YouTube upload status verification, playback checks, and reach remain unavailable from Workspace Search.",
     "Physical mobile devices and manual screen-reader assistive-technology verification remain open."
   ],
@@ -73,5 +72,12 @@
     "tests/integration/publication-search-status.test.ts",
     "tests/publication-search-status.test.ts",
     "tests/ui/publication-search-status.spec.ts"
-  ]
+  ],
+  "branchVerification": {
+    "head": "3ca89a624ade0d816c1d77d1c83beb0d820f31ca",
+    "pushRun": 50375081283,
+    "prRun": 50375122004,
+    "stepsPassedEach": 41,
+    "mainEvidence": "docs/qa/admin01aj-evidence.json"
+  }
 }

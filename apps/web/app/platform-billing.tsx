@@ -4,6 +4,7 @@ import {
   billingStates,
   readPlanHistory,
   readPaymentFailures,
+  readWebhookFailures,
   type BillingView,
 } from "../../../packages/core/platform-billing";
 import {
@@ -106,6 +107,13 @@ export function PlatformBilling({
           Reset filters
         </button>
       </div>
+      {path && (
+        <WebhookFailures
+          key={"webhooks:" + path + "#" + version}
+          organizationId={filters.organizationId.trim() || null}
+          onDenied={onDenied}
+        />
+      )}
       {path && filters.organizationId.trim() ? (
         <PaymentFailures
           key={"failures:" + path + "#" + version}
@@ -248,6 +256,80 @@ export function PlatformBilling({
         </PlatformPages>
       )}
     </>
+  );
+}
+
+function WebhookFailures({
+  organizationId,
+  onDenied,
+}: {
+  organizationId: string | null;
+  onDenied: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const title = organizationId
+    ? "Webhook failures for this organization"
+    : "Unassigned webhook failures";
+  const query = new URLSearchParams({ take: "10" });
+  if (organizationId) query.set("organizationId", organizationId);
+  return (
+    <section aria-label={title} className={"panel " + styles.box}>
+      <button
+        type="button"
+        aria-expanded={open}
+        className={styles.link}
+        onClick={() => setOpen(!open)}
+      >
+        {title}
+      </button>
+      {open && (
+        <>
+          <p>
+            Billing events currently marked as failed during processing, across
+            all dates. A processing error does not tell you whether a customer
+            paid.
+          </p>
+          <p>
+            {organizationId
+              ? "Clear the organization filter to review unassigned events."
+              : "Only events without a recorded organization are shown. Enter an organization ID to check assigned events."}
+          </p>
+          <PlatformPages
+            path={"/platform/billing/webhook-failures?" + query}
+            onDenied={onDenied}
+            parse={(raw) => readWebhookFailures(organizationId, raw)}
+          >
+            {({ items, nextCursor }, paging) => (
+              <>
+                {!items.length && (
+                  <p role="status">No webhook failures in this view.</p>
+                )}
+                {items.map((item) => (
+                  <article key={item.id} className={styles.record}>
+                    <strong>
+                      {item.kind === "other"
+                        ? "Other billing event"
+                        : item.kind}
+                    </strong>
+                    <dl>
+                      <div>
+                        <dt>Received</dt>
+                        <dd>{when(item.receivedAt)}</dd>
+                      </div>
+                      <div>
+                        <dt>Internal event ID</dt>
+                        <dd>{item.id}</dd>
+                      </div>
+                    </dl>
+                  </article>
+                ))}
+                <PageControls {...paging} nextCursor={nextCursor} />
+              </>
+            )}
+          </PlatformPages>
+        </>
+      )}
+    </section>
   );
 }
 

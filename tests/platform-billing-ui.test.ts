@@ -5,6 +5,7 @@ import {
   planHistoryQuery,
   readPlanHistory,
   readPaymentFailures,
+  readWebhookFailures,
   billingQuery,
   billingState,
 } from "../packages/core/platform-billing";
@@ -169,4 +170,24 @@ test("payment history rejects foreign, duplicate, leaking and mispaged responses
     assert.throws(() =>
       readPaymentFailures(organizationId, { ...page, ...bad }),
     );
+});
+
+test("webhook failures require exact scope and allowlisted event fields", () => {
+  const org = randomUUID(),
+    row = {
+      id: randomUUID(),
+      receivedAt: new Date().toISOString(),
+      kind: "invoice.paid",
+    };
+  const page = { organizationId: null, items: [row], nextCursor: null };
+  assert.deepEqual(readWebhookFailures(null, page), page);
+  assert.throws(() => readWebhookFailures(org, page));
+  for (const invalid of [
+    { items: [row, row] },
+    { items: [{ ...row, error: "private" }] },
+    { items: [{ ...row, kind: "unexpected" }] },
+    { nextCursor: row.id },
+    { organizationId: org },
+  ])
+    assert.throws(() => readWebhookFailures(null, { ...page, ...invalid }));
 });

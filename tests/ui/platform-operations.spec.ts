@@ -1792,7 +1792,14 @@ suite(
       const region = page.getByRole("region", { name: "Payment failures" });
       await expect(region).toContainText("No recorded payment failures.");
       await toggle.press("Space");
-      await seedPaymentFailures(organizationId, secret);
+      const events = await seedPaymentFailures(organizationId, secret);
+      const webhooks = page.getByRole("region", {
+        name: "Webhook failures for this organization",
+      });
+      await webhooks.getByRole("button").press("Enter");
+      await expect(webhooks).toContainText(events[12].id);
+      await expect(webhooks).not.toContainText(secret);
+      await expect(webhooks.getByRole("article")).toHaveCount(1);
       await toggle.click();
       await expect(region.getByRole("article")).toHaveCount(10);
       await expect(region).not.toContainText(secret);
@@ -1807,6 +1814,11 @@ suite(
       await org.press("ControlOrMeta+a");
       await org.press("Backspace");
       await expect(org).toHaveValue("");
+      await expect(webhooks).toHaveCount(0);
+      await expect(button(page, "Unassigned webhook failures")).toHaveAttribute(
+        "aria-expanded",
+        "false",
+      );
       await expect(region).toHaveCount(0);
       await org.fill(organizationId);
       await db.user.update({

@@ -255,6 +255,7 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
     "/platform/billing/invoices",
     "/platform/billing/plan-history",
     "/platform/billing/payment-failures",
+    "/platform/billing/webhook-failures",
     "/platform/overview/cancellation-activity?start=2001-02-01&end=2001-02-03",
     "/platform/overview/payment-currencies?start=2015-01-01&end=2015-01-03",
     "/platform/overview/payment-activity?start=2015-01-01&end=2015-01-03&currency=USD",
@@ -989,6 +990,79 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
     orgPage3.id,
     secretStripeCust,
   );
+
+  const webhookPath = "webhook-failures?organizationId=" + orgPage3.id;
+  const assigned = failureEvents[12];
+  const unassigned = Array.from({ length: 2 }, () => ({
+    ...assigned,
+    id: randomUUID(),
+    externalId: randomUUID(),
+    organizationId: null,
+    type: secretStripeCust,
+    applied: false,
+    receivedAt: new Date("2099-01-01T00:00:00Z"),
+  }));
+  await db.billingEvent.createMany({ data: unassigned });
+  try {
+    const response = await billingGet(webhookPath);
+    assert.equal(response.status, 200);
+    assert.deepEqual(response.json, {
+      organizationId: orgPage3.id,
+      items: [
+        {
+          id: assigned.id,
+          kind: "invoice.payment_failed",
+          receivedAt: assigned.receivedAt.toISOString(),
+        },
+      ],
+      nextCursor: null,
+    });
+    const sorted = unassigned
+      .map((row) => row.id)
+      .sort()
+      .reverse();
+    const unlinked = await billingGet("webhook-failures?take=1");
+    assert.deepEqual(unlinked.json, {
+      organizationId: null,
+      items: [
+        {
+          id: sorted[0],
+          kind: "other",
+          receivedAt: unassigned[0].receivedAt.toISOString(),
+        },
+      ],
+      nextCursor: sorted[0],
+    });
+    assert.equal(
+      (await billingGet("webhook-failures?take=1&cursor=" + sorted[0])).json
+        .items[0].id,
+      sorted[1],
+    );
+    for (const invalid of [
+      webhookPath + "&cursor=" + sorted[0],
+      webhookPath + "&cursor=" + failureEvents[0].id,
+      "webhook-failures?cursor=" + assigned.id,
+      "webhook-failures?organizationId=" +
+        orgPage2.id +
+        "&cursor=" +
+        assigned.id,
+      webhookPath + "&take=51",
+      "webhook-failures?payload=true",
+    ])
+      assert.equal((await billingGet(invalid)).status, 400);
+    await db.billingEvent.update({
+      where: { id: sorted[0] },
+      data: { status: "PROCESSED" },
+    });
+    assert.equal(
+      (await billingGet("webhook-failures?cursor=" + sorted[0])).status,
+      400,
+    );
+  } finally {
+    await db.billingEvent.deleteMany({
+      where: { id: { in: unassigned.map((row) => row.id) } },
+    });
+  }
   const failureIds = failureEvents
     .slice(0, 11)
     .map((row) => row.id)

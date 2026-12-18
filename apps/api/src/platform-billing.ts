@@ -9,6 +9,9 @@ import type { z } from "zod";
 import {
   billingQuery,
   billingHistoryQuery,
+  webhookFailureQuery,
+  webhookFailurePage,
+  webhookKind,
   paymentFailurePage,
   planHistoryQuery,
   planHistoryPage,
@@ -59,6 +62,50 @@ const orderBy = [{ createdAt: "desc" as const }, { id: "desc" as const }];
 @UseGuards(PlatformGuard)
 export class PlatformBillingController {
   constructor(private db: Db) {}
+
+  @Get("webhook-failures")
+  async webhookFailures(@Query() raw: Record<string, unknown>) {
+    const {
+      organizationId = null,
+      take,
+      cursor,
+    } = parse(webhookFailureQuery, raw);
+    // Failed processing can precede tenant assignment. Never infer it from payloads.
+    const scope = { organizationId, status: "FAILED" };
+    const anchor = cursor
+      ? await this.db.billingEvent.findFirst({
+          where: { ...scope, id: cursor },
+          select: { receivedAt: true, id: true },
+        })
+      : null;
+    if (cursor && !anchor)
+      throw new BadRequestException("Invalid webhook cursor");
+    const rows = await this.db.billingEvent.findMany({
+      where: {
+        ...scope,
+        ...(anchor
+          ? {
+              OR: [
+                { receivedAt: { lt: anchor.receivedAt } },
+                { receivedAt: anchor.receivedAt, id: { lt: anchor.id } },
+              ],
+            }
+          : {}),
+      },
+      orderBy: [{ receivedAt: "desc" }, { id: "desc" }],
+      take: take + 1,
+      select: { id: true, type: true, receivedAt: true },
+    });
+    return webhookFailurePage.parse({
+      organizationId,
+      items: rows.slice(0, take).map((row) => ({
+        id: row.id,
+        kind: webhookKind.catch("other").parse(row.type),
+        receivedAt: row.receivedAt.toISOString(),
+      })),
+      nextCursor: rows.length > take ? rows[take - 1].id : null,
+    });
+  }
 
   @Get("payment-failures")
   async paymentFailures(@Query() raw: Record<string, unknown>) {

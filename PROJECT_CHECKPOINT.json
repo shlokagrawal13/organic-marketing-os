@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "project": "Organic Marketing OS",
   "applicationVersion": "0.9.2",
-  "checkpointRevision": "admin01ai-20261219",
-  "savedAtUtc": "2026-12-18T19:30:06.312Z",
-  "currentMilestone": "Platform operators can review paid invoice counts and amounts separately for each recorded currency over the applied UTC dates and switch to a daily view. The report excludes incomplete invoices and warns when counts or the selected amount disagree.",
-  "activeTaskId": "ADMIN-01AI",
+  "checkpointRevision": "admin01aj-20261219",
+  "savedAtUtc": "2026-12-18T20:15:59.808Z",
+  "currentMilestone": "PR #48 exposes read-only YouTube status from search with a consistent database snapshot and exact intent checks. Platform billing separates unassigned webhook failures from assigned failures and hides external IDs, payloads and errors.",
+  "activeTaskId": "ADMIN-01AJ",
   "workInProgress": true,
   "policy01bRecovery": {
     "baseCommit": "d1fe69b6b0ac4af3c36f3045e4df8434bd7d7938",
@@ -74,8 +74,8 @@
     "publicCommit": "da352cb78355ca98a985288d82ca84995018b382",
     "publicTree": "71563c7c27216d0ffc3ef32233998821881b157f"
   },
-  "nextTaskId": "ADMIN-01AI",
-  "nextAction": "Pair admin01ai-final-ci-receipt.json with the published SHA and ZIP. Keep publication search with Antigravity. Review billing webhook processing failures and missing operational history. Payment settlement verification remains open. Preserve all worktrees.",
+  "nextTaskId": "ADMIN-01AJ",
+  "nextAction": "Pair admin01aj-final-ci-receipt.json with the published SHA and ZIP. Check Antigravity assignments before extending billing support. Earlier processing attempts, live YouTube and payment settlement remain open. Preserve all worktrees.",
   "userIntent": [
     "Build the full supplied V3 specification while preserving the existing architecture.",
     "Do routine implementation and verification independently; do not assign routine testing to the user.",
@@ -91,8 +91,12 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
-    "apps/api/src/platform-admin.ts",
-    "apps/web/app/platform-activity.tsx",
+    "apps/api/src/platform-billing.ts",
+    "apps/api/src/publication-status.ts",
+    "apps/api/src/publications.ts",
+    "apps/web/app/platform-billing.tsx",
+    "apps/web/app/publication-search-detail.module.css",
+    "apps/web/app/publication-search-detail.tsx",
     "docs/ACTIVE_HANDOFF.md",
     "docs/CHANGELOG.md",
     "docs/HANDOFF.md",
@@ -103,13 +107,19 @@
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
+    "docs/WORKSPACE_SEARCH.md",
     "docs/qa/admin01ai-evidence.json",
-    "docs/qa/campaign-search-integration-evidence.json",
+    "docs/qa/admin01aj-evidence.json",
+    "docs/qa/publication-search-status-evidence.json",
     "docs/qa/verification-summary.json",
-    "packages/core/platform-activity.ts",
+    "packages/core/platform-billing.ts",
+    "packages/core/publication-status.ts",
     "tests/integration/platform-admin.test.ts",
-    "tests/platform-activity-ui.test.ts",
-    "tests/ui/platform-operations.spec.ts"
+    "tests/integration/publication-search-status.test.ts",
+    "tests/platform-billing-ui.test.ts",
+    "tests/publication-search-status.test.ts",
+    "tests/ui/platform-operations.spec.ts",
+    "tests/ui/publication-search-status.spec.ts"
   ],
   "sourceOfTruth": {
     "spec": "docs/MASTER_SPEC.md",
@@ -6834,8 +6844,8 @@
   "repository": {
     "remote": "https://github.com/shlokagrawal13/organic-marketing-os.git",
     "branch": "main",
-    "commit": "dd05325a3815db7df84812a0ea8b4822223f6edd",
-    "status": "SEARCH_ANALYTICS_01_VERIFIED_ADMIN01AI_AWAITING_EXACT_CI",
+    "commit": "0b293e5967584ca4916bb0be1f23177ea87a8fc6",
+    "status": "ADMIN01AI_VERIFIED_ADMIN01AJ_AWAITING_EXACT_CI",
     "excludedTarget": "https://github.com/shlokagrawal13/OrganicMarketing.git",
     "abandonedPreparation": {
       "localCommit": "3eb01d9d1588a5460e212014760873cffcb04863",
@@ -6848,11 +6858,11 @@
     },
     "visibility": "public",
     "id": 1389748509,
-    "sourceTree": "ba9788b7b4d94aecafbf5bc0d711005a6ad59e97",
+    "sourceTree": "847140932924d68b17d83c8c2ad45d750913db3c",
     "independentRootCommit": "40e552455688260db0c878b162535e41bb39bfb6",
-    "commitMeaning": "Verified base for ADMIN-01AI. The external receipt records the exact publication of this package.",
+    "commitMeaning": "Verified base for ADMIN-01AJ. The external receipt records the exact publication of this package.",
     "latestHeadCommand": "git rev-parse origin/main",
-    "lastLocalCheckpointCommit": "dd05325a3815db7df84812a0ea8b4822223f6edd",
+    "lastLocalCheckpointCommit": "0b293e5967584ca4916bb0be1f23177ea87a8fc6",
     "beforeEditor01AS_uploadGate": {
       "taskId": "UX-01E",
       "status": "local_verified_own_exact_commit_ci_pending",
@@ -7159,7 +7169,7 @@
       "requiresAllThreeJobsOnOwnCommit": true,
       "finalReceipt": "External ux01e-final-ci-receipt.json paired with portable source ZIP"
     },
-    "lastLocalCheckpointCommitMeaning": "Verified base for ADMIN-01AI. The external receipt records the exact publication of this package.",
+    "lastLocalCheckpointCommitMeaning": "Verified base for ADMIN-01AJ. The external receipt records the exact publication of this package.",
     "editor01iUploadGate": {
       "slice": "EDITOR-01I CI portability follow-up",
       "initialRejected": false,
@@ -7877,46 +7887,46 @@
       },
       "receipt": "docs/qa/ux01j-final-ci-receipt.json"
     },
-    "latestApplicationSourceCommit": "dd05325a3815db7df84812a0ea8b4822223f6edd",
+    "latestApplicationSourceCommit": "0b293e5967584ca4916bb0be1f23177ea87a8fc6",
     "localBranch": "main",
     "publication": {
-      "taskId": "SEARCH-ANALYTICS-01",
-      "commit": "dd05325a3815db7df84812a0ea8b4822223f6edd",
-      "tree": "ba9788b7b4d94aecafbf5bc0d711005a6ad59e97",
-      "runId": 50360989846,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50360989846",
+      "taskId": "ADMIN-01AI",
+      "commit": "0b293e5967584ca4916bb0be1f23177ea87a8fc6",
+      "tree": "847140932924d68b17d83c8c2ad45d750913db3c",
+      "runId": 50372067883,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50372067883",
       "status": "completed",
       "conclusion": "success",
       "allThreeJobsAndRequiredStepsPassed": true,
       "results": {
-        "unit": 674,
+        "unit": 675,
         "http": 122,
         "browser": 187,
         "recovery": 5
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/campaign-search-integration-final-ci-receipt.json"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01ai-final-ci-receipt.json"
     },
     "latestPublication": {
-      "taskId": "SEARCH-ANALYTICS-01",
-      "commit": "dd05325a3815db7df84812a0ea8b4822223f6edd",
-      "tree": "ba9788b7b4d94aecafbf5bc0d711005a6ad59e97",
-      "runId": 50360989846,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50360989846",
+      "taskId": "ADMIN-01AI",
+      "commit": "0b293e5967584ca4916bb0be1f23177ea87a8fc6",
+      "tree": "847140932924d68b17d83c8c2ad45d750913db3c",
+      "runId": 50372067883,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50372067883",
       "status": "completed",
       "conclusion": "success",
       "allThreeJobsAndRequiredStepsPassed": true,
       "results": {
-        "unit": 674,
+        "unit": 675,
         "http": 122,
         "browser": 187,
         "recovery": 5
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/campaign-search-integration-final-ci-receipt.json"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01ai-final-ci-receipt.json"
     },
     "currentUploadGate": {
-      "taskId": "ADMIN-01AI",
+      "taskId": "ADMIN-01AJ",
       "status": "awaiting_exact_ci",
-      "baseCommit": "dd05325a3815db7df84812a0ea8b4822223f6edd",
+      "baseCommit": "0b293e5967584ca4916bb0be1f23177ea87a8fc6",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7925,8 +7935,12 @@
         "REQUIREMENTS_MATRIX.md",
         "RESUME_PROMPT.txt",
         "START_HERE.md",
-        "apps/api/src/platform-admin.ts",
-        "apps/web/app/platform-activity.tsx",
+        "apps/api/src/platform-billing.ts",
+        "apps/api/src/publication-status.ts",
+        "apps/api/src/publications.ts",
+        "apps/web/app/platform-billing.tsx",
+        "apps/web/app/publication-search-detail.module.css",
+        "apps/web/app/publication-search-detail.tsx",
         "docs/ACTIVE_HANDOFF.md",
         "docs/CHANGELOG.md",
         "docs/HANDOFF.md",
@@ -7937,22 +7951,28 @@
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
+        "docs/WORKSPACE_SEARCH.md",
         "docs/qa/admin01ai-evidence.json",
-        "docs/qa/campaign-search-integration-evidence.json",
+        "docs/qa/admin01aj-evidence.json",
+        "docs/qa/publication-search-status-evidence.json",
         "docs/qa/verification-summary.json",
-        "packages/core/platform-activity.ts",
+        "packages/core/platform-billing.ts",
+        "packages/core/publication-status.ts",
         "tests/integration/platform-admin.test.ts",
-        "tests/platform-activity-ui.test.ts",
-        "tests/ui/platform-operations.spec.ts"
+        "tests/integration/publication-search-status.test.ts",
+        "tests/platform-billing-ui.test.ts",
+        "tests/publication-search-status.test.ts",
+        "tests/ui/platform-operations.spec.ts",
+        "tests/ui/publication-search-status.spec.ts"
       ],
-      "evidence": "docs/qa/admin01ai-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01ai-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01ai-final-ci-receipt.json"
+      "evidence": "docs/qa/admin01aj-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01aj-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01aj-final-ci-receipt.json"
     },
     "nextPublication": {
-      "taskId": "ADMIN-01AI",
+      "taskId": "ADMIN-01AJ",
       "status": "awaiting_exact_ci",
-      "baseCommit": "dd05325a3815db7df84812a0ea8b4822223f6edd",
+      "baseCommit": "0b293e5967584ca4916bb0be1f23177ea87a8fc6",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7961,8 +7981,12 @@
         "REQUIREMENTS_MATRIX.md",
         "RESUME_PROMPT.txt",
         "START_HERE.md",
-        "apps/api/src/platform-admin.ts",
-        "apps/web/app/platform-activity.tsx",
+        "apps/api/src/platform-billing.ts",
+        "apps/api/src/publication-status.ts",
+        "apps/api/src/publications.ts",
+        "apps/web/app/platform-billing.tsx",
+        "apps/web/app/publication-search-detail.module.css",
+        "apps/web/app/publication-search-detail.tsx",
         "docs/ACTIVE_HANDOFF.md",
         "docs/CHANGELOG.md",
         "docs/HANDOFF.md",
@@ -7973,17 +7997,23 @@
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
+        "docs/WORKSPACE_SEARCH.md",
         "docs/qa/admin01ai-evidence.json",
-        "docs/qa/campaign-search-integration-evidence.json",
+        "docs/qa/admin01aj-evidence.json",
+        "docs/qa/publication-search-status-evidence.json",
         "docs/qa/verification-summary.json",
-        "packages/core/platform-activity.ts",
+        "packages/core/platform-billing.ts",
+        "packages/core/publication-status.ts",
         "tests/integration/platform-admin.test.ts",
-        "tests/platform-activity-ui.test.ts",
-        "tests/ui/platform-operations.spec.ts"
+        "tests/integration/publication-search-status.test.ts",
+        "tests/platform-billing-ui.test.ts",
+        "tests/publication-search-status.test.ts",
+        "tests/ui/platform-operations.spec.ts",
+        "tests/ui/publication-search-status.spec.ts"
       ],
-      "evidence": "docs/qa/admin01ai-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01ai-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01ai-final-ci-receipt.json"
+      "evidence": "docs/qa/admin01aj-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01aj-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01aj-final-ci-receipt.json"
     }
   },
   "credentialsIncluded": false,
@@ -8987,13 +9017,22 @@
     {
       "id": "ADMIN-01AI",
       "title": "Inspect recorded payments by currency",
-      "state": "awaiting_exact_ci",
+      "state": "completed_published_exact_ci_verified_package_receipt_paired",
       "currentEvidence": "docs/qa/admin01ai-evidence.json",
       "scope": "Platform operators can review paid invoice counts and amounts separately for each recorded currency over the applied UTC dates and switch to a daily view. The report excludes incomplete invoices and warns when counts or the selected amount disagree.",
-      "nextAction": "Pair admin01ai-final-ci-receipt.json with the published SHA and ZIP. Keep publication search with Antigravity. Review billing webhook processing failures and missing operational history. Payment settlement verification remains open. Preserve all worktrees."
+      "nextAction": "Closed by run #548 and paired receipt. Continue with ADMIN-01AJ."
+    },
+    {
+      "id": "ADMIN-01AJ",
+      "title": "Integrate publication status and review failed billing events",
+      "state": "awaiting_exact_ci",
+      "currentEvidence": "docs/qa/admin01aj-evidence.json",
+      "scope": "PR #48 exposes read-only YouTube status from search with a consistent database snapshot and exact intent checks. Platform billing separates unassigned webhook failures from assigned failures and hides external IDs, payloads and errors.",
+      "nextAction": "Pair admin01aj-final-ci-receipt.json with the published SHA and ZIP. Check Antigravity assignments before extending billing support. Earlier processing attempts, live YouTube and payment settlement remain open. Preserve all worktrees."
     }
   ],
   "lastChanges": [
+    "2026-12-19 ADMIN-01AJ. PR #48 exposes read-only YouTube status from search with a consistent database snapshot and exact intent checks. Platform billing separates unassigned webhook failures from assigned failures and hides external IDs, payloads and errors.",
     "2026-12-19 ADMIN-01AI. Platform operators can review paid invoice counts and amounts separately for each recorded currency over the applied UTC dates and switch to a daily view. The report excludes incomplete invoices and warns when counts or the selected amount disagree.",
     "2026-12-18 SEARCH-ANALYTICS-01. PR #47 adds role-checked campaign analytics to workspace search. Confirmation counts require matching workspace, content and revision. The detail rejects unexpected date windows and inconsistent approval rates. Payment report tests also check EUR and JPY exclusions and zero amounts.",
     "2026-12-18 ADMIN-01AH. Platform admins can inspect applied payment failure events by organization across all dates, even without an invoice or current subscription. Only the internal event ID and reported and received times appear. Event history does not establish an outstanding balance.",
@@ -9253,10 +9292,53 @@
     "prisma/migrations/202610180002_research_insight/migration.sql": "d2a34db75ff259354558fb777a55801ca37ebfd8221c67ce65b5be59501c0b57",
     "prisma/migrations/202610310001_workspace_settings_revision/migration.sql": "138149c9a946a6580db74b53f0c04ee131fd2de6dade526cd2d31c0ae8ee36ae"
   },
-  "checkpointVerificationEvidence": "docs/qa/admin01ai-evidence.json",
+  "checkpointVerificationEvidence": "docs/qa/admin01aj-evidence.json",
   "latestStatus": {
-    "taskId": "ADMIN-01AI",
+    "taskId": "ADMIN-01AJ",
     "status": "awaiting_exact_ci",
+    "changedPaths": [
+      "AGENTS.md",
+      "CHECKPOINT_MANIFEST.json",
+      "PROJECT_CHECKPOINT.json",
+      "PROJECT_STATUS.md",
+      "REQUIREMENTS_MATRIX.md",
+      "RESUME_PROMPT.txt",
+      "START_HERE.md",
+      "apps/api/src/platform-billing.ts",
+      "apps/api/src/publication-status.ts",
+      "apps/api/src/publications.ts",
+      "apps/web/app/platform-billing.tsx",
+      "apps/web/app/publication-search-detail.module.css",
+      "apps/web/app/publication-search-detail.tsx",
+      "docs/ACTIVE_HANDOFF.md",
+      "docs/CHANGELOG.md",
+      "docs/HANDOFF.md",
+      "docs/PLATFORM_ADMIN.md",
+      "docs/PROJECT_STATUS.md",
+      "docs/REQUIREMENTS_MATRIX.md",
+      "docs/RESUME_CONTEXT.md",
+      "docs/SESSION_LOG.md",
+      "docs/TASK_BOARD.md",
+      "docs/VERIFICATION_REPORT.md",
+      "docs/WORKSPACE_SEARCH.md",
+      "docs/qa/admin01ai-evidence.json",
+      "docs/qa/admin01aj-evidence.json",
+      "docs/qa/publication-search-status-evidence.json",
+      "docs/qa/verification-summary.json",
+      "packages/core/platform-billing.ts",
+      "packages/core/publication-status.ts",
+      "tests/integration/platform-admin.test.ts",
+      "tests/integration/publication-search-status.test.ts",
+      "tests/platform-billing-ui.test.ts",
+      "tests/publication-search-status.test.ts",
+      "tests/ui/platform-operations.spec.ts",
+      "tests/ui/publication-search-status.spec.ts"
+    ],
+    "nextAction": "Pair admin01aj-final-ci-receipt.json with the published SHA and ZIP. Check Antigravity assignments before extending billing support. Earlier processing attempts, live YouTube and payment settlement remain open. Preserve all worktrees."
+  },
+  "previousLatestStatus": {
+    "taskId": "ADMIN-01AI",
+    "status": "completed_published_exact_ci_verified_package_receipt_paired",
     "changedPaths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -9285,52 +9367,11 @@
       "tests/platform-activity-ui.test.ts",
       "tests/ui/platform-operations.spec.ts"
     ],
-    "nextAction": "Pair admin01ai-final-ci-receipt.json with the published SHA and ZIP. Keep publication search with Antigravity. Review billing webhook processing failures and missing operational history. Payment settlement verification remains open. Preserve all worktrees."
-  },
-  "previousLatestStatus": {
-    "taskId": "SEARCH-ANALYTICS-01",
-    "status": "completed_published_exact_ci_verified_package_receipt_paired",
-    "changedPaths": [
-      "AGENTS.md",
-      "CHECKPOINT_MANIFEST.json",
-      "PROJECT_CHECKPOINT.json",
-      "PROJECT_STATUS.md",
-      "REQUIREMENTS_MATRIX.md",
-      "RESUME_PROMPT.txt",
-      "START_HERE.md",
-      "apps/api/src/analytics.ts",
-      "apps/api/src/search.ts",
-      "apps/web/app/campaign-search-analytics.module.css",
-      "apps/web/app/campaign-search-analytics.tsx",
-      "apps/web/app/workspace-search.tsx",
-      "docs/ACTIVE_HANDOFF.md",
-      "docs/ANALYTICS.md",
-      "docs/CHANGELOG.md",
-      "docs/HANDOFF.md",
-      "docs/PROJECT_STATUS.md",
-      "docs/REQUIREMENTS_MATRIX.md",
-      "docs/RESUME_CONTEXT.md",
-      "docs/SESSION_LOG.md",
-      "docs/TASK_BOARD.md",
-      "docs/VERIFICATION_REPORT.md",
-      "docs/WORKSPACE_SEARCH.md",
-      "docs/qa/admin01ah-evidence.json",
-      "docs/qa/campaign-search-analytics-evidence.json",
-      "docs/qa/campaign-search-integration-evidence.json",
-      "docs/qa/verification-summary.json",
-      "packages/core/analytics.ts",
-      "tests/analytics.test.ts",
-      "tests/integration/analytics.test.ts",
-      "tests/integration/platform-admin.test.ts",
-      "tests/integration/workspace-search.test.ts",
-      "tests/ui/campaign-search-analytics.spec.ts",
-      "tests/workspace-search.test.ts"
-    ],
-    "nextAction": "Closed by run #547 and paired receipt. Continue with ADMIN-01AI."
+    "nextAction": "Closed by run #548 and paired receipt. Continue with ADMIN-01AJ."
   },
   "activeTask": {
-    "id": "ADMIN-01AI",
-    "title": "Inspect recorded payments by currency",
+    "id": "ADMIN-01AJ",
+    "title": "Integrate publication status and review failed billing events",
     "status": "awaiting_exact_ci"
   },
   "workspaceRecovery": {
@@ -9344,9 +9385,9 @@
     "evidence": "docs/qa/policy01b-evidence-source-evidence.json"
   },
   "pendingPublication": {
-    "taskId": "ADMIN-01AI",
+    "taskId": "ADMIN-01AJ",
     "status": "awaiting_exact_ci",
-    "baseCommit": "dd05325a3815db7df84812a0ea8b4822223f6edd",
+    "baseCommit": "0b293e5967584ca4916bb0be1f23177ea87a8fc6",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -9355,8 +9396,12 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
-      "apps/api/src/platform-admin.ts",
-      "apps/web/app/platform-activity.tsx",
+      "apps/api/src/platform-billing.ts",
+      "apps/api/src/publication-status.ts",
+      "apps/api/src/publications.ts",
+      "apps/web/app/platform-billing.tsx",
+      "apps/web/app/publication-search-detail.module.css",
+      "apps/web/app/publication-search-detail.tsx",
       "docs/ACTIVE_HANDOFF.md",
       "docs/CHANGELOG.md",
       "docs/HANDOFF.md",
@@ -9367,17 +9412,23 @@
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
+      "docs/WORKSPACE_SEARCH.md",
       "docs/qa/admin01ai-evidence.json",
-      "docs/qa/campaign-search-integration-evidence.json",
+      "docs/qa/admin01aj-evidence.json",
+      "docs/qa/publication-search-status-evidence.json",
       "docs/qa/verification-summary.json",
-      "packages/core/platform-activity.ts",
+      "packages/core/platform-billing.ts",
+      "packages/core/publication-status.ts",
       "tests/integration/platform-admin.test.ts",
-      "tests/platform-activity-ui.test.ts",
-      "tests/ui/platform-operations.spec.ts"
+      "tests/integration/publication-search-status.test.ts",
+      "tests/platform-billing-ui.test.ts",
+      "tests/publication-search-status.test.ts",
+      "tests/ui/platform-operations.spec.ts",
+      "tests/ui/publication-search-status.spec.ts"
     ],
-    "evidence": "docs/qa/admin01ai-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01ai-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01ai-final-ci-receipt.json"
+    "evidence": "docs/qa/admin01aj-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01aj-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01aj-final-ci-receipt.json"
   },
   "previousNotificationPublication": {
     "taskId": "NOTIFY-01M",
@@ -9897,21 +9948,21 @@
     ]
   },
   "publishedIncrement": {
-    "taskId": "SEARCH-ANALYTICS-01",
-    "commit": "dd05325a3815db7df84812a0ea8b4822223f6edd",
-    "tree": "ba9788b7b4d94aecafbf5bc0d711005a6ad59e97",
-    "runId": 50360989846,
-    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50360989846",
+    "taskId": "ADMIN-01AI",
+    "commit": "0b293e5967584ca4916bb0be1f23177ea87a8fc6",
+    "tree": "847140932924d68b17d83c8c2ad45d750913db3c",
+    "runId": 50372067883,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50372067883",
     "status": "completed",
     "conclusion": "success",
     "allThreeJobsAndRequiredStepsPassed": true,
     "results": {
-      "unit": 674,
+      "unit": 675,
       "http": 122,
       "browser": 187,
       "recovery": 5
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/campaign-search-integration-final-ci-receipt.json"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01ai-final-ci-receipt.json"
   },
   "social01Evidence": {
     "slice": "SOCIAL-01 local foundation",
@@ -10008,21 +10059,31 @@
   },
   "currentVerification": {
     "schemaVersion": 1,
-    "taskId": "ADMIN-01AI",
-    "title": "Inspect recorded payments by currency",
+    "taskId": "ADMIN-01AJ",
+    "title": "Integrate publication status and review failed billing events",
     "status": "awaiting_exact_ci",
     "recordedLocalDate": "2026-12-19",
-    "baseCommit": "dd05325a3815db7df84812a0ea8b4822223f6edd",
-    "scope": "Platform operators can review paid invoice counts and amounts separately for each recorded currency over the applied UTC dates and switch to a daily view. The report excludes incomplete invoices and warns when counts or the selected amount disagree.",
+    "baseCommit": "0b293e5967584ca4916bb0be1f23177ea87a8fc6",
+    "scope": "PR #48 exposes read-only YouTube status from search with a consistent database snapshot and exact intent checks. Platform billing separates unassigned webhook failures from assigned failures and hides external IDs, payloads and errors.",
+    "review": {
+      "pr": 48,
+      "head": "3ca89a624ade0d816c1d77d1c83beb0d820f31ca",
+      "push": 50375081283,
+      "pullRequest": 50375122004,
+      "stepsPassedPerRun": 41,
+      "prCheckout": "ed0aab3",
+      "prCheckoutBase": "0b293e5967584ca4916bb0be1f23177ea87a8fc6",
+      "branchEvidence": "docs/qa/publication-search-status-evidence.json"
+    },
     "acceptanceChecks": [
-      "Guard the aggregate endpoint and enforce a 90-day range.",
-      "Keep zero, malformed and missing values distinct. Never add amounts across currencies.",
-      "Check keyboard navigation, filter preservation, changed totals and revocation."
+      "Read exact authorized YouTube preparation, schedule and attempt in one snapshot.",
+      "Verify historical changes and access loss without live calls.",
+      "Keep unassigned failures separate and reject stale or foreign cursors."
     ],
     "local": {
-      "unitAndPglitePassed": 20,
-      "httpPassed": 1,
-      "browserPassed": 35,
+      "unitAndPglitePassed": 17,
+      "httpPassed": 3,
+      "browserPassed": 38,
       "fixtureMigrations": 28,
       "build": "Prisma generation and production API and web builds passed",
       "populatedUpgrade": "28 migrations passed",
@@ -10037,20 +10098,20 @@
         "npm run verify:upgrade",
         "npm audit --omit=dev --audit-level=moderate",
         "npm audit --audit-level=moderate",
-        "node --import tsx --test --test-concurrency=1 tests/platform-activity-ui.test.ts tests/platform-admin.test.ts",
-        "verify-local.mjs production web, Redis 6395, SMTP 1028, platform-admin.test.ts and platform-operations.spec.ts"
+        "node --import tsx --test --test-concurrency=1 tests/publication-search-status.test.ts tests/platform-billing-ui.test.ts tests/workspace-search.test.ts",
+        "verify-local.mjs production web, Redis 6395 and 6396, SMTP 1028, publication-search-status HTTP and UI plus platform-admin HTTP and platform-operations UI"
       ]
     },
     "previousContinuity": {
-      "taskId": "SEARCH-ANALYTICS-01",
-      "evidence": "docs/qa/campaign-search-integration-evidence.json",
-      "commit": "dd05325a3815db7df84812a0ea8b4822223f6edd",
-      "runId": 50360989846,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50360989846",
+      "taskId": "ADMIN-01AI",
+      "evidence": "docs/qa/admin01ai-evidence.json",
+      "commit": "0b293e5967584ca4916bb0be1f23177ea87a8fc6",
+      "runId": 50372067883,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50372067883",
       "conclusion": "success",
       "requiredStepsPassed": 41,
-      "sourcePackageSha256": "4e2fccd472c68f7f672387353601a5f02aa2f5ae068c94d1092d829943409aa9",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/campaign-search-integration-final-ci-receipt.json"
+      "sourcePackageSha256": "9109c20cce56a6767d021586befb96d73dddf9a984de7cf5eb165e4e817f3894",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01ai-final-ci-receipt.json"
     },
     "openGates": [
       "Historical evidence gaps and live reconciliation",
@@ -10064,8 +10125,12 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
-      "apps/api/src/platform-admin.ts",
-      "apps/web/app/platform-activity.tsx",
+      "apps/api/src/platform-billing.ts",
+      "apps/api/src/publication-status.ts",
+      "apps/api/src/publications.ts",
+      "apps/web/app/platform-billing.tsx",
+      "apps/web/app/publication-search-detail.module.css",
+      "apps/web/app/publication-search-detail.tsx",
       "docs/ACTIVE_HANDOFF.md",
       "docs/CHANGELOG.md",
       "docs/HANDOFF.md",
@@ -10076,18 +10141,24 @@
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
+      "docs/WORKSPACE_SEARCH.md",
       "docs/qa/admin01ai-evidence.json",
-      "docs/qa/campaign-search-integration-evidence.json",
+      "docs/qa/admin01aj-evidence.json",
+      "docs/qa/publication-search-status-evidence.json",
       "docs/qa/verification-summary.json",
-      "packages/core/platform-activity.ts",
+      "packages/core/platform-billing.ts",
+      "packages/core/publication-status.ts",
       "tests/integration/platform-admin.test.ts",
-      "tests/platform-activity-ui.test.ts",
-      "tests/ui/platform-operations.spec.ts"
+      "tests/integration/publication-search-status.test.ts",
+      "tests/platform-billing-ui.test.ts",
+      "tests/publication-search-status.test.ts",
+      "tests/ui/platform-operations.spec.ts",
+      "tests/ui/publication-search-status.spec.ts"
     ],
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01ai-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01ai-final-ci-receipt.json",
-    "nextAction": "Pair admin01ai-final-ci-receipt.json with the published SHA and ZIP. Keep publication search with Antigravity. Review billing webhook processing failures and missing operational history. Payment settlement verification remains open. Preserve all worktrees.",
-    "evidence": "docs/qa/admin01ai-evidence.json"
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01aj-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01aj-final-ci-receipt.json",
+    "nextAction": "Pair admin01aj-final-ci-receipt.json with the published SHA and ZIP. Check Antigravity assignments before extending billing support. Earlier processing attempts, live YouTube and payment settlement remain open. Preserve all worktrees.",
+    "evidence": "docs/qa/admin01aj-evidence.json"
   },
   "social01PolicyReview": {
     "status": "local_verified_not_published",
@@ -23521,8 +23592,12 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
-    "apps/api/src/platform-admin.ts",
-    "apps/web/app/platform-activity.tsx",
+    "apps/api/src/platform-billing.ts",
+    "apps/api/src/publication-status.ts",
+    "apps/api/src/publications.ts",
+    "apps/web/app/platform-billing.tsx",
+    "apps/web/app/publication-search-detail.module.css",
+    "apps/web/app/publication-search-detail.tsx",
     "docs/ACTIVE_HANDOFF.md",
     "docs/CHANGELOG.md",
     "docs/HANDOFF.md",
@@ -23533,13 +23608,19 @@
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
+    "docs/WORKSPACE_SEARCH.md",
     "docs/qa/admin01ai-evidence.json",
-    "docs/qa/campaign-search-integration-evidence.json",
+    "docs/qa/admin01aj-evidence.json",
+    "docs/qa/publication-search-status-evidence.json",
     "docs/qa/verification-summary.json",
-    "packages/core/platform-activity.ts",
+    "packages/core/platform-billing.ts",
+    "packages/core/publication-status.ts",
     "tests/integration/platform-admin.test.ts",
-    "tests/platform-activity-ui.test.ts",
-    "tests/ui/platform-operations.spec.ts"
+    "tests/integration/publication-search-status.test.ts",
+    "tests/platform-billing-ui.test.ts",
+    "tests/publication-search-status.test.ts",
+    "tests/ui/platform-operations.spec.ts",
+    "tests/ui/publication-search-status.spec.ts"
   ],
   "secondUx01bPublication": {
     "taskId": "UX-01B",
@@ -25400,11 +25481,11 @@
     }
   },
   "previousVerifiedTask": {
-    "id": "SEARCH-ANALYTICS-01",
+    "id": "ADMIN-01AI",
     "status": "completed_published_exact_ci_verified_package_receipt_paired",
-    "commit": "dd05325a3815db7df84812a0ea8b4822223f6edd",
-    "evidence": "docs/qa/campaign-search-integration-evidence.json",
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/campaign-search-integration-final-ci-receipt.json"
+    "commit": "0b293e5967584ca4916bb0be1f23177ea87a8fc6",
+    "evidence": "docs/qa/admin01ai-evidence.json",
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01ai-final-ci-receipt.json"
   },
   "priorVerificationBeforeNotify01P": {
     "taskId": "NOTIFY-01O",
@@ -28215,7 +28296,7 @@
     "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-integration01c-source.zip",
     "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration01c-final-ci-receipt.json"
   },
-  "lastPublishedCommit": "dd05325a3815db7df84812a0ea8b4822223f6edd",
+  "lastPublishedCommit": "0b293e5967584ca4916bb0be1f23177ea87a8fc6",
   "editor01ao": {
     "implementationCommit": "422fb3c8e3cb6174215167adf743f572c8213c0a",
     "implementationRunId": 49131405740,
@@ -28412,12 +28493,12 @@
     "artifactInspectionGap": "API digests recorded. Direct Compose ZIP API returned HTTP 401. Connector provided a file reference. Artifact bytes and reports uninspected."
   },
   "verification": {
-    "taskId": "ADMIN-01AI",
+    "taskId": "ADMIN-01AJ",
     "status": "awaiting_exact_ci",
     "local": {
-      "unitAndPglitePassed": 20,
-      "httpPassed": 1,
-      "browserPassed": 35,
+      "unitAndPglitePassed": 17,
+      "httpPassed": 3,
+      "browserPassed": 38,
       "fixtureMigrations": 28,
       "build": "Prisma generation and production API and web builds passed",
       "populatedUpgrade": "28 migrations passed",
@@ -28432,45 +28513,45 @@
         "npm run verify:upgrade",
         "npm audit --omit=dev --audit-level=moderate",
         "npm audit --audit-level=moderate",
-        "node --import tsx --test --test-concurrency=1 tests/platform-activity-ui.test.ts tests/platform-admin.test.ts",
-        "verify-local.mjs production web, Redis 6395, SMTP 1028, platform-admin.test.ts and platform-operations.spec.ts"
+        "node --import tsx --test --test-concurrency=1 tests/publication-search-status.test.ts tests/platform-billing-ui.test.ts tests/workspace-search.test.ts",
+        "verify-local.mjs production web, Redis 6395 and 6396, SMTP 1028, publication-search-status HTTP and UI plus platform-admin HTTP and platform-operations UI"
       ]
     },
-    "evidence": "docs/qa/admin01ai-evidence.json"
+    "evidence": "docs/qa/admin01aj-evidence.json"
   },
   "lastVerifiedPublication": {
-    "taskId": "SEARCH-ANALYTICS-01",
-    "commit": "dd05325a3815db7df84812a0ea8b4822223f6edd",
-    "tree": "ba9788b7b4d94aecafbf5bc0d711005a6ad59e97",
-    "runId": 50360989846,
-    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50360989846",
+    "taskId": "ADMIN-01AI",
+    "commit": "0b293e5967584ca4916bb0be1f23177ea87a8fc6",
+    "tree": "847140932924d68b17d83c8c2ad45d750913db3c",
+    "runId": 50372067883,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50372067883",
     "status": "completed",
     "conclusion": "success",
     "allThreeJobsAndRequiredStepsPassed": true,
     "results": {
-      "unit": 674,
+      "unit": 675,
       "http": 122,
       "browser": 187,
       "recovery": 5
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/campaign-search-integration-final-ci-receipt.json"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01ai-final-ci-receipt.json"
   },
   "recentPublicationClosure": {
-    "taskId": "SEARCH-ANALYTICS-01",
-    "commit": "dd05325a3815db7df84812a0ea8b4822223f6edd",
-    "tree": "ba9788b7b4d94aecafbf5bc0d711005a6ad59e97",
-    "runId": 50360989846,
-    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50360989846",
+    "taskId": "ADMIN-01AI",
+    "commit": "0b293e5967584ca4916bb0be1f23177ea87a8fc6",
+    "tree": "847140932924d68b17d83c8c2ad45d750913db3c",
+    "runId": 50372067883,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50372067883",
     "status": "completed",
     "conclusion": "success",
     "allThreeJobsAndRequiredStepsPassed": true,
     "results": {
-      "unit": 674,
+      "unit": 675,
       "http": 122,
       "browser": 187,
       "recovery": 5
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/campaign-search-integration-final-ci-receipt.json"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01ai-final-ci-receipt.json"
   },
   "beforeIntegration01F_publishedIncrement": {
     "taskId": "UX-01C",
@@ -36074,5 +36155,103 @@
     },
     "sourcePackageSha256": "4e2fccd472c68f7f672387353601a5f02aa2f5ae068c94d1092d829943409aa9",
     "evidence": "docs/qa/campaign-search-integration-evidence.json"
+  },
+  "beforeAdmin01AJ_currentVerification": {
+    "schemaVersion": 1,
+    "taskId": "ADMIN-01AI",
+    "title": "Inspect recorded payments by currency",
+    "status": "completed_published_exact_ci_verified_package_receipt_paired",
+    "recordedLocalDate": "2026-12-19",
+    "baseCommit": "dd05325a3815db7df84812a0ea8b4822223f6edd",
+    "scope": "Platform operators can review paid invoice counts and amounts separately for each recorded currency over the applied UTC dates and switch to a daily view. The report excludes incomplete invoices and warns when counts or the selected amount disagree.",
+    "acceptanceChecks": [
+      "Guard the aggregate endpoint and enforce a 90-day range.",
+      "Keep zero, malformed and missing values distinct. Never add amounts across currencies.",
+      "Check keyboard navigation, filter preservation, changed totals and revocation."
+    ],
+    "local": {
+      "unitAndPglitePassed": 20,
+      "httpPassed": 1,
+      "browserPassed": 35,
+      "fixtureMigrations": 28,
+      "build": "Prisma generation and production API and web builds passed",
+      "populatedUpgrade": "28 migrations passed",
+      "productionAuditVulnerabilities": 0,
+      "fullAuditVulnerabilities": 0,
+      "formatting": "Prettier on changed TS and TSX files and git diff --check",
+      "fixture": "Temporary tracked source copy on Windows because the active preview owns the Prisma DLL and default ports. Production builds used unchanged source. For HTTP and UI only, adjusted temporary verifier, S3Proxy and Playwright ports plus the matching development-only media fixture origin from 4998 to 14998. CI runs unchanged sources.",
+      "commands": [
+        "npm run db:generate",
+        "npm run build:api",
+        "npm run build:web",
+        "npm run verify:upgrade",
+        "npm audit --omit=dev --audit-level=moderate",
+        "npm audit --audit-level=moderate",
+        "node --import tsx --test --test-concurrency=1 tests/platform-activity-ui.test.ts tests/platform-admin.test.ts",
+        "verify-local.mjs production web, Redis 6395, SMTP 1028, platform-admin.test.ts and platform-operations.spec.ts"
+      ]
+    },
+    "previousContinuity": {
+      "taskId": "SEARCH-ANALYTICS-01",
+      "evidence": "docs/qa/campaign-search-integration-evidence.json",
+      "commit": "dd05325a3815db7df84812a0ea8b4822223f6edd",
+      "runId": 50360989846,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50360989846",
+      "conclusion": "success",
+      "requiredStepsPassed": 41,
+      "sourcePackageSha256": "4e2fccd472c68f7f672387353601a5f02aa2f5ae068c94d1092d829943409aa9",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/campaign-search-integration-final-ci-receipt.json"
+    },
+    "openGates": [
+      "Historical evidence gaps and live reconciliation",
+      "Live providers, real devices, deployment and full acceptance"
+    ],
+    "changedPaths": [
+      "AGENTS.md",
+      "CHECKPOINT_MANIFEST.json",
+      "PROJECT_CHECKPOINT.json",
+      "PROJECT_STATUS.md",
+      "REQUIREMENTS_MATRIX.md",
+      "RESUME_PROMPT.txt",
+      "START_HERE.md",
+      "apps/api/src/platform-admin.ts",
+      "apps/web/app/platform-activity.tsx",
+      "docs/ACTIVE_HANDOFF.md",
+      "docs/CHANGELOG.md",
+      "docs/HANDOFF.md",
+      "docs/PLATFORM_ADMIN.md",
+      "docs/PROJECT_STATUS.md",
+      "docs/REQUIREMENTS_MATRIX.md",
+      "docs/RESUME_CONTEXT.md",
+      "docs/SESSION_LOG.md",
+      "docs/TASK_BOARD.md",
+      "docs/VERIFICATION_REPORT.md",
+      "docs/qa/admin01ai-evidence.json",
+      "docs/qa/campaign-search-integration-evidence.json",
+      "docs/qa/verification-summary.json",
+      "packages/core/platform-activity.ts",
+      "tests/integration/platform-admin.test.ts",
+      "tests/platform-activity-ui.test.ts",
+      "tests/ui/platform-operations.spec.ts"
+    ],
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01ai-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01ai-final-ci-receipt.json",
+    "nextAction": "Closed by run #548 and paired receipt. Continue with ADMIN-01AJ.",
+    "finalCommit": "0b293e5967584ca4916bb0be1f23177ea87a8fc6",
+    "finalCi": {
+      "runId": 50372067883,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50372067883",
+      "conclusion": "success",
+      "requiredStepsPassed": 41,
+      "jobsPassed": 3,
+      "testsPassed": {
+        "unit": 675,
+        "http": 122,
+        "browser": 187,
+        "recovery": 5
+      }
+    },
+    "sourcePackageSha256": "9109c20cce56a6767d021586befb96d73dddf9a984de7cf5eb165e4e817f3894",
+    "evidence": "docs/qa/admin01ai-evidence.json"
   }
 }
