@@ -106,6 +106,14 @@ Open verified users, unverified users or erased organizations to see the corresp
 
 The view uses the existing guarded GET summary endpoint. It discards unknown fields, rejects inconsistent totals and shows Retry when a response cannot be used. A denied request closes the platform panel. The view has no write actions.
 
+## ADMIN-01AK processing history
+
+Open **Unassigned webhook history** under Billing or enter an organization ID to review that organization's history. Each processing outcome shows the internal event ID, kind and recording time. Failed means processing failed. Ignored means processing completed without applying the event. Applied indicates an internal change. Verify settlement separately.
+
+The platform-only GET /api/platform/billing/webhook-attempts endpoint uses the same organization and page size parameters as webhook failures. A repeatable-read snapshot binds the cursor and attempts to the event's current organization. A successful retry may move the entire history from unassigned to assigned. Refresh after a scope change. Results use descending insertion sequence, independent of the invoice date filter.
+
+Migration 29 starts an empty history. Processed outcomes commit with the billing transaction. After rollback the failure record commits with the guarded failure update. Invalid signatures, conflicting payloads and already processed replays are excluded. A database outage or process interruption can leave a gap. No attempt data is reconstructed. Only recorded outcomes are shown, with no raw errors, external identifiers or provider calls.
+
 ## ADMIN-01AJ billing webhook processing failures
 
 Under Billing, expand Unassigned webhook failures to see failed events without a recorded organization. Enter an organization ID to switch to failures assigned to that organization. The list spans all dates, independent of subscription and invoice status filters. A webhook processing failure alone cannot establish a payment outcome.

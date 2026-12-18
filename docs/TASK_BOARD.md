@@ -1,14 +1,14 @@
-## ADMIN-01AJ - 2026-12-19
+## ADMIN-01AK - 2026-12-19
 
-PR #48 exposes read-only YouTube status from search with a consistent database snapshot and exact intent checks. Platform billing separates unassigned webhook failures from assigned failures and hides external IDs, payloads and errors.
+Platform billing now lists failed, applied and ignored processing attempts by current organization, including a separate unassigned view. Retrying a failed invoice preserves the failure. Already processed duplicates add no attempt.
 
-Prisma generation, production API and web builds, 17 focused tests, three HTTP cases, 38 browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/qa/admin01aj-evidence.json.
+Prisma generation, API and web production builds, 10 focused tests, two HTTP cases, 35 browser flows and a populated 29-migration upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/qa/admin01ak-evidence.json.
 
-Pair admin01aj-final-ci-receipt.json with the published SHA and ZIP. Check Antigravity assignments before extending billing support. Earlier processing attempts, live YouTube and payment settlement remain open. Preserve all worktrees.
+Pair admin01ak-final-ci-receipt.json with the published SHA and ZIP. Next, support investigation of a single internal event across retries. Preserve Antigravity search worktrees.
 
-Preserve applied migrations, private media, real services and credentials. Historical gaps remain. CI uses disposable fixtures only. Live providers, device review, deployment and full acceptance remain open.
+History starts with migration 29. Processing does not confirm settlement. Live providers, devices, deployment and full acceptance remain open.
 
-ADMIN-01AI closed at [0b293e5, run #548](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50372067883). All 41 steps across three jobs passed. The source ZIP and receipt match.
+ADMIN-01AJ closed at [d3f37ec, run #551](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50379938954). All 41 steps across three jobs passed. The source ZIP and receipt match.
 
 ## EDITOR-01AQ completed
 
@@ -1189,7 +1189,8 @@ EDITOR-01K covers narration trim/padding, scene boundaries, silence, music loopi
 | EDITOR-01AS | completed_published_exact_ci_verified_package_receipt_paired | Timed Japanese captions and mapped/default glyphs | 64eb603 passed #363, all 41 steps and three jobs | ZIP and receipt paired | docs/qa/editor01as-evidence.json |
 | INTEGRATION-01F | completed_published_exact_ci_verified_package_receipt_paired | ADMIN-01B, CONTENT-01B and EDITOR-01AT | 8332a2b passed #367, 41 steps across three jobs | Final ZIP and receipt paired | docs/qa/integration01f-evidence.json |
 | ADMIN-01C | completed_published_exact_ci_verified_package_receipt_paired | Read-only Platform operations dashboard | beaa9f6 passed #368 across three jobs and 41 steps | Source ZIP and receipt paired | docs/qa/admin01c-evidence.json |
-| ADMIN-01AJ | awaiting_exact_ci | PR #48 and admin | Publication status and webhook failures | Match receipt and ZIP | docs/qa/admin01aj-evidence.json |
+| ADMIN-01AK | awaiting_exact_ci | Admin billing | Processing outcomes and retry history | Match ZIP and receipt | docs/qa/admin01ak-evidence.json |
+| ADMIN-01AJ | completed_published_exact_ci_verified_package_receipt_paired | PR #48 and admin | d3f37ec passed #551 | ZIP and receipt paired | docs/qa/admin01aj-evidence.json |
 | ADMIN-01AI | completed_published_exact_ci_verified_package_receipt_paired | Admin reporting | Payment currency breakdown | Match receipt and ZIP | docs/qa/admin01ai-evidence.json |
 | SEARCH-ANALYTICS-01 | completed_published_exact_ci_verified_package_receipt_paired | PR #47 | Campaign analytics from workspace search | Match receipt and ZIP | docs/qa/campaign-search-integration-evidence.json |
 | ADMIN-01AH | completed_published_exact_ci_verified_package_receipt_paired | Admin Billing | Read-only payment failure history | Match receipt and ZIP | docs/qa/admin01ah-evidence.json |

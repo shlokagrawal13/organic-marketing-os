@@ -5,6 +5,7 @@ import {
   readPlanHistory,
   readPaymentFailures,
   readWebhookFailures,
+  readWebhookAttempts,
   type BillingView,
 } from "../../../packages/core/platform-billing";
 import {
@@ -107,6 +108,13 @@ export function PlatformBilling({
           Reset filters
         </button>
       </div>
+      {path && (
+        <WebhookAttempts
+          key={"attempts:" + path + "#" + version}
+          organizationId={filters.organizationId.trim() || null}
+          onDenied={onDenied}
+        />
+      )}
       {path && (
         <WebhookFailures
           key={"webhooks:" + path + "#" + version}
@@ -256,6 +264,79 @@ export function PlatformBilling({
         </PlatformPages>
       )}
     </>
+  );
+}
+
+function WebhookAttempts({
+  organizationId,
+  onDenied,
+}: {
+  organizationId: string | null;
+  onDenied: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const title = organizationId
+    ? "Webhook history for this organization"
+    : "Unassigned webhook history";
+  const query = new URLSearchParams({ take: "10" });
+  if (organizationId) query.set("organizationId", organizationId);
+  return (
+    <section aria-label={title} className={"panel " + styles.box}>
+      <button
+        type="button"
+        aria-expanded={open}
+        className={styles.link}
+        onClick={() => setOpen(!open)}
+      >
+        {title}
+      </button>
+      {open && (
+        <>
+          <p>
+            Recorded processing outcomes across all dates, newest records first.
+            Earlier history may be incomplete. Attempts follow the event’s
+            current organization. Processing does not confirm payment.
+          </p>
+          <PlatformPages
+            path={"/platform/billing/webhook-attempts?" + query}
+            onDenied={onDenied}
+            parse={(raw) => readWebhookAttempts(organizationId, raw)}
+          >
+            {({ items, nextCursor }, paging) => (
+              <>
+                {!items.length && (
+                  <p role="status">No recorded attempts in this view.</p>
+                )}
+                {items.map((item) => (
+                  <article key={item.id} className={styles.record}>
+                    <strong>
+                      {item.kind === "other"
+                        ? "Other billing event"
+                        : item.kind}
+                    </strong>
+                    <dl>
+                      <div>
+                        <dt>Outcome</dt>
+                        <dd>{label(item.outcome)}</dd>
+                      </div>
+                      <div>
+                        <dt>Recorded</dt>
+                        <dd>{when(item.recordedAt)}</dd>
+                      </div>
+                      <div>
+                        <dt>Internal event ID</dt>
+                        <dd>{item.eventId}</dd>
+                      </div>
+                    </dl>
+                  </article>
+                ))}
+                <PageControls {...paging} nextCursor={nextCursor} />
+              </>
+            )}
+          </PlatformPages>
+        </>
+      )}
+    </section>
   );
 }
 

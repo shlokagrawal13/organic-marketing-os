@@ -419,6 +419,7 @@ async function finish(
       applied,
       error: null,
       processedAt: new Date(),
+      attempts: { create: { outcome: applied ? "APPLIED" : "IGNORED" } },
     },
   });
 }

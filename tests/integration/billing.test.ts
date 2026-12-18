@@ -181,11 +181,13 @@ test(
       await db.notification.count({
         where: {
           organizationId: org.id,
-          eventKey: `billing:subscription:${(
-            await db.billingSubscription.findUniqueOrThrow({
-              where: { organizationId: org.id },
-            })
-          ).id}:updated:${subscription.id}`,
+          eventKey: `billing:subscription:${
+            (
+              await db.billingSubscription.findUniqueOrThrow({
+                where: { organizationId: org.id },
+              })
+            ).id
+          }:updated:${subscription.id}`,
         },
       }),
       1,
@@ -213,9 +215,11 @@ test(
       data: { externalSubscriptionId: "sub_test_1" },
     });
     assert.equal(canceled.status, 201, JSON.stringify(canceled.body));
-    const canceledSubscription = await db.billingSubscription.findUniqueOrThrow({
-      where: { organizationId: org.id },
-    });
+    const canceledSubscription = await db.billingSubscription.findUniqueOrThrow(
+      {
+        where: { organizationId: org.id },
+      },
+    );
     assert.equal(
       await db.notification.count({
         where: {
@@ -240,13 +244,6 @@ test(
       ).status,
       "CANCELED",
     );
-    const reactivated = await webhook({
-      ...subscription,
-      id: "evt_subscription_reactivated",
-      created: baseCreated + 30,
-    });
-    assert.equal(reactivated.body.applied, true);
-
     const invoice = {
       id: "evt_invoice_paid_1",
       type: "invoice.paid",
@@ -262,8 +259,29 @@ test(
         amountPaid: 1900,
       },
     };
+    assert.equal((await webhook(invoice)).status, 409);
+    const reactivated = await webhook({
+      ...subscription,
+      id: "evt_subscription_reactivated",
+      created: baseCreated + 30,
+    });
+    assert.equal(reactivated.body.applied, true);
+
     assert.equal((await webhook(invoice)).status, 201);
     assert.equal((await webhook(invoice)).status, 201);
+    const outcomes = async (externalId: string) =>
+      (
+        await db.billingAttempt.findMany({
+          where: { event: { externalId, provider: "test" } },
+          orderBy: { sequence: "asc" },
+          select: { outcome: true },
+        })
+      ).map((row) => row.outcome);
+    assert.deepEqual(await outcomes(invoice.id), ["FAILED", "APPLIED"]);
+    assert.deepEqual(await outcomes(subscription.id), ["APPLIED"]);
+    assert.deepEqual(await outcomes("evt_subscription_old_update"), [
+      "IGNORED",
+    ]);
     const paymentFailed = await webhook({
       id: "evt_invoice_payment_failed_1",
       type: "invoice.payment_failed",
@@ -278,19 +296,24 @@ test(
       },
     });
     assert.equal(paymentFailed.status, 201, JSON.stringify(paymentFailed.body));
-    assert.equal((await webhook({
-      id: "evt_invoice_payment_failed_1",
-      type: "invoice.payment_failed",
-      created: baseCreated + 45,
-      data: {
-        organizationId: org.id,
-        externalInvoiceId: "inv_test_failed_1",
-        externalSubscriptionId: "sub_test_1",
-        currency: "usd",
-        amountDue: 1900,
-        error: "Card declined",
-      },
-    })).status, 201);
+    assert.equal(
+      (
+        await webhook({
+          id: "evt_invoice_payment_failed_1",
+          type: "invoice.payment_failed",
+          created: baseCreated + 45,
+          data: {
+            organizationId: org.id,
+            externalInvoiceId: "inv_test_failed_1",
+            externalSubscriptionId: "sub_test_1",
+            currency: "usd",
+            amountDue: 1900,
+            error: "Card declined",
+          },
+        })
+      ).status,
+      201,
+    );
     assert.equal(
       await db.notification.count({
         where: {
@@ -314,7 +337,9 @@ test(
       ).available,
       100,
     );
-    const invoiceList = await owner.call(`/workspaces/${org.id}/billing/invoices`);
+    const invoiceList = await owner.call(
+      `/workspaces/${org.id}/billing/invoices`,
+    );
     assert.equal(invoiceList.status, 200);
     assert.equal(invoiceList.body.items.length, 1);
     assert.equal(invoiceList.body.items[0].externalInvoiceId, "inv_test_1");
@@ -324,7 +349,10 @@ test(
       `/workspaces/${org.id}/billing/invoices/${invoiceList.body.items[0].id}`,
     );
     assert.equal(invoiceDetail.status, 200);
-    assert.equal(invoiceDetail.body.billingEvent.externalId, "evt_invoice_paid_1");
+    assert.equal(
+      invoiceDetail.body.billingEvent.externalId,
+      "evt_invoice_paid_1",
+    );
     assert.equal(
       (await outsider.call(`/workspaces/${org.id}/billing/invoices`)).status,
       404,

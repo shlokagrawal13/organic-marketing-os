@@ -782,7 +782,19 @@ model BillingSubscription {
   @@index([planId, status])
 }
 
+model BillingAttempt {
+  id         String       @id @default(uuid())
+  sequence   Int          @unique @default(autoincrement())
+  eventId    String
+  event      BillingEvent @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  outcome    String
+  recordedAt DateTime     @default(dbgenerated("clock_timestamp()"))
+
+  @@index([eventId, sequence])
+}
+
 model BillingEvent {
+  attempts          BillingAttempt[]
   id                String          @id @default(uuid())
   provider          String
   externalId        String

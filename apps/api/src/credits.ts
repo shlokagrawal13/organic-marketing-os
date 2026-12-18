@@ -479,9 +479,15 @@ class BillingWebhookController {
         error instanceof CreditError
           ? error.message.slice(0, 500)
           : "Billing event processing failed.";
-      await this.db.billingEvent.updateMany({
-        where: { id: event.id, status: { not: "PROCESSED" } },
-        data: { status: "FAILED", error: message },
+      await this.db.$transaction(async (tx) => {
+        // A concurrent successful retry must remain PROCESSED.
+        await tx.billingEvent.updateMany({
+          where: { id: event.id, status: { not: "PROCESSED" } },
+          data: { status: "FAILED", error: message },
+        });
+        await tx.billingAttempt.create({
+          data: { eventId: event.id, outcome: "FAILED" },
+        });
       });
       throw error;
     }

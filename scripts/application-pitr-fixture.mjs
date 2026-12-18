@@ -15,7 +15,7 @@ export function applicationMigrations(root) {
     }));
   assert.equal(
     migrations.length,
-    28,
+    29,
     "Review physical fixture when migrations change",
   );
   return migrations.map((m) => ({
@@ -51,6 +51,8 @@ INSERT INTO "ResearchRecord" (id,"organizationId",title,category,"temporalScope"
 `;
 
 export const applicationAtTarget = `
+INSERT INTO "BillingEvent" (id,provider,"externalId",type,"providerCreatedAt",payload,"payloadHash",status) VALUES ('fixture-event','test','fixture-external','invoice.paid',now(),'{}','fixture','FAILED');
+INSERT INTO "BillingAttempt" (id,"eventId",outcome) VALUES ('fixture-attempt','fixture-event','FAILED');
 UPDATE "ContentItem" SET body='approved target body',revision=2,status='APPROVED',"approvedBy"='pitr-owner',"approvedAt"=now() WHERE id='pitr-draft';
 `;
 export const applicationAfterTarget = `

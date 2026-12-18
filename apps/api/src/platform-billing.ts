@@ -11,6 +11,7 @@ import {
   billingHistoryQuery,
   webhookFailureQuery,
   webhookFailurePage,
+  webhookAttemptPage,
   webhookKind,
   paymentFailurePage,
   planHistoryQuery,
@@ -62,6 +63,54 @@ const orderBy = [{ createdAt: "desc" as const }, { id: "desc" as const }];
 @UseGuards(PlatformGuard)
 export class PlatformBillingController {
   constructor(private db: Db) {}
+
+  @Get("webhook-attempts")
+  async webhookAttempts(@Query() raw: Record<string, unknown>) {
+    const {
+      organizationId = null,
+      take,
+      cursor,
+    } = parse(webhookFailureQuery, raw);
+    // Follow the event's current assignment, including failures before a successful retry.
+    const scope = { event: { organizationId } };
+    return this.db.$transaction(
+      async (tx) => {
+        const anchor = cursor
+          ? await tx.billingAttempt.findFirst({
+              where: { ...scope, id: cursor },
+              select: { sequence: true },
+            })
+          : null;
+        if (cursor && !anchor)
+          throw new BadRequestException("Invalid attempt cursor");
+        const rows = await tx.billingAttempt.findMany({
+          where: {
+            ...scope,
+            ...(anchor ? { sequence: { lt: anchor.sequence } } : {}),
+          },
+          orderBy: { sequence: "desc" },
+          take: take + 1,
+          select: {
+            id: true,
+            eventId: true,
+            outcome: true,
+            recordedAt: true,
+            event: { select: { type: true } },
+          },
+        });
+        return webhookAttemptPage.parse({
+          organizationId,
+          items: rows.slice(0, take).map(({ event, recordedAt, ...row }) => ({
+            ...row,
+            kind: webhookKind.catch("other").parse(event.type),
+            recordedAt: recordedAt.toISOString(),
+          })),
+          nextCursor: rows.length > take ? rows[take - 1].id : null,
+        });
+      },
+      { isolationLevel: "RepeatableRead" },
+    );
+  }
 
   @Get("webhook-failures")
   async webhookFailures(@Query() raw: Record<string, unknown>) {

@@ -1,3 +1,15 @@
+## ADMIN-01AK - 2026-12-19
+
+Platform billing now lists failed, applied and ignored processing attempts by current organization, including a separate unassigned view. Retrying a failed invoice preserves the failure. Already processed duplicates add no attempt.
+
+Prisma generation, API and web production builds, 10 focused tests, two HTTP cases, 35 browser flows and a populated 29-migration upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/qa/admin01ak-evidence.json.
+
+Pair admin01ak-final-ci-receipt.json with the published SHA and ZIP. Next, support investigation of a single internal event across retries. Preserve Antigravity search worktrees.
+
+History starts with migration 29. Processing does not confirm settlement. Live providers, devices, deployment and full acceptance remain open.
+
+ADMIN-01AJ closed at [d3f37ec, run #551](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50379938954). All 41 steps across three jobs passed. The source ZIP and receipt match.
+
 ## ADMIN-01AJ - 2026-12-19
 
 PR #48 exposes read-only YouTube status from search with a consistent database snapshot and exact intent checks. Platform billing separates unassigned webhook failures from assigned failures and hides external IDs, payloads and errors.

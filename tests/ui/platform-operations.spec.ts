@@ -1800,6 +1800,16 @@ suite(
       await expect(webhooks).toContainText(events[12].id);
       await expect(webhooks).not.toContainText(secret);
       await expect(webhooks.getByRole("article")).toHaveCount(1);
+      await db.billingAttempt.create({
+        data: { eventId: events[12].id, outcome: "FAILED" },
+      });
+      const history = page.getByRole("region", {
+        name: "Webhook history for this organization",
+      });
+      await history.getByRole("button").press("Enter");
+      await expect(history).toContainText(events[12].id);
+      await expect(history).toContainText("Failed");
+      await expect(history).not.toContainText(secret);
       await toggle.click();
       await expect(region.getByRole("article")).toHaveCount(10);
       await expect(region).not.toContainText(secret);
@@ -1815,6 +1825,7 @@ suite(
       await org.press("Backspace");
       await expect(org).toHaveValue("");
       await expect(webhooks).toHaveCount(0);
+      await expect(history).toHaveCount(0);
       await expect(button(page, "Unassigned webhook failures")).toHaveAttribute(
         "aria-expanded",
         "false",
@@ -1831,6 +1842,9 @@ suite(
       );
       await expect(region).toHaveCount(0);
     } finally {
+      await db.billingAttempt.deleteMany({
+        where: { event: { organizationId } },
+      });
       await db.billingEvent.deleteMany({ where: { organizationId } });
     }
   },

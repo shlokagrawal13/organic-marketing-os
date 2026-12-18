@@ -108,6 +108,38 @@ export const webhookKind = z.enum([
   "credits.expired",
   "other",
 ]);
+export const webhookAttemptPage = z.strictObject({
+  organizationId: z.uuid().nullable(),
+  items: z
+    .array(
+      z.strictObject({
+        id: z.uuid(),
+        eventId: z.uuid(),
+        kind: webhookKind,
+        recordedAt: z.iso.datetime(),
+        outcome: z.enum(["FAILED", "APPLIED", "IGNORED"]),
+      }),
+    )
+    .max(50),
+  nextCursor: z.uuid().nullable(),
+});
+
+export function readWebhookAttempts(
+  organizationId: string | null,
+  raw: unknown,
+) {
+  const page = webhookAttemptPage.parse(raw);
+  if (
+    page.organizationId !== organizationId ||
+    page.items.length > 10 ||
+    new Set(page.items.map((item) => item.id)).size !== page.items.length ||
+    (page.nextCursor &&
+      (page.items.length !== 10 || page.nextCursor !== page.items.at(-1)?.id))
+  )
+    throw new Error("Unexpected webhook attempt page.");
+  return page;
+}
+
 export const webhookFailurePage = z.strictObject({
   organizationId: z.uuid().nullable(),
   items: z

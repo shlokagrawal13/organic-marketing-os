@@ -256,6 +256,7 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
     "/platform/billing/plan-history",
     "/platform/billing/payment-failures",
     "/platform/billing/webhook-failures",
+    "/platform/billing/webhook-attempts",
     "/platform/overview/cancellation-activity?start=2001-02-01&end=2001-02-03",
     "/platform/overview/payment-currencies?start=2015-01-01&end=2015-01-03",
     "/platform/overview/payment-activity?start=2015-01-01&end=2015-01-03&currency=USD",
@@ -1004,6 +1005,38 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
   }));
   await db.billingEvent.createMany({ data: unassigned });
   try {
+    const path = "webhook-attempts?organizationId=" + orgPage3.id;
+    assert.deepEqual((await billingGet(path)).json.items, []);
+    const first = await db.billingAttempt.create({
+      data: { eventId: assigned.id, outcome: "FAILED" },
+    });
+    const second = await db.billingAttempt.create({
+      data: { eventId: assigned.id, outcome: "FAILED" },
+    });
+    const page = await billingGet(path + "&take=1");
+    assert.deepEqual(page.json, {
+      organizationId: orgPage3.id,
+      items: [
+        {
+          id: second.id,
+          eventId: assigned.id,
+          kind: assigned.type,
+          outcome: "FAILED",
+          recordedAt: second.recordedAt.toISOString(),
+        },
+      ],
+      nextCursor: second.id,
+    });
+    assert.equal(
+      (await billingGet(path + "&cursor=" + second.id)).json.items[0].id,
+      first.id,
+    );
+    for (const invalid of [
+      "webhook-attempts?cursor=" + second.id,
+      "webhook-attempts?organizationId=" + orgPage2.id + "&cursor=" + second.id,
+      path + "&payload=true",
+    ])
+      assert.equal((await billingGet(invalid)).status, 400);
     const response = await billingGet(webhookPath);
     assert.equal(response.status, 200);
     assert.deepEqual(response.json, {
@@ -1059,6 +1092,7 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
       400,
     );
   } finally {
+    await db.billingAttempt.deleteMany({ where: { eventId: assigned.id } });
     await db.billingEvent.deleteMany({
       where: { id: { in: unassigned.map((row) => row.id) } },
     });

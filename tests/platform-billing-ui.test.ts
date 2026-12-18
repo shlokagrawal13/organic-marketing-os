@@ -6,6 +6,7 @@ import {
   readPlanHistory,
   readPaymentFailures,
   readWebhookFailures,
+  readWebhookAttempts,
   billingQuery,
   billingState,
 } from "../packages/core/platform-billing";
@@ -190,4 +191,27 @@ test("webhook failures require exact scope and allowlisted event fields", () => 
     { organizationId: org },
   ])
     assert.throws(() => readWebhookFailures(null, { ...page, ...invalid }));
+});
+
+test("webhook history rejects foreign, leaked and inconsistent pages", () => {
+  const organizationId = randomUUID();
+  const item = {
+    id: randomUUID(),
+    eventId: randomUUID(),
+    kind: "invoice.paid",
+    recordedAt: new Date().toISOString(),
+    outcome: "FAILED",
+  };
+  const page = { organizationId, items: [item], nextCursor: null };
+  assert.deepEqual(readWebhookAttempts(organizationId, page), page);
+  assert.throws(() => readWebhookAttempts(null, page));
+  for (const invalid of [
+    { items: [item, item] },
+    { nextCursor: item.id },
+    { items: [{ ...item, error: "private" }] },
+    { items: [{ ...item, outcome: "PAID" }] },
+  ])
+    assert.throws(() =>
+      readWebhookAttempts(organizationId, { ...page, ...invalid }),
+    );
 });
