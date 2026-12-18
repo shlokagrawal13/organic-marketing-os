@@ -29,6 +29,10 @@ import { join } from "node:path";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import {
+  AssetIntelligenceController,
+  AssetIntelligenceService,
+} from "./asset-intelligence";
+import {
   Db,
   Cache,
   TenantGuard,
@@ -221,7 +225,9 @@ export class AssetsController {
     return { items: items.map(publicAsset), total };
   }
   @Get(":id") async get(@Req() req: AuthedRequest, @Param("id") id: string) {
-    const row = await this.db.asset.findFirst({ where: { id: idSchema.parse(id), organizationId: req.organizationId } });
+    const row = await this.db.asset.findFirst({
+      where: { id: idSchema.parse(id), organizationId: req.organizationId },
+    });
     if (!row) throw new NotFoundException("Asset not found.");
     return publicAsset(row);
   }
@@ -432,8 +438,8 @@ export class AssetsController {
   }
 }
 @Module({
-  controllers: [AssetsController],
-  providers: [MediaStorage, UploadGuard],
+  controllers: [AssetsController, AssetIntelligenceController],
+  providers: [MediaStorage, UploadGuard, AssetIntelligenceService],
   exports: [MediaStorage],
 })
 export class AssetsModule {}
