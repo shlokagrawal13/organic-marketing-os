@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "taskId": "INTEGRATION-01K",
   "title": "Integrate workspace PRs 37 through 44",
-  "status": "awaiting_exact_ci",
+  "status": "completed_published_exact_ci_verified_package_receipt_paired",
   "recordedLocalDate": "2026-12-18",
   "baseCommit": "ed57be28b4b00393fcfbdbbe2f235e4f5d9214e3",
   "scope": "Integrated growth experiments, command center and time saved, asset intelligence, AI costs, localization, webhook simulation, attribution and alerts. Preserved all eight PR heads. Resolved the Growth and Value module and navigation conflicts. Migration 28 adds the growth tables.",
@@ -255,5 +255,20 @@
   ],
   "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-integration01k-source.zip",
   "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration01k-final-ci-receipt.json",
-  "nextAction": "Pair integration01k-final-ci-receipt.json with the exact main SHA and ZIP. Check support work before starting overlapping tasks. Review growth data export coverage and retention. Preserve all Antigravity worktrees."
+  "nextAction": "Closed by run #526 and paired receipt. Continue with DATA-01M.",
+  "finalCommit": "7768ae0006243c5f7c84da70db5de5c234b91371",
+  "finalCi": {
+    "runId": 50275055155,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50275055155",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "jobsPassed": 3,
+    "testsPassed": {
+      "unit": 664,
+      "http": 116,
+      "browser": 182,
+      "recovery": 5
+    }
+  },
+  "sourcePackageSha256": "4e19154f205c3832d23dd188b5efaa3baf2b450f97045256df8de73d1c836eb7"
 }

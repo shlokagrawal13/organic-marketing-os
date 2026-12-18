@@ -1,14 +1,14 @@
-## INTEGRATION-01K - 2026-12-18
+## DATA-01M - 2026-12-18
 
-Integrated growth experiments, command center and time saved, asset intelligence, AI costs, localization, webhook simulation, attribution and alerts. Preserved all eight PR heads. Resolved the Growth and Value module and navigation conflicts. Migration 28 adds the growth tables.
+Workspace NDJSON now includes Growth experiments, variants, observations and recommendations. The export checks parent ownership and variant membership, keeps measurement claims unverified and preserves archived history through routine pruning.
 
-Prisma generation, production API and web builds, 52 focused tests, 10 HTTP scenarios, 20 browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. The 16 branch and PR runs were checked independently of combined main. See docs/qa/integration01k-evidence.json.
+Prisma generation, production API and web builds, 33 focused tests, 20 HTTP scenarios, 1 browser flow and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/qa/data01m-evidence.json.
 
-Pair integration01k-final-ci-receipt.json with the exact main SHA and ZIP. Check support work before starting overlapping tasks. Review growth data export coverage and retention. Preserve all Antigravity worktrees.
+Pair data01m-final-ci-receipt.json with the exact main SHA and ZIP. Review PR #45 when its support UI and checks are ready. Preserve Antigravity worktrees.
 
 Preserve Antigravity worktrees, applied migrations, private media, real services and credentials. CI uses disposable fixtures only. Live providers, device review, deployment and full acceptance remain open.
 
-CONTENT-01R closed at [ed57be2, run #517](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50266184652). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
+INTEGRATION-01K closed at [7768ae0, run #526](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50275055155). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
 
 ## EDITOR-01AQ completed
 
@@ -1230,7 +1230,7 @@ and twelve migrations. Labels are not completion percentages.
 | 143 | FIRST VALUE MOMENT | Partial | Brand knowledge/revisions | brand; versions; restore | BrandBrain, BrandVersion | Brand Brain/Creative DNA | Brand context | HTTP/browser | Persistence/conflicts/restore tested; retrieval/learning/autosave missing |
 | 144 | GLOBAL PRODUCT READINESS | Partial | Architecture/process/operations foundation | See API.md | See schema.prisma | Core and media surfaces | Text/render workers | Build/unit/HTTP/browser | Full acceptance and production work remains; see PROJECT_STATUS |
 | 145 | PRIVACY-FIRST DESIGN | Partial | Account/tenant/role and access-revocation controls | auth; organizations; team; operations | User, Session, AuthToken, Membership, Invitation | Auth/team/settings; role-gated operations | — | security unit; foundation/collaboration/hardening HTTP | Six-role and tenant denial; invitation single-use/email/expiry/owner protection; revocation tested. Native races, MFA, deletion and full security audit pending |
-| 146 | PRODUCT DATA EXPORT | Partial | Verified workspace, audit and personal NDJSON | operations/export, operations/audit-export, auth/personal-export | Tenant or personal snapshot with SHA-256 | Workspace health and account export | Read-only records with export audit | Scope, corruption, cancellation, throttling, revocation and credentials | Binary archive, offline export and import remain open |
+| 146 | PRODUCT DATA EXPORT | Partial | Verified workspace (including Growth), audit and personal NDJSON | operations/export, operations/audit-export, auth/personal-export | Tenant or personal snapshot with SHA-256 | Workspace health and account export | Read-only records with export audit | Scope, corruption, cancellation, throttling, revocation and credentials | Binary archive, offline export and import remain open |
 | 147 | DELETE / REVOKE | Partial | Access revocation, archived record cleanup and erasure API | auth, organizations, operations | Session, membership, audit, assets and immutable credits | Team and Workspace health | Preserve live and referenced files | Role, tenant, preview, stale batch and private-output tests | Complete account deletion, legacy caller migration and object lifecycle remain open |
 | 148 | FUTURE API / WHITE-LABEL READINESS | Partial | Architecture/process/operations foundation | See API.md | See schema.prisma | Core and media surfaces | Text/render workers | Build/unit/HTTP/browser | Full acceptance and production work remains; see PROJECT_STATUS |
 | 149 | IMPLEMENTATION ORDER | Partial | Architecture/process/operations foundation | See API.md | See schema.prisma | Core and media surfaces | Text/render workers | Build/unit/HTTP/browser | Full acceptance and production work remains; see PROJECT_STATUS |

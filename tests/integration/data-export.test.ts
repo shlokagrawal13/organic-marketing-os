@@ -1205,3 +1205,157 @@ test("DATA-01G archived cleanup protects draft scenes, version audio and generat
   assert.equal((await apply(after.body)).status, 201);
   assert.equal(await db.asset.count({ where: { organizationId } }), 3);
 });
+
+test("export: retain archived Growth history and reject inconsistent ownership across pages", async () => {
+  await resetFixtureRateBudget();
+  const { id: organizationId } = await db.organization.create({
+    data: { name: "Growth export" },
+  });
+  orgs.push(organizationId);
+  const { id: foreign } = await db.organization.create({
+    data: { name: "Other growth" },
+  });
+  orgs.push(foreign);
+  const owner = await actor(organizationId, "OWNER");
+  users.push(owner.id);
+  const windowStart = new Date("2020-01-01Z"),
+    windowEnd = new Date("2020-02-01Z");
+  const experiment = (org: string, title: string) =>
+    db.growthExperiment.create({
+      data: {
+        organizationId: org,
+        title,
+        createdBy: owner.id,
+        type: "HOOK_AB",
+        hypothesis: "Change hook",
+        objective: "Reach",
+        primaryMetric: "reach",
+        status: "ARCHIVED",
+        archivedAt: windowEnd,
+        windowStart,
+        windowEnd,
+        campaignId: "excluded-campaign",
+      },
+    });
+  const first = await experiment(organizationId, "First"),
+    second = await experiment(organizationId, "Second"),
+    other = await experiment(foreign, "excluded-other");
+  const variant = (org: string, experimentId: string, key: string) =>
+    db.growthVariant.create({
+      data: {
+        organizationId: org,
+        experimentId,
+        label: key,
+        key,
+        configuration: { secret: "excluded-configuration" },
+        contentId: "excluded-content",
+      },
+    });
+  const valid = await variant(organizationId, first.id, "control");
+  const sibling = await variant(organizationId, second.id, "another");
+  const outside = await variant(foreign, first.id, "excluded-foreign");
+  await variant(organizationId, other.id, "excluded-parent");
+  const observation = {
+    organizationId,
+    experimentId: first.id,
+    variantId: valid.id,
+    metricKey: "reach",
+    provenance: "MANUAL" as const,
+    value: 1,
+    verified: true,
+    windowStart,
+    windowEnd,
+    observedAt: windowEnd,
+    sourceLabel: "Manual report",
+    sourceRef: "excluded-ref",
+    recordedBy: owner.id,
+  };
+  await db.growthObservation.createMany({
+    data: [
+      ...Array.from({ length: 101 }, (_, i) => ({
+        ...observation,
+        id: "obs-" + randomUUID(),
+        idempotencyKey: "excluded-" + i,
+      })),
+      {
+        ...observation,
+        id: "a-" + randomUUID(),
+        variantId: sibling.id,
+        sourceLabel: "excluded-mismatch",
+      },
+      {
+        ...observation,
+        variantId: outside.id,
+        sourceLabel: "excluded-variant",
+      },
+      {
+        ...observation,
+        experimentId: other.id,
+        sourceLabel: "excluded-experiment",
+      },
+      {
+        ...observation,
+        organizationId: foreign,
+        sourceLabel: "excluded-tenant",
+      },
+    ],
+  });
+  const recommendation = {
+    organizationId,
+    experimentId: first.id,
+    title: "Review",
+    summary: "Review results",
+    target: "HOOK_PLAYBOOK" as const,
+    proposedRule: "Try hook",
+    evidenceSummary: "Manual only",
+    createdBy: owner.id,
+    linkedObservationIds: ["excluded-link"],
+  };
+  await db.growthRecommendation.createMany({
+    data: [
+      recommendation,
+      { ...recommendation, experimentId: other.id, title: "excluded-parent" },
+    ],
+  });
+  const prune = await owner.call(
+    "/workspaces/" + organizationId + "/operations/retention-prune",
+    "POST",
+  );
+  assert.equal(prune.status, 201);
+  assert.equal((prune.body as any).pruned, true);
+  const { status, rawBody } = await fetchExport(organizationId, owner.headers);
+  assert.equal(status, 200);
+  assert.doesNotMatch(rawBody, /excluded-/);
+  const lines = rawBody.trimEnd().split("\n");
+  const trailer = JSON.parse(lines.pop()!);
+  assert.equal(trailer.type, "complete");
+  assert.equal(
+    trailer.data.sha256,
+    createHash("sha256")
+      .update(lines.join("\n") + "\n")
+      .digest("hex"),
+  );
+  const records = lines.map((line) => JSON.parse(line));
+  for (const [type, count] of Object.entries({
+    growthExperiment: 2,
+    growthVariant: 2,
+    growthObservation: 101,
+    growthRecommendation: 1,
+  })) {
+    const rows = records
+      .filter((record) => record.type === type)
+      .map((record) => record.data);
+    assert.equal(rows.length, count);
+    assert.equal(new Set(rows.map((row) => row.id)).size, count);
+    assert.equal(trailer.data.counts[type], count);
+    for (const row of rows) {
+      assert.equal(row.organizationId, organizationId);
+      if (type === "growthObservation") {
+        assert.equal(row.verified, false);
+        assert.equal(row.variantId, valid.id);
+        assert.equal(row.experimentId, first.id);
+        assert.equal(row.value, 1);
+      }
+    }
+  }
+});

@@ -1,14 +1,14 @@
-## INTEGRATION-01K - 2026-12-18
+## DATA-01M - 2026-12-18
 
-Integrated growth experiments, command center and time saved, asset intelligence, AI costs, localization, webhook simulation, attribution and alerts. Preserved all eight PR heads. Resolved the Growth and Value module and navigation conflicts. Migration 28 adds the growth tables.
+Workspace NDJSON now includes Growth experiments, variants, observations and recommendations. The export checks parent ownership and variant membership, keeps measurement claims unverified and preserves archived history through routine pruning.
 
-Prisma generation, production API and web builds, 52 focused tests, 10 HTTP scenarios, 20 browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. The 16 branch and PR runs were checked independently of combined main. See docs/qa/integration01k-evidence.json.
+Prisma generation, production API and web builds, 33 focused tests, 20 HTTP scenarios, 1 browser flow and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/qa/data01m-evidence.json.
 
-Pair integration01k-final-ci-receipt.json with the exact main SHA and ZIP. Check support work before starting overlapping tasks. Review growth data export coverage and retention. Preserve all Antigravity worktrees.
+Pair data01m-final-ci-receipt.json with the exact main SHA and ZIP. Review PR #45 when its support UI and checks are ready. Preserve Antigravity worktrees.
 
 Preserve Antigravity worktrees, applied migrations, private media, real services and credentials. CI uses disposable fixtures only. Live providers, device review, deployment and full acceptance remain open.
 
-CONTENT-01R closed at [ed57be2, run #517](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50266184652). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
+INTEGRATION-01K closed at [7768ae0, run #526](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50275055155). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
 
 ## EDITOR-01AP completed
 

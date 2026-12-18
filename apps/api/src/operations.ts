@@ -1,3 +1,4 @@
+import { exportGrowth } from "./growth-export";
 import {
   Controller,
   Get,
@@ -455,6 +456,7 @@ export class OperationsController {
               cursor = rows.at(-1).id;
             }
           }
+          await exportGrowth(tx, org, write);
         },
         { isolationLevel: "RepeatableRead", maxWait: 5000, timeout: 120000 },
       );

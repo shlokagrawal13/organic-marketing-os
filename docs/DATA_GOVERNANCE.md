@@ -1,3 +1,11 @@
+## DATA-01M Growth history in workspace exports
+
+Workspace NDJSON now includes Growth experiments, variants, observations and recommendations. The export checks parent ownership and variant membership, keeps measurement claims unverified and preserves archived history through routine pruning.
+
+OWNER and ADMIN downloads use the existing repeatable-read transaction, 64 MiB cap, per-type counts and SHA-256 trailer. Each Growth query pages by ID in batches of 100, advancing over invalid rows. The four record types are growthExperiment, growthVariant, growthObservation and growthRecommendation. Child rows need a same-workspace experiment. An observation also needs a same-workspace variant in that exact experiment.
+
+The field lists exclude campaign and content pointers, opaque variant configuration, source references, idempotency keys and unvalidated observation link arrays. Observations carry verified=false even for historical true flags, matching the application. This export is for review. It cannot reconstruct all relationships. Routine retention leaves archived experiments and their children intact. No deletion policy changed.
+
 ## DATA-01D/F exact CI closure - 2026-11-11
 
 The integrated DATA-01D through DATA-01F source is exact-CI verified on main fe3c090e3ce759f9f233501e312aadd43a232706 / [GitHub Actions run 42919208576](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/42919208576): 424 unit, 74 HTTP, 68 browser, 5 recovery, 26 migrations, 44 readability samples, zero audits and 24 Compose phases. The four ZIPs and embedded reports were downloaded and inspected; the API-reported artifact digest versus downloaded ZIP SHA-256 comparison gap is recorded in the evidence file. Strict audit validation, disconnect-safe export cleanup, row-locked legal-hold checks, exact reconciliation bytes and safe erasure are documented below. Production retention scheduling, remote durability/RPO-RTO, live/deployed/provider and full-master gates remain open.

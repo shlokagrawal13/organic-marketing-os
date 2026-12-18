@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 1,
+  "taskId": "DATA-01M",
+  "title": "Export tenant-scoped Growth history",
+  "status": "awaiting_exact_ci",
+  "recordedLocalDate": "2026-12-18",
+  "baseCommit": "7768ae0006243c5f7c84da70db5de5c234b91371",
+  "scope": "Workspace NDJSON now includes Growth experiments, variants, observations and recommendations. The export checks parent ownership and variant membership, keeps measurement claims unverified and preserves archived history through routine pruning.",
+  "acceptanceChecks": [
+    "Verify four Growth types, exact counts and digest after retention prune.",
+    "Export 101 unique observations across two pages while skipping foreign or mismatched relations.",
+    "Omit private fields and keep historical claims unverified."
+  ],
+  "local": {
+    "unitAndPglitePassed": 33,
+    "httpPassed": 20,
+    "browserPassed": 1,
+    "fixtureMigrations": 28,
+    "build": "Prisma generation and production API and web builds passed",
+    "populatedUpgrade": "28 migrations passed",
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0,
+    "formatting": "Prettier on API files and new test block, git diff --check",
+    "fixture": "Windows with disposable PGlite, Redis 6392, SMTP 1026, S3Proxy and Chrome. No live service was used.",
+    "commands": [
+      "npm run db:generate",
+      "npm run build:api",
+      "npm run build:web",
+      "npm run verify:upgrade",
+      "npm audit --omit=dev --audit-level=moderate",
+      "npm audit --audit-level=moderate",
+      "node --import tsx --test --test-concurrency=1 with growth, growth-ui, operations-governance-ui and ndjson-export-verifier tests",
+      "verify-local.mjs production web, isolated Redis 6392 and SMTP 1026 with data-export.test.ts and operations-export.spec.ts selected via local launcher"
+    ]
+  },
+  "previousContinuity": {
+    "taskId": "INTEGRATION-01K",
+    "evidence": "docs/qa/integration01k-evidence.json",
+    "commit": "7768ae0006243c5f7c84da70db5de5c234b91371",
+    "runId": 50275055155,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50275055155",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "sourcePackageSha256": "4e19154f205c3832d23dd188b5efaa3baf2b450f97045256df8de73d1c836eb7",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration01k-final-ci-receipt.json"
+  },
+  "openGates": [
+    "External metrics, delivery and provider acceptance",
+    "Growth measurement provenance, data lifecycle and real devices",
+    "Production deployment and full acceptance"
+  ],
+  "changedPaths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/api/src/growth-export.ts",
+    "apps/api/src/operations.ts",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/DATA_GOVERNANCE.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/data01m-evidence.json",
+    "docs/qa/integration01k-evidence.json",
+    "docs/qa/verification-summary.json",
+    "tests/integration/data-export.test.ts"
+  ],
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-data01m-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/data01m-final-ci-receipt.json",
+  "nextAction": "Pair data01m-final-ci-receipt.json with the exact main SHA and ZIP. Review PR #45 when its support UI and checks are ready. Preserve Antigravity worktrees."
+}
