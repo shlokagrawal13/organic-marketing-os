@@ -1,0 +1,76 @@
+{
+  "schemaVersion": 1,
+  "taskId": "ADMIN-01AG",
+  "title": "Isolate the admin overview report fixtures from background workers",
+  "status": "awaiting_exact_ci",
+  "recordedLocalDate": "2026-12-18",
+  "baseCommit": "a23719c1cbc6cc4429a0aba0f1aeb3e12bb049be",
+  "scope": "The admin overview test reserves its synthetic queued render in BullMQ before database insertion and defers the staged media fixture. It verifies the render stays queued and retains the exact one-audit assertion. Production workers and audit behavior are unchanged.",
+  "investigation": {
+    "run": 50331552634,
+    "testedMerge": "cae39b7e0d701473f3835aa1cd90eae0c48c7e39",
+    "reproduction": "Original admin test with a temporary 4.2-second observation window produced data.legal_hold.enabled and render.failed instead of one audit on main. Probe removed."
+  },
+  "acceptanceChecks": [
+    "Keep exactly one audit for the target organization.",
+    "Verify the queued render stays unprocessed and its queue entry is delayed.",
+    "Remove the test render and its queue entry without pausing other work."
+  ],
+  "local": {
+    "unitAndPglitePassed": 8,
+    "httpPassed": 1,
+    "browserPassed": 34,
+    "fixtureMigrations": 28,
+    "build": "Existing production build at a23719c, test-only change. Fresh builds in CI.",
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0,
+    "formatting": "Prettier on platform-admin.test.ts and git diff --check",
+    "fixture": "Windows with disposable PGlite, Redis 6392, SMTP 1026, S3Proxy and Chrome. No live service was used.",
+    "commands": [
+      "npm audit --omit=dev --audit-level=moderate",
+      "npm audit --audit-level=moderate",
+      "node --import tsx --test --test-concurrency=1 tests/platform-admin.test.ts tests/render-worker-startup.test.ts",
+      "verify-local.mjs production web, isolated Redis 6392 and SMTP 1026 with platform-admin.test.ts and platform-operations.spec.ts via local launcher, recovery deferred to CI"
+    ]
+  },
+  "previousContinuity": {
+    "taskId": "WORKER-AUDIT-01",
+    "evidence": "docs/qa/worker-audit01-evidence.json",
+    "commit": "a23719c1cbc6cc4429a0aba0f1aeb3e12bb049be",
+    "runId": 50329807833,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50329807833",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "sourcePackageSha256": "4f91346f2f91634fed1e7585cd4bba5b57b034eb98c46e5784efbab81b8da482",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/worker-audit01-final-ci-receipt.json"
+  },
+  "openGates": [
+    "Historical gaps and standalone publication and reservation traces",
+    "Live providers, real devices, deployment and full acceptance"
+  ],
+  "changedPaths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/admin01ag-evidence.json",
+    "docs/qa/verification-summary.json",
+    "docs/qa/worker-audit01-evidence.json",
+    "tests/integration/platform-admin.test.ts"
+  ],
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01ag-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01ag-final-ci-receipt.json",
+  "nextAction": "Pair admin01ag-final-ci-receipt.json with the published SHA and ZIP. Review PR #46 on a base that includes this fix. Antigravity owns SUPPORT-01E through H. Preserve all worktrees."
+}

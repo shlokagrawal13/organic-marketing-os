@@ -1,4 +1,6 @@
 import "../support/isolated";
+import { Queue } from "bullmq";
+import Redis from "ioredis";
 import { seedProviderActivity } from "../support/platform-providers";
 import {
   seedPublishedActivity,
@@ -183,7 +185,7 @@ after(async () => {
   await db.$disconnect();
 });
 
-test("ADMIN-01A: platform overview enforces verified platform authority, multi-tenant visibility, strict pagination, negative inputs, and secret redaction", async () => {
+test("ADMIN-01A: platform overview enforces verified platform authority, multi-tenant visibility, strict pagination, negative inputs, and secret redaction", async (t) => {
   await resetFixtureRateBudget();
   const marker = token().slice(0, 8);
   const passwordFixture = `SecretPass-${marker}-123456`;
@@ -1222,6 +1224,34 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
       completedAt: null,
     },
   });
+  // The live fixture dispatcher discovers every QUEUED render. Reserve this
+  // report-only ID in BullMQ before inserting it, without pausing other jobs.
+  const queuedId = randomUUID();
+  const connection = new Redis(process.env.REDIS_URL!, {
+    maxRetriesPerRequest: null,
+  });
+  const queue = new Queue("marketing-render", {
+    connection: connection as any,
+  });
+  t.after(async () => {
+    try {
+      await db.renderJob.deleteMany({
+        where: { id: queuedId, organizationId: orgPage3.id },
+      });
+      await queue.remove(queuedId);
+    } finally {
+      try {
+        await queue.close();
+      } finally {
+        await connection.quit();
+      }
+    }
+  });
+  await queue.add(
+    "render",
+    { id: queuedId },
+    { jobId: queuedId, delay: 60 * 60 * 1000 },
+  );
   const failedId = randomUUID();
   const baseRender = {
     organizationId: orgPage3.id,
@@ -1255,7 +1285,7 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
       job("CANCELED", "2018-01-01T23:59Z"),
       job("FAILED", null),
       job("CANCELED", "2018-01-04T00:00Z"),
-      job("QUEUED", null),
+      { ...job("QUEUED", null), id: queuedId },
       job("RUNNING", "2018-01-02T01:00Z"),
     ],
   });
@@ -1327,6 +1357,7 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
       actorId: tenantOwner.id,
       requestKey: randomUUID(),
       requestHash: privateName,
+      nextAttemptAt: new Date("2100-01-01T00:00:00Z"),
       request: {},
       configuration: {},
       outputKey: privateName,
@@ -1687,6 +1718,11 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
     (await statsRead("user", "start=2009-01-02&end=2009-01-02")).json,
     { readOnly: true, uniqueUsers: 0, days: [{ day: "2009-01-02", users: 0 }] },
   );
+  assert.equal(
+    (await db.renderJob.findUniqueOrThrow({ where: { id: queuedId } })).status,
+    "QUEUED",
+  );
+  assert.equal(await queue.getJobState(queuedId), "delayed");
   // Confirm all overview calls caused zero database mutations.
   assert.equal(
     await db.auditLog.count({ where: { organizationId: orgPage3.id } }),
