@@ -483,7 +483,6 @@ export default function WorkspaceSearch({
                 name="from"
                 type="date"
                 value={fromDate}
-                max={toDate || undefined}
                 aria-invalid={
                   Boolean(fromDate && !isValidCalendarDate(fromDate)) ||
                   undefined
@@ -509,7 +508,6 @@ export default function WorkspaceSearch({
                 name="to"
                 type="date"
                 value={toDate}
-                min={fromDate || undefined}
                 aria-invalid={
                   Boolean(
                     (toDate && !isValidCalendarDate(toDate)) ||

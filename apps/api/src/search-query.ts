@@ -75,8 +75,16 @@ function dateRangePredicate(
   to: string | undefined,
 ): Prisma.Sql {
   const parts: Prisma.Sql[] = [];
-  if (from) parts.push(Prisma.sql`AND ${column} >= ${utcDayStart(from)}`);
-  if (to) parts.push(Prisma.sql`AND ${column} < ${utcDayEndExclusive(to)}`);
+  if (from) {
+    parts.push(
+      Prisma.sql`AND ${column} >= (${utcDayStart(from).toISOString()}::timestamptz AT TIME ZONE 'UTC')`,
+    );
+  }
+  if (to) {
+    parts.push(
+      Prisma.sql`AND ${column} < (${utcDayEndExclusive(to).toISOString()}::timestamptz AT TIME ZONE 'UTC')`,
+    );
+  }
   return parts.length ? Prisma.join(parts, " ") : Prisma.empty;
 }
 
