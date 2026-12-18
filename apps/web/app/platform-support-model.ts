@@ -20,6 +20,8 @@ export const SUPPORT_KIND_LABELS: Record<PlatformSupportJobKind, string> = {
   renders: "Video render",
   ai: "Text AI",
   media: "Media generation",
+  publications: "Publishing attempt",
+  reservations: "Credit reservation",
 };
 
 const uuidSchema = z.string().uuid();
@@ -101,9 +103,6 @@ export function jobRowTraceTarget(
   domain: PlatformJobDomain,
   row: { id: string; organizationId: string },
 ): SupportTraceTarget | null {
-  if (domain !== "ai" && domain !== "renders" && domain !== "media") {
-    return null;
-  }
   if (
     !uuidSchema.safeParse(row.id).success ||
     !uuidSchema.safeParse(row.organizationId).success
@@ -150,6 +149,10 @@ export function formatSupportLinkType(
       return "Linked credit review";
     case "retry_source":
       return "Retry successor event";
+    case "publication_intent":
+      return "Linked publication preparation";
+    case "publication_schedule":
+      return "Linked publication schedule";
   }
 }
 

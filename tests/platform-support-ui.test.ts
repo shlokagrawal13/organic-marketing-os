@@ -26,7 +26,7 @@ test("platform support UI target helpers validate UUIDs, job domains, and explic
   );
   assert.ok(
     validateSupportTraceTarget({
-      kind: "publications",
+      kind: "billing",
       organizationId: orgId,
       jobId,
     }).error,
@@ -46,20 +46,30 @@ test("platform support UI target helpers validate UUIDs, job domains, and explic
     }).error,
   );
 
-  for (const domain of ["ai", "renders", "media"] as const) {
+  for (const domain of [
+    "ai",
+    "renders",
+    "media",
+    "publications",
+    "reservations",
+  ] as const) {
+    assert.deepEqual(
+      validateSupportTraceTarget({
+        kind: domain,
+        organizationId: orgId,
+        jobId,
+      }),
+      { target: { kind: domain, organizationId: orgId, jobId } },
+    );
     assert.deepEqual(
       jobRowTraceTarget(domain, { id: jobId, organizationId: orgId }),
       { kind: domain, organizationId: orgId, jobId },
     );
+    assert.equal(
+      jobRowTraceTarget(domain, { id: "bad-id", organizationId: orgId }),
+      null,
+    );
   }
-  assert.equal(
-    jobRowTraceTarget("publications", { id: jobId, organizationId: orgId }),
-    null,
-  );
-  assert.equal(
-    jobRowTraceTarget("reservations", { id: jobId, organizationId: orgId }),
-    null,
-  );
 
   assert.deepEqual(
     auditRowTraceTarget({
@@ -84,6 +94,51 @@ test("platform support UI target helpers validate UUIDs, job domains, and explic
       organizationId: orgId,
     }),
     { kind: "media", organizationId: orgId, jobId },
+  );
+  for (const pubAction of [
+    "publication.attempt_reserved",
+    "publication.submission_boundary",
+    "publication.upload_session_saved",
+    "publication.confirmed",
+    "publication.rejected",
+    "publication.unknown",
+    "publication.blocked",
+    "publication.interrupted",
+  ]) {
+    assert.deepEqual(
+      auditRowTraceTarget({
+        action: pubAction,
+        entityId: jobId,
+        organizationId: orgId,
+      }),
+      { kind: "publications", organizationId: orgId, jobId },
+    );
+  }
+  for (const excludedAction of [
+    "publication.prepared",
+    "publication.canceled",
+    "publication.youtube_policy_reviewed",
+    "publication.scheduled",
+    "publication.schedule_claimed",
+    "publication.schedule_needs_review",
+    "credits.adjusted",
+  ]) {
+    assert.equal(
+      auditRowTraceTarget({
+        action: excludedAction,
+        entityId: jobId,
+        organizationId: orgId,
+      }),
+      null,
+    );
+  }
+  assert.deepEqual(
+    auditRowTraceTarget({
+      action: "credits.review_resolved",
+      entityId: jobId,
+      organizationId: orgId,
+    }),
+    { kind: "reservations", organizationId: orgId, jobId },
   );
   assert.equal(
     auditRowTraceTarget({
@@ -249,4 +304,186 @@ test("parseSupportTraceForTarget rejects target mismatches and strips/rejects un
   assert.equal(aiRef.includes("evil.invalid"), false);
   assert.equal(aiRef.includes(actorId), false);
   assert.equal(aiRef.includes("\n"), false);
+
+  // SUPPORT-01G: buildSupportReference for publications & reservations enforces redaction and allowlist
+  const pubIntentId = randomUUID();
+  const pubContentId = randomUUID();
+  const pubTrace = parsePlatformSupportTrace({
+    readOnly: true,
+    liveProvidersVerified: false,
+    generatedAt: now,
+    staleJobCutoffSeconds: 90,
+    target: {
+      kind: "publications",
+      organizationId: orgId,
+      organizationName: "https://evil.invalid/pub?token=secret",
+      jobId,
+    },
+    correlation: {
+      mode: "explicit_id_and_tenant_only",
+      liveProbesPerformed: false,
+      inferredLinksUsed: false,
+      partialHistory: true,
+      evidenceStatus: "partial",
+      withheldFields: ["providerRequestId", "uploadSessionCiphertext"],
+      gaps: [],
+    },
+    job: {
+      kind: "publications",
+      id: jobId,
+      organizationId: orgId,
+      intentId: pubIntentId,
+      connectionId: null,
+      contentId: pubContentId,
+      contentRevision: 3,
+      status: "REJECTED",
+      version: 2,
+      outcomeCode: "UPLOAD_REJECTED",
+      mediaBytes: 2048,
+      hasMediaDigest: true,
+      hasPolicySnapshot: true,
+      hasUploadSession: false,
+      hasProviderRequestId: true,
+      hasProviderPostId: false,
+      startedAt: now,
+      completedAt: now,
+      createdAt: now,
+    },
+    related: {
+      kind: "publications",
+      intent: null,
+      intentMissingOrForeign: false,
+      intentMismatched: false,
+      connection: null,
+      connectionMissingOrForeign: true,
+      content: null,
+      contentMissingOrForeign: false,
+      contentVersion: null,
+      policyReview: null,
+      policyReviewMissingOrMismatched: false,
+      schedule: null,
+      scheduleMismatchedOrAmbiguous: false,
+      render: null,
+      renderMissingOrMismatched: false,
+    },
+    auditTrail: {
+      readOnly: true,
+      totalCount: 0,
+      take: 20,
+      nextCursor: null,
+      hasMore: false,
+      cursorInvalidOrOutOfScope: false,
+      items: [],
+    },
+  });
+  const pubRef = buildSupportReference(
+    parseSupportTraceForTarget(
+      { kind: "publications", organizationId: orgId, jobId },
+      pubTrace,
+    ),
+  );
+  assert.throws(() =>
+    parseSupportTraceForTarget(
+      { kind: "publications", organizationId: orgId, jobId },
+      {
+        ...pubTrace,
+        job: {
+          ...pubTrace.job,
+          outcomeCode: "Bearer https://secret.invalid/token",
+        },
+      },
+    ),
+  );
+  assert.equal(
+    pubRef,
+    `MOS-SUPPORT-REF v1 | kind=publications | org=${orgId} | job=${jobId} | intent=${pubIntentId} | content=${pubContentId} | rev=3 | outcome=UPLOAD_REJECTED | status=REJECTED | evidence=partial | error_recorded=yes | trace_at=${now}`,
+  );
+  assert.equal(pubRef.includes("evil.invalid"), false);
+
+  const linkedAiId = randomUUID();
+  const resTrace = parsePlatformSupportTrace({
+    readOnly: true,
+    liveProvidersVerified: false,
+    generatedAt: now,
+    staleJobCutoffSeconds: 90,
+    target: {
+      kind: "reservations",
+      organizationId: orgId,
+      organizationName: "Secret Ledger Workspace",
+      jobId,
+    },
+    correlation: {
+      mode: "explicit_id_and_tenant_only",
+      liveProbesPerformed: false,
+      inferredLinksUsed: false,
+      partialHistory: true,
+      evidenceStatus: "partial",
+      withheldFields: ["reason", "error"],
+      gaps: [],
+    },
+    job: {
+      kind: "reservations",
+      id: jobId,
+      organizationId: orgId,
+      state: "REVIEW",
+      credits: 10,
+      consumed: 0,
+      remainingHeldCredits: 10,
+      referenceSource: "ai",
+      resolvable: true,
+      resolveBlockedReason: null,
+      createdAt: now,
+      resolvedAt: null,
+    },
+    related: {
+      kind: "reservations",
+      linkStatus: "verified",
+      linkedJob: {
+        kind: "ai",
+        ownershipVerified: true,
+        id: linkedAiId,
+        organizationId: orgId,
+        actorId,
+        task: "strategy",
+        status: "FAILED",
+        attempts: 1,
+        hasError: true,
+        usageTotalCount: 1,
+        estimatedCostUsd: null,
+        hasUnknownProviderOutcome: true,
+        createdAt: now,
+        completedAt: now,
+      },
+      foreignOrMismatchedJobExcludedCount: 0,
+      ambiguousJobLinksExcluded: false,
+      currentAccountBalance: null,
+      entriesTotalCount: 0,
+      entriesTruncated: false,
+      mismatchedEntriesExcludedCount: 0,
+      hasReserveEntry: false,
+      hasSettlementEntry: false,
+      ledgerEntries: [],
+    },
+    auditTrail: {
+      readOnly: true,
+      totalCount: 0,
+      take: 20,
+      nextCursor: null,
+      hasMore: false,
+      cursorInvalidOrOutOfScope: false,
+      items: [],
+    },
+  });
+  const resRef = buildSupportReference(
+    parseSupportTraceForTarget(
+      { kind: "reservations", organizationId: orgId, jobId },
+      resTrace,
+    ),
+  );
+  assert.equal(
+    resRef,
+    `MOS-SUPPORT-REF v1 | kind=reservations | org=${orgId} | job=${jobId} | source=ai | credits=10 | consumed=0 | linked_kind=ai | linked_job=${linkedAiId} | status=REVIEW | evidence=partial | error_recorded=yes | trace_at=${now}`,
+  );
+  assert.equal(resRef.includes("Secret Ledger Workspace"), false);
+  assert.equal(resRef.includes(actorId), false);
 });

@@ -1,0 +1,91 @@
+{
+  "schemaVersion": 1,
+  "taskId": "SUPPORT-01E-H",
+  "recordedAtUtc": "2026-12-18T16:25:00Z",
+  "status": "awaiting_exact_ci",
+  "scope": {
+    "title": "Platform Operations standalone publication attempt & credit reservation traces, UI wiring, allowlisted references, and security regression suite (SUPPORT-01E..SUPPORT-01H)",
+    "baseCommit": "5afabd062364b36e953627d92361a62c2589e67d",
+    "latestOriginMainAtCheck": "b05036602f2b75c7176dab6a25cc6d8c8d968c06",
+    "overlapWithOriginMain": [],
+    "pullRequest": {
+      "number": 46,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/pull/46",
+      "branch": "support-01e-h",
+      "draft": true,
+      "merged": false
+    },
+    "routesExtended": ["GET /api/platform/operations/trace"],
+    "changedFiles": [
+      "apps/api/src/platform-operations.ts",
+      "apps/api/src/platform-support.ts",
+      "apps/web/app/platform-operations.tsx",
+      "apps/web/app/platform-support-model.ts",
+      "apps/web/app/platform-support.tsx",
+      "docs/PLATFORM_ADMIN.md",
+      "docs/qa/support01eh-evidence.json",
+      "packages/core/platform-support.ts",
+      "tests/integration/platform-support.test.ts",
+      "tests/platform-support-ui.test.ts",
+      "tests/platform-support.test.ts",
+      "tests/ui/platform-support.spec.ts"
+    ]
+  },
+  "behavior": {
+    "support01ePublicationAttemptTrace": "Extends GET /api/platform/operations/trace to support kind=publications scoped strictly to (organizationId, attemptId) without falling back to superseded current ContentItem state, independently verifying intent, social connection, ContentItem/historical ContentVersion, PublicationPolicyReview, PublicationSchedule, and optional video RenderJob, correlating only explicit publication attempt/intent/schedule audit actions, and hardening listJobs(\"publications\") in PlatformOperationsService against cross-tenant or mismatched intent/content leaks.",
+    "support01fCreditReservationTrace": "Extends GET /api/platform/operations/trace to support kind=reservations scoped strictly to (organizationId, reservationId) using actual writer reference formats (ai:<id> / media:<id>) and ledger operationKey patterns (reserve:<id> / settle:<id>), excluding ambiguous dual AI+Media links and foreign or mismatched job links (including withholding their IDs), flagging pending terminal reservations and incomplete ledger/account states, preserving financial immutability without writes or settlement actions, and omitting ledger reason text.",
+    "support01gOperationsUiAndReferenceCopy": "Wires publications and reservations queues into Platform Operations Jobs and unambiguous single-target AuditLog rows (credits.review_resolved and 8 PublicationAttempt actions while keeping publication.prepared, publication.canceled, publication.youtube_policy_reviewed, publication.scheduled/schedule_*, and credits.adjusted excluded), defaults Investigate job by ID to the selected Jobs queue domain, renders read-only evidence panels clearly separating historical from current state, and extends explicit MOS-SUPPORT-REF v1 clipboard copy with redaction, keyboard focus return, cancellation, retry, stale protection, 320px/200% zoom reflow, contrast, and 401/403 revocation clearing.",
+    "support01hVerificationAndRedaction": "Covers same-UUID collisions, cross-tenant and revision mismatches, ambiguous dual links, wrong writer prefixes, mismatched ledger deltas/references, cursor isolation, bounded pagination, PlatformGuard enforcement, zero leaked secrets/keys/tokens/URLs/prompts/ledger reason/JSON, denied clipboard, and updated docs/PLATFORM_ADMIN.md."
+  },
+  "local": {
+    "taskId": "SUPPORT-01E-H",
+    "prismaGenerate": true,
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "prettierCheck": true,
+    "diffCheck": true,
+    "upgradeVerified": {
+      "passed": true,
+      "engine": "PGlite WASM PostgreSQL",
+      "migrations": 28,
+      "archiveBytes": 5054593,
+      "sha256": "d8aa213f83b0a73c8d54120448a36115d4ad48e114a7b2b3a19d8081e29f7671"
+    },
+    "productionAuditVulnerabilities": 0,
+    "totalAuditVulnerabilities": 0,
+    "unitAndPglitePlatformSuites": {
+      "pattern": "tests/platform-*.test.ts",
+      "files": 13,
+      "passed": 61,
+      "failed": 0,
+      "skipped": 0
+    },
+    "httpIntegrationPlatformSuites": {
+      "files": [
+        "tests/integration/platform-support.test.ts",
+        "tests/integration/platform-operations.test.ts",
+        "tests/integration/platform-admin.test.ts",
+        "tests/integration/platform-credits.test.ts"
+      ],
+      "passed": 4,
+      "failed": 0,
+      "skipped": 0
+    },
+    "browserPlaywrightIsolated": {
+      "files": [
+        "tests/ui/accessibility.spec.ts",
+        "tests/ui/platform-operations.spec.ts",
+        "tests/ui/platform-support.spec.ts"
+      ],
+      "passed": 39,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "limitations": [
+    "listJobs(\"reservations\") in apps/api/src/platform-operations.ts retains compatibility with tests/platform-operations.test.ts (lines 294-333 and 553) which asserts a seeded cross-org linkedId alongside a foreign cursor test (line 559); under the keep-existing-assertions rule that list projection was left compatible for Codex reconciliation during integration, while GET /api/platform/operations/trace?kind=reservations strictly excludes foreign/mismatched/ambiguous job links and their IDs.",
+    "Worker terminal AuditLog writes for failed/canceled render and text AI jobs remain owned by Codex's parallel worker-audit track (untouched on this branch); jobs without a recorded terminal event continue to report missing_terminal_audit.",
+    "Pruned historical AuditLog or ContentVersion rows cannot be reconstructed retroactively and are reported explicitly as missing/partial evidence without substituting current ContentItem revisions.",
+    "Live provider reconciliation (UNKNOWN upload outcomes, AI provider token outcomes, actual media USD costs), physical assistive hardware verification, and Linux native CI checks remain open pending GitHub Actions verification and product operational acceptance."
+  ]
+}

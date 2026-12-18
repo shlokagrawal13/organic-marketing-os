@@ -441,7 +441,10 @@ function ReadyTraceBody({
   ) => ReactNode;
 }) {
   const { job, related, correlation, auditTrail, target } = trace;
-  const currentStatus = job.kind === "media" ? job.state : job.status;
+  const currentStatus =
+    job.kind === "media" || job.kind === "reservations"
+      ? job.state
+      : job.status;
 
   return (
     <>
@@ -454,8 +457,10 @@ function ReadyTraceBody({
           <span className={styles.badgeNotice}>
             Status: {formatSupportStatus(currentStatus)}
           </span>
-          {job.stuck && <span className={styles.badgeMissing}>Stalled</span>}
-          {job.hasError && (
+          {"stuck" in job && job.stuck && (
+            <span className={styles.badgeMissing}>Stalled</span>
+          )}
+          {"hasError" in job && job.hasError && (
             <span className={styles.badgeNotice}>
               Error recorded (raw message withheld)
             </span>
@@ -467,26 +472,38 @@ function ReadyTraceBody({
             <dt>Organization</dt>
             <dd>{target.organizationName}</dd>
           </div>
-          <div>
-            <dt>Actor ID</dt>
-            <dd className={styles.mono}>{job.actorId}</dd>
-          </div>
+          {"actorId" in job && (
+            <div>
+              <dt>Actor ID</dt>
+              <dd className={styles.mono}>{job.actorId}</dd>
+            </div>
+          )}
           <div>
             <dt>Created (UTC)</dt>
             <dd>{when(job.createdAt)}</dd>
           </div>
-          <div>
-            <dt>Started (UTC)</dt>
-            <dd>{job.startedAt ? when(job.startedAt) : "Not started"}</dd>
-          </div>
-          <div>
-            <dt>Last heartbeat (UTC)</dt>
-            <dd>{job.heartbeatAt ? when(job.heartbeatAt) : "None recorded"}</dd>
-          </div>
-          <div>
-            <dt>Completed (UTC)</dt>
-            <dd>{job.completedAt ? when(job.completedAt) : "Not completed"}</dd>
-          </div>
+          {"startedAt" in job && (
+            <div>
+              <dt>Started (UTC)</dt>
+              <dd>{job.startedAt ? when(job.startedAt) : "Not started"}</dd>
+            </div>
+          )}
+          {"heartbeatAt" in job && (
+            <div>
+              <dt>Last heartbeat (UTC)</dt>
+              <dd>
+                {job.heartbeatAt ? when(job.heartbeatAt) : "None recorded"}
+              </dd>
+            </div>
+          )}
+          {"completedAt" in job && (
+            <div>
+              <dt>Completed (UTC)</dt>
+              <dd>
+                {job.completedAt ? when(job.completedAt) : "Not completed"}
+              </dd>
+            </div>
+          )}
           {job.kind === "renders" && (
             <>
               <div>
@@ -560,6 +577,78 @@ function ReadyTraceBody({
                     ? "Present (object key withheld)"
                     : "None"}
                 </dd>
+              </div>
+            </>
+          )}
+          {job.kind === "publications" && (
+            <>
+              <div>
+                <dt>Attempt version</dt>
+                <dd>v{job.version}</dd>
+              </div>
+              <div>
+                <dt>Outcome code</dt>
+                <dd>{job.outcomeCode ?? "None recorded"}</dd>
+              </div>
+              <div>
+                <dt>Verified intent ID</dt>
+                <dd className={styles.mono}>
+                  {job.intentId ?? "Unverified or missing"}
+                </dd>
+              </div>
+              <div>
+                <dt>Verified connection ID</dt>
+                <dd className={styles.mono}>
+                  {job.connectionId ?? "Unverified or missing"}
+                </dd>
+              </div>
+              <div>
+                <dt>Historical content target</dt>
+                <dd className={styles.mono}>
+                  {job.contentId
+                    ? `${job.contentId} · rev ${job.contentRevision}`
+                    : `Content unverified · rev ${job.contentRevision}`}
+                </dd>
+              </div>
+              <div>
+                <dt>Payload & provider artifacts</dt>
+                <dd>
+                  Media: {formatSupportBytes(job.mediaBytes)}
+                  {job.hasMediaDigest ? " (digest recorded)" : ""} · Policy
+                  snapshot: {job.hasPolicySnapshot ? "Recorded" : "None"} ·
+                  Upload session: {job.hasUploadSession ? "Encrypted" : "None"}{" "}
+                  · Provider IDs:{" "}
+                  {job.hasProviderRequestId || job.hasProviderPostId
+                    ? "Recorded (withheld)"
+                    : "None"}
+                </dd>
+              </div>
+            </>
+          )}
+          {job.kind === "reservations" && (
+            <>
+              <div>
+                <dt>Credits breakdown</dt>
+                <dd>
+                  {job.credits} reserved · {job.consumed} consumed ·{" "}
+                  {job.remainingHeldCredits} held
+                </dd>
+              </div>
+              <div>
+                <dt>Reference source</dt>
+                <dd>{job.referenceSource}</dd>
+              </div>
+              <div>
+                <dt>Resolution eligibility</dt>
+                <dd>
+                  {job.resolvable
+                    ? "Resolvable in credit review queue"
+                    : `Blocked (${job.resolveBlockedReason ?? "Not resolvable"})`}
+                </dd>
+              </div>
+              <div>
+                <dt>Resolved (UTC)</dt>
+                <dd>{job.resolvedAt ? when(job.resolvedAt) : "Unresolved"}</dd>
               </div>
             </>
           )}
@@ -796,6 +885,263 @@ function ReadyTraceBody({
         </div>
       )}
 
+      {related.kind === "publications" && job.kind === "publications" && (
+        <div className={styles.sectionBlock}>
+          <h3>Publication preparation & target evidence</h3>
+          <dl className={styles.factsGrid}>
+            <div>
+              <dt>Preparation intent</dt>
+              <dd>
+                {related.intent ? (
+                  <span className={styles.mono}>
+                    {related.intent.id} · {related.intent.platform} ·{" "}
+                    {formatSupportStatus(related.intent.status)} (rev{" "}
+                    {related.intent.contentRevision})
+                  </span>
+                ) : related.intentMismatched ? (
+                  "Mismatched intent withheld"
+                ) : (
+                  "Intent missing or foreign"
+                )}
+              </dd>
+            </div>
+            <div>
+              <dt>Social connection</dt>
+              <dd>
+                {related.connection ? (
+                  <span className={styles.mono}>
+                    {related.connection.id} ·{" "}
+                    {related.connection.socialProvider} ·{" "}
+                    {related.connection.revokedAt
+                      ? `Revoked (${when(related.connection.revokedAt)})`
+                      : "Active"}
+                  </span>
+                ) : (
+                  "Connection missing or foreign (tokens withheld)"
+                )}
+              </dd>
+            </div>
+            <div>
+              <dt>Historical content version</dt>
+              <dd>
+                {related.contentVersion ? (
+                  <span className={styles.mono}>
+                    {related.contentVersion.id} (rev{" "}
+                    {related.contentVersion.revision} · actor{" "}
+                    {related.contentVersion.actorId})
+                  </span>
+                ) : (
+                  `No matching historical ContentVersion for rev ${job.contentRevision}`
+                )}
+              </dd>
+            </div>
+            <div>
+              <dt>Current content item (reference only)</dt>
+              <dd>
+                {related.content ? (
+                  <span className={styles.mono}>
+                    {related.content.id} ·{" "}
+                    {formatSupportStatus(related.content.status)} · current rev{" "}
+                    {related.content.revision} (
+                    {related.content.revisionMatchesAttempt
+                      ? "matches attempt revision"
+                      : `superseded attempt rev ${job.contentRevision}; current content not substituted`}
+                    )
+                  </span>
+                ) : (
+                  "No owned content item verified"
+                )}
+              </dd>
+            </div>
+            <div>
+              <dt>Policy review</dt>
+              <dd>
+                {related.policyReview ? (
+                  <span className={styles.mono}>
+                    {related.policyReview.id} ·{" "}
+                    {related.policyReview.policyVersion} (rev{" "}
+                    {related.policyReview.contentRevision}
+                    {related.policyReview.expiredAtAttemptCreation
+                      ? " · Expired at attempt creation"
+                      : ""}
+                    )
+                  </span>
+                ) : related.policyReviewMissingOrMismatched ? (
+                  "Mismatched policy review withheld"
+                ) : (
+                  "None recorded"
+                )}
+              </dd>
+            </div>
+            <div>
+              <dt>Linked render job</dt>
+              <dd>
+                {related.render ? (
+                  <span className={styles.mono}>
+                    {related.render.id} ·{" "}
+                    {formatSupportStatus(related.render.status)} · rev{" "}
+                    {related.render.contentRevision}
+                  </span>
+                ) : related.renderMissingOrMismatched ? (
+                  "Missing or mismatched render withheld"
+                ) : (
+                  "None linked"
+                )}
+              </dd>
+            </div>
+            <div>
+              <dt>Publication schedule</dt>
+              <dd>
+                {related.schedule ? (
+                  <span className={styles.mono}>
+                    {related.schedule.id} ·{" "}
+                    {formatSupportStatus(related.schedule.status)} · due{" "}
+                    {when(related.schedule.dueAt)} (
+                    {related.schedule.linkBasis === "attempt_and_intent"
+                      ? "matched by attempt & intent"
+                      : "matched by intent"}
+                    )
+                  </span>
+                ) : related.scheduleMismatchedOrAmbiguous ? (
+                  "Mismatched or ambiguous schedule withheld"
+                ) : (
+                  "None linked"
+                )}
+              </dd>
+            </div>
+          </dl>
+        </div>
+      )}
+
+      {related.kind === "reservations" && (
+        <div className={styles.sectionBlock}>
+          <h3>Linked job & ownership check</h3>
+          {!related.linkedJob ? (
+            <p role="status">
+              {related.ambiguousJobLinksExcluded
+                ? "Both AI and media job links referenced this reservation; ambiguous links and their IDs were excluded."
+                : related.foreignOrMismatchedJobExcludedCount > 0
+                  ? "Linked AI or media job failed workspace ownership or writer reference checks and was excluded with its ID."
+                  : related.linkStatus === "unlinked"
+                    ? "Reservation source is neither text AI nor media generation; no linked job exists."
+                    : "No matching verified AI or media job record was found."}
+            </p>
+          ) : related.linkedJob.kind === "ai" ? (
+            <dl className={styles.factsGrid}>
+              <div>
+                <dt>Linked text AI job</dt>
+                <dd className={styles.mono}>{related.linkedJob.id}</dd>
+              </div>
+              <div>
+                <dt>Task & job status</dt>
+                <dd>
+                  {related.linkedJob.task} ·{" "}
+                  {formatSupportStatus(related.linkedJob.status)} (
+                  {related.linkedJob.attempts} attempts)
+                  {related.linkedJob.hasError
+                    ? " · Error recorded (raw withheld)"
+                    : ""}
+                </dd>
+              </div>
+              <div>
+                <dt>Usage & estimated cost</dt>
+                <dd>
+                  {related.linkedJob.usageTotalCount} attempts · Est.:{" "}
+                  {formatSupportUsd(related.linkedJob.estimatedCostUsd)}
+                  {related.linkedJob.hasUnknownProviderOutcome
+                    ? " · Unknown provider outcome"
+                    : ""}
+                </dd>
+              </div>
+              <div>
+                <dt>Job timestamps (UTC)</dt>
+                <dd>
+                  {when(related.linkedJob.createdAt)} ·{" "}
+                  {related.linkedJob.completedAt
+                    ? when(related.linkedJob.completedAt)
+                    : "Not completed"}
+                </dd>
+              </div>
+            </dl>
+          ) : (
+            <dl className={styles.factsGrid}>
+              <div>
+                <dt>Linked media job</dt>
+                <dd className={styles.mono}>{related.linkedJob.id}</dd>
+              </div>
+              <div>
+                <dt>Media state</dt>
+                <dd>
+                  {formatSupportStatus(related.linkedJob.state)}
+                  {related.linkedJob.hasError
+                    ? " · Error recorded (raw withheld)"
+                    : ""}
+                  {related.linkedJob.hasRetainedOutput
+                    ? " · Output retained (key withheld)"
+                    : ""}
+                </dd>
+              </div>
+              <div>
+                <dt>Quoted / Actual cost</dt>
+                <dd>
+                  {formatSupportUsd(related.linkedJob.quotedCostUsd)} (
+                  {related.linkedJob.quotedCredits} quoted credits) · Actual:{" "}
+                  {related.linkedJob.costStatus === "unknown"
+                    ? "Unknown"
+                    : formatSupportUsd(related.linkedJob.actualCostUsd)}
+                </dd>
+              </div>
+              <div>
+                <dt>Job timestamps (UTC)</dt>
+                <dd>
+                  {when(related.linkedJob.createdAt)} ·{" "}
+                  {related.linkedJob.completedAt
+                    ? when(related.linkedJob.completedAt)
+                    : "Not completed"}
+                </dd>
+              </div>
+            </dl>
+          )}
+
+          <h3>Current workspace credit balance (current state)</h3>
+          {!related.currentAccountBalance ? (
+            <p>No workspace credit account record found.</p>
+          ) : (
+            <dl className={styles.factsGrid}>
+              <div>
+                <dt>Available balance</dt>
+                <dd>{related.currentAccountBalance.available} credits</dd>
+              </div>
+              <div>
+                <dt>Reserved balance</dt>
+                <dd>{related.currentAccountBalance.reserved} credits</dd>
+              </div>
+              <div>
+                <dt>Account revision</dt>
+                <dd>
+                  v{related.currentAccountBalance.revision} · updated{" "}
+                  {when(related.currentAccountBalance.updatedAt)}
+                </dd>
+              </div>
+            </dl>
+          )}
+
+          <h3>
+            Verified reservation ledger entries ({related.entriesTotalCount})
+          </h3>
+          <p className={styles.metaBanner}>
+            Reserve entry: {related.hasReserveEntry ? "Present" : "Missing"} ·
+            Settlement entry:{" "}
+            {related.hasSettlementEntry ? "Present" : "Missing"}
+            {related.mismatchedEntriesExcludedCount > 0
+              ? ` · ${related.mismatchedEntriesExcludedCount} mismatched entries excluded`
+              : ""}{" "}
+            (ledger reason free text withheld)
+          </p>
+          <CreditLedgerList entries={related.ledgerEntries} />
+        </div>
+      )}
+
       <div className={styles.sectionBlock}>
         <h3>Correlated audit events ({auditTrail.totalCount})</h3>
         <p role="status" className={styles.metaBanner}>
@@ -876,6 +1222,43 @@ function ReadyTraceBody({
   );
 }
 
+function CreditLedgerList({
+  entries,
+}: {
+  entries: Array<{
+    id: string;
+    kind: string;
+    sequence: number;
+    availableDelta: number;
+    reservedDelta: number;
+    availableAfter: number;
+    reservedAfter: number;
+    actorId: string | null;
+    createdAt: string;
+  }>;
+}) {
+  if (entries.length === 0) {
+    return <small>No matching credit ledger entries recorded.</small>;
+  }
+  return (
+    <ul className={styles.listStack}>
+      {entries.map((entry) => (
+        <li key={entry.id} className={styles.cardLine}>
+          <span>
+            #{entry.sequence} · {entry.kind} ({when(entry.createdAt)})
+          </span>
+          <span>
+            Avail {entry.availableDelta >= 0 ? "+" : ""}
+            {entry.availableDelta} · Reserved{" "}
+            {entry.reservedDelta >= 0 ? "+" : ""}
+            {entry.reservedDelta}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function CreditSection({
   reservation,
   entries,
@@ -921,25 +1304,7 @@ function CreditSection({
           <small className={styles.mono}>
             Reservation {reservation.id} · source {reservation.referenceSource}
           </small>
-          {entries.length === 0 ? (
-            <small>No matching credit ledger entries recorded.</small>
-          ) : (
-            <ul className={styles.listStack}>
-              {entries.map((entry) => (
-                <li key={entry.id} className={styles.cardLine}>
-                  <span>
-                    #{entry.sequence} · {entry.kind} ({when(entry.createdAt)})
-                  </span>
-                  <span>
-                    Avail {entry.availableDelta >= 0 ? "+" : ""}
-                    {entry.availableDelta} · Reserved{" "}
-                    {entry.reservedDelta >= 0 ? "+" : ""}
-                    {entry.reservedDelta}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
+          <CreditLedgerList entries={entries} />
         </div>
       )}
     </>

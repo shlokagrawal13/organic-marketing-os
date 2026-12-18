@@ -22,6 +22,7 @@ import { hashPassword } from "../packages/core/security";
 import { findForbiddenPlatformOpsFields } from "../packages/core/platform-operations";
 import { reserveCredits, settleCredits } from "../packages/core/credits";
 import { PlatformSupportService } from "../dist/apps/api/src/platform-support";
+import { PlatformOperationsService } from "../dist/apps/api/src/platform-operations";
 
 describe("SUPPORT-01A Platform Job Trace Contracts & Same-Workspace Ownership", () => {
   test("query parser, sanitization helpers, and forbidden-field scanner enforce strict contracts", () => {
@@ -54,8 +55,8 @@ describe("SUPPORT-01A Platform Job Trace Contracts & Same-Workspace Ownership", 
 
     for (const invalid of [
       {},
-      { kind: "publications", organizationId: orgId, jobId },
-      { kind: "reservations", organizationId: orgId, jobId },
+      { kind: "billing", organizationId: orgId, jobId },
+      { kind: "credit", organizationId: orgId, jobId },
       { kind: "render", organizationId: orgId, jobId },
       { kind: ["ai", "renders"], organizationId: orgId, jobId },
       { kind: "ai", organizationId: "not-a-uuid", jobId },
@@ -95,11 +96,35 @@ describe("SUPPORT-01A Platform Job Trace Contracts & Same-Workspace Ownership", 
       "media",
     );
     assert.equal(
+      inferTraceKindFromAuditAction("publication.attempt_reserved", jobId),
+      "publications",
+    );
+    assert.equal(
+      inferTraceKindFromAuditAction("publication.unknown", jobId),
+      "publications",
+    );
+    assert.equal(
+      inferTraceKindFromAuditAction("publication.prepared", jobId),
+      null,
+    );
+    assert.equal(
+      inferTraceKindFromAuditAction("publication.scheduled", jobId),
+      null,
+    );
+    assert.equal(
+      inferTraceKindFromAuditAction("publication.schedule_needs_review", jobId),
+      null,
+    );
+    assert.equal(
       inferTraceKindFromAuditAction("ai.agent_run.approved", jobId),
       null,
     );
     assert.equal(
       inferTraceKindFromAuditAction("credits.review_resolved", jobId),
+      "reservations",
+    );
+    assert.equal(
+      inferTraceKindFromAuditAction("credits.adjusted", jobId),
       null,
     );
     assert.equal(inferTraceKindFromAuditAction("ai.queued", null), null);
@@ -991,6 +1016,1091 @@ describe("SUPPORT-01A Platform Job Trace Contracts & Same-Workspace Ownership", 
         assert.equal(raw.includes(secretUrl), false);
         assert.equal(raw.includes("Collision Bait Title"), false);
       }
+    });
+
+    test("SUPPORT-01E resolves publication attempt trace independently without substituting current content, excludes inconsistent/foreign links and IDs, and hardens listJobs publications projection", async () => {
+      const secretPub = `pub-secret-${randomUUID()}`;
+      const opsService = new PlatformOperationsService(
+        prisma as any,
+        {
+          client: { ping: async () => "PONG", get: async () => null },
+        } as any,
+      );
+
+      const user = await prisma.user.create({
+        data: {
+          name: "Pub Trace Operator",
+          email: "pub-trace-op@example.test",
+          passwordHash: await hashPassword("SupportPass-123456"),
+          verifiedAt: new Date(),
+        },
+      });
+      const org1 = await prisma.organization.create({
+        data: { name: "Pub Studio One" },
+      });
+      const org2 = await prisma.organization.create({
+        data: { name: "Pub Studio Two" },
+      });
+
+      const conn1 = await prisma.socialConnection.create({
+        data: {
+          organizationId: org1.id,
+          provider: "YOUTUBE",
+          externalAccountId: `UC_${secretPub}`,
+          accountLabel: `Channel ${secretPub}`,
+          scopes: ["https://www.googleapis.com/auth/youtube.upload"],
+          accessTokenCiphertext: `tok_${secretPub}`,
+          refreshTokenCiphertext: `ref_${secretPub}`,
+          revokedAt: new Date("2026-12-16T08:00:00.000Z"),
+        },
+      });
+      const content1 = await prisma.contentItem.create({
+        data: {
+          organizationId: org1.id,
+          title: `Latest Title ${secretPub}`,
+          platform: "YouTube",
+          format: "Video",
+          status: "DRAFT",
+          revision: 3,
+          hook: secretPub,
+          body: secretPub,
+          createdBy: user.id,
+        },
+      });
+      // Only revision 2 version exists; current content is rev 3
+      const version2 = await prisma.contentVersion.create({
+        data: {
+          contentId: content1.id,
+          revision: 2,
+          snapshot: { hook: secretPub },
+          actorId: user.id,
+        },
+      });
+      const render2 = await prisma.renderJob.create({
+        data: {
+          organizationId: org1.id,
+          contentId: content1.id,
+          contentRevision: 2,
+          actorId: user.id,
+          requestKey: randomUUID(),
+          requestHash: randomUUID(),
+          snapshot: { secretPub },
+          options: {},
+          status: "SUCCEEDED",
+          progress: 100,
+          stage: "Ready for review",
+          totalScenes: 1,
+          approvedAt: new Date("2026-12-16T07:00:00.000Z"),
+          approvedBy: user.id,
+          outputKey: `${org1.id}/${secretPub}.mp4`,
+          outputBytes: 4096,
+        },
+      });
+      const intent1 = await prisma.publicationIntent.create({
+        data: {
+          organizationId: org1.id,
+          contentId: content1.id,
+          contentRevision: 2,
+          renderId: render2.id,
+          platform: "YouTube",
+          snapshot: { hook: secretPub },
+          requestKey: `req_${secretPub}`,
+          requestHash: `hash_${secretPub}`,
+          createdBy: user.id,
+        },
+      });
+      const review1 = await prisma.publicationPolicyReview.create({
+        data: {
+          organizationId: org1.id,
+          intentId: intent1.id,
+          connectionId: conn1.id,
+          contentRevision: 2,
+          policyVersion: "yt-2026.12",
+          metadata: { title: secretPub },
+          snapshotHash: `snap_${secretPub}`,
+          reviewedBy: user.id,
+          expiresAt: new Date("2026-12-17T09:00:00.000Z"),
+        },
+      });
+
+      const sharedPubCollisionId = randomUUID();
+      const attempt1 = await prisma.publicationAttempt.create({
+        data: {
+          id: sharedPubCollisionId,
+          organizationId: org1.id,
+          intentId: intent1.id,
+          connectionId: conn1.id,
+          contentId: content1.id,
+          contentRevision: 2,
+          requestKey: `ak_${secretPub}`,
+          requestHash: `ah_${secretPub}`,
+          status: "UNKNOWN",
+          version: 3,
+          outcomeCode: "Bearer upload_secret_token",
+          mediaSha256: "a".repeat(64),
+          mediaBytes: 4096,
+          policySnapshot: { secret: secretPub },
+          uploadSessionCiphertext: `sess_${secretPub}`,
+          providerRequestId: `req_id_${secretPub}`,
+          providerPostId: `post_id_${secretPub}`,
+          createdAt: new Date("2026-12-16T07:30:00.000Z"),
+          startedAt: new Date("2026-12-16T07:31:00.000Z"),
+        },
+      });
+      // Same UUID on a RenderJob in org1 should never bleed into publications audit/lookup
+      await prisma.renderJob.create({
+        data: {
+          id: sharedPubCollisionId,
+          organizationId: org1.id,
+          contentId: content1.id,
+          contentRevision: 3,
+          actorId: user.id,
+          requestKey: randomUUID(),
+          requestHash: randomUUID(),
+          snapshot: {},
+          options: {},
+          status: "FAILED",
+          totalScenes: 1,
+        },
+      });
+      const schedule1 = await prisma.publicationSchedule.create({
+        data: {
+          organizationId: org1.id,
+          intentId: intent1.id,
+          connectionId: conn1.id,
+          actorId: user.id,
+          requestKey: `sk_${secretPub}`,
+          guidanceFingerprint: `fp_${secretPub}`,
+          dueAt: new Date("2026-12-16T07:30:00.000Z"),
+          status: "NEEDS_REVIEW",
+          claimedAt: new Date("2026-12-16T07:30:05.000Z"),
+          completedAt: new Date("2026-12-16T07:32:00.000Z"),
+          outcomeCode: "UPLOAD_UNCERTAIN",
+          attemptId: attempt1.id,
+        },
+      });
+
+      const aIntent = await prisma.auditLog.create({
+        data: {
+          organizationId: org1.id,
+          actorId: user.id,
+          action: "publication.prepared",
+          entityId: intent1.id,
+          detail: { secret: secretPub },
+          createdAt: new Date("2026-12-16T07:10:00.000Z"),
+        },
+      });
+      const aSchedule = await prisma.auditLog.create({
+        data: {
+          organizationId: org1.id,
+          actorId: user.id,
+          action: "publication.schedule_needs_review",
+          entityId: schedule1.id,
+          createdAt: new Date("2026-12-16T07:20:00.000Z"),
+        },
+      });
+      const aReserved = await prisma.auditLog.create({
+        data: {
+          organizationId: org1.id,
+          actorId: user.id,
+          action: "publication.attempt_reserved",
+          entityId: attempt1.id,
+          detail: { requestKey: secretPub },
+          createdAt: new Date("2026-12-16T07:30:00.000Z"),
+        },
+      });
+      // Bait audits (same colliding UUID on render/intent actions on attempt1.id, proximity content edit, connection revoke)
+      await prisma.auditLog.createMany({
+        data: [
+          {
+            organizationId: org1.id,
+            actorId: user.id,
+            action: "render.failed",
+            entityId: attempt1.id,
+            createdAt: new Date("2026-12-16T07:30:01.000Z"),
+          },
+          {
+            organizationId: org1.id,
+            actorId: user.id,
+            action: "publication.prepared",
+            entityId: attempt1.id,
+            createdAt: new Date("2026-12-16T07:30:02.000Z"),
+          },
+          {
+            organizationId: org1.id,
+            actorId: user.id,
+            action: "social_connection.revoked",
+            entityId: conn1.id,
+            createdAt: new Date("2026-12-16T07:30:03.000Z"),
+          },
+          {
+            organizationId: org2.id,
+            actorId: user.id,
+            action: "publication.confirmed",
+            entityId: attempt1.id,
+            createdAt: new Date("2026-12-16T07:30:04.000Z"),
+          },
+        ],
+      });
+
+      const pubTrace = parsePlatformSupportTrace(
+        await service.getJobTrace({
+          kind: "publications",
+          organizationId: org1.id,
+          jobId: attempt1.id,
+          auditTake: "2",
+        }),
+      );
+      if (
+        pubTrace.job.kind !== "publications" ||
+        pubTrace.related.kind !== "publications"
+      )
+        assert.fail();
+      assert.equal(pubTrace.job.outcomeCode, "REDACTED_CODE");
+      assert.equal(pubTrace.job.hasMediaDigest, true);
+      assert.equal(pubTrace.job.hasUploadSession, true);
+      assert.equal(pubTrace.job.hasProviderPostId, true);
+      assert.equal(pubTrace.related.intent?.id, intent1.id);
+      assert.equal(pubTrace.related.intent?.renderId, render2.id);
+      assert.equal(pubTrace.related.connection?.id, conn1.id);
+      assert.equal(pubTrace.related.connection?.socialProvider, "YOUTUBE");
+      assert.equal(pubTrace.related.content?.revision, 3);
+      assert.equal(pubTrace.related.content?.revisionMatchesAttempt, false);
+      assert.equal(pubTrace.related.contentVersion?.id, version2.id);
+      assert.equal(pubTrace.related.policyReview?.id, review1.id);
+      assert.equal(pubTrace.related.schedule?.id, schedule1.id);
+      assert.equal(pubTrace.related.schedule?.linkBasis, "attempt_and_intent");
+      assert.equal(pubTrace.related.render?.id, render2.id);
+      const gapCodes = new Set(pubTrace.correlation.gaps.map((g) => g.code));
+      assert.ok(gapCodes.has("content_revision_superseded"));
+      assert.ok(gapCodes.has("connection_revoked"));
+      assert.ok(gapCodes.has("publication_outcome_unknown"));
+      assert.ok(gapCodes.has("missing_terminal_audit"));
+      assert.equal(pubTrace.auditTrail.totalCount, 3);
+      assert.deepEqual(
+        pubTrace.auditTrail.items.map((x) => [x.id, x.action, x.linkType]),
+        [
+          [aIntent.id, "publication.prepared", "publication_intent"],
+          [
+            aSchedule.id,
+            "publication.schedule_needs_review",
+            "publication_schedule",
+          ],
+        ],
+      );
+      const pubPage2 = parsePlatformSupportTrace(
+        await service.getJobTrace({
+          kind: "publications",
+          organizationId: org1.id,
+          jobId: attempt1.id,
+          auditCursor: pubTrace.auditTrail.nextCursor!,
+          auditTake: "2",
+        }),
+      );
+      assert.deepEqual(
+        pubPage2.auditTrail.items.map((x) => x.id),
+        [aReserved.id],
+      );
+      assert.equal(pubPage2.auditTrail.hasMore, false);
+
+      assert.deepEqual(findForbiddenSupportTraceFields(pubTrace), []);
+      assert.equal(JSON.stringify(pubTrace).includes(secretPub), false);
+      assert.equal(JSON.stringify(pubTrace).includes("a".repeat(64)), false);
+      assert.doesNotMatch(buildSupportReference(pubTrace), /\n|Latest Title/);
+      assert.match(
+        buildSupportReference(pubTrace),
+        new RegExp(
+          `intent=${intent1.id}.*content=${content1.id}.*rev=2.*outcome=REDACTED_CODE`,
+        ),
+      );
+
+      // Missing historical ContentVersion stays missing even though ContentItem is rev 3
+      await prisma.contentVersion.delete({ where: { id: version2.id } });
+      const missingVerTrace = parsePlatformSupportTrace(
+        await service.getJobTrace({
+          kind: "publications",
+          organizationId: org1.id,
+          jobId: attempt1.id,
+        }),
+      );
+      if (missingVerTrace.related.kind !== "publications") assert.fail();
+      assert.equal(missingVerTrace.related.contentVersion, null);
+      assert.ok(
+        missingVerTrace.correlation.gaps.some(
+          (g) => g.code === "missing_content_version",
+        ),
+      );
+
+      // Inconsistent / foreign ownership links on attempt & listJobs("publications")
+      const foreignContent = await prisma.contentItem.create({
+        data: {
+          organizationId: org2.id,
+          title: `Foreign Pub ${secretPub}`,
+          platform: "YouTube",
+          format: "Video",
+          createdBy: user.id,
+        },
+      });
+      const wrongRevRender = await prisma.renderJob.create({
+        data: {
+          organizationId: org1.id,
+          contentId: content1.id,
+          contentRevision: 3,
+          actorId: user.id,
+          requestKey: randomUUID(),
+          requestHash: randomUUID(),
+          snapshot: {},
+          options: {},
+          status: "SUCCEEDED",
+          totalScenes: 1,
+        },
+      });
+      const foreignSchedule = await prisma.publicationSchedule.create({
+        data: {
+          organizationId: org2.id,
+          intentId: (
+            await prisma.publicationIntent.create({
+              data: {
+                organizationId: org2.id,
+                contentId: foreignContent.id,
+                contentRevision: 1,
+                platform: "YouTube",
+                snapshot: {},
+                requestKey: randomUUID(),
+                requestHash: randomUUID(),
+                createdBy: user.id,
+              },
+            })
+          ).id,
+          connectionId: (
+            await prisma.socialConnection.create({
+              data: {
+                organizationId: org2.id,
+                provider: "YOUTUBE",
+                externalAccountId: `UC_F_${secretPub}`,
+                accountLabel: "Foreign",
+                scopes: [],
+                accessTokenCiphertext: secretPub,
+              },
+            })
+          ).id,
+          actorId: user.id,
+          requestKey: randomUUID(),
+          dueAt: new Date("2026-12-16T08:00:00.000Z"),
+          attemptId: attempt1.id,
+        },
+      });
+      await prisma.publicationIntent.update({
+        where: { id: intent1.id },
+        data: { renderId: wrongRevRender.id },
+      });
+      const brokenLinksTrace = parsePlatformSupportTrace(
+        await service.getJobTrace({
+          kind: "publications",
+          organizationId: org1.id,
+          jobId: attempt1.id,
+        }),
+      );
+      if (
+        brokenLinksTrace.job.kind !== "publications" ||
+        brokenLinksTrace.related.kind !== "publications"
+      )
+        assert.fail();
+      assert.equal(brokenLinksTrace.related.intent?.renderId, null);
+      assert.equal(brokenLinksTrace.related.render, null);
+      assert.equal(brokenLinksTrace.related.renderMissingOrMismatched, true);
+      assert.equal(brokenLinksTrace.related.schedule, null);
+      assert.equal(
+        brokenLinksTrace.related.scheduleMismatchedOrAmbiguous,
+        true,
+      );
+      assert.equal(
+        JSON.stringify(brokenLinksTrace).includes(foreignSchedule.id),
+        false,
+      );
+      assert.equal(
+        JSON.stringify(brokenLinksTrace).includes(wrongRevRender.id),
+        false,
+      );
+
+      // Foreign content & mismatched intent revision withhold unverified IDs in both trace & listJobs("publications")
+      await prisma.publicationIntent.update({
+        where: { id: intent1.id },
+        data: { contentRevision: 3 },
+      });
+      await prisma.publicationAttempt.update({
+        where: { id: attempt1.id },
+        data: { contentId: foreignContent.id },
+      });
+      const inconsistentTrace = parsePlatformSupportTrace(
+        await service.getJobTrace({
+          kind: "publications",
+          organizationId: org1.id,
+          jobId: attempt1.id,
+        }),
+      );
+      if (
+        inconsistentTrace.job.kind !== "publications" ||
+        inconsistentTrace.related.kind !== "publications"
+      )
+        assert.fail();
+      assert.equal(inconsistentTrace.job.intentId, null);
+      assert.equal(inconsistentTrace.job.contentId, null);
+      assert.equal(inconsistentTrace.related.intent, null);
+      assert.equal(inconsistentTrace.related.intentMismatched, true);
+      assert.equal(inconsistentTrace.related.content, null);
+      assert.equal(inconsistentTrace.related.contentMissingOrForeign, true);
+      assert.equal(
+        JSON.stringify(inconsistentTrace).includes(foreignContent.id),
+        false,
+      );
+      assert.equal(
+        JSON.stringify(inconsistentTrace).includes(intent1.id),
+        false,
+      );
+
+      const listedPubs = await opsService.listJobs({
+        domain: "publications",
+        organizationId: org1.id,
+      });
+      const corruptedRow = listedPubs.items.find(
+        (i: { id: string }) => i.id === attempt1.id,
+      ) as {
+        intentId: string | null;
+        contentId: string | null;
+        platform: string | null;
+      };
+      assert.equal(corruptedRow.intentId, null);
+      assert.equal(corruptedRow.contentId, null);
+      assert.equal(corruptedRow.platform, null);
+    });
+
+    test("SUPPORT-01F traces credit reservations strictly with writer/ledger validation, exclusion of ambiguous/foreign links, unknown costs, and pagination", async () => {
+      const secretRes = "support01f-secret-" + randomUUID();
+      const user = await prisma.user.create({
+        data: {
+          name: "Support Reservation Actor",
+          email: `support-res-${randomUUID()}@example.test`,
+          passwordHash: await hashPassword("SupportPass-123"),
+          verifiedAt: new Date(),
+        },
+      });
+      const org1 = await prisma.organization.create({
+        data: { name: "Support Res Org 1", timezone: "UTC" },
+      });
+      const org2 = await prisma.organization.create({
+        data: { name: "Support Res Org 2", timezone: "UTC" },
+      });
+      await prisma.creditAccount.create({
+        data: {
+          organizationId: org1.id,
+          available: 500,
+          reserved: 0,
+          revision: 1,
+        },
+      });
+      await prisma.creditAccount.create({
+        data: {
+          organizationId: org2.id,
+          available: 500,
+          reserved: 0,
+          revision: 1,
+        },
+      });
+
+      // 1. Positive AI reservation in REVIEW state with unknown AI usage outcome, 3 audit entries for cursor pagination, and same-UUID collision on RenderJob
+      const sharedCollisionResId = randomUUID();
+      const aiJob = await prisma.aIJob.create({
+        data: {
+          organizationId: org1.id,
+          actorId: user.id,
+          requestKey: randomUUID(),
+          task: "strategy",
+          input: { secret: secretRes },
+          status: "FAILED",
+          attempts: 2,
+          error: `AI provider error ${secretRes}`,
+        },
+      });
+      const aiRes = await prisma.$transaction(async (tx) => {
+        const res = await tx.creditReservation.create({
+          data: {
+            id: sharedCollisionResId,
+            organizationId: org1.id,
+            reference: `ai:${aiJob.id}`,
+            credits: 5,
+            state: "REVIEW",
+          },
+        });
+        await tx.creditEntry.create({
+          data: {
+            organizationId: org1.id,
+            operationKey: `reserve:${res.id}`,
+            requestHash: randomUUID(),
+            kind: "RESERVE",
+            availableDelta: -5,
+            reservedDelta: 5,
+            availableAfter: 495,
+            reservedAfter: 5,
+            sequence: 2,
+            reference: `ai:${aiJob.id}`,
+            reason: `Reserved secret ledger reason ${secretRes}`,
+            actorId: user.id,
+          },
+        });
+        await tx.creditAccount.update({
+          where: { organizationId: org1.id },
+          data: { available: 495, reserved: 5, revision: 2 },
+        });
+        return res;
+      });
+      await prisma.aIJob.update({
+        where: { id: aiJob.id },
+        data: { creditReservationId: aiRes.id },
+      });
+      await prisma.aIUsage.create({
+        data: {
+          organizationId: org1.id,
+          jobId: aiJob.id,
+          provider: "openai",
+          model: "gpt-5",
+          latencyMs: 320,
+          success: false,
+          unknownOutcome: true,
+          providerRequestId: `prov_req_${secretRes}`,
+          inputTokens: 120,
+          outputTokens: 0,
+          estimatedCostUsd: 0.015,
+        },
+      });
+      // Unrelated RenderJob sharing the exact reservation UUID in org1
+      const renderCollisionContent = await prisma.contentItem.create({
+        data: {
+          organizationId: org1.id,
+          title: `Res Collision Content ${secretRes}`,
+          platform: "YouTube",
+          format: "Video",
+          hook: secretRes,
+          body: secretRes,
+          cta: secretRes,
+          status: "APPROVED",
+          revision: 1,
+          createdBy: user.id,
+        },
+      });
+      await prisma.renderJob.create({
+        data: {
+          id: sharedCollisionResId,
+          organizationId: org1.id,
+          contentId: renderCollisionContent.id,
+          contentRevision: 1,
+          actorId: user.id,
+          requestKey: randomUUID(),
+          requestHash: randomUUID(),
+          snapshot: {},
+          options: {},
+          status: "FAILED",
+          totalScenes: 1,
+        },
+      });
+      await prisma.auditLog.create({
+        data: {
+          organizationId: org1.id,
+          actorId: user.id,
+          action: "render.failed",
+          entityId: sharedCollisionResId,
+          detail: { secret: secretRes },
+          createdAt: new Date("2026-12-16T08:00:00.000Z"),
+        },
+      });
+      await prisma.auditLog.create({
+        data: {
+          organizationId: org1.id,
+          actorId: user.id,
+          action: "credits.adjusted",
+          entityId: aiRes.id,
+          detail: { reason: secretRes },
+          createdAt: new Date("2026-12-16T08:00:30.000Z"),
+        },
+      });
+      const resAudit1 = await prisma.auditLog.create({
+        data: {
+          organizationId: org1.id,
+          actorId: user.id,
+          action: "ai.queued",
+          entityId: aiJob.id,
+          detail: { prompt: secretRes },
+          createdAt: new Date("2026-12-16T08:01:00.000Z"),
+        },
+      });
+      const resAudit2 = await prisma.auditLog.create({
+        data: {
+          organizationId: org1.id,
+          actorId: user.id,
+          action: "ai.failed",
+          entityId: aiJob.id,
+          detail: { error: secretRes },
+          createdAt: new Date("2026-12-16T08:02:00.000Z"),
+        },
+      });
+      const resAudit3 = await prisma.auditLog.create({
+        data: {
+          organizationId: org1.id,
+          actorId: user.id,
+          action: "credits.review_resolved",
+          entityId: aiRes.id,
+          detail: { note: secretRes },
+          createdAt: new Date("2026-12-16T08:03:00.000Z"),
+        },
+      });
+
+      const page1 = parsePlatformSupportTrace(
+        await service.getJobTrace({
+          kind: "reservations",
+          organizationId: org1.id,
+          jobId: aiRes.id,
+          auditTake: 2,
+        }),
+      );
+      if (
+        page1.job.kind !== "reservations" ||
+        page1.related.kind !== "reservations"
+      )
+        assert.fail();
+      assert.equal(page1.job.id, aiRes.id);
+      assert.equal(page1.job.state, "REVIEW");
+      assert.equal(page1.job.credits, 5);
+      assert.equal(page1.job.consumed, 0);
+      assert.equal(page1.job.remainingHeldCredits, 5);
+      assert.equal(page1.job.referenceSource, "ai");
+      assert.equal(page1.job.resolvable, true);
+      assert.equal(page1.job.resolveBlockedReason, null);
+      assert.equal(page1.related.linkStatus, "verified");
+      assert.equal(page1.related.linkedJob?.kind, "ai");
+      assert.equal(page1.related.linkedJob?.id, aiJob.id);
+      assert.equal(page1.related.linkedJob?.hasUnknownProviderOutcome, true);
+      assert.equal(page1.related.hasReserveEntry, true);
+      assert.equal(page1.related.hasSettlementEntry, false);
+      assert.equal(page1.related.ledgerEntries.length, 1);
+      assert.equal(page1.related.mismatchedEntriesExcludedCount, 0);
+      assert.ok(page1.related.currentAccountBalance);
+      assert.equal(page1.auditTrail.totalCount, 3);
+      assert.equal(page1.auditTrail.items.length, 2);
+      assert.equal(page1.auditTrail.items[0].id, resAudit1.id);
+      assert.equal(page1.auditTrail.items[1].id, resAudit2.id);
+      assert.ok(page1.auditTrail.nextCursor);
+      assert.ok(
+        page1.correlation.gaps.some(
+          (g) => g.code === "provider_outcome_or_cost_incomplete",
+        ),
+      );
+      assert.deepEqual(findForbiddenSupportTraceFields(page1), []);
+      assert.equal(JSON.stringify(page1).includes(secretRes), false);
+
+      const page2 = parsePlatformSupportTrace(
+        await service.getJobTrace({
+          kind: "reservations",
+          organizationId: org1.id,
+          jobId: aiRes.id,
+          auditCursor: page1.auditTrail.nextCursor,
+          auditTake: 2,
+        }),
+      );
+      assert.equal(page2.auditTrail.items.length, 1);
+      assert.equal(page2.auditTrail.items[0].id, resAudit3.id);
+      assert.equal(page2.auditTrail.nextCursor, null);
+
+      // Foreign org lookup or unrelated audit cursor fails/stays isolated
+      await assert.rejects(() =>
+        service.getJobTrace({
+          kind: "reservations",
+          organizationId: org2.id,
+          jobId: aiRes.id,
+        }),
+      );
+      const foreignCursorTrace = parsePlatformSupportTrace(
+        await service.getJobTrace({
+          kind: "reservations",
+          organizationId: org1.id,
+          jobId: aiRes.id,
+          auditCursor: randomUUID(),
+        }),
+      );
+      assert.equal(
+        foreignCursorTrace.auditTrail.cursorInvalidOrOutOfScope,
+        true,
+      );
+      assert.equal(foreignCursorTrace.auditTrail.items.length, 0);
+
+      // 2. Settled media reservation with missing settlement entry & reported null actualCostUsd
+      const mediaJob = await prisma.mediaGeneration.create({
+        data: {
+          organizationId: org1.id,
+          actorId: user.id,
+          requestKey: randomUUID(),
+          requestHash: randomUUID(),
+          request: {
+            kind: "video",
+            prompt: `Media prompt ${secretRes}`,
+            sourceAssetIds: [],
+          },
+          configuration: { apiKey: secretRes },
+          quotedCredits: 10,
+          quotedCostUsd: 0.25,
+          actualCostUsd: null,
+          state: "SUCCEEDED",
+          outputKey: `${org1.id}/media/${secretRes}.mp4`,
+        },
+      });
+      const mediaRes = await prisma.$transaction(async (tx) => {
+        const r = await reserveCredits(
+          tx,
+          org1.id,
+          `media:${mediaJob.id}`,
+          10,
+          user.id,
+        );
+        await tx.mediaGeneration.update({
+          where: { id: mediaJob.id },
+          data: { creditReservationId: r.id },
+        });
+        return settleCredits(
+          tx,
+          org1.id,
+          r.id,
+          10,
+          `Settled media secret ${secretRes}`,
+          user.id,
+        );
+      });
+      const mediaTrace = parsePlatformSupportTrace(
+        await service.getJobTrace({
+          kind: "reservations",
+          organizationId: org1.id,
+          jobId: mediaRes.id,
+        }),
+      );
+      if (
+        mediaTrace.job.kind !== "reservations" ||
+        mediaTrace.related.kind !== "reservations"
+      )
+        assert.fail();
+      assert.equal(mediaTrace.job.state, "SETTLED");
+      assert.equal(mediaTrace.job.consumed, 10);
+      assert.equal(mediaTrace.job.remainingHeldCredits, 0);
+      assert.equal(mediaTrace.job.referenceSource, "media");
+      assert.equal(mediaTrace.job.resolvable, false);
+      assert.equal(mediaTrace.job.resolveBlockedReason, "ALREADY_RESOLVED");
+      assert.equal(mediaTrace.related.linkedJob?.kind, "media");
+      assert.equal(mediaTrace.related.linkedJob?.id, mediaJob.id);
+      assert.equal(mediaTrace.related.linkedJob?.actualCostUsd, null);
+      assert.equal(mediaTrace.related.hasReserveEntry, true);
+      assert.equal(mediaTrace.related.hasSettlementEntry, true);
+      assert.equal(mediaTrace.related.ledgerEntries.length, 2);
+      assert.ok(
+        mediaTrace.correlation.gaps.some(
+          (g) => g.code === "actual_cost_unknown",
+        ),
+      );
+      assert.equal(JSON.stringify(mediaTrace).includes(secretRes), false);
+
+      // 3. Ambiguous dual AI + Media links -> exclude BOTH IDs
+      const ambRes = await prisma.creditReservation.create({
+        data: {
+          organizationId: org1.id,
+          reference: `ai:${randomUUID()}`,
+          credits: 4,
+          state: "REVIEW",
+        },
+      });
+      const ambAi = await prisma.aIJob.create({
+        data: {
+          organizationId: org1.id,
+          actorId: user.id,
+          requestKey: randomUUID(),
+          task: "scene",
+          input: {},
+          status: "FAILED",
+          creditReservationId: ambRes.id,
+        },
+      });
+      const ambMedia = await prisma.mediaGeneration.create({
+        data: {
+          organizationId: org1.id,
+          actorId: user.id,
+          requestKey: randomUUID(),
+          requestHash: randomUUID(),
+          request: { kind: "video", prompt: "ambiguous", sourceAssetIds: [] },
+          configuration: {},
+          quotedCredits: 4,
+          quotedCostUsd: 0.1,
+          state: "FAILED",
+          creditReservationId: ambRes.id,
+        },
+      });
+      const ambTrace = parsePlatformSupportTrace(
+        await service.getJobTrace({
+          kind: "reservations",
+          organizationId: org1.id,
+          jobId: ambRes.id,
+        }),
+      );
+      if (
+        ambTrace.job.kind !== "reservations" ||
+        ambTrace.related.kind !== "reservations"
+      )
+        assert.fail();
+      assert.equal(ambTrace.related.linkStatus, "ambiguous");
+      assert.equal(ambTrace.related.linkedJob, null);
+      assert.equal(ambTrace.related.ambiguousJobLinksExcluded, true);
+      assert.equal(ambTrace.job.resolvable, false);
+      assert.equal(ambTrace.job.resolveBlockedReason, "LINKED_JOB_UNVERIFIED");
+      assert.equal(JSON.stringify(ambTrace).includes(ambAi.id), false);
+      assert.equal(JSON.stringify(ambTrace).includes(ambMedia.id), false);
+      assert.ok(
+        ambTrace.correlation.gaps.some(
+          (g) => g.code === "ambiguous_credit_job_link",
+        ),
+      );
+
+      // 4. Foreign / mismatched writer reference + mismatched ledger reference + pending RESERVED terminal job
+      const foreignAi = await prisma.aIJob.create({
+        data: {
+          organizationId: org2.id,
+          actorId: user.id,
+          requestKey: randomUUID(),
+          task: "content",
+          input: {},
+          status: "FAILED",
+        },
+      });
+      const mismatchedRes = await prisma.creditReservation.create({
+        data: {
+          organizationId: org1.id,
+          reference: `ai:${foreignAi.id}`,
+          credits: 3,
+          state: "REVIEW",
+        },
+      });
+      await prisma.aIJob.update({
+        where: { id: foreignAi.id },
+        data: { creditReservationId: mismatchedRes.id },
+      });
+      await prisma.creditEntry.create({
+        data: {
+          organizationId: org1.id,
+          operationKey: `reserve:${mismatchedRes.id}`,
+          requestHash: randomUUID(),
+          kind: "RESERVE",
+          availableDelta: -3,
+          reservedDelta: 3,
+          availableAfter: 400,
+          reservedAfter: 3,
+          sequence: 99,
+          reference: "wrong-reference",
+          reason: `mismatched ledger ${secretRes}`,
+          actorId: user.id,
+        },
+      });
+      const mismatchedTrace = parsePlatformSupportTrace(
+        await service.getJobTrace({
+          kind: "reservations",
+          organizationId: org1.id,
+          jobId: mismatchedRes.id,
+        }),
+      );
+      if (
+        mismatchedTrace.job.kind !== "reservations" ||
+        mismatchedTrace.related.kind !== "reservations"
+      )
+        assert.fail();
+      assert.equal(
+        mismatchedTrace.related.linkStatus,
+        "excluded_foreign_or_mismatched",
+      );
+      assert.equal(mismatchedTrace.related.linkedJob, null);
+      assert.equal(
+        mismatchedTrace.related.foreignOrMismatchedJobExcludedCount,
+        1,
+      );
+      assert.equal(mismatchedTrace.related.mismatchedEntriesExcludedCount, 1);
+      assert.equal(mismatchedTrace.related.hasReserveEntry, false);
+      assert.equal(
+        mismatchedTrace.job.resolveBlockedReason,
+        "LINKED_JOB_UNVERIFIED",
+      );
+      assert.equal(
+        JSON.stringify(mismatchedTrace).includes(foreignAi.id),
+        false,
+      );
+      assert.ok(
+        mismatchedTrace.correlation.gaps.some(
+          (g) => g.code === "foreign_or_mismatched_credit_job",
+        ),
+      );
+      assert.ok(
+        mismatchedTrace.correlation.gaps.some(
+          (g) => g.code === "credit_ledger_inconsistent",
+        ),
+      );
+
+      // 5. RESERVED state with terminal linked job + "other" source reservation
+      const pendingAi = await prisma.aIJob.create({
+        data: {
+          organizationId: org1.id,
+          actorId: user.id,
+          requestKey: randomUUID(),
+          task: "content",
+          input: {},
+          status: "SUCCEEDED",
+        },
+      });
+      const pendingRes = await prisma.creditReservation.create({
+        data: {
+          organizationId: org1.id,
+          reference: `ai:${pendingAi.id}`,
+          credits: 3,
+          state: "RESERVED",
+        },
+      });
+      await prisma.aIJob.update({
+        where: { id: pendingAi.id },
+        data: { creditReservationId: pendingRes.id },
+      });
+      const pendingTrace = parsePlatformSupportTrace(
+        await service.getJobTrace({
+          kind: "reservations",
+          organizationId: org1.id,
+          jobId: pendingRes.id,
+        }),
+      );
+      assert.ok(
+        pendingTrace.correlation.gaps.some(
+          (g) => g.code === "pending_reservation_terminal_job",
+        ),
+      );
+
+      // 6. SUPPORT-01H negative boundaries: wrong writer prefix (media: pointing to AIJob), "other" unlinked source with missing CreditAccount, RELEASED ledger check, and ambiguous reference redaction
+      const prefixAi = await prisma.aIJob.create({
+        data: {
+          organizationId: org1.id,
+          actorId: user.id,
+          requestKey: randomUUID(),
+          task: "scene",
+          input: {},
+          status: "FAILED",
+        },
+      });
+      const wrongPrefixRes = await prisma.creditReservation.create({
+        data: {
+          organizationId: org1.id,
+          reference: `media:${prefixAi.id}`,
+          credits: 2,
+          state: "REVIEW",
+        },
+      });
+      await prisma.aIJob.update({
+        where: { id: prefixAi.id },
+        data: { creditReservationId: wrongPrefixRes.id },
+      });
+      const wrongPrefixTrace = parsePlatformSupportTrace(
+        await service.getJobTrace({
+          kind: "reservations",
+          organizationId: org1.id,
+          jobId: wrongPrefixRes.id,
+        }),
+      );
+      if (wrongPrefixTrace.related.kind !== "reservations") assert.fail();
+      assert.equal(
+        wrongPrefixTrace.related.linkStatus,
+        "excluded_foreign_or_mismatched",
+      );
+      assert.equal(wrongPrefixTrace.related.linkedJob, null);
+      assert.equal(
+        JSON.stringify(wrongPrefixTrace).includes(prefixAi.id),
+        false,
+      );
+
+      // "other" source without CreditAccount + RELEASED entry delta mismatch
+      const noAcctOrg = await prisma.organization.create({
+        data: { name: "Support No Account Org", timezone: "UTC" },
+      });
+      const releasedOtherRes = await prisma.creditReservation.create({
+        data: {
+          organizationId: noAcctOrg.id,
+          reference: `manual:${randomUUID()}`,
+          credits: 7,
+          consumed: 0,
+          state: "RELEASED",
+          resolvedAt: new Date("2026-12-16T09:00:00.000Z"),
+        },
+      });
+      await prisma.creditEntry.create({
+        data: {
+          organizationId: noAcctOrg.id,
+          operationKey: `reserve:${releasedOtherRes.id}`,
+          requestHash: randomUUID(),
+          kind: "RESERVE",
+          availableDelta: -7,
+          reservedDelta: 6, // delta mismatch against reservation.credits=7!
+          availableAfter: 93,
+          reservedAfter: 6,
+          sequence: 1,
+          reference: releasedOtherRes.reference,
+          reason: `secret mismatch ${secretRes}`,
+          actorId: user.id,
+        },
+      });
+      await prisma.creditEntry.create({
+        data: {
+          organizationId: noAcctOrg.id,
+          operationKey: `settle:${releasedOtherRes.id}`,
+          requestHash: randomUUID(),
+          kind: "RELEASE",
+          availableDelta: 7,
+          reservedDelta: -7,
+          availableAfter: 100,
+          reservedAfter: 0,
+          sequence: 2,
+          reference: releasedOtherRes.reference,
+          reason: `released secret ${secretRes}`,
+          actorId: user.id,
+        },
+      });
+      const releasedTrace = parsePlatformSupportTrace(
+        await service.getJobTrace({
+          kind: "reservations",
+          organizationId: noAcctOrg.id,
+          jobId: releasedOtherRes.id,
+        }),
+      );
+      if (
+        releasedTrace.job.kind !== "reservations" ||
+        releasedTrace.related.kind !== "reservations"
+      )
+        assert.fail();
+      assert.equal(releasedTrace.job.referenceSource, "other");
+      assert.equal(releasedTrace.related.linkStatus, "unlinked");
+      assert.equal(releasedTrace.related.currentAccountBalance, null);
+      assert.equal(releasedTrace.related.hasReserveEntry, true);
+      assert.equal(releasedTrace.related.hasSettlementEntry, true);
+      assert.ok(
+        releasedTrace.correlation.gaps.some(
+          (g) => g.code === "credit_account_missing",
+        ),
+      );
+      assert.ok(
+        releasedTrace.correlation.gaps.some(
+          (g) => g.code === "credit_ledger_inconsistent",
+        ),
+      );
+      assert.equal(JSON.stringify(releasedTrace).includes(secretRes), false);
+
+      // Ambiguous reservation reference string omits excluded IDs and marks error_recorded=no
+      const ambRef = buildSupportReference(ambTrace);
+      assert.equal(ambRef.includes(ambAi.id), false);
+      assert.equal(ambRef.includes(ambMedia.id), false);
+      assert.ok(ambRef.includes("error_recorded=no"));
     });
   });
 });

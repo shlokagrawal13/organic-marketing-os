@@ -5,11 +5,46 @@ import {
   PLATFORM_CREDIT_RESERVATION_SOURCES,
   PLATFORM_CREDIT_RESERVATION_STATES,
 } from "./platform-credits";
-import { SENSITIVE_PLATFORM_OPS_FIELDS } from "./platform-operations";
+import {
+  PUBLICATION_ATTEMPT_STATUSES,
+  SENSITIVE_PLATFORM_OPS_FIELDS,
+} from "./platform-operations";
 
-export const PLATFORM_SUPPORT_JOB_KINDS = ["renders", "ai", "media"] as const;
+export const PLATFORM_SUPPORT_JOB_KINDS = [
+  "renders",
+  "ai",
+  "media",
+  "publications",
+  "reservations",
+] as const;
 export type PlatformSupportJobKind =
   (typeof PLATFORM_SUPPORT_JOB_KINDS)[number];
+
+export const PUBLICATION_ATTEMPT_TRACEABLE_AUDIT_ACTIONS = [
+  "publication.attempt_reserved",
+  "publication.submission_boundary",
+  "publication.upload_session_saved",
+  "publication.confirmed",
+  "publication.rejected",
+  "publication.unknown",
+  "publication.blocked",
+  "publication.interrupted",
+] as const;
+
+export const PUBLICATION_INTENT_AUDIT_ACTIONS = [
+  "publication.prepared",
+  "publication.canceled",
+  "publication.youtube_policy_reviewed",
+] as const;
+
+export const PUBLICATION_SCHEDULE_AUDIT_ACTIONS = [
+  "publication.scheduled",
+  "publication.schedule_canceled",
+  "publication.schedule_needs_review",
+  "publication.schedule_claimed",
+  "publication.schedule_confirmed",
+  "publication.schedule_rejected",
+] as const;
 
 export const SUPPORT_ASSET_KINDS = ["IMAGE", "VIDEO", "AUDIO"] as const;
 
@@ -44,6 +79,14 @@ export const SUPPORT_TRACE_WITHHELD_FIELDS = [
   "runToken",
   "requestKey",
   "requestHash",
+  "mediaSha256",
+  "externalAccountId",
+  "accountLabel",
+  "accessTokenCiphertext",
+  "refreshTokenCiphertext",
+  "guidanceFingerprint",
+  "snapshotHash",
+  "metadata",
   "auditDetail",
 ] as const;
 
@@ -72,6 +115,7 @@ export const SENSITIVE_SUPPORT_TRACE_FIELDS = new Set<string>([
   "scenes",
   "rightsNote",
   "sha256",
+  "mediaSha256",
   "assetName",
   "externalUrl",
   "webhookUrl",
@@ -79,7 +123,11 @@ export const SENSITIVE_SUPPORT_TRACE_FIELDS = new Set<string>([
   "rawError",
   "stack",
   "reason",
+  "reference",
   "responsibility",
+  "metadata",
+  "snapshotHash",
+  "guidanceFingerprint",
 ]);
 
 const singleTakeSchema = z
@@ -141,6 +189,21 @@ export const platformSupportGapCodeSchema = z.enum([
   "retained_private_output_unattached",
   "actual_cost_unknown",
   "related_records_truncated",
+  "missing_or_foreign_intent",
+  "mismatched_intent_link",
+  "missing_or_foreign_connection",
+  "connection_revoked",
+  "mismatched_policy_review",
+  "missing_policy_review",
+  "mismatched_schedule_link",
+  "missing_or_mismatched_render",
+  "publication_outcome_unknown",
+  "ambiguous_credit_job_link",
+  "foreign_or_mismatched_credit_job",
+  "missing_linked_job",
+  "credit_ledger_inconsistent",
+  "credit_account_missing",
+  "pending_reservation_terminal_job",
 ]);
 export type PlatformSupportGapCode = z.infer<
   typeof platformSupportGapCodeSchema
@@ -259,6 +322,51 @@ const mediaJobSchema = z.strictObject({
   completedAt: isoDatetimeSchema.nullable(),
   createdAt: isoDatetimeSchema,
   updatedAt: isoDatetimeSchema,
+});
+
+const publicationAttemptJobSchema = z.strictObject({
+  kind: z.literal("publications"),
+  id: uuidSchema,
+  organizationId: uuidSchema,
+  intentId: uuidSchema.nullable(),
+  connectionId: uuidSchema.nullable(),
+  contentId: uuidSchema.nullable(),
+  contentRevision: z.number().int().positive(),
+  status: z.enum(PUBLICATION_ATTEMPT_STATUSES),
+  version: z.number().int().positive(),
+  outcomeCode: safeCodeSchema.nullable(),
+  mediaBytes: nonNegativeInt.nullable(),
+  hasMediaDigest: z.boolean(),
+  hasPolicySnapshot: z.boolean(),
+  hasUploadSession: z.boolean(),
+  hasProviderRequestId: z.boolean(),
+  hasProviderPostId: z.boolean(),
+  startedAt: isoDatetimeSchema.nullable(),
+  completedAt: isoDatetimeSchema.nullable(),
+  createdAt: isoDatetimeSchema,
+});
+
+const reservationJobSchema = z.strictObject({
+  kind: z.literal("reservations"),
+  id: uuidSchema,
+  organizationId: uuidSchema,
+  state: z.enum(PLATFORM_CREDIT_RESERVATION_STATES),
+  credits: nonNegativeInt,
+  consumed: nonNegativeInt,
+  remainingHeldCredits: nonNegativeInt,
+  referenceSource: z.enum(PLATFORM_CREDIT_RESERVATION_SOURCES),
+  resolvable: z.boolean(),
+  resolveBlockedReason: z
+    .enum([
+      "RESERVED_STATE",
+      "ALREADY_RESOLVED",
+      "LINKED_JOB_ACTIVE",
+      "LINKED_MEDIA_ACTIVE",
+      "LINKED_JOB_UNVERIFIED",
+    ])
+    .nullable(),
+  createdAt: isoDatetimeSchema,
+  resolvedAt: isoDatetimeSchema.nullable(),
 });
 
 const renderRelatedSchema = z.strictObject({
@@ -398,13 +506,202 @@ const mediaRelatedSchema = z.strictObject({
   creditEntries: z.array(creditEntrySummarySchema),
 });
 
+const publicationRelatedSchema = z.strictObject({
+  kind: z.literal("publications"),
+  intent: z
+    .strictObject({
+      ownershipVerified: z.literal(true),
+      id: uuidSchema,
+      organizationId: uuidSchema,
+      platform: z.string().min(1).max(64),
+      status: z.enum(["PREPARED", "INVALIDATED", "CANCELED"]),
+      contentId: uuidSchema.nullable(),
+      contentRevision: z.number().int().positive(),
+      renderId: uuidSchema.nullable(),
+      createdBy: z.string().min(1).max(120),
+      createdAt: isoDatetimeSchema,
+      invalidatedAt: isoDatetimeSchema.nullable(),
+      canceledAt: isoDatetimeSchema.nullable(),
+    })
+    .nullable(),
+  intentMissingOrForeign: z.boolean(),
+  intentMismatched: z.boolean(),
+  connection: z
+    .strictObject({
+      ownershipVerified: z.literal(true),
+      id: uuidSchema,
+      organizationId: uuidSchema,
+      socialProvider: z.string().min(1).max(64),
+      revokedAt: isoDatetimeSchema.nullable(),
+      tokenExpiresAt: isoDatetimeSchema.nullable(),
+      refreshTokenExpiresAt: isoDatetimeSchema.nullable(),
+      refreshPendingAt: isoDatetimeSchema.nullable(),
+      createdAt: isoDatetimeSchema,
+    })
+    .nullable(),
+  connectionMissingOrForeign: z.boolean(),
+  content: z
+    .strictObject({
+      ownershipVerified: z.literal(true),
+      id: uuidSchema,
+      organizationId: uuidSchema,
+      status: z.string().min(1).max(64),
+      revision: z.number().int().positive(),
+      platform: z.string().min(1).max(64),
+      format: z.string().min(1).max(64),
+      campaignId: uuidSchema.nullable(),
+      approvedAt: isoDatetimeSchema.nullable(),
+      approvedBy: z.string().max(120).nullable(),
+      createdAt: isoDatetimeSchema,
+      updatedAt: isoDatetimeSchema,
+      revisionMatchesAttempt: z.boolean(),
+    })
+    .nullable(),
+  contentMissingOrForeign: z.boolean(),
+  contentVersion: z
+    .strictObject({
+      id: uuidSchema,
+      contentId: uuidSchema,
+      revision: z.number().int().positive(),
+      actorId: z.string().min(1).max(120),
+      createdAt: isoDatetimeSchema,
+    })
+    .nullable(),
+  policyReview: z
+    .strictObject({
+      id: uuidSchema,
+      policyVersion: safeShortLabelSchema,
+      contentRevision: z.number().int().positive(),
+      reviewedBy: z.string().min(1).max(120),
+      reviewedAt: isoDatetimeSchema,
+      expiresAt: isoDatetimeSchema,
+      expiredAtAttemptCreation: z.boolean(),
+    })
+    .nullable(),
+  policyReviewMissingOrMismatched: z.boolean(),
+  schedule: z
+    .strictObject({
+      id: uuidSchema,
+      status: z.enum([
+        "SCHEDULED",
+        "CLAIMED",
+        "CANCELED",
+        "NEEDS_REVIEW",
+        "CONFIRMED",
+        "REJECTED",
+      ]),
+      linkBasis: z.enum(["attempt_and_intent", "intent_only"]),
+      dueAt: isoDatetimeSchema,
+      claimedAt: isoDatetimeSchema.nullable(),
+      completedAt: isoDatetimeSchema.nullable(),
+      outcomeCode: safeCodeSchema.nullable(),
+      actorId: z.string().min(1).max(120),
+      createdAt: isoDatetimeSchema,
+    })
+    .nullable(),
+  scheduleMismatchedOrAmbiguous: z.boolean(),
+  render: z
+    .strictObject({
+      id: uuidSchema,
+      organizationId: uuidSchema,
+      contentId: uuidSchema,
+      contentRevision: z.number().int().positive(),
+      status: z.enum(JOB_STATUSES),
+      stage: safeShortLabelSchema.nullable(),
+      progress: z.number().int().min(0).max(100),
+      outputBytes: nonNegativeInt.nullable(),
+      approvedAt: isoDatetimeSchema.nullable(),
+      approvedBy: z.string().max(120).nullable(),
+      createdAt: isoDatetimeSchema,
+      completedAt: isoDatetimeSchema.nullable(),
+    })
+    .nullable(),
+  renderMissingOrMismatched: z.boolean(),
+});
+
+const reservationLinkedAiJobSchema = z.strictObject({
+  kind: z.literal("ai"),
+  ownershipVerified: z.literal(true),
+  id: uuidSchema,
+  organizationId: uuidSchema,
+  actorId: z.string().min(1).max(120),
+  task: safeShortLabelSchema,
+  status: z.enum(JOB_STATUSES),
+  attempts: nonNegativeInt,
+  hasError: z.boolean(),
+  usageTotalCount: nonNegativeInt,
+  estimatedCostUsd: z.number().nonnegative().nullable(),
+  hasUnknownProviderOutcome: z.boolean(),
+  createdAt: isoDatetimeSchema,
+  completedAt: isoDatetimeSchema.nullable(),
+});
+
+const reservationLinkedMediaJobSchema = z.strictObject({
+  kind: z.literal("media"),
+  ownershipVerified: z.literal(true),
+  id: uuidSchema,
+  organizationId: uuidSchema,
+  actorId: z.string().min(1).max(120),
+  state: z.enum(MEDIA_STATES),
+  quotedCredits: nonNegativeInt,
+  quotedCostUsd: z.number().nonnegative(),
+  actualCostUsd: z.number().nonnegative().nullable(),
+  costStatus: z.enum(["unknown", "reported"]),
+  attachedRevision: z.number().int().positive().nullable(),
+  hasError: z.boolean(),
+  hasRetainedOutput: z.boolean(),
+  createdAt: isoDatetimeSchema,
+  completedAt: isoDatetimeSchema.nullable(),
+});
+
+const reservationRelatedSchema = z.strictObject({
+  kind: z.literal("reservations"),
+  linkStatus: z.enum([
+    "verified",
+    "unlinked",
+    "missing",
+    "ambiguous",
+    "excluded_foreign_or_mismatched",
+  ]),
+  linkedJob: z
+    .discriminatedUnion("kind", [
+      reservationLinkedAiJobSchema,
+      reservationLinkedMediaJobSchema,
+    ])
+    .nullable(),
+  foreignOrMismatchedJobExcludedCount: nonNegativeInt,
+  ambiguousJobLinksExcluded: z.boolean(),
+  currentAccountBalance: z
+    .strictObject({
+      ownershipVerified: z.literal(true),
+      available: nonNegativeInt,
+      reserved: nonNegativeInt,
+      revision: nonNegativeInt,
+      updatedAt: isoDatetimeSchema,
+    })
+    .nullable(),
+  entriesTotalCount: nonNegativeInt,
+  entriesTruncated: z.boolean(),
+  mismatchedEntriesExcludedCount: nonNegativeInt,
+  hasReserveEntry: z.boolean(),
+  hasSettlementEntry: z.boolean(),
+  ledgerEntries: z.array(creditEntrySummarySchema),
+});
+
 export const platformSupportAuditItemSchema = z.strictObject({
   id: uuidSchema,
   organizationId: uuidSchema,
   action: z.string().min(1).max(120),
   actorId: z.string().min(1).max(120),
   entityId: uuidSchema.nullable(),
-  linkType: z.enum(["job", "agent_run", "credit_reservation", "retry_source"]),
+  linkType: z.enum([
+    "job",
+    "agent_run",
+    "credit_reservation",
+    "retry_source",
+    "publication_intent",
+    "publication_schedule",
+  ]),
   hasDetail: z.boolean(),
   createdAt: isoDatetimeSchema,
 });
@@ -436,11 +733,15 @@ export const platformSupportTraceSchema = z.strictObject({
     renderJobSchema,
     aiJobSchema,
     mediaJobSchema,
+    publicationAttemptJobSchema,
+    reservationJobSchema,
   ]),
   related: z.discriminatedUnion("kind", [
     renderRelatedSchema,
     aiRelatedSchema,
     mediaRelatedSchema,
+    publicationRelatedSchema,
+    reservationRelatedSchema,
   ]),
   auditTrail: z.strictObject({
     readOnly: z.literal(true),
@@ -500,6 +801,10 @@ export function sanitizeSafeCode(
   return /^[A-Za-z0-9_.-]{1,64}$/.test(trimmed) ? trimmed : "REDACTED_CODE";
 }
 
+const TRACEABLE_PUBLICATION_ATTEMPT_SET = new Set<string>(
+  PUBLICATION_ATTEMPT_TRACEABLE_AUDIT_ACTIONS,
+);
+
 export function inferTraceKindFromAuditAction(
   action: string,
   entityId: string | null,
@@ -510,6 +815,8 @@ export function inferTraceKindFromAuditAction(
     return "ai";
   }
   if (action.startsWith("media_generation.")) return "media";
+  if (TRACEABLE_PUBLICATION_ATTEMPT_SET.has(action)) return "publications";
+  if (action === "credits.review_resolved") return "reservations";
   return null;
 }
 
@@ -539,7 +846,11 @@ export function findForbiddenSupportTraceFields(
 export function buildSupportReference(trace: PlatformSupportTrace): string {
   const valid = platformSupportTraceSchema.parse(trace);
   const status =
-    valid.job.kind === "media" ? valid.job.state : valid.job.status;
+    valid.job.kind === "media"
+      ? valid.job.state
+      : valid.job.kind === "reservations"
+        ? valid.job.state
+        : valid.job.status;
   const parts = [
     "MOS-SUPPORT-REF v1",
     `kind=${valid.target.kind}`,
@@ -556,11 +867,41 @@ export function buildSupportReference(trace: PlatformSupportTrace): string {
     if (valid.job.attachedRevision !== null) {
       parts.push(`attached_rev=${valid.job.attachedRevision}`);
     }
+  } else if (valid.job.kind === "publications") {
+    if (valid.job.intentId) parts.push(`intent=${valid.job.intentId}`);
+    if (valid.job.contentId) {
+      parts.push(`content=${valid.job.contentId}`);
+      parts.push(`rev=${valid.job.contentRevision}`);
+    }
+    if (valid.job.outcomeCode) {
+      parts.push(
+        `outcome=${sanitizeSafeCode(valid.job.outcomeCode) ?? "REDACTED_CODE"}`,
+      );
+    }
+  } else if (valid.job.kind === "reservations") {
+    parts.push(
+      `source=${valid.job.referenceSource}`,
+      `credits=${valid.job.credits}`,
+      `consumed=${valid.job.consumed}`,
+    );
+    if (valid.related.kind === "reservations" && valid.related.linkedJob) {
+      parts.push(
+        `linked_kind=${valid.related.linkedJob.kind}`,
+        `linked_job=${valid.related.linkedJob.id}`,
+      );
+    }
   }
+  const hasError =
+    valid.job.kind === "publications"
+      ? valid.job.status === "REJECTED" || valid.job.status === "BLOCKED"
+      : valid.job.kind === "reservations"
+        ? valid.related.kind === "reservations" &&
+          Boolean(valid.related.linkedJob?.hasError)
+        : valid.job.hasError;
   parts.push(
     `status=${status}`,
     `evidence=${valid.correlation.evidenceStatus}`,
-    `error_recorded=${valid.job.hasError ? "yes" : "no"}`,
+    `error_recorded=${hasError ? "yes" : "no"}`,
     `trace_at=${valid.generatedAt}`,
   );
   const reference = parts.join(" | ");

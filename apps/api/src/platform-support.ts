@@ -11,6 +11,8 @@ import { Db, parse } from "./common";
 import { PlatformGuard } from "./credits";
 import {
   classifyCreditReservationSource,
+  evaluateCreditReservationResolution,
+  roundCreditUsd,
   type PlatformCreditEntryKind,
   type PlatformCreditReservationSource,
   type PlatformCreditReservationState,
@@ -22,6 +24,9 @@ import {
 } from "../../../packages/core/platform-operations";
 import {
   MAX_PLATFORM_SUPPORT_RELATED_ITEMS,
+  PUBLICATION_ATTEMPT_TRACEABLE_AUDIT_ACTIONS,
+  PUBLICATION_INTENT_AUDIT_ACTIONS,
+  PUBLICATION_SCHEDULE_AUDIT_ACTIONS,
   SUPPORT_TRACE_WITHHELD_FIELDS,
   platformSupportTraceQuerySchema,
   sanitizeRenderStage,
@@ -197,6 +202,8 @@ export class PlatformSupportService {
     terminalActions: readonly string[];
     agentRunId?: string;
     creditReservationId?: string;
+    publicationIntentId?: string;
+    publicationScheduleId?: string;
     auditCursor?: string;
     auditTake: number;
   }) {
@@ -264,11 +271,23 @@ export class PlatformSupportService {
                   row.entityId === params.agentRunId &&
                   row.action.startsWith("ai.agent_run.")
                 ? ("agent_run" as const)
-                : params.kind === "renders" &&
-                    row.action === "render.retried" &&
-                    row.entityId !== params.jobId
-                  ? ("retry_source" as const)
-                  : ("job" as const);
+                : params.publicationIntentId &&
+                    row.entityId === params.publicationIntentId &&
+                    (
+                      PUBLICATION_INTENT_AUDIT_ACTIONS as readonly string[]
+                    ).includes(row.action)
+                  ? ("publication_intent" as const)
+                  : params.publicationScheduleId &&
+                      row.entityId === params.publicationScheduleId &&
+                      (
+                        PUBLICATION_SCHEDULE_AUDIT_ACTIONS as readonly string[]
+                      ).includes(row.action)
+                    ? ("publication_schedule" as const)
+                    : params.kind === "renders" &&
+                        row.action === "render.retried" &&
+                        row.entityId !== params.jobId
+                      ? ("retry_source" as const)
+                      : ("job" as const);
 
           return {
             id: row.id,
@@ -1173,6 +1192,1143 @@ export class PlatformSupportService {
           creditEntriesTotalCount: creditEvidence.entriesTotalCount,
           creditEntriesTruncated: creditEvidence.entriesTruncated,
           creditEntries: creditEvidence.entries,
+        },
+        auditTrail,
+      };
+    }
+
+    if (query.kind === "publications") {
+      const row = await this.db.publicationAttempt.findFirst({
+        where: { id: query.jobId, organizationId: organization.id },
+        select: {
+          id: true,
+          organizationId: true,
+          intentId: true,
+          connectionId: true,
+          contentId: true,
+          contentRevision: true,
+          status: true,
+          version: true,
+          outcomeCode: true,
+          mediaBytes: true,
+          mediaSha256: true,
+          policySnapshot: true,
+          uploadSessionCiphertext: true,
+          providerRequestId: true,
+          providerPostId: true,
+          startedAt: true,
+          completedAt: true,
+          createdAt: true,
+        },
+      });
+      if (!row) {
+        throw new NotFoundException(
+          "Publication attempt not found in this organization.",
+        );
+      }
+
+      const [
+        rawIntent,
+        rawConnection,
+        content,
+        rawPolicyReview,
+        rawScheduleCandidates,
+      ] = await Promise.all([
+        this.db.publicationIntent.findUnique({
+          where: { id: row.intentId },
+          select: {
+            id: true,
+            organizationId: true,
+            platform: true,
+            status: true,
+            contentId: true,
+            contentRevision: true,
+            renderId: true,
+            createdBy: true,
+            createdAt: true,
+            invalidatedAt: true,
+            canceledAt: true,
+          },
+        }),
+        this.db.socialConnection.findUnique({
+          where: { id: row.connectionId },
+          select: {
+            id: true,
+            organizationId: true,
+            provider: true,
+            revokedAt: true,
+            tokenExpiresAt: true,
+            refreshTokenExpiresAt: true,
+            refreshPendingAt: true,
+            createdAt: true,
+          },
+        }),
+        this.db.contentItem.findFirst({
+          where: { id: row.contentId, organizationId: organization.id },
+          select: {
+            id: true,
+            organizationId: true,
+            status: true,
+            revision: true,
+            platform: true,
+            format: true,
+            campaignId: true,
+            approvedAt: true,
+            approvedBy: true,
+            createdAt: true,
+            updatedAt: true,
+          },
+        }),
+        this.db.publicationPolicyReview.findUnique({
+          where: { intentId: row.intentId },
+          select: {
+            id: true,
+            organizationId: true,
+            intentId: true,
+            connectionId: true,
+            contentRevision: true,
+            policyVersion: true,
+            reviewedBy: true,
+            reviewedAt: true,
+            expiresAt: true,
+          },
+        }),
+        this.db.publicationSchedule.findMany({
+          where: {
+            OR: [{ attemptId: row.id }, { intentId: row.intentId }],
+          },
+          take: 5,
+          select: {
+            id: true,
+            organizationId: true,
+            intentId: true,
+            connectionId: true,
+            attemptId: true,
+            actorId: true,
+            dueAt: true,
+            status: true,
+            claimedAt: true,
+            completedAt: true,
+            outcomeCode: true,
+            createdAt: true,
+          },
+        }),
+      ]);
+
+      const ownedConnection =
+        rawConnection && rawConnection.organizationId === organization.id
+          ? rawConnection
+          : null;
+      const connectionMissingOrForeign = !ownedConnection;
+
+      const ownedIntent =
+        rawIntent && rawIntent.organizationId === organization.id
+          ? rawIntent
+          : null;
+      const intentMissingOrForeign = !ownedIntent;
+      const intentMismatched = Boolean(
+        ownedIntent &&
+        (ownedIntent.contentId !== row.contentId ||
+          ownedIntent.contentRevision !== row.contentRevision ||
+          (ownedConnection &&
+            ownedIntent.platform.toUpperCase() !==
+              ownedConnection.provider.toUpperCase())),
+      );
+      const verifiedIntent =
+        ownedIntent && !intentMismatched ? ownedIntent : null;
+
+      const contentMissingOrForeign = !content;
+
+      const [contentVersion, rawRender] = await Promise.all([
+        content
+          ? this.db.contentVersion.findFirst({
+              where: {
+                contentId: content.id,
+                revision: row.contentRevision,
+                content: { organizationId: organization.id },
+              },
+              select: {
+                id: true,
+                contentId: true,
+                revision: true,
+                actorId: true,
+                createdAt: true,
+              },
+            })
+          : Promise.resolve(null),
+        verifiedIntent?.renderId
+          ? this.db.renderJob.findUnique({
+              where: { id: verifiedIntent.renderId },
+              select: {
+                id: true,
+                organizationId: true,
+                contentId: true,
+                contentRevision: true,
+                status: true,
+                stage: true,
+                progress: true,
+                outputBytes: true,
+                approvedAt: true,
+                approvedBy: true,
+                createdAt: true,
+                completedAt: true,
+              },
+            })
+          : Promise.resolve(null),
+      ]);
+
+      const verifiedRender =
+        rawRender &&
+        rawRender.organizationId === organization.id &&
+        rawRender.contentId === row.contentId &&
+        rawRender.contentRevision === row.contentRevision
+          ? rawRender
+          : null;
+      const renderMissingOrMismatched = Boolean(
+        (verifiedIntent?.renderId && !verifiedRender) ||
+        (verifiedIntent &&
+          verifiedIntent.renderId === null &&
+          content?.format === "Video"),
+      );
+
+      const verifiedPolicyReview =
+        rawPolicyReview &&
+        rawPolicyReview.organizationId === organization.id &&
+        verifiedIntent &&
+        rawPolicyReview.intentId === verifiedIntent.id &&
+        rawPolicyReview.connectionId === row.connectionId &&
+        rawPolicyReview.contentRevision === row.contentRevision
+          ? rawPolicyReview
+          : null;
+      const policyReviewMissingOrMismatched = Boolean(
+        rawPolicyReview && !verifiedPolicyReview,
+      );
+
+      const scheduleConflicts = rawScheduleCandidates.filter(
+        (s) =>
+          s.organizationId !== organization.id ||
+          s.intentId !== row.intentId ||
+          s.connectionId !== row.connectionId ||
+          (s.attemptId !== null && s.attemptId !== row.id),
+      );
+      const validScheduleCandidate =
+        verifiedIntent &&
+        rawScheduleCandidates.length === 1 &&
+        scheduleConflicts.length === 0
+          ? rawScheduleCandidates[0]
+          : null;
+      const scheduleMismatchedOrAmbiguous = Boolean(
+        rawScheduleCandidates.length > 0 && !validScheduleCandidate,
+      );
+
+      const auditOr: Prisma.AuditLogWhereInput[] = [
+        {
+          entityId: row.id,
+          action: { in: [...PUBLICATION_ATTEMPT_TRACEABLE_AUDIT_ACTIONS] },
+        },
+      ];
+      if (verifiedIntent) {
+        auditOr.push({
+          entityId: verifiedIntent.id,
+          action: { in: [...PUBLICATION_INTENT_AUDIT_ACTIONS] },
+        });
+      }
+      if (validScheduleCandidate) {
+        auditOr.push({
+          entityId: validScheduleCandidate.id,
+          action: { in: [...PUBLICATION_SCHEDULE_AUDIT_ACTIONS] },
+        });
+      }
+
+      const { auditTrail, hasTerminalAudit } = await this.queryAuditTrail({
+        kind: "publications",
+        organizationId: organization.id,
+        jobId: row.id,
+        where: {
+          organizationId: organization.id,
+          OR: auditOr,
+        },
+        terminalActions: [
+          "publication.confirmed",
+          "publication.rejected",
+          "publication.unknown",
+          "publication.blocked",
+          "publication.interrupted",
+        ],
+        publicationIntentId: verifiedIntent?.id,
+        publicationScheduleId: validScheduleCandidate?.id,
+        auditCursor: query.auditCursor,
+        auditTake: query.auditTake,
+      });
+
+      if (intentMissingOrForeign) {
+        addGap(gaps, seenGaps, {
+          code: "missing_or_foreign_intent",
+          severity: "missing",
+          target: "intent",
+          message:
+            "The linked publication preparation intent could not be verified inside this organization.",
+        });
+      } else if (intentMismatched) {
+        addGap(gaps, seenGaps, {
+          code: "mismatched_intent_link",
+          severity: "missing",
+          target: "intent",
+          message:
+            "The linked publication intent disagreed on content ID, revision, or platform and was withheld.",
+        });
+      }
+      if (connectionMissingOrForeign) {
+        addGap(gaps, seenGaps, {
+          code: "missing_or_foreign_connection",
+          severity: "missing",
+          target: "connection",
+          message:
+            "The linked social connection could not be verified inside this organization.",
+        });
+      } else if (ownedConnection?.revokedAt) {
+        addGap(gaps, seenGaps, {
+          code: "connection_revoked",
+          severity: "notice",
+          target: "connection",
+          message:
+            "The linked social connection has a recorded revocation timestamp.",
+        });
+      }
+      if (contentMissingOrForeign) {
+        addGap(gaps, seenGaps, {
+          code: "missing_or_foreign_content",
+          severity: "missing",
+          target: "content",
+          message:
+            "The linked content item could not be verified inside this organization.",
+        });
+      } else if (content.revision !== row.contentRevision) {
+        addGap(gaps, seenGaps, {
+          code: "content_revision_superseded",
+          severity: "partial",
+          target: "contentRevision",
+          message:
+            "The current content item is at a different revision than this historical publication attempt; current content was not substituted.",
+        });
+      }
+      if (content && !contentVersion) {
+        addGap(gaps, seenGaps, {
+          code: "missing_content_version",
+          severity: "partial",
+          target: "contentVersion",
+          message:
+            "No historical content version record exists for the attempt content revision.",
+        });
+      }
+      if (policyReviewMissingOrMismatched) {
+        addGap(gaps, seenGaps, {
+          code: "mismatched_policy_review",
+          severity: "missing",
+          target: "policyReview",
+          message:
+            "The policy review record failed workspace, intent, connection, or revision ownership verification and was excluded.",
+        });
+      } else if (
+        !verifiedPolicyReview &&
+        (row.status === "SUBMITTING" ||
+          row.status === "UNKNOWN" ||
+          row.status === "CONFIRMED" ||
+          Boolean(row.policySnapshot))
+      ) {
+        addGap(gaps, seenGaps, {
+          code: "missing_policy_review",
+          severity: "partial",
+          target: "policyReview",
+          message:
+            "No matching reviewed policy record exists for this publication attempt.",
+        });
+      }
+      if (scheduleMismatchedOrAmbiguous) {
+        addGap(gaps, seenGaps, {
+          code: "mismatched_schedule_link",
+          severity: "missing",
+          target: "schedule",
+          message:
+            "One or more publication schedules referencing this attempt or intent failed ownership, connection, or uniqueness checks and were excluded.",
+        });
+      }
+      if (renderMissingOrMismatched) {
+        addGap(gaps, seenGaps, {
+          code: "missing_or_mismatched_render",
+          severity: verifiedIntent?.renderId ? "missing" : "partial",
+          target: "render",
+          message: verifiedIntent?.renderId
+            ? "The linked render job failed workspace, content ID, or revision checks and was withheld."
+            : "No render job is linked to this video publication preparation.",
+        });
+      }
+      if (row.status === "UNKNOWN") {
+        addGap(gaps, seenGaps, {
+          code: "publication_outcome_unknown",
+          severity: "partial",
+          target: "job",
+          message:
+            "This publication attempt is in UNKNOWN state; external provider outcome remains unconfirmed without live reconciliation.",
+        });
+      }
+      if (auditTrail.totalCount === 0) {
+        addGap(gaps, seenGaps, {
+          code: "missing_audit_history",
+          severity: "missing",
+          target: "auditTrail",
+          message:
+            "No explicit publication attempt, intent, or schedule audit entries were found.",
+        });
+      } else if (
+        (row.status === "CONFIRMED" ||
+          row.status === "REJECTED" ||
+          row.status === "UNKNOWN" ||
+          row.status === "BLOCKED") &&
+        !hasTerminalAudit
+      ) {
+        addGap(gaps, seenGaps, {
+          code: "missing_terminal_audit",
+          severity: "partial",
+          target: "auditTrail",
+          message:
+            "No explicit terminal or interrupted publication attempt audit event was recorded.",
+        });
+      }
+      if (auditTrail.cursorInvalidOrOutOfScope) {
+        addGap(gaps, seenGaps, {
+          code: "cursor_invalid_or_out_of_scope",
+          severity: "notice",
+          target: "auditTrail",
+          message:
+            "The requested audit cursor did not match an entry in this job trace.",
+        });
+      }
+
+      const partialHistory = gaps.some(
+        (gap) => gap.severity === "missing" || gap.severity === "partial",
+      );
+      const evidenceStatus = gaps.some((gap) => gap.severity === "missing")
+        ? "missing"
+        : partialHistory
+          ? "partial"
+          : "complete";
+
+      return {
+        readOnly: true,
+        liveProvidersVerified: false,
+        generatedAt: now.toISOString(),
+        staleJobCutoffSeconds: Math.round(STALE_JOB_HEARTBEAT_MS / 1000),
+        target: {
+          kind: "publications",
+          organizationId: organization.id,
+          organizationName: organization.name,
+          jobId: row.id,
+        },
+        correlation: {
+          mode: "explicit_id_and_tenant_only",
+          liveProbesPerformed: false,
+          inferredLinksUsed: false,
+          partialHistory,
+          evidenceStatus,
+          withheldFields: [...SUPPORT_TRACE_WITHHELD_FIELDS],
+          gaps,
+        },
+        job: {
+          kind: "publications",
+          id: row.id,
+          organizationId: row.organizationId,
+          intentId: verifiedIntent?.id ?? null,
+          connectionId: ownedConnection?.id ?? null,
+          contentId: content?.id ?? null,
+          contentRevision: row.contentRevision,
+          status: row.status,
+          version: row.version,
+          outcomeCode: sanitizeSafeCode(row.outcomeCode),
+          mediaBytes: row.mediaBytes,
+          hasMediaDigest: Boolean(row.mediaSha256),
+          hasPolicySnapshot: Boolean(row.policySnapshot),
+          hasUploadSession: Boolean(row.uploadSessionCiphertext),
+          hasProviderRequestId: Boolean(row.providerRequestId),
+          hasProviderPostId: Boolean(row.providerPostId),
+          startedAt: row.startedAt ? row.startedAt.toISOString() : null,
+          completedAt: row.completedAt ? row.completedAt.toISOString() : null,
+          createdAt: row.createdAt.toISOString(),
+        },
+        related: {
+          kind: "publications",
+          intent: verifiedIntent
+            ? {
+                ownershipVerified: true,
+                id: verifiedIntent.id,
+                organizationId: verifiedIntent.organizationId,
+                platform: verifiedIntent.platform,
+                status: verifiedIntent.status,
+                contentId: content?.id ?? null,
+                contentRevision: verifiedIntent.contentRevision,
+                renderId: verifiedRender?.id ?? null,
+                createdBy: verifiedIntent.createdBy,
+                createdAt: verifiedIntent.createdAt.toISOString(),
+                invalidatedAt: verifiedIntent.invalidatedAt
+                  ? verifiedIntent.invalidatedAt.toISOString()
+                  : null,
+                canceledAt: verifiedIntent.canceledAt
+                  ? verifiedIntent.canceledAt.toISOString()
+                  : null,
+              }
+            : null,
+          intentMissingOrForeign,
+          intentMismatched,
+          connection: ownedConnection
+            ? {
+                ownershipVerified: true,
+                id: ownedConnection.id,
+                organizationId: ownedConnection.organizationId,
+                socialProvider: ownedConnection.provider,
+                revokedAt: ownedConnection.revokedAt
+                  ? ownedConnection.revokedAt.toISOString()
+                  : null,
+                tokenExpiresAt: ownedConnection.tokenExpiresAt
+                  ? ownedConnection.tokenExpiresAt.toISOString()
+                  : null,
+                refreshTokenExpiresAt: ownedConnection.refreshTokenExpiresAt
+                  ? ownedConnection.refreshTokenExpiresAt.toISOString()
+                  : null,
+                refreshPendingAt: ownedConnection.refreshPendingAt
+                  ? ownedConnection.refreshPendingAt.toISOString()
+                  : null,
+                createdAt: ownedConnection.createdAt.toISOString(),
+              }
+            : null,
+          connectionMissingOrForeign,
+          content: content
+            ? {
+                ownershipVerified: true,
+                id: content.id,
+                organizationId: content.organizationId,
+                status: content.status,
+                revision: content.revision,
+                platform: content.platform,
+                format: content.format,
+                campaignId: content.campaignId,
+                approvedAt: content.approvedAt
+                  ? content.approvedAt.toISOString()
+                  : null,
+                approvedBy: content.approvedBy,
+                createdAt: content.createdAt.toISOString(),
+                updatedAt: content.updatedAt.toISOString(),
+                revisionMatchesAttempt:
+                  content.revision === row.contentRevision,
+              }
+            : null,
+          contentMissingOrForeign,
+          contentVersion: contentVersion
+            ? {
+                id: contentVersion.id,
+                contentId: contentVersion.contentId,
+                revision: contentVersion.revision,
+                actorId: contentVersion.actorId,
+                createdAt: contentVersion.createdAt.toISOString(),
+              }
+            : null,
+          policyReview: verifiedPolicyReview
+            ? {
+                id: verifiedPolicyReview.id,
+                policyVersion: verifiedPolicyReview.policyVersion,
+                contentRevision: verifiedPolicyReview.contentRevision,
+                reviewedBy: verifiedPolicyReview.reviewedBy,
+                reviewedAt: verifiedPolicyReview.reviewedAt.toISOString(),
+                expiresAt: verifiedPolicyReview.expiresAt.toISOString(),
+                expiredAtAttemptCreation:
+                  verifiedPolicyReview.expiresAt <= row.createdAt,
+              }
+            : null,
+          policyReviewMissingOrMismatched,
+          schedule: validScheduleCandidate
+            ? {
+                id: validScheduleCandidate.id,
+                status: validScheduleCandidate.status,
+                linkBasis:
+                  validScheduleCandidate.attemptId === row.id
+                    ? ("attempt_and_intent" as const)
+                    : ("intent_only" as const),
+                dueAt: validScheduleCandidate.dueAt.toISOString(),
+                claimedAt: validScheduleCandidate.claimedAt
+                  ? validScheduleCandidate.claimedAt.toISOString()
+                  : null,
+                completedAt: validScheduleCandidate.completedAt
+                  ? validScheduleCandidate.completedAt.toISOString()
+                  : null,
+                outcomeCode: sanitizeSafeCode(
+                  validScheduleCandidate.outcomeCode,
+                ),
+                actorId: validScheduleCandidate.actorId,
+                createdAt: validScheduleCandidate.createdAt.toISOString(),
+              }
+            : null,
+          scheduleMismatchedOrAmbiguous,
+          render: verifiedRender
+            ? {
+                id: verifiedRender.id,
+                organizationId: verifiedRender.organizationId,
+                contentId: verifiedRender.contentId,
+                contentRevision: verifiedRender.contentRevision,
+                status: verifiedRender.status,
+                stage: sanitizeRenderStage(verifiedRender.stage),
+                progress: verifiedRender.progress,
+                outputBytes: verifiedRender.outputBytes,
+                approvedAt: verifiedRender.approvedAt
+                  ? verifiedRender.approvedAt.toISOString()
+                  : null,
+                approvedBy: verifiedRender.approvedBy,
+                createdAt: verifiedRender.createdAt.toISOString(),
+                completedAt: verifiedRender.completedAt
+                  ? verifiedRender.completedAt.toISOString()
+                  : null,
+              }
+            : null,
+          renderMissingOrMismatched,
+        },
+        auditTrail,
+      };
+    }
+
+    if (query.kind === "reservations") {
+      const row = await this.db.creditReservation.findFirst({
+        where: { id: query.jobId, organizationId: organization.id },
+        select: {
+          ...CREDIT_RESERVATION_SELECT,
+          job: {
+            select: {
+              id: true,
+              organizationId: true,
+              actorId: true,
+              task: true,
+              status: true,
+              attempts: true,
+              error: true,
+              createdAt: true,
+              completedAt: true,
+              usage: {
+                where: { organizationId: organization.id },
+                select: { estimatedCostUsd: true, unknownOutcome: true },
+              },
+            },
+          },
+          mediaGeneration: {
+            select: {
+              id: true,
+              organizationId: true,
+              actorId: true,
+              state: true,
+              outputKey: true,
+              quotedCredits: true,
+              quotedCostUsd: true,
+              actualCostUsd: true,
+              attachedRevision: true,
+              error: true,
+              createdAt: true,
+              completedAt: true,
+            },
+          },
+        },
+      });
+      if (!row) {
+        throw new NotFoundException(
+          "Credit reservation not found in this organization.",
+        );
+      }
+
+      const referenceSource = classifyCreditReservationSource(
+        row.reference,
+      ) as PlatformCreditReservationSource;
+      const expectedRefId =
+        referenceSource === "ai"
+          ? row.reference.slice(3)
+          : referenceSource === "media"
+            ? row.reference.slice(6)
+            : null;
+      const rawAi = row.job;
+      const rawMedia = row.mediaGeneration;
+      const ambiguousJobLinksExcluded = Boolean(rawAi && rawMedia);
+
+      let foreignOrMismatchedJobExcludedCount = 0;
+      const aiValid =
+        !ambiguousJobLinksExcluded &&
+        rawAi !== null &&
+        rawAi.organizationId === organization.id &&
+        referenceSource === "ai" &&
+        expectedRefId === rawAi.id;
+      const mediaValid =
+        !ambiguousJobLinksExcluded &&
+        rawMedia !== null &&
+        rawMedia.organizationId === organization.id &&
+        referenceSource === "media" &&
+        expectedRefId === rawMedia.id;
+
+      if (!ambiguousJobLinksExcluded) {
+        if (rawAi && !aiValid) foreignOrMismatchedJobExcludedCount += 1;
+        if (rawMedia && !mediaValid) foreignOrMismatchedJobExcludedCount += 1;
+      }
+
+      const linkStatus = ambiguousJobLinksExcluded
+        ? ("ambiguous" as const)
+        : foreignOrMismatchedJobExcludedCount > 0
+          ? ("excluded_foreign_or_mismatched" as const)
+          : aiValid || mediaValid
+            ? ("verified" as const)
+            : referenceSource === "other"
+              ? ("unlinked" as const)
+              : ("missing" as const);
+
+      const aiUsageStats =
+        aiValid && rawAi
+          ? (() => {
+              let priced = rawAi.usage.length > 0;
+              let sum = 0;
+              let hasUnknown = false;
+              for (const u of rawAi.usage) {
+                if (typeof u.estimatedCostUsd === "number") {
+                  sum += u.estimatedCostUsd;
+                } else {
+                  priced = false;
+                }
+                if (u.unknownOutcome) hasUnknown = true;
+              }
+              return {
+                usageTotalCount: rawAi.usage.length,
+                estimatedCostUsd: priced ? roundCreditUsd(sum) : null,
+                hasUnknownProviderOutcome: hasUnknown,
+              };
+            })()
+          : null;
+
+      const linkedJob: Extract<
+        PlatformSupportTrace["related"],
+        { kind: "reservations" }
+      >["linkedJob"] =
+        aiValid && rawAi && aiUsageStats
+          ? {
+              kind: "ai",
+              ownershipVerified: true,
+              id: rawAi.id,
+              organizationId: rawAi.organizationId,
+              actorId: rawAi.actorId,
+              task: rawAi.task,
+              status: rawAi.status,
+              attempts: rawAi.attempts,
+              hasError: Boolean(rawAi.error),
+              usageTotalCount: aiUsageStats.usageTotalCount,
+              estimatedCostUsd: aiUsageStats.estimatedCostUsd,
+              hasUnknownProviderOutcome: aiUsageStats.hasUnknownProviderOutcome,
+              createdAt: rawAi.createdAt.toISOString(),
+              completedAt: rawAi.completedAt
+                ? rawAi.completedAt.toISOString()
+                : null,
+            }
+          : mediaValid && rawMedia
+            ? {
+                kind: "media",
+                ownershipVerified: true,
+                id: rawMedia.id,
+                organizationId: rawMedia.organizationId,
+                actorId: rawMedia.actorId,
+                state: rawMedia.state,
+                quotedCredits: rawMedia.quotedCredits,
+                quotedCostUsd: rawMedia.quotedCostUsd,
+                actualCostUsd: rawMedia.actualCostUsd,
+                costStatus:
+                  rawMedia.actualCostUsd === null ? "unknown" : "reported",
+                attachedRevision: rawMedia.attachedRevision,
+                hasError: Boolean(rawMedia.error),
+                hasRetainedOutput: Boolean(rawMedia.outputKey),
+                createdAt: rawMedia.createdAt.toISOString(),
+                completedAt: rawMedia.completedAt
+                  ? rawMedia.completedAt.toISOString()
+                  : null,
+              }
+            : null;
+
+      const reserveKey = `reserve:${row.id}`;
+      const settleKey = `settle:${row.id}`;
+
+      const [accountBalance, allOpEntries] = await Promise.all([
+        this.db.creditAccount.findUnique({
+          where: { organizationId: organization.id },
+          select: {
+            available: true,
+            reserved: true,
+            revision: true,
+            updatedAt: true,
+          },
+        }),
+        this.db.creditEntry.findMany({
+          where: {
+            organizationId: organization.id,
+            operationKey: { in: [reserveKey, settleKey] },
+          },
+          orderBy: [{ sequence: "asc" }, { id: "asc" }],
+          take: MAX_PLATFORM_SUPPORT_RELATED_ITEMS + 1,
+          select: {
+            ...CREDIT_ENTRY_SELECT,
+            operationKey: true,
+            reference: true,
+          },
+        }),
+      ]);
+
+      const validEntryRows: typeof allOpEntries = [];
+      let mismatchedEntriesExcludedCount = 0;
+      for (const entry of allOpEntries) {
+        const expectedKindOk =
+          entry.operationKey === reserveKey
+            ? entry.kind === "RESERVE"
+            : entry.operationKey === settleKey &&
+              (entry.kind === "CONSUME" || entry.kind === "RELEASE");
+        if (entry.reference === row.reference && expectedKindOk) {
+          validEntryRows.push(entry);
+        } else {
+          mismatchedEntriesExcludedCount += 1;
+        }
+      }
+
+      const entriesTotalCount = validEntryRows.length;
+      const entriesTruncated =
+        validEntryRows.length > MAX_PLATFORM_SUPPORT_RELATED_ITEMS;
+      const boundedEntries = validEntryRows.slice(
+        0,
+        MAX_PLATFORM_SUPPORT_RELATED_ITEMS,
+      );
+
+      const reserveEntry = validEntryRows.find(
+        (entry) => entry.operationKey === reserveKey,
+      );
+      const settleEntry = validEntryRows.find(
+        (entry) => entry.operationKey === settleKey,
+      );
+      const hasReserveEntry = Boolean(reserveEntry);
+      const hasSettlementEntry = Boolean(settleEntry);
+
+      const resolutionBlocked =
+        linkStatus === "ambiguous" ||
+        linkStatus === "excluded_foreign_or_mismatched" ||
+        linkStatus === "missing"
+          ? row.state === "RESERVED"
+            ? {
+                resolvable: false,
+                blockedReason: "RESERVED_STATE" as const,
+              }
+            : row.state === "SETTLED" || row.state === "RELEASED"
+              ? {
+                  resolvable: false,
+                  blockedReason: "ALREADY_RESOLVED" as const,
+                }
+              : {
+                  resolvable: false,
+                  blockedReason: "LINKED_JOB_UNVERIFIED" as const,
+                }
+          : evaluateCreditReservationResolution({
+              state: row.state,
+              jobStatus: linkedJob?.kind === "ai" ? linkedJob.status : null,
+              mediaState: linkedJob?.kind === "media" ? linkedJob.state : null,
+            });
+
+      const auditOr: Prisma.AuditLogWhereInput[] = [
+        { entityId: row.id, action: "credits.review_resolved" },
+      ];
+      if (linkedJob?.kind === "ai") {
+        auditOr.push({
+          entityId: linkedJob.id,
+          action: { startsWith: "ai." },
+          NOT: { action: { startsWith: "ai.agent_run." } },
+        });
+      } else if (linkedJob?.kind === "media") {
+        auditOr.push({
+          entityId: linkedJob.id,
+          action: { startsWith: "media_generation." },
+        });
+      }
+
+      const { auditTrail } = await this.queryAuditTrail({
+        kind: "reservations",
+        organizationId: organization.id,
+        jobId: row.id,
+        where: {
+          organizationId: organization.id,
+          OR: auditOr,
+        },
+        terminalActions: [],
+        creditReservationId: row.id,
+        auditCursor: query.auditCursor,
+        auditTake: query.auditTake,
+      });
+
+      if (ambiguousJobLinksExcluded) {
+        addGap(gaps, seenGaps, {
+          code: "ambiguous_credit_job_link",
+          severity: "missing",
+          target: "linkedJob",
+          message:
+            "Both a text AI job and a media generation referenced this reservation; ambiguous links and their IDs were excluded.",
+        });
+      } else if (foreignOrMismatchedJobExcludedCount > 0) {
+        addGap(gaps, seenGaps, {
+          code: "foreign_or_mismatched_credit_job",
+          severity: "missing",
+          target: "linkedJob",
+          message:
+            "The linked AI or media job failed workspace ownership or reservation reference verification and was excluded with its ID.",
+        });
+      } else if (!linkedJob) {
+        addGap(gaps, seenGaps, {
+          code: "missing_linked_job",
+          severity: referenceSource === "other" ? "notice" : "missing",
+          target: "linkedJob",
+          message:
+            referenceSource === "other"
+              ? "Reservation source is neither text AI nor media generation; no linked job record exists."
+              : "No matching text AI or media generation record was found for this job reservation.",
+        });
+      }
+
+      if (linkedJob?.hasError) {
+        addGap(gaps, seenGaps, {
+          code: "error_payload_withheld",
+          severity: "notice",
+          target: "linkedJob",
+          message:
+            "The verified linked job recorded an error message in the database; raw error text is withheld.",
+        });
+      }
+
+      if (row.state === "RESERVED" || row.state === "REVIEW") {
+        addGap(gaps, seenGaps, {
+          code: "credit_reservation_unresolved",
+          severity: "partial",
+          target: "creditReservation",
+          message:
+            row.state === "REVIEW"
+              ? "Credits remain held in REVIEW awaiting manual operator settlement."
+              : "Credits remain open in RESERVED state pending completion or review.",
+        });
+      }
+
+      if (
+        row.state === "RESERVED" &&
+        linkedJob &&
+        ((linkedJob.kind === "ai" &&
+          (linkedJob.status === "SUCCEEDED" ||
+            linkedJob.status === "FAILED" ||
+            linkedJob.status === "CANCELED")) ||
+          (linkedJob.kind === "media" &&
+            (linkedJob.state === "SUCCEEDED" ||
+              linkedJob.state === "FAILED" ||
+              linkedJob.state === "CANCELED" ||
+              linkedJob.state === "UNKNOWN")))
+      ) {
+        addGap(gaps, seenGaps, {
+          code: "pending_reservation_terminal_job",
+          severity: "partial",
+          target: "creditReservation",
+          message:
+            "Reservation remains RESERVED even though the linked job reached a finished or uncertain state.",
+        });
+      }
+
+      if (
+        linkedJob?.kind === "ai" &&
+        (linkedJob.hasUnknownProviderOutcome ||
+          linkedJob.estimatedCostUsd === null)
+      ) {
+        addGap(gaps, seenGaps, {
+          code: "provider_outcome_or_cost_incomplete",
+          severity: "partial",
+          target: "linkedJob",
+          message:
+            "Provider outcome or estimated AI cost for the linked job is unknown or incomplete.",
+        });
+      }
+
+      if (linkedJob?.kind === "media" && linkedJob.actualCostUsd === null) {
+        addGap(gaps, seenGaps, {
+          code: "actual_cost_unknown",
+          severity: "partial",
+          target: "linkedJob",
+          message:
+            "Actual provider cost for the linked media generation is unknown and not reported.",
+        });
+      }
+
+      if (!accountBalance) {
+        addGap(gaps, seenGaps, {
+          code: "credit_account_missing",
+          severity: "partial",
+          target: "accountBalance",
+          message:
+            "No current credit account record exists for this workspace.",
+        });
+      }
+
+      const ledgerInconsistent =
+        mismatchedEntriesExcludedCount > 0 ||
+        (reserveEntry &&
+          (reserveEntry.reservedDelta !== row.credits ||
+            reserveEntry.availableDelta !== -row.credits)) ||
+        ((row.state === "RESERVED" || row.state === "REVIEW") &&
+          Boolean(settleEntry)) ||
+        (row.state === "SETTLED" &&
+          (!row.resolvedAt ||
+            (settleEntry &&
+              (settleEntry.kind !== "CONSUME" ||
+                row.consumed <= 0 ||
+                settleEntry.reservedDelta !== -row.credits ||
+                settleEntry.availableDelta !== row.credits - row.consumed)))) ||
+        (row.state === "RELEASED" &&
+          (!row.resolvedAt ||
+            (settleEntry &&
+              (settleEntry.kind !== "RELEASE" ||
+                row.consumed !== 0 ||
+                settleEntry.reservedDelta !== -row.credits ||
+                settleEntry.availableDelta !== row.credits))));
+
+      if (!hasReserveEntry) {
+        addGap(gaps, seenGaps, {
+          code: "missing_credit_ledger_entries",
+          severity: "missing",
+          target: "creditEntries",
+          message:
+            "The initial reserve ledger entry for this credit reservation is missing.",
+        });
+      } else if (
+        (row.state === "SETTLED" || row.state === "RELEASED") &&
+        !hasSettlementEntry
+      ) {
+        addGap(gaps, seenGaps, {
+          code: "missing_credit_ledger_entries",
+          severity: "missing",
+          target: "creditEntries",
+          message:
+            "Reservation is resolved, but its settlement ledger entry is missing.",
+        });
+      }
+
+      if (ledgerInconsistent) {
+        addGap(gaps, seenGaps, {
+          code: "credit_ledger_inconsistent",
+          severity: "missing",
+          target: "creditEntries",
+          message:
+            "One or more credit ledger entries failed reference, kind, or delta consistency checks.",
+        });
+      }
+
+      if (entriesTruncated) {
+        addGap(gaps, seenGaps, {
+          code: "related_records_truncated",
+          severity: "partial",
+          target: "creditEntries",
+          message:
+            "Matched credit ledger entries exceeded the bounded per-trace limit.",
+        });
+      }
+
+      if (auditTrail.totalCount === 0) {
+        addGap(gaps, seenGaps, {
+          code: "missing_audit_history",
+          severity: "missing",
+          target: "auditTrail",
+          message:
+            "No explicit credit review resolution or verified linked job audit log entries were found.",
+        });
+      }
+
+      if (auditTrail.cursorInvalidOrOutOfScope) {
+        addGap(gaps, seenGaps, {
+          code: "cursor_invalid_or_out_of_scope",
+          severity: "notice",
+          target: "auditTrail",
+          message:
+            "The requested audit cursor did not match an entry in this reservation trace.",
+        });
+      }
+
+      const partialHistory = gaps.some(
+        (gap) => gap.severity === "missing" || gap.severity === "partial",
+      );
+      const evidenceStatus = gaps.some((gap) => gap.severity === "missing")
+        ? "missing"
+        : partialHistory
+          ? "partial"
+          : "complete";
+
+      return {
+        readOnly: true,
+        liveProvidersVerified: false,
+        generatedAt: now.toISOString(),
+        staleJobCutoffSeconds: Math.round(STALE_JOB_HEARTBEAT_MS / 1000),
+        target: {
+          kind: "reservations",
+          organizationId: organization.id,
+          organizationName: organization.name,
+          jobId: row.id,
+        },
+        correlation: {
+          mode: "explicit_id_and_tenant_only",
+          liveProbesPerformed: false,
+          inferredLinksUsed: false,
+          partialHistory,
+          evidenceStatus,
+          withheldFields: [...SUPPORT_TRACE_WITHHELD_FIELDS],
+          gaps,
+        },
+        job: {
+          kind: "reservations",
+          id: row.id,
+          organizationId: row.organizationId,
+          state: row.state as PlatformCreditReservationState,
+          credits: row.credits,
+          consumed: row.consumed,
+          remainingHeldCredits:
+            row.state === "RESERVED" || row.state === "REVIEW"
+              ? row.credits
+              : 0,
+          referenceSource,
+          resolvable: resolutionBlocked.resolvable,
+          resolveBlockedReason: resolutionBlocked.blockedReason,
+          createdAt: row.createdAt.toISOString(),
+          resolvedAt: row.resolvedAt ? row.resolvedAt.toISOString() : null,
+        },
+        related: {
+          kind: "reservations",
+          linkStatus,
+          linkedJob,
+          foreignOrMismatchedJobExcludedCount,
+          ambiguousJobLinksExcluded,
+          currentAccountBalance: accountBalance
+            ? {
+                ownershipVerified: true,
+                available: accountBalance.available,
+                reserved: accountBalance.reserved,
+                revision: accountBalance.revision,
+                updatedAt: accountBalance.updatedAt.toISOString(),
+              }
+            : null,
+          entriesTotalCount,
+          entriesTruncated,
+          mismatchedEntriesExcludedCount,
+          hasReserveEntry,
+          hasSettlementEntry,
+          ledgerEntries: boundedEntries.map((entry) => ({
+            id: entry.id,
+            kind: entry.kind as PlatformCreditEntryKind,
+            sequence: entry.sequence,
+            availableDelta: entry.availableDelta,
+            reservedDelta: entry.reservedDelta,
+            availableAfter: entry.availableAfter,
+            reservedAfter: entry.reservedAfter,
+            actorId: entry.actorId ?? null,
+            createdAt: entry.createdAt.toISOString(),
+          })),
         },
         auditTrail,
       };

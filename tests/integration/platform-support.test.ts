@@ -7,6 +7,7 @@ import { randomUUID } from "node:crypto";
 import { db } from "../support/http";
 import { resetFixtureRateBudget } from "../support/fixture-rate-budget";
 import { digest, hashPassword, token } from "../../packages/core/security";
+import { reserveCredits, settleCredits } from "../../packages/core/credits";
 import {
   findForbiddenSupportTraceFields,
   parsePlatformSupportTrace,
@@ -120,10 +121,28 @@ after(async () => {
     clearTimeout(force);
   }
   if (createdOrgIds.length > 0) {
-    await db.aIJob.deleteMany({
+    await db.publicationSchedule.deleteMany({
+      where: { organizationId: { in: createdOrgIds } },
+    });
+    await db.publicationAttempt.deleteMany({
+      where: { organizationId: { in: createdOrgIds } },
+    });
+    await db.publicationPolicyReview.deleteMany({
+      where: { organizationId: { in: createdOrgIds } },
+    });
+    await db.publicationIntent.deleteMany({
+      where: { organizationId: { in: createdOrgIds } },
+    });
+    await db.socialConnection.deleteMany({
       where: { organizationId: { in: createdOrgIds } },
     });
     await db.renderJob.deleteMany({
+      where: { organizationId: { in: createdOrgIds } },
+    });
+    await db.contentItem.deleteMany({
+      where: { organizationId: { in: createdOrgIds } },
+    });
+    await db.aIJob.deleteMany({
       where: { organizationId: { in: createdOrgIds } },
     });
     await db.mediaGeneration.deleteMany({
@@ -245,7 +264,7 @@ test("SUPPORT-01A HTTP integration enforces PlatformGuard, strict query validati
 
   for (const badPath of [
     `/platform/operations/trace`,
-    `/platform/operations/trace?kind=publications&organizationId=${orgA.id}&jobId=${aiJob.id}`,
+    `/platform/operations/trace?kind=billing&organizationId=${orgA.id}&jobId=${aiJob.id}`,
     `/platform/operations/trace?kind=ai&organizationId=bad&jobId=${aiJob.id}`,
     `/platform/operations/trace?kind=ai&organizationId=${orgA.id}&jobId=bad`,
     `/platform/operations/trace?kind=ai&organizationId=${orgA.id}&jobId=${aiJob.id}&auditTake=51`,
@@ -262,6 +281,7 @@ test("SUPPORT-01A HTTP integration enforces PlatformGuard, strict query validati
   for (const notFoundPath of [
     `/platform/operations/trace?kind=ai&organizationId=${orgB.id}&jobId=${aiJob.id}`,
     `/platform/operations/trace?kind=renders&organizationId=${orgA.id}&jobId=${aiJob.id}`,
+    `/platform/operations/trace?kind=publications&organizationId=${orgA.id}&jobId=${aiJob.id}`,
     `/platform/operations/trace?kind=ai&organizationId=${randomUUID()}&jobId=${aiJob.id}`,
   ]) {
     assert.equal(
@@ -376,7 +396,268 @@ test("SUPPORT-01A HTTP integration enforces PlatformGuard, strict query validati
   const badCursorParsed = parsePlatformSupportTrace(badCursorRes.json);
   assert.equal(badCursorParsed.auditTrail.cursorInvalidOrOutOfScope, true);
   assert.deepEqual(badCursorParsed.auditTrail.items, []);
+  assert.equal(badCursorParsed.auditTrail.nextCursor, null);
   assert.equal(badCursorRes.raw.includes(secretValue), false);
+
+  // SUPPORT-01E HTTP publication attempt trace & secret/tenant isolation
+  const pubContent = await db.contentItem.create({
+    data: {
+      organizationId: orgA.id,
+      title: `HTTP Pub ${secretValue}`,
+      platform: "YouTube",
+      format: "Video",
+      status: "APPROVED",
+      revision: 1,
+      createdBy: ownerActor.id,
+    },
+  });
+  const pubConn = await db.socialConnection.create({
+    data: {
+      organizationId: orgA.id,
+      provider: "YOUTUBE",
+      externalAccountId: `UC_HTTP_${secretValue}`,
+      accountLabel: `HTTP Channel ${secretValue}`,
+      scopes: ["https://www.googleapis.com/auth/youtube.upload"],
+      accessTokenCiphertext: secretValue,
+    },
+  });
+  const pubIntent = await db.publicationIntent.create({
+    data: {
+      organizationId: orgA.id,
+      contentId: pubContent.id,
+      contentRevision: 1,
+      platform: "YouTube",
+      snapshot: { secret: secretValue },
+      requestKey: randomUUID(),
+      requestHash: randomUUID(),
+      createdBy: ownerActor.id,
+    },
+  });
+  const pubAttempt = await db.publicationAttempt.create({
+    data: {
+      organizationId: orgA.id,
+      intentId: pubIntent.id,
+      connectionId: pubConn.id,
+      contentId: pubContent.id,
+      contentRevision: 1,
+      requestKey: randomUUID(),
+      requestHash: randomUUID(),
+      status: "REJECTED",
+      outcomeCode: "QUOTA_EXCEEDED",
+      providerRequestId: `prov_req_${secretValue}`,
+      providerPostId: `prov_post_${secretValue}`,
+      uploadSessionCiphertext: secretValue,
+      policySnapshot: { secret: secretValue },
+    },
+  });
+  await db.auditLog.createMany({
+    data: [
+      {
+        organizationId: orgA.id,
+        actorId: ownerActor.id,
+        action: "publication.prepared",
+        entityId: pubIntent.id,
+      },
+      {
+        organizationId: orgA.id,
+        actorId: ownerActor.id,
+        action: "publication.rejected",
+        entityId: pubAttempt.id,
+      },
+    ],
+  });
+  const pubPath = `/platform/operations/trace?kind=publications&organizationId=${orgA.id}&jobId=${pubAttempt.id}`;
+  assert.equal(
+    (await httpCall(apiRoot, ownerActor.cookie, pubPath)).status,
+    403,
+  );
+  assert.equal(
+    (
+      await httpCall(
+        apiRoot,
+        verifiedPlatformUser.cookie,
+        `/platform/operations/trace?kind=publications&organizationId=${orgB.id}&jobId=${pubAttempt.id}`,
+      )
+    ).status,
+    404,
+  );
+  const pubRes = await httpCall(apiRoot, verifiedPlatformUser.cookie, pubPath);
+  assert.equal(pubRes.status, 200);
+  assert.equal(pubRes.cacheControl, "private, no-store");
+  const parsedPub = parsePlatformSupportTrace(pubRes.json);
+  assert.equal(parsedPub.target.kind, "publications");
+  assert.equal(parsedPub.auditTrail.totalCount, 2);
+  assert.deepEqual(findForbiddenSupportTraceFields(parsedPub), []);
+  assert.equal(pubRes.raw.includes(secretValue), false);
+
+  // SUPPORT-01F: Credit reservation HTTP trace, strict isolation, exclusion of cross-org links, and redaction
+  // Separate orgs omitted from createdOrgIds so immutable CreditEntry rows never collide with after() teardown.
+  const resOrgA = await db.organization.create({
+    data: { name: `SupportResOrgA-${marker}`, timezone: "UTC" },
+  });
+  const resOrgB = await db.organization.create({
+    data: { name: `SupportResOrgB-${marker}`, timezone: "UTC" },
+  });
+  await db.creditAccount.create({
+    data: {
+      organizationId: resOrgA.id,
+      available: 500,
+      reserved: 0,
+      revision: 1,
+    },
+  });
+  const resAiJob = await db.aIJob.create({
+    data: {
+      organizationId: resOrgA.id,
+      actorId: ownerActor.id,
+      requestKey: `rh_${marker}`,
+      task: "strategy",
+      input: { secret: secretValue },
+      status: "FAILED",
+      attempts: 1,
+      error: `Credit fail ${secretValue}`,
+    },
+  });
+  const resForeignAi = await db.aIJob.create({
+    data: {
+      organizationId: resOrgB.id,
+      actorId: ownerActor.id,
+      requestKey: `rfh_${marker}`,
+      task: "content",
+      input: {},
+      status: "FAILED",
+    },
+  });
+  const resRecord = await db.$transaction(async (tx) => {
+    const reserved = await reserveCredits(
+      tx,
+      resOrgA.id,
+      `ai:${resAiJob.id}`,
+      5,
+      ownerActor.id,
+    );
+    await tx.aIJob.update({
+      where: { id: resAiJob.id },
+      data: { creditReservationId: reserved.id },
+    });
+    return reserved;
+  });
+  const resCrossForeign = await db.creditReservation.create({
+    data: {
+      organizationId: resOrgA.id,
+      reference: `ai:${resForeignAi.id}`,
+      credits: 3,
+      state: "REVIEW",
+    },
+  });
+  await db.aIJob.update({
+    where: { id: resForeignAi.id },
+    data: { creditReservationId: resCrossForeign.id },
+  });
+
+  const resPath = `/platform/operations/trace?kind=reservations&organizationId=${resOrgA.id}&jobId=${resRecord.id}`;
+  assert.equal((await httpCall(apiRoot, null, resPath)).status, 401);
+  assert.equal(
+    (await httpCall(apiRoot, ownerActor.cookie, resPath)).status,
+    403,
+  );
+  assert.equal(
+    (
+      await httpCall(
+        apiRoot,
+        verifiedPlatformUser.cookie,
+        `/platform/operations/trace?kind=reservations&organizationId=${resOrgB.id}&jobId=${resRecord.id}`,
+      )
+    ).status,
+    404,
+  );
+  const resRes = await httpCall(apiRoot, verifiedPlatformUser.cookie, resPath);
+  assert.equal(resRes.status, 200);
+  assert.equal(resRes.cacheControl, "private, no-store");
+  const parsedRes = parsePlatformSupportTrace(resRes.json);
+  if (
+    parsedRes.job.kind !== "reservations" ||
+    parsedRes.related.kind !== "reservations"
+  ) {
+    assert.fail();
+  }
+  assert.equal(parsedRes.target.kind, "reservations");
+  assert.equal(parsedRes.related.linkedJob?.id, resAiJob.id);
+  assert.equal(parsedRes.related.hasReserveEntry, true);
+  assert.deepEqual(findForbiddenSupportTraceFields(parsedRes), []);
+  assert.equal(resRes.raw.includes(secretValue), false);
+
+  const resCrossPath = `/platform/operations/trace?kind=reservations&organizationId=${resOrgA.id}&jobId=${resCrossForeign.id}`;
+  const resCrossHttp = await httpCall(
+    apiRoot,
+    verifiedPlatformUser.cookie,
+    resCrossPath,
+  );
+  assert.equal(resCrossHttp.status, 200);
+  const parsedCrossRes = parsePlatformSupportTrace(resCrossHttp.json);
+  if (parsedCrossRes.related.kind !== "reservations") assert.fail();
+  assert.equal(parsedCrossRes.related.linkedJob, null);
+  assert.equal(parsedCrossRes.related.foreignOrMismatchedJobExcludedCount, 1);
+  assert.equal(resCrossHttp.raw.includes(resForeignAi.id), false);
+
+  const settledMediaJob = await db.mediaGeneration.create({
+    data: {
+      organizationId: resOrgA.id,
+      actorId: ownerActor.id,
+      requestKey: `mk_${marker}`,
+      requestHash: `mh_${marker}`,
+      request: {
+        kind: "video",
+        prompt: `Media secret ${secretValue}`,
+        sourceAssetIds: [],
+      },
+      configuration: { secret: secretValue },
+      quotedCredits: 8,
+      quotedCostUsd: 0.2,
+      actualCostUsd: null,
+      state: "SUCCEEDED",
+    },
+  });
+  const settledRes = await db.$transaction(async (tx) => {
+    const reserved = await reserveCredits(
+      tx,
+      resOrgA.id,
+      `media:${settledMediaJob.id}`,
+      8,
+      ownerActor.id,
+    );
+    await tx.mediaGeneration.update({
+      where: { id: settledMediaJob.id },
+      data: { creditReservationId: reserved.id },
+    });
+    return settleCredits(
+      tx,
+      resOrgA.id,
+      reserved.id,
+      8,
+      `Settled HTTP media secret ${secretValue}`,
+      ownerActor.id,
+    );
+  });
+  const settledHttp = await httpCall(
+    apiRoot,
+    verifiedPlatformUser.cookie,
+    `/platform/operations/trace?kind=reservations&organizationId=${resOrgA.id}&jobId=${settledRes.id}`,
+  );
+  assert.equal(settledHttp.status, 200);
+  const parsedSettled = parsePlatformSupportTrace(settledHttp.json);
+  if (
+    parsedSettled.job.kind !== "reservations" ||
+    parsedSettled.related.kind !== "reservations"
+  ) {
+    assert.fail();
+  }
+  assert.equal(parsedSettled.job.state, "SETTLED");
+  assert.equal(parsedSettled.related.hasReserveEntry, true);
+  assert.equal(parsedSettled.related.hasSettlementEntry, true);
+  assert.equal(parsedSettled.related.linkedJob?.kind, "media");
+  assert.equal(parsedSettled.related.linkedJob?.id, settledMediaJob.id);
+  assert.equal(settledHttp.raw.includes(secretValue), false);
 
   // Role/verification revocation takes effect immediately on the next trace read
   await db.user.update({

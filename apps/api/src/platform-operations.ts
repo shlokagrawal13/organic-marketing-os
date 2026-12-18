@@ -718,30 +718,62 @@ export class PlatformOperationsService {
                 completedAt: true,
                 createdAt: true,
                 organization: { select: { name: true } },
-                intent: { select: { platform: true } },
+                intent: {
+                  select: {
+                    organizationId: true,
+                    contentId: true,
+                    contentRevision: true,
+                    platform: true,
+                  },
+                },
               },
             })
           : Promise.resolve([]),
       ]);
 
+      const pageRows = rows.slice(0, query.take);
+      const ownedContentRows = pageRows.length
+        ? await this.db.contentItem.findMany({
+            where: {
+              OR: pageRows.map((row) => ({
+                id: row.contentId,
+                organizationId: row.organizationId,
+              })),
+            },
+            select: { id: true, organizationId: true },
+          })
+        : [];
+      const ownedContentKeys = new Set(
+        ownedContentRows.map((c) => `${c.organizationId}:${c.id}`),
+      );
+
       return {
         domain: query.domain,
-        ...this.buildPaginatedResult(query, totalCount, rows, (row) => ({
-          id: row.id,
-          organizationId: row.organizationId,
-          organizationName: row.organization.name,
-          intentId: row.intentId,
-          contentId: row.contentId,
-          contentRevision: row.contentRevision,
-          platform: row.intent.platform,
-          status: row.status,
-          version: row.version,
-          outcomeCode: row.outcomeCode,
-          mediaBytes: row.mediaBytes,
-          startedAt: row.startedAt ? row.startedAt.toISOString() : null,
-          completedAt: row.completedAt ? row.completedAt.toISOString() : null,
-          createdAt: row.createdAt.toISOString(),
-        })),
+        ...this.buildPaginatedResult(query, totalCount, rows, (row) => {
+          const contentOwned = ownedContentKeys.has(
+            `${row.organizationId}:${row.contentId}`,
+          );
+          const intentOwned =
+            row.intent.organizationId === row.organizationId &&
+            row.intent.contentId === row.contentId &&
+            row.intent.contentRevision === row.contentRevision;
+          return {
+            id: row.id,
+            organizationId: row.organizationId,
+            organizationName: row.organization.name,
+            intentId: intentOwned ? row.intentId : null,
+            contentId: contentOwned ? row.contentId : null,
+            contentRevision: row.contentRevision,
+            platform: intentOwned ? row.intent.platform : null,
+            status: row.status,
+            version: row.version,
+            outcomeCode: row.outcomeCode,
+            mediaBytes: row.mediaBytes,
+            startedAt: row.startedAt ? row.startedAt.toISOString() : null,
+            completedAt: row.completedAt ? row.completedAt.toISOString() : null,
+            createdAt: row.createdAt.toISOString(),
+          };
+        }),
       };
     }
 
