@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 1,
+  "taskId": "WORKER-AUDIT-01",
+  "title": "Record failed render and text AI jobs in support history",
+  "status": "awaiting_exact_ci",
+  "recordedLocalDate": "2026-12-18",
+  "baseCommit": "5afabd062364b36e953627d92361a62c2589e67d",
+  "scope": "Render and text AI workers record render.failed or ai.failed in the transaction that marks the job failed. Only the current run can write the event. Audit detail identifies worker failure or stale heartbeat without storing the error or payload.",
+  "acceptanceChecks": [
+    "Reject foreign organization, replaced run token, refreshed heartbeat and repeated transitions.",
+    "Roll back audit with status and expose only the failure source in detail.",
+    "Verify terminal evidence in support traces and real fixture process interruptions."
+  ],
+  "local": {
+    "unitAndPglitePassed": 7,
+    "httpPassed": 2,
+    "browserPassed": 1,
+    "fixtureMigrations": 28,
+    "build": "Prisma generation and production API and web builds passed",
+    "populatedUpgrade": "28 migrations passed",
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0,
+    "formatting": "Prettier on six TypeScript files and git diff --check",
+    "fixture": "Windows with disposable PGlite, Redis 6392, SMTP 1026, S3Proxy and Chrome. No live service was used.",
+    "commands": [
+      "npm run db:generate",
+      "npm run build:api",
+      "npm run build:web",
+      "npm run verify:upgrade",
+      "npm audit --omit=dev --audit-level=moderate",
+      "npm audit --audit-level=moderate",
+      "node --import tsx --test --test-concurrency=1 tests/render-worker-startup.test.ts tests/platform-support.test.ts tests/physical-worker-interruption.test.ts",
+      "verify-local.mjs production web, isolated Redis 6392 and SMTP 1026 with worker-failure.test.ts and platform-support.spec.ts via local launcher, recovery deferred to CI"
+    ]
+  },
+  "previousContinuity": {
+    "taskId": "SUPPORT-01AD",
+    "evidence": "docs/qa/support01ad-integration-evidence.json",
+    "commit": "5afabd062364b36e953627d92361a62c2589e67d",
+    "runId": 50289266083,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50289266083",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "sourcePackageSha256": "3041b55cffb25e20223f38a162c412779455eb95467f97aff05d33fef13c1c25",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/support01ad-integration-final-ci-receipt.json"
+  },
+  "openGates": [
+    "Historical gaps and standalone publication and reservation traces",
+    "Live providers, real devices, deployment and full acceptance"
+  ],
+  "changedPaths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/api/src/render-worker.ts",
+    "apps/api/src/worker-failure.ts",
+    "apps/api/src/worker.ts",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/WORKER_FAILURE_AUDIT.md",
+    "docs/qa/support01ad-integration-evidence.json",
+    "docs/qa/verification-summary.json",
+    "docs/qa/worker-audit01-evidence.json",
+    "tests/integration/worker-failure.test.ts",
+    "tests/recovery/worker.test.ts",
+    "tests/render-worker-startup.test.ts"
+  ],
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-worker-audit01-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/worker-audit01-final-ci-receipt.json",
+  "nextAction": "Pair worker-audit01-final-ci-receipt.json with the published SHA and ZIP. Review Antigravity SUPPORT-01E through H when available. Preserve all worktrees."
+}

@@ -1,14 +1,14 @@
-## SUPPORT-01AD - 2026-12-18
+## WORKER-AUDIT-01 - 2026-12-18
 
-PR #45 adds read-only render, AI and media job traces for platform operators. The integration withholds unrelated content, publication, asset, credit and agent step identifiers. Copying a support reference requires an explicit action and omits unavailable content.
+Render and text AI workers record render.failed or ai.failed in the transaction that marks the job failed. Only the current run can write the event. Audit detail identifies worker failure or stale heartbeat without storing the error or payload.
 
-Prisma generation, production API and web builds, 17 focused tests, 1 HTTP scenario, 1 browser flow and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/qa/support01ad-integration-evidence.json.
+Prisma generation, production API and web builds, seven focused tests, two database integration cases, one support browser flow and the populated upgrade passed locally. Both audits found zero vulnerabilities. Recovery assertions require exact CI. See docs/qa/worker-audit01-evidence.json.
 
-Pair support01ad-integration-final-ci-receipt.json with the published SHA and ZIP. Check Antigravity assignments before extending terminal audit coverage for failed render and text AI jobs. Preserve all worktrees.
+Pair worker-audit01-final-ci-receipt.json with the published SHA and ZIP. Review Antigravity SUPPORT-01E through H when available. Preserve all worktrees.
 
-Preserve Antigravity worktrees, applied migrations, private media, real services and credentials. CI uses disposable fixtures only. Live providers, device review, deployment and full acceptance remain open.
+Preserve applied migrations, private media, real services and credentials. Historical gaps remain. CI uses disposable fixtures only. Live providers, device review, deployment and full acceptance remain open.
 
-DATA-01M closed at [1acb5f4, run #531](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50279985140). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
+SUPPORT-01AD closed at [5afabd0, run #536](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50289266083). All 41 steps across three jobs passed. The source ZIP and receipt match.
 
 ## EDITOR-01AQ completed
 

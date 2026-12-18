@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
+import { failWorkerJob } from "../apps/api/src/worker-failure";
 import ts from "typescript";
 
 // Execute the actual entrypoint with deferred tool validation and isolated adapters.
@@ -53,14 +54,27 @@ function entrypoint() {
         calls.databaseMutations++;
         return { count: 0 };
       },
-      findMany: async () => {
+      findMany: async ({ where }) => {
+        if (where.status === "RUNNING")
+          return [
+            {
+              id: "stale",
+              organizationId: "org",
+              actorId: "actor",
+              runToken: "old",
+            },
+          ];
         calls.dispatchReads++;
         return [];
       },
     };
+    async $transaction(fn) {
+      return fn(this);
+    }
     async $disconnect() {}
   }
   const modules = {
+    "./worker-failure": { failWorkerJob },
     "reflect-metadata": {},
     "@prisma/client": { PrismaClient },
     bullmq: { Worker, Queue },

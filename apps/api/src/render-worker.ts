@@ -1,4 +1,5 @@
 import "reflect-metadata";
+import { failWorkerJob } from "./worker-failure";
 import { PrismaClient } from "@prisma/client";
 import { Queue, Worker } from "bullmq";
 import Redis from "ioredis";
@@ -25,19 +26,29 @@ async function dispatch() {
   dispatching = true;
   try {
     await connection.set("render:heartbeat", String(Date.now()), "EX", 30);
-    await db.renderJob.updateMany({
+    const cutoff = new Date(Date.now() - 60000);
+    const stale = await db.renderJob.findMany({
       where: {
         status: "RUNNING",
-        heartbeatAt: { lt: new Date(Date.now() - 60000) },
+        OR: [
+          { heartbeatAt: { lt: cutoff } },
+          { heartbeatAt: null, startedAt: { lt: cutoff } },
+        ],
       },
-      data: {
-        status: "FAILED",
-        error:
-          "The render worker was interrupted. Retry to resume using cached scenes.",
-        stage: "Worker interrupted",
-        completedAt: new Date(),
-      },
+      select: { id: true, organizationId: true, actorId: true, runToken: true },
+      orderBy: [{ startedAt: "asc" }, { id: "asc" }],
+      take: 50,
     });
+    for (const row of stale)
+      await db.$transaction((tx) =>
+        failWorkerJob(
+          tx,
+          "render",
+          row,
+          { runToken: row.runToken, cutoff },
+          "The render worker was interrupted. Retry to resume using cached scenes.",
+        ),
+      );
     const rows = await db.renderJob.findMany({
       where: { status: "QUEUED" },
       orderBy: { createdAt: "asc" },
@@ -210,15 +221,13 @@ const worker = new Worker(
           ? error.message.slice(0, 500)
           : "Media processing failed. Check the selected files and render-worker logs, then retry.";
       await db.$transaction(async (tx) => {
-        const failed = await tx.renderJob.updateMany({
-          where: ownership,
-          data: {
-            status: "FAILED",
-            error: failureReason,
-            stage: "Render failed",
-            completedAt: new Date(),
-          },
-        });
+        const failed = await failWorkerJob(
+          tx,
+          "render",
+          row,
+          { runToken },
+          failureReason,
+        );
         if (failed.count) {
           await createRenderNotification(tx, {
             organizationId: row.organizationId,

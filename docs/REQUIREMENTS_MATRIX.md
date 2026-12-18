@@ -1,14 +1,14 @@
-## SUPPORT-01AD - 2026-12-18
+## WORKER-AUDIT-01 - 2026-12-18
 
-PR #45 adds read-only render, AI and media job traces for platform operators. The integration withholds unrelated content, publication, asset, credit and agent step identifiers. Copying a support reference requires an explicit action and omits unavailable content.
+Render and text AI workers record render.failed or ai.failed in the transaction that marks the job failed. Only the current run can write the event. Audit detail identifies worker failure or stale heartbeat without storing the error or payload.
 
-Prisma generation, production API and web builds, 17 focused tests, 1 HTTP scenario, 1 browser flow and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/qa/support01ad-integration-evidence.json.
+Prisma generation, production API and web builds, seven focused tests, two database integration cases, one support browser flow and the populated upgrade passed locally. Both audits found zero vulnerabilities. Recovery assertions require exact CI. See docs/qa/worker-audit01-evidence.json.
 
-Pair support01ad-integration-final-ci-receipt.json with the published SHA and ZIP. Check Antigravity assignments before extending terminal audit coverage for failed render and text AI jobs. Preserve all worktrees.
+Pair worker-audit01-final-ci-receipt.json with the published SHA and ZIP. Review Antigravity SUPPORT-01E through H when available. Preserve all worktrees.
 
-Preserve Antigravity worktrees, applied migrations, private media, real services and credentials. CI uses disposable fixtures only. Live providers, device review, deployment and full acceptance remain open.
+Preserve applied migrations, private media, real services and credentials. Historical gaps remain. CI uses disposable fixtures only. Live providers, device review, deployment and full acceptance remain open.
 
-DATA-01M closed at [1acb5f4, run #531](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50279985140). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
+SUPPORT-01AD closed at [5afabd0, run #536](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50289266083). All 41 steps across three jobs passed. The source ZIP and receipt match.
 
 ## EDITOR-01AQ completed
 
@@ -1221,7 +1221,7 @@ and twelve migrations. Labels are not completion percentages.
 | 134 | DEPLOYMENT DOCUMENT | Partial | Setup and upgrade documentation through 0.9 | health; operations/status | Twelve additive migrations | Local setup, AI route config and Workspace health | Compose text/media/render services | 12 migrations plus populated PGlite upgrade/restore | UPGRADE_0.9.md and deployment instructions; actual Compose/native/staging not executed |
 | 135 | HEALTH CHECKS | Partial | Actual workspace service/job/storage health and error handling | operations/status; health; ai/status; assets/status | Tenant job groups and tracked media aggregates | OWNER/ADMIN Workspace health; explicit limits | Fresh text/render heartbeats | hardening HTTP; operations browser; configuration/recovery | Role/tenant guards and desktop/dark/mobile verified. Live provider probes, platform-admin controls, alerts and SLOs missing |
 | 136 | SYSTEM HEALTH DASHBOARD | Partial | Workspace service health and cross-workspace operations | operations/status, health, platform/operations/health | Tenant job groups, provider circuits and usage aggregates | Workspace health and verified Platform operations | Text, render and media heartbeats | Role, tenant, redaction, refresh and unknown costs | Recorded platform storage is available. Live service probes, bucket measurement, alerts and SLOs remain open |
-| 137 | SUPPORTABILITY | Partial | Platform job traces and safe references | GET platform/operations/trace | Exact job and workspace links | Platform Operations | Render, AI and media | Ownership, cursor, clipboard and access checks | Terminal audit gaps and standalone publication and reservation traces remain |
+| 137 | SUPPORTABILITY | Partial | Platform job traces and safe references | GET platform/operations/trace | Exact job and workspace links | Platform Operations | Render, AI and media | Ownership, cursor, clipboard and access checks | Worker failures audited from WORKER-AUDIT-01 onward. Historical gaps and standalone publication and reservation traces remain |
 | 138 | PRODUCT LEARNING | Partial | Text strategy/script/scene jobs | ai/jobs; ai/status | AIJob, AIUsage | AI creation/storyboard | BullMQ text worker | Unit/HTTP/browser fixture | No live provider verified; advanced routing/agents/cost controls pending |
 | 139 | USER OVERRIDES | Partial | Brand knowledge/revisions | brand; versions; restore | BrandBrain, BrandVersion | Brand Brain/Creative DNA | Brand context | HTTP/browser | Persistence/conflicts/restore tested; retrieval/learning/autosave missing |
 | 140 | BRAND SAFETY | Partial | Content and exact-render human approval | content review/approve/archive/restore; render approval | ContentItem, ContentVersion, RenderJob, AuditLog | Review acknowledgment; render approval | ffprobe technical checks | collaboration/media/hardening HTTP; media browser | Edits/restores/status changes clear approval; stale revisions rejected. Semantic quality and platform policy engines missing |

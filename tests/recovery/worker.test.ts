@@ -135,6 +135,17 @@ test(
       /Never replay this uncertain provider call/,
     );
     assert.equal((staleFailure.data as any).jobId, stale.id);
+    assert.deepEqual(
+      await db.auditLog.findMany({
+        where: {
+          organizationId: org.id,
+          entityId: stale.id,
+          action: "ai.failed",
+        },
+        select: { actorId: true, detail: true },
+      }),
+      [{ actorId: a.id, detail: { source: "stale_heartbeat" } }],
+    );
     const sceneJob = await a.call(root + "/ai/jobs", "POST", {
       task: "scene",
       requestKey: randomUUID(),
@@ -194,6 +205,17 @@ test(
     );
     assert.match(failed.error!, /interrupted/i);
     assert.equal(failed.output, null);
+    assert.deepEqual(
+      await db.auditLog.findMany({
+        where: {
+          organizationId: org.id,
+          entityId: failed.id,
+          action: "ai.failed",
+        },
+        select: { actorId: true, detail: true },
+      }),
+      [{ actorId: a.id, detail: { source: "stale_heartbeat" } }],
+    );
     assert.equal(
       (
         await db.creditReservation.findUniqueOrThrow({
@@ -284,6 +306,17 @@ test(
       (r) => r.status === "FAILED",
     );
     assert.equal(interrupted.outputKey, null);
+    assert.deepEqual(
+      await db.auditLog.findMany({
+        where: {
+          organizationId: org.id,
+          entityId: interrupted.id,
+          action: "render.failed",
+        },
+        select: { actorId: true, detail: true },
+      }),
+      [{ actorId: a.id, detail: { source: "worker" } }],
+    );
     restart("render-worker");
     const key = randomUUID();
     const retried = await a.call(
