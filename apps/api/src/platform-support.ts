@@ -194,6 +194,7 @@ export class PlatformSupportService {
     organizationId: string;
     jobId: string;
     where: Prisma.AuditLogWhereInput;
+    terminalActions: readonly string[];
     agentRunId?: string;
     creditReservationId?: string;
     auditCursor?: string;
@@ -214,8 +215,19 @@ export class PlatformSupportService {
       params.auditCursor && !cursorOwned,
     );
 
-    const [totalCount, rows] = await Promise.all([
+    const [totalCount, terminalHit, rows] = await Promise.all([
       this.db.auditLog.count({ where: params.where }),
+      params.terminalActions.length
+        ? this.db.auditLog.findFirst({
+            where: {
+              AND: [
+                params.where,
+                { action: { in: [...params.terminalActions] } },
+              ],
+            },
+            select: { id: true },
+          })
+        : Promise.resolve(null),
       cursorOwned
         ? this.db.auditLog.findMany({
             where: params.where,
@@ -234,39 +246,42 @@ export class PlatformSupportService {
     const nextCursor = hasMore ? pageRows[pageRows.length - 1].id : null;
 
     return {
-      readOnly: true as const,
-      totalCount,
-      take: params.auditTake,
-      nextCursor,
-      hasMore,
-      cursorInvalidOrOutOfScope,
-      items: pageRows.map((row) => {
-        const linkType =
-          params.creditReservationId &&
-          row.entityId === params.creditReservationId &&
-          row.action === "credits.review_resolved"
-            ? ("credit_reservation" as const)
-            : params.agentRunId &&
-                row.entityId === params.agentRunId &&
-                row.action.startsWith("ai.agent_run.")
-              ? ("agent_run" as const)
-              : params.kind === "renders" &&
-                  row.action === "render.retried" &&
-                  row.entityId !== params.jobId
-                ? ("retry_source" as const)
-                : ("job" as const);
+      hasTerminalAudit: Boolean(terminalHit),
+      auditTrail: {
+        readOnly: true as const,
+        totalCount,
+        take: params.auditTake,
+        nextCursor,
+        hasMore,
+        cursorInvalidOrOutOfScope,
+        items: pageRows.map((row) => {
+          const linkType =
+            params.creditReservationId &&
+            row.entityId === params.creditReservationId &&
+            row.action === "credits.review_resolved"
+              ? ("credit_reservation" as const)
+              : params.agentRunId &&
+                  row.entityId === params.agentRunId &&
+                  row.action.startsWith("ai.agent_run.")
+                ? ("agent_run" as const)
+                : params.kind === "renders" &&
+                    row.action === "render.retried" &&
+                    row.entityId !== params.jobId
+                  ? ("retry_source" as const)
+                  : ("job" as const);
 
-        return {
-          id: row.id,
-          organizationId: row.organizationId,
-          action: row.action,
-          actorId: row.actorId,
-          entityId: row.entityId,
-          linkType,
-          hasDetail: auditDetailPresent(row.detail),
-          createdAt: row.createdAt.toISOString(),
-        };
-      }),
+          return {
+            id: row.id,
+            organizationId: row.organizationId,
+            action: row.action,
+            actorId: row.actorId,
+            entityId: row.entityId,
+            linkType,
+            hasDetail: auditDetailPresent(row.detail),
+            createdAt: row.createdAt.toISOString(),
+          };
+        }),
+      },
     };
   }
 
@@ -499,7 +514,7 @@ export class PlatformSupportService {
           };
         });
 
-      const auditTrail = await this.queryAuditTrail({
+      const { auditTrail, hasTerminalAudit } = await this.queryAuditTrail({
         kind: "renders",
         organizationId: organization.id,
         jobId: row.id,
@@ -513,6 +528,7 @@ export class PlatformSupportService {
             },
           ],
         },
+        terminalActions: ["render.failed", "render.canceled"],
         auditCursor: query.auditCursor,
         auditTake: query.auditTake,
       });
@@ -597,8 +613,8 @@ export class PlatformSupportService {
             "No explicit render audit log entries exist for this job; history may have been pruned or unrecorded.",
         });
       } else if (
-        row.status === "FAILED" &&
-        !auditTrail.items.some((item) => item.action === "render.failed")
+        (row.status === "FAILED" || row.status === "CANCELED") &&
+        !hasTerminalAudit
       ) {
         addGap(gaps, seenGaps, {
           code: "missing_terminal_audit",
@@ -888,7 +904,7 @@ export class PlatformSupportService {
         });
       }
 
-      const auditTrail = await this.queryAuditTrail({
+      const { auditTrail, hasTerminalAudit } = await this.queryAuditTrail({
         kind: "ai",
         organizationId: organization.id,
         jobId: row.id,
@@ -896,6 +912,7 @@ export class PlatformSupportService {
           organizationId: organization.id,
           OR: auditOr,
         },
+        terminalActions: ["ai.failed", "ai.canceled"],
         agentRunId: agentRunRow?.id,
         creditReservationId: creditEvidence.reservation?.id,
         auditCursor: query.auditCursor,
@@ -1015,10 +1032,7 @@ export class PlatformSupportService {
         });
       } else if (
         (row.status === "FAILED" || row.status === "CANCELED") &&
-        !auditTrail.items.some(
-          (item) =>
-            item.action === "ai.failed" || item.action === "ai.canceled",
-        )
+        !hasTerminalAudit
       ) {
         addGap(gaps, seenGaps, {
           code: "missing_terminal_audit",
@@ -1215,7 +1229,7 @@ export class PlatformSupportService {
       });
     }
 
-    const auditTrail = await this.queryAuditTrail({
+    const { auditTrail, hasTerminalAudit } = await this.queryAuditTrail({
       kind: "media",
       organizationId: organization.id,
       jobId: row.id,
@@ -1223,6 +1237,12 @@ export class PlatformSupportService {
         organizationId: organization.id,
         OR: auditOr,
       },
+      terminalActions: [
+        "media_generation.failed",
+        "media_generation.canceled",
+        "media_generation.unknown",
+        "media_generation.interrupted",
+      ],
       creditReservationId: creditEvidence.reservation?.id,
       auditCursor: query.auditCursor,
       auditTake: query.auditTake,
@@ -1321,6 +1341,19 @@ export class PlatformSupportService {
         target: "auditTrail",
         message:
           "No explicit media generation audit log entries exist for this job; history may have been pruned or unrecorded.",
+      });
+    } else if (
+      (row.state === "FAILED" ||
+        row.state === "CANCELED" ||
+        row.state === "UNKNOWN") &&
+      !hasTerminalAudit
+    ) {
+      addGap(gaps, seenGaps, {
+        code: "missing_terminal_audit",
+        severity: "partial",
+        target: "auditTrail",
+        message:
+          "No terminal failure, cancellation, or interruption audit event was found for this media generation.",
       });
     }
     if (auditTrail.cursorInvalidOrOutOfScope) {

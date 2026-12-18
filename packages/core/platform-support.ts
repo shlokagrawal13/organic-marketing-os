@@ -113,7 +113,7 @@ export type PlatformSupportTraceQuery = z.output<
 const isoDatetimeSchema = z.string().datetime({ offset: true });
 const uuidSchema = z.string().uuid();
 const nonNegativeInt = z.number().int().nonnegative();
-const safeCodeSchema = z.string().regex(/^[A-Za-z0-9_.:-]{1,64}$/);
+const safeCodeSchema = z.string().regex(/^[A-Za-z0-9_.-]{1,64}$/);
 const safeShortLabelSchema = z.string().min(1).max(160);
 
 export const platformSupportGapCodeSchema = z.enum([
@@ -497,7 +497,7 @@ export function sanitizeSafeCode(
   if (!value) return null;
   const trimmed = value.trim();
   if (!trimmed) return null;
-  return /^[A-Za-z0-9_.:-]{1,64}$/.test(trimmed) ? trimmed : "REDACTED_CODE";
+  return /^[A-Za-z0-9_.-]{1,64}$/.test(trimmed) ? trimmed : "REDACTED_CODE";
 }
 
 export function inferTraceKindFromAuditAction(

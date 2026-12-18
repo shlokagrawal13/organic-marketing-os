@@ -18,6 +18,7 @@ import {
   sanitizeSafeCode,
 } from "../packages/core/platform-support";
 import { hashPassword } from "../packages/core/security";
+import { findForbiddenPlatformOpsFields } from "../packages/core/platform-operations";
 import { reserveCredits, settleCredits } from "../packages/core/credits";
 import { PlatformSupportService } from "../dist/apps/api/src/platform-support";
 
@@ -388,6 +389,543 @@ describe("SUPPORT-01A Platform Job Trace Contracts & Same-Workspace Ownership", 
       assert.equal(mediaTrace.job.hasRetainedOutput, true);
       assert.deepEqual(findForbiddenSupportTraceFields(mediaTrace), []);
       assert.equal(JSON.stringify(mediaTrace).includes(secret), false);
+    });
+
+    test("prevents ID collisions across kinds, excludes non-inferred proximity events, paginates stably, rejects foreign/out-of-scope cursors, and flags partial evidence", async () => {
+      const secretUrl =
+        "https://provider-internal.example.invalid/webhook?token=secret-999";
+      const secretToken = "sk-support01b-never-expose-" + randomUUID();
+      const sameTimestamp = new Date("2026-12-12T12:00:00.000Z");
+
+      const actorA = await prisma.user.create({
+        data: {
+          name: "Collision Actor A",
+          email: `support-b-${randomUUID()}@example.test`,
+          passwordHash: await hashPassword("SupportPass-123"),
+          verifiedAt: new Date(),
+        },
+      });
+      const orgA = await prisma.organization.create({
+        data: { name: "Collision Alpha", timezone: "UTC" },
+      });
+      const orgB = await prisma.organization.create({
+        data: { name: "Collision Beta", timezone: "UTC" },
+      });
+
+      const contentA = await prisma.contentItem.create({
+        data: {
+          organizationId: orgA.id,
+          title: "Collision Bait Title",
+          platform: "YouTube",
+          format: "Video",
+          hook: secretToken,
+          body: secretUrl,
+          revision: 4,
+          status: "APPROVED",
+          createdBy: actorA.id,
+        },
+      });
+      const foreignContent = await prisma.contentItem.create({
+        data: {
+          organizationId: orgB.id,
+          title: "Collision Bait Title",
+          platform: "YouTube",
+          format: "Video",
+          revision: 2,
+          status: "APPROVED",
+          createdBy: actorA.id,
+        },
+      });
+
+      // Exact same UUID seeded across RenderJob, AIJob, and MediaGeneration in orgA
+      const sharedId = randomUUID();
+      const retryRenderId = randomUUID();
+      const otherRenderId = randomUUID();
+      const connectionA = await prisma.socialConnection.create({
+        data: {
+          organizationId: orgA.id,
+          provider: "YOUTUBE",
+          externalAccountId: "ext-" + randomUUID(),
+          accountLabel: secretToken,
+          scopes: ["youtube.upload"],
+          accessTokenCiphertext: `cipher-${secretToken}`,
+          refreshTokenCiphertext: `cipher-refresh-${secretToken}`,
+        },
+      });
+
+      await prisma.renderJob.create({
+        data: {
+          id: sharedId,
+          organizationId: orgA.id,
+          contentId: contentA.id,
+          contentRevision: 2,
+          actorId: actorA.id,
+          requestKey: randomUUID(),
+          requestHash: "hash-shared-render",
+          snapshot: { prompt: secretToken, title: "Collision Bait Title" },
+          options: { webhook: secretUrl },
+          status: "FAILED",
+          progress: 30,
+          stage: "https://internal.bucket/secret",
+          totalScenes: 3,
+          reusedScenes: 0,
+          error: `${secretToken} ${secretUrl}`,
+          createdAt: sameTimestamp,
+        },
+      });
+      await prisma.renderJob.create({
+        data: {
+          id: retryRenderId,
+          organizationId: orgA.id,
+          contentId: contentA.id,
+          contentRevision: 4,
+          actorId: actorA.id,
+          requestKey: randomUUID(),
+          requestHash: "hash-retry-render",
+          snapshot: {},
+          options: {},
+          status: "SUCCEEDED",
+          progress: 100,
+          stage: "Ready for review",
+          totalScenes: 3,
+          reusedScenes: 1,
+        },
+      });
+      await prisma.renderJob.create({
+        data: {
+          id: otherRenderId,
+          organizationId: orgA.id,
+          contentId: contentA.id,
+          contentRevision: 4,
+          actorId: actorA.id,
+          requestKey: randomUUID(),
+          requestHash: "hash-other-render",
+          snapshot: {},
+          options: {},
+          status: "FAILED",
+          totalScenes: 1,
+          createdAt: sameTimestamp,
+        },
+      });
+
+      // Matched publication intent (orgA, sharedId, contentA, rev 2) + mismatched revision intent + foreign org intent
+      const matchedIntent = await prisma.publicationIntent.create({
+        data: {
+          organizationId: orgA.id,
+          contentId: contentA.id,
+          contentRevision: 2,
+          renderId: sharedId,
+          platform: "YOUTUBE",
+          snapshot: { secretToken },
+          requestKey: randomUUID(),
+          requestHash: "intent-match",
+          createdBy: actorA.id,
+        },
+      });
+      await prisma.publicationAttempt.create({
+        data: {
+          organizationId: orgA.id,
+          intentId: matchedIntent.id,
+          connectionId: connectionA.id,
+          contentId: contentA.id,
+          contentRevision: 2,
+          requestKey: randomUUID(),
+          requestHash: "attempt-match",
+          status: "REJECTED",
+          providerRequestId: secretToken,
+          providerPostId: secretUrl,
+          outcomeCode: "provider:secret/url?bad=1",
+          uploadSessionCiphertext: secretToken,
+          policySnapshot: { note: secretToken },
+        },
+      });
+      await prisma.publicationIntent.create({
+        data: {
+          organizationId: orgA.id,
+          contentId: contentA.id,
+          contentRevision: 4,
+          renderId: sharedId,
+          platform: "YOUTUBE",
+          snapshot: { secretToken },
+          requestKey: randomUUID(),
+          requestHash: "intent-stale-rev",
+          createdBy: actorA.id,
+        },
+      });
+      await prisma.publicationIntent.create({
+        data: {
+          organizationId: orgB.id,
+          contentId: foreignContent.id,
+          contentRevision: 2,
+          renderId: sharedId,
+          platform: "YOUTUBE",
+          snapshot: { secretToken },
+          requestKey: randomUUID(),
+          requestHash: "intent-foreign",
+          createdBy: actorA.id,
+        },
+      });
+
+      // Collision AIJob & MediaGeneration sharing the exact UUID in orgA
+      await prisma.creditAccount.create({
+        data: { organizationId: orgA.id, available: 50, reserved: 0 },
+      });
+      const aiRes = await prisma.$transaction((tx) =>
+        reserveCredits(tx, orgA.id, `ai:${sharedId}`, 5, actorA.id),
+      );
+      await prisma.aIJob.create({
+        data: {
+          id: sharedId,
+          organizationId: orgA.id,
+          actorId: actorA.id,
+          requestKey: randomUUID(),
+          task: "strategy",
+          input: { prompt: secretToken, callbackUrl: secretUrl },
+          creditReservationId: aiRes.id,
+          status: "FAILED",
+          attempts: 2,
+          error: secretUrl,
+          createdAt: sameTimestamp,
+        },
+      });
+      await prisma.aIUsage.create({
+        data: {
+          organizationId: orgA.id,
+          jobId: sharedId,
+          provider: "primary",
+          model: "fixture-model",
+          latencyMs: 110,
+          success: false,
+          failureCode: "token:leaked_url=https://x.invalid",
+          providerRequestId: secretToken,
+          routingMetadata: { url: secretUrl },
+        },
+      });
+      // Foreign-org AIUsage row referencing the same AIJob ID (must be excluded)
+      await prisma.aIUsage.create({
+        data: {
+          organizationId: orgB.id,
+          jobId: sharedId,
+          provider: "fallback",
+          model: "foreign-model",
+          latencyMs: 99,
+          success: true,
+          providerRequestId: secretToken,
+        },
+      });
+      const agentRunA = await prisma.aIAgentRun.create({
+        data: {
+          organizationId: orgA.id,
+          jobId: sharedId,
+          graphVersion: "v1",
+          task: "strategy",
+          frozenContext: { secretToken },
+          finalReview: { secretUrl },
+          reviewNote: secretToken,
+          steps: {
+            create: [
+              {
+                key: "step-1",
+                sequence: 0,
+                role: "planner",
+                kind: "llm",
+                responsibility: secretToken,
+                dependencies: [],
+                state: "FAILED",
+                inputContext: { secretUrl },
+                error: secretToken,
+              },
+            ],
+          },
+        },
+      });
+
+      const mismatchedMediaRes = await prisma.creditReservation.create({
+        data: {
+          organizationId: orgA.id,
+          reference: `ai:collision-${sharedId}`,
+          credits: 3,
+          state: "REVIEW",
+        },
+      });
+      await prisma.mediaGeneration.create({
+        data: {
+          id: sharedId,
+          organizationId: orgA.id,
+          actorId: actorA.id,
+          requestKey: randomUUID(),
+          requestHash: "media-shared-hash",
+          request: { kind: "image", prompt: secretToken, sourceAssetIds: [] },
+          configuration: { endpoint: secretUrl, apiKey: secretToken },
+          state: "FAILED",
+          creditReservationId: mismatchedMediaRes.id,
+          providerJobId: secretToken,
+          providerRequestId: secretToken,
+          outputKey: `${orgA.id}/generated/${secretToken}.png`,
+          quotedCostUsd: 0.1,
+          quotedCredits: 2,
+          actualCostUsd: 0.1,
+          error: secretUrl,
+          createdAt: sameTimestamp,
+        },
+      });
+
+      // Audit entries for all 3 colliding kinds + unrelated proximity/same-actor events at identical timestamp
+      const renderQueuedAudit = await prisma.auditLog.create({
+        data: {
+          organizationId: orgA.id,
+          actorId: actorA.id,
+          action: "render.queued",
+          entityId: sharedId,
+          detail: { secretUrl },
+          createdAt: new Date("2026-12-12T12:00:00.001Z"),
+        },
+      });
+      await prisma.auditLog.create({
+        data: {
+          organizationId: orgA.id,
+          actorId: actorA.id,
+          action: "render.retried",
+          entityId: retryRenderId,
+          detail: { previousRenderId: sharedId, secretToken },
+          createdAt: new Date("2026-12-12T12:00:00.002Z"),
+        },
+      });
+      await prisma.auditLog.create({
+        data: {
+          organizationId: orgA.id,
+          actorId: actorA.id,
+          action: "render.queued",
+          entityId: otherRenderId,
+          createdAt: sameTimestamp,
+        },
+      });
+      await prisma.auditLog.create({
+        data: {
+          organizationId: orgA.id,
+          actorId: actorA.id,
+          action: "brand.saved",
+          entityId: sharedId,
+          createdAt: sameTimestamp,
+        },
+      });
+      // Agent-run-prefixed collision with sharedId as entityId must NOT be treated as AIJob direct event
+      await prisma.auditLog.create({
+        data: {
+          organizationId: orgA.id,
+          actorId: actorA.id,
+          action: "ai.agent_run.approved",
+          entityId: sharedId,
+          createdAt: sameTimestamp,
+        },
+      });
+
+      const aiAudit1 = await prisma.auditLog.create({
+        data: {
+          organizationId: orgA.id,
+          actorId: actorA.id,
+          action: "ai.queued",
+          entityId: sharedId,
+          detail: { prompt: secretToken },
+          createdAt: new Date("2026-12-12T12:01:00.000Z"),
+        },
+      });
+      const aiAudit2 = await prisma.auditLog.create({
+        data: {
+          organizationId: orgA.id,
+          actorId: actorA.id,
+          action: "ai.agent_run.rejected",
+          entityId: agentRunA.id,
+          createdAt: new Date("2026-12-12T12:02:00.000Z"),
+        },
+      });
+      const aiAudit3 = await prisma.auditLog.create({
+        data: {
+          organizationId: orgA.id,
+          actorId: actorA.id,
+          action: "credits.review_resolved",
+          entityId: aiRes.id,
+          createdAt: new Date("2026-12-12T12:03:00.000Z"),
+        },
+      });
+      const aiAudit4 = await prisma.auditLog.create({
+        data: {
+          organizationId: orgA.id,
+          actorId: actorA.id,
+          action: "ai.failed",
+          entityId: sharedId,
+          createdAt: new Date("2026-12-12T12:04:00.000Z"),
+        },
+      });
+      const mediaAudit = await prisma.auditLog.create({
+        data: {
+          organizationId: orgA.id,
+          actorId: actorA.id,
+          action: "media_generation.queued",
+          entityId: sharedId,
+          createdAt: new Date("2026-12-12T12:05:00.000Z"),
+        },
+      });
+      const foreignAudit = await prisma.auditLog.create({
+        data: {
+          organizationId: orgB.id,
+          actorId: actorA.id,
+          action: "ai.queued",
+          entityId: sharedId,
+          createdAt: sameTimestamp,
+        },
+      });
+
+      // Verify renders collision trace + retry link + revision mismatch + redaction
+      const renderTrace = parsePlatformSupportTrace(
+        await service.getJobTrace({
+          kind: "renders",
+          organizationId: orgA.id,
+          jobId: sharedId,
+        }),
+      );
+      if (renderTrace.job.kind !== "renders") assert.fail();
+      if (renderTrace.related.kind !== "renders") assert.fail();
+      assert.equal(renderTrace.job.stage, "Stage withheld");
+      assert.equal(renderTrace.related.content?.revisionMatchesJob, false);
+      assert.equal(renderTrace.related.contentVersion, null);
+      assert.equal(renderTrace.related.publications.length, 1);
+      assert.equal(
+        renderTrace.related.publications[0].attempt?.outcomeCode,
+        "REDACTED_CODE",
+      );
+      assert.equal(renderTrace.related.mismatchedPublicationCount, 2);
+      assert.deepEqual(
+        renderTrace.auditTrail.items.map((i) => [i.action, i.linkType]),
+        [
+          ["render.queued", "job"],
+          ["render.retried", "retry_source"],
+        ],
+      );
+      assert.ok(
+        renderTrace.correlation.gaps.some(
+          (g) => g.code === "content_revision_superseded",
+        ),
+      );
+      assert.ok(
+        renderTrace.correlation.gaps.some(
+          (g) => g.code === "missing_content_version",
+        ),
+      );
+      assert.ok(
+        renderTrace.correlation.gaps.some(
+          (g) => g.code === "mismatched_publication_link",
+        ),
+      );
+
+      // Verify AI chronological pagination + cross-kind isolation + terminal audit across page 2
+      const aiPage1 = parsePlatformSupportTrace(
+        await service.getJobTrace({
+          kind: "ai",
+          organizationId: orgA.id,
+          jobId: sharedId,
+          auditTake: "2",
+        }),
+      );
+      if (aiPage1.related.kind !== "ai") assert.fail();
+      assert.equal(aiPage1.related.foreignUsageExcludedCount, 1);
+      assert.equal(aiPage1.related.usageAttempts.length, 1);
+      assert.equal(
+        aiPage1.related.usageAttempts[0].failureCode,
+        "REDACTED_CODE",
+      );
+      assert.equal(aiPage1.auditTrail.totalCount, 4);
+      assert.equal(aiPage1.auditTrail.hasMore, true);
+      assert.deepEqual(
+        aiPage1.auditTrail.items.map((i) => [i.id, i.action, i.linkType]),
+        [
+          [aiAudit1.id, "ai.queued", "job"],
+          [aiAudit2.id, "ai.agent_run.rejected", "agent_run"],
+        ],
+      );
+      // Entry #4 (ai.failed) exists on page 2, so missing_terminal_audit must NOT trigger on page 1
+      assert.equal(
+        aiPage1.correlation.gaps.some(
+          (g) => g.code === "missing_terminal_audit",
+        ),
+        false,
+      );
+
+      const aiPage2 = parsePlatformSupportTrace(
+        await service.getJobTrace({
+          kind: "ai",
+          organizationId: orgA.id,
+          jobId: sharedId,
+          auditCursor: aiPage1.auditTrail.nextCursor!,
+          auditTake: "2",
+        }),
+      );
+      assert.equal(aiPage2.auditTrail.hasMore, false);
+      assert.equal(aiPage2.auditTrail.nextCursor, null);
+      assert.deepEqual(
+        aiPage2.auditTrail.items.map((i) => [i.id, i.action, i.linkType]),
+        [
+          [aiAudit3.id, "credits.review_resolved", "credit_reservation"],
+          [aiAudit4.id, "ai.failed", "job"],
+        ],
+      );
+
+      // Invalid/foreign/wrong-kind audit cursors return empty items cleanly + notice gap
+      for (const badCursor of [
+        foreignAudit.id,
+        renderQueuedAudit.id,
+        mediaAudit.id,
+        randomUUID(),
+      ]) {
+        const cursorTrace = parsePlatformSupportTrace(
+          await service.getJobTrace({
+            kind: "ai",
+            organizationId: orgA.id,
+            jobId: sharedId,
+            auditCursor: badCursor,
+            auditTake: "2",
+          }),
+        );
+        assert.equal(cursorTrace.auditTrail.cursorInvalidOrOutOfScope, true);
+        assert.deepEqual(cursorTrace.auditTrail.items, []);
+        assert.equal(cursorTrace.auditTrail.nextCursor, null);
+        assert.ok(
+          cursorTrace.correlation.gaps.some(
+            (g) => g.code === "cursor_invalid_or_out_of_scope",
+          ),
+        );
+      }
+
+      // Verify media collision trace excludes ai:-prefixed CreditReservation & flags missing terminal audit
+      const mediaTrace = parsePlatformSupportTrace(
+        await service.getJobTrace({
+          kind: "media",
+          organizationId: orgA.id,
+          jobId: sharedId,
+        }),
+      );
+      if (mediaTrace.related.kind !== "media") assert.fail();
+      assert.equal(mediaTrace.related.creditReservation, null);
+      assert.equal(mediaTrace.related.creditReservationMissingOrForeign, true);
+      assert.deepEqual(
+        mediaTrace.auditTrail.items.map((i) => [i.id, i.action]),
+        [[mediaAudit.id, "media_generation.queued"]],
+      );
+      assert.ok(
+        mediaTrace.correlation.gaps.some(
+          (g) => g.code === "missing_terminal_audit",
+        ),
+      );
+
+      // Redaction check across all 3 collision traces
+      for (const trace of [renderTrace, aiPage1, aiPage2, mediaTrace]) {
+        assert.deepEqual(findForbiddenSupportTraceFields(trace), []);
+        assert.deepEqual(findForbiddenPlatformOpsFields(trace), []);
+        const raw = JSON.stringify(trace);
+        assert.equal(raw.includes(secretToken), false);
+        assert.equal(raw.includes(secretUrl), false);
+        assert.equal(raw.includes("Collision Bait Title"), false);
+      }
     });
   });
 });

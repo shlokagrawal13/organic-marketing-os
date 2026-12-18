@@ -281,4 +281,112 @@ test("SUPPORT-01A HTTP integration enforces PlatformGuard, strict query validati
   assert.equal(parsed.auditTrail.items[0].action, "ai.queued");
   assert.deepEqual(findForbiddenSupportTraceFields(parsed), []);
   assert.equal(okRes.raw.includes(secretValue), false);
+
+  // Bounded HTTP pagination + foreign/wrong-kind cursor handling + same-ID collision isolation
+  const collidingId = randomUUID();
+  await db.aIJob.create({
+    data: {
+      id: collidingId,
+      organizationId: orgA.id,
+      actorId: ownerActor.id,
+      requestKey: randomUUID(),
+      task: "content",
+      input: { prompt: secretValue },
+      status: "FAILED",
+      attempts: 1,
+      error: `https://secret-http.example.invalid/?token=${secretValue}`,
+    },
+  });
+  await db.mediaGeneration.create({
+    data: {
+      id: collidingId,
+      organizationId: orgA.id,
+      actorId: ownerActor.id,
+      requestKey: randomUUID(),
+      requestHash: "http-media-hash",
+      request: { kind: "image", prompt: secretValue, sourceAssetIds: [] },
+      configuration: { secretValue },
+      state: "FAILED",
+      quotedCostUsd: 0.1,
+      quotedCredits: 2,
+      actualCostUsd: null,
+      error: secretValue,
+    },
+  });
+  const a1 = await db.auditLog.create({
+    data: {
+      organizationId: orgA.id,
+      actorId: ownerActor.id,
+      action: "ai.queued",
+      entityId: collidingId,
+      createdAt: new Date("2026-12-13T01:00:00.000Z"),
+    },
+  });
+  const a2 = await db.auditLog.create({
+    data: {
+      organizationId: orgA.id,
+      actorId: ownerActor.id,
+      action: "ai.failed",
+      entityId: collidingId,
+      createdAt: new Date("2026-12-13T01:01:00.000Z"),
+    },
+  });
+  const collidingMediaAudit = await db.auditLog.create({
+    data: {
+      organizationId: orgA.id,
+      actorId: ownerActor.id,
+      action: "media_generation.failed",
+      entityId: collidingId,
+      createdAt: new Date("2026-12-13T01:02:00.000Z"),
+    },
+  });
+
+  const aiPage1Res = await httpCall(
+    apiRoot,
+    verifiedPlatformUser.cookie,
+    `/platform/operations/trace?kind=ai&organizationId=${orgA.id}&jobId=${collidingId}&auditTake=1`,
+  );
+  assert.equal(aiPage1Res.status, 200);
+  const aiPage1 = parsePlatformSupportTrace(aiPage1Res.json);
+  assert.deepEqual(
+    aiPage1.auditTrail.items.map((x) => x.id),
+    [a1.id],
+  );
+  assert.equal(aiPage1.auditTrail.hasMore, true);
+
+  const aiPage2Res = await httpCall(
+    apiRoot,
+    verifiedPlatformUser.cookie,
+    `/platform/operations/trace?kind=ai&organizationId=${orgA.id}&jobId=${collidingId}&auditTake=1&auditCursor=${aiPage1.auditTrail.nextCursor}`,
+  );
+  assert.equal(aiPage2Res.status, 200);
+  const aiPage2 = parsePlatformSupportTrace(aiPage2Res.json);
+  assert.deepEqual(
+    aiPage2.auditTrail.items.map((x) => x.id),
+    [a2.id],
+  );
+  assert.equal(aiPage2.auditTrail.hasMore, false);
+
+  const badCursorRes = await httpCall(
+    apiRoot,
+    verifiedPlatformUser.cookie,
+    `/platform/operations/trace?kind=ai&organizationId=${orgA.id}&jobId=${collidingId}&auditCursor=${collidingMediaAudit.id}`,
+  );
+  assert.equal(badCursorRes.status, 200);
+  const badCursorParsed = parsePlatformSupportTrace(badCursorRes.json);
+  assert.equal(badCursorParsed.auditTrail.cursorInvalidOrOutOfScope, true);
+  assert.deepEqual(badCursorParsed.auditTrail.items, []);
+  assert.equal(badCursorRes.raw.includes(secretValue), false);
+
+  // Role/verification revocation takes effect immediately on the next trace read
+  await db.user.update({
+    where: { id: verifiedPlatformUser.id },
+    data: { verifiedAt: null },
+  });
+  const afterRevokeRes = await httpCall(
+    apiRoot,
+    verifiedPlatformUser.cookie,
+    validPath,
+  );
+  assert.equal(afterRevokeRes.status, 403);
 });
