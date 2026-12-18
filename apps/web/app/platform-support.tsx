@@ -441,7 +441,10 @@ function ReadyTraceBody({
   ) => ReactNode;
 }) {
   const { job, related, correlation, auditTrail, target } = trace;
-  const currentStatus = job.kind === "media" ? job.state : job.status;
+  const currentStatus =
+    job.kind === "media" || job.kind === "reservations"
+      ? job.state
+      : job.status;
 
   return (
     <>

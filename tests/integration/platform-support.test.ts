@@ -7,6 +7,7 @@ import { randomUUID } from "node:crypto";
 import { db } from "../support/http";
 import { resetFixtureRateBudget } from "../support/fixture-rate-budget";
 import { digest, hashPassword, token } from "../../packages/core/security";
+import { reserveCredits, settleCredits } from "../../packages/core/credits";
 import {
   findForbiddenSupportTraceFields,
   parsePlatformSupportTrace,
@@ -488,6 +489,175 @@ test("SUPPORT-01A HTTP integration enforces PlatformGuard, strict query validati
   assert.equal(parsedPub.auditTrail.totalCount, 2);
   assert.deepEqual(findForbiddenSupportTraceFields(parsedPub), []);
   assert.equal(pubRes.raw.includes(secretValue), false);
+
+  // SUPPORT-01F: Credit reservation HTTP trace, strict isolation, exclusion of cross-org links, and redaction
+  // Separate orgs omitted from createdOrgIds so immutable CreditEntry rows never collide with after() teardown.
+  const resOrgA = await db.organization.create({
+    data: { name: `SupportResOrgA-${marker}`, timezone: "UTC" },
+  });
+  const resOrgB = await db.organization.create({
+    data: { name: `SupportResOrgB-${marker}`, timezone: "UTC" },
+  });
+  await db.creditAccount.create({
+    data: {
+      organizationId: resOrgA.id,
+      available: 500,
+      reserved: 0,
+      revision: 1,
+    },
+  });
+  const resAiJob = await db.aIJob.create({
+    data: {
+      organizationId: resOrgA.id,
+      actorId: ownerActor.id,
+      requestKey: `rh_${marker}`,
+      task: "strategy",
+      input: { secret: secretValue },
+      status: "FAILED",
+      attempts: 1,
+      error: `Credit fail ${secretValue}`,
+    },
+  });
+  const resForeignAi = await db.aIJob.create({
+    data: {
+      organizationId: resOrgB.id,
+      actorId: ownerActor.id,
+      requestKey: `rfh_${marker}`,
+      task: "content",
+      input: {},
+      status: "FAILED",
+    },
+  });
+  const resRecord = await db.$transaction(async (tx) => {
+    const reserved = await reserveCredits(
+      tx,
+      resOrgA.id,
+      `ai:${resAiJob.id}`,
+      5,
+      ownerActor.id,
+    );
+    await tx.aIJob.update({
+      where: { id: resAiJob.id },
+      data: { creditReservationId: reserved.id },
+    });
+    return reserved;
+  });
+  const resCrossForeign = await db.creditReservation.create({
+    data: {
+      organizationId: resOrgA.id,
+      reference: `ai:${resForeignAi.id}`,
+      credits: 3,
+      state: "REVIEW",
+    },
+  });
+  await db.aIJob.update({
+    where: { id: resForeignAi.id },
+    data: { creditReservationId: resCrossForeign.id },
+  });
+
+  const resPath = `/platform/operations/trace?kind=reservations&organizationId=${resOrgA.id}&jobId=${resRecord.id}`;
+  assert.equal((await httpCall(apiRoot, null, resPath)).status, 401);
+  assert.equal(
+    (await httpCall(apiRoot, ownerActor.cookie, resPath)).status,
+    403,
+  );
+  assert.equal(
+    (
+      await httpCall(
+        apiRoot,
+        verifiedPlatformUser.cookie,
+        `/platform/operations/trace?kind=reservations&organizationId=${resOrgB.id}&jobId=${resRecord.id}`,
+      )
+    ).status,
+    404,
+  );
+  const resRes = await httpCall(apiRoot, verifiedPlatformUser.cookie, resPath);
+  assert.equal(resRes.status, 200);
+  assert.equal(resRes.cacheControl, "private, no-store");
+  const parsedRes = parsePlatformSupportTrace(resRes.json);
+  if (
+    parsedRes.job.kind !== "reservations" ||
+    parsedRes.related.kind !== "reservations"
+  ) {
+    assert.fail();
+  }
+  assert.equal(parsedRes.target.kind, "reservations");
+  assert.equal(parsedRes.related.linkedJob?.id, resAiJob.id);
+  assert.equal(parsedRes.related.hasReserveEntry, true);
+  assert.deepEqual(findForbiddenSupportTraceFields(parsedRes), []);
+  assert.equal(resRes.raw.includes(secretValue), false);
+
+  const resCrossPath = `/platform/operations/trace?kind=reservations&organizationId=${resOrgA.id}&jobId=${resCrossForeign.id}`;
+  const resCrossHttp = await httpCall(
+    apiRoot,
+    verifiedPlatformUser.cookie,
+    resCrossPath,
+  );
+  assert.equal(resCrossHttp.status, 200);
+  const parsedCrossRes = parsePlatformSupportTrace(resCrossHttp.json);
+  if (parsedCrossRes.related.kind !== "reservations") assert.fail();
+  assert.equal(parsedCrossRes.related.linkedJob, null);
+  assert.equal(parsedCrossRes.related.foreignOrMismatchedJobExcludedCount, 1);
+  assert.equal(resCrossHttp.raw.includes(resForeignAi.id), false);
+
+  const settledMediaJob = await db.mediaGeneration.create({
+    data: {
+      organizationId: resOrgA.id,
+      actorId: ownerActor.id,
+      requestKey: `mk_${marker}`,
+      requestHash: `mh_${marker}`,
+      request: {
+        kind: "video",
+        prompt: `Media secret ${secretValue}`,
+        sourceAssetIds: [],
+      },
+      configuration: { secret: secretValue },
+      quotedCredits: 8,
+      quotedCostUsd: 0.2,
+      actualCostUsd: null,
+      state: "SUCCEEDED",
+    },
+  });
+  const settledRes = await db.$transaction(async (tx) => {
+    const reserved = await reserveCredits(
+      tx,
+      resOrgA.id,
+      `media:${settledMediaJob.id}`,
+      8,
+      ownerActor.id,
+    );
+    await tx.mediaGeneration.update({
+      where: { id: settledMediaJob.id },
+      data: { creditReservationId: reserved.id },
+    });
+    return settleCredits(
+      tx,
+      resOrgA.id,
+      reserved.id,
+      8,
+      `Settled HTTP media secret ${secretValue}`,
+      ownerActor.id,
+    );
+  });
+  const settledHttp = await httpCall(
+    apiRoot,
+    verifiedPlatformUser.cookie,
+    `/platform/operations/trace?kind=reservations&organizationId=${resOrgA.id}&jobId=${settledRes.id}`,
+  );
+  assert.equal(settledHttp.status, 200);
+  const parsedSettled = parsePlatformSupportTrace(settledHttp.json);
+  if (
+    parsedSettled.job.kind !== "reservations" ||
+    parsedSettled.related.kind !== "reservations"
+  ) {
+    assert.fail();
+  }
+  assert.equal(parsedSettled.job.state, "SETTLED");
+  assert.equal(parsedSettled.related.hasReserveEntry, true);
+  assert.equal(parsedSettled.related.hasSettlementEntry, true);
+  assert.equal(parsedSettled.related.linkedJob?.kind, "media");
+  assert.equal(parsedSettled.related.linkedJob?.id, settledMediaJob.id);
+  assert.equal(settledHttp.raw.includes(secretValue), false);
 
   // Role/verification revocation takes effect immediately on the next trace read
   await db.user.update({

@@ -56,7 +56,7 @@ describe("SUPPORT-01A Platform Job Trace Contracts & Same-Workspace Ownership", 
     for (const invalid of [
       {},
       { kind: "billing", organizationId: orgId, jobId },
-      { kind: "reservations", organizationId: orgId, jobId },
+      { kind: "credit", organizationId: orgId, jobId },
       { kind: "render", organizationId: orgId, jobId },
       { kind: ["ai", "renders"], organizationId: orgId, jobId },
       { kind: "ai", organizationId: "not-a-uuid", jobId },
@@ -121,6 +121,10 @@ describe("SUPPORT-01A Platform Job Trace Contracts & Same-Workspace Ownership", 
     );
     assert.equal(
       inferTraceKindFromAuditAction("credits.review_resolved", jobId),
+      "reservations",
+    );
+    assert.equal(
+      inferTraceKindFromAuditAction("credits.adjusted", jobId),
       null,
     );
     assert.equal(inferTraceKindFromAuditAction("ai.queued", null), null);
@@ -1469,6 +1473,512 @@ describe("SUPPORT-01A Platform Job Trace Contracts & Same-Workspace Ownership", 
       assert.equal(corruptedRow.intentId, null);
       assert.equal(corruptedRow.contentId, null);
       assert.equal(corruptedRow.platform, null);
+    });
+
+    test("SUPPORT-01F traces credit reservations strictly with writer/ledger validation, exclusion of ambiguous/foreign links, unknown costs, and pagination", async () => {
+      const secretRes = "support01f-secret-" + randomUUID();
+      const user = await prisma.user.create({
+        data: {
+          name: "Support Reservation Actor",
+          email: `support-res-${randomUUID()}@example.test`,
+          passwordHash: await hashPassword("SupportPass-123"),
+          verifiedAt: new Date(),
+        },
+      });
+      const org1 = await prisma.organization.create({
+        data: { name: "Support Res Org 1", timezone: "UTC" },
+      });
+      const org2 = await prisma.organization.create({
+        data: { name: "Support Res Org 2", timezone: "UTC" },
+      });
+      await prisma.creditAccount.create({
+        data: {
+          organizationId: org1.id,
+          available: 500,
+          reserved: 0,
+          revision: 1,
+        },
+      });
+      await prisma.creditAccount.create({
+        data: {
+          organizationId: org2.id,
+          available: 500,
+          reserved: 0,
+          revision: 1,
+        },
+      });
+
+      // 1. Positive AI reservation in REVIEW state with unknown AI usage outcome, 3 audit entries for cursor pagination, and same-UUID collision on RenderJob
+      const sharedCollisionResId = randomUUID();
+      const aiJob = await prisma.aIJob.create({
+        data: {
+          organizationId: org1.id,
+          actorId: user.id,
+          requestKey: randomUUID(),
+          task: "strategy",
+          input: { secret: secretRes },
+          status: "FAILED",
+          attempts: 2,
+          error: `AI provider error ${secretRes}`,
+        },
+      });
+      const aiRes = await prisma.$transaction(async (tx) => {
+        const res = await tx.creditReservation.create({
+          data: {
+            id: sharedCollisionResId,
+            organizationId: org1.id,
+            reference: `ai:${aiJob.id}`,
+            credits: 5,
+            state: "REVIEW",
+          },
+        });
+        await tx.creditEntry.create({
+          data: {
+            organizationId: org1.id,
+            operationKey: `reserve:${res.id}`,
+            requestHash: randomUUID(),
+            kind: "RESERVE",
+            availableDelta: -5,
+            reservedDelta: 5,
+            availableAfter: 495,
+            reservedAfter: 5,
+            sequence: 2,
+            reference: `ai:${aiJob.id}`,
+            reason: `Reserved secret ledger reason ${secretRes}`,
+            actorId: user.id,
+          },
+        });
+        await tx.creditAccount.update({
+          where: { organizationId: org1.id },
+          data: { available: 495, reserved: 5, revision: 2 },
+        });
+        return res;
+      });
+      await prisma.aIJob.update({
+        where: { id: aiJob.id },
+        data: { creditReservationId: aiRes.id },
+      });
+      await prisma.aIUsage.create({
+        data: {
+          organizationId: org1.id,
+          jobId: aiJob.id,
+          provider: "openai",
+          model: "gpt-5",
+          latencyMs: 320,
+          success: false,
+          unknownOutcome: true,
+          providerRequestId: `prov_req_${secretRes}`,
+          inputTokens: 120,
+          outputTokens: 0,
+          estimatedCostUsd: 0.015,
+        },
+      });
+      // Unrelated RenderJob sharing the exact reservation UUID in org1
+      const renderCollisionContent = await prisma.contentItem.create({
+        data: {
+          organizationId: org1.id,
+          title: `Res Collision Content ${secretRes}`,
+          platform: "YouTube",
+          format: "Video",
+          hook: secretRes,
+          body: secretRes,
+          cta: secretRes,
+          status: "APPROVED",
+          revision: 1,
+          createdBy: user.id,
+        },
+      });
+      await prisma.renderJob.create({
+        data: {
+          id: sharedCollisionResId,
+          organizationId: org1.id,
+          contentId: renderCollisionContent.id,
+          contentRevision: 1,
+          actorId: user.id,
+          requestKey: randomUUID(),
+          requestHash: randomUUID(),
+          snapshot: {},
+          options: {},
+          status: "FAILED",
+          totalScenes: 1,
+        },
+      });
+      await prisma.auditLog.create({
+        data: {
+          organizationId: org1.id,
+          actorId: user.id,
+          action: "render.failed",
+          entityId: sharedCollisionResId,
+          detail: { secret: secretRes },
+          createdAt: new Date("2026-12-16T08:00:00.000Z"),
+        },
+      });
+      await prisma.auditLog.create({
+        data: {
+          organizationId: org1.id,
+          actorId: user.id,
+          action: "credits.adjusted",
+          entityId: aiRes.id,
+          detail: { reason: secretRes },
+          createdAt: new Date("2026-12-16T08:00:30.000Z"),
+        },
+      });
+      const resAudit1 = await prisma.auditLog.create({
+        data: {
+          organizationId: org1.id,
+          actorId: user.id,
+          action: "ai.queued",
+          entityId: aiJob.id,
+          detail: { prompt: secretRes },
+          createdAt: new Date("2026-12-16T08:01:00.000Z"),
+        },
+      });
+      const resAudit2 = await prisma.auditLog.create({
+        data: {
+          organizationId: org1.id,
+          actorId: user.id,
+          action: "ai.failed",
+          entityId: aiJob.id,
+          detail: { error: secretRes },
+          createdAt: new Date("2026-12-16T08:02:00.000Z"),
+        },
+      });
+      const resAudit3 = await prisma.auditLog.create({
+        data: {
+          organizationId: org1.id,
+          actorId: user.id,
+          action: "credits.review_resolved",
+          entityId: aiRes.id,
+          detail: { note: secretRes },
+          createdAt: new Date("2026-12-16T08:03:00.000Z"),
+        },
+      });
+
+      const page1 = parsePlatformSupportTrace(
+        await service.getJobTrace({
+          kind: "reservations",
+          organizationId: org1.id,
+          jobId: aiRes.id,
+          auditTake: 2,
+        }),
+      );
+      if (
+        page1.job.kind !== "reservations" ||
+        page1.related.kind !== "reservations"
+      )
+        assert.fail();
+      assert.equal(page1.job.id, aiRes.id);
+      assert.equal(page1.job.state, "REVIEW");
+      assert.equal(page1.job.credits, 5);
+      assert.equal(page1.job.consumed, 0);
+      assert.equal(page1.job.remainingHeldCredits, 5);
+      assert.equal(page1.job.referenceSource, "ai");
+      assert.equal(page1.job.resolvable, true);
+      assert.equal(page1.job.resolveBlockedReason, null);
+      assert.equal(page1.related.linkStatus, "verified");
+      assert.equal(page1.related.linkedJob?.kind, "ai");
+      assert.equal(page1.related.linkedJob?.id, aiJob.id);
+      assert.equal(page1.related.linkedJob?.hasUnknownProviderOutcome, true);
+      assert.equal(page1.related.hasReserveEntry, true);
+      assert.equal(page1.related.hasSettlementEntry, false);
+      assert.equal(page1.related.ledgerEntries.length, 1);
+      assert.equal(page1.related.mismatchedEntriesExcludedCount, 0);
+      assert.ok(page1.related.currentAccountBalance);
+      assert.equal(page1.auditTrail.totalCount, 3);
+      assert.equal(page1.auditTrail.items.length, 2);
+      assert.equal(page1.auditTrail.items[0].id, resAudit1.id);
+      assert.equal(page1.auditTrail.items[1].id, resAudit2.id);
+      assert.ok(page1.auditTrail.nextCursor);
+      assert.ok(
+        page1.correlation.gaps.some(
+          (g) => g.code === "provider_outcome_or_cost_incomplete",
+        ),
+      );
+      assert.deepEqual(findForbiddenSupportTraceFields(page1), []);
+      assert.equal(JSON.stringify(page1).includes(secretRes), false);
+
+      const page2 = parsePlatformSupportTrace(
+        await service.getJobTrace({
+          kind: "reservations",
+          organizationId: org1.id,
+          jobId: aiRes.id,
+          auditCursor: page1.auditTrail.nextCursor,
+          auditTake: 2,
+        }),
+      );
+      assert.equal(page2.auditTrail.items.length, 1);
+      assert.equal(page2.auditTrail.items[0].id, resAudit3.id);
+      assert.equal(page2.auditTrail.nextCursor, null);
+
+      // Foreign org lookup or unrelated audit cursor fails/stays isolated
+      await assert.rejects(() =>
+        service.getJobTrace({
+          kind: "reservations",
+          organizationId: org2.id,
+          jobId: aiRes.id,
+        }),
+      );
+      const foreignCursorTrace = parsePlatformSupportTrace(
+        await service.getJobTrace({
+          kind: "reservations",
+          organizationId: org1.id,
+          jobId: aiRes.id,
+          auditCursor: randomUUID(),
+        }),
+      );
+      assert.equal(
+        foreignCursorTrace.auditTrail.cursorInvalidOrOutOfScope,
+        true,
+      );
+      assert.equal(foreignCursorTrace.auditTrail.items.length, 0);
+
+      // 2. Settled media reservation with missing settlement entry & reported null actualCostUsd
+      const mediaJob = await prisma.mediaGeneration.create({
+        data: {
+          organizationId: org1.id,
+          actorId: user.id,
+          requestKey: randomUUID(),
+          requestHash: randomUUID(),
+          request: {
+            kind: "video",
+            prompt: `Media prompt ${secretRes}`,
+            sourceAssetIds: [],
+          },
+          configuration: { apiKey: secretRes },
+          quotedCredits: 10,
+          quotedCostUsd: 0.25,
+          actualCostUsd: null,
+          state: "SUCCEEDED",
+          outputKey: `${org1.id}/media/${secretRes}.mp4`,
+        },
+      });
+      const mediaRes = await prisma.$transaction(async (tx) => {
+        const r = await reserveCredits(
+          tx,
+          org1.id,
+          `media:${mediaJob.id}`,
+          10,
+          user.id,
+        );
+        await tx.mediaGeneration.update({
+          where: { id: mediaJob.id },
+          data: { creditReservationId: r.id },
+        });
+        return settleCredits(
+          tx,
+          org1.id,
+          r.id,
+          10,
+          `Settled media secret ${secretRes}`,
+          user.id,
+        );
+      });
+      const mediaTrace = parsePlatformSupportTrace(
+        await service.getJobTrace({
+          kind: "reservations",
+          organizationId: org1.id,
+          jobId: mediaRes.id,
+        }),
+      );
+      if (
+        mediaTrace.job.kind !== "reservations" ||
+        mediaTrace.related.kind !== "reservations"
+      )
+        assert.fail();
+      assert.equal(mediaTrace.job.state, "SETTLED");
+      assert.equal(mediaTrace.job.consumed, 10);
+      assert.equal(mediaTrace.job.remainingHeldCredits, 0);
+      assert.equal(mediaTrace.job.referenceSource, "media");
+      assert.equal(mediaTrace.job.resolvable, false);
+      assert.equal(mediaTrace.job.resolveBlockedReason, "ALREADY_RESOLVED");
+      assert.equal(mediaTrace.related.linkedJob?.kind, "media");
+      assert.equal(mediaTrace.related.linkedJob?.id, mediaJob.id);
+      assert.equal(mediaTrace.related.linkedJob?.actualCostUsd, null);
+      assert.equal(mediaTrace.related.hasReserveEntry, true);
+      assert.equal(mediaTrace.related.hasSettlementEntry, true);
+      assert.equal(mediaTrace.related.ledgerEntries.length, 2);
+      assert.ok(
+        mediaTrace.correlation.gaps.some(
+          (g) => g.code === "actual_cost_unknown",
+        ),
+      );
+      assert.equal(JSON.stringify(mediaTrace).includes(secretRes), false);
+
+      // 3. Ambiguous dual AI + Media links -> exclude BOTH IDs
+      const ambRes = await prisma.creditReservation.create({
+        data: {
+          organizationId: org1.id,
+          reference: `ai:${randomUUID()}`,
+          credits: 4,
+          state: "REVIEW",
+        },
+      });
+      const ambAi = await prisma.aIJob.create({
+        data: {
+          organizationId: org1.id,
+          actorId: user.id,
+          requestKey: randomUUID(),
+          task: "scene",
+          input: {},
+          status: "FAILED",
+          creditReservationId: ambRes.id,
+        },
+      });
+      const ambMedia = await prisma.mediaGeneration.create({
+        data: {
+          organizationId: org1.id,
+          actorId: user.id,
+          requestKey: randomUUID(),
+          requestHash: randomUUID(),
+          request: { kind: "video", prompt: "ambiguous", sourceAssetIds: [] },
+          configuration: {},
+          quotedCredits: 4,
+          quotedCostUsd: 0.1,
+          state: "FAILED",
+          creditReservationId: ambRes.id,
+        },
+      });
+      const ambTrace = parsePlatformSupportTrace(
+        await service.getJobTrace({
+          kind: "reservations",
+          organizationId: org1.id,
+          jobId: ambRes.id,
+        }),
+      );
+      if (
+        ambTrace.job.kind !== "reservations" ||
+        ambTrace.related.kind !== "reservations"
+      )
+        assert.fail();
+      assert.equal(ambTrace.related.linkStatus, "ambiguous");
+      assert.equal(ambTrace.related.linkedJob, null);
+      assert.equal(ambTrace.related.ambiguousJobLinksExcluded, true);
+      assert.equal(ambTrace.job.resolvable, false);
+      assert.equal(ambTrace.job.resolveBlockedReason, "LINKED_JOB_UNVERIFIED");
+      assert.equal(JSON.stringify(ambTrace).includes(ambAi.id), false);
+      assert.equal(JSON.stringify(ambTrace).includes(ambMedia.id), false);
+      assert.ok(
+        ambTrace.correlation.gaps.some(
+          (g) => g.code === "ambiguous_credit_job_link",
+        ),
+      );
+
+      // 4. Foreign / mismatched writer reference + mismatched ledger reference + pending RESERVED terminal job
+      const foreignAi = await prisma.aIJob.create({
+        data: {
+          organizationId: org2.id,
+          actorId: user.id,
+          requestKey: randomUUID(),
+          task: "content",
+          input: {},
+          status: "FAILED",
+        },
+      });
+      const mismatchedRes = await prisma.creditReservation.create({
+        data: {
+          organizationId: org1.id,
+          reference: `ai:${foreignAi.id}`,
+          credits: 3,
+          state: "REVIEW",
+        },
+      });
+      await prisma.aIJob.update({
+        where: { id: foreignAi.id },
+        data: { creditReservationId: mismatchedRes.id },
+      });
+      await prisma.creditEntry.create({
+        data: {
+          organizationId: org1.id,
+          operationKey: `reserve:${mismatchedRes.id}`,
+          requestHash: randomUUID(),
+          kind: "RESERVE",
+          availableDelta: -3,
+          reservedDelta: 3,
+          availableAfter: 400,
+          reservedAfter: 3,
+          sequence: 99,
+          reference: "wrong-reference",
+          reason: `mismatched ledger ${secretRes}`,
+          actorId: user.id,
+        },
+      });
+      const mismatchedTrace = parsePlatformSupportTrace(
+        await service.getJobTrace({
+          kind: "reservations",
+          organizationId: org1.id,
+          jobId: mismatchedRes.id,
+        }),
+      );
+      if (
+        mismatchedTrace.job.kind !== "reservations" ||
+        mismatchedTrace.related.kind !== "reservations"
+      )
+        assert.fail();
+      assert.equal(
+        mismatchedTrace.related.linkStatus,
+        "excluded_foreign_or_mismatched",
+      );
+      assert.equal(mismatchedTrace.related.linkedJob, null);
+      assert.equal(
+        mismatchedTrace.related.foreignOrMismatchedJobExcludedCount,
+        1,
+      );
+      assert.equal(mismatchedTrace.related.mismatchedEntriesExcludedCount, 1);
+      assert.equal(mismatchedTrace.related.hasReserveEntry, false);
+      assert.equal(
+        mismatchedTrace.job.resolveBlockedReason,
+        "LINKED_JOB_UNVERIFIED",
+      );
+      assert.equal(
+        JSON.stringify(mismatchedTrace).includes(foreignAi.id),
+        false,
+      );
+      assert.ok(
+        mismatchedTrace.correlation.gaps.some(
+          (g) => g.code === "foreign_or_mismatched_credit_job",
+        ),
+      );
+      assert.ok(
+        mismatchedTrace.correlation.gaps.some(
+          (g) => g.code === "credit_ledger_inconsistent",
+        ),
+      );
+
+      // 5. RESERVED state with terminal linked job + "other" source reservation
+      const pendingAi = await prisma.aIJob.create({
+        data: {
+          organizationId: org1.id,
+          actorId: user.id,
+          requestKey: randomUUID(),
+          task: "content",
+          input: {},
+          status: "SUCCEEDED",
+        },
+      });
+      const pendingRes = await prisma.creditReservation.create({
+        data: {
+          organizationId: org1.id,
+          reference: `ai:${pendingAi.id}`,
+          credits: 3,
+          state: "RESERVED",
+        },
+      });
+      await prisma.aIJob.update({
+        where: { id: pendingAi.id },
+        data: { creditReservationId: pendingRes.id },
+      });
+      const pendingTrace = parsePlatformSupportTrace(
+        await service.getJobTrace({
+          kind: "reservations",
+          organizationId: org1.id,
+          jobId: pendingRes.id,
+        }),
+      );
+      assert.ok(
+        pendingTrace.correlation.gaps.some(
+          (g) => g.code === "pending_reservation_terminal_job",
+        ),
+      );
     });
   });
 });

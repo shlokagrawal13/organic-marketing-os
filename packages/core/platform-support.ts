@@ -15,6 +15,7 @@ export const PLATFORM_SUPPORT_JOB_KINDS = [
   "ai",
   "media",
   "publications",
+  "reservations",
 ] as const;
 export type PlatformSupportJobKind =
   (typeof PLATFORM_SUPPORT_JOB_KINDS)[number];
@@ -197,6 +198,12 @@ export const platformSupportGapCodeSchema = z.enum([
   "mismatched_schedule_link",
   "missing_or_mismatched_render",
   "publication_outcome_unknown",
+  "ambiguous_credit_job_link",
+  "foreign_or_mismatched_credit_job",
+  "missing_linked_job",
+  "credit_ledger_inconsistent",
+  "credit_account_missing",
+  "pending_reservation_terminal_job",
 ]);
 export type PlatformSupportGapCode = z.infer<
   typeof platformSupportGapCodeSchema
@@ -337,6 +344,29 @@ const publicationAttemptJobSchema = z.strictObject({
   startedAt: isoDatetimeSchema.nullable(),
   completedAt: isoDatetimeSchema.nullable(),
   createdAt: isoDatetimeSchema,
+});
+
+const reservationJobSchema = z.strictObject({
+  kind: z.literal("reservations"),
+  id: uuidSchema,
+  organizationId: uuidSchema,
+  state: z.enum(PLATFORM_CREDIT_RESERVATION_STATES),
+  credits: nonNegativeInt,
+  consumed: nonNegativeInt,
+  remainingHeldCredits: nonNegativeInt,
+  referenceSource: z.enum(PLATFORM_CREDIT_RESERVATION_SOURCES),
+  resolvable: z.boolean(),
+  resolveBlockedReason: z
+    .enum([
+      "RESERVED_STATE",
+      "ALREADY_RESOLVED",
+      "LINKED_JOB_ACTIVE",
+      "LINKED_MEDIA_ACTIVE",
+      "LINKED_JOB_UNVERIFIED",
+    ])
+    .nullable(),
+  createdAt: isoDatetimeSchema,
+  resolvedAt: isoDatetimeSchema.nullable(),
 });
 
 const renderRelatedSchema = z.strictObject({
@@ -589,6 +619,75 @@ const publicationRelatedSchema = z.strictObject({
   renderMissingOrMismatched: z.boolean(),
 });
 
+const reservationLinkedAiJobSchema = z.strictObject({
+  kind: z.literal("ai"),
+  ownershipVerified: z.literal(true),
+  id: uuidSchema,
+  organizationId: uuidSchema,
+  actorId: z.string().min(1).max(120),
+  task: safeShortLabelSchema,
+  status: z.enum(JOB_STATUSES),
+  attempts: nonNegativeInt,
+  hasError: z.boolean(),
+  usageTotalCount: nonNegativeInt,
+  estimatedCostUsd: z.number().nonnegative().nullable(),
+  hasUnknownProviderOutcome: z.boolean(),
+  createdAt: isoDatetimeSchema,
+  completedAt: isoDatetimeSchema.nullable(),
+});
+
+const reservationLinkedMediaJobSchema = z.strictObject({
+  kind: z.literal("media"),
+  ownershipVerified: z.literal(true),
+  id: uuidSchema,
+  organizationId: uuidSchema,
+  actorId: z.string().min(1).max(120),
+  state: z.enum(MEDIA_STATES),
+  quotedCredits: nonNegativeInt,
+  quotedCostUsd: z.number().nonnegative(),
+  actualCostUsd: z.number().nonnegative().nullable(),
+  costStatus: z.enum(["unknown", "reported"]),
+  attachedRevision: z.number().int().positive().nullable(),
+  hasError: z.boolean(),
+  hasRetainedOutput: z.boolean(),
+  createdAt: isoDatetimeSchema,
+  completedAt: isoDatetimeSchema.nullable(),
+});
+
+const reservationRelatedSchema = z.strictObject({
+  kind: z.literal("reservations"),
+  linkStatus: z.enum([
+    "verified",
+    "unlinked",
+    "missing",
+    "ambiguous",
+    "excluded_foreign_or_mismatched",
+  ]),
+  linkedJob: z
+    .discriminatedUnion("kind", [
+      reservationLinkedAiJobSchema,
+      reservationLinkedMediaJobSchema,
+    ])
+    .nullable(),
+  foreignOrMismatchedJobExcludedCount: nonNegativeInt,
+  ambiguousJobLinksExcluded: z.boolean(),
+  currentAccountBalance: z
+    .strictObject({
+      ownershipVerified: z.literal(true),
+      available: nonNegativeInt,
+      reserved: nonNegativeInt,
+      revision: nonNegativeInt,
+      updatedAt: isoDatetimeSchema,
+    })
+    .nullable(),
+  entriesTotalCount: nonNegativeInt,
+  entriesTruncated: z.boolean(),
+  mismatchedEntriesExcludedCount: nonNegativeInt,
+  hasReserveEntry: z.boolean(),
+  hasSettlementEntry: z.boolean(),
+  ledgerEntries: z.array(creditEntrySummarySchema),
+});
+
 export const platformSupportAuditItemSchema = z.strictObject({
   id: uuidSchema,
   organizationId: uuidSchema,
@@ -635,12 +734,14 @@ export const platformSupportTraceSchema = z.strictObject({
     aiJobSchema,
     mediaJobSchema,
     publicationAttemptJobSchema,
+    reservationJobSchema,
   ]),
   related: z.discriminatedUnion("kind", [
     renderRelatedSchema,
     aiRelatedSchema,
     mediaRelatedSchema,
     publicationRelatedSchema,
+    reservationRelatedSchema,
   ]),
   auditTrail: z.strictObject({
     readOnly: z.literal(true),
@@ -715,6 +816,7 @@ export function inferTraceKindFromAuditAction(
   }
   if (action.startsWith("media_generation.")) return "media";
   if (TRACEABLE_PUBLICATION_ATTEMPT_SET.has(action)) return "publications";
+  if (action === "credits.review_resolved") return "reservations";
   return null;
 }
 
@@ -744,7 +846,11 @@ export function findForbiddenSupportTraceFields(
 export function buildSupportReference(trace: PlatformSupportTrace): string {
   const valid = platformSupportTraceSchema.parse(trace);
   const status =
-    valid.job.kind === "media" ? valid.job.state : valid.job.status;
+    valid.job.kind === "media"
+      ? valid.job.state
+      : valid.job.kind === "reservations"
+        ? valid.job.state
+        : valid.job.status;
   const parts = [
     "MOS-SUPPORT-REF v1",
     `kind=${valid.target.kind}`,
@@ -772,11 +878,26 @@ export function buildSupportReference(trace: PlatformSupportTrace): string {
         `outcome=${sanitizeSafeCode(valid.job.outcomeCode) ?? "REDACTED_CODE"}`,
       );
     }
+  } else if (valid.job.kind === "reservations") {
+    parts.push(
+      `source=${valid.job.referenceSource}`,
+      `credits=${valid.job.credits}`,
+      `consumed=${valid.job.consumed}`,
+    );
+    if (valid.related.kind === "reservations" && valid.related.linkedJob) {
+      parts.push(
+        `linked_kind=${valid.related.linkedJob.kind}`,
+        `linked_job=${valid.related.linkedJob.id}`,
+      );
+    }
   }
   const hasError =
     valid.job.kind === "publications"
       ? valid.job.status === "REJECTED" || valid.job.status === "BLOCKED"
-      : valid.job.hasError;
+      : valid.job.kind === "reservations"
+        ? valid.related.kind === "reservations" &&
+          Boolean(valid.related.linkedJob?.hasError)
+        : valid.job.hasError;
   parts.push(
     `status=${status}`,
     `evidence=${valid.correlation.evidenceStatus}`,

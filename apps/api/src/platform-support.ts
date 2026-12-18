@@ -11,6 +11,8 @@ import { Db, parse } from "./common";
 import { PlatformGuard } from "./credits";
 import {
   classifyCreditReservationSource,
+  evaluateCreditReservationResolution,
+  roundCreditUsd,
   type PlatformCreditEntryKind,
   type PlatformCreditReservationSource,
   type PlatformCreditReservationState,
@@ -1786,6 +1788,547 @@ export class PlatformSupportService {
               }
             : null,
           renderMissingOrMismatched,
+        },
+        auditTrail,
+      };
+    }
+
+    if (query.kind === "reservations") {
+      const row = await this.db.creditReservation.findFirst({
+        where: { id: query.jobId, organizationId: organization.id },
+        select: {
+          ...CREDIT_RESERVATION_SELECT,
+          job: {
+            select: {
+              id: true,
+              organizationId: true,
+              actorId: true,
+              task: true,
+              status: true,
+              attempts: true,
+              error: true,
+              createdAt: true,
+              completedAt: true,
+              usage: {
+                where: { organizationId: organization.id },
+                select: { estimatedCostUsd: true, unknownOutcome: true },
+              },
+            },
+          },
+          mediaGeneration: {
+            select: {
+              id: true,
+              organizationId: true,
+              actorId: true,
+              state: true,
+              outputKey: true,
+              quotedCredits: true,
+              quotedCostUsd: true,
+              actualCostUsd: true,
+              attachedRevision: true,
+              error: true,
+              createdAt: true,
+              completedAt: true,
+            },
+          },
+        },
+      });
+      if (!row) {
+        throw new NotFoundException(
+          "Credit reservation not found in this organization.",
+        );
+      }
+
+      const referenceSource = classifyCreditReservationSource(
+        row.reference,
+      ) as PlatformCreditReservationSource;
+      const expectedRefId =
+        referenceSource === "ai"
+          ? row.reference.slice(3)
+          : referenceSource === "media"
+            ? row.reference.slice(6)
+            : null;
+      const rawAi = row.job;
+      const rawMedia = row.mediaGeneration;
+      const ambiguousJobLinksExcluded = Boolean(rawAi && rawMedia);
+
+      let foreignOrMismatchedJobExcludedCount = 0;
+      const aiValid =
+        !ambiguousJobLinksExcluded &&
+        rawAi !== null &&
+        rawAi.organizationId === organization.id &&
+        referenceSource === "ai" &&
+        expectedRefId === rawAi.id;
+      const mediaValid =
+        !ambiguousJobLinksExcluded &&
+        rawMedia !== null &&
+        rawMedia.organizationId === organization.id &&
+        referenceSource === "media" &&
+        expectedRefId === rawMedia.id;
+
+      if (!ambiguousJobLinksExcluded) {
+        if (rawAi && !aiValid) foreignOrMismatchedJobExcludedCount += 1;
+        if (rawMedia && !mediaValid) foreignOrMismatchedJobExcludedCount += 1;
+      }
+
+      const linkStatus = ambiguousJobLinksExcluded
+        ? ("ambiguous" as const)
+        : foreignOrMismatchedJobExcludedCount > 0
+          ? ("excluded_foreign_or_mismatched" as const)
+          : aiValid || mediaValid
+            ? ("verified" as const)
+            : referenceSource === "other"
+              ? ("unlinked" as const)
+              : ("missing" as const);
+
+      const aiUsageStats =
+        aiValid && rawAi
+          ? (() => {
+              let priced = rawAi.usage.length > 0;
+              let sum = 0;
+              let hasUnknown = false;
+              for (const u of rawAi.usage) {
+                if (typeof u.estimatedCostUsd === "number") {
+                  sum += u.estimatedCostUsd;
+                } else {
+                  priced = false;
+                }
+                if (u.unknownOutcome) hasUnknown = true;
+              }
+              return {
+                usageTotalCount: rawAi.usage.length,
+                estimatedCostUsd: priced ? roundCreditUsd(sum) : null,
+                hasUnknownProviderOutcome: hasUnknown,
+              };
+            })()
+          : null;
+
+      const linkedJob: Extract<
+        PlatformSupportTrace["related"],
+        { kind: "reservations" }
+      >["linkedJob"] =
+        aiValid && rawAi && aiUsageStats
+          ? {
+              kind: "ai",
+              ownershipVerified: true,
+              id: rawAi.id,
+              organizationId: rawAi.organizationId,
+              actorId: rawAi.actorId,
+              task: rawAi.task,
+              status: rawAi.status,
+              attempts: rawAi.attempts,
+              hasError: Boolean(rawAi.error),
+              usageTotalCount: aiUsageStats.usageTotalCount,
+              estimatedCostUsd: aiUsageStats.estimatedCostUsd,
+              hasUnknownProviderOutcome: aiUsageStats.hasUnknownProviderOutcome,
+              createdAt: rawAi.createdAt.toISOString(),
+              completedAt: rawAi.completedAt
+                ? rawAi.completedAt.toISOString()
+                : null,
+            }
+          : mediaValid && rawMedia
+            ? {
+                kind: "media",
+                ownershipVerified: true,
+                id: rawMedia.id,
+                organizationId: rawMedia.organizationId,
+                actorId: rawMedia.actorId,
+                state: rawMedia.state,
+                quotedCredits: rawMedia.quotedCredits,
+                quotedCostUsd: rawMedia.quotedCostUsd,
+                actualCostUsd: rawMedia.actualCostUsd,
+                costStatus:
+                  rawMedia.actualCostUsd === null ? "unknown" : "reported",
+                attachedRevision: rawMedia.attachedRevision,
+                hasError: Boolean(rawMedia.error),
+                hasRetainedOutput: Boolean(rawMedia.outputKey),
+                createdAt: rawMedia.createdAt.toISOString(),
+                completedAt: rawMedia.completedAt
+                  ? rawMedia.completedAt.toISOString()
+                  : null,
+              }
+            : null;
+
+      const reserveKey = `reserve:${row.id}`;
+      const settleKey = `settle:${row.id}`;
+
+      const [accountBalance, allOpEntries] = await Promise.all([
+        this.db.creditAccount.findUnique({
+          where: { organizationId: organization.id },
+          select: {
+            available: true,
+            reserved: true,
+            revision: true,
+            updatedAt: true,
+          },
+        }),
+        this.db.creditEntry.findMany({
+          where: {
+            organizationId: organization.id,
+            operationKey: { in: [reserveKey, settleKey] },
+          },
+          orderBy: [{ sequence: "asc" }, { id: "asc" }],
+          take: MAX_PLATFORM_SUPPORT_RELATED_ITEMS + 1,
+          select: {
+            ...CREDIT_ENTRY_SELECT,
+            operationKey: true,
+            reference: true,
+          },
+        }),
+      ]);
+
+      const validEntryRows: typeof allOpEntries = [];
+      let mismatchedEntriesExcludedCount = 0;
+      for (const entry of allOpEntries) {
+        const expectedKindOk =
+          entry.operationKey === reserveKey
+            ? entry.kind === "RESERVE"
+            : entry.operationKey === settleKey &&
+              (entry.kind === "CONSUME" || entry.kind === "RELEASE");
+        if (entry.reference === row.reference && expectedKindOk) {
+          validEntryRows.push(entry);
+        } else {
+          mismatchedEntriesExcludedCount += 1;
+        }
+      }
+
+      const entriesTotalCount = validEntryRows.length;
+      const entriesTruncated =
+        validEntryRows.length > MAX_PLATFORM_SUPPORT_RELATED_ITEMS;
+      const boundedEntries = validEntryRows.slice(
+        0,
+        MAX_PLATFORM_SUPPORT_RELATED_ITEMS,
+      );
+
+      const reserveEntry = validEntryRows.find(
+        (entry) => entry.operationKey === reserveKey,
+      );
+      const settleEntry = validEntryRows.find(
+        (entry) => entry.operationKey === settleKey,
+      );
+      const hasReserveEntry = Boolean(reserveEntry);
+      const hasSettlementEntry = Boolean(settleEntry);
+
+      const resolutionBlocked =
+        linkStatus === "ambiguous" ||
+        linkStatus === "excluded_foreign_or_mismatched" ||
+        linkStatus === "missing"
+          ? row.state === "RESERVED"
+            ? {
+                resolvable: false,
+                blockedReason: "RESERVED_STATE" as const,
+              }
+            : row.state === "SETTLED" || row.state === "RELEASED"
+              ? {
+                  resolvable: false,
+                  blockedReason: "ALREADY_RESOLVED" as const,
+                }
+              : {
+                  resolvable: false,
+                  blockedReason: "LINKED_JOB_UNVERIFIED" as const,
+                }
+          : evaluateCreditReservationResolution({
+              state: row.state,
+              jobStatus: linkedJob?.kind === "ai" ? linkedJob.status : null,
+              mediaState: linkedJob?.kind === "media" ? linkedJob.state : null,
+            });
+
+      const auditOr: Prisma.AuditLogWhereInput[] = [
+        { entityId: row.id, action: "credits.review_resolved" },
+      ];
+      if (linkedJob?.kind === "ai") {
+        auditOr.push({
+          entityId: linkedJob.id,
+          action: { startsWith: "ai." },
+          NOT: { action: { startsWith: "ai.agent_run." } },
+        });
+      } else if (linkedJob?.kind === "media") {
+        auditOr.push({
+          entityId: linkedJob.id,
+          action: { startsWith: "media_generation." },
+        });
+      }
+
+      const { auditTrail } = await this.queryAuditTrail({
+        kind: "reservations",
+        organizationId: organization.id,
+        jobId: row.id,
+        where: {
+          organizationId: organization.id,
+          OR: auditOr,
+        },
+        terminalActions: [],
+        creditReservationId: row.id,
+        auditCursor: query.auditCursor,
+        auditTake: query.auditTake,
+      });
+
+      if (ambiguousJobLinksExcluded) {
+        addGap(gaps, seenGaps, {
+          code: "ambiguous_credit_job_link",
+          severity: "missing",
+          target: "linkedJob",
+          message:
+            "Both a text AI job and a media generation referenced this reservation; ambiguous links and their IDs were excluded.",
+        });
+      } else if (foreignOrMismatchedJobExcludedCount > 0) {
+        addGap(gaps, seenGaps, {
+          code: "foreign_or_mismatched_credit_job",
+          severity: "missing",
+          target: "linkedJob",
+          message:
+            "The linked AI or media job failed workspace ownership or reservation reference verification and was excluded with its ID.",
+        });
+      } else if (!linkedJob) {
+        addGap(gaps, seenGaps, {
+          code: "missing_linked_job",
+          severity: referenceSource === "other" ? "notice" : "missing",
+          target: "linkedJob",
+          message:
+            referenceSource === "other"
+              ? "Reservation source is neither text AI nor media generation; no linked job record exists."
+              : "No matching text AI or media generation record was found for this job reservation.",
+        });
+      }
+
+      if (linkedJob?.hasError) {
+        addGap(gaps, seenGaps, {
+          code: "error_payload_withheld",
+          severity: "notice",
+          target: "linkedJob",
+          message:
+            "The verified linked job recorded an error message in the database; raw error text is withheld.",
+        });
+      }
+
+      if (row.state === "RESERVED" || row.state === "REVIEW") {
+        addGap(gaps, seenGaps, {
+          code: "credit_reservation_unresolved",
+          severity: "partial",
+          target: "creditReservation",
+          message:
+            row.state === "REVIEW"
+              ? "Credits remain held in REVIEW awaiting manual operator settlement."
+              : "Credits remain open in RESERVED state pending completion or review.",
+        });
+      }
+
+      if (
+        row.state === "RESERVED" &&
+        linkedJob &&
+        ((linkedJob.kind === "ai" &&
+          (linkedJob.status === "SUCCEEDED" ||
+            linkedJob.status === "FAILED" ||
+            linkedJob.status === "CANCELED")) ||
+          (linkedJob.kind === "media" &&
+            (linkedJob.state === "SUCCEEDED" ||
+              linkedJob.state === "FAILED" ||
+              linkedJob.state === "CANCELED" ||
+              linkedJob.state === "UNKNOWN")))
+      ) {
+        addGap(gaps, seenGaps, {
+          code: "pending_reservation_terminal_job",
+          severity: "partial",
+          target: "creditReservation",
+          message:
+            "Reservation remains RESERVED even though the linked job reached a finished or uncertain state.",
+        });
+      }
+
+      if (
+        linkedJob?.kind === "ai" &&
+        (linkedJob.hasUnknownProviderOutcome ||
+          linkedJob.estimatedCostUsd === null)
+      ) {
+        addGap(gaps, seenGaps, {
+          code: "provider_outcome_or_cost_incomplete",
+          severity: "partial",
+          target: "linkedJob",
+          message:
+            "Provider outcome or estimated AI cost for the linked job is unknown or incomplete.",
+        });
+      }
+
+      if (linkedJob?.kind === "media" && linkedJob.actualCostUsd === null) {
+        addGap(gaps, seenGaps, {
+          code: "actual_cost_unknown",
+          severity: "partial",
+          target: "linkedJob",
+          message:
+            "Actual provider cost for the linked media generation is unknown and not reported.",
+        });
+      }
+
+      if (!accountBalance) {
+        addGap(gaps, seenGaps, {
+          code: "credit_account_missing",
+          severity: "partial",
+          target: "accountBalance",
+          message:
+            "No current credit account record exists for this workspace.",
+        });
+      }
+
+      const ledgerInconsistent =
+        mismatchedEntriesExcludedCount > 0 ||
+        (reserveEntry &&
+          (reserveEntry.reservedDelta !== row.credits ||
+            reserveEntry.availableDelta !== -row.credits)) ||
+        ((row.state === "RESERVED" || row.state === "REVIEW") &&
+          Boolean(settleEntry)) ||
+        (row.state === "SETTLED" &&
+          (!row.resolvedAt ||
+            (settleEntry &&
+              (settleEntry.kind !== "CONSUME" ||
+                row.consumed <= 0 ||
+                settleEntry.reservedDelta !== -row.credits ||
+                settleEntry.availableDelta !== row.credits - row.consumed)))) ||
+        (row.state === "RELEASED" &&
+          (!row.resolvedAt ||
+            (settleEntry &&
+              (settleEntry.kind !== "RELEASE" ||
+                row.consumed !== 0 ||
+                settleEntry.reservedDelta !== -row.credits ||
+                settleEntry.availableDelta !== row.credits))));
+
+      if (!hasReserveEntry) {
+        addGap(gaps, seenGaps, {
+          code: "missing_credit_ledger_entries",
+          severity: "missing",
+          target: "creditEntries",
+          message:
+            "The initial reserve ledger entry for this credit reservation is missing.",
+        });
+      } else if (
+        (row.state === "SETTLED" || row.state === "RELEASED") &&
+        !hasSettlementEntry
+      ) {
+        addGap(gaps, seenGaps, {
+          code: "missing_credit_ledger_entries",
+          severity: "missing",
+          target: "creditEntries",
+          message:
+            "Reservation is resolved, but its settlement ledger entry is missing.",
+        });
+      }
+
+      if (ledgerInconsistent) {
+        addGap(gaps, seenGaps, {
+          code: "credit_ledger_inconsistent",
+          severity: "missing",
+          target: "creditEntries",
+          message:
+            "One or more credit ledger entries failed reference, kind, or delta consistency checks.",
+        });
+      }
+
+      if (entriesTruncated) {
+        addGap(gaps, seenGaps, {
+          code: "related_records_truncated",
+          severity: "partial",
+          target: "creditEntries",
+          message:
+            "Matched credit ledger entries exceeded the bounded per-trace limit.",
+        });
+      }
+
+      if (auditTrail.totalCount === 0) {
+        addGap(gaps, seenGaps, {
+          code: "missing_audit_history",
+          severity: "missing",
+          target: "auditTrail",
+          message:
+            "No explicit credit review resolution or verified linked job audit log entries were found.",
+        });
+      }
+
+      if (auditTrail.cursorInvalidOrOutOfScope) {
+        addGap(gaps, seenGaps, {
+          code: "cursor_invalid_or_out_of_scope",
+          severity: "notice",
+          target: "auditTrail",
+          message:
+            "The requested audit cursor did not match an entry in this reservation trace.",
+        });
+      }
+
+      const partialHistory = gaps.some(
+        (gap) => gap.severity === "missing" || gap.severity === "partial",
+      );
+      const evidenceStatus = gaps.some((gap) => gap.severity === "missing")
+        ? "missing"
+        : partialHistory
+          ? "partial"
+          : "complete";
+
+      return {
+        readOnly: true,
+        liveProvidersVerified: false,
+        generatedAt: now.toISOString(),
+        staleJobCutoffSeconds: Math.round(STALE_JOB_HEARTBEAT_MS / 1000),
+        target: {
+          kind: "reservations",
+          organizationId: organization.id,
+          organizationName: organization.name,
+          jobId: row.id,
+        },
+        correlation: {
+          mode: "explicit_id_and_tenant_only",
+          liveProbesPerformed: false,
+          inferredLinksUsed: false,
+          partialHistory,
+          evidenceStatus,
+          withheldFields: [...SUPPORT_TRACE_WITHHELD_FIELDS],
+          gaps,
+        },
+        job: {
+          kind: "reservations",
+          id: row.id,
+          organizationId: row.organizationId,
+          state: row.state as PlatformCreditReservationState,
+          credits: row.credits,
+          consumed: row.consumed,
+          remainingHeldCredits:
+            row.state === "RESERVED" || row.state === "REVIEW"
+              ? row.credits
+              : 0,
+          referenceSource,
+          resolvable: resolutionBlocked.resolvable,
+          resolveBlockedReason: resolutionBlocked.blockedReason,
+          createdAt: row.createdAt.toISOString(),
+          resolvedAt: row.resolvedAt ? row.resolvedAt.toISOString() : null,
+        },
+        related: {
+          kind: "reservations",
+          linkStatus,
+          linkedJob,
+          foreignOrMismatchedJobExcludedCount,
+          ambiguousJobLinksExcluded,
+          currentAccountBalance: accountBalance
+            ? {
+                ownershipVerified: true,
+                available: accountBalance.available,
+                reserved: accountBalance.reserved,
+                revision: accountBalance.revision,
+                updatedAt: accountBalance.updatedAt.toISOString(),
+              }
+            : null,
+          entriesTotalCount,
+          entriesTruncated,
+          mismatchedEntriesExcludedCount,
+          hasReserveEntry,
+          hasSettlementEntry,
+          ledgerEntries: boundedEntries.map((entry) => ({
+            id: entry.id,
+            kind: entry.kind as PlatformCreditEntryKind,
+            sequence: entry.sequence,
+            availableDelta: entry.availableDelta,
+            reservedDelta: entry.reservedDelta,
+            availableAfter: entry.availableAfter,
+            reservedAfter: entry.reservedAfter,
+            actorId: entry.actorId ?? null,
+            createdAt: entry.createdAt.toISOString(),
+          })),
         },
         auditTrail,
       };

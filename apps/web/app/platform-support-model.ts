@@ -21,6 +21,7 @@ export const SUPPORT_KIND_LABELS: Record<PlatformSupportJobKind, string> = {
   ai: "Text AI",
   media: "Media generation",
   publications: "Publishing attempt",
+  reservations: "Credit reservation",
 };
 
 const uuidSchema = z.string().uuid();
