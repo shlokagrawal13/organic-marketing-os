@@ -64,11 +64,20 @@ export default function WorkspaceSearch({
   const assetLineageButtons = useRef(new Map<string, HTMLButtonElement>());
   const searchInput = useRef<HTMLInputElement>(null);
   useEffect(() => {
+    setResult(null);
+    setBusy(false);
+    setError("");
     setAnalyticsCampaign(null);
     setLineageAsset(null);
     setCanViewCampaignAnalytics(false);
     setCanViewAssetIntelligence(false);
     setPublicationId(null);
+    setFromDate("");
+    setToDate("");
+    setStatusFilter("");
+    setAssetKindFilter("");
+    setSortOrder("relevance");
+    returnFocusId.current = null;
     return () => {
       generation.current++;
       request.current?.abort();
@@ -278,7 +287,10 @@ export default function WorkspaceSearch({
     }
   }
   const clearUnavailablePreparation = useCallback(() => {
+    returnFocusId.current = SEARCH_INPUT_FOCUS;
     setResult(null);
+    setCanViewCampaignAnalytics(false);
+    setCanViewAssetIntelligence(false);
     setError(
       "This preparation is no longer available. Search again to refresh your results.",
     );
@@ -476,6 +488,11 @@ export default function WorkspaceSearch({
                   Boolean(fromDate && !isValidCalendarDate(fromDate)) ||
                   undefined
                 }
+                aria-describedby={
+                  fromDate && !isValidCalendarDate(fromDate) && error
+                    ? "workspace-search-error"
+                    : undefined
+                }
                 onChange={(e) => {
                   reset();
                   setFromDate(e.target.value);
@@ -498,6 +515,13 @@ export default function WorkspaceSearch({
                     (toDate && !isValidCalendarDate(toDate)) ||
                     (fromDate && toDate && fromDate > toDate),
                   ) || undefined
+                }
+                aria-describedby={
+                  ((toDate && !isValidCalendarDate(toDate)) ||
+                    (fromDate && toDate && fromDate > toDate)) &&
+                  error
+                    ? "workspace-search-error"
+                    : undefined
                 }
                 onChange={(e) => {
                   reset();
@@ -599,7 +623,7 @@ export default function WorkspaceSearch({
           not indicate a successful external post.
         </p>
         {error && (
-          <div className="alert error" role="alert">
+          <div id="workspace-search-error" className="alert error" role="alert">
             {error}
           </div>
         )}
