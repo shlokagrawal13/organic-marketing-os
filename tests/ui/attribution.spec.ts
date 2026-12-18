@@ -290,10 +290,43 @@ test("ATTRIBUTION-01C: renders 8-stage pipeline without fake downstream claims, 
 
   await page.setViewportSize({ width: 320, height: 720 });
   await page.waitForTimeout(150);
-  const mobileOverflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - window.innerWidth,
-  );
-  expect(mobileOverflow).toBeLessThanOrEqual(0);
+  const mobileLayout = await page.evaluate(() => {
+    const docOverflow =
+      document.documentElement.scrollWidth - window.innerWidth;
+    const attrSection = Array.from(document.querySelectorAll("section")).find(
+      (s) => s.textContent?.includes("Attribution pipeline & readiness"),
+    );
+    const overflowing = attrSection
+      ? Array.from(attrSection.querySelectorAll("*"))
+          .filter((el) => {
+            if (el.closest("table")) return false;
+            const rect = el.getBoundingClientRect();
+            return rect.width > 0 && rect.right > 320.5;
+          })
+          .map((el) => ({
+            tag: el.tagName,
+            cls: (el as HTMLElement).className,
+            right: Math.round(el.getBoundingClientRect().right),
+            text: (el.textContent || "").trim().slice(0, 40),
+          }))
+      : [];
+    return {
+      docOverflow,
+      scrollWidth: document.documentElement.scrollWidth,
+      clientWidth: document.documentElement.clientWidth,
+      overflowing: overflowing.slice(0, 8),
+      hasAttrSection: Boolean(attrSection),
+    };
+  });
+  expect(mobileLayout.hasAttrSection).toBe(true);
+  expect(
+    mobileLayout.docOverflow,
+    `320px overflow details: ${JSON.stringify(mobileLayout)}`,
+  ).toBeLessThanOrEqual(0);
+  expect(
+    mobileLayout.overflowing,
+    `Attribution elements extending past 320px: ${JSON.stringify(mobileLayout.overflowing)}`,
+  ).toEqual([]);
 
   await page.setViewportSize({ width: 640, height: 720 });
   await page.waitForTimeout(150);

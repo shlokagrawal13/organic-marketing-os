@@ -1,9 +1,39 @@
 .attributionSection {
   margin-top: 24px;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.attributionSection :global(.pill) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+  line-height: 1.35;
+  max-width: 100%;
+}
+
+.attributionSection :global(.panel),
+.attributionSection :global(.filter-tabs),
+.attributionSection :global(.button-row) {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.attributionSection :global(.filter-tabs) {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.attributionSection :global(.button) {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .attributionHeader {
@@ -12,14 +42,17 @@
   justify-content: space-between;
   align-items: flex-start;
   gap: 12px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .attributionHeaderMeta {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
   min-width: 0;
-  flex: 1 1 240px;
+  max-width: 100%;
+  flex: 1 1 220px;
 }
 
 .attributionSubtitle {
@@ -27,13 +60,21 @@
   color: var(--muted);
   font-size: 0.92rem;
   line-height: 1.45;
+  overflow-wrap: anywhere;
 }
 
 .attributionActions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  align-items: center;
+  align-items: flex-end;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.attributionActions > * {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .availabilityBanner {
@@ -46,6 +87,9 @@
   line-height: 1.45;
   color: var(--ink);
   min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
 }
 
 .stageGrid {
@@ -56,16 +100,19 @@
   padding: 0;
   margin: 0;
   min-width: 0;
+  max-width: 100%;
 }
 
 .stageCard {
   border: 1px solid var(--line);
   border-radius: 10px;
   padding: 12px;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
   min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
   background: var(--panel);
 }
 
@@ -83,6 +130,7 @@
   justify-content: space-between;
   align-items: center;
   gap: 6px;
+  min-width: 0;
 }
 
 .stageOrder {
@@ -96,6 +144,7 @@
   font-size: 0.95rem;
   font-weight: 700;
   color: var(--ink);
+  overflow-wrap: anywhere;
 }
 
 .stageValue {
@@ -119,6 +168,8 @@
   gap: 8px;
   align-items: center;
   justify-content: space-between;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .readinessSummaryGrid {
@@ -126,21 +177,25 @@
   grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
   gap: 10px;
   min-width: 0;
+  max-width: 100%;
 }
 
 .readinessStat {
   border: 1px solid var(--line);
   border-radius: 8px;
   padding: 10px;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 4px;
   min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .readinessStatLabel {
   font-size: 0.78rem;
   color: var(--muted);
+  overflow-wrap: anywhere;
 }
 
 .readinessStatValue {
@@ -152,7 +207,9 @@
 .tableWrap {
   width: 100%;
   max-width: 100%;
+  min-width: 0;
   overflow-x: auto;
+  box-sizing: border-box;
 }
 
 .wrapCell {
@@ -165,13 +222,15 @@
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
   gap: 10px;
   min-width: 0;
+  max-width: 100%;
 }
 
 .utmFormField {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 4px;
   min-width: 0;
+  max-width: 100%;
   font-size: 0.85rem;
 }
 
@@ -179,6 +238,8 @@
 .utmFormField select {
   width: 100%;
   min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .previewResult {
@@ -186,16 +247,19 @@
   border-radius: 8px;
   padding: 10px 12px;
   background: var(--surface-subtle, rgba(127, 127, 127, 0.06));
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
   min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .previewUrl {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.82rem;
   overflow-wrap: anywhere;
+  word-break: break-all;
   color: var(--ink);
 }
 
@@ -204,6 +268,7 @@
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 10px;
   min-width: 0;
+  max-width: 100%;
 }
 
 .crmContractCard {
@@ -213,6 +278,9 @@
   font-size: 0.84rem;
   line-height: 1.45;
   min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
 }
 
 .attributionSection button:focus-visible,
@@ -249,6 +317,14 @@
   .readinessSummaryGrid,
   .utmFormGrid,
   .crmContractGrid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .attributionActions {
+    width: 100%;
+  }
+
+  .attributionActions > * {
+    flex: 1 1 100%;
   }
 }
