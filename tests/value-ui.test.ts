@@ -39,6 +39,17 @@ describe("VALUE-01D Web Helpers & Race Safety", () => {
       }),
       "+50m (+50%) vs prior period",
     );
+    assert.equal(
+      formatTimeSavedDelta({
+        currentMinutes: 150,
+        previousMinutes: 100,
+        deltaMinutes: 50,
+        deltaPercent: 50,
+        direction: "UP",
+        incompleteCoverage: true,
+      }),
+      "Partial source coverage · +50m (+50%) vs prior period",
+    );
   });
 
   test("custom date validation and query builders reject inverted ranges and >366 day windows", () => {

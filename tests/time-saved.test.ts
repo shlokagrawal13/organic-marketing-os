@@ -200,16 +200,21 @@ describe("TIME-SAVED-01 / ONBOARDING-01 Unit Contracts", () => {
     });
 
     assert.equal(report.benchmarkVersion, TIME_SAVED_BENCHMARK_VERSION);
+    assert.equal(report.coverage.complete, true);
     assert.equal(report.summary.current.itemCount, 3);
     assert.equal(report.summary.current.estimatedManualMinutes, 229);
+    assert.equal(report.summary.current.measuredEstimatedManualMinutes, 184);
+    assert.equal(report.summary.current.unmeasuredEstimatedManualMinutes, 45);
     assert.equal(report.summary.current.measuredOsMinutes, 3.5);
-    assert.equal(report.summary.current.netTimeSavedMinutes, 225.5);
+    // Missing-timing media (45m manual, null OS) is excluded from measured net savings
+    assert.equal(report.summary.current.signedMeasuredNetMinutes, 180.5);
+    assert.equal(report.summary.current.netTimeSavedMinutes, 180.5);
     assert.equal(report.summary.current.incompleteTiming, true);
     assert.equal(report.summary.current.missingTimingItems, 1);
 
     assert.equal(report.summary.previousPeriod.netTimeSavedMinutes, 89);
     assert.equal(report.summary.historical.itemCount, 5);
-    assert.equal(report.summary.historical.netTimeSavedMinutes, 329);
+    assert.equal(report.summary.historical.netTimeSavedMinutes, 284);
 
     assert.equal(report.byContent.items.length, 2);
     assert.equal(report.byContent.unassignedCurrent.itemCount, 1);
@@ -226,6 +231,82 @@ describe("TIME-SAVED-01 / ONBOARDING-01 Unit Contracts", () => {
       csv.includes("'\t@SUM(A1:B2)") || csv.includes("' \t@SUM(A1:B2)"),
     );
     assert.ok(csv.includes("नमस्ते 🚀"));
+    assert.ok(csv.includes("source_coverage=COMPLETE"));
+
+    // Synthetic arithmetic edge cases:
+    // (a) Single 10m estimate missing timing -> 0 net saved, 10 unmeasured
+    const unmeasuredOnly = buildTimeSavedReport({
+      organizationId: "org-edge",
+      organizationName: "Edge Org",
+      timezone: "UTC",
+      events: [
+        {
+          kind: "scheduled_publish",
+          occurredAt: new Date("2026-12-16T10:00:00.000Z"),
+          estimatedManualMinutes: 10,
+          measuredOsMinutes: null,
+        },
+      ],
+      contents: new Map(),
+      campaigns: new Map(),
+      window,
+      pagination: {
+        contentSkip: 0,
+        contentTake: 10,
+        campaignSkip: 0,
+        campaignTake: 10,
+      },
+      now,
+    });
+    assert.equal(unmeasuredOnly.summary.current.netTimeSavedMinutes, 0);
+    assert.equal(unmeasuredOnly.summary.current.measuredOsMinutes, 0);
+    assert.equal(
+      unmeasuredOnly.summary.current.unmeasuredEstimatedManualMinutes,
+      10,
+    );
+    assert.equal(unmeasuredOnly.summary.current.timingCoveragePercent, 0);
+
+    // (b) Two 10m estimates with OS durations 15m and 5m -> comparable total (20 - 20 = 0), positiveOnly = 5
+    const netBeforeFloor = buildTimeSavedReport({
+      organizationId: "org-edge",
+      organizationName: "Edge Org",
+      timezone: "UTC",
+      events: [
+        {
+          kind: "scheduled_publish",
+          occurredAt: new Date("2026-12-16T10:00:00.000Z"),
+          estimatedManualMinutes: 10,
+          measuredOsMinutes: 15,
+        },
+        {
+          kind: "scheduled_publish",
+          occurredAt: new Date("2026-12-16T11:00:00.000Z"),
+          estimatedManualMinutes: 10,
+          measuredOsMinutes: 5,
+        },
+      ],
+      contents: new Map(),
+      campaigns: new Map(),
+      window,
+      pagination: {
+        contentSkip: 0,
+        contentTake: 10,
+        campaignSkip: 0,
+        campaignTake: 10,
+      },
+      now,
+    });
+    assert.equal(netBeforeFloor.summary.current.estimatedManualMinutes, 20);
+    assert.equal(netBeforeFloor.summary.current.measuredOsMinutes, 20);
+    assert.equal(netBeforeFloor.summary.current.signedMeasuredNetMinutes, 0);
+    assert.equal(netBeforeFloor.summary.current.netTimeSavedMinutes, 0);
+    assert.equal(netBeforeFloor.summary.current.positiveOnlySavedMinutes, 5);
+    assert.equal(
+      serializeTimeSavedCsvReport(netBeforeFloor, "all").includes(
+        "positive_only_min=5",
+      ),
+      true,
+    );
 
     assert.deepEqual(
       findForbiddenTimeSavedFields({
@@ -478,5 +559,284 @@ describe("TIME-SAVED-01 / ONBOARDING-01 PGlite ValueService Contracts", () => {
     const clientCmd = await service.getCommandCenter(orgA.id, "CLIENT");
     assert.equal(clientCmd.timeSaved.availableForRole, false);
     assert.equal(clientCmd.todaysPlan.contentInReviewCount, 0);
+
+    // Regression checks for PR #38 findings:
+    // 1. Cross-tenant foreign link on ContentItem -> Campaign & PublicationSchedule -> Intent/Content
+    const campB = await prisma.campaign.create({
+      data: {
+        organizationId: orgB.id,
+        name: "BETA_SECRET_CAMPAIGN_LEAK",
+        goal: "Private",
+        audience: "Beta",
+      },
+    });
+    const contentB = await prisma.contentItem.create({
+      data: {
+        organizationId: orgB.id,
+        campaignId: campB.id,
+        title: "BETA_SECRET_CONTENT_TITLE",
+        platform: "Instagram",
+        format: "video",
+        status: "APPROVED",
+        createdBy: userId,
+      },
+    });
+    const crossCampContent = await prisma.contentItem.create({
+      data: {
+        organizationId: orgA.id,
+        campaignId: campB.id, // inconsistent cross-tenant campaign pointer
+        title: "Alpha Cross Campaign Content",
+        platform: "YouTube",
+        format: "video",
+        status: "APPROVED",
+        createdBy: userId,
+      },
+    });
+    await prisma.renderJob.create({
+      data: {
+        organizationId: orgA.id,
+        contentId: crossCampContent.id,
+        contentRevision: 1,
+        actorId: userId,
+        requestKey: randomUUID(),
+        requestHash: "h-cross-camp",
+        snapshot: {},
+        options: {},
+        status: "SUCCEEDED",
+        totalScenes: 1,
+        startedAt: new Date(now.getTime() - 60000),
+        completedAt: now,
+      },
+    });
+
+    const connA = await prisma.socialConnection.create({
+      data: {
+        organizationId: orgA.id,
+        provider: "YOUTUBE",
+        externalAccountId: `yt-a-${randomUUID()}`,
+        accountLabel: "Alpha Channel",
+        scopes: ["youtube.upload"],
+        accessTokenCiphertext: "enc-a",
+      },
+    });
+    const connB = await prisma.socialConnection.create({
+      data: {
+        organizationId: orgB.id,
+        provider: "YOUTUBE",
+        externalAccountId: `yt-b-${randomUUID()}`,
+        accountLabel: "Beta Channel",
+        scopes: ["youtube.upload"],
+        accessTokenCiphertext: "enc-b",
+      },
+    });
+    const foreignIntent = await prisma.publicationIntent.create({
+      data: {
+        organizationId: orgB.id,
+        contentId: contentB.id,
+        contentRevision: 1,
+        platform: "BetaPrivatePlatform",
+        snapshot: {},
+        requestKey: randomUUID(),
+        requestHash: "fh1",
+        status: "PREPARED",
+        createdBy: userId,
+      },
+    });
+
+    // Confirmed schedule missing claimedAt must NOT use dueAt as startedAt (counts missing timing)
+    const todayBounds = resolveWorkspaceTodayBounds("Asia/Kolkata", now);
+    await prisma.publicationSchedule.create({
+      data: {
+        organizationId: orgA.id,
+        intentId: foreignIntent.id, // foreign intent link in orgA schedule
+        connectionId: connA.id,
+        actorId: userId,
+        requestKey: randomUUID(),
+        dueAt: new Date(todayBounds.todayStartUtc.getTime() + 60_000),
+        status: "CONFIRMED",
+        claimedAt: null,
+        completedAt: now,
+      },
+    });
+
+    const leakedReport = await service.getTimeSaved(orgA.id, { days: "30" });
+    assert.equal(leakedReport.summary.current.missingTimingItems, 1);
+    assert.equal(
+      JSON.stringify(leakedReport).includes("BETA_SECRET_CAMPAIGN_LEAK"),
+      false,
+    );
+    assert.equal(
+      JSON.stringify(leakedReport).includes("BETA_SECRET_CONTENT_TITLE"),
+      false,
+    );
+    const leakedCsv = await service.exportTimeSaved(orgA.id, userId, {
+      format: "csv",
+      scope: "all",
+      days: "30",
+    });
+    assert.equal(leakedCsv.body.includes("BETA_SECRET_CAMPAIGN_LEAK"), false);
+
+    // 2. Daily plan: 7 eligible schedules + 1 canceled + 1 stale revision + 1 outside local day + foreign schedule above
+    const planContent = await prisma.contentItem.create({
+      data: {
+        organizationId: orgA.id,
+        title: "Plan Schedule Item",
+        platform: "YouTube",
+        format: "video",
+        status: "APPROVED",
+        revision: 2,
+        createdBy: userId,
+      },
+    });
+    for (let i = 0; i < 7; i += 1) {
+      const intent = await prisma.publicationIntent.create({
+        data: {
+          organizationId: orgA.id,
+          contentId: planContent.id,
+          contentRevision: 2,
+          platform: "YouTube",
+          snapshot: {},
+          requestKey: randomUUID(),
+          requestHash: `plan-${i}`,
+          status: "PREPARED",
+          createdBy: userId,
+        },
+      });
+      await prisma.publicationSchedule.create({
+        data: {
+          organizationId: orgA.id,
+          intentId: intent.id,
+          connectionId: connA.id,
+          actorId: userId,
+          requestKey: randomUUID(),
+          dueAt: new Date(
+            todayBounds.todayStartUtc.getTime() +
+              (i < 2 ? 120_000 : (i + 2) * 60_000),
+          ),
+          status: "SCHEDULED",
+        },
+      });
+    }
+    const canceledIntent = await prisma.publicationIntent.create({
+      data: {
+        organizationId: orgA.id,
+        contentId: planContent.id,
+        contentRevision: 2,
+        platform: "YouTube",
+        snapshot: {},
+        requestKey: randomUUID(),
+        requestHash: "plan-canceled",
+        status: "PREPARED",
+        createdBy: userId,
+      },
+    });
+    await prisma.publicationSchedule.create({
+      data: {
+        organizationId: orgA.id,
+        intentId: canceledIntent.id,
+        connectionId: connA.id,
+        actorId: userId,
+        requestKey: randomUUID(),
+        dueAt: new Date(todayBounds.todayStartUtc.getTime() + 60_000),
+        status: "CANCELED",
+      },
+    });
+    const staleIntent = await prisma.publicationIntent.create({
+      data: {
+        organizationId: orgA.id,
+        contentId: planContent.id,
+        contentRevision: 1, // stale compared to revision 2
+        platform: "YouTube",
+        snapshot: {},
+        requestKey: randomUUID(),
+        requestHash: "plan-stale",
+        status: "PREPARED",
+        createdBy: userId,
+      },
+    });
+    await prisma.publicationSchedule.create({
+      data: {
+        organizationId: orgA.id,
+        intentId: staleIntent.id,
+        connectionId: connA.id,
+        actorId: userId,
+        requestKey: randomUUID(),
+        dueAt: new Date(todayBounds.todayStartUtc.getTime() + 60_000),
+        status: "SCHEDULED",
+      },
+    });
+    const nextDayIntent = await prisma.publicationIntent.create({
+      data: {
+        organizationId: orgA.id,
+        contentId: planContent.id,
+        contentRevision: 2,
+        platform: "YouTube",
+        snapshot: {},
+        requestKey: randomUUID(),
+        requestHash: "plan-tomorrow",
+        status: "PREPARED",
+        createdBy: userId,
+      },
+    });
+    await prisma.publicationSchedule.create({
+      data: {
+        organizationId: orgA.id,
+        intentId: nextDayIntent.id,
+        connectionId: connB.id,
+        actorId: userId,
+        requestKey: randomUUID(),
+        dueAt: todayBounds.todayEndUtc, // exact exclusive upper bound (tomorrow local day)
+        status: "SCHEDULED",
+      },
+    });
+
+    const planCmd = await service.getCommandCenter(orgA.id, "OWNER");
+    assert.equal(planCmd.todaysPlan.scheduledTodayCount, 7);
+    assert.equal(planCmd.todaysPlan.schedules.length, 6);
+    assert.equal(
+      JSON.stringify(planCmd).includes("BETA_SECRET_CONTENT_TITLE"),
+      false,
+    );
+    assert.equal(
+      JSON.stringify(planCmd).includes("BetaPrivatePlatform"),
+      false,
+    );
+
+    // 3. Late completion & cutoff truncation disclosure + complete historical SQL aggregation
+    await prisma.aIJob.create({
+      data: {
+        organizationId: orgA.id,
+        actorId: userId,
+        requestKey: randomUUID(),
+        task: "content",
+        input: {},
+        status: "SUCCEEDED",
+        startedAt: new Date(now.getTime() - 60_000),
+        completedAt: now,
+        createdAt: new Date(now.getTime() - 200 * 24 * 60 * 60 * 1000), // created 200d ago, completed today!
+      },
+    });
+    const fullWithLate = await service.getTimeSaved(orgA.id, { days: "30" });
+    assert.equal(fullWithLate.summary.current.itemCount, 5);
+    assert.equal(fullWithLate.coverage.complete, true);
+
+    const truncatedReport = await service.getTimeSaved(
+      orgA.id,
+      { days: "30" },
+      { sourceLimit: 1 },
+    );
+    assert.equal(truncatedReport.coverage.complete, false);
+    assert.equal(
+      truncatedReport.coverage.truncatedSources.includes("ai_jobs"),
+      true,
+    );
+    assert.equal(truncatedReport.summary.comparison.incompleteCoverage, true);
+    const truncatedCsv = await service.exportTimeSaved(
+      orgA.id,
+      userId,
+      { format: "csv", scope: "all", days: "30" },
+      { sourceLimit: 1 },
+    );
+    assert.equal(truncatedCsv.body.includes("source_coverage=PARTIAL"), true);
   });
 });

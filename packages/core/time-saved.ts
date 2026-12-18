@@ -12,7 +12,7 @@ const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const MAX_RECORD_OS_DURATION_MS = 24 * 60 * 60 * 1000;
 
 export const TIME_SAVED_METHODOLOGY_NOTICE =
-  "Estimated manual minutes use versioned product benchmark assumptions minus recorded server execution durations (completedAt minus startedAt). Deliverables missing start or completion timestamps exclude machine runtime estimation rather than fabricating elapsed time; external time-motion tracking is not claimed.";
+  "Estimated manual minutes use versioned product benchmark assumptions minus recorded server execution durations (completedAt minus startedAt). Net saved minutes aggregate comparable records with measured durations (signed net computed before flooring at 0m); items missing start or completion timestamps are excluded from net savings and reported separately under timing coverage. External time-motion tracking is not claimed.";
 
 export type TimeSavedAutomationCategory =
   "AI_WRITING" | "MEDIA_GENERATION" | "VIDEO_RENDER" | "PUBLISHING_AUTOMATION";
@@ -377,13 +377,25 @@ export function computeManualMinutesForRender(
 
 export interface TimeSavedTotals {
   estimatedManualMinutes: number;
+  measuredEstimatedManualMinutes: number;
+  unmeasuredEstimatedManualMinutes: number;
   measuredOsMinutes: number;
+  signedMeasuredNetMinutes: number;
   netTimeSavedMinutes: number;
+  positiveOnlySavedMinutes: number;
   itemCount: number;
   measuredTimingItems: number;
   missingTimingItems: number;
+  timingCoveragePercent: number;
   incompleteTiming: boolean;
   reusedSceneCount: number;
+}
+
+export interface TimeSavedReportCoverage {
+  complete: boolean;
+  truncatedSources: string[];
+  metadataTruncated: boolean;
+  disclosure: string | null;
 }
 
 export interface TimeSavedComparison {
@@ -392,6 +404,7 @@ export interface TimeSavedComparison {
   deltaMinutes: number;
   deltaPercent: number | null;
   direction: "NO_BASELINE" | "UP" | "DOWN" | "FLAT";
+  incompleteCoverage?: boolean;
 }
 
 export function compareTimeSavedMinutes(
@@ -486,6 +499,7 @@ export interface TimeSavedReport {
   benchmarkVersion: string;
   methodologyNotice: string;
   generatedAt: string;
+  coverage: TimeSavedReportCoverage;
   window: {
     startDay: string;
     endDay: string;
@@ -522,39 +536,59 @@ export interface TimeSavedReport {
   benchmarks: TimeSavedBenchmarkDefinition[];
 }
 
-function emptyTotals(): TimeSavedTotals {
+export function emptyTimeSavedTotals(): TimeSavedTotals {
   return {
     estimatedManualMinutes: 0,
+    measuredEstimatedManualMinutes: 0,
+    unmeasuredEstimatedManualMinutes: 0,
     measuredOsMinutes: 0,
+    signedMeasuredNetMinutes: 0,
     netTimeSavedMinutes: 0,
+    positiveOnlySavedMinutes: 0,
     itemCount: 0,
     measuredTimingItems: 0,
     missingTimingItems: 0,
+    timingCoveragePercent: 0,
     incompleteTiming: false,
     reusedSceneCount: 0,
   };
 }
 
 function addEventToTotals(target: TimeSavedTotals, event: RawTimeSavedEvent) {
-  const osMin = event.measuredOsMinutes ?? 0;
-  const savedMin = Math.max(
-    0,
-    roundMinutes(event.estimatedManualMinutes - osMin),
-  );
   target.estimatedManualMinutes = roundMinutes(
     target.estimatedManualMinutes + event.estimatedManualMinutes,
   );
   if (event.measuredOsMinutes !== null) {
-    target.measuredOsMinutes = roundMinutes(target.measuredOsMinutes + osMin);
+    target.measuredEstimatedManualMinutes = roundMinutes(
+      target.measuredEstimatedManualMinutes + event.estimatedManualMinutes,
+    );
+    target.measuredOsMinutes = roundMinutes(
+      target.measuredOsMinutes + event.measuredOsMinutes,
+    );
+    const perEventPositive = Math.max(
+      0,
+      roundMinutes(event.estimatedManualMinutes - event.measuredOsMinutes),
+    );
+    target.positiveOnlySavedMinutes = roundMinutes(
+      target.positiveOnlySavedMinutes + perEventPositive,
+    );
     target.measuredTimingItems += 1;
   } else {
+    target.unmeasuredEstimatedManualMinutes = roundMinutes(
+      target.unmeasuredEstimatedManualMinutes + event.estimatedManualMinutes,
+    );
     target.missingTimingItems += 1;
     target.incompleteTiming = true;
   }
-  target.netTimeSavedMinutes = roundMinutes(
-    target.netTimeSavedMinutes + savedMin,
+  target.signedMeasuredNetMinutes = roundMinutes(
+    target.measuredEstimatedManualMinutes - target.measuredOsMinutes,
   );
+  target.netTimeSavedMinutes = Math.max(0, target.signedMeasuredNetMinutes);
   target.itemCount += 1;
+  target.timingCoveragePercent =
+    target.itemCount > 0
+      ? Math.round((target.measuredTimingItems / target.itemCount) * 100)
+      : 0;
   target.reusedSceneCount += event.reusedScenes ?? 0;
 }
 
@@ -573,34 +607,44 @@ export function buildTimeSavedReport(input: {
     campaignSkip: number;
     campaignTake: number;
   };
+  coverage?: TimeSavedReportCoverage;
+  historicalOverride?: {
+    totals: TimeSavedTotals;
+    byKind: Map<TimeSavedEventKind, TimeSavedTotals>;
+  };
   now?: Date;
 }): TimeSavedReport {
   const now = input.now ?? new Date();
   const { window } = input;
-  const current = emptyTotals();
-  const previousPeriod = emptyTotals();
-  const historical = emptyTotals();
+  const current = emptyTimeSavedTotals();
+  const previousPeriod = emptyTimeSavedTotals();
+  const historical = input.historicalOverride
+    ? { ...input.historicalOverride.totals }
+    : emptyTimeSavedTotals();
 
   const autoCurrent = new Map<TimeSavedEventKind, TimeSavedTotals>();
   const autoHist = new Map<TimeSavedEventKind, TimeSavedTotals>();
   for (const kind of Object.keys(
     TIME_SAVED_BENCHMARKS,
   ) as TimeSavedEventKind[]) {
-    autoCurrent.set(kind, emptyTotals());
-    autoHist.set(kind, emptyTotals());
+    autoCurrent.set(kind, emptyTimeSavedTotals());
+    autoHist.set(
+      kind,
+      input.historicalOverride?.byKind.get(kind) ?? emptyTimeSavedTotals(),
+    );
   }
 
   const contentMap = new Map<string, TimeSavedTotals>();
-  const unassignedContent = emptyTotals();
+  const unassignedContent = emptyTimeSavedTotals();
   const campaignMap = new Map<
     string,
     TimeSavedTotals & { contentIds: Set<string> }
   >();
-  const unassignedCampaign = emptyTotals();
+  const unassignedCampaign = emptyTimeSavedTotals();
 
   for (const event of input.events) {
     const t = event.occurredAt.getTime();
-    if (t <= now.getTime()) {
+    if (!input.historicalOverride && t <= now.getTime()) {
       addEventToTotals(historical, event);
       addEventToTotals(autoHist.get(event.kind)!, event);
     }
@@ -622,7 +666,7 @@ export function buildTimeSavedReport(input: {
       if (contentMeta) {
         let bucket = contentMap.get(contentMeta.id);
         if (!bucket) {
-          bucket = emptyTotals();
+          bucket = emptyTimeSavedTotals();
           contentMap.set(contentMeta.id, bucket);
         }
         addEventToTotals(bucket, event);
@@ -638,7 +682,10 @@ export function buildTimeSavedReport(input: {
       if (campaignMeta) {
         let cBucket = campaignMap.get(campaignMeta.id);
         if (!cBucket) {
-          cBucket = { ...emptyTotals(), contentIds: new Set<string>() };
+          cBucket = {
+            ...emptyTimeSavedTotals(),
+            contentIds: new Set<string>(),
+          };
           campaignMap.set(campaignMeta.id, cBucket);
         }
         addEventToTotals(cBucket, event);
@@ -726,6 +773,13 @@ export function buildTimeSavedReport(input: {
     input.pagination.campaignSkip + input.pagination.campaignTake,
   );
 
+  const coverage: TimeSavedReportCoverage = input.coverage ?? {
+    complete: true,
+    truncatedSources: [],
+    metadataTruncated: false,
+    disclosure: null,
+  };
+
   return {
     readOnly: true,
     organizationId: input.organizationId,
@@ -734,6 +788,7 @@ export function buildTimeSavedReport(input: {
     benchmarkVersion: TIME_SAVED_BENCHMARK_VERSION,
     methodologyNotice: TIME_SAVED_METHODOLOGY_NOTICE,
     generatedAt: now.toISOString(),
+    coverage,
     window: {
       startDay: window.startDay,
       endDay: window.endDay,
@@ -745,10 +800,13 @@ export function buildTimeSavedReport(input: {
     summary: {
       current,
       previousPeriod,
-      comparison: compareTimeSavedMinutes(
-        current.netTimeSavedMinutes,
-        previousPeriod.netTimeSavedMinutes,
-      ),
+      comparison: {
+        ...compareTimeSavedMinutes(
+          current.netTimeSavedMinutes,
+          previousPeriod.netTimeSavedMinutes,
+        ),
+        incompleteCoverage: !coverage.complete,
+      },
       historical,
     },
     byAutomation,
@@ -827,9 +885,12 @@ export const TIME_SAVED_CSV_HEADERS = [
   "status_or_completeness",
   "item_count",
   "estimated_manual_minutes",
+  "measured_manual_minutes",
   "measured_os_minutes",
+  "signed_net_minutes",
   "net_time_saved_minutes",
   "missing_timing_items",
+  "timing_coverage_pct",
   "notes",
 ] as const;
 
@@ -855,13 +916,18 @@ export function serializeTimeSavedCsvReport(
       report.organizationName,
       windowLabel,
       report.timezone,
-      `generated=${report.generatedAt}; benchmark=${report.benchmarkVersion}`,
+      `generated=${report.generatedAt}; benchmark=${report.benchmarkVersion}; source_coverage=${report.coverage.complete ? "COMPLETE" : "PARTIAL"}`,
       report.summary.current.itemCount,
       report.summary.current.estimatedManualMinutes,
+      report.summary.current.measuredEstimatedManualMinutes,
       report.summary.current.measuredOsMinutes,
+      report.summary.current.signedMeasuredNetMinutes,
       report.summary.current.netTimeSavedMinutes,
       report.summary.current.missingTimingItems,
-      report.methodologyNotice,
+      report.summary.current.timingCoveragePercent,
+      report.coverage.disclosure
+        ? `${report.methodologyNotice} Coverage note: ${report.coverage.disclosure}`
+        : report.methodologyNotice,
     ]),
   );
 
@@ -873,13 +939,16 @@ export function serializeTimeSavedCsvReport(
       `scope=${scope}`,
       windowLabel,
       report.window.source,
-      `content=${report.byContent.items.length}/${report.byContent.totalCount} (truncated=${report.byContent.truncated}); campaigns=${report.byCampaign.items.length}/${report.byCampaign.totalCount} (truncated=${report.byCampaign.truncated})`,
+      `content=${report.byContent.items.length}/${report.byContent.totalCount} (truncated=${report.byContent.truncated}); campaigns=${report.byCampaign.items.length}/${report.byCampaign.totalCount} (truncated=${report.byCampaign.truncated}); truncated_sources=${report.coverage.truncatedSources.join("|") || "none"}; metadata_truncated=${report.coverage.metadataTruncated}`,
       report.summary.historical.itemCount,
       report.summary.historical.estimatedManualMinutes,
+      report.summary.historical.measuredEstimatedManualMinutes,
       report.summary.historical.measuredOsMinutes,
+      report.summary.historical.signedMeasuredNetMinutes,
       report.summary.historical.netTimeSavedMinutes,
       report.summary.historical.missingTimingItems,
-      `prior_window=${report.window.previousStartDay}..${report.window.previousEndDay}; delta_min=${report.summary.comparison.deltaMinutes}; delta_pct=${report.summary.comparison.deltaPercent ?? "NO_BASELINE"}`,
+      report.summary.historical.timingCoveragePercent,
+      `prior_window=${report.window.previousStartDay}..${report.window.previousEndDay}; delta_min=${report.summary.comparison.deltaMinutes}; delta_pct=${report.summary.comparison.deltaPercent ?? "NO_BASELINE"}; incomplete_coverage=${!report.coverage.complete}`,
     ]),
   );
 
@@ -891,15 +960,16 @@ export function serializeTimeSavedCsvReport(
       "Current period time saved",
       windowLabel,
       "all_automations",
-      report.summary.current.incompleteTiming
-        ? "PARTIAL_TIMESTAMPS"
-        : "COMPLETE",
+      `${report.summary.current.incompleteTiming ? "PARTIAL_TIMESTAMPS" : "COMPLETE"}${report.coverage.complete ? "" : "|PARTIAL_SOURCE_COVERAGE"}`,
       report.summary.current.itemCount,
       report.summary.current.estimatedManualMinutes,
+      report.summary.current.measuredEstimatedManualMinutes,
       report.summary.current.measuredOsMinutes,
+      report.summary.current.signedMeasuredNetMinutes,
       report.summary.current.netTimeSavedMinutes,
       report.summary.current.missingTimingItems,
-      `reused_scenes=${report.summary.current.reusedSceneCount}`,
+      report.summary.current.timingCoveragePercent,
+      `reused_scenes=${report.summary.current.reusedSceneCount}; positive_only_min=${report.summary.current.positiveOnlySavedMinutes}`,
     ]),
   );
 
@@ -916,10 +986,13 @@ export function serializeTimeSavedCsvReport(
         : "COMPLETE",
       report.summary.historical.itemCount,
       report.summary.historical.estimatedManualMinutes,
+      report.summary.historical.measuredEstimatedManualMinutes,
       report.summary.historical.measuredOsMinutes,
+      report.summary.historical.signedMeasuredNetMinutes,
       report.summary.historical.netTimeSavedMinutes,
       report.summary.historical.missingTimingItems,
-      `reused_scenes=${report.summary.historical.reusedSceneCount}`,
+      report.summary.historical.timingCoveragePercent,
+      `reused_scenes=${report.summary.historical.reusedSceneCount}; positive_only_min=${report.summary.historical.positiveOnlySavedMinutes}`,
     ]),
   );
 
@@ -936,9 +1009,12 @@ export function serializeTimeSavedCsvReport(
           row.incompleteTiming ? "PARTIAL_TIMESTAMPS" : "COMPLETE",
           row.itemCount,
           row.estimatedManualMinutes,
+          row.measuredEstimatedManualMinutes,
           row.measuredOsMinutes,
+          row.signedMeasuredNetMinutes,
           row.netTimeSavedMinutes,
           row.missingTimingItems,
+          row.timingCoveragePercent,
           `historical_saved_min=${row.historicalNetTimeSavedMinutes}; ${row.assumption}`,
         ]),
       );
@@ -958,9 +1034,12 @@ export function serializeTimeSavedCsvReport(
           `${row.status}${row.archived ? " (ARCHIVED)" : ""}`,
           row.itemCount,
           row.estimatedManualMinutes,
+          row.measuredEstimatedManualMinutes,
           row.measuredOsMinutes,
+          row.signedMeasuredNetMinutes,
           row.netTimeSavedMinutes,
           row.missingTimingItems,
+          row.timingCoveragePercent,
           row.campaignName ? `campaign=${row.campaignName}` : "no_campaign",
         ]),
       );
@@ -978,9 +1057,12 @@ export function serializeTimeSavedCsvReport(
           u.incompleteTiming ? "PARTIAL_TIMESTAMPS" : "COMPLETE",
           u.itemCount,
           u.estimatedManualMinutes,
+          u.measuredEstimatedManualMinutes,
           u.measuredOsMinutes,
+          u.signedMeasuredNetMinutes,
           u.netTimeSavedMinutes,
           u.missingTimingItems,
+          u.timingCoveragePercent,
           "Includes strategy runs and jobs without a content item link",
         ]),
       );
@@ -1000,9 +1082,12 @@ export function serializeTimeSavedCsvReport(
           `content_items=${row.contentItemsWithActivity}`,
           row.itemCount,
           row.estimatedManualMinutes,
+          row.measuredEstimatedManualMinutes,
           row.measuredOsMinutes,
+          row.signedMeasuredNetMinutes,
           row.netTimeSavedMinutes,
           row.missingTimingItems,
+          row.timingCoveragePercent,
           row.goal,
         ]),
       );
@@ -1020,9 +1105,12 @@ export function serializeTimeSavedCsvReport(
           u.incompleteTiming ? "PARTIAL_TIMESTAMPS" : "COMPLETE",
           u.itemCount,
           u.estimatedManualMinutes,
+          u.measuredEstimatedManualMinutes,
           u.measuredOsMinutes,
+          u.signedMeasuredNetMinutes,
           u.netTimeSavedMinutes,
           u.missingTimingItems,
+          u.timingCoveragePercent,
           "Includes content not assigned to a campaign and workspace strategy runs",
         ]),
       );

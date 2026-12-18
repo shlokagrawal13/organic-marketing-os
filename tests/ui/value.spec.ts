@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { actor, db } from "../support/http";
 import { resetFixtureRateBudget } from "../support/fixture-rate-budget";
+import { resolveWorkspaceTodayBounds } from "../../packages/core/onboarding";
 
 const orgs: string[] = [];
 const users: string[] = [];
@@ -172,6 +173,67 @@ test("VALUE-01 UI: 8-stage onboarding, command center alerts, time saved paginat
     },
   });
 
+  // Seed 7 qualifying non-canceled schedules today + 1 canceled schedule to verify 7 > 6 preview & cancellation filter
+  const conn = await db.socialConnection.findFirst({
+    where: { organizationId: org.id },
+  });
+  if (conn) {
+    const todayBounds = resolveWorkspaceTodayBounds("Asia/Kolkata", now);
+    const localMidday = new Date(
+      todayBounds.todayStartUtc.getTime() + 6 * 3600_000,
+    );
+    for (let j = 0; j < 7; j += 1) {
+      const pi = await db.publicationIntent.create({
+        data: {
+          organizationId: org.id,
+          contentId: firstContentId,
+          contentRevision: 1,
+          platform: "YouTube",
+          snapshot: {},
+          requestKey: randomUUID(),
+          requestHash: `ui-sched-${j}`,
+          status: "PREPARED",
+          createdBy: owner.id,
+        },
+      });
+      await db.publicationSchedule.create({
+        data: {
+          organizationId: org.id,
+          intentId: pi.id,
+          connectionId: conn.id,
+          actorId: owner.id,
+          requestKey: randomUUID(),
+          dueAt: new Date(localMidday.getTime() + j * 60_000),
+          status: "SCHEDULED",
+        },
+      });
+    }
+    const canceledPi = await db.publicationIntent.create({
+      data: {
+        organizationId: org.id,
+        contentId: firstContentId,
+        contentRevision: 1,
+        platform: "YouTube",
+        snapshot: {},
+        requestKey: randomUUID(),
+        requestHash: "ui-sched-canceled",
+        status: "PREPARED",
+        createdBy: owner.id,
+      },
+    });
+    await db.publicationSchedule.create({
+      data: {
+        organizationId: org.id,
+        intentId: canceledPi.id,
+        connectionId: conn.id,
+        actorId: owner.id,
+        requestKey: randomUUID(),
+        dueAt: localMidday,
+        status: "CANCELED",
+      },
+    });
+  }
+
   // 1. Command Center Dashboard verification
   await page.goto("/");
   await expect(
@@ -181,6 +243,11 @@ test("VALUE-01 UI: 8-stage onboarding, command center alerts, time saved paginat
   await expect(page.getByText("In progress").first()).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Today's plan" }),
+  ).toBeVisible();
+  await expect(
+    page.getByText(
+      /7 scheduled publish item\(s\) due today \(showing next 6\)/,
+    ),
   ).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Content ready" }),

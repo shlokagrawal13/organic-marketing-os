@@ -29,9 +29,10 @@ Estimated manual work uses fixed reference assumptions per completed automation 
 
 ### Honesty & Non-Fabrication Rules
 
-- Missing `startedAt` or `completedAt` timestamps never fabricate machine runtime; records are counted under `missingTimingItems` and disclosed with `incompleteTiming: true`.
-- Equal-length prior-period comparisons return `deltaPercent: null` (`direction: "NO_BASELINE"`) when prior savings are `0` (never `Infinity` or `NaN`).
-- Attribution across multiple automations on one `ContentItem` or `Campaign` uses independent per-table tenant queries with zero SQL join multiplication.
+- Missing `startedAt` or `completedAt` timestamps never fabricate machine runtime or credit net saved minutes; unmeasured records are excluded from `netTimeSavedMinutes`, reported under `unmeasuredEstimatedManualMinutes` / `missingTimingItems`, and disclosed with `incompleteTiming: true` and `timingCoveragePercent`. For `PublicationSchedule`, only `claimedAt` counts as an execution start (never `dueAt`).
+- Net savings (`signedMeasuredNetMinutes` and floored `netTimeSavedMinutes = max(0, signedMeasuredNetMinutes)`) aggregate across comparable measured records before any zero floor (`positiveOnlySavedMinutes` is exposed separately).
+- Equal-length prior-period comparisons return `deltaPercent: null` (`direction: "NO_BASELINE"`) when prior savings are `0` (never `Infinity` or `NaN`), and flag `incompleteCoverage` when source limits are reached.
+- Source queries filter `[previousStartAt, endAt)` directly in PostgreSQL so late completions and custom historical windows are not clipped by recent rows, while all-time `historical` totals use complete PostgreSQL SQL aggregation, metadata queries bound referenced content/campaign IDs, and all nested relations verify matching `organizationId`.
 - Raw prompts, provider request IDs, worker run tokens, password hashes, OAuth ciphertexts, and private S3 object keys are never returned or exported.
 
 ## 8-Stage Onboarding Journey (`packages/core/onboarding.ts`)
@@ -47,7 +48,7 @@ Estimated manual work uses fixed reference assumptions per completed automation 
 
 ## Workspace Timezone & Role-Scoped Alerts
 
-- "Today's plan" computes exact `[todayStartUtc, todayEndUtc)` calendar-day bounds in `Organization.timezone` (e.g. `Asia/Kolkata`).
+- "Today's plan" computes exact `[todayStartUtc, todayEndUtc)` calendar-day bounds in `Organization.timezone` (e.g. `Asia/Kolkata`), counting all non-canceled, non-rejected, current-revision, tenant-owned qualifying schedules (`scheduledTodayCount`) with the exact same predicate and deterministic `(dueAt ASC, id ASC)` tie ordering used for the 6-item preview.
 - Alerts strictly follow least privilege:
   - `OWNER` / `ADMIN` / `ANALYST` receive low credit balance alerts (when credit mode is active).
   - `OWNER` / `ADMIN` receive expiring/pending-refresh `SocialConnection` alerts.

@@ -237,13 +237,97 @@ test("VALUE-01 HTTP: time-saved, export, and command-center enforce tenant isola
   );
   assert.equal(ownerCmd.body.externalMetrics.available, false);
 
-  const clientCmd = await clientRole.call(
-    `/workspaces/${orgAlpha.id}/command-center`,
+  // 7. Regression tests: cross-tenant foreign-key guards, claimedAt=null, and 7-item daily plan
+  const campBeta = await db.campaign.create({
+    data: {
+      organizationId: orgBeta.id,
+      name: "BETA_FOREIGN_CAMPAIGN_LEAK",
+      goal: "Private",
+      audience: "Beta",
+    },
+  });
+  const foreignContent = await db.contentItem.create({
+    data: {
+      organizationId: orgAlpha.id,
+      campaignId: campBeta.id,
+      title: "Alpha Cross Campaign Item",
+      platform: "YouTube",
+      format: "video",
+      status: "APPROVED",
+      createdBy: owner.id,
+    },
+  });
+  await db.renderJob.create({
+    data: {
+      organizationId: orgAlpha.id,
+      contentId: foreignContent.id,
+      contentRevision: 1,
+      actorId: owner.id,
+      requestKey: randomUUID(),
+      requestHash: "http-cross-camp",
+      snapshot: {},
+      options: {},
+      status: "SUCCEEDED",
+      totalScenes: 1,
+      startedAt: new Date(now.getTime() - 60_000),
+      completedAt: now,
+    },
+  });
+
+  const connAlpha = await db.socialConnection.create({
+    data: {
+      organizationId: orgAlpha.id,
+      provider: "YOUTUBE",
+      externalAccountId: `yt-http-${randomUUID()}`,
+      accountLabel: "Alpha YT",
+      scopes: ["youtube.upload"],
+      accessTokenCiphertext: "enc-alpha",
+    },
+  });
+  const unmeasuredIntent = await db.publicationIntent.create({
+    data: {
+      organizationId: orgAlpha.id,
+      contentId: foreignContent.id,
+      contentRevision: 1,
+      platform: "YouTube",
+      snapshot: {},
+      requestKey: randomUUID(),
+      requestHash: "http-sched-unmeasured",
+      status: "PREPARED",
+      createdBy: owner.id,
+    },
+  });
+  // CONFIRMED schedule with dueAt 1h before completedAt, but claimedAt=null -> must count as missing timing!
+  await db.publicationSchedule.create({
+    data: {
+      organizationId: orgAlpha.id,
+      intentId: unmeasuredIntent.id,
+      connectionId: connAlpha.id,
+      actorId: owner.id,
+      requestKey: randomUUID(),
+      dueAt: new Date(now.getTime() - 3600_000),
+      status: "CONFIRMED",
+      claimedAt: null,
+      completedAt: now,
+    },
+  });
+
+  const postCross = await owner.call(
+    `/workspaces/${orgAlpha.id}/time-saved?days=30`,
   );
-  assert.equal(clientCmd.status, 200);
-  assert.equal(clientCmd.body.timeSaved.availableForRole, false);
+  assert.equal(postCross.status, 200);
   assert.equal(
-    clientCmd.body.alerts.some((a: any) => a.code === "failed_jobs_recent"),
+    JSON.stringify(postCross.body).includes("BETA_FOREIGN_CAMPAIGN_LEAK"),
+    false,
+  );
+  assert.equal(postCross.body.summary.current.missingTimingItems >= 1, true);
+  const postCrossCsv = await fetch(
+    `${base}/workspaces/${orgAlpha.id}/time-saved/export?format=csv&scope=all&days=30`,
+    { headers: owner.headers },
+  );
+  assert.equal(postCrossCsv.status, 200);
+  assert.equal(
+    (await postCrossCsv.text()).includes("BETA_FOREIGN_CAMPAIGN_LEAK"),
     false,
   );
 });

@@ -483,6 +483,12 @@ export default function TimeSavedWorkspace({
 
       {!loading && !error && report && (
         <>
+          {!report.coverage.complete && report.coverage.disclosure && (
+            <div className="alert error" role="alert">
+              {report.coverage.disclosure}
+            </div>
+          )}
+
           <div className={styles.summaryGrid}>
             <article className={styles.kpiCard}>
               <span className={styles.kpiLabel}>
@@ -493,12 +499,15 @@ export default function TimeSavedWorkspace({
                 {formatMinutesHuman(report.summary.current.netTimeSavedMinutes)}
               </strong>
               <span className={styles.kpiMeta}>
-                Manual benchmark:{" "}
+                Measured benchmark:{" "}
                 {formatMinutesHuman(
-                  report.summary.current.estimatedManualMinutes,
+                  report.summary.current.measuredEstimatedManualMinutes,
                 )}{" "}
                 · OS time:{" "}
                 {formatMinutesHuman(report.summary.current.measuredOsMinutes)}
+                {report.summary.current.missingTimingItems > 0
+                  ? ` · Excl. ${formatMinutesHuman(report.summary.current.unmeasuredEstimatedManualMinutes)} unmeasured`
+                  : ""}
               </span>
               <span className={styles.kpiMeta}>
                 {formatTimeSavedDelta(report.summary.comparison)}
@@ -513,14 +522,17 @@ export default function TimeSavedWorkspace({
                 )}
               </strong>
               <span className={styles.kpiMeta}>
-                Manual benchmark:{" "}
+                Measured benchmark:{" "}
                 {formatMinutesHuman(
-                  report.summary.historical.estimatedManualMinutes,
+                  report.summary.historical.measuredEstimatedManualMinutes,
                 )}{" "}
                 · OS time:{" "}
                 {formatMinutesHuman(
                   report.summary.historical.measuredOsMinutes,
                 )}
+                {report.summary.historical.missingTimingItems > 0
+                  ? ` · Excl. ${formatMinutesHuman(report.summary.historical.unmeasuredEstimatedManualMinutes)} unmeasured`
+                  : ""}
               </span>
               <span className={styles.kpiMeta}>
                 {report.summary.historical.itemCount} completed automation{" "}
@@ -532,11 +544,12 @@ export default function TimeSavedWorkspace({
               <span className={styles.kpiLabel}>Timing coverage</span>
               <strong className={styles.kpiValue}>
                 {report.summary.current.measuredTimingItems}/
-                {report.summary.current.itemCount}
+                {report.summary.current.itemCount} (
+                {report.summary.current.timingCoveragePercent}%)
               </strong>
               <span className={styles.kpiMeta}>
                 {report.summary.current.incompleteTiming
-                  ? `${report.summary.current.missingTimingItems} completed item(s) lack server start/completion timestamps (machine runtime omitted rather than guessed).`
+                  ? `${report.summary.current.missingTimingItems} completed item(s) lack server start/completion timestamps (excluded from net saved rather than guessed).`
                   : report.summary.current.itemCount === 0
                     ? "No completed deliverables in this window yet."
                     : "All completed deliverables have measured server durations."}
@@ -633,11 +646,15 @@ export default function TimeSavedWorkspace({
                           />
                         </div>
                         <small className="muted">
-                          Manual est:{" "}
-                          {formatMinutesHuman(row.estimatedManualMinutes)} ·
-                          Measured OS:{" "}
-                          {formatMinutesHuman(row.measuredOsMinutes)} · Source:{" "}
-                          {row.sourceTable}
+                          Measured manual est:{" "}
+                          {formatMinutesHuman(
+                            row.measuredEstimatedManualMinutes,
+                          )}{" "}
+                          (all {formatMinutesHuman(row.estimatedManualMinutes)})
+                          {" · "}Measured OS:{" "}
+                          {formatMinutesHuman(row.measuredOsMinutes)} ·
+                          Coverage: {row.measuredTimingItems}/{row.itemCount} ·
+                          Source: {row.sourceTable}
                         </small>
                       </div>
                     );

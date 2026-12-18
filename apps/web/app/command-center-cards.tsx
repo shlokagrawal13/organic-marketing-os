@@ -158,10 +158,15 @@ export default function CommandCenterCards({
               </div>
               <p className="muted">
                 {data.todaysPlan.scheduledTodayCount} scheduled publish item(s)
-                due today · {data.todaysPlan.plannedTodayCount} planned draft(s)
-                · {data.todaysPlan.contentInReviewCount} content item(s) in
-                review · {data.todaysPlan.aiAwaitingReviewCount} AI output(s)
-                awaiting review
+                due today
+                {data.todaysPlan.scheduledTodayCount >
+                data.todaysPlan.schedules.length
+                  ? ` (showing next ${data.todaysPlan.schedules.length})`
+                  : ""}{" "}
+                · {data.todaysPlan.plannedTodayCount} planned draft(s) ·{" "}
+                {data.todaysPlan.contentInReviewCount} content item(s) in review
+                · {data.todaysPlan.aiAwaitingReviewCount} AI output(s) awaiting
+                review
               </p>
               {data.todaysPlan.schedules.length === 0 ? (
                 <p className="muted">
@@ -270,15 +275,16 @@ export default function CommandCenterCards({
                     )}
                   </strong>
                   <p className="muted">
-                    Last 30 days net saved (Manual benchmark{" "}
+                    Last 30 days net saved (Measured manual{" "}
                     {formatMinutesHuman(
-                      data.timeSaved.current.estimatedManualMinutes,
+                      data.timeSaved.current.measuredEstimatedManualMinutes,
                     )}{" "}
                     minus measured OS{" "}
                     {formatMinutesHuman(
                       data.timeSaved.current.measuredOsMinutes,
                     )}
-                    ) · Historical all-time:{" "}
+                    , coverage {data.timeSaved.current.measuredTimingItems}/
+                    {data.timeSaved.current.itemCount}) · Historical all-time:{" "}
                     {formatMinutesHuman(
                       data.timeSaved.historical.netTimeSavedMinutes,
                     )}

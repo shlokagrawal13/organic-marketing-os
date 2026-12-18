@@ -1,8 +1,8 @@
 {
   "schemaVersion": 3,
   "taskId": "VALUE-01A-E",
-  "recordedAtUtc": "2026-12-17T23:36:00Z",
-  "status": "completed_local_verified_awaiting_final_ci_and_codex_integration",
+  "recordedAtUtc": "2026-12-18T07:06:19.995Z",
+  "status": "review_fixes_verified_local_awaiting_ci_and_codex_integration",
   "scope": {
     "title": "Time Saved Engine, 8-Stage Onboarding Journey, Workspace Timezone Today Plan, and Operational Alerts",
     "baseCommit": "efd450e0cbecdcd482bb28a420f881010f78f12f",
@@ -76,11 +76,19 @@
       "failed": 0,
       "skipped": 0,
       "note": "foundation.spec.ts UI flow failed locally only at BullMQ job queuing step because Windows Redis 3.0.504 < BullMQ 5.0.0 minimum; verified in GitHub Actions Ubuntu CI with redis:7-alpine."
-    }
+    },
+    "recordedAtUtc": "2026-12-18T07:06:19.995Z",
+    "prettierCheck": true
   },
   "limitations": [
     "Manual effort baselines represent explicit reference assumptions rather than empirical team time-tracking.",
     "External social reach, follower growth, impressions, and CRM attribution remain unavailable until external analytics connectors are verified.",
     "Shared checkpoint, manifest, task board, and changelog continuity files are untouched for Codex integration."
+  ],
+  "reviewFindingsAddressed": [
+    "Excluded missing-timing items from comparable measured-vs-manual totals and floored signedMeasuredNetMinutes across comparable items rather than summing floored positive items.",
+    "Scoped ValueService queries cleanly to [previousStartAt, endAt), added SQL aggregateHistoricalTotals with explicit UTC timezone casting for full-history cumulative counters, bounded metadata lookups, and checked organizationId across nested relations.",
+    "Unified todaysPlan pending-publication count and deterministic top-6 (dueAt ASC, id ASC) SQL preview excluding canceled/rejected/stale-revision/cross-tenant items.",
+    "Removed dueAt fallback when claimedAt is missing so time-saved averages reflect observed execution timing only."
   ]
 }

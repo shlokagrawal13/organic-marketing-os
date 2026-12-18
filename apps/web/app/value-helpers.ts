@@ -7,6 +7,7 @@ import {
   type TimeSavedComparison,
   type TimeSavedExportQuery,
   type TimeSavedReport,
+  type TimeSavedReportCoverage,
 } from "../../../packages/core/time-saved";
 import {
   EXTERNAL_GROWTH_UNAVAILABLE_NOTICE,
@@ -30,6 +31,7 @@ export {
   type TimeSavedComparison,
   type TimeSavedExportQuery,
   type TimeSavedReport,
+  type TimeSavedReportCoverage,
 };
 
 export interface CommandCenterResponse {
@@ -72,6 +74,7 @@ export interface CommandCenterResponse {
     | {
         availableForRole: true;
         benchmarkVersion: string;
+        coverage?: TimeSavedReportCoverage;
         window: TimeSavedReport["window"];
         current: TimeSavedReport["summary"]["current"];
         comparison: TimeSavedComparison;
@@ -114,17 +117,20 @@ export function formatMinutesHuman(minutes: number | null | undefined): string {
 }
 
 export function formatTimeSavedDelta(comparison: TimeSavedComparison): string {
+  const prefix = comparison.incompleteCoverage
+    ? "Partial source coverage · "
+    : "";
   if (
     comparison.direction === "NO_BASELINE" ||
     comparison.deltaPercent === null
   ) {
-    return "No prior-period baseline";
+    return `${prefix}No prior-period baseline`;
   }
   const sign =
     comparison.deltaMinutes > 0 ? "+" : comparison.deltaMinutes < 0 ? "-" : "";
   const absDelta = formatMinutesHuman(Math.abs(comparison.deltaMinutes));
   const pctSign = comparison.deltaPercent > 0 ? "+" : "";
-  return `${sign}${absDelta} (${pctSign}${comparison.deltaPercent}%) vs prior period`;
+  return `${prefix}${sign}${absDelta} (${pctSign}${comparison.deltaPercent}%) vs prior period`;
 }
 
 export function validateTimeSavedCustomRange(
