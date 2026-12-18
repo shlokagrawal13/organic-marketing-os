@@ -4,7 +4,9 @@ import { Search } from "lucide-react";
 import { api } from "./api-client";
 import PublicationSearchDetail from "./publication-search-detail";
 import CampaignSearchAnalyticsDetail from "./campaign-search-analytics";
+import AssetSearchLineageDetail from "./asset-search-lineage";
 import { searchCapabilitiesSchema } from "../../../packages/core/analytics";
+import { searchAssetCapabilitiesSchema } from "../../../packages/core/asset-search-lineage";
 import {
   ASSET_SEARCH_MEDIA_TYPES,
   SEARCH_SORT_OPTIONS,
@@ -20,6 +22,7 @@ import { parseSearchPage, type SearchResult } from "./search-page";
 export type { SearchResult } from "./search-page";
 const SEARCH_INPUT_FOCUS = "__search_input__";
 const CAMPAIGN_ANALYTICS_FOCUS_PREFIX = "campaign-analytics:";
+const ASSET_LINEAGE_FOCUS_PREFIX = "asset-lineage:";
 type Results = {
   items: SearchResult[];
   nextSkip: number | null;
@@ -46,7 +49,10 @@ export default function WorkspaceSearch({
   const [publicationId, setPublicationId] = useState<string | null>(null);
   const [analyticsCampaign, setAnalyticsCampaign] =
     useState<SearchResult | null>(null);
+  const [lineageAsset, setLineageAsset] = useState<SearchResult | null>(null);
   const [canViewCampaignAnalytics, setCanViewCampaignAnalytics] =
+    useState(false);
+  const [canViewAssetIntelligence, setCanViewAssetIntelligence] =
     useState(false);
   const generation = useRef(0);
   const moreButton = useRef<HTMLButtonElement>(null);
@@ -55,10 +61,13 @@ export default function WorkspaceSearch({
   const returnFocusId = useRef<string | null>(null);
   const resultButtons = useRef(new Map<string, HTMLButtonElement>());
   const analyticsButtons = useRef(new Map<string, HTMLButtonElement>());
+  const assetLineageButtons = useRef(new Map<string, HTMLButtonElement>());
   const searchInput = useRef<HTMLInputElement>(null);
   useEffect(() => {
     setAnalyticsCampaign(null);
+    setLineageAsset(null);
     setCanViewCampaignAnalytics(false);
+    setCanViewAssetIntelligence(false);
     setPublicationId(null);
     return () => {
       generation.current++;
@@ -69,6 +78,7 @@ export default function WorkspaceSearch({
     if (
       publicationId !== null ||
       analyticsCampaign !== null ||
+      lineageAsset !== null ||
       returnFocusId.current === null
     ) {
       return;
@@ -88,8 +98,17 @@ export default function WorkspaceSearch({
       )?.focus();
       return;
     }
+    if (id.startsWith(ASSET_LINEAGE_FOCUS_PREFIX)) {
+      const assetId = id.slice(ASSET_LINEAGE_FOCUS_PREFIX.length);
+      (
+        assetLineageButtons.current.get(assetId) ||
+        resultButtons.current.get(`asset:${assetId}`) ||
+        searchInput.current
+      )?.focus();
+      return;
+    }
     (resultButtons.current.get(id) || searchInput.current)?.focus();
-  }, [publicationId, analyticsCampaign]);
+  }, [publicationId, analyticsCampaign, lineageAsset]);
   useEffect(() => {
     const key = appendedFocus.current;
     appendedFocus.current = null;
@@ -104,7 +123,9 @@ export default function WorkspaceSearch({
     setBusy(false);
     setError("");
     setAnalyticsCampaign(null);
+    setLineageAsset(null);
     setCanViewCampaignAnalytics(false);
+    setCanViewAssetIntelligence(false);
   }
   async function resolveCampaignAnalyticsCapability(
     signal: AbortSignal,
@@ -118,6 +139,24 @@ export default function WorkspaceSearch({
       );
       const parsed = searchCapabilitiesSchema.safeParse(raw);
       return parsed.success ? parsed.data.canViewCampaignAnalytics : false;
+    } catch (e) {
+      const status = (e as { status?: number })?.status;
+      if (status === 401 || status === 403 || status === 404) throw e;
+      return false;
+    }
+  }
+  async function resolveAssetIntelligenceCapability(
+    signal: AbortSignal,
+  ): Promise<boolean> {
+    try {
+      const raw: unknown = await api(
+        `${base}/search/asset-capabilities`,
+        "GET",
+        undefined,
+        AbortSignal.any([signal, AbortSignal.timeout(20000)]),
+      );
+      const parsed = searchAssetCapabilitiesSchema.safeParse(raw);
+      return parsed.success ? parsed.data.canViewAssetIntelligence : false;
     } catch (e) {
       const status = (e as { status?: number })?.status;
       if (status === 401 || status === 403 || status === 404) throw e;
@@ -162,6 +201,7 @@ export default function WorkspaceSearch({
     if (!skip) {
       setResult(null);
       setCanViewCampaignAnalytics(false);
+      setCanViewAssetIntelligence(false);
     }
     setBusy(true);
     setError("");
@@ -185,14 +225,25 @@ export default function WorkspaceSearch({
       const next = parseSearchPage(raw, skip, kind, archived, activeFilters);
       if (!next) throw new Error("Search results unavailable. Try again.");
       const hasCampaigns = next.items.some((item) => item.kind === "campaign");
-      const nextCapability = hasCampaigns
-        ? await resolveCampaignAnalyticsCapability(controller.signal)
-        : null;
+      const hasAssets = next.items.some((item) => item.kind === "asset");
+      const [nextCapability, nextAssetCapability] = await Promise.all([
+        hasCampaigns
+          ? resolveCampaignAnalyticsCapability(controller.signal)
+          : Promise.resolve(null),
+        hasAssets
+          ? resolveAssetIntelligenceCapability(controller.signal)
+          : Promise.resolve(null),
+      ]);
       if (current !== generation.current) return;
       if (nextCapability !== null) {
         setCanViewCampaignAnalytics(nextCapability);
       } else if (!skip) {
         setCanViewCampaignAnalytics(false);
+      }
+      if (nextAssetCapability !== null) {
+        setCanViewAssetIntelligence(nextAssetCapability);
+      } else if (!skip) {
+        setCanViewAssetIntelligence(false);
       }
       if (!skip || !result) {
         setResult(next);
@@ -214,7 +265,9 @@ export default function WorkspaceSearch({
             searchInput.current?.focus();
           setResult(null);
           setCanViewCampaignAnalytics(false);
+          setCanViewAssetIntelligence(false);
           setAnalyticsCampaign(null);
+          setLineageAsset(null);
         }
       }
     } finally {
@@ -246,6 +299,21 @@ export default function WorkspaceSearch({
     setError("Your workspace role does not allow viewing campaign analytics.");
     setAnalyticsCampaign(null);
   }, []);
+  const clearUnavailableAssetLineage = useCallback(() => {
+    returnFocusId.current = SEARCH_INPUT_FOCUS;
+    setResult(null);
+    setCanViewAssetIntelligence(false);
+    setError(
+      "This asset usage view is no longer available. Search again to refresh your results.",
+    );
+    setLineageAsset(null);
+  }, []);
+  const handleDeniedAssetLineageRole = useCallback(() => {
+    returnFocusId.current = SEARCH_INPUT_FOCUS;
+    setCanViewAssetIntelligence(false);
+    setError("Your workspace role does not allow viewing asset usage.");
+    setLineageAsset(null);
+  }, []);
   if (publicationId)
     return (
       <PublicationSearchDetail
@@ -268,6 +336,19 @@ export default function WorkspaceSearch({
         onOpenCampaign={() => onOpen(analyticsCampaign)}
         onUnavailable={clearUnavailableAnalytics}
         onDeniedRole={handleDeniedAnalyticsRole}
+      />
+    );
+  if (lineageAsset)
+    return (
+      <AssetSearchLineageDetail
+        key={`${base}:lineage:${lineageAsset.id}`}
+        base={base}
+        assetId={lineageAsset.id}
+        assetTitle={lineageAsset.title}
+        onBack={() => setLineageAsset(null)}
+        onOpenAsset={() => onOpen(lineageAsset)}
+        onUnavailable={clearUnavailableAssetLineage}
+        onDeniedRole={handleDeniedAssetLineageRole}
       />
     );
   return (
@@ -583,6 +664,28 @@ export default function WorkspaceSearch({
                       }}
                     >
                       View analytics
+                    </button>
+                  </div>
+                )}
+                {item.kind === "asset" && canViewAssetIntelligence && (
+                  <div className={styles.resultActions}>
+                    <button
+                      type="button"
+                      className={`button ${styles.analyticsAction}`}
+                      aria-describedby={titleId}
+                      aria-disabled={busy}
+                      ref={(button) => {
+                        if (button)
+                          assetLineageButtons.current.set(item.id, button);
+                        else assetLineageButtons.current.delete(item.id);
+                      }}
+                      onClick={() => {
+                        if (request.current) return;
+                        returnFocusId.current = `${ASSET_LINEAGE_FOCUS_PREFIX}${item.id}`;
+                        setLineageAsset(item);
+                      }}
+                    >
+                      View usage &amp; lineage
                     </button>
                   </div>
                 )}
