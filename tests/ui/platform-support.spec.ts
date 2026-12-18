@@ -150,6 +150,21 @@ const suite = test.extend<{
       });
       await use({ org, other, session, users });
     } finally {
+      await db.publicationSchedule.deleteMany({
+        where: { organizationId: { in: [org, other] } },
+      });
+      await db.publicationAttempt.deleteMany({
+        where: { organizationId: { in: [org, other] } },
+      });
+      await db.publicationPolicyReview.deleteMany({
+        where: { organizationId: { in: [org, other] } },
+      });
+      await db.publicationIntent.deleteMany({
+        where: { organizationId: { in: [org, other] } },
+      });
+      await db.socialConnection.deleteMany({
+        where: { organizationId: { in: [org, other] } },
+      });
       await db.aIJob.deleteMany({
         where: { organizationId: { in: [org, other] } },
       });
@@ -313,6 +328,40 @@ suite(
         entityId: ledgerAiJobId,
       },
     });
+    const ledgerAmbigRes = await db.creditReservation.create({
+      data: {
+        organizationId: ledgerOrg.id,
+        reference: `ai:${randomUUID()}`,
+        credits: 6,
+        state: "REVIEW",
+        createdAt: new Date("2026-12-15T11:30:00.000Z"),
+      },
+    });
+    const ledgerAmbigAi = await db.aIJob.create({
+      data: {
+        organizationId: ledgerOrg.id,
+        actorId: platformId,
+        requestKey: randomUUID(),
+        task: "scene",
+        input: {},
+        status: "FAILED",
+        creditReservationId: ledgerAmbigRes.id,
+      },
+    });
+    const ledgerAmbigMedia = await db.mediaGeneration.create({
+      data: {
+        organizationId: ledgerOrg.id,
+        actorId: platformId,
+        requestKey: randomUUID(),
+        requestHash: "ui-ambig-media",
+        request: { kind: "image", prompt: secret, sourceAssetIds: [] },
+        configuration: {},
+        quotedCredits: 6,
+        quotedCostUsd: 0.15,
+        state: "FAILED",
+        creditReservationId: ledgerAmbigRes.id,
+      },
+    });
     const aiJobA = await db.aIJob.create({
       data: {
         id: aiJobAId,
@@ -375,6 +424,112 @@ suite(
       },
     });
 
+    // Historical publication attempt fixture (content at rev 4 while attempt/version remain rev 2)
+    const pubConn = await db.socialConnection.create({
+      data: {
+        organizationId: org,
+        provider: "YOUTUBE",
+        externalAccountId: `UC_${secret}`,
+        accountLabel: `UI Channel ${secret}`,
+        scopes: ["https://www.googleapis.com/auth/youtube.upload"],
+        accessTokenCiphertext: `tok_${secret}`,
+        refreshTokenCiphertext: `ref_${secret}`,
+        revokedAt: new Date("2026-12-15T08:00:00.000Z"),
+      },
+    });
+    const pubContent = await db.contentItem.create({
+      data: {
+        organizationId: org,
+        title: `Pub Content ${secret}`,
+        platform: "YouTube",
+        format: "Video",
+        hook: secret,
+        body: secret,
+        status: "DRAFT",
+        revision: 4,
+        createdBy: platformId,
+      },
+    });
+    const pubVersion = await db.contentVersion.create({
+      data: {
+        contentId: pubContent.id,
+        revision: 2,
+        snapshot: { secret },
+        actorId: platformId,
+      },
+    });
+    const pubIntent = await db.publicationIntent.create({
+      data: {
+        organizationId: org,
+        contentId: pubContent.id,
+        contentRevision: 2,
+        renderId: renderJob.id,
+        platform: "YouTube",
+        snapshot: { secret },
+        requestKey: randomUUID(),
+        requestHash: "ui-pub-intent-hash",
+        createdBy: platformId,
+      },
+    });
+    const pubPolicy = await db.publicationPolicyReview.create({
+      data: {
+        organizationId: org,
+        intentId: pubIntent.id,
+        connectionId: pubConn.id,
+        contentRevision: 2,
+        policyVersion: "yt-2026.12",
+        metadata: { secret },
+        snapshotHash: "ui-pub-policy-hash",
+        reviewedBy: platformId,
+        expiresAt: new Date("2026-12-16T09:00:00.000Z"),
+      },
+    });
+    const pubAttempt = await db.publicationAttempt.create({
+      data: {
+        organizationId: org,
+        intentId: pubIntent.id,
+        connectionId: pubConn.id,
+        contentId: pubContent.id,
+        contentRevision: 2,
+        requestKey: randomUUID(),
+        requestHash: "ui-pub-attempt-hash",
+        status: "UNKNOWN",
+        version: 2,
+        outcomeCode: "UPLOAD_UNCERTAIN",
+        mediaSha256: "b".repeat(64),
+        mediaBytes: 4096,
+        policySnapshot: { secret },
+        uploadSessionCiphertext: `sess_${secret}`,
+        providerRequestId: `req_${secret}`,
+        providerPostId: `post_${secret}`,
+        createdAt: new Date("2026-12-15T10:30:00.000Z"),
+      },
+    });
+    const pubSchedule = await db.publicationSchedule.create({
+      data: {
+        organizationId: org,
+        intentId: pubIntent.id,
+        connectionId: pubConn.id,
+        actorId: platformId,
+        requestKey: randomUUID(),
+        guidanceFingerprint: "ui-pub-sched-fp",
+        dueAt: new Date("2026-12-15T10:30:00.000Z"),
+        status: "NEEDS_REVIEW",
+        outcomeCode: "UPLOAD_UNCERTAIN",
+        attemptId: pubAttempt.id,
+      },
+    });
+    const auditResTarget = await db.creditReservation.create({
+      data: {
+        organizationId: org,
+        reference: `manual:${randomUUID()}`,
+        credits: 2,
+        state: "SETTLED",
+        consumed: 2,
+        resolvedAt: new Date("2026-12-15T15:03:00.000Z"),
+      },
+    });
+
     // 22 chronological AI audit entries on aiJobA so UI pagination spans 2 pages (20 + 2)
     await db.auditLog.createMany({
       data: Array.from({ length: 22 }, (_, i) => ({
@@ -403,6 +558,46 @@ suite(
           entityId: org,
           detail: { secret },
           createdAt: new Date(Date.UTC(2026, 11, 15, 14, 0, 0)),
+        },
+        {
+          organizationId: org,
+          actorId: platformId,
+          action: "publication.unknown",
+          entityId: pubAttempt.id,
+          detail: { secret },
+          createdAt: new Date(Date.UTC(2026, 11, 15, 15, 0, 0)),
+        },
+        {
+          organizationId: org,
+          actorId: platformId,
+          action: "publication.prepared",
+          entityId: pubIntent.id,
+          detail: { secret },
+          createdAt: new Date(Date.UTC(2026, 11, 15, 15, 1, 0)),
+        },
+        {
+          organizationId: org,
+          actorId: platformId,
+          action: "publication.scheduled",
+          entityId: pubSchedule.id,
+          detail: { secret },
+          createdAt: new Date(Date.UTC(2026, 11, 15, 15, 2, 0)),
+        },
+        {
+          organizationId: org,
+          actorId: platformId,
+          action: "credits.review_resolved",
+          entityId: auditResTarget.id,
+          detail: { secret },
+          createdAt: new Date(Date.UTC(2026, 11, 15, 15, 3, 0)),
+        },
+        {
+          organizationId: org,
+          actorId: platformId,
+          action: "credits.adjusted",
+          entityId: randomUUID(),
+          detail: { secret },
+          createdAt: new Date(Date.UTC(2026, 11, 15, 15, 4, 0)),
         },
       ],
     });
@@ -723,6 +918,52 @@ suite(
       .click();
     await expect(renderAuditBtn).toBeFocused();
 
+    // Verify exact single-target publications & credits audit resolution (exclude prepared/scheduled/adjusted)
+    for (const nonTargetAction of [
+      "publication.prepared",
+      "publication.scheduled",
+      "credits.adjusted",
+    ]) {
+      const excludedAuditRow = main
+        .getByRole("article")
+        .filter({ hasText: nonTargetAction });
+      await expect(excludedAuditRow).toBeVisible();
+      await expect(
+        excludedAuditRow.getByRole("button", { name: "Inspect trace" }),
+      ).toHaveCount(0);
+    }
+    const pubAuditRow = main
+      .getByRole("article")
+      .filter({ hasText: "publication.unknown" });
+    const pubAuditBtn = pubAuditRow.getByRole("button", {
+      name: "Inspect trace",
+      exact: true,
+    });
+    await pubAuditBtn.click();
+    await expect(
+      main.getByRole("heading", { name: "Job trace · Publishing attempt" }),
+    ).toBeVisible();
+    await page
+      .getByRole("button", { name: "Close trace", exact: true })
+      .click();
+    await expect(pubAuditBtn).toBeFocused();
+
+    const resAuditRow = main
+      .getByRole("article")
+      .filter({ hasText: "credits.review_resolved" });
+    const resAuditBtn = resAuditRow.getByRole("button", {
+      name: "Inspect trace",
+      exact: true,
+    });
+    await resAuditBtn.click();
+    await expect(
+      main.getByRole("heading", { name: "Job trace · Credit reservation" }),
+    ).toBeVisible();
+    await page
+      .getByRole("button", { name: "Close trace", exact: true })
+      .click();
+    await expect(resAuditBtn).toBeFocused();
+
     // 7. SUPPORT-01D: explicit allowlisted support reference copy, zero auto-writes, no stale references, and denied clipboard handling
     await page.getByRole("button", { name: "Jobs", exact: true }).click();
     await page.getByLabel("Organization ID").fill(org);
@@ -805,6 +1046,157 @@ suite(
       main.getByText("Copied allowlisted support reference."),
     ).toHaveCount(0);
     expect(nonGetPlatformRequests).toEqual([]);
+
+    // 7b. SUPPORT-01G: Publications & Credit Reservations queues, lookup default kind, historical non-substitution, ambiguous ID exclusion, copy ref, 320px reflow, and contrast
+    await page
+      .getByRole("button", { name: "Close trace", exact: true })
+      .click();
+    await page.getByLabel("Job queue").selectOption("publications");
+    const pubRow = main.getByRole("article").filter({ hasText: pubAttempt.id });
+    await expect(pubRow).toBeVisible();
+    const pubInspectBtn = pubRow.getByRole("button", {
+      name: "Inspect trace",
+      exact: true,
+    });
+    await pubInspectBtn.focus();
+    await pubInspectBtn.press("Enter");
+
+    const pubTraceHeading = main.getByRole("heading", {
+      name: "Job trace · Publishing attempt",
+    });
+    await expect(pubTraceHeading).toBeVisible();
+    await expect(pubTraceHeading).toBeFocused();
+    await expect(main.getByText(pubVersion.id)).toBeVisible();
+    await expect(
+      main.getByText(
+        /superseded attempt rev 2; current content not substituted/,
+      ),
+    ).toBeVisible();
+    await expect(main.getByText(pubPolicy.id)).toBeVisible();
+    await expect(main.getByText("UPLOAD_UNCERTAIN")).toBeVisible();
+    await expect(main).not.toContainText(secret);
+
+    await page.evaluate(() => {
+      (window as any).__supportClipboard.mode = "allow";
+    });
+    await page
+      .getByRole("button", { name: "Copy support reference", exact: true })
+      .click();
+    await expect(
+      main.getByText("Copied allowlisted support reference."),
+    ).toBeVisible();
+    const copiedPubRef = await page.evaluate(() => {
+      const list = (window as any).__supportClipboard.calls as string[];
+      return list[list.length - 1];
+    });
+    expect(copiedPubRef).toContain("kind=publications");
+    expect(copiedPubRef).toContain(`intent=${pubIntent.id}`);
+    expect(copiedPubRef).toContain(`content=${pubContent.id}`);
+    expect(copiedPubRef).toContain("rev=2");
+    expect(copiedPubRef).toContain("outcome=UPLOAD_UNCERTAIN");
+    expect(copiedPubRef).not.toContain(secret);
+    expect(copiedPubRef).not.toContain("Trace Studio Alpha");
+
+    expect(await measureContrastFailures(page, contrastSelectors)).toEqual([]);
+    await page.setViewportSize({ width: 640, height: 400 });
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () => document.documentElement.scrollWidth - window.innerWidth,
+        ),
+      )
+      .toBeLessThanOrEqual(1);
+    await page.setViewportSize({ width: 320, height: 760 });
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () => document.documentElement.scrollWidth - window.innerWidth,
+        ),
+      )
+      .toBeLessThanOrEqual(1);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await pubTraceHeading.press("Escape");
+    await expect(pubInspectBtn).toBeFocused();
+
+    // Lookup dropdown defaults to current Publications domain when toggled open
+    const toggleLookupBtn = main.getByRole("button", {
+      name: "Investigate job by ID",
+      exact: true,
+    });
+    if ((await toggleLookupBtn.getAttribute("aria-expanded")) === "true") {
+      await toggleLookupBtn.click();
+    }
+    await toggleLookupBtn.click();
+    await expect(
+      main
+        .getByRole("form", { name: "Job trace lookup" })
+        .getByLabel("Job kind"),
+    ).toHaveValue("publications");
+    await toggleLookupBtn.click();
+
+    // Credit reservations queue in ledgerOrg: verified ledger copy + ambiguous link ID exclusion
+    await page.getByLabel("Organization ID").fill(ledgerOrg.id);
+    await page.getByLabel("Job queue").selectOption("reservations");
+    const ledgerResRow = main
+      .getByRole("article")
+      .filter({ hasText: ledgerRes.id });
+    await expect(ledgerResRow).toBeVisible();
+    await ledgerResRow
+      .getByRole("button", { name: "Inspect trace", exact: true })
+      .click();
+    await expect(
+      main.getByRole("heading", { name: "Job trace · Credit reservation" }),
+    ).toBeVisible();
+    await expect(main.getByText(/4 reserved · 0 consumed/)).toBeVisible();
+    await expect(main.getByText("Reserve entry: Present")).toBeVisible();
+    await expect(main.getByText(/Avail -4 · Reserved \+4/)).toBeVisible();
+    await page
+      .getByRole("button", { name: "Copy support reference", exact: true })
+      .click();
+    const copiedResRef = await page.evaluate(() => {
+      const list = (window as any).__supportClipboard.calls as string[];
+      return list[list.length - 1];
+    });
+    expect(copiedResRef).toContain("kind=reservations");
+    expect(copiedResRef).toContain(`job=${ledgerRes.id}`);
+    expect(copiedResRef).toContain(`linked_job=${ledgerAiJobId}`);
+    expect(copiedResRef).not.toContain(secret);
+    expect(copiedResRef).not.toContain("Trace Ledger Studio");
+    await page
+      .getByRole("button", { name: "Close trace", exact: true })
+      .click();
+
+    const ambigResRow = main
+      .getByRole("article")
+      .filter({ hasText: ledgerAmbigRes.id });
+    await ambigResRow
+      .getByRole("button", { name: "Inspect trace", exact: true })
+      .click();
+    await expect(
+      main.getByText(
+        "Both AI and media job links referenced this reservation; ambiguous links and their IDs were excluded.",
+      ),
+    ).toBeVisible();
+    await expect(main).not.toContainText(ledgerAmbigAi.id);
+    await expect(main).not.toContainText(ledgerAmbigMedia.id);
+    await page.setViewportSize({ width: 640, height: 400 });
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () => document.documentElement.scrollWidth - window.innerWidth,
+        ),
+      )
+      .toBeLessThanOrEqual(1);
+    await page.setViewportSize({ width: 320, height: 760 });
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () => document.documentElement.scrollWidth - window.innerWidth,
+        ),
+      )
+      .toBeLessThanOrEqual(1);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    expect(await measureContrastFailures(page, contrastSelectors)).toEqual([]);
 
     // 8. Immediate clearing on role/verification revocation (403)
     await db.user.update({

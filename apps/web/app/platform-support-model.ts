@@ -103,9 +103,6 @@ export function jobRowTraceTarget(
   domain: PlatformJobDomain,
   row: { id: string; organizationId: string },
 ): SupportTraceTarget | null {
-  if (domain !== "ai" && domain !== "renders" && domain !== "media") {
-    return null;
-  }
   if (
     !uuidSchema.safeParse(row.id).success ||
     !uuidSchema.safeParse(row.organizationId).success

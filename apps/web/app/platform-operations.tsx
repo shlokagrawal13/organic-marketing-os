@@ -1081,11 +1081,7 @@ function FilteredOperations({
       </div>
       {(section === "jobs" || section === "audit") && (
         <PlatformSupportLookup
-          defaultKind={
-            domain === "ai" || domain === "renders" || domain === "media"
-              ? domain
-              : "ai"
-          }
+          defaultKind={domain}
           defaultOrganizationId={filters.organizationId}
           onOpenTrace={handleInspectTrace}
         />
