@@ -1,3 +1,15 @@
+## CONTENT-01P - 2026-12-18
+
+Calendar pages and filtered scans request grouped render approvals for the exact workspace, content IDs and revisions in each batch. A successful render with an approval timestamp remains required. Multiple approved renders for one revision return one group.
+
+Prisma generation, production API and web builds, 22 calendar and claim tests, two HTTP scenarios, 17 browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/CONTENT_CALENDAR.md and docs/qa/content01p-evidence.json.
+
+Match content01p-final-ci-receipt.json to the published commit and ZIP. Review filtered calendar cursor behavior under concurrent edits. Preserve Antigravity worktrees. Separate review notes for PRs #37–42 are in project-files.
+
+Preserve Antigravity worktrees, applied migrations, private media, real services and credentials. CI uses disposable fixtures only. Live providers, device review, deployment and full acceptance remain open.
+
+CONTENT-01O closed at [26dcd57, run #504](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50249122173). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
+
 ## CONTENT-01O - 2026-12-18
 
 Calendar requests fetch current publication intents for the exact revisions on each page or scan chunk. PostgreSQL returns up to ten earlier schedules per item in deterministic order. Future and nonpositive revisions cannot appear as history. Historical attempts must match the workspace, item and revision.

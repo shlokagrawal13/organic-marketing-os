@@ -286,6 +286,116 @@ describe("CONTENT-01A Workspace Content Calendar - Unit & DB Contracts", () => {
       await pg?.close();
     });
 
+    test("CONTENT-01P: batch approved renders by workspace, item and revision without loading render history", async () => {
+      const org = await prisma.organization.create({
+        data: { name: "Calendar render approvals" },
+      });
+      const other = await prisma.organization.create({
+        data: { name: "Foreign renders" },
+      });
+      const actorId = randomUUID();
+      const now = new Date("2026-12-10T12:00:00Z");
+      const items = Array.from({ length: 101 }, (_, i) => ({
+        id: randomUUID(),
+        organizationId: org.id,
+        createdBy: actorId,
+        title: "Demo " + i,
+        platform: "YouTube",
+        format: "Video",
+        hook: "Intro",
+        body: "A walkthrough",
+        cta: "Learn more",
+        scenes: [],
+        revision: i === 1 ? 3 : 2,
+        plannedAt: now,
+        updatedAt: now,
+      }));
+      await prisma.contentItem.createMany({ data: items });
+      const render = (index: number, revision: number) => ({
+        organizationId: org.id,
+        actorId,
+        contentId: items[index]!.id,
+        contentRevision: revision,
+        requestKey: randomUUID(),
+        requestHash: randomUUID(),
+        snapshot: {},
+        options: {},
+        totalScenes: 1,
+        status: "SUCCEEDED" as const,
+        approvedAt: now,
+      });
+      await prisma.renderJob.createMany({
+        data: [
+          ...Array.from({ length: 40 }, () => render(0, 2)),
+          render(1, 2),
+          render(2, 3),
+          { ...render(3, 2), organizationId: other.id },
+          { ...render(4, 2), approvedAt: null },
+          { ...render(5, 2), status: "FAILED" },
+        ],
+      });
+      const batches: number[] = [],
+        returned: number[] = [];
+      const measured = prisma.$extends({
+        query: {
+          contentItem: {
+            async findMany({ args, query }) {
+              assert.ok(
+                !args.select?.renders,
+                "Calendar should not load render history",
+              );
+              return query(args);
+            },
+          },
+          renderJob: {
+            async groupBy({ args, query }) {
+              assert.equal(args.where?.organizationId, org.id);
+              batches.push(args.where?.OR?.length ?? 0);
+              const groups = await query(args);
+              returned.push(groups.length);
+              return groups;
+            },
+          },
+        },
+      });
+      const range = {
+        startDate: "2026-12-10T00:00:00Z",
+        endDate: "2026-12-11T00:00:00Z",
+      };
+      const page = await queryWorkspaceContentCalendar(
+        measured as any,
+        org.id,
+        { ...range, take: 2, readiness: "BLOCKED" },
+        now,
+      );
+      assert.equal(page.summary.totalInWindow, 101);
+      assert.deepEqual(batches, [100, 1]);
+      assert.equal(
+        returned.reduce((a, b) => a + b, 0),
+        1,
+      );
+      const plain = await queryWorkspaceContentCalendar(
+        measured as any,
+        org.id,
+        { ...range, take: 100 },
+        now,
+      );
+      assert.deepEqual(batches, [100, 1, 100]);
+      const last = await queryWorkspaceContentCalendar(
+        measured as any,
+        org.id,
+        { ...range, cursor: plain.nextCursor },
+        now,
+      );
+      assert.deepEqual(batches, [100, 1, 100, 1]);
+      assert.deepEqual(
+        [...plain.items, ...last.items]
+          .filter((item) => item.hasApprovedRenderForRevision)
+          .map((item) => item.id),
+        [items[0]!.id],
+      );
+    });
+
     test("CONTENT-01M: batches current claim evidence across filtered scan chunks", async () => {
       const org = await prisma.organization.create({
         data: { name: "Batch calendar" },

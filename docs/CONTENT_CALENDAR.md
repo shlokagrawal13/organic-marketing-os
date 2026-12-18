@@ -142,3 +142,7 @@ Content lists, details and calendar queries now exclude items linked to another 
 ## CONTENT-01O publication history
 
 Calendar requests fetch current publication intents for the exact revisions on each page or scan chunk. PostgreSQL returns up to ten earlier schedules per item in deterministic order. Future and nonpositive revisions cannot appear as history. Historical attempts must match the workspace, item and revision. The limit applies independently to each item after tenant checks, ordered by descending revision and due time with intent ID as a tie breaker. Current intents remain uncapped to preserve schedule counts and readiness. Historical schedules may still locate a row, including when newer history falls outside the window. This bounds historical rows returned to the API. Database execution time was not benchmarked.
+
+## CONTENT-01P render approvals
+
+Calendar pages and filtered scans request grouped render approvals for the exact workspace, content IDs and revisions in each batch. A successful render with an approval timestamp remains required. Multiple approved renders for one revision return one group. Each nonempty page or filtered scan chunk needs one render query. The ordinary page excludes the extra pagination row. The 101-item test checks two batches of 100 and 1 on both paths, with 40 approvals for one revision. This bounds data transferred to the API. Database execution time on production data remains unmeasured.

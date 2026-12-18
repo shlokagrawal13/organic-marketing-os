@@ -40,34 +40,24 @@ export function contentWorkspaceScope(organizationId: string) {
   } satisfies Prisma.ContentItemWhereInput;
 }
 
-function contentCalendarRowSelect(organizationId: string) {
-  return {
-    id: true,
-    campaignId: true,
-    campaign: { select: { name: true } },
-    title: true,
-    platform: true,
-    format: true,
-    hook: true,
-    body: true,
-    cta: true,
-    scenes: true,
-    status: true,
-    revision: true,
-    plannedAt: true,
-    approvedAt: true,
-    createdAt: true,
-    updatedAt: true,
-    renders: {
-      where: { organizationId },
-      select: {
-        contentRevision: true,
-        status: true,
-        approvedAt: true,
-      },
-    },
-  } as const;
-}
+const contentCalendarRowSelect = {
+  id: true,
+  campaignId: true,
+  campaign: { select: { name: true } },
+  title: true,
+  platform: true,
+  format: true,
+  hook: true,
+  body: true,
+  cta: true,
+  scenes: true,
+  status: true,
+  revision: true,
+  plannedAt: true,
+  approvedAt: true,
+  createdAt: true,
+  updatedAt: true,
+} as const;
 
 type CalendarDbRow = {
   id: string;
@@ -86,11 +76,6 @@ type CalendarDbRow = {
   approvedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
-  renders: Array<{
-    contentRevision: number;
-    status: string;
-    approvedAt: Date | null;
-  }>;
 };
 
 type CalendarIntent = {
@@ -201,6 +186,7 @@ async function projectCalendarRows(
   window: { startAt: Date; endAt: Date },
   now: Date,
 ) {
+  if (!rows.length) return [];
   const prepared = rows.map((row) => {
     const draft = draftSchema.strip().safeParse(row);
     return {
@@ -213,10 +199,23 @@ async function projectCalendarRows(
     .filter(({ policy }) => policy?.claims.length)
     .map(({ row }) => ({ contentId: row.id, contentRevision: row.revision }));
   // One tenant-bound read per page or scan chunk. Do not load historical resolutions.
-  const [publication, reviews] = await Promise.all([
+  const [publication, approvedRenders, reviews] = await Promise.all([
     publicationEvidenceByItem(db, organizationId, rows, window),
+    // Only the presence of an approval matters, even after many renders.
+    db.renderJob.groupBy({
+      by: ["contentId", "contentRevision"],
+      where: {
+        organizationId,
+        status: "SUCCEEDED",
+        approvedAt: { not: null },
+        OR: rows.map((row) => ({
+          contentId: row.id,
+          contentRevision: row.revision,
+        })),
+      },
+    }),
     pairs.length
-      ? await db.contentClaimReview.findMany({
+      ? db.contentClaimReview.findMany({
           where: { organizationId, OR: pairs },
           select: {
             organizationId: true,
@@ -229,6 +228,9 @@ async function projectCalendarRows(
         })
       : [],
   ]);
+  const approvedRevisions = new Map(
+    approvedRenders.map((render) => [render.contentId, render.contentRevision]),
+  );
   const byContent = new Map(
     reviews.map((review) => [review.contentId, review]),
   );
@@ -253,6 +255,7 @@ async function projectCalendarRows(
       structuralChecksPassed,
       claimPolicy,
       !!review,
+      approvedRevisions.get(row.id) === row.revision,
       publication.get(row.id)!.current,
       publication.get(row.id)!.history,
     );
@@ -266,16 +269,10 @@ function projectCalendarRow(
   structuralChecksPassed: boolean,
   claimPolicy: { claims: readonly unknown[]; complete: boolean },
   hasClaimReviewRow: boolean,
+  hasApprovedRenderForRevision: boolean,
   publicationIntents: CalendarIntent[],
   historicalSchedules: ContentCalendarScheduleEvidence[],
 ) {
-  const hasApprovedRenderForRevision = row.renders.some(
-    (render) =>
-      render.contentRevision === row.revision &&
-      render.status === "SUCCEEDED" &&
-      render.approvedAt !== null,
-  );
-
   const intents = publicationIntents.map((intent) => {
     const attempt = intent.attempt;
     return attempt &&
@@ -509,7 +506,7 @@ export async function queryWorkspaceContentCalendar(
             ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
             take: query.take + 1,
             orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
-            select: contentCalendarRowSelect(organizationId),
+            select: contentCalendarRowSelect,
           })
         : Promise.resolve([]),
     ]);
@@ -587,7 +584,7 @@ export async function queryWorkspaceContentCalendar(
       ...(scanCursor ? { cursor: { id: scanCursor }, skip: 1 } : {}),
       take: FILTER_SCAN_CHUNK_SIZE,
       orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
-      select: contentCalendarRowSelect(organizationId),
+      select: contentCalendarRowSelect,
     });
 
     if (chunk.length === 0) break;
