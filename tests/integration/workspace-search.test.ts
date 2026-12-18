@@ -567,3 +567,42 @@ test("UX-01P: 1021 tied content matches preserve ordering and signal the final s
     }
   }
 });
+
+test("workspace search capabilities enforce authentication, tenant membership, and analytics role permissions", async () => {
+  const a = await setup(),
+    b = await setup();
+  assert.equal(
+    (await fetch(base + a.path + "/search/capabilities")).status,
+    401,
+  );
+  assert.equal(
+    (await b.user.call(a.path + "/search/capabilities")).status,
+    404,
+  );
+
+  for (const role of [
+    "OWNER",
+    "ADMIN",
+    "EDITOR",
+    "CREATOR",
+    "ANALYST",
+    "CLIENT",
+  ] as const) {
+    const member = await actor(a.org.id, role);
+    users.push(member.id);
+    const res = await member.call(a.path + "/search/capabilities");
+    assert.equal(res.status, 200);
+    assert.deepEqual(res.body, {
+      canViewCampaignAnalytics: role !== "CLIENT",
+    });
+    await db.membership.delete({
+      where: {
+        userId_organizationId: { userId: member.id, organizationId: a.org.id },
+      },
+    });
+    assert.equal(
+      (await member.call(a.path + "/search/capabilities")).status,
+      404,
+    );
+  }
+});
