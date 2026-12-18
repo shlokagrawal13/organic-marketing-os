@@ -1,0 +1,88 @@
+{
+  "schemaVersion": 1,
+  "taskId": "SUPPORT-01A-D",
+  "recordedAtUtc": "2026-12-18T11:13:00Z",
+  "status": "completed_local_verified_awaiting_ci_and_codex_integration",
+  "scope": {
+    "title": "Platform Operations bounded read-only failed/job trace investigation and allowlisted support reference copy (SUPPORT-01A..SUPPORT-01D)",
+    "baseCommit": "ed57be28b4b00393fcfbdbbe2f235e4f5d9214e3",
+    "pullRequest": {
+      "number": 45,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/pull/45",
+      "branch": "support-01a-d",
+      "draft": true,
+      "merged": false
+    },
+    "routesAdded": ["GET /api/platform/operations/trace"],
+    "changedFiles": [
+      "packages/core/platform-support.ts",
+      "apps/api/src/platform-support.ts",
+      "apps/api/src/platform-admin.ts",
+      "apps/web/app/platform-support-model.ts",
+      "apps/web/app/platform-support.module.css",
+      "apps/web/app/platform-support.tsx",
+      "apps/web/app/platform-operations.tsx",
+      "tests/platform-support.test.ts",
+      "tests/platform-support-ui.test.ts",
+      "tests/integration/platform-support.test.ts",
+      "tests/ui/platform-support.spec.ts",
+      "docs/PLATFORM_ADMIN.md",
+      "docs/qa/support01ad-evidence.json"
+    ]
+  },
+  "behavior": {
+    "support01aBoundedReadOnlyTrace": "Adds GET /api/platform/operations/trace protected by AuthGuard and PlatformGuard with Cache-Control: private, no-store, strict Zod validation on kind (renders | ai | media), organizationId, jobId, auditCursor, and auditTake (1..50), 404 without cross-tenant or cross-kind fallback, and same-workspace ownership checks on every joined row including RenderJob ContentItem, ContentVersion revision alignment, RenderInput Assets, PublicationIntent/PublicationAttempt, AIUsage, AIAgentRun/AIAgentStep, MediaGeneration Asset, and CreditReservation/CreditEntry.",
+    "support01bExplicitCorrelationAndRedaction": "Correlates only explicit job/entity-linked audit records (action prefixes scoped per kind with entityId match, ai.agent_run.* scoped to owned AIAgentRun ID, credits.review_resolved scoped to owned CreditReservation ID, and render.retried where detail.previousRenderId equals the traced RenderJob ID) with chronological (createdAt asc, id asc) keyset pagination, explicit missing/partial gap labeling, out-of-scope cursor isolation, ID collision isolation across kinds, immediate 403 rejection on verification revocation, and redaction/allowlisting excluding raw errors, prompts, inputs/outputs, object keys, URLs, provider IDs/tokens, and audit details.",
+    "support01cAccessibleTraceView": "Extends existing Platform Operations Jobs (renders, ai, media) and job-linked Audit log views cleanly with Inspect trace actions and optional Investigate job by ID lookup without duplicating Jobs or Audit lists, moving focus cleanly to the trace heading on open, restoring focus to the exact originating control on Close trace / Escape, handling 404 unknown states, retry recovery, AbortController cancellation across delayed A->B->A selection switches, immediate clearing on 401/403 denial, dark/light >= 4.5:1 WCAG contrast, 200% zoom (640px), 320px narrow mobile reflow, and forced-colors visibility.",
+    "support01dSupportReferenceCopy": "Adds explicit Copy support reference trigger that builds a strict allowlisted MOS-SUPPORT-REF v1 ASCII summary only after user action, never writes to clipboard automatically or shares externally, resets/clears previous copy state and references on target change/retry/close/denial (including delayed clipboard completion), and handles denied clipboard permissions cleanly with an accessible alert and safe allowlisted fallback."
+  },
+  "local": {
+    "taskId": "SUPPORT-01A-D",
+    "prismaGenerate": true,
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "prettierCheck": true,
+    "diffCheck": true,
+    "upgradeVerified": {
+      "passed": true,
+      "engine": "PGlite WASM PostgreSQL",
+      "migrations": 27
+    },
+    "productionAuditVulnerabilities": 0,
+    "totalAuditVulnerabilities": 0,
+    "unitAndPglitePlatformSuites": {
+      "pattern": "tests/platform-*.test.ts",
+      "files": 13,
+      "passed": 59,
+      "failed": 0,
+      "skipped": 0
+    },
+    "httpIntegrationPlatformSuites": {
+      "files": [
+        "tests/integration/platform-support.test.ts",
+        "tests/integration/platform-operations.test.ts",
+        "tests/integration/platform-admin.test.ts",
+        "tests/integration/platform-credits.test.ts"
+      ],
+      "passed": 4,
+      "failed": 0,
+      "skipped": 0
+    },
+    "browserPlaywrightIsolated": {
+      "files": [
+        "tests/ui/platform-support.spec.ts",
+        "tests/ui/platform-operations.spec.ts",
+        "tests/ui/accessibility.spec.ts"
+      ],
+      "passed": 39,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "limitations": [
+    "Standalone trace queries for publications and reservations domains remain unimplemented in SUPPORT-01A..D (renders, ai, and media only; render traces include revision-matched publications and AI/media traces include linked credit reservations).",
+    "AI and Render worker failure paths update job status and create workspace notifications without writing terminal AuditLog entries, so failed runs surface missing_terminal_audit as partial history.",
+    "Pruned or deleted historical AuditLog or ContentVersion rows cannot be recovered retroactively and are reported explicitly as missing/partial evidence.",
+    "Automated Playwright accessibility and clipboard checks ran against isolated disposable Chrome/PGlite/Redis/S3Proxy fixtures; live external providers, physical hardware assistive-technology testing, and Linux native CI checks rely on GitHub Actions and open product verification."
+  ]
+}

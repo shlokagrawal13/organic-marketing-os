@@ -535,3 +535,37 @@ export function findForbiddenSupportTraceFields(
   }
   return hits;
 }
+
+export function buildSupportReference(trace: PlatformSupportTrace): string {
+  const valid = platformSupportTraceSchema.parse(trace);
+  const status =
+    valid.job.kind === "media" ? valid.job.state : valid.job.status;
+  const parts = [
+    "MOS-SUPPORT-REF v1",
+    `kind=${valid.target.kind}`,
+    `org=${valid.target.organizationId}`,
+    `job=${valid.target.jobId}`,
+  ];
+  if (valid.job.kind === "renders") {
+    parts.push(`content=${valid.job.contentId}`);
+    parts.push(`rev=${valid.job.contentRevision}`);
+  } else if (valid.job.kind === "ai") {
+    parts.push(`task=${sanitizeSafeCode(valid.job.task) ?? "REDACTED_CODE"}`);
+  } else if (valid.job.kind === "media") {
+    parts.push(`cost=${valid.job.costStatus}`);
+    if (valid.job.attachedRevision !== null) {
+      parts.push(`attached_rev=${valid.job.attachedRevision}`);
+    }
+  }
+  parts.push(
+    `status=${status}`,
+    `evidence=${valid.correlation.evidenceStatus}`,
+    `error_recorded=${valid.job.hasError ? "yes" : "no"}`,
+    `trace_at=${valid.generatedAt}`,
+  );
+  const reference = parts.join(" | ");
+  if (/[\r\n\u0000-\u001f\u007f]/.test(reference)) {
+    throw new Error("Support reference contained invalid control characters.");
+  }
+  return reference;
+}

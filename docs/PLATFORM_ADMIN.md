@@ -281,3 +281,46 @@ Use Previous period or Next period to load the adjacent UTC dates for the same m
 Open Payments and choose Compare previous period. This reads the immediately preceding UTC dates of the same length in the applied currency. Change subtracts the previous count or amount from the applied one. Other currencies and incomplete records remain separate. A failed comparison can be retried. Access denial clears the platform view. Changing applied filters or refreshing closes the comparison.
 
 The periods are separate reads. Today may be incomplete and backfilled records may change. CSV still covers only the applied range. Neither settlement dates nor refunds are available, so this comparison cannot measure net revenue or recurring revenue.
+
+---
+
+## Job Trace Investigation (`SUPPORT-01A`..`SUPPORT-01D`)
+
+Verified platform administrators can inspect a single job trace from existing **Jobs** and **Audit log** views (or via **Investigate job by ID**) using safe internal identifiers without duplicating existing lists or adding write actions.
+
+### Endpoint & Authorization
+
+- `GET /api/platform/operations/trace?kind=<renders|ai|media>&organizationId=<uuid>&jobId=<uuid>&auditCursor=<uuid>&auditTake=<1..50>`
+- Protected by global `AuthGuard` and `PlatformGuard` (`PLATFORM_ADMIN_USER_IDS` allowlist plus verified email `verifiedAt != null`) with `Cache-Control: private, no-store` response headers.
+- Strict Zod query validation rejects unsupported `kind` values (`publications`, `reservations`, etc.), non-UUID `organizationId`/`jobId`/`auditCursor`, out-of-range `auditTake`, duplicate parameters, or unknown fields (`400 Bad Request`).
+- Lookups are strictly scoped to `(kind, organizationId, jobId)`. Missing organizations, cross-tenant `jobId` lookups, and cross-kind UUID lookups return `404` without falling back across tenants or job tables.
+
+### Supported Explicit Evidence & Correlation Rules
+
+All correlated records require explicit ID/foreign-key references **and** matching `organizationId`. Correlation never infers links from timestamp proximity, titles, or actor identity.
+
+| Job kind  | Correlated records verified inside `organizationId`                                                                                                                                                                                            | Correlated `AuditLog` filter                                                                                                                                                            |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `renders` | `RenderJob`, owned `ContentItem` + exact `ContentVersion` for `contentRevision`, owned `RenderInput` -> `Asset` rows, and `PublicationIntent` + `PublicationAttempt` matching `organizationId`, `renderId`, `contentId`, and `contentRevision` | `action` starting with `render.` on `entityId = jobId`, plus `render.retried` in the same org where `detail.previousRenderId = jobId` (`retry_source`)                                  |
+| `ai`      | `AIJob`, owned `AIUsage` rows, owned `AIAgentRun` + `AIAgentStep[]`, and owned `CreditReservation` (excluding `media:` source mismatch) + `CreditEntry[]`                                                                                      | `action` starting with `ai.` (excluding `ai.agent_run.*`) on `entityId = jobId`, `ai.agent_run.*` on owned `agentRun.id`, and `credits.review_resolved` on owned `creditReservation.id` |
+| `media`   | `MediaGeneration`, owned output `Asset` (`assetId`), and owned `CreditReservation` (excluding `ai:` source mismatch) + `CreditEntry[]`                                                                                                         | `action` starting with `media_generation.` on `entityId = jobId`, plus `credits.review_resolved` on owned `creditReservation.id`                                                        |
+
+### Redaction & Missing/Partial History Labeling
+
+- Raw errors (`error`), prompts, request/output payloads (`input`, `output`, `snapshot`, `options`, `request`, `configuration`, `brandContext`, `frozenContext`, `finalReview`, `reviewNote`, `inputContext`), storage object keys (`objectKey`, `outputKey`, `thumbnailKey`, `captionsKey`), provider secrets/tokens/URLs (`providerJobId`, `providerRequestId`, `providerPostId`, `runToken`, `routingMetadata`, `uploadSessionCiphertext`), free-form ledger `reason`, and raw `AuditLog.detail` payloads are never returned.
+- Arbitrary strings in `RenderJob.stage`, `AIUsage.failureCode`, and `PublicationAttempt.outcomeCode` are allowlisted/sanitized before serialization.
+- Chronological audit pagination uses `(createdAt asc, id asc)` keyset cursors (`take <= 50`). Invalid UUID cursors return `400`; UUID cursors belonging to another organization, another job, or a colliding kind return empty items with `cursorInvalidOrOutOfScope: true` and a gap notice.
+- Missing linked entities, excluded foreign-tenant links, revision changes (`content_revision_superseded`), missing worker terminal audit entries (`missing_terminal_audit`), unknown AI/media outcomes (`actual_cost_unknown`, `provider_outcome_or_cost_incomplete`), and empty/pruned audit histories (`missing_audit_history`) are explicitly labeled under `correlation.evidenceStatus` (`complete | partial | missing`) and `correlation.gaps`.
+
+### Support Reference Copy (`SUPPORT-01D`)
+
+- The **Copy support reference** button constructs an allowlisted single-line `MOS-SUPPORT-REF v1` identifier string strictly on explicit user click (`kind`, `organizationId`, `jobId`, safe status, evidence completeness, error-recorded boolean, trace timestamp, plus `contentId`/`rev` for renders, sanitized `task` for text AI, or `cost`/`attached_rev` for media).
+- Workspace names, actor IDs, emails, raw errors, prompts, object keys, and external URLs are excluded.
+- No automatic clipboard writes or remote sharing occur; switching trace targets, retrying, closing, or `401`/`403` revocation immediately clears any active trace and previous support-reference confirmation/state; denied clipboard permissions show an accessible alert with the allowlisted fallback text.
+
+### Remaining Gaps & Boundaries (`SUPPORT-01A`..`D`)
+
+- Standalone traces for `publications` and `reservations` domains remain unimplemented in this queue (`renders`, `ai`, and `media` only; render traces include explicitly revision-matched publications and AI/media traces include their linked credit reservations).
+- Text AI and Render worker failure paths do not write terminal `AuditLog` rows (they update job status and create workspace notifications), so failed/canceled runs surface `missing_terminal_audit` until/unless audit logging is expanded.
+- Pruned historical records (`AuditLog`, `ContentVersion`) cannot be reconstructed once deleted and are surfaced explicitly as `missing`/`partial` history gaps.
+- Live external provider status, physical hardware assistive-technology verification, and production operational monitoring remain open outside isolated disposable CI fixtures.

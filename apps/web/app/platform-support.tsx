@@ -12,6 +12,7 @@ import {
   ChevronLeft,
   ChevronRight,
   CircleAlert,
+  Copy,
   RefreshCw,
   Search,
   ShieldCheck,
@@ -21,6 +22,7 @@ import { api } from "./api-client";
 import {
   DEFAULT_PLATFORM_SUPPORT_AUDIT_TAKE,
   PLATFORM_SUPPORT_JOB_KINDS,
+  buildSupportReference,
   type PlatformSupportGap,
   type PlatformSupportJobKind,
   type PlatformSupportTrace,
@@ -332,6 +334,92 @@ function PlatformSupportTraceContent({
   );
 }
 
+function SupportReferenceCard({
+  trace,
+  activeTargetKey,
+}: {
+  trace: PlatformSupportTrace;
+  activeTargetKey: string;
+}) {
+  const mountedRef = useRef(true);
+  const currentKeyRef = useRef(activeTargetKey);
+  currentKeyRef.current = activeTargetKey;
+
+  const [copyResult, setCopyResult] = useState<
+    | { status: "idle" }
+    | { status: "copied"; reference: string }
+    | { status: "denied"; reference: string }
+  >({ status: "idle" });
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  async function handleCopyReference() {
+    const capturedKey = currentKeyRef.current;
+    const reference = buildSupportReference(trace);
+    const clipboard =
+      typeof navigator !== "undefined" ? navigator.clipboard : undefined;
+    if (!clipboard || typeof clipboard.writeText !== "function") {
+      if (mountedRef.current && currentKeyRef.current === capturedKey) {
+        setCopyResult({ status: "denied", reference });
+      }
+      return;
+    }
+    try {
+      await clipboard.writeText(reference);
+      if (mountedRef.current && currentKeyRef.current === capturedKey) {
+        setCopyResult({ status: "copied", reference });
+      }
+    } catch {
+      if (mountedRef.current && currentKeyRef.current === capturedKey) {
+        setCopyResult({ status: "denied", reference });
+      }
+    }
+  }
+
+  return (
+    <div className={styles.sectionBlock}>
+      <h3>Support reference</h3>
+      <div className={styles.referenceBox}>
+        <p className={styles.metaBanner}>
+          Copies a short allowlisted identifier summary on explicit request
+          only. No automatic clipboard writes or external sharing are performed.
+        </p>
+        <div className={styles.stateActions}>
+          <button
+            type="button"
+            className="button"
+            onClick={() => void handleCopyReference()}
+          >
+            <Copy size={15} aria-hidden="true" />
+            Copy support reference
+          </button>
+        </div>
+        {copyResult.status === "copied" && (
+          <>
+            <p role="status">Copied allowlisted support reference.</p>
+            <code className={styles.referenceCode}>{copyResult.reference}</code>
+          </>
+        )}
+        {copyResult.status === "denied" && (
+          <>
+            <p role="alert" className="alert error">
+              Clipboard permission was denied or unavailable. No external
+              sharing occurred; copy the allowlisted reference below manually if
+              needed.
+            </p>
+            <code className={styles.referenceCode}>{copyResult.reference}</code>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function ReadyTraceBody({
   trace,
   activeTargetKey,
@@ -475,6 +563,12 @@ function ReadyTraceBody({
           )}
         </dl>
       </div>
+
+      <SupportReferenceCard
+        key={`${activeTargetKey}:${trace.generatedAt}`}
+        trace={trace}
+        activeTargetKey={activeTargetKey}
+      />
 
       {renderReferenceActions && renderReferenceActions(trace, activeTargetKey)}
 
