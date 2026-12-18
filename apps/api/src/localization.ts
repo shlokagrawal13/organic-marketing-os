@@ -188,20 +188,69 @@ export class LocalizationService {
     });
   }
 
-  async checkDraft(organizationId: string, rawBody: unknown) {
+  async checkDraft(
+    organizationId: string,
+    rawBody: unknown,
+    scanLimits?: LocalizationScanLimits,
+  ) {
     const data = parse(localizationCheckInputSchema, rawBody);
-    const ctx = await this.fetchTenantContext(organizationId);
     const profile = LOCALE_PROFILES[data.targetLocale];
     const regionToken = profile.countryOrRegion
       .toLowerCase()
       .split("/")[0]!
       .trim();
-    const matchingTitles = ctx.seasonal
-      .filter((r) => {
-        const m = r.market.toLowerCase();
-        return !m || m.includes(regionToken) || m.includes("global");
-      })
-      .map((r) => r.title);
+    const researchLimit = Math.max(
+      1,
+      scanLimits?.researchLimit ?? DEFAULT_RESEARCH_SCAN_LIMIT,
+    );
+
+    const relevantSeasonalWhere = {
+      organizationId,
+      category: { in: ["SEASONAL", "AUDIENCE", "COMMUNITY"] as const },
+      temporalScope: { not: "EXPIRED" as const },
+      reviewStatus: { not: "REJECTED" as const },
+      OR: [
+        { market: "" },
+        { market: " " },
+        ...(regionToken
+          ? [
+              {
+                market: {
+                  contains: regionToken,
+                  mode: "insensitive" as const,
+                },
+              },
+            ]
+          : []),
+        { market: { contains: "global", mode: "insensitive" as const } },
+      ],
+    };
+
+    const [org, relevantRows, totalRelevantSeasonal] = await Promise.all([
+      this.db.organization.findUnique({
+        where: { id: organizationId },
+        select: { id: true, timezone: true },
+      }),
+      this.db.researchRecord.findMany({
+        where: relevantSeasonalWhere as any,
+        select: {
+          id: true,
+          title: true,
+          market: true,
+        },
+        orderBy: [{ observedAt: "desc" }, { updatedAt: "desc" }, { id: "asc" }],
+        take: researchLimit + 1,
+      }),
+      this.db.researchRecord.count({ where: relevantSeasonalWhere as any }),
+    ]);
+
+    if (!org) throw new NotFoundException("Workspace not found.");
+
+    const seasonalTruncated = relevantRows.length > researchLimit;
+    const seasonal = seasonalTruncated
+      ? relevantRows.slice(0, researchLimit)
+      : relevantRows;
+    const matchingTitles = seasonal.map((r) => r.title);
 
     const evaluation = evaluateTextLocalization({
       contentId: "preview-draft",
@@ -212,16 +261,26 @@ export class LocalizationService {
       hook: data.hook,
       body: data.body,
       cta: data.cta,
-      workspaceTimezone: ctx.org.timezone,
+      workspaceTimezone: org.timezone,
       profile,
       matchingSeasonalTitles: matchingTitles,
     });
 
     return {
       readOnly: true,
-      organizationId: ctx.org.id,
-      workspaceTimezone: ctx.org.timezone,
-      defaultTargetLocale: inferDefaultTargetLocale(ctx.org.timezone),
+      organizationId: org.id,
+      workspaceTimezone: org.timezone,
+      defaultTargetLocale: inferDefaultTargetLocale(org.timezone),
+      coverage: {
+        complete: !seasonalTruncated,
+        seasonalComplete: !seasonalTruncated,
+        evaluatedSeasonal: seasonal.length,
+        totalRelevantSeasonal,
+        scanLimit: researchLimit,
+        disclosure: seasonalTruncated
+          ? `Partial seasonal research notice: evaluated newest ${seasonal.length} of ${totalRelevantSeasonal} locale-relevant seasonal/audience records. Older relevant records beyond the limit are omitted.`
+          : null,
+      },
       profileGuide: {
         code: profile.code,
         label: profile.label,

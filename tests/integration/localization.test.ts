@@ -264,4 +264,69 @@ test("LOCALIZATION-01A-C: HTTP API enforces auth/roles/tenants, Brand+Seasonal g
     where: { organizationId: orgAlpha.id, action: "localization.exported" },
   });
   assert.equal(audits.length, 1);
+
+  // 5. Older locale-relevant seasonal record behind >100 unrelated US/COMPETITOR records still found cleanly on HTTP /check
+  const orgDelta = await db.organization.create({
+    data: { name: "Loc Relevance HTTP Org", timezone: "Asia/Kolkata" },
+  });
+  createdOrgIds.push(orgDelta.id);
+  const deltaOwner = await actor(orgDelta.id, "OWNER");
+  createdUserIds.push(deltaOwner.id);
+
+  await db.researchRecord.create({
+    data: {
+      organizationId: orgDelta.id,
+      title: "Legacy India Summer Care Trend",
+      category: "SEASONAL",
+      temporalScope: "CURRENT",
+      summary: "Older relevant India research",
+      market: "India",
+      language: "English",
+      observedAt: new Date("2025-05-01T00:00:00.000Z"),
+      authorizedSource: true,
+      createdBy: deltaOwner.id,
+      reviewStatus: "ACCEPTED",
+      reviewedBy: deltaOwner.id,
+      reviewedAt: new Date(),
+      reviewNote: "Verified seasonal fixture",
+    },
+  });
+  const manyUnrelated = Array.from({ length: 110 }, (_, idx) => ({
+    organizationId: orgDelta.id,
+    title: `Unrelated US Research ${idx}`,
+    category: "SEASONAL" as const,
+    temporalScope: "CURRENT" as const,
+    summary: "US seasonal",
+    market: "United States",
+    language: "English",
+    observedAt: new Date(Date.UTC(2026, 11, 1 + (idx % 15))),
+    authorizedSource: true,
+    createdBy: deltaOwner.id,
+    reviewStatus: "ACCEPTED" as const,
+    reviewedBy: deltaOwner.id,
+    reviewedAt: new Date(),
+    reviewNote: "Verified seasonal fixture",
+  }));
+  await db.researchRecord.createMany({ data: manyUnrelated });
+
+  const relRes = await deltaOwner.call(
+    `/workspaces/${orgDelta.id}/localization/check`,
+    "POST",
+    {
+      targetLocale: "IN_EN_HINGLISH",
+      platform: "Instagram",
+      title: "Hydration Guide",
+      hook: "₹499 serum guide",
+      body: "Join live at 6pm IST",
+      cta: "DM NOW",
+    },
+  );
+  assert.equal(relRes.status, 200);
+  assert.equal(relRes.body.coverage.complete, true);
+  assert.equal(relRes.body.coverage.totalRelevantSeasonal, 1);
+  assert.ok(
+    relRes.body.evaluation.recommendations
+      .join(" ")
+      .includes("Legacy India Summer Care Trend"),
+  );
 });

@@ -62,6 +62,30 @@ export default function LocalizationPanel({
   const latestScopeRef = useRef(activeScopeKey);
   latestScopeRef.current = activeScopeKey;
 
+  const previewTargetLocale = report?.targetLocale ?? targetLocale;
+  const draftContextKey = JSON.stringify([
+    base,
+    previewTargetLocale,
+    savedRevision,
+    draftTitle,
+    draftHook,
+    draftBody,
+    draftCta,
+  ]);
+  const latestDraftContextRef = useRef(draftContextKey);
+  latestDraftContextRef.current = draftContextKey;
+
+  const invalidatePreviewCheck = useCallback(() => {
+    checkSeqRef.current += 1;
+    checkAbortRef.current?.abort();
+    checkAbortRef.current = null;
+    if (mountedRef.current) {
+      setChecking(false);
+      setPreviewEval(null);
+      setCheckError("");
+    }
+  }, []);
+
   useEffect(() => {
     mountedRef.current = true;
     return () => {
@@ -290,7 +314,9 @@ export default function LocalizationPanel({
       checkAbortRef.current = controller;
       const seq = ++checkSeqRef.current;
       const scopeSnapshot = activeScopeKey;
+      const draftSnapshot = draftContextKey;
       setChecking(true);
+      setPreviewEval(null);
       setCheckError("");
       try {
         const res = await api(
@@ -311,7 +337,8 @@ export default function LocalizationPanel({
           deniedRef.current ||
           controller.signal.aborted ||
           seq !== checkSeqRef.current ||
-          scopeSnapshot !== latestScopeRef.current
+          scopeSnapshot !== latestScopeRef.current ||
+          draftSnapshot !== latestDraftContextRef.current
         )
           return;
         setPreviewEval(res.evaluation);
@@ -319,22 +346,51 @@ export default function LocalizationPanel({
         if (
           !mountedRef.current ||
           controller.signal.aborted ||
-          seq !== checkSeqRef.current
+          seq !== checkSeqRef.current ||
+          scopeSnapshot !== latestScopeRef.current ||
+          draftSnapshot !== latestDraftContextRef.current
         )
           return;
         if (err instanceof DOMException && err.name === "AbortError") return;
+        const status = (err as Error & { status?: number })?.status;
+        if (status === 403) {
+          setDenied(true);
+          setReport(null);
+          setReportScopeKey(null);
+          setPreviewEval(null);
+          setCheckError("");
+          return;
+        }
+        setPreviewEval(null);
         setCheckError(
           err instanceof Error
             ? err.message
             : "Could not evaluate localization readiness.",
         );
       } finally {
-        if (mountedRef.current && seq === checkSeqRef.current) {
+        if (checkAbortRef.current === controller) {
+          checkAbortRef.current = null;
+        }
+        if (
+          mountedRef.current &&
+          seq === checkSeqRef.current &&
+          scopeSnapshot === latestScopeRef.current &&
+          draftSnapshot === latestDraftContextRef.current
+        ) {
           setChecking(false);
         }
       }
     },
-    [report, activeScopeKey, base, draftTitle, draftHook, draftBody, draftCta],
+    [
+      report,
+      activeScopeKey,
+      draftContextKey,
+      base,
+      draftTitle,
+      draftHook,
+      draftBody,
+      draftCta,
+    ],
   );
 
   if (denied) {
@@ -566,7 +622,10 @@ export default function LocalizationPanel({
                 type="text"
                 required
                 value={draftTitle}
-                onChange={(e) => setDraftTitle(e.target.value)}
+                onChange={(e) => {
+                  setDraftTitle(e.target.value);
+                  invalidatePreviewCheck();
+                }}
                 placeholder="e.g. Festive skincare bundle launch"
                 maxLength={200}
               />
@@ -577,7 +636,10 @@ export default function LocalizationPanel({
                 id={hookInputId}
                 type="text"
                 value={draftHook}
-                onChange={(e) => setDraftHook(e.target.value)}
+                onChange={(e) => {
+                  setDraftHook(e.target.value);
+                  invalidatePreviewCheck();
+                }}
                 placeholder="e.g. Only $49 if you join our PST webinar!"
                 maxLength={500}
               />
@@ -588,7 +650,10 @@ export default function LocalizationPanel({
                 id={bodyInputId}
                 rows={2}
                 value={draftBody}
-                onChange={(e) => setDraftBody(e.target.value)}
+                onChange={(e) => {
+                  setDraftBody(e.target.value);
+                  invalidatePreviewCheck();
+                }}
                 placeholder="Enter caption or voiceover lines to scan currency, timezone, idioms, and seasonal fit..."
                 maxLength={4000}
               />
@@ -599,7 +664,10 @@ export default function LocalizationPanel({
                 id={ctaInputId}
                 type="text"
                 value={draftCta}
-                onChange={(e) => setDraftCta(e.target.value)}
+                onChange={(e) => {
+                  setDraftCta(e.target.value);
+                  invalidatePreviewCheck();
+                }}
                 placeholder="e.g. Comment GUIDE below"
                 maxLength={300}
               />

@@ -363,3 +363,119 @@ test("LOCALIZATION-01 regression: aborts delayed exports cleanly on locale switc
   await page.waitForTimeout(1100);
   expect(downloads).toEqual([]);
 });
+
+test("LOCALIZATION-01 regression: invalidates preview on every draft edit and suppresses delayed A->B->A, 403 denial, and unmount responses", async ({
+  page,
+}) => {
+  test.setTimeout(90000);
+  await seedLocaleSession(page, "Loc Preview Race Studio", "OWNER");
+
+  await page.goto("/");
+  await page
+    .locator(".sidebar")
+    .getByRole("button", { name: "Settings", exact: true })
+    .click();
+
+  const locPanel = page.locator("section", {
+    has: page.getByRole("heading", {
+      name: "Localization & cultural readiness",
+      exact: true,
+    }),
+  });
+  await expect(locPanel).toBeVisible();
+
+  const titleInput = locPanel.getByLabel("Draft title");
+  const hookInput = locPanel.getByLabel("Hook line");
+  const bodyInput = locPanel.getByLabel("Body / script excerpt");
+  const ctaInput = locPanel.getByLabel("Call to action (CTA)");
+  const analyzeBtn = locPanel.getByRole("button", {
+    name: "Analyze localization fit",
+  });
+
+  await titleInput.fill("Draft A Title");
+  await hookInput.fill("Only $20 today");
+  await analyzeBtn.click();
+  await expect(locPanel.getByText(/Preview score:/)).toBeVisible();
+
+  // Editing any field (title, hook, body, cta) invalidates stale Preview score immediately
+  await bodyInput.fill("Editing body clears previous result");
+  await expect(locPanel.getByText(/Preview score:/)).toHaveCount(0);
+
+  await analyzeBtn.click();
+  await expect(locPanel.getByText(/Preview score:/)).toBeVisible();
+  await ctaInput.fill("Editing CTA clears previous result");
+  await expect(locPanel.getByText(/Preview score:/)).toHaveCount(0);
+
+  // Delayed A -> B -> A race: request #1 started on draft A, user edits A -> B -> A while #1 is in flight
+  await hookInput.fill("Race hook A");
+  let firstRequestSeen = false;
+  let releaseDelayedCheck: (() => void) | null = null;
+  await page.route("**/localization/check", async (route) => {
+    if (!firstRequestSeen) {
+      firstRequestSeen = true;
+      await new Promise<void>((resolve) => {
+        releaseDelayedCheck = resolve;
+      });
+      await route.continue().catch(() => {});
+      return;
+    }
+    await route.continue();
+  });
+
+  await analyzeBtn.click();
+  await expect.poll(() => firstRequestSeen).toBe(true);
+  await hookInput.fill("Intermediate hook B");
+  await hookInput.fill("Race hook A");
+  if (releaseDelayedCheck) (releaseDelayedCheck as () => void)();
+  await page.waitForTimeout(250);
+  await expect(locPanel.getByText(/Preview score:/)).toHaveCount(0);
+  await expect(analyzeBtn).toBeEnabled();
+  await page.unroute("**/localization/check");
+
+  // Fresh submit for current A works cleanly
+  await analyzeBtn.click();
+  await expect(locPanel.getByText(/Preview score:/)).toBeVisible();
+
+  // 403 denial on check hides preview and shows staff restriction cleanly
+  await page.route("**/localization/check", async (route) => {
+    await route.fulfill({
+      status: 403,
+      contentType: "application/json",
+      body: JSON.stringify({ message: "Forbidden" }),
+    });
+  });
+  await analyzeBtn.click();
+  await expect(
+    page.getByText(/restricted to workspace staff roles/i),
+  ).toBeVisible();
+  await expect(locPanel.getByText(/Preview score:/)).toHaveCount(0);
+  await page.unroute("**/localization/check");
+
+  // Reload Settings and verify clean unmount during delayed /localization/check
+  await page.goto("/");
+  await page
+    .locator(".sidebar")
+    .getByRole("button", { name: "Settings", exact: true })
+    .click();
+  await expect(locPanel).toBeVisible();
+  let unmountDelayed = false;
+  await page.route("**/localization/check", async (route) => {
+    unmountDelayed = true;
+    await new Promise((r) => setTimeout(r, 700));
+    await route.continue().catch(() => {});
+  });
+  await locPanel.getByLabel("Draft title").fill("Unmount Check Title");
+  await locPanel
+    .getByRole("button", { name: "Analyze localization fit" })
+    .click();
+  await expect.poll(() => unmountDelayed).toBe(true);
+  await page
+    .getByRole("navigation")
+    .getByRole("button", { name: "Content library", exact: true })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Content library" }),
+  ).toBeVisible();
+  await page.waitForTimeout(800);
+  await page.unroute("**/localization/check");
+});

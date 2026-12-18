@@ -430,5 +430,203 @@ describe("LOCALIZATION-01A-C: Unit Contracts & PGlite Isolation", () => {
       );
       assert.ok(partialCsv.body.includes("coverage_complete=false"));
     });
+
+    test("checkDraft fetches only workspace timezone and locale-relevant research behind unrelated rows without scanning ContentItem or BrandBrain", async () => {
+      const user = await prisma.user.create({
+        data: {
+          name: "CheckDraft Bound Tester",
+          email: `loc-chk-${randomUUID()}@example.test`,
+          passwordHash: "scrypt:chk",
+          verifiedAt: new Date(),
+        },
+      });
+      const orgGamma = await prisma.organization.create({
+        data: { name: "Loc Bound Gamma", timezone: "Asia/Kolkata" },
+      });
+      await prisma.brandBrain.create({
+        data: {
+          organizationId: orgGamma.id,
+          profile: { market: "India", languages: "Hindi" },
+          creativeDna: { humor: "Warm" },
+        },
+      });
+      await prisma.contentItem.create({
+        data: {
+          organizationId: orgGamma.id,
+          title: "Gamma Unscanned Body Draft",
+          platform: "Instagram",
+          format: "Reel",
+          status: "DRAFT",
+          hook: "Do not scan on check",
+          body: "Secret unpublished body",
+          cta: "Wait",
+          scenes: [],
+          createdBy: user.id,
+        },
+      });
+
+      // Seed 1 OLDER relevant India seasonal record, followed by many NEWER unrelated US / COMPETITOR records
+      await prisma.researchRecord.create({
+        data: {
+          organizationId: orgGamma.id,
+          title: "Older India Monsoon Glow Seasonal Hook",
+          category: "SEASONAL",
+          temporalScope: "CURRENT",
+          summary: "Older India relevant record",
+          market: "India",
+          language: "English",
+          observedAt: new Date("2026-01-10T00:00:00.000Z"),
+          authorizedSource: true,
+          createdBy: user.id,
+          reviewStatus: "ACCEPTED",
+          reviewedBy: user.id,
+          reviewedAt: new Date(),
+          reviewNote: "Verified seasonal fixture",
+        },
+      });
+      const unrelatedRows = [];
+      for (let i = 0; i < 6; i += 1) {
+        unrelatedRows.push({
+          organizationId: orgGamma.id,
+          title: `US Winter Campaign Note ${i}`,
+          category: "SEASONAL" as const,
+          temporalScope: "CURRENT" as const,
+          summary: "US market record",
+          market: "United States",
+          language: "English",
+          observedAt: new Date(Date.UTC(2026, 11, 10 + (i % 10))),
+          authorizedSource: true,
+          createdBy: user.id,
+          reviewStatus: "ACCEPTED" as const,
+          reviewedBy: user.id,
+          reviewedAt: new Date(),
+          reviewNote: "Verified seasonal fixture",
+        });
+      }
+      unrelatedRows.push({
+        organizationId: orgGamma.id,
+        title: "Competitor India Analysis",
+        category: "COMPETITOR" as any,
+        temporalScope: "CURRENT" as const,
+        summary: "Wrong category",
+        market: "India",
+        language: "English",
+        observedAt: new Date("2026-12-17T00:00:00.000Z"),
+        authorizedSource: true,
+        createdBy: user.id,
+        reviewStatus: "ACCEPTED" as const,
+        reviewedBy: user.id,
+        reviewedAt: new Date(),
+        reviewNote: "Verified competitor fixture",
+      });
+      await prisma.researchRecord.createMany({ data: unrelatedRows });
+
+      let contentQueryCalls = 0;
+      let brandBrainQueryCalls = 0;
+      const guardedDb = {
+        organization: prisma.organization,
+        researchRecord: prisma.researchRecord,
+        contentItem: {
+          findMany: () => {
+            contentQueryCalls += 1;
+            throw new Error("checkDraft must not scan ContentItem");
+          },
+          count: () => {
+            contentQueryCalls += 1;
+            throw new Error("checkDraft must not count ContentItem");
+          },
+        },
+        brandBrain: {
+          findUnique: () => {
+            brandBrainQueryCalls += 1;
+            throw new Error("checkDraft must not query BrandBrain");
+          },
+        },
+      };
+      const scopedService = new LocalizationService(guardedDb as any);
+
+      // Even with researchLimit: 2, older relevant India record is found because unrelated US/COMPETITOR rows are excluded at query time
+      const res = await scopedService.checkDraft(
+        orgGamma.id,
+        {
+          targetLocale: "IN_EN_HINGLISH",
+          title: "Daily Serum Guide",
+          hook: "₹499 AM formula",
+          body: "Live at 7pm IST every evening",
+          cta: "DM SERUM",
+        },
+        { researchLimit: 2 },
+      );
+      assert.equal(contentQueryCalls, 0);
+      assert.equal(brandBrainQueryCalls, 0);
+      assert.equal(res.coverage.complete, true);
+      assert.equal(res.coverage.evaluatedSeasonal, 1);
+      assert.equal(res.coverage.totalRelevantSeasonal, 1);
+      assert.ok(
+        res.evaluation.recommendations
+          .join(" ")
+          .includes("Older India Monsoon Glow Seasonal Hook"),
+      );
+
+      // Seed 2 more India/Global records so totalRelevantSeasonal = 3 > researchLimit 2 -> deterministic truncation & disclosure
+      await prisma.researchRecord.createMany({
+        data: [
+          {
+            organizationId: orgGamma.id,
+            title: "Global Creator Retention Surge",
+            category: "AUDIENCE",
+            temporalScope: "CURRENT",
+            summary: "Global audience pattern",
+            market: "Global",
+            language: "English",
+            observedAt: new Date("2026-12-15T00:00:00.000Z"),
+            authorizedSource: true,
+            createdBy: user.id,
+            reviewStatus: "ACCEPTED",
+            reviewedBy: user.id,
+            reviewedAt: new Date(),
+            reviewNote: "Verified audience fixture",
+          },
+          {
+            organizationId: orgGamma.id,
+            title: "Newest India Diwali Prep",
+            category: "SEASONAL",
+            temporalScope: "CURRENT",
+            summary: "Diwali seasonal note",
+            market: "India",
+            language: "English",
+            observedAt: new Date("2026-12-16T00:00:00.000Z"),
+            authorizedSource: true,
+            createdBy: user.id,
+            reviewStatus: "ACCEPTED",
+            reviewedBy: user.id,
+            reviewedAt: new Date(),
+            reviewNote: "Verified seasonal fixture",
+          },
+        ],
+      });
+
+      const cappedRes = await scopedService.checkDraft(
+        orgGamma.id,
+        {
+          targetLocale: "IN_EN_HINGLISH",
+          title: "Night Serum Guide",
+          hook: "₹499 AM formula",
+          body: "Live at 7pm IST",
+          cta: "DM SERUM",
+        },
+        { researchLimit: 2 },
+      );
+      assert.equal(cappedRes.coverage.complete, false);
+      assert.equal(cappedRes.coverage.evaluatedSeasonal, 2);
+      assert.equal(cappedRes.coverage.totalRelevantSeasonal, 3);
+      assert.ok(cappedRes.coverage.disclosure?.includes("2 of 3"));
+      assert.equal(
+        cappedRes.evaluation.recommendations
+          .join(" ")
+          .includes("Newest India Diwali Prep"),
+        true,
+      );
+    });
   });
 });

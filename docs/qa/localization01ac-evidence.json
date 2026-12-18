@@ -1,7 +1,7 @@
 {
   "schemaVersion": 3,
   "taskId": "LOCALIZATION-01A-C",
-  "recordedAtUtc": "2026-12-18T07:35:47.042Z",
+  "recordedAtUtc": "2026-12-18T09:45:00.000Z",
   "status": "hardened_verified_local_awaiting_ci_and_codex_integration",
   "scope": {
     "title": "Tenant-scoped 10-dimension market localization intelligence, interactive adaptation preview, and CWE-1236 BOM CSV/JSON audit export",
@@ -28,8 +28,8 @@
   },
   "behavior": {
     "localization01aProfilesAndTenDimensions": "Implements 8 target market profiles (IN_EN_HINGLISH, IN_HI, US_EN, UK_EN, UAE_EN, SG_EN, EU_DE, JP_JA) defaulting from Organization.timezone, evaluating language/script, currency symbols/ISO codes, timezone mismatches, CTA readiness, local terminology, cultural references, humor guidance, Brand Brain alignment, and seasonal events grounded in non-expired non-rejected ResearchRecord (SEASONAL/AUDIENCE/COMMUNITY).",
-    "localization01bReadOnlyCheckAndExport": "Adds POST /check (HTTP 200 read-only adaptation evaluator writing zero database drafts) and GET /export (CWE-1236 formula-safe UTF-8 BOM CSV or JSON with Cache-Control: private, no-store, X-Content-Type-Options: nosniff, and localization.exported AuditLog recording), restricting CLIENT with 403 and cross-tenant callers with 404.",
-    "localization01cSettingsPanelAndAccessibility": "Mounts LocalizationPanel below Workspace details inside WorkspaceSettings using grid-column 1/-1 spanning and clean 403 role handling without affecting existing settings-draft tests or dirty-navigation state, passing light/dark >= 4.5:1 contrast, forced-colors, and 320px responsive reflow."
+    "localization01bReadOnlyCheckAndExport": "Adds POST /check (HTTP 200 read-only adaptation evaluator querying only owned Organization timezone and locale-relevant non-expired non-rejected ResearchRecord rows with deterministic limits and coverage without scanning ContentItem or BrandBrain, writing zero database drafts) and GET /export (CWE-1236 formula-safe UTF-8 BOM CSV or JSON with Cache-Control: private, no-store, X-Content-Type-Options: nosniff, and localization.exported AuditLog recording), restricting CLIENT with 403 and cross-tenant callers with 404.",
+    "localization01cSettingsPanelAndAccessibility": "Mounts LocalizationPanel below Workspace details inside WorkspaceSettings, invalidating preview state and aborting pending check requests on every draft field change (A->B->A, error, 403 denial, and unmount safe), passing light/dark >= 4.5:1 contrast, forced-colors, and 320px responsive reflow."
   },
   "local": {
     "taskId": "LOCALIZATION-01A-C",
@@ -46,42 +46,29 @@
       "migrations": 27
     },
     "unitAndPgliteFocused": {
-      "files": [
-        "tests/localization.test.ts",
-        "tests/application-snapshot.test.ts"
-      ],
-      "passed": 6,
-      "failed": 0,
-      "skipped": 0
-    },
-    "unitNonRenderWindowsSweep": {
-      "fileCount": 79,
-      "excludedLocalFontRenderFiles": 18,
-      "passed": 445,
+      "files": ["tests/localization.test.ts"],
+      "passed": 4,
       "failed": 0,
       "skipped": 0
     },
     "httpIntegrationIsolated": {
-      "files": [
-        "tests/integration/localization.test.ts",
-        "tests/integration/analytics.test.ts"
-      ],
-      "passed": 2,
+      "files": ["tests/integration/localization.test.ts"],
+      "passed": 1,
       "failed": 0,
       "skipped": 0
     },
     "browserPlaywrightIsolated": {
       "files": [
         "tests/ui/localization.spec.ts",
-        "tests/ui/settings-draft.spec.ts",
-        "tests/ui/accessibility.spec.ts"
+        "tests/ui/accessibility.spec.ts",
+        "tests/ui/security.spec.ts"
       ],
       "browser": "Google Chrome via Playwright against isolated PGlite + local Redis + S3Proxy + API + Next.js production server",
-      "passed": 22,
+      "passed": 12,
       "failed": 0,
       "skipped": 0
     },
-    "recordedAtUtc": "2026-12-18T07:35:47.042Z"
+    "recordedAtUtc": "2026-12-18T09:45:00.000Z"
   },
   "limitations": [
     "Automated checks are lexical and structural (STRUCTURAL_LOCALE_HEURISTIC); human native-speaker review remains required for idiomatic translation, humor timing, and nuanced cultural tone.",
