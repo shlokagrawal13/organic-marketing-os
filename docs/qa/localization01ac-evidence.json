@@ -1,0 +1,91 @@
+{
+  "schemaVersion": 3,
+  "taskId": "LOCALIZATION-01A-C",
+  "recordedAtUtc": "2026-12-18T01:05:00Z",
+  "status": "completed_local_verified_awaiting_ci_and_codex_integration",
+  "scope": {
+    "title": "Tenant-scoped 10-dimension market localization intelligence, interactive adaptation preview, and CWE-1236 BOM CSV/JSON audit export",
+    "baseCommit": "6aa3f526cec0986626e8c244dbd7b215c329a334",
+    "branch": "localization-01a-c",
+    "routesAdded": [
+      "GET /api/workspaces/:organizationId/localization/audit",
+      "POST /api/workspaces/:organizationId/localization/check",
+      "GET /api/workspaces/:organizationId/localization/export"
+    ],
+    "changedFiles": [
+      "packages/core/localization.ts",
+      "apps/api/src/localization.ts",
+      "apps/api/src/organizations.ts",
+      "apps/web/app/localization-panel.tsx",
+      "apps/web/app/localization-panel.module.css",
+      "apps/web/app/workspace-settings.tsx",
+      "tests/localization.test.ts",
+      "tests/integration/localization.test.ts",
+      "tests/ui/localization.spec.ts",
+      "docs/LOCALIZATION.md",
+      "docs/qa/localization01ac-evidence.json"
+    ]
+  },
+  "behavior": {
+    "localization01aProfilesAndTenDimensions": "Implements 8 target market profiles (IN_EN_HINGLISH, IN_HI, US_EN, UK_EN, UAE_EN, SG_EN, EU_DE, JP_JA) defaulting from Organization.timezone, evaluating language/script, currency symbols/ISO codes, timezone mismatches, CTA readiness, local terminology, cultural references, humor guidance, Brand Brain alignment, and seasonal events grounded in non-expired non-rejected ResearchRecord (SEASONAL/AUDIENCE/COMMUNITY).",
+    "localization01bReadOnlyCheckAndExport": "Adds POST /check (HTTP 200 read-only adaptation evaluator writing zero database drafts) and GET /export (CWE-1236 formula-safe UTF-8 BOM CSV or JSON with Cache-Control: private, no-store, X-Content-Type-Options: nosniff, and localization.exported AuditLog recording), restricting CLIENT with 403 and cross-tenant callers with 404.",
+    "localization01cSettingsPanelAndAccessibility": "Mounts LocalizationPanel below Workspace details inside WorkspaceSettings using grid-column 1/-1 spanning and clean 403 role handling without affecting existing settings-draft tests or dirty-navigation state, passing light/dark >= 4.5:1 contrast, forced-colors, and 320px responsive reflow."
+  },
+  "local": {
+    "taskId": "LOCALIZATION-01A-C",
+    "prismaGenerate": true,
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "prettierCheck": true,
+    "diffCheck": true,
+    "productionAuditVulnerabilities": 0,
+    "totalAuditVulnerabilities": 0,
+    "upgradeVerification": {
+      "passed": true,
+      "engine": "PGlite WASM PostgreSQL",
+      "migrations": 27
+    },
+    "unitAndPgliteFocused": {
+      "files": [
+        "tests/localization.test.ts",
+        "tests/application-snapshot.test.ts"
+      ],
+      "passed": 6,
+      "failed": 0,
+      "skipped": 0
+    },
+    "unitNonRenderWindowsSweep": {
+      "fileCount": 79,
+      "excludedLocalFontRenderFiles": 18,
+      "passed": 445,
+      "failed": 0,
+      "skipped": 0
+    },
+    "httpIntegrationIsolated": {
+      "files": [
+        "tests/integration/localization.test.ts",
+        "tests/integration/analytics.test.ts"
+      ],
+      "passed": 2,
+      "failed": 0,
+      "skipped": 0
+    },
+    "browserPlaywrightIsolated": {
+      "files": [
+        "tests/ui/localization.spec.ts",
+        "tests/ui/settings-draft.spec.ts",
+        "tests/ui/accessibility.spec.ts"
+      ],
+      "browser": "Google Chrome via Playwright against isolated PGlite + local Redis + S3Proxy + API + Next.js production server",
+      "passed": 21,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "limitations": [
+    "Automated checks are lexical and structural (STRUCTURAL_LOCALE_HEURISTIC); human native-speaker review remains required for idiomatic translation, humor timing, and nuanced cultural tone.",
+    "Live external regional trend ingestion remains unimplemented and separate from persisted workspace ResearchRecord records.",
+    "Linux Noto/librsvg font render tests and Redis 7-alpine worker E2E cases run on GitHub Actions Ubuntu runners.",
+    "Shared checkpoint, manifest, requirements matrix, and task-board reconciliation are left untouched on localization-01a-c for Codex integration."
+  ]
+}
