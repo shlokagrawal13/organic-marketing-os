@@ -1250,6 +1250,58 @@ describe("CONTENT-01A Workspace Content Calendar - Unit & DB Contracts", () => {
         .historicalSchedules[0]!;
       assert.equal(historical.attemptStatus, null);
       assert.equal(historical.attemptCompletedAt, null);
+
+      // Multiple items must each retain their own ten newest prior schedules.
+      // Neither a future revision nor a zero revision is historical evidence.
+      const intents = [revisedItem, pastScheduled].flatMap((item) =>
+        [0, ...Array.from({ length: 12 }, (_, i) => i + 2), 15].map(
+          (contentRevision) => ({
+            id: randomUUID(),
+            organizationId: org.id,
+            contentId: item.id,
+            contentRevision,
+            platform: "YouTube",
+            snapshot: {},
+            requestKey: randomUUID(),
+            requestHash: randomUUID(),
+            createdBy: owner.id,
+          }),
+        ),
+      );
+      await prisma.contentItem.updateMany({
+        where: { organizationId: org.id },
+        data: { revision: 14 },
+      });
+      await prisma.publicationIntent.createMany({ data: intents });
+      await prisma.publicationSchedule.createMany({
+        data: intents.map((intent) => ({
+          organizationId: org.id,
+          intentId: intent.id,
+          connectionId: conn.id,
+          actorId: owner.id,
+          requestKey: randomUUID(),
+          dueAt: new Date("2026-11-10T10:00:00.000Z"),
+        })),
+      });
+      for (const filter of [{}, { readiness: "BLOCKED" }]) {
+        const page = await queryWorkspaceContentCalendar(
+          prisma as any,
+          org.id,
+          { startDate: windowStart, endDate: windowEnd, ...filter },
+          now,
+        );
+        assert.equal(page.items.length, 2);
+        assert.equal(page.summary.scheduledInWindowCount, 0);
+        for (const item of page.items) {
+          assert.deepEqual(
+            item.historicalSchedules.map((s) => s.contentRevision),
+            [13, 12, 11, 10, 9, 8, 7, 6, 5, 4],
+          );
+          assert.ok(item.historicalSchedules.every((s) => !s.matchesWindow));
+          assert.equal(item.hasPreparedIntent, false);
+          assert.equal(item.currentScheduleCount, 0);
+        }
+      }
     });
 
     test("CONTENT-01F cross-month, leap-day, timezone-offset UTC boundaries, and duplicate current-revision schedule deduplication", async () => {

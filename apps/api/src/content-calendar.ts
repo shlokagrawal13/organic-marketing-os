@@ -66,30 +66,6 @@ function contentCalendarRowSelect(organizationId: string) {
         approvedAt: true,
       },
     },
-    publicationIntents: {
-      where: { organizationId },
-      select: {
-        contentRevision: true,
-        status: true,
-        attempt: {
-          select: {
-            organizationId: true,
-            contentId: true,
-            contentRevision: true,
-            status: true,
-            completedAt: true,
-          },
-        },
-        schedule: {
-          select: {
-            organizationId: true,
-            dueAt: true,
-            status: true,
-            completedAt: true,
-          },
-        },
-      },
-    },
   } as const;
 }
 
@@ -115,24 +91,108 @@ type CalendarDbRow = {
     status: string;
     approvedAt: Date | null;
   }>;
-  publicationIntents: Array<{
+};
+
+type CalendarIntent = {
+  contentRevision: number;
+  status: string;
+  attempt: {
+    organizationId: string;
+    contentId: string;
     contentRevision: number;
     status: string;
-    attempt: {
-      organizationId: string;
-      contentId: string;
-      contentRevision: number;
-      status: string;
-      completedAt: Date | null;
-    } | null;
-    schedule: {
-      organizationId: string;
-      dueAt: Date;
-      status: string;
-      completedAt: Date | null;
-    } | null;
-  }>;
+    completedAt: Date | null;
+  } | null;
+  schedule: {
+    organizationId: string;
+    dueAt: Date;
+    status: string;
+  } | null;
 };
+
+async function publicationEvidenceByItem(
+  db: Db,
+  organizationId: string,
+  rows: CalendarDbRow[],
+  window: { startAt: Date; endAt: Date },
+) {
+  const evidence = new Map<
+    string,
+    { current: CalendarIntent[]; history: ContentCalendarScheduleEvidence[] }
+  >();
+  if (!rows.length) return evidence;
+  for (const row of rows) evidence.set(row.id, { current: [], history: [] });
+  // Keep every current intent for exact readiness and duplicate schedule counts.
+  // Bind both reads to the revisions in this page, even if an edit races the scan.
+  const [current, history] = await Promise.all([
+    db.publicationIntent.findMany({
+      where: {
+        organizationId,
+        OR: rows.map((row) => ({
+          contentId: row.id,
+          contentRevision: row.revision,
+        })),
+      },
+      orderBy: { id: "asc" },
+      select: {
+        contentId: true,
+        contentRevision: true,
+        status: true,
+        attempt: {
+          select: {
+            organizationId: true,
+            contentId: true,
+            contentRevision: true,
+            status: true,
+            completedAt: true,
+          },
+        },
+        schedule: {
+          select: { organizationId: true, dueAt: true, status: true },
+        },
+      },
+    }),
+    db.$queryRaw<
+      Array<{
+        contentId: string;
+        contentRevision: number;
+        dueAt: Date;
+        scheduleStatus: string;
+        attemptStatus: string | null;
+        attemptCompletedAt: Date | null;
+      }>
+    >`
+      SELECT page.id AS "contentId", h."contentRevision", h."dueAt", h."scheduleStatus",
+             a.status::text AS "attemptStatus", a."completedAt" AS "attemptCompletedAt"
+      FROM (VALUES ${Prisma.join(rows.map((row) => Prisma.sql`(${row.id}::text, ${row.revision}::int)`))}) AS page(id, revision)
+      CROSS JOIN LATERAL (
+        SELECT i.id, i."contentRevision", s."dueAt", s.status::text AS "scheduleStatus"
+        FROM "PublicationIntent" i
+        JOIN "PublicationSchedule" s ON s."intentId" = i.id AND s."organizationId" = i."organizationId"
+        WHERE i."organizationId" = ${organizationId} AND i."contentId" = page.id
+          AND i."contentRevision" BETWEEN 1 AND page.revision - 1
+        ORDER BY i."contentRevision" DESC, s."dueAt" DESC, i.id
+        LIMIT 10
+      ) h
+      LEFT JOIN "PublicationAttempt" a ON a."intentId" = h.id
+        AND a."organizationId" = ${organizationId} AND a."contentId" = page.id
+        AND a."contentRevision" = h."contentRevision"
+      ORDER BY page.id, h."contentRevision" DESC, h."dueAt" DESC, h.id
+    `,
+  ]);
+  for (const intent of current)
+    evidence.get(intent.contentId)!.current.push(intent);
+  for (const { contentId, dueAt, attemptCompletedAt, ...fields } of history) {
+    evidence.get(contentId)!.history.push({
+      ...fields,
+      dueAt: dueAt.toISOString(),
+      attemptCompletedAt: attemptCompletedAt?.toISOString() ?? null,
+      matchesWindow: dueAt >= window.startAt && dueAt <= window.endAt,
+      evidenceScope: "HISTORICAL_REVISION",
+    });
+  }
+  return evidence;
+}
 
 async function projectCalendarRows(
   db: Db,
@@ -153,19 +213,22 @@ async function projectCalendarRows(
     .filter(({ policy }) => policy?.claims.length)
     .map(({ row }) => ({ contentId: row.id, contentRevision: row.revision }));
   // One tenant-bound read per page or scan chunk. Do not load historical resolutions.
-  const reviews = pairs.length
-    ? await db.contentClaimReview.findMany({
-        where: { organizationId, OR: pairs },
-        select: {
-          organizationId: true,
-          contentId: true,
-          contentRevision: true,
-          policyVersion: true,
-          claimSetFingerprint: true,
-          resolutions: true,
-        },
-      })
-    : [];
+  const [publication, reviews] = await Promise.all([
+    publicationEvidenceByItem(db, organizationId, rows, window),
+    pairs.length
+      ? await db.contentClaimReview.findMany({
+          where: { organizationId, OR: pairs },
+          select: {
+            organizationId: true,
+            contentId: true,
+            contentRevision: true,
+            policyVersion: true,
+            claimSetFingerprint: true,
+            resolutions: true,
+          },
+        })
+      : [],
+  ]);
   const byContent = new Map(
     reviews.map((review) => [review.contentId, review]),
   );
@@ -190,6 +253,8 @@ async function projectCalendarRows(
       structuralChecksPassed,
       claimPolicy,
       !!review,
+      publication.get(row.id)!.current,
+      publication.get(row.id)!.history,
     );
   });
 }
@@ -201,6 +266,8 @@ function projectCalendarRow(
   structuralChecksPassed: boolean,
   claimPolicy: { claims: readonly unknown[]; complete: boolean },
   hasClaimReviewRow: boolean,
+  publicationIntents: CalendarIntent[],
+  historicalSchedules: ContentCalendarScheduleEvidence[],
 ) {
   const hasApprovedRenderForRevision = row.renders.some(
     (render) =>
@@ -209,7 +276,7 @@ function projectCalendarRow(
       render.approvedAt !== null,
   );
 
-  const intents = row.publicationIntents.map((intent) => {
+  const intents = publicationIntents.map((intent) => {
     const attempt = intent.attempt;
     return attempt &&
       (attempt.organizationId !== organizationId ||
@@ -233,10 +300,8 @@ function projectCalendarRow(
       (
         entry,
       ): entry is {
-        schedule: NonNullable<
-          CalendarDbRow["publicationIntents"][number]["schedule"]
-        >;
-        attempt: CalendarDbRow["publicationIntents"][number]["attempt"];
+        schedule: NonNullable<CalendarIntent["schedule"]>;
+        attempt: CalendarIntent["attempt"];
       } => entry.schedule?.organizationId === organizationId,
     );
 
@@ -286,35 +351,6 @@ function projectCalendarRow(
       matchesWindow: true,
       evidenceScope: "CURRENT_REVISION" as const,
     }));
-
-  const historicalSchedules: ContentCalendarScheduleEvidence[] = intents
-    .filter(
-      (intent) =>
-        intent.contentRevision !== row.revision &&
-        intent.schedule?.organizationId === organizationId,
-    )
-    .map((intent) => {
-      const sched = intent.schedule!;
-      return {
-        contentRevision: intent.contentRevision,
-        dueAt: sched.dueAt.toISOString(),
-        scheduleStatus: sched.status,
-        attemptStatus: intent.attempt?.status ?? null,
-        attemptCompletedAt: intent.attempt?.completedAt
-          ? intent.attempt.completedAt.toISOString()
-          : null,
-        matchesWindow:
-          sched.dueAt >= window.startAt && sched.dueAt <= window.endAt,
-        evidenceScope: "HISTORICAL_REVISION" as const,
-      };
-    })
-    .sort((a, b) => {
-      if (b.contentRevision !== a.contentRevision) {
-        return b.contentRevision - a.contentRevision;
-      }
-      return Date.parse(b.dueAt) - Date.parse(a.dueAt);
-    })
-    .slice(0, 10);
 
   const countsAsScheduledInWindow = schedules.some(
     ({ schedule }) =>

@@ -1,0 +1,81 @@
+{
+  "schemaVersion": 1,
+  "taskId": "CONTENT-01O",
+  "title": "Bound historical publication evidence per calendar item",
+  "status": "awaiting_exact_ci",
+  "recordedLocalDate": "2026-12-18",
+  "baseCommit": "25e8fd7eca3529a939fece025fbc6eff36879b23",
+  "scope": "Calendar requests fetch current publication intents for the exact revisions on each page or scan chunk. PostgreSQL returns up to ten earlier schedules per item in deterministic order. Future and nonpositive revisions cannot appear as history. Historical attempts must match the workspace, item and revision.",
+  "acceptanceChecks": [
+    "Reproduced a revision 15 schedule shown as history on revision 14 before the fix.",
+    "Verify two items each retain revisions 13 through 4 in plain and filtered pages.",
+    "Preserve tenant and attempt checks, out-of-window context and current schedule counts."
+  ],
+  "local": {
+    "unitAndPglitePassed": 21,
+    "httpPassed": 2,
+    "browserPassed": 17,
+    "fixtureMigrations": 27,
+    "build": "Prisma generation, API and Next.js production builds passed",
+    "populatedUpgrade": "All 27 migrations and fresh PGlite restore passed.",
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0,
+    "formatting": "Prettier on changed TypeScript files and git diff check.",
+    "commands": [
+      "npm run db:generate",
+      "npm run build:api",
+      "npm run build:web",
+      "node --import tsx --test --test-concurrency=1 tests/content-calendar.test.ts tests/content-calendar-ui.test.ts tests/claim-policy.test.ts",
+      "node scripts/verify-local.mjs --production-web --redis-port=6392 --smtp-port=1026 --skip-recovery --http-spec=content-calendar.test.ts --ui-spec=content-calendar.spec.ts (TEST_REDIS_BINARY via isolated Redis 7.4.12 launcher)",
+      "npm run verify:upgrade",
+      "npm audit --omit=dev --audit-level=moderate",
+      "npm audit --audit-level=moderate"
+    ],
+    "fixture": "Windows with disposable PGlite, Redis 6392, SMTP 1026, S3Proxy and Chrome. No live service was used.",
+    "visualReview": "Automated Chrome calendar flows only.",
+    "limits": "Full native and Compose verification require Linux CI. Physical device review remains open."
+  },
+  "previousContinuity": {
+    "taskId": "CONTENT-01N",
+    "evidence": "docs/qa/content01n-evidence.json",
+    "commit": "25e8fd7eca3529a939fece025fbc6eff36879b23",
+    "runId": 50244097748,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50244097748",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "sourcePackageSha256": "57cf27729a3738828277a6bb98a3f5077c090a32d0046ae65bc6e756f1dfdce8",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/content01n-final-ci-receipt.json"
+  },
+  "openGates": [
+    "Broader planning and calendar performance",
+    "Large workspace scan performance, physical devices and assistive technology",
+    "Live providers, production recovery, deployment and full master acceptance"
+  ],
+  "changedPaths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/api/src/content-calendar.ts",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/CONTENT_CALENDAR.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/content01n-evidence.json",
+    "docs/qa/content01o-evidence.json",
+    "docs/qa/verification-summary.json",
+    "tests/content-calendar.test.ts"
+  ],
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-content01o-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/content01o-final-ci-receipt.json",
+  "nextAction": "Match content01o-final-ci-receipt.json to the published commit and ZIP. Review approved render projections for large workspaces. Preserve Antigravity worktrees. Separate review notes for PRs #37–42 are in project-files."
+}

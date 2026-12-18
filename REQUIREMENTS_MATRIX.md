@@ -1,14 +1,14 @@
-## CONTENT-01N - 2026-12-18
+## CONTENT-01O - 2026-12-18
 
-Content lists, details and calendar queries now exclude items linked to another workspace's campaign. The same check protects counts, plan changes, edits and review transitions. Unassigned items remain eligible. No stored data was repaired or removed.
+Calendar requests fetch current publication intents for the exact revisions on each page or scan chunk. PostgreSQL returns up to ten earlier schedules per item in deterministic order. Future and nonpositive revisions cannot appear as history. Historical attempts must match the workspace, item and revision.
 
-Prisma generation, production API and web builds, 21 calendar and claim tests, two HTTP scenarios, 17 browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/CONTENT_CALENDAR.md and docs/qa/content01n-evidence.json.
+Prisma generation, production API and web builds, 21 calendar and claim tests, two HTTP scenarios, 17 browser flows and the populated upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/CONTENT_CALENDAR.md and docs/qa/content01o-evidence.json.
 
-Match content01n-final-ci-receipt.json to the published commit and ZIP. Review large workspace calendar projections. Preserve Antigravity worktrees. Separate review notes for PRs #37–42 are in project-files.
+Match content01o-final-ci-receipt.json to the published commit and ZIP. Review approved render projections for large workspaces. Preserve Antigravity worktrees. Separate review notes for PRs #37–42 are in project-files.
 
 Preserve Antigravity worktrees, applied migrations, private media, real services and credentials. CI uses disposable fixtures only. Live providers, device review, deployment and full acceptance remain open.
 
-CONTENT-01M closed at [9f4974f, run #494](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50216974101). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
+CONTENT-01N closed at [25e8fd7, run #497](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50244097748). All 41 steps across three jobs passed. The source ZIP, receipt and four artifact digests match.
 
 ## EDITOR-01AP completed
 

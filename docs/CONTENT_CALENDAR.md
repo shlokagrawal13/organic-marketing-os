@@ -138,3 +138,7 @@ A disposable database test with 101 blocked drafts observes two batches of 100 a
 ## CONTENT-01N campaign ownership
 
 Content lists, details and calendar queries now exclude items linked to another workspace's campaign. The same check protects counts, plan changes, edits and review transitions. Unassigned items remain eligible. No stored data was repaired or removed. The campaign foreign key checks the ID alone. The application checks the workspace before pagination, including filtered scans, and repeats the condition in the SQL scheduled count. Both unchanged and changed plan requests return 404 for inconsistent links. A regular edit retains its existing conflict response. The regression fixture reproduced three rows instead of two before the fix. No live data was inspected.
+
+## CONTENT-01O publication history
+
+Calendar requests fetch current publication intents for the exact revisions on each page or scan chunk. PostgreSQL returns up to ten earlier schedules per item in deterministic order. Future and nonpositive revisions cannot appear as history. Historical attempts must match the workspace, item and revision. The limit applies independently to each item after tenant checks, ordered by descending revision and due time with intent ID as a tie breaker. Current intents remain uncapped to preserve schedule counts and readiness. Historical schedules may still locate a row, including when newer history falls outside the window. This bounds historical rows returned to the API. Database execution time was not benchmarked.
