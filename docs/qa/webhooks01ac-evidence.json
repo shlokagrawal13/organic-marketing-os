@@ -1,0 +1,89 @@
+{
+  "schemaVersion": 3,
+  "taskId": "WEBHOOKS-01A-C",
+  "recordedAtUtc": "2026-12-18T01:15:58Z",
+  "status": "completed_local_verified_awaiting_ci_and_codex_integration",
+  "scope": {
+    "title": "Workspace Webhook Architecture matrix, HMAC/replay/SSRF dry-run validator, tenant-isolated event inbox, and CWE-1236 CSV/JSON export",
+    "baseCommit": "040dfb99da2abf543376142bedc8da61ffbd052b",
+    "branch": "webhooks-01a-c",
+    "routesAdded": [
+      "GET /api/workspaces/:organizationId/webhooks/overview",
+      "POST /api/workspaces/:organizationId/webhooks/verify",
+      "GET /api/workspaces/:organizationId/webhooks/export"
+    ],
+    "changedFiles": [
+      "packages/core/webhooks.ts",
+      "apps/api/src/webhooks.ts",
+      "apps/api/src/operations.ts",
+      "apps/web/app/webhooks-panel.tsx",
+      "apps/web/app/webhooks-panel.module.css",
+      "apps/web/app/operations-workspace.tsx",
+      "tests/webhooks.test.ts",
+      "tests/integration/webhooks.test.ts",
+      "tests/ui/webhooks.spec.ts",
+      "docs/WEBHOOKS.md",
+      "docs/qa/webhooks01ac-evidence.json"
+    ]
+  },
+  "behavior": {
+    "webhooks01aDomainMatrixAndInbox": "Exposes Master Spec Section 65 domain matrix (PAYMENT, RENDERING, PUBLISHING, AI_MEDIA, SOCIAL) and paginated tenant-isolated event inbox restricted to OWNER and ADMIN (403 for EDITOR/CREATOR/ANALYST/CLIENT, 404 cross-tenant), stripping raw payload, signingSecret, externalId, runToken, providerRequestId, outputKey, and token ciphertexts.",
+    "webhooks01bDryRunVerifierAndSafeExport": "Adds stateless HMAC-SHA256 + 300s replay-window + idempotency conflict (409 parity) + HTTPS SSRF destination guard (blocking credentials, localhost, single-label hosts, RFC1918, link-local, CG-NAT, and private/loopback IPv6) dry-run validator and audited (webhooks.exported) CWE-1236 BOM CSV and JSON exports.",
+    "webhooks01cOperationsUiAndAccessibility": "Mounts WebhooksPanel inside OperationsWorkspace outside .ops-services, with explicit htmlFor form controls, pagination controls, CSV/JSON download buttons, AbortController request cancellation, light/dark >= 4.5:1 contrast, forced-colors rules, and 320px responsive reflow."
+  },
+  "local": {
+    "taskId": "WEBHOOKS-01A-C",
+    "prismaGenerate": true,
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "productionAuditVulnerabilities": 0,
+    "totalAuditVulnerabilities": 0,
+    "upgradeVerification": {
+      "passed": true,
+      "engine": "PGlite WASM PostgreSQL",
+      "migrations": 27
+    },
+    "unitAndPgliteFocused": {
+      "files": ["tests/webhooks.test.ts", "tests/application-snapshot.test.ts"],
+      "passed": 6,
+      "failed": 0,
+      "skipped": 0
+    },
+    "unitNonRenderWindowsSweep": {
+      "fileCount": 79,
+      "excludedLocalFontRenderFiles": 18,
+      "passed": 447,
+      "failed": 0,
+      "skipped": 0
+    },
+    "httpIntegrationIsolated": {
+      "files": [
+        "tests/integration/webhooks.test.ts",
+        "tests/integration/analytics.test.ts"
+      ],
+      "passed": 2,
+      "failed": 0,
+      "skipped": 0
+    },
+    "browserPlaywrightIsolated": {
+      "files": [
+        "tests/ui/webhooks.spec.ts",
+        "tests/ui/operations.spec.ts",
+        "tests/ui/operations-governance.spec.ts",
+        "tests/ui/accessibility.spec.ts"
+      ],
+      "browser": "Google Chrome via Playwright against isolated PGlite + S3Proxy + API + Next.js production server (no local Redis or FFmpeg worker daemon)",
+      "passed": 8,
+      "failed": 1,
+      "failedCases": [
+        "tests/ui/operations.spec.ts: expects all 6 .ops-services .pill elements to read 'Available', while local isolated runner without Redis/render worker displays 'Needs attention' for the last two runtime pills (verified with Redis+worker in Ubuntu CI)."
+      ],
+      "skipped": 0
+    }
+  },
+  "limitations": [
+    "Does not add background outbound webhook dispatch workers or external provider push receivers for AI_MEDIA/SOCIAL callbacks; verified status reflects durable database state and explicit unconfigured disclosures.",
+    "Local Windows Chrome runner excludes Linux Noto/librsvg font tests and Redis/render-worker daemons; Ubuntu GitHub Actions runs complete end-to-end verification.",
+    "Shared checkpoint, manifest, requirements matrix, and task-board reconciliation remain untouched for Codex integration."
+  ]
+}
