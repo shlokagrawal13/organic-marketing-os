@@ -81,6 +81,27 @@ test("daily chart validates dates, counts and aggregate-only fields", () => {
     assert.throws(() => read(bad));
 });
 
+test("render totals reject unsafe sums without adding the undated count", () => {
+  for (const field of ["succeeded", "failed", "canceled"]) {
+    const first = {
+      day: range.start,
+      succeeded: 0,
+      failed: 0,
+      canceled: 0,
+      [field]: Number.MAX_SAFE_INTEGER,
+    };
+    const end = { day: range.end, succeeded: 0, failed: 0, canceled: 0 };
+    const report = { readOnly: true, days: [first, end], undatedAllTime: 1 };
+    assert.deepEqual(parseRenderActivity(report, range), report);
+    const overflow = { ...report, days: [first, { ...end, [field]: 1 }] };
+    assert.throws(() => parseRenderActivity(overflow, range), /safe precision/);
+    assert.throws(
+      () => dailyActivityCsv(overflow, range, "render-activity"),
+      /safe precision/,
+    );
+  }
+});
+
 test("render counts require complete days and a separate undated total", () => {
   const first = { day: range.start, succeeded: 2, failed: 0, canceled: 1 };
   const end = { ...first, day: range.end };

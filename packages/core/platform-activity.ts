@@ -82,7 +82,11 @@ const renderResponse = response.extend({
 });
 export function parseRenderActivity(raw: unknown, range: ActivityRange) {
   const result = renderResponse.parse(raw);
-  validateDates(result.days, range);
+  checkedSeries(result.days, range, (row) => [
+    row.succeeded,
+    row.failed,
+    row.canceled,
+  ]);
   return result;
 }
 

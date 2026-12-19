@@ -523,6 +523,18 @@ suite(
           completedAt: new Date("2019-04-02T10:00Z"),
         },
         { ...job, status: "FAILED", requestKey: randomUUID() },
+        {
+          ...job,
+          status: "FAILED",
+          requestKey: randomUUID(),
+          completedAt: new Date("2019-04-01T23:59:59.999Z"),
+        },
+        {
+          ...job,
+          status: "CANCELED",
+          requestKey: randomUUID(),
+          completedAt: new Date("2019-04-01T00:00:00Z"),
+        },
       ],
     });
     const missing = await db.renderJob.count({
@@ -559,7 +571,33 @@ suite(
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(320);
+    const comparison = page.getByRole("region", { name: "Render comparison" });
+    await comparison
+      .getByRole("button", { name: "Compare previous period" })
+      .press("Enter");
+    await expect(comparison).toContainText("previous 2019-04-01 to 2019-04-01");
+    await expect(comparison.getByRole("cell")).toHaveText([
+      "0",
+      "1",
+      "+1",
+      "1",
+      "0",
+      "-1",
+      "1",
+      "0",
+      "-1",
+    ]);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(320);
+    const csv = await activityCsv(
+      page,
+      "render-activity-2019-04-02-2019-04-02.csv",
+    );
+    expect(csv).toContain("range,,1,0,0," + missing);
+    expect(csv).not.toContain("2019-04-01");
     await button(page, "New records").click();
+    await expect(comparison).toHaveCount(0);
     await expect(table).toHaveCount(0);
     await expect(
       page.getByRole("table", { name: /New records: 2019-04-02/ }),

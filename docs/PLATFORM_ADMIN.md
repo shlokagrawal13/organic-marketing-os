@@ -274,6 +274,12 @@ Cancellations compares scheduled, withdrawn and ended subscriptions alongside th
 
 Publishing compares attempts by creation date. Outcomes include confirmed, rejected and blocked attempts. The unresolved view includes reserved, submitting and unknown attempts. Switching views closes the previous comparison. Later confirmations may revise earlier totals. These counts do not establish public visibility.
 
+## ADMIN-01AS render outcome comparisons
+
+In Activity, select Render outcomes and Compare previous period. The previous range has the same number of UTC days and ends immediately before the applied range. Each column counts finished jobs by completion time, including retries. Jobs missing a completion time appear separately as an all-time count. They never enter either period or the change column.
+
+CSV retains the applied dates and separate undated count. Unsafe totals block display or export to prevent rounding errors.
+
 ## ADMIN-01U optional queue analytics
 
 A default-off server flag enables queued job counts and oldest creation times on Platform Overview. Verified admins can open the selected queue with its date range and queued status preserved.

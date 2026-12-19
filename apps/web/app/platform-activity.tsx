@@ -365,6 +365,10 @@ function CurrencyBreakdown({
 }
 
 const comparisons = {
+  "render-activity": {
+    name: "Render comparison",
+    note: "Finished jobs use their UTC completion dates. Retries count separately. Jobs without a completion time are excluded from both periods.",
+  },
   "publishing-activity": {
     name: "Publishing comparison",
     note: "Attempts use their UTC creation dates. Retries count separately. Later updates may change past outcomes.",
@@ -1008,6 +1012,7 @@ export function PlatformActivity({
                 />
               )}
               {(metric === "activity" ||
+                metric === "render-activity" ||
                 metric === "publishing-activity" ||
                 metric === "cancellation-activity" ||
                 metric === "credit-activity" ||
