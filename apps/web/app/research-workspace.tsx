@@ -10,6 +10,7 @@ import {
 } from "react";
 import { BookOpen, ExternalLink, Plus } from "lucide-react";
 import { api } from "./api-client";
+import { createWriteTracker } from "./workspace-switch-guards";
 import {
   parseResearchInsight,
   ResearchInsight,
@@ -196,11 +197,13 @@ export default function ResearchWorkspace({
   base,
   role,
   onDirtyChange,
+  onWritePendingChange,
   initialRecordId,
 }: {
   base: string;
   role: string;
   onDirtyChange: (dirty: boolean) => void;
+  onWritePendingChange?: (pending: boolean) => void;
   initialRecordId?: string;
 }) {
   const [activeView, setActiveView] =
@@ -227,6 +230,22 @@ export default function ResearchWorkspace({
   const [draft, setDraft] = useState<Draft | null>(null);
   const [creating, setCreating] = useState(false);
   const [busy, setBusy] = useState(true);
+  const writePendingCbRef = useRef(onWritePendingChange);
+  writePendingCbRef.current = onWritePendingChange;
+  const writeTrackerRef = useRef<ReturnType<typeof createWriteTracker> | null>(
+    null,
+  );
+  if (!writeTrackerRef.current) {
+    writeTrackerRef.current = createWriteTracker((writing) => {
+      writePendingCbRef.current?.(writing);
+    });
+  }
+  useEffect(() => {
+    const tracker = writeTrackerRef.current;
+    return () => {
+      tracker?.clear();
+    };
+  }, [base]);
   const [loadingMore, setLoadingMore] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState("");
@@ -922,6 +941,7 @@ export default function ResearchWorkspace({
     )
       return;
     const sequence = ++request.current;
+    const releaseWrite = writeTrackerRef.current!.begin();
     setBusy(true);
     setError("");
     setNotice("");
@@ -940,6 +960,7 @@ export default function ResearchWorkspace({
             ...data,
             expectedRevision: selected!.revision,
           });
+      releaseWrite();
       if (sequence !== request.current) return;
       keepSaved(saved);
       setNotice(
@@ -948,6 +969,7 @@ export default function ResearchWorkspace({
     } catch (err) {
       if (sequence === request.current) fail(err);
     } finally {
+      releaseWrite();
       if (sequence === request.current) setBusy(false);
     }
   }
@@ -963,6 +985,7 @@ export default function ResearchWorkspace({
     )
       return;
     const sequence = ++request.current;
+    const releaseWrite = writeTrackerRef.current!.begin();
     setBusy(true);
     setError("");
     setNotice("");
@@ -977,6 +1000,7 @@ export default function ResearchWorkspace({
           sourcesReviewed: true,
         },
       );
+      releaseWrite();
       if (sequence !== request.current) return;
       keepSaved(saved);
       setNotice(
@@ -985,6 +1009,7 @@ export default function ResearchWorkspace({
     } catch (err) {
       if (sequence === request.current) fail(err);
     } finally {
+      releaseWrite();
       if (sequence === request.current) setBusy(false);
     }
   }

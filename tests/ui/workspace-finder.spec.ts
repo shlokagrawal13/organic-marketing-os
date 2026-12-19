@@ -1726,3 +1726,431 @@ test("Task B: immediate edit then synchronous switch protects Research, Content,
   expect(confirmYt).toBe(1);
   await expect(page.getByText("Beta Immediate target")).toBeVisible();
 });
+
+test("Task C: in-flight writes across Research, Content, Calendar, Growth, and YouTube Policy block switching while read-only loads and nav stay usable", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await resetFixtureRateBudget();
+
+  const orgA = await db.organization.create({
+    data: { name: "Write Guard Alpha", timezone: "UTC" },
+  });
+  const orgB = await db.organization.create({
+    data: { name: "Write Guard Beta", timezone: "UTC" },
+  });
+  orgs.push(orgA.id, orgB.id);
+
+  const user = await actor(orgA.id, "OWNER");
+  users.push(user.id);
+  await db.membership.create({
+    data: { userId: user.id, organizationId: orgB.id, role: "OWNER" },
+  });
+  const seededContent = await db.contentItem.create({
+    data: {
+      organizationId: orgA.id,
+      createdBy: user.id,
+      title: "Guard Content Item",
+      body: "Original body",
+      platform: "LinkedIn",
+      format: "Text",
+      status: "DRAFT",
+      plannedAt: new Date("2026-12-20T10:00:00.000Z"),
+    },
+  });
+
+  await signInSession(page, user.headers.cookie);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/");
+
+  const select = page.getByRole("combobox", {
+    name: "Active workspace",
+    exact: true,
+  });
+
+  // Helper to create a deterministic request gate.
+  function makeGate() {
+    let arrived!: () => void;
+    let release!: () => void;
+    let finish!: () => void;
+    const started = new Promise<void>((r) => {
+      arrived = r;
+    });
+    const held = new Promise<void>((r) => {
+      release = r;
+    });
+    const completed = new Promise<void>((r) => {
+      finish = r;
+    });
+    return { arrived, release, finish, started, held, completed };
+  }
+
+  // 1) Read-only Research GET does NOT block workspace selector.
+  await expect(select).toBeVisible();
+  const researchLoadGate = makeGate();
+  let rGetSeen = false;
+  await page.route(
+    `**/workspaces/${orgA.id}/research/explorer*`,
+    async (route) => {
+      if (!rGetSeen && route.request().method() === "GET") {
+        rGetSeen = true;
+        researchLoadGate.arrived();
+        const resp = await route.fetch();
+        await researchLoadGate.held;
+        try {
+          await route.fulfill({ response: resp });
+        } finally {
+          researchLoadGate.finish();
+        }
+      } else {
+        await route.continue();
+      }
+    },
+  );
+  await page
+    .getByRole("navigation")
+    .getByRole("button", { name: "Research", exact: true })
+    .click();
+  await researchLoadGate.started;
+  await expect(select).toBeEnabled();
+  researchLoadGate.release();
+  await researchLoadGate.completed;
+  await page.unroute(`**/workspaces/${orgA.id}/research/explorer*`);
+
+  // 2) Held Research POST write blocks switcher, ordinary nav stays enabled, 503 unlocks for retry, retry succeeds and unlocks.
+  const researchPost1 = makeGate();
+  const researchPost2 = makeGate();
+  let rPostCount = 0;
+  await page.route(`**/workspaces/${orgA.id}/research`, async (route) => {
+    if (route.request().method() === "POST") {
+      rPostCount += 1;
+      if (rPostCount === 1) {
+        researchPost1.arrived();
+        await researchPost1.held;
+        try {
+          await route.fulfill({
+            status: 503,
+            contentType: "application/json",
+            body: JSON.stringify({
+              error: { message: "Research write outage" },
+            }),
+          });
+        } finally {
+          researchPost1.finish();
+        }
+      } else {
+        researchPost2.arrived();
+        const resp = await route.fetch();
+        await researchPost2.held;
+        try {
+          await route.fulfill({ response: resp });
+        } finally {
+          researchPost2.finish();
+        }
+      }
+    } else {
+      await route.continue();
+    }
+  });
+  await page.getByRole("button", { name: "Add research", exact: true }).click();
+  const rDetail = page.getByRole("region", { name: "Research detail" });
+  const rSourceAck = "I am authorized to record this information and source.";
+  const observedLocal = await page.evaluate(() => {
+    const d = new Date(Date.now() - 60000);
+    d.setSeconds(0, 0);
+    return new Date(d.getTime() - d.getTimezoneOffset() * 60000)
+      .toISOString()
+      .slice(0, 16);
+  });
+  await rDetail.getByLabel("Research title").fill("Guard Research Entry");
+  await rDetail
+    .getByLabel("Observation summary")
+    .fill("Synthetic observation summary for write guard check.");
+  await rDetail.getByLabel("Source URL").fill("https://public.org/research");
+  await rDetail.getByLabel("Source label").fill("Synthetic source publication");
+  await rDetail.getByLabel("Observed at (your local time)").fill(observedLocal);
+  await rDetail.getByLabel("Market", { exact: true }).fill("Global");
+  await rDetail.getByLabel("Language", { exact: true }).fill("English");
+  await rDetail.getByRole("checkbox", { name: rSourceAck }).check();
+  await rDetail
+    .getByRole("button", { name: "Save research", exact: true })
+    .click();
+  await researchPost1.started;
+  await expect(select).toBeDisabled();
+  await expect(
+    page
+      .getByRole("navigation")
+      .getByRole("button", { name: "Command center", exact: true }),
+  ).toBeEnabled();
+  researchPost1.release();
+  await researchPost1.completed;
+  await expect(page.getByText("Research write outage")).toBeVisible();
+  await expect(select).toBeEnabled();
+
+  await rDetail.getByRole("checkbox", { name: rSourceAck }).check();
+  await rDetail
+    .getByRole("button", { name: "Save research", exact: true })
+    .click();
+  await researchPost2.started;
+  await expect(select).toBeDisabled();
+  researchPost2.release();
+  await researchPost2.completed;
+  await expect(select).toBeEnabled();
+  await expect(
+    rDetail.getByRole("heading", { name: "Guard Research Entry", exact: true }),
+  ).toBeVisible();
+  await page.unroute(`**/workspaces/${orgA.id}/research`);
+
+  // 3) Held Content PUT write blocks switcher, nav stays enabled, completes and unlocks.
+  const contentSave = makeGate();
+  await page.route(
+    `**/workspaces/${orgA.id}/content/${seededContent.id}`,
+    async (route) => {
+      if (route.request().method() === "PUT") {
+        contentSave.arrived();
+        const resp = await route.fetch();
+        await contentSave.held;
+        try {
+          await route.fulfill({ response: resp });
+        } finally {
+          contentSave.finish();
+        }
+      } else {
+        await route.continue();
+      }
+    },
+  );
+  await page
+    .getByRole("navigation")
+    .getByRole("button", { name: "Content library", exact: true })
+    .click();
+  await page.getByText("Guard Content Item", { exact: true }).click();
+  await page
+    .getByLabel("Content title", { exact: true })
+    .fill("Guard Content Updated");
+  await page.getByRole("button", { name: "Save draft", exact: true }).click();
+  await contentSave.started;
+  await expect(select).toBeDisabled();
+  await expect(
+    page
+      .getByRole("navigation")
+      .getByRole("button", { name: "Calendar", exact: true }),
+  ).toBeEnabled();
+  contentSave.release();
+  await contentSave.completed;
+  await expect(select).toBeEnabled();
+  await expect(page.getByText("Draft saved.", { exact: true })).toBeVisible();
+  await expect(page.getByLabel("Content title", { exact: true })).toHaveValue(
+    "Guard Content Updated",
+  );
+  await page.unroute(`**/workspaces/${orgA.id}/content/${seededContent.id}`);
+
+  // 4) Held Calendar PATCH /plan mutation blocks switcher, nav stays enabled, unlocks on finish.
+  const planSave = makeGate();
+  await page.route(
+    `**/workspaces/${orgA.id}/content/${seededContent.id}/plan`,
+    async (route) => {
+      if (route.request().method() === "PATCH") {
+        planSave.arrived();
+        const resp = await route.fetch();
+        await planSave.held;
+        try {
+          await route.fulfill({ response: resp });
+        } finally {
+          planSave.finish();
+        }
+      } else {
+        await route.continue();
+      }
+    },
+  );
+  await page
+    .getByRole("navigation")
+    .getByRole("button", { name: "Calendar", exact: true })
+    .click();
+  const readinessTable = page.getByRole("table", {
+    name: "Calendar items readiness",
+  });
+  await readinessTable
+    .getByRole("button", { name: "Plan or review Guard Content Updated" })
+    .click();
+  const planDrawer = page.getByRole("region", {
+    name: "Planning and workflow controls for Guard Content Updated",
+  });
+  await expect(planDrawer).toBeVisible();
+  await planDrawer
+    .getByLabel("Planned date & time (UTC)")
+    .fill("2026-12-21T11:30");
+  await planDrawer
+    .getByRole("button", { name: "Save plan", exact: true })
+    .click();
+  await planSave.started;
+  await expect(select).toBeDisabled();
+  planSave.release();
+  await planSave.completed;
+  await expect(select).toBeEnabled();
+  await page.unroute(
+    `**/workspaces/${orgA.id}/content/${seededContent.id}/plan`,
+  );
+
+  // 5) Held Growth POST write blocks switcher and unlocks on finish;
+  //    unmounting GrowthObservationsPanel while POST /observations is held clears its write lock.
+  const growthSave = makeGate();
+  await page.route(
+    `**/workspaces/${orgA.id}/growth/experiments`,
+    async (route) => {
+      if (route.request().method() === "POST") {
+        growthSave.arrived();
+        const resp = await route.fetch();
+        await growthSave.held;
+        try {
+          await route.fulfill({ response: resp });
+        } finally {
+          growthSave.finish();
+        }
+      } else {
+        await route.continue();
+      }
+    },
+  );
+  await page
+    .getByRole("navigation")
+    .getByRole("button", { name: "Growth & experiments", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Create first experiment", exact: true })
+    .click();
+  await page.getByLabel("Experiment title").fill("Guard Experiment");
+  await page
+    .getByLabel("Hypothesis")
+    .fill("If we tighten the opening hook then completion improves.");
+  await page
+    .getByLabel("Objective")
+    .fill("Verify write guard behavior during experiment creation.");
+  await page
+    .getByRole("button", { name: "Create experiment", exact: true })
+    .click();
+  await growthSave.started;
+  await expect(select).toBeDisabled();
+  growthSave.release();
+  await growthSave.completed;
+  await expect(select).toBeEnabled();
+  await expect(
+    page.getByRole("status").filter({ hasText: "created in Draft" }),
+  ).toBeVisible();
+  await page.unroute(`**/workspaces/${orgA.id}/growth/experiments`);
+
+  await page
+    .getByRole("button", { name: "Activate experiment", exact: true })
+    .click();
+  await expect(
+    page
+      .getByRole("status")
+      .filter({ hasText: "Updated experiment status to Active" }),
+  ).toBeVisible();
+  const obsGate = makeGate();
+  await page.route(
+    `**/workspaces/${orgA.id}/growth/experiments/*/observations`,
+    async (route) => {
+      if (route.request().method() === "POST") {
+        obsGate.arrived();
+        await obsGate.held;
+        try {
+          await route.fulfill({
+            status: 503,
+            contentType: "application/json",
+            body: JSON.stringify({ error: { message: "Observation aborted" } }),
+          });
+        } finally {
+          obsGate.finish();
+        }
+      } else {
+        await route.continue();
+      }
+    },
+  );
+  await page.getByRole("tab", { name: /Results & evidence/ }).click();
+  await page.getByLabel("Source identity / label").fill("Held obs write");
+  await page.getByLabel("Numerator count (events / holds / clicks)").fill("10");
+  await page
+    .getByLabel("Denominator count (sample impressions / views)")
+    .fill("50");
+  await page
+    .getByRole("button", { name: "Record observation", exact: true })
+    .click();
+  await obsGate.started;
+  await expect(select).toBeDisabled();
+  await page
+    .getByRole("tab", { name: "Comparison dashboard", exact: true })
+    .click();
+  await expect(select).toBeEnabled();
+  obsGate.release();
+  await obsGate.completed;
+  await page.unroute(
+    `**/workspaces/${orgA.id}/growth/experiments/*/observations`,
+  );
+
+  // 6) Held YouTube Policy PUT write blocks switcher, fails 503 to unlock, then retry succeeds and unlocks.
+  const ytPut1 = makeGate();
+  const ytPut2 = makeGate();
+  let ytPutCount = 0;
+  await page.route(`**/workspaces/${orgA.id}/youtube-policy`, async (route) => {
+    if (route.request().method() === "PUT") {
+      ytPutCount += 1;
+      if (ytPutCount === 1) {
+        ytPut1.arrived();
+        await ytPut1.held;
+        try {
+          await route.fulfill({
+            status: 503,
+            contentType: "application/json",
+            body: JSON.stringify({ error: { message: "Policy write outage" } }),
+          });
+        } finally {
+          ytPut1.finish();
+        }
+      } else {
+        ytPut2.arrived();
+        const resp = await route.fetch();
+        await ytPut2.held;
+        try {
+          await route.fulfill({ response: resp });
+        } finally {
+          ytPut2.finish();
+        }
+      }
+    } else {
+      await route.continue();
+    }
+  });
+  await page.getByRole("button", { name: "Connections", exact: true }).click();
+  const ytRegion = page.getByRole("region", {
+    name: "Workspace YouTube policy",
+  });
+  const ytAck =
+    "I reviewed these rules and understand existing upload reviews and scheduled posts may need review again.";
+  await ytRegion
+    .getByRole("spinbutton", { name: /Title length limit/ })
+    .fill("60");
+  await ytRegion.getByRole("checkbox", { name: ytAck }).check();
+  await ytRegion
+    .getByRole("button", { name: "Save upload rules", exact: true })
+    .click();
+  await ytPut1.started;
+  await expect(select).toBeDisabled();
+  ytPut1.release();
+  await ytPut1.completed;
+  await expect(ytRegion.getByText("Policy write outage")).toBeVisible();
+  await expect(select).toBeEnabled();
+
+  await ytRegion.getByRole("checkbox", { name: ytAck }).check();
+  await ytRegion
+    .getByRole("button", { name: "Save upload rules", exact: true })
+    .click();
+  await ytPut2.started;
+  await expect(select).toBeDisabled();
+  ytPut2.release();
+  await ytPut2.completed;
+  await expect(select).toBeEnabled();
+  await page.unroute(`**/workspaces/${orgA.id}/youtube-policy`);
+});

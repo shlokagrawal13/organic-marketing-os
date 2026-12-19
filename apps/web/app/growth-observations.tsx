@@ -9,6 +9,7 @@ import {
   useState,
 } from "react";
 import { api } from "./api-client";
+import { createWriteTracker } from "./workspace-switch-guards";
 import styles from "./growth-workspace.module.css";
 import {
   DEFAULT_GROWTH_TAKE,
@@ -34,11 +35,13 @@ export default function GrowthObservationsPanel({
   role,
   experiment,
   onObservationRecorded,
+  onWritePendingChange,
 }: {
   base: string;
   role: string;
   experiment: GrowthExperimentView;
   onObservationRecorded: () => void | Promise<void>;
+  onWritePendingChange?: (pending: boolean) => void;
 }) {
   const canRecord = canRecordGrowthObservations(role);
   const recordableStatus = ["ACTIVE", "PAUSED", "COMPLETED"].includes(
@@ -72,6 +75,22 @@ export default function GrowthObservationsPanel({
   const abortRef = useRef<AbortController | null>(null);
   const genRef = useRef(0);
   const scopeRef = useRef("");
+  const writePendingCbRef = useRef(onWritePendingChange);
+  writePendingCbRef.current = onWritePendingChange;
+  const writeTrackerRef = useRef<ReturnType<typeof createWriteTracker> | null>(
+    null,
+  );
+  if (!writeTrackerRef.current) {
+    writeTrackerRef.current = createWriteTracker((writing) => {
+      writePendingCbRef.current?.(writing);
+    });
+  }
+  useEffect(() => {
+    const tracker = writeTrackerRef.current;
+    return () => {
+      tracker?.clear();
+    };
+  }, [base, experiment.id]);
 
   const loadObservations = useCallback(
     async (cursor?: string | null) => {
@@ -194,6 +213,7 @@ export default function GrowthObservationsPanel({
       return;
     }
 
+    const releaseWrite = writeTrackerRef.current!.begin();
     setSubmitting(true);
     setSubmitError("");
     setSubmitNotice("");
@@ -205,6 +225,7 @@ export default function GrowthObservationsPanel({
         payload,
         AbortSignal.timeout(15000),
       );
+      releaseWrite();
       setSubmitNotice(
         `Recorded ${
           draft.provenance === "VERIFIED_INTERNAL"
@@ -225,6 +246,7 @@ export default function GrowthObservationsPanel({
     } catch (err) {
       setSubmitError((err as Error).message);
     } finally {
+      releaseWrite();
       setSubmitting(false);
     }
   }

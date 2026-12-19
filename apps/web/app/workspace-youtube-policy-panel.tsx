@@ -9,6 +9,7 @@ import {
   useState,
 } from "react";
 import { api } from "./api-client";
+import { createWriteTracker } from "./workspace-switch-guards";
 
 type Rules = {
   revision: string;
@@ -47,10 +48,12 @@ export default function WorkspaceYoutubePolicyPanel({
   base,
   role,
   onDirtyChange,
+  onWritePendingChange,
 }: {
   base: string;
   role: string;
   onDirtyChange?: (dirty: boolean) => void;
+  onWritePendingChange?: (pending: boolean) => void;
 }) {
   const canManage = ["OWNER", "ADMIN"].includes(role);
   const [policy, setPolicy] = useState<Policy | null>(null);
@@ -61,6 +64,22 @@ export default function WorkspaceYoutubePolicyPanel({
   const [conflict, setConflict] = useState(false);
   const [acknowledged, setAcknowledged] = useState(false);
   const request = useRef(0);
+  const writePendingCbRef = useRef(onWritePendingChange);
+  writePendingCbRef.current = onWritePendingChange;
+  const writeTrackerRef = useRef<ReturnType<typeof createWriteTracker> | null>(
+    null,
+  );
+  if (!writeTrackerRef.current) {
+    writeTrackerRef.current = createWriteTracker((writing) => {
+      writePendingCbRef.current?.(writing);
+    });
+  }
+  useEffect(() => {
+    const tracker = writeTrackerRef.current;
+    return () => {
+      tracker?.clear();
+    };
+  }, [base]);
 
   const load = useCallback(async () => {
     if (!canManage) return;
@@ -152,6 +171,7 @@ export default function WorkspaceYoutubePolicyPanel({
     )
       return;
     const sequence = ++request.current;
+    const releaseWrite = writeTrackerRef.current!.begin();
     setBusy(true);
     setError("");
     setNotice("");
@@ -167,6 +187,7 @@ export default function WorkspaceYoutubePolicyPanel({
           requireSyntheticMediaDeclaration: draft.synthetic,
         },
       });
+      releaseWrite();
       if (sequence !== request.current) return;
       setPolicy(saved);
       setDraft(draftFrom(saved));
@@ -188,6 +209,7 @@ export default function WorkspaceYoutubePolicyPanel({
         setError(failure.message);
       }
     } finally {
+      releaseWrite();
       if (sequence === request.current) setBusy(false);
     }
   }

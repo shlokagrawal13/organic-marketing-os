@@ -345,6 +345,56 @@ export default function Workspace({
     childDirtyRef.current.settings = value;
     setSettingsDirty(value);
   }, []);
+  const [childWritePending, setChildWritePending] = useState(false);
+  const childWritesRef = useRef({
+    content: false,
+    research: false,
+    growth: false,
+    policy: false,
+  });
+  const hasChildWritePending = () =>
+    childWritesRef.current.content ||
+    childWritesRef.current.research ||
+    childWritesRef.current.growth ||
+    childWritesRef.current.policy;
+  const syncChildWrites = useCallback(() => {
+    setChildWritePending(hasChildWritePending());
+  }, []);
+  const reportContentWritePending = useCallback(
+    (value: boolean) => {
+      childWritesRef.current.content = value;
+      syncChildWrites();
+    },
+    [syncChildWrites],
+  );
+  const reportResearchWritePending = useCallback(
+    (value: boolean) => {
+      childWritesRef.current.research = value;
+      syncChildWrites();
+    },
+    [syncChildWrites],
+  );
+  const reportGrowthWritePending = useCallback(
+    (value: boolean) => {
+      childWritesRef.current.growth = value;
+      syncChildWrites();
+    },
+    [syncChildWrites],
+  );
+  const reportPolicyWritePending = useCallback(
+    (value: boolean) => {
+      childWritesRef.current.policy = value;
+      syncChildWrites();
+    },
+    [syncChildWrites],
+  );
+  const clearChildWrites = useCallback(() => {
+    childWritesRef.current.content = false;
+    childWritesRef.current.research = false;
+    childWritesRef.current.growth = false;
+    childWritesRef.current.policy = false;
+    setChildWritePending(false);
+  }, []);
   const clearChildDirty = useCallback(() => {
     childDirtyRef.current.content = false;
     childDirtyRef.current.policy = false;
@@ -481,7 +531,8 @@ export default function Workspace({
     },
   });
   const busy = actionBusy || brandPersistence.saving;
-  const switchBlocked = actionBusy || settingsBusy || brandPersistence.saving;
+  const switchBlocked =
+    actionBusy || settingsBusy || brandPersistence.saving || childWritePending;
   const load = useCallback(async () => {
     if (
       !effectiveScope ||
@@ -562,6 +613,7 @@ export default function Workspace({
     }
     setOrgId(hasMemberships ? session.memberships[0].organizationId : "");
     clearChildDirty();
+    clearChildWrites();
     setSearchTarget(null);
     setNotificationContentId(null);
     setNotificationAiJobId(null);
@@ -834,7 +886,8 @@ export default function Workspace({
     if (
       targetOrgId === activeOrgId ||
       navigationBusy ||
-      brandPersistence.saving
+      brandPersistence.saving ||
+      hasChildWritePending()
     )
       return;
     const targetMembership = session.memberships.find(
@@ -919,6 +972,7 @@ export default function Workspace({
       setBusy(false);
       setBrandDirty(false);
       clearChildDirty();
+      clearChildWrites();
       setBrain(null);
       setProfile(initialProfile);
       setDna(initialDna);
@@ -939,6 +993,7 @@ export default function Workspace({
         setSettingsOverrides({});
         setBrandDirty(false);
         clearChildDirty();
+        clearChildWrites();
         setBrain(null);
         setProfile(initialProfile);
         setDna(initialDna);
@@ -1327,6 +1382,7 @@ export default function Workspace({
                   role={member.role}
                   onNavigate={go}
                   onDirtyChange={reportContentDirty}
+                  onWritePendingChange={reportContentWritePending}
                   initialContentId={
                     searchTarget?.kind === "content"
                       ? searchTarget.id
@@ -1359,6 +1415,7 @@ export default function Workspace({
                   base={base}
                   role={member.role}
                   onDirtyChange={reportResearchDirty}
+                  onWritePendingChange={reportResearchWritePending}
                   initialRecordId={
                     searchTarget?.kind === "research"
                       ? searchTarget.id
@@ -1372,6 +1429,7 @@ export default function Workspace({
                   base={base}
                   role={member.role}
                   onDirtyChange={reportGrowthDirty}
+                  onWritePendingChange={reportGrowthWritePending}
                 />
               )}
               {view === "time-saved" && (
@@ -2082,6 +2140,7 @@ export default function Workspace({
                     base={base}
                     role={member.role}
                     onDirtyChange={reportPolicyDirty}
+                    onWritePendingChange={reportPolicyWritePending}
                   />
                   <section className="panel connection-list">
                     <div>

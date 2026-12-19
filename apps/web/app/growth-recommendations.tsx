@@ -9,6 +9,7 @@ import {
   useState,
 } from "react";
 import { api } from "./api-client";
+import { createWriteTracker } from "./workspace-switch-guards";
 import styles from "./growth-workspace.module.css";
 import {
   DEFAULT_GROWTH_TAKE,
@@ -40,11 +41,13 @@ export default function GrowthRecommendationsPanel({
   role,
   experiment,
   onRecommendationChanged,
+  onWritePendingChange,
 }: {
   base: string;
   role: string;
   experiment: GrowthExperimentView;
   onRecommendationChanged: () => void | Promise<void>;
+  onWritePendingChange?: (pending: boolean) => void;
 }) {
   const canPropose = canRecordGrowthObservations(role);
   const canApprove = canApproveGrowth(role);
@@ -88,6 +91,22 @@ export default function GrowthRecommendationsPanel({
   const abortRef = useRef<AbortController | null>(null);
   const genRef = useRef(0);
   const scopeRef = useRef("");
+  const writePendingCbRef = useRef(onWritePendingChange);
+  writePendingCbRef.current = onWritePendingChange;
+  const writeTrackerRef = useRef<ReturnType<typeof createWriteTracker> | null>(
+    null,
+  );
+  if (!writeTrackerRef.current) {
+    writeTrackerRef.current = createWriteTracker((writing) => {
+      writePendingCbRef.current?.(writing);
+    });
+  }
+  useEffect(() => {
+    const tracker = writeTrackerRef.current;
+    return () => {
+      tracker?.clear();
+    };
+  }, [base, experiment.id]);
 
   const loadData = useCallback(
     async (cursor?: string | null) => {
@@ -197,6 +216,7 @@ export default function GrowthRecommendationsPanel({
       return;
     }
 
+    const releaseWrite = writeTrackerRef.current!.begin();
     setSubmitting(true);
     setActionError("");
     setActionNotice("");
@@ -218,6 +238,7 @@ export default function GrowthRecommendationsPanel({
         },
         AbortSignal.timeout(15000),
       )) as GrowthRecommendationView;
+      releaseWrite();
       setDraft(createInitialRecommendationDraft());
       setActionNotice(
         `Proposed learning "${created.title}" kept separate from active Brand Brain rules.`,
@@ -234,6 +255,7 @@ export default function GrowthRecommendationsPanel({
         setActionError((err as Error).message);
       }
     } finally {
+      releaseWrite();
       setSubmitting(false);
     }
   }
@@ -271,6 +293,7 @@ export default function GrowthRecommendationsPanel({
       return;
     }
 
+    const releaseReviewWrite = writeTrackerRef.current!.begin();
     setSubmitting(true);
     setActionError("");
     setActionNotice("");
@@ -287,6 +310,7 @@ export default function GrowthRecommendationsPanel({
         },
         AbortSignal.timeout(15000),
       )) as GrowthRecommendationView;
+      releaseReviewWrite();
       setActionNotice(
         `Recommendation "${updated.title}" updated to ${formatRecommendationStatusLabel(updated.status)} (rev ${updated.revision}). Brand Brain and AI prompts remain unchanged.`,
       );
@@ -305,6 +329,7 @@ export default function GrowthRecommendationsPanel({
         setActionError((err as Error).message);
       }
     } finally {
+      releaseReviewWrite();
       setSubmitting(false);
     }
   }

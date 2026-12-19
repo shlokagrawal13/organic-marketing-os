@@ -11,6 +11,7 @@ import {
 } from "react";
 import { FlaskConical, Plus, RefreshCw, ShieldAlert } from "lucide-react";
 import { api } from "./api-client";
+import { createWriteTracker } from "./workspace-switch-guards";
 import styles from "./growth-workspace.module.css";
 import GrowthObservationsPanel from "./growth-observations";
 import GrowthComparisonPanel from "./growth-comparison";
@@ -54,11 +55,13 @@ export default function GrowthWorkspace({
   base,
   role,
   onDirtyChange,
+  onWritePendingChange,
   initialExperimentId,
 }: {
   base: string;
   role: string;
   onDirtyChange?: (dirty: boolean) => void;
+  onWritePendingChange?: (pending: boolean) => void;
   initialExperimentId?: string;
 }) {
   const readable = canReadGrowth(role);
@@ -116,6 +119,46 @@ export default function GrowthWorkspace({
   const detailAbortRef = useRef<AbortController | null>(null);
   const listGenRef = useRef(0);
   const detailGenRef = useRef(0);
+  const writePendingCbRef = useRef(onWritePendingChange);
+  writePendingCbRef.current = onWritePendingChange;
+  const writeTrackerRef = useRef<ReturnType<typeof createWriteTracker> | null>(
+    null,
+  );
+  if (!writeTrackerRef.current) {
+    writeTrackerRef.current = createWriteTracker((writing) => {
+      writePendingCbRef.current?.(writing);
+    });
+  }
+  const obsWriteReleaseRef = useRef<(() => void) | null>(null);
+  const recWriteReleaseRef = useRef<(() => void) | null>(null);
+  const reportObsWritePending = useCallback((writing: boolean) => {
+    if (writing) {
+      if (!obsWriteReleaseRef.current) {
+        obsWriteReleaseRef.current = writeTrackerRef.current!.begin();
+      }
+    } else if (obsWriteReleaseRef.current) {
+      obsWriteReleaseRef.current();
+      obsWriteReleaseRef.current = null;
+    }
+  }, []);
+  const reportRecWritePending = useCallback((writing: boolean) => {
+    if (writing) {
+      if (!recWriteReleaseRef.current) {
+        recWriteReleaseRef.current = writeTrackerRef.current!.begin();
+      }
+    } else if (recWriteReleaseRef.current) {
+      recWriteReleaseRef.current();
+      recWriteReleaseRef.current = null;
+    }
+  }, []);
+  useEffect(() => {
+    const tracker = writeTrackerRef.current;
+    return () => {
+      obsWriteReleaseRef.current = null;
+      recWriteReleaseRef.current = null;
+      tracker?.clear();
+    };
+  }, [base]);
 
   useLayoutEffect(() => {
     onDirtyChange?.(dirty);
@@ -485,6 +528,7 @@ export default function GrowthWorkspace({
       return;
     }
 
+    const releaseWrite = writeTrackerRef.current!.begin();
     setSaving(true);
     setActionError("");
     setActionNotice("");
@@ -497,6 +541,7 @@ export default function GrowthWorkspace({
           payload,
           AbortSignal.timeout(15000),
         )) as GrowthExperimentView;
+        releaseWrite();
         setDirty(false);
         setMode("VIEW_OR_EDIT");
         setSelectedId(created.id);
@@ -515,6 +560,7 @@ export default function GrowthWorkspace({
           },
           AbortSignal.timeout(15000),
         )) as GrowthExperimentView;
+        releaseWrite();
         setDirty(false);
         setSelectedExperiment(updated);
         setDraft(experimentToDraft(updated));
@@ -534,12 +580,14 @@ export default function GrowthWorkspace({
         setActionError((error as Error).message);
       }
     } finally {
+      releaseWrite();
       setSaving(false);
     }
   }
 
   async function handleTransition(nextStatus: GrowthExperimentStatus) {
     if (!selectedExperiment || !approvable || saving) return;
+    const releaseWrite = writeTrackerRef.current!.begin();
     setSaving(true);
     setActionError("");
     setActionNotice("");
@@ -554,6 +602,7 @@ export default function GrowthWorkspace({
         },
         AbortSignal.timeout(15000),
       )) as GrowthExperimentView;
+      releaseWrite();
       setTransitionNote("");
       setSelectedExperiment(updated);
       setDraft(experimentToDraft(updated));
@@ -566,6 +615,7 @@ export default function GrowthWorkspace({
     } catch (error) {
       setActionError((error as Error).message);
     } finally {
+      releaseWrite();
       setSaving(false);
     }
   }
@@ -902,6 +952,7 @@ export default function GrowthWorkspace({
                   base={base}
                   role={role}
                   experiment={selectedExperiment}
+                  onWritePendingChange={reportObsWritePending}
                   onObservationRecorded={async () => {
                     await loadExperiments();
                     await loadExperimentDetail(selectedExperiment.id);
@@ -921,6 +972,7 @@ export default function GrowthWorkspace({
                   base={base}
                   role={role}
                   experiment={selectedExperiment}
+                  onWritePendingChange={reportRecWritePending}
                   onRecommendationChanged={async () => {
                     await loadExperiments();
                     await loadExperimentDetail(selectedExperiment.id);

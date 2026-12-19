@@ -42,6 +42,7 @@ import ContentCalendarPanel, {
   type CalendarReturnState,
 } from "./content-calendar-panel";
 import { useDraftPersistence } from "./use-draft-persistence";
+import { createWriteTracker } from "./workspace-switch-guards";
 import { RenderPanel } from "./media-workspace";
 import YoutubePolicyReview from "./youtube-policy-review";
 import { CaptionEditor } from "./caption-editor";
@@ -137,6 +138,7 @@ export default function ContentWorkspace({
   role,
   onNavigate,
   onDirtyChange,
+  onWritePendingChange,
   initialContentId,
   initialCampaignId,
   initialAiJobId,
@@ -146,6 +148,7 @@ export default function ContentWorkspace({
   role: string;
   onNavigate: (v: string) => void;
   onDirtyChange: (v: boolean) => void;
+  onWritePendingChange?: (pending: boolean) => void;
   initialContentId?: string;
   initialCampaignId?: string;
   initialAiJobId?: string;
@@ -207,6 +210,36 @@ export default function ContentWorkspace({
     },
     [onDirtyChange],
   );
+  const writePendingCbRef = useRef(onWritePendingChange);
+  writePendingCbRef.current = onWritePendingChange;
+  const writeTrackerRef = useRef<ReturnType<typeof createWriteTracker> | null>(
+    null,
+  );
+  if (!writeTrackerRef.current) {
+    writeTrackerRef.current = createWriteTracker((writing) => {
+      writePendingCbRef.current?.(writing);
+    });
+  }
+  const persistenceWriteReleaseRef = useRef<(() => void) | null>(null);
+  const calendarWriteReleaseRef = useRef<(() => void) | null>(null);
+  const reportCalendarWritePending = useCallback((writing: boolean) => {
+    if (writing) {
+      if (!calendarWriteReleaseRef.current) {
+        calendarWriteReleaseRef.current = writeTrackerRef.current!.begin();
+      }
+    } else if (calendarWriteReleaseRef.current) {
+      calendarWriteReleaseRef.current();
+      calendarWriteReleaseRef.current = null;
+    }
+  }, []);
+  useEffect(() => {
+    const tracker = writeTrackerRef.current;
+    return () => {
+      persistenceWriteReleaseRef.current = null;
+      calendarWriteReleaseRef.current = null;
+      tracker?.clear();
+    };
+  }, [base]);
   const selectionGeneration = useRef(0);
   const draggedSceneId = useRef<string | null>(null);
   const scenePointerDrag = useRef<{
@@ -271,6 +304,16 @@ export default function ContentWorkspace({
     },
   });
   const busy = actionBusy || persistence.saving;
+  useLayoutEffect(() => {
+    if (persistence.saving) {
+      if (!persistenceWriteReleaseRef.current) {
+        persistenceWriteReleaseRef.current = writeTrackerRef.current!.begin();
+      }
+    } else if (persistenceWriteReleaseRef.current) {
+      persistenceWriteReleaseRef.current();
+      persistenceWriteReleaseRef.current = null;
+    }
+  }, [persistence.saving]);
   const load = useCallback(async () => {
     setLoading(true);
     try {
@@ -383,6 +426,7 @@ export default function ContentWorkspace({
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty, calendarPending]);
   async function run(fn: () => Promise<any>, message = "") {
+    const releaseWrite = writeTrackerRef.current!.begin();
     setBusy(true);
     setError("");
     setNotice("");
@@ -392,6 +436,7 @@ export default function ContentWorkspace({
     } catch (e) {
       setError((e as Error).message);
     } finally {
+      releaseWrite();
       setBusy(false);
     }
   }
@@ -2055,6 +2100,7 @@ export default function ContentWorkspace({
                   returnState={calendarReturn}
                   onRemember={setCalendarReturn}
                   onPendingChange={reportCalendarPending}
+                  onWritePendingChange={reportCalendarWritePending}
                   month={month}
                   onMonthChange={setMonth}
                   onEditItem={(target) =>
