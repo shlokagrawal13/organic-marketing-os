@@ -463,6 +463,17 @@ suite(
     await expect(
       table.getByRole("row", { name: /2019-04-02/ }).getByRole("cell"),
     ).toHaveText(["0", "1", "0"]);
+    const comparison = page.getByRole("region", {
+      name: "New records comparison",
+    });
+    await comparison
+      .getByRole("button", { name: "Compare previous period" })
+      .press("Enter");
+    await expect(comparison).toContainText("previous 2019-03-31 to 2019-04-01");
+    await expect(
+      comparison.getByRole("row", { name: /Content/ }).getByRole("cell"),
+    ).toHaveCount(3);
+    await expect(comparison).toContainText("includes drafts");
     await page.setViewportSize({ width: 320, height: 700 });
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
@@ -1699,12 +1710,37 @@ suite(
     ).toHaveText("$0");
     await expect(page.locator("body")).not.toContainText(secret);
     await page.setViewportSize({ width: 320, height: 800 });
+    const comparison = page.getByRole("region", {
+      name: "Provider cost comparison",
+    });
+    const compare = comparison.getByRole("button", {
+      name: "Compare previous period",
+    });
+    await page.route(
+      "**/platform/overview/provider-activity?*start=2011-01-29*",
+      (route) => route.fulfill({ status: 503, json: {} }),
+      { times: 1 },
+    );
+    await compare.press("Enter");
+    await comparison.getByRole("button", { name: "Retry" }).click();
+    const reported = comparison
+      .getByRole("row", { name: /Reported media \/ OpenAI/ })
+      .getByRole("cell");
+    await expect(reported).toHaveText(["No records", "Unknown", "Unavailable"]);
+    await expect(
+      comparison
+        .getByRole("row", { name: /Estimated text \/ Fallback/ })
+        .getByRole("cell"),
+    ).toHaveText(["No records", "$0", "Unavailable"]);
     await db.mediaGeneration.update({
       where: { id: missingId },
       data: { actualCostUsd: 0 },
     });
     await button(page, "Refresh").click();
     await expect(media.locator("dd").last()).toHaveText("$0.3");
+    await expect(compare).toHaveAttribute("aria-expanded", "false");
+    await compare.click();
+    await expect(reported).toHaveText(["No records", "$0.3", "Unavailable"]);
     const csv = await activityCsv(page, "providers-2011-02-01-2011-02-03.csv");
     expect(csv).toContain("media_job,openai,5,1,1,1,1,1,0,,0.3");
     expect(csv).toContain("text_attempt,primary,2,0,1,1,0,0,1,,");
@@ -2439,6 +2475,19 @@ suite(
       (before[1] + 9).toLocaleString("en-US"),
     ]);
     await expect(page.getByRole("main")).not.toContainText(secret);
+    const comparison = page.getByRole("region", {
+      name: "Credit usage comparison",
+    });
+    await comparison
+      .getByRole("button", { name: "Compare previous period" })
+      .click();
+    const applied = await total.allTextContents();
+    for (const [index, label] of ["Consumed", "Released"].entries()) {
+      const cells = comparison
+        .getByRole("row", { name: new RegExp(label) })
+        .getByRole("cell");
+      await expect(cells.nth(1)).toHaveText(applied[index]);
+    }
     expect(await db.creditEntry.count({ where: { organizationId: id } })).toBe(
       5,
     );

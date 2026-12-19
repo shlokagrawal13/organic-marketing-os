@@ -1,0 +1,81 @@
+{
+  "schemaVersion": 1,
+  "taskId": "ADMIN-01AQ",
+  "title": "Compare new records, settled credits and provider costs",
+  "status": "awaiting_exact_ci",
+  "recordedLocalDate": "2026-12-19",
+  "baseCommit": "dc6ea822f89cbf8bef58ac1ff0ce2bcf855cc61b",
+  "scope": "Platform Activity compares new users, organizations, content including drafts, settled credit usage and provider costs across adjacent UTC periods. Text estimates and reported media costs remain separate. Missing records and unknown prices never imply zero.",
+  "acceptanceChecks": [
+    "Compare credit settlements and new records across adjacent UTC periods",
+    "Reject unsafe record totals and distinguish missing groups, unknown costs and zero",
+    "Check denial, retry, mobile layout, refresh and applied CSV"
+  ],
+  "local": {
+    "unitPassed": 20,
+    "httpPassed": 1,
+    "browserPassed": 37,
+    "fixtureMigrations": 29,
+    "build": "Prisma generation and production API and web builds passed",
+    "populatedUpgrade": "PGlite 29 migrations passed including restore",
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0,
+    "formatting": "Prettier passed on all five implementation and test files. git diff --check passed.",
+    "fixture": "Reused isolated am-check dependencies after comparing tracked sources and refreshing changes. Temporary ports, media fixture origin and API rewrite only. Owned Redis 6397, Chrome, Java S3Proxy and PGlite.",
+    "commands": [
+      "npm run build",
+      "npm run verify:upgrade",
+      "node --import tsx --test tests/platform-activity-ui.test.ts",
+      "npm audit --omit=dev --audit-level=moderate",
+      "npm audit --audit-level=moderate",
+      "node scripts/verify-local.mjs --production-web --redis-port=6397 --smtp-port=1029 --http-spec=platform-admin.test.ts --ui-spec=platform-operations.spec.ts --skip-recovery"
+    ],
+    "auditRetry": "Full npm audit initially returned registry HTTP 400. npm audit --audit-level=moderate --prefer-online passed with the same lockfile."
+  },
+  "previousContinuity": {
+    "taskId": "ADMIN-01AP",
+    "evidence": "docs/qa/admin01ap-evidence.json",
+    "commit": "dc6ea822f89cbf8bef58ac1ff0ce2bcf855cc61b",
+    "runId": 50485368058,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50485368058",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "sourcePackageSha256": "ccdbcd2d54841a1ce90b0ab3f6dc3072663d962debd7d21351d15490244556fb",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01ap-final-ci-receipt.json"
+  },
+  "openGates": [
+    "Historical evidence gaps and live reconciliation",
+    "Live providers, real devices, deployment and full acceptance"
+  ],
+  "changedPaths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/web/app/platform-activity.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PLATFORM_ADMIN.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/admin01ap-evidence.json",
+    "docs/qa/admin01aq-evidence.json",
+    "docs/qa/verification-summary.json",
+    "packages/core/platform-activity.ts",
+    "packages/core/platform-providers.ts",
+    "tests/platform-activity-ui.test.ts",
+    "tests/ui/platform-operations.spec.ts"
+  ],
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01aq-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01aq-final-ci-receipt.json",
+  "nextAction": "Pair admin01aq-final-ci-receipt.json with the exact published commit and source ZIP. Check assignments and review Admin analytics gaps against section 55.",
+  "evidence": "docs/qa/admin01aq-evidence.json"
+}

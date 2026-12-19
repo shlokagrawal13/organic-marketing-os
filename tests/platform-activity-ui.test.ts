@@ -1,4 +1,8 @@
 import {
+  compareProviderCosts,
+  parseProviders,
+} from "../packages/core/platform-providers";
+import {
   dailyActivityCsv,
   paymentCsv,
   providerCsv,
@@ -484,4 +488,78 @@ test("unsafe publishing and cancellation footers are rejected before rendering",
     () => parseCancellationActivity(cancellation, range),
     /safe precision/,
   );
+});
+
+test("new records reject unsafe sums before comparing periods", () => {
+  for (const field of ["users", "organizations", "content"]) {
+    const days = [range.start, range.end].map((day) => ({
+      day,
+      users: 0,
+      organizations: 0,
+      content: 0,
+      [field]: Number.MAX_SAFE_INTEGER,
+    }));
+    assert.throws(
+      () => parseActivity({ readOnly: true, days }, range),
+      /safe precision/,
+    );
+  }
+});
+test("provider comparisons distinguish absent rows, missing costs and zero regardless of order", () => {
+  const groups = (pairs: [string, number | null][]) =>
+    parseProviders(
+      {
+        readOnly: true,
+        range,
+        groups: pairs.map(([provider, costUsd]) => ({
+          provider,
+          costUsd,
+          total: 1,
+          succeeded: 1,
+          failed: 0,
+          canceled: 0,
+          inProgress: 0,
+          unknown: 0,
+          unpriced: costUsd === null ? 1 : 0,
+        })),
+      },
+      range,
+    );
+  const current = groups([
+    ["openai", 0],
+    ["primary", 1.5],
+    ["otherText", 0],
+    ["fallback", null],
+  ]);
+  const prior = groups([
+    ["primary", 1],
+    ["fallback", 0],
+    ["otherMedia", 2],
+    ["openai", 0.5],
+  ]);
+  assert.deepEqual(compareProviderCosts(current, prior), [
+    { label: "Estimated text / Primary", prior: 1, applied: 1.5, change: 0.5 },
+    {
+      label: "Estimated text / Fallback",
+      prior: 0,
+      applied: null,
+      change: null,
+    },
+    {
+      label: "Estimated text / Other text AI",
+      prior: undefined,
+      applied: 0,
+      change: null,
+    },
+    { label: "Reported media / OpenAI", prior: 0.5, applied: 0, change: -0.5 },
+    {
+      label: "Reported media / Other media",
+      prior: 2,
+      applied: undefined,
+      change: null,
+    },
+  ]);
+  assert.deepEqual(compareProviderCosts([], []), []);
+  assert.equal(compareProviderCosts(prior, current)[1].change, null);
+  assert.equal(compareProviderCosts(current, current)[3].change, 0);
 });

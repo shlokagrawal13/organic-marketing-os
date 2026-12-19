@@ -65,8 +65,11 @@ function validateDates(days: { day: string }[], range: ActivityRange) {
 }
 export function parseActivity(raw: unknown, range: ActivityRange) {
   const { days } = response.parse(raw);
-  validateDates(days, range);
-  return days;
+  return checkedSeries(days, range, (row) => [
+    row.users,
+    row.organizations,
+    row.content,
+  ]);
 }
 const renderResponse = response.extend({
   days: z

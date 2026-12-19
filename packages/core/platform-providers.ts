@@ -84,3 +84,26 @@ export function providerFailureSummary({
     "."
   );
 }
+
+type Groups = ReturnType<typeof parseProviders>;
+export function compareProviderCosts(current: Groups, previous: Groups) {
+  return (
+    Object.keys(providerLabels) as (keyof typeof providerLabels)[]
+  ).flatMap((provider) => {
+    const before = previous.find((row) => row.provider === provider);
+    const after = current.find((row) => row.provider === provider);
+    if (!before && !after) return [];
+    const prior = before?.costUsd;
+    const applied = after?.costUsd;
+    return [
+      {
+        label:
+          (isMedia(provider) ? "Reported media / " : "Estimated text / ") +
+          providerLabels[provider],
+        prior,
+        applied,
+        change: prior == null || applied == null ? null : applied - prior,
+      },
+    ];
+  });
+}

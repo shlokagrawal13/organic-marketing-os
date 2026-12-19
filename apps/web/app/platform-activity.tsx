@@ -26,6 +26,7 @@ import {
 } from "../../../packages/core/platform-activity";
 import {
   parseProviders,
+  compareProviderCosts,
   providerFailureSummary,
   providerLabels,
   isMedia,
@@ -361,7 +362,19 @@ function CurrencyBreakdown({
   );
 }
 
-const countComparisons = {
+const comparisons = {
+  activity: {
+    name: "New records comparison",
+    note: "Content includes drafts from all creation methods.",
+  },
+  "credit-activity": {
+    name: "Credit usage comparison",
+    note: "Settled consumption and releases exclude open reservations.",
+  },
+  "provider-activity": {
+    name: "Provider cost comparison",
+    note: "USD amounts use text estimates and reported media costs. Missing prices make costs unknown. Change requires prices in both periods. Routing slots may change providers.",
+  },
   "user-activity": {
     name: "Audited user comparison",
     note: "Each account counts once per period across all workspaces.",
@@ -398,13 +411,37 @@ function PeriodComparison({
   previous: ActivityRange;
   report:
     | { kind: "payments"; current: PaymentDay[]; currency: string }
-    | { kind: keyof typeof countComparisons; current: number[] };
+    | { kind: "provider-activity"; current: ReturnType<typeof parseProviders> }
+    | {
+        kind: Exclude<keyof typeof comparisons, "provider-activity">;
+        current: number[];
+      };
   onDenied: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const payment = report.kind === "payments";
   const query = payment ? { ...previous, currency: report.currency } : previous;
   function compare(raw: unknown) {
+    if (report.kind === "provider-activity") {
+      const format = (cost: number | null | undefined) =>
+        cost === undefined
+          ? "No records"
+          : cost === null
+            ? "Unknown"
+            : usd.format(cost);
+      return compareProviderCosts(
+        report.current,
+        parseProviders(raw, previous),
+      ).map((row) => ({
+        label: row.label,
+        prior: format(row.prior),
+        applied: format(row.applied),
+        change:
+          row.change === null
+            ? "Unavailable"
+            : (row.change > 0 ? "+" : "") + usd.format(row.change),
+      }));
+    }
     if (report.kind !== "payments") {
       const priorReport = chart(raw, previous, report.kind, "");
       if (!priorReport.rows) throw Error("Missing activity rows");
@@ -429,7 +466,7 @@ function PeriodComparison({
   return (
     <section
       aria-label={
-        payment ? "Payment comparison" : countComparisons[report.kind].name
+        payment ? "Payment comparison" : comparisons[report.kind].name
       }
     >
       <button
@@ -451,51 +488,67 @@ function PeriodComparison({
           onDenied={onDenied}
           parse={compare}
         >
-          {(rows) => (
-            <>
-              <table
-                className={styles.activity}
-                style={{ overflowWrap: "anywhere" }}
-              >
-                <caption>
-                  {payment
-                    ? "Recorded payments in " + report.currency
-                    : metrics[report.kind]}
-                  . Applied {range.start} to {range.end} versus previous{" "}
-                  {previous.start} to {previous.end} (UTC).
-                </caption>
-                <thead>
-                  <tr>
-                    <th scope="col">Measure</th>
-                    <th scope="col">Previous</th>
-                    <th scope="col">Applied</th>
-                    <th scope="col">Change</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map(({ label, prior, applied, change }) => (
-                    <tr key={label}>
-                      <th scope="row">{label}</th>
-                      <td>{prior.toLocaleString("en-US")}</td>
-                      <td>{applied.toLocaleString("en-US")}</td>
-                      <td>
-                        {change.toLocaleString("en-US", {
-                          signDisplay: "exceptZero",
-                        })}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              <p>
-                {!payment &&
-                  countComparisons[report.kind].note +
-                    " Today may be incomplete. "}
-                Change is the applied total minus the previous total. The two
-                periods load separately. CSV includes only the applied dates.
+          {(rows) =>
+            !rows.length ? (
+              <p role="status">
+                No provider activity recorded in either period.
               </p>
-            </>
-          )}
+            ) : (
+              <>
+                <table
+                  className={styles.activity}
+                  style={{ overflowWrap: "anywhere" }}
+                >
+                  <caption>
+                    {payment
+                      ? "Recorded payments in " + report.currency
+                      : metrics[report.kind]}
+                    . Applied {range.start} to {range.end} versus previous{" "}
+                    {previous.start} to {previous.end} (UTC).
+                  </caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Measure</th>
+                      <th scope="col">Previous</th>
+                      <th scope="col">Applied</th>
+                      <th scope="col">Change</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {rows.map(({ label, prior, applied, change }) => (
+                      <tr key={label}>
+                        <th scope="row">{label}</th>
+                        <td>
+                          {typeof prior === "string"
+                            ? prior
+                            : prior.toLocaleString("en-US")}
+                        </td>
+                        <td>
+                          {typeof applied === "string"
+                            ? applied
+                            : applied.toLocaleString("en-US")}
+                        </td>
+                        <td>
+                          {typeof change === "string"
+                            ? change
+                            : change.toLocaleString("en-US", {
+                                signDisplay: "exceptZero",
+                              })}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <p>
+                  {!payment &&
+                    comparisons[report.kind].note +
+                      " Today may be incomplete. "}
+                  Change is the applied total minus the previous total. The two
+                  periods load separately. CSV includes only the applied dates.
+                </p>
+              </>
+            )
+          }
         </PlatformRead>
       )}
     </section>
@@ -790,6 +843,17 @@ export function PlatformActivity({
                   Provider activity from {range.start} to {range.end} (UTC)
                 </h3>
                 {result.providers.length > 0 && exportButton}
+                {previous && (
+                  <PeriodComparison
+                    report={{
+                      kind: "provider-activity",
+                      current: result.providers,
+                    }}
+                    range={range}
+                    previous={previous}
+                    onDenied={onDenied}
+                  />
+                )}
                 {!result.providers.length && (
                   <p role="status">
                     No provider activity recorded for these dates.
@@ -920,7 +984,9 @@ export function PlatformActivity({
                   onDenied={onDenied}
                 />
               )}
-              {(metric === "user-activity" ||
+              {(metric === "activity" ||
+                metric === "credit-activity" ||
+                metric === "user-activity" ||
                 metric === "failure-activity" ||
                 metric === "published-activity") &&
                 previous && (

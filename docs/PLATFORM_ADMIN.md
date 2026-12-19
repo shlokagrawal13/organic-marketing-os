@@ -260,6 +260,12 @@ In Activity, choose Published content or Failed jobs and select Compare previous
 
 Change subtracts the previous count from the applied count. The reports load separately. An unavailable comparison can be retried. Access denial clears both reports. Refresh and applied date changes close the comparison. CSV retains only applied dates. Validation rejects unsafe aggregate counts before display, including publishing outcomes and subscription cancellations.
 
+## ADMIN-01AQ records, credits and provider cost comparisons
+
+In Platform Activity, select New records, Credit usage or Providers and choose Compare previous period. The dates cover equal adjacent UTC periods. Content counts new records including manual drafts. Credits measure settled consumption and releases. The prior read checks platform access again. The CSV still covers applied dates only.
+
+Provider rows match by routing group across both periods. Text amounts are estimates and media amounts use reported costs in USD. A missing group displays No records. Missing prices display Unknown. Only two known amounts yield a difference, including explicit zero. Groups may change vendors between periods. These comparisons cannot establish provider invoices.
+
 ## ADMIN-01U optional queue analytics
 
 A default-off server flag enables queued job counts and oldest creation times on Platform Overview. Verified admins can open the selected queue with its date range and queued status preserved.
