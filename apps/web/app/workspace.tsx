@@ -363,8 +363,9 @@ export default function Workspace({
       hasMemberships &&
       knowledgeView &&
       !!brain,
+    pauseAutomatic: switchPending,
     creation: !brain,
-    busy: actionBusy,
+    busy: actionBusy || switchPending,
     write: (payload, automatic) =>
       api(
         base + "/brand",
@@ -423,6 +424,7 @@ export default function Workspace({
     },
   });
   const busy = actionBusy || brandPersistence.saving;
+  const switchBlocked = actionBusy || settingsBusy || brandPersistence.saving;
   const load = useCallback(async () => {
     if (
       !effectiveScope ||
@@ -783,7 +785,12 @@ export default function Workspace({
     }, "");
   }
   async function handleSwitchWorkspace(targetOrgId: string) {
-    if (targetOrgId === activeOrgId || navigationBusy) return;
+    if (
+      targetOrgId === activeOrgId ||
+      navigationBusy ||
+      brandPersistence.saving
+    )
+      return;
     const targetMembership = session.memberships.find(
       (m: Any) => m.organizationId === targetOrgId,
     );
@@ -882,7 +889,14 @@ export default function Workspace({
         return;
       const status = (e as { status?: number })?.status;
       if (status === 401) {
+        setSwitchError("");
         setSettingsOverrides({});
+        setDirty(false);
+        setContentDirty(false);
+        setPolicyDirty(false);
+        setResearchDirty(false);
+        setGrowthDirty(false);
+        setSettingsDirty(false);
         setBrain(null);
         setProfile(initialProfile);
         setDna(initialDna);
@@ -1048,7 +1062,7 @@ export default function Workspace({
           orgId={activeOrgId}
           role={member.role}
           displayName={org.name}
-          disabled={actionBusy || settingsBusy}
+          disabled={switchBlocked}
           switching={switchPending}
           tabIndex={sidebarTabIndex}
           filterResetToken={filterResetToken}
@@ -1188,6 +1202,8 @@ export default function Workspace({
           ref={mainRef}
           className="main-content"
           tabIndex={-1}
+          inert={switchPending}
+          aria-busy={switchPending || undefined}
           onInputCapture={() => {
             mainEditEpochRef.current += 1;
           }}
@@ -1549,7 +1565,9 @@ export default function Workspace({
                     }}
                   />
                   <form className="brand-form" onSubmit={save}>
-                    <fieldset disabled={!editable || actionBusy}>
+                    <fieldset
+                      disabled={!editable || actionBusy || switchPending}
+                    >
                       <div className="form-main">
                         {view === "brand" ? (
                           <>
@@ -1901,6 +1919,7 @@ export default function Workspace({
                           disabled={
                             !editable ||
                             busy ||
+                            switchPending ||
                             brandPersistence.failure?.kind === "conflict" ||
                             brandPersistence.failure?.kind === "uncertain"
                           }
@@ -1937,7 +1956,7 @@ export default function Workspace({
                                   className="icon-button"
                                   title={`Restore revision ${v.revision}`}
                                   aria-label={`Restore revision ${v.revision}`}
-                                  disabled={busy || dirty}
+                                  disabled={busy || dirty || switchPending}
                                   onClick={() =>
                                     action(async () => {
                                       await api(
