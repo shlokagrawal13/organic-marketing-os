@@ -464,3 +464,425 @@ test("SEARCH-01G/H: safe switching preserves dirty cancel, verifies membership b
     ),
   ).toBe(false);
 });
+
+test("SEARCH-01G regression 1: removing active workspace A on refresh finishes loading B without reload and ignores delayed A response", async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  await resetFixtureRateBudget();
+
+  const orgA = await db.organization.create({
+    data: { name: "Removed Org A", timezone: "UTC" },
+  });
+  const orgB = await db.organization.create({
+    data: { name: "Surviving Org B", timezone: "UTC" },
+  });
+  orgs.push(orgA.id, orgB.id);
+
+  const user1 = await actor(orgA.id, "OWNER");
+  users.push(user1.id);
+  await db.membership.create({
+    data: { userId: user1.id, organizationId: orgB.id, role: "CLIENT" },
+  });
+  await db.brandBrain.createMany({
+    data: [
+      {
+        organizationId: orgA.id,
+        profile: { goals: "Org A stale mission" },
+        creativeDna: {},
+      },
+      {
+        organizationId: orgB.id,
+        profile: { goals: "Org B verified mission" },
+        creativeDna: {},
+      },
+    ],
+  });
+
+  await signInSession(page, user1.headers.cookie);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/");
+
+  const select = page.getByRole("combobox", {
+    name: "Active workspace",
+    exact: true,
+  });
+  await expect(page.getByText("Org A stale mission")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Credits & usage", exact: true }),
+  ).toBeVisible();
+
+  let releaseOrgABrand!: () => void;
+  const orgABrandHeld = new Promise<void>((resolve) => {
+    releaseOrgABrand = resolve;
+  });
+  await page.route(`**/workspaces/${orgA.id}/brand`, async (route) => {
+    await orgABrandHeld;
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        brain: {
+          revision: 1,
+          profile: { goals: "Org A delayed stale leak" },
+          creativeDna: {},
+        },
+        progress: { percent: 99, steps: [] },
+      }),
+    });
+  });
+  await page.route(`**/workspaces/${orgB.id}`, async (route) => {
+    if (route.request().method() === "GET") {
+      await route.fulfill({
+        status: 404,
+        contentType: "application/json",
+        body: JSON.stringify({ error: { message: "Workspace not found." } }),
+      });
+    } else {
+      await route.continue();
+    }
+  });
+  await page.route("**/organizations", async (route) => {
+    if (route.request().method() !== "GET") {
+      await route.continue();
+      return;
+    }
+    const resp = await route.fetch();
+    const list = (await resp.json()) as Array<{ organizationId: string }>;
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify(list.filter((m) => m.organizationId === orgB.id)),
+    });
+  });
+
+  await select.selectOption(orgB.id);
+  await expect(page.getByText("Org B verified mission")).toBeVisible({
+    timeout: 8000,
+  });
+  await expect(select).toHaveValue(orgB.id);
+  await expect(page.locator("#workspace-role-hint")).toContainText(
+    "client workspace",
+  );
+  await expect(
+    page.getByRole("button", { name: "Credits & usage", exact: true }),
+  ).toHaveCount(0);
+  releaseOrgABrand();
+  await page.waitForTimeout(200);
+  const mainText = await page.locator("#main").innerText();
+  expect(mainText.includes("Org A stale mission")).toBe(false);
+  expect(mainText.includes("Org A delayed stale leak")).toBe(false);
+  expect(mainText.includes("Loading workspace…")).toBe(false);
+});
+
+test("SEARCH-01G regression 2: account switch sharing the same workspace ID via refresh finishes loading without stale user data", async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  await resetFixtureRateBudget();
+
+  const sharedOrg = await db.organization.create({
+    data: { name: "Shared Workspace", timezone: "UTC" },
+  });
+  const triggerOrg = await db.organization.create({
+    data: { name: "Trigger Workspace", timezone: "UTC" },
+  });
+  orgs.push(sharedOrg.id, triggerOrg.id);
+
+  const user1 = await actor(sharedOrg.id, "OWNER");
+  const user2 = await actor(sharedOrg.id, "CLIENT");
+  users.push(user1.id, user2.id);
+  await db.membership.create({
+    data: { userId: user1.id, organizationId: triggerOrg.id, role: "OWNER" },
+  });
+  await db.brandBrain.create({
+    data: {
+      organizationId: sharedOrg.id,
+      profile: { goals: "Shared workspace mission" },
+      creativeDna: {},
+    },
+  });
+
+  await signInSession(page, user1.headers.cookie);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/");
+  await expect(page.getByText("Shared workspace mission")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Credits & usage", exact: true }),
+  ).toBeVisible();
+
+  await page.getByLabel("Find my workspaces", { exact: true }).fill("Trigger");
+  await page.route(`**/workspaces/${triggerOrg.id}`, async (route) => {
+    if (route.request().method() === "GET") {
+      await route.fulfill({
+        status: 401,
+        contentType: "application/json",
+        body: JSON.stringify({ error: { message: "Session changed" } }),
+      });
+    } else {
+      await route.continue();
+    }
+  });
+  await page.route("**/auth/me", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        user: {
+          id: user2.id,
+          name: "Switched Account",
+          email: "switched@example.test",
+          verifiedAt: new Date().toISOString(),
+        },
+      }),
+    });
+  });
+  await page.route("**/organizations", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify([
+        {
+          organizationId: sharedOrg.id,
+          role: "CLIENT",
+          organization: {
+            id: sharedOrg.id,
+            name: "Shared Workspace",
+            timezone: "UTC",
+          },
+        },
+      ]),
+    });
+  });
+
+  await signInSession(page, user2.headers.cookie);
+  await page
+    .getByRole("combobox", { name: "Active workspace", exact: true })
+    .selectOption(triggerOrg.id);
+  await expect(page.getByText("Switched Account")).toBeVisible({
+    timeout: 8000,
+  });
+  await expect(page.getByText("Shared workspace mission")).toBeVisible({
+    timeout: 8000,
+  });
+  await expect(page.locator("#workspace-role-hint")).toContainText(
+    "client workspace",
+  );
+  await expect(
+    page.getByRole("button", { name: "Credits & usage", exact: true }),
+  ).toHaveCount(0);
+});
+
+test("SEARCH-01G regression 3: unrelated membership refresh preserves draft and zero memberships shows setup safely", async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  await resetFixtureRateBudget();
+
+  const orgA = await db.organization.create({
+    data: { name: "Primary Draft Org", timezone: "UTC" },
+  });
+  const orgC = await db.organization.create({
+    data: { name: "Removed Other Org", timezone: "UTC" },
+  });
+  orgs.push(orgA.id, orgC.id);
+
+  const user1 = await actor(orgA.id, "OWNER");
+  users.push(user1.id);
+  await db.membership.create({
+    data: { userId: user1.id, organizationId: orgC.id, role: "OWNER" },
+  });
+  await db.brandBrain.create({
+    data: {
+      organizationId: orgA.id,
+      profile: { goals: "Primary org mission" },
+      creativeDna: {},
+    },
+  });
+
+  await signInSession(page, user1.headers.cookie);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/");
+  await expect(page.getByText("Primary org mission")).toBeVisible();
+
+  await page
+    .getByRole("navigation")
+    .getByRole("button", { name: "Research", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Add research", exact: true }).click();
+  const researchTitle = page
+    .getByRole("region", { name: "Research detail" })
+    .getByLabel("Research title");
+  await researchTitle.fill("Keep my research draft");
+
+  await page.route(`**/workspaces/${orgC.id}`, async (route) => {
+    if (route.request().method() === "GET") {
+      await route.fulfill({
+        status: 404,
+        contentType: "application/json",
+        body: JSON.stringify({ error: { message: "Workspace not found." } }),
+      });
+    } else {
+      await route.continue();
+    }
+  });
+  await page.route("**/organizations", async (route) => {
+    if (route.request().method() !== "GET") {
+      await route.continue();
+      return;
+    }
+    const resp = await route.fetch();
+    const list = (await resp.json()) as Array<{ organizationId: string }>;
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify(list.filter((m) => m.organizationId !== orgC.id)),
+    });
+  });
+
+  const select = page.getByRole("combobox", {
+    name: "Active workspace",
+    exact: true,
+  });
+  page.once("dialog", (dialog) => dialog.accept());
+  await select.selectOption(orgC.id);
+  await expect(page.locator("#workspace-switch-error")).toContainText(
+    "Your workspace list has been refreshed.",
+  );
+  await expect(select).toHaveValue(orgA.id);
+  await expect(researchTitle).toHaveValue("Keep my research draft");
+
+  await page.unroute("**/organizations");
+  await page.goto("/");
+  await expect(page.getByText("Primary org mission")).toBeVisible();
+  await page.route("**/organizations", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify([]),
+    });
+  });
+  await select.selectOption(orgC.id);
+  await expect(
+    page.getByRole("heading", { name: "Give your brand a home.", exact: true }),
+  ).toBeVisible({ timeout: 8000 });
+  expect(
+    (await page.locator("body").innerText()).includes("Primary org mission"),
+  ).toBe(false);
+});
+
+test("SEARCH-01G regression 4: delayed check protects post-confirm edits, timeout keeps workspace, and failed refresh reports truthfully", async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  await resetFixtureRateBudget();
+
+  const orgA = await db.organization.create({
+    data: { name: "Edit Guard Org A", timezone: "UTC" },
+  });
+  const orgB = await db.organization.create({
+    data: { name: "Edit Guard Org B", timezone: "UTC" },
+  });
+  orgs.push(orgA.id, orgB.id);
+
+  const user1 = await actor(orgA.id, "OWNER");
+  users.push(user1.id);
+  await db.membership.create({
+    data: { userId: user1.id, organizationId: orgB.id, role: "OWNER" },
+  });
+
+  await signInSession(page, user1.headers.cookie);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/");
+
+  const select = page.getByRole("combobox", {
+    name: "Active workspace",
+    exact: true,
+  });
+  await page
+    .getByRole("navigation")
+    .getByRole("button", { name: "Research", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Add research", exact: true }).click();
+  const researchTitle = page
+    .getByRole("region", { name: "Research detail" })
+    .getByLabel("Research title");
+  await researchTitle.fill("Initial draft");
+
+  let releaseTarget!: () => void;
+  const targetHeld = new Promise<void>((resolve) => {
+    releaseTarget = resolve;
+  });
+  await page.route(`**/workspaces/${orgB.id}`, async (route) => {
+    if (route.request().method() === "GET") {
+      await targetHeld;
+      await route.continue();
+    } else {
+      await route.continue();
+    }
+  });
+  page.once("dialog", (dialog) => dialog.accept());
+  await select.selectOption(orgB.id);
+  await expect(page.locator("#workspace-finder-status")).toContainText(
+    "Checking workspace access…",
+  );
+  await researchTitle.fill("Post-confirm edit");
+  let postConfirmDialogSeen = false;
+  page.once("dialog", (dialog) => {
+    postConfirmDialogSeen = true;
+    void dialog.dismiss();
+  });
+  releaseTarget();
+  await expect.poll(() => postConfirmDialogSeen, { timeout: 5000 }).toBe(true);
+  await expect(select).toHaveValue(orgA.id);
+  await expect(researchTitle).toHaveValue("Post-confirm edit");
+  await page.unroute(`**/workspaces/${orgB.id}`);
+
+  await page.route(`**/workspaces/${orgB.id}`, async (route) => {
+    if (route.request().method() === "GET") {
+      await route.abort("timedout");
+    } else {
+      await route.continue();
+    }
+  });
+  await select.focus();
+  page.once("dialog", (dialog) => dialog.accept());
+  await select.selectOption(orgB.id);
+  await expect(page.locator("#workspace-switch-error")).toContainText(
+    "Your current workspace is unchanged.",
+  );
+  await expect(select).toHaveValue(orgA.id);
+  await expect(select).toBeFocused();
+  await page.unroute(`**/workspaces/${orgB.id}`);
+
+  await page.route(`**/workspaces/${orgB.id}`, async (route) => {
+    if (route.request().method() === "GET") {
+      await route.fulfill({
+        status: 404,
+        contentType: "application/json",
+        body: JSON.stringify({ error: { message: "Workspace not found." } }),
+      });
+    } else {
+      await route.continue();
+    }
+  });
+  await page.route("**/organizations", async (route) => {
+    if (route.request().method() === "GET") {
+      await route.fulfill({
+        status: 503,
+        contentType: "application/json",
+        body: JSON.stringify({ error: { message: "Directory unavailable" } }),
+      });
+    } else {
+      await route.continue();
+    }
+  });
+  page.once("dialog", (dialog) => dialog.accept());
+  await select.selectOption(orgB.id);
+  await expect(page.locator("#workspace-switch-error")).toContainText(
+    "could not be refreshed",
+  );
+  await expect(page.locator("#workspace-switch-error")).not.toContainText(
+    "has been refreshed",
+  );
+});

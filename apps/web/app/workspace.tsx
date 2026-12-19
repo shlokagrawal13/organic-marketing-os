@@ -169,7 +169,7 @@ export default function Workspace({
   platformPanel,
 }: {
   session: Any;
-  onReload: () => void;
+  onReload: (suppressError?: boolean) => void | Promise<boolean | void>;
   platformPanel: React.ReactNode;
 }) {
   const [navVersion, setNavVersion] = useState(0),
@@ -195,7 +195,9 @@ export default function Workspace({
   const [notificationRenderId, setNotificationRenderId] = useState<
     string | null
   >(null);
-  const [orgId, setOrgId] = useState(session.memberships[0].organizationId),
+  const [orgId, setOrgId] = useState(
+      () => session.memberships[0]?.organizationId ?? "",
+    ),
     [view, setView] = useState("dashboard"),
     [navOpen, setNavOpen] = useState(false),
     [mobileViewport, setMobileViewport] = useState(false),
@@ -304,32 +306,63 @@ export default function Workspace({
   const [selectFocusTick, setSelectFocusTick] = useState(0);
   const workspaceSelectRef = useRef<HTMLSelectElement | null>(null);
   const lastUserIdRef = useRef(session.user.id);
-  const member =
-    session.memberships.find((m: Any) => m.organizationId === orgId) ??
-    session.memberships[0];
-  const activeOrgId = member.organizationId;
-  const org = settingsOverrides[activeOrgId] || member.organization,
-    editable = ["OWNER", "ADMIN", "EDITOR"].includes(member.role),
-    admin = ["OWNER", "ADMIN"].includes(member.role);
+  const mainEditEpochRef = useRef(0);
+  const hasDirtyRef = useRef(false);
+  const hasMemberships = session.memberships.length > 0;
+  const userChanged = lastUserIdRef.current !== session.user.id;
+  const membershipMissing =
+    hasMemberships &&
+    !session.memberships.some((m: Any) => m.organizationId === orgId);
+  const needsReset = userChanged || membershipMissing;
+  const member = hasMemberships
+    ? (session.memberships.find((m: Any) => m.organizationId === orgId) ??
+      session.memberships[0])
+    : null;
+  const activeOrgId = member?.organizationId ?? "";
+  const org = member
+      ? settingsOverrides[activeOrgId] || member.organization
+      : { id: "", name: "", timezone: "UTC" },
+    editable = member
+      ? ["OWNER", "ADMIN", "EDITOR"].includes(member.role)
+      : false,
+    admin = member ? ["OWNER", "ADMIN"].includes(member.role) : false;
   const [profile, setProfile] = useState<Any>(initialProfile),
     [dna, setDna] = useState<Any>(initialDna),
     [dirty, setDirty] = useState(false);
-  const base = `/workspaces/${activeOrgId}`;
+  hasDirtyRef.current =
+    dirty ||
+    contentDirty ||
+    policyDirty ||
+    researchDirty ||
+    growthDirty ||
+    settingsDirty;
+  const base = activeOrgId ? `/workspaces/${activeOrgId}` : "";
+  const effectiveScope = hasMemberships
+    ? `${session.user.id}:${activeOrgId}`
+    : "";
   const navigationBusy = actionBusy || settingsBusy || switchPending;
   const currentOrgName = useRef(org.name);
   currentOrgName.current = org.name;
   const activeBase = useRef(base);
   activeBase.current = base;
+  const activeScope = useRef(effectiveScope);
+  activeScope.current = effectiveScope;
   const loadGeneration = useRef(0);
   const metadataGeneration = useRef(0);
   const [knowledgeEpoch, setKnowledgeEpoch] = useState(0);
   const knowledgeView = view === "brand" || view === "dna";
   const brandPersistence = useRevisionPersistence<Any, Any>({
-    scope: `${base}:${knowledgeEpoch}`,
+    scope: `${effectiveScope}:${knowledgeEpoch}`,
     payload: { profile, creativeDna: dna },
     dirty,
-    canSave: editable && !loading,
-    automatic: editable && !loading && knowledgeView && !!brain,
+    canSave: editable && !loading && !needsReset && hasMemberships,
+    automatic:
+      editable &&
+      !loading &&
+      !needsReset &&
+      hasMemberships &&
+      knowledgeView &&
+      !!brain,
     creation: !brain,
     busy: actionBusy,
     write: (payload, automatic) =>
@@ -355,6 +388,7 @@ export default function Workspace({
       setNotice(unchanged ? "Brand knowledge saved." : "");
       const generation = loadGeneration.current;
       const metadata = ++metadataGeneration.current;
+      const scope = effectiveScope;
       Promise.all([
         api(
           base + "/brand/versions",
@@ -366,6 +400,7 @@ export default function Workspace({
       ])
         .then(([v, a]) => {
           if (
+            activeScope.current === scope &&
             activeBase.current === base &&
             generation === loadGeneration.current &&
             metadata === metadataGeneration.current
@@ -376,6 +411,7 @@ export default function Workspace({
         })
         .catch(() => {
           if (
+            activeScope.current === scope &&
             activeBase.current === base &&
             generation === loadGeneration.current &&
             metadata === metadataGeneration.current
@@ -388,7 +424,14 @@ export default function Workspace({
   });
   const busy = actionBusy || brandPersistence.saving;
   const load = useCallback(async () => {
-    if (activeBase.current !== base) return;
+    if (
+      !effectiveScope ||
+      needsReset ||
+      activeScope.current !== effectiveScope ||
+      activeBase.current !== base
+    )
+      return;
+    const scope = effectiveScope;
     const generation = ++loadGeneration.current;
     setKnowledgeEpoch((value) => value + 1);
     setLoading(true);
@@ -404,7 +447,11 @@ export default function Workspace({
           AbortSignal.timeout(20000),
         ),
       ]);
-      if (generation !== loadGeneration.current || activeBase.current !== base)
+      if (
+        generation !== loadGeneration.current ||
+        activeScope.current !== scope ||
+        activeBase.current !== base
+      )
         return;
       setBrain(b.brain);
       setProgress(b.progress);
@@ -418,19 +465,82 @@ export default function Workspace({
       setVersions(v);
       setDirty(false);
     } catch (e) {
-      if (generation === loadGeneration.current && activeBase.current === base)
+      if (
+        generation === loadGeneration.current &&
+        activeScope.current === scope &&
+        activeBase.current === base
+      )
         setError((e as Error).message);
     } finally {
-      if (generation === loadGeneration.current && activeBase.current === base)
+      if (
+        generation === loadGeneration.current &&
+        activeScope.current === scope &&
+        activeBase.current === base
+      )
         setLoading(false);
     }
-  }, [base, member.organization.name]);
+  }, [base, effectiveScope, needsReset]);
+  // Reset session/membership changes BEFORE running load so a fallback workspace
+  // load is never discarded by a subsequent reset effect with identical deps.
   useEffect(() => {
+    if (!userChanged && !membershipMissing && hasMemberships) return;
+    lastUserIdRef.current = session.user.id;
+    switchGeneration.current++;
+    switchController.current?.abort();
+    switchController.current = null;
+    pendingSelectFocusRef.current = false;
+    setSwitchPending(false);
+    if (userChanged) {
+      setSwitchError("");
+      setSettingsOverrides({});
+    } else {
+      setSwitchError((current) =>
+        current.includes("Refreshing your workspace list")
+          ? "You no longer have access to that workspace. Your workspace list has been refreshed."
+          : current,
+      );
+    }
+    setOrgId(hasMemberships ? session.memberships[0].organizationId : "");
+    setContentDirty(false);
+    setPolicyDirty(false);
+    setResearchDirty(false);
+    setGrowthDirty(false);
+    setSettingsDirty(false);
+    setSearchTarget(null);
+    setNotificationContentId(null);
+    setNotificationAiJobId(null);
+    setNotificationRenderId(null);
+    setNavVersion((value) => value + 1);
+    setView("dashboard");
+    setNavOpen(false);
+    setError("");
+    setNotice("");
+    setKnowledgeEpoch((value) => value + 1);
+    loadGeneration.current++;
+    setLoading(hasMemberships);
+    setBusy(false);
+    setDirty(false);
+    setBrain(null);
+    setProfile(initialProfile);
+    setDna(initialDna);
+    setProgress({ percent: 0, steps: [] });
+    setVersions([]);
+    setActivity([]);
+    setFilterResetToken((value) => value + 1);
+  }, [
+    userChanged,
+    membershipMissing,
+    hasMemberships,
+    session.user.id,
+    session.memberships,
+  ]);
+  useEffect(() => {
+    if (!hasMemberships || needsReset) return;
     load();
     return () => {
       loadGeneration.current++;
     };
-  }, [load]);
+  }, [load, hasMemberships, needsReset]);
   useEffect(() => {
     return () => {
       switchGeneration.current++;
@@ -452,49 +562,6 @@ export default function Workspace({
       workspaceSelectRef.current?.focus();
     }
   }, [switchPending, selectFocusTick, sidebarCollapsed]);
-  useEffect(() => {
-    const userChanged = lastUserIdRef.current !== session.user.id;
-    const membershipMissing = !session.memberships.some(
-      (m: Any) => m.organizationId === orgId,
-    );
-    if (!userChanged && !membershipMissing) return;
-    lastUserIdRef.current = session.user.id;
-    switchGeneration.current++;
-    switchController.current?.abort();
-    switchController.current = null;
-    setSwitchPending(false);
-    if (userChanged) {
-      setSwitchError("");
-      setSettingsOverrides({});
-    }
-    setOrgId(session.memberships[0].organizationId);
-    setContentDirty(false);
-    setPolicyDirty(false);
-    setResearchDirty(false);
-    setGrowthDirty(false);
-    setSettingsDirty(false);
-    setSearchTarget(null);
-    setNotificationContentId(null);
-    setNotificationAiJobId(null);
-    setNotificationRenderId(null);
-    setNavVersion((value) => value + 1);
-    setView("dashboard");
-    setNavOpen(false);
-    setError("");
-    setNotice("");
-    setKnowledgeEpoch((value) => value + 1);
-    loadGeneration.current++;
-    setLoading(true);
-    setBusy(false);
-    setDirty(false);
-    setBrain(null);
-    setProfile(initialProfile);
-    setDna(initialDna);
-    setProgress({ percent: 0, steps: [] });
-    setVersions([]);
-    setActivity([]);
-    setFilterResetToken((value) => value + 1);
-  }, [session.user.id, session.memberships, orgId]);
   useEffect(() => {
     const url = new URL(window.location.href);
     const youtube = url.searchParams.get("youtube");
@@ -724,16 +791,10 @@ export default function Workspace({
       setSwitchError("That workspace is not available for your account.");
       return;
     }
-    if (
-      (dirty ||
-        contentDirty ||
-        policyDirty ||
-        researchDirty ||
-        growthDirty ||
-        settingsDirty) &&
-      !confirm("Discard unsaved workspace changes?")
-    )
+    const wasDirtyAtStart = hasDirtyRef.current;
+    if (wasDirtyAtStart && !confirm("Discard unsaved workspace changes?"))
       return;
+    const editEpochAtStart = mainEditEpochRef.current;
     const currentSwitch = ++switchGeneration.current;
     switchController.current?.abort();
     const controller = new AbortController();
@@ -768,6 +829,17 @@ export default function Workspace({
         setSwitchError(
           "Could not verify access to that workspace. Your current workspace is unchanged.",
         );
+        restoreSelectFocus();
+        return;
+      }
+      const editedDuringCheck = mainEditEpochRef.current !== editEpochAtStart;
+      const becameDirtyDuringCheck = !wasDirtyAtStart && hasDirtyRef.current;
+      if (
+        (editedDuringCheck || becameDirtyDuringCheck) &&
+        !confirm(
+          "New unsaved changes were made while checking workspace access. Discard them and switch?",
+        )
+      ) {
         restoreSelectFocus();
         return;
       }
@@ -823,10 +895,27 @@ export default function Workspace({
       }
       if (status === 403 || status === 404) {
         setSwitchError(
-          "You no longer have access to that workspace. Your workspace list has been refreshed.",
+          "You no longer have access to that workspace. Refreshing your workspace list…",
         );
         setFilterResetToken((value) => value + 1);
-        onReload();
+        const refreshed = await onReload(true);
+        if (
+          controller.signal.aborted ||
+          switchGeneration.current !== currentSwitch
+        )
+          return;
+        setSwitchError(
+          refreshed === false
+            ? "You no longer have access to that workspace, and your workspace list could not be refreshed. Try again."
+            : "You no longer have access to that workspace. Your workspace list has been refreshed.",
+        );
+        restoreSelectFocus();
+        return;
+      }
+      if ((e as { name?: string })?.name === "TimeoutError") {
+        setSwitchError(
+          "Checking access to that workspace timed out. Your current workspace is unchanged.",
+        );
         restoreSelectFocus();
         return;
       }
@@ -867,7 +956,7 @@ export default function Workspace({
     { id: "calendar", label: "Calendar", icon: CalendarDays },
     { id: "analytics", label: "Performance", icon: BarChart3 },
     { id: "growth", label: "Growth & experiments", icon: FlaskConical },
-    ...(member.role !== "CLIENT"
+    ...(member && member.role !== "CLIENT"
       ? [{ id: "time-saved", label: "Time saved", icon: Clock3 }]
       : []),
     { id: "activity", label: "Activity", icon: Activity },
@@ -903,6 +992,22 @@ export default function Workspace({
     research: "Research",
     growth: "Growth & experiments",
   };
+  if (!hasMemberships || !member)
+    return (
+      <main className="setup">
+        <div role="alert" className="panel">
+          <h1>No workspace available</h1>
+          <p>Your account currently has no active workspace memberships.</p>
+          <button
+            className="button primary"
+            type="button"
+            onClick={() => void onReload()}
+          >
+            Refresh workspaces
+          </button>
+        </div>
+      </main>
+    );
   return (
     <div className="app-shell">
       <a className="skip-link" href="#main">
@@ -1078,7 +1183,18 @@ export default function Workspace({
             </span>
           </div>
         </header>
-        <main id="main" ref={mainRef} className="main-content" tabIndex={-1}>
+        <main
+          id="main"
+          ref={mainRef}
+          className="main-content"
+          tabIndex={-1}
+          onInputCapture={() => {
+            mainEditEpochRef.current += 1;
+          }}
+          onChangeCapture={() => {
+            mainEditEpochRef.current += 1;
+          }}
+        >
           {error && (
             <div className="alert error" role="alert">
               {error}
@@ -1105,7 +1221,7 @@ export default function Workspace({
               </button>
             </div>
           )}
-          {loading ? (
+          {loading || needsReset ? (
             <div className="page-loading" role="status">
               Loading workspace…
             </div>
@@ -1113,7 +1229,7 @@ export default function Workspace({
             <>
               {view === "search" && (
                 <WorkspaceSearch
-                  key={base}
+                  key={effectiveScope}
                   base={base}
                   onOpen={(result) => {
                     go(
@@ -1137,7 +1253,7 @@ export default function Workspace({
                 "analytics",
               ].includes(view) && (
                 <ContentWorkspace
-                  key={`${base}:${view}:${navVersion}`}
+                  key={`${effectiveScope}:${view}:${navVersion}`}
                   base={base}
                   view={view}
                   role={member.role}
@@ -1158,7 +1274,7 @@ export default function Workspace({
               )}
               {["assets", "video"].includes(view) && (
                 <MediaWorkspace
-                  key={`${base}:${view}:${navVersion}`}
+                  key={`${effectiveScope}:${view}:${navVersion}`}
                   base={base}
                   role={member.role}
                   view={view}
@@ -1171,7 +1287,7 @@ export default function Workspace({
               )}
               {view === "research" && (
                 <ResearchWorkspace
-                  key={`${base}:${member.role}:${navVersion}`}
+                  key={`${effectiveScope}:${member.role}:${navVersion}`}
                   base={base}
                   role={member.role}
                   onDirtyChange={setResearchDirty}
@@ -1184,7 +1300,7 @@ export default function Workspace({
               )}
               {view === "growth" && (
                 <GrowthWorkspace
-                  key={`${base}:${member.role}:${navVersion}`}
+                  key={`${effectiveScope}:${member.role}:${navVersion}`}
                   base={base}
                   role={member.role}
                   onDirtyChange={setGrowthDirty}
@@ -1192,7 +1308,7 @@ export default function Workspace({
               )}
               {view === "time-saved" && (
                 <TimeSavedWorkspace
-                  key={`${base}:${member.role}:${navVersion}`}
+                  key={`${effectiveScope}:${member.role}:${navVersion}`}
                   base={base}
                   role={member.role}
                   onOpenContent={(contentId) => {
@@ -1202,7 +1318,7 @@ export default function Workspace({
                 />
               )}
               {view === "operations" && admin && (
-                <OperationsWorkspace base={base} />
+                <OperationsWorkspace key={effectiveScope} base={base} />
               )}
               {view === "platform" &&
                 (platformPanel ?? (
@@ -1210,7 +1326,7 @@ export default function Workspace({
                 ))}
               {view === "credits" && admin && (
                 <CreditsWorkspace
-                  key={base}
+                  key={effectiveScope}
                   base={base}
                   organizationId={activeOrgId}
                 />
@@ -1377,7 +1493,7 @@ export default function Workspace({
                   <CommandCenterCards
                     base={base}
                     role={member.role}
-                    refreshKey={`${base}:${member.role}:${brain?.revision ?? 0}:${navVersion}`}
+                    refreshKey={`${effectiveScope}:${member.role}:${brain?.revision ?? 0}:${navVersion}`}
                     onNavigate={(target) => go(target)}
                     onOpenContent={(contentId) => {
                       go("content");
@@ -1886,12 +2002,12 @@ export default function Workspace({
                     are still pending.
                   </div>
                   <SocialConnectionsPanel
-                    key={base}
+                    key={effectiveScope}
                     base={base}
                     role={member.role}
                   />
                   <WorkspaceYoutubePolicyPanel
-                    key={`${base}:${member.role}:${navVersion}`}
+                    key={`${effectiveScope}:${member.role}:${navVersion}`}
                     base={base}
                     role={member.role}
                     onDirtyChange={setPolicyDirty}
@@ -1976,7 +2092,7 @@ export default function Workspace({
                   </div>
                   <div className="settings-grid">
                     <WorkspaceSettings
-                      key={`${base}:${navVersion}`}
+                      key={`${effectiveScope}:${navVersion}`}
                       base={base}
                       userId={session.user.id}
                       editable={admin && !actionBusy}

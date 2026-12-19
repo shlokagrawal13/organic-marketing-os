@@ -39,7 +39,36 @@
       "accessibility": 4
     },
     "browserPreFocusFixNonWorkerPassed": 48,
-    "browserPreFocusFixNote": "Initial 9-file standalone UI run also passed workspace-policy, settings-draft, and non-worker research cases (48/58). 8 research.spec.ts tests waited on the AI background worker not started by the standalone UI runner; Linux CI runs all workers and Playwright specs.",
+    "browserPreFocusFixNote": "Initial 9-file standalone UI run also passed workspace-policy, settings-draft, and non-worker research cases (48/58). Reconciled all 10 non-passing cases from saved logs (steps/17892/output.txt): 8 research.spec.ts cases (lines 54, 127, 333, 382, 402, 429, 454, 505) timed out because the standalone runner did not start dist/apps/api/src/worker.js; workspace-finder.spec.ts:109 queried 'Workspace name' instead of 'Name'; workspace-finder.spec.ts:282 hit the Brand Brain dirty-draft confirm before its 503 assertion.",
+    "followUp": {
+      "date": "2026-12-19",
+      "tddReproducedOn6cd3fd7": {
+        "regression1ActiveRemovedLeavesB": "FAILED before fix (stuck on Loading workspace…), PASSED after fix",
+        "regression2AccountSwitchSharedOrg": "FAILED before fix (stuck on Loading workspace…), PASSED after fix",
+        "regression3UnrelatedRefreshAndZeroMemberships": "PASSED before and after fix",
+        "regression4DelayedCheckPostConfirmEditAndErrors": "FAILED before fix (post-confirm edit silently discarded), PASSED after fix"
+      },
+      "workerEnabledResearchSpec": "15/15 passed (after adding required goal field to scratch mock strategy fixture matching scripts/verify-local.mjs)",
+      "workerEnabledWorkspaceFinderSpec": "6/6 passed",
+      "additionalPanelKeysUpdatedToEffectiveScope": [
+        "CommandCenterCards refreshKey",
+        "SocialConnectionsPanel key",
+        "WorkspaceYoutubePolicyPanel key",
+        "WorkspaceSettings key"
+      ],
+      "postPanelKeyRecheck": "28/28 passed in worker-enabled Playwright run (accessibility 4/4, settings-draft 15/15, workspace-finder 6/6, workspace-policy 3/3).",
+      "unitRecheck": "19/19 passed (workspace-finder, workspace-search, search-enhancements, publication-search-status)",
+      "upgradeRecheck": {
+        "migrations": 29,
+        "archiveBytes": 5070050,
+        "sha256": "18508f13ec34722d2aab7b3fd759891c3c9195e404427470e9fe1f5c38e02fa4"
+      },
+      "auditsRecheck": {
+        "production": 0,
+        "full": 0
+      },
+      "exactCiStatus": "Pending push to search-01f-i-workspace-finder (PR #50)"
+    },
     "fixtureMigrations": 29,
     "upgradeArchiveBytes": 5069967,
     "upgradeArchiveSha256": "f050b9ffb7a105cf88a2e601d4ba38e3ea99502db092471cb2f4fd1bbfe0bbdb",
@@ -261,6 +290,7 @@
     "Live external analytics and publishing status remain unavailable from Workspace Search."
   ],
   "changedPaths": [
+    "apps/web/app/page.tsx",
     "apps/web/app/workspace-switcher.module.css",
     "apps/web/app/workspace-switcher.tsx",
     "apps/web/app/workspace.tsx",
