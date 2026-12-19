@@ -5,6 +5,7 @@ import {
   useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
@@ -116,7 +117,7 @@ export default function GrowthWorkspace({
   const listGenRef = useRef(0);
   const detailGenRef = useRef(0);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     onDirtyChange?.(dirty);
   }, [dirty, onDirtyChange]);
 
@@ -385,12 +386,17 @@ export default function GrowthWorkspace({
     setDirty(false);
   }
 
+  function markDirty() {
+    setDirty(true);
+    onDirtyChange?.(true);
+  }
+
   function updateDraftField<K extends keyof GrowthExperimentDraft>(
     field: K,
     value: GrowthExperimentDraft[K],
   ) {
     setDraft((prev) => ({ ...prev, [field]: value }));
-    setDirty(true);
+    markDirty();
     setActionError("");
   }
 
@@ -400,7 +406,7 @@ export default function GrowthWorkspace({
     } else {
       setDraft((prev) => ({ ...prev, type: nextType }));
     }
-    setDirty(true);
+    markDirty();
     setActionError("");
   }
 
@@ -425,7 +431,7 @@ export default function GrowthWorkspace({
         },
       ],
     }));
-    setDirty(true);
+    markDirty();
   }
 
   function removeVariant(index: number) {
@@ -441,7 +447,7 @@ export default function GrowthWorkspace({
       ...prev,
       variants: prev.variants.filter((_, idx) => idx !== index),
     }));
-    setDirty(true);
+    markDirty();
   }
 
   function setControlVariant(index: number) {
@@ -452,7 +458,7 @@ export default function GrowthWorkspace({
         isControl: idx === index,
       })),
     }));
-    setDirty(true);
+    markDirty();
   }
 
   function updateVariantField(
@@ -466,7 +472,7 @@ export default function GrowthWorkspace({
         idx === index ? { ...v, [field]: value } : v,
       ),
     }));
-    setDirty(true);
+    markDirty();
     setActionError("");
   }
 

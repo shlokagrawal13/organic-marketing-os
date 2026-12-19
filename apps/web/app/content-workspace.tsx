@@ -3,7 +3,13 @@ import {
   strategyResearchCategories,
   ResearchSelection,
 } from "../../../packages/core/research-selection";
-import { useState, useEffect, useCallback, useRef } from "react";
+import {
+  useState,
+  useEffect,
+  useLayoutEffect,
+  useCallback,
+  useRef,
+} from "react";
 import {
   Plus,
   ArrowLeft,
@@ -189,6 +195,18 @@ export default function ContentWorkspace({
     >
   >({});
   const [calendarPending, setCalendarPending] = useState(false);
+  const dirtyRef = useRef(false);
+  dirtyRef.current = dirty;
+  const calendarPendingRef = useRef(false);
+  calendarPendingRef.current = calendarPending;
+  const reportCalendarPending = useCallback(
+    (value: boolean) => {
+      calendarPendingRef.current = value;
+      setCalendarPending(value);
+      onDirtyChange(dirtyRef.current || value);
+    },
+    [onDirtyChange],
+  );
   const selectionGeneration = useRef(0);
   const draggedSceneId = useRef<string | null>(null);
   const scenePointerDrag = useRef<{
@@ -283,7 +301,7 @@ export default function ContentWorkspace({
   useEffect(() => {
     load();
   }, [load]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     onDirtyChange(dirty || calendarPending);
   }, [dirty, calendarPending, onDirtyChange]);
   useEffect(() => {
@@ -379,7 +397,9 @@ export default function ContentWorkspace({
   }
   function edit(k: string, v: any) {
     setDraft((d) => ({ ...d, [k]: v }));
+    dirtyRef.current = true;
     setDirty(true);
+    onDirtyChange(true);
     setAck(false);
   }
   function reorderSceneAtDropTarget(
@@ -563,7 +583,9 @@ export default function ContentWorkspace({
       comments: [],
       quality: null,
     });
+    dirtyRef.current = true;
     setDirty(true);
+    onDirtyChange(true);
     setAck(false);
     setClaimResolutions({});
   }
@@ -2032,7 +2054,7 @@ export default function ContentWorkspace({
                   key={role}
                   returnState={calendarReturn}
                   onRemember={setCalendarReturn}
-                  onPendingChange={setCalendarPending}
+                  onPendingChange={reportCalendarPending}
                   month={month}
                   onMonthChange={setMonth}
                   onEditItem={(target) =>

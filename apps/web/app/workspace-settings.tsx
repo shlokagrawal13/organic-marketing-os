@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { api, download } from "./api-client";
 import LocalizationPanel from "./localization-panel";
 
@@ -117,7 +117,7 @@ export default function WorkspaceSettings({
     autosaveEnabledRef.current = false;
     setAutosaveEnabled(false);
   }
-  useEffect(() => {
+  useLayoutEffect(() => {
     onDirtyChange(protectedEdits);
   }, [protectedEdits, onDirtyChange]);
   useEffect(() => {
@@ -490,7 +490,16 @@ export default function WorkspaceSettings({
               disabled={!editable || busy || !saved || !!localBackup}
               onChange={(e) => {
                 edited.current = true;
-                setDraft({ ...draft, name: e.target.value });
+                const nextName = e.target.value;
+                setDraft({ ...draft, name: nextName });
+                if (saved) {
+                  onDirtyChange(
+                    nextName !== saved.name ||
+                      draft.timezone !== saved.timezone ||
+                      uncertain ||
+                      conflicted,
+                  );
+                }
               }}
             />
           </label>
@@ -503,7 +512,16 @@ export default function WorkspaceSettings({
               disabled={!editable || busy || !saved || !!localBackup}
               onChange={(e) => {
                 edited.current = true;
-                setDraft({ ...draft, timezone: e.target.value });
+                const nextTimezone = e.target.value;
+                setDraft({ ...draft, timezone: nextTimezone });
+                if (saved) {
+                  onDirtyChange(
+                    draft.name !== saved.name ||
+                      nextTimezone !== saved.timezone ||
+                      uncertain ||
+                      conflicted,
+                  );
+                }
               }}
             />
           </label>

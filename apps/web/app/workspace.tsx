@@ -313,6 +313,58 @@ export default function Workspace({
   const lastUserIdRef = useRef(session.user.id);
   const mainEditEpochRef = useRef(0);
   const hasDirtyRef = useRef(false);
+  const brandDirtyRef = useRef(false);
+  const childDirtyRef = useRef({
+    content: false,
+    policy: false,
+    research: false,
+    growth: false,
+    settings: false,
+  });
+  const setBrandDirty = useCallback((value: boolean) => {
+    brandDirtyRef.current = value;
+    setDirty(value);
+  }, []);
+  const reportContentDirty = useCallback((value: boolean) => {
+    childDirtyRef.current.content = value;
+    setContentDirty(value);
+  }, []);
+  const reportPolicyDirty = useCallback((value: boolean) => {
+    childDirtyRef.current.policy = value;
+    setPolicyDirty(value);
+  }, []);
+  const reportResearchDirty = useCallback((value: boolean) => {
+    childDirtyRef.current.research = value;
+    setResearchDirty(value);
+  }, []);
+  const reportGrowthDirty = useCallback((value: boolean) => {
+    childDirtyRef.current.growth = value;
+    setGrowthDirty(value);
+  }, []);
+  const reportSettingsDirty = useCallback((value: boolean) => {
+    childDirtyRef.current.settings = value;
+    setSettingsDirty(value);
+  }, []);
+  const clearChildDirty = useCallback(() => {
+    childDirtyRef.current.content = false;
+    childDirtyRef.current.policy = false;
+    childDirtyRef.current.research = false;
+    childDirtyRef.current.growth = false;
+    childDirtyRef.current.settings = false;
+    setContentDirty(false);
+    setPolicyDirty(false);
+    setResearchDirty(false);
+    setGrowthDirty(false);
+    setSettingsDirty(false);
+  }, []);
+  const isWorkspaceDirty = () =>
+    brandDirtyRef.current ||
+    childDirtyRef.current.content ||
+    childDirtyRef.current.policy ||
+    childDirtyRef.current.research ||
+    childDirtyRef.current.growth ||
+    childDirtyRef.current.settings ||
+    hasDirtyRef.current;
   const hasMemberships = session.memberships.length > 0;
   const userChanged = lastUserIdRef.current !== session.user.id;
   const membershipMissing =
@@ -385,7 +437,7 @@ export default function Workspace({
     onSaved(r, unchanged) {
       setBrain(r.brain);
       setProgress(r.progress);
-      setDirty(!unchanged);
+      setBrandDirty(!unchanged);
       if (unchanged) {
         setProfile({ ...initialProfile, name: org.name, ...r.brain.profile });
         setDna({ ...initialDna, ...r.brain.creativeDna });
@@ -470,7 +522,7 @@ export default function Workspace({
       setDna({ ...initialDna, ...b.brain?.creativeDna });
       setActivity(a);
       setVersions(v);
-      setDirty(false);
+      setBrandDirty(false);
     } catch (e) {
       if (
         generation === loadGeneration.current &&
@@ -509,11 +561,7 @@ export default function Workspace({
       );
     }
     setOrgId(hasMemberships ? session.memberships[0].organizationId : "");
-    setContentDirty(false);
-    setPolicyDirty(false);
-    setResearchDirty(false);
-    setGrowthDirty(false);
-    setSettingsDirty(false);
+    clearChildDirty();
     setSearchTarget(null);
     setNotificationContentId(null);
     setNotificationAiJobId(null);
@@ -527,7 +575,7 @@ export default function Workspace({
     loadGeneration.current++;
     setLoading(hasMemberships);
     setBusy(false);
-    setDirty(false);
+    setBrandDirty(false);
     setBrain(null);
     setProfile(initialProfile);
     setDna(initialDna);
@@ -615,38 +663,38 @@ export default function Workspace({
     if (navigationBusy && !discardConfirmed) return;
     if (
       !discardConfirmed &&
-      contentDirty &&
+      (contentDirty || childDirtyRef.current.content) &&
       !confirm("Discard unsaved content changes?")
     )
       return;
     if (
       !discardConfirmed &&
-      policyDirty &&
+      (policyDirty || childDirtyRef.current.policy) &&
       !confirm("Discard unsaved YouTube policy changes?")
     )
       return;
     if (
       !discardConfirmed &&
-      researchDirty &&
+      (researchDirty || childDirtyRef.current.research) &&
       !confirm("Discard unsaved research changes?")
     )
       return;
     if (
       !discardConfirmed &&
-      growthDirty &&
+      (growthDirty || childDirtyRef.current.growth) &&
       !confirm("Discard unsaved growth experiment changes?")
     )
       return;
     if (
       !discardConfirmed &&
-      settingsDirty &&
+      (settingsDirty || childDirtyRef.current.settings) &&
       !confirm("Discard unsaved workspace settings?")
     )
       return;
     const leaveKnowledge = !["brand", "dna"].includes(next);
     if (
       leaveKnowledge &&
-      dirty &&
+      (dirty || brandDirtyRef.current) &&
       !discardConfirmed &&
       !confirm("Discard unsaved brand knowledge changes?")
     )
@@ -657,13 +705,10 @@ export default function Workspace({
       setLoading(false);
       setProfile({ ...initialProfile, name: org.name, ...brain?.profile });
       setDna({ ...initialDna, ...brain?.creativeDna });
-      setDirty(false);
+      setBrandDirty(false);
     }
     if (!leaveKnowledge && !knowledgeView) void load();
-    setContentDirty(false);
-    setPolicyDirty(false);
-    setResearchDirty(false);
-    setSettingsDirty(false);
+    clearChildDirty();
     setSearchTarget(null);
     setNotificationContentId(null);
     setNotificationAiJobId(null);
@@ -754,12 +799,7 @@ export default function Workspace({
   function signOut(allDevices: boolean) {
     if (navigationBusy) return;
     if (
-      (dirty ||
-        contentDirty ||
-        policyDirty ||
-        researchDirty ||
-        growthDirty ||
-        settingsDirty) &&
+      isWorkspaceDirty() &&
       !confirm(
         "Discard unsaved changes and sign out? A save already started may still finish.",
       )
@@ -804,7 +844,7 @@ export default function Workspace({
       setSwitchError("That workspace is not available for your account.");
       return;
     }
-    const wasDirtyAtStart = hasDirtyRef.current;
+    const wasDirtyAtStart = isWorkspaceDirty();
     if (wasDirtyAtStart && !confirm("Discard unsaved workspace changes?"))
       return;
     const editEpochAtStart = mainEditEpochRef.current;
@@ -846,7 +886,7 @@ export default function Workspace({
         return;
       }
       const editedDuringCheck = mainEditEpochRef.current !== editEpochAtStart;
-      const becameDirtyDuringCheck = !wasDirtyAtStart && hasDirtyRef.current;
+      const becameDirtyDuringCheck = !wasDirtyAtStart && isWorkspaceDirty();
       if (
         (editedDuringCheck || becameDirtyDuringCheck) &&
         !confirm(
@@ -877,8 +917,8 @@ export default function Workspace({
       loadGeneration.current++;
       setLoading(true);
       setBusy(false);
-      setDirty(false);
-      setGrowthDirty(false);
+      setBrandDirty(false);
+      clearChildDirty();
       setBrain(null);
       setProfile(initialProfile);
       setDna(initialDna);
@@ -897,12 +937,8 @@ export default function Workspace({
       if (status === 401) {
         setSwitchError("");
         setSettingsOverrides({});
-        setDirty(false);
-        setContentDirty(false);
-        setPolicyDirty(false);
-        setResearchDirty(false);
-        setGrowthDirty(false);
-        setSettingsDirty(false);
+        setBrandDirty(false);
+        clearChildDirty();
         setBrain(null);
         setProfile(initialProfile);
         setDna(initialDna);
@@ -965,11 +1001,11 @@ export default function Workspace({
   }
   function updateProfile(key: string, value: any) {
     setProfile((p) => ({ ...p, [key]: value }));
-    setDirty(true);
+    setBrandDirty(true);
   }
   function updateDna(key: string, value: any) {
     setDna((d) => ({ ...d, [key]: value }));
-    setDirty(true);
+    setBrandDirty(true);
   }
   const items = [
     { id: "dashboard", label: "Command center", icon: LayoutDashboard },
@@ -1290,7 +1326,7 @@ export default function Workspace({
                   view={view}
                   role={member.role}
                   onNavigate={go}
-                  onDirtyChange={setContentDirty}
+                  onDirtyChange={reportContentDirty}
                   initialContentId={
                     searchTarget?.kind === "content"
                       ? searchTarget.id
@@ -1322,7 +1358,7 @@ export default function Workspace({
                   key={`${effectiveScope}:${member.role}:${navVersion}`}
                   base={base}
                   role={member.role}
-                  onDirtyChange={setResearchDirty}
+                  onDirtyChange={reportResearchDirty}
                   initialRecordId={
                     searchTarget?.kind === "research"
                       ? searchTarget.id
@@ -1335,7 +1371,7 @@ export default function Workspace({
                   key={`${effectiveScope}:${member.role}:${navVersion}`}
                   base={base}
                   role={member.role}
-                  onDirtyChange={setGrowthDirty}
+                  onDirtyChange={reportGrowthDirty}
                 />
               )}
               {view === "time-saved" && (
@@ -2045,7 +2081,7 @@ export default function Workspace({
                     key={`${effectiveScope}:${member.role}:${navVersion}`}
                     base={base}
                     role={member.role}
-                    onDirtyChange={setPolicyDirty}
+                    onDirtyChange={reportPolicyDirty}
                   />
                   <section className="panel connection-list">
                     <div>
@@ -2131,7 +2167,7 @@ export default function Workspace({
                       base={base}
                       userId={session.user.id}
                       editable={admin && !actionBusy}
-                      onDirtyChange={setSettingsDirty}
+                      onDirtyChange={reportSettingsDirty}
                       onBusyChange={setSettingsBusy}
                       onSaved={rememberSettings}
                     />

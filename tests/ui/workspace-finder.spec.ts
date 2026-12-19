@@ -1529,3 +1529,200 @@ test("Task A: 401 refresh keeps workspace locked until /auth/me and /organizatio
   await page.unroute("**/auth/me");
   await page.unroute(`**/workspaces/${orgB.id}`);
 });
+
+test("Task B: immediate edit then synchronous switch protects Research, Content, Growth, and YouTube Policy without waiting for beforeunload", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await resetFixtureRateBudget();
+
+  const orgA = await db.organization.create({
+    data: { name: "Immediate Edit Alpha", timezone: "UTC" },
+  });
+  const orgB = await db.organization.create({
+    data: { name: "Immediate Edit Beta", timezone: "UTC" },
+  });
+  orgs.push(orgA.id, orgB.id);
+
+  const user = await actor(orgA.id, "OWNER");
+  users.push(user.id);
+  await db.membership.create({
+    data: { userId: user.id, organizationId: orgB.id, role: "OWNER" },
+  });
+  await db.brandBrain.create({
+    data: {
+      organizationId: orgB.id,
+      revision: 1,
+      profile: { name: "Beta Immediate", goals: "Beta Immediate target" },
+      creativeDna: {},
+    },
+  });
+  await db.contentItem.create({
+    data: {
+      organizationId: orgA.id,
+      createdBy: user.id,
+      title: "Clean Seeded Draft",
+      body: "Original body",
+      platform: "LinkedIn",
+      format: "Text",
+      status: "DRAFT",
+    },
+  });
+
+  await signInSession(page, user.headers.cookie);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/");
+
+  let orgBRequests = 0;
+  page.on("request", (req) => {
+    if (req.url().includes(`/workspaces/${orgB.id}`)) orgBRequests += 1;
+  });
+
+  const select = page.getByRole("combobox", {
+    name: "Active workspace",
+    exact: true,
+  });
+
+  // Helper: type via native value setter + input event AND immediately change <select>
+  // in the exact same JS turn (zero microtask/effect/rAF/sleep gap).
+  async function typeAndSwitchSync(
+    fieldLocator: ReturnType<Page["locator"]>,
+    nextValue: string,
+    dialogAction: "dismiss" | "accept",
+    inputEventType: "input" | "change" = "input",
+  ) {
+    let dialogCount = 0;
+    const onDialog = (d: {
+      dismiss(): Promise<void>;
+      accept(): Promise<void>;
+    }) => {
+      dialogCount += 1;
+      return dialogAction === "dismiss" ? d.dismiss() : d.accept();
+    };
+    page.on("dialog", onDialog);
+    try {
+      await fieldLocator.evaluate(
+        (field, { val, targetOrg, evType }) => {
+          const combo = document.querySelector(
+            'select[aria-describedby*="workspace-role-hint"]',
+          ) as HTMLSelectElement | null;
+          if (!combo) throw new Error("Missing Active workspace select");
+          const proto =
+            field instanceof HTMLTextAreaElement
+              ? HTMLTextAreaElement.prototype
+              : HTMLInputElement.prototype;
+          const setter = Object.getOwnPropertyDescriptor(proto, "value")!.set!;
+          setter.call(field, val);
+          field.dispatchEvent(new Event(evType, { bubbles: true }));
+          const selectSetter = Object.getOwnPropertyDescriptor(
+            HTMLSelectElement.prototype,
+            "value",
+          )!.set!;
+          selectSetter.call(combo, targetOrg);
+          combo.dispatchEvent(new Event("change", { bubbles: true }));
+        },
+        { val: nextValue, targetOrg: orgB.id, evType: inputEventType },
+      );
+      await expect.poll(() => dialogCount, { timeout: 3000 }).toBe(1);
+    } finally {
+      page.off("dialog", onDialog);
+    }
+  }
+
+  // 1) Research
+  await page
+    .getByRole("navigation")
+    .getByRole("button", { name: "Research", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Add research", exact: true }).click();
+  const researchTitle = page
+    .getByRole("region", { name: "Research detail" })
+    .getByLabel("Research title");
+  await expect(researchTitle).toBeVisible();
+  const beforeResearch = orgBRequests;
+  await typeAndSwitchSync(researchTitle, "Sync Research Edit", "dismiss");
+  await expect(select).toHaveValue(orgA.id);
+  await expect(researchTitle).toHaveValue("Sync Research Edit");
+  expect(orgBRequests).toBe(beforeResearch);
+
+  let confirmResearch = 0;
+  page.once("dialog", (d) => {
+    confirmResearch += 1;
+    return d.accept();
+  });
+  await select.selectOption(orgB.id);
+  expect(confirmResearch).toBe(1);
+  await expect(page.getByText("Beta Immediate target")).toBeVisible();
+  await select.selectOption(orgA.id);
+
+  // 2) Content (clean seeded item -> sync edit -> sync switch)
+  await page
+    .getByRole("navigation")
+    .getByRole("button", { name: "Content library", exact: true })
+    .click();
+  await page.getByText("Clean Seeded Draft", { exact: true }).click();
+  const contentTitle = page.getByLabel("Content title", { exact: true });
+  await expect(contentTitle).toHaveValue("Clean Seeded Draft");
+  const beforeContent = orgBRequests;
+  await typeAndSwitchSync(contentTitle, "Sync Content Edit", "dismiss");
+  await expect(select).toHaveValue(orgA.id);
+  await expect(contentTitle).toHaveValue("Sync Content Edit");
+  expect(orgBRequests).toBe(beforeContent);
+  let confirmContent = 0;
+  page.once("dialog", (d) => {
+    confirmContent += 1;
+    return d.accept();
+  });
+  await select.selectOption(orgB.id);
+  expect(confirmContent).toBe(1);
+  await expect(page.getByText("Beta Immediate target")).toBeVisible();
+  await select.selectOption(orgA.id);
+
+  // 3) Growth
+  await page
+    .getByRole("navigation")
+    .getByRole("button", { name: "Growth & experiments", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "New experiment", exact: true })
+    .click();
+  const growthTitle = page.getByPlaceholder(
+    "e.g., Q4 YouTube Shorts 30s vs 45s pacing test",
+  );
+  await expect(growthTitle).toBeVisible();
+  const gBefore = orgBRequests;
+  await typeAndSwitchSync(growthTitle, "Sync Growth Edit", "dismiss");
+  await expect(select).toHaveValue(orgA.id);
+  await expect(growthTitle).toHaveValue("Sync Growth Edit");
+  expect(orgBRequests).toBe(gBefore);
+  let confirmGrowth = 0;
+  page.once("dialog", (d) => {
+    confirmGrowth += 1;
+    return d.accept();
+  });
+  await select.selectOption(orgB.id);
+  expect(confirmGrowth).toBe(1);
+  await expect(page.getByText("Beta Immediate target")).toBeVisible();
+  await select.selectOption(orgA.id);
+
+  // 4) YouTube Policy (under Connections)
+  await page.getByRole("button", { name: "Connections", exact: true }).click();
+  const ytRegion = page.getByRole("region", {
+    name: "Workspace YouTube policy",
+  });
+  const titleLimit = ytRegion.getByLabel("Title length limit");
+  await expect(titleLimit).toBeVisible();
+  const ytBefore = orgBRequests;
+  await typeAndSwitchSync(titleLimit, "55", "dismiss");
+  await expect(select).toHaveValue(orgA.id);
+  await expect(titleLimit).toHaveValue("55");
+  expect(orgBRequests).toBe(ytBefore);
+  let confirmYt = 0;
+  page.once("dialog", (d) => {
+    confirmYt += 1;
+    return d.accept();
+  });
+  await select.selectOption(orgB.id);
+  expect(confirmYt).toBe(1);
+  await expect(page.getByText("Beta Immediate target")).toBeVisible();
+});
