@@ -108,7 +108,79 @@
         "production": 0,
         "full": 0
       },
-      "remainingRisk": "ContentWorkspace, ResearchWorkspace, GrowthWorkspace, and WorkspaceYoutubePolicyPanel do not yet expose internal save-in-flight flags (onBusyChange) to switchBlocked, though #main inert={switchPending} locks them during verification and effectiveScope/request generations discard late responses."
+      "remainingRisk": "Closed for ContentWorkspace (incl. ContentCalendarPanel), ResearchWorkspace, GrowthWorkspace (incl. observations and recommendations), and WorkspaceYoutubePolicyPanel by pr52FollowUp below."
+    },
+    "pr52FollowUp": {
+      "date": "2026-12-20",
+      "sourceDoc": "Antigravity-PR52-followup-0576c80.md",
+      "reviewedHead": "0576c8020096a642f81b20ab3c2d5630f6dacbf9",
+      "latestOriginMainChecked": "a932226",
+      "overlappingChangedFilesWithOriginMain": 0,
+      "tddReproductions": {
+        "taskA401RefreshLock": "FAILED on 0576c80 (<main> had inert === null while /auth/me was held after 401), PASSED on cb91fc1.",
+        "taskBSynchronousDirtySwitch": "FAILED on cb91fc1 (Cancel sent GET /workspaces/orgB = 1 instead of 0 after synchronous Research edit), PASSED on b55383c across Research, Content, Growth, and YouTube Policy."
+      },
+      "taskCWriteAudit": {
+        "alreadyProtected": [
+          "Brand Brain PUT /brand (brandPersistence.saving) and POST /brand/restore/:rev (actionBusy)",
+          "Workspace Settings GET/PUT /settings (onBusyChange)"
+        ],
+        "newlyWired": [
+          "apps/web/app/content-calendar-panel.tsx: executeCalendarMutation (PATCH /content/:id/plan, POST /content/:id/{review,approve,reject})",
+          "apps/web/app/content-workspace.tsx: persistence.saving token + calendar write token + per-call run() tokens",
+          "apps/web/app/research-workspace.tsx: save() (POST/PUT /research) and review() (POST /research/:id/review); read-only brief-assemble excluded",
+          "apps/web/app/growth-observations.tsx: handleSubmit (POST .../observations)",
+          "apps/web/app/growth-recommendations.tsx: handlePropose and handleReview",
+          "apps/web/app/growth-workspace.tsx: handleSave, handleTransition, and child tokens for observations and recommendations",
+          "apps/web/app/workspace-youtube-policy-panel.tsx: save() (PUT /youtube-policy); read-only load() excluded"
+        ]
+      },
+      "localUnitPassed": 41,
+      "localUnitFiles": [
+        "tests/workspace-switch-guards.test.ts",
+        "tests/workspace-finder.test.ts",
+        "tests/revision-persistence.test.ts",
+        "tests/workspace-search.test.ts",
+        "tests/search-enhancements.test.ts",
+        "tests/publication-search-status.test.ts",
+        "tests/content-calendar-ui.test.ts",
+        "tests/growth-ui.test.ts"
+      ],
+      "localHttpPassed": 22,
+      "localHttpFiles": [
+        "tests/integration/content-calendar.test.ts",
+        "tests/integration/growth.test.ts",
+        "tests/integration/research.test.ts",
+        "tests/integration/workspace-policy.test.ts",
+        "tests/integration/workspace-search.test.ts"
+      ],
+      "localPlaywrightPassed": 97,
+      "localPlaywrightBreakdown": {
+        "accessibility": 4,
+        "contentCalendar": 17,
+        "draftAutosave": 9,
+        "growth": 3,
+        "knowledgeAutosave": 9,
+        "research": 15,
+        "settingsDraft": 15,
+        "workspaceFinder": 11,
+        "workspacePolicy": 3,
+        "workspaceSearch": 11
+      },
+      "upgradeRecheck": {
+        "migrations": 29,
+        "archiveBytes": 5069630,
+        "sha256": "a4c5a73473a565cde36010b784fd1368949fd59ca9f759c578552d80778a3825"
+      },
+      "localAudits": {
+        "production": 0,
+        "full": 0
+      },
+      "remainingGaps": [
+        "MediaWorkspace and SocialConnectionsPanel were outside Task C audit scope.",
+        "Overlapping multi-token writes are verified in tests/workspace-switch-guards.test.ts; browser tests cover sequential held writes across all 5 surfaces plus unmount cleanup on held POST /observations.",
+        "Physical-device and manual screen-reader checks remain open."
+      ]
     },
     "fixtureMigrations": 29,
     "upgradeArchiveBytes": 5069967,
@@ -331,15 +403,25 @@
     "Live external analytics and publishing status remain unavailable from Workspace Search."
   ],
   "changedPaths": [
+    "apps/web/app/content-calendar-panel.tsx",
+    "apps/web/app/content-workspace.tsx",
+    "apps/web/app/growth-observations.tsx",
+    "apps/web/app/growth-recommendations.tsx",
+    "apps/web/app/growth-workspace.tsx",
     "apps/web/app/page.tsx",
+    "apps/web/app/research-workspace.tsx",
+    "apps/web/app/workspace-settings.tsx",
+    "apps/web/app/workspace-switch-guards.ts",
     "apps/web/app/workspace-switcher.module.css",
     "apps/web/app/workspace-switcher.tsx",
+    "apps/web/app/workspace-youtube-policy-panel.tsx",
     "apps/web/app/workspace.tsx",
     "docs/WORKSPACE_SEARCH.md",
     "docs/qa/search-01f-i-evidence.json",
     "packages/core/workspace-finder.ts",
     "scripts/benchmark-workspace-search.mjs",
     "tests/ui/workspace-finder.spec.ts",
-    "tests/workspace-finder.test.ts"
+    "tests/workspace-finder.test.ts",
+    "tests/workspace-switch-guards.test.ts"
   ]
 }
