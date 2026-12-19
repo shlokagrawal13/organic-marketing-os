@@ -58,6 +58,7 @@ import { resolveNotificationLink } from "./notification-links";
 import AccountSecurityPanel from "./account-security-panel";
 import TimeSavedWorkspace from "./time-saved-workspace";
 import CommandCenterCards from "./command-center-cards";
+import WorkspaceSwitcher from "./workspace-switcher";
 type Any = Record<string, any>;
 const initialProfile = {
   name: "",
@@ -294,17 +295,25 @@ export default function Workspace({
     [error, setError] = useState(""),
     [notice, setNotice] = useState(""),
     [actionBusy, setBusy] = useState(false);
-  const member = session.memberships.find(
-      (m: Any) => m.organizationId === orgId,
-    ),
-    org = settingsOverrides[orgId] || member.organization,
+  const [switchPending, setSwitchPending] = useState(false),
+    [switchError, setSwitchError] = useState(""),
+    [filterResetToken, setFilterResetToken] = useState(0);
+  const switchGeneration = useRef(0);
+  const switchController = useRef<AbortController | null>(null);
+  const workspaceSelectRef = useRef<HTMLSelectElement | null>(null);
+  const lastUserIdRef = useRef(session.user.id);
+  const member =
+    session.memberships.find((m: Any) => m.organizationId === orgId) ??
+    session.memberships[0];
+  const activeOrgId = member.organizationId;
+  const org = settingsOverrides[activeOrgId] || member.organization,
     editable = ["OWNER", "ADMIN", "EDITOR"].includes(member.role),
     admin = ["OWNER", "ADMIN"].includes(member.role);
   const [profile, setProfile] = useState<Any>(initialProfile),
     [dna, setDna] = useState<Any>(initialDna),
     [dirty, setDirty] = useState(false);
-  const base = `/workspaces/${orgId}`;
-  const navigationBusy = actionBusy || settingsBusy;
+  const base = `/workspaces/${activeOrgId}`;
+  const navigationBusy = actionBusy || settingsBusy || switchPending;
   const currentOrgName = useRef(org.name);
   currentOrgName.current = org.name;
   const activeBase = useRef(base);
@@ -420,6 +429,55 @@ export default function Workspace({
       loadGeneration.current++;
     };
   }, [load]);
+  useEffect(() => {
+    return () => {
+      switchGeneration.current++;
+      switchController.current?.abort();
+    };
+  }, []);
+  useEffect(() => {
+    const userChanged = lastUserIdRef.current !== session.user.id;
+    const membershipMissing = !session.memberships.some(
+      (m: Any) => m.organizationId === orgId,
+    );
+    if (!userChanged && !membershipMissing) return;
+    lastUserIdRef.current = session.user.id;
+    switchGeneration.current++;
+    switchController.current?.abort();
+    switchController.current = null;
+    setSwitchPending(false);
+    if (userChanged) {
+      setSwitchError("");
+      setSettingsOverrides({});
+    }
+    setOrgId(session.memberships[0].organizationId);
+    setContentDirty(false);
+    setPolicyDirty(false);
+    setResearchDirty(false);
+    setGrowthDirty(false);
+    setSettingsDirty(false);
+    setSearchTarget(null);
+    setNotificationContentId(null);
+    setNotificationAiJobId(null);
+    setNotificationRenderId(null);
+    setNavVersion((value) => value + 1);
+    setView("dashboard");
+    setNavOpen(false);
+    setError("");
+    setNotice("");
+    setKnowledgeEpoch((value) => value + 1);
+    loadGeneration.current++;
+    setLoading(true);
+    setBusy(false);
+    setDirty(false);
+    setBrain(null);
+    setProfile(initialProfile);
+    setDna(initialDna);
+    setProgress({ percent: 0, steps: [] });
+    setVersions([]);
+    setActivity([]);
+    setFilterResetToken((value) => value + 1);
+  }, [session.user.id, session.memberships, orgId]);
   useEffect(() => {
     const url = new URL(window.location.href);
     const youtube = url.searchParams.get("youtube");
@@ -631,8 +689,147 @@ export default function Workspace({
       } catch {
         // Logout still completes when browser storage is unavailable.
       }
+      switchGeneration.current++;
+      switchController.current?.abort();
+      switchController.current = null;
+      setSwitchError("");
+      setSettingsOverrides({});
+      setFilterResetToken((value) => value + 1);
       onReload();
     }, "");
+  }
+  async function handleSwitchWorkspace(targetOrgId: string) {
+    if (targetOrgId === activeOrgId || navigationBusy) return;
+    const targetMembership = session.memberships.find(
+      (m: Any) => m.organizationId === targetOrgId,
+    );
+    if (!targetMembership) {
+      setSwitchError("That workspace is not available for your account.");
+      return;
+    }
+    if (
+      (dirty ||
+        contentDirty ||
+        policyDirty ||
+        researchDirty ||
+        growthDirty ||
+        settingsDirty) &&
+      !confirm("Discard unsaved workspace changes?")
+    )
+      return;
+    const currentSwitch = ++switchGeneration.current;
+    switchController.current?.abort();
+    const controller = new AbortController();
+    switchController.current = controller;
+    const drawerWasOpen = navOpen;
+    const restoreSelectFocus = () => {
+      if (drawerWasOpen) return;
+      requestAnimationFrame(() => {
+        if (
+          document.activeElement === document.body ||
+          document.activeElement === null ||
+          document.activeElement === workspaceSelectRef.current
+        ) {
+          workspaceSelectRef.current?.focus();
+        }
+      });
+    };
+    setSwitchPending(true);
+    setSwitchError("");
+    try {
+      const verified = await api(
+        `/workspaces/${encodeURIComponent(targetOrgId)}`,
+        "GET",
+        undefined,
+        AbortSignal.any([controller.signal, AbortSignal.timeout(20000)]),
+      );
+      if (
+        controller.signal.aborted ||
+        switchGeneration.current !== currentSwitch
+      )
+        return;
+      if (
+        !verified ||
+        typeof verified !== "object" ||
+        verified.id !== targetOrgId ||
+        typeof verified.name !== "string" ||
+        typeof verified.timezone !== "string"
+      ) {
+        setSwitchError(
+          "Could not verify access to that workspace. Your current workspace is unchanged.",
+        );
+        restoreSelectFocus();
+        return;
+      }
+      const existingOverride = settingsOverrides[targetOrgId];
+      if (
+        typeof verified.settingsRevision === "number" &&
+        verified.settingsRevision >=
+          (typeof existingOverride?.settingsRevision === "number"
+            ? existingOverride.settingsRevision
+            : -1)
+      ) {
+        rememberSettings({
+          id: verified.id,
+          name: verified.name,
+          timezone: verified.timezone,
+          settingsRevision: verified.settingsRevision,
+        });
+      }
+      setOrgId(targetOrgId);
+      go("dashboard", true);
+      setKnowledgeEpoch((value) => value + 1);
+      loadGeneration.current++;
+      setLoading(true);
+      setBusy(false);
+      setDirty(false);
+      setGrowthDirty(false);
+      setBrain(null);
+      setProfile(initialProfile);
+      setDna(initialDna);
+      setProgress({ percent: 0, steps: [] });
+      setVersions([]);
+      setActivity([]);
+      setFilterResetToken((value) => value + 1);
+      restoreSelectFocus();
+    } catch (e) {
+      if (
+        controller.signal.aborted ||
+        switchGeneration.current !== currentSwitch
+      )
+        return;
+      const status = (e as { status?: number })?.status;
+      if (status === 401) {
+        setSettingsOverrides({});
+        setBrain(null);
+        setProfile(initialProfile);
+        setDna(initialDna);
+        setProgress({ percent: 0, steps: [] });
+        setVersions([]);
+        setActivity([]);
+        setFilterResetToken((value) => value + 1);
+        onReload();
+        return;
+      }
+      if (status === 403 || status === 404) {
+        setSwitchError(
+          "You no longer have access to that workspace. Your workspace list has been refreshed.",
+        );
+        setFilterResetToken((value) => value + 1);
+        onReload();
+        restoreSelectFocus();
+        return;
+      }
+      setSwitchError(
+        "Could not verify access to that workspace. Your current workspace is unchanged.",
+      );
+      restoreSelectFocus();
+    } finally {
+      if (switchGeneration.current === currentSwitch) {
+        switchController.current = null;
+        setSwitchPending(false);
+      }
+    }
   }
   async function save(e: React.FormEvent) {
     e.preventDefault();
@@ -730,57 +927,23 @@ export default function Workspace({
             <X size={20} />
           </button>
         </div>
-        <div className="workspace-switch">
-          <span className="workspace-avatar" aria-hidden="true">
-            {org.name.slice(0, 1).toUpperCase()}
-          </span>
-          <div className="workspace-switch-meta">
-            <label>
-              <span className="sr-only">Active workspace</span>
-              <select
-                value={orgId}
-                tabIndex={sidebarTabIndex}
-                disabled={navigationBusy}
-                aria-describedby="workspace-role-hint"
-                onChange={(e) => {
-                  if (e.target.value === orgId) return;
-                  if (
-                    (dirty ||
-                      contentDirty ||
-                      policyDirty ||
-                      researchDirty ||
-                      growthDirty ||
-                      settingsDirty) &&
-                    !confirm("Discard unsaved workspace changes?")
-                  )
-                    return;
-                  setOrgId(e.target.value);
-                  go("dashboard", true);
-                  setKnowledgeEpoch((value) => value + 1);
-                  loadGeneration.current++;
-                  setLoading(true);
-                  setBusy(false);
-                  setDirty(false);
-                  setGrowthDirty(false);
-                  setBrain(null);
-                  setProgress({ percent: 0, steps: [] });
-                  setVersions([]);
-                  setActivity([]);
-                }}
-              >
-                {session.memberships.map((m: Any) => (
-                  <option key={m.organizationId} value={m.organizationId}>
-                    {settingsOverrides[m.organizationId]?.name ||
-                      m.organization.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <small id="workspace-role-hint">
-              {member.role.toLowerCase()} workspace
-            </small>
-          </div>
-        </div>
+        <WorkspaceSwitcher
+          memberships={session.memberships}
+          settingsOverrides={settingsOverrides}
+          orgId={activeOrgId}
+          role={member.role}
+          displayName={org.name}
+          disabled={actionBusy || settingsBusy}
+          switching={switchPending}
+          tabIndex={sidebarTabIndex}
+          filterResetToken={filterResetToken}
+          switchError={switchError}
+          onClearSwitchError={() => setSwitchError("")}
+          onSelectWorkspace={(nextOrgId) => {
+            void handleSwitchWorkspace(nextOrgId);
+          }}
+          selectRef={workspaceSelectRef}
+        />
         <span className="nav-label">WORKSPACE</span>
         <nav
           aria-label="Main navigation"
@@ -1039,7 +1202,7 @@ export default function Workspace({
                 <CreditsWorkspace
                   key={base}
                   base={base}
-                  organizationId={orgId}
+                  organizationId={activeOrgId}
                 />
               )}
               {view === "dashboard" && (
