@@ -1,0 +1,1787 @@
+{
+  "task": "SEARCH-01J-M",
+  "baseCommit": "c7d4fc614ecf1fb75f963a8c47ff8c68fb27d090",
+  "decision": "benchmark_and_recommendations_only_no_production_query_or_ddl_change",
+  "environment": {
+    "engine": "Native PostgreSQL 15.19",
+    "disposablePort": 54400,
+    "migrationsApplied": 29,
+    "warmupPerVariant": 1,
+    "repeatsPerVariant": 5,
+    "quietCpu": true,
+    "cacheState": "warm_loopback_shared_hit_only",
+    "sharedReadBlocksMax": 0
+  },
+  "dataset": {
+    "heavy": {
+      "content": 4000,
+      "campaign": 1200,
+      "asset": 1800,
+      "publicationIntent": 1200,
+      "researchRecord": 1200,
+      "tenantTotal": 9400
+    },
+    "medium": {
+      "content": 500,
+      "campaign": 150,
+      "asset": 200,
+      "publicationIntent": 150,
+      "researchRecord": 150,
+      "tenantTotal": 1150
+    },
+    "small": {
+      "content": 40,
+      "campaign": 12,
+      "asset": 15,
+      "publicationIntent": 12,
+      "researchRecord": 12,
+      "tenantTotal": 91
+    },
+    "foreign": {
+      "content": 500,
+      "campaign": 150,
+      "asset": 200,
+      "publicationIntent": 150,
+      "researchRecord": 150,
+      "tenantTotal": 1150
+    }
+  },
+  "totalSeededRows": 11791,
+  "volatilityChecks": [
+    {
+      "proname": "array_to_string",
+      "args": "anyarray, text",
+      "provolatile": "s"
+    },
+    {
+      "proname": "array_to_tsvector",
+      "args": "text[]",
+      "provolatile": "i"
+    },
+    {
+      "proname": "to_tsvector",
+      "args": "regconfig, text",
+      "provolatile": "i"
+    }
+  ],
+  "candidateIndexes": [
+    {
+      "name": "Campaign_search_gin_candidate",
+      "table": "Campaign",
+      "created": true,
+      "buildMs": 114.838,
+      "sizeBytes": 106496
+    },
+    {
+      "name": "Asset_exact_expr_probe",
+      "table": "Asset",
+      "created": false,
+      "error": "ERROR:  functions in index expression must be marked IMMUTABLE"
+    },
+    {
+      "name": "Asset_name_gin_candidate",
+      "table": "Asset",
+      "created": true,
+      "buildMs": 107.611,
+      "sizeBytes": 131072
+    },
+    {
+      "name": "PublicationIntent_search_gin_candidate",
+      "table": "PublicationIntent",
+      "created": true,
+      "buildMs": 126.184,
+      "sizeBytes": 172032
+    },
+    {
+      "name": "ResearchRecord_search_gin_candidate",
+      "table": "ResearchRecord",
+      "created": true,
+      "buildMs": 133.122,
+      "sizeBytes": 106496
+    }
+  ],
+  "writeOverhead400RowsBatch": {
+    "beforeExtraIndexesMs": 303.67,
+    "afterCandidateIndexesMs": 273.21,
+    "deltaMs": -30.46
+  },
+  "tableSizesAfterCandidateIndexes": [
+    {
+      "table_name": "Asset",
+      "heap_bytes": 761856,
+      "indexes_bytes": 974848
+    },
+    {
+      "table_name": "Campaign",
+      "heap_bytes": 311296,
+      "indexes_bytes": 327680
+    },
+    {
+      "table_name": "ContentItem",
+      "heap_bytes": 1384448,
+      "indexes_bytes": 1236992
+    },
+    {
+      "table_name": "PublicationIntent",
+      "heap_bytes": 557056,
+      "indexes_bytes": 737280
+    },
+    {
+      "table_name": "ResearchRecord",
+      "heap_bytes": 507904,
+      "indexes_bytes": 589824
+    }
+  ],
+  "parity": {
+    "totalCases": 14,
+    "allCurrentMatchesIndexed": true,
+    "allVariantsMatchCurrentBaseline": true,
+    "foreignLeakAny": false,
+    "cases": [
+      {
+        "case": "heavy_all_common_page1",
+        "currentMatchesIndexed": true,
+        "allVariantsMatchCurrentBaseline": true,
+        "foreignLeakAny": false
+      },
+      {
+        "case": "heavy_all_common_newest_offset_1000",
+        "currentMatchesIndexed": true,
+        "allVariantsMatchCurrentBaseline": true,
+        "foreignLeakAny": false
+      },
+      {
+        "case": "heavy_all_rare_term",
+        "currentMatchesIndexed": true,
+        "allVariantsMatchCurrentBaseline": true,
+        "foreignLeakAny": false
+      },
+      {
+        "case": "heavy_all_empty_zero_match",
+        "currentMatchesIndexed": true,
+        "allVariantsMatchCurrentBaseline": true,
+        "foreignLeakAny": false
+      },
+      {
+        "case": "heavy_all_archived_included",
+        "currentMatchesIndexed": true,
+        "allVariantsMatchCurrentBaseline": true,
+        "foreignLeakAny": false
+      },
+      {
+        "case": "heavy_content_tie_order",
+        "currentMatchesIndexed": true,
+        "allVariantsMatchCurrentBaseline": true,
+        "foreignLeakAny": false
+      },
+      {
+        "case": "heavy_content_status_date",
+        "currentMatchesIndexed": true,
+        "allVariantsMatchCurrentBaseline": true,
+        "foreignLeakAny": false
+      },
+      {
+        "case": "heavy_campaign_oldest_offset_400",
+        "currentMatchesIndexed": true,
+        "allVariantsMatchCurrentBaseline": true,
+        "foreignLeakAny": false
+      },
+      {
+        "case": "heavy_asset_video_rare",
+        "currentMatchesIndexed": true,
+        "allVariantsMatchCurrentBaseline": true,
+        "foreignLeakAny": false
+      },
+      {
+        "case": "heavy_publication_prepared_newest",
+        "currentMatchesIndexed": true,
+        "allVariantsMatchCurrentBaseline": true,
+        "foreignLeakAny": false
+      },
+      {
+        "case": "heavy_research_accepted_date_newest",
+        "currentMatchesIndexed": true,
+        "allVariantsMatchCurrentBaseline": true,
+        "foreignLeakAny": false
+      },
+      {
+        "case": "small_all_common_page1",
+        "currentMatchesIndexed": true,
+        "allVariantsMatchCurrentBaseline": true,
+        "foreignLeakAny": false
+      },
+      {
+        "case": "small_all_rare_term",
+        "currentMatchesIndexed": true,
+        "allVariantsMatchCurrentBaseline": true,
+        "foreignLeakAny": false
+      },
+      {
+        "case": "isolation_foreign_only_term",
+        "currentMatchesIndexed": true,
+        "allVariantsMatchCurrentBaseline": true,
+        "foreignLeakAny": false
+      }
+    ]
+  },
+  "baselineSummary": [
+    {
+      "case": "heavy_all_common_page1",
+      "variants": {
+        "current": {
+          "rowsReturned": 21,
+          "medianMs": 207.814,
+          "p95Ms": 238.44,
+          "planningMedianMs": 22.557,
+          "sharedHitBlocks": 462,
+          "sharedReadBlocks": 0,
+          "seqScanTables": [
+            "Asset",
+            "Campaign",
+            "ContentItem",
+            "PublicationIntent",
+            "ResearchRecord"
+          ],
+          "indexesUsed": [],
+          "foreignLeak": false,
+          "parityWithCurrent": true
+        },
+        "not_materialized": {
+          "rowsReturned": 21,
+          "medianMs": 108.979,
+          "p95Ms": 111.747,
+          "planningMedianMs": 21.738,
+          "sharedHitBlocks": 812,
+          "sharedReadBlocks": 0,
+          "seqScanTables": ["ResearchRecord"],
+          "indexesUsed": [
+            "Asset_organizationId_createdAt_idx",
+            "Campaign_organizationId_idx",
+            "ContentItem_organizationId_plannedAt_idx",
+            "PublicationIntent_organizationId_contentId_status_idx",
+            "content_search_idx"
+          ],
+          "foreignLeak": false,
+          "parityWithCurrent": true
+        },
+        "inline_tsquery": {
+          "rowsReturned": 21,
+          "medianMs": 115.036,
+          "p95Ms": 174.373,
+          "planningMedianMs": 21.042,
+          "sharedHitBlocks": 812,
+          "sharedReadBlocks": 0,
+          "seqScanTables": ["ResearchRecord"],
+          "indexesUsed": [
+            "Asset_organizationId_createdAt_idx",
+            "Campaign_organizationId_idx",
+            "ContentItem_organizationId_plannedAt_idx",
+            "PublicationIntent_organizationId_contentId_status_idx",
+            "content_search_idx"
+          ],
+          "foreignLeak": false,
+          "parityWithCurrent": true
+        }
+      }
+    },
+    {
+      "case": "heavy_all_common_newest_offset_1000",
+      "variants": {
+        "current": {
+          "rowsReturned": 21,
+          "medianMs": 249.151,
+          "p95Ms": 273.29,
+          "planningMedianMs": 21.902,
+          "sharedHitBlocks": 462,
+          "sharedReadBlocks": 0,
+          "seqScanTables": [
+            "Asset",
+            "Campaign",
+            "ContentItem",
+            "PublicationIntent",
+            "ResearchRecord"
+          ],
+          "indexesUsed": [],
+          "foreignLeak": false,
+          "parityWithCurrent": true
+        },
+        "not_materialized": {
+          "rowsReturned": 21,
+          "medianMs": 115.434,
+          "p95Ms": 119.832,
+          "planningMedianMs": 20.665,
+          "sharedHitBlocks": 812,
+          "sharedReadBlocks": 0,
+          "seqScanTables": ["ResearchRecord"],
+          "indexesUsed": [
+            "Asset_organizationId_createdAt_idx",
+            "Campaign_organizationId_idx",
+            "ContentItem_organizationId_plannedAt_idx",
+            "PublicationIntent_organizationId_contentId_status_idx",
+            "content_search_idx"
+          ],
+          "foreignLeak": false,
+          "parityWithCurrent": true
+        },
+        "inline_tsquery": {
+          "rowsReturned": 21,
+          "medianMs": 112.858,
+          "p95Ms": 115.168,
+          "planningMedianMs": 20.838,
+          "sharedHitBlocks": 812,
+          "sharedReadBlocks": 0,
+          "seqScanTables": ["ResearchRecord"],
+          "indexesUsed": [
+            "Asset_organizationId_createdAt_idx",
+            "Campaign_organizationId_idx",
+            "ContentItem_organizationId_plannedAt_idx",
+            "PublicationIntent_organizationId_contentId_status_idx",
+            "content_search_idx"
+          ],
+          "foreignLeak": false,
+          "parityWithCurrent": true
+        }
+      }
+    },
+    {
+      "case": "heavy_all_rare_term",
+      "variants": {
+        "current": {
+          "rowsReturned": 10,
+          "medianMs": 150.991,
+          "p95Ms": 164.538,
+          "planningMedianMs": 21.915,
+          "sharedHitBlocks": 454,
+          "sharedReadBlocks": 0,
+          "seqScanTables": [
+            "Asset",
+            "Campaign",
+            "ContentItem",
+            "PublicationIntent",
+            "ResearchRecord"
+          ],
+          "indexesUsed": [],
+          "foreignLeak": false,
+          "parityWithCurrent": true
+        },
+        "not_materialized": {
+          "rowsReturned": 10,
+          "medianMs": 91.792,
+          "p95Ms": 112.513,
+          "planningMedianMs": 31.048,
+          "sharedHitBlocks": 665,
+          "sharedReadBlocks": 0,
+          "seqScanTables": ["ResearchRecord"],
+          "indexesUsed": [
+            "Asset_organizationId_createdAt_idx",
+            "Campaign_organizationId_idx",
+            "PublicationIntent_organizationId_contentId_status_idx",
+            "content_search_idx"
+          ],
+          "foreignLeak": false,
+          "parityWithCurrent": true
+        },
+        "inline_tsquery": {
+          "rowsReturned": 10,
+          "medianMs": 117.696,
+          "p95Ms": 141.486,
+          "planningMedianMs": 33.32,
+          "sharedHitBlocks": 534,
+          "sharedReadBlocks": 0,
+          "seqScanTables": ["ResearchRecord"],
+          "indexesUsed": [
+            "Asset_organizationId_createdAt_idx",
+            "Campaign_organizationId_idx",
+            "PublicationIntent_organizationId_contentId_status_idx",
+            "content_search_idx"
+          ],
+          "foreignLeak": false,
+          "parityWithCurrent": true
+        }
+      }
+    },
+    {
+      "case": "heavy_all_empty_zero_match",
+      "variants": {
+        "current": {
+          "rowsReturned": 0,
+          "medianMs": 157.878,
+          "p95Ms": 159.435,
+          "planningMedianMs": 21.692,
+          "sharedHitBlocks": 439,
+          "sharedReadBlocks": 0,
+          "seqScanTables": [
+            "Asset",
+            "Campaign",
+            "ContentItem",
+            "PublicationIntent",
+            "ResearchRecord"
+          ],
+          "indexesUsed": [],
+          "foreignLeak": false,
+          "parityWithCurrent": true
+        },
+        "not_materialized": {
+          "rowsReturned": 0,
+          "medianMs": 78.407,
+          "p95Ms": 175.183,
+          "planningMedianMs": 23.901,
+          "sharedHitBlocks": 500,
+          "sharedReadBlocks": 0,
+          "seqScanTables": ["ResearchRecord"],
+          "indexesUsed": [
+            "Asset_organizationId_createdAt_idx",
+            "Campaign_organizationId_idx",
+            "PublicationIntent_organizationId_contentId_status_idx",
+            "content_search_idx"
+          ],
+          "foreignLeak": false,
+          "parityWithCurrent": true
+        },
+        "inline_tsquery": {
+          "rowsReturned": 0,
+          "medianMs": 68.451,
+          "p95Ms": 73.009,
+          "planningMedianMs": 20.498,
+          "sharedHitBlocks": 500,
+          "sharedReadBlocks": 0,
+          "seqScanTables": ["ResearchRecord"],
+          "indexesUsed": [
+            "Asset_organizationId_createdAt_idx",
+            "Campaign_organizationId_idx",
+            "PublicationIntent_organizationId_contentId_status_idx",
+            "content_search_idx"
+          ],
+          "foreignLeak": false,
+          "parityWithCurrent": true
+        }
+      }
+    },
+    {
+      "case": "heavy_all_archived_included",
+      "variants": {
+        "current": {
+          "rowsReturned": 21,
+          "medianMs": 180.639,
+          "p95Ms": 205.195,
+          "planningMedianMs": 18.355,
+          "sharedHitBlocks": 464,
+          "sharedReadBlocks": 0,
+          "seqScanTables": [
+            "Asset",
+            "Campaign",
+            "ContentItem",
+            "PublicationIntent",
+            "ResearchRecord"
+          ],
+          "indexesUsed": [],
+          "foreignLeak": false,
+          "parityWithCurrent": true
+        },
+        "not_materialized": {
+          "rowsReturned": 21,
+          "medianMs": 103.148,
+          "p95Ms": 111.839,
+          "planningMedianMs": 16.648,
+          "sharedHitBlocks": 814,
+          "sharedReadBlocks": 0,
+          "seqScanTables": ["ResearchRecord"],
+          "indexesUsed": [
+            "Asset_organizationId_createdAt_idx",
+            "Campaign_organizationId_idx",
+            "ContentItem_organizationId_plannedAt_idx",
+            "PublicationIntent_organizationId_contentId_status_idx",
+            "content_search_idx"
+          ],
+          "foreignLeak": false,
+          "parityWithCurrent": true
+        },
+        "inline_tsquery": {
+          "rowsReturned": 21,
+          "medianMs": 98.672,
+          "p95Ms": 111.091,
+          "planningMedianMs": 17.368,
+          "sharedHitBlocks": 814,
+          "sharedReadBlocks": 0,
+          "seqScanTables": ["ResearchRecord"],
+          "indexesUsed": [
+            "Asset_organizationId_createdAt_idx",
+            "Campaign_organizationId_idx",
+            "ContentItem_organizationId_plannedAt_idx",
+            "PublicationIntent_organizationId_contentId_status_idx",
+            "content_search_idx"
+          ],
+          "foreignLeak": false,
+          "parityWithCurrent": true
+        }
+      }
+    },
+    {
+      "case": "heavy_content_tie_order",
+      "variants": {
+        "current": {
+          "rowsReturned": 51,
+          "medianMs": 2.344,
+          "p95Ms": 4.02,
+          "planningMedianMs": 5.754,
+          "sharedHitBlocks": 109,
+          "sharedReadBlocks": 0,
+          "seqScanTables": [],
+          "indexesUsed": ["content_search_idx"],
+          "foreignLeak": false,
+          "parityWithCurrent": true
+        },
+        "not_materialized": {
+          "rowsReturned": 51,
+          "medianMs": 2.248,
+          "p95Ms": 3.618,
+          "planningMedianMs": 4.979,
+          "sharedHitBlocks": 109,
+          "sharedReadBlocks": 0,
+          "seqScanTables": [],
+          "indexesUsed": ["content_search_idx"],
+          "foreignLeak": false,
+          "parityWithCurrent": true
+        },
+        "inline_tsquery": {
+          "rowsReturned": 51,
+          "medianMs": 2.38,
+          "p95Ms": 3.084,
+          "planningMedianMs": 6.111,
+          "sharedHitBlocks": 109,
+          "sharedReadBlocks": 0,
+          "seqScanTables": [],
+          "indexesUsed": ["content_search_idx"],
+          "foreignLeak": false,
+          "parityWithCurrent": true
+        }
+      }
+    },
+    {
+      "case": "heavy_content_status_date",
+      "variants": {
+        "current": {
+          "rowsReturned": 21,
+          "medianMs": 8.884,
+          "p95Ms": 9.246,
+          "planningMedianMs": 4.774,
+          "sharedHitBlocks": 243,
+          "sharedReadBlocks": 0,
+          "seqScanTables": [],
+          "indexesUsed": [
+            "ContentItem_organizationId_plannedAt_idx",
+            "content_search_idx"
+          ],
+          "foreignLeak": false,
+          "parityWithCurrent": true
+        },
+        "not_materialized": {
+          "rowsReturned": 21,
+          "medianMs": 9.155,
+          "p95Ms": 12.828,
+          "planningMedianMs": 4.843,
+          "sharedHitBlocks": 243,
+          "sharedReadBlocks": 0,
+          "seqScanTables": [],
+          "indexesUsed": [
+            "ContentItem_organizationId_plannedAt_idx",
+            "content_search_idx"
+          ],
+          "foreignLeak": false,
+          "parityWithCurrent": true
+        },
+        "inline_tsquery": {
+          "rowsReturned": 21,
+          "medianMs": 9.544,
+          "p95Ms": 17.602,
+          "planningMedianMs": 5.307,
+          "sharedHitBlocks": 243,
+          "sharedReadBlocks": 0,
+          "seqScanTables": [],
+          "indexesUsed": [
+            "ContentItem_organizationId_plannedAt_idx",
+            "content_search_idx"
+          ],
+          "foreignLeak": false,
+          "parityWithCurrent": true
+        }
+      }
+    },
+    {
+      "case": "heavy_campaign_oldest_offset_400",
+      "variants": {
+        "current": {
+          "rowsReturned": 21,
+          "medianMs": 25.266,
+          "p95Ms": 33.853,
+          "planningMedianMs": 3.913,
+          "sharedHitBlocks": 44,
+          "sharedReadBlocks": 0,
+          "seqScanTables": [],
+          "indexesUsed": ["Campaign_organizationId_idx"],
+          "foreignLeak": false,
+          "parityWithCurrent": true
+        },
+        "not_materialized": {
+          "rowsReturned": 21,
+          "medianMs": 31.17,
+          "p95Ms": 34.053,
+          "planningMedianMs": 3.714,
+          "sharedHitBlocks": 44,
+          "sharedReadBlocks": 0,
+          "seqScanTables": [],
+          "indexesUsed": ["Campaign_organizationId_idx"],
+          "foreignLeak": false,
+          "parityWithCurrent": true
+        },
+        "inline_tsquery": {
+          "rowsReturned": 21,
+          "medianMs": 24.851,
+          "p95Ms": 33.786,
+          "planningMedianMs": 3.27,
+          "sharedHitBlocks": 44,
+          "sharedReadBlocks": 0,
+          "seqScanTables": [],
+          "indexesUsed": ["Campaign_organizationId_idx"],
+          "foreignLeak": false,
+          "parityWithCurrent": true
+        }
+      }
+    },
+    {
+      "case": "heavy_asset_video_rare",
+      "variants": {
+        "current": {
+          "rowsReturned": 0,
+          "medianMs": 5.481,
+          "p95Ms": 8.488,
+          "planningMedianMs": 5.174,
+          "sharedHitBlocks": 111,
+          "sharedReadBlocks": 0,
+          "seqScanTables": [],
+          "indexesUsed": ["Asset_organizationId_createdAt_idx"],
+          "foreignLeak": false,
+          "parityWithCurrent": true
+        },
+        "not_materialized": {
+          "rowsReturned": 0,
+          "medianMs": 5.074,
+          "p95Ms": 7.022,
+          "planningMedianMs": 5.436,
+          "sharedHitBlocks": 111,
+          "sharedReadBlocks": 0,
+          "seqScanTables": [],
+          "indexesUsed": ["Asset_organizationId_createdAt_idx"],
+          "foreignLeak": false,
+          "parityWithCurrent": true
+        },
+        "inline_tsquery": {
+          "rowsReturned": 0,
+          "medianMs": 7.613,
+          "p95Ms": 8.141,
+          "planningMedianMs": 6.672,
+          "sharedHitBlocks": 111,
+          "sharedReadBlocks": 0,
+          "seqScanTables": [],
+          "indexesUsed": ["Asset_organizationId_createdAt_idx"],
+          "foreignLeak": false,
+          "parityWithCurrent": true
+        }
+      }
+    },
+    {
+      "case": "heavy_publication_prepared_newest",
+      "variants": {
+        "current": {
+          "rowsReturned": 21,
+          "medianMs": 9.795,
+          "p95Ms": 11.989,
+          "planningMedianMs": 6.019,
+          "sharedHitBlocks": 74,
+          "sharedReadBlocks": 0,
+          "seqScanTables": [],
+          "indexesUsed": [
+            "PublicationIntent_organizationId_contentId_status_idx"
+          ],
+          "foreignLeak": false,
+          "parityWithCurrent": true
+        },
+        "not_materialized": {
+          "rowsReturned": 21,
+          "medianMs": 8.769,
+          "p95Ms": 14.134,
+          "planningMedianMs": 5.447,
+          "sharedHitBlocks": 74,
+          "sharedReadBlocks": 0,
+          "seqScanTables": [],
+          "indexesUsed": [
+            "PublicationIntent_organizationId_contentId_status_idx"
+          ],
+          "foreignLeak": false,
+          "parityWithCurrent": true
+        },
+        "inline_tsquery": {
+          "rowsReturned": 21,
+          "medianMs": 10.026,
+          "p95Ms": 12.566,
+          "planningMedianMs": 4.658,
+          "sharedHitBlocks": 74,
+          "sharedReadBlocks": 0,
+          "seqScanTables": [],
+          "indexesUsed": [
+            "PublicationIntent_organizationId_contentId_status_idx"
+          ],
+          "foreignLeak": false,
+          "parityWithCurrent": true
+        }
+      }
+    },
+    {
+      "case": "heavy_research_accepted_date_newest",
+      "variants": {
+        "current": {
+          "rowsReturned": 21,
+          "medianMs": 9.911,
+          "p95Ms": 13.508,
+          "planningMedianMs": 4.609,
+          "sharedHitBlocks": 78,
+          "sharedReadBlocks": 0,
+          "seqScanTables": ["ResearchRecord"],
+          "indexesUsed": [],
+          "foreignLeak": false,
+          "parityWithCurrent": true
+        },
+        "not_materialized": {
+          "rowsReturned": 21,
+          "medianMs": 13.518,
+          "p95Ms": 14.07,
+          "planningMedianMs": 4.087,
+          "sharedHitBlocks": 78,
+          "sharedReadBlocks": 0,
+          "seqScanTables": ["ResearchRecord"],
+          "indexesUsed": [],
+          "foreignLeak": false,
+          "parityWithCurrent": true
+        },
+        "inline_tsquery": {
+          "rowsReturned": 21,
+          "medianMs": 9.099,
+          "p95Ms": 16.783,
+          "planningMedianMs": 4.627,
+          "sharedHitBlocks": 78,
+          "sharedReadBlocks": 0,
+          "seqScanTables": ["ResearchRecord"],
+          "indexesUsed": [],
+          "foreignLeak": false,
+          "parityWithCurrent": true
+        }
+      }
+    },
+    {
+      "case": "small_all_common_page1",
+      "variants": {
+        "current": {
+          "rowsReturned": 21,
+          "medianMs": 3.294,
+          "p95Ms": 3.92,
+          "planningMedianMs": 19.817,
+          "sharedHitBlocks": 50,
+          "sharedReadBlocks": 0,
+          "seqScanTables": [],
+          "indexesUsed": [
+            "Asset_organizationId_sha256_key",
+            "Campaign_organizationId_idx",
+            "ContentItem_organizationId_plannedAt_idx",
+            "PublicationIntent_organizationId_contentId_status_idx",
+            "ResearchRecord_organizationId_updatedAt_id_idx"
+          ],
+          "foreignLeak": false,
+          "parityWithCurrent": true
+        },
+        "not_materialized": {
+          "rowsReturned": 21,
+          "medianMs": 2.552,
+          "p95Ms": 3.235,
+          "planningMedianMs": 19.456,
+          "sharedHitBlocks": 50,
+          "sharedReadBlocks": 0,
+          "seqScanTables": [],
+          "indexesUsed": [
+            "Asset_organizationId_sha256_key",
+            "Campaign_organizationId_idx",
+            "ContentItem_organizationId_plannedAt_idx",
+            "PublicationIntent_organizationId_contentId_status_idx",
+            "ResearchRecord_organizationId_updatedAt_id_idx"
+          ],
+          "foreignLeak": false,
+          "parityWithCurrent": true
+        },
+        "inline_tsquery": {
+          "rowsReturned": 21,
+          "medianMs": 2.453,
+          "p95Ms": 3.109,
+          "planningMedianMs": 20.391,
+          "sharedHitBlocks": 50,
+          "sharedReadBlocks": 0,
+          "seqScanTables": [],
+          "indexesUsed": [
+            "Asset_organizationId_sha256_key",
+            "Campaign_organizationId_idx",
+            "ContentItem_organizationId_plannedAt_idx",
+            "PublicationIntent_organizationId_contentId_status_idx",
+            "ResearchRecord_organizationId_updatedAt_id_idx"
+          ],
+          "foreignLeak": false,
+          "parityWithCurrent": true
+        }
+      }
+    },
+    {
+      "case": "small_all_rare_term",
+      "variants": {
+        "current": {
+          "rowsReturned": 0,
+          "medianMs": 2.444,
+          "p95Ms": 2.638,
+          "planningMedianMs": 22.093,
+          "sharedHitBlocks": 27,
+          "sharedReadBlocks": 0,
+          "seqScanTables": [],
+          "indexesUsed": [
+            "Asset_organizationId_sha256_key",
+            "Campaign_organizationId_idx",
+            "ContentItem_organizationId_plannedAt_idx",
+            "PublicationIntent_organizationId_contentId_status_idx",
+            "ResearchRecord_organizationId_updatedAt_id_idx"
+          ],
+          "foreignLeak": false,
+          "parityWithCurrent": true
+        },
+        "not_materialized": {
+          "rowsReturned": 0,
+          "medianMs": 2.095,
+          "p95Ms": 2.542,
+          "planningMedianMs": 19.011,
+          "sharedHitBlocks": 27,
+          "sharedReadBlocks": 0,
+          "seqScanTables": [],
+          "indexesUsed": [
+            "Asset_organizationId_sha256_key",
+            "Campaign_organizationId_idx",
+            "ContentItem_organizationId_plannedAt_idx",
+            "PublicationIntent_organizationId_contentId_status_idx",
+            "ResearchRecord_organizationId_updatedAt_id_idx"
+          ],
+          "foreignLeak": false,
+          "parityWithCurrent": true
+        },
+        "inline_tsquery": {
+          "rowsReturned": 0,
+          "medianMs": 1.662,
+          "p95Ms": 2.324,
+          "planningMedianMs": 20.883,
+          "sharedHitBlocks": 27,
+          "sharedReadBlocks": 0,
+          "seqScanTables": [],
+          "indexesUsed": [
+            "Asset_organizationId_sha256_key",
+            "Campaign_organizationId_idx",
+            "ContentItem_organizationId_plannedAt_idx",
+            "PublicationIntent_organizationId_contentId_status_idx",
+            "ResearchRecord_organizationId_updatedAt_id_idx"
+          ],
+          "foreignLeak": false,
+          "parityWithCurrent": true
+        }
+      }
+    },
+    {
+      "case": "isolation_foreign_only_term",
+      "variants": {
+        "current": {
+          "rowsReturned": 0,
+          "medianMs": 132.174,
+          "p95Ms": 161.19,
+          "planningMedianMs": 20.919,
+          "sharedHitBlocks": 439,
+          "sharedReadBlocks": 0,
+          "seqScanTables": [
+            "Asset",
+            "Campaign",
+            "ContentItem",
+            "PublicationIntent",
+            "ResearchRecord"
+          ],
+          "indexesUsed": [],
+          "foreignLeak": false,
+          "parityWithCurrent": true
+        },
+        "not_materialized": {
+          "rowsReturned": 0,
+          "medianMs": 73.565,
+          "p95Ms": 82.405,
+          "planningMedianMs": 21.113,
+          "sharedHitBlocks": 518,
+          "sharedReadBlocks": 0,
+          "seqScanTables": ["ResearchRecord"],
+          "indexesUsed": [
+            "Asset_organizationId_createdAt_idx",
+            "Campaign_organizationId_idx",
+            "PublicationIntent_organizationId_contentId_status_idx",
+            "content_search_idx"
+          ],
+          "foreignLeak": false,
+          "parityWithCurrent": true
+        },
+        "inline_tsquery": {
+          "rowsReturned": 0,
+          "medianMs": 78.729,
+          "p95Ms": 80.43,
+          "planningMedianMs": 21.113,
+          "sharedHitBlocks": 518,
+          "sharedReadBlocks": 0,
+          "seqScanTables": ["ResearchRecord"],
+          "indexesUsed": [
+            "Asset_organizationId_createdAt_idx",
+            "Campaign_organizationId_idx",
+            "PublicationIntent_organizationId_contentId_status_idx",
+            "content_search_idx"
+          ],
+          "foreignLeak": false,
+          "parityWithCurrent": true
+        }
+      }
+    }
+  ],
+  "indexedSummary": [
+    {
+      "case": "heavy_all_common_page1",
+      "variants": {
+        "current": {
+          "rowsReturned": 21,
+          "medianMs": 144.234,
+          "p95Ms": 200.536,
+          "planningMedianMs": 24.805,
+          "sharedHitBlocks": 478,
+          "sharedReadBlocks": 0,
+          "seqScanTables": ["Asset", "ContentItem"],
+          "indexesUsed": [
+            "Campaign_search_gin_candidate",
+            "PublicationIntent_search_gin_candidate",
+            "ResearchRecord_search_gin_candidate"
+          ],
+          "foreignLeak": false,
+          "parityWithCurrent": true
+        },
+        "not_materialized": {
+          "rowsReturned": 21,
+          "medianMs": 83.078,
+          "p95Ms": 102.446,
+          "planningMedianMs": 26.314,
+          "sharedHitBlocks": 705,
+          "sharedReadBlocks": 0,
+          "seqScanTables": [],
+          "indexesUsed": [
+            "Asset_organizationId_createdAt_idx",
+            "Campaign_search_gin_candidate",
+            "ContentItem_organizationId_plannedAt_idx",
+            "PublicationIntent_search_gin_candidate",
+            "ResearchRecord_search_gin_candidate",
+            "content_search_idx"
+          ],
+          "foreignLeak": false,
+          "parityWithCurrent": true
+        },
+        "inline_tsquery": {
+          "rowsReturned": 21,
+          "medianMs": 87.783,
+          "p95Ms": 163.178,
+          "planningMedianMs": 20.568,
+          "sharedHitBlocks": 620,
+          "sharedReadBlocks": 0,
+          "seqScanTables": [],
+          "indexesUsed": [
+            "Asset_organizationId_createdAt_idx",
+            "Campaign_search_gin_candidate",
+            "ContentItem_organizationId_plannedAt_idx",
+            "PublicationIntent_search_gin_candidate",
+            "ResearchRecord_search_gin_candidate",
+            "content_search_idx"
+          ],
+          "foreignLeak": false,
+          "parityWithCurrent": true
+        }
+      }
+    },
+    {
+      "case": "heavy_all_common_newest_offset_1000",
+      "variants": {
+        "current": {
+          "rowsReturned": 21,
+          "medianMs": 93.752,
+          "p95Ms": 115.869,
+          "planningMedianMs": 23.673,
+          "sharedHitBlocks": 478,
+          "sharedReadBlocks": 0,
+          "seqScanTables": ["Asset"],
+          "indexesUsed": [
+            "Campaign_search_gin_candidate",
+            "PublicationIntent_search_gin_candidate",
+            "ResearchRecord_search_gin_candidate",
+            "content_search_idx"
+          ],
+          "foreignLeak": false,
+          "parityWithCurrent": true
+        },
+        "not_materialized": {
+          "rowsReturned": 21,
+          "medianMs": 86.602,
+          "p95Ms": 116.767,
+          "planningMedianMs": 20.955,
+          "sharedHitBlocks": 451,
+          "sharedReadBlocks": 0,
+          "seqScanTables": [],
+          "indexesUsed": [
+            "Asset_organizationId_createdAt_idx",
+            "Campaign_search_gin_candidate",
+            "ContentItem_organizationId_plannedAt_idx",
+            "PublicationIntent_search_gin_candidate",
+            "ResearchRecord_search_gin_candidate",
+            "content_search_idx"
+          ],
+          "foreignLeak": false,
+          "parityWithCurrent": true
+        },
+        "inline_tsquery": {
+          "rowsReturned": 21,
+          "medianMs": 75.597,
+          "p95Ms": 97.889,
+          "planningMedianMs": 20.564,
+          "sharedHitBlocks": 451,
+          "sharedReadBlocks": 0,
+          "seqScanTables": [],
+          "indexesUsed": [
+            "Asset_organizationId_createdAt_idx",
+            "Campaign_search_gin_candidate",
+            "ContentItem_organizationId_plannedAt_idx",
+            "PublicationIntent_search_gin_candidate",
+            "ResearchRecord_search_gin_candidate",
+            "content_search_idx"
+          ],
+          "foreignLeak": false,
+          "parityWithCurrent": true
+        }
+      }
+    },
+    {
+      "case": "heavy_all_rare_term",
+      "variants": {
+        "current": {
+          "rowsReturned": 10,
+          "medianMs": 14.239,
+          "p95Ms": 17.698,
+          "planningMedianMs": 22.073,
+          "sharedHitBlocks": 136,
+          "sharedReadBlocks": 0,
+          "seqScanTables": ["Asset"],
+          "indexesUsed": [
+            "Campaign_search_gin_candidate",
+            "PublicationIntent_search_gin_candidate",
+            "ResearchRecord_search_gin_candidate",
+            "content_search_idx"
+          ],
+          "foreignLeak": false,
+          "parityWithCurrent": true
+        },
+        "not_materialized": {
+          "rowsReturned": 10,
+          "medianMs": 17.454,
+          "p95Ms": 22.615,
+          "planningMedianMs": 20.582,
+          "sharedHitBlocks": 139,
+          "sharedReadBlocks": 0,
+          "seqScanTables": [],
+          "indexesUsed": [
+            "Asset_organizationId_createdAt_idx",
+            "Campaign_search_gin_candidate",
+            "PublicationIntent_search_gin_candidate",
+            "ResearchRecord_search_gin_candidate",
+            "content_search_idx"
+          ],
+          "foreignLeak": false,
+          "parityWithCurrent": true
+        },
+        "inline_tsquery": {
+          "rowsReturned": 10,
+          "medianMs": 13.012,
+          "p95Ms": 20.924,
+          "planningMedianMs": 18.082,
+          "sharedHitBlocks": 139,
+          "sharedReadBlocks": 0,
+          "seqScanTables": [],
+          "indexesUsed": [
+            "Asset_organizationId_createdAt_idx",
+            "Campaign_search_gin_candidate",
+            "PublicationIntent_search_gin_candidate",
+            "ResearchRecord_search_gin_candidate",
+            "content_search_idx"
+          ],
+          "foreignLeak": false,
+          "parityWithCurrent": true
+        }
+      }
+    },
+    {
+      "case": "heavy_all_empty_zero_match",
+      "variants": {
+        "current": {
+          "rowsReturned": 0,
+          "medianMs": 12.955,
+          "p95Ms": 17.705,
+          "planningMedianMs": 20.719,
+          "sharedHitBlocks": 117,
+          "sharedReadBlocks": 0,
+          "seqScanTables": ["Asset"],
+          "indexesUsed": [
+            "Campaign_search_gin_candidate",
+            "PublicationIntent_search_gin_candidate",
+            "ResearchRecord_search_gin_candidate",
+            "content_search_idx"
+          ],
+          "foreignLeak": false,
+          "parityWithCurrent": true
+        },
+        "not_materialized": {
+          "rowsReturned": 0,
+          "medianMs": 12.181,
+          "p95Ms": 21.685,
+          "planningMedianMs": 20.252,
+          "sharedHitBlocks": 120,
+          "sharedReadBlocks": 0,
+          "seqScanTables": [],
+          "indexesUsed": [
+            "Asset_organizationId_createdAt_idx",
+            "Campaign_search_gin_candidate",
+            "PublicationIntent_search_gin_candidate",
+            "ResearchRecord_search_gin_candidate",
+            "content_search_idx"
+          ],
+          "foreignLeak": false,
+          "parityWithCurrent": true
+        },
+        "inline_tsquery": {
+          "rowsReturned": 0,
+          "medianMs": 13.781,
+          "p95Ms": 19.499,
+          "planningMedianMs": 19.306,
+          "sharedHitBlocks": 120,
+          "sharedReadBlocks": 0,
+          "seqScanTables": [],
+          "indexesUsed": [
+            "Asset_organizationId_createdAt_idx",
+            "Campaign_search_gin_candidate",
+            "PublicationIntent_search_gin_candidate",
+            "ResearchRecord_search_gin_candidate",
+            "content_search_idx"
+          ],
+          "foreignLeak": false,
+          "parityWithCurrent": true
+        }
+      }
+    },
+    {
+      "case": "heavy_all_archived_included",
+      "variants": {
+        "current": {
+          "rowsReturned": 21,
+          "medianMs": 87.162,
+          "p95Ms": 97.508,
+          "planningMedianMs": 20.137,
+          "sharedHitBlocks": 480,
+          "sharedReadBlocks": 0,
+          "seqScanTables": ["Asset"],
+          "indexesUsed": [
+            "Campaign_search_gin_candidate",
+            "PublicationIntent_search_gin_candidate",
+            "ResearchRecord_search_gin_candidate",
+            "content_search_idx"
+          ],
+          "foreignLeak": false,
+          "parityWithCurrent": true
+        },
+        "not_materialized": {
+          "rowsReturned": 21,
+          "medianMs": 84.567,
+          "p95Ms": 102.028,
+          "planningMedianMs": 20.715,
+          "sharedHitBlocks": 622,
+          "sharedReadBlocks": 0,
+          "seqScanTables": [],
+          "indexesUsed": [
+            "Asset_organizationId_createdAt_idx",
+            "Campaign_search_gin_candidate",
+            "ContentItem_organizationId_plannedAt_idx",
+            "PublicationIntent_search_gin_candidate",
+            "ResearchRecord_search_gin_candidate",
+            "content_search_idx"
+          ],
+          "foreignLeak": false,
+          "parityWithCurrent": true
+        },
+        "inline_tsquery": {
+          "rowsReturned": 21,
+          "medianMs": 95.275,
+          "p95Ms": 99.626,
+          "planningMedianMs": 22.211,
+          "sharedHitBlocks": 622,
+          "sharedReadBlocks": 0,
+          "seqScanTables": [],
+          "indexesUsed": [
+            "Asset_organizationId_createdAt_idx",
+            "Campaign_search_gin_candidate",
+            "ContentItem_organizationId_plannedAt_idx",
+            "PublicationIntent_search_gin_candidate",
+            "ResearchRecord_search_gin_candidate",
+            "content_search_idx"
+          ],
+          "foreignLeak": false,
+          "parityWithCurrent": true
+        }
+      }
+    },
+    {
+      "case": "heavy_content_tie_order",
+      "variants": {
+        "current": {
+          "rowsReturned": 51,
+          "medianMs": 1.076,
+          "p95Ms": 1.253,
+          "planningMedianMs": 5.769,
+          "sharedHitBlocks": 22,
+          "sharedReadBlocks": 0,
+          "seqScanTables": [],
+          "indexesUsed": ["content_search_idx"],
+          "foreignLeak": false,
+          "parityWithCurrent": true
+        },
+        "not_materialized": {
+          "rowsReturned": 51,
+          "medianMs": 1.661,
+          "p95Ms": 1.915,
+          "planningMedianMs": 6.083,
+          "sharedHitBlocks": 22,
+          "sharedReadBlocks": 0,
+          "seqScanTables": [],
+          "indexesUsed": ["content_search_idx"],
+          "foreignLeak": false,
+          "parityWithCurrent": true
+        },
+        "inline_tsquery": {
+          "rowsReturned": 51,
+          "medianMs": 1.764,
+          "p95Ms": 1.961,
+          "planningMedianMs": 5.945,
+          "sharedHitBlocks": 22,
+          "sharedReadBlocks": 0,
+          "seqScanTables": [],
+          "indexesUsed": ["content_search_idx"],
+          "foreignLeak": false,
+          "parityWithCurrent": true
+        }
+      }
+    },
+    {
+      "case": "heavy_content_status_date",
+      "variants": {
+        "current": {
+          "rowsReturned": 21,
+          "medianMs": 11.471,
+          "p95Ms": 13.742,
+          "planningMedianMs": 5.581,
+          "sharedHitBlocks": 159,
+          "sharedReadBlocks": 0,
+          "seqScanTables": [],
+          "indexesUsed": [
+            "ContentItem_organizationId_plannedAt_idx",
+            "content_search_idx"
+          ],
+          "foreignLeak": false,
+          "parityWithCurrent": true
+        },
+        "not_materialized": {
+          "rowsReturned": 21,
+          "medianMs": 8.097,
+          "p95Ms": 10.33,
+          "planningMedianMs": 6.363,
+          "sharedHitBlocks": 159,
+          "sharedReadBlocks": 0,
+          "seqScanTables": [],
+          "indexesUsed": [
+            "ContentItem_organizationId_plannedAt_idx",
+            "content_search_idx"
+          ],
+          "foreignLeak": false,
+          "parityWithCurrent": true
+        },
+        "inline_tsquery": {
+          "rowsReturned": 21,
+          "medianMs": 12.563,
+          "p95Ms": 13.703,
+          "planningMedianMs": 5.633,
+          "sharedHitBlocks": 159,
+          "sharedReadBlocks": 0,
+          "seqScanTables": [],
+          "indexesUsed": [
+            "ContentItem_organizationId_plannedAt_idx",
+            "content_search_idx"
+          ],
+          "foreignLeak": false,
+          "parityWithCurrent": true
+        }
+      }
+    },
+    {
+      "case": "heavy_campaign_oldest_offset_400",
+      "variants": {
+        "current": {
+          "rowsReturned": 21,
+          "medianMs": 11.97,
+          "p95Ms": 15.293,
+          "planningMedianMs": 4.899,
+          "sharedHitBlocks": 50,
+          "sharedReadBlocks": 0,
+          "seqScanTables": [],
+          "indexesUsed": ["Campaign_search_gin_candidate"],
+          "foreignLeak": false,
+          "parityWithCurrent": true
+        },
+        "not_materialized": {
+          "rowsReturned": 21,
+          "medianMs": 14.136,
+          "p95Ms": 16.327,
+          "planningMedianMs": 5.494,
+          "sharedHitBlocks": 50,
+          "sharedReadBlocks": 0,
+          "seqScanTables": [],
+          "indexesUsed": ["Campaign_search_gin_candidate"],
+          "foreignLeak": false,
+          "parityWithCurrent": true
+        },
+        "inline_tsquery": {
+          "rowsReturned": 21,
+          "medianMs": 15.566,
+          "p95Ms": 19.131,
+          "planningMedianMs": 5.609,
+          "sharedHitBlocks": 50,
+          "sharedReadBlocks": 0,
+          "seqScanTables": [],
+          "indexesUsed": ["Campaign_search_gin_candidate"],
+          "foreignLeak": false,
+          "parityWithCurrent": true
+        }
+      }
+    },
+    {
+      "case": "heavy_asset_video_rare",
+      "variants": {
+        "current": {
+          "rowsReturned": 0,
+          "medianMs": 7.45,
+          "p95Ms": 8.649,
+          "planningMedianMs": 7.2,
+          "sharedHitBlocks": 115,
+          "sharedReadBlocks": 0,
+          "seqScanTables": [],
+          "indexesUsed": ["Asset_organizationId_createdAt_idx"],
+          "foreignLeak": false,
+          "parityWithCurrent": true
+        },
+        "not_materialized": {
+          "rowsReturned": 0,
+          "medianMs": 8.096,
+          "p95Ms": 8.659,
+          "planningMedianMs": 6.729,
+          "sharedHitBlocks": 115,
+          "sharedReadBlocks": 0,
+          "seqScanTables": [],
+          "indexesUsed": ["Asset_organizationId_createdAt_idx"],
+          "foreignLeak": false,
+          "parityWithCurrent": true
+        },
+        "inline_tsquery": {
+          "rowsReturned": 0,
+          "medianMs": 6.759,
+          "p95Ms": 9.168,
+          "planningMedianMs": 7.347,
+          "sharedHitBlocks": 115,
+          "sharedReadBlocks": 0,
+          "seqScanTables": [],
+          "indexesUsed": ["Asset_organizationId_createdAt_idx"],
+          "foreignLeak": false,
+          "parityWithCurrent": true
+        }
+      }
+    },
+    {
+      "case": "heavy_publication_prepared_newest",
+      "variants": {
+        "current": {
+          "rowsReturned": 21,
+          "medianMs": 3.652,
+          "p95Ms": 5.917,
+          "planningMedianMs": 6.964,
+          "sharedHitBlocks": 85,
+          "sharedReadBlocks": 0,
+          "seqScanTables": [],
+          "indexesUsed": ["PublicationIntent_search_gin_candidate"],
+          "foreignLeak": false,
+          "parityWithCurrent": true
+        },
+        "not_materialized": {
+          "rowsReturned": 21,
+          "medianMs": 4.002,
+          "p95Ms": 6.793,
+          "planningMedianMs": 7.292,
+          "sharedHitBlocks": 85,
+          "sharedReadBlocks": 0,
+          "seqScanTables": [],
+          "indexesUsed": ["PublicationIntent_search_gin_candidate"],
+          "foreignLeak": false,
+          "parityWithCurrent": true
+        },
+        "inline_tsquery": {
+          "rowsReturned": 21,
+          "medianMs": 3.787,
+          "p95Ms": 7.23,
+          "planningMedianMs": 6.733,
+          "sharedHitBlocks": 85,
+          "sharedReadBlocks": 0,
+          "seqScanTables": [],
+          "indexesUsed": ["PublicationIntent_search_gin_candidate"],
+          "foreignLeak": false,
+          "parityWithCurrent": true
+        }
+      }
+    },
+    {
+      "case": "heavy_research_accepted_date_newest",
+      "variants": {
+        "current": {
+          "rowsReturned": 21,
+          "medianMs": 6.255,
+          "p95Ms": 6.747,
+          "planningMedianMs": 5.312,
+          "sharedHitBlocks": 81,
+          "sharedReadBlocks": 0,
+          "seqScanTables": [],
+          "indexesUsed": ["ResearchRecord_search_gin_candidate"],
+          "foreignLeak": false,
+          "parityWithCurrent": true
+        },
+        "not_materialized": {
+          "rowsReturned": 21,
+          "medianMs": 4.27,
+          "p95Ms": 5.513,
+          "planningMedianMs": 4.894,
+          "sharedHitBlocks": 81,
+          "sharedReadBlocks": 0,
+          "seqScanTables": [],
+          "indexesUsed": ["ResearchRecord_search_gin_candidate"],
+          "foreignLeak": false,
+          "parityWithCurrent": true
+        },
+        "inline_tsquery": {
+          "rowsReturned": 21,
+          "medianMs": 4.694,
+          "p95Ms": 6.53,
+          "planningMedianMs": 5.536,
+          "sharedHitBlocks": 81,
+          "sharedReadBlocks": 0,
+          "seqScanTables": [],
+          "indexesUsed": ["ResearchRecord_search_gin_candidate"],
+          "foreignLeak": false,
+          "parityWithCurrent": true
+        }
+      }
+    },
+    {
+      "case": "small_all_common_page1",
+      "variants": {
+        "current": {
+          "rowsReturned": 21,
+          "medianMs": 2.402,
+          "p95Ms": 3.976,
+          "planningMedianMs": 26.257,
+          "sharedHitBlocks": 72,
+          "sharedReadBlocks": 0,
+          "seqScanTables": [],
+          "indexesUsed": [
+            "Asset_organizationId_sha256_key",
+            "Campaign_organizationId_idx",
+            "Campaign_search_gin_candidate",
+            "ContentItem_organizationId_plannedAt_idx",
+            "PublicationIntent_organizationId_contentId_status_idx",
+            "PublicationIntent_search_gin_candidate",
+            "ResearchRecord_organizationId_updatedAt_id_idx",
+            "ResearchRecord_search_gin_candidate",
+            "content_search_idx"
+          ],
+          "foreignLeak": false,
+          "parityWithCurrent": true
+        },
+        "not_materialized": {
+          "rowsReturned": 21,
+          "medianMs": 2.466,
+          "p95Ms": 3.494,
+          "planningMedianMs": 25.602,
+          "sharedHitBlocks": 72,
+          "sharedReadBlocks": 0,
+          "seqScanTables": [],
+          "indexesUsed": [
+            "Asset_organizationId_sha256_key",
+            "Campaign_organizationId_idx",
+            "Campaign_search_gin_candidate",
+            "ContentItem_organizationId_plannedAt_idx",
+            "PublicationIntent_organizationId_contentId_status_idx",
+            "PublicationIntent_search_gin_candidate",
+            "ResearchRecord_organizationId_updatedAt_id_idx",
+            "ResearchRecord_search_gin_candidate",
+            "content_search_idx"
+          ],
+          "foreignLeak": false,
+          "parityWithCurrent": true
+        },
+        "inline_tsquery": {
+          "rowsReturned": 21,
+          "medianMs": 2.551,
+          "p95Ms": 3.623,
+          "planningMedianMs": 25.377,
+          "sharedHitBlocks": 72,
+          "sharedReadBlocks": 0,
+          "seqScanTables": [],
+          "indexesUsed": [
+            "Asset_organizationId_sha256_key",
+            "Campaign_organizationId_idx",
+            "Campaign_search_gin_candidate",
+            "ContentItem_organizationId_plannedAt_idx",
+            "PublicationIntent_organizationId_contentId_status_idx",
+            "PublicationIntent_search_gin_candidate",
+            "ResearchRecord_organizationId_updatedAt_id_idx",
+            "ResearchRecord_search_gin_candidate",
+            "content_search_idx"
+          ],
+          "foreignLeak": false,
+          "parityWithCurrent": true
+        }
+      }
+    },
+    {
+      "case": "small_all_rare_term",
+      "variants": {
+        "current": {
+          "rowsReturned": 0,
+          "medianMs": 0.908,
+          "p95Ms": 1.069,
+          "planningMedianMs": 24.506,
+          "sharedHitBlocks": 33,
+          "sharedReadBlocks": 0,
+          "seqScanTables": [],
+          "indexesUsed": [
+            "Asset_organizationId_sha256_key",
+            "Campaign_organizationId_idx",
+            "Campaign_search_gin_candidate",
+            "ContentItem_organizationId_plannedAt_idx",
+            "PublicationIntent_organizationId_contentId_status_idx",
+            "PublicationIntent_search_gin_candidate",
+            "ResearchRecord_organizationId_updatedAt_id_idx",
+            "ResearchRecord_search_gin_candidate",
+            "content_search_idx"
+          ],
+          "foreignLeak": false,
+          "parityWithCurrent": true
+        },
+        "not_materialized": {
+          "rowsReturned": 0,
+          "medianMs": 0.608,
+          "p95Ms": 0.763,
+          "planningMedianMs": 20.903,
+          "sharedHitBlocks": 30,
+          "sharedReadBlocks": 0,
+          "seqScanTables": [],
+          "indexesUsed": [
+            "Asset_organizationId_sha256_key",
+            "Campaign_search_gin_candidate",
+            "ContentItem_organizationId_plannedAt_idx",
+            "PublicationIntent_search_gin_candidate",
+            "ResearchRecord_search_gin_candidate",
+            "content_search_idx"
+          ],
+          "foreignLeak": false,
+          "parityWithCurrent": true
+        },
+        "inline_tsquery": {
+          "rowsReturned": 0,
+          "medianMs": 0.558,
+          "p95Ms": 0.632,
+          "planningMedianMs": 20.062,
+          "sharedHitBlocks": 30,
+          "sharedReadBlocks": 0,
+          "seqScanTables": [],
+          "indexesUsed": [
+            "Asset_organizationId_sha256_key",
+            "Campaign_search_gin_candidate",
+            "ContentItem_organizationId_plannedAt_idx",
+            "PublicationIntent_search_gin_candidate",
+            "ResearchRecord_search_gin_candidate",
+            "content_search_idx"
+          ],
+          "foreignLeak": false,
+          "parityWithCurrent": true
+        }
+      }
+    },
+    {
+      "case": "isolation_foreign_only_term",
+      "variants": {
+        "current": {
+          "rowsReturned": 0,
+          "medianMs": 13.971,
+          "p95Ms": 22.903,
+          "planningMedianMs": 23.478,
+          "sharedHitBlocks": 155,
+          "sharedReadBlocks": 0,
+          "seqScanTables": ["Asset"],
+          "indexesUsed": [
+            "Campaign_search_gin_candidate",
+            "PublicationIntent_search_gin_candidate",
+            "ResearchRecord_search_gin_candidate",
+            "content_search_idx"
+          ],
+          "foreignLeak": false,
+          "parityWithCurrent": true
+        },
+        "not_materialized": {
+          "rowsReturned": 0,
+          "medianMs": 13.227,
+          "p95Ms": 22.658,
+          "planningMedianMs": 19.133,
+          "sharedHitBlocks": 158,
+          "sharedReadBlocks": 0,
+          "seqScanTables": [],
+          "indexesUsed": [
+            "Asset_organizationId_createdAt_idx",
+            "Campaign_search_gin_candidate",
+            "PublicationIntent_search_gin_candidate",
+            "ResearchRecord_search_gin_candidate",
+            "content_search_idx"
+          ],
+          "foreignLeak": false,
+          "parityWithCurrent": true
+        },
+        "inline_tsquery": {
+          "rowsReturned": 0,
+          "medianMs": 11.979,
+          "p95Ms": 13.309,
+          "planningMedianMs": 20.227,
+          "sharedHitBlocks": 158,
+          "sharedReadBlocks": 0,
+          "seqScanTables": [],
+          "indexesUsed": [
+            "Asset_organizationId_createdAt_idx",
+            "Campaign_search_gin_candidate",
+            "PublicationIntent_search_gin_candidate",
+            "ResearchRecord_search_gin_candidate",
+            "content_search_idx"
+          ],
+          "foreignLeak": false,
+          "parityWithCurrent": true
+        }
+      }
+    }
+  ],
+  "concurrencyPostIndex": [
+    {
+      "workers": 1,
+      "totalOps": 4,
+      "errors": 0,
+      "totalMs": 486.5,
+      "approxOpsPerSec": 8.22,
+      "latency": {
+        "samples": 4,
+        "minMs": 82.231,
+        "medianMs": 95.703,
+        "p95Ms": 199.405,
+        "maxMs": 199.405
+      }
+    },
+    {
+      "workers": 4,
+      "totalOps": 16,
+      "errors": 0,
+      "totalMs": 613.596,
+      "approxOpsPerSec": 26.08,
+      "latency": {
+        "samples": 16,
+        "minMs": 95.747,
+        "medianMs": 122.829,
+        "p95Ms": 219.555,
+        "maxMs": 219.555
+      }
+    },
+    {
+      "workers": 8,
+      "totalOps": 32,
+      "errors": 0,
+      "totalMs": 894.085,
+      "approxOpsPerSec": 35.79,
+      "latency": {
+        "samples": 32,
+        "minMs": 123.258,
+        "medianMs": 185.489,
+        "p95Ms": 317.986,
+        "maxMs": 357.847
+      }
+    }
+  ],
+  "localVerification": {
+    "build": "Prisma Client v6.19.3 generate, API tsc build, and Next.js 16.4.6 Turbopack production build passed.",
+    "unitPassed": 15,
+    "unitFiles": [
+      "tests/search-plan-contracts.test.ts",
+      "tests/workspace-search.test.ts",
+      "tests/search-enhancements.test.ts"
+    ],
+    "httpPassed": 13,
+    "httpFiles": [
+      "tests/integration/workspace-search.test.ts",
+      "tests/integration/search-enhancements.test.ts",
+      "tests/integration/publication-search-status.test.ts"
+    ],
+    "browserPassed": 19,
+    "browserFiles": [
+      "tests/ui/workspace-search.spec.ts",
+      "tests/ui/search-enhancements.spec.ts",
+      "tests/ui/campaign-search-analytics.spec.ts",
+      "tests/ui/publication-search-status.spec.ts"
+    ],
+    "populatedUpgrade": {
+      "migrations": 29,
+      "archiveBytes": 5070023,
+      "sha256": "439fe045a8141f69b7e283d1a3ce390200bcca4e9ab147196bb9f37461bf3224",
+      "nativePostgresRestoreVerified": false
+    },
+    "audits": {
+      "production": 0,
+      "full": 0
+    },
+    "overlappingFilesWithPr50": 0,
+    "overlappingFilesWithOriginMain64bf534": 0
+  },
+  "limitations": [
+    "All measurements ran on a disposable single-host loopback Native PostgreSQL 15.19 instance with warm OS/shared buffers (sharedReadBlocks = 0 across all measured runs).",
+    "Synthetic dataset contains 11,791 rows across four tenants; it does not represent production data volumes, cold-cache I/O, network latency, or concurrent write contention.",
+    "array_to_string(anyarray, text) is STABLE (provolatile = 's') in PostgreSQL 15.19, so the exact Asset search expression cannot be indexed directly with GIN without schema changes.",
+    "No persistent DDL, Prisma schema edits, migrations, or production search-query.ts changes are included in this branch.",
+    "400-row write delta (-30.46 ms) reflects local run-to-run timing noise rather than negative index maintenance cost."
+  ]
+}
