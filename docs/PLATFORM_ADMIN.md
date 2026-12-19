@@ -254,6 +254,12 @@ In Activity, choose Audited users and apply dates. Compare previous period loads
 
 The two periods load separately. Refresh or a change in applied dates closes the comparison. A failed prior read can be retried. Loss of access clears both reports. The CSV still covers only the applied dates.
 
+## ADMIN-01AP published content and failed job comparisons
+
+In Activity, choose Published content or Failed jobs and select Compare previous period. The previous range ends the day before the applied range and spans the same number of UTC days. The published report uses distinct item and revision totals across each range. Repeated confirmations count separately by completion date. Failed jobs count by creation date and current state for text AI, media and renders. Recovery may revise past counts.
+
+Change subtracts the previous count from the applied count. The reports load separately. An unavailable comparison can be retried. Access denial clears both reports. Refresh and applied date changes close the comparison. CSV retains only applied dates. Validation rejects unsafe aggregate counts before display, including publishing outcomes and subscription cancellations.
+
 ## ADMIN-01U optional queue analytics
 
 A default-off server flag enables queued job counts and oldest creation times on Platform Overview. Verified admins can open the selected queue with its date range and queued status preserved.

@@ -86,7 +86,6 @@ function chart(
     const { days, uniqueUsers } = parseUserActivity(raw, range);
     return {
       headers: ["Distinct users"],
-      auditedUsers: uniqueUsers,
       distinctTotals: [uniqueUsers],
       undatedAllTime: null,
       rows: days.map(({ day, users }) => ({ day, values: [users] })),
@@ -362,6 +361,33 @@ function CurrencyBreakdown({
   );
 }
 
+const countComparisons = {
+  "user-activity": {
+    name: "Audited user comparison",
+    note: "Each account counts once per period across all workspaces.",
+  },
+  "published-activity": {
+    name: "Published content comparison",
+    note: "Each item and revision counts once per period. Repeat confirmations count separately.",
+  },
+  "failure-activity": {
+    name: "Failed job comparison",
+    note: "Failures use the job creation date. Recovery can change either period.",
+  },
+} as const;
+
+function columnTotal(
+  rows: { values: number[] }[],
+  index: number,
+  distinctTotals?: number[],
+) {
+  const total =
+    distinctTotals?.[index] ??
+    rows.reduce((sum, row) => sum + row.values[index], 0);
+  if (!Number.isSafeInteger(total)) throw Error("Invalid activity total");
+  return total;
+}
+
 function PeriodComparison({
   range,
   previous,
@@ -372,23 +398,22 @@ function PeriodComparison({
   previous: ActivityRange;
   report:
     | { kind: "payments"; current: PaymentDay[]; currency: string }
-    | { kind: "users"; current: number };
+    | { kind: keyof typeof countComparisons; current: number[] };
   onDenied: () => void;
 }) {
   const [open, setOpen] = useState(false);
-  const users = report.kind === "users";
-  const query = users ? previous : { ...previous, currency: report.currency };
+  const payment = report.kind === "payments";
+  const query = payment ? { ...previous, currency: report.currency } : previous;
   function compare(raw: unknown) {
-    if (report.kind === "users") {
-      const prior = parseUserActivity(raw, previous).uniqueUsers;
-      return [
-        {
-          label: "Distinct users",
-          prior,
-          applied: report.current,
-          change: report.current - prior,
-        },
-      ];
+    if (report.kind !== "payments") {
+      const priorReport = chart(raw, previous, report.kind, "");
+      if (!priorReport.rows) throw Error("Missing activity rows");
+      const { rows, headers, distinctTotals } = priorReport;
+      return headers.map((label, i) => {
+        const prior = columnTotal(rows, i, distinctTotals);
+        const applied = report.current[i];
+        return { label, prior, applied, change: applied - prior };
+      });
     }
     const labels = {
       invoices: "Invoices",
@@ -403,7 +428,9 @@ function PeriodComparison({
   }
   return (
     <section
-      aria-label={users ? "Audited user comparison" : "Payment comparison"}
+      aria-label={
+        payment ? "Payment comparison" : countComparisons[report.kind].name
+      }
     >
       <button
         type="button"
@@ -417,7 +444,7 @@ function PeriodComparison({
         <PlatformRead
           path={
             "/platform/overview/" +
-            (users ? "user-activity" : "payment-activity") +
+            (payment ? "payment-activity" : report.kind) +
             "?" +
             new URLSearchParams(query)
           }
@@ -431,9 +458,9 @@ function PeriodComparison({
                 style={{ overflowWrap: "anywhere" }}
               >
                 <caption>
-                  {users
-                    ? "Audited users"
-                    : "Recorded payments in " + report.currency}
+                  {payment
+                    ? "Recorded payments in " + report.currency
+                    : metrics[report.kind]}
                   . Applied {range.start} to {range.end} versus previous{" "}
                   {previous.start} to {previous.end} (UTC).
                 </caption>
@@ -461,8 +488,9 @@ function PeriodComparison({
                 </tbody>
               </table>
               <p>
-                {users &&
-                  "Each account counts once per period across all workspaces. Today may be incomplete. "}
+                {!payment &&
+                  countComparisons[report.kind].note +
+                    " Today may be incomplete. "}
                 Change is the applied total minus the previous total. The two
                 periods load separately. CSV includes only the applied dates.
               </p>
@@ -892,14 +920,22 @@ export function PlatformActivity({
                   onDenied={onDenied}
                 />
               )}
-              {result.auditedUsers !== undefined && previous && (
-                <PeriodComparison
-                  report={{ kind: "users", current: result.auditedUsers }}
-                  range={range}
-                  previous={previous}
-                  onDenied={onDenied}
-                />
-              )}
+              {(metric === "user-activity" ||
+                metric === "failure-activity" ||
+                metric === "published-activity") &&
+                previous && (
+                  <PeriodComparison
+                    report={{
+                      kind: metric,
+                      current: headers.map((_, i) =>
+                        columnTotal(rows, i, result.distinctTotals),
+                      ),
+                    }}
+                    range={range}
+                    previous={previous}
+                    onDenied={onDenied}
+                  />
+                )}
               {undatedAllTime !== null && (
                 <p role="status">
                   Finished jobs without a completion time (all dates):{" "}
@@ -957,9 +993,10 @@ export function PlatformActivity({
                       <th scope="row">Total</th>
                       {headers.map((header, i) => (
                         <td key={header}>
-                          {(
-                            result.distinctTotals?.[i] ??
-                            rows.reduce((sum, row) => sum + row.values[i], 0)
+                          {columnTotal(
+                            rows,
+                            i,
+                            result.distinctTotals,
                           ).toLocaleString("en-US")}
                         </td>
                       ))}

@@ -1745,6 +1745,41 @@ suite(
       });
       const total = table.getByRole("row", { name: /Total/ }).getByRole("cell");
       await expect(total).toHaveText(["2", "3", "5"]);
+      const comparison = page.getByRole("region", {
+        name: "Published content comparison",
+      });
+      const compare = button(page, "Compare previous period");
+      await compare.press("Enter");
+      await expect(comparison.getByRole("cell")).toHaveText([
+        "0",
+        "2",
+        "+2",
+        "0",
+        "3",
+        "+3",
+        "0",
+        "5",
+        "+5",
+      ]);
+      await expect(comparison).toContainText(
+        "previous 2016-01-29 to 2016-01-31",
+      );
+      await button(page, "Next period").click();
+      await expect(compare).toHaveAttribute("aria-expanded", "false");
+      await compare.click();
+      await expect(comparison.getByRole("cell")).toHaveText([
+        "2",
+        "1",
+        "-1",
+        "3",
+        "1",
+        "-2",
+        "5",
+        "1",
+        "-4",
+      ]);
+      await button(page, "Previous period").click();
+      await expect(total).toHaveText(["2", "3", "5"]);
       expect(
         await activityCsv(page, "published-activity-2016-02-01-2016-02-03.csv"),
       ).toContain("range,,2,3,5");
@@ -1758,6 +1793,18 @@ suite(
       });
       await button(page, "Refresh").click();
       await expect(total).toHaveText(["2", "3", "6"]);
+      await compare.click();
+      await expect(comparison.getByRole("cell")).toHaveText([
+        "0",
+        "2",
+        "+2",
+        "0",
+        "3",
+        "+3",
+        "0",
+        "6",
+        "+6",
+      ]);
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth),
       ).toBeLessThanOrEqual(320);
@@ -2434,13 +2481,38 @@ suite(
     });
     const total = table.getByRole("row", { name: /Total/ }).getByRole("cell");
     await expect(total).toHaveText(["1", "0", "0"]);
+    const failures = page.getByRole("region", {
+      name: "Failed job comparison",
+    });
+    await page.route(
+      "**/platform/overview/failure-activity?*start=2006-12-30*",
+      (route) => route.fulfill({ status: 503, json: {} }),
+      { times: 1 },
+    );
+    await button(page, "Compare previous period").press("Enter");
+    await failures.getByRole("button", { name: "Retry" }).click();
+    await expect(failures.getByRole("cell")).toHaveText([
+      "0",
+      "1",
+      "+1",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+    ]);
     await db.aIJob.update({
       where: { id: failed.id },
       data: { status: "SUCCEEDED" },
     });
     await button(page, "Refresh").click();
     await expect(total).toHaveText(["0", "0", "0"]);
+    await expect(failures.getByRole("table")).toHaveCount(0);
+    await button(page, "Compare previous period").click();
+    await expect(failures.getByRole("cell")).toHaveText(Array(9).fill("0"));
     await button(page, "Audited users").press("Enter");
+    await expect(failures).toHaveCount(0);
     const people = page.getByRole("table", {
       name: /Audited users: 2007-01-01 to 2007-01-02/,
     });
@@ -2855,5 +2927,65 @@ suite(
       page.getByText(/Platform access is unavailable/),
     ).toBeVisible();
     await expect(comparison).toHaveCount(0);
+  },
+);
+
+suite(
+  "failed job comparison separates job types and removes both reports on denial",
+  async ({ page, fixture }) => {
+    await signIn(page, fixture.session);
+    await button(page, navName).click();
+    await button(page, "Activity").click();
+    await button(page, "Failed jobs").click();
+    await page.getByLabel("From (UTC)").fill("2010-01-03");
+    await page.getByLabel("Through (UTC)").fill("2010-01-04");
+    await button(page, "Apply dates").click();
+    const table = page.getByRole("table", { name: /Failed jobs: 2010-01-03/ });
+    await expect(table).toBeVisible();
+    const compare = button(page, "Compare previous period");
+    await page.route(
+      "**/platform/overview/failure-activity?*start=2010-01-01*",
+      (route) =>
+        route.fulfill({
+          json: {
+            readOnly: true,
+            days: [
+              { day: "2010-01-01", text: 1, media: 2, renders: 4 },
+              { day: "2010-01-02", text: 1, media: 1, renders: 1 },
+            ],
+          },
+        }),
+      { times: 1 },
+    );
+    await compare.click();
+    const comparison = page.getByRole("region", {
+      name: "Failed job comparison",
+    });
+    await expect(comparison.getByRole("cell")).toHaveText([
+      "2",
+      "0",
+      "-2",
+      "3",
+      "0",
+      "-3",
+      "5",
+      "0",
+      "-5",
+    ]);
+    await page.setViewportSize({ width: 320, height: 800 });
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(320);
+    await button(page, "Hide comparison").click();
+    await db.user.update({
+      where: { id: platformId },
+      data: { verifiedAt: null },
+    });
+    await compare.click();
+    await expect(
+      page.getByText(/Platform access is unavailable/),
+    ).toBeVisible();
+    await expect(comparison).toHaveCount(0);
+    await expect(table).toHaveCount(0);
   },
 );

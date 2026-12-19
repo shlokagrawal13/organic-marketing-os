@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "taskId": "ADMIN-01AO",
   "title": "Compare distinct audited users across adjacent periods",
-  "status": "awaiting_exact_ci",
+  "status": "completed_published_exact_ci_verified_package_receipt_paired",
   "recordedLocalDate": "2026-12-19",
   "baseCommit": "7e6e06f319c8a831f373114dc8d06fab0427b911",
   "scope": "Platform Activity compares distinct accounts with audit actions across equal adjacent UTC periods. Each period uses its own guarded range total across workspaces. The change does not measure visits or retention.",
@@ -73,6 +73,21 @@
   ],
   "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01ao-source.zip",
   "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01ao-final-ci-receipt.json",
-  "nextAction": "Pair admin01ao-final-ci-receipt.json with its exact main run and source ZIP. Check assignments and review Admin analytics gaps against section 55.",
-  "evidence": "docs/qa/admin01ao-evidence.json"
+  "nextAction": "Closed by run #559 and paired receipt. Continue with ADMIN-01AP.",
+  "evidence": "docs/qa/admin01ao-evidence.json",
+  "finalCommit": "0204e4b31de38bb4fe9c23c372c922bde03d954c",
+  "finalCi": {
+    "runId": 50416001059,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50416001059",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "jobsPassed": 3,
+    "testsPassed": {
+      "unit": 689,
+      "http": 126,
+      "browser": 193,
+      "recovery": 5
+    }
+  },
+  "sourcePackageSha256": "af588fcb90b6c6454262e1d4eb4406419396917f75bea9c4e7281ba08e21d035"
 }

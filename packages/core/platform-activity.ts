@@ -98,8 +98,14 @@ const publishingResponse = response.extend({
 });
 export function parsePublishingActivity(raw: unknown, range: ActivityRange) {
   const { days } = publishingResponse.parse(raw);
-  validateDates(days, range);
-  return days;
+  return checkedSeries(days, range, (row) => [
+    row.confirmed,
+    row.rejected,
+    row.blocked,
+    row.reserved,
+    row.submitting,
+    row.unknown,
+  ]);
 }
 
 export const paymentRange = activityRange.safeExtend({
@@ -191,7 +197,11 @@ const cancellationResponse = response
   .refine((x) => x.canceledAtEnd <= x.activeAtStart);
 export function parseCancellationActivity(raw: unknown, range: ActivityRange) {
   const result = cancellationResponse.parse(raw);
-  validateDates(result.days, range);
+  checkedSeries(result.days, range, (row) => [
+    row.scheduled,
+    row.withdrawn,
+    row.ended,
+  ]);
   return result;
 }
 

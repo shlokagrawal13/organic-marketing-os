@@ -410,3 +410,78 @@ test("audited user comparisons require the exact preceding UTC days even at zero
     parseUserActivity({ ...raw, actorId: "unexpected" }, prior),
   );
 });
+
+test("previous job and publication reports reject unsafe sums and mismatched windows", () => {
+  const prior = adjacentActivityRange(range, -1)!;
+  const dates = [prior.start, prior.end];
+  for (const field of ["text", "media", "renders"]) {
+    const days = dates.map((day) => ({
+      day,
+      text: 0,
+      media: 0,
+      renders: 0,
+      [field]: Number.MAX_SAFE_INTEGER,
+    }));
+    assert.throws(() => parseFailureActivity({ readOnly: true, days }, prior));
+  }
+  const totals = { items: 1, revisions: 1, confirmations: 2 };
+  const days = dates.map((day) => ({ day, ...totals, confirmations: 1 }));
+  assert.deepEqual(
+    parsePublishedActivity({ readOnly: true, days, totals }, prior).totals,
+    totals,
+  );
+  assert.throws(() =>
+    parsePublishedActivity({ readOnly: true, days, totals }, range),
+  );
+  assert.throws(() =>
+    parsePublishedActivity(
+      {
+        readOnly: true,
+        days: days.map((row) => ({
+          ...row,
+          confirmations: Number.MAX_SAFE_INTEGER,
+        })),
+        totals,
+      },
+      prior,
+    ),
+  );
+});
+
+test("unsafe publishing and cancellation footers are rejected before rendering", () => {
+  const dates = [range.start, range.end];
+  const publishing = {
+    readOnly: true,
+    days: dates.map((day) => ({
+      day,
+      confirmed: 1,
+      rejected: 0,
+      blocked: 0,
+      reserved: 0,
+      submitting: 0,
+      unknown: 1,
+    })),
+  };
+  const cancellation = {
+    readOnly: true,
+    activeAtStart: 0,
+    canceledAtEnd: 0,
+    unclassified: 0,
+    days: dates.map((day) => ({ day, scheduled: 1, withdrawn: 0, ended: 0 })),
+  };
+  assert.deepEqual(parsePublishingActivity(publishing, range), publishing.days);
+  assert.deepEqual(
+    parseCancellationActivity(cancellation, range),
+    cancellation,
+  );
+  publishing.days[0].unknown = Number.MAX_SAFE_INTEGER;
+  cancellation.days[0].scheduled = Number.MAX_SAFE_INTEGER;
+  assert.throws(
+    () => parsePublishingActivity(publishing, range),
+    /safe precision/,
+  );
+  assert.throws(
+    () => parseCancellationActivity(cancellation, range),
+    /safe precision/,
+  );
+});
