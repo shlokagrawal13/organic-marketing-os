@@ -300,6 +300,7 @@ export default function Workspace({
     [filterResetToken, setFilterResetToken] = useState(0);
   const switchGeneration = useRef(0);
   const switchController = useRef<AbortController | null>(null);
+  const pendingSelectFocusRef = useRef(false);
   const workspaceSelectRef = useRef<HTMLSelectElement | null>(null);
   const lastUserIdRef = useRef(session.user.id);
   const member =
@@ -435,6 +436,17 @@ export default function Workspace({
       switchController.current?.abort();
     };
   }, []);
+  useEffect(() => {
+    if (switchPending || !pendingSelectFocusRef.current) return;
+    pendingSelectFocusRef.current = false;
+    if (
+      document.activeElement === document.body ||
+      document.activeElement === null ||
+      document.activeElement === workspaceSelectRef.current
+    ) {
+      workspaceSelectRef.current?.focus();
+    }
+  }, [switchPending]);
   useEffect(() => {
     const userChanged = lastUserIdRef.current !== session.user.id;
     const membershipMissing = !session.memberships.some(
@@ -724,15 +736,7 @@ export default function Workspace({
     const drawerWasOpen = navOpen;
     const restoreSelectFocus = () => {
       if (drawerWasOpen) return;
-      requestAnimationFrame(() => {
-        if (
-          document.activeElement === document.body ||
-          document.activeElement === null ||
-          document.activeElement === workspaceSelectRef.current
-        ) {
-          workspaceSelectRef.current?.focus();
-        }
-      });
+      pendingSelectFocusRef.current = true;
     };
     setSwitchPending(true);
     setSwitchError("");
