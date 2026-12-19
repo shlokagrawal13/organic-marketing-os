@@ -266,6 +266,14 @@ In Platform Activity, select New records, Credit usage or Providers and choose C
 
 Provider rows match by routing group across both periods. Text amounts are estimates and media amounts use reported costs in USD. A missing group displays No records. Missing prices display Unknown. Only two known amounts yield a difference, including explicit zero. Groups may change vendors between periods. These comparisons cannot establish provider invoices.
 
+## ADMIN-01AR churn and publishing comparisons
+
+Open Activity and select Cancellations or Publishing. Compare previous period uses an adjacent UTC range of equal length. Each guarded report loads independently and exports still cover only applied dates.
+
+Cancellations compares scheduled, withdrawn and ended subscriptions alongside the opening cohort, cancellations at close and unclassified changes. Churn uses the eligible workspaces in each period. A change from 50% to 25% displays as -25 percentage points. A period with no eligible workspaces has no rate and prevents a change calculation.
+
+Publishing compares attempts by creation date. Outcomes include confirmed, rejected and blocked attempts. The unresolved view includes reserved, submitting and unknown attempts. Switching views closes the previous comparison. Later confirmations may revise earlier totals. These counts do not establish public visibility.
+
 ## ADMIN-01U optional queue analytics
 
 A default-off server flag enables queued job counts and oldest creation times on Platform Overview. Verified admins can open the selected queue with its date range and queued status preserved.

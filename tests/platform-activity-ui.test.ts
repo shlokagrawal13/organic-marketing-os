@@ -16,6 +16,8 @@ import {
   parseFailureActivity,
   parseUserActivity,
   parseCancellationActivity,
+  compareChurn,
+  formatChurnRate,
   paymentCurrencies,
   parsePaymentActivity,
   comparePaymentPeriods,
@@ -562,4 +564,31 @@ test("provider comparisons distinguish absent rows, missing costs and zero regar
   assert.deepEqual(compareProviderCosts([], []), []);
   assert.equal(compareProviderCosts(prior, current)[1].change, null);
   assert.equal(compareProviderCosts(current, current)[3].change, 0);
+});
+
+test("churn compares independent opening cohorts in percentage points with missing and zero rates", () => {
+  const group = (activeAtStart: number, canceledAtEnd: number) => ({
+    activeAtStart,
+    canceledAtEnd,
+    unclassified: 1,
+  });
+  const rate = (a: ReturnType<typeof group>, b: ReturnType<typeof group>) =>
+    compareChurn(a, b).at(-1);
+  assert.deepEqual(rate(group(4, 1), group(2, 1)), {
+    label: "Churn rate",
+    prior: "50%",
+    applied: "25%",
+    change: "-25 pp",
+  });
+  assert.equal(rate(group(3, 1), group(4, 1))?.change, "+8.33 pp");
+  assert.equal(rate(group(2, 0), group(3, 0))?.change, "0 pp");
+  assert.equal(rate(group(20000, 1), group(1, 0))?.change, "Up <0.01 pp");
+  assert.equal(rate(group(1, 0), group(20000, 1))?.change, "Down <0.01 pp");
+  assert.equal(formatChurnRate(0.000001), "<0.01%");
+  assert.equal(formatChurnRate(0.999999), ">99.99%");
+  for (const row of [
+    rate(group(0, 0), group(1, 0)),
+    rate(group(1, 0), group(0, 0)),
+  ])
+    assert.equal(row?.change, "Unavailable");
 });

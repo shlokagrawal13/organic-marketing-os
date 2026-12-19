@@ -12,6 +12,8 @@ import {
   activityRange,
   adjacentActivityRange,
   parseCancellationActivity,
+  compareChurn,
+  formatChurnRate,
   paymentCurrencies,
   parsePaymentActivity,
   comparePaymentPeriods,
@@ -363,6 +365,14 @@ function CurrencyBreakdown({
 }
 
 const comparisons = {
+  "publishing-activity": {
+    name: "Publishing comparison",
+    note: "Attempts use their UTC creation dates. Retries count separately. Later updates may change past outcomes.",
+  },
+  "cancellation-activity": {
+    name: "Cancellation comparison",
+    note: "Each period has its own starting cohort. Churn change is in percentage points (pp). A period without eligible accounts has no rate.",
+  },
   activity: {
     name: "New records comparison",
     note: "Content includes drafts from all creation methods.",
@@ -415,6 +425,8 @@ function PeriodComparison({
     | {
         kind: Exclude<keyof typeof comparisons, "provider-activity">;
         current: number[];
+        pending: boolean;
+        cohort?: Parameters<typeof compareChurn>[0];
       };
   onDenied: () => void;
 }) {
@@ -445,12 +457,22 @@ function PeriodComparison({
     if (report.kind !== "payments") {
       const priorReport = chart(raw, previous, report.kind, "");
       if (!priorReport.rows) throw Error("Missing activity rows");
-      const { rows, headers, distinctTotals } = priorReport;
-      return headers.map((label, i) => {
-        const prior = columnTotal(rows, i, distinctTotals);
+      const rows = report.pending ? priorReport.pending : priorReport.rows;
+      if (!rows) throw Error("Missing pending attempts");
+      const headers = report.pending
+        ? ["Reserved", "Submitting", "Unknown"]
+        : priorReport.headers;
+      const totals = headers.map((label, i) => {
+        const prior = columnTotal(rows, i, priorReport.distinctTotals);
         const applied = report.current[i];
         return { label, prior, applied, change: applied - prior };
       });
+      if (report.kind === "cancellation-activity") {
+        if (!report.cohort || !priorReport.cohort)
+          throw Error("Missing churn cohort");
+        return [...totals, ...compareChurn(report.cohort, priorReport.cohort)];
+      }
+      return totals;
     }
     const labels = {
       invoices: "Invoices",
@@ -502,7 +524,11 @@ function PeriodComparison({
                   <caption>
                     {payment
                       ? "Recorded payments in " + report.currency
-                      : metrics[report.kind]}
+                      : report.kind === "publishing-activity"
+                        ? report.pending
+                          ? "Unresolved attempts"
+                          : "Publishing outcomes"
+                        : metrics[report.kind]}
                     . Applied {range.start} to {range.end} versus previous{" "}
                     {previous.start} to {previous.end} (UTC).
                   </caption>
@@ -928,10 +954,7 @@ export function PlatformActivity({
                         " of " +
                         result.cohort.activeAtStart +
                         " (" +
-                        new Intl.NumberFormat("en-US", {
-                          style: "percent",
-                          maximumFractionDigits: 2,
-                        }).format(
+                        formatChurnRate(
                           result.cohort.canceledAtEnd /
                             result.cohort.activeAtStart,
                         ) +
@@ -985,14 +1008,19 @@ export function PlatformActivity({
                 />
               )}
               {(metric === "activity" ||
+                metric === "publishing-activity" ||
+                metric === "cancellation-activity" ||
                 metric === "credit-activity" ||
                 metric === "user-activity" ||
                 metric === "failure-activity" ||
                 metric === "published-activity") &&
                 previous && (
                   <PeriodComparison
+                    key={"comparison-" + reportName}
                     report={{
                       kind: metric,
+                      pending: unresolvedView,
+                      cohort: result.cohort,
                       current: headers.map((_, i) =>
                         columnTotal(rows, i, result.distinctTotals),
                       ),

@@ -313,3 +313,57 @@ export function parseUserActivity(raw: unknown, range: ActivityRange) {
     throw Error("Invalid distinct user total.");
   return report;
 }
+
+type ChurnCohort = Pick<
+  ReturnType<typeof parseCancellationActivity>,
+  "activeAtStart" | "canceledAtEnd" | "unclassified"
+>;
+
+export function formatChurnRate(value: number | null) {
+  if (value === null) return "Unavailable";
+  if (value > 0 && value < 0.0001) return "<0.01%";
+  if (value < 1 && value > 0.9999) return ">99.99%";
+  return value.toLocaleString("en-US", {
+    style: "percent",
+    maximumFractionDigits: 2,
+  });
+}
+
+export function compareChurn(current: ChurnCohort, previous: ChurnCohort) {
+  const rate = (group: ChurnCohort) =>
+    group.activeAtStart ? group.canceledAtEnd / group.activeAtStart : null;
+  const before = rate(previous),
+    after = rate(current);
+  const counts = [
+    ["Active at start", "activeAtStart"],
+    ["Canceled at close", "canceledAtEnd"],
+    ["Unclassified changes", "unclassified"],
+  ] as const;
+
+  const delta =
+    before === null || after === null ? null : (after - before) * 100;
+  return [
+    ...counts.map(([label, key]) => ({
+      label,
+      prior: previous[key],
+      applied: current[key],
+      change: current[key] - previous[key],
+    })),
+    {
+      label: "Churn rate",
+      prior: formatChurnRate(before),
+      applied: formatChurnRate(after),
+      change:
+        delta === null
+          ? "Unavailable"
+          : delta !== 0 && Math.abs(delta) < 0.01
+            ? delta > 0
+              ? "Up <0.01 pp"
+              : "Down <0.01 pp"
+            : delta.toLocaleString("en-US", {
+                signDisplay: "exceptZero",
+                maximumFractionDigits: 2,
+              }) + " pp",
+    },
+  ];
+}

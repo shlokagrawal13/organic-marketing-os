@@ -590,6 +590,28 @@ suite(
         "Blocked",
       ]);
       await expect(total).toHaveText(["1", "1", "1"]);
+      const comparison = page.getByRole("region", {
+        name: "Publishing comparison",
+      });
+      const compare = comparison.getByRole("button", {
+        name: "Compare previous period",
+      });
+      await compare.press("Enter");
+      // The final millisecond of December 31 belongs to the prior UTC period.
+      await expect(comparison.getByRole("cell")).toHaveText([
+        "1",
+        "1",
+        "0",
+        "0",
+        "1",
+        "+1",
+        "0",
+        "1",
+        "+1",
+      ]);
+      await expect(comparison).toContainText(
+        "previous 2015-12-29 to 2015-12-31",
+      );
       const outcomes = await activityCsv(
         page,
         "publishing-activity-2016-01-01-2016-01-03.csv",
@@ -597,6 +619,16 @@ suite(
       expect(outcomes).toContain("scope,day_utc,confirmed,rejected,blocked");
       expect(outcomes).toContain("range,,1,1,1");
       await page.getByLabel("Publishing status").selectOption("pending");
+      await expect(compare).toHaveAttribute("aria-expanded", "false");
+      await compare.click();
+      await expect(
+        comparison.getByRole("row", { name: /Unknown/ }).getByRole("cell"),
+      ).toHaveText(["0", "1", "+1"]);
+      await expect(
+        comparison.getByRole("row", { name: /Confirmed/ }),
+      ).toHaveCount(0);
+      await comparison.getByRole("button", { name: "Hide comparison" }).click();
+      await expect(button(page, "Export CSV")).toHaveCount(1);
       const attempts = await activityCsv(
         page,
         "publishing-unresolved-2016-01-01-2016-01-03.csv",
@@ -624,6 +656,10 @@ suite(
       await expect(total).toHaveText(["1", "1", "0"]);
       await page.getByLabel("Publishing status").selectOption("outcomes");
       await expect(total).toHaveText(["2", "1", "1"]);
+      await compare.click();
+      await expect(
+        comparison.getByRole("row", { name: /Confirmed/ }).getByRole("cell"),
+      ).toHaveText(["1", "2", "+1"]);
       await db.user.update({
         where: { id: platformId },
         data: { verifiedAt: null },
@@ -1556,6 +1592,28 @@ suite(
       await expect(
         table.getByRole("row", { name: /Total/ }).getByRole("cell"),
       ).toHaveText(["2", "1", "1"]);
+      const comparison = page.getByRole("region", {
+        name: "Cancellation comparison",
+      });
+      const compare = comparison.getByRole("button", {
+        name: "Compare previous period",
+      });
+      await page.route(
+        "**/platform/overview/cancellation-activity?*start=2001-01-29*",
+        (route) => route.fulfill({ status: 503, json: {} }),
+        { times: 1 },
+      );
+      await compare.click();
+      await comparison.getByRole("button", { name: "Retry" }).click();
+      const rate = comparison
+        .getByRole("row", { name: /Churn rate/ })
+        .getByRole("cell");
+      await expect(rate).toHaveText(["Unavailable", "100%", "Unavailable"]);
+      await expect(
+        comparison
+          .getByRole("row", { name: /Active at start/ })
+          .getByRole("cell"),
+      ).toHaveText(["0", "1", "+1"]);
       await expect(
         page.getByText("Workspace churn 1 of 1 (100%)"),
       ).toBeVisible();
@@ -1563,6 +1621,9 @@ suite(
       await page.getByLabel("Through (UTC)").fill("2001-02-04");
       await button(page, "Apply dates").click();
       await expect(page.getByText("Workspace churn 0 of 1 (0%)")).toBeVisible();
+      await expect(compare).toHaveAttribute("aria-expanded", "false");
+      await compare.click();
+      await expect(rate).toHaveText(["Unavailable", "0%", "Unavailable"]);
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth),
       ).toBeLessThanOrEqual(320);
@@ -1816,6 +1877,7 @@ suite(
       ]);
       await button(page, "Previous period").click();
       await expect(total).toHaveText(["2", "3", "5"]);
+      await expect(button(page, "Export CSV")).toHaveCount(1);
       expect(
         await activityCsv(page, "published-activity-2016-02-01-2016-02-03.csv"),
       ).toContain("range,,2,3,5");

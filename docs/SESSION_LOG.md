@@ -1,3 +1,15 @@
+## ADMIN-01AR - 2026-12-20
+
+Platform Activity compares cancellation events, workspace churn and publishing attempts over adjacent UTC periods. Churn uses independent starting cohorts and percentage point changes. The unresolved view compares only unresolved attempts.
+
+Prisma, API and web builds, 21 focused tests, one HTTP case, 37 browser flows and a populated 29-migration upgrade passed locally. Both audits found zero vulnerabilities. See docs/qa/admin01ar-evidence.json.
+
+Pair admin01ar-final-ci-receipt.json with the exact published commit and source ZIP. Check assignments and review Admin analytics gaps against section 55.
+
+Reports cannot establish revenue churn or live publication status. Live providers, devices, deployment and full acceptance remain open.
+
+ADMIN-01AQ closed at [c7d4fc6, run #564](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50518747826). All 41 steps across three jobs passed. The source ZIP and receipt match.
+
 ## ADMIN-01AQ - 2026-12-19
 
 Platform Activity compares new users, organizations, content including drafts, settled credit usage and provider costs across adjacent UTC periods. Text estimates and reported media costs remain separate. Missing records and unknown prices never imply zero.
