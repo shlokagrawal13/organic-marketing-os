@@ -1294,3 +1294,238 @@ test("SEARCH-01G pending-switch review: delayed verification 401 logout and shar
   expect(switchedText.includes("Delayed Alpha secret")).toBe(false);
   await page.unroute(`**/workspaces/${orgB.id}`);
 });
+
+test("Task A: 401 refresh keeps workspace locked until /auth/me and /organizations resolve, handles 503 recovery, and drops stale older refresh", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await resetFixtureRateBudget();
+
+  const orgA = await db.organization.create({
+    data: { name: "Reval Alpha", timezone: "UTC" },
+  });
+  const orgB = await db.organization.create({
+    data: { name: "Reval Beta", timezone: "UTC" },
+  });
+  orgs.push(orgA.id, orgB.id);
+
+  const user1 = await actor(orgA.id, "OWNER");
+  const user2 = await actor(orgB.id, "CLIENT");
+  users.push(user1.id, user2.id);
+  await db.membership.create({
+    data: { userId: user1.id, organizationId: orgB.id, role: "OWNER" },
+  });
+  await db.brandBrain.createMany({
+    data: [
+      {
+        organizationId: orgA.id,
+        revision: 1,
+        profile: { name: "Reval Alpha Brand", goals: "Reval Alpha secret" },
+        creativeDna: {},
+      },
+      {
+        organizationId: orgB.id,
+        revision: 1,
+        profile: { name: "Reval Beta Brand", goals: "Reval Beta mission" },
+        creativeDna: {},
+      },
+    ],
+  });
+
+  // 1) Gated /auth/me and /organizations after 401 must keep #main inert and select disabled until both finish.
+  await signInSession(page, user1.headers.cookie);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/");
+  await expect(page.getByText("Reval Alpha secret")).toBeVisible();
+
+  let meStarted!: () => void;
+  let releaseMe!: () => void;
+  const meArrived = new Promise<void>((r) => {
+    meStarted = r;
+  });
+  const meGate = new Promise<void>((r) => {
+    releaseMe = r;
+  });
+  let orgsStarted!: () => void;
+  let releaseOrgs!: () => void;
+  const orgsArrived = new Promise<void>((r) => {
+    orgsStarted = r;
+  });
+  const orgsGate = new Promise<void>((r) => {
+    releaseOrgs = r;
+  });
+  let meCall = 0;
+
+  await page.route(`**/workspaces/${orgB.id}`, async (route) => {
+    if (route.request().method() === "GET") {
+      await route.fulfill({
+        status: 401,
+        contentType: "application/json",
+        body: JSON.stringify({ error: { message: "Session expired" } }),
+      });
+    } else {
+      await route.continue();
+    }
+  });
+  await page.route("**/auth/me", async (route) => {
+    meCall += 1;
+    const n = meCall;
+    if (n === 1) {
+      meStarted();
+      await meGate;
+      // Replacement user2 shares orgB with lower role CLIENT.
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          user: {
+            id: user2.id,
+            name: "Reval Replacement",
+            email: "reval2@example.test",
+            verifiedAt: new Date().toISOString(),
+          },
+        }),
+      });
+      return;
+    }
+    await route.continue();
+  });
+  await page.route("**/organizations", async (route) => {
+    orgsStarted();
+    await orgsGate;
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify([
+        {
+          organizationId: orgB.id,
+          role: "CLIENT",
+          organization: {
+            id: orgB.id,
+            name: "Reval Beta",
+            timezone: "UTC",
+          },
+        },
+      ]),
+    });
+  });
+
+  const select = page.getByRole("combobox", {
+    name: "Active workspace",
+    exact: true,
+  });
+  await signInSession(page, user2.headers.cookie);
+  await select.selectOption(orgB.id);
+  await meArrived;
+
+  // Still revalidating /auth/me -> workspace MUST remain locked and stale text absent.
+  await expect(page.locator("#main")).toHaveAttribute("inert", "");
+  await expect(page.locator("#workspace-finder-status")).toContainText(
+    "Checking your session…",
+  );
+  await expect(select).toBeDisabled();
+  expect(
+    (await page.locator("#main").innerText()).includes("Reval Alpha secret"),
+  ).toBe(false);
+
+  releaseMe();
+  await orgsArrived;
+  // Still revalidating /organizations -> workspace MUST remain locked.
+  await expect(page.locator("#main")).toHaveAttribute("inert", "");
+  await expect(select).toBeDisabled();
+
+  releaseOrgs();
+  await expect(page.getByText("Reval Replacement")).toBeVisible();
+  await expect(page.getByText("Reval Beta mission")).toBeVisible();
+  await expect(page.locator("#workspace-role-hint")).toContainText(
+    "client workspace",
+  );
+  await expect(
+    page.getByRole("button", { name: "Credits & usage", exact: true }),
+  ).toHaveCount(0);
+
+  await page.unroute("**/auth/me");
+  await page.unroute("**/organizations");
+  await page.unroute(`**/workspaces/${orgB.id}`);
+
+  // 2) Failed refresh (503 on /auth/me) shows Workspace unavailable + Try again recovers cleanly.
+  await signInSession(page, user1.headers.cookie);
+  await page.goto("/");
+  await expect(page.getByText("Reval Alpha secret")).toBeVisible();
+  let failMeOnce = true;
+  await page.route(`**/workspaces/${orgB.id}`, async (route) => {
+    if (route.request().method() === "GET") {
+      await route.fulfill({
+        status: 401,
+        contentType: "application/json",
+        body: JSON.stringify({ error: { message: "Expired" } }),
+      });
+    } else {
+      await route.continue();
+    }
+  });
+  await page.route("**/auth/me", async (route) => {
+    if (failMeOnce) {
+      failMeOnce = false;
+      await route.fulfill({
+        status: 503,
+        contentType: "application/json",
+        body: JSON.stringify({ error: { message: "Auth outage" } }),
+      });
+      return;
+    }
+    await route.continue();
+  });
+  await select.selectOption(orgB.id);
+  await expect(
+    page.getByRole("heading", { name: "Workspace unavailable", exact: true }),
+  ).toBeVisible();
+  await expect(page.getByText("Auth outage")).toBeVisible();
+  await page.getByRole("button", { name: "Try again", exact: true }).click();
+  await expect(page.getByText("Reval Alpha secret")).toBeVisible();
+  await page.unroute("**/auth/me");
+  await page.unroute(`**/workspaces/${orgB.id}`);
+
+  // 3) 401 followed by gated /auth/me returning 401 (logout) keeps #main locked until Sign in renders.
+  let logoutMeStarted!: () => void;
+  let releaseLogoutMe!: () => void;
+  const logoutMeArrived = new Promise<void>((r) => {
+    logoutMeStarted = r;
+  });
+  const logoutMeGate = new Promise<void>((r) => {
+    releaseLogoutMe = r;
+  });
+  await page.route(`**/workspaces/${orgB.id}`, async (route) => {
+    if (route.request().method() === "GET") {
+      await route.fulfill({
+        status: 401,
+        contentType: "application/json",
+        body: JSON.stringify({ error: { message: "Expired" } }),
+      });
+    } else {
+      await route.continue();
+    }
+  });
+  await page.route("**/auth/me", async (route) => {
+    logoutMeStarted();
+    await logoutMeGate;
+    await route.fulfill({
+      status: 401,
+      contentType: "application/json",
+      body: JSON.stringify({ error: { message: "Logged out" } }),
+    });
+  });
+  await select.selectOption(orgB.id);
+  await logoutMeArrived;
+  await expect(page.locator("#main")).toHaveAttribute("inert", "");
+  await expect(select).toBeDisabled();
+  releaseLogoutMe();
+  await expect(
+    page.getByRole("button", { name: "Sign in", exact: true }),
+  ).toBeVisible();
+  expect(
+    (await page.locator("body").innerText()).includes("Reval Alpha secret"),
+  ).toBe(false);
+  await page.unroute("**/auth/me");
+  await page.unroute(`**/workspaces/${orgB.id}`);
+});

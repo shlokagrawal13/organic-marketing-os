@@ -169,7 +169,11 @@ export default function Workspace({
   platformPanel,
 }: {
   session: Any;
-  onReload: (suppressError?: boolean) => void | Promise<boolean | void>;
+  onReload: (
+    suppressError?: boolean,
+  ) => void | Promise<
+    boolean | "authenticated" | "unauthorized" | "error" | "stale" | void
+  >;
   platformPanel: React.ReactNode;
 }) {
   const [navVersion, setNavVersion] = useState(0),
@@ -298,6 +302,7 @@ export default function Workspace({
     [notice, setNotice] = useState(""),
     [actionBusy, setBusy] = useState(false);
   const [switchPending, setSwitchPending] = useState(false),
+    [sessionRefreshing, setSessionRefreshing] = useState(false),
     [switchError, setSwitchError] = useState(""),
     [filterResetToken, setFilterResetToken] = useState(0);
   const switchGeneration = useRef(0);
@@ -491,6 +496,7 @@ export default function Workspace({
     switchController.current?.abort();
     switchController.current = null;
     pendingSelectFocusRef.current = false;
+    setSessionRefreshing(false);
     setSwitchPending(false);
     if (userChanged) {
       setSwitchError("");
@@ -904,7 +910,14 @@ export default function Workspace({
         setVersions([]);
         setActivity([]);
         setFilterResetToken((value) => value + 1);
-        onReload();
+        setSessionRefreshing(true);
+        const refreshed = await onReload(false);
+        if (
+          controller.signal.aborted ||
+          switchGeneration.current !== currentSwitch
+        )
+          return;
+        if (refreshed === "authenticated" || refreshed === true) void load();
         return;
       }
       if (status === 403 || status === 404) {
@@ -918,8 +931,9 @@ export default function Workspace({
           switchGeneration.current !== currentSwitch
         )
           return;
+        if (refreshed === "stale") return;
         setSwitchError(
-          refreshed === false
+          refreshed === false || refreshed === "error"
             ? "You no longer have access to that workspace, and your workspace list could not be refreshed. Try again."
             : "You no longer have access to that workspace. Your workspace list has been refreshed.",
         );
@@ -940,6 +954,7 @@ export default function Workspace({
     } finally {
       if (switchGeneration.current === currentSwitch) {
         switchController.current = null;
+        setSessionRefreshing(false);
         setSwitchPending(false);
       }
     }
@@ -1064,6 +1079,7 @@ export default function Workspace({
           displayName={org.name}
           disabled={switchBlocked}
           switching={switchPending}
+          sessionRefreshing={sessionRefreshing}
           tabIndex={sidebarTabIndex}
           filterResetToken={filterResetToken}
           switchError={switchError}

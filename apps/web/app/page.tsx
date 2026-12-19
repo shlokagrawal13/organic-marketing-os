@@ -1,31 +1,46 @@
 "use client";
 import { PersonalExport } from "./personal-export";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { AuthUI, WorkspaceSetup } from "./auth-ui";
 import { api } from "./api-client";
 import Workspace from "./workspace";
 import { usePlatformPanel } from "./platform-access";
+import {
+  createSessionRefreshGuard,
+  type SessionReloadResult,
+} from "./workspace-switch-guards";
 export default function App() {
   const [state, setState] = useState<any>(null),
     [error, setError] = useState(""),
     [linkMessage, setLinkMessage] = useState("");
+  const refreshGuardRef = useRef<ReturnType<
+    typeof createSessionRefreshGuard
+  > | null>(null);
+  if (!refreshGuardRef.current) {
+    refreshGuardRef.current = createSessionRefreshGuard();
+  }
   const platformPanel = usePlatformPanel(
     state?.user?.verifiedAt ? state.user.id : undefined,
   );
-  async function load(suppressError = false): Promise<boolean> {
+  async function load(suppressError = false): Promise<SessionReloadResult> {
+    const isCurrent = refreshGuardRef.current!.begin();
     try {
       const me = await api("/auth/me");
+      if (!isCurrent()) return "stale";
       const memberships = await api("/organizations");
+      if (!isCurrent()) return "stale";
       setState({ ...me, memberships });
       setError("");
-      return true;
+      return "authenticated";
     } catch (e) {
+      if (!isCurrent()) return "stale";
       if ((e as any).status === 401) {
         setState({ user: null });
-        return true;
+        setError("");
+        return "unauthorized";
       }
       if (!suppressError) setError((e as Error).message);
-      return false;
+      return "error";
     }
   }
   useEffect(() => {

@@ -20,6 +20,7 @@ export default function WorkspaceSwitcher({
   displayName,
   disabled,
   switching,
+  sessionRefreshing = false,
   tabIndex,
   filterResetToken,
   switchError,
@@ -34,6 +35,7 @@ export default function WorkspaceSwitcher({
   displayName: string;
   disabled: boolean;
   switching: boolean;
+  sessionRefreshing?: boolean;
   tabIndex?: number;
   filterResetToken: number;
   switchError: string;
@@ -65,13 +67,15 @@ export default function WorkspaceSwitcher({
   );
 
   const showFinder = memberships.length > 1;
-  const statusMessage = switching
-    ? "Checking workspace access…"
-    : filtered.queryActive
-      ? filtered.matches.length === 0
-        ? "No matching workspaces. Active workspace kept."
-        : `${filtered.matches.length} of ${filtered.totalCount} workspaces shown`
-      : "";
+  const statusMessage = sessionRefreshing
+    ? "Checking your session…"
+    : switching
+      ? "Checking workspace access…"
+      : filtered.queryActive
+        ? filtered.matches.length === 0
+          ? "No matching workspaces. Active workspace kept."
+          : `${filtered.matches.length} of ${filtered.totalCount} workspaces shown`
+        : "";
 
   const describedByIds = ["workspace-role-hint"];
   if (statusMessage) describedByIds.push(FINDER_STATUS_ID);
