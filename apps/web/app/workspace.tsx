@@ -301,6 +301,7 @@ export default function Workspace({
   const switchGeneration = useRef(0);
   const switchController = useRef<AbortController | null>(null);
   const pendingSelectFocusRef = useRef(false);
+  const [selectFocusTick, setSelectFocusTick] = useState(0);
   const workspaceSelectRef = useRef<HTMLSelectElement | null>(null);
   const lastUserIdRef = useRef(session.user.id);
   const member =
@@ -439,14 +440,18 @@ export default function Workspace({
   useEffect(() => {
     if (switchPending || !pendingSelectFocusRef.current) return;
     pendingSelectFocusRef.current = false;
+    if (sidebarCollapsed) return;
+    const active = document.activeElement;
     if (
-      document.activeElement === document.body ||
-      document.activeElement === null ||
-      document.activeElement === workspaceSelectRef.current
+      !active ||
+      active === document.body ||
+      active === workspaceSelectRef.current ||
+      active.id === "workspace-finder-input" ||
+      (active instanceof HTMLElement && active.matches(":disabled"))
     ) {
       workspaceSelectRef.current?.focus();
     }
-  }, [switchPending]);
+  }, [switchPending, selectFocusTick, sidebarCollapsed]);
   useEffect(() => {
     const userChanged = lastUserIdRef.current !== session.user.id;
     const membershipMissing = !session.memberships.some(
@@ -737,6 +742,7 @@ export default function Workspace({
     const restoreSelectFocus = () => {
       if (drawerWasOpen) return;
       pendingSelectFocusRef.current = true;
+      setSelectFocusTick((value) => value + 1);
     };
     setSwitchPending(true);
     setSwitchError("");
