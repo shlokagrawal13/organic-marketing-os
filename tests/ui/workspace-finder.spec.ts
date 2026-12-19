@@ -810,11 +810,16 @@ test("SEARCH-01G regression 4: delayed check protects post-confirm edits, timeou
   await researchTitle.fill("Initial draft");
 
   let releaseTarget!: () => void;
+  let targetArrived!: () => void;
   const targetHeld = new Promise<void>((resolve) => {
     releaseTarget = resolve;
   });
+  const targetGate = new Promise<void>((resolve) => {
+    targetArrived = resolve;
+  });
   await page.route(`**/workspaces/${orgB.id}`, async (route) => {
     if (route.request().method() === "GET") {
+      targetArrived();
       await targetHeld;
       await route.continue();
     } else {
@@ -823,20 +828,30 @@ test("SEARCH-01G regression 4: delayed check protects post-confirm edits, timeou
   });
   page.once("dialog", (dialog) => dialog.accept());
   await select.selectOption(orgB.id);
+  await targetGate;
   await expect(page.locator("#workspace-finder-status")).toContainText(
     "Checking workspace access…",
   );
-  await researchTitle.fill("Post-confirm edit");
-  let postConfirmDialogSeen = false;
-  page.once("dialog", (dialog) => {
-    postConfirmDialogSeen = true;
-    void dialog.dismiss();
-  });
+  // Old editing surface is inert while verification is pending so edits cannot slip in silently.
+  await expect(page.locator("#main")).toHaveAttribute("inert", "");
+  await expect(page.locator("#main")).toHaveAttribute("aria-busy", "true");
+  expect(
+    await researchTitle.evaluate((el) => el.closest("[inert]") !== null),
+  ).toBe(true);
+  await page.keyboard.type("Blocked edit");
+  await expect(researchTitle).toHaveValue("Initial draft");
   releaseTarget();
-  await expect.poll(() => postConfirmDialogSeen, { timeout: 5000 }).toBe(true);
-  await expect(select).toHaveValue(orgA.id);
-  await expect(researchTitle).toHaveValue("Post-confirm edit");
+  await expect(select).toHaveValue(orgB.id);
   await page.unroute(`**/workspaces/${orgB.id}`);
+
+  // Return to Alpha Research with a draft for timeout and failed-refresh checks.
+  await select.selectOption(orgA.id);
+  await page
+    .getByRole("navigation")
+    .getByRole("button", { name: "Research", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Add research", exact: true }).click();
+  await researchTitle.fill("Timeout draft");
 
   await page.route(`**/workspaces/${orgB.id}`, async (route) => {
     if (route.request().method() === "GET") {
@@ -852,6 +867,7 @@ test("SEARCH-01G regression 4: delayed check protects post-confirm edits, timeou
     "Your current workspace is unchanged.",
   );
   await expect(select).toHaveValue(orgA.id);
+  await expect(researchTitle).toHaveValue("Timeout draft");
   await expect(select).toBeFocused();
   await page.unroute(`**/workspaces/${orgB.id}`);
 
@@ -885,4 +901,368 @@ test("SEARCH-01G regression 4: delayed check protects post-confirm edits, timeou
   await expect(page.locator("#workspace-switch-error")).not.toContainText(
     "has been refreshed",
   );
+});
+
+test("SEARCH-01G pending-switch review: Brand Brain surface locks during verification, pending save blocks switch, failed check keeps draft and retry succeeds", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await resetFixtureRateBudget();
+
+  const orgA = await db.organization.create({
+    data: { name: "Alpha Brand Switch", timezone: "UTC" },
+  });
+  const orgB = await db.organization.create({
+    data: { name: "Beta Brand Switch", timezone: "UTC" },
+  });
+  orgs.push(orgA.id, orgB.id);
+
+  const user1 = await actor(orgA.id, "OWNER");
+  users.push(user1.id);
+  await db.membership.create({
+    data: { userId: user1.id, organizationId: orgB.id, role: "OWNER" },
+  });
+  await db.brandBrain.createMany({
+    data: [
+      {
+        organizationId: orgA.id,
+        revision: 1,
+        profile: { name: "Alpha Saved Brand", goals: "Alpha saved mission" },
+        creativeDna: {},
+      },
+      {
+        organizationId: orgB.id,
+        revision: 1,
+        profile: { name: "Beta Saved Brand", goals: "Beta saved mission" },
+        creativeDna: {},
+      },
+    ],
+  });
+
+  await signInSession(page, user1.headers.cookie);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/");
+
+  await page
+    .getByRole("navigation")
+    .getByRole("button", { name: "Brand Brain", exact: true })
+    .click();
+  const brandName = page.getByRole("textbox", {
+    name: "Brand name",
+    exact: true,
+  });
+  const saveBrand = page.getByRole("button", {
+    name: "Save brand",
+    exact: true,
+  });
+  const select = page.getByRole("combobox", {
+    name: "Active workspace",
+    exact: true,
+  });
+  await expect(brandName).toHaveValue("Alpha Saved Brand");
+
+  // Track writes to Alpha and Beta so nothing saves into Beta or silently on Alpha during verification.
+  const brandWrites: Array<{ orgId: string; name: string }> = [];
+  page.on("request", (req) => {
+    if (req.method() !== "PUT") return;
+    if (req.url().includes(`/workspaces/${orgA.id}/brand`)) {
+      brandWrites.push({
+        orgId: orgA.id,
+        name: String(req.postDataJSON()?.profile?.name ?? ""),
+      });
+    }
+    if (req.url().includes(`/workspaces/${orgB.id}/brand`)) {
+      brandWrites.push({
+        orgId: orgB.id,
+        name: String(req.postDataJSON()?.profile?.name ?? ""),
+      });
+    }
+  });
+
+  // 1) Clean editable Alpha -> switch to Beta -> hold verification GET.
+  let releaseVerify!: () => void;
+  let verifyStarted!: () => void;
+  const verifyGate = new Promise<void>((resolve) => {
+    releaseVerify = resolve;
+  });
+  const verifyArrived = new Promise<void>((resolve) => {
+    verifyStarted = resolve;
+  });
+  await page.route(`**/workspaces/${orgB.id}`, async (route) => {
+    if (route.request().method() === "GET") {
+      verifyStarted();
+      await verifyGate;
+      await route.continue();
+    } else {
+      await route.continue();
+    }
+  });
+
+  await select.selectOption(orgB.id);
+  await verifyArrived;
+  const status = page.locator("#workspace-finder-status");
+  await expect(status).toContainText("Checking workspace access…");
+  await expect(select).toHaveAttribute(
+    "aria-describedby",
+    /workspace-finder-status/,
+  );
+
+  // Old editing surface MUST be locked while verification is pending (preventing edits and writes).
+  await expect(page.locator("#main")).toHaveAttribute("inert", "");
+  await expect(page.locator("#main")).toHaveAttribute("aria-busy", "true");
+  expect(await status.evaluate((el) => el.closest("[inert]") === null)).toBe(
+    true,
+  );
+  await expect(brandName).toBeDisabled();
+  await expect(saveBrand).toBeDisabled();
+  await expect(
+    page.getByRole("button", { name: "Sign out", exact: true }),
+  ).toBeDisabled();
+  await page.keyboard.type("Blocked pending edit");
+  await expect(brandName).toHaveValue("Alpha Saved Brand");
+
+  releaseVerify();
+  await expect(select).toHaveValue(orgB.id);
+  await expect(page.getByText("Beta saved mission")).toBeVisible();
+  expect(brandWrites).toEqual([]);
+  await page.unroute(`**/workspaces/${orgB.id}`);
+
+  // Switch back to Alpha Brand Brain for remaining checks.
+  await select.selectOption(orgA.id);
+  await page
+    .getByRole("navigation")
+    .getByRole("button", { name: "Brand Brain", exact: true })
+    .click();
+  await expect(brandName).toHaveValue("Alpha Saved Brand");
+
+  // 2) Failed verification (503) keeps Alpha draft intact, restores focus, and retry succeeds.
+  await brandName.fill("Alpha Draft Preserved");
+  await page.route(`**/workspaces/${orgB.id}`, async (route) => {
+    if (route.request().method() === "GET") {
+      await route.fulfill({
+        status: 503,
+        contentType: "application/json",
+        body: JSON.stringify({ error: { message: "Temporary outage" } }),
+      });
+    } else {
+      await route.continue();
+    }
+  });
+  await select.focus();
+  page.once("dialog", (dialog) => dialog.dismiss());
+  await select.selectOption(orgB.id);
+  await expect(select).toHaveValue(orgA.id);
+  await expect(brandName).toHaveValue("Alpha Draft Preserved");
+
+  await select.focus();
+  page.once("dialog", (dialog) => dialog.accept());
+  await select.selectOption(orgB.id);
+  await expect(page.locator("#workspace-switch-error")).toContainText(
+    "Your current workspace is unchanged.",
+  );
+  await expect(select).toHaveValue(orgA.id);
+  await expect(brandName).toHaveValue("Alpha Draft Preserved");
+  await expect(select).toBeFocused();
+  await page.unroute(`**/workspaces/${orgB.id}`);
+
+  // Retry succeeds cleanly and does not write Alpha's discarded draft into Beta.
+  page.once("dialog", (dialog) => dialog.accept());
+  await select.selectOption(orgB.id);
+  await expect(select).toHaveValue(orgB.id);
+  await expect(page.getByText("Beta saved mission")).toBeVisible();
+  expect(
+    brandWrites.some(
+      (w) => w.orgId === orgB.id && w.name === "Alpha Draft Preserved",
+    ),
+  ).toBe(false);
+
+  // 3) Already pending Brand Brain save blocks workspace switching until acknowledged.
+  await select.selectOption(orgA.id);
+  await page
+    .getByRole("navigation")
+    .getByRole("button", { name: "Brand Brain", exact: true })
+    .click();
+  await expect(brandName).toHaveValue("Alpha Saved Brand");
+
+  let releaseSave!: () => void;
+  let saveStarted!: () => void;
+  const saveGate = new Promise<void>((resolve) => {
+    releaseSave = resolve;
+  });
+  const saveArrived = new Promise<void>((resolve) => {
+    saveStarted = resolve;
+  });
+  await page.route(`**/workspaces/${orgA.id}/brand`, async (route) => {
+    if (route.request().method() === "PUT") {
+      saveStarted();
+      const response = await route.fetch();
+      await saveGate;
+      await route.fulfill({ response });
+    } else {
+      await route.continue();
+    }
+  });
+
+  await brandName.fill("Alpha Saving Name");
+  await saveBrand.click();
+  await saveArrived;
+  await expect(
+    page.getByRole("region", { name: "Brand save status" }),
+  ).toContainText("Saving brand knowledge…");
+  await expect(select).toBeDisabled();
+  // Switching between Brand Brain and Creative DNA remains allowed during Brand autosave/save.
+  await expect(
+    page
+      .getByRole("navigation")
+      .getByRole("button", { name: "Creative DNA", exact: true }),
+  ).toBeEnabled();
+
+  releaseSave();
+  await expect(
+    page.getByRole("region", { name: "Brand save status" }),
+  ).toContainText("All brand changes saved.");
+  await expect(select).toBeEnabled();
+  await page.unroute(`**/workspaces/${orgA.id}/brand`);
+
+  const betaRow = await db.brandBrain.findUniqueOrThrow({
+    where: { organizationId: orgB.id },
+  });
+  expect((betaRow.profile as { name?: string }).name).toBe("Beta Saved Brand");
+  const alphaRow = await db.brandBrain.findUniqueOrThrow({
+    where: { organizationId: orgA.id },
+  });
+  expect((alphaRow.profile as { name?: string }).name).toBe(
+    "Alpha Saving Name",
+  );
+});
+
+test("SEARCH-01G pending-switch review: delayed verification 401 logout and shared-org account switch never activate wrong workspace", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await resetFixtureRateBudget();
+
+  const orgA = await db.organization.create({
+    data: { name: "Delayed Alpha", timezone: "UTC" },
+  });
+  const orgB = await db.organization.create({
+    data: { name: "Delayed Shared Beta", timezone: "UTC" },
+  });
+  orgs.push(orgA.id, orgB.id);
+
+  const user1 = await actor(orgA.id, "OWNER");
+  const user2 = await actor(orgB.id, "CLIENT");
+  users.push(user1.id, user2.id);
+  await db.membership.create({
+    data: { userId: user1.id, organizationId: orgB.id, role: "OWNER" },
+  });
+  await db.brandBrain.createMany({
+    data: [
+      {
+        organizationId: orgA.id,
+        revision: 1,
+        profile: { name: "Delayed Alpha Brand", goals: "Delayed Alpha secret" },
+        creativeDna: {},
+      },
+      {
+        organizationId: orgB.id,
+        revision: 1,
+        profile: { name: "Delayed Beta Brand", goals: "Delayed Beta mission" },
+        creativeDna: {},
+      },
+    ],
+  });
+
+  // 1) Delayed verification returns 401 after session logout -> sign-in screen, no stale Alpha/Beta data.
+  await signInSession(page, user1.headers.cookie);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/");
+  await expect(page.getByText("Delayed Alpha secret")).toBeVisible();
+
+  let releaseVerify401!: () => void;
+  let verify401Arrived!: () => void;
+  const verify401Gate = new Promise<void>((resolve) => {
+    releaseVerify401 = resolve;
+  });
+  const verify401Started = new Promise<void>((resolve) => {
+    verify401Arrived = resolve;
+  });
+  await page.route(`**/workspaces/${orgB.id}`, async (route) => {
+    if (route.request().method() === "GET") {
+      verify401Arrived();
+      await verify401Gate;
+      await route.fulfill({
+        status: 401,
+        contentType: "application/json",
+        body: JSON.stringify({ error: { message: "Session expired" } }),
+      });
+    } else {
+      await route.continue();
+    }
+  });
+
+  const select = page.getByRole("combobox", {
+    name: "Active workspace",
+    exact: true,
+  });
+  await select.selectOption(orgB.id);
+  await verify401Started;
+  await expect(page.locator("#workspace-finder-status")).toContainText(
+    "Checking workspace access…",
+  );
+  await page.context().clearCookies();
+  releaseVerify401();
+  await expect(
+    page.getByRole("button", { name: "Sign in", exact: true }),
+  ).toBeVisible();
+  const loggedOutText = await page.locator("body").innerText();
+  expect(loggedOutText.includes("Delayed Alpha secret")).toBe(false);
+  expect(loggedOutText.includes("Delayed Beta mission")).toBe(false);
+  await page.unroute(`**/workspaces/${orgB.id}`);
+
+  // 2) Delayed verification returns 401 after session switched to user2 (sharing orgB with CLIENT role).
+  await signInSession(page, user1.headers.cookie);
+  await page.goto("/");
+  await expect(page.getByText("Delayed Alpha secret")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Credits & usage", exact: true }),
+  ).toBeVisible();
+
+  let releaseVerifySwitch!: () => void;
+  let verifySwitchArrived!: () => void;
+  const verifySwitchGate = new Promise<void>((resolve) => {
+    releaseVerifySwitch = resolve;
+  });
+  const verifySwitchStarted = new Promise<void>((resolve) => {
+    verifySwitchArrived = resolve;
+  });
+  await page.route(`**/workspaces/${orgB.id}`, async (route) => {
+    if (route.request().method() === "GET") {
+      verifySwitchArrived();
+      await verifySwitchGate;
+      await route.fulfill({
+        status: 401,
+        contentType: "application/json",
+        body: JSON.stringify({ error: { message: "Session replaced" } }),
+      });
+    } else {
+      await route.continue();
+    }
+  });
+
+  await select.selectOption(orgB.id);
+  await verifySwitchStarted;
+  await signInSession(page, user2.headers.cookie);
+  releaseVerifySwitch();
+
+  await expect(page.locator("#workspace-role-hint")).toContainText(
+    "client workspace",
+  );
+  await expect(page.getByText("Delayed Beta mission")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Credits & usage", exact: true }),
+  ).toHaveCount(0);
+  const switchedText = await page.locator("#main").innerText();
+  expect(switchedText.includes("Delayed Alpha secret")).toBe(false);
+  await page.unroute(`**/workspaces/${orgB.id}`);
 });

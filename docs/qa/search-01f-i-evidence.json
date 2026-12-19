@@ -67,7 +67,48 @@
         "production": 0,
         "full": 0
       },
-      "exactCiStatus": "Pending push to search-01f-i-workspace-finder (PR #50)"
+      "exactCiStatus": "323572d passed Push 50527420781 and PR 50527425765 (41/41 each); superseded by pending-switch edit-race review commit."
+    },
+    "pendingSwitchReview": {
+      "date": "2026-12-20",
+      "sourceDoc": "Antigravity-PR50-review-6cd3fd7.md",
+      "baseHeadReviewed": "323572d4dd284692002a0b447871674f5671668c",
+      "observedGaps": [
+        "main lacked inert/aria-busy while switchPending was true, leaving Brand Brain and other editable views interactive during target GET verification.",
+        "Brand Brain/Creative DNA fieldset, Save brand, and Restore revision omitted switchPending; brandPersistence lacked pauseAutomatic/busy for switchPending.",
+        "Active workspace switcher omitted brandPersistence.saving from switch disabled guard.",
+        "Active workspace select aria-describedby omitted workspace-finder-status during Checking workspace access… (reproduced in task-18442)."
+      ],
+      "fixes": [
+        "Added inert={switchPending} and aria-busy={switchPending || undefined} on #main while keeping #workspace-finder-status and #workspace-switch-error outside #main.",
+        "Disabled Brand fieldset, Save brand, and Restore revision during switchPending; passed pauseAutomatic: switchPending and busy: actionBusy || switchPending to brandPersistence.",
+        "Added switchBlocked = actionBusy || settingsBusy || brandPersistence.saving for WorkspaceSwitcher and handleSwitchWorkspace without disabling Brand Brain <-> Creative DNA navigation.",
+        "Cleared switchError and dirty flags on 401 inside handleSwitchWorkspace.",
+        "Included workspace-finder-status in select aria-describedby when statusMessage is active.",
+        "Retained mainEditEpochRef and hasDirtyRef as defense-in-depth."
+      ],
+      "localUnitPassed": 22,
+      "localUnitFiles": [
+        "tests/workspace-finder.test.ts",
+        "tests/revision-persistence.test.ts",
+        "tests/workspace-search.test.ts",
+        "tests/search-enhancements.test.ts",
+        "tests/publication-search-status.test.ts"
+      ],
+      "localPlaywrightPassed": 50,
+      "localPlaywrightBreakdown": {
+        "accessibility": 4,
+        "knowledgeAutosave": 9,
+        "settingsDraft": 15,
+        "workspaceFinder": 8,
+        "workspacePolicy": 3,
+        "workspaceSearch": 11
+      },
+      "localAudits": {
+        "production": 0,
+        "full": 0
+      },
+      "remainingRisk": "ContentWorkspace, ResearchWorkspace, GrowthWorkspace, and WorkspaceYoutubePolicyPanel do not yet expose internal save-in-flight flags (onBusyChange) to switchBlocked, though #main inert={switchPending} locks them during verification and effectiveScope/request generations discard late responses."
     },
     "fixtureMigrations": 29,
     "upgradeArchiveBytes": 5069967,

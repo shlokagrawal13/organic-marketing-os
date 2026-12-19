@@ -73,9 +73,10 @@ export default function WorkspaceSwitcher({
         : `${filtered.matches.length} of ${filtered.totalCount} workspaces shown`
       : "";
 
-  const selectDescribedBy = switchError
-    ? `workspace-role-hint ${SWITCH_ERROR_ID}`
-    : "workspace-role-hint";
+  const describedByIds = ["workspace-role-hint"];
+  if (statusMessage) describedByIds.push(FINDER_STATUS_ID);
+  if (switchError) describedByIds.push(SWITCH_ERROR_ID);
+  const selectDescribedBy = describedByIds.join(" ");
 
   return (
     <div className={styles.switcherBlock}>
