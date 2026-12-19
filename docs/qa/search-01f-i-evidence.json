@@ -1,0 +1,274 @@
+{
+  "schemaVersion": 1,
+  "taskId": "SEARCH-01F-I",
+  "title": "Authorized workspace finder, safe switching verification, regression suite, and native PostgreSQL 15.19 skewed benchmark",
+  "status": "local_verified_awaiting_exact_ci",
+  "recordedLocalDate": "2026-12-19",
+  "branch": "search-01f-i-workspace-finder",
+  "baseCommit": "0204e4b31de38bb4fe9c23c372c922bde03d954c",
+  "latestOriginMainChecked": "dc6ea822f89cbf8bef58ac1ff0ce2bcf855cc61b",
+  "overlappingChangedFilesWithOriginMain": 0,
+  "scope": "Adds an authorized-only, non-persisted, Unicode-safe name filter to the existing workspace switcher with settings-override rename tracking, safe duplicate disambiguation (role/timezone/ordinal, zero UUIDs), active selection stability when filtered out, guarded authorization verification (GET /workspaces/:organizationId) before committing switches, revoked-membership fail-closed refresh, focus restoration after React re-enables the select, state cleanup on logout/account change, unit and Playwright regressions, and a reproducible disposable Native PostgreSQL 15.19 skewed query-plan benchmark. No schema, migration, backend API contract, or shared continuity edits.",
+  "increments": [
+    {
+      "id": "SEARCH-01F",
+      "commit": "604aed1",
+      "summary": "Added packages/core/workspace-finder.ts, apps/web/app/workspace-switcher.tsx, and apps/web/app/workspace-switcher.module.css for transient authorized workspace filtering, Unicode NFKC/whitespace normalization, duplicate disambiguation without UUIDs, live status, and Escape/Clear focus handling."
+    },
+    {
+      "id": "SEARCH-01G",
+      "commit": "bb0652d",
+      "summary": "Integrated WorkspaceSwitcher into apps/web/app/workspace.tsx with TenantGuard GET /workspaces/:organizationId verification prior to switching, dirty-draft cancel preservation, profile/dna reset, revoked-membership fail-closed handling, and logout/account-change cleanup."
+    }
+  ],
+  "local": {
+    "unitPassed": 19,
+    "unitFiles": [
+      "tests/workspace-finder.test.ts",
+      "tests/workspace-search.test.ts",
+      "tests/search-enhancements.test.ts",
+      "tests/publication-search-status.test.ts"
+    ],
+    "browserPassedPostEdit": 25,
+    "browserPostEditBreakdown": {
+      "workspaceFinder": 2,
+      "workspaceSearch": 11,
+      "searchEnhancements": 2,
+      "campaignSearchAnalytics": 3,
+      "publicationSearchStatus": 3,
+      "accessibility": 4
+    },
+    "browserPreFocusFixNonWorkerPassed": 48,
+    "browserPreFocusFixNote": "Initial 9-file standalone UI run also passed workspace-policy, settings-draft, and non-worker research cases (48/58). 8 research.spec.ts tests waited on the AI background worker not started by the standalone UI runner; Linux CI runs all workers and Playwright specs.",
+    "fixtureMigrations": 29,
+    "upgradeArchiveBytes": 5069967,
+    "upgradeArchiveSha256": "f050b9ffb7a105cf88a2e601d4ba38e3ea99502db092471cb2f4fd1bbfe0bbdb",
+    "nativePostgresRestoreVerified": false,
+    "build": "Prisma Client v6.19.3 generation, Nest API build (tsc), and Next.js 16.4.6 Turbopack production build passed.",
+    "populatedUpgrade": "All 29 migrations, v0.1 seeded data preservation, and fresh PGlite restore passed.",
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0,
+    "nativePostgresBenchmark": {
+      "engine": "Native PostgreSQL 15.19",
+      "script": "scripts/benchmark-workspace-search.mjs",
+      "portUsed": 50380,
+      "migrationsApplied": 29,
+      "totalRows": 8531,
+      "dataset": {
+        "heavy": {
+          "content": 2500,
+          "campaign": 900,
+          "asset": 1200,
+          "publicationIntent": 900,
+          "researchRecord": 900,
+          "tenantTotal": 6400
+        },
+        "medium": {
+          "content": 400,
+          "campaign": 150,
+          "asset": 200,
+          "publicationIntent": 150,
+          "researchRecord": 150,
+          "tenantTotal": 1050
+        },
+        "small": {
+          "content": 30,
+          "campaign": 12,
+          "asset": 15,
+          "publicationIntent": 12,
+          "researchRecord": 12,
+          "tenantTotal": 81
+        },
+        "foreign": {
+          "content": 400,
+          "campaign": 150,
+          "asset": 150,
+          "publicationIntent": 150,
+          "researchRecord": 150,
+          "tenantTotal": 1000
+        }
+      },
+      "comparisonAgainstSearch01ePglite": {
+        "pgliteRows": 1650,
+        "pgliteAllMs": "98.9-129.0",
+        "pgliteContentBitmapAndMs": 6.912,
+        "pgliteSingleDomainSeqScanMs": "5.3-6.3",
+        "nativePg15HeavyAllMs": "244.9-246.5",
+        "nativePg15MediumAllMs": 44.067,
+        "nativePg15SmallAllMs": 6.588,
+        "nativePg15HeavyContentBitmapAndMs": 16.463,
+        "nativePg15ZeroMatchForeignOnlyMs": 155.657
+      },
+      "results": [
+        {
+          "case": "heavy_all_relevance_page1",
+          "rowsReturned": 21,
+          "foreignLeak": false,
+          "planningTimeMs": 38.424,
+          "executionTimeMs": 244.868,
+          "sharedHitBlocks": 335,
+          "sharedReadBlocks": 0,
+          "indexesUsed": [],
+          "seqScanTables": [
+            "Asset",
+            "Campaign",
+            "ContentItem",
+            "PublicationIntent",
+            "ResearchRecord"
+          ]
+        },
+        {
+          "case": "heavy_all_newest_offset_1000",
+          "rowsReturned": 21,
+          "foreignLeak": false,
+          "planningTimeMs": 36.056,
+          "executionTimeMs": 246.498,
+          "sharedHitBlocks": 335,
+          "sharedReadBlocks": 0,
+          "indexesUsed": [],
+          "seqScanTables": [
+            "Asset",
+            "Campaign",
+            "ContentItem",
+            "PublicationIntent",
+            "ResearchRecord"
+          ]
+        },
+        {
+          "case": "medium_all_relevance_page1",
+          "rowsReturned": 21,
+          "foreignLeak": false,
+          "planningTimeMs": 24.802,
+          "executionTimeMs": 44.067,
+          "sharedHitBlocks": 124,
+          "sharedReadBlocks": 0,
+          "indexesUsed": [
+            "Asset_organizationId_createdAt_idx",
+            "Campaign_organizationId_idx",
+            "ContentItem_organizationId_plannedAt_idx",
+            "PublicationIntent_organizationId_contentId_status_idx"
+          ],
+          "seqScanTables": ["ResearchRecord"]
+        },
+        {
+          "case": "small_all_relevance_page1",
+          "rowsReturned": 21,
+          "foreignLeak": false,
+          "planningTimeMs": 43.53,
+          "executionTimeMs": 6.588,
+          "sharedHitBlocks": 49,
+          "sharedReadBlocks": 0,
+          "indexesUsed": [
+            "Asset_organizationId_sha256_key",
+            "Campaign_organizationId_idx",
+            "ContentItem_organizationId_plannedAt_idx",
+            "PublicationIntent_organizationId_contentId_status_idx",
+            "ResearchRecord_organizationId_updatedAt_id_idx"
+          ],
+          "seqScanTables": []
+        },
+        {
+          "case": "heavy_content_status_date_newest",
+          "rowsReturned": 21,
+          "foreignLeak": false,
+          "planningTimeMs": 14.421,
+          "executionTimeMs": 16.463,
+          "sharedHitBlocks": 164,
+          "sharedReadBlocks": 0,
+          "indexesUsed": [
+            "ContentItem_organizationId_plannedAt_idx",
+            "content_search_idx"
+          ],
+          "seqScanTables": []
+        },
+        {
+          "case": "heavy_campaign_oldest_offset_400",
+          "rowsReturned": 21,
+          "foreignLeak": false,
+          "planningTimeMs": 8.393,
+          "executionTimeMs": 44.757,
+          "sharedHitBlocks": 31,
+          "sharedReadBlocks": 0,
+          "indexesUsed": ["Campaign_organizationId_idx"],
+          "seqScanTables": []
+        },
+        {
+          "case": "heavy_asset_video_relevance",
+          "rowsReturned": 21,
+          "foreignLeak": false,
+          "planningTimeMs": 10.121,
+          "executionTimeMs": 10.674,
+          "sharedHitBlocks": 76,
+          "sharedReadBlocks": 0,
+          "indexesUsed": ["Asset_organizationId_createdAt_idx"],
+          "seqScanTables": []
+        },
+        {
+          "case": "heavy_publication_prepared_newest",
+          "rowsReturned": 21,
+          "foreignLeak": false,
+          "planningTimeMs": 11.52,
+          "executionTimeMs": 11.401,
+          "sharedHitBlocks": 57,
+          "sharedReadBlocks": 0,
+          "indexesUsed": [
+            "PublicationIntent_organizationId_contentId_status_idx"
+          ],
+          "seqScanTables": []
+        },
+        {
+          "case": "heavy_research_accepted_date_newest",
+          "rowsReturned": 21,
+          "foreignLeak": false,
+          "planningTimeMs": 7.341,
+          "executionTimeMs": 12.392,
+          "sharedHitBlocks": 64,
+          "sharedReadBlocks": 0,
+          "indexesUsed": [],
+          "seqScanTables": ["ResearchRecord"]
+        },
+        {
+          "case": "isolation_foreign_only_term",
+          "rowsReturned": 0,
+          "foreignLeak": false,
+          "planningTimeMs": 33.945,
+          "executionTimeMs": 155.657,
+          "sharedHitBlocks": 312,
+          "sharedReadBlocks": 0,
+          "indexesUsed": [],
+          "seqScanTables": [
+            "Asset",
+            "Campaign",
+            "ContentItem",
+            "PublicationIntent",
+            "ResearchRecord"
+          ]
+        }
+      ],
+      "indexRecommendations": [
+        "Add GIN to_tsvector('simple', ...) expression indexes on Campaign, Asset, PublicationIntent, and ResearchRecord matching search-query.ts (only ContentItem currently has content_search_idx) to eliminate full Seq Scans on rare/zero-match terms (155.657 ms).",
+        "Benchmark inlining plainto_tsquery('simple', $q) or CTE MATERIALIZED vs NOT MATERIALIZED plans for low-selectivity (<1%) vs high-selectivity (~50%) terms before changing query shape."
+      ]
+    },
+    "fixture": "Isolated PGlite, disposable Redis 5.0.14.1, S3Proxy 4.1.1, disposable Native PostgreSQL 15.19 on free port 50380, Nest API and Next.js production servers on free ports with Chromium. No real .env, populated databases, or port 5432 touched."
+  },
+  "openGates": [
+    "No GIN full-text expression indexes exist yet on Campaign, Asset, PublicationIntent, or ResearchRecord (no migrations/schema changes applied in this branch).",
+    "Native PG15.19 benchmark used a single warm-cache loopback run with synthetic data and a high-hit search term (~50% heavy-tenant match rate); cold-cache I/O, concurrent load, and rare-term production latency remain unverified.",
+    "Section 57 Customer and Project models are intentionally unimplemented; this slice covers authorized workspace name filtering only.",
+    "Stemming, fuzzy matching, and semantic search remain unimplemented (PostgreSQL simple dictionary whole-word matching only).",
+    "Physical mobile devices and manual screen-reader assistive-technology checks remain open.",
+    "Live external analytics and publishing status remain unavailable from Workspace Search."
+  ],
+  "changedPaths": [
+    "apps/web/app/workspace-switcher.module.css",
+    "apps/web/app/workspace-switcher.tsx",
+    "apps/web/app/workspace.tsx",
+    "docs/WORKSPACE_SEARCH.md",
+    "docs/qa/search-01f-i-evidence.json",
+    "packages/core/workspace-finder.ts",
+    "scripts/benchmark-workspace-search.mjs",
+    "tests/ui/workspace-finder.spec.ts",
+    "tests/workspace-finder.test.ts"
+  ]
+}
