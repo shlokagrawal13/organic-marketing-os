@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "taskId": "ADMIN-01AN",
   "title": "Show workspace text AI job limits",
-  "status": "awaiting_exact_ci",
+  "status": "completed_published_exact_ci_verified_package_receipt_paired",
   "recordedLocalDate": "2026-12-19",
   "baseCommit": "6f985c8638f73eb6dafae4293fbd5b3384ae30de",
   "scope": "Platform Overview shows daily and pending text AI job limits per workspace. New jobs use the same policy. Invalid daily settings block new submissions and keep raw input private.",
@@ -80,6 +80,21 @@
   ],
   "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01an-source.zip",
   "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01an-final-ci-receipt.json",
-  "nextAction": "Pair admin01an-final-ci-receipt.json with its exact main run and source ZIP. Check assignments and review Admin analytics gaps against section 55.",
-  "evidence": "docs/qa/admin01an-evidence.json"
+  "nextAction": "Closed by run #558 and paired receipt. Continue with ADMIN-01AO.",
+  "evidence": "docs/qa/admin01an-evidence.json",
+  "finalCommit": "7e6e06f319c8a831f373114dc8d06fab0427b911",
+  "finalCi": {
+    "runId": 50412120905,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50412120905",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "jobsPassed": 3,
+    "testsPassed": {
+      "unit": 688,
+      "http": 126,
+      "browser": 192,
+      "recovery": 5
+    }
+  },
+  "sourcePackageSha256": "52cd15e0aa2a46d6c4148e70624d2c6408c7b3a6574addcaa23da3320c798a31"
 }

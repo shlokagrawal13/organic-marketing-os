@@ -1,0 +1,78 @@
+{
+  "schemaVersion": 1,
+  "taskId": "ADMIN-01AO",
+  "title": "Compare distinct audited users across adjacent periods",
+  "status": "awaiting_exact_ci",
+  "recordedLocalDate": "2026-12-19",
+  "baseCommit": "7e6e06f319c8a831f373114dc8d06fab0427b911",
+  "scope": "Platform Activity compares distinct accounts with audit actions across equal adjacent UTC periods. Each period uses its own guarded range total across workspaces. The change does not measure visits or retention.",
+  "acceptanceChecks": [
+    "Validate prior dates and range counts including zero",
+    "Compare independently deduplicated periods across UTC year boundaries",
+    "Verify retry, access denial, stale reads, narrow layout, refresh and applied-only CSV"
+  ],
+  "local": {
+    "unitPassed": 16,
+    "httpPassed": 1,
+    "browserPassed": 36,
+    "fixtureMigrations": 29,
+    "build": "Prisma generation and production API and web builds passed",
+    "populatedUpgrade": "PGlite 29 migrations passed including restore",
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0,
+    "formatting": "Prettier on UI and tests. git diff --check.",
+    "fixture": "Reused isolated am-check dependencies after comparing tracked sources and refreshing changes. Temporary ports, media fixture origin and API rewrite only. Owned Redis 6397, Chrome, Java S3Proxy and PGlite.",
+    "commands": [
+      "npm run build",
+      "npm run verify:upgrade",
+      "node --import tsx --test tests/platform-activity-ui.test.ts",
+      "npm audit --omit=dev --audit-level=moderate",
+      "npm audit --audit-level=moderate",
+      "node scripts/verify-local.mjs --production-web --redis-port=6397 --smtp-port=1029 --http-spec=platform-admin.test.ts --ui-spec=platform-operations.spec.ts --skip-recovery"
+    ]
+  },
+  "previousContinuity": {
+    "taskId": "ADMIN-01AN",
+    "evidence": "docs/qa/admin01an-evidence.json",
+    "commit": "7e6e06f319c8a831f373114dc8d06fab0427b911",
+    "runId": 50412120905,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50412120905",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "sourcePackageSha256": "52cd15e0aa2a46d6c4148e70624d2c6408c7b3a6574addcaa23da3320c798a31",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01an-final-ci-receipt.json"
+  },
+  "openGates": [
+    "Historical evidence gaps and live reconciliation",
+    "Live providers, real devices, deployment and full acceptance"
+  ],
+  "changedPaths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/web/app/platform-activity.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PLATFORM_ADMIN.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/admin01an-evidence.json",
+    "docs/qa/admin01ao-evidence.json",
+    "docs/qa/verification-summary.json",
+    "tests/platform-activity-ui.test.ts",
+    "tests/ui/platform-operations.spec.ts"
+  ],
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01ao-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01ao-final-ci-receipt.json",
+  "nextAction": "Pair admin01ao-final-ci-receipt.json with its exact main run and source ZIP. Check assignments and review Admin analytics gaps against section 55.",
+  "evidence": "docs/qa/admin01ao-evidence.json"
+}

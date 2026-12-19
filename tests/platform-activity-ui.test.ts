@@ -395,3 +395,18 @@ test("currency breakdown preserves known zero and rejects duplicate, unsafe or p
   ])
     assert.throws(() => parse(items));
 });
+
+test("audited user comparisons require the exact preceding UTC days even at zero", () => {
+  const prior = adjacentActivityRange(range, -1)!;
+  const raw = {
+    readOnly: true,
+    uniqueUsers: 0,
+    days: [prior.start, prior.end].map((day) => ({ day, users: 0 })),
+  };
+  assert.equal(parseUserActivity(raw, prior).uniqueUsers, 0);
+  assert.throws(() => parseUserActivity(raw, range));
+  assert.throws(() => parseUserActivity({ ...raw, uniqueUsers: 1 }, prior));
+  assert.throws(() =>
+    parseUserActivity({ ...raw, actorId: "unexpected" }, prior),
+  );
+});

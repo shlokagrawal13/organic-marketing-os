@@ -248,6 +248,12 @@ The endpoints under GET /api/platform/overview require platform access and start
 - failure-activity groups text AI, media and render jobs currently marked FAILED by creation date. Job retries share a row. Recovery may revise older counts. Publishing attempts remain separate.
 - user-activity counts current user IDs found on audit events. The range total deduplicates across UTC days and workspaces. This measures recorded actions only. It cannot measure visits without events. Deleted users and system labels are excluded.
 
+## ADMIN-01AO audited user comparison
+
+In Activity, choose Audited users and apply dates. Compare previous period loads the immediately preceding range with the same number of UTC days. Each request checks platform access and counts distinct current accounts across workspaces. An account active on both days counts once in the period. Change subtracts the previous count from the applied count. Zero is a valid result. The difference cannot identify returning users or count visits.
+
+The two periods load separately. Refresh or a change in applied dates closes the comparison. A failed prior read can be retried. Loss of access clears both reports. The CSV still covers only the applied dates.
+
 ## ADMIN-01U optional queue analytics
 
 A default-off server flag enables queued job counts and oldest creation times on Platform Overview. Verified admins can open the selected queue with its date range and queued status preserved.

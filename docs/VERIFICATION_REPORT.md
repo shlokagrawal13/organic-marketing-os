@@ -1,14 +1,14 @@
-## ADMIN-01AN - 2026-12-19
+## ADMIN-01AO - 2026-12-19
 
-Platform Overview shows daily and pending text AI job limits per workspace. New jobs use the same policy. Invalid daily settings block new submissions and keep raw input private.
+Platform Activity compares distinct accounts with audit actions across equal adjacent UTC periods. Each period uses its own guarded range total across workspaces. The change does not measure visits or retention.
 
-Prisma, API and web builds, 8 focused tests, one HTTP case, 35 browser flows and a populated 29-migration upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/qa/admin01an-evidence.json.
+Prisma, API and web builds, 16 focused tests, one HTTP case, 36 browser flows and a populated 29-migration upgrade passed locally. Both dependency audits found zero vulnerabilities. See docs/qa/admin01ao-evidence.json.
 
-Pair admin01an-final-ci-receipt.json with its exact main run and source ZIP. Check assignments and review Admin analytics gaps against section 55.
+Pair admin01ao-final-ci-receipt.json with its exact main run and source ZIP. Check assignments and review Admin analytics gaps against section 55.
 
-Policy changes still require operator configuration. Live providers, devices, deployment and full acceptance remain open.
+Historical counts may change when accounts are deleted. Live providers, devices, deployment and full acceptance remain open.
 
-ADMIN-01AM closed at [6f985c8, run #557](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50407682461). All 41 steps across three jobs passed. The source ZIP and receipt match.
+ADMIN-01AN closed at [7e6e06f, run #558](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50412120905). All 41 steps across three jobs passed. The source ZIP and receipt match.
 
 ## EDITOR-01AP completed
 

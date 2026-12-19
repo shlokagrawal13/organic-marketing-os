@@ -2445,6 +2445,27 @@ suite(
       name: /Audited users: 2007-01-01 to 2007-01-02/,
     });
     await expect(people.getByRole("cell")).toHaveText(["1", "1", "1"]);
+    const comparison = page.getByRole("region", {
+      name: "Audited user comparison",
+    });
+    const compare = button(page, "Compare previous period");
+    await page.route(
+      "**/platform/overview/user-activity?*start=2006-12-30*",
+      (route) => route.fulfill({ status: 503, json: {} }),
+      { times: 1 },
+    );
+    await compare.press("Enter");
+    await comparison.getByRole("button", { name: "Retry" }).click();
+    await expect(comparison.getByRole("cell")).toHaveText(["0", "1", "+1"]);
+    await expect(comparison).toContainText("previous 2006-12-30 to 2006-12-31");
+    await button(page, "Next period").click();
+    await expect(compare).toHaveAttribute("aria-expanded", "false");
+    await compare.click();
+    await expect(comparison.getByRole("cell")).toHaveText(["1", "0", "-1"]);
+    await button(page, "Previous period").click();
+    await expect(people).toBeVisible();
+    await compare.click();
+    await expect(comparison.getByRole("cell")).toHaveText(["0", "1", "+1"]);
     expect(
       await activityCsv(page, "user-activity-2007-01-01-2007-01-02.csv"),
     ).toContain("range,,1");
@@ -2456,6 +2477,9 @@ suite(
       path: "test-results/platform-audited-users.png",
       fullPage: true,
     });
+    await button(page, "Refresh").click();
+    await expect(compare).toHaveAttribute("aria-expanded", "false");
+    await expect(comparison.getByRole("table")).toHaveCount(0);
     await db.user.update({
       where: { id: platformId },
       data: { verifiedAt: null },
@@ -2763,5 +2787,73 @@ suite(
     ).toBeVisible();
     await expect(exportButton).toHaveCount(0);
     expect(files).toEqual([]);
+  },
+);
+
+suite(
+  "audited user comparison discards delayed reads and rechecks platform access",
+  async ({ page, fixture }) => {
+    await signIn(page, fixture.session);
+    await button(page, navName).click();
+    await button(page, "Activity").click();
+    await button(page, "Audited users").click();
+    await page.getByLabel("From (UTC)").fill("2011-02-01");
+    await page.getByLabel("Through (UTC)").fill("2011-02-01");
+    await button(page, "Apply dates").click();
+    await expect(
+      page.getByRole("table", { name: /Audited users: 2011-02-01/ }),
+    ).toBeVisible();
+    const compare = button(page, "Compare previous period");
+    let release!: () => void;
+    const wait = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let finish!: () => void;
+    const done = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    const pattern = "**/platform/overview/user-activity?*start=2011-01-31*";
+    await page.route(
+      pattern,
+      async (route) => {
+        await wait;
+        try {
+          await route.fulfill({
+            json: {
+              readOnly: true,
+              days: [{ day: "2011-01-31", users: 987 }],
+              uniqueUsers: 987,
+            },
+          });
+        } finally {
+          finish();
+        }
+      },
+      { times: 1 },
+    );
+    const started = page.waitForRequest(pattern);
+    await compare.click();
+    await started;
+    await button(page, "Next period").click();
+    await expect(
+      page.getByRole("table", { name: /Audited users: 2011-02-02/ }),
+    ).toBeVisible();
+    release();
+    await done;
+    await compare.click();
+    const comparison = page.getByRole("region", {
+      name: "Audited user comparison",
+    });
+    await expect(comparison.getByRole("cell")).toHaveText(["0", "0", "0"]);
+    await button(page, "Hide comparison").click();
+    await db.user.update({
+      where: { id: platformId },
+      data: { verifiedAt: null },
+    });
+    await compare.click();
+    await expect(
+      page.getByText(/Platform access is unavailable/),
+    ).toBeVisible();
+    await expect(comparison).toHaveCount(0);
   },
 );

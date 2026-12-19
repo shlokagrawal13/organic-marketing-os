@@ -86,6 +86,7 @@ function chart(
     const { days, uniqueUsers } = parseUserActivity(raw, range);
     return {
       headers: ["Distinct users"],
+      auditedUsers: uniqueUsers,
       distinctTotals: [uniqueUsers],
       undatedAllTime: null,
       rows: days.map(({ day, users }) => ({ day, values: [users] })),
@@ -361,29 +362,49 @@ function CurrencyBreakdown({
   );
 }
 
-function PaymentComparison({
-  current,
+function PeriodComparison({
   range,
   previous,
-  currency,
+  report,
   onDenied,
 }: {
-  current: PaymentDay[];
   range: ActivityRange;
   previous: ActivityRange;
-  currency: string;
+  report:
+    | { kind: "payments"; current: PaymentDay[]; currency: string }
+    | { kind: "users"; current: number };
   onDenied: () => void;
 }) {
   const [open, setOpen] = useState(false);
-  const query = { ...previous, currency };
-  const labels = {
-    invoices: "Invoices",
-    amount: currency + " minor units",
-    other: "Excluded · other currencies",
-    incomplete: "Excluded · incomplete",
-  };
+  const users = report.kind === "users";
+  const query = users ? previous : { ...previous, currency: report.currency };
+  function compare(raw: unknown) {
+    if (report.kind === "users") {
+      const prior = parseUserActivity(raw, previous).uniqueUsers;
+      return [
+        {
+          label: "Distinct users",
+          prior,
+          applied: report.current,
+          change: report.current - prior,
+        },
+      ];
+    }
+    const labels = {
+      invoices: "Invoices",
+      amount: report.currency + " minor units",
+      other: "Excluded · other currencies",
+      incomplete: "Excluded · incomplete",
+    };
+    return comparePaymentPeriods(
+      report.current,
+      parsePaymentActivity(raw, { ...previous, currency: report.currency }),
+    ).map((row) => ({ ...row, label: labels[row.field] }));
+  }
   return (
-    <section aria-label="Payment comparison">
+    <section
+      aria-label={users ? "Audited user comparison" : "Payment comparison"}
+    >
       <button
         type="button"
         className="button"
@@ -395,12 +416,13 @@ function PaymentComparison({
       {open && (
         <PlatformRead
           path={
-            "/platform/overview/payment-activity?" + new URLSearchParams(query)
+            "/platform/overview/" +
+            (users ? "user-activity" : "payment-activity") +
+            "?" +
+            new URLSearchParams(query)
           }
           onDenied={onDenied}
-          parse={(raw) =>
-            comparePaymentPeriods(current, parsePaymentActivity(raw, query))
-          }
+          parse={compare}
         >
           {(rows) => (
             <>
@@ -409,9 +431,11 @@ function PaymentComparison({
                 style={{ overflowWrap: "anywhere" }}
               >
                 <caption>
-                  Recorded payments in {currency}. Applied {range.start} to{" "}
-                  {range.end} versus previous {previous.start} to {previous.end}{" "}
-                  (UTC).
+                  {users
+                    ? "Audited users"
+                    : "Recorded payments in " + report.currency}
+                  . Applied {range.start} to {range.end} versus previous{" "}
+                  {previous.start} to {previous.end} (UTC).
                 </caption>
                 <thead>
                   <tr>
@@ -422,9 +446,9 @@ function PaymentComparison({
                   </tr>
                 </thead>
                 <tbody>
-                  {rows.map(({ field, prior, applied, change }) => (
-                    <tr key={field}>
-                      <th scope="row">{labels[field]}</th>
+                  {rows.map(({ label, prior, applied, change }) => (
+                    <tr key={label}>
+                      <th scope="row">{label}</th>
                       <td>{prior.toLocaleString("en-US")}</td>
                       <td>{applied.toLocaleString("en-US")}</td>
                       <td>
@@ -437,6 +461,8 @@ function PaymentComparison({
                 </tbody>
               </table>
               <p>
+                {users &&
+                  "Each account counts once per period across all workspaces. Today may be incomplete. "}
                 Change is the applied total minus the previous total. The two
                 periods load separately. CSV includes only the applied dates.
               </p>
@@ -855,11 +881,22 @@ export function PlatformActivity({
                 />
               )}
               {result.paymentDays && previous && (
-                <PaymentComparison
-                  current={result.paymentDays}
+                <PeriodComparison
+                  report={{
+                    kind: "payments",
+                    current: result.paymentDays,
+                    currency,
+                  }}
                   range={range}
                   previous={previous}
-                  currency={currency}
+                  onDenied={onDenied}
+                />
+              )}
+              {result.auditedUsers !== undefined && previous && (
+                <PeriodComparison
+                  report={{ kind: "users", current: result.auditedUsers }}
+                  range={range}
+                  previous={previous}
                   onDenied={onDenied}
                 />
               )}
