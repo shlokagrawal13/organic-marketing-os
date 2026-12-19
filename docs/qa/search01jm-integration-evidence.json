@@ -1,0 +1,243 @@
+{
+  "schemaVersion": 1,
+  "taskId": "SEARCH-01J-M",
+  "title": "Verify native workspace search plans and isolation",
+  "status": "awaiting_exact_ci",
+  "recordedLocalDate": "2026-12-20",
+  "baseCommit": "73c936141c035833062fc7546a77f59a4f4cc3ec",
+  "scope": "PR #51 benchmarks the five workspace search sources on disposable PostgreSQL. Integration checks every returned ID against its owner, compares complete ordered results and rejects failed parity or concurrent reads. Production queries and indexes are unchanged.",
+  "acceptanceChecks": [
+    "Bound filters, sorting and archive contracts",
+    "Verify full result parity and tenant ownership for all variants",
+    "Check concurrent reads and search UI"
+  ],
+  "local": {
+    "unitPassed": 19,
+    "httpPassed": 9,
+    "browserPassed": 11,
+    "fixtureMigrations": 29,
+    "build": "Prisma generation and production API and web builds passed",
+    "populatedUpgrade": "PGlite 29 migrations passed including restore",
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0,
+    "formatting": "Prettier on benchmark, tests, evidence and documentation. git diff --check.",
+    "fixture": "Reused isolated am-check dependencies after comparing tracked sources and refreshing changes. Temporary ports, media fixture origin and API rewrite only. Owned Redis 6397, Chrome, Java S3Proxy and PGlite.",
+    "commands": [
+      "npm run build",
+      "npm run verify:upgrade",
+      "node --import tsx --test tests/workspace-search.test.ts tests/search-enhancements.test.ts tests/search-plan-contracts.test.ts tests/workspace-finder.test.ts",
+      "npm audit --omit=dev --audit-level=moderate",
+      "npm audit --audit-level=moderate",
+      "node scripts/verify-local.mjs --production-web --redis-port=6397 --smtp-port=1029 --http-spec=workspace-search.test.ts --ui-spec=workspace-search.spec.ts --skip-recovery",
+      "node scripts/benchmark-search-plans.mjs --out ../jm-native.json"
+    ]
+  },
+  "previousContinuity": {
+    "taskId": "ADMIN-01AT",
+    "evidence": "docs/qa/admin01at-evidence.json",
+    "commit": "73c936141c035833062fc7546a77f59a4f4cc3ec",
+    "runId": 50537549791,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50537549791",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "sourcePackageSha256": "166ba2d5626cd5593193c1ca2e34939bf3c98da0f989d33850e111ed515dcd11",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01at-final-ci-receipt.json"
+  },
+  "openGates": [
+    "Cold cache, realistic load and production index rollout",
+    "Manual device checks, live providers, deployment and full acceptance"
+  ],
+  "changedPaths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SEARCH_PERFORMANCE.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/admin01at-evidence.json",
+    "docs/qa/search-01j-m-evidence.json",
+    "docs/qa/search01jm-integration-evidence.json",
+    "docs/qa/verification-summary.json",
+    "scripts/benchmark-search-plans.mjs",
+    "tests/search-plan-contracts.test.ts"
+  ],
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-search01jm-integration-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/search01jm-integration-final-ci-receipt.json",
+  "nextAction": "Pair search01jm-integration-final-ci-receipt.json with the published main SHA and ZIP. Check PR #52 ownership and Admin queue and storage reporting under section 55.",
+  "evidence": "docs/qa/search01jm-integration-evidence.json",
+  "review": {
+    "head": "efe895fcba418092f650bdbddd35b8e8d0f38063",
+    "branchRuns": [
+      50528021586,
+      50528029184
+    ],
+    "testedAgainst": "73c936141c035833062fc7546a77f59a4f4cc3ec",
+    "engine": "Native PostgreSQL 15.19",
+    "seeded": 11791,
+    "variants": 3,
+    "ownershipChecked": true,
+    "parity": [
+      {
+        "case": "heavy_all_common_page1",
+        "currentMatchesIndexed": true,
+        "allVariantsMatchCurrentBaseline": true,
+        "foreignLeakAny": false
+      },
+      {
+        "case": "heavy_all_common_newest_offset_1000",
+        "currentMatchesIndexed": true,
+        "allVariantsMatchCurrentBaseline": true,
+        "foreignLeakAny": false
+      },
+      {
+        "case": "heavy_all_rare_term",
+        "currentMatchesIndexed": true,
+        "allVariantsMatchCurrentBaseline": true,
+        "foreignLeakAny": false
+      },
+      {
+        "case": "heavy_all_empty_zero_match",
+        "currentMatchesIndexed": true,
+        "allVariantsMatchCurrentBaseline": true,
+        "foreignLeakAny": false
+      },
+      {
+        "case": "heavy_all_archived_included",
+        "currentMatchesIndexed": true,
+        "allVariantsMatchCurrentBaseline": true,
+        "foreignLeakAny": false
+      },
+      {
+        "case": "heavy_content_tie_order",
+        "currentMatchesIndexed": true,
+        "allVariantsMatchCurrentBaseline": true,
+        "foreignLeakAny": false
+      },
+      {
+        "case": "heavy_content_status_date",
+        "currentMatchesIndexed": true,
+        "allVariantsMatchCurrentBaseline": true,
+        "foreignLeakAny": false
+      },
+      {
+        "case": "heavy_campaign_oldest_offset_400",
+        "currentMatchesIndexed": true,
+        "allVariantsMatchCurrentBaseline": true,
+        "foreignLeakAny": false
+      },
+      {
+        "case": "heavy_asset_video_rare",
+        "currentMatchesIndexed": true,
+        "allVariantsMatchCurrentBaseline": true,
+        "foreignLeakAny": false
+      },
+      {
+        "case": "heavy_publication_prepared_newest",
+        "currentMatchesIndexed": true,
+        "allVariantsMatchCurrentBaseline": true,
+        "foreignLeakAny": false
+      },
+      {
+        "case": "heavy_research_accepted_date_newest",
+        "currentMatchesIndexed": true,
+        "allVariantsMatchCurrentBaseline": true,
+        "foreignLeakAny": false
+      },
+      {
+        "case": "small_all_common_page1",
+        "currentMatchesIndexed": true,
+        "allVariantsMatchCurrentBaseline": true,
+        "foreignLeakAny": false
+      },
+      {
+        "case": "small_all_rare_term",
+        "currentMatchesIndexed": true,
+        "allVariantsMatchCurrentBaseline": true,
+        "foreignLeakAny": false
+      },
+      {
+        "case": "isolation_foreign_only_term",
+        "currentMatchesIndexed": true,
+        "allVariantsMatchCurrentBaseline": true,
+        "foreignLeakAny": false
+      }
+    ],
+    "concurrency": [
+      {
+        "workers": 1,
+        "totalOps": 4,
+        "errors": 0,
+        "totalMs": 972.712,
+        "approxOpsPerSec": 4.11,
+        "latency": {
+          "samples": 4,
+          "minMs": 188.443,
+          "medianMs": 189.185,
+          "p95Ms": 376.123,
+          "maxMs": 376.123
+        }
+      },
+      {
+        "workers": 4,
+        "totalOps": 16,
+        "errors": 0,
+        "totalMs": 1503.81,
+        "approxOpsPerSec": 10.64,
+        "latency": {
+          "samples": 16,
+          "minMs": 258.292,
+          "medianMs": 326.698,
+          "p95Ms": 547.703,
+          "maxMs": 547.703
+        }
+      },
+      {
+        "workers": 8,
+        "totalOps": 32,
+        "errors": 0,
+        "totalMs": 1948.682,
+        "approxOpsPerSec": 16.42,
+        "latency": {
+          "samples": 32,
+          "minMs": 270.948,
+          "medianMs": 442.254,
+          "p95Ms": 635.585,
+          "maxMs": 661.051
+        }
+      }
+    ],
+    "indexes": [
+      {
+        "name": "Campaign_search_gin_candidate",
+        "created": true
+      },
+      {
+        "name": "Asset_exact_expr_probe",
+        "created": false
+      },
+      {
+        "name": "Asset_name_gin_candidate",
+        "created": true
+      },
+      {
+        "name": "PublicationIntent_search_gin_candidate",
+        "created": true
+      },
+      {
+        "name": "ResearchRecord_search_gin_candidate",
+        "created": true
+      }
+    ]
+  }
+}

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "taskId": "ADMIN-01AT",
   "title": "Compare provider failures and resolved outcomes",
-  "status": "awaiting_exact_ci",
+  "status": "completed_published_exact_ci_verified_package_receipt_paired",
   "recordedLocalDate": "2026-12-20",
   "baseCommit": "7ccb27cb818aa61affcde174041644888916d972",
   "scope": "Platform Activity compares provider failures, resolved outcomes and failure rates alongside costs over adjacent UTC periods. Unresolved outcomes are excluded from rates. Missing records, unavailable rates and measured zero stay distinct.",
@@ -75,6 +75,21 @@
   ],
   "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01at-source.zip",
   "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01at-final-ci-receipt.json",
-  "nextAction": "Pair admin01at-final-ci-receipt.json with the exact published commit and source ZIP. Check assignments and review Admin analytics gaps against section 55.",
-  "evidence": "docs/qa/admin01at-evidence.json"
+  "nextAction": "Closed by run #575 and paired receipt. Continue with SEARCH-01J-M.",
+  "evidence": "docs/qa/admin01at-evidence.json",
+  "finalCommit": "73c936141c035833062fc7546a77f59a4f4cc3ec",
+  "finalCi": {
+    "runId": 50537549791,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50537549791",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "jobsPassed": 3,
+    "testsPassed": {
+      "unit": 700,
+      "http": 126,
+      "browser": 200,
+      "recovery": 5
+    }
+  },
+  "sourcePackageSha256": "166ba2d5626cd5593193c1ca2e34939bf3c98da0f989d33850e111ed515dcd11"
 }
