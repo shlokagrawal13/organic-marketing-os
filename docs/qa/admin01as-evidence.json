@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "taskId": "ADMIN-01AS",
   "title": "Compare finished render outcomes",
-  "status": "awaiting_exact_ci",
+  "status": "completed_published_exact_ci_verified_package_receipt_paired",
   "recordedLocalDate": "2026-12-20",
   "baseCommit": "64bf5343a4ee90f8039d0db7785429774367ec50",
   "scope": "Platform Activity compares succeeded, failed and canceled renders by completion date across adjacent UTC periods. Both periods exclude undated jobs. Charts and CSV reject totals beyond safe integer precision.",
@@ -74,6 +74,21 @@
   ],
   "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01as-source.zip",
   "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01as-final-ci-receipt.json",
-  "nextAction": "Pair admin01as-final-ci-receipt.json with the exact published commit and source ZIP. Check assignments and review Admin analytics gaps against section 55.",
-  "evidence": "docs/qa/admin01as-evidence.json"
+  "nextAction": "Closed by run #568 and paired receipt. Continue with SEARCH-01F-I.",
+  "evidence": "docs/qa/admin01as-evidence.json",
+  "finalCommit": "bf46f75c318c096fea91358e3ee7e88519e64f40",
+  "finalCi": {
+    "runId": 50527600583,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50527600583",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "jobsPassed": 3,
+    "testsPassed": {
+      "unit": 695,
+      "http": 126,
+      "browser": 194,
+      "recovery": 5
+    }
+  },
+  "sourcePackageSha256": "da02f687ccc15135c595ca243c0d2b6d76df5ee5d1b55f58d13a0509347528b3"
 }

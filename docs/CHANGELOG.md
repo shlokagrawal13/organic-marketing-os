@@ -1,3 +1,15 @@
+## SEARCH-01F-I - 2026-12-20
+
+PR #50 adds local filtering of authorized workspaces, access checks before switching, draft protection during delayed checks and a disposable PostgreSQL benchmark. Integration also prevents generated option labels from colliding with real workspace names.
+
+Prisma, API and web builds, 16 focused tests, nine HTTP cases, six browser flows and a populated 29-migration upgrade passed locally. Both audits found zero vulnerabilities. See docs/qa/search01fi-integration-evidence.json.
+
+Pair search01fi-integration-final-ci-receipt.json with the exact published commit and source ZIP. Check assignments and review Admin analytics gaps against section 55.
+
+Native benchmark results are synthetic. Concurrent search load and manual screen reader testing remain open. Live providers, devices, deployment and full acceptance remain open.
+
+ADMIN-01AS closed at [bf46f75, run #568](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50527600583). All 41 steps across three jobs passed. The source ZIP and receipt match.
+
 ## ADMIN-01AS - 2026-12-20
 
 Platform Activity compares succeeded, failed and canceled renders by completion date across adjacent UTC periods. Both periods exclude undated jobs. Charts and CSV reject totals beyond safe integer precision.

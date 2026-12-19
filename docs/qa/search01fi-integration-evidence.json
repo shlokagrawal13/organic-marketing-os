@@ -1,0 +1,94 @@
+{
+  "schemaVersion": 1,
+  "taskId": "SEARCH-01F-I",
+  "title": "Integrate workspace finder and verified switching",
+  "status": "awaiting_exact_ci",
+  "recordedLocalDate": "2026-12-20",
+  "baseCommit": "bf46f75c318c096fea91358e3ee7e88519e64f40",
+  "scope": "PR #50 adds local filtering of authorized workspaces, access checks before switching, draft protection during delayed checks and a disposable PostgreSQL benchmark. Integration also prevents generated option labels from colliding with real workspace names.",
+  "acceptanceChecks": [
+    "Authorized membership filtering with Unicode and unique labels",
+    "Guard delayed edits, revocations, timeouts and session changes",
+    "Verify search scope and mobile layout"
+  ],
+  "local": {
+    "unitPassed": 16,
+    "httpPassed": 9,
+    "browserPassed": 6,
+    "fixtureMigrations": 29,
+    "build": "Prisma generation and production API and web builds passed",
+    "populatedUpgrade": "PGlite 29 migrations passed including restore",
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0,
+    "formatting": "Prettier on merged source and tests. git diff --check.",
+    "fixture": "Reused isolated am-check dependencies after comparing tracked sources and refreshing changes. Temporary ports, media fixture origin and API rewrite only. Owned Redis 6397, Chrome, Java S3Proxy and PGlite.",
+    "commands": [
+      "npm run build",
+      "npm run verify:upgrade",
+      "node --import tsx --test tests/workspace-finder.test.ts tests/workspace-search.test.ts tests/search-enhancements.test.ts",
+      "npm audit --omit=dev --audit-level=moderate",
+      "npm audit --audit-level=moderate",
+      "node scripts/verify-local.mjs --production-web --redis-port=6397 --smtp-port=1029 --http-spec=workspace-search.test.ts --ui-spec=workspace-finder.spec.ts --skip-recovery"
+    ]
+  },
+  "previousContinuity": {
+    "taskId": "ADMIN-01AS",
+    "evidence": "docs/qa/admin01as-evidence.json",
+    "commit": "bf46f75c318c096fea91358e3ee7e88519e64f40",
+    "runId": 50527600583,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50527600583",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "sourcePackageSha256": "da02f687ccc15135c595ca243c0d2b6d76df5ee5d1b55f58d13a0509347528b3",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01as-final-ci-receipt.json"
+  },
+  "openGates": [
+    "Cold cache and concurrent search benchmarks, manual assistive technology checks",
+    "Live providers, real devices, deployment and full acceptance"
+  ],
+  "changedPaths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/web/app/page.tsx",
+    "apps/web/app/workspace-switcher.module.css",
+    "apps/web/app/workspace-switcher.tsx",
+    "apps/web/app/workspace.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/WORKSPACE_SEARCH.md",
+    "docs/qa/admin01as-evidence.json",
+    "docs/qa/search-01f-i-evidence.json",
+    "docs/qa/search01fi-integration-evidence.json",
+    "docs/qa/verification-summary.json",
+    "packages/core/workspace-finder.ts",
+    "scripts/benchmark-workspace-search.mjs",
+    "tests/ui/workspace-finder.spec.ts",
+    "tests/workspace-finder.test.ts"
+  ],
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-search01fi-integration-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/search01fi-integration-final-ci-receipt.json",
+  "nextAction": "Pair search01fi-integration-final-ci-receipt.json with the exact published commit and source ZIP. Check assignments and review Admin analytics gaps against section 55.",
+  "evidence": "docs/qa/search01fi-integration-evidence.json",
+  "review": {
+    "head": "323572d4dd284692002a0b447871674f5671668c",
+    "testedAgainst": "bf46f75c318c096fea91358e3ee7e88519e64f40",
+    "branchRuns": [
+      50527420781,
+      50527425765
+    ],
+    "files": 10,
+    "scope": "Reviewed membership filtering, session reset, delayed responses and edit confirmation. Reproduced and fixed label collision with a literal workspace name. Prior benchmark results are branch evidence only."
+  }
+}

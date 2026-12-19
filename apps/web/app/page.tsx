@@ -12,14 +12,20 @@ export default function App() {
   const platformPanel = usePlatformPanel(
     state?.user?.verifiedAt ? state.user.id : undefined,
   );
-  async function load() {
+  async function load(suppressError = false): Promise<boolean> {
     try {
       const me = await api("/auth/me");
       const memberships = await api("/organizations");
       setState({ ...me, memberships });
+      setError("");
+      return true;
     } catch (e) {
-      if ((e as any).status === 401) setState({ user: null });
-      else setError((e as Error).message);
+      if ((e as any).status === 401) {
+        setState({ user: null });
+        return true;
+      }
+      if (!suppressError) setError((e as Error).message);
+      return false;
     }
   }
   useEffect(() => {
