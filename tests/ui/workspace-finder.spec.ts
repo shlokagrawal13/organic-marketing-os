@@ -807,7 +807,19 @@ test("SEARCH-01G regression 4: delayed check protects post-confirm edits, timeou
   const researchTitle = page
     .getByRole("region", { name: "Research detail" })
     .getByLabel("Research title");
+  const waitForDirtyGuard = () =>
+    expect
+      .poll(() =>
+        page.evaluate(
+          () =>
+            !window.dispatchEvent(
+              new Event("beforeunload", { cancelable: true }),
+            ),
+        ),
+      )
+      .toBe(true);
   await researchTitle.fill("Initial draft");
+  await waitForDirtyGuard();
 
   let releaseTarget!: () => void;
   let targetArrived!: () => void;
@@ -826,9 +838,14 @@ test("SEARCH-01G regression 4: delayed check protects post-confirm edits, timeou
       await route.continue();
     }
   });
-  page.once("dialog", (dialog) => dialog.accept());
+  let confirm1 = 0;
+  page.once("dialog", (dialog) => {
+    confirm1 += 1;
+    return dialog.accept();
+  });
   await select.selectOption(orgB.id);
   await targetGate;
+  expect(confirm1).toBe(1);
   await expect(page.locator("#workspace-finder-status")).toContainText(
     "Checking workspace access…",
   );
@@ -852,6 +869,7 @@ test("SEARCH-01G regression 4: delayed check protects post-confirm edits, timeou
     .click();
   await page.getByRole("button", { name: "Add research", exact: true }).click();
   await researchTitle.fill("Timeout draft");
+  await waitForDirtyGuard();
 
   await page.route(`**/workspaces/${orgB.id}`, async (route) => {
     if (route.request().method() === "GET") {
@@ -861,8 +879,13 @@ test("SEARCH-01G regression 4: delayed check protects post-confirm edits, timeou
     }
   });
   await select.focus();
-  page.once("dialog", (dialog) => dialog.accept());
+  let confirm2 = 0;
+  page.once("dialog", (dialog) => {
+    confirm2 += 1;
+    return dialog.accept();
+  });
   await select.selectOption(orgB.id);
+  expect(confirm2).toBe(1);
   await expect(page.locator("#workspace-switch-error")).toContainText(
     "Your current workspace is unchanged.",
   );
@@ -893,8 +916,13 @@ test("SEARCH-01G regression 4: delayed check protects post-confirm edits, timeou
       await route.continue();
     }
   });
-  page.once("dialog", (dialog) => dialog.accept());
+  let confirm3 = 0;
+  page.once("dialog", (dialog) => {
+    confirm3 += 1;
+    return dialog.accept();
+  });
   await select.selectOption(orgB.id);
+  expect(confirm3).toBe(1);
   await expect(page.locator("#workspace-switch-error")).toContainText(
     "could not be refreshed",
   );
