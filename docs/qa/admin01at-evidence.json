@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 1,
+  "taskId": "ADMIN-01AT",
+  "title": "Compare provider failures and resolved outcomes",
+  "status": "awaiting_exact_ci",
+  "recordedLocalDate": "2026-12-20",
+  "baseCommit": "7ccb27cb818aa61affcde174041644888916d972",
+  "scope": "Platform Activity compares provider failures, resolved outcomes and failure rates alongside costs over adjacent UTC periods. Unresolved outcomes are excluded from rates. Missing records, unavailable rates and measured zero stay distinct.",
+  "acceptanceChecks": [
+    "Separate missing providers and unresolved outcomes from measured zero",
+    "Compare failures independently of prices with percentage point deltas",
+    "Verify UTC edge, refresh, retry, revocation, applied CSV and mobile width"
+  ],
+  "local": {
+    "unitPassed": 23,
+    "httpPassed": 1,
+    "browserPassed": 37,
+    "fixtureMigrations": 29,
+    "build": "Prisma generation and production API and web builds passed",
+    "populatedUpgrade": "PGlite 29 migrations passed including restore",
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0,
+    "formatting": "Prettier on all five implementation and test files. git diff --check.",
+    "fixture": "Reused isolated am-check dependencies after comparing tracked sources and refreshing changes. Temporary ports, media fixture origin and API rewrite only. Owned Redis 6397, Chrome, Java S3Proxy and PGlite.",
+    "commands": [
+      "npm run build",
+      "npm run verify:upgrade",
+      "node --import tsx --test tests/platform-activity-ui.test.ts",
+      "npm audit --omit=dev --audit-level=moderate",
+      "npm audit --audit-level=moderate",
+      "node scripts/verify-local.mjs --production-web --redis-port=6397 --smtp-port=1029 --http-spec=platform-admin.test.ts --ui-spec=platform-operations.spec.ts --skip-recovery"
+    ]
+  },
+  "previousContinuity": {
+    "taskId": "SEARCH-01F-I",
+    "evidence": "docs/qa/search01fi-integration-evidence.json",
+    "commit": "7ccb27cb818aa61affcde174041644888916d972",
+    "runId": 50534431011,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50534431011",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "sourcePackageSha256": "c04360fa3da8583cb3ed2ec576e988c73f3c7917ca86454eac782a1e3c18124f",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/search01fi-integration-final-ci-receipt.json"
+  },
+  "openGates": [
+    "Routing identity and live provider reconciliation",
+    "Live providers, real devices, deployment and full acceptance"
+  ],
+  "changedPaths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/web/app/platform-activity.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PLATFORM_ADMIN.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/admin01at-evidence.json",
+    "docs/qa/search01fi-integration-evidence.json",
+    "docs/qa/verification-summary.json",
+    "packages/core/platform-activity.ts",
+    "packages/core/platform-providers.ts",
+    "tests/platform-activity-ui.test.ts",
+    "tests/ui/platform-operations.spec.ts"
+  ],
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01at-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01at-final-ci-receipt.json",
+  "nextAction": "Pair admin01at-final-ci-receipt.json with the exact published commit and source ZIP. Check assignments and review Admin analytics gaps against section 55.",
+  "evidence": "docs/qa/admin01at-evidence.json"
+}

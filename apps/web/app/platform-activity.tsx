@@ -13,7 +13,7 @@ import {
   adjacentActivityRange,
   parseCancellationActivity,
   compareChurn,
-  formatChurnRate,
+  formatActivityRate,
   paymentCurrencies,
   parsePaymentActivity,
   comparePaymentPeriods,
@@ -29,6 +29,7 @@ import {
 import {
   parseProviders,
   compareProviderCosts,
+  compareProviderFailures,
   providerFailureSummary,
   providerLabels,
   isMedia,
@@ -387,7 +388,7 @@ const comparisons = {
   },
   "provider-activity": {
     name: "Provider cost comparison",
-    note: "USD amounts use text estimates and reported media costs. Missing prices make costs unknown. Change requires prices in both periods. Routing slots may change providers.",
+    note: "USD amounts use text estimates and reported media costs. Missing prices make costs unknown. Cost changes require prices in both periods. Routing slots may change providers. Resolved outcomes include only successes and failures. Failure rate is failures divided by resolved outcomes. Rate changes use percentage points (pp).",
   },
   "user-activity": {
     name: "Audited user comparison",
@@ -445,18 +446,22 @@ function PeriodComparison({
           : cost === null
             ? "Unknown"
             : usd.format(cost);
-      return compareProviderCosts(
-        report.current,
-        parseProviders(raw, previous),
-      ).map((row) => ({
-        label: row.label,
-        prior: format(row.prior),
-        applied: format(row.applied),
-        change:
-          row.change === null
-            ? "Unavailable"
-            : (row.change > 0 ? "+" : "") + usd.format(row.change),
-      }));
+      const priorGroups = parseProviders(raw, previous);
+      const costs = compareProviderCosts(report.current, priorGroups).map(
+        (row) => ({
+          label: row.label,
+          prior: format(row.prior),
+          applied: format(row.applied),
+          change:
+            row.change === null
+              ? "Unavailable"
+              : (row.change > 0 ? "+" : "") + usd.format(row.change),
+        }),
+      );
+      return [
+        ...costs,
+        ...compareProviderFailures(report.current, priorGroups),
+      ];
     }
     if (report.kind !== "payments") {
       const priorReport = chart(raw, previous, report.kind, "");
@@ -532,7 +537,9 @@ function PeriodComparison({
                         ? report.pending
                           ? "Unresolved attempts"
                           : "Publishing outcomes"
-                        : metrics[report.kind]}
+                        : report.kind === "provider-activity"
+                          ? "Provider costs and failures"
+                          : metrics[report.kind]}
                     . Applied {range.start} to {range.end} versus previous{" "}
                     {previous.start} to {previous.end} (UTC).
                   </caption>
@@ -958,7 +965,7 @@ export function PlatformActivity({
                         " of " +
                         result.cohort.activeAtStart +
                         " (" +
-                        formatChurnRate(
+                        formatActivityRate(
                           result.cohort.canceledAtEnd /
                             result.cohort.activeAtStart,
                         ) +

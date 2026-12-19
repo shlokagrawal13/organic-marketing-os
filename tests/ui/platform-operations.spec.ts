@@ -1822,6 +1822,24 @@ suite(
     );
     await compare.press("Enter");
     await comparison.getByRole("button", { name: "Retry" }).click();
+    const failures = comparison.getByRole("row", {
+      name: /Text AI \/ Primary \/ Failure rate/,
+    });
+    await expect(failures.getByRole("cell")).toHaveText([
+      "No records",
+      "100%",
+      "Unavailable",
+    ]);
+    await expect(
+      comparison
+        .getByRole("row", { name: /Media \/ OpenAI \/ Resolved/ })
+        .getByRole("cell"),
+    ).toHaveText(["No records", "2", "Unavailable"]);
+    await expect(
+      comparison
+        .getByRole("row", { name: /Media \/ Other media \/ Failure rate/ })
+        .getByRole("cell"),
+    ).toHaveText(["No records", "Unavailable", "Unavailable"]);
     const reported = comparison
       .getByRole("row", { name: /Reported media \/ OpenAI/ })
       .getByRole("cell");
@@ -1831,6 +1849,28 @@ suite(
         .getByRole("row", { name: /Estimated text \/ Fallback/ })
         .getByRole("cell"),
     ).toHaveText(["No records", "$0", "Unavailable"]);
+    const priorJob = await db.aIJob.create({
+      data: {
+        organizationId: fixture.org,
+        actorId: platformId,
+        task: "content",
+        requestKey: randomUUID(),
+        input: {},
+        status: "SUCCEEDED",
+      },
+    });
+    await db.aIUsage.create({
+      data: {
+        organizationId: fixture.org,
+        jobId: priorJob.id,
+        provider: "primary",
+        model: secret,
+        latencyMs: 10,
+        success: true,
+        estimatedCostUsd: 0,
+        createdAt: new Date("2011-01-31T23:59:59.999Z"),
+      },
+    });
     await db.mediaGeneration.update({
       where: { id: missingId },
       data: { actualCostUsd: 0 },
@@ -1840,6 +1880,16 @@ suite(
     await expect(compare).toHaveAttribute("aria-expanded", "false");
     await compare.click();
     await expect(reported).toHaveText(["No records", "$0.3", "Unavailable"]);
+    await expect(failures.getByRole("cell")).toHaveText([
+      "0%",
+      "100%",
+      "+100 pp",
+    ]);
+    await expect(
+      comparison
+        .getByRole("row", { name: /Text AI \/ Primary \/ Failures/ })
+        .getByRole("cell"),
+    ).toHaveText(["0", "1", "+1"]);
     const csv = await activityCsv(page, "providers-2011-02-01-2011-02-03.csv");
     expect(csv).toContain("media_job,openai,5,1,1,1,1,1,0,,0.3");
     expect(csv).toContain("text_attempt,primary,2,0,1,1,0,0,1,,");
@@ -1856,6 +1906,7 @@ suite(
       page.getByText(/Platform access is unavailable/),
     ).toBeVisible();
     await expect(media).toHaveCount(0);
+    await expect(comparison).toHaveCount(0);
   },
 );
 

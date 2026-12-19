@@ -1,14 +1,14 @@
-## SEARCH-01F-I - 2026-12-20
+## ADMIN-01AT - 2026-12-20
 
-PR #50 adds local filtering of authorized workspaces, access checks before switching, draft protection during delayed checks and a disposable PostgreSQL benchmark. Integration also prevents generated option labels from colliding with real workspace names.
+Platform Activity compares provider failures, resolved outcomes and failure rates alongside costs over adjacent UTC periods. Unresolved outcomes are excluded from rates. Missing records, unavailable rates and measured zero stay distinct.
 
-Prisma, API and web builds, 16 focused tests, nine HTTP cases, six browser flows and a populated 29-migration upgrade passed locally. Both audits found zero vulnerabilities. See docs/qa/search01fi-integration-evidence.json.
+Prisma, API and web builds, 23 focused tests, one HTTP case, 37 browser flows and a populated 29-migration upgrade passed locally. Both audits found zero vulnerabilities. See docs/qa/admin01at-evidence.json.
 
-Pair search01fi-integration-final-ci-receipt.json with the exact published commit and source ZIP. Check assignments and review Admin analytics gaps against section 55.
+Pair admin01at-final-ci-receipt.json with the exact published commit and source ZIP. Check assignments and review Admin analytics gaps against section 55.
 
-Native benchmark results are synthetic. Concurrent search load and manual screen reader testing remain open. Live providers, devices, deployment and full acceptance remain open.
+Routing slots may change providers. Recorded failures do not establish provider outages. Live providers, devices, deployment and full acceptance remain open.
 
-ADMIN-01AS closed at [bf46f75, run #568](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50527600583). All 41 steps across three jobs passed. The source ZIP and receipt match.
+SEARCH-01F-I closed at [7ccb27c, run #571](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50534431011). All 41 steps across three jobs passed. The source ZIP and receipt match.
 
 ## EDITOR-01AQ completed
 
@@ -1189,7 +1189,8 @@ EDITOR-01K covers narration trim/padding, scene boundaries, silence, music loopi
 | EDITOR-01AS | completed_published_exact_ci_verified_package_receipt_paired | Timed Japanese captions and mapped/default glyphs | 64eb603 passed #363, all 41 steps and three jobs | ZIP and receipt paired | docs/qa/editor01as-evidence.json |
 | INTEGRATION-01F | completed_published_exact_ci_verified_package_receipt_paired | ADMIN-01B, CONTENT-01B and EDITOR-01AT | 8332a2b passed #367, 41 steps across three jobs | Final ZIP and receipt paired | docs/qa/integration01f-evidence.json |
 | ADMIN-01C | completed_published_exact_ci_verified_package_receipt_paired | Read-only Platform operations dashboard | beaa9f6 passed #368 across three jobs and 41 steps | Source ZIP and receipt paired | docs/qa/admin01c-evidence.json |
-| SEARCH-01F-I | awaiting_exact_ci | Workspace Search | PR #50 authorized workspace switching | Match ZIP and receipt | docs/qa/search01fi-integration-evidence.json |
+| ADMIN-01AT | awaiting_exact_ci | Platform Activity | Provider failures and resolved outcomes | Match ZIP and receipt | docs/qa/admin01at-evidence.json |
+| SEARCH-01F-I | completed_published_exact_ci_verified_package_receipt_paired | Workspace Search | 7ccb27c passed #571 | ZIP and receipt paired | docs/qa/search01fi-integration-evidence.json |
 | ADMIN-01AS | completed_published_exact_ci_verified_package_receipt_paired | Platform Activity | bf46f75 passed #568 | ZIP and receipt paired | docs/qa/admin01as-evidence.json |
 | ADMIN-01AR | completed_published_exact_ci_verified_package_receipt_paired | Platform Activity | 64bf534 passed #565 | ZIP and receipt paired | docs/qa/admin01ar-evidence.json |
 | ADMIN-01AQ | completed_published_exact_ci_verified_package_receipt_paired | Platform Activity | c7d4fc6 passed #564 | ZIP and receipt paired | docs/qa/admin01aq-evidence.json |

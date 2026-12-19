@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "taskId": "SEARCH-01F-I",
   "title": "Integrate workspace finder and verified switching",
-  "status": "awaiting_exact_ci",
+  "status": "completed_published_exact_ci_verified_package_receipt_paired",
   "recordedLocalDate": "2026-12-20",
   "baseCommit": "bf46f75c318c096fea91358e3ee7e88519e64f40",
   "scope": "PR #50 adds local filtering of authorized workspaces, access checks before switching, draft protection during delayed checks and a disposable PostgreSQL benchmark. Integration also prevents generated option labels from colliding with real workspace names.",
@@ -79,7 +79,7 @@
   ],
   "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-search01fi-integration-source.zip",
   "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/search01fi-integration-final-ci-receipt.json",
-  "nextAction": "Pair search01fi-integration-final-ci-receipt.json with the exact published commit and source ZIP. Check assignments and review Admin analytics gaps against section 55.",
+  "nextAction": "Closed by run #571 and paired receipt. Continue with ADMIN-01AT.",
   "evidence": "docs/qa/search01fi-integration-evidence.json",
   "review": {
     "head": "323572d4dd284692002a0b447871674f5671668c",
@@ -90,5 +90,20 @@
     ],
     "files": 10,
     "scope": "Reviewed membership filtering, session reset, delayed responses and edit confirmation. Reproduced and fixed label collision with a literal workspace name. Prior benchmark results are branch evidence only."
-  }
+  },
+  "finalCommit": "7ccb27cb818aa61affcde174041644888916d972",
+  "finalCi": {
+    "runId": 50534431011,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50534431011",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "jobsPassed": 3,
+    "testsPassed": {
+      "unit": 699,
+      "http": 126,
+      "browser": 200,
+      "recovery": 5
+    }
+  },
+  "sourcePackageSha256": "c04360fa3da8583cb3ed2ec576e988c73f3c7917ca86454eac782a1e3c18124f"
 }

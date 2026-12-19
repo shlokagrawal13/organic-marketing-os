@@ -323,7 +323,7 @@ type ChurnCohort = Pick<
   "activeAtStart" | "canceledAtEnd" | "unclassified"
 >;
 
-export function formatChurnRate(value: number | null) {
+export function formatActivityRate(value: number | null) {
   if (value === null) return "Unavailable";
   if (value > 0 && value < 0.0001) return "<0.01%";
   if (value < 1 && value > 0.9999) return ">99.99%";
@@ -331,6 +331,21 @@ export function formatChurnRate(value: number | null) {
     style: "percent",
     maximumFractionDigits: 2,
   });
+}
+
+export function formatRateChange(before: number | null, after: number | null) {
+  const delta =
+    before === null || after === null ? null : (after - before) * 100;
+  return delta === null
+    ? "Unavailable"
+    : delta !== 0 && Math.abs(delta) < 0.01
+      ? delta > 0
+        ? "Up <0.01 pp"
+        : "Down <0.01 pp"
+      : delta.toLocaleString("en-US", {
+          signDisplay: "exceptZero",
+          maximumFractionDigits: 2,
+        }) + " pp";
 }
 
 export function compareChurn(current: ChurnCohort, previous: ChurnCohort) {
@@ -344,8 +359,6 @@ export function compareChurn(current: ChurnCohort, previous: ChurnCohort) {
     ["Unclassified changes", "unclassified"],
   ] as const;
 
-  const delta =
-    before === null || after === null ? null : (after - before) * 100;
   return [
     ...counts.map(([label, key]) => ({
       label,
@@ -355,19 +368,9 @@ export function compareChurn(current: ChurnCohort, previous: ChurnCohort) {
     })),
     {
       label: "Churn rate",
-      prior: formatChurnRate(before),
-      applied: formatChurnRate(after),
-      change:
-        delta === null
-          ? "Unavailable"
-          : delta !== 0 && Math.abs(delta) < 0.01
-            ? delta > 0
-              ? "Up <0.01 pp"
-              : "Down <0.01 pp"
-            : delta.toLocaleString("en-US", {
-                signDisplay: "exceptZero",
-                maximumFractionDigits: 2,
-              }) + " pp",
+      prior: formatActivityRate(before),
+      applied: formatActivityRate(after),
+      change: formatRateChange(before, after),
     },
   ];
 }

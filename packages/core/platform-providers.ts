@@ -1,5 +1,10 @@
 import { z } from "zod";
-import { activityRange, type ActivityRange } from "./platform-activity";
+import {
+  formatActivityRate,
+  formatRateChange,
+  activityRange,
+  type ActivityRange,
+} from "./platform-activity";
 
 export const providerLabels = {
   primary: "Primary",
@@ -103,6 +108,45 @@ export function compareProviderCosts(current: Groups, previous: Groups) {
         prior,
         applied,
         change: prior == null || applied == null ? null : applied - prior,
+      },
+    ];
+  });
+}
+
+export function compareProviderFailures(current: Groups, previous: Groups) {
+  function summarize(group: Groups[number] | undefined) {
+    if (!group) return null;
+    const resolved = group.succeeded + group.failed;
+    return {
+      failed: group.failed,
+      resolved,
+      rate: resolved ? group.failed / resolved : null,
+    };
+  }
+  return (
+    Object.keys(providerLabels) as (keyof typeof providerLabels)[]
+  ).flatMap((provider) => {
+    const before = summarize(previous.find((row) => row.provider === provider));
+    const after = summarize(current.find((row) => row.provider === provider));
+    if (!before && !after) return [];
+    const name =
+      (isMedia(provider) ? "Media" : "Text AI") +
+      " / " +
+      providerLabels[provider];
+    const counts = (key: "failed" | "resolved", label: string) => ({
+      label: name + " / " + label,
+      prior: before?.[key] ?? "No records",
+      applied: after?.[key] ?? "No records",
+      change: before && after ? after[key] - before[key] : "Unavailable",
+    });
+    return [
+      counts("failed", "Failures"),
+      counts("resolved", "Resolved"),
+      {
+        label: name + " / Failure rate",
+        prior: before ? formatActivityRate(before.rate) : "No records",
+        applied: after ? formatActivityRate(after.rate) : "No records",
+        change: formatRateChange(before?.rate ?? null, after?.rate ?? null),
       },
     ];
   });

@@ -280,6 +280,12 @@ In Activity, select Render outcomes and Compare previous period. The previous ra
 
 CSV retains the applied dates and separate undated count. Unsafe totals block display or export to prevent rounding errors.
 
+## ADMIN-01AT provider failure comparisons
+
+In Activity, select Providers and Compare previous period. Each provider group shows failure counts, resolved counts and failure rates alongside its cost. The report uses the same authorized date ranges and response for both comparisons. Text attempts and media jobs remain separate. Routing slots may change providers.
+
+Resolved outcomes include successes and failures. Canceled, unknown and in-progress jobs stay outside the denominator. Missing groups show No records. A group without resolved outcomes has no failure rate. A zero rate requires at least one success and no failures. Rate changes use percentage points and require a rate in both periods. Cost availability never controls failure comparisons. CSV covers the applied period only.
+
 ## ADMIN-01U optional queue analytics
 
 A default-off server flag enables queued job counts and oldest creation times on Platform Overview. Verified admins can open the selected queue with its date range and queued status preserved.

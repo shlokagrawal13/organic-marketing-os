@@ -1,5 +1,6 @@
 import {
   compareProviderCosts,
+  compareProviderFailures,
   parseProviders,
 } from "../packages/core/platform-providers";
 import {
@@ -17,7 +18,7 @@ import {
   parseUserActivity,
   parseCancellationActivity,
   compareChurn,
-  formatChurnRate,
+  formatActivityRate,
   paymentCurrencies,
   parsePaymentActivity,
   comparePaymentPeriods,
@@ -605,11 +606,56 @@ test("churn compares independent opening cohorts in percentage points with missi
   assert.equal(rate(group(2, 0), group(3, 0))?.change, "0 pp");
   assert.equal(rate(group(20000, 1), group(1, 0))?.change, "Up <0.01 pp");
   assert.equal(rate(group(1, 0), group(20000, 1))?.change, "Down <0.01 pp");
-  assert.equal(formatChurnRate(0.000001), "<0.01%");
-  assert.equal(formatChurnRate(0.999999), ">99.99%");
+  assert.equal(formatActivityRate(0.000001), "<0.01%");
+  assert.equal(formatActivityRate(0.999999), ">99.99%");
   for (const row of [
     rate(group(0, 0), group(1, 0)),
     rate(group(1, 0), group(0, 0)),
   ])
     assert.equal(row?.change, "Unavailable");
+});
+
+test("provider failure comparisons separate unresolved outcomes, missing groups and measured zero", () => {
+  const primary = {
+    provider: "primary" as const,
+    total: 4,
+    succeeded: 2,
+    failed: 1,
+    unknown: 1,
+    canceled: 0,
+    inProgress: 0,
+    unpriced: 4,
+    costUsd: null,
+  };
+  const media = {
+    ...primary,
+    provider: "openai" as const,
+    succeeded: 0,
+    failed: 0,
+    canceled: 1,
+    inProgress: 2,
+  };
+  const prior = [media, { ...primary, failed: 0, succeeded: 3 }];
+  const current = [primary, { ...media, failed: 1, inProgress: 1 }];
+  const rows = compareProviderFailures(current, prior);
+  assert.deepEqual(rows.slice(0, 3), [
+    { label: "Text AI / Primary / Failures", prior: 0, applied: 1, change: 1 },
+    { label: "Text AI / Primary / Resolved", prior: 3, applied: 3, change: 0 },
+    {
+      label: "Text AI / Primary / Failure rate",
+      prior: "0%",
+      applied: "33.33%",
+      change: "+33.33 pp",
+    },
+  ]);
+  assert.deepEqual(rows[5], {
+    label: "Media / OpenAI / Failure rate",
+    prior: "Unavailable",
+    applied: "100%",
+    change: "Unavailable",
+  });
+  assert.equal(compareProviderFailures(prior, current)[2].change, "-33.33 pp");
+  assert.equal(compareProviderFailures([], current)[0].applied, "No records");
+  assert.equal(compareProviderFailures(current, [])[0].change, "Unavailable");
+  assert.deepEqual(compareProviderFailures([], []), []);
 });
