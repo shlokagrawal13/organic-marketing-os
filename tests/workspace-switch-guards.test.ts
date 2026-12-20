@@ -3,8 +3,14 @@ import assert from "node:assert/strict";
 import {
   createSessionRefreshGuard,
   createWriteTracker,
+  GENERATED_MEDIA_SAFE_ERRORS,
+  MEDIA_ASSET_SAFE_ERRORS,
+  RENDER_SAFE_ERRORS,
   sanitizeUserFacingError,
+  SOCIAL_SAFE_ERRORS,
+  TEAM_SAFE_ERRORS,
   validateSafeAuthorizationUrl,
+  validateYoutubeAuthorizationUrl,
 } from "../apps/web/app/workspace-switch-guards";
 
 test("createSessionRefreshGuard invalidates older overlapping refreshes", () => {
@@ -96,6 +102,81 @@ test("sanitizeUserFacingError hides raw secrets, signatures, request IDs, and st
   );
   assert.equal(sanitizeUserFacingError("   ", "Fallback"), "Fallback");
   assert.equal(sanitizeUserFacingError(null, "Fallback"), "Fallback");
+  // Unknown upstream strings without secret patterns must still collapse to fallback.
+  assert.equal(
+    sanitizeUserFacingError(
+      "Upstream SMTP node mail-eu-west-2 returned ECONNRESET",
+      "Hidden error",
+      TEAM_SAFE_ERRORS,
+    ),
+    "Hidden error",
+  );
+  assert.equal(
+    sanitizeUserFacingError(
+      "Unfamiliar provider error code 429-edge-cache",
+      "Hidden error",
+      GENERATED_MEDIA_SAFE_ERRORS,
+    ),
+    "Hidden error",
+  );
+  assert.equal(
+    sanitizeUserFacingError(
+      "Internal bucket replica lag on volume vol-9981",
+      "Hidden error",
+      MEDIA_ASSET_SAFE_ERRORS,
+    ),
+    "Hidden error",
+  );
+  assert.equal(
+    sanitizeUserFacingError(
+      "Encoder worker host render-pool-07 exited unexpectedly",
+      "Hidden error",
+      RENDER_SAFE_ERRORS,
+    ),
+    "Hidden error",
+  );
+  assert.equal(
+    sanitizeUserFacingError(
+      "Remote OAuth proxy timed out connecting to edge cluster",
+      "Hidden error",
+      SOCIAL_SAFE_ERRORS,
+    ),
+    "Hidden error",
+  );
+  // Known safe actionable messages are preserved.
+  assert.equal(
+    sanitizeUserFacingError(
+      "Configure email delivery before inviting teammates.",
+      "Hidden error",
+      TEAM_SAFE_ERRORS,
+    ),
+    "Configure email delivery before inviting teammates.",
+  );
+  assert.equal(
+    sanitizeUserFacingError(
+      "Complete provider revocation before reconnecting.",
+      "Hidden error",
+      SOCIAL_SAFE_ERRORS,
+    ),
+    "Complete provider revocation before reconnecting.",
+  );
+  assert.equal(
+    sanitizeUserFacingError(
+      "This workspace already has 3 active renders. Wait for one to finish or cancel it.",
+      "Hidden error",
+      RENDER_SAFE_ERRORS,
+    ),
+    "This workspace already has 3 active renders. Wait for one to finish or cancel it.",
+  );
+  // Domain scoping prevents one domain's safe text from passing another domain check.
+  assert.equal(
+    sanitizeUserFacingError(
+      "Configure email delivery before inviting teammates.",
+      "Hidden error",
+      SOCIAL_SAFE_ERRORS,
+    ),
+    "Hidden error",
+  );
 });
 
 test("validateSafeAuthorizationUrl permits only credential-free HTTPS URLs", () => {
@@ -120,4 +201,93 @@ test("validateSafeAuthorizationUrl permits only credential-free HTTPS URLs", () 
   );
   assert.equal(validateSafeAuthorizationUrl(""), null);
   assert.equal(validateSafeAuthorizationUrl(undefined), null);
+});
+
+test("validateYoutubeAuthorizationUrl restricts destination to exact Google OAuth origin and path", () => {
+  const valid =
+    "https://accounts.google.com/o/oauth2/v2/auth?client_id=synthetic-client&redirect_uri=http%3A%2F%2F127.0.0.1%3A4000%2Fapi%2Fsocial%2Fyoutube%2Fcallback&response_type=code&state=synthetic-state&code_challenge_method=S256";
+  assert.equal(validateYoutubeAuthorizationUrl(valid), valid);
+  // Different HTTPS origin
+  assert.equal(
+    validateYoutubeAuthorizationUrl(
+      "https://accounts.example.invalid/o/oauth2/v2/auth?state=synthetic",
+    ),
+    null,
+  );
+  // Lookalike hosts
+  assert.equal(
+    validateYoutubeAuthorizationUrl(
+      "https://accounts.google.com.evil.example/o/oauth2/v2/auth?state=synthetic",
+    ),
+    null,
+  );
+  assert.equal(
+    validateYoutubeAuthorizationUrl(
+      "https://evil-accounts.google.com/o/oauth2/v2/auth?state=synthetic",
+    ),
+    null,
+  );
+  // Wrong paths
+  assert.equal(
+    validateYoutubeAuthorizationUrl(
+      "https://accounts.google.com/o/oauth2/v1/auth?state=synthetic",
+    ),
+    null,
+  );
+  assert.equal(
+    validateYoutubeAuthorizationUrl(
+      "https://accounts.google.com/o/oauth2/v2/auth/?state=synthetic",
+    ),
+    null,
+  );
+  assert.equal(
+    validateYoutubeAuthorizationUrl(
+      "https://accounts.google.com/o/oauth2/v2/auth/extra?state=synthetic",
+    ),
+    null,
+  );
+  // Non-default port and explicit :443
+  assert.equal(
+    validateYoutubeAuthorizationUrl(
+      "https://accounts.google.com:8443/o/oauth2/v2/auth?state=synthetic",
+    ),
+    null,
+  );
+  assert.equal(
+    validateYoutubeAuthorizationUrl(
+      "https://accounts.google.com:443/o/oauth2/v2/auth?state=synthetic",
+    ),
+    null,
+  );
+  // Userinfo, fragments, non-HTTPS, and backslashes
+  assert.equal(
+    validateYoutubeAuthorizationUrl(
+      "https://user:pass@accounts.google.com/o/oauth2/v2/auth?state=synthetic",
+    ),
+    null,
+  );
+  assert.equal(
+    validateYoutubeAuthorizationUrl(
+      "https://accounts.google.com/o/oauth2/v2/auth?state=synthetic#frag",
+    ),
+    null,
+  );
+  assert.equal(
+    validateYoutubeAuthorizationUrl(
+      "https://accounts.google.com/o/oauth2/v2/auth?state=synthetic#",
+    ),
+    null,
+  );
+  assert.equal(
+    validateYoutubeAuthorizationUrl(
+      "http://accounts.google.com/o/oauth2/v2/auth?state=synthetic",
+    ),
+    null,
+  );
+  assert.equal(
+    validateYoutubeAuthorizationUrl(
+      "https://accounts.google.com\\@evil.example/o/oauth2/v2/auth",
+    ),
+    null,
+  );
 });

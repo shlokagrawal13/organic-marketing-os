@@ -5,7 +5,8 @@ import { api } from "./api-client";
 import {
   createWriteTracker,
   sanitizeUserFacingError,
-  validateSafeAuthorizationUrl,
+  SOCIAL_SAFE_ERRORS,
+  validateYoutubeAuthorizationUrl,
 } from "./workspace-switch-guards";
 
 type Connection = {
@@ -98,6 +99,7 @@ export default function SocialConnectionsPanel({
         sanitizeUserFacingError(
           (err as Error).message,
           "Could not load channel connections. Please try again.",
+          SOCIAL_SAFE_ERRORS,
         ),
       );
     } finally {
@@ -136,7 +138,7 @@ export default function SocialConnectionsPanel({
         reqRole !== activeRoleRef.current
       )
         return;
-      const safeUrl = validateSafeAuthorizationUrl(result?.authorizationUrl);
+      const safeUrl = validateYoutubeAuthorizationUrl(result?.authorizationUrl);
       if (!safeUrl) {
         setError(
           "Authorization could not be started because the redirect URL was invalid.",
@@ -156,6 +158,7 @@ export default function SocialConnectionsPanel({
           sanitizeUserFacingError(
             (err as Error).message,
             "Could not start YouTube authorization. Please try again.",
+            SOCIAL_SAFE_ERRORS,
           ),
         );
         actionLockRef.current = false;
@@ -200,6 +203,7 @@ export default function SocialConnectionsPanel({
       failure = sanitizeUserFacingError(
         (err as Error).message,
         "Could not revoke this connection. Please try again.",
+        SOCIAL_SAFE_ERRORS,
       );
     } finally {
       releaseWrite();

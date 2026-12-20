@@ -32,6 +32,8 @@ import {
 import { api, uploadAsset } from "./api-client";
 import {
   createWriteTracker,
+  MEDIA_ASSET_SAFE_ERRORS,
+  RENDER_SAFE_ERRORS,
   sanitizeUserFacingError,
 } from "./workspace-switch-guards";
 import GeneratedMediaPanel from "./generated-media-panel";
@@ -205,6 +207,7 @@ function AssetLibrary({
           sanitizeUserFacingError(
             (e as Error).message,
             "Could not load assets. Please try again.",
+            MEDIA_ASSET_SAFE_ERRORS,
           ),
         );
     } finally {
@@ -282,6 +285,7 @@ function AssetLibrary({
           sanitizeUserFacingError(
             (e as Error).message,
             "Upload failed. Please try again.",
+            MEDIA_ASSET_SAFE_ERRORS,
           ),
         );
       }
@@ -330,6 +334,7 @@ function AssetLibrary({
           sanitizeUserFacingError(
             (e as Error).message,
             "Could not update asset. Please try again.",
+            MEDIA_ASSET_SAFE_ERRORS,
           ),
         );
       }
@@ -853,6 +858,7 @@ export function RenderPanel({
             sanitizeUserFacingError(
               (e as Error).message,
               "Could not load render details. Please try again.",
+              RENDER_SAFE_ERRORS,
             ),
           );
         }
@@ -891,6 +897,7 @@ export function RenderPanel({
             sanitizeUserFacingError(
               e.message,
               "Could not load video tools. Please try again.",
+              RENDER_SAFE_ERRORS,
             ),
           );
         }
@@ -914,6 +921,7 @@ export function RenderPanel({
         sanitizeUserFacingError(
           e.message,
           "Could not load renders. Please try again.",
+          RENDER_SAFE_ERRORS,
         ),
       ),
     );
@@ -935,6 +943,7 @@ export function RenderPanel({
             sanitizeUserFacingError(
               e.message,
               "Could not refresh renders. Please try again.",
+              RENDER_SAFE_ERRORS,
             ),
           ),
         ),
@@ -985,6 +994,7 @@ export function RenderPanel({
           sanitizeUserFacingError(
             (e as Error).message,
             "Could not update render. Please try again.",
+            RENDER_SAFE_ERRORS,
           ),
         );
       }
@@ -1477,6 +1487,7 @@ export function RenderPanel({
                         {sanitizeUserFacingError(
                           active.error,
                           "Render failed. Check video inputs and try again.",
+                          RENDER_SAFE_ERRORS,
                         )}
                       </p>
                     )}

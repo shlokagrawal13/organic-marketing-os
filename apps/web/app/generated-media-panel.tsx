@@ -4,6 +4,7 @@ import { Sparkles, RefreshCw, Download, CheckCircle2 } from "lucide-react";
 import { api } from "./api-client";
 import {
   createWriteTracker,
+  GENERATED_MEDIA_SAFE_ERRORS,
   sanitizeUserFacingError,
 } from "./workspace-switch-guards";
 type RecordData = Record<string, any>;
@@ -113,6 +114,7 @@ export default function GeneratedMediaPanel({
           sanitizeUserFacingError(
             (e as Error).message,
             "Could not load media generations. Please try again.",
+            GENERATED_MEDIA_SAFE_ERRORS,
           ),
         );
       }
@@ -247,6 +249,7 @@ export default function GeneratedMediaPanel({
           sanitizeUserFacingError(
             (e as Error).message,
             "Could not start generation. Please try again.",
+            GENERATED_MEDIA_SAFE_ERRORS,
           ),
         );
       }
@@ -299,6 +302,7 @@ export default function GeneratedMediaPanel({
           sanitizeUserFacingError(
             (e as Error).message,
             "Could not update generation. Please try again.",
+            GENERATED_MEDIA_SAFE_ERRORS,
           ),
         );
       }
@@ -717,6 +721,7 @@ export default function GeneratedMediaPanel({
                   {sanitizeUserFacingError(
                     job.error,
                     "Generation failed. Review status and credits before retrying.",
+                    GENERATED_MEDIA_SAFE_ERRORS,
                   )}
                 </p>
               )}
