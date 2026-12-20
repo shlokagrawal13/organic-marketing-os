@@ -60,16 +60,27 @@ const activeStates = [
 ] as const;
 export function publicGeneration(row: MediaGeneration) {
   const request = generationRequestSchema.parse(row.request);
-  const {
-    outputKey,
-    runToken,
-    heartbeatAt,
-    requestHash,
-    configuration,
-    ...safe
-  } = row;
+  // Keep worker credentials, provider identifiers and future storage fields private.
   return {
-    ...safe,
+    id: row.id,
+    organizationId: row.organizationId,
+    actorId: row.actorId,
+    requestKey: row.requestKey,
+    request: row.request,
+    state: row.state,
+    assetId: row.assetId,
+    creditReservationId: row.creditReservationId,
+    quotedCostUsd: row.quotedCostUsd,
+    quotedCredits: row.quotedCredits,
+    actualCostUsd: row.actualCostUsd,
+    nextAttemptAt: row.nextAttemptAt,
+    cancellationRequestedAt: row.cancellationRequestedAt,
+    attachedRevision: row.attachedRevision,
+    error: row.error,
+    startedAt: row.startedAt,
+    completedAt: row.completedAt,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
     provider: "openai",
     preset: mediaPreset(request),
     costStatus: row.actualCostUsd === null ? "unknown" : "reported",

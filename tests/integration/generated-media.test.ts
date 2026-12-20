@@ -7,6 +7,21 @@ import { readFile } from "node:fs/promises";
 import { actor, db, draft, scene, until } from "../support/http";
 import { grantCredits } from "../../packages/core/credits";
 
+function assertPublicGeneration(job: Record<string, unknown>) {
+  assert.ok(job?.id);
+  for (const key of [
+    "providerJobId",
+    "providerRequestId",
+    "outputKey",
+    "runToken",
+    "heartbeatAt",
+    "requestHash",
+    "configuration",
+  ]) {
+    assert.equal(Object.hasOwn(job, key), false, key);
+  }
+}
+
 test(
   "generated media: durable provider jobs, tenant controls, private ingestion, fixed credits and targeted revisions",
   { timeout: 180000 },
@@ -218,6 +233,7 @@ test(
       assert.equal(created[0].status, 201);
       assert.equal(created[1].status, 201);
       assert.equal(created[0].body.id, created[1].body.id);
+      for (const response of created) assertPublicGeneration(response.body);
       const id = created[0].body.id;
       assert.equal(
         (
@@ -249,6 +265,7 @@ test(
           )
         ).body;
       const generated = await waitJob(id, "SUCCEEDED");
+      assertPublicGeneration(generated);
       assert.equal(generated.actualCostUsd, null);
       assert.equal(generated.costStatus, "unknown");
       assert.equal(generated.outputKey, undefined);
@@ -337,6 +354,7 @@ test(
       await waitJob(video.body.id, "PENDING");
       const cancel = await call(`${path}/${video.body.id}/cancel`, "POST", {});
       assert.equal(cancel.body.state, "PENDING");
+      assertPublicGeneration(cancel.body);
       assert.ok(cancel.body.cancellationNotice);
       const videoResult = await waitJob(video.body.id, "SUCCEEDED");
       assert.ok(videoResult.cancellationRequestedAt);
@@ -430,6 +448,10 @@ test(
         .map((line) => JSON.parse(line))
         .filter((row) => row.type === "mediaGeneration");
       assert.equal(mediaRecords.length, 8);
+      for (const record of mediaRecords) {
+        assertPublicGeneration(record.data);
+        assert.equal(Object.hasOwn(record.data, "requestKey"), false);
+      }
       assert.equal(
         mediaRecords.find((row) => row.data.id === id).data.assetId,
         generated.assetId,

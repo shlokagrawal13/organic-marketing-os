@@ -1,5 +1,9 @@
 # Generated media — 0.9.2
 
+## MEDIA-01F provider identifiers
+
+Media generation responses explicitly select public fields. Workspace NDJSON also omits provider job and request identifiers. Internal worker records remain intact. HTTP fixtures verify list, detail, create, replay, cancellation and export responses. A synthetic completed record retains both identifiers after reads. No schema or worker changes.
+
 ## MEDIA-01E response cancellation
 
 The provider reader cancels the stream in a finally block. The oversized Content-Length and streamed overflow fixtures each require exactly one cancellation and a size error. The original rejection and valid-body checks remain. This covers synthetic responses only. See docs/qa/media01e-main-evidence.json.

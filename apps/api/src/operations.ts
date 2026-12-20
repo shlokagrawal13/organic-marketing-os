@@ -356,6 +356,8 @@ export class OperationsController {
               tx.mediaGeneration,
               own,
               ({
+                providerJobId,
+                providerRequestId,
                 outputKey,
                 runToken,
                 heartbeatAt,

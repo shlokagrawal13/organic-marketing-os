@@ -1,3 +1,11 @@
+## MEDIA-01F - 2026-12-20
+
+Media generation responses explicitly select public fields. Workspace NDJSON also omits provider job and request identifiers. Internal worker records remain intact.
+
+API build, six media units and 21 isolated HTTP export cases passed locally. Windows cannot pause the media worker with SIGSTOP and the browser render failed to read the configured font. Check full Linux CI. See docs/qa/media01f-evidence.json.
+
+PR #52 merged at [114718f, run #598](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50628154280). Verify both external receipts for SWITCH-52 and MEDIA-01F. Check Analytics H–K ownership before starting the next Admin or Billing item. Live providers, devices, deployment and full acceptance remain open.
+
 ## SWITCH-52 - 2026-12-20
 
 Workspace switching waits for pending writes. YouTube connections clear cached channel details, notices and actions on 401 or 403 during authorization, disconnection or refresh. Denied writes cannot trigger a follow-up list read.
@@ -1199,6 +1207,7 @@ EDITOR-01K covers narration trim/padding, scene boundaries, silence, music loopi
 | EDITOR-01AS | completed_published_exact_ci_verified_package_receipt_paired | Timed Japanese captions and mapped/default glyphs | 64eb603 passed #363, all 41 steps and three jobs | ZIP and receipt paired | docs/qa/editor01as-evidence.json |
 | INTEGRATION-01F | completed_published_exact_ci_verified_package_receipt_paired | ADMIN-01B, CONTENT-01B and EDITOR-01AT | 8332a2b passed #367, 41 steps across three jobs | Final ZIP and receipt paired | docs/qa/integration01f-evidence.json |
 | ADMIN-01C | completed_published_exact_ci_verified_package_receipt_paired | Read-only Platform operations dashboard | beaa9f6 passed #368 across three jobs and 41 steps | Source ZIP and receipt paired | docs/qa/admin01c-evidence.json |
+| MEDIA-01F | awaiting_exact_ci | Media privacy | Public responses and export | Check exact CI | docs/qa/media01f-evidence.json |
 | SWITCH-52 | awaiting_exact_ci | Workspace | Access guards | Verify combined CI | docs/qa/switch52-evidence.json |
 | ADMIN-01BF | completed_published_exact_ci_verified_package_receipt_paired | Platform Overview | Billing configuration | #597 | docs/qa/admin01bf-evidence.json |
 | ADMIN-01BE | completed_published_exact_ci_verified_package_receipt_paired | Platform Billing | 31540fa passed #594 | ZIP and receipt paired | docs/qa/admin01be-evidence.json |

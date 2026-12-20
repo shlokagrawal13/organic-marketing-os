@@ -10,6 +10,9 @@ const users: string[] = [];
 
 after(async () => {
   if (orgs.length) {
+    await db.mediaGeneration.deleteMany({
+      where: { organizationId: { in: orgs } },
+    });
     await db.auditLog.deleteMany({ where: { organizationId: { in: orgs } } });
     await db.invitation.deleteMany({ where: { organizationId: { in: orgs } } });
     await db.membership.deleteMany({ where: { organizationId: { in: orgs } } });
@@ -56,6 +59,66 @@ async function fetchAuditExport(
   const rawBody = await res.text();
   return { status: res.status, rawBody };
 }
+
+test("media reads and workspace exports keep provider identifiers private", async () => {
+  await resetFixtureRateBudget();
+  const org = await db.organization.create({ data: { name: "Media privacy" } });
+  orgs.push(org.id);
+  const owner = await actor(org.id, "OWNER");
+  users.push(owner.id);
+  const markers = {
+    providerJobId: randomUUID(),
+    providerRequestId: randomUUID(),
+  };
+  const row = await db.mediaGeneration.create({
+    data: {
+      organizationId: org.id,
+      actorId: owner.id,
+      requestKey: randomUUID(),
+      requestHash: randomUUID(),
+      request: {
+        kind: "image",
+        model: "fixture-image",
+        prompt: "Synthetic product",
+        rightsConfirmed: true,
+        rightsNote: "Synthetic fixture",
+        maxCostUsd: 1,
+      },
+      configuration: {},
+      state: "SUCCEEDED",
+      quotedCostUsd: 0.1,
+      quotedCredits: 1,
+      ...markers,
+    },
+  });
+  const path = `/workspaces/${org.id}/media-generations`;
+  const detail = await owner.call(path + "/" + row.id);
+  const list = await owner.call(path);
+  const snapshot = await fetchExport(org.id, owner.headers);
+  assert.equal(detail.status, 200);
+  assert.equal(list.status, 200);
+  assert.equal(snapshot.status, 200);
+  const exported = snapshot.rawBody
+    .trim()
+    .split("\n")
+    .map((line) => JSON.parse(line))
+    .find((item) => item.type === "mediaGeneration");
+  for (const item of [detail.body, list.body.items[0], exported.data]) {
+    assert.equal(item.id, row.id);
+    assert.equal(item.state, "SUCCEEDED");
+    for (const [key, marker] of Object.entries(markers)) {
+      assert.equal(Object.hasOwn(item, key), false);
+      assert.ok(!JSON.stringify(item).includes(marker));
+    }
+  }
+  assert.deepEqual(
+    await db.mediaGeneration.findUniqueOrThrow({
+      where: { id: row.id },
+      select: { providerJobId: true, providerRequestId: true },
+    }),
+    markers,
+  );
+});
 
 test("export: OWNER can download NDJSON with manifest and complete record", async () => {
   await resetFixtureRateBudget();

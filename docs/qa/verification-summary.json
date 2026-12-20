@@ -83,11 +83,11 @@
     "freshFullHarnessExecution": true
   },
   "latestIncrement": {
-    "taskId": "SWITCH-52",
+    "taskId": "MEDIA-01F",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/switch52-evidence.json",
-    "scope": "Workspace switching waits for pending writes. YouTube connections clear cached channel details, notices and actions on 401 or 403 during authorization, disconnection or refresh. Denied writes cannot trigger a follow-up list read.",
-    "nextAction": "Check switch52-final-ci-receipt.json for exact main CI and ZIP. Review generated media provider identifiers in API responses. Keep Analytics H–K separate."
+    "evidence": "docs/qa/media01f-evidence.json",
+    "scope": "Media generation responses explicitly select public fields. Workspace NDJSON also omits provider job and request identifiers. Internal worker records remain intact.",
+    "nextAction": "Verify both external receipts for SWITCH-52 and MEDIA-01F. Check Analytics H–K ownership before starting the next Admin or Billing item."
   },
   "policy01dPlatformPolicyProvenance": {
     "status": "source_public_native_ci_verified_closure_local",
@@ -841,17 +841,16 @@
     "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01be-final-ci-receipt.json"
   },
   "currentIncrementChecks": {
-    "passed": true,
+    "taskId": "MEDIA-01F",
     "apiBuild": true,
-    "webProductionBuild": true,
-    "productionAuditVulnerabilities": 0,
-    "fullAuditVulnerabilities": 0,
-    "taskId": "SWITCH-52",
-    "focusedUnit": 5,
-    "http": 1,
-    "browser": 12,
-    "migrations": 29,
-    "evidence": "docs/qa/switch52-evidence.json"
+    "unitPassed": 6,
+    "httpPassed": 21,
+    "focusedHttp": "data-export.test.ts",
+    "unit": "generated-media.test.ts",
+    "generatedMediaHttp": "Windows ERR_UNKNOWN_SIGNAL at SIGSTOP before pre-submit cancellation, after provider ID checks",
+    "generatedMediaUi": "Video render failed at line 150. Worker reported unreadable configured font.",
+    "fullVerification": "See exact Linux CI receipt",
+    "evidence": "docs/qa/media01f-evidence.json"
   },
   "editor01pEvidence": {
     "scope": "UI-only immutable saved-render review navigation",
@@ -7600,13 +7599,13 @@
     ],
     "closureRecordPublicWriteAttempted": false
   },
-  "latestLocalUiEvidence": "docs/qa/switch52-evidence.json",
+  "latestLocalUiEvidence": "docs/qa/media01f-evidence.json",
   "latestLocalIncrement": {
-    "taskId": "SWITCH-52",
+    "taskId": "MEDIA-01F",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/switch52-evidence.json",
-    "scope": "Workspace switching waits for pending writes. YouTube connections clear cached channel details, notices and actions on 401 or 403 during authorization, disconnection or refresh. Denied writes cannot trigger a follow-up list read.",
-    "nextAction": "Check switch52-final-ci-receipt.json for exact main CI and ZIP. Review generated media provider identifiers in API responses. Keep Analytics H–K separate."
+    "evidence": "docs/qa/media01f-evidence.json",
+    "scope": "Media generation responses explicitly select public fields. Workspace NDJSON also omits provider job and request identifiers. Internal worker records remain intact.",
+    "nextAction": "Verify both external receipts for SWITCH-52 and MEDIA-01F. Check Analytics H–K ownership before starting the next Admin or Billing item."
   },
   "social01PolicyMaintenance": {
     "localEvidence": "docs/qa/social01-policy-maintenance-evidence.json",
@@ -13305,13 +13304,13 @@
     "environment": "POLICY-01D exact public source and own successful native GitHub Actions run 39020625965"
   },
   "sourceCommit": "31540fa59097143ca6a55cd841a1ec59340654fb",
-  "taskId": "SWITCH-52",
+  "taskId": "MEDIA-01F",
   "currentWork": {
-    "taskId": "SWITCH-52",
+    "taskId": "MEDIA-01F",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/switch52-evidence.json",
-    "scope": "Workspace switching waits for pending writes. YouTube connections clear cached channel details, notices and actions on 401 or 403 during authorization, disconnection or refresh. Denied writes cannot trigger a follow-up list read.",
-    "nextAction": "Check switch52-final-ci-receipt.json for exact main CI and ZIP. Review generated media provider identifiers in API responses. Keep Analytics H–K separate."
+    "evidence": "docs/qa/media01f-evidence.json",
+    "scope": "Media generation responses explicitly select public fields. Workspace NDJSON also omits provider job and request identifiers. Internal worker records remain intact.",
+    "nextAction": "Verify both external receipts for SWITCH-52 and MEDIA-01F. Check Analytics H–K ownership before starting the next Admin or Billing item."
   },
   "nativeCi": {
     "taskId": "ADMIN-01BE",
@@ -13966,7 +13965,7 @@
     },
     "dependencyAuditDate": "2026-10-16"
   },
-  "passedMeaning": "SWITCH-52 focused local checks passed. Check the paired receipt for exact main CI.",
+  "passedMeaning": "Focused media unit and export HTTP checks passed. Windows signal and font gaps require Linux CI. Check both external receipts.",
   "reconciliationHistory01K": {
     "passed": {
       "unit": 307,
@@ -15264,24 +15263,23 @@
     }
   },
   "currentLocal": {
-    "passed": true,
+    "taskId": "MEDIA-01F",
     "apiBuild": true,
-    "webProductionBuild": true,
-    "productionAuditVulnerabilities": 0,
-    "fullAuditVulnerabilities": 0,
-    "taskId": "SWITCH-52",
-    "focusedUnit": 5,
-    "http": 1,
-    "browser": 12,
-    "migrations": 29,
-    "evidence": "docs/qa/switch52-evidence.json"
+    "unitPassed": 6,
+    "httpPassed": 21,
+    "focusedHttp": "data-export.test.ts",
+    "unit": "generated-media.test.ts",
+    "generatedMediaHttp": "Windows ERR_UNKNOWN_SIGNAL at SIGSTOP before pre-submit cancellation, after provider ID checks",
+    "generatedMediaUi": "Video render failed at line 150. Worker reported unreadable configured font.",
+    "fullVerification": "See exact Linux CI receipt",
+    "evidence": "docs/qa/media01f-evidence.json"
   },
   "currentLocalIncrement": {
-    "taskId": "SWITCH-52",
+    "taskId": "MEDIA-01F",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/switch52-evidence.json",
-    "scope": "Workspace switching waits for pending writes. YouTube connections clear cached channel details, notices and actions on 401 or 403 during authorization, disconnection or refresh. Denied writes cannot trigger a follow-up list read.",
-    "nextAction": "Check switch52-final-ci-receipt.json for exact main CI and ZIP. Review generated media provider identifiers in API responses. Keep Analytics H–K separate."
+    "evidence": "docs/qa/media01f-evidence.json",
+    "scope": "Media generation responses explicitly select public fields. Workspace NDJSON also omits provider job and request identifiers. Internal worker records remain intact.",
+    "nextAction": "Verify both external receipts for SWITCH-52 and MEDIA-01F. Check Analytics H–K ownership before starting the next Admin or Billing item."
   },
   "historicalBeforeAdmin01D": {
     "verifiedDate": "2026-11-18",
