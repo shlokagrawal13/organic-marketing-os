@@ -1,0 +1,106 @@
+{
+  "schemaVersion": 1,
+  "taskId": "PR52-NOON-A-E",
+  "title": "Media, Render, Social write guards, cross-panel overlap regressions, and remaining child panel audit",
+  "recordedLocalDate": "2026-12-20",
+  "branch": "workspace-switch-pending-lock",
+  "baselineHead": "331c350f7448fd9e2d894147508886ea2566891d",
+  "originMainChecked": "a932226",
+  "tddReproductionsOnBaseline331c350": {
+    "taskA2GeneratedMediaErrorLeak": "Rendered raw secret verbatim in job.error: 'Upstream error Bearer sk-proj-never-show-this req_secret999'",
+    "taskBRenderErrorLeak": "Rendered raw secret verbatim in RenderPanel active.error: 'Encoder crashed sk-render-secret-abc'",
+    "taskCSocialRevokeUnlocked": "Active workspace <select> stayed enabled during held POST /social-connections/:id/revoke-provider"
+  },
+  "localVerification": {
+    "unitPassed": 43,
+    "unitFailed": 0,
+    "unitSkipped": 0,
+    "unitFiles": [
+      "tests/workspace-switch-guards.test.ts",
+      "tests/workspace-finder.test.ts",
+      "tests/revision-persistence.test.ts",
+      "tests/workspace-search.test.ts",
+      "tests/search-enhancements.test.ts",
+      "tests/publication-search-status.test.ts",
+      "tests/content-calendar-ui.test.ts",
+      "tests/growth-ui.test.ts"
+    ],
+    "httpPassed": 14,
+    "httpFailedLocalHarnessOnly": 5,
+    "httpNote": "content-calendar, social-dispatch, workspace-policy, and workspace-search passed 14/14. social-oauth.test.ts (5 tests) expects its own embedded mocked YoutubeOAuthProvider server rather than run-platform-http.mjs's unmocked TEST_API_URL (exchanges === 0); covered by Linux CI.",
+    "playwrightPassed": 73,
+    "playwrightFailedLocalHarnessOnly": 3,
+    "playwrightBreakdown": {
+      "accessibility": 4,
+      "assetIntelligence": 3,
+      "draftAutosave": 9,
+      "knowledgeAutosave": 9,
+      "settingsDraft": 15,
+      "socialPolicyReview": 1,
+      "workspaceFinder": 11,
+      "workspacePolicy": 3,
+      "workspaceSearch": 11,
+      "workspaceSwitchMediaSocial": 7
+    },
+    "playwrightLocalHarnessFailures": [
+      "tests/ui/generated-media.spec.ts: scratch run-worker-ui.mjs lacks MEDIA_GENERATION_ENABLED provider config (covered by Linux CI).",
+      "tests/ui/media.spec.ts: ENOENT .local/media-fixtures/product.png (covered by Linux CI media setup).",
+      "tests/ui/render-review.spec.ts: POST /renders with Japanese CJK text returned 400 because scratch run-worker-ui.mjs lacks RENDER_HAN_ENABLED/pinned CJK fonts (covered by Linux CI)."
+    ],
+    "verifyUpgrade": {
+      "passed": true,
+      "migrations": 29,
+      "archiveBytes": 5069521,
+      "sha256": "a0cf67ec4b58013c407aef459321065086633e8d881bf237dd2aaf420f840d34"
+    }
+  },
+  "taskEPanelAudit": {
+    "protectedBeforeNoon": [
+      "Brand Brain (workspace.tsx)",
+      "WorkspaceSettings (workspace-settings.tsx)",
+      "ContentWorkspace (content-workspace.tsx)",
+      "ContentCalendarPanel (content-calendar-panel.tsx)",
+      "ResearchWorkspace (research-workspace.tsx)",
+      "GrowthWorkspace + observations + recommendations (growth-*.tsx)",
+      "WorkspaceYoutubePolicyPanel (workspace-youtube-policy-panel.tsx)"
+    ],
+    "protectedInNoonAssignment": [
+      "AssetLibrary (media-workspace.tsx)",
+      "GeneratedMediaPanel (generated-media-panel.tsx)",
+      "RenderPanel (media-workspace.tsx, mounted in Video studio and ContentWorkspace)",
+      "SocialConnectionsPanel (social-connections-panel.tsx)"
+    ],
+    "readOnlyConfirmed": [
+      "AssetIntelligencePanel (asset-intelligence-panel.tsx)",
+      "OperationsWorkspace (operations-workspace.tsx)",
+      "TimeSavedWorkspace (time-saved-workspace.tsx)",
+      "CommandCenterCards (command-center-cards.tsx)",
+      "WorkspaceSearch (workspace-search.tsx)"
+    ],
+    "remainingGapsAndOutOfScope": [
+      "Team (team.tsx): POST /team/invite and DELETE /team/:userId have local busy only without onWritePendingChange or scopeGen guard (follow-up candidate).",
+      "CreditsWorkspace (credits-workspace.tsx): Billing/Admin lane (out of scope).",
+      "NotificationsPanel (notifications-panel.tsx): Notifications lane (out of scope).",
+      "AccountSecurityPanel (account-security-panel.tsx): Account-scoped, not workspace-scoped.",
+      "PersonalExport (personal-export.tsx): Account-scoped read-only download."
+    ]
+  },
+  "residualRisks": [
+    "Team (team.tsx) write guard gap recorded for a future Settings/Team follow-up.",
+    "MediaGeneration API JSON includes providerJobId/providerRequestId (not rendered in UI; API contract left untouched).",
+    "Real OAuth authorize/disconnect, live providers, physical devices, and manual screen-reader checks remain open."
+  ],
+  "changedPaths": [
+    "apps/web/app/api-client.ts",
+    "apps/web/app/content-workspace.tsx",
+    "apps/web/app/generated-media-panel.tsx",
+    "apps/web/app/media-workspace.tsx",
+    "apps/web/app/social-connections-panel.tsx",
+    "apps/web/app/workspace-switch-guards.ts",
+    "apps/web/app/workspace.tsx",
+    "docs/WORKSPACE_SWITCHING.md",
+    "docs/qa/workspace-switch-media-social-evidence.json",
+    "tests/ui/workspace-switch-media-social.spec.ts",
+    "tests/workspace-switch-guards.test.ts"
+  ]
+}
