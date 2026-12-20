@@ -1,0 +1,98 @@
+{
+  "increment": "ANALYTICS-01H-K",
+  "title": "Publication platform cohort comparison, filtered drill-down, accessible UI, formula-hardened CSV export, and Batch A correctness fixes",
+  "branch": "analytics-01h-k",
+  "baseCommit": "1841290",
+  "latestObservedOriginMain": "3acc0de",
+  "originMainFileOverlap": "none",
+  "readOnly": true,
+  "externalAnalyticsAvailable": false,
+  "liveExternalMetricsClaimed": false,
+  "productionAcceptanceClaimed": false,
+  "schemaOrMigrationChanges": false,
+  "sharedContinuityFilesModified": false,
+  "allowedPaths": [
+    "packages/core/analytics.ts",
+    "apps/api/src/analytics.ts",
+    "apps/web/app/analytics-helpers.ts",
+    "apps/web/app/analytics-panel.tsx",
+    "apps/web/app/analytics-panel.module.css",
+    "tests/analytics.test.ts",
+    "tests/analytics-ui.test.ts",
+    "tests/integration/analytics.test.ts",
+    "tests/ui/analytics.spec.ts",
+    "docs/ANALYTICS.md",
+    "docs/qa/analytics01hk-evidence.json"
+  ],
+  "batchAReproductionAndFixes": {
+    "platformDomainNote": "draftSchema.platform restricts new UI/API content drafts to 8 values (Instagram, Facebook, YouTube, LinkedIn, X, Telegram, Pinterest, TikTok), while PostgreSQL PublicationIntent.platform and ContentItem.platform are unconstrained TEXT columns, so >100 distinct stored values are exercised via synthetic DB rows without weakening draftSchema or claiming observed production impact.",
+    "defect1_independentLimit101": {
+      "reproducedOn": "e37a422",
+      "scenario": "101 prior-only groups (2 intents each) plus P_TOP_CURR_PREV_102 (1 intent in prior = rank 102, 10 intents in current = rank 1)",
+      "beforeFix": {
+        "presence": "CURRENT_ONLY",
+        "currentTotal": 10,
+        "previousTotal": 0,
+        "delta": 10,
+        "baselineStatus": "ZERO_BASELINE",
+        "percentChange": null
+      },
+      "fix": "Replaced independent per-period LIMIT 101 queries with combined PostgreSQL FULL OUTER JOIN CTE ordered by currTotal DESC, prevTotal DESC, platform COLLATE \"C\" ASC before LIMIT 101, using COUNT(*) OVER () for exact totalPlatformCount and omittedPlatformCount/omittedCurrentIntentCount/omittedPreviousIntentCount disclosures. Separate current-only SQL branch executes when comparePrevious=false.",
+      "afterFix": {
+        "presence": "BOTH",
+        "currentTotal": 10,
+        "previousTotal": 1,
+        "delta": 9,
+        "baselineStatus": "NON_ZERO_BASELINE",
+        "percentChange": 900,
+        "totalPlatformCount": 103,
+        "returnedPlatformCount": 100,
+        "omittedPlatformCount": 3,
+        "omittedPreviousIntentCount": 6,
+        "returnedPlatformsCoverAllPreviousIntents": false
+      }
+    },
+    "defect2_mixedDiagnosticScopes": {
+      "reproducedOn": "e37a422",
+      "scenario": "Under campaignId filter, rawIntentCount/foreignOrMissingContentExcluded/foreignOrMissingCampaignExcluded counted workspace-window rows while eligibleIntentCount/inconsistentAttemptLinksExcluded counted campaign-selection rows.",
+      "fix": "Separated workspaceDiagnostics (scope WORKSPACE_WINDOW, including otherCampaignOrUnassignedIntentCount using NULL-safe IS DISTINCT FROM) from selectionDiagnostics (scope CAMPAIGN_SELECTION or WORKSPACE_WINDOW), retained compatible top-level keys with explicit *Scope annotations, verified workspacePartitionReconciled === true, and updated UI and CSV disclosures."
+    },
+    "defect3_sqlNullPartitionCaughtByTest": {
+      "issue": "Initial NOT (selectionEligiblePredicate) skipped NULL campaignId rows in otherCampaignOrUnassignedIntentCount (1 instead of 2).",
+      "fix": "Switched to c.\"campaignId\" IS DISTINCT FROM ${campaignId} so unassigned intents are counted accurately."
+    }
+  },
+  "localVerification": {
+    "environment": "Windows PowerShell, Node >= 22.13, PGlite WASM PostgreSQL, disposable Redis 5.0.14.1 on free ports, isolated mock AI and S3Proxy",
+    "prismaGenerate": "passed (Prisma v6.19.3)",
+    "buildApi": "passed",
+    "buildWeb": "passed (Next.js 16.4.6 Turbopack + TypeScript)",
+    "unitAndPgliteTests": {
+      "command": "node --import tsx --test tests/analytics.test.ts tests/analytics-ui.test.ts",
+      "passed": 20,
+      "failed": 0,
+      "skipped": 0
+    },
+    "httpIntegrationTests": {
+      "command": "node scratch/run-platform-http.mjs <worktree> tests/integration/analytics.test.ts tests/integration/workspace-search.test.ts",
+      "passed": 11,
+      "failed": 0,
+      "skipped": 0
+    },
+    "playwrightBrowserTests": {
+      "command": "node scratch/run-worker-ui.mjs <worktree> tests/ui/analytics.spec.ts tests/ui/campaign-search-analytics.spec.ts",
+      "passed": 11,
+      "failed": 0,
+      "skipped": 0
+    },
+    "npmAuditProduction": "0 vulnerabilities (--omit=dev --audit-level=moderate)",
+    "npmAuditFull": "0 vulnerabilities (--audit-level=moderate)"
+  },
+  "remainingLimitationsAndOpenGates": [
+    "External platform reach, impressions, clicks, engagement, revenue, and attribution remain unavailable without connected platform analytics sources.",
+    "Preparation intents never prove publication; linked attempt states are mutable after the cohort window ends.",
+    "Browser YYYY-MM-DD date inputs convert to ISO UTC instants using the existing local-calendar helper (toIsoWindowBoundary), preserved for compatibility with ANALYTICS-01B-F.",
+    "GitHub Actions Linux CI (native PostgreSQL, Compose/restore, populated upgrade/PITR, full repository suite) is authoritative for published verification; external receipts are stored outside the repo.",
+    "Real screen readers, physical mobile devices, native OS High Contrast, live providers, and deployment acceptance remain open."
+  ]
+}

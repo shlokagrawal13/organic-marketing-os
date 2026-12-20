@@ -16,14 +16,20 @@ import {
   ANALYTICS_DOMAIN_LABELS,
   ANALYTICS_TREND_METRIC_DEFINITIONS,
   EXTERNAL_ANALYTICS_UNAVAILABLE_NOTICE,
+  PUBLICATION_OUTCOME_FILTERS,
+  PUBLICATION_OUTCOME_LABELS,
+  PUBLICATION_PRESENCE_LABELS,
   buildAnalyticsCsvReport,
   buildAnalyticsQueryString,
   buildAnalyticsReportPayload,
   buildCoreAnalyticsScopeKey,
   buildDrilldownAnalyticsScopeKey,
   buildPresetDateRange,
+  buildPublicationPlatformsCsvReport,
+  buildPublicationPlatformsScopeKey,
   buildTrendsAnalyticsScopeKey,
   canExportAnalyticsReport,
+  canExportPublicationPlatformsCsv,
   canReadAiUsageAnalytics,
   canReadInternalAnalytics,
   checkAnalyticsTrendsWindowSupport,
@@ -52,6 +58,7 @@ import {
   type AnalyticsDomain,
   type AnalyticsDrilldownResponse,
   type AnalyticsOverview,
+  type AnalyticsPublicationPlatformsResponse,
   type AnalyticsTrendsResponse,
 } from "./analytics-helpers";
 
@@ -541,6 +548,558 @@ function TrendsSection({
   );
 }
 
+function PublicationPlatformsSection({
+  headingId,
+  headingRef,
+  data,
+  loading,
+  error,
+  unavailableReason,
+  canExportCsv,
+  onExportCsv,
+  onRetry,
+  onSwitchTo30Days,
+  onInspectPlatform,
+}: {
+  headingId: string;
+  headingRef: React.RefObject<HTMLHeadingElement | null>;
+  data: AnalyticsPublicationPlatformsResponse | null;
+  loading: boolean;
+  error: string;
+  unavailableReason: string | null;
+  canExportCsv: boolean;
+  onExportCsv: () => void;
+  onRetry: () => void;
+  onSwitchTo30Days: () => void;
+  onInspectPlatform: (
+    platform: string,
+    period: "current" | "previous",
+    triggerEl: HTMLButtonElement | null,
+  ) => void;
+}) {
+  const maxPlatformValue = data
+    ? Math.max(
+        1,
+        ...data.platforms.map((entry) =>
+          Math.max(entry.current.total, entry.previous?.total ?? 0),
+        ),
+      )
+    : 1;
+
+  const hasExclusions = Boolean(
+    data &&
+    (data.dataQuality.foreignOrMissingContentExcluded > 0 ||
+      data.dataQuality.foreignOrMissingCampaignExcluded > 0 ||
+      data.dataQuality.inconsistentAttemptLinksExcluded > 0 ||
+      data.dataQuality.platformsTruncated ||
+      (data.dataQuality.previousForeignOrMissingContentExcluded ?? 0) > 0 ||
+      (data.dataQuality.previousForeignOrMissingCampaignExcluded ?? 0) > 0 ||
+      (data.dataQuality.previousInconsistentAttemptLinksExcluded ?? 0) > 0),
+  );
+
+  return (
+    <section
+      className={`panel usage-panel analytics-panel ${styles.trendSection}`}
+      aria-labelledby={headingId}
+    >
+      <div className={styles.trendHeader}>
+        <div className={styles.trendTitleGroup}>
+          <div className="analytics-section-head">
+            <h2 id={headingId} ref={headingRef} tabIndex={-1}>
+              Publication activity by platform
+            </h2>
+            <span className="pill">Publication intents (UTC)</span>
+          </div>
+          <p className={styles.trendSubtitle}>
+            One unit is one publication preparation intent created during the
+            selected UTC window, grouped by its stored platform. Attempt states
+            reflect current linked records and may change after the period ends.
+            Preparation alone does not prove publication.
+          </p>
+        </div>
+
+        <div className={styles.trendControls}>
+          <button
+            type="button"
+            className="button"
+            disabled={!canExportCsv}
+            onClick={onExportCsv}
+          >
+            <Download size={16} aria-hidden="true" />
+            Export platform CSV
+          </button>
+        </div>
+      </div>
+
+      {unavailableReason ? (
+        <div className={styles.disclosureNote} role="status">
+          <strong>Platform cohort comparison unavailable:</strong>{" "}
+          {unavailableReason}{" "}
+          <button type="button" className="button" onClick={onSwitchTo30Days}>
+            Reset cohort window to 30 days
+          </button>
+        </div>
+      ) : error ? (
+        <div className="alert error analytics-error-banner" role="alert">
+          <span>{error}</span>
+          <button type="button" className="button" onClick={onRetry}>
+            Retry platform comparison
+          </button>
+        </div>
+      ) : loading && !data ? (
+        <p className="muted" role="status">
+          Loading publication platform comparison…
+        </p>
+      ) : (
+        data && (
+          <>
+            <div className={styles.statusStrip}>
+              <span className="pill">
+                Cohort window:{" "}
+                {data.window.windowSource === "DEFAULT_LAST_30_UTC_DAYS"
+                  ? "default last 30 UTC days"
+                  : data.window.windowSource === "START_BOUNDED_30_UTC_DAYS"
+                    ? "forward 30 UTC days from start"
+                    : data.window.windowSource === "END_BOUNDED_30_UTC_DAYS"
+                      ? "back 30 UTC days from end"
+                      : "explicit selection"}
+              </span>
+              {data.window.isPartial && (
+                <span className="pill">
+                  Partial cohort: includes current UTC day or boundary cut
+                </span>
+              )}
+              {data.filters.campaignName && (
+                <span className="pill">
+                  Campaign: {data.filters.campaignName}
+                </span>
+              )}
+            </div>
+
+            {!data.comparisonAvailable && (
+              <div className={styles.disclosureNote} role="status">
+                <strong>Prior-period comparison unavailable</strong> for this
+                request. Showing current UTC cohort totals only.
+              </div>
+            )}
+
+            {hasExclusions && (
+              <p className={styles.disclosureNote} role="status">
+                <strong>Workspace window integrity diagnostics</strong> (
+                {data.filters.campaignId
+                  ? "not attributed to the selected campaign"
+                  : "current UTC window"}
+                ): excluded {data.dataQuality.foreignOrMissingContentExcluded}{" "}
+                intent
+                {data.dataQuality.foreignOrMissingContentExcluded === 1
+                  ? ""
+                  : "s"}{" "}
+                with missing/foreign content and{" "}
+                {data.dataQuality.foreignOrMissingCampaignExcluded} with
+                missing/foreign campaign links
+                {data.filters.campaignId &&
+                (data.dataQuality.otherCampaignOrUnassignedExcluded ?? 0) > 0
+                  ? `; ${data.dataQuality.otherCampaignOrUnassignedExcluded} eligible workspace intent${data.dataQuality.otherCampaignOrUnassignedExcluded === 1 ? "" : "s"} outside this campaign`
+                  : ""}
+                . <strong>Selected cohort:</strong>{" "}
+                {data.dataQuality.inconsistentAttemptLinksExcluded} inconsistent
+                linked attempt
+                {data.dataQuality.inconsistentAttemptLinksExcluded === 1
+                  ? ""
+                  : "s"}{" "}
+                withheld (counted under no linked attempt so bucket sums match
+                distinct intents).
+                {data.dataQuality.platformsTruncated &&
+                  ` Platform rows show the top ${data.dataQuality.returnedPlatformCount ?? data.platforms.length} of ${data.dataQuality.totalPlatformCount ?? "100+"} distinct stored platforms (${data.dataQuality.omittedPlatformCount ?? 0} omitted: ${data.dataQuality.omittedCurrentIntentCount ?? 0} current intent${(data.dataQuality.omittedCurrentIntentCount ?? 0) === 1 ? "" : "s"}${data.comparisonAvailable && data.dataQuality.omittedPreviousIntentCount !== null && data.dataQuality.omittedPreviousIntentCount !== undefined ? `, ${data.dataQuality.omittedPreviousIntentCount} previous intent${data.dataQuality.omittedPreviousIntentCount === 1 ? "" : "s"}` : ""}). Full cohort totals above still include omitted platforms.`}
+              </p>
+            )}
+
+            <div
+              className={styles.comparisonWrap}
+              role="region"
+              aria-label="Publication platform cohort period summary"
+            >
+              <div className={styles.comparisonRanges}>
+                <span>
+                  <strong>Current period:</strong> {data.window.startDay} to{" "}
+                  {data.window.endDay} ({data.window.dayCount} UTC day
+                  {data.window.dayCount === 1 ? "" : "s"}
+                  {data.window.isPartial ? ", partial" : ""})
+                </span>
+                {data.previousWindow && (
+                  <span>
+                    <strong>Previous period:</strong>{" "}
+                    {data.previousWindow.startDay} to{" "}
+                    {data.previousWindow.endDay} ({data.previousWindow.dayCount}{" "}
+                    UTC day{data.previousWindow.dayCount === 1 ? "" : "s"}
+                    {data.previousWindow.isPartial ? ", partial" : ""})
+                  </span>
+                )}
+              </div>
+
+              <div className={styles.comparisonGrid}>
+                <div className={styles.comparisonCard}>
+                  <span className={styles.comparisonLabel}>
+                    Distinct publication intents
+                  </span>
+                  <div className={styles.comparisonValueRow}>
+                    <b>{data.totals.current.total}</b>
+                    {data.totals.comparison && (
+                      <span className={styles.comparisonDelta}>
+                        Delta{" "}
+                        {formatSignedDelta(data.totals.comparison.total.delta)}
+                      </span>
+                    )}
+                  </div>
+                  <p className={styles.comparisonBaseline}>
+                    {data.totals.comparison
+                      ? formatComparisonPercent(data.totals.comparison.total)
+                      : "Comparison unavailable"}
+                  </p>
+                </div>
+
+                <div className={styles.comparisonCard}>
+                  <span className={styles.comparisonLabel}>
+                    Confirmed attempts (cohort)
+                  </span>
+                  <div className={styles.comparisonValueRow}>
+                    <b>{data.totals.current.byAttemptState.CONFIRMED}</b>
+                    {data.totals.comparison && (
+                      <span className={styles.comparisonDelta}>
+                        Delta{" "}
+                        {formatSignedDelta(
+                          data.totals.comparison.confirmed.delta,
+                        )}
+                      </span>
+                    )}
+                  </div>
+                  <p className={styles.comparisonBaseline}>
+                    {data.totals.comparison
+                      ? formatComparisonPercent(
+                          data.totals.comparison.confirmed,
+                        )
+                      : "Comparison unavailable"}
+                  </p>
+                </div>
+
+                <div className={styles.comparisonCard}>
+                  <span className={styles.comparisonLabel}>
+                    No linked attempt / uncertain
+                  </span>
+                  <div className={styles.comparisonValueRow}>
+                    <b>{data.totals.current.byAttemptState.noAttempt}</b>
+                    <span className={styles.comparisonDelta}>
+                      {data.totals.current.byAttemptState.UNKNOWN} unknown
+                    </span>
+                  </div>
+                  <p className={styles.comparisonBaseline}>
+                    {data.totals.current.byAttemptState.REJECTED} rejected ·{" "}
+                    {data.totals.current.byAttemptState.BLOCKED} blocked
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {data.platforms.length === 0 ? (
+              <div className={styles.disclosureNote} role="status">
+                <strong>Zero publication intents recorded</strong> across{" "}
+                {data.window.startDay} to {data.window.endDay}
+                {data.previousWindow
+                  ? ` and previous period ${data.previousWindow.startDay} to ${data.previousWindow.endDay}`
+                  : ""}
+                {data.filters.campaignName
+                  ? ` for campaign ${data.filters.campaignName}`
+                  : ""}
+                . This reflects zero logged database intents, not unavailable
+                external reach or engagement metrics.
+              </div>
+            ) : (
+              <>
+                <figure className={styles.chartFigure}>
+                  <figcaption className={styles.chartCaption}>
+                    <span>
+                      Publication intents by stored platform (
+                      {data.window.startDay} to {data.window.endDay}
+                      {data.previousWindow
+                        ? ` vs ${data.previousWindow.startDay} to ${data.previousWindow.endDay}`
+                        : ""}
+                      )
+                    </span>
+                    <ul className={styles.chartLegend}>
+                      <li className={styles.legendItem}>
+                        <span
+                          aria-hidden="true"
+                          className={`${styles.swatch} ${styles.swatchCurrentPeriod}`}
+                        />
+                        Current period ({data.totals.current.total})
+                      </li>
+                      {data.previousWindow && data.totals.previous && (
+                        <li className={styles.legendItem}>
+                          <span
+                            aria-hidden="true"
+                            className={`${styles.swatch} ${styles.swatchPreviousPeriod}`}
+                          />
+                          Previous period ({data.totals.previous.total})
+                        </li>
+                      )}
+                    </ul>
+                  </figcaption>
+
+                  <ul
+                    className={styles.platformChartList}
+                    aria-label="Publication platform cohort comparison chart"
+                  >
+                    {data.platforms.map((entry) => {
+                      const currPct =
+                        entry.current.total > 0
+                          ? Math.max(
+                              4,
+                              Math.round(
+                                (entry.current.total / maxPlatformValue) * 100,
+                              ),
+                            )
+                          : 0;
+                      const prevCount = entry.previous?.total ?? 0;
+                      const prevPct =
+                        prevCount > 0
+                          ? Math.max(
+                              4,
+                              Math.round((prevCount / maxPlatformValue) * 100),
+                            )
+                          : 0;
+                      const srSummary = `${entry.platform} (${PUBLICATION_PRESENCE_LABELS[entry.presence]}): ${entry.current.total} current intents (${entry.current.byAttemptState.CONFIRMED} confirmed, ${entry.current.byAttemptState.noAttempt} no linked attempt)${entry.previous ? `, ${entry.previous.total} previous intents (${entry.previous.byAttemptState.CONFIRMED} confirmed)` : ""}.`;
+                      return (
+                        <li
+                          key={entry.platform}
+                          className={styles.platformBarRow}
+                        >
+                          <div className={styles.platformBarHeader}>
+                            <span>
+                              <strong>{entry.platform}</strong>
+                              <span
+                                className={`${styles.presenceTag}${entry.presence === "PREVIOUS_ONLY" ? ` ${styles.presencePriorOnly}` : ""}`}
+                              >
+                                {PUBLICATION_PRESENCE_LABELS[entry.presence]}
+                              </span>
+                            </span>
+                            <span className={styles.platformBarMeta}>
+                              {entry.comparison
+                                ? formatComparisonPercent(
+                                    entry.comparison.total,
+                                  )
+                                : "Current cohort only"}
+                            </span>
+                          </div>
+                          <div
+                            className={styles.platformBarTracks}
+                            aria-hidden="true"
+                          >
+                            <div className={styles.platformTrackRow}>
+                              <span className={styles.platformTrackLabel}>
+                                Current
+                              </span>
+                              <div className={styles.platformTrackBg}>
+                                {currPct > 0 && (
+                                  <div
+                                    className={styles.platformFillCurrent}
+                                    style={{ width: `${currPct}%` }}
+                                  />
+                                )}
+                              </div>
+                              <span className={styles.platformTrackCount}>
+                                {entry.current.total}
+                              </span>
+                            </div>
+                            {data.previousWindow && entry.previous && (
+                              <div className={styles.platformTrackRow}>
+                                <span className={styles.platformTrackLabel}>
+                                  Previous
+                                </span>
+                                <div className={styles.platformTrackBg}>
+                                  {prevPct > 0 && (
+                                    <div
+                                      className={styles.platformFillPrevious}
+                                      style={{ width: `${prevPct}%` }}
+                                    />
+                                  )}
+                                </div>
+                                <span className={styles.platformTrackCount}>
+                                  {prevCount}
+                                </span>
+                              </div>
+                            )}
+                          </div>
+                          <span className="sr-only">{srSummary}</span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </figure>
+
+                <div className={styles.trendTableWrap}>
+                  <table
+                    className="content-table"
+                    aria-label="Publication activity by platform breakdown"
+                  >
+                    <thead>
+                      <tr>
+                        <th scope="col">Platform</th>
+                        <th scope="col">Intents (current / prior)</th>
+                        <th scope="col">Linked attempt states (current)</th>
+                        <th scope="col">Intent statuses (current)</th>
+                        <th scope="col">Inspect cohort</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {data.platforms.map((entry) => (
+                        <tr key={entry.platform}>
+                          <th scope="row">
+                            {entry.platform}
+                            <span
+                              className={`${styles.presenceTag}${entry.presence === "PREVIOUS_ONLY" ? ` ${styles.presencePriorOnly}` : ""}`}
+                            >
+                              {PUBLICATION_PRESENCE_LABELS[entry.presence]}
+                            </span>
+                          </th>
+                          <td>
+                            <b>
+                              {entry.current.total}
+                              {entry.previous
+                                ? ` / ${entry.previous.total}`
+                                : ""}
+                            </b>
+                            <small>
+                              {entry.comparison
+                                ? `Delta ${formatSignedDelta(entry.comparison.total.delta)} · ${formatComparisonPercent(entry.comparison.total)}`
+                                : "Prior unavailable"}
+                            </small>
+                          </td>
+                          <td>
+                            <ul className={styles.stateSummaryList}>
+                              <li>
+                                No attempt:{" "}
+                                {entry.current.byAttemptState.noAttempt}
+                              </li>
+                              <li>
+                                Reserved:{" "}
+                                {entry.current.byAttemptState.RESERVED}
+                              </li>
+                              <li>
+                                Submitting:{" "}
+                                {entry.current.byAttemptState.SUBMITTING}
+                              </li>
+                              <li>
+                                Unknown: {entry.current.byAttemptState.UNKNOWN}
+                              </li>
+                              <li>
+                                Confirmed:{" "}
+                                {entry.current.byAttemptState.CONFIRMED}
+                              </li>
+                              <li>
+                                Rejected:{" "}
+                                {entry.current.byAttemptState.REJECTED}
+                              </li>
+                              <li>
+                                Blocked: {entry.current.byAttemptState.BLOCKED}
+                              </li>
+                            </ul>
+                          </td>
+                          <td>
+                            <ul className={styles.stateSummaryList}>
+                              <li>
+                                Prepared:{" "}
+                                {entry.current.byIntentStatus.PREPARED}
+                              </li>
+                              <li>
+                                Invalidated:{" "}
+                                {entry.current.byIntentStatus.INVALIDATED}
+                              </li>
+                              <li>
+                                Canceled:{" "}
+                                {entry.current.byIntentStatus.CANCELED}
+                              </li>
+                            </ul>
+                          </td>
+                          <td>
+                            <div className={styles.platformActions}>
+                              <button
+                                type="button"
+                                className="button"
+                                aria-label={`Inspect ${entry.platform} current period (${entry.current.total} intent${entry.current.total === 1 ? "" : "s"})`}
+                                onClick={(e) =>
+                                  onInspectPlatform(
+                                    entry.platform,
+                                    "current",
+                                    e.currentTarget,
+                                  )
+                                }
+                              >
+                                Inspect current
+                              </button>
+                              {data.previousWindow && entry.previous && (
+                                <button
+                                  type="button"
+                                  className="button"
+                                  aria-label={`Inspect ${entry.platform} previous period (${entry.previous.total} intent${entry.previous.total === 1 ? "" : "s"})`}
+                                  onClick={(e) =>
+                                    onInspectPlatform(
+                                      entry.platform,
+                                      "previous",
+                                      e.currentTarget,
+                                    )
+                                  }
+                                >
+                                  Inspect prior
+                                </button>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
+            )}
+
+            <details className={styles.definitionsBox}>
+              <summary>
+                Publication cohort definitions, provenance and limitations
+              </summary>
+              <dl className={styles.definitionsList}>
+                <div>
+                  <dt>Cohort unit ({data.cohortDefinition.unit})</dt>
+                  <dd>{data.cohortDefinition.summary}</dd>
+                </div>
+                <div>
+                  <dt>Attempt states vs intent statuses</dt>
+                  <dd>
+                    Attempt states are tracked separately from intent statuses (
+                    {Object.values(
+                      data.cohortDefinition.intentStatusLabels,
+                    ).join(", ")}
+                    ). Never treat a prepared intent as published output.
+                  </dd>
+                </div>
+                <div>
+                  <dt>Source &amp; aggregation</dt>
+                  <dd>
+                    {data.provenance.source} — {data.provenance.aggregation}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Limitations</dt>
+                  <dd>{data.provenance.limitations}</dd>
+                </div>
+              </dl>
+            </details>
+          </>
+        )
+      )}
+    </section>
+  );
+}
+
 function DrilldownTable({
   domain,
   items,
@@ -602,10 +1161,10 @@ function DrilldownTable({
             )}
             {domain === "publications" && (
               <>
-                <th scope="col">Content</th>
-                <th scope="col">Platform & revision</th>
+                <th scope="col">Content &amp; intent date</th>
+                <th scope="col">Platform &amp; revision</th>
                 <th scope="col">Intent / schedule</th>
-                <th scope="col">Attempt outcome</th>
+                <th scope="col">Attempt state</th>
                 <th scope="col">Due / completed</th>
               </>
             )}
@@ -713,7 +1272,10 @@ function DrilldownTable({
               <tr key={item.id}>
                 <td>
                   <b>{item.contentTitle}</b>
-                  <small>{item.id.slice(0, 8)}</small>
+                  <small>
+                    {item.id.slice(0, 8)} · Created{" "}
+                    {formatTimestamp(item.createdAt)}
+                  </small>
                 </td>
                 <td>
                   {item.platform}
@@ -726,15 +1288,17 @@ function DrilldownTable({
                   </small>
                 </td>
                 <td>
-                  {formatEnumLabel(item.attemptStatus)}
+                  {item.attemptStatus
+                    ? formatEnumLabel(item.attemptStatus)
+                    : "No linked attempt"}
                   {item.attemptOutcomeCode && (
                     <small>{item.attemptOutcomeCode}</small>
                   )}
                 </td>
                 <td>
                   {formatTimestamp(
-                    item.scheduleDueAt ||
-                      item.attemptCompletedAt ||
+                    item.attemptCompletedAt ||
+                      item.scheduleDueAt ||
                       item.createdAt,
                   )}
                 </td>
@@ -1133,6 +1697,10 @@ export default function AnalyticsPanel({
     scopeKey: string;
     data: AnalyticsTrendsResponse;
   } | null>(null);
+  const [pubPlatformsSnapshot, setPubPlatformsSnapshot] = useState<{
+    scopeKey: string;
+    data: AnalyticsPublicationPlatformsResponse;
+  } | null>(null);
   const [drilldownSnapshot, setDrilldownSnapshot] = useState<{
     scopeKey: string;
     data: AnalyticsDrilldownResponse;
@@ -1143,15 +1711,30 @@ export default function AnalyticsPanel({
     useState<AnalyticsDomain>("content");
   const [drilldownStatus, setDrilldownStatus] = useState("");
   const [drilldownCampaignId, setDrilldownCampaignId] = useState("");
+  const [drilldownPlatform, setDrilldownPlatform] = useState("");
+  const [drilldownOutcome, setDrilldownOutcome] = useState("");
+  const [pubCohortOverride, setPubCohortOverride] = useState<{
+    platform: string;
+    period: "current" | "previous";
+    periodLabel: "Current period" | "Previous period";
+    startDate: string;
+    endDate: string;
+    startDay: string;
+    endDay: string;
+    campaignId: string;
+    campaignName: string | null;
+  } | null>(null);
 
   const [loadingCore, setLoadingCore] = useState(canRead);
   const [loadingTrends, setLoadingTrends] = useState(canRead);
+  const [loadingPubPlatforms, setLoadingPubPlatforms] = useState(canRead);
   const [loadingDrilldown, setLoadingDrilldown] = useState(canRead);
   const [loadingMoreCampaigns, setLoadingMoreCampaigns] = useState(false);
   const [loadingMoreDrilldown, setLoadingMoreDrilldown] = useState(false);
 
   const [coreError, setCoreError] = useState("");
   const [trendsError, setTrendsError] = useState("");
+  const [pubPlatformsError, setPubPlatformsError] = useState("");
   const [drilldownError, setDrilldownError] = useState("");
   const [campaignMoreError, setCampaignMoreError] = useState("");
   const [drilldownMoreError, setDrilldownMoreError] = useState("");
@@ -1160,15 +1743,19 @@ export default function AnalyticsPanel({
 
   const coreGeneration = useRef(0);
   const trendsGeneration = useRef(0);
+  const pubPlatformsGeneration = useRef(0);
   const drilldownGeneration = useRef(0);
   const coreController = useRef<AbortController | null>(null);
   const trendsController = useRef<AbortController | null>(null);
+  const pubPlatformsController = useRef<AbortController | null>(null);
   const drilldownController = useRef<AbortController | null>(null);
   const campaignMoreController = useRef<AbortController | null>(null);
   const drilldownMoreController = useRef<AbortController | null>(null);
   const previousBase = useRef(base);
 
   const drilldownHeadingRef = useRef<HTMLHeadingElement>(null);
+  const pubPlatformsHeadingRef = useRef<HTMLHeadingElement>(null);
+  const lastPlatformTriggerRef = useRef<HTMLButtonElement | null>(null);
 
   const startInputId = useId();
   const endInputId = useId();
@@ -1176,11 +1763,14 @@ export default function AnalyticsPanel({
   const workflowHeadingId = useId();
   const externalHeadingId = useId();
   const trendsHeadingId = useId();
+  const pubPlatformsHeadingId = useId();
   const trendCampaignFilterId = useId();
   const campaignsHeadingId = useId();
   const drilldownHeadingId = useId();
   const drilldownStatusId = useId();
   const drilldownCampaignFilterId = useId();
+  const drilldownPlatformFilterId = useId();
+  const drilldownOutcomeFilterId = useId();
   const aiUsageHeadingId = useId();
 
   const appliedStartDate = appliedRange.startDate;
@@ -1201,6 +1791,18 @@ export default function AnalyticsPanel({
     appliedRange: { startDate: appliedStartDate, endDate: appliedEndDate },
     campaignId: trendCampaignId,
   });
+  const currentPubPlatformsScopeKey = buildPublicationPlatformsScopeKey({
+    base,
+    role,
+    appliedRange: { startDate: appliedStartDate, endDate: appliedEndDate },
+    campaignId: trendCampaignId,
+  });
+  const cohortStartDate =
+    drilldownDomain === "publications"
+      ? pubCohortOverride?.startDate
+      : undefined;
+  const cohortEndDate =
+    drilldownDomain === "publications" ? pubCohortOverride?.endDate : undefined;
   const currentDrilldownScopeKey = buildDrilldownAnalyticsScopeKey({
     base,
     role,
@@ -1208,6 +1810,10 @@ export default function AnalyticsPanel({
     domain: drilldownDomain,
     status: drilldownStatus,
     campaignId: drilldownCampaignId,
+    platform: drilldownPlatform,
+    outcome: drilldownOutcome,
+    exactStartDate: cohortStartDate,
+    exactEndDate: cohortEndDate,
   });
 
   const overview =
@@ -1246,6 +1852,12 @@ export default function AnalyticsPanel({
     trendsSnapshot?.scopeKey === currentTrendsScopeKey
       ? trendsSnapshot.data
       : null;
+  const pubPlatforms =
+    canRead &&
+    !trendsUnavailableReason &&
+    pubPlatformsSnapshot?.scopeKey === currentPubPlatformsScopeKey
+      ? pubPlatformsSnapshot.data
+      : null;
   const drilldown =
     canRead && drilldownSnapshot?.scopeKey === currentDrilldownScopeKey
       ? drilldownSnapshot.data
@@ -1256,6 +1868,8 @@ export default function AnalyticsPanel({
     coreController.current = null;
     trendsController.current?.abort();
     trendsController.current = null;
+    pubPlatformsController.current?.abort();
+    pubPlatformsController.current = null;
     drilldownController.current?.abort();
     drilldownController.current = null;
     campaignMoreController.current?.abort();
@@ -1269,18 +1883,24 @@ export default function AnalyticsPanel({
   const revokeAccessState = useCallback(() => {
     coreGeneration.current++;
     trendsGeneration.current++;
+    pubPlatformsGeneration.current++;
     drilldownGeneration.current++;
     cancelAllInFlight();
     setAccessRevoked(true);
     setAiUsageRevoked(true);
     setCoreSnapshot(null);
     setTrendsSnapshot(null);
+    setPubPlatformsSnapshot(null);
     setDrilldownSnapshot(null);
+    setPubCohortOverride(null);
+    lastPlatformTriggerRef.current = null;
     setLoadingCore(false);
     setLoadingTrends(false);
+    setLoadingPubPlatforms(false);
     setLoadingDrilldown(false);
     setCoreError("");
     setTrendsError("");
+    setPubPlatformsError("");
     setDrilldownError("");
     setCampaignMoreError("");
     setDrilldownMoreError("");
@@ -1294,9 +1914,13 @@ export default function AnalyticsPanel({
     setAiUsageRevoked(false);
     setCoreSnapshot(null);
     setTrendsSnapshot(null);
+    setPubPlatformsSnapshot(null);
     setDrilldownSnapshot(null);
+    setPubCohortOverride(null);
+    lastPlatformTriggerRef.current = null;
     setCoreError("");
     setTrendsError("");
+    setPubPlatformsError("");
     setDrilldownError("");
     setCampaignMoreError("");
     setDrilldownMoreError("");
@@ -1309,6 +1933,8 @@ export default function AnalyticsPanel({
       setDrilldownDomain("content");
       setDrilldownStatus("");
       setDrilldownCampaignId("");
+      setDrilldownPlatform("");
+      setDrilldownOutcome("");
       setAnnouncement("");
     }
   }, [base, cancelAllInFlight, role]);
@@ -1498,6 +2124,10 @@ export default function AnalyticsPanel({
       domain: drilldownDomain,
       status: drilldownStatus,
       campaignId: drilldownCampaignId,
+      platform: drilldownPlatform,
+      outcome: drilldownOutcome,
+      exactStartDate: cohortStartDate,
+      exactEndDate: cohortEndDate,
     });
 
     setLoadingMoreDrilldown(false);
@@ -1509,9 +2139,13 @@ export default function AnalyticsPanel({
     const query = buildAnalyticsQueryString({
       startDate: appliedStartDate,
       endDate: appliedEndDate,
+      exactStartDate: cohortStartDate,
+      exactEndDate: cohortEndDate,
       domain: drilldownDomain,
       status: drilldownStatus || undefined,
       campaignId: drilldownCampaignId || undefined,
+      platform: drilldownPlatform || undefined,
+      outcome: drilldownOutcome || undefined,
       take: DRILLDOWN_PAGE_TAKE,
     });
 
@@ -1558,8 +2192,12 @@ export default function AnalyticsPanel({
     appliedEndDate,
     appliedStartDate,
     base,
+    cohortEndDate,
+    cohortStartDate,
     drilldownCampaignId,
     drilldownDomain,
+    drilldownOutcome,
+    drilldownPlatform,
     drilldownStatus,
     revokeAccessState,
     role,
@@ -1660,6 +2298,98 @@ export default function AnalyticsPanel({
     trendsUnavailableReason,
   ]);
 
+  const loadPublicationPlatforms = useCallback(async () => {
+    if (!roleCanRead || accessRevoked || trendsUnavailableReason) {
+      pubPlatformsGeneration.current++;
+      pubPlatformsController.current?.abort();
+      pubPlatformsController.current = null;
+      setLoadingPubPlatforms(false);
+      setPubPlatformsSnapshot(null);
+      setPubPlatformsError("");
+      return;
+    }
+
+    const generation = ++pubPlatformsGeneration.current;
+    pubPlatformsController.current?.abort();
+    const controller = new AbortController();
+    pubPlatformsController.current = controller;
+
+    const scopeKey = buildPublicationPlatformsScopeKey({
+      base,
+      role,
+      appliedRange: { startDate: appliedStartDate, endDate: appliedEndDate },
+      campaignId: trendCampaignId,
+    });
+
+    setPubPlatformsSnapshot(null);
+    setLoadingPubPlatforms(true);
+    setPubPlatformsError("");
+
+    const query = buildAnalyticsQueryString({
+      startDate: appliedStartDate,
+      endDate: appliedEndDate,
+      campaignId: trendCampaignId || undefined,
+    });
+
+    try {
+      const next = await api(
+        `${base}/analytics/publication-platforms${query}`,
+        "GET",
+        undefined,
+        controller.signal,
+      );
+      if (
+        controller.signal.aborted ||
+        generation !== pubPlatformsGeneration.current
+      ) {
+        return;
+      }
+      setPubPlatformsSnapshot({ scopeKey, data: next });
+    } catch (err) {
+      if (
+        (err as Error)?.name === "AbortError" ||
+        controller.signal.aborted ||
+        generation !== pubPlatformsGeneration.current
+      ) {
+        return;
+      }
+      const status = (err as { status?: number })?.status;
+      if (status === 403) {
+        revokeAccessState();
+        return;
+      }
+      if (status === 404) {
+        if (trendCampaignId) {
+          setTrendCampaignId("");
+          return;
+        }
+        revokeAccessState();
+        return;
+      }
+      setPubPlatformsError(
+        (err as Error).message ||
+          "Unable to load publication platform comparison.",
+      );
+    } finally {
+      if (pubPlatformsController.current === controller) {
+        pubPlatformsController.current = null;
+      }
+      if (generation === pubPlatformsGeneration.current) {
+        setLoadingPubPlatforms(false);
+      }
+    }
+  }, [
+    accessRevoked,
+    appliedEndDate,
+    appliedStartDate,
+    base,
+    revokeAccessState,
+    role,
+    roleCanRead,
+    trendCampaignId,
+    trendsUnavailableReason,
+  ]);
+
   useEffect(() => {
     void loadCoreAnalytics();
     return () => {
@@ -1680,6 +2410,15 @@ export default function AnalyticsPanel({
       trendsController.current = null;
     };
   }, [loadTrends]);
+
+  useEffect(() => {
+    void loadPublicationPlatforms();
+    return () => {
+      pubPlatformsGeneration.current++;
+      pubPlatformsController.current?.abort();
+      pubPlatformsController.current = null;
+    };
+  }, [loadPublicationPlatforms]);
 
   useEffect(() => {
     void loadDrilldown();
@@ -1783,9 +2522,13 @@ export default function AnalyticsPanel({
       const query = buildAnalyticsQueryString({
         startDate: appliedStartDate,
         endDate: appliedEndDate,
+        exactStartDate: cohortStartDate,
+        exactEndDate: cohortEndDate,
         domain: drilldownDomain,
         status: drilldownStatus || undefined,
         campaignId: drilldownCampaignId || undefined,
+        platform: drilldownPlatform || undefined,
+        outcome: drilldownOutcome || undefined,
         cursor: drilldown.nextCursor,
         take: DRILLDOWN_PAGE_TAKE,
       });
@@ -1849,6 +2592,8 @@ export default function AnalyticsPanel({
       return;
     }
     setDateError("");
+    setPubCohortOverride(null);
+    lastPlatformTriggerRef.current = null;
     setActivePreset(
       !draftRange.startDate && !draftRange.endDate ? "all" : "custom",
     );
@@ -1863,6 +2608,8 @@ export default function AnalyticsPanel({
 
   function selectPreset(preset: "all" | "7d" | "30d") {
     setDateError("");
+    setPubCohortOverride(null);
+    lastPlatformTriggerRef.current = null;
     setActivePreset(preset);
     if (preset === "all") {
       const empty = { startDate: "", endDate: "" };
@@ -1885,6 +2632,11 @@ export default function AnalyticsPanel({
     if (!supportsCampaignFilter(domain)) {
       setDrilldownCampaignId("");
     }
+    if (domain !== "publications") {
+      setDrilldownPlatform("");
+      setDrilldownOutcome("");
+      setPubCohortOverride(null);
+    }
   }
 
   function inspectCampaign(
@@ -1895,6 +2647,9 @@ export default function AnalyticsPanel({
     setDrilldownDomain(domain);
     setDrilldownStatus("");
     setDrilldownCampaignId(campaignId);
+    setDrilldownPlatform("");
+    setDrilldownOutcome("");
+    setPubCohortOverride(null);
     setAnnouncement(
       `Filtered ${ANALYTICS_DOMAIN_LABELS[domain].toLowerCase()} drill-down to campaign ${campaignName}.`,
     );
@@ -1903,9 +2658,98 @@ export default function AnalyticsPanel({
     });
   }
 
+  function inspectPlatformCohort(
+    platform: string,
+    period: "current" | "previous",
+    triggerEl: HTMLButtonElement | null,
+  ) {
+    if (!pubPlatforms) return;
+    const windowBounds =
+      period === "previous" && pubPlatforms.previousWindow
+        ? {
+            periodLabel: "Previous period" as const,
+            startDate: pubPlatforms.previousWindow.startDate,
+            endDate: pubPlatforms.previousWindow.endDate,
+            startDay: pubPlatforms.previousWindow.startDay,
+            endDay: pubPlatforms.previousWindow.endDay,
+          }
+        : {
+            periodLabel: "Current period" as const,
+            startDate: pubPlatforms.window.resolvedStartDate,
+            endDate: pubPlatforms.window.resolvedEndDate,
+            startDay: pubPlatforms.window.startDay,
+            endDay: pubPlatforms.window.endDay,
+          };
+    lastPlatformTriggerRef.current = triggerEl;
+    setDrilldownDomain("publications");
+    setDrilldownStatus("");
+    setDrilldownOutcome("");
+    setDrilldownPlatform(platform);
+    setDrilldownCampaignId(pubPlatforms.filters.campaignId ?? "");
+    setPubCohortOverride({
+      platform,
+      period,
+      ...windowBounds,
+      campaignId: pubPlatforms.filters.campaignId ?? "",
+      campaignName: pubPlatforms.filters.campaignName ?? null,
+    });
+    setAnnouncement(
+      `Opened ${platform} publication intents for ${windowBounds.periodLabel.toLowerCase()} (${windowBounds.startDay} to ${windowBounds.endDay}).`,
+    );
+    requestAnimationFrame(() => {
+      drilldownHeadingRef.current?.focus();
+    });
+  }
+
+  function backToPlatformComparison() {
+    const returnTarget = lastPlatformTriggerRef.current;
+    setPubCohortOverride(null);
+    setDrilldownPlatform("");
+    setDrilldownOutcome("");
+    setDrilldownStatus("");
+    setAnnouncement("Returned to publication activity by platform.");
+    requestAnimationFrame(() => {
+      if (returnTarget && returnTarget.isConnected) {
+        returnTarget.focus();
+      } else {
+        pubPlatformsHeadingRef.current?.focus();
+      }
+    });
+  }
+
+  function resetPublicationFilters() {
+    setPubCohortOverride(null);
+    setDrilldownPlatform("");
+    setDrilldownOutcome("");
+    setDrilldownStatus("");
+    setDrilldownCampaignId(trendCampaignId);
+    setAnnouncement("Reset publication drill-down filters.");
+  }
+
   const availableStatuses = getDomainStatuses(drilldownDomain);
   const campaignFilterEnabled = supportsCampaignFilter(drilldownDomain);
+  const platformOptions = (() => {
+    const set = new Set<string>();
+    for (const row of pubPlatforms?.platforms ?? []) {
+      set.add(row.platform);
+    }
+    if (drilldownPlatform) {
+      set.add(drilldownPlatform);
+    }
+    return Array.from(set);
+  })();
   const workflowTotal = overview?.content.total ?? 0;
+  const canExportPlatformCsv = canExportPublicationPlatformsCsv({
+    role,
+    accessRevoked,
+    appliedRange: { startDate: appliedStartDate, endDate: appliedEndDate },
+    campaignId: trendCampaignId,
+    loading: loadingPubPlatforms,
+    error: pubPlatformsError,
+    unavailableReason: trendsUnavailableReason,
+    dateError,
+    data: pubPlatforms,
+  });
   const canExport = canExportAnalyticsReport({
     role,
     accessRevoked,
@@ -1915,11 +2759,13 @@ export default function AnalyticsPanel({
     trendCampaignId,
     loadingCore,
     loadingTrends,
+    loadingPublicationPlatforms: loadingPubPlatforms,
     loadingDrilldown,
     loadingMoreCampaigns,
     loadingMoreDrilldown,
     coreError,
     trendsError,
+    publicationPlatformsError: pubPlatformsError,
     drilldownError,
     campaignMoreError,
     drilldownMoreError,
@@ -1927,6 +2773,7 @@ export default function AnalyticsPanel({
     dateError,
     overview,
     trends,
+    publicationPlatforms: pubPlatforms,
     campaigns,
     aiUsage,
     aiUsageTrends,
@@ -1945,6 +2792,7 @@ export default function AnalyticsPanel({
       trendsUnavailableReason,
       overview,
       trends,
+      publicationPlatforms: pubPlatforms,
       campaigns,
       aiUsage,
       aiUsageTrends,
@@ -1965,12 +2813,25 @@ export default function AnalyticsPanel({
       trendsUnavailableReason,
       overview,
       trends,
+      publicationPlatforms: pubPlatforms,
       campaigns,
       aiUsage,
       aiUsageTrends,
       drilldown,
     });
     downloadCsvReport("workspace-analytics-report.csv", csv);
+  }
+
+  function handleExportPlatformCsv() {
+    if (!canExportPlatformCsv) return;
+    const csv = buildPublicationPlatformsCsvReport({
+      role,
+      accessRevoked,
+      appliedRange: { startDate: appliedStartDate, endDate: appliedEndDate },
+      campaignId: trendCampaignId,
+      data: pubPlatforms,
+    });
+    downloadCsvReport("publication-platform-cohort.csv", csv);
   }
 
   return (
@@ -1997,6 +2858,7 @@ export default function AnalyticsPanel({
               onClick={() => {
                 void loadCoreAnalytics();
                 void loadTrends();
+                void loadPublicationPlatforms();
                 void loadDrilldown();
                 setAttributionRefreshNonce((n) => n + 1);
               }}
@@ -2307,11 +3169,13 @@ export default function AnalyticsPanel({
             trendCampaignId={trendCampaignId}
             onChangeCampaign={(id) => {
               setTrendCampaignId(id);
+              setPubCohortOverride(null);
+              lastPlatformTriggerRef.current = null;
               const matched = campaignOptions.find((c) => c.id === id);
               setAnnouncement(
                 id
-                  ? `Filtered daily trends to campaign ${matched?.name ?? "selected campaign"}.`
-                  : "Showing daily trends across all workspace campaigns.",
+                  ? `Filtered daily trends and platform cohort to campaign ${matched?.name ?? "selected campaign"}.`
+                  : "Showing daily trends and platform cohort across all workspace campaigns.",
               );
             }}
             trends={trends}
@@ -2320,6 +3184,20 @@ export default function AnalyticsPanel({
             unavailableReason={trendsUnavailableReason}
             onRetry={() => void loadTrends()}
             onSwitchTo30Days={() => selectPreset("30d")}
+          />
+
+          <PublicationPlatformsSection
+            headingId={pubPlatformsHeadingId}
+            headingRef={pubPlatformsHeadingRef}
+            data={pubPlatforms}
+            loading={loadingPubPlatforms}
+            error={pubPlatformsError}
+            unavailableReason={trendsUnavailableReason}
+            canExportCsv={canExportPlatformCsv}
+            onExportCsv={handleExportPlatformCsv}
+            onRetry={() => void loadPublicationPlatforms()}
+            onSwitchTo30Days={() => selectPreset("30d")}
+            onInspectPlatform={inspectPlatformCohort}
           />
 
           <section
@@ -2485,6 +3363,45 @@ export default function AnalyticsPanel({
               ))}
             </div>
 
+            {drilldownDomain === "publications" &&
+              (pubCohortOverride || drilldownPlatform || drilldownOutcome) && (
+                <div className={styles.cohortBanner} role="status">
+                  <span>
+                    <strong>Cohort filter:</strong>{" "}
+                    {pubCohortOverride
+                      ? `${pubCohortOverride.platform} · ${pubCohortOverride.periodLabel} (${pubCohortOverride.startDay} to ${pubCohortOverride.endDay})`
+                      : drilldownPlatform || "All platforms"}
+                    {drilldownOutcome
+                      ? ` · ${PUBLICATION_OUTCOME_LABELS[drilldownOutcome as keyof typeof PUBLICATION_OUTCOME_LABELS] ?? drilldownOutcome}`
+                      : ""}
+                    {pubCohortOverride?.campaignName
+                      ? ` · Campaign: ${pubCohortOverride.campaignName}`
+                      : ""}
+                    {pubCohortOverride?.period === "previous"
+                      ? " · Workspace JSON/CSV export is paused while inspecting a prior-period cohort."
+                      : ""}
+                  </span>
+                  <div className={styles.platformActions}>
+                    {pubCohortOverride && (
+                      <button
+                        type="button"
+                        className="button"
+                        onClick={backToPlatformComparison}
+                      >
+                        Back to platform comparison
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="button"
+                      onClick={resetPublicationFilters}
+                    >
+                      Reset publication filters
+                    </button>
+                  </div>
+                </div>
+              )}
+
             <div className="analytics-drilldown-filters">
               <label htmlFor={drilldownStatusId}>
                 Status filter
@@ -2502,13 +3419,73 @@ export default function AnalyticsPanel({
                 </select>
               </label>
 
+              {drilldownDomain === "publications" && (
+                <>
+                  <label htmlFor={drilldownPlatformFilterId}>
+                    Platform filter
+                    <select
+                      id={drilldownPlatformFilterId}
+                      value={drilldownPlatform}
+                      onChange={(e) => {
+                        const nextPlatform = e.target.value;
+                        setDrilldownPlatform(nextPlatform);
+                        setPubCohortOverride((prev) =>
+                          prev
+                            ? nextPlatform
+                              ? { ...prev, platform: nextPlatform }
+                              : null
+                            : null,
+                        );
+                      }}
+                    >
+                      <option value="">All platforms</option>
+                      {platformOptions.map((platformName) => (
+                        <option key={platformName} value={platformName}>
+                          {platformName}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label htmlFor={drilldownOutcomeFilterId}>
+                    Attempt outcome filter
+                    <select
+                      id={drilldownOutcomeFilterId}
+                      value={drilldownOutcome}
+                      onChange={(e) => setDrilldownOutcome(e.target.value)}
+                    >
+                      <option value="">All outcomes</option>
+                      {PUBLICATION_OUTCOME_FILTERS.map((outcomeOption) => (
+                        <option key={outcomeOption} value={outcomeOption}>
+                          {PUBLICATION_OUTCOME_LABELS[outcomeOption]}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </>
+              )}
+
               {campaignFilterEnabled && (
                 <label htmlFor={drilldownCampaignFilterId}>
                   Campaign filter
                   <select
                     id={drilldownCampaignFilterId}
                     value={drilldownCampaignId}
-                    onChange={(e) => setDrilldownCampaignId(e.target.value)}
+                    onChange={(e) => {
+                      const nextId = e.target.value;
+                      setDrilldownCampaignId(nextId);
+                      setPubCohortOverride((prev) =>
+                        prev
+                          ? {
+                              ...prev,
+                              campaignId: nextId,
+                              campaignName:
+                                campaignOptions.find((c) => c.id === nextId)
+                                  ?.name ?? null,
+                            }
+                          : null,
+                      );
+                    }}
                   >
                     <option value="">All campaigns</option>
                     {campaignOptions.map((c) => (

@@ -1585,3 +1585,366 @@ test("ANALYTICS-01F: safe UTF-8 CSV download, formula/control hardening, stale r
   ).toBe(true);
   await page.emulateMedia({ forcedColors: "none" });
 });
+
+test("ANALYTICS-01H-K: publication platform cohort comparison, prior-only drill-down focus return, delayed response guard, revocation, CSV safety, and responsive checks", async ({
+  page,
+}) => {
+  test.setTimeout(120000);
+  await resetFixtureRateBudget();
+
+  const org = await db.organization.create({
+    data: { name: "Pub Cohort UI Org", timezone: "UTC" },
+  });
+  orgs.push(org.id);
+
+  const owner = await setupUserSession(page, org.id, "OWNER");
+  const camp = await db.campaign.create({
+    data: {
+      organizationId: org.id,
+      name: "Cohort UI Campaign",
+      goal: "Distribution",
+      audience: "Teams",
+      createdAt: new Date("2026-12-01T00:00:00.000Z"),
+    },
+  });
+  const content = await db.contentItem.create({
+    data: {
+      ...draft,
+      organizationId: org.id,
+      campaignId: camp.id,
+      title: "Cohort Video Post",
+      platform: "YOUTUBE",
+      format: "Video",
+      status: "APPROVED",
+      revision: 4,
+      createdBy: owner.id,
+      createdAt: new Date("2026-12-02T00:00:00.000Z"),
+    },
+  });
+  const conn = await db.socialConnection.create({
+    data: {
+      organizationId: org.id,
+      provider: "YOUTUBE",
+      externalAccountId: "cohort-ui-yt",
+      accountLabel: "Private UI Channel",
+      scopes: ["upload"],
+      accessTokenCiphertext: "cohort-ui-secret-token",
+    },
+  });
+
+  // Current window: 2026-12-05 .. 2026-12-06 (2 UTC days)
+  // Previous window: 2026-12-03 .. 2026-12-04 (2 UTC days)
+  const ytIntent = await db.publicationIntent.create({
+    data: {
+      organizationId: org.id,
+      contentId: content.id,
+      contentRevision: 1,
+      platform: "YOUTUBE",
+      snapshot: { secret: "cohort-ui-snap-secret" },
+      requestKey: randomUUID(),
+      requestHash: randomUUID(),
+      status: "PREPARED",
+      createdBy: owner.id,
+      createdAt: new Date("2026-12-05T15:00:00.000Z"),
+    },
+  });
+  await db.publicationAttempt.create({
+    data: {
+      organizationId: org.id,
+      intentId: ytIntent.id,
+      connectionId: conn.id,
+      contentId: content.id,
+      contentRevision: 1,
+      requestKey: randomUUID(),
+      requestHash: randomUUID(),
+      status: "CONFIRMED",
+      completedAt: new Date("2026-12-05T16:00:00.000Z"),
+      createdAt: new Date("2026-12-05T15:05:00.000Z"),
+    },
+  });
+
+  // Previous-only platform with spreadsheet formula-like stored label (midday UTC for local-TZ portability)
+  const priorPlatform = "=SUM(1,2)";
+  await db.publicationIntent.create({
+    data: {
+      organizationId: org.id,
+      contentId: content.id,
+      contentRevision: 2,
+      platform: priorPlatform,
+      snapshot: { secret: "cohort-ui-prior-snap" },
+      requestKey: randomUUID(),
+      requestHash: randomUUID(),
+      status: "CANCELED",
+      createdBy: owner.id,
+      createdAt: new Date("2026-12-04T12:00:00.000Z"),
+    },
+  });
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await openPerformanceView(page);
+
+  await page.getByLabel("Start date").fill("2026-12-05");
+  await page.getByLabel("End date").fill("2026-12-06");
+  await page.getByRole("button", { name: "Apply range", exact: true }).click();
+
+  const platformTable = page.getByRole("table", {
+    name: "Publication activity by platform breakdown",
+  });
+  await expect(platformTable).toContainText("YOUTUBE");
+  await expect(platformTable).toContainText(priorPlatform);
+  await expect(platformTable).toContainText("Prior only");
+
+  // Platform CSV export checks formula neutralization, headers, and redaction
+  const platformCsvPromise = page.waitForEvent("download");
+  await page
+    .getByRole("button", { name: "Export platform CSV", exact: true })
+    .click();
+  const platformDownload = await platformCsvPromise;
+  expect(platformDownload.suggestedFilename()).toBe(
+    "publication-platform-cohort.csv",
+  );
+  const pStream = await platformDownload.createReadStream();
+  const pChunks: Buffer[] = [];
+  if (pStream) {
+    for await (const ch of pStream) {
+      pChunks.push(Buffer.isBuffer(ch) ? ch : Buffer.from(ch));
+    }
+  }
+  const pRaw = Buffer.concat(pChunks).toString("utf8");
+  expect(pRaw.startsWith("\uFEFF")).toBe(true);
+  expect(pRaw).toContain('"\'=SUM(1,2)"');
+  expect(pRaw).toContain("PREVIOUS_ONLY");
+  expect(pRaw).not.toContain("cohort-ui-snap-secret");
+  expect(pRaw).not.toContain("cohort-ui-secret-token");
+
+  // Keyboard drill-down into prior-only platform -> disables main export during prior cohort -> focus returns on Back
+  const inspectPriorBtn = page.getByRole("button", {
+    name: `Inspect ${priorPlatform} previous period (1 intent)`,
+  });
+  await inspectPriorBtn.click();
+  await expect(
+    page.getByRole("heading", { name: "Record drill-down", exact: true }),
+  ).toBeFocused();
+  await expect(
+    page.getByRole("button", { name: "Export report", exact: true }),
+  ).toBeDisabled();
+  await expect(
+    page.getByRole("button", { name: "Export CSV", exact: true }),
+  ).toBeDisabled();
+  const pubTable = page.getByRole("table", {
+    name: "Publications drill-down records",
+  });
+  await expect(pubTable).toContainText("Cohort Video Post");
+  await expect(pubTable).toContainText("No linked attempt");
+  await expect(pubTable).toContainText("Rev 2");
+
+  await page
+    .getByRole("button", { name: "Back to platform comparison", exact: true })
+    .click();
+  await expect(inspectPriorBtn).toBeFocused();
+  await expect(
+    page.getByRole("button", { name: "Export report", exact: true }),
+  ).toBeEnabled();
+
+  // Delayed out-of-order platform response must never overwrite newer range selection
+  let holdOldReq = true;
+  let releaseOldReq: (() => void) | null = null;
+  await page.route(
+    "**/api/workspaces/*/analytics/publication-platforms*",
+    async (route) => {
+      if (holdOldReq && route.request().url().includes("2026-12-01")) {
+        holdOldReq = false;
+        await new Promise<void>((r) => {
+          releaseOldReq = r;
+        });
+        await route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({
+            readOnly: true,
+            externalAnalyticsAvailable: false,
+            externalMetricsNotice: "Notice",
+            cohortDefinition: {
+              unit: "PUBLICATION_INTENT",
+              groupingField: "platform",
+              cohortTimestampField: "createdAt (UTC)",
+              summary: "Summary",
+              outcomeLabels: {
+                noAttempt: "No linked attempt",
+                RESERVED: "Reserved",
+                SUBMITTING: "Submitting",
+                UNKNOWN: "Unknown outcome",
+                CONFIRMED: "Confirmed",
+                REJECTED: "Rejected",
+                BLOCKED: "Blocked",
+              },
+              intentStatusLabels: {
+                PREPARED: "Prepared",
+                INVALIDATED: "Invalidated",
+                CANCELED: "Canceled",
+              },
+            },
+            window: {
+              startDate: "2026-12-01T00:00:00.000Z",
+              endDate: "2026-12-02T23:59:59.999Z",
+              resolvedStartDate: "2026-12-01T00:00:00.000Z",
+              resolvedEndDate: "2026-12-02T23:59:59.999Z",
+              startDay: "2026-12-01",
+              endDay: "2026-12-02",
+              dayCount: 2,
+              maxDays: 93,
+              windowSource: "EXPLICIT",
+              boundedDefault: false,
+              isPartial: false,
+            },
+            previousWindow: null,
+            filters: { campaignId: null, campaignName: null },
+            comparisonAvailable: false,
+            totals: {
+              current: {
+                total: 99,
+                byAttemptState: {
+                  noAttempt: 99,
+                  RESERVED: 0,
+                  SUBMITTING: 0,
+                  UNKNOWN: 0,
+                  CONFIRMED: 0,
+                  REJECTED: 0,
+                  BLOCKED: 0,
+                },
+                byIntentStatus: { PREPARED: 99, INVALIDATED: 0, CANCELED: 0 },
+              },
+              previous: null,
+              comparison: null,
+            },
+            platforms: [
+              {
+                platform: "STALE_PLATFORM_SHOULD_NOT_APPEAR",
+                presence: "CURRENT_ONLY",
+                current: {
+                  total: 99,
+                  byAttemptState: {
+                    noAttempt: 99,
+                    RESERVED: 0,
+                    SUBMITTING: 0,
+                    UNKNOWN: 0,
+                    CONFIRMED: 0,
+                    REJECTED: 0,
+                    BLOCKED: 0,
+                  },
+                  byIntentStatus: {
+                    PREPARED: 99,
+                    INVALIDATED: 0,
+                    CANCELED: 0,
+                  },
+                },
+                previous: null,
+                comparison: null,
+              },
+            ],
+            dataQuality: {
+              rawIntentCount: 99,
+              eligibleIntentCount: 99,
+              foreignOrMissingContentExcluded: 0,
+              foreignOrMissingCampaignExcluded: 0,
+              inconsistentAttemptLinksExcluded: 0,
+              previousRawIntentCount: null,
+              previousEligibleIntentCount: null,
+              previousForeignOrMissingContentExcluded: null,
+              previousForeignOrMissingCampaignExcluded: null,
+              previousInconsistentAttemptLinksExcluded: null,
+              platformsTruncated: false,
+              preparationCountedAsPublishing: false,
+              outcomesMutableAfterPeriod: true,
+              olderRevisionsPreserved: true,
+            },
+            reconciliation: {
+              attemptBucketSumMatchesTotal: true,
+              intentStatusSumMatchesTotal: true,
+              platformTotalsMatchAggregate: true,
+            },
+            provenance: {
+              source: "mock",
+              cohortTimestampField: "createdAt (UTC)",
+              aggregation: "mock",
+              limitations: "mock",
+            },
+          }),
+        });
+        return;
+      }
+      await route.continue();
+    },
+  );
+  await page.getByLabel("Start date").fill("2026-12-01");
+  await page.getByLabel("End date").fill("2026-12-02");
+  await page.getByRole("button", { name: "Apply range", exact: true }).click();
+  await page.getByLabel("Start date").fill("2026-12-05");
+  await page.getByLabel("End date").fill("2026-12-06");
+  await page.getByRole("button", { name: "Apply range", exact: true }).click();
+  await expect(platformTable).toContainText("YOUTUBE");
+  releaseOldReq?.();
+  await expect(page.getByText("STALE_PLATFORM_SHOULD_NOT_APPEAR")).toHaveCount(
+    0,
+  );
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+
+  // Contrast (light + dark), 320px mobile reflow, 200% zoom, and forced-colors
+  const contrastFailures = await auditContrastInPage(page, [
+    "table[aria-label='Publication activity by platform breakdown'] th",
+    "table[aria-label='Publication activity by platform breakdown'] td",
+  ]);
+  expect(contrastFailures).toEqual([]);
+
+  await page.evaluate(() => {
+    document.documentElement.dataset.theme = "dark";
+  });
+  const darkContrastFailures = await auditContrastInPage(page, [
+    "table[aria-label='Publication activity by platform breakdown'] th",
+    "table[aria-label='Publication activity by platform breakdown'] td",
+  ]);
+  expect(darkContrastFailures).toEqual([]);
+  await page.evaluate(() => {
+    delete document.documentElement.dataset.theme;
+  });
+
+  // Live 403 revocation immediately clears protected platform data & hides export
+  await page.route(
+    "**/api/workspaces/*/analytics/publication-platforms*",
+    (route) =>
+      route.fulfill({
+        status: 403,
+        contentType: "application/json",
+        body: JSON.stringify({ error: { message: "Forbidden" } }),
+      }),
+  );
+  await page.getByRole("button", { name: "Refresh", exact: true }).click();
+  await expect(platformTable).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Export platform CSV", exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByText(
+      "Internal workspace production analytics are restricted to Owner, Admin, Editor, Creator, and Analyst roles.",
+    ),
+  ).toBeVisible();
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+
+  // Reload as OWNER for responsive 320px + 200% zoom + forced-colors check
+  await openPerformanceView(page);
+  await page.getByLabel("Start date").fill("2026-12-05");
+  await page.getByLabel("End date").fill("2026-12-06");
+  await page.getByRole("button", { name: "Apply range", exact: true }).click();
+  await expect(platformTable).toContainText("YOUTUBE");
+
+  await page.setViewportSize({ width: 320, height: 568 });
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth <= 320),
+  ).toBe(true);
+  await page.setViewportSize({ width: 640, height: 400 });
+  await page.emulateMedia({ forcedColors: "active" });
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth <= 640),
+  ).toBe(true);
+  await page.emulateMedia({ forcedColors: "none" });
+});

@@ -25,21 +25,29 @@ import {
   ANALYTICS_TREND_METRIC_DEFINITIONS,
   ANALYTICS_USAGE_ROLES,
   EXTERNAL_ANALYTICS_UNAVAILABLE_NOTICE,
+  MAX_ANALYTICS_PLATFORMS,
+  PUBLICATION_COHORT_DEFINITION,
   aggregateAiUsageGroups,
   analyticsAiUsageTrendsQuerySchema,
   analyticsCampaignsQuerySchema,
   analyticsDrilldownQuerySchema,
+  analyticsPublicationPlatformsQuerySchema,
   analyticsTrendsQuerySchema,
   analyticsWindowQuerySchema,
   buildCreatedAtFilter,
   classifyAiCostStatus,
   compareTrendMetric,
   computeRatePercent,
+  createEmptyPublicationCohortBucket,
   findForbiddenAnalyticsFields,
   resolveAnalyticsTrendWindow,
   roundUsd,
+  sanitizePublicationOutcomeCode,
+  sumAttemptStateCounts,
+  sumIntentStatusCounts,
   type AiUsageGroupInput,
   type AnalyticsDomain,
+  type PublicationCohortBucket,
 } from "../../../packages/core/analytics";
 
 @Injectable()
@@ -710,11 +718,10 @@ export class AnalyticsService {
   async getDrilldown(organizationId: string, rawQuery: unknown) {
     const query = parse(analyticsDrilldownQuerySchema, rawQuery);
     const createdAt = buildCreatedAtFilter(query);
-    const cursorOwned = await this.ownsCursor(
-      organizationId,
-      query.cursor,
-      query.domain,
-    );
+    const cursorOwned =
+      query.domain === "publications"
+        ? true
+        : await this.ownsCursor(organizationId, query.cursor, query.domain);
 
     if (query.campaignId) {
       const ownedCampaign = await this.db.campaign.findFirst({
@@ -912,70 +919,187 @@ export class AnalyticsService {
       }));
     }
 
-    const where = {
-      organizationId,
-      ...(createdAt ? { createdAt } : {}),
-      ...(query.status
-        ? { status: query.status as PublicationIntentStatus }
-        : {}),
-      ...(query.campaignId
-        ? { content: { campaignId: query.campaignId } }
-        : {}),
+    const validAttemptPredicate = Prisma.sql`
+      a.id IS NOT NULL
+      AND a."organizationId" = ${organizationId}
+      AND a."contentId" = i."contentId"
+      AND a."contentRevision" = i."contentRevision"
+    `;
+    const scopeConditions: Prisma.Sql[] = [
+      Prisma.sql`i."organizationId" = ${organizationId}`,
+      Prisma.sql`c.id IS NOT NULL`,
+      Prisma.sql`c."organizationId" = ${organizationId}`,
+      Prisma.sql`(c."campaignId" IS NULL OR (cam.id IS NOT NULL AND cam."organizationId" = ${organizationId}))`,
+    ];
+    if (createdAt?.gte) {
+      scopeConditions.push(
+        Prisma.sql`i."createdAt" >= (${createdAt.gte.toISOString()}::timestamptz AT TIME ZONE 'UTC')`,
+      );
+    }
+    if (createdAt?.lte) {
+      scopeConditions.push(
+        Prisma.sql`i."createdAt" <= (${createdAt.lte.toISOString()}::timestamptz AT TIME ZONE 'UTC')`,
+      );
+    }
+    if (query.status) {
+      scopeConditions.push(Prisma.sql`i.status::text = ${query.status}`);
+    }
+    if (query.campaignId) {
+      scopeConditions.push(
+        Prisma.sql`c."campaignId" = ${query.campaignId} AND cam.id IS NOT NULL AND cam."organizationId" = ${organizationId}`,
+      );
+    }
+    if (query.platform !== undefined) {
+      scopeConditions.push(Prisma.sql`i.platform = ${query.platform}`);
+    }
+    if (query.outcome === "NO_ATTEMPT") {
+      scopeConditions.push(Prisma.sql`NOT (${validAttemptPredicate})`);
+    } else if (query.outcome) {
+      scopeConditions.push(
+        Prisma.sql`(${validAttemptPredicate}) AND a.status::text = ${query.outcome}`,
+      );
+    }
+    const whereSql = Prisma.join(scopeConditions, " AND ");
+
+    type PublicationDrilldownRow = {
+      id: string;
+      contentId: string;
+      contentTitle: string;
+      contentRevision: number;
+      campaignId: string | null;
+      platform: string;
+      status: PublicationIntentStatus;
+      scheduleStatus: PublicationScheduleStatus | null;
+      scheduleDueAt: Date | null;
+      attemptStatus: PublicationAttemptStatus | null;
+      attemptOutcomeCode: string | null;
+      attemptCompletedAt: Date | null;
+      createdAt: Date;
     };
-    const [totalCount, rows] = await Promise.all([
-      this.db.publicationIntent.count({ where }),
-      cursorOwned
-        ? this.db.publicationIntent.findMany({
-            where,
-            orderBy,
-            take: query.take + 1,
-            ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
-            select: {
-              id: true,
-              contentId: true,
-              contentRevision: true,
-              platform: true,
-              status: true,
-              createdAt: true,
-              content: { select: { title: true, campaignId: true } },
-              schedule: {
-                select: {
-                  status: true,
-                  dueAt: true,
-                },
-              },
-              attempt: {
-                select: {
-                  status: true,
-                  outcomeCode: true,
-                  completedAt: true,
-                },
-              },
-            },
-          })
-        : Promise.resolve([]),
+
+    const [countRows, cursorMatchRows] = await Promise.all([
+      this.db.$queryRaw<Array<{ count: number }>>`
+        SELECT COUNT(*)::int AS count
+        FROM "PublicationIntent" i
+        LEFT JOIN "ContentItem" c ON c.id = i."contentId"
+        LEFT JOIN "Campaign" cam ON cam.id = c."campaignId"
+        LEFT JOIN "PublicationAttempt" a ON a."intentId" = i.id
+        WHERE ${whereSql}
+      `,
+      query.cursor
+        ? this.db.$queryRaw<Array<{ id: string }>>`
+            SELECT i.id
+            FROM "PublicationIntent" i
+            LEFT JOIN "ContentItem" c ON c.id = i."contentId"
+            LEFT JOIN "Campaign" cam ON cam.id = c."campaignId"
+            LEFT JOIN "PublicationAttempt" a ON a."intentId" = i.id
+            WHERE ${whereSql} AND i.id = ${query.cursor}
+            LIMIT 1
+          `
+        : Promise.resolve(null),
     ]);
-    return this.buildDrilldownPage(query, totalCount, rows, (row) => ({
-      id: row.id,
-      contentId: row.contentId,
-      contentTitle: row.content.title,
-      contentRevision: row.contentRevision,
-      campaignId: row.content.campaignId,
-      platform: row.platform,
-      status: row.status,
-      scheduleStatus:
-        (row.schedule?.status as PublicationScheduleStatus | undefined) ?? null,
-      scheduleDueAt: row.schedule?.dueAt
-        ? row.schedule.dueAt.toISOString()
-        : null,
-      attemptStatus:
-        (row.attempt?.status as PublicationAttemptStatus | undefined) ?? null,
-      attemptOutcomeCode: row.attempt?.outcomeCode ?? null,
-      attemptCompletedAt: row.attempt?.completedAt
-        ? row.attempt.completedAt.toISOString()
-        : null,
-      createdAt: row.createdAt.toISOString(),
-    }));
+
+    const totalCount = Number(countRows[0]?.count ?? 0);
+    const pubCursorScoped = !query.cursor || (cursorMatchRows?.length ?? 0) > 0;
+    const rows: PublicationDrilldownRow[] = pubCursorScoped
+      ? query.cursor
+        ? await this.db.$queryRaw<PublicationDrilldownRow[]>`
+            WITH cursor_row AS (
+              SELECT i2."createdAt" AS "createdAt", i2.id AS id
+              FROM "PublicationIntent" i2
+              WHERE i2.id = ${query.cursor}
+                AND i2."organizationId" = ${organizationId}
+              LIMIT 1
+            )
+            SELECT
+              i.id AS id,
+              i."contentId" AS "contentId",
+              c.title AS "contentTitle",
+              i."contentRevision" AS "contentRevision",
+              c."campaignId" AS "campaignId",
+              i.platform AS platform,
+              i.status::text AS status,
+              s.status::text AS "scheduleStatus",
+              s."dueAt" AS "scheduleDueAt",
+              CASE WHEN (${validAttemptPredicate}) THEN a.status::text ELSE NULL END AS "attemptStatus",
+              CASE WHEN (${validAttemptPredicate}) THEN a."outcomeCode" ELSE NULL END AS "attemptOutcomeCode",
+              CASE WHEN (${validAttemptPredicate}) THEN a."completedAt" ELSE NULL END AS "attemptCompletedAt",
+              i."createdAt" AS "createdAt"
+            FROM "PublicationIntent" i
+            LEFT JOIN "ContentItem" c ON c.id = i."contentId"
+            LEFT JOIN "Campaign" cam ON cam.id = c."campaignId"
+            LEFT JOIN "PublicationSchedule" s ON s."intentId" = i.id AND s."organizationId" = ${organizationId}
+            LEFT JOIN "PublicationAttempt" a ON a."intentId" = i.id
+            CROSS JOIN cursor_row
+            WHERE ${whereSql}
+              AND (
+                i."createdAt" < cursor_row."createdAt"
+                OR (i."createdAt" = cursor_row."createdAt" AND i.id < cursor_row.id)
+              )
+            ORDER BY i."createdAt" DESC, i.id DESC
+            LIMIT ${query.take + 1}
+          `
+        : await this.db.$queryRaw<PublicationDrilldownRow[]>`
+            SELECT
+              i.id AS id,
+              i."contentId" AS "contentId",
+              c.title AS "contentTitle",
+              i."contentRevision" AS "contentRevision",
+              c."campaignId" AS "campaignId",
+              i.platform AS platform,
+              i.status::text AS status,
+              s.status::text AS "scheduleStatus",
+              s."dueAt" AS "scheduleDueAt",
+              CASE WHEN (${validAttemptPredicate}) THEN a.status::text ELSE NULL END AS "attemptStatus",
+              CASE WHEN (${validAttemptPredicate}) THEN a."outcomeCode" ELSE NULL END AS "attemptOutcomeCode",
+              CASE WHEN (${validAttemptPredicate}) THEN a."completedAt" ELSE NULL END AS "attemptCompletedAt",
+              i."createdAt" AS "createdAt"
+            FROM "PublicationIntent" i
+            LEFT JOIN "ContentItem" c ON c.id = i."contentId"
+            LEFT JOIN "Campaign" cam ON cam.id = c."campaignId"
+            LEFT JOIN "PublicationSchedule" s ON s."intentId" = i.id AND s."organizationId" = ${organizationId}
+            LEFT JOIN "PublicationAttempt" a ON a."intentId" = i.id
+            WHERE ${whereSql}
+            ORDER BY i."createdAt" DESC, i.id DESC
+            LIMIT ${query.take + 1}
+          `
+      : [];
+
+    const response = this.buildDrilldownPage(
+      query,
+      totalCount,
+      rows,
+      (row) => ({
+        id: row.id,
+        contentId: row.contentId,
+        contentTitle: row.contentTitle,
+        contentRevision: Number(row.contentRevision),
+        campaignId: row.campaignId,
+        platform: row.platform,
+        status: row.status,
+        scheduleStatus: row.scheduleStatus ?? null,
+        scheduleDueAt: row.scheduleDueAt
+          ? new Date(row.scheduleDueAt).toISOString()
+          : null,
+        attemptStatus: row.attemptStatus ?? null,
+        attemptOutcomeCode: sanitizePublicationOutcomeCode(
+          row.attemptOutcomeCode,
+        ),
+        attemptCompletedAt: row.attemptCompletedAt
+          ? new Date(row.attemptCompletedAt).toISOString()
+          : null,
+        createdAt: new Date(row.createdAt).toISOString(),
+      }),
+    );
+
+    const leaked = findForbiddenAnalyticsFields(response);
+    if (leaked.length > 0) {
+      throw new Error(
+        `Publication drill-down unexpectedly contained forbidden fields: ${leaked.join(", ")}`,
+      );
+    }
+
+    return response;
   }
 
   private async queryDailyEntityTrends(
@@ -1296,6 +1420,688 @@ export class AnalyticsService {
     return response;
   }
 
+  private async queryPublicationCohortPeriodQuality(
+    organizationId: string,
+    startAt: Date,
+    endAt: Date,
+    campaignId?: string,
+  ): Promise<{
+    totals: PublicationCohortBucket;
+    workspace: {
+      rawIntentCount: number;
+      eligibleIntentCount: number;
+      foreignOrMissingContentExcluded: number;
+      foreignOrMissingCampaignExcluded: number;
+      otherCampaignOrUnassignedIntentCount: number;
+    };
+    selection: {
+      eligibleIntentCount: number;
+      inconsistentAttemptLinksExcluded: number;
+    };
+  }> {
+    const startIso = startAt.toISOString();
+    const endIso = endAt.toISOString();
+    const workspaceEligiblePredicate = Prisma.sql`
+      c.id IS NOT NULL
+      AND c."organizationId" = ${organizationId}
+      AND (c."campaignId" IS NULL OR (cam.id IS NOT NULL AND cam."organizationId" = ${organizationId}))
+    `;
+    const selectionEligiblePredicate = campaignId
+      ? Prisma.sql`(${workspaceEligiblePredicate}) AND c."campaignId" = ${campaignId}`
+      : workspaceEligiblePredicate;
+    const otherCampaignOrUnassignedPredicate = campaignId
+      ? Prisma.sql`(${workspaceEligiblePredicate}) AND c."campaignId" IS DISTINCT FROM ${campaignId}`
+      : Prisma.sql`false`;
+    const validAttemptPredicate = Prisma.sql`
+      a.id IS NOT NULL
+      AND a."organizationId" = ${organizationId}
+      AND a."contentId" = i."contentId"
+      AND a."contentRevision" = i."contentRevision"
+    `;
+
+    type QualityRow = {
+      workspaceRawIntentCount: number;
+      workspaceEligibleIntentCount: number;
+      foreignOrMissingContentExcluded: number;
+      foreignOrMissingCampaignExcluded: number;
+      otherCampaignOrUnassignedIntentCount: number;
+      selectionEligibleIntentCount: number;
+      inconsistentAttemptLinksExcluded: number;
+      total: number;
+      noAttempt: number;
+      reserved: number;
+      submitting: number;
+      unknown: number;
+      confirmed: number;
+      rejected: number;
+      blocked: number;
+      prepared: number;
+      invalidated: number;
+      canceled: number;
+    };
+
+    const qualityRows = await this.db.$queryRaw<QualityRow[]>`
+      SELECT
+        COUNT(*)::int AS "workspaceRawIntentCount",
+        COUNT(*) FILTER (WHERE ${workspaceEligiblePredicate})::int AS "workspaceEligibleIntentCount",
+        COUNT(*) FILTER (WHERE c.id IS NULL OR c."organizationId" <> ${organizationId})::int AS "foreignOrMissingContentExcluded",
+        COUNT(*) FILTER (WHERE c.id IS NOT NULL AND c."organizationId" = ${organizationId} AND c."campaignId" IS NOT NULL AND (cam.id IS NULL OR cam."organizationId" <> ${organizationId}))::int AS "foreignOrMissingCampaignExcluded",
+        COUNT(*) FILTER (WHERE ${otherCampaignOrUnassignedPredicate})::int AS "otherCampaignOrUnassignedIntentCount",
+        COUNT(*) FILTER (WHERE ${selectionEligiblePredicate})::int AS "selectionEligibleIntentCount",
+        COUNT(*) FILTER (WHERE (${selectionEligiblePredicate}) AND a.id IS NOT NULL AND (a."organizationId" <> ${organizationId} OR a."contentId" <> i."contentId" OR a."contentRevision" <> i."contentRevision"))::int AS "inconsistentAttemptLinksExcluded",
+        COUNT(*) FILTER (WHERE ${selectionEligiblePredicate})::int AS total,
+        COUNT(*) FILTER (WHERE (${selectionEligiblePredicate}) AND NOT (${validAttemptPredicate}))::int AS "noAttempt",
+        COUNT(*) FILTER (WHERE (${selectionEligiblePredicate}) AND (${validAttemptPredicate}) AND a.status = 'RESERVED')::int AS reserved,
+        COUNT(*) FILTER (WHERE (${selectionEligiblePredicate}) AND (${validAttemptPredicate}) AND a.status = 'SUBMITTING')::int AS submitting,
+        COUNT(*) FILTER (WHERE (${selectionEligiblePredicate}) AND (${validAttemptPredicate}) AND a.status = 'UNKNOWN')::int AS unknown,
+        COUNT(*) FILTER (WHERE (${selectionEligiblePredicate}) AND (${validAttemptPredicate}) AND a.status = 'CONFIRMED')::int AS confirmed,
+        COUNT(*) FILTER (WHERE (${selectionEligiblePredicate}) AND (${validAttemptPredicate}) AND a.status = 'REJECTED')::int AS rejected,
+        COUNT(*) FILTER (WHERE (${selectionEligiblePredicate}) AND (${validAttemptPredicate}) AND a.status = 'BLOCKED')::int AS blocked,
+        COUNT(*) FILTER (WHERE (${selectionEligiblePredicate}) AND i.status = 'PREPARED')::int AS prepared,
+        COUNT(*) FILTER (WHERE (${selectionEligiblePredicate}) AND i.status = 'INVALIDATED')::int AS invalidated,
+        COUNT(*) FILTER (WHERE (${selectionEligiblePredicate}) AND i.status = 'CANCELED')::int AS canceled
+      FROM "PublicationIntent" i
+      LEFT JOIN "ContentItem" c ON c.id = i."contentId"
+      LEFT JOIN "Campaign" cam ON cam.id = c."campaignId"
+      LEFT JOIN "PublicationAttempt" a ON a."intentId" = i.id
+      WHERE i."organizationId" = ${organizationId}
+        AND i."createdAt" >= (${startIso}::timestamptz AT TIME ZONE 'UTC')
+        AND i."createdAt" <= (${endIso}::timestamptz AT TIME ZONE 'UTC')
+    `;
+
+    const q = qualityRows[0];
+    return {
+      totals: q
+        ? {
+            total: Number(q.total),
+            byAttemptState: {
+              noAttempt: Number(q.noAttempt),
+              RESERVED: Number(q.reserved),
+              SUBMITTING: Number(q.submitting),
+              UNKNOWN: Number(q.unknown),
+              CONFIRMED: Number(q.confirmed),
+              REJECTED: Number(q.rejected),
+              BLOCKED: Number(q.blocked),
+            },
+            byIntentStatus: {
+              PREPARED: Number(q.prepared),
+              INVALIDATED: Number(q.invalidated),
+              CANCELED: Number(q.canceled),
+            },
+          }
+        : createEmptyPublicationCohortBucket(),
+      workspace: {
+        rawIntentCount: q ? Number(q.workspaceRawIntentCount) : 0,
+        eligibleIntentCount: q ? Number(q.workspaceEligibleIntentCount) : 0,
+        foreignOrMissingContentExcluded: q
+          ? Number(q.foreignOrMissingContentExcluded)
+          : 0,
+        foreignOrMissingCampaignExcluded: q
+          ? Number(q.foreignOrMissingCampaignExcluded)
+          : 0,
+        otherCampaignOrUnassignedIntentCount: q
+          ? Number(q.otherCampaignOrUnassignedIntentCount)
+          : 0,
+      },
+      selection: {
+        eligibleIntentCount: q ? Number(q.selectionEligibleIntentCount) : 0,
+        inconsistentAttemptLinksExcluded: q
+          ? Number(q.inconsistentAttemptLinksExcluded)
+          : 0,
+      },
+    };
+  }
+
+  private async queryPublicationCohortCombined(
+    organizationId: string,
+    currentStartAt: Date,
+    currentEndAt: Date,
+    previousStartAt: Date | null,
+    previousEndAt: Date | null,
+    campaignId?: string,
+  ): Promise<{
+    totalPlatformCount: number;
+    rows: Array<{
+      platform: string;
+      current: PublicationCohortBucket;
+      previous: PublicationCohortBucket | null;
+    }>;
+  }> {
+    const currStartIso = currentStartAt.toISOString();
+    const currEndIso = currentEndAt.toISOString();
+    const comparePrevious = Boolean(previousStartAt && previousEndAt);
+    const prevStartIso = previousStartAt ? previousStartAt.toISOString() : null;
+    const prevEndIso = previousEndAt ? previousEndAt.toISOString() : null;
+
+    const campaignFilterSql = campaignId
+      ? Prisma.sql`AND c."campaignId" = ${campaignId} AND cam.id IS NOT NULL AND cam."organizationId" = ${organizationId}`
+      : Prisma.empty;
+    const eligiblePredicate = Prisma.sql`
+      c.id IS NOT NULL
+      AND c."organizationId" = ${organizationId}
+      AND (c."campaignId" IS NULL OR (cam.id IS NOT NULL AND cam."organizationId" = ${organizationId}))
+      ${campaignFilterSql}
+    `;
+    const validAttemptPredicate = Prisma.sql`
+      a.id IS NOT NULL
+      AND a."organizationId" = ${organizationId}
+      AND a."contentId" = i."contentId"
+      AND a."contentRevision" = i."contentRevision"
+    `;
+
+    type CombinedRow = {
+      platform: string;
+      totalPlatformCount: number;
+      currTotal: number;
+      currNoAttempt: number;
+      currReserved: number;
+      currSubmitting: number;
+      currUnknown: number;
+      currConfirmed: number;
+      currRejected: number;
+      currBlocked: number;
+      currPrepared: number;
+      currInvalidated: number;
+      currCanceled: number;
+      prevTotal: number;
+      prevNoAttempt: number;
+      prevReserved: number;
+      prevSubmitting: number;
+      prevUnknown: number;
+      prevConfirmed: number;
+      prevRejected: number;
+      prevBlocked: number;
+      prevPrepared: number;
+      prevInvalidated: number;
+      prevCanceled: number;
+    };
+
+    const rawRows = comparePrevious
+      ? await this.db.$queryRaw<CombinedRow[]>`
+          WITH curr_grouped AS (
+            SELECT
+              i.platform AS platform,
+              COUNT(*)::int AS total,
+              COUNT(*) FILTER (WHERE NOT (${validAttemptPredicate}))::int AS "noAttempt",
+              COUNT(*) FILTER (WHERE (${validAttemptPredicate}) AND a.status = 'RESERVED')::int AS reserved,
+              COUNT(*) FILTER (WHERE (${validAttemptPredicate}) AND a.status = 'SUBMITTING')::int AS submitting,
+              COUNT(*) FILTER (WHERE (${validAttemptPredicate}) AND a.status = 'UNKNOWN')::int AS unknown,
+              COUNT(*) FILTER (WHERE (${validAttemptPredicate}) AND a.status = 'CONFIRMED')::int AS confirmed,
+              COUNT(*) FILTER (WHERE (${validAttemptPredicate}) AND a.status = 'REJECTED')::int AS rejected,
+              COUNT(*) FILTER (WHERE (${validAttemptPredicate}) AND a.status = 'BLOCKED')::int AS blocked,
+              COUNT(*) FILTER (WHERE i.status = 'PREPARED')::int AS prepared,
+              COUNT(*) FILTER (WHERE i.status = 'INVALIDATED')::int AS invalidated,
+              COUNT(*) FILTER (WHERE i.status = 'CANCELED')::int AS canceled
+            FROM "PublicationIntent" i
+            LEFT JOIN "ContentItem" c ON c.id = i."contentId"
+            LEFT JOIN "Campaign" cam ON cam.id = c."campaignId"
+            LEFT JOIN "PublicationAttempt" a ON a."intentId" = i.id
+            WHERE i."organizationId" = ${organizationId}
+              AND i."createdAt" >= (${currStartIso}::timestamptz AT TIME ZONE 'UTC')
+              AND i."createdAt" <= (${currEndIso}::timestamptz AT TIME ZONE 'UTC')
+              AND (${eligiblePredicate})
+            GROUP BY i.platform
+          ),
+          prev_grouped AS (
+            SELECT
+              i.platform AS platform,
+              COUNT(*)::int AS total,
+              COUNT(*) FILTER (WHERE NOT (${validAttemptPredicate}))::int AS "noAttempt",
+              COUNT(*) FILTER (WHERE (${validAttemptPredicate}) AND a.status = 'RESERVED')::int AS reserved,
+              COUNT(*) FILTER (WHERE (${validAttemptPredicate}) AND a.status = 'SUBMITTING')::int AS submitting,
+              COUNT(*) FILTER (WHERE (${validAttemptPredicate}) AND a.status = 'UNKNOWN')::int AS unknown,
+              COUNT(*) FILTER (WHERE (${validAttemptPredicate}) AND a.status = 'CONFIRMED')::int AS confirmed,
+              COUNT(*) FILTER (WHERE (${validAttemptPredicate}) AND a.status = 'REJECTED')::int AS rejected,
+              COUNT(*) FILTER (WHERE (${validAttemptPredicate}) AND a.status = 'BLOCKED')::int AS blocked,
+              COUNT(*) FILTER (WHERE i.status = 'PREPARED')::int AS prepared,
+              COUNT(*) FILTER (WHERE i.status = 'INVALIDATED')::int AS invalidated,
+              COUNT(*) FILTER (WHERE i.status = 'CANCELED')::int AS canceled
+            FROM "PublicationIntent" i
+            LEFT JOIN "ContentItem" c ON c.id = i."contentId"
+            LEFT JOIN "Campaign" cam ON cam.id = c."campaignId"
+            LEFT JOIN "PublicationAttempt" a ON a."intentId" = i.id
+            WHERE i."organizationId" = ${organizationId}
+              AND i."createdAt" >= (${prevStartIso}::timestamptz AT TIME ZONE 'UTC')
+              AND i."createdAt" <= (${prevEndIso}::timestamptz AT TIME ZONE 'UTC')
+              AND (${eligiblePredicate})
+            GROUP BY i.platform
+          ),
+          combined AS (
+            SELECT
+              COALESCE(curr.platform, prev.platform) AS platform,
+              COUNT(*) OVER ()::int AS "totalPlatformCount",
+              COALESCE(curr.total, 0)::int AS "currTotal",
+              COALESCE(curr."noAttempt", 0)::int AS "currNoAttempt",
+              COALESCE(curr.reserved, 0)::int AS "currReserved",
+              COALESCE(curr.submitting, 0)::int AS "currSubmitting",
+              COALESCE(curr.unknown, 0)::int AS "currUnknown",
+              COALESCE(curr.confirmed, 0)::int AS "currConfirmed",
+              COALESCE(curr.rejected, 0)::int AS "currRejected",
+              COALESCE(curr.blocked, 0)::int AS "currBlocked",
+              COALESCE(curr.prepared, 0)::int AS "currPrepared",
+              COALESCE(curr.invalidated, 0)::int AS "currInvalidated",
+              COALESCE(curr.canceled, 0)::int AS "currCanceled",
+              COALESCE(prev.total, 0)::int AS "prevTotal",
+              COALESCE(prev."noAttempt", 0)::int AS "prevNoAttempt",
+              COALESCE(prev.reserved, 0)::int AS "prevReserved",
+              COALESCE(prev.submitting, 0)::int AS "prevSubmitting",
+              COALESCE(prev.unknown, 0)::int AS "prevUnknown",
+              COALESCE(prev.confirmed, 0)::int AS "prevConfirmed",
+              COALESCE(prev.rejected, 0)::int AS "prevRejected",
+              COALESCE(prev.blocked, 0)::int AS "prevBlocked",
+              COALESCE(prev.prepared, 0)::int AS "prevPrepared",
+              COALESCE(prev.invalidated, 0)::int AS "prevInvalidated",
+              COALESCE(prev.canceled, 0)::int AS "prevCanceled"
+            FROM curr_grouped curr
+            FULL OUTER JOIN prev_grouped prev ON prev.platform = curr.platform
+          )
+          SELECT *
+          FROM combined
+          ORDER BY "currTotal" DESC, "prevTotal" DESC, platform COLLATE "C" ASC
+          LIMIT ${MAX_ANALYTICS_PLATFORMS + 1}
+        `
+      : await this.db.$queryRaw<CombinedRow[]>`
+          WITH curr_grouped AS (
+            SELECT
+              i.platform AS platform,
+              COUNT(*)::int AS total,
+              COUNT(*) FILTER (WHERE NOT (${validAttemptPredicate}))::int AS "noAttempt",
+              COUNT(*) FILTER (WHERE (${validAttemptPredicate}) AND a.status = 'RESERVED')::int AS reserved,
+              COUNT(*) FILTER (WHERE (${validAttemptPredicate}) AND a.status = 'SUBMITTING')::int AS submitting,
+              COUNT(*) FILTER (WHERE (${validAttemptPredicate}) AND a.status = 'UNKNOWN')::int AS unknown,
+              COUNT(*) FILTER (WHERE (${validAttemptPredicate}) AND a.status = 'CONFIRMED')::int AS confirmed,
+              COUNT(*) FILTER (WHERE (${validAttemptPredicate}) AND a.status = 'REJECTED')::int AS rejected,
+              COUNT(*) FILTER (WHERE (${validAttemptPredicate}) AND a.status = 'BLOCKED')::int AS blocked,
+              COUNT(*) FILTER (WHERE i.status = 'PREPARED')::int AS prepared,
+              COUNT(*) FILTER (WHERE i.status = 'INVALIDATED')::int AS invalidated,
+              COUNT(*) FILTER (WHERE i.status = 'CANCELED')::int AS canceled
+            FROM "PublicationIntent" i
+            LEFT JOIN "ContentItem" c ON c.id = i."contentId"
+            LEFT JOIN "Campaign" cam ON cam.id = c."campaignId"
+            LEFT JOIN "PublicationAttempt" a ON a."intentId" = i.id
+            WHERE i."organizationId" = ${organizationId}
+              AND i."createdAt" >= (${currStartIso}::timestamptz AT TIME ZONE 'UTC')
+              AND i."createdAt" <= (${currEndIso}::timestamptz AT TIME ZONE 'UTC')
+              AND (${eligiblePredicate})
+            GROUP BY i.platform
+          )
+          SELECT
+            platform,
+            COUNT(*) OVER ()::int AS "totalPlatformCount",
+            total AS "currTotal",
+            "noAttempt" AS "currNoAttempt",
+            reserved AS "currReserved",
+            submitting AS "currSubmitting",
+            unknown AS "currUnknown",
+            confirmed AS "currConfirmed",
+            rejected AS "currRejected",
+            blocked AS "currBlocked",
+            prepared AS "currPrepared",
+            invalidated AS "currInvalidated",
+            canceled AS "currCanceled",
+            0::int AS "prevTotal",
+            0::int AS "prevNoAttempt",
+            0::int AS "prevReserved",
+            0::int AS "prevSubmitting",
+            0::int AS "prevUnknown",
+            0::int AS "prevConfirmed",
+            0::int AS "prevRejected",
+            0::int AS "prevBlocked",
+            0::int AS "prevPrepared",
+            0::int AS "prevInvalidated",
+            0::int AS "prevCanceled"
+          FROM curr_grouped
+          ORDER BY "currTotal" DESC, platform COLLATE "C" ASC
+          LIMIT ${MAX_ANALYTICS_PLATFORMS + 1}
+        `;
+
+    const totalPlatformCount = rawRows[0]
+      ? Number(rawRows[0].totalPlatformCount)
+      : 0;
+    const boundedRows = rawRows.slice(0, MAX_ANALYTICS_PLATFORMS);
+
+    return {
+      totalPlatformCount,
+      rows: boundedRows.map((row) => ({
+        platform: row.platform,
+        current: {
+          total: Number(row.currTotal),
+          byAttemptState: {
+            noAttempt: Number(row.currNoAttempt),
+            RESERVED: Number(row.currReserved),
+            SUBMITTING: Number(row.currSubmitting),
+            UNKNOWN: Number(row.currUnknown),
+            CONFIRMED: Number(row.currConfirmed),
+            REJECTED: Number(row.currRejected),
+            BLOCKED: Number(row.currBlocked),
+          },
+          byIntentStatus: {
+            PREPARED: Number(row.currPrepared),
+            INVALIDATED: Number(row.currInvalidated),
+            CANCELED: Number(row.currCanceled),
+          },
+        },
+        previous: comparePrevious
+          ? {
+              total: Number(row.prevTotal),
+              byAttemptState: {
+                noAttempt: Number(row.prevNoAttempt),
+                RESERVED: Number(row.prevReserved),
+                SUBMITTING: Number(row.prevSubmitting),
+                UNKNOWN: Number(row.prevUnknown),
+                CONFIRMED: Number(row.prevConfirmed),
+                REJECTED: Number(row.prevRejected),
+                BLOCKED: Number(row.prevBlocked),
+              },
+              byIntentStatus: {
+                PREPARED: Number(row.prevPrepared),
+                INVALIDATED: Number(row.prevInvalidated),
+                CANCELED: Number(row.prevCanceled),
+              },
+            }
+          : null,
+      })),
+    };
+  }
+
+  async getPublicationPlatforms(
+    organizationId: string,
+    rawQuery: unknown,
+    now = new Date(),
+  ) {
+    const query = parse(analyticsPublicationPlatformsQuerySchema, rawQuery);
+    let campaignName: string | null = null;
+    if (query.campaignId) {
+      const ownedCampaign = await this.db.campaign.findFirst({
+        where: { id: query.campaignId, organizationId },
+        select: { id: true, name: true },
+      });
+      if (!ownedCampaign) throw new NotFoundException("Campaign not found.");
+      campaignName = ownedCampaign.name;
+    }
+
+    const resolved = resolveAnalyticsTrendWindow(query, now);
+    const comparePrevious = query.comparePrevious !== "false";
+
+    const [combined, currentQuality, previousQuality] = await Promise.all([
+      this.queryPublicationCohortCombined(
+        organizationId,
+        resolved.startAt,
+        resolved.endAt,
+        comparePrevious ? resolved.previousPeriod.startAt : null,
+        comparePrevious ? resolved.previousPeriod.endAt : null,
+        query.campaignId,
+      ),
+      this.queryPublicationCohortPeriodQuality(
+        organizationId,
+        resolved.startAt,
+        resolved.endAt,
+        query.campaignId,
+      ),
+      comparePrevious
+        ? this.queryPublicationCohortPeriodQuality(
+            organizationId,
+            resolved.previousPeriod.startAt,
+            resolved.previousPeriod.endAt,
+            query.campaignId,
+          )
+        : Promise.resolve(null),
+    ]);
+
+    const platforms = combined.rows.map(({ platform, current, previous }) => {
+      const hasCurrent = current.total > 0;
+      const hasPrevious = (previous?.total ?? 0) > 0;
+      const presence: "CURRENT_ONLY" | "PREVIOUS_ONLY" | "BOTH" =
+        hasCurrent && hasPrevious
+          ? "BOTH"
+          : hasCurrent
+            ? "CURRENT_ONLY"
+            : "PREVIOUS_ONLY";
+      return {
+        platform,
+        presence,
+        current,
+        previous,
+        comparison: previous
+          ? {
+              total: compareTrendMetric(current.total, previous.total),
+              confirmed: compareTrendMetric(
+                current.byAttemptState.CONFIRMED,
+                previous.byAttemptState.CONFIRMED,
+              ),
+            }
+          : null,
+      };
+    });
+
+    const platformsTruncated =
+      combined.totalPlatformCount > MAX_ANALYTICS_PLATFORMS;
+    const omittedPlatformCount = Math.max(
+      0,
+      combined.totalPlatformCount - platforms.length,
+    );
+    const currentPlatformSum = platforms.reduce(
+      (sum, entry) => sum + entry.current.total,
+      0,
+    );
+    const previousPlatformSum = previousQuality
+      ? platforms.reduce((sum, entry) => sum + (entry.previous?.total ?? 0), 0)
+      : null;
+    const omittedCurrentIntentCount =
+      currentQuality.totals.total - currentPlatformSum;
+    const omittedPreviousIntentCount =
+      previousQuality && previousPlatformSum !== null
+        ? previousQuality.totals.total - previousPlatformSum
+        : null;
+
+    const attemptBucketSumMatchesTotal =
+      sumAttemptStateCounts(currentQuality.totals.byAttemptState) ===
+        currentQuality.totals.total &&
+      (previousQuality === null ||
+        sumAttemptStateCounts(previousQuality.totals.byAttemptState) ===
+          previousQuality.totals.total) &&
+      platforms.every(
+        (entry) =>
+          sumAttemptStateCounts(entry.current.byAttemptState) ===
+            entry.current.total &&
+          (entry.previous === null ||
+            sumAttemptStateCounts(entry.previous.byAttemptState) ===
+              entry.previous.total),
+      );
+    const intentStatusSumMatchesTotal =
+      sumIntentStatusCounts(currentQuality.totals.byIntentStatus) ===
+        currentQuality.totals.total &&
+      (previousQuality === null ||
+        sumIntentStatusCounts(previousQuality.totals.byIntentStatus) ===
+          previousQuality.totals.total) &&
+      platforms.every(
+        (entry) =>
+          sumIntentStatusCounts(entry.current.byIntentStatus) ===
+            entry.current.total &&
+          (entry.previous === null ||
+            sumIntentStatusCounts(entry.previous.byIntentStatus) ===
+              entry.previous.total),
+      );
+    const currentAggregateReconciled = platformsTruncated
+      ? omittedCurrentIntentCount >= 0 &&
+        currentPlatformSum + omittedCurrentIntentCount ===
+          currentQuality.totals.total
+      : omittedCurrentIntentCount === 0;
+    const previousAggregateReconciled =
+      previousQuality === null || omittedPreviousIntentCount === null
+        ? true
+        : platformsTruncated
+          ? omittedPreviousIntentCount >= 0 &&
+            (previousPlatformSum ?? 0) + omittedPreviousIntentCount ===
+              previousQuality.totals.total
+          : omittedPreviousIntentCount === 0;
+    const platformTotalsMatchAggregate =
+      currentAggregateReconciled && previousAggregateReconciled;
+
+    const workspacePartitionReconciled =
+      currentQuality.workspace.rawIntentCount ===
+        currentQuality.workspace.foreignOrMissingContentExcluded +
+          currentQuality.workspace.foreignOrMissingCampaignExcluded +
+          currentQuality.workspace.otherCampaignOrUnassignedIntentCount +
+          currentQuality.selection.eligibleIntentCount &&
+      (previousQuality === null ||
+        previousQuality.workspace.rawIntentCount ===
+          previousQuality.workspace.foreignOrMissingContentExcluded +
+            previousQuality.workspace.foreignOrMissingCampaignExcluded +
+            previousQuality.workspace.otherCampaignOrUnassignedIntentCount +
+            previousQuality.selection.eligibleIntentCount);
+
+    const response = {
+      readOnly: true as const,
+      externalAnalyticsAvailable: false as const,
+      externalMetricsNotice: EXTERNAL_ANALYTICS_UNAVAILABLE_NOTICE,
+      cohortDefinition: PUBLICATION_COHORT_DEFINITION,
+      window: {
+        startDate: query.startDate ?? null,
+        endDate: query.endDate ?? null,
+        resolvedStartDate: resolved.startAt.toISOString(),
+        resolvedEndDate: resolved.endAt.toISOString(),
+        startDay: resolved.startDay,
+        endDay: resolved.endDay,
+        dayCount: resolved.dayCount,
+        maxDays: resolved.maxDays,
+        windowSource: resolved.windowSource,
+        boundedDefault: resolved.boundedDefault,
+        isPartial: resolved.isPartial,
+      },
+      previousWindow: comparePrevious
+        ? {
+            startDate: resolved.previousPeriod.startAt.toISOString(),
+            endDate: resolved.previousPeriod.endAt.toISOString(),
+            startDay: resolved.previousPeriod.startDay,
+            endDay: resolved.previousPeriod.endDay,
+            dayCount: resolved.dayCount,
+            isPartial: resolved.previousPeriod.isPartial,
+          }
+        : null,
+      filters: {
+        campaignId: query.campaignId ?? null,
+        campaignName,
+      },
+      comparisonAvailable: comparePrevious,
+      totals: {
+        current: currentQuality.totals,
+        previous: previousQuality?.totals ?? null,
+        comparison: previousQuality
+          ? {
+              total: compareTrendMetric(
+                currentQuality.totals.total,
+                previousQuality.totals.total,
+              ),
+              confirmed: compareTrendMetric(
+                currentQuality.totals.byAttemptState.CONFIRMED,
+                previousQuality.totals.byAttemptState.CONFIRMED,
+              ),
+            }
+          : null,
+      },
+      platforms,
+      dataQuality: {
+        rawIntentCount: currentQuality.workspace.rawIntentCount,
+        eligibleIntentCount: currentQuality.selection.eligibleIntentCount,
+        foreignOrMissingContentExcluded:
+          currentQuality.workspace.foreignOrMissingContentExcluded,
+        foreignOrMissingCampaignExcluded:
+          currentQuality.workspace.foreignOrMissingCampaignExcluded,
+        inconsistentAttemptLinksExcluded:
+          currentQuality.selection.inconsistentAttemptLinksExcluded,
+        previousRawIntentCount:
+          previousQuality?.workspace.rawIntentCount ?? null,
+        previousEligibleIntentCount:
+          previousQuality?.selection.eligibleIntentCount ?? null,
+        previousForeignOrMissingContentExcluded:
+          previousQuality?.workspace.foreignOrMissingContentExcluded ?? null,
+        previousForeignOrMissingCampaignExcluded:
+          previousQuality?.workspace.foreignOrMissingCampaignExcluded ?? null,
+        previousInconsistentAttemptLinksExcluded:
+          previousQuality?.selection.inconsistentAttemptLinksExcluded ?? null,
+        diagnosticsScope: query.campaignId
+          ? ("WORKSPACE_WINDOW_WITH_CAMPAIGN_SELECTION" as const)
+          : ("WORKSPACE_WINDOW" as const),
+        rawIntentCountScope: "WORKSPACE_WINDOW" as const,
+        exclusionsScope: "WORKSPACE_WINDOW" as const,
+        eligibleIntentCountScope: query.campaignId
+          ? ("CAMPAIGN_SELECTION" as const)
+          : ("WORKSPACE_WINDOW" as const),
+        otherCampaignOrUnassignedExcluded:
+          currentQuality.workspace.otherCampaignOrUnassignedIntentCount,
+        previousOtherCampaignOrUnassignedExcluded:
+          previousQuality?.workspace.otherCampaignOrUnassignedIntentCount ??
+          null,
+        totalPlatformCount: combined.totalPlatformCount,
+        returnedPlatformCount: platforms.length,
+        omittedPlatformCount,
+        omittedCurrentIntentCount,
+        omittedPreviousIntentCount,
+        workspaceDiagnostics: {
+          scope: "WORKSPACE_WINDOW" as const,
+          current: currentQuality.workspace,
+          previous: previousQuality?.workspace ?? null,
+        },
+        selectionDiagnostics: {
+          scope: query.campaignId
+            ? ("CAMPAIGN_SELECTION" as const)
+            : ("WORKSPACE_WINDOW" as const),
+          campaignId: query.campaignId ?? null,
+          current: {
+            eligibleIntentCount: currentQuality.selection.eligibleIntentCount,
+            inconsistentAttemptLinksExcluded:
+              currentQuality.selection.inconsistentAttemptLinksExcluded,
+            returnedIntentCount: currentPlatformSum,
+            omittedIntentCount: omittedCurrentIntentCount,
+          },
+          previous: previousQuality
+            ? {
+                eligibleIntentCount:
+                  previousQuality.selection.eligibleIntentCount,
+                inconsistentAttemptLinksExcluded:
+                  previousQuality.selection.inconsistentAttemptLinksExcluded,
+                returnedIntentCount: previousPlatformSum ?? 0,
+                omittedIntentCount: omittedPreviousIntentCount ?? 0,
+              }
+            : null,
+        },
+        platformsTruncated,
+        preparationCountedAsPublishing: false as const,
+        outcomesMutableAfterPeriod: true as const,
+        olderRevisionsPreserved: true as const,
+      },
+      reconciliation: {
+        attemptBucketSumMatchesTotal,
+        intentStatusSumMatchesTotal,
+        platformTotalsMatchAggregate,
+        returnedPlatformsCoverAllCurrentIntents:
+          omittedCurrentIntentCount === 0,
+        returnedPlatformsCoverAllPreviousIntents:
+          previousQuality === null ? null : omittedPreviousIntentCount === 0,
+        workspacePartitionReconciled,
+      },
+      provenance: {
+        source:
+          "PostgreSQL PublicationIntent, ContentItem, Campaign, and PublicationAttempt tables",
+        cohortTimestampField: "PublicationIntent.createdAt (UTC)",
+        aggregation:
+          'Combined parameterized SQL FULL OUTER JOIN cohort aggregation ordered by current total DESC, previous total DESC, platform COLLATE "C" ASC before LIMIT 101; tenant and revision linkage verified on every join. Workspace-window integrity diagnostics are reported separately from campaign-selection totals.',
+        limitations:
+          "Preparation does not prove publication. Linked attempt states reflect current recorded state and may change after the cohort period ends. External reach, impressions, clicks, engagement, and revenue are unavailable without verified platform sources.",
+      },
+    };
+
+    const leaked = findForbiddenAnalyticsFields(response);
+    if (leaked.length > 0) {
+      throw new Error(
+        `Publication platform analytics unexpectedly contained forbidden fields: ${leaked.join(", ")}`,
+      );
+    }
+
+    return response;
+  }
+
   async getAiUsageTrends(
     organizationId: string,
     rawQuery: unknown,
@@ -1579,6 +2385,14 @@ export class AnalyticsController {
   @Get("trends")
   trends(@Req() req: AuthedRequest, @Query() query: Record<string, unknown>) {
     return this.service.getTrends(req.organizationId, query);
+  }
+
+  @Get("publication-platforms")
+  publicationPlatforms(
+    @Req() req: AuthedRequest,
+    @Query() query: Record<string, unknown>,
+  ) {
+    return this.service.getPublicationPlatforms(req.organizationId, query);
   }
 
   @Get("campaigns")
