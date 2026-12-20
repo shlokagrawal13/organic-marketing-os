@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "taskId": "SEARCH-01J-M",
   "title": "Verify native workspace search plans and isolation",
-  "status": "awaiting_exact_ci",
+  "status": "completed_published_exact_ci_verified_package_receipt_paired",
   "recordedLocalDate": "2026-12-20",
   "baseCommit": "73c936141c035833062fc7546a77f59a4f4cc3ec",
   "scope": "PR #51 benchmarks the five workspace search sources on disposable PostgreSQL. Integration checks every returned ID against its owner, compares complete ordered results and rejects failed parity or concurrent reads. Production queries and indexes are unchanged.",
@@ -74,7 +74,7 @@
   ],
   "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-search01jm-integration-source.zip",
   "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/search01jm-integration-final-ci-receipt.json",
-  "nextAction": "Pair search01jm-integration-final-ci-receipt.json with the published main SHA and ZIP. Check PR #52 ownership and Admin queue and storage reporting under section 55.",
+  "nextAction": "Closed by run #578 and paired receipt. Continue with ADMIN-01AU.",
   "evidence": "docs/qa/search01jm-integration-evidence.json",
   "review": {
     "head": "efe895fcba418092f650bdbddd35b8e8d0f38063",
@@ -239,5 +239,20 @@
         "created": true
       }
     ]
-  }
+  },
+  "finalCommit": "a93222606ae4bb2e06745592f38c2220dd83307f",
+  "finalCi": {
+    "runId": 50546434230,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50546434230",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "jobsPassed": 3,
+    "testsPassed": {
+      "unit": 703,
+      "http": 126,
+      "browser": 200,
+      "recovery": 5
+    }
+  },
+  "sourcePackageSha256": "f9688a17e95fc1a3a58e29af138437b9e4a849a8d0d252514bf71d61b8c0b425"
 }

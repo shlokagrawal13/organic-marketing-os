@@ -1,0 +1,81 @@
+{
+  "schemaVersion": 1,
+  "taskId": "ADMIN-01AU",
+  "title": "Show queue depth and storage measurement coverage",
+  "status": "awaiting_exact_ci",
+  "recordedLocalDate": "2026-12-20",
+  "baseCommit": "a93222606ae4bb2e06745592f38c2220dd83307f",
+  "scope": "Platform Operations totals still-queued AI, render and media jobs created in the selected dates. Each queue shows its share. Storage breaks down measured file sizes by reference type, separating missing sizes from empty groups.",
+  "acceptanceChecks": [
+    "Exact totals and share meters with date and status drilldowns",
+    "No shares for empty queues or unavailable report",
+    "Measured reference coverage, missing sizes, denial and narrow viewport"
+  ],
+  "local": {
+    "unitPassed": 16,
+    "httpPassed": 1,
+    "browserPassed": 37,
+    "fixtureMigrations": 29,
+    "build": "Prisma generation and production API and web builds passed",
+    "populatedUpgrade": "PGlite 29 migrations passed including restore",
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0,
+    "formatting": "Prettier on changed application and test files. git diff --check.",
+    "fixture": "Reused isolated am-check dependencies after comparing tracked sources and refreshing changes. Temporary ports, media fixture origin and API rewrite only. Owned Redis 6397, Chrome, Java S3Proxy and PGlite.",
+    "commands": [
+      "npm run build",
+      "npm run verify:upgrade",
+      "node --import tsx --test tests/platform-storage.test.ts tests/platform-operations-ui.test.ts tests/platform-operations.test.ts",
+      "npm audit --omit=dev --audit-level=moderate",
+      "npm audit --audit-level=moderate",
+      "node scripts/verify-local.mjs --production-web --redis-port=6397 --smtp-port=1029 --http-spec=platform-admin.test.ts --ui-spec=platform-operations.spec.ts --skip-recovery"
+    ]
+  },
+  "previousContinuity": {
+    "taskId": "SEARCH-01J-M",
+    "evidence": "docs/qa/search01jm-integration-evidence.json",
+    "commit": "a93222606ae4bb2e06745592f38c2220dd83307f",
+    "runId": 50546434230,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50546434230",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "sourcePackageSha256": "f9688a17e95fc1a3a58e29af138437b9e4a849a8d0d252514bf71d61b8c0b425",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/search01jm-integration-final-ci-receipt.json"
+  },
+  "openGates": [
+    "Historical queue depth and physical storage metering",
+    "Manual device checks, live providers, deployment and full acceptance"
+  ],
+  "changedPaths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/web/app/platform-operations-model.ts",
+    "apps/web/app/platform-operations.module.css",
+    "apps/web/app/platform-operations.tsx",
+    "apps/web/app/platform-storage.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PLATFORM_ADMIN.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/admin01au-evidence.json",
+    "docs/qa/search01jm-integration-evidence.json",
+    "docs/qa/verification-summary.json",
+    "tests/platform-operations-ui.test.ts",
+    "tests/ui/platform-operations.spec.ts"
+  ],
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01au-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01au-final-ci-receipt.json",
+  "nextAction": "Pair admin01au-final-ci-receipt.json with the published main SHA and ZIP. Check assignments and section 55 billing and churn reporting gaps.",
+  "evidence": "docs/qa/admin01au-evidence.json"
+}

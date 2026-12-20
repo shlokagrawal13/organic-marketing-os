@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "project": "Organic Marketing OS",
   "applicationVersion": "0.9.2",
-  "checkpointRevision": "search01jm-20261220",
-  "savedAtUtc": "2026-12-19T22:12:43.920Z",
-  "currentMilestone": "PR #51 benchmarks the five workspace search sources on disposable PostgreSQL. Integration checks every returned ID against its owner, compares complete ordered results and rejects failed parity or concurrent reads. Production queries and indexes are unchanged.",
-  "activeTaskId": "SEARCH-01J-M",
+  "checkpointRevision": "admin01au-20261220",
+  "savedAtUtc": "2026-12-20T00:08:24.023Z",
+  "currentMilestone": "Platform Operations totals still-queued AI, render and media jobs created in the selected dates. Each queue shows its share. Storage breaks down measured file sizes by reference type, separating missing sizes from empty groups.",
+  "activeTaskId": "ADMIN-01AU",
   "workInProgress": true,
   "policy01bRecovery": {
     "baseCommit": "d1fe69b6b0ac4af3c36f3045e4df8434bd7d7938",
@@ -74,8 +74,8 @@
     "publicCommit": "da352cb78355ca98a985288d82ca84995018b382",
     "publicTree": "71563c7c27216d0ffc3ef32233998821881b157f"
   },
-  "nextTaskId": "SEARCH-01J-M",
-  "nextAction": "Pair search01jm-integration-final-ci-receipt.json with the published main SHA and ZIP. Check PR #52 ownership and Admin queue and storage reporting under section 55.",
+  "nextTaskId": "ADMIN-01AU",
+  "nextAction": "Pair admin01au-final-ci-receipt.json with the published main SHA and ZIP. Check assignments and section 55 billing and churn reporting gaps.",
   "userIntent": [
     "Build the full supplied V3 specification while preserving the existing architecture.",
     "Do routine implementation and verification independently; do not assign routine testing to the user.",
@@ -91,22 +91,25 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
+    "apps/web/app/platform-operations-model.ts",
+    "apps/web/app/platform-operations.module.css",
+    "apps/web/app/platform-operations.tsx",
+    "apps/web/app/platform-storage.tsx",
     "docs/ACTIVE_HANDOFF.md",
     "docs/CHANGELOG.md",
     "docs/HANDOFF.md",
+    "docs/PLATFORM_ADMIN.md",
     "docs/PROJECT_STATUS.md",
     "docs/REQUIREMENTS_MATRIX.md",
     "docs/RESUME_CONTEXT.md",
-    "docs/SEARCH_PERFORMANCE.md",
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/admin01at-evidence.json",
-    "docs/qa/search-01j-m-evidence.json",
+    "docs/qa/admin01au-evidence.json",
     "docs/qa/search01jm-integration-evidence.json",
     "docs/qa/verification-summary.json",
-    "scripts/benchmark-search-plans.mjs",
-    "tests/search-plan-contracts.test.ts"
+    "tests/platform-operations-ui.test.ts",
+    "tests/ui/platform-operations.spec.ts"
   ],
   "sourceOfTruth": {
     "spec": "docs/MASTER_SPEC.md",
@@ -6831,8 +6834,8 @@
   "repository": {
     "remote": "https://github.com/shlokagrawal13/organic-marketing-os.git",
     "branch": "main",
-    "commit": "73c936141c035833062fc7546a77f59a4f4cc3ec",
-    "status": "ADMIN01AT_VERIFIED_SEARCH01JM_AWAITING_EXACT_CI",
+    "commit": "a93222606ae4bb2e06745592f38c2220dd83307f",
+    "status": "SEARCH01JM_VERIFIED_ADMIN01AU_AWAITING_EXACT_CI",
     "excludedTarget": "https://github.com/shlokagrawal13/OrganicMarketing.git",
     "abandonedPreparation": {
       "localCommit": "3eb01d9d1588a5460e212014760873cffcb04863",
@@ -6847,9 +6850,9 @@
     "id": 1389748509,
     "sourceTree": "847140932924d68b17d83c8c2ad45d750913db3c",
     "independentRootCommit": "40e552455688260db0c878b162535e41bb39bfb6",
-    "commitMeaning": "Verified base for SEARCH-01J-M. The external receipt records the exact publication of this package.",
+    "commitMeaning": "Verified base for ADMIN-01AU. The external receipt records the exact publication of this package.",
     "latestHeadCommand": "git rev-parse origin/main",
-    "lastLocalCheckpointCommit": "73c936141c035833062fc7546a77f59a4f4cc3ec",
+    "lastLocalCheckpointCommit": "a93222606ae4bb2e06745592f38c2220dd83307f",
     "beforeEditor01AS_uploadGate": {
       "taskId": "UX-01E",
       "status": "local_verified_own_exact_commit_ci_pending",
@@ -7156,7 +7159,7 @@
       "requiresAllThreeJobsOnOwnCommit": true,
       "finalReceipt": "External ux01e-final-ci-receipt.json paired with portable source ZIP"
     },
-    "lastLocalCheckpointCommitMeaning": "Verified base for SEARCH-01J-M. The external receipt records the exact publication of this package.",
+    "lastLocalCheckpointCommitMeaning": "Verified base for ADMIN-01AU. The external receipt records the exact publication of this package.",
     "editor01iUploadGate": {
       "slice": "EDITOR-01I CI portability follow-up",
       "initialRejected": false,
@@ -7874,46 +7877,46 @@
       },
       "receipt": "docs/qa/ux01j-final-ci-receipt.json"
     },
-    "latestApplicationSourceCommit": "73c936141c035833062fc7546a77f59a4f4cc3ec",
+    "latestApplicationSourceCommit": "a93222606ae4bb2e06745592f38c2220dd83307f",
     "localBranch": "main",
     "publication": {
-      "taskId": "ADMIN-01AT",
-      "commit": "73c936141c035833062fc7546a77f59a4f4cc3ec",
-      "tree": "c5746a85afe05e9bd46cd299170faeff34299f4b",
-      "runId": 50537549791,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50537549791",
+      "taskId": "SEARCH-01J-M",
+      "commit": "a93222606ae4bb2e06745592f38c2220dd83307f",
+      "tree": "0355c9809d4c02cd197fd7c6be07bc1f510956f3",
+      "runId": 50546434230,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50546434230",
       "status": "completed",
       "conclusion": "success",
       "allThreeJobsAndRequiredStepsPassed": true,
       "results": {
-        "unit": 700,
+        "unit": 703,
         "http": 126,
         "browser": 200,
         "recovery": 5
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01at-final-ci-receipt.json"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/search01jm-integration-final-ci-receipt.json"
     },
     "latestPublication": {
-      "taskId": "ADMIN-01AT",
-      "commit": "73c936141c035833062fc7546a77f59a4f4cc3ec",
-      "tree": "c5746a85afe05e9bd46cd299170faeff34299f4b",
-      "runId": 50537549791,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50537549791",
+      "taskId": "SEARCH-01J-M",
+      "commit": "a93222606ae4bb2e06745592f38c2220dd83307f",
+      "tree": "0355c9809d4c02cd197fd7c6be07bc1f510956f3",
+      "runId": 50546434230,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50546434230",
       "status": "completed",
       "conclusion": "success",
       "allThreeJobsAndRequiredStepsPassed": true,
       "results": {
-        "unit": 700,
+        "unit": 703,
         "http": 126,
         "browser": 200,
         "recovery": 5
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01at-final-ci-receipt.json"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/search01jm-integration-final-ci-receipt.json"
     },
     "currentUploadGate": {
-      "taskId": "SEARCH-01J-M",
+      "taskId": "ADMIN-01AU",
       "status": "awaiting_exact_ci",
-      "baseCommit": "73c936141c035833062fc7546a77f59a4f4cc3ec",
+      "baseCommit": "a93222606ae4bb2e06745592f38c2220dd83307f",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7922,31 +7925,34 @@
         "REQUIREMENTS_MATRIX.md",
         "RESUME_PROMPT.txt",
         "START_HERE.md",
+        "apps/web/app/platform-operations-model.ts",
+        "apps/web/app/platform-operations.module.css",
+        "apps/web/app/platform-operations.tsx",
+        "apps/web/app/platform-storage.tsx",
         "docs/ACTIVE_HANDOFF.md",
         "docs/CHANGELOG.md",
         "docs/HANDOFF.md",
+        "docs/PLATFORM_ADMIN.md",
         "docs/PROJECT_STATUS.md",
         "docs/REQUIREMENTS_MATRIX.md",
         "docs/RESUME_CONTEXT.md",
-        "docs/SEARCH_PERFORMANCE.md",
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/admin01at-evidence.json",
-        "docs/qa/search-01j-m-evidence.json",
+        "docs/qa/admin01au-evidence.json",
         "docs/qa/search01jm-integration-evidence.json",
         "docs/qa/verification-summary.json",
-        "scripts/benchmark-search-plans.mjs",
-        "tests/search-plan-contracts.test.ts"
+        "tests/platform-operations-ui.test.ts",
+        "tests/ui/platform-operations.spec.ts"
       ],
-      "evidence": "docs/qa/search01jm-integration-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-search01jm-integration-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/search01jm-integration-final-ci-receipt.json"
+      "evidence": "docs/qa/admin01au-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01au-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01au-final-ci-receipt.json"
     },
     "nextPublication": {
-      "taskId": "SEARCH-01J-M",
+      "taskId": "ADMIN-01AU",
       "status": "awaiting_exact_ci",
-      "baseCommit": "73c936141c035833062fc7546a77f59a4f4cc3ec",
+      "baseCommit": "a93222606ae4bb2e06745592f38c2220dd83307f",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7955,26 +7961,29 @@
         "REQUIREMENTS_MATRIX.md",
         "RESUME_PROMPT.txt",
         "START_HERE.md",
+        "apps/web/app/platform-operations-model.ts",
+        "apps/web/app/platform-operations.module.css",
+        "apps/web/app/platform-operations.tsx",
+        "apps/web/app/platform-storage.tsx",
         "docs/ACTIVE_HANDOFF.md",
         "docs/CHANGELOG.md",
         "docs/HANDOFF.md",
+        "docs/PLATFORM_ADMIN.md",
         "docs/PROJECT_STATUS.md",
         "docs/REQUIREMENTS_MATRIX.md",
         "docs/RESUME_CONTEXT.md",
-        "docs/SEARCH_PERFORMANCE.md",
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/admin01at-evidence.json",
-        "docs/qa/search-01j-m-evidence.json",
+        "docs/qa/admin01au-evidence.json",
         "docs/qa/search01jm-integration-evidence.json",
         "docs/qa/verification-summary.json",
-        "scripts/benchmark-search-plans.mjs",
-        "tests/search-plan-contracts.test.ts"
+        "tests/platform-operations-ui.test.ts",
+        "tests/ui/platform-operations.spec.ts"
       ],
-      "evidence": "docs/qa/search01jm-integration-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-search01jm-integration-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/search01jm-integration-final-ci-receipt.json"
+      "evidence": "docs/qa/admin01au-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01au-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01au-final-ci-receipt.json"
     }
   },
   "credentialsIncluded": false,
@@ -9090,13 +9099,22 @@
     {
       "id": "SEARCH-01J-M",
       "title": "Verify native workspace search plans and isolation",
-      "state": "awaiting_exact_ci",
+      "state": "completed_published_exact_ci_verified_package_receipt_paired",
       "currentEvidence": "docs/qa/search01jm-integration-evidence.json",
       "scope": "PR #51 benchmarks the five workspace search sources on disposable PostgreSQL. Integration checks every returned ID against its owner, compares complete ordered results and rejects failed parity or concurrent reads. Production queries and indexes are unchanged.",
-      "nextAction": "Pair search01jm-integration-final-ci-receipt.json with the published main SHA and ZIP. Check PR #52 ownership and Admin queue and storage reporting under section 55."
+      "nextAction": "Closed by run #578 and paired receipt. Continue with ADMIN-01AU."
+    },
+    {
+      "id": "ADMIN-01AU",
+      "title": "Show queue depth and storage measurement coverage",
+      "state": "awaiting_exact_ci",
+      "currentEvidence": "docs/qa/admin01au-evidence.json",
+      "scope": "Platform Operations totals still-queued AI, render and media jobs created in the selected dates. Each queue shows its share. Storage breaks down measured file sizes by reference type, separating missing sizes from empty groups.",
+      "nextAction": "Pair admin01au-final-ci-receipt.json with the published main SHA and ZIP. Check assignments and section 55 billing and churn reporting gaps."
     }
   ],
   "lastChanges": [
+    "2026-12-20 ADMIN-01AU. Platform Operations totals still-queued AI, render and media jobs created in the selected dates. Each queue shows its share. Storage breaks down measured file sizes by reference type, separating missing sizes from empty groups.",
     "2026-12-20 SEARCH-01J-M. PR #51 benchmarks the five workspace search sources on disposable PostgreSQL. Integration checks every returned ID against its owner, compares complete ordered results and rejects failed parity or concurrent reads. Production queries and indexes are unchanged.",
     "2026-12-20 ADMIN-01AT. Platform Activity compares provider failures, resolved outcomes and failure rates alongside costs over adjacent UTC periods. Unresolved outcomes are excluded from rates. Missing records, unavailable rates and measured zero stay distinct.",
     "2026-12-20 SEARCH-01F-I. PR #50 adds local filtering of authorized workspaces, access checks before switching, draft protection during delayed checks and a disposable PostgreSQL benchmark. Integration also prevents generated option labels from colliding with real workspace names.",
@@ -9370,10 +9388,43 @@
     "prisma/migrations/202610180002_research_insight/migration.sql": "d2a34db75ff259354558fb777a55801ca37ebfd8221c67ce65b5be59501c0b57",
     "prisma/migrations/202610310001_workspace_settings_revision/migration.sql": "138149c9a946a6580db74b53f0c04ee131fd2de6dade526cd2d31c0ae8ee36ae"
   },
-  "checkpointVerificationEvidence": "docs/qa/search01jm-integration-evidence.json",
+  "checkpointVerificationEvidence": "docs/qa/admin01au-evidence.json",
   "latestStatus": {
-    "taskId": "SEARCH-01J-M",
+    "taskId": "ADMIN-01AU",
     "status": "awaiting_exact_ci",
+    "changedPaths": [
+      "AGENTS.md",
+      "CHECKPOINT_MANIFEST.json",
+      "PROJECT_CHECKPOINT.json",
+      "PROJECT_STATUS.md",
+      "REQUIREMENTS_MATRIX.md",
+      "RESUME_PROMPT.txt",
+      "START_HERE.md",
+      "apps/web/app/platform-operations-model.ts",
+      "apps/web/app/platform-operations.module.css",
+      "apps/web/app/platform-operations.tsx",
+      "apps/web/app/platform-storage.tsx",
+      "docs/ACTIVE_HANDOFF.md",
+      "docs/CHANGELOG.md",
+      "docs/HANDOFF.md",
+      "docs/PLATFORM_ADMIN.md",
+      "docs/PROJECT_STATUS.md",
+      "docs/REQUIREMENTS_MATRIX.md",
+      "docs/RESUME_CONTEXT.md",
+      "docs/SESSION_LOG.md",
+      "docs/TASK_BOARD.md",
+      "docs/VERIFICATION_REPORT.md",
+      "docs/qa/admin01au-evidence.json",
+      "docs/qa/search01jm-integration-evidence.json",
+      "docs/qa/verification-summary.json",
+      "tests/platform-operations-ui.test.ts",
+      "tests/ui/platform-operations.spec.ts"
+    ],
+    "nextAction": "Pair admin01au-final-ci-receipt.json with the published main SHA and ZIP. Check assignments and section 55 billing and churn reporting gaps."
+  },
+  "previousLatestStatus": {
+    "taskId": "SEARCH-01J-M",
+    "status": "completed_published_exact_ci_verified_package_receipt_paired",
     "changedPaths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -9399,43 +9450,11 @@
       "scripts/benchmark-search-plans.mjs",
       "tests/search-plan-contracts.test.ts"
     ],
-    "nextAction": "Pair search01jm-integration-final-ci-receipt.json with the published main SHA and ZIP. Check PR #52 ownership and Admin queue and storage reporting under section 55."
-  },
-  "previousLatestStatus": {
-    "taskId": "ADMIN-01AT",
-    "status": "completed_published_exact_ci_verified_package_receipt_paired",
-    "changedPaths": [
-      "AGENTS.md",
-      "CHECKPOINT_MANIFEST.json",
-      "PROJECT_CHECKPOINT.json",
-      "PROJECT_STATUS.md",
-      "REQUIREMENTS_MATRIX.md",
-      "RESUME_PROMPT.txt",
-      "START_HERE.md",
-      "apps/web/app/platform-activity.tsx",
-      "docs/ACTIVE_HANDOFF.md",
-      "docs/CHANGELOG.md",
-      "docs/HANDOFF.md",
-      "docs/PLATFORM_ADMIN.md",
-      "docs/PROJECT_STATUS.md",
-      "docs/REQUIREMENTS_MATRIX.md",
-      "docs/RESUME_CONTEXT.md",
-      "docs/SESSION_LOG.md",
-      "docs/TASK_BOARD.md",
-      "docs/VERIFICATION_REPORT.md",
-      "docs/qa/admin01at-evidence.json",
-      "docs/qa/search01fi-integration-evidence.json",
-      "docs/qa/verification-summary.json",
-      "packages/core/platform-activity.ts",
-      "packages/core/platform-providers.ts",
-      "tests/platform-activity-ui.test.ts",
-      "tests/ui/platform-operations.spec.ts"
-    ],
-    "nextAction": "Closed by run #575 and paired receipt. Continue with SEARCH-01J-M."
+    "nextAction": "Closed by run #578 and paired receipt. Continue with ADMIN-01AU."
   },
   "activeTask": {
-    "id": "SEARCH-01J-M",
-    "title": "Verify native workspace search plans and isolation",
+    "id": "ADMIN-01AU",
+    "title": "Show queue depth and storage measurement coverage",
     "status": "awaiting_exact_ci"
   },
   "workspaceRecovery": {
@@ -9449,9 +9468,9 @@
     "evidence": "docs/qa/policy01b-evidence-source-evidence.json"
   },
   "pendingPublication": {
-    "taskId": "SEARCH-01J-M",
+    "taskId": "ADMIN-01AU",
     "status": "awaiting_exact_ci",
-    "baseCommit": "73c936141c035833062fc7546a77f59a4f4cc3ec",
+    "baseCommit": "a93222606ae4bb2e06745592f38c2220dd83307f",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -9460,26 +9479,29 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
+      "apps/web/app/platform-operations-model.ts",
+      "apps/web/app/platform-operations.module.css",
+      "apps/web/app/platform-operations.tsx",
+      "apps/web/app/platform-storage.tsx",
       "docs/ACTIVE_HANDOFF.md",
       "docs/CHANGELOG.md",
       "docs/HANDOFF.md",
+      "docs/PLATFORM_ADMIN.md",
       "docs/PROJECT_STATUS.md",
       "docs/REQUIREMENTS_MATRIX.md",
       "docs/RESUME_CONTEXT.md",
-      "docs/SEARCH_PERFORMANCE.md",
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/admin01at-evidence.json",
-      "docs/qa/search-01j-m-evidence.json",
+      "docs/qa/admin01au-evidence.json",
       "docs/qa/search01jm-integration-evidence.json",
       "docs/qa/verification-summary.json",
-      "scripts/benchmark-search-plans.mjs",
-      "tests/search-plan-contracts.test.ts"
+      "tests/platform-operations-ui.test.ts",
+      "tests/ui/platform-operations.spec.ts"
     ],
-    "evidence": "docs/qa/search01jm-integration-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-search01jm-integration-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/search01jm-integration-final-ci-receipt.json"
+    "evidence": "docs/qa/admin01au-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01au-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01au-final-ci-receipt.json"
   },
   "previousNotificationPublication": {
     "taskId": "NOTIFY-01M",
@@ -9999,21 +10021,21 @@
     ]
   },
   "publishedIncrement": {
-    "taskId": "ADMIN-01AT",
-    "commit": "73c936141c035833062fc7546a77f59a4f4cc3ec",
-    "tree": "c5746a85afe05e9bd46cd299170faeff34299f4b",
-    "runId": 50537549791,
-    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50537549791",
+    "taskId": "SEARCH-01J-M",
+    "commit": "a93222606ae4bb2e06745592f38c2220dd83307f",
+    "tree": "0355c9809d4c02cd197fd7c6be07bc1f510956f3",
+    "runId": 50546434230,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50546434230",
     "status": "completed",
     "conclusion": "success",
     "allThreeJobsAndRequiredStepsPassed": true,
     "results": {
-      "unit": 700,
+      "unit": 703,
       "http": 126,
       "browser": 200,
       "recovery": 5
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01at-final-ci-receipt.json"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/search01jm-integration-final-ci-receipt.json"
   },
   "social01Evidence": {
     "slice": "SOCIAL-01 local foundation",
@@ -10110,51 +10132,50 @@
   },
   "currentVerification": {
     "schemaVersion": 1,
-    "taskId": "SEARCH-01J-M",
-    "title": "Verify native workspace search plans and isolation",
+    "taskId": "ADMIN-01AU",
+    "title": "Show queue depth and storage measurement coverage",
     "status": "awaiting_exact_ci",
     "recordedLocalDate": "2026-12-20",
-    "baseCommit": "73c936141c035833062fc7546a77f59a4f4cc3ec",
-    "scope": "PR #51 benchmarks the five workspace search sources on disposable PostgreSQL. Integration checks every returned ID against its owner, compares complete ordered results and rejects failed parity or concurrent reads. Production queries and indexes are unchanged.",
+    "baseCommit": "a93222606ae4bb2e06745592f38c2220dd83307f",
+    "scope": "Platform Operations totals still-queued AI, render and media jobs created in the selected dates. Each queue shows its share. Storage breaks down measured file sizes by reference type, separating missing sizes from empty groups.",
     "acceptanceChecks": [
-      "Bound filters, sorting and archive contracts",
-      "Verify full result parity and tenant ownership for all variants",
-      "Check concurrent reads and search UI"
+      "Exact totals and share meters with date and status drilldowns",
+      "No shares for empty queues or unavailable report",
+      "Measured reference coverage, missing sizes, denial and narrow viewport"
     ],
     "local": {
-      "unitPassed": 19,
-      "httpPassed": 9,
-      "browserPassed": 11,
+      "unitPassed": 16,
+      "httpPassed": 1,
+      "browserPassed": 37,
       "fixtureMigrations": 29,
       "build": "Prisma generation and production API and web builds passed",
       "populatedUpgrade": "PGlite 29 migrations passed including restore",
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0,
-      "formatting": "Prettier on benchmark, tests, evidence and documentation. git diff --check.",
+      "formatting": "Prettier on changed application and test files. git diff --check.",
       "fixture": "Reused isolated am-check dependencies after comparing tracked sources and refreshing changes. Temporary ports, media fixture origin and API rewrite only. Owned Redis 6397, Chrome, Java S3Proxy and PGlite.",
       "commands": [
         "npm run build",
         "npm run verify:upgrade",
-        "node --import tsx --test tests/workspace-search.test.ts tests/search-enhancements.test.ts tests/search-plan-contracts.test.ts tests/workspace-finder.test.ts",
+        "node --import tsx --test tests/platform-storage.test.ts tests/platform-operations-ui.test.ts tests/platform-operations.test.ts",
         "npm audit --omit=dev --audit-level=moderate",
         "npm audit --audit-level=moderate",
-        "node scripts/verify-local.mjs --production-web --redis-port=6397 --smtp-port=1029 --http-spec=workspace-search.test.ts --ui-spec=workspace-search.spec.ts --skip-recovery",
-        "node scripts/benchmark-search-plans.mjs --out ../jm-native.json"
+        "node scripts/verify-local.mjs --production-web --redis-port=6397 --smtp-port=1029 --http-spec=platform-admin.test.ts --ui-spec=platform-operations.spec.ts --skip-recovery"
       ]
     },
     "previousContinuity": {
-      "taskId": "ADMIN-01AT",
-      "evidence": "docs/qa/admin01at-evidence.json",
-      "commit": "73c936141c035833062fc7546a77f59a4f4cc3ec",
-      "runId": 50537549791,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50537549791",
+      "taskId": "SEARCH-01J-M",
+      "evidence": "docs/qa/search01jm-integration-evidence.json",
+      "commit": "a93222606ae4bb2e06745592f38c2220dd83307f",
+      "runId": 50546434230,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50546434230",
       "conclusion": "success",
       "requiredStepsPassed": 41,
-      "sourcePackageSha256": "166ba2d5626cd5593193c1ca2e34939bf3c98da0f989d33850e111ed515dcd11",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01at-final-ci-receipt.json"
+      "sourcePackageSha256": "f9688a17e95fc1a3a58e29af138437b9e4a849a8d0d252514bf71d61b8c0b425",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/search01jm-integration-final-ci-receipt.json"
     },
     "openGates": [
-      "Cold cache, realistic load and production index rollout",
+      "Historical queue depth and physical storage metering",
       "Manual device checks, live providers, deployment and full acceptance"
     ],
     "changedPaths": [
@@ -10165,191 +10186,30 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
+      "apps/web/app/platform-operations-model.ts",
+      "apps/web/app/platform-operations.module.css",
+      "apps/web/app/platform-operations.tsx",
+      "apps/web/app/platform-storage.tsx",
       "docs/ACTIVE_HANDOFF.md",
       "docs/CHANGELOG.md",
       "docs/HANDOFF.md",
+      "docs/PLATFORM_ADMIN.md",
       "docs/PROJECT_STATUS.md",
       "docs/REQUIREMENTS_MATRIX.md",
       "docs/RESUME_CONTEXT.md",
-      "docs/SEARCH_PERFORMANCE.md",
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/admin01at-evidence.json",
-      "docs/qa/search-01j-m-evidence.json",
+      "docs/qa/admin01au-evidence.json",
       "docs/qa/search01jm-integration-evidence.json",
       "docs/qa/verification-summary.json",
-      "scripts/benchmark-search-plans.mjs",
-      "tests/search-plan-contracts.test.ts"
+      "tests/platform-operations-ui.test.ts",
+      "tests/ui/platform-operations.spec.ts"
     ],
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-search01jm-integration-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/search01jm-integration-final-ci-receipt.json",
-    "nextAction": "Pair search01jm-integration-final-ci-receipt.json with the published main SHA and ZIP. Check PR #52 ownership and Admin queue and storage reporting under section 55.",
-    "evidence": "docs/qa/search01jm-integration-evidence.json",
-    "review": {
-      "head": "efe895fcba418092f650bdbddd35b8e8d0f38063",
-      "branchRuns": [
-        50528021586,
-        50528029184
-      ],
-      "testedAgainst": "73c936141c035833062fc7546a77f59a4f4cc3ec",
-      "engine": "Native PostgreSQL 15.19",
-      "seeded": 11791,
-      "variants": 3,
-      "ownershipChecked": true,
-      "parity": [
-        {
-          "case": "heavy_all_common_page1",
-          "currentMatchesIndexed": true,
-          "allVariantsMatchCurrentBaseline": true,
-          "foreignLeakAny": false
-        },
-        {
-          "case": "heavy_all_common_newest_offset_1000",
-          "currentMatchesIndexed": true,
-          "allVariantsMatchCurrentBaseline": true,
-          "foreignLeakAny": false
-        },
-        {
-          "case": "heavy_all_rare_term",
-          "currentMatchesIndexed": true,
-          "allVariantsMatchCurrentBaseline": true,
-          "foreignLeakAny": false
-        },
-        {
-          "case": "heavy_all_empty_zero_match",
-          "currentMatchesIndexed": true,
-          "allVariantsMatchCurrentBaseline": true,
-          "foreignLeakAny": false
-        },
-        {
-          "case": "heavy_all_archived_included",
-          "currentMatchesIndexed": true,
-          "allVariantsMatchCurrentBaseline": true,
-          "foreignLeakAny": false
-        },
-        {
-          "case": "heavy_content_tie_order",
-          "currentMatchesIndexed": true,
-          "allVariantsMatchCurrentBaseline": true,
-          "foreignLeakAny": false
-        },
-        {
-          "case": "heavy_content_status_date",
-          "currentMatchesIndexed": true,
-          "allVariantsMatchCurrentBaseline": true,
-          "foreignLeakAny": false
-        },
-        {
-          "case": "heavy_campaign_oldest_offset_400",
-          "currentMatchesIndexed": true,
-          "allVariantsMatchCurrentBaseline": true,
-          "foreignLeakAny": false
-        },
-        {
-          "case": "heavy_asset_video_rare",
-          "currentMatchesIndexed": true,
-          "allVariantsMatchCurrentBaseline": true,
-          "foreignLeakAny": false
-        },
-        {
-          "case": "heavy_publication_prepared_newest",
-          "currentMatchesIndexed": true,
-          "allVariantsMatchCurrentBaseline": true,
-          "foreignLeakAny": false
-        },
-        {
-          "case": "heavy_research_accepted_date_newest",
-          "currentMatchesIndexed": true,
-          "allVariantsMatchCurrentBaseline": true,
-          "foreignLeakAny": false
-        },
-        {
-          "case": "small_all_common_page1",
-          "currentMatchesIndexed": true,
-          "allVariantsMatchCurrentBaseline": true,
-          "foreignLeakAny": false
-        },
-        {
-          "case": "small_all_rare_term",
-          "currentMatchesIndexed": true,
-          "allVariantsMatchCurrentBaseline": true,
-          "foreignLeakAny": false
-        },
-        {
-          "case": "isolation_foreign_only_term",
-          "currentMatchesIndexed": true,
-          "allVariantsMatchCurrentBaseline": true,
-          "foreignLeakAny": false
-        }
-      ],
-      "concurrency": [
-        {
-          "workers": 1,
-          "totalOps": 4,
-          "errors": 0,
-          "totalMs": 972.712,
-          "approxOpsPerSec": 4.11,
-          "latency": {
-            "samples": 4,
-            "minMs": 188.443,
-            "medianMs": 189.185,
-            "p95Ms": 376.123,
-            "maxMs": 376.123
-          }
-        },
-        {
-          "workers": 4,
-          "totalOps": 16,
-          "errors": 0,
-          "totalMs": 1503.81,
-          "approxOpsPerSec": 10.64,
-          "latency": {
-            "samples": 16,
-            "minMs": 258.292,
-            "medianMs": 326.698,
-            "p95Ms": 547.703,
-            "maxMs": 547.703
-          }
-        },
-        {
-          "workers": 8,
-          "totalOps": 32,
-          "errors": 0,
-          "totalMs": 1948.682,
-          "approxOpsPerSec": 16.42,
-          "latency": {
-            "samples": 32,
-            "minMs": 270.948,
-            "medianMs": 442.254,
-            "p95Ms": 635.585,
-            "maxMs": 661.051
-          }
-        }
-      ],
-      "indexes": [
-        {
-          "name": "Campaign_search_gin_candidate",
-          "created": true
-        },
-        {
-          "name": "Asset_exact_expr_probe",
-          "created": false
-        },
-        {
-          "name": "Asset_name_gin_candidate",
-          "created": true
-        },
-        {
-          "name": "PublicationIntent_search_gin_candidate",
-          "created": true
-        },
-        {
-          "name": "ResearchRecord_search_gin_candidate",
-          "created": true
-        }
-      ]
-    }
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01au-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01au-final-ci-receipt.json",
+    "nextAction": "Pair admin01au-final-ci-receipt.json with the published main SHA and ZIP. Check assignments and section 55 billing and churn reporting gaps.",
+    "evidence": "docs/qa/admin01au-evidence.json"
   },
   "social01PolicyReview": {
     "status": "local_verified_not_published",
@@ -10672,24 +10532,22 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
-    "apps/web/app/platform-activity.tsx",
     "docs/ACTIVE_HANDOFF.md",
     "docs/CHANGELOG.md",
     "docs/HANDOFF.md",
-    "docs/PLATFORM_ADMIN.md",
     "docs/PROJECT_STATUS.md",
     "docs/REQUIREMENTS_MATRIX.md",
     "docs/RESUME_CONTEXT.md",
+    "docs/SEARCH_PERFORMANCE.md",
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
     "docs/qa/admin01at-evidence.json",
-    "docs/qa/search01fi-integration-evidence.json",
+    "docs/qa/search-01j-m-evidence.json",
+    "docs/qa/search01jm-integration-evidence.json",
     "docs/qa/verification-summary.json",
-    "packages/core/platform-activity.ts",
-    "packages/core/platform-providers.ts",
-    "tests/platform-activity-ui.test.ts",
-    "tests/ui/platform-operations.spec.ts"
+    "scripts/benchmark-search-plans.mjs",
+    "tests/search-plan-contracts.test.ts"
   ],
   "priorPendingPublicationBeforeCaptureRunner": {
     "scope": "SOCIAL-01 manual posting guidance native CI closure docs/evidence only",
@@ -23780,22 +23638,25 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
+    "apps/web/app/platform-operations-model.ts",
+    "apps/web/app/platform-operations.module.css",
+    "apps/web/app/platform-operations.tsx",
+    "apps/web/app/platform-storage.tsx",
     "docs/ACTIVE_HANDOFF.md",
     "docs/CHANGELOG.md",
     "docs/HANDOFF.md",
+    "docs/PLATFORM_ADMIN.md",
     "docs/PROJECT_STATUS.md",
     "docs/REQUIREMENTS_MATRIX.md",
     "docs/RESUME_CONTEXT.md",
-    "docs/SEARCH_PERFORMANCE.md",
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/admin01at-evidence.json",
-    "docs/qa/search-01j-m-evidence.json",
+    "docs/qa/admin01au-evidence.json",
     "docs/qa/search01jm-integration-evidence.json",
     "docs/qa/verification-summary.json",
-    "scripts/benchmark-search-plans.mjs",
-    "tests/search-plan-contracts.test.ts"
+    "tests/platform-operations-ui.test.ts",
+    "tests/ui/platform-operations.spec.ts"
   ],
   "secondUx01bPublication": {
     "taskId": "UX-01B",
@@ -25656,11 +25517,11 @@
     }
   },
   "previousVerifiedTask": {
-    "id": "ADMIN-01AT",
+    "id": "SEARCH-01J-M",
     "status": "completed_published_exact_ci_verified_package_receipt_paired",
-    "commit": "73c936141c035833062fc7546a77f59a4f4cc3ec",
-    "evidence": "docs/qa/admin01at-evidence.json",
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01at-final-ci-receipt.json"
+    "commit": "a93222606ae4bb2e06745592f38c2220dd83307f",
+    "evidence": "docs/qa/search01jm-integration-evidence.json",
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/search01jm-integration-final-ci-receipt.json"
   },
   "priorVerificationBeforeNotify01P": {
     "taskId": "NOTIFY-01O",
@@ -28471,7 +28332,7 @@
     "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-integration01c-source.zip",
     "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration01c-final-ci-receipt.json"
   },
-  "lastPublishedCommit": "73c936141c035833062fc7546a77f59a4f4cc3ec",
+  "lastPublishedCommit": "a93222606ae4bb2e06745592f38c2220dd83307f",
   "editor01ao": {
     "implementationCommit": "422fb3c8e3cb6174215167adf743f572c8213c0a",
     "implementationRunId": 49131405740,
@@ -28668,64 +28529,63 @@
     "artifactInspectionGap": "API digests recorded. Direct Compose ZIP API returned HTTP 401. Connector provided a file reference. Artifact bytes and reports uninspected."
   },
   "verification": {
-    "taskId": "SEARCH-01J-M",
+    "taskId": "ADMIN-01AU",
     "status": "awaiting_exact_ci",
     "local": {
-      "unitPassed": 19,
-      "httpPassed": 9,
-      "browserPassed": 11,
+      "unitPassed": 16,
+      "httpPassed": 1,
+      "browserPassed": 37,
       "fixtureMigrations": 29,
       "build": "Prisma generation and production API and web builds passed",
       "populatedUpgrade": "PGlite 29 migrations passed including restore",
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0,
-      "formatting": "Prettier on benchmark, tests, evidence and documentation. git diff --check.",
+      "formatting": "Prettier on changed application and test files. git diff --check.",
       "fixture": "Reused isolated am-check dependencies after comparing tracked sources and refreshing changes. Temporary ports, media fixture origin and API rewrite only. Owned Redis 6397, Chrome, Java S3Proxy and PGlite.",
       "commands": [
         "npm run build",
         "npm run verify:upgrade",
-        "node --import tsx --test tests/workspace-search.test.ts tests/search-enhancements.test.ts tests/search-plan-contracts.test.ts tests/workspace-finder.test.ts",
+        "node --import tsx --test tests/platform-storage.test.ts tests/platform-operations-ui.test.ts tests/platform-operations.test.ts",
         "npm audit --omit=dev --audit-level=moderate",
         "npm audit --audit-level=moderate",
-        "node scripts/verify-local.mjs --production-web --redis-port=6397 --smtp-port=1029 --http-spec=workspace-search.test.ts --ui-spec=workspace-search.spec.ts --skip-recovery",
-        "node scripts/benchmark-search-plans.mjs --out ../jm-native.json"
+        "node scripts/verify-local.mjs --production-web --redis-port=6397 --smtp-port=1029 --http-spec=platform-admin.test.ts --ui-spec=platform-operations.spec.ts --skip-recovery"
       ]
     },
-    "evidence": "docs/qa/search01jm-integration-evidence.json"
+    "evidence": "docs/qa/admin01au-evidence.json"
   },
   "lastVerifiedPublication": {
-    "taskId": "ADMIN-01AT",
-    "commit": "73c936141c035833062fc7546a77f59a4f4cc3ec",
-    "tree": "c5746a85afe05e9bd46cd299170faeff34299f4b",
-    "runId": 50537549791,
-    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50537549791",
+    "taskId": "SEARCH-01J-M",
+    "commit": "a93222606ae4bb2e06745592f38c2220dd83307f",
+    "tree": "0355c9809d4c02cd197fd7c6be07bc1f510956f3",
+    "runId": 50546434230,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50546434230",
     "status": "completed",
     "conclusion": "success",
     "allThreeJobsAndRequiredStepsPassed": true,
     "results": {
-      "unit": 700,
+      "unit": 703,
       "http": 126,
       "browser": 200,
       "recovery": 5
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01at-final-ci-receipt.json"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/search01jm-integration-final-ci-receipt.json"
   },
   "recentPublicationClosure": {
-    "taskId": "ADMIN-01AT",
-    "commit": "73c936141c035833062fc7546a77f59a4f4cc3ec",
-    "tree": "c5746a85afe05e9bd46cd299170faeff34299f4b",
-    "runId": 50537549791,
-    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50537549791",
+    "taskId": "SEARCH-01J-M",
+    "commit": "a93222606ae4bb2e06745592f38c2220dd83307f",
+    "tree": "0355c9809d4c02cd197fd7c6be07bc1f510956f3",
+    "runId": 50546434230,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50546434230",
     "status": "completed",
     "conclusion": "success",
     "allThreeJobsAndRequiredStepsPassed": true,
     "results": {
-      "unit": 700,
+      "unit": 703,
       "http": 126,
       "browser": 200,
       "recovery": 5
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01at-final-ci-receipt.json"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/search01jm-integration-final-ci-receipt.json"
   },
   "beforeIntegration01F_publishedIncrement": {
     "taskId": "UX-01C",
@@ -37757,5 +37617,263 @@
       }
     },
     "sourcePackageSha256": "166ba2d5626cd5593193c1ca2e34939bf3c98da0f989d33850e111ed515dcd11"
+  },
+  "beforeAdmin01AU_currentVerification": {
+    "schemaVersion": 1,
+    "taskId": "SEARCH-01J-M",
+    "title": "Verify native workspace search plans and isolation",
+    "status": "completed_published_exact_ci_verified_package_receipt_paired",
+    "recordedLocalDate": "2026-12-20",
+    "baseCommit": "73c936141c035833062fc7546a77f59a4f4cc3ec",
+    "scope": "PR #51 benchmarks the five workspace search sources on disposable PostgreSQL. Integration checks every returned ID against its owner, compares complete ordered results and rejects failed parity or concurrent reads. Production queries and indexes are unchanged.",
+    "acceptanceChecks": [
+      "Bound filters, sorting and archive contracts",
+      "Verify full result parity and tenant ownership for all variants",
+      "Check concurrent reads and search UI"
+    ],
+    "local": {
+      "unitPassed": 19,
+      "httpPassed": 9,
+      "browserPassed": 11,
+      "fixtureMigrations": 29,
+      "build": "Prisma generation and production API and web builds passed",
+      "populatedUpgrade": "PGlite 29 migrations passed including restore",
+      "productionAuditVulnerabilities": 0,
+      "fullAuditVulnerabilities": 0,
+      "formatting": "Prettier on benchmark, tests, evidence and documentation. git diff --check.",
+      "fixture": "Reused isolated am-check dependencies after comparing tracked sources and refreshing changes. Temporary ports, media fixture origin and API rewrite only. Owned Redis 6397, Chrome, Java S3Proxy and PGlite.",
+      "commands": [
+        "npm run build",
+        "npm run verify:upgrade",
+        "node --import tsx --test tests/workspace-search.test.ts tests/search-enhancements.test.ts tests/search-plan-contracts.test.ts tests/workspace-finder.test.ts",
+        "npm audit --omit=dev --audit-level=moderate",
+        "npm audit --audit-level=moderate",
+        "node scripts/verify-local.mjs --production-web --redis-port=6397 --smtp-port=1029 --http-spec=workspace-search.test.ts --ui-spec=workspace-search.spec.ts --skip-recovery",
+        "node scripts/benchmark-search-plans.mjs --out ../jm-native.json"
+      ]
+    },
+    "previousContinuity": {
+      "taskId": "ADMIN-01AT",
+      "evidence": "docs/qa/admin01at-evidence.json",
+      "commit": "73c936141c035833062fc7546a77f59a4f4cc3ec",
+      "runId": 50537549791,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50537549791",
+      "conclusion": "success",
+      "requiredStepsPassed": 41,
+      "sourcePackageSha256": "166ba2d5626cd5593193c1ca2e34939bf3c98da0f989d33850e111ed515dcd11",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01at-final-ci-receipt.json"
+    },
+    "openGates": [
+      "Cold cache, realistic load and production index rollout",
+      "Manual device checks, live providers, deployment and full acceptance"
+    ],
+    "changedPaths": [
+      "AGENTS.md",
+      "CHECKPOINT_MANIFEST.json",
+      "PROJECT_CHECKPOINT.json",
+      "PROJECT_STATUS.md",
+      "REQUIREMENTS_MATRIX.md",
+      "RESUME_PROMPT.txt",
+      "START_HERE.md",
+      "docs/ACTIVE_HANDOFF.md",
+      "docs/CHANGELOG.md",
+      "docs/HANDOFF.md",
+      "docs/PROJECT_STATUS.md",
+      "docs/REQUIREMENTS_MATRIX.md",
+      "docs/RESUME_CONTEXT.md",
+      "docs/SEARCH_PERFORMANCE.md",
+      "docs/SESSION_LOG.md",
+      "docs/TASK_BOARD.md",
+      "docs/VERIFICATION_REPORT.md",
+      "docs/qa/admin01at-evidence.json",
+      "docs/qa/search-01j-m-evidence.json",
+      "docs/qa/search01jm-integration-evidence.json",
+      "docs/qa/verification-summary.json",
+      "scripts/benchmark-search-plans.mjs",
+      "tests/search-plan-contracts.test.ts"
+    ],
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-search01jm-integration-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/search01jm-integration-final-ci-receipt.json",
+    "nextAction": "Closed by run #578 and paired receipt. Continue with ADMIN-01AU.",
+    "evidence": "docs/qa/search01jm-integration-evidence.json",
+    "review": {
+      "head": "efe895fcba418092f650bdbddd35b8e8d0f38063",
+      "branchRuns": [
+        50528021586,
+        50528029184
+      ],
+      "testedAgainst": "73c936141c035833062fc7546a77f59a4f4cc3ec",
+      "engine": "Native PostgreSQL 15.19",
+      "seeded": 11791,
+      "variants": 3,
+      "ownershipChecked": true,
+      "parity": [
+        {
+          "case": "heavy_all_common_page1",
+          "currentMatchesIndexed": true,
+          "allVariantsMatchCurrentBaseline": true,
+          "foreignLeakAny": false
+        },
+        {
+          "case": "heavy_all_common_newest_offset_1000",
+          "currentMatchesIndexed": true,
+          "allVariantsMatchCurrentBaseline": true,
+          "foreignLeakAny": false
+        },
+        {
+          "case": "heavy_all_rare_term",
+          "currentMatchesIndexed": true,
+          "allVariantsMatchCurrentBaseline": true,
+          "foreignLeakAny": false
+        },
+        {
+          "case": "heavy_all_empty_zero_match",
+          "currentMatchesIndexed": true,
+          "allVariantsMatchCurrentBaseline": true,
+          "foreignLeakAny": false
+        },
+        {
+          "case": "heavy_all_archived_included",
+          "currentMatchesIndexed": true,
+          "allVariantsMatchCurrentBaseline": true,
+          "foreignLeakAny": false
+        },
+        {
+          "case": "heavy_content_tie_order",
+          "currentMatchesIndexed": true,
+          "allVariantsMatchCurrentBaseline": true,
+          "foreignLeakAny": false
+        },
+        {
+          "case": "heavy_content_status_date",
+          "currentMatchesIndexed": true,
+          "allVariantsMatchCurrentBaseline": true,
+          "foreignLeakAny": false
+        },
+        {
+          "case": "heavy_campaign_oldest_offset_400",
+          "currentMatchesIndexed": true,
+          "allVariantsMatchCurrentBaseline": true,
+          "foreignLeakAny": false
+        },
+        {
+          "case": "heavy_asset_video_rare",
+          "currentMatchesIndexed": true,
+          "allVariantsMatchCurrentBaseline": true,
+          "foreignLeakAny": false
+        },
+        {
+          "case": "heavy_publication_prepared_newest",
+          "currentMatchesIndexed": true,
+          "allVariantsMatchCurrentBaseline": true,
+          "foreignLeakAny": false
+        },
+        {
+          "case": "heavy_research_accepted_date_newest",
+          "currentMatchesIndexed": true,
+          "allVariantsMatchCurrentBaseline": true,
+          "foreignLeakAny": false
+        },
+        {
+          "case": "small_all_common_page1",
+          "currentMatchesIndexed": true,
+          "allVariantsMatchCurrentBaseline": true,
+          "foreignLeakAny": false
+        },
+        {
+          "case": "small_all_rare_term",
+          "currentMatchesIndexed": true,
+          "allVariantsMatchCurrentBaseline": true,
+          "foreignLeakAny": false
+        },
+        {
+          "case": "isolation_foreign_only_term",
+          "currentMatchesIndexed": true,
+          "allVariantsMatchCurrentBaseline": true,
+          "foreignLeakAny": false
+        }
+      ],
+      "concurrency": [
+        {
+          "workers": 1,
+          "totalOps": 4,
+          "errors": 0,
+          "totalMs": 972.712,
+          "approxOpsPerSec": 4.11,
+          "latency": {
+            "samples": 4,
+            "minMs": 188.443,
+            "medianMs": 189.185,
+            "p95Ms": 376.123,
+            "maxMs": 376.123
+          }
+        },
+        {
+          "workers": 4,
+          "totalOps": 16,
+          "errors": 0,
+          "totalMs": 1503.81,
+          "approxOpsPerSec": 10.64,
+          "latency": {
+            "samples": 16,
+            "minMs": 258.292,
+            "medianMs": 326.698,
+            "p95Ms": 547.703,
+            "maxMs": 547.703
+          }
+        },
+        {
+          "workers": 8,
+          "totalOps": 32,
+          "errors": 0,
+          "totalMs": 1948.682,
+          "approxOpsPerSec": 16.42,
+          "latency": {
+            "samples": 32,
+            "minMs": 270.948,
+            "medianMs": 442.254,
+            "p95Ms": 635.585,
+            "maxMs": 661.051
+          }
+        }
+      ],
+      "indexes": [
+        {
+          "name": "Campaign_search_gin_candidate",
+          "created": true
+        },
+        {
+          "name": "Asset_exact_expr_probe",
+          "created": false
+        },
+        {
+          "name": "Asset_name_gin_candidate",
+          "created": true
+        },
+        {
+          "name": "PublicationIntent_search_gin_candidate",
+          "created": true
+        },
+        {
+          "name": "ResearchRecord_search_gin_candidate",
+          "created": true
+        }
+      ]
+    },
+    "finalCommit": "a93222606ae4bb2e06745592f38c2220dd83307f",
+    "finalCi": {
+      "runId": 50546434230,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50546434230",
+      "conclusion": "success",
+      "requiredStepsPassed": 41,
+      "jobsPassed": 3,
+      "testsPassed": {
+        "unit": 703,
+        "http": 126,
+        "browser": 200,
+        "recovery": 5
+      }
+    },
+    "sourcePackageSha256": "f9688a17e95fc1a3a58e29af138437b9e4a849a8d0d252514bf71d61b8c0b425"
   }
 }

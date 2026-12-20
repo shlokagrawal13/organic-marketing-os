@@ -246,6 +246,15 @@ export const healthSchema = z.object({
 });
 export type Health = z.infer<typeof healthSchema>;
 
+export function queuedTotal(report: Health["queueAge"]) {
+  return (
+    report &&
+    BigInt(report.ai.queued) +
+      BigInt(report.renders.queued) +
+      BigInt(report.media.queued)
+  );
+}
+
 const record = z.object({
   id: z.string(),
   organizationId: z.string(),

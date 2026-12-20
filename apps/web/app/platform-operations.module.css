@@ -487,3 +487,10 @@
 .providerGroups dl div {
   justify-content: space-between;
 }
+
+.share {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: 1rem;
+}

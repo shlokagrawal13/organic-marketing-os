@@ -1,14 +1,14 @@
-## SEARCH-01J-M - 2026-12-20
+## ADMIN-01AU - 2026-12-20
 
-PR #51 benchmarks the five workspace search sources on disposable PostgreSQL. Integration checks every returned ID against its owner, compares complete ordered results and rejects failed parity or concurrent reads. Production queries and indexes are unchanged.
+Platform Operations totals still-queued AI, render and media jobs created in the selected dates. Each queue shows its share. Storage breaks down measured file sizes by reference type, separating missing sizes from empty groups.
 
-Prisma, API and web builds, 19 focused tests, 9 HTTP cases, 11 browser flows and a populated 29-migration upgrade passed locally. Both audits found zero vulnerabilities. See docs/qa/search01jm-integration-evidence.json.
+Prisma, API and web builds, 16 focused tests, 1 HTTP check, 37 browser flows and a populated 29-migration upgrade passed locally. Both audits found zero vulnerabilities. See docs/qa/admin01au-evidence.json.
 
-Pair search01jm-integration-final-ci-receipt.json with the published main SHA and ZIP. Check PR #52 ownership and Admin queue and storage reporting under section 55.
+Pair admin01au-final-ci-receipt.json with the published main SHA and ZIP. Check assignments and section 55 billing and churn reporting gaps.
 
-Synthetic warm-cache timings do not establish production performance. Live providers, devices, deployment and full acceptance remain open.
+Database counts do not measure Redis latency. Reference sizes do not establish physical storage usage. Live providers, devices, deployment and full acceptance remain open.
 
-ADMIN-01AT closed at [73c9361, run #575](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50537549791). All 41 steps across three jobs passed. The source ZIP and receipt match.
+SEARCH-01J-M closed at [a932226, run #578](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50546434230). All 41 steps across three jobs passed. The source ZIP and receipt match.
 
 ## EDITOR-01AQ completed
 

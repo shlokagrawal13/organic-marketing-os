@@ -36,6 +36,40 @@ export function PlatformStorage({ onDenied }: { onDenied: () => void }) {
               {number.format(total.references - total.unknown)} measured
               references. Missing sizes: {number.format(total.unknown)}.
             </p>
+            <details>
+              <summary>
+                Size coverage: {number.format(total.references - total.unknown)}{" "}
+                of {number.format(total.references)} references measured
+              </summary>
+              <div className={styles.metrics}>
+                {rows.map(({ kind, references, unknown }) => {
+                  const measured = references - unknown;
+                  const counts =
+                    number.format(measured) +
+                    " of " +
+                    number.format(references);
+                  return (
+                    <div key={kind}>
+                      <b>{labels[kind]}</b>
+                      {references ? (
+                        <>
+                          <small>{counts} measured</small>
+                          <meter
+                            className={styles.share}
+                            aria-label={labels[kind] + " size coverage"}
+                            max={references}
+                            value={measured}
+                            aria-valuetext={counts + " measured"}
+                          />
+                        </>
+                      ) : (
+                        <small>No references</small>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </details>
             <table className={styles.activity + " " + styles.storage}>
               <caption>
                 Retained media by type. Bars show the share of known bytes.

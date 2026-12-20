@@ -1729,6 +1729,13 @@ suite(
         .last(),
     ).toHaveText("Unknown");
     await expect(table).not.toContainText(key);
+    await page.getByText(/^Size coverage:/).click();
+    await expect(
+      page.getByRole("meter", { name: "Staged media size coverage" }),
+    ).toHaveAttribute("value", "0");
+    await expect(
+      page.getByRole("meter", { name: "Scene cache size coverage" }),
+    ).toHaveAttribute("max", String(initial[0] + BigInt(1)));
     await page.setViewportSize({ width: 320, height: 800 });
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
@@ -2815,6 +2822,12 @@ suite(
       first.toISOString(),
     );
     await expect(section.getByText("No queued jobs")).toHaveCount(2);
+    await expect(section).toContainText("Still queued: 1");
+    await expect(
+      section.getByRole("meter", {
+        name: "Media generation share of queued jobs",
+      }),
+    ).toHaveAttribute("aria-valuetext", "1 of 1");
     await expect(section).not.toContainText(secret);
     await page.setViewportSize({ width: 320, height: 800 });
     expect(
@@ -2836,6 +2849,8 @@ suite(
     await expect(section.locator("time")).toHaveCount(0);
     await expect(section).toContainText("Queue age report available.");
     await expect(section.getByText("No queued jobs")).toHaveCount(3);
+    await expect(section).toContainText("Still queued: 0");
+    await expect(section.getByRole("meter")).toHaveCount(0);
   },
 );
 
@@ -2872,6 +2887,7 @@ suite(
       page.getByText("No text AI routes are available."),
     ).toBeVisible();
     await expect(fallback).not.toContainText("No queued jobs");
+    await expect(fallback).not.toContainText("Still queued:");
     await expect(fallback).not.toContainText(platformId);
     await expect(fallback.getByRole("button")).toHaveCount(3);
     await page.setViewportSize({ width: 320, height: 800 });

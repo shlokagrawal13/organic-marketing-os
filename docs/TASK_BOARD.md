@@ -1,14 +1,14 @@
-## SEARCH-01J-M - 2026-12-20
+## ADMIN-01AU - 2026-12-20
 
-PR #51 benchmarks the five workspace search sources on disposable PostgreSQL. Integration checks every returned ID against its owner, compares complete ordered results and rejects failed parity or concurrent reads. Production queries and indexes are unchanged.
+Platform Operations totals still-queued AI, render and media jobs created in the selected dates. Each queue shows its share. Storage breaks down measured file sizes by reference type, separating missing sizes from empty groups.
 
-Prisma, API and web builds, 19 focused tests, 9 HTTP cases, 11 browser flows and a populated 29-migration upgrade passed locally. Both audits found zero vulnerabilities. See docs/qa/search01jm-integration-evidence.json.
+Prisma, API and web builds, 16 focused tests, 1 HTTP check, 37 browser flows and a populated 29-migration upgrade passed locally. Both audits found zero vulnerabilities. See docs/qa/admin01au-evidence.json.
 
-Pair search01jm-integration-final-ci-receipt.json with the published main SHA and ZIP. Check PR #52 ownership and Admin queue and storage reporting under section 55.
+Pair admin01au-final-ci-receipt.json with the published main SHA and ZIP. Check assignments and section 55 billing and churn reporting gaps.
 
-Synthetic warm-cache timings do not establish production performance. Live providers, devices, deployment and full acceptance remain open.
+Database counts do not measure Redis latency. Reference sizes do not establish physical storage usage. Live providers, devices, deployment and full acceptance remain open.
 
-ADMIN-01AT closed at [73c9361, run #575](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50537549791). All 41 steps across three jobs passed. The source ZIP and receipt match.
+SEARCH-01J-M closed at [a932226, run #578](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50546434230). All 41 steps across three jobs passed. The source ZIP and receipt match.
 
 ## EDITOR-01AQ completed
 
@@ -1189,7 +1189,8 @@ EDITOR-01K covers narration trim/padding, scene boundaries, silence, music loopi
 | EDITOR-01AS | completed_published_exact_ci_verified_package_receipt_paired | Timed Japanese captions and mapped/default glyphs | 64eb603 passed #363, all 41 steps and three jobs | ZIP and receipt paired | docs/qa/editor01as-evidence.json |
 | INTEGRATION-01F | completed_published_exact_ci_verified_package_receipt_paired | ADMIN-01B, CONTENT-01B and EDITOR-01AT | 8332a2b passed #367, 41 steps across three jobs | Final ZIP and receipt paired | docs/qa/integration01f-evidence.json |
 | ADMIN-01C | completed_published_exact_ci_verified_package_receipt_paired | Read-only Platform operations dashboard | beaa9f6 passed #368 across three jobs and 41 steps | Source ZIP and receipt paired | docs/qa/admin01c-evidence.json |
-| SEARCH-01J-M | awaiting_exact_ci | Workspace Search | PR #51 native benchmark | Match ZIP and receipt | docs/qa/search01jm-integration-evidence.json |
+| ADMIN-01AU | awaiting_exact_ci | Platform Operations | Queue depth and storage coverage | Match ZIP and receipt | docs/qa/admin01au-evidence.json |
+| SEARCH-01J-M | completed_published_exact_ci_verified_package_receipt_paired | Workspace Search | a932226 passed #578 | ZIP and receipt paired | docs/qa/search01jm-integration-evidence.json |
 | ADMIN-01AT | completed_published_exact_ci_verified_package_receipt_paired | Platform Activity | 73c9361 passed #575 | ZIP and receipt paired | docs/qa/admin01at-evidence.json |
 | SEARCH-01F-I | completed_published_exact_ci_verified_package_receipt_paired | Workspace Search | 7ccb27c passed #571 | ZIP and receipt paired | docs/qa/search01fi-integration-evidence.json |
 | ADMIN-01AS | completed_published_exact_ci_verified_package_receipt_paired | Platform Activity | bf46f75 passed #568 | ZIP and receipt paired | docs/qa/admin01as-evidence.json |

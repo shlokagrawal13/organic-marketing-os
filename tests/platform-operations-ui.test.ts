@@ -10,6 +10,7 @@ import {
 import {
   defaults,
   estimatedCost,
+  queuedTotal,
   operationsQuery,
   jobStatuses,
   parseOperations,
@@ -178,5 +179,22 @@ test("audit actor lookups require exact user IDs and keep only current identity"
   assert.throws(() => readAuditActor(randomUUID(), raw));
   assert.throws(() =>
     readAuditActor(id, { user: { ...user, verified: "true" } }),
+  );
+});
+
+test("queue totals distinguish unavailable and empty and preserve large counts", () => {
+  const empty = { queued: 0, oldestCreatedAt: null };
+  const busy = {
+    queued: Number.MAX_SAFE_INTEGER,
+    oldestCreatedAt: "2026-01-01T00:00:00Z",
+  };
+  assert.equal(queuedTotal(undefined), undefined);
+  assert.equal(
+    queuedTotal({ ai: empty, media: empty, renders: empty }),
+    BigInt(0),
+  );
+  assert.equal(
+    queuedTotal({ ai: busy, media: busy, renders: { ...busy, queued: 3 } }),
+    BigInt("18014398509481985"),
   );
 });

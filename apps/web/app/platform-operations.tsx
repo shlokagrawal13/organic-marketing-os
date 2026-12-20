@@ -38,6 +38,7 @@ import {
 import {
   defaults,
   estimatedCost,
+  queuedTotal,
   jobStatuses,
   operationsQuery,
   parseOperations,
@@ -180,6 +181,7 @@ function Overview({ health, inspect }: { health: Health; inspect: Inspect }) {
     queues: q,
     aiSpend: { totals, byModel },
   } = health;
+  const depth = queuedTotal(health.queueAge);
   const workers = infra.workers;
   const services = [
     { label: "PostgreSQL", ok: infra.databaseReady },
@@ -281,9 +283,14 @@ function Overview({ health, inspect }: { health: Health; inspect: Inspect }) {
           <small>Across all workspaces</small>
         </div>
       </div>
-      {health.queueAge ? (
+      {health.queueAge && depth !== undefined ? (
         <section className={"panel " + styles.box} aria-label="Queued jobs">
           <h2>Queued jobs</h2>
+          <p>
+            <strong>Still queued: {depth.toLocaleString("en-US")}</strong>{" "}
+            across the three queues for jobs created in the selected dates. Bars
+            show each queue’s share.
+          </p>
           <p>
             <strong>Queue age report available.</strong> Oldest creation time
             among jobs still queued in the selected dates. A retry keeps the
@@ -300,6 +307,18 @@ function Overview({ health, inspect }: { health: Health; inspect: Inspect }) {
                   >
                     {queues[domain]} queued ({number(entry.queued)})
                   </button>
+                  {depth > BigInt(0) && (
+                    <meter
+                      className={styles.share}
+                      aria-label={queues[domain] + " share of queued jobs"}
+                      value={entry.queued / Number(depth)}
+                      aria-valuetext={
+                        number(entry.queued) +
+                        " of " +
+                        depth.toLocaleString("en-US")
+                      }
+                    />
+                  )}
                   <small>
                     {entry.oldestCreatedAt ? (
                       <time dateTime={entry.oldestCreatedAt}>

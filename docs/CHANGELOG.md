@@ -1,3 +1,15 @@
+## ADMIN-01AU - 2026-12-20
+
+Platform Operations totals still-queued AI, render and media jobs created in the selected dates. Each queue shows its share. Storage breaks down measured file sizes by reference type, separating missing sizes from empty groups.
+
+Prisma, API and web builds, 16 focused tests, 1 HTTP check, 37 browser flows and a populated 29-migration upgrade passed locally. Both audits found zero vulnerabilities. See docs/qa/admin01au-evidence.json.
+
+Pair admin01au-final-ci-receipt.json with the published main SHA and ZIP. Check assignments and section 55 billing and churn reporting gaps.
+
+Database counts do not measure Redis latency. Reference sizes do not establish physical storage usage. Live providers, devices, deployment and full acceptance remain open.
+
+SEARCH-01J-M closed at [a932226, run #578](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50546434230). All 41 steps across three jobs passed. The source ZIP and receipt match.
+
 ## SEARCH-01J-M - 2026-12-20
 
 PR #51 benchmarks the five workspace search sources on disposable PostgreSQL. Integration checks every returned ID against its owner, compares complete ordered results and rejects failed parity or concurrent reads. Production queries and indexes are unchanged.
