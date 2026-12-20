@@ -45,7 +45,6 @@ export function contentWorkspaceScope(organizationId: string) {
 const contentCalendarRowSelect = {
   id: true,
   campaignId: true,
-  campaign: { select: { name: true } },
   title: true,
   platform: true,
   format: true,
@@ -64,7 +63,6 @@ const contentCalendarRowSelect = {
 type CalendarDbRow = {
   id: string;
   campaignId: string | null;
-  campaign: { name: string } | null;
   title: string;
   platform: string;
   format: string;
@@ -97,11 +95,61 @@ type CalendarIntent = {
   } | null;
 };
 
+async function historicalSchedulesByItem(
+  db: Prisma.TransactionClient,
+  organizationId: string,
+  items: Array<{ id: string; revision: number }>,
+  window: { startAt: Date; endAt: Date },
+) {
+  const byItem = new Map<string, ContentCalendarScheduleEvidence[]>();
+  const eligible = items.filter((item) => item.revision > 1);
+  if (!eligible.length) return byItem;
+  for (const item of eligible) byItem.set(item.id, []);
+  const history = await db.$queryRaw<
+    Array<{
+      contentId: string;
+      contentRevision: number;
+      dueAt: Date;
+      scheduleStatus: string;
+      attemptStatus: string | null;
+      attemptCompletedAt: Date | null;
+    }>
+  >`
+    SELECT page.id AS "contentId", h."contentRevision", h."dueAt", h."scheduleStatus",
+           a.status::text AS "attemptStatus", a."completedAt" AS "attemptCompletedAt"
+    FROM (VALUES ${Prisma.join(eligible.map((item) => Prisma.sql`(${item.id}::text, ${item.revision}::int)`))}) AS page(id, revision)
+    CROSS JOIN LATERAL (
+      SELECT i.id, i."contentRevision", s."dueAt", s.status::text AS "scheduleStatus"
+      FROM "PublicationIntent" i
+      JOIN "PublicationSchedule" s ON s."intentId" = i.id AND s."organizationId" = i."organizationId"
+      WHERE i."organizationId" = ${organizationId} AND i."contentId" = page.id
+        AND i."contentRevision" BETWEEN 1 AND page.revision - 1
+      ORDER BY i."contentRevision" DESC, s."dueAt" DESC, i.id
+      LIMIT 10
+    ) h
+    LEFT JOIN "PublicationAttempt" a ON a."intentId" = h.id
+      AND a."organizationId" = ${organizationId} AND a."contentId" = page.id
+      AND a."contentRevision" = h."contentRevision"
+    ORDER BY page.id, h."contentRevision" DESC, h."dueAt" DESC, h.id
+  `;
+  for (const { contentId, dueAt, attemptCompletedAt, ...fields } of history) {
+    byItem.get(contentId)!.push({
+      ...fields,
+      dueAt: dueAt.toISOString(),
+      attemptCompletedAt: attemptCompletedAt?.toISOString() ?? null,
+      matchesWindow: dueAt >= window.startAt && dueAt <= window.endAt,
+      evidenceScope: "HISTORICAL_REVISION",
+    });
+  }
+  return byItem;
+}
+
 async function publicationEvidenceByItem(
   db: Prisma.TransactionClient,
   organizationId: string,
   rows: CalendarDbRow[],
   window: { startAt: Date; endAt: Date },
+  includeHistory: boolean,
 ) {
   const evidence = new Map<
     string,
@@ -110,75 +158,140 @@ async function publicationEvidenceByItem(
   if (!rows.length) return evidence;
   for (const row of rows) evidence.set(row.id, { current: [], history: [] });
   // Keep every current intent for exact readiness and duplicate schedule counts.
-  // Bind both reads to the revisions in this page, even if an edit races the scan.
-  const [current, history] = await Promise.all([
-    db.publicationIntent.findMany({
-      where: {
-        organizationId,
-        OR: rows.map((row) => ({
-          contentId: row.id,
-          contentRevision: row.revision,
-        })),
-      },
-      orderBy: { id: "asc" },
-      select: {
-        contentId: true,
-        contentRevision: true,
-        status: true,
-        attempt: {
-          select: {
-            organizationId: true,
-            contentId: true,
-            contentRevision: true,
-            status: true,
-            completedAt: true,
-          },
-        },
-        schedule: {
-          select: { organizationId: true, dueAt: true, status: true },
-        },
-      },
-    }),
+  // Join PublicationSchedule and PublicationAttempt (both @unique on intentId)
+  // in one round-trip instead of three separate Prisma relation selects.
+  const [currentRows, historyByItem] = await Promise.all([
     db.$queryRaw<
       Array<{
         contentId: string;
         contentRevision: number;
-        dueAt: Date;
-        scheduleStatus: string;
+        intentStatus: string;
+        scheduleOrganizationId: string | null;
+        scheduleDueAt: Date | null;
+        scheduleStatus: string | null;
+        attemptOrganizationId: string | null;
+        attemptContentId: string | null;
+        attemptContentRevision: number | null;
         attemptStatus: string | null;
         attemptCompletedAt: Date | null;
       }>
     >`
-      SELECT page.id AS "contentId", h."contentRevision", h."dueAt", h."scheduleStatus",
-             a.status::text AS "attemptStatus", a."completedAt" AS "attemptCompletedAt"
+      SELECT i."contentId",
+             i."contentRevision",
+             i.status::text AS "intentStatus",
+             s."organizationId" AS "scheduleOrganizationId",
+             s."dueAt" AS "scheduleDueAt",
+             s.status::text AS "scheduleStatus",
+             a."organizationId" AS "attemptOrganizationId",
+             a."contentId" AS "attemptContentId",
+             a."contentRevision" AS "attemptContentRevision",
+             a.status::text AS "attemptStatus",
+             a."completedAt" AS "attemptCompletedAt"
       FROM (VALUES ${Prisma.join(rows.map((row) => Prisma.sql`(${row.id}::text, ${row.revision}::int)`))}) AS page(id, revision)
-      CROSS JOIN LATERAL (
-        SELECT i.id, i."contentRevision", s."dueAt", s.status::text AS "scheduleStatus"
-        FROM "PublicationIntent" i
-        JOIN "PublicationSchedule" s ON s."intentId" = i.id AND s."organizationId" = i."organizationId"
-        WHERE i."organizationId" = ${organizationId} AND i."contentId" = page.id
-          AND i."contentRevision" BETWEEN 1 AND page.revision - 1
-        ORDER BY i."contentRevision" DESC, s."dueAt" DESC, i.id
-        LIMIT 10
-      ) h
-      LEFT JOIN "PublicationAttempt" a ON a."intentId" = h.id
-        AND a."organizationId" = ${organizationId} AND a."contentId" = page.id
-        AND a."contentRevision" = h."contentRevision"
-      ORDER BY page.id, h."contentRevision" DESC, h."dueAt" DESC, h.id
+      JOIN "PublicationIntent" i
+        ON i."organizationId" = ${organizationId}
+       AND i."contentId" = page.id
+       AND i."contentRevision" = page.revision
+      LEFT JOIN "PublicationSchedule" s
+        ON s."intentId" = i.id
+       AND s."organizationId" = i."organizationId"
+      LEFT JOIN "PublicationAttempt" a
+        ON a."intentId" = i.id
+       AND a."organizationId" = i."organizationId"
+      ORDER BY i.id ASC
     `,
+    includeHistory
+      ? historicalSchedulesByItem(db, organizationId, rows, window)
+      : Promise.resolve(new Map<string, ContentCalendarScheduleEvidence[]>()),
   ]);
-  for (const intent of current)
-    evidence.get(intent.contentId)!.current.push(intent);
-  for (const { contentId, dueAt, attemptCompletedAt, ...fields } of history) {
-    evidence.get(contentId)!.history.push({
-      ...fields,
-      dueAt: dueAt.toISOString(),
-      attemptCompletedAt: attemptCompletedAt?.toISOString() ?? null,
-      matchesWindow: dueAt >= window.startAt && dueAt <= window.endAt,
-      evidenceScope: "HISTORICAL_REVISION",
+  for (const row of currentRows) {
+    evidence.get(row.contentId)!.current.push({
+      contentRevision: row.contentRevision,
+      status: row.intentStatus,
+      schedule:
+        row.scheduleOrganizationId !== null &&
+        row.scheduleDueAt !== null &&
+        row.scheduleStatus !== null
+          ? {
+              organizationId: row.scheduleOrganizationId,
+              dueAt: row.scheduleDueAt,
+              status: row.scheduleStatus,
+            }
+          : null,
+      attempt:
+        row.attemptOrganizationId !== null &&
+        row.attemptContentId !== null &&
+        row.attemptContentRevision !== null &&
+        row.attemptStatus !== null
+          ? {
+              organizationId: row.attemptOrganizationId,
+              contentId: row.attemptContentId,
+              contentRevision: row.attemptContentRevision,
+              status: row.attemptStatus,
+              completedAt: row.attemptCompletedAt,
+            }
+          : null,
     });
   }
+  for (const [contentId, history] of historyByItem) {
+    evidence.get(contentId)!.history = history;
+  }
   return evidence;
+}
+
+async function attachCampaignNames(
+  db: Prisma.TransactionClient,
+  organizationId: string,
+  entries: Awaited<ReturnType<typeof projectCalendarRows>>,
+) {
+  const campaignIds = [
+    ...new Set(
+      entries
+        .map((entry) => entry.item.campaignId)
+        .filter((id): id is string => typeof id === "string" && id.length > 0),
+    ),
+  ];
+  if (!campaignIds.length) return;
+  const campaigns = await db.campaign.findMany({
+    where: { organizationId, id: { in: campaignIds } },
+    select: { id: true, name: true },
+  });
+  const byId = new Map(campaigns.map((c) => [c.id, c.name]));
+  for (const entry of entries) {
+    entry.item.campaignName = entry.item.campaignId
+      ? (byId.get(entry.item.campaignId) ?? null)
+      : null;
+  }
+}
+
+async function attachHistoricalSchedules(
+  db: Prisma.TransactionClient,
+  organizationId: string,
+  entries: Awaited<ReturnType<typeof projectCalendarRows>>,
+  window: { startAt: Date; endAt: Date },
+) {
+  const historyByItem = await historicalSchedulesByItem(
+    db,
+    organizationId,
+    entries.map((entry) => ({
+      id: entry.item.id,
+      revision: entry.item.revision,
+    })),
+    window,
+  );
+  for (const entry of entries) {
+    const history = historyByItem.get(entry.item.id);
+    if (!history) continue;
+    entry.item.historicalSchedules = history;
+    entry.item.hasHistoricalSchedules = history.length > 0;
+    entry.item.publicationEvidence = summarizeCalendarPublicationState({
+      revision: entry.item.revision,
+      scheduledFor: entry.item.scheduledFor,
+      scheduleStatus: entry.item.scheduleStatus,
+      currentAttemptStatus: entry.item.currentAttemptStatus,
+      historicalSchedules: history,
+    });
+  }
 }
 
 async function projectCalendarRows(
@@ -187,6 +300,7 @@ async function projectCalendarRows(
   rows: CalendarDbRow[],
   window: { startAt: Date; endAt: Date },
   now: Date,
+  includeHistory: boolean,
 ) {
   if (!rows.length) return [];
   const prepared = rows.map((row) => {
@@ -202,7 +316,7 @@ async function projectCalendarRows(
     .map(({ row }) => ({ contentId: row.id, contentRevision: row.revision }));
   // One tenant-bound read per page or scan chunk. Do not load historical resolutions.
   const [publication, approvedRenders, reviews] = await Promise.all([
-    publicationEvidenceByItem(db, organizationId, rows, window),
+    publicationEvidenceByItem(db, organizationId, rows, window, includeHistory),
     // Only the presence of an approval matters, even after many renders.
     db.renderJob.groupBy({
       by: ["contentId", "contentRevision"],
@@ -389,7 +503,7 @@ function projectCalendarRow(
     status: row.status,
     revision: row.revision,
     campaignId: row.campaignId,
-    campaignName: row.campaign?.name ?? null,
+    campaignName: null as string | null,
     plannedAt: row.plannedAt ? row.plannedAt.toISOString() : null,
     scheduledFor: earliestWindowSchedule
       ? earliestWindowSchedule.schedule.dueAt.toISOString()
@@ -494,8 +608,7 @@ async function readCalendarSnapshot(
         )
       : true;
 
-    const [totalInWindow, [scheduled], statusGroups, rows] = await Promise.all([
-      db.contentItem.count({ where }),
+    const [scheduledRows, statusGroups, rows] = await Promise.all([
       // Historical schedules keep an item discoverable, but only the current
       // revision counts as scheduled. Compare across tables before pagination.
       db.$queryRaw<{ count: number }[]>(Prisma.sql`
@@ -533,11 +646,14 @@ async function readCalendarSnapshot(
         : Promise.resolve([]),
     ]);
 
+    const scheduled = scheduledRows[0]!;
     const byStatus = Object.fromEntries(
       CONTENT_CALENDAR_STATUSES.map((status) => [status, 0]),
     ) as Record<ContentCalendarStatus, number>;
+    let totalInWindow = 0;
     for (const group of statusGroups) {
       byStatus[group.status as ContentCalendarStatus] = group._count._all;
+      totalInWindow += group._count._all;
     }
 
     const hasMore = rows.length > query.take;
@@ -550,7 +666,9 @@ async function readCalendarSnapshot(
       pageRows,
       window,
       now,
+      true,
     );
+    await attachCampaignNames(db, organizationId, projected);
 
     const response = {
       readOnly: true as const,
@@ -574,24 +692,66 @@ async function readCalendarSnapshot(
     return response;
   }
 
-  // Evaluate approval and readiness filters across all coarse window matches
-  // before slicing the requested keyset page so summary totals stay exact.
+  // Narrow status safely to the exact subset required by approval/readiness
+  // rules, and short-circuit contradictory combinations without scanning rows.
+  const version = createHash("sha256");
+  const byStatus = Object.fromEntries(
+    CONTENT_CALENDAR_STATUSES.map((status) => [status, 0]),
+  ) as Record<ContentCalendarStatus, number>;
+
+  let allowedStatuses: ContentCalendarStatus[] | null = query.status
+    ? [query.status]
+    : null;
+  const intersectStatuses = (allowed: ContentCalendarStatus[]) => {
+    allowedStatuses = allowedStatuses
+      ? allowedStatuses.filter((status) => allowed.includes(status))
+      : allowed;
+  };
+  if (query.approval === "APPROVED") {
+    intersectStatuses(["APPROVED"]);
+  } else if (query.approval === "AWAITING_APPROVAL") {
+    intersectStatuses(["DRAFT", "REVIEW"]);
+  }
+  if (query.readiness === "PUBLISH_READY") {
+    intersectStatuses(["APPROVED"]);
+  }
+
+  if (allowedStatuses !== null && allowedStatuses.length === 0) {
+    const emptyResponse = {
+      readOnly: true as const,
+      window: { startDate: window.startDate, endDate: window.endDate },
+      summary: {
+        totalInWindow: 0,
+        scheduledInWindowCount: 0,
+        approvalReadyInWindowCount: 0,
+        publishReadyInWindowCount: 0,
+        byStatus,
+      },
+      take: query.take,
+      nextCursor: null,
+      resultVersion: version.digest("hex"),
+      items: [],
+    };
+    if (findForbiddenContentCalendarFields(emptyResponse).length > 0) {
+      throw new Error(
+        "Calendar projection unexpectedly included sensitive fields.",
+      );
+    }
+    return emptyResponse;
+  }
+
   const coarseWhere: Prisma.ContentItemWhereInput = {
     ...where,
-    ...(query.approval === "APPROVED" && !query.status
-      ? { status: "APPROVED" }
-      : query.approval === "AWAITING_APPROVAL" && !query.status
-        ? { status: { in: ["DRAFT", "REVIEW"] } }
-        : {}),
+    ...(allowedStatuses !== null
+      ? allowedStatuses.length === 1
+        ? { status: allowedStatuses[0] }
+        : { status: { in: allowedStatuses } }
+      : {}),
   };
 
   // The filtered scan already visits every match. Version the ordered set
   // independently of page size and cursor without storing another copy.
-  const version = createHash("sha256");
   const seenIds = new Set<string>();
-  const byStatus = Object.fromEntries(
-    CONTENT_CALENDAR_STATUSES.map((status) => [status, 0]),
-  ) as Record<ContentCalendarStatus, number>;
   let scheduledInWindowCount = 0;
   let approvalReadyInWindowCount = 0;
   let publishReadyInWindowCount = 0;
@@ -614,12 +774,15 @@ async function readCalendarSnapshot(
 
     if (chunk.length === 0) break;
 
+    // Historical schedules and campaign names do not affect filtering,
+    // summary totals, or resultVersion; fetch them once for the returned page.
     const projectedChunk = await projectCalendarRows(
       db,
       organizationId,
       chunk,
       window,
       now,
+      false,
     );
 
     for (const entry of projectedChunk) {
@@ -646,6 +809,11 @@ async function readCalendarSnapshot(
     if (chunk.length < FILTER_SCAN_CHUNK_SIZE) break;
     scanCursor = chunk[chunk.length - 1]!.id;
   }
+
+  await Promise.all([
+    attachCampaignNames(db, organizationId, pagedEntries),
+    attachHistoricalSchedules(db, organizationId, pagedEntries, window),
+  ]);
 
   const nextCursor =
     hasMore && pagedEntries.length > 0

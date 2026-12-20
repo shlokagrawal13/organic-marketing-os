@@ -384,7 +384,7 @@ describe("CONTENT-01S..U Calendar benchmark guards, independent oracle, and quer
           );
           assert.equal(unfiltered.summary.totalInWindow, 101);
           assert.equal(counts.contentFindMany, 1);
-          assert.equal(counts.intentFindMany, 1);
+          assert.equal(counts.intentFindMany, 0);
           assert.equal(counts.renderGroupBy, 1);
           assert.ok(counts.claimFindMany <= 1);
 
@@ -402,7 +402,7 @@ describe("CONTENT-01S..U Calendar benchmark guards, independent oracle, and quer
           assert.equal(filtered.items.length, 25);
           // 101 rows -> 2 bounded chunks of 100 and 1 (never 101 per-item queries).
           assert.equal(counts.contentFindMany, 2);
-          assert.equal(counts.intentFindMany, 2);
+          assert.equal(counts.intentFindMany, 0);
           assert.equal(counts.renderGroupBy, 2);
           assert.ok(counts.claimFindMany <= 2);
         }
