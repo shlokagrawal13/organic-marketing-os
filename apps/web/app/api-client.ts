@@ -39,9 +39,17 @@ export function uploadAsset(
   path: string,
   data: FormData,
   onProgress: (progress: number) => void,
+  signal?: AbortSignal,
 ): Promise<any> {
   return new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(new DOMException("Upload canceled.", "AbortError"));
+      return;
+    }
     const xhr = new XMLHttpRequest();
+    const onAbort = () => xhr.abort();
+    signal?.addEventListener("abort", onAbort, { once: true });
+    const cleanup = () => signal?.removeEventListener("abort", onAbort);
     xhr.open("POST", `/api${path}`);
     xhr.withCredentials = true;
     xhr.timeout = 120000;
@@ -51,6 +59,7 @@ export function uploadAsset(
         onProgress(Math.round((e.loaded / e.total) * 100));
     };
     xhr.onload = () => {
+      cleanup();
       let body: any = {};
       try {
         body = JSON.parse(xhr.responseText);
@@ -61,12 +70,20 @@ export function uploadAsset(
           new Error(body.error?.message || "Upload failed. Please try again."),
         );
     };
-    xhr.onerror = () =>
+    xhr.onerror = () => {
+      cleanup();
       reject(new Error("Cannot connect to the upload service."));
-    xhr.ontimeout = () =>
+    };
+    xhr.ontimeout = () => {
+      cleanup();
       reject(
         new Error("Upload timed out. Check your connection and try again."),
       );
+    };
+    xhr.onabort = () => {
+      cleanup();
+      reject(new DOMException("Upload canceled.", "AbortError"));
+    };
     xhr.send(data);
   });
 }
