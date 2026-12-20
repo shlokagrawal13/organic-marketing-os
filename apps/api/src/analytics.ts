@@ -25,21 +25,28 @@ import {
   ANALYTICS_TREND_METRIC_DEFINITIONS,
   ANALYTICS_USAGE_ROLES,
   EXTERNAL_ANALYTICS_UNAVAILABLE_NOTICE,
+  MAX_ANALYTICS_PLATFORMS,
+  PUBLICATION_COHORT_DEFINITION,
   aggregateAiUsageGroups,
   analyticsAiUsageTrendsQuerySchema,
   analyticsCampaignsQuerySchema,
   analyticsDrilldownQuerySchema,
+  analyticsPublicationPlatformsQuerySchema,
   analyticsTrendsQuerySchema,
   analyticsWindowQuerySchema,
   buildCreatedAtFilter,
   classifyAiCostStatus,
   compareTrendMetric,
   computeRatePercent,
+  createEmptyPublicationCohortBucket,
   findForbiddenAnalyticsFields,
   resolveAnalyticsTrendWindow,
   roundUsd,
+  sumAttemptStateCounts,
+  sumIntentStatusCounts,
   type AiUsageGroupInput,
   type AnalyticsDomain,
+  type PublicationCohortBucket,
 } from "../../../packages/core/analytics";
 
 @Injectable()
@@ -1296,6 +1303,396 @@ export class AnalyticsService {
     return response;
   }
 
+  private async queryPublicationCohortPeriod(
+    organizationId: string,
+    startAt: Date,
+    endAt: Date,
+    campaignId?: string,
+  ): Promise<{
+    byPlatform: Map<string, PublicationCohortBucket>;
+    totals: PublicationCohortBucket;
+    dataQuality: {
+      rawIntentCount: number;
+      eligibleIntentCount: number;
+      foreignOrMissingContentExcluded: number;
+      foreignOrMissingCampaignExcluded: number;
+      inconsistentAttemptLinksExcluded: number;
+    };
+  }> {
+    const startIso = startAt.toISOString();
+    const endIso = endAt.toISOString();
+    const campaignFilterSql = campaignId
+      ? Prisma.sql`AND c."campaignId" = ${campaignId} AND cam.id IS NOT NULL AND cam."organizationId" = ${organizationId}`
+      : Prisma.empty;
+    const eligiblePredicate = Prisma.sql`
+      c.id IS NOT NULL
+      AND c."organizationId" = ${organizationId}
+      AND (c."campaignId" IS NULL OR (cam.id IS NOT NULL AND cam."organizationId" = ${organizationId}))
+      ${campaignFilterSql}
+    `;
+    const validAttemptPredicate = Prisma.sql`
+      a.id IS NOT NULL
+      AND a."organizationId" = ${organizationId}
+      AND a."contentId" = i."contentId"
+      AND a."contentRevision" = i."contentRevision"
+    `;
+
+    type CohortRow = {
+      platform: string;
+      total: number;
+      noAttempt: number;
+      reserved: number;
+      submitting: number;
+      unknown: number;
+      confirmed: number;
+      rejected: number;
+      blocked: number;
+      prepared: number;
+      invalidated: number;
+      canceled: number;
+    };
+    type QualityRow = {
+      rawIntentCount: number;
+      eligibleIntentCount: number;
+      foreignOrMissingContentExcluded: number;
+      foreignOrMissingCampaignExcluded: number;
+      inconsistentAttemptLinksExcluded: number;
+      total: number;
+      noAttempt: number;
+      reserved: number;
+      submitting: number;
+      unknown: number;
+      confirmed: number;
+      rejected: number;
+      blocked: number;
+      prepared: number;
+      invalidated: number;
+      canceled: number;
+    };
+
+    const [platformRows, qualityRows] = await Promise.all([
+      this.db.$queryRaw<CohortRow[]>`
+        SELECT
+          i.platform AS platform,
+          COUNT(*)::int AS total,
+          COUNT(*) FILTER (WHERE NOT (${validAttemptPredicate}))::int AS "noAttempt",
+          COUNT(*) FILTER (WHERE (${validAttemptPredicate}) AND a.status = 'RESERVED')::int AS reserved,
+          COUNT(*) FILTER (WHERE (${validAttemptPredicate}) AND a.status = 'SUBMITTING')::int AS submitting,
+          COUNT(*) FILTER (WHERE (${validAttemptPredicate}) AND a.status = 'UNKNOWN')::int AS unknown,
+          COUNT(*) FILTER (WHERE (${validAttemptPredicate}) AND a.status = 'CONFIRMED')::int AS confirmed,
+          COUNT(*) FILTER (WHERE (${validAttemptPredicate}) AND a.status = 'REJECTED')::int AS rejected,
+          COUNT(*) FILTER (WHERE (${validAttemptPredicate}) AND a.status = 'BLOCKED')::int AS blocked,
+          COUNT(*) FILTER (WHERE i.status = 'PREPARED')::int AS prepared,
+          COUNT(*) FILTER (WHERE i.status = 'INVALIDATED')::int AS invalidated,
+          COUNT(*) FILTER (WHERE i.status = 'CANCELED')::int AS canceled
+        FROM "PublicationIntent" i
+        LEFT JOIN "ContentItem" c ON c.id = i."contentId"
+        LEFT JOIN "Campaign" cam ON cam.id = c."campaignId"
+        LEFT JOIN "PublicationAttempt" a ON a."intentId" = i.id
+        WHERE i."organizationId" = ${organizationId}
+          AND i."createdAt" >= (${startIso}::timestamptz AT TIME ZONE 'UTC')
+          AND i."createdAt" <= (${endIso}::timestamptz AT TIME ZONE 'UTC')
+          AND (${eligiblePredicate})
+        GROUP BY i.platform
+        ORDER BY total DESC, i.platform ASC
+        LIMIT ${MAX_ANALYTICS_PLATFORMS + 1}
+      `,
+      this.db.$queryRaw<QualityRow[]>`
+        SELECT
+          COUNT(*)::int AS "rawIntentCount",
+          COUNT(*) FILTER (WHERE ${eligiblePredicate})::int AS "eligibleIntentCount",
+          COUNT(*) FILTER (WHERE c.id IS NULL OR c."organizationId" <> ${organizationId})::int AS "foreignOrMissingContentExcluded",
+          COUNT(*) FILTER (WHERE c.id IS NOT NULL AND c."organizationId" = ${organizationId} AND c."campaignId" IS NOT NULL AND (cam.id IS NULL OR cam."organizationId" <> ${organizationId}))::int AS "foreignOrMissingCampaignExcluded",
+          COUNT(*) FILTER (WHERE (${eligiblePredicate}) AND a.id IS NOT NULL AND (a."organizationId" <> ${organizationId} OR a."contentId" <> i."contentId" OR a."contentRevision" <> i."contentRevision"))::int AS "inconsistentAttemptLinksExcluded",
+          COUNT(*) FILTER (WHERE ${eligiblePredicate})::int AS total,
+          COUNT(*) FILTER (WHERE (${eligiblePredicate}) AND NOT (${validAttemptPredicate}))::int AS "noAttempt",
+          COUNT(*) FILTER (WHERE (${eligiblePredicate}) AND (${validAttemptPredicate}) AND a.status = 'RESERVED')::int AS reserved,
+          COUNT(*) FILTER (WHERE (${eligiblePredicate}) AND (${validAttemptPredicate}) AND a.status = 'SUBMITTING')::int AS submitting,
+          COUNT(*) FILTER (WHERE (${eligiblePredicate}) AND (${validAttemptPredicate}) AND a.status = 'UNKNOWN')::int AS unknown,
+          COUNT(*) FILTER (WHERE (${eligiblePredicate}) AND (${validAttemptPredicate}) AND a.status = 'CONFIRMED')::int AS confirmed,
+          COUNT(*) FILTER (WHERE (${eligiblePredicate}) AND (${validAttemptPredicate}) AND a.status = 'REJECTED')::int AS rejected,
+          COUNT(*) FILTER (WHERE (${eligiblePredicate}) AND (${validAttemptPredicate}) AND a.status = 'BLOCKED')::int AS blocked,
+          COUNT(*) FILTER (WHERE (${eligiblePredicate}) AND i.status = 'PREPARED')::int AS prepared,
+          COUNT(*) FILTER (WHERE (${eligiblePredicate}) AND i.status = 'INVALIDATED')::int AS invalidated,
+          COUNT(*) FILTER (WHERE (${eligiblePredicate}) AND i.status = 'CANCELED')::int AS canceled
+        FROM "PublicationIntent" i
+        LEFT JOIN "ContentItem" c ON c.id = i."contentId"
+        LEFT JOIN "Campaign" cam ON cam.id = c."campaignId"
+        LEFT JOIN "PublicationAttempt" a ON a."intentId" = i.id
+        WHERE i."organizationId" = ${organizationId}
+          AND i."createdAt" >= (${startIso}::timestamptz AT TIME ZONE 'UTC')
+          AND i."createdAt" <= (${endIso}::timestamptz AT TIME ZONE 'UTC')
+      `,
+    ]);
+
+    const toBucket = (
+      row: Omit<CohortRow, "platform">,
+    ): PublicationCohortBucket => ({
+      total: Number(row.total),
+      byAttemptState: {
+        noAttempt: Number(row.noAttempt),
+        RESERVED: Number(row.reserved),
+        SUBMITTING: Number(row.submitting),
+        UNKNOWN: Number(row.unknown),
+        CONFIRMED: Number(row.confirmed),
+        REJECTED: Number(row.rejected),
+        BLOCKED: Number(row.blocked),
+      },
+      byIntentStatus: {
+        PREPARED: Number(row.prepared),
+        INVALIDATED: Number(row.invalidated),
+        CANCELED: Number(row.canceled),
+      },
+    });
+
+    const byPlatform = new Map<string, PublicationCohortBucket>();
+    for (const row of platformRows) {
+      byPlatform.set(row.platform, toBucket(row));
+    }
+
+    const q = qualityRows[0];
+    return {
+      byPlatform,
+      totals: q ? toBucket(q) : createEmptyPublicationCohortBucket(),
+      dataQuality: {
+        rawIntentCount: q ? Number(q.rawIntentCount) : 0,
+        eligibleIntentCount: q ? Number(q.eligibleIntentCount) : 0,
+        foreignOrMissingContentExcluded: q
+          ? Number(q.foreignOrMissingContentExcluded)
+          : 0,
+        foreignOrMissingCampaignExcluded: q
+          ? Number(q.foreignOrMissingCampaignExcluded)
+          : 0,
+        inconsistentAttemptLinksExcluded: q
+          ? Number(q.inconsistentAttemptLinksExcluded)
+          : 0,
+      },
+    };
+  }
+
+  async getPublicationPlatforms(
+    organizationId: string,
+    rawQuery: unknown,
+    now = new Date(),
+  ) {
+    const query = parse(analyticsPublicationPlatformsQuerySchema, rawQuery);
+    let campaignName: string | null = null;
+    if (query.campaignId) {
+      const ownedCampaign = await this.db.campaign.findFirst({
+        where: { id: query.campaignId, organizationId },
+        select: { id: true, name: true },
+      });
+      if (!ownedCampaign) throw new NotFoundException("Campaign not found.");
+      campaignName = ownedCampaign.name;
+    }
+
+    const resolved = resolveAnalyticsTrendWindow(query, now);
+    const comparePrevious = query.comparePrevious !== "false";
+
+    const [currentPeriod, previousPeriod] = await Promise.all([
+      this.queryPublicationCohortPeriod(
+        organizationId,
+        resolved.startAt,
+        resolved.endAt,
+        query.campaignId,
+      ),
+      comparePrevious
+        ? this.queryPublicationCohortPeriod(
+            organizationId,
+            resolved.previousPeriod.startAt,
+            resolved.previousPeriod.endAt,
+            query.campaignId,
+          )
+        : Promise.resolve(null),
+    ]);
+
+    const platformKeys = new Set<string>(currentPeriod.byPlatform.keys());
+    if (previousPeriod) {
+      for (const key of previousPeriod.byPlatform.keys()) {
+        platformKeys.add(key);
+      }
+    }
+
+    const allPlatforms = Array.from(platformKeys)
+      .map((platform) => {
+        const currentBucket =
+          currentPeriod.byPlatform.get(platform) ??
+          createEmptyPublicationCohortBucket();
+        const previousBucket = previousPeriod
+          ? (previousPeriod.byPlatform.get(platform) ??
+            createEmptyPublicationCohortBucket())
+          : null;
+        const hasCurrent = currentBucket.total > 0;
+        const hasPrevious = (previousBucket?.total ?? 0) > 0;
+        const presence: "CURRENT_ONLY" | "PREVIOUS_ONLY" | "BOTH" =
+          hasCurrent && hasPrevious
+            ? "BOTH"
+            : hasCurrent
+              ? "CURRENT_ONLY"
+              : "PREVIOUS_ONLY";
+        return {
+          platform,
+          presence,
+          current: currentBucket,
+          previous: previousBucket,
+          comparison: previousBucket
+            ? {
+                total: compareTrendMetric(
+                  currentBucket.total,
+                  previousBucket.total,
+                ),
+                confirmed: compareTrendMetric(
+                  currentBucket.byAttemptState.CONFIRMED,
+                  previousBucket.byAttemptState.CONFIRMED,
+                ),
+              }
+            : null,
+        };
+      })
+      .sort(
+        (a, b) =>
+          b.current.total - a.current.total ||
+          (b.previous?.total ?? 0) - (a.previous?.total ?? 0) ||
+          (a.platform < b.platform ? -1 : a.platform > b.platform ? 1 : 0),
+      );
+
+    const platformsTruncated =
+      allPlatforms.length > MAX_ANALYTICS_PLATFORMS ||
+      currentPeriod.byPlatform.size > MAX_ANALYTICS_PLATFORMS ||
+      (previousPeriod?.byPlatform.size ?? 0) > MAX_ANALYTICS_PLATFORMS;
+    const platforms = platformsTruncated
+      ? allPlatforms.slice(0, MAX_ANALYTICS_PLATFORMS)
+      : allPlatforms;
+
+    const currentPlatformSum = platforms.reduce(
+      (sum, entry) => sum + entry.current.total,
+      0,
+    );
+    const attemptBucketSumMatchesTotal =
+      sumAttemptStateCounts(currentPeriod.totals.byAttemptState) ===
+        currentPeriod.totals.total &&
+      platforms.every(
+        (entry) =>
+          sumAttemptStateCounts(entry.current.byAttemptState) ===
+            entry.current.total &&
+          (entry.previous === null ||
+            sumAttemptStateCounts(entry.previous.byAttemptState) ===
+              entry.previous.total),
+      );
+    const intentStatusSumMatchesTotal =
+      sumIntentStatusCounts(currentPeriod.totals.byIntentStatus) ===
+        currentPeriod.totals.total &&
+      platforms.every(
+        (entry) =>
+          sumIntentStatusCounts(entry.current.byIntentStatus) ===
+            entry.current.total &&
+          (entry.previous === null ||
+            sumIntentStatusCounts(entry.previous.byIntentStatus) ===
+              entry.previous.total),
+      );
+    const platformTotalsMatchAggregate =
+      currentPlatformSum === currentPeriod.totals.total;
+
+    const response = {
+      readOnly: true as const,
+      externalAnalyticsAvailable: false as const,
+      externalMetricsNotice: EXTERNAL_ANALYTICS_UNAVAILABLE_NOTICE,
+      cohortDefinition: PUBLICATION_COHORT_DEFINITION,
+      window: {
+        startDate: query.startDate ?? null,
+        endDate: query.endDate ?? null,
+        resolvedStartDate: resolved.startAt.toISOString(),
+        resolvedEndDate: resolved.endAt.toISOString(),
+        startDay: resolved.startDay,
+        endDay: resolved.endDay,
+        dayCount: resolved.dayCount,
+        maxDays: resolved.maxDays,
+        windowSource: resolved.windowSource,
+        boundedDefault: resolved.boundedDefault,
+        isPartial: resolved.isPartial,
+      },
+      previousWindow: comparePrevious
+        ? {
+            startDate: resolved.previousPeriod.startAt.toISOString(),
+            endDate: resolved.previousPeriod.endAt.toISOString(),
+            startDay: resolved.previousPeriod.startDay,
+            endDay: resolved.previousPeriod.endDay,
+            dayCount: resolved.dayCount,
+            isPartial: resolved.previousPeriod.isPartial,
+          }
+        : null,
+      filters: {
+        campaignId: query.campaignId ?? null,
+        campaignName,
+      },
+      comparisonAvailable: comparePrevious,
+      totals: {
+        current: currentPeriod.totals,
+        previous: previousPeriod?.totals ?? null,
+        comparison: previousPeriod
+          ? {
+              total: compareTrendMetric(
+                currentPeriod.totals.total,
+                previousPeriod.totals.total,
+              ),
+              confirmed: compareTrendMetric(
+                currentPeriod.totals.byAttemptState.CONFIRMED,
+                previousPeriod.totals.byAttemptState.CONFIRMED,
+              ),
+            }
+          : null,
+      },
+      platforms,
+      dataQuality: {
+        rawIntentCount: currentPeriod.dataQuality.rawIntentCount,
+        eligibleIntentCount: currentPeriod.dataQuality.eligibleIntentCount,
+        foreignOrMissingContentExcluded:
+          currentPeriod.dataQuality.foreignOrMissingContentExcluded,
+        foreignOrMissingCampaignExcluded:
+          currentPeriod.dataQuality.foreignOrMissingCampaignExcluded,
+        inconsistentAttemptLinksExcluded:
+          currentPeriod.dataQuality.inconsistentAttemptLinksExcluded,
+        previousRawIntentCount:
+          previousPeriod?.dataQuality.rawIntentCount ?? null,
+        previousEligibleIntentCount:
+          previousPeriod?.dataQuality.eligibleIntentCount ?? null,
+        previousForeignOrMissingContentExcluded:
+          previousPeriod?.dataQuality.foreignOrMissingContentExcluded ?? null,
+        previousForeignOrMissingCampaignExcluded:
+          previousPeriod?.dataQuality.foreignOrMissingCampaignExcluded ?? null,
+        previousInconsistentAttemptLinksExcluded:
+          previousPeriod?.dataQuality.inconsistentAttemptLinksExcluded ?? null,
+        platformsTruncated,
+        preparationCountedAsPublishing: false as const,
+        outcomesMutableAfterPeriod: true as const,
+        olderRevisionsPreserved: true as const,
+      },
+      reconciliation: {
+        attemptBucketSumMatchesTotal,
+        intentStatusSumMatchesTotal,
+        platformTotalsMatchAggregate,
+      },
+      provenance: {
+        source:
+          "PostgreSQL PublicationIntent, ContentItem, Campaign, and PublicationAttempt tables",
+        cohortTimestampField: "PublicationIntent.createdAt (UTC)",
+        aggregation:
+          "Bounded parameterized SQL cohort aggregation grouped by stored platform; tenant and revision linkage verified on every join.",
+        limitations:
+          "Preparation does not prove publication. Linked attempt states reflect current recorded state and may change after the cohort period ends. External reach, impressions, clicks, engagement, and revenue are unavailable without verified platform sources.",
+      },
+    };
+
+    const leaked = findForbiddenAnalyticsFields(response);
+    if (leaked.length > 0) {
+      throw new Error(
+        `Publication platform analytics unexpectedly contained forbidden fields: ${leaked.join(", ")}`,
+      );
+    }
+
+    return response;
+  }
+
   async getAiUsageTrends(
     organizationId: string,
     rawQuery: unknown,
@@ -1579,6 +1976,14 @@ export class AnalyticsController {
   @Get("trends")
   trends(@Req() req: AuthedRequest, @Query() query: Record<string, unknown>) {
     return this.service.getTrends(req.organizationId, query);
+  }
+
+  @Get("publication-platforms")
+  publicationPlatforms(
+    @Req() req: AuthedRequest,
+    @Query() query: Record<string, unknown>,
+  ) {
+    return this.service.getPublicationPlatforms(req.organizationId, query);
   }
 
   @Get("campaigns")

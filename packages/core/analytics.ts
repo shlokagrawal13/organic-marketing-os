@@ -4,7 +4,120 @@ export const DEFAULT_ANALYTICS_TAKE = 25;
 export const MAX_ANALYTICS_TAKE = 100;
 export const DEFAULT_ANALYTICS_TREND_DAYS = 30;
 export const MAX_ANALYTICS_TREND_DAYS = 93;
+export const MAX_ANALYTICS_PLATFORMS = 100;
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
+export const PUBLICATION_ATTEMPT_STATES = [
+  "RESERVED",
+  "SUBMITTING",
+  "UNKNOWN",
+  "CONFIRMED",
+  "REJECTED",
+  "BLOCKED",
+] as const;
+
+export type PublicationAttemptState =
+  (typeof PUBLICATION_ATTEMPT_STATES)[number];
+
+export const PUBLICATION_OUTCOME_FILTERS = [
+  "NO_ATTEMPT",
+  ...PUBLICATION_ATTEMPT_STATES,
+] as const;
+
+export type PublicationOutcomeFilter =
+  (typeof PUBLICATION_OUTCOME_FILTERS)[number];
+
+export const PUBLICATION_COHORT_DEFINITION = {
+  unit: "PUBLICATION_INTENT",
+  groupingField: "platform",
+  cohortTimestampField: "createdAt (UTC)",
+  summary:
+    "One unit is one PublicationIntent created during the selected UTC window, grouped by its stored platform. Attempt state reflects the current linked PublicationAttempt (matching workspace, content, and recorded revision). Intent status (PREPARED, INVALIDATED, CANCELED) is tracked separately. Preparation alone does not prove publication, and linked attempt outcomes can change after the cohort period ends.",
+  outcomeLabels: {
+    noAttempt: "No linked attempt",
+    RESERVED: "Reserved",
+    SUBMITTING: "Submitting",
+    UNKNOWN: "Unknown outcome",
+    CONFIRMED: "Confirmed",
+    REJECTED: "Rejected",
+    BLOCKED: "Blocked",
+  },
+  intentStatusLabels: {
+    PREPARED: "Prepared",
+    INVALIDATED: "Invalidated",
+    CANCELED: "Canceled",
+  },
+} as const;
+
+export interface PublicationCohortAttemptCounts {
+  noAttempt: number;
+  RESERVED: number;
+  SUBMITTING: number;
+  UNKNOWN: number;
+  CONFIRMED: number;
+  REJECTED: number;
+  BLOCKED: number;
+}
+
+export interface PublicationCohortIntentStatusCounts {
+  PREPARED: number;
+  INVALIDATED: number;
+  CANCELED: number;
+}
+
+export interface PublicationCohortBucket {
+  total: number;
+  byAttemptState: PublicationCohortAttemptCounts;
+  byIntentStatus: PublicationCohortIntentStatusCounts;
+}
+
+export function createEmptyPublicationCohortBucket(): PublicationCohortBucket {
+  return {
+    total: 0,
+    byAttemptState: {
+      noAttempt: 0,
+      RESERVED: 0,
+      SUBMITTING: 0,
+      UNKNOWN: 0,
+      CONFIRMED: 0,
+      REJECTED: 0,
+      BLOCKED: 0,
+    },
+    byIntentStatus: {
+      PREPARED: 0,
+      INVALIDATED: 0,
+      CANCELED: 0,
+    },
+  };
+}
+
+export function sumAttemptStateCounts(
+  counts: PublicationCohortAttemptCounts,
+): number {
+  return (
+    counts.noAttempt +
+    counts.RESERVED +
+    counts.SUBMITTING +
+    counts.UNKNOWN +
+    counts.CONFIRMED +
+    counts.REJECTED +
+    counts.BLOCKED
+  );
+}
+
+export function sumIntentStatusCounts(
+  counts: PublicationCohortIntentStatusCounts,
+): number {
+  return counts.PREPARED + counts.INVALIDATED + counts.CANCELED;
+}
+
+export function sanitizePublicationOutcomeCode(
+  code: string | null | undefined,
+): string | null {
+  if (typeof code !== "string") return null;
+  const trimmed = code.trim();
+  return /^[A-Z][A-Z0-9_]{0,63}$/.test(trimmed) ? trimmed : null;
+}
 
 export const ANALYTICS_TREND_METRIC_DEFINITIONS = {
   contentCreated: {
@@ -237,6 +350,16 @@ export const analyticsAiUsageTrendsQuerySchema = z
   .strict()
   .superRefine(validateBoundedTrendDates);
 
+export const analyticsPublicationPlatformsQuerySchema = z
+  .object({
+    startDate: isoDatetimeOptional,
+    endDate: isoDatetimeOptional,
+    campaignId: z.string().uuid().optional(),
+    comparePrevious: z.enum(["true", "false"]).optional(),
+  })
+  .strict()
+  .superRefine(validateBoundedTrendDates);
+
 export const analyticsCampaignsQuerySchema = z
   .object({
     startDate: isoDatetimeOptional,
@@ -289,6 +412,9 @@ export type AnalyticsTrendsQuery = z.output<typeof analyticsTrendsQuerySchema>;
 export type AnalyticsAiUsageTrendsQuery = z.output<
   typeof analyticsAiUsageTrendsQuerySchema
 >;
+export type AnalyticsPublicationPlatformsQuery = z.output<
+  typeof analyticsPublicationPlatformsQuerySchema
+>;
 export type AnalyticsCampaignsQuery = z.output<
   typeof analyticsCampaignsQuerySchema
 >;
@@ -308,6 +434,12 @@ export function parseAnalyticsAiUsageTrendsQuery(
   raw: unknown,
 ): AnalyticsAiUsageTrendsQuery {
   return analyticsAiUsageTrendsQuerySchema.parse(raw ?? {});
+}
+
+export function parseAnalyticsPublicationPlatformsQuery(
+  raw: unknown,
+): AnalyticsPublicationPlatformsQuery {
+  return analyticsPublicationPlatformsQuerySchema.parse(raw ?? {});
 }
 
 export function toUtcDateKey(date: Date): string {
