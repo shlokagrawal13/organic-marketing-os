@@ -21,6 +21,7 @@ import {
   canReadAiUsageAnalytics,
   canReadInternalAnalytics,
   checkAnalyticsTrendsWindowSupport,
+  filterAndSortPublicationPlatforms,
   formatAiCostLabel,
   formatBytes,
   formatComparisonPercent,
@@ -35,6 +36,7 @@ import {
   formatTrendWindowSourceLabel,
   formatUsd,
   getDomainStatuses,
+  resolveEffectivePlatformSort,
   supportsCampaignFilter,
   toExpectedAnalyticsWindow,
   toIsoWindowBoundary,
@@ -1123,5 +1125,324 @@ describe("ANALYTICS-01B Performance UI Helpers", () => {
       }),
       false,
     );
+  });
+
+  test("Batch B: comparePrevious toggle, Unicode search, deterministic sort, explicit export scope, and DST local-calendar bounds", () => {
+    const range = { startDate: "2026-12-05", endDate: "2026-12-06" };
+    const window = toExpectedAnalyticsWindow(range);
+
+    // comparePrevious=false query & scope key distinction
+    const qOff = new URLSearchParams(
+      buildAnalyticsQueryString({
+        startDate: range.startDate,
+        endDate: range.endDate,
+        comparePrevious: false,
+      }).slice(1),
+    );
+    assert.equal(qOff.get("comparePrevious"), "false");
+    const qOn = new URLSearchParams(
+      buildAnalyticsQueryString({
+        startDate: range.startDate,
+        endDate: range.endDate,
+        comparePrevious: true,
+      }).slice(1),
+    );
+    assert.equal(qOn.get("comparePrevious"), null);
+
+    assert.notEqual(
+      buildPublicationPlatformsScopeKey({
+        base: "/w/a",
+        role: "OWNER",
+        appliedRange: range,
+        campaignId: "",
+        comparePrevious: true,
+      }),
+      buildPublicationPlatformsScopeKey({
+        base: "/w/a",
+        role: "OWNER",
+        appliedRange: range,
+        campaignId: "",
+        comparePrevious: false,
+      }),
+    );
+
+    const makeRow = (
+      platform: string,
+      curr: number,
+      prev: number | null,
+      presence: "CURRENT_ONLY" | "PREVIOUS_ONLY" | "BOTH",
+    ) => ({
+      platform,
+      presence,
+      current: {
+        total: curr,
+        byAttemptState: {
+          noAttempt: curr,
+          RESERVED: 0,
+          SUBMITTING: 0,
+          UNKNOWN: 0,
+          CONFIRMED: 0,
+          REJECTED: 0,
+          BLOCKED: 0,
+        },
+        byIntentStatus: { PREPARED: curr, INVALIDATED: 0, CANCELED: 0 },
+      },
+      previous:
+        prev === null
+          ? null
+          : {
+              total: prev,
+              byAttemptState: {
+                noAttempt: prev,
+                RESERVED: 0,
+                SUBMITTING: 0,
+                UNKNOWN: 0,
+                CONFIRMED: 0,
+                REJECTED: 0,
+                BLOCKED: 0,
+              },
+              byIntentStatus: { PREPARED: prev, INVALIDATED: 0, CANCELED: 0 },
+            },
+      comparison:
+        prev === null
+          ? null
+          : {
+              total: {
+                current: curr,
+                previous: prev,
+                delta: curr - prev,
+                percentChange:
+                  prev === 0
+                    ? null
+                    : Math.round(((curr - prev) / prev) * 1000) / 10,
+                baselineStatus:
+                  prev === 0
+                    ? ("ZERO_BASELINE" as const)
+                    : ("NON_ZERO_BASELINE" as const),
+              },
+              confirmed: {
+                current: 0,
+                previous: 0,
+                delta: 0,
+                percentChange: null,
+                baselineStatus: "ZERO_BASELINE" as const,
+              },
+            },
+    });
+
+    const rows = [
+      makeRow("Beta", 2, 1, "BOTH"),
+      makeRow("Alpha", 2, 5, "BOTH"),
+      makeRow("Café", 1, 0, "CURRENT_ONLY"),
+      makeRow("=CMD()", 0, 9, "PREVIOUS_ONLY"),
+    ];
+
+    assert.deepEqual(
+      filterAndSortPublicationPlatforms(rows, {
+        search: "",
+        sort: "current_desc",
+        comparisonAvailable: true,
+      }).map((r) => r.platform),
+      ["Alpha", "Beta", "Café", "=CMD()"],
+    );
+    assert.deepEqual(
+      filterAndSortPublicationPlatforms(rows, {
+        search: "",
+        sort: "previous_desc",
+        comparisonAvailable: true,
+      }).map((r) => r.platform),
+      ["=CMD()", "Alpha", "Beta", "Café"],
+    );
+    assert.deepEqual(
+      filterAndSortPublicationPlatforms(rows, {
+        search: "",
+        sort: "name_asc",
+        comparisonAvailable: true,
+      }).map((r) => r.platform),
+      ["=CMD()", "Alpha", "Beta", "Café"],
+    );
+    assert.deepEqual(
+      filterAndSortPublicationPlatforms(rows, {
+        search: "  cafe\u0301 ",
+        sort: "current_desc",
+        comparisonAvailable: true,
+      }).map((r) => r.platform),
+      ["Café"],
+    );
+    assert.deepEqual(
+      filterAndSortPublicationPlatforms(rows, {
+        search: "no-match",
+        sort: "current_desc",
+        comparisonAvailable: true,
+      }),
+      [],
+    );
+    // When comparisonAvailable is false, previous sort falls back to current_desc deterministically
+    assert.equal(
+      resolveEffectivePlatformSort("previous_desc", false),
+      "current_desc",
+    );
+    assert.deepEqual(
+      filterAndSortPublicationPlatforms(rows, {
+        search: "",
+        sort: "previous_desc",
+        comparisonAvailable: false,
+      }).map((r) => r.platform),
+      ["Alpha", "Beta", "Café", "=CMD()"],
+    );
+
+    const dataDisabled: AnalyticsPublicationPlatformsResponse = {
+      readOnly: true,
+      externalAnalyticsAvailable: false,
+      externalMetricsNotice: EXTERNAL_ANALYTICS_UNAVAILABLE_NOTICE,
+      cohortDefinition: PUBLICATION_COHORT_DEFINITION,
+      window: {
+        ...window,
+        resolvedStartDate: window.startDate ?? "2026-12-05T00:00:00.000Z",
+        resolvedEndDate: window.endDate ?? "2026-12-06T23:59:59.999Z",
+        startDay: "2026-12-05",
+        endDay: "2026-12-06",
+        dayCount: 2,
+        maxDays: MAX_ANALYTICS_TREND_DAYS,
+        windowSource: "EXPLICIT",
+        boundedDefault: false,
+        isPartial: false,
+      },
+      previousWindow: null,
+      filters: { campaignId: null, campaignName: null },
+      comparisonAvailable: false,
+      totals: {
+        current: rows[0].current,
+        previous: null,
+        comparison: null,
+      },
+      platforms: [makeRow("Café", 2, null, "CURRENT_ONLY")],
+      dataQuality: {
+        rawIntentCount: 2,
+        eligibleIntentCount: 2,
+        foreignOrMissingContentExcluded: 0,
+        foreignOrMissingCampaignExcluded: 0,
+        inconsistentAttemptLinksExcluded: 0,
+        previousRawIntentCount: null,
+        previousEligibleIntentCount: null,
+        previousForeignOrMissingContentExcluded: null,
+        previousForeignOrMissingCampaignExcluded: null,
+        previousInconsistentAttemptLinksExcluded: null,
+        platformsTruncated: false,
+        preparationCountedAsPublishing: false,
+        outcomesMutableAfterPeriod: true,
+        olderRevisionsPreserved: true,
+      },
+      reconciliation: {
+        attemptBucketSumMatchesTotal: true,
+        intentStatusSumMatchesTotal: true,
+        platformTotalsMatchAggregate: true,
+      },
+      provenance: {
+        source: "PostgreSQL",
+        cohortTimestampField: "PublicationIntent.createdAt (UTC)",
+        aggregation: "combined",
+        limitations: "External unavailable",
+      },
+    };
+
+    // Comparison toggle mismatch blocks export strictly
+    assert.equal(
+      canExportPublicationPlatformsCsv({
+        role: "OWNER",
+        appliedRange: range,
+        campaignId: "",
+        comparePrevious: true,
+        loading: false,
+        error: "",
+        unavailableReason: null,
+        dateError: "",
+        data: dataDisabled,
+      }),
+      false,
+    );
+    assert.throws(() =>
+      buildPublicationPlatformsCsvReport({
+        role: "OWNER",
+        appliedRange: range,
+        campaignId: "",
+        comparePrevious: true,
+        data: dataDisabled,
+      }),
+    );
+
+    // Comparison-disabled CSV labels previous as unavailable (never 0 or CURRENT_ONLY!) and honors VISIBLE_FILTERED scope
+    const visibleCsv = buildPublicationPlatformsCsvReport({
+      role: "OWNER",
+      appliedRange: range,
+      campaignId: "",
+      comparePrevious: false,
+      data: dataDisabled,
+      exportScope: "VISIBLE_FILTERED",
+      rowsOverride: [],
+      searchFilter: '=SUM(1,2),"x"',
+      sortOrder: "name_asc",
+    });
+    assert.equal(visibleCsv.startsWith("\uFEFF"), true);
+    assert.ok(visibleCsv.includes("\r\n"));
+    assert.ok(visibleCsv.includes("COMPARISON_DISABLED"));
+    assert.ok(visibleCsv.includes("unavailable"));
+    assert.ok(visibleCsv.includes("export_scope=VISIBLE_FILTERED"));
+    assert.ok(visibleCsv.includes("exported_platforms=0"));
+    assert.ok(visibleCsv.includes("totals_scope=FULL_COHORT"));
+    assert.equal(visibleCsv.includes("CURRENT_ONLY"), false);
+
+    // 93-day UTC limit check across any local timezone offset + DST boundary semantics (spring forward 2026-03-08 & fall back 2026-11-01)
+    assert.equal(
+      checkAnalyticsTrendsWindowSupport({
+        startDate: "2026-01-01",
+        endDate: "2026-04-02",
+      }).supported,
+      true,
+    );
+    assert.equal(
+      checkAnalyticsTrendsWindowSupport({
+        startDate: "2026-01-01",
+        endDate: "2026-04-04",
+      }).supported,
+      false,
+    );
+    const local93Start = toIsoWindowBoundary("2026-01-01", "start")!;
+    const local93End = toIsoWindowBoundary("2026-04-03", "end")!;
+    const local93UtcSpan =
+      Math.floor(
+        (Date.UTC(
+          new Date(local93End).getUTCFullYear(),
+          new Date(local93End).getUTCMonth(),
+          new Date(local93End).getUTCDate(),
+        ) -
+          Date.UTC(
+            new Date(local93Start).getUTCFullYear(),
+            new Date(local93Start).getUTCMonth(),
+            new Date(local93Start).getUTCDate(),
+          )) /
+          (24 * 60 * 60 * 1000),
+      ) + 1;
+    // In non-UTC zones (e.g., IST UTC+05:30), 93 local calendar days span 94 UTC days, so support matches the exact UTC span.
+    assert.equal(
+      checkAnalyticsTrendsWindowSupport({
+        startDate: "2026-01-01",
+        endDate: "2026-04-03",
+      }).supported,
+      local93UtcSpan <= MAX_ANALYTICS_TREND_DAYS,
+    );
+    for (const dstDate of ["2026-03-08", "2026-11-01"]) {
+      const startIso = toIsoWindowBoundary(dstDate, "start");
+      const endIso = toIsoWindowBoundary(dstDate, "end");
+      assert.ok(startIso && endIso);
+      const startDt = new Date(startIso);
+      const endDt = new Date(endIso);
+      assert.ok(startDt < endDt);
+      assert.equal(startDt.getHours(), 0);
+      assert.equal(startDt.getMinutes(), 0);
+      assert.equal(endDt.getHours(), 23);
+      assert.equal(endDt.getMinutes(), 59);
+      assert.equal(endDt.getSeconds(), 59);
+    }
   });
 });

@@ -30,6 +30,7 @@ import {
   type PublicationCohortIntentStatusCounts,
   type PublicationOutcomeFilter,
   type PublicationPlatformCsvRow,
+  type PublicationPlatformExportScope,
   type PublicationPlatformsCsvPayload,
   type TrendPartialReason,
   type TrendWindowSource,
@@ -67,6 +68,7 @@ export {
   type PublicationCohortIntentStatusCounts,
   type PublicationOutcomeFilter,
   type PublicationPlatformCsvRow,
+  type PublicationPlatformExportScope,
   type PublicationPlatformsCsvPayload,
   type TrendPartialReason,
   type TrendWindowSource,
@@ -489,6 +491,138 @@ export const PUBLICATION_PRESENCE_LABELS: Record<
   BOTH: "Both periods",
 };
 
+export type PublicationPlatformSort =
+  | "current_desc"
+  | "current_asc"
+  | "previous_desc"
+  | "previous_asc"
+  | "name_asc"
+  | "name_desc";
+
+export const PUBLICATION_PLATFORM_SORT_OPTIONS: ReadonlyArray<{
+  value: PublicationPlatformSort;
+  label: string;
+  requiresComparison: boolean;
+}> = [
+  {
+    value: "current_desc",
+    label: "Current volume (high to low)",
+    requiresComparison: false,
+  },
+  {
+    value: "current_asc",
+    label: "Current volume (low to high)",
+    requiresComparison: false,
+  },
+  {
+    value: "previous_desc",
+    label: "Previous volume (high to low)",
+    requiresComparison: true,
+  },
+  {
+    value: "previous_asc",
+    label: "Previous volume (low to high)",
+    requiresComparison: true,
+  },
+  {
+    value: "name_asc",
+    label: "Platform name (A–Z)",
+    requiresComparison: false,
+  },
+  {
+    value: "name_desc",
+    label: "Platform name (Z–A)",
+    requiresComparison: false,
+  },
+];
+
+function comparePlatformNames(a: string, b: string): number {
+  const normA = a.normalize("NFKC");
+  const normB = b.normalize("NFKC");
+  const cmp = normA.localeCompare(normB, undefined, { sensitivity: "base" });
+  if (cmp !== 0) return cmp;
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+function comparePlatformCodeUnits(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+export function resolveEffectivePlatformSort(
+  sort: PublicationPlatformSort,
+  comparisonAvailable: boolean,
+): PublicationPlatformSort {
+  if (
+    !comparisonAvailable &&
+    (sort === "previous_desc" || sort === "previous_asc")
+  ) {
+    return "current_desc";
+  }
+  return sort;
+}
+
+export function filterAndSortPublicationPlatforms(
+  platforms: readonly PublicationPlatformCsvRow[],
+  options: {
+    search: string;
+    sort: PublicationPlatformSort;
+    comparisonAvailable: boolean;
+  },
+): PublicationPlatformCsvRow[] {
+  const needle = options.search.trim().normalize("NFKC").toLocaleLowerCase();
+  const effectiveSort = resolveEffectivePlatformSort(
+    options.sort,
+    options.comparisonAvailable,
+  );
+  const filtered = needle
+    ? platforms.filter((entry) =>
+        entry.platform.normalize("NFKC").toLocaleLowerCase().includes(needle),
+      )
+    : [...platforms];
+
+  return filtered.sort((a, b) => {
+    const aPrev = options.comparisonAvailable ? (a.previous?.total ?? 0) : 0;
+    const bPrev = options.comparisonAvailable ? (b.previous?.total ?? 0) : 0;
+    switch (effectiveSort) {
+      case "current_asc":
+        return (
+          a.current.total - b.current.total ||
+          bPrev - aPrev ||
+          comparePlatformCodeUnits(a.platform, b.platform)
+        );
+      case "previous_desc":
+        return (
+          bPrev - aPrev ||
+          b.current.total - a.current.total ||
+          comparePlatformCodeUnits(a.platform, b.platform)
+        );
+      case "previous_asc":
+        return (
+          aPrev - bPrev ||
+          b.current.total - a.current.total ||
+          comparePlatformCodeUnits(a.platform, b.platform)
+        );
+      case "name_asc":
+        return (
+          comparePlatformNames(a.platform, b.platform) ||
+          comparePlatformCodeUnits(a.platform, b.platform)
+        );
+      case "name_desc":
+        return (
+          comparePlatformNames(b.platform, a.platform) ||
+          comparePlatformCodeUnits(b.platform, a.platform)
+        );
+      case "current_desc":
+      default:
+        return (
+          b.current.total - a.current.total ||
+          bPrev - aPrev ||
+          comparePlatformCodeUnits(a.platform, b.platform)
+        );
+    }
+  });
+}
+
 export const ANALYTICS_DOMAIN_LABELS: Record<AnalyticsDomain, string> = {
   content: "Content",
   renders: "Renders",
@@ -601,6 +735,7 @@ export function buildAnalyticsQueryString(params: {
   campaignId?: string;
   platform?: string;
   outcome?: string;
+  comparePrevious?: boolean;
 }): string {
   const search = new URLSearchParams();
   if (params.domain) search.set("domain", params.domain);
@@ -616,6 +751,9 @@ export function buildAnalyticsQueryString(params: {
   }
   if (params.outcome && params.domain === "publications") {
     search.set("outcome", params.outcome);
+  }
+  if (params.comparePrevious === false) {
+    search.set("comparePrevious", "false");
   }
   const isoStart =
     params.exactStartDate ||
@@ -759,8 +897,16 @@ export function buildPublicationPlatformsScopeKey(params: {
   role: string;
   appliedRange: { startDate: string; endDate: string };
   campaignId: string;
+  comparePrevious?: boolean;
 }): string {
-  return buildTrendsAnalyticsScopeKey(params);
+  return [
+    params.base,
+    params.role,
+    params.appliedRange.startDate,
+    params.appliedRange.endDate,
+    params.campaignId,
+    params.comparePrevious === false ? "no-compare" : "compare",
+  ].join("\u0000");
 }
 
 export function checkAnalyticsTrendsWindowSupport(appliedRange: {
@@ -915,6 +1061,7 @@ export function canExportPublicationPlatformsCsv(input: {
   accessRevoked?: boolean;
   appliedRange: { startDate: string; endDate: string };
   campaignId: string;
+  comparePrevious?: boolean;
   loading: boolean;
   error: string;
   unavailableReason: string | null;
@@ -940,6 +1087,12 @@ export function canExportPublicationPlatformsCsv(input: {
   if ((input.data.filters.campaignId ?? "") !== input.campaignId) {
     return false;
   }
+  if (
+    input.comparePrevious !== undefined &&
+    input.data.comparisonAvailable !== input.comparePrevious
+  ) {
+    return false;
+  }
   return true;
 }
 
@@ -948,7 +1101,12 @@ export function buildPublicationPlatformsCsvReport(input: {
   accessRevoked?: boolean;
   appliedRange: { startDate: string; endDate: string };
   campaignId: string;
+  comparePrevious?: boolean;
   data: AnalyticsPublicationPlatformsResponse | null;
+  exportScope?: PublicationPlatformExportScope;
+  rowsOverride?: readonly PublicationPlatformCsvRow[];
+  searchFilter?: string;
+  sortOrder?: PublicationPlatformSort;
 }): string {
   if (!canReadInternalAnalytics(input.role) || input.accessRevoked) {
     throw new Error(
@@ -971,10 +1129,22 @@ export function buildPublicationPlatformsCsvReport(input: {
       "Publication platform data does not match the selected campaign scope.",
     );
   }
+  if (
+    input.comparePrevious !== undefined &&
+    input.data.comparisonAvailable !== input.comparePrevious
+  ) {
+    throw new Error(
+      "Publication platform comparison mode does not match the active toggle.",
+    );
+  }
   return serializePublicationPlatformsCsv({
     role: input.role,
     generatedAt: new Date().toISOString(),
     data: input.data,
+    exportScope: input.exportScope,
+    rowsOverride: input.rowsOverride,
+    searchFilter: input.searchFilter,
+    sortOrder: input.sortOrder,
   });
 }
 
@@ -985,6 +1155,7 @@ export interface AnalyticsExportCheckInput {
   appliedRange: { startDate: string; endDate: string };
   drilldownDomain: AnalyticsDomain;
   trendCampaignId?: string;
+  pubComparePrevious?: boolean;
   loadingCore: boolean;
   loadingTrends?: boolean;
   loadingPublicationPlatforms?: boolean;
@@ -1078,6 +1249,13 @@ export function canExportAnalyticsReport(
     ) {
       return false;
     }
+    if (
+      input.pubComparePrevious !== undefined &&
+      input.publicationPlatforms.comparisonAvailable !==
+        input.pubComparePrevious
+    ) {
+      return false;
+    }
   }
   if (
     usageAllowed &&
@@ -1108,6 +1286,7 @@ export function buildAnalyticsReportPayload(input: {
   appliedRange: { startDate: string; endDate: string };
   drilldownDomain?: AnalyticsDomain;
   trendCampaignId?: string;
+  pubComparePrevious?: boolean;
   trendsUnavailableReason?: string | null;
   overview: AnalyticsOverview | null;
   trends?: AnalyticsTrendsResponse | null;
@@ -1184,6 +1363,15 @@ export function buildAnalyticsReportPayload(input: {
     ) {
       throw new Error(
         "Publication platform comparison does not match the selected campaign scope.",
+      );
+    }
+    if (
+      input.pubComparePrevious !== undefined &&
+      input.publicationPlatforms.comparisonAvailable !==
+        input.pubComparePrevious
+    ) {
+      throw new Error(
+        "Publication platform comparison mode does not match the active toggle.",
       );
     }
   }

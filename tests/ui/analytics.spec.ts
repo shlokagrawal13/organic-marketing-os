@@ -1948,3 +1948,359 @@ test("ANALYTICS-01H-K: publication platform cohort comparison, prior-only drill-
   ).toBe(true);
   await page.emulateMedia({ forcedColors: "none" });
 });
+
+test("Batch B: comparePrevious toggle, local search/sort (zero requests), explicit CSV scope, delayed toggle race, 500 retry, 401 session clear, and 93-day boundary", async ({
+  page,
+}) => {
+  test.setTimeout(120000);
+  await resetFixtureRateBudget();
+
+  const org = await db.organization.create({
+    data: { name: "Batch B Platform Controls Org", timezone: "UTC" },
+  });
+  orgs.push(org.id);
+
+  const owner = await setupUserSession(page, org.id, "OWNER");
+  const camp = await db.campaign.create({
+    data: {
+      organizationId: org.id,
+      name: "Batch B Campaign",
+      goal: "Controls",
+      audience: "Teams",
+      createdAt: new Date("2026-12-01T00:00:00.000Z"),
+    },
+  });
+  const content = await db.contentItem.create({
+    data: {
+      ...draft,
+      organizationId: org.id,
+      campaignId: camp.id,
+      title: "Batch B Video",
+      platform: "YouTube",
+      format: "Video",
+      status: "APPROVED",
+      createdBy: owner.id,
+      createdAt: new Date("2026-12-02T00:00:00.000Z"),
+    },
+  });
+
+  // Current 2026-12-05..06: Alpha(2), Beta(1)
+  // Previous 2026-12-03..04: Beta(4), PriorOnly(3)
+  const seed = async (platform: string, count: number, ts: string) => {
+    for (let i = 0; i < count; i += 1) {
+      await db.publicationIntent.create({
+        data: {
+          organizationId: org.id,
+          contentId: content.id,
+          contentRevision: 1,
+          platform,
+          snapshot: { secret: "batch-b-secret-snapshot" },
+          requestKey: randomUUID(),
+          requestHash: randomUUID(),
+          status: "PREPARED",
+          createdBy: owner.id,
+          createdAt: new Date(ts),
+        },
+      });
+    }
+  };
+  await seed("Alpha", 2, "2026-12-05T12:00:00.000Z");
+  await seed("Beta", 1, "2026-12-05T14:00:00.000Z");
+  await seed("Beta", 4, "2026-12-04T12:00:00.000Z");
+  await seed("=FormulaPrior", 3, "2026-12-04T14:00:00.000Z");
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await openPerformanceView(page);
+
+  await page.getByLabel("Start date").fill("2026-12-05");
+  await page.getByLabel("End date").fill("2026-12-06");
+  await page.getByRole("button", { name: "Apply range", exact: true }).click();
+
+  const platformTable = page.getByRole("table", {
+    name: "Publication activity by platform breakdown",
+  });
+  const chartList = page.getByRole("list", {
+    name: "Publication platform cohort comparison chart",
+  });
+  await expect(platformTable).toContainText("Alpha");
+  await expect(platformTable).toContainText("=FormulaPrior");
+  await expect(platformTable).toContainText("Prior only");
+
+  // 1. Track network calls -> local search & sort MUST make ZERO extra requests
+  let platformRequests = 0;
+  const counterListener = (req: import("@playwright/test").Request) => {
+    if (req.url().includes("/analytics/publication-platforms")) {
+      platformRequests += 1;
+    }
+  };
+  page.on("request", counterListener);
+
+  await page.getByLabel("Sort platforms").selectOption("previous_desc");
+  const getChartOrder = () =>
+    chartList.locator("li > div > span > strong").allTextContents();
+  const getTableOrder = () =>
+    platformTable
+      .locator("tbody th")
+      .evaluateAll((els) =>
+        els.map((e) => e.childNodes[0]?.textContent?.trim()),
+      );
+  expect(await getChartOrder()).toEqual(["Beta", "=FormulaPrior", "Alpha"]);
+  expect(await getTableOrder()).toEqual(["Beta", "=FormulaPrior", "Alpha"]);
+
+  await page.getByLabel("Find platform").fill("  alpha ");
+  await expect(
+    page.getByText("Showing 1 of 3 returned platforms"),
+  ).toBeVisible();
+  expect(await getChartOrder()).toEqual(["Alpha"]);
+  expect(await getTableOrder()).toEqual(["Alpha"]);
+  expect(platformRequests).toBe(0);
+
+  // Drill-down preserves local search/sort and restores focus cleanly on Back
+  const inspectAlphaBtn = page.getByRole("button", {
+    name: "Inspect Alpha current period (2 intents)",
+  });
+  await inspectAlphaBtn.click();
+  await expect(
+    page.getByRole("heading", { name: "Record drill-down", exact: true }),
+  ).toBeFocused();
+  await page
+    .getByRole("button", { name: "Back to platform comparison", exact: true })
+    .click();
+  await expect(inspectAlphaBtn).toBeFocused();
+  await expect(page.getByLabel("Find platform")).toHaveValue("  alpha ");
+  expect(platformRequests).toBe(0);
+
+  // 2. Explicit export scope: VISIBLE_FILTERED (1 row) vs ALL_RETURNED (3 rows) vs workspace CSV & JSON
+  await page.getByLabel("Platform CSV scope").selectOption("VISIBLE_FILTERED");
+  const visPromise = page.waitForEvent("download");
+  await page
+    .getByRole("button", { name: "Export platform CSV", exact: true })
+    .click();
+  const visDl = await visPromise;
+  const visStream = await visDl.createReadStream();
+  const visChunks: Buffer[] = [];
+  if (visStream) {
+    for await (const c of visStream) {
+      visChunks.push(Buffer.isBuffer(c) ? c : Buffer.from(c));
+    }
+  }
+  const visCsv = Buffer.concat(visChunks).toString("utf8");
+  expect(visCsv.startsWith("\uFEFF")).toBe(true);
+  expect(visCsv).toContain("export_scope=VISIBLE_FILTERED");
+  expect(visCsv).toContain("exported_platforms=1");
+  expect(visCsv).toContain("totals_scope=FULL_COHORT");
+  expect(visCsv).not.toContain("batch-b-secret-snapshot");
+  const visRows = parseRfc4180Csv(visCsv).filter((r) => r[0] === "platform");
+  expect(visRows.map((r) => r[1])).toEqual(["Alpha"]);
+
+  // Workspace CSV & JSON MUST still include ALL returned rows regardless of local search!
+  const wsCsv = await readDownloadedCsvReport(page);
+  const wsPubRows = wsCsv.rows.filter(
+    (r) => r[0] === "publication_platforms" && r[1] === "platform_cohort",
+  );
+  expect(wsPubRows.length).toBe(3);
+  const wsJson = await readDownloadedReport(page);
+  expect(wsJson.publicationPlatforms.platforms.length).toBe(3);
+  expect(wsJson.publicationPlatforms.totals.current.total).toBe(3);
+  expect(wsJson.publicationPlatforms.totals.previous.total).toBe(7);
+
+  // No-match search + Reset
+  await page.getByLabel("Find platform").fill("no-such-platform");
+  await expect(page.getByText(/No returned platforms matched/)).toBeVisible();
+  await page
+    .getByRole("button", { name: "Reset platform view", exact: true })
+    .first()
+    .click();
+  await expect(page.getByLabel("Find platform")).toHaveValue("");
+  await expect(
+    page.getByText("Showing 3 of 3 returned platforms"),
+  ).toBeVisible();
+  page.off("request", counterListener);
+
+  // 3. Toggle comparePrevious OFF while inspecting prior-only cohort -> clears prior override & hides prior UI
+  await page
+    .getByRole("button", {
+      name: "Inspect =FormulaPrior previous period (3 intents)",
+    })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Record drill-down", exact: true }),
+  ).toBeFocused();
+  await page.getByLabel("Compare with previous period").uncheck();
+  await expect(
+    page.getByText(/Prior-period comparison disabled\/unavailable/),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Inspect prior" })).toHaveCount(
+    0,
+  );
+  await expect(platformTable).not.toContainText("Prior only");
+  await expect(platformTable).not.toContainText("Current only");
+  await expect(platformTable).not.toContainText("=FormulaPrior");
+  await expect(
+    page.getByLabel("Sort platforms").locator("option[value='previous_desc']"),
+  ).toHaveCount(0);
+
+  // Export when comparison disabled -> marks previous as unavailable, never 0 or CURRENT_ONLY
+  await page.getByLabel("Platform CSV scope").selectOption("ALL_RETURNED");
+  const offPromise = page.waitForEvent("download");
+  await page
+    .getByRole("button", { name: "Export platform CSV", exact: true })
+    .click();
+  const offDl = await offPromise;
+  const offStream = await offDl.createReadStream();
+  const offChunks: Buffer[] = [];
+  if (offStream) {
+    for await (const c of offStream) {
+      offChunks.push(Buffer.isBuffer(c) ? c : Buffer.from(c));
+    }
+  }
+  const offCsv = Buffer.concat(offChunks).toString("utf8");
+  expect(offCsv).toContain("COMPARISON_DISABLED");
+  expect(offCsv).toContain("COMPARISON_UNAVAILABLE");
+  expect(offCsv).toContain("unavailable");
+  expect(offCsv).not.toContain("CURRENT_ONLY");
+
+  // 4. Delayed comparePrevious=true race: check ON -> immediately uncheck OFF -> release stale true reply
+  let releaseDelayedOn: (() => void) | null = null;
+  let holdOnOnce = true;
+  await page.route(
+    "**/api/workspaces/*/analytics/publication-platforms*",
+    async (route) => {
+      if (
+        holdOnOnce &&
+        !route.request().url().includes("comparePrevious=false")
+      ) {
+        holdOnOnce = false;
+        await new Promise<void>((r) => {
+          releaseDelayedOn = r;
+        });
+        await route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({
+            ...wsJson.publicationPlatforms,
+            comparisonAvailable: true,
+            platforms: [
+              {
+                ...wsJson.publicationPlatforms.platforms[0],
+                platform: "STALE_COMPARE_ON_MUST_NOT_SHOW",
+              },
+            ],
+          }),
+        });
+        return;
+      }
+      await route.continue();
+    },
+  );
+  await page.getByLabel("Compare with previous period").check();
+  await page.getByLabel("Compare with previous period").uncheck();
+  releaseDelayedOn?.();
+  await expect(page.getByText("STALE_COMPARE_ON_MUST_NOT_SHOW")).toHaveCount(0);
+  await expect(
+    page.getByText(/Prior-period comparison disabled\/unavailable/),
+  ).toBeVisible();
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+
+  // 5. Temporary 500 failure + Retry recovery
+  let failOnce = true;
+  await page.route(
+    "**/api/workspaces/*/analytics/publication-platforms*",
+    async (route) => {
+      if (failOnce) {
+        failOnce = false;
+        await route.fulfill({
+          status: 500,
+          contentType: "application/json",
+          body: JSON.stringify({
+            error: { message: "Temporary platform outage." },
+          }),
+        });
+        return;
+      }
+      await route.continue();
+    },
+  );
+  await page.getByRole("button", { name: "Refresh", exact: true }).click();
+  await expect(page.getByText("Temporary platform outage.")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Export platform CSV", exact: true }),
+  ).toBeDisabled();
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+  await page
+    .getByRole("button", { name: "Retry platform comparison", exact: true })
+    .click();
+  await expect(platformTable).toContainText("Alpha");
+
+  // 6. 93-UTC-day limit: 2026-01-01..2026-04-02 (<=93 UTC days in any local TZ) accepted; 2026-01-01..2026-04-04 (>=94 UTC days) unavailable
+  await page.getByLabel("Start date").fill("2026-01-01");
+  await page.getByLabel("End date").fill("2026-04-02");
+  await page.getByRole("button", { name: "Apply range", exact: true }).click();
+  await expect(
+    page.getByText(/Cohort window: explicit selection/).first(),
+  ).toBeVisible();
+
+  await page.getByLabel("Start date").fill("2026-01-01");
+  await page.getByLabel("End date").fill("2026-04-04");
+  await page.getByRole("button", { name: "Apply range", exact: true }).click();
+  await expect(
+    page.getByText(/Platform cohort comparison unavailable:/),
+  ).toBeVisible();
+
+  // 7. 401 session expiration immediately clears protected data & blocks stale export
+  await page.getByLabel("Start date").fill("2026-12-05");
+  await page.getByLabel("End date").fill("2026-12-06");
+  await page.getByRole("button", { name: "Apply range", exact: true }).click();
+  await expect(platformTable).toContainText("Alpha");
+
+  let releaseStaleAfter401: (() => void) | null = null;
+  await page.route(
+    "**/api/workspaces/*/analytics/publication-platforms*",
+    async (route) => {
+      await new Promise<void>((r) => {
+        releaseStaleAfter401 = r;
+      });
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify(wsJson.publicationPlatforms),
+      });
+    },
+  );
+  await page.route("**/api/workspaces/*/analytics/overview*", (route) =>
+    route.fulfill({
+      status: 401,
+      contentType: "application/json",
+      body: JSON.stringify({ error: { message: "Unauthorized" } }),
+    }),
+  );
+  await page.getByRole("button", { name: "Refresh", exact: true }).click();
+  await expect(
+    page.getByText(
+      "Your session is no longer authorized. Protected analytics were cleared; sign in again to continue.",
+    ),
+  ).toBeVisible();
+  releaseStaleAfter401?.();
+  await expect(platformTable).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Export platform CSV", exact: true }),
+  ).toHaveCount(0);
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+
+  // 8. Responsive 320px, 640px zoom, and forced-colors
+  await openPerformanceView(page);
+  await page.getByLabel("Start date").fill("2026-12-05");
+  await page.getByLabel("End date").fill("2026-12-06");
+  await page.getByRole("button", { name: "Apply range", exact: true }).click();
+  await expect(platformTable).toContainText("Alpha");
+  await page.setViewportSize({ width: 320, height: 568 });
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth <= 320),
+  ).toBe(true);
+  await page.setViewportSize({ width: 640, height: 400 });
+  await page.emulateMedia({ forcedColors: "active" });
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth <= 640),
+  ).toBe(true);
+  await page.emulateMedia({ forcedColors: "none" });
+});

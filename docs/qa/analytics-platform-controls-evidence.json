@@ -1,0 +1,57 @@
+{
+  "increment": "ANALYTICS-PLATFORM-CONTROLS",
+  "title": "Publication platform compare toggle, local Unicode search/sort, explicit CSV export scope, 401 session clearing, and DST/race verification",
+  "branch": "analytics-platform-controls",
+  "stackedParentBranch": "analytics-01h-k",
+  "parentHeadSha": "4677489b7c7ea0b1fac1a3ca9881e220a24afca6",
+  "latestObservedOriginMain": "3acc0de",
+  "readOnly": true,
+  "externalAnalyticsAvailable": false,
+  "liveExternalMetricsClaimed": false,
+  "productionAcceptanceClaimed": false,
+  "schemaOrMigrationChanges": false,
+  "sharedContinuityFilesModified": false,
+  "allowedPaths": [
+    "packages/core/analytics.ts",
+    "apps/web/app/analytics-helpers.ts",
+    "apps/web/app/analytics-panel.tsx",
+    "apps/web/app/analytics-panel.module.css",
+    "tests/analytics-ui.test.ts",
+    "tests/ui/analytics.spec.ts",
+    "docs/ANALYTICS.md",
+    "docs/qa/analytics-platform-controls-evidence.json"
+  ],
+  "featuresDelivered": {
+    "comparePreviousToggle": "Default ON, independent of overview and trends. Sends comparePrevious=false only to publication-platforms. Hides previous bars, legend swatch, prior inspection buttons, presence tags, and deltas when disabled; clears stale prior cohort drill-down with focus return; falls back prior sorting to current_desc; blocks mismatched exports; emits COMPARISON_DISABLED / COMPARISON_UNAVAILABLE / 'unavailable' (never 0 or CURRENT_ONLY).",
+    "localSearchAndSort": "Accessible Find platform (NFKC case-insensitive trimmed substring) and Sort platforms (current_desc, current_asc, name_asc, name_desc, plus previous_desc/previous_asc only when comparisonAvailable). Shared across chart and table with zero extra network calls, visible vs returned vs total platform counts, full cohort totals kept separate, top-100 truncation disclosure, Reset platform view, focus/filter preservation on Back, and state clearing on workspace switch.",
+    "explicitCsvExportScope": "Platform CSV scope selector supports ALL_RETURNED (default) and VISIBLE_FILTERED on publication-platform-cohort.csv while keeping workspace-report.json and workspace-analytics-report.csv full-cohort. Metadata records export_scope, exported_platforms, returned_platforms, total_platforms, omitted_platforms, search_filter, sort_order, comparison_available, diagnostics_scope, and totals_scope=FULL_COHORT with BOM/CRLF and CWE-1236 hardening.",
+    "sessionExpiry401Fix": "All analytics fetch and pagination handlers now immediately abort in-flight requests, clear protected snapshots, and show a truthful session-expired notice on 401 (closing a gap where only 403/404 cleared protected analytics state)."
+  },
+  "timezoneAndDstNote": "Browser YYYY-MM-DD filters retain existing local-calendar day-boundary conversion (toIsoWindowBoundary). In non-UTC timezones such as IST (UTC+05:30), selecting 93 local calendar days spans 94 UTC calendar days, so both checkAnalyticsTrendsWindowSupport and the API enforce the exact 93-UTC-day bound. Spring-forward (2026-03-08) and fall-back (2026-11-01) local boundaries are unit-tested.",
+  "localVerification": {
+    "buildApi": "passed",
+    "buildWeb": "passed (Next.js 16.4.6 Turbopack)",
+    "unitAndPgliteTests": {
+      "passed": 21,
+      "failed": 0,
+      "skipped": 0
+    },
+    "httpIntegrationTests": {
+      "passed": 11,
+      "failed": 0,
+      "skipped": 0
+    },
+    "playwrightBrowserTests": {
+      "passed": 12,
+      "failed": 0,
+      "skipped": 0
+    },
+    "npmAuditProduction": "0 vulnerabilities",
+    "npmAuditFull": "0 vulnerabilities"
+  },
+  "remainingLimitationsAndOpenGates": [
+    "External platform reach, impressions, clicks, engagement, revenue, and attribution remain unavailable (externalAnalyticsAvailable: false).",
+    "Preparation intents never prove publication; linked attempt states may change after the cohort window ends.",
+    "Real screen readers, physical mobile devices, native OS High Contrast, live providers, deployment, and full-master acceptance remain open."
+  ]
+}
