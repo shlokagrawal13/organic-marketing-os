@@ -235,6 +235,8 @@ GROUP BY GROUPING SETS ((to_char(a."createdAt",'YYYY-MM-DD')),())`;
     const rows = await this.db.$queryRaw<
       (CancellationDay & {
         activeAtStart: number;
+        activeAtEnd: number;
+        unknownAtEnd: number;
         canceledAtEnd: number;
         unclassified: number;
       })[]
@@ -269,6 +271,8 @@ GROUP BY GROUPING SETS ((to_char(a."createdAt",'YYYY-MM-DD')),())`;
       ), totals AS (
         SELECT
           (count(*) FILTER (WHERE final AND opening='ACTIVE' AND status IS NOT NULL))::int AS active,
+          (count(*) FILTER (WHERE final AND opening='ACTIVE' AND status='ACTIVE'))::int AS retained,
+          (count(*) FILTER (WHERE final AND opening='ACTIVE' AND status IS NULL))::int AS missing,
           (count(*) FILTER (WHERE final AND opening='ACTIVE' AND status='CANCELED'))::int AS canceled,
           (count(*) FILTER (WHERE ts >= ${start}::date AND
             (status IS NULL OR (prior IS NULL AND (scheduled OR status='CANCELED')))))::int AS uncertain
@@ -283,13 +287,22 @@ GROUP BY GROUPING SETS ((to_char(a."createdAt",'YYYY-MM-DD')),())`;
       )
       SELECT to_char(d::date,'YYYY-MM-DD') AS day,coalesce(scheduled,0) AS scheduled,
         coalesce(withdrawn,0) AS withdrawn,coalesce(ended,0) AS ended,
+        retained AS "activeAtEnd",missing AS "unknownAtEnd",
         active AS "activeAtStart",canceled AS "canceledAtEnd",uncertain AS unclassified
       FROM generate_series(${start}::timestamp,${end}::timestamp,interval '1 day') d
       CROSS JOIN totals LEFT JOIN daily ON recorded=d::date ORDER BY d`;
-    const { activeAtStart, canceledAtEnd, unclassified } = rows[0];
+    const {
+      activeAtStart,
+      activeAtEnd,
+      unknownAtEnd,
+      canceledAtEnd,
+      unclassified,
+    } = rows[0];
     return {
       readOnly: true,
       activeAtStart,
+      activeAtEnd,
+      unknownAtEnd,
       canceledAtEnd,
       unclassified,
       days: rows.map(({ day, scheduled, withdrawn, ended }) => ({

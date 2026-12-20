@@ -181,6 +181,8 @@ test("cancellation history requires a coherent cohort and complete dates", () =>
   const body = {
     readOnly: true,
     activeAtStart: 0,
+    activeAtEnd: 0,
+    unknownAtEnd: 0,
     canceledAtEnd: 0,
     unclassified: 0,
     days: [first, second],
@@ -190,6 +192,9 @@ test("cancellation history requires a coherent cohort and complete dates", () =>
     { days: [second, first] },
     { days: [first] },
     { canceledAtEnd: 1 },
+    { activeAtEnd: 1 },
+    { unknownAtEnd: 1 },
+    { unknownAtEnd: -1 },
     { unclassified: -1 },
     { payload: {} },
     { days: [first, { ...second, ended: 0.5 }] },
@@ -355,12 +360,14 @@ test("ADMIN-01AD: export UTC activity with distinct totals, churn cohort and exc
   const churn = {
     ...series({ scheduled: 1, withdrawn: 0, ended: 1 }),
     activeAtStart: 10,
+    activeAtEnd: 7,
+    unknownAtEnd: 2,
     canceledAtEnd: 1,
     unclassified: 3,
   };
   assert.ok(
     dailyActivityCsv(churn, range, "cancellation-activity").endsWith(
-      "range,,2,0,2,10,1,3\r\n",
+      "range,,2,0,2,10,1,3,7,2\r\n",
     ),
   );
   const renders = {
@@ -493,6 +500,8 @@ test("unsafe publishing and cancellation footers are rejected before rendering",
   const cancellation = {
     readOnly: true,
     activeAtStart: 0,
+    activeAtEnd: 0,
+    unknownAtEnd: 0,
     canceledAtEnd: 0,
     unclassified: 0,
     days: dates.map((day) => ({ day, scheduled: 1, withdrawn: 0, ended: 0 })),
@@ -592,6 +601,8 @@ test("churn compares independent opening cohorts in percentage points with missi
   const group = (activeAtStart: number, canceledAtEnd: number) => ({
     activeAtStart,
     canceledAtEnd,
+    activeAtEnd: activeAtStart - canceledAtEnd,
+    unknownAtEnd: 0,
     unclassified: 1,
   });
   const rate = (a: ReturnType<typeof group>, b: ReturnType<typeof group>) =>

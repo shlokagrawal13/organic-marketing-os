@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "taskId": "ADMIN-01AU",
   "title": "Show queue depth and storage measurement coverage",
-  "status": "awaiting_exact_ci",
+  "status": "completed_published_exact_ci_verified_package_receipt_paired",
   "recordedLocalDate": "2026-12-20",
   "baseCommit": "a93222606ae4bb2e06745592f38c2220dd83307f",
   "scope": "Platform Operations totals still-queued AI, render and media jobs created in the selected dates. Each queue shows its share. Storage breaks down measured file sizes by reference type, separating missing sizes from empty groups.",
@@ -76,6 +76,21 @@
   ],
   "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01au-source.zip",
   "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01au-final-ci-receipt.json",
-  "nextAction": "Pair admin01au-final-ci-receipt.json with the published main SHA and ZIP. Check assignments and section 55 billing and churn reporting gaps.",
-  "evidence": "docs/qa/admin01au-evidence.json"
+  "nextAction": "Closed by run #581 and paired receipt. Continue with ADMIN-01AV.",
+  "evidence": "docs/qa/admin01au-evidence.json",
+  "finalCommit": "be1fc41abb6acbdd09ecf71b39e8b62a39b11011",
+  "finalCi": {
+    "runId": 50557640157,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50557640157",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "jobsPassed": 3,
+    "testsPassed": {
+      "unit": 704,
+      "http": 126,
+      "browser": 200,
+      "recovery": 5
+    }
+  },
+  "sourcePackageSha256": "69b8c77266fd01d4fa36ed07f6f4452f6ea4213607549a2bd1bc6071dd37afe7"
 }

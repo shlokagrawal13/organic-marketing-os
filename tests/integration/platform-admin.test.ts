@@ -1369,6 +1369,8 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
   assert.deepEqual(report.json, {
     readOnly: true,
     activeAtStart: 2,
+    activeAtEnd: 1,
+    unknownAtEnd: 0,
     canceledAtEnd: 1,
     unclassified: 1,
     days: [
@@ -1381,6 +1383,21 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
     (await cancellations("start=2001-02-01&end=2001-02-04")).json.canceledAtEnd,
     0,
   );
+  const endings = [
+    history.event(8, "2001-02-05T00:00:00", "PAST_DUE", false, orgPage2.id),
+    history.event(9, "2001-02-06T00:00:00", "INVALID", false, orgPage2.id),
+  ];
+  await db.billingEvent.createMany({ data: endings });
+  extra.push(...endings);
+  const late = (await cancellations("start=2001-02-01&end=2001-02-05")).json;
+  assert.equal(late.activeAtStart, 2);
+  assert.equal(late.activeAtEnd, 1);
+  assert.equal(late.unknownAtEnd, 0);
+  const unclear = (await cancellations("start=2001-02-01&end=2001-02-06")).json;
+  assert.equal(unclear.activeAtStart, 1);
+  assert.equal(unclear.activeAtEnd, 1);
+  assert.equal(unclear.unknownAtEnd, 1);
+  assert.equal(unclear.unclassified, 2);
   for (const query of [
     feb + "&provider=fixture",
     feb + "&start=2001-01-01",

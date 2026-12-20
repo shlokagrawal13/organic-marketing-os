@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 1,
+  "taskId": "ADMIN-01AV",
+  "title": "Explain opening workspace outcomes in churn reporting",
+  "status": "awaiting_exact_ci",
+  "recordedLocalDate": "2026-12-20",
+  "baseCommit": "be1fc41abb6acbdd09ecf71b39e8b62a39b11011",
+  "scope": "Cancellation activity separates active, canceled, other known and unknown outcomes for workspaces active at the start. Comparison and CSV include active and unknown closing counts. The existing churn denominator still excludes unreadable closing states.",
+  "acceptanceChecks": [
+    "Preserve churn denominator and cancellation events",
+    "Distinguish past due, reactivation and unreadable closing states",
+    "Validate aggregate export and clear data on denial"
+  ],
+  "local": {
+    "unitPassed": 23,
+    "httpPassed": 1,
+    "browserPassed": 37,
+    "fixtureMigrations": 29,
+    "build": "Prisma generation and production API and web builds passed",
+    "populatedUpgrade": "PGlite 29 migrations passed including restore",
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0,
+    "formatting": "Prettier on changed application and test files. git diff --check.",
+    "fixture": "Reused isolated am-check dependencies after comparing tracked sources and refreshing changes. Temporary ports, media fixture origin and API rewrite only. Owned Redis 6397, Chrome, Java S3Proxy and PGlite.",
+    "commands": [
+      "npm run build",
+      "npm run verify:upgrade",
+      "node --import tsx --test tests/platform-activity-ui.test.ts",
+      "npm audit --omit=dev --audit-level=moderate",
+      "npm audit --audit-level=moderate",
+      "node scripts/verify-local.mjs --production-web --redis-port=6397 --smtp-port=1029 --http-spec=platform-admin.test.ts --ui-spec=platform-operations.spec.ts --skip-recovery"
+    ],
+    "initialFailure": "First browser run passed 36 of 37. New check read only the heading. Scoped to its paragraph and reran all 37 with original checks intact."
+  },
+  "previousContinuity": {
+    "taskId": "ADMIN-01AU",
+    "evidence": "docs/qa/admin01au-evidence.json",
+    "commit": "be1fc41abb6acbdd09ecf71b39e8b62a39b11011",
+    "runId": 50557640157,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50557640157",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "sourcePackageSha256": "69b8c77266fd01d4fa36ed07f6f4452f6ea4213607549a2bd1bc6071dd37afe7",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01au-final-ci-receipt.json"
+  },
+  "openGates": [
+    "Historical MRR and revenue churn",
+    "Manual device checks, live providers, deployment and full acceptance"
+  ],
+  "changedPaths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/api/src/platform-admin.ts",
+    "apps/web/app/platform-activity.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PLATFORM_ADMIN.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/admin01au-evidence.json",
+    "docs/qa/admin01av-evidence.json",
+    "docs/qa/verification-summary.json",
+    "packages/core/platform-activity.ts",
+    "packages/core/platform-report-csv.ts",
+    "tests/integration/platform-admin.test.ts",
+    "tests/platform-activity-ui.test.ts",
+    "tests/ui/platform-operations.spec.ts"
+  ],
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01av-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01av-final-ci-receipt.json",
+  "nextAction": "Pair admin01av-final-ci-receipt.json with the published main SHA and ZIP. Review billing reporting gaps using recorded data and check assignments.",
+  "evidence": "docs/qa/admin01av-evidence.json"
+}

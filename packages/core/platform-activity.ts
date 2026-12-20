@@ -198,10 +198,17 @@ const cancellationResponse = response
   .extend({
     days: z.array(cancellationDay).min(1).max(90),
     activeAtStart: count,
+    activeAtEnd: count,
+    unknownAtEnd: count,
     canceledAtEnd: count,
     unclassified: count,
   })
-  .refine((x) => x.canceledAtEnd <= x.activeAtStart);
+  .refine(
+    (x) =>
+      x.canceledAtEnd + x.activeAtEnd <= x.activeAtStart &&
+      x.unknownAtEnd <= x.unclassified &&
+      Number.isSafeInteger(x.activeAtStart + x.unknownAtEnd),
+  );
 export function parseCancellationActivity(raw: unknown, range: ActivityRange) {
   const result = cancellationResponse.parse(raw);
   checkedSeries(result.days, range, (row) => [
@@ -320,7 +327,11 @@ export function parseUserActivity(raw: unknown, range: ActivityRange) {
 
 type ChurnCohort = Pick<
   ReturnType<typeof parseCancellationActivity>,
-  "activeAtStart" | "canceledAtEnd" | "unclassified"
+  | "activeAtStart"
+  | "canceledAtEnd"
+  | "activeAtEnd"
+  | "unknownAtEnd"
+  | "unclassified"
 >;
 
 export function formatActivityRate(value: number | null) {
@@ -354,7 +365,9 @@ export function compareChurn(current: ChurnCohort, previous: ChurnCohort) {
   const before = rate(previous),
     after = rate(current);
   const counts = [
-    ["Active at start", "activeAtStart"],
+    ["Active at start (known close)", "activeAtStart"],
+    ["Active at close", "activeAtEnd"],
+    ["Unknown at close", "unknownAtEnd"],
     ["Canceled at close", "canceledAtEnd"],
     ["Unclassified changes", "unclassified"],
   ] as const;

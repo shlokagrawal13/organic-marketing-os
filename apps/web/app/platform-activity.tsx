@@ -979,6 +979,17 @@ export function PlatformActivity({
                     excluded from the canceled count.
                   </p>
                   <p>
+                    <strong>Opening cohort outcomes</strong> Active at start:{" "}
+                    {result.cohort.activeAtStart + result.cohort.unknownAtEnd}.
+                    Active at close: {result.cohort.activeAtEnd}. Canceled:{" "}
+                    {result.cohort.canceledAtEnd}. Other known states:{" "}
+                    {result.cohort.activeAtStart -
+                      result.cohort.activeAtEnd -
+                      result.cohort.canceledAtEnd}
+                    . Unknown at close: {result.cohort.unknownAtEnd} (excluded
+                    from churn).
+                  </p>
+                  <p>
                     Changes without enough history to classify:{" "}
                     {result.cohort.unclassified}
                   </p>

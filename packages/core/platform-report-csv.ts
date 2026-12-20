@@ -190,8 +190,14 @@ export function dailyActivityCsv(
       );
     }
     case "cancellation-activity": {
-      const { days, activeAtStart, canceledAtEnd, unclassified } =
-        parseCancellationActivity(raw, range);
+      const {
+        days,
+        activeAtStart,
+        activeAtEnd,
+        unknownAtEnd,
+        canceledAtEnd,
+        unclassified,
+      } = parseCancellationActivity(raw, range);
       return report(
         days,
         {
@@ -204,6 +210,8 @@ export function dailyActivityCsv(
             cohort_active_at_start: activeAtStart,
             cohort_canceled_at_end: canceledAtEnd,
             unclassified_changes: unclassified,
+            cohort_active_at_end: activeAtEnd,
+            cohort_unknown_at_end: unknownAtEnd,
           },
         },
       );

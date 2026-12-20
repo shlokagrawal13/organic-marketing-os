@@ -190,6 +190,12 @@ Verified platform admins can see scheduled cancellations, withdrawals and ended 
 
 The query takes the last processed, applied subscription event before the range for each workspace and orders later changes by provider time and event ID. Scheduled counts a new period-end flag. Withdrawn counts a cleared flag while the subscription continues. Ended counts entry into CANCELED, including a cancellation delivered as a status update. Repeat states do not count. A cancellation or schedule without prior history and an unreadable state count as unclassified.
 
+### ADMIN-01AV opening cohort outcomes
+
+For workspaces active at the start, the report separates ACTIVE at close (including reactivations), CANCELED, other recognized states and unreadable closing states. Unreadable closings are counted once per workspace. Unclassified changes count events, so the two figures may differ. Neither past-due nor paused workspaces count as canceled or active at close.
+
+The existing API field `activeAtStart` and CSV column `cohort_active_at_start` remain the eligible denominator. Add `unknownAtEnd` (CSV `cohort_unknown_at_end`) to recover the full known opening count. The new `activeAtEnd` (CSV `cohort_active_at_end`) measures the active subset of that opening cohort. Both fields are required for comparisons and export. Refresh the client and API together.
+
 The denominator includes workspaces with an ACTIVE opening state and known closing state. Only CANCELED at close counts in the numerator. Reactivation can remove a workspace from that numerator even when the daily table still includes an ending. An empty denominator displays unavailable. Trials and other non-active opening states are excluded from the cohort. Late events or missing history can change these metrics. They do not establish revenue churn, individual customer counts or historical MRR.
 
 ## ADMIN-01M recorded storage

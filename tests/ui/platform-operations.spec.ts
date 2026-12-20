@@ -1659,6 +1659,12 @@ suite(
       await page.getByLabel("Through (UTC)").fill("2001-02-04");
       await button(page, "Apply dates").click();
       await expect(page.getByText("Workspace churn 0 of 1 (0%)")).toBeVisible();
+      await expect(
+        page.locator("p").filter({ hasText: "Opening cohort outcomes" }),
+      ).toContainText("Active at close: 1. Canceled: 0");
+      await expect(
+        page.locator("p").filter({ hasText: "Opening cohort outcomes" }),
+      ).toContainText("Unknown at close: 0");
       await expect(compare).toHaveAttribute("aria-expanded", "false");
       await compare.click();
       await expect(rate).toHaveText(["Unavailable", "0%", "Unavailable"]);
@@ -1674,6 +1680,9 @@ suite(
         page.getByText(/Platform access is unavailable/),
       ).toBeVisible();
       await expect(page.getByText(/Workspace churn/)).toHaveCount(0);
+      await expect(
+        page.locator("p").filter({ hasText: "Opening cohort outcomes" }),
+      ).toHaveCount(0);
     } finally {
       await history.cleanup();
     }
