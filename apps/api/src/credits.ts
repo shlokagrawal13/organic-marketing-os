@@ -180,12 +180,19 @@ class CreditController {
   }
   @Get("entries") async entries(
     @Req() req: AuthedRequest,
-    @Query("before") before?: string,
+    @Query() query: unknown,
   ) {
-    const cursor =
-      before === undefined
-        ? undefined
-        : z.coerce.number().int().min(1).parse(before);
+    const { before: cursor } = z
+      .object({
+        before: z
+          .string()
+          .regex(/^[1-9]\d{0,9}$/)
+          .transform(Number)
+          .pipe(z.number().max(2147483647))
+          .optional(),
+      })
+      .strict()
+      .parse(query);
     const rows = await this.db.creditEntry.findMany({
       where: {
         organizationId: req.organizationId,
@@ -247,15 +254,45 @@ class BillingController {
     };
   }
   @Get("invoices")
-  async invoices(@Req() req: AuthedRequest, @Query("before") before?: string) {
-    const cursor =
-      before === undefined ? undefined : z.coerce.date().parse(before);
+  async invoices(@Req() req: AuthedRequest, @Query() query: unknown) {
+    const { before, cursor } = z
+      .object({
+        before: z.string().pipe(z.coerce.date()).optional(),
+        cursor: z.string().uuid().optional(),
+      })
+      .strict()
+      .refine((q) => !(q.before && q.cursor))
+      .parse(query);
+    const anchor = cursor
+      ? await this.db.billingInvoice.findFirst({
+          where: { organizationId: req.organizationId, id: cursor },
+          select: { id: true, periodEnd: true, createdAt: true },
+        })
+      : null;
+    if (cursor && !anchor)
+      throw new NotFoundException("Invoice cursor not found.");
     const rows = await this.db.billingInvoice.findMany({
       where: {
         organizationId: req.organizationId,
-        ...(cursor ? { periodEnd: { lt: cursor } } : {}),
+        ...(before ? { periodEnd: { lt: before } } : {}),
+        ...(anchor
+          ? {
+              OR: [
+                { periodEnd: { lt: anchor.periodEnd } },
+                {
+                  periodEnd: anchor.periodEnd,
+                  createdAt: { lt: anchor.createdAt },
+                },
+                {
+                  periodEnd: anchor.periodEnd,
+                  createdAt: anchor.createdAt,
+                  id: { lt: anchor.id },
+                },
+              ],
+            }
+          : {}),
       },
-      orderBy: [{ periodEnd: "desc" }, { createdAt: "desc" }],
+      orderBy: [{ periodEnd: "desc" }, { createdAt: "desc" }, { id: "desc" }],
       take: 51,
       select: {
         id: true,
@@ -276,6 +313,7 @@ class BillingController {
     return {
       items: rows.slice(0, 50),
       nextBefore: rows.length > 50 ? rows[49].periodEnd : null,
+      nextCursor: rows.length > 50 ? rows[49].id : null,
     };
   }
   @Get("invoices/:invoiceId")

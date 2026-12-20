@@ -1,3 +1,11 @@
+## BILLING-HISTORY - 2026-12-21
+
+Credits & usage now pages invoices by period end, creation time and ID. Both invoice and credit history retain the previous page on temporary errors and clear workspace billing data on access denial.
+
+Local production builds, 18 focused unit tests, two HTTP cases, four browser flows and populated upgrade passed. Both audits reported zero vulnerabilities. See docs/qa/billing-history-evidence.json.
+
+BILLING-RESERVATIONS (bc5319a, #600) and MEDIA-01F (1841290, #599) passed all 41 steps each. Both external receipts match their source archives. Check the external billing-history receipt for exact main CI. Review Analytics PR #53 against current main before integration. Live providers, deployment, devices and full acceptance remain open.
+
 ## BILLING-RESERVATIONS - 2026-12-21
 
 Credits & usage shows open holds in pages of 100. Filter by Reserved or Needs review across the workspace. Matching timestamps use ID order. Settling the last item on a page keeps its position usable.
@@ -1215,7 +1223,8 @@ EDITOR-01K covers narration trim/padding, scene boundaries, silence, music loopi
 | EDITOR-01AS | completed_published_exact_ci_verified_package_receipt_paired | Timed Japanese captions and mapped/default glyphs | 64eb603 passed #363, all 41 steps and three jobs | ZIP and receipt paired | docs/qa/editor01as-evidence.json |
 | INTEGRATION-01F | completed_published_exact_ci_verified_package_receipt_paired | ADMIN-01B, CONTENT-01B and EDITOR-01AT | 8332a2b passed #367, 41 steps across three jobs | Final ZIP and receipt paired | docs/qa/integration01f-evidence.json |
 | ADMIN-01C | completed_published_exact_ci_verified_package_receipt_paired | Read-only Platform operations dashboard | beaa9f6 passed #368 across three jobs and 41 steps | Source ZIP and receipt paired | docs/qa/admin01c-evidence.json |
-| BILLING-RESERVATIONS | awaiting_exact_ci | Credits | Open reservation filters and pagination | Check exact CI | docs/qa/billing-reservations-evidence.json |
+| BILLING-HISTORY | awaiting_exact_ci | Credits | Invoice and ledger pagination | Check exact CI | docs/qa/billing-history-evidence.json |
+| BILLING-RESERVATIONS | completed_published_exact_ci_verified_package_receipt_paired | Credits | Open reservation filters and pagination | Closed by #600 | docs/qa/billing-reservations-evidence.json |
 | MEDIA-01F | completed_published_exact_ci_verified_package_receipt_paired | Media privacy | Public responses and export | Closed by #599 | docs/qa/media01f-evidence.json |
 | SWITCH-52 | completed_published_exact_ci_verified_package_receipt_paired | Workspace | Access guards | Closed by #598 | docs/qa/switch52-evidence.json |
 | ADMIN-01BF | completed_published_exact_ci_verified_package_receipt_paired | Platform Overview | Billing configuration | #597 | docs/qa/admin01bf-evidence.json |

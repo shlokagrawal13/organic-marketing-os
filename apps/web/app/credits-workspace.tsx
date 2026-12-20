@@ -19,18 +19,22 @@ export default function CreditsWorkspace({
     [entries, setEntries] = useState<any[]>([]),
     [next, setNext] = useState<number | null>(null),
     [invoices, setInvoices] = useState<any[]>([]),
-    [nextInvoiceBefore, setNextInvoiceBefore] = useState<string | null>(null),
+    [invoiceCursor, setInvoiceCursor] = useState<string | null>(null),
     [costRefresh, setCostRefresh] = useState(0);
   const [admin, setAdmin] = useState(false),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const [reservationFilter, setReservationFilter] = useState("");
   const [reservationError, setReservationError] = useState("");
+  const [pageErrors, setPageErrors] = useState({ invoices: "", entries: "" });
   const generation = useRef(0);
   function clearDenied(e: unknown) {
     const status = (e as { status?: number })?.status;
     if (status !== 401 && status !== 403 && status !== 404) return false;
     setData(null);
+    setNext(null);
+    setInvoiceCursor(null);
+    setPageErrors({ invoices: "", entries: "" });
     setAdmin(false);
     setEntries([]);
     setInvoices([]);
@@ -49,6 +53,7 @@ export default function CreditsWorkspace({
     setBusy(true);
     setError("");
     setReservationError("");
+    setPageErrors({ invoices: "", entries: "" });
     try {
       const [summary, billingSummary, history, invoiceHistory, access] =
         await Promise.all([
@@ -65,7 +70,7 @@ export default function CreditsWorkspace({
       setEntries(history.items);
       setNext(history.nextBefore);
       setInvoices(invoiceHistory.items);
-      setNextInvoiceBefore(invoiceHistory.nextBefore);
+      setInvoiceCursor(invoiceHistory.nextCursor ?? null);
       setAdmin(access.allowed);
       setCostRefresh((n) => n + 1);
     } catch (e) {
@@ -150,32 +155,39 @@ export default function CreditsWorkspace({
       setBusy(false);
     }
   }
-  async function more() {
+  async function loadOlder(kind: "invoices" | "entries") {
+    const cursor = kind === "invoices" ? invoiceCursor : next;
+    if (busy || !cursor) return;
+    const request = ++generation.current;
+    const path =
+      kind === "invoices"
+        ? "/billing/invoices?cursor="
+        : "/credits/entries?before=";
     setBusy(true);
     setError("");
+    setPageErrors((old) => ({ ...old, [kind]: "" }));
     try {
-      const history = await api(`${base}/credits/entries?before=${next}`);
-      setEntries((old) => [...old, ...history.items]);
-      setNext(history.nextBefore);
+      const page = await api(base + path + encodeURIComponent(cursor));
+      if (request !== generation.current) return;
+      if (kind === "invoices") {
+        setInvoices((old) => [...old, ...page.items]);
+        setInvoiceCursor(page.nextCursor ?? null);
+      } else {
+        setEntries((old) => [...old, ...page.items]);
+        setNext(page.nextBefore);
+      }
     } catch (e) {
-      setError((e as Error).message);
+      if (request === generation.current && !clearDenied(e)) {
+        setPageErrors((old) => ({
+          ...old,
+          [kind]:
+            "Could not load older " +
+            kind +
+            ". Your previous results are still shown. Try again.",
+        }));
+      }
     } finally {
-      setBusy(false);
-    }
-  }
-  async function moreInvoices() {
-    setBusy(true);
-    setError("");
-    try {
-      const history = await api(
-        `${base}/billing/invoices?before=${encodeURIComponent(nextInvoiceBefore || "")}`,
-      );
-      setInvoices((old) => [...old, ...history.items]);
-      setNextInvoiceBefore(history.nextBefore);
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setBusy(false);
+      if (request === generation.current) setBusy(false);
     }
   }
   function money(invoice: any) {
@@ -393,11 +405,12 @@ export default function CreditsWorkspace({
                   </table>
                 </div>
               )}
-              {nextInvoiceBefore && (
+              {pageErrors.invoices && <p role="alert">{pageErrors.invoices}</p>}
+              {invoiceCursor && (
                 <button
                   className="button"
                   disabled={busy}
-                  onClick={moreInvoices}
+                  onClick={() => void loadOlder("invoices")}
                 >
                   Load older invoices
                 </button>
@@ -553,8 +566,13 @@ export default function CreditsWorkspace({
                 </table>
               </div>
             )}
+            {pageErrors.entries && <p role="alert">{pageErrors.entries}</p>}
             {next && (
-              <button className="button" disabled={busy} onClick={more}>
+              <button
+                className="button"
+                disabled={busy}
+                onClick={() => void loadOlder("entries")}
+              >
                 Load older entries
               </button>
             )}

@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 1,
+  "taskId": "BILLING-HISTORY",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "bc5319a752f4fbd5858a4282d393d5f622224c3b",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/api/src/credits.ts",
+    "apps/web/app/credits-workspace.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/BILLING.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/billing-history-evidence.json",
+    "docs/qa/verification-summary.json",
+    "tests/integration/billing-history.test.ts",
+    "tests/ui/credits.spec.ts"
+  ],
+  "evidence": "docs/qa/billing-history-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-billing-history-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/billing-history-final-ci-receipt.json",
+  "title": "Preserve tied invoice rows and recover billing pagination safely",
+  "scope": "Credits & usage now pages invoices by period end, creation time and ID. Both invoice and credit history retain the previous page on temporary errors and clear workspace billing data on access denial.",
+  "recordedLocalDate": "2026-12-21",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 18,
+    "httpPassed": 2,
+    "browserPassed": 4,
+    "focusedHttp": "billing-history.test.ts",
+    "browserSpec": "credits.spec.ts",
+    "unit": [
+      "platform-credits.test.ts",
+      "platform-credit-review-ui.test.ts",
+      "platform-billing-ui.test.ts"
+    ],
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the external billing-history receipt for exact main CI. Review Analytics PR #53 against current main before integration.",
+  "prior": [
+    {
+      "taskId": "BILLING-RESERVATIONS",
+      "commit": "bc5319a752f4fbd5858a4282d393d5f622224c3b",
+      "tree": "29bab7a847eb91aa95ba55f7b6c5aa59572281ad",
+      "runId": 50670563231,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50670563231",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 717,
+        "http": 128,
+        "browser": 219,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/billing-reservations-final-ci-receipt.json",
+      "sourcePackageSha256": "88545be760016e68dcbe3893c90c50feb992659ec7b7d25e10f70336a8d8dcc8"
+    },
+    {
+      "taskId": "MEDIA-01F",
+      "commit": "18412903a0ef437cb1f2271647b2fec5a0059459",
+      "tree": "833661567bfda67f211a5bc76ae4024bb5f33a0c",
+      "runId": 50629236471,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50629236471",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 717,
+        "http": 127,
+        "browser": 218,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media01f-final-ci-receipt.json",
+      "sourcePackageSha256": "93d3452564a0aeb093c0e5ce2936a903981574d7a21d7b1c5fa149571375b1e2"
+    }
+  ]
+}
