@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 1,
+  "taskId": "ADMIN-01BA",
+  "title": "Report API render script flags to verified platform admins",
+  "status": "awaiting_exact_ci",
+  "recordedLocalDate": "2026-12-20",
+  "baseCommit": "a51db5e76d7cc1acee9e2b9fc46e500846b38f7f",
+  "scope": "Admin Overview shows the current API settings for 19 outline scripts with explicit invalid, disabled and unavailable states. The report exposes only registered names and status codes. No switches or rendering policies changed.",
+  "acceptanceChecks": [
+    "Only exact script opt-ins count as enabled",
+    "No raw environment values or unregistered fields",
+    "Keyboard access and unavailable state after refresh"
+  ],
+  "local": {
+    "unitPassed": 15,
+    "httpPassed": 1,
+    "browserPassed": 37,
+    "fixtureMigrations": 29,
+    "build": "Prisma generation and production API and web builds passed",
+    "populatedUpgrade": "PGlite 29 migrations passed including restore",
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0,
+    "formatting": "Prettier on changed application and test files. git diff --check.",
+    "fixture": "Reused isolated am-check dependencies after comparing tracked sources and refreshing changes. Temporary ports, media fixture origin and API rewrite only. Owned Redis 6397, Chrome, Java S3Proxy and PGlite.",
+    "commands": [
+      "npm run build",
+      "npm run verify:upgrade",
+      "node --import tsx --test tests/platform-operations-ui.test.ts tests/platform-operations.test.ts",
+      "npm audit --omit=dev --audit-level=moderate",
+      "npm audit --audit-level=moderate",
+      "node scripts/verify-local.mjs --production-web --redis-port=6397 --smtp-port=1029 --http-spec=platform-operations.test.ts --ui-spec=platform-operations.spec.ts --skip-recovery"
+    ]
+  },
+  "previousContinuity": {
+    "taskId": "ADMIN-01AZ",
+    "evidence": "docs/qa/admin01az-evidence.json",
+    "commit": "a51db5e76d7cc1acee9e2b9fc46e500846b38f7f",
+    "runId": 50577615582,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50577615582",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "sourcePackageSha256": "fb9af1fa0ce79e04599496d4405ac63c14b4f619b2b0b01d2a2ca4442f18d209",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01az-final-ci-receipt.json"
+  },
+  "openGates": [
+    "Worker and font readiness, editable flags",
+    "Manual device checks, live providers, deployment and full acceptance"
+  ],
+  "changedPaths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/api/src/platform-operations.ts",
+    "apps/web/app/platform-operations-model.ts",
+    "apps/web/app/platform-operations.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PLATFORM_ADMIN.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/admin01az-evidence.json",
+    "docs/qa/admin01ba-evidence.json",
+    "docs/qa/verification-summary.json",
+    "packages/core/platform-operations.ts",
+    "tests/integration/platform-operations.test.ts",
+    "tests/platform-operations.test.ts",
+    "tests/ui/platform-operations.spec.ts"
+  ],
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01ba-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01ba-final-ci-receipt.json",
+  "nextAction": "Pair admin01ba-final-ci-receipt.json with the exact published SHA and ZIP. Check assignments and review remaining platform policy configuration visibility under section 54.",
+  "evidence": "docs/qa/admin01ba-evidence.json"
+}

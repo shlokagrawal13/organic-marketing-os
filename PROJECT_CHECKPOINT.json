@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "project": "Organic Marketing OS",
   "applicationVersion": "0.9.2",
-  "checkpointRevision": "admin01az-20261220",
-  "savedAtUtc": "2026-12-20T03:49:39.116Z",
-  "currentMilestone": "Admin audit reads escape SQL pattern characters in action prefixes for counts, pagination and records. The UI verifies organization, date, order, cursor, actor, prefix and job filters before display.",
-  "activeTaskId": "ADMIN-01AZ",
+  "checkpointRevision": "admin01ba-20261220",
+  "savedAtUtc": "2026-12-20T04:36:47.830Z",
+  "currentMilestone": "Admin Overview shows the current API settings for 19 outline scripts with explicit invalid, disabled and unavailable states. The report exposes only registered names and status codes. No switches or rendering policies changed.",
+  "activeTaskId": "ADMIN-01BA",
   "workInProgress": true,
   "policy01bRecovery": {
     "baseCommit": "d1fe69b6b0ac4af3c36f3045e4df8434bd7d7938",
@@ -74,8 +74,8 @@
     "publicCommit": "da352cb78355ca98a985288d82ca84995018b382",
     "publicTree": "71563c7c27216d0ffc3ef32233998821881b157f"
   },
-  "nextTaskId": "ADMIN-01AZ",
-  "nextAction": "Pair admin01az-final-ci-receipt.json with the exact published SHA and ZIP. Check assignments and review remaining admin requirements against master sections 54 and 55.",
+  "nextTaskId": "ADMIN-01BA",
+  "nextAction": "Pair admin01ba-final-ci-receipt.json with the exact published SHA and ZIP. Check assignments and review remaining platform policy configuration visibility under section 54.",
   "userIntent": [
     "Build the full supplied V3 specification while preserving the existing architecture.",
     "Do routine implementation and verification independently; do not assign routine testing to the user.",
@@ -104,11 +104,12 @@
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/admin01ay-evidence.json",
     "docs/qa/admin01az-evidence.json",
+    "docs/qa/admin01ba-evidence.json",
     "docs/qa/verification-summary.json",
+    "packages/core/platform-operations.ts",
     "tests/integration/platform-operations.test.ts",
-    "tests/platform-operations-ui.test.ts",
+    "tests/platform-operations.test.ts",
     "tests/ui/platform-operations.spec.ts"
   ],
   "sourceOfTruth": {
@@ -6834,8 +6835,8 @@
   "repository": {
     "remote": "https://github.com/shlokagrawal13/organic-marketing-os.git",
     "branch": "main",
-    "commit": "15ef58a03f8c63b1ee51d5dfd9aaec4e915f1039",
-    "status": "ADMIN01AY_VERIFIED_ADMIN01AZ_AWAITING_EXACT_CI",
+    "commit": "a51db5e76d7cc1acee9e2b9fc46e500846b38f7f",
+    "status": "ADMIN01AZ_VERIFIED_ADMIN01BA_AWAITING_EXACT_CI",
     "excludedTarget": "https://github.com/shlokagrawal13/OrganicMarketing.git",
     "abandonedPreparation": {
       "localCommit": "3eb01d9d1588a5460e212014760873cffcb04863",
@@ -6850,9 +6851,9 @@
     "id": 1389748509,
     "sourceTree": "847140932924d68b17d83c8c2ad45d750913db3c",
     "independentRootCommit": "40e552455688260db0c878b162535e41bb39bfb6",
-    "commitMeaning": "Verified base for ADMIN-01AZ. The external receipt records the exact publication of this package.",
+    "commitMeaning": "Verified base for ADMIN-01BA. The external receipt records the exact publication of this package.",
     "latestHeadCommand": "git rev-parse origin/main",
-    "lastLocalCheckpointCommit": "15ef58a03f8c63b1ee51d5dfd9aaec4e915f1039",
+    "lastLocalCheckpointCommit": "a51db5e76d7cc1acee9e2b9fc46e500846b38f7f",
     "beforeEditor01AS_uploadGate": {
       "taskId": "UX-01E",
       "status": "local_verified_own_exact_commit_ci_pending",
@@ -7159,7 +7160,7 @@
       "requiresAllThreeJobsOnOwnCommit": true,
       "finalReceipt": "External ux01e-final-ci-receipt.json paired with portable source ZIP"
     },
-    "lastLocalCheckpointCommitMeaning": "Verified base for ADMIN-01AZ. The external receipt records the exact publication of this package.",
+    "lastLocalCheckpointCommitMeaning": "Verified base for ADMIN-01BA. The external receipt records the exact publication of this package.",
     "editor01iUploadGate": {
       "slice": "EDITOR-01I CI portability follow-up",
       "initialRejected": false,
@@ -7877,14 +7878,14 @@
       },
       "receipt": "docs/qa/ux01j-final-ci-receipt.json"
     },
-    "latestApplicationSourceCommit": "15ef58a03f8c63b1ee51d5dfd9aaec4e915f1039",
+    "latestApplicationSourceCommit": "a51db5e76d7cc1acee9e2b9fc46e500846b38f7f",
     "localBranch": "main",
     "publication": {
-      "taskId": "ADMIN-01AY",
-      "commit": "15ef58a03f8c63b1ee51d5dfd9aaec4e915f1039",
-      "tree": "ddfd17f6e7ca0f6462326ffd9e21808f925b571c",
-      "runId": 50575172232,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50575172232",
+      "taskId": "ADMIN-01AZ",
+      "commit": "a51db5e76d7cc1acee9e2b9fc46e500846b38f7f",
+      "tree": "83c6ee67343d42acc789b2c8240e7846799d31dc",
+      "runId": 50577615582,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50577615582",
       "status": "completed",
       "conclusion": "success",
       "allThreeJobsAndRequiredStepsPassed": true,
@@ -7894,14 +7895,14 @@
         "browser": 200,
         "recovery": 5
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01ay-final-ci-receipt.json"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01az-final-ci-receipt.json"
     },
     "latestPublication": {
-      "taskId": "ADMIN-01AY",
-      "commit": "15ef58a03f8c63b1ee51d5dfd9aaec4e915f1039",
-      "tree": "ddfd17f6e7ca0f6462326ffd9e21808f925b571c",
-      "runId": 50575172232,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50575172232",
+      "taskId": "ADMIN-01AZ",
+      "commit": "a51db5e76d7cc1acee9e2b9fc46e500846b38f7f",
+      "tree": "83c6ee67343d42acc789b2c8240e7846799d31dc",
+      "runId": 50577615582,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50577615582",
       "status": "completed",
       "conclusion": "success",
       "allThreeJobsAndRequiredStepsPassed": true,
@@ -7911,12 +7912,12 @@
         "browser": 200,
         "recovery": 5
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01ay-final-ci-receipt.json"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01az-final-ci-receipt.json"
     },
     "currentUploadGate": {
-      "taskId": "ADMIN-01AZ",
+      "taskId": "ADMIN-01BA",
       "status": "awaiting_exact_ci",
-      "baseCommit": "15ef58a03f8c63b1ee51d5dfd9aaec4e915f1039",
+      "baseCommit": "a51db5e76d7cc1acee9e2b9fc46e500846b38f7f",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7938,21 +7939,22 @@
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/admin01ay-evidence.json",
         "docs/qa/admin01az-evidence.json",
+        "docs/qa/admin01ba-evidence.json",
         "docs/qa/verification-summary.json",
+        "packages/core/platform-operations.ts",
         "tests/integration/platform-operations.test.ts",
-        "tests/platform-operations-ui.test.ts",
+        "tests/platform-operations.test.ts",
         "tests/ui/platform-operations.spec.ts"
       ],
-      "evidence": "docs/qa/admin01az-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01az-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01az-final-ci-receipt.json"
+      "evidence": "docs/qa/admin01ba-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01ba-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01ba-final-ci-receipt.json"
     },
     "nextPublication": {
-      "taskId": "ADMIN-01AZ",
+      "taskId": "ADMIN-01BA",
       "status": "awaiting_exact_ci",
-      "baseCommit": "15ef58a03f8c63b1ee51d5dfd9aaec4e915f1039",
+      "baseCommit": "a51db5e76d7cc1acee9e2b9fc46e500846b38f7f",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7974,16 +7976,17 @@
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/admin01ay-evidence.json",
         "docs/qa/admin01az-evidence.json",
+        "docs/qa/admin01ba-evidence.json",
         "docs/qa/verification-summary.json",
+        "packages/core/platform-operations.ts",
         "tests/integration/platform-operations.test.ts",
-        "tests/platform-operations-ui.test.ts",
+        "tests/platform-operations.test.ts",
         "tests/ui/platform-operations.spec.ts"
       ],
-      "evidence": "docs/qa/admin01az-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01az-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01az-final-ci-receipt.json"
+      "evidence": "docs/qa/admin01ba-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01ba-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01ba-final-ci-receipt.json"
     }
   },
   "credentialsIncluded": false,
@@ -9147,13 +9150,22 @@
     {
       "id": "ADMIN-01AZ",
       "title": "Treat audit prefixes literally and check job and audit page scope",
-      "state": "awaiting_exact_ci",
+      "state": "completed_published_exact_ci_verified_package_receipt_paired",
       "currentEvidence": "docs/qa/admin01az-evidence.json",
       "scope": "Admin audit reads escape SQL pattern characters in action prefixes for counts, pagination and records. The UI verifies organization, date, order, cursor, actor, prefix and job filters before display.",
-      "nextAction": "Pair admin01az-final-ci-receipt.json with the exact published SHA and ZIP. Check assignments and review remaining admin requirements against master sections 54 and 55."
+      "nextAction": "Closed by run #588 (attempt 2) and paired receipt. Continue with ADMIN-01BA."
+    },
+    {
+      "id": "ADMIN-01BA",
+      "title": "Report API render script flags to verified platform admins",
+      "state": "awaiting_exact_ci",
+      "currentEvidence": "docs/qa/admin01ba-evidence.json",
+      "scope": "Admin Overview shows the current API settings for 19 outline scripts with explicit invalid, disabled and unavailable states. The report exposes only registered names and status codes. No switches or rendering policies changed.",
+      "nextAction": "Pair admin01ba-final-ci-receipt.json with the exact published SHA and ZIP. Check assignments and review remaining platform policy configuration visibility under section 54."
     }
   ],
   "lastChanges": [
+    "2026-12-20 ADMIN-01BA. Admin Overview shows the current API settings for 19 outline scripts with explicit invalid, disabled and unavailable states. The report exposes only registered names and status codes. No switches or rendering policies changed.",
     "2026-12-20 ADMIN-01AZ. Admin audit reads escape SQL pattern characters in action prefixes for counts, pagination and records. The UI verifies organization, date, order, cursor, actor, prefix and job filters before display.",
     "2026-12-20 ADMIN-01AY. Admin directory and credit views reject repeated anchors and invalid continuations. Credit pages check organization, creation dates, chronology, reservation readiness and ledger filters. Directory rows must match the selected verification or erasure state.",
     "2026-12-20 ADMIN-01AX. Platform Billing rejects reused page cursors across subscriptions, invoices, plans, payment failures, credit reversals and webhook histories. Invoice and subscription IDs must be unique per page. Lists and plan history validate chronology and page boundaries.",
@@ -9433,10 +9445,44 @@
     "prisma/migrations/202610180002_research_insight/migration.sql": "d2a34db75ff259354558fb777a55801ca37ebfd8221c67ce65b5be59501c0b57",
     "prisma/migrations/202610310001_workspace_settings_revision/migration.sql": "138149c9a946a6580db74b53f0c04ee131fd2de6dade526cd2d31c0ae8ee36ae"
   },
-  "checkpointVerificationEvidence": "docs/qa/admin01az-evidence.json",
+  "checkpointVerificationEvidence": "docs/qa/admin01ba-evidence.json",
   "latestStatus": {
-    "taskId": "ADMIN-01AZ",
+    "taskId": "ADMIN-01BA",
     "status": "awaiting_exact_ci",
+    "changedPaths": [
+      "AGENTS.md",
+      "CHECKPOINT_MANIFEST.json",
+      "PROJECT_CHECKPOINT.json",
+      "PROJECT_STATUS.md",
+      "REQUIREMENTS_MATRIX.md",
+      "RESUME_PROMPT.txt",
+      "START_HERE.md",
+      "apps/api/src/platform-operations.ts",
+      "apps/web/app/platform-operations-model.ts",
+      "apps/web/app/platform-operations.tsx",
+      "docs/ACTIVE_HANDOFF.md",
+      "docs/CHANGELOG.md",
+      "docs/HANDOFF.md",
+      "docs/PLATFORM_ADMIN.md",
+      "docs/PROJECT_STATUS.md",
+      "docs/REQUIREMENTS_MATRIX.md",
+      "docs/RESUME_CONTEXT.md",
+      "docs/SESSION_LOG.md",
+      "docs/TASK_BOARD.md",
+      "docs/VERIFICATION_REPORT.md",
+      "docs/qa/admin01az-evidence.json",
+      "docs/qa/admin01ba-evidence.json",
+      "docs/qa/verification-summary.json",
+      "packages/core/platform-operations.ts",
+      "tests/integration/platform-operations.test.ts",
+      "tests/platform-operations.test.ts",
+      "tests/ui/platform-operations.spec.ts"
+    ],
+    "nextAction": "Pair admin01ba-final-ci-receipt.json with the exact published SHA and ZIP. Check assignments and review remaining platform policy configuration visibility under section 54."
+  },
+  "previousLatestStatus": {
+    "taskId": "ADMIN-01AZ",
+    "status": "completed_published_exact_ci_verified_package_receipt_paired",
     "changedPaths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -9465,46 +9511,11 @@
       "tests/platform-operations-ui.test.ts",
       "tests/ui/platform-operations.spec.ts"
     ],
-    "nextAction": "Pair admin01az-final-ci-receipt.json with the exact published SHA and ZIP. Check assignments and review remaining admin requirements against master sections 54 and 55."
-  },
-  "previousLatestStatus": {
-    "taskId": "ADMIN-01AY",
-    "status": "completed_published_exact_ci_verified_package_receipt_paired",
-    "changedPaths": [
-      "AGENTS.md",
-      "CHECKPOINT_MANIFEST.json",
-      "PROJECT_CHECKPOINT.json",
-      "PROJECT_STATUS.md",
-      "REQUIREMENTS_MATRIX.md",
-      "RESUME_PROMPT.txt",
-      "START_HERE.md",
-      "apps/web/app/platform-credit-model.ts",
-      "apps/web/app/platform-credit-review.tsx",
-      "apps/web/app/platform-directory-model.ts",
-      "apps/web/app/platform-directory.tsx",
-      "apps/web/app/platform-operations-model.ts",
-      "docs/ACTIVE_HANDOFF.md",
-      "docs/CHANGELOG.md",
-      "docs/HANDOFF.md",
-      "docs/PLATFORM_ADMIN.md",
-      "docs/PROJECT_STATUS.md",
-      "docs/REQUIREMENTS_MATRIX.md",
-      "docs/RESUME_CONTEXT.md",
-      "docs/SESSION_LOG.md",
-      "docs/TASK_BOARD.md",
-      "docs/VERIFICATION_REPORT.md",
-      "docs/qa/admin01ax-evidence.json",
-      "docs/qa/admin01ay-evidence.json",
-      "docs/qa/verification-summary.json",
-      "tests/platform-credit-review-ui.test.ts",
-      "tests/platform-directory-ui.test.ts",
-      "tests/ui/platform-operations.spec.ts"
-    ],
-    "nextAction": "Closed by run #587 and paired receipt. Continue with ADMIN-01AZ."
+    "nextAction": "Closed by run #588 (attempt 2) and paired receipt. Continue with ADMIN-01BA."
   },
   "activeTask": {
-    "id": "ADMIN-01AZ",
-    "title": "Treat audit prefixes literally and check job and audit page scope",
+    "id": "ADMIN-01BA",
+    "title": "Report API render script flags to verified platform admins",
     "status": "awaiting_exact_ci"
   },
   "workspaceRecovery": {
@@ -9518,9 +9529,9 @@
     "evidence": "docs/qa/policy01b-evidence-source-evidence.json"
   },
   "pendingPublication": {
-    "taskId": "ADMIN-01AZ",
+    "taskId": "ADMIN-01BA",
     "status": "awaiting_exact_ci",
-    "baseCommit": "15ef58a03f8c63b1ee51d5dfd9aaec4e915f1039",
+    "baseCommit": "a51db5e76d7cc1acee9e2b9fc46e500846b38f7f",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -9542,16 +9553,17 @@
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/admin01ay-evidence.json",
       "docs/qa/admin01az-evidence.json",
+      "docs/qa/admin01ba-evidence.json",
       "docs/qa/verification-summary.json",
+      "packages/core/platform-operations.ts",
       "tests/integration/platform-operations.test.ts",
-      "tests/platform-operations-ui.test.ts",
+      "tests/platform-operations.test.ts",
       "tests/ui/platform-operations.spec.ts"
     ],
-    "evidence": "docs/qa/admin01az-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01az-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01az-final-ci-receipt.json"
+    "evidence": "docs/qa/admin01ba-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01ba-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01ba-final-ci-receipt.json"
   },
   "previousNotificationPublication": {
     "taskId": "NOTIFY-01M",
@@ -10071,11 +10083,11 @@
     ]
   },
   "publishedIncrement": {
-    "taskId": "ADMIN-01AY",
-    "commit": "15ef58a03f8c63b1ee51d5dfd9aaec4e915f1039",
-    "tree": "ddfd17f6e7ca0f6462326ffd9e21808f925b571c",
-    "runId": 50575172232,
-    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50575172232",
+    "taskId": "ADMIN-01AZ",
+    "commit": "a51db5e76d7cc1acee9e2b9fc46e500846b38f7f",
+    "tree": "83c6ee67343d42acc789b2c8240e7846799d31dc",
+    "runId": 50577615582,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50577615582",
     "status": "completed",
     "conclusion": "success",
     "allThreeJobsAndRequiredStepsPassed": true,
@@ -10085,7 +10097,7 @@
       "browser": 200,
       "recovery": 5
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01ay-final-ci-receipt.json"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01az-final-ci-receipt.json"
   },
   "social01Evidence": {
     "slice": "SOCIAL-01 local foundation",
@@ -10182,19 +10194,19 @@
   },
   "currentVerification": {
     "schemaVersion": 1,
-    "taskId": "ADMIN-01AZ",
-    "title": "Treat audit prefixes literally and check job and audit page scope",
+    "taskId": "ADMIN-01BA",
+    "title": "Report API render script flags to verified platform admins",
     "status": "awaiting_exact_ci",
     "recordedLocalDate": "2026-12-20",
-    "baseCommit": "15ef58a03f8c63b1ee51d5dfd9aaec4e915f1039",
-    "scope": "Admin audit reads escape SQL pattern characters in action prefixes for counts, pagination and records. The UI verifies organization, date, order, cursor, actor, prefix and job filters before display.",
+    "baseCommit": "a51db5e76d7cc1acee9e2b9fc46e500846b38f7f",
+    "scope": "Admin Overview shows the current API settings for 19 outline scripts with explicit invalid, disabled and unavailable states. The report exposes only registered names and status codes. No switches or rendering policies changed.",
     "acceptanceChecks": [
-      "Literal underscore, percent and backslash in audit prefixes",
-      "Reject mismatched filters and reused cursors",
-      "Retain existing actor and queue checks"
+      "Only exact script opt-ins count as enabled",
+      "No raw environment values or unregistered fields",
+      "Keyboard access and unavailable state after refresh"
     ],
     "local": {
-      "unitPassed": 14,
+      "unitPassed": 15,
       "httpPassed": 1,
       "browserPassed": 37,
       "fixtureMigrations": 29,
@@ -10214,18 +10226,18 @@
       ]
     },
     "previousContinuity": {
-      "taskId": "ADMIN-01AY",
-      "evidence": "docs/qa/admin01ay-evidence.json",
-      "commit": "15ef58a03f8c63b1ee51d5dfd9aaec4e915f1039",
-      "runId": 50575172232,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50575172232",
+      "taskId": "ADMIN-01AZ",
+      "evidence": "docs/qa/admin01az-evidence.json",
+      "commit": "a51db5e76d7cc1acee9e2b9fc46e500846b38f7f",
+      "runId": 50577615582,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50577615582",
       "conclusion": "success",
       "requiredStepsPassed": 41,
-      "sourcePackageSha256": "246a94387ca50e5c6cb9ba6a6361c10cab48e4477e0ed91a07de977698c6a888",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01ay-final-ci-receipt.json"
+      "sourcePackageSha256": "fb9af1fa0ce79e04599496d4405ac63c14b4f619b2b0b01d2a2ca4442f18d209",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01az-final-ci-receipt.json"
     },
     "openGates": [
-      "Point-in-time snapshot across pages",
+      "Worker and font readiness, editable flags",
       "Manual device checks, live providers, deployment and full acceptance"
     ],
     "changedPaths": [
@@ -10249,17 +10261,18 @@
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/admin01ay-evidence.json",
       "docs/qa/admin01az-evidence.json",
+      "docs/qa/admin01ba-evidence.json",
       "docs/qa/verification-summary.json",
+      "packages/core/platform-operations.ts",
       "tests/integration/platform-operations.test.ts",
-      "tests/platform-operations-ui.test.ts",
+      "tests/platform-operations.test.ts",
       "tests/ui/platform-operations.spec.ts"
     ],
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01az-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01az-final-ci-receipt.json",
-    "nextAction": "Pair admin01az-final-ci-receipt.json with the exact published SHA and ZIP. Check assignments and review remaining admin requirements against master sections 54 and 55.",
-    "evidence": "docs/qa/admin01az-evidence.json"
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01ba-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01ba-final-ci-receipt.json",
+    "nextAction": "Pair admin01ba-final-ci-receipt.json with the exact published SHA and ZIP. Check assignments and review remaining platform policy configuration visibility under section 54.",
+    "evidence": "docs/qa/admin01ba-evidence.json"
   },
   "social01PolicyReview": {
     "status": "local_verified_not_published",
@@ -10582,11 +10595,9 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
-    "apps/web/app/platform-credit-model.ts",
-    "apps/web/app/platform-credit-review.tsx",
-    "apps/web/app/platform-directory-model.ts",
-    "apps/web/app/platform-directory.tsx",
+    "apps/api/src/platform-operations.ts",
     "apps/web/app/platform-operations-model.ts",
+    "apps/web/app/platform-operations.tsx",
     "docs/ACTIVE_HANDOFF.md",
     "docs/CHANGELOG.md",
     "docs/HANDOFF.md",
@@ -10597,11 +10608,11 @@
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/admin01ax-evidence.json",
     "docs/qa/admin01ay-evidence.json",
+    "docs/qa/admin01az-evidence.json",
     "docs/qa/verification-summary.json",
-    "tests/platform-credit-review-ui.test.ts",
-    "tests/platform-directory-ui.test.ts",
+    "tests/integration/platform-operations.test.ts",
+    "tests/platform-operations-ui.test.ts",
     "tests/ui/platform-operations.spec.ts"
   ],
   "priorPendingPublicationBeforeCaptureRunner": {
@@ -23706,11 +23717,12 @@
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/admin01ay-evidence.json",
     "docs/qa/admin01az-evidence.json",
+    "docs/qa/admin01ba-evidence.json",
     "docs/qa/verification-summary.json",
+    "packages/core/platform-operations.ts",
     "tests/integration/platform-operations.test.ts",
-    "tests/platform-operations-ui.test.ts",
+    "tests/platform-operations.test.ts",
     "tests/ui/platform-operations.spec.ts"
   ],
   "secondUx01bPublication": {
@@ -25572,11 +25584,11 @@
     }
   },
   "previousVerifiedTask": {
-    "id": "ADMIN-01AY",
+    "id": "ADMIN-01AZ",
     "status": "completed_published_exact_ci_verified_package_receipt_paired",
-    "commit": "15ef58a03f8c63b1ee51d5dfd9aaec4e915f1039",
-    "evidence": "docs/qa/admin01ay-evidence.json",
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01ay-final-ci-receipt.json"
+    "commit": "a51db5e76d7cc1acee9e2b9fc46e500846b38f7f",
+    "evidence": "docs/qa/admin01az-evidence.json",
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01az-final-ci-receipt.json"
   },
   "priorVerificationBeforeNotify01P": {
     "taskId": "NOTIFY-01O",
@@ -28387,7 +28399,7 @@
     "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-integration01c-source.zip",
     "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration01c-final-ci-receipt.json"
   },
-  "lastPublishedCommit": "15ef58a03f8c63b1ee51d5dfd9aaec4e915f1039",
+  "lastPublishedCommit": "a51db5e76d7cc1acee9e2b9fc46e500846b38f7f",
   "editor01ao": {
     "implementationCommit": "422fb3c8e3cb6174215167adf743f572c8213c0a",
     "implementationRunId": 49131405740,
@@ -28584,10 +28596,10 @@
     "artifactInspectionGap": "API digests recorded. Direct Compose ZIP API returned HTTP 401. Connector provided a file reference. Artifact bytes and reports uninspected."
   },
   "verification": {
-    "taskId": "ADMIN-01AZ",
+    "taskId": "ADMIN-01BA",
     "status": "awaiting_exact_ci",
     "local": {
-      "unitPassed": 14,
+      "unitPassed": 15,
       "httpPassed": 1,
       "browserPassed": 37,
       "fixtureMigrations": 29,
@@ -28606,14 +28618,14 @@
         "node scripts/verify-local.mjs --production-web --redis-port=6397 --smtp-port=1029 --http-spec=platform-operations.test.ts --ui-spec=platform-operations.spec.ts --skip-recovery"
       ]
     },
-    "evidence": "docs/qa/admin01az-evidence.json"
+    "evidence": "docs/qa/admin01ba-evidence.json"
   },
   "lastVerifiedPublication": {
-    "taskId": "ADMIN-01AY",
-    "commit": "15ef58a03f8c63b1ee51d5dfd9aaec4e915f1039",
-    "tree": "ddfd17f6e7ca0f6462326ffd9e21808f925b571c",
-    "runId": 50575172232,
-    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50575172232",
+    "taskId": "ADMIN-01AZ",
+    "commit": "a51db5e76d7cc1acee9e2b9fc46e500846b38f7f",
+    "tree": "83c6ee67343d42acc789b2c8240e7846799d31dc",
+    "runId": 50577615582,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50577615582",
     "status": "completed",
     "conclusion": "success",
     "allThreeJobsAndRequiredStepsPassed": true,
@@ -28623,14 +28635,14 @@
       "browser": 200,
       "recovery": 5
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01ay-final-ci-receipt.json"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01az-final-ci-receipt.json"
   },
   "recentPublicationClosure": {
-    "taskId": "ADMIN-01AY",
-    "commit": "15ef58a03f8c63b1ee51d5dfd9aaec4e915f1039",
-    "tree": "ddfd17f6e7ca0f6462326ffd9e21808f925b571c",
-    "runId": 50575172232,
-    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50575172232",
+    "taskId": "ADMIN-01AZ",
+    "commit": "a51db5e76d7cc1acee9e2b9fc46e500846b38f7f",
+    "tree": "83c6ee67343d42acc789b2c8240e7846799d31dc",
+    "runId": 50577615582,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50577615582",
     "status": "completed",
     "conclusion": "success",
     "allThreeJobsAndRequiredStepsPassed": true,
@@ -28640,7 +28652,7 @@
       "browser": 200,
       "recovery": 5
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01ay-final-ci-receipt.json"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01az-final-ci-receipt.json"
   },
   "beforeIntegration01F_publishedIncrement": {
     "taskId": "UX-01C",
@@ -38413,5 +38425,103 @@
       }
     },
     "sourcePackageSha256": "246a94387ca50e5c6cb9ba6a6361c10cab48e4477e0ed91a07de977698c6a888"
+  },
+  "beforeAdmin01BA_currentVerification": {
+    "schemaVersion": 1,
+    "taskId": "ADMIN-01AZ",
+    "title": "Treat audit prefixes literally and check job and audit page scope",
+    "status": "completed_published_exact_ci_verified_package_receipt_paired",
+    "recordedLocalDate": "2026-12-20",
+    "baseCommit": "15ef58a03f8c63b1ee51d5dfd9aaec4e915f1039",
+    "scope": "Admin audit reads escape SQL pattern characters in action prefixes for counts, pagination and records. The UI verifies organization, date, order, cursor, actor, prefix and job filters before display.",
+    "acceptanceChecks": [
+      "Literal underscore, percent and backslash in audit prefixes",
+      "Reject mismatched filters and reused cursors",
+      "Retain existing actor and queue checks"
+    ],
+    "local": {
+      "unitPassed": 14,
+      "httpPassed": 1,
+      "browserPassed": 37,
+      "fixtureMigrations": 29,
+      "build": "Prisma generation and production API and web builds passed",
+      "populatedUpgrade": "PGlite 29 migrations passed including restore",
+      "productionAuditVulnerabilities": 0,
+      "fullAuditVulnerabilities": 0,
+      "formatting": "Prettier on changed application and test files. git diff --check.",
+      "fixture": "Reused isolated am-check dependencies after comparing tracked sources and refreshing changes. Temporary ports, media fixture origin and API rewrite only. Owned Redis 6397, Chrome, Java S3Proxy and PGlite.",
+      "commands": [
+        "npm run build",
+        "npm run verify:upgrade",
+        "node --import tsx --test tests/platform-operations-ui.test.ts tests/platform-operations.test.ts",
+        "npm audit --omit=dev --audit-level=moderate",
+        "npm audit --audit-level=moderate",
+        "node scripts/verify-local.mjs --production-web --redis-port=6397 --smtp-port=1029 --http-spec=platform-operations.test.ts --ui-spec=platform-operations.spec.ts --skip-recovery"
+      ]
+    },
+    "previousContinuity": {
+      "taskId": "ADMIN-01AY",
+      "evidence": "docs/qa/admin01ay-evidence.json",
+      "commit": "15ef58a03f8c63b1ee51d5dfd9aaec4e915f1039",
+      "runId": 50575172232,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50575172232",
+      "conclusion": "success",
+      "requiredStepsPassed": 41,
+      "sourcePackageSha256": "246a94387ca50e5c6cb9ba6a6361c10cab48e4477e0ed91a07de977698c6a888",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01ay-final-ci-receipt.json"
+    },
+    "openGates": [
+      "Point-in-time snapshot across pages",
+      "Manual device checks, live providers, deployment and full acceptance"
+    ],
+    "changedPaths": [
+      "AGENTS.md",
+      "CHECKPOINT_MANIFEST.json",
+      "PROJECT_CHECKPOINT.json",
+      "PROJECT_STATUS.md",
+      "REQUIREMENTS_MATRIX.md",
+      "RESUME_PROMPT.txt",
+      "START_HERE.md",
+      "apps/api/src/platform-operations.ts",
+      "apps/web/app/platform-operations-model.ts",
+      "apps/web/app/platform-operations.tsx",
+      "docs/ACTIVE_HANDOFF.md",
+      "docs/CHANGELOG.md",
+      "docs/HANDOFF.md",
+      "docs/PLATFORM_ADMIN.md",
+      "docs/PROJECT_STATUS.md",
+      "docs/REQUIREMENTS_MATRIX.md",
+      "docs/RESUME_CONTEXT.md",
+      "docs/SESSION_LOG.md",
+      "docs/TASK_BOARD.md",
+      "docs/VERIFICATION_REPORT.md",
+      "docs/qa/admin01ay-evidence.json",
+      "docs/qa/admin01az-evidence.json",
+      "docs/qa/verification-summary.json",
+      "tests/integration/platform-operations.test.ts",
+      "tests/platform-operations-ui.test.ts",
+      "tests/ui/platform-operations.spec.ts"
+    ],
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01az-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01az-final-ci-receipt.json",
+    "nextAction": "Closed by run #588 (attempt 2) and paired receipt. Continue with ADMIN-01BA.",
+    "evidence": "docs/qa/admin01az-evidence.json",
+    "priorAttempt": "Attempt 1 failed at tests/platform-operations.test.ts with generic ERR_TEST_FAILURE. Underlying cause unknown. Old browser artifact returned HTTP 404. Three isolated 8/8 repetitions and the complete unchanged rerun passed.",
+    "finalCommit": "a51db5e76d7cc1acee9e2b9fc46e500846b38f7f",
+    "finalCi": {
+      "attempt": 2,
+      "runId": 50577615582,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50577615582",
+      "conclusion": "success",
+      "requiredStepsPassed": 41,
+      "jobsPassed": 3,
+      "testsPassed": {
+        "unit": 706,
+        "http": 126,
+        "browser": 200,
+        "recovery": 5
+      }
+    },
+    "sourcePackageSha256": "fb9af1fa0ce79e04599496d4405ac63c14b4f619b2b0b01d2a2ca4442f18d209"
   }
 }

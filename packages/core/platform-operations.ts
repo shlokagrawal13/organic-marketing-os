@@ -1,3 +1,4 @@
+import { OUTLINE_SCRIPTS } from "./render-scripts";
 import { z } from "zod";
 import { SENSITIVE_PLATFORM_OVERVIEW_FIELDS } from "./platform-admin";
 
@@ -509,6 +510,31 @@ export const queueAgeReport = z.strictObject({
   renders: queueAgeSchema,
   media: queueAgeSchema,
 });
+export const renderFlagSchema = z.record(
+  z.enum(OUTLINE_SCRIPTS.map((script) => script.name)),
+  z.enum(["enabled", "disabled", "invalid"]),
+);
+
+// Mirror the exact opt-in in renderTextSupportIssue. Never expose raw
+// configuration, font locations, or any unrelated environment values.
+export function renderFlags(env: Readonly<Record<string, string | undefined>>) {
+  return renderFlagSchema.parse(
+    Object.fromEntries(
+      OUTLINE_SCRIPTS.map(({ name, environment }) => {
+        const value = env[environment];
+        return [
+          name,
+          value === "true"
+            ? "enabled"
+            : value === undefined || value === "false" || value === ""
+              ? "disabled"
+              : "invalid",
+        ];
+      }),
+    ),
+  );
+}
+
 const previewAdminIds = z.array(z.string().uuid()).min(1);
 export function queueAgeEnabled(
   value: string | undefined,

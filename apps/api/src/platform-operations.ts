@@ -28,6 +28,7 @@ import {
   RedisProviderHealthStore,
 } from "../../../packages/core/ai";
 import {
+  renderFlags,
   queueAgeEnabled,
   queueAgeReport,
   textCreditPolicySchema,
@@ -378,6 +379,7 @@ export class PlatformOperationsService {
         },
         configuredAiProviders: configuredProviders,
         textProviderAvailability: textProviderAvailability(),
+        renderFlags: renderFlags(process.env),
         textJobLimits: textJobLimits(process.env.AI_DAILY_JOB_LIMIT),
         textCreditPolicy: textCreditPolicySchema.parse({
           ...creditPolicy(),

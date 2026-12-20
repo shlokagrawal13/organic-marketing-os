@@ -8,6 +8,12 @@ With queue reporting enabled, Health adds the three database counts using exact 
 
 In Storage, expand **Size coverage** to compare measured references with all references of each type across workspaces. A recorded zero-byte file counts as measured. A group with only missing sizes shows zero coverage. A group with no references has no denominator and no meter. The table still compares known bytes. Shared objects can be counted more than once and untracked versions are absent.
 
+## Render feature flags
+
+On Overview, expand **Render feature flags** to see the API instance's current settings for the outline scripts registered in `packages/core/render-scripts.ts`. Refresh reads them again independently of the date range. Only the exact string `true` enables a script. Unset, empty and `false` mean disabled. Other values are invalid and remain disabled. Older API responses without this report show settings unavailable.
+
+The verified platform admin endpoint returns only script names and status codes. This view cannot change configuration or establish that fonts, language selection, shaping and render workers are ready. Existing text and variation selector checks still apply.
+
 ## Audit prefixes and job filters
 
 Action prefix is a case-sensitive literal prefix. Underscores, percent signs and backslashes match those characters in the recorded action. Counts, cursor lookup and page reads use the same escaped predicate. For example, the underscore in `data.legal_hold` matches only an underscore.

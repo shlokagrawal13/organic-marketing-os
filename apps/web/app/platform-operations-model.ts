@@ -1,6 +1,7 @@
 import { textJobLimitsSchema } from "../../../packages/core/text-job-limits";
 import { z } from "zod";
 import {
+  renderFlagSchema,
   queueAgeReport,
   textCreditPolicySchema,
   providerPricingSchema,
@@ -197,6 +198,7 @@ export const healthSchema = z.object({
     databaseReady: z.boolean(),
     redisReady: z.boolean(),
     workers: z.object({ ai: heartbeat, render: heartbeat, media: heartbeat }),
+    renderFlags: renderFlagSchema.optional(),
     textJobLimits: textJobLimitsSchema.optional(),
     textCreditPolicy: textCreditPolicySchema.optional(),
     mediaPresets: mediaPresetsSchema.optional(),

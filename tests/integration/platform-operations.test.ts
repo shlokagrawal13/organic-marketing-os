@@ -454,6 +454,11 @@ test("ADMIN-01B: platform operations enforces verified platform authority, multi
   assert.equal(healthRes.cacheControl, "private, no-store");
   assert.equal(healthRes.json.readOnly, true);
   assert.equal(healthRes.json.infrastructure.databaseReady, true);
+  assert.equal(healthRes.json.infrastructure.renderFlags.Devanagari, "enabled");
+  assert.doesNotMatch(
+    JSON.stringify(healthRes.json.infrastructure.renderFlags),
+    /RENDER_|FONT_PATH/,
+  );
   assert.ok(healthSchema.parse(healthRes.json).queues.auditEventsInWindow >= 2);
   assert.ok(healthRes.json.queues.aiJobs.stuckRunning >= 1);
   assert.ok(healthRes.json.queues.mediaGenerations.stuckActive >= 1);

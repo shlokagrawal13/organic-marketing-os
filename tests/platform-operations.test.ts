@@ -11,6 +11,8 @@ import { PrismaClient } from "@prisma/client";
 import { fileURLToPath } from "node:url";
 import { applicationMigrations } from "../scripts/application-pitr-fixture.mjs";
 import {
+  renderFlags,
+  renderFlagSchema,
   queueAgeEnabled,
   textCreditPolicySchema,
   providerPricing,
@@ -787,4 +789,26 @@ test("text credit settings reject invalid prices, thresholds and extra fields", 
       false,
     );
   }
+});
+
+test("render flags report exact API opt-ins without exposing settings", () => {
+  const secret = randomUUID();
+  const flags = renderFlags({
+    RENDER_DEVANAGARI_ENABLED: "true",
+    RENDER_TAMIL_ENABLED: "false",
+    RENDER_HAN_ENABLED: "TRUE",
+    RENDER_HANGUL_ENABLED: secret,
+    TEST_TAMIL_FONT_PATH: secret,
+  });
+  assert.equal(flags.Devanagari, "enabled");
+  assert.equal(flags.Tamil, "disabled");
+  assert.equal(flags.Bengali, "disabled");
+  assert.equal(flags["CJK Han"], "invalid");
+  assert.equal(flags["Korean Hangul"], "invalid");
+  assert.equal(JSON.stringify(flags).includes(secret), false);
+  assert.throws(() => renderFlagSchema.parse({ ...flags, Tamil: undefined }));
+  assert.throws(() =>
+    renderFlagSchema.parse({ ...flags, unexpected: "enabled" }),
+  );
+  assert.throws(() => renderFlagSchema.parse({ ...flags, Tamil: secret }));
 });

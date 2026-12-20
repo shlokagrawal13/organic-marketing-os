@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "taskId": "ADMIN-01AZ",
   "title": "Treat audit prefixes literally and check job and audit page scope",
-  "status": "awaiting_exact_ci",
+  "status": "completed_published_exact_ci_verified_package_receipt_paired",
   "recordedLocalDate": "2026-12-20",
   "baseCommit": "15ef58a03f8c63b1ee51d5dfd9aaec4e915f1039",
   "scope": "Admin audit reads escape SQL pattern characters in action prefixes for counts, pagination and records. The UI verifies organization, date, order, cursor, actor, prefix and job filters before display.",
@@ -76,6 +76,23 @@
   ],
   "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01az-source.zip",
   "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01az-final-ci-receipt.json",
-  "nextAction": "Pair admin01az-final-ci-receipt.json with the exact published SHA and ZIP. Check assignments and review remaining admin requirements against master sections 54 and 55.",
-  "evidence": "docs/qa/admin01az-evidence.json"
+  "nextAction": "Closed by run #588 (attempt 2) and paired receipt. Continue with ADMIN-01BA.",
+  "evidence": "docs/qa/admin01az-evidence.json",
+  "priorAttempt": "Attempt 1 failed at tests/platform-operations.test.ts with generic ERR_TEST_FAILURE. Underlying cause unknown. Old browser artifact returned HTTP 404. Three isolated 8/8 repetitions and the complete unchanged rerun passed.",
+  "finalCommit": "a51db5e76d7cc1acee9e2b9fc46e500846b38f7f",
+  "finalCi": {
+    "attempt": 2,
+    "runId": 50577615582,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50577615582",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "jobsPassed": 3,
+    "testsPassed": {
+      "unit": 706,
+      "http": 126,
+      "browser": 200,
+      "recovery": 5
+    }
+  },
+  "sourcePackageSha256": "fb9af1fa0ce79e04599496d4405ac63c14b4f619b2b0b01d2a2ca4442f18d209"
 }

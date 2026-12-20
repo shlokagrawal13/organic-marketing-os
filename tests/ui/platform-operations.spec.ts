@@ -2929,6 +2929,12 @@ suite(
     await button(page, navName).click();
     const report = page.getByRole("region", { name: "Queued jobs" });
     const fallback = page.getByRole("region", { name: "Queue report access" });
+    const flags = page.getByRole("region", { name: "Render feature flags" });
+    await flags.locator("summary").press("Enter");
+    await expect(flags.getByText("Devanagari", { exact: true })).toBeVisible();
+    await expect(
+      flags.locator("div").filter({ hasText: "Devanagari" }),
+    ).toContainText("Enabled");
     await expect(report).toBeVisible();
     await page.getByLabel("Through (UTC)").fill("2008-02-01");
     await page.getByLabel("From (UTC)").fill("2008-02-01");
@@ -2938,6 +2944,7 @@ suite(
       const response = await route.fetch();
       const json = await response.json();
       delete json.queueAge;
+      delete json.infrastructure.renderFlags;
       json.infrastructure.textProviderAvailability = {
         primary: "disabled",
         fallback: "invalid",
@@ -2948,6 +2955,8 @@ suite(
     await button(page, "Refresh").click();
     await expect(fallback).toBeVisible();
     await expect(report).toHaveCount(0);
+    await expect(flags).toContainText("Script settings unavailable.");
+    await expect(flags.locator("summary")).toHaveCount(0);
     const routing = page.getByRole("group", { name: "Text AI routing" });
     await expect(routing.getByText("Disabled", { exact: true })).toBeVisible();
     await expect(routing).toContainText("Disabled (invalid switch)");

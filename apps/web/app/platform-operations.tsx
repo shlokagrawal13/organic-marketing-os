@@ -472,6 +472,51 @@ function Overview({ health, inspect }: { health: Health; inspect: Inspect }) {
             </div>
           ))}
         </section>
+        <section
+          className={"panel " + styles.box}
+          aria-label="Render feature flags"
+        >
+          <h2>Render feature flags</h2>
+          <p>
+            Text script settings on this API instance. Enabling a script still
+            requires compatible text, fonts and a configured render worker. This
+            check does not test rendering.
+          </p>
+          {infra.renderFlags ? (
+            <details>
+              <summary>
+                {
+                  Object.values(infra.renderFlags).filter(
+                    (flag) => flag === "enabled",
+                  ).length
+                }{" "}
+                of {Object.keys(infra.renderFlags).length} scripts enabled ·{" "}
+                {
+                  Object.values(infra.renderFlags).filter(
+                    (flag) => flag === "invalid",
+                  ).length
+                }{" "}
+                invalid settings
+              </summary>
+              <dl>
+                {Object.entries(infra.renderFlags).map(([name, state]) => (
+                  <div key={name} className={styles.line}>
+                    <dt>{name}</dt>
+                    <dd>
+                      {state === "enabled"
+                        ? "Enabled"
+                        : state === "invalid"
+                          ? "Disabled (invalid setting)"
+                          : "Disabled"}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </details>
+          ) : (
+            <p>Script settings unavailable.</p>
+          )}
+        </section>
         {infra.textJobLimits && (
           <section
             className={"panel " + styles.box}
