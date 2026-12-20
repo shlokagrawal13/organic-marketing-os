@@ -1309,6 +1309,51 @@ export interface PublicationPlatformsCsvPayload {
     previousForeignOrMissingContentExcluded: number | null;
     previousForeignOrMissingCampaignExcluded: number | null;
     previousInconsistentAttemptLinksExcluded: number | null;
+    diagnosticsScope?:
+      "WORKSPACE_WINDOW" | "WORKSPACE_WINDOW_WITH_CAMPAIGN_SELECTION";
+    rawIntentCountScope?: "WORKSPACE_WINDOW";
+    exclusionsScope?: "WORKSPACE_WINDOW";
+    eligibleIntentCountScope?: "WORKSPACE_WINDOW" | "CAMPAIGN_SELECTION";
+    otherCampaignOrUnassignedExcluded?: number;
+    previousOtherCampaignOrUnassignedExcluded?: number | null;
+    totalPlatformCount?: number;
+    returnedPlatformCount?: number;
+    omittedPlatformCount?: number;
+    omittedCurrentIntentCount?: number;
+    omittedPreviousIntentCount?: number | null;
+    workspaceDiagnostics?: {
+      scope: "WORKSPACE_WINDOW";
+      current: {
+        rawIntentCount: number;
+        eligibleIntentCount: number;
+        foreignOrMissingContentExcluded: number;
+        foreignOrMissingCampaignExcluded: number;
+        otherCampaignOrUnassignedIntentCount: number;
+      };
+      previous: {
+        rawIntentCount: number;
+        eligibleIntentCount: number;
+        foreignOrMissingContentExcluded: number;
+        foreignOrMissingCampaignExcluded: number;
+        otherCampaignOrUnassignedIntentCount: number;
+      } | null;
+    };
+    selectionDiagnostics?: {
+      scope: "WORKSPACE_WINDOW" | "CAMPAIGN_SELECTION";
+      campaignId: string | null;
+      current: {
+        eligibleIntentCount: number;
+        inconsistentAttemptLinksExcluded: number;
+        returnedIntentCount: number;
+        omittedIntentCount: number;
+      };
+      previous: {
+        eligibleIntentCount: number;
+        inconsistentAttemptLinksExcluded: number;
+        returnedIntentCount: number;
+        omittedIntentCount: number;
+      } | null;
+    };
     platformsTruncated: boolean;
     preparationCountedAsPublishing: false;
     outcomesMutableAfterPeriod: true;
@@ -1388,7 +1433,7 @@ export function serializePublicationPlatformsCsv(input: {
       data.totals.current.byIntentStatus.CANCELED,
       data.totals.previous?.byAttemptState.noAttempt ?? "",
       data.totals.previous?.byAttemptState.CONFIRMED ?? "",
-      `generatedAt=${input.generatedAt}; role=${input.role}; unit=${data.cohortDefinition.unit}; external_analytics_available=false; preparation_counted_as_publishing=false; outcomes_mutable_after_period=true; platforms_truncated=${data.dataQuality.platformsTruncated}; excluded_content=${data.dataQuality.foreignOrMissingContentExcluded}; excluded_campaign=${data.dataQuality.foreignOrMissingCampaignExcluded}; withheld_attempt_links=${data.dataQuality.inconsistentAttemptLinksExcluded}`,
+      `generatedAt=${input.generatedAt}; role=${input.role}; unit=${data.cohortDefinition.unit}; external_analytics_available=false; preparation_counted_as_publishing=false; outcomes_mutable_after_period=true; comparison_available=${data.comparisonAvailable}; diagnostics_scope=${data.dataQuality.diagnosticsScope ?? (data.filters.campaignId ? "WORKSPACE_WINDOW_WITH_CAMPAIGN_SELECTION" : "WORKSPACE_WINDOW")}; workspace_raw_intents=${data.dataQuality.rawIntentCount}; workspace_excluded_content=${data.dataQuality.foreignOrMissingContentExcluded}; workspace_excluded_campaign=${data.dataQuality.foreignOrMissingCampaignExcluded}; workspace_other_or_unassigned=${data.dataQuality.otherCampaignOrUnassignedExcluded ?? 0}; selection_eligible_intents=${data.dataQuality.eligibleIntentCount}; selection_withheld_attempt_links=${data.dataQuality.inconsistentAttemptLinksExcluded}; returned_platforms=${data.dataQuality.returnedPlatformCount ?? data.platforms.length}; total_platforms=${data.dataQuality.totalPlatformCount ?? data.platforms.length}; omitted_platforms=${data.dataQuality.omittedPlatformCount ?? 0}; omitted_current_intents=${data.dataQuality.omittedCurrentIntentCount ?? 0}; omitted_previous_intents=${data.dataQuality.omittedPreviousIntentCount ?? "unavailable"}; platforms_truncated=${data.dataQuality.platformsTruncated}`,
     ]),
   );
   rows.push(
@@ -1686,6 +1731,23 @@ export function serializeAnalyticsCsvReport(
     const ppRange = pp.previousWindow
       ? `${pp.window.startDay}..${pp.window.endDay} vs ${pp.previousWindow.startDay}..${pp.previousWindow.endDay}`
       : `${pp.window.startDay}..${pp.window.endDay}`;
+    rows.push(
+      formatCsvRow([
+        "publication_platforms",
+        "cohort_summary",
+        ppScope,
+        ppRange,
+        pp.comparisonAvailable ? "COMPARISON_ENABLED" : "CURRENT_ONLY",
+        `Publication cohort summary (${pp.dataQuality.diagnosticsScope ?? (pp.filters.campaignId ? "WORKSPACE_WINDOW_WITH_CAMPAIGN_SELECTION" : "WORKSPACE_WINDOW")})`,
+        "workspace_raw_and_exclusions",
+        `raw=${pp.dataQuality.rawIntentCount}; foreign_content=${pp.dataQuality.foreignOrMissingContentExcluded}; foreign_campaign=${pp.dataQuality.foreignOrMissingCampaignExcluded}; other_or_unassigned=${pp.dataQuality.otherCampaignOrUnassignedExcluded ?? 0}`,
+        "selection_eligible_and_withheld",
+        `eligible=${pp.dataQuality.eligibleIntentCount}; withheld_attempts=${pp.dataQuality.inconsistentAttemptLinksExcluded}`,
+        "returned_vs_total_platforms",
+        `${pp.dataQuality.returnedPlatformCount ?? pp.platforms.length}/${pp.dataQuality.totalPlatformCount ?? pp.platforms.length} (truncated=${pp.dataQuality.platformsTruncated}; omitted_curr=${pp.dataQuality.omittedCurrentIntentCount ?? 0}; omitted_prev=${pp.dataQuality.omittedPreviousIntentCount ?? "unavailable"})`,
+        `unit=PUBLICATION_INTENT; comparison_available=${pp.comparisonAvailable}; preparation_counted_as_publishing=false; outcomes_mutable_after_period=true`,
+      ]),
+    );
     for (const entry of pp.platforms) {
       rows.push(
         formatCsvRow([

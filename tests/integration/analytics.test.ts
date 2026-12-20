@@ -955,6 +955,59 @@ test("ANALYTICS-01H/I/K: publication platform cohort HTTP contracts enforce role
   assert.deepEqual(wrongCursor.body.items, []);
   assert.equal(wrongCursor.body.nextCursor, null);
 
+  // Changing outcome or campaignId between cursor requests must return empty page rather than foreign/mismatched rows
+  const wrongOutcomeCursor = await analyst.call(
+    `/workspaces/${orgAlpha.id}/analytics/drilldown?domain=publications&platform=YOUTUBE&outcome=CONFIRMED&cursor=${currIntent.id}&startDate=${encodeURIComponent("2026-12-05T00:00:00.000Z")}&endDate=${encodeURIComponent("2026-12-06T23:59:59.999Z")}`,
+  );
+  assert.equal(wrongOutcomeCursor.status, 200);
+  assert.deepEqual(wrongOutcomeCursor.body.items, []);
+  assert.equal(wrongOutcomeCursor.body.nextCursor, null);
+
+  const campA2 = await db.campaign.create({
+    data: {
+      organizationId: orgAlpha.id,
+      name: "HTTP Cohort Camp A2",
+      goal: "Other",
+      audience: "Creators",
+    },
+  });
+  const wrongCampaignCursor = await analyst.call(
+    `/workspaces/${orgAlpha.id}/analytics/drilldown?domain=publications&campaignId=${campA2.id}&cursor=${currIntent.id}&startDate=${encodeURIComponent("2026-12-05T00:00:00.000Z")}&endDate=${encodeURIComponent("2026-12-06T23:59:59.999Z")}`,
+  );
+  assert.equal(wrongCampaignCursor.status, 200);
+  assert.deepEqual(wrongCampaignCursor.body.items, []);
+  assert.equal(wrongCampaignCursor.body.nextCursor, null);
+
+  const foreignAnchorCursor = await analyst.call(
+    `/workspaces/${orgAlpha.id}/analytics/drilldown?domain=publications&cursor=${campBeta.id}`,
+  );
+  assert.equal(foreignAnchorCursor.status, 200);
+  assert.deepEqual(foreignAnchorCursor.body.items, []);
+  assert.equal(foreignAnchorCursor.body.nextCursor, null);
+
+  // Batch A: verify comparePrevious=false and explicit workspace-vs-selection diagnostics over HTTP
+  const noCompareRes = await analyst.call(
+    `${endpoint}?startDate=${encodeURIComponent("2026-12-05T00:00:00.000Z")}&endDate=${encodeURIComponent("2026-12-06T23:59:59.999Z")}&campaignId=${campA.id}&comparePrevious=false`,
+  );
+  assert.equal(noCompareRes.status, 200);
+  assert.equal(noCompareRes.body.comparisonAvailable, false);
+  assert.equal(noCompareRes.body.previousWindow, null);
+  assert.equal(noCompareRes.body.totals.previous, null);
+  assert.equal(noCompareRes.body.platforms.length, 1);
+  assert.equal(noCompareRes.body.platforms[0].previous, null);
+  assert.equal(
+    noCompareRes.body.dataQuality.diagnosticsScope,
+    "WORKSPACE_WINDOW_WITH_CAMPAIGN_SELECTION",
+  );
+  assert.equal(
+    noCompareRes.body.reconciliation.workspacePartitionReconciled,
+    true,
+  );
+  assert.equal(
+    noCompareRes.body.reconciliation.returnedPlatformsCoverAllPreviousIntents,
+    null,
+  );
+
   assert.deepEqual(findForbiddenAnalyticsFields(res.body), []);
   assert.deepEqual(findForbiddenAnalyticsFields(drillCurr.body), []);
   const serialized = JSON.stringify({

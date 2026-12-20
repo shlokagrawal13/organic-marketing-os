@@ -455,6 +455,9 @@ export interface AnalyticsPublicationPlatformsResponse extends PublicationPlatfo
     attemptBucketSumMatchesTotal: boolean;
     intentStatusSumMatchesTotal: boolean;
     platformTotalsMatchAggregate: boolean;
+    returnedPlatformsCoverAllCurrentIntents?: boolean;
+    returnedPlatformsCoverAllPreviousIntents?: boolean | null;
+    workspacePartitionReconciled?: boolean;
   };
   provenance: {
     source: string;

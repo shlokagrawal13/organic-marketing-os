@@ -1736,6 +1736,9 @@ describe("ANALYTICS-01A Workspace Analytics - Unit & DB Contracts", () => {
         attemptBucketSumMatchesTotal: true,
         intentStatusSumMatchesTotal: true,
         platformTotalsMatchAggregate: true,
+        returnedPlatformsCoverAllCurrentIntents: true,
+        returnedPlatformsCoverAllPreviousIntents: true,
+        workspacePartitionReconciled: true,
       });
 
       const yt = cohort.platforms.find((p) => p.platform === "YOUTUBE");
@@ -1832,6 +1835,411 @@ describe("ANALYTICS-01A Workspace Analytics - Unit & DB Contracts", () => {
       ]) {
         assert.equal(serializedAll.includes(secret), false, `Leaked ${secret}`);
       }
+    });
+
+    test("Batch A: >101-group FULL OUTER JOIN avoids fake zeros, honors ties at 100/101, separates workspace vs campaign diagnostics, and reconciles comparePrevious=false", async () => {
+      const owner = await prisma.user.create({
+        data: {
+          name: "Batch A Owner",
+          email: "analytics-batch-a@example.test",
+          passwordHash: "scrypt:unit:batcha",
+          verifiedAt: new Date(),
+        },
+      });
+      const orgA = await prisma.organization.create({
+        data: { name: "Batch A Org A" },
+      });
+      const orgB = await prisma.organization.create({
+        data: { name: "Batch A Org B" },
+      });
+      const camp1 = await prisma.campaign.create({
+        data: {
+          organizationId: orgA.id,
+          name: "Batch A Camp 1",
+          goal: "Primary",
+          audience: "Teams",
+        },
+      });
+      const camp2 = await prisma.campaign.create({
+        data: {
+          organizationId: orgA.id,
+          name: "Batch A Camp 2",
+          goal: "Secondary",
+          audience: "Teams",
+        },
+      });
+      const campEmpty = await prisma.campaign.create({
+        data: {
+          organizationId: orgA.id,
+          name: "Batch A Empty Camp",
+          goal: "Empty",
+          audience: "Teams",
+        },
+      });
+      const campB = await prisma.campaign.create({
+        data: {
+          organizationId: orgB.id,
+          name: "Batch A Foreign Camp",
+          goal: "Foreign",
+          audience: "Foreign",
+        },
+      });
+
+      const content1 = await prisma.contentItem.create({
+        data: {
+          organizationId: orgA.id,
+          campaignId: camp1.id,
+          title: "Batch A C1",
+          platform: "YouTube",
+          format: "Video",
+          status: "APPROVED",
+          createdBy: owner.id,
+        },
+      });
+      const content2 = await prisma.contentItem.create({
+        data: {
+          organizationId: orgA.id,
+          campaignId: camp2.id,
+          title: "Batch A C2",
+          platform: "YouTube",
+          format: "Video",
+          status: "APPROVED",
+          createdBy: owner.id,
+        },
+      });
+      const contentNoCamp = await prisma.contentItem.create({
+        data: {
+          organizationId: orgA.id,
+          campaignId: null,
+          title: "Batch A No Camp",
+          platform: "YouTube",
+          format: "Video",
+          status: "APPROVED",
+          createdBy: owner.id,
+        },
+      });
+      const contentForeign = await prisma.contentItem.create({
+        data: {
+          organizationId: orgB.id,
+          campaignId: campB.id,
+          title: "Batch A Foreign Content",
+          platform: "YouTube",
+          format: "Video",
+          status: "APPROVED",
+          createdBy: owner.id,
+        },
+      });
+      const contentForeignCamp = await prisma.contentItem.create({
+        data: {
+          organizationId: orgA.id,
+          campaignId: campB.id,
+          title: "Batch A Foreign Camp Content",
+          platform: "YouTube",
+          format: "Video",
+          status: "APPROVED",
+          createdBy: owner.id,
+        },
+      });
+
+      const prevTs = new Date("2026-12-04T12:00:00.000Z");
+      const currTs = new Date("2026-12-05T12:00:00.000Z");
+      const intents: Array<{
+        organizationId: string;
+        contentId: string;
+        contentRevision: number;
+        platform: string;
+        snapshot: Record<string, never>;
+        requestKey: string;
+        requestHash: string;
+        status: "PREPARED" | "CANCELED";
+        createdBy: string;
+        createdAt: Date;
+      }> = [];
+
+      // 101 prior-only groups (2 intents each) to push P_TOP_CURR_PREV_102 to rank 102 in previous period!
+      // All 101 have identical (curr=0, prev=2), creating deterministic COLLATE "C" ties across ranks 100/101.
+      for (let i = 1; i <= 101; i += 1) {
+        const plat = `PREV_TIE_${String(i).padStart(3, "0")}`;
+        for (let k = 0; k < 2; k += 1) {
+          intents.push({
+            organizationId: orgA.id,
+            contentId: content1.id,
+            contentRevision: 1,
+            platform: plat,
+            snapshot: {},
+            requestKey: randomUUID(),
+            requestHash: randomUUID(),
+            status: "PREPARED",
+            createdBy: owner.id,
+            createdAt: prevTs,
+          });
+        }
+      }
+      // Ranked #102 in previous (1 intent, CANCELED) and #1 in current (10 intents)
+      intents.push({
+        organizationId: orgA.id,
+        contentId: content1.id,
+        contentRevision: 1,
+        platform: "P_TOP_CURR_PREV_102",
+        snapshot: {},
+        requestKey: randomUUID(),
+        requestHash: randomUUID(),
+        status: "CANCELED",
+        createdBy: owner.id,
+        createdAt: prevTs,
+      });
+      for (let k = 0; k < 10; k += 1) {
+        intents.push({
+          organizationId: orgA.id,
+          contentId: content1.id,
+          contentRevision: 1,
+          platform: "P_TOP_CURR_PREV_102",
+          snapshot: {},
+          requestKey: randomUUID(),
+          requestHash: randomUUID(),
+          status: "PREPARED",
+          createdBy: owner.id,
+          createdAt: currTs,
+        });
+      }
+      // Genuine current-only row (5 intents)
+      for (let k = 0; k < 5; k += 1) {
+        intents.push({
+          organizationId: orgA.id,
+          contentId: content1.id,
+          contentRevision: 1,
+          platform: "P_GENUINE_CURR_ONLY",
+          snapshot: {},
+          requestKey: randomUUID(),
+          requestHash: randomUUID(),
+          status: "PREPARED",
+          createdBy: owner.id,
+          createdAt: currTs,
+        });
+      }
+      // Mixed-scope unrelated rows in BOTH periods (camp2, no-campaign, foreign content, foreign campaign)
+      for (const ts of [prevTs, currTs]) {
+        intents.push(
+          {
+            organizationId: orgA.id,
+            contentId: content2.id,
+            contentRevision: 1,
+            platform: "CAMP2_OTHER",
+            snapshot: {},
+            requestKey: randomUUID(),
+            requestHash: randomUUID(),
+            status: "PREPARED",
+            createdBy: owner.id,
+            createdAt: ts,
+          },
+          {
+            organizationId: orgA.id,
+            contentId: contentNoCamp.id,
+            contentRevision: 1,
+            platform: "NO_CAMP_ROW",
+            snapshot: {},
+            requestKey: randomUUID(),
+            requestHash: randomUUID(),
+            status: "PREPARED",
+            createdBy: owner.id,
+            createdAt: ts,
+          },
+          {
+            organizationId: orgA.id,
+            contentId: contentForeign.id,
+            contentRevision: 1,
+            platform: "FOREIGN_CONTENT_ROW",
+            snapshot: {},
+            requestKey: randomUUID(),
+            requestHash: randomUUID(),
+            status: "PREPARED",
+            createdBy: owner.id,
+            createdAt: ts,
+          },
+          {
+            organizationId: orgA.id,
+            contentId: contentForeignCamp.id,
+            contentRevision: 1,
+            platform: "FOREIGN_CAMP_ROW",
+            snapshot: {},
+            requestKey: randomUUID(),
+            requestHash: randomUUID(),
+            status: "PREPARED",
+            createdBy: owner.id,
+            createdAt: ts,
+          },
+        );
+      }
+      await prisma.publicationIntent.createMany({ data: intents });
+
+      const query = {
+        startDate: "2026-12-05T00:00:00.000Z",
+        endDate: "2026-12-05T23:59:59.999Z",
+        campaignId: camp1.id,
+      };
+      const first = await service.getPublicationPlatforms(
+        orgA.id,
+        query,
+        new Date("2026-12-20T00:00:00.000Z"),
+      );
+      const repeat = await service.getPublicationPlatforms(
+        orgA.id,
+        query,
+        new Date("2026-12-20T00:00:00.000Z"),
+      );
+      assert.deepEqual(
+        repeat.platforms.map((p) => p.platform),
+        first.platforms.map((p) => p.platform),
+      );
+      assert.equal(first.platforms.length, 100);
+      assert.equal(first.dataQuality.platformsTruncated, true);
+      assert.equal(first.dataQuality.totalPlatformCount, 103); // 101 PREV_TIE + P_TOP_CURR_PREV_102 + P_GENUINE_CURR_ONLY
+      assert.equal(first.dataQuality.returnedPlatformCount, 100);
+      assert.equal(first.dataQuality.omittedPlatformCount, 3);
+      assert.equal(first.dataQuality.omittedCurrentIntentCount, 0);
+      assert.equal(first.dataQuality.omittedPreviousIntentCount, 6); // 3 omitted PREV_TIE_099..101 * 2
+
+      // Top current row ranked #102 previously MUST retain previous=1, presence=BOTH, delta=9, percentChange=900!
+      const top = first.platforms[0];
+      assert.equal(top.platform, "P_TOP_CURR_PREV_102");
+      assert.equal(top.presence, "BOTH");
+      assert.equal(top.current.total, 10);
+      assert.equal(top.previous?.total, 1);
+      assert.equal(top.previous?.byIntentStatus.CANCELED, 1);
+      assert.deepEqual(top.comparison?.total, {
+        current: 10,
+        previous: 1,
+        delta: 9,
+        percentChange: 900,
+        baselineStatus: "NON_ZERO_BASELINE",
+      });
+
+      const currOnly = first.platforms[1];
+      assert.equal(currOnly.platform, "P_GENUINE_CURR_ONLY");
+      assert.equal(currOnly.presence, "CURRENT_ONLY");
+      assert.equal(currOnly.current.total, 5);
+      assert.equal(currOnly.previous?.total, 0);
+
+      // Tied prior-only groups keep PREV_TIE_001..098 and omit PREV_TIE_099..101 deterministically
+      assert.equal(first.platforms[2].platform, "PREV_TIE_001");
+      assert.equal(first.platforms[2].presence, "PREVIOUS_ONLY");
+      assert.equal(first.platforms[99].platform, "PREV_TIE_098");
+      assert.equal(
+        first.platforms.some((p) => p.platform === "PREV_TIE_099"),
+        false,
+      );
+
+      // Unambiguous workspace-window vs campaign-selection diagnostics in BOTH periods
+      assert.equal(
+        first.dataQuality.diagnosticsScope,
+        "WORKSPACE_WINDOW_WITH_CAMPAIGN_SELECTION",
+      );
+      assert.equal(first.dataQuality.rawIntentCountScope, "WORKSPACE_WINDOW");
+      assert.equal(
+        first.dataQuality.eligibleIntentCountScope,
+        "CAMPAIGN_SELECTION",
+      );
+      assert.deepEqual(first.dataQuality.workspaceDiagnostics, {
+        scope: "WORKSPACE_WINDOW",
+        current: {
+          rawIntentCount: 19, // 15 camp1 + 1 camp2 + 1 noCamp + 1 foreignContent + 1 foreignCamp
+          eligibleIntentCount: 17,
+          foreignOrMissingContentExcluded: 1,
+          foreignOrMissingCampaignExcluded: 1,
+          otherCampaignOrUnassignedIntentCount: 2,
+        },
+        previous: {
+          rawIntentCount: 207, // 203 camp1 + 1 camp2 + 1 noCamp + 1 foreignContent + 1 foreignCamp
+          eligibleIntentCount: 205,
+          foreignOrMissingContentExcluded: 1,
+          foreignOrMissingCampaignExcluded: 1,
+          otherCampaignOrUnassignedIntentCount: 2,
+        },
+      });
+      assert.deepEqual(first.dataQuality.selectionDiagnostics, {
+        scope: "CAMPAIGN_SELECTION",
+        campaignId: camp1.id,
+        current: {
+          eligibleIntentCount: 15,
+          inconsistentAttemptLinksExcluded: 0,
+          returnedIntentCount: 15,
+          omittedIntentCount: 0,
+        },
+        previous: {
+          eligibleIntentCount: 203,
+          inconsistentAttemptLinksExcluded: 0,
+          returnedIntentCount: 197,
+          omittedIntentCount: 6,
+        },
+      });
+      assert.deepEqual(first.reconciliation, {
+        attemptBucketSumMatchesTotal: true,
+        intentStatusSumMatchesTotal: true,
+        platformTotalsMatchAggregate: true,
+        returnedPlatformsCoverAllCurrentIntents: true,
+        returnedPlatformsCoverAllPreviousIntents: false,
+        workspacePartitionReconciled: true,
+      });
+
+      // comparePrevious=false returns only current platforms with previous: null & comparison: null
+      const noCompare = await service.getPublicationPlatforms(
+        orgA.id,
+        { ...query, comparePrevious: "false" },
+        new Date("2026-12-20T00:00:00.000Z"),
+      );
+      assert.equal(noCompare.comparisonAvailable, false);
+      assert.equal(noCompare.previousWindow, null);
+      assert.equal(noCompare.totals.previous, null);
+      assert.equal(noCompare.totals.comparison, null);
+      assert.equal(noCompare.platforms.length, 2);
+      assert.equal(noCompare.dataQuality.platformsTruncated, false);
+      assert.equal(noCompare.dataQuality.omittedPreviousIntentCount, null);
+      assert.equal(noCompare.platforms[0].previous, null);
+      assert.equal(noCompare.platforms[0].comparison, null);
+      assert.equal(
+        noCompare.reconciliation.returnedPlatformsCoverAllPreviousIntents,
+        null,
+      );
+
+      // Zero-eligible campaign still reports workspace diagnostics separately without attributing foreign rows to the campaign
+      const zeroCamp = await service.getPublicationPlatforms(
+        orgA.id,
+        { ...query, campaignId: campEmpty.id },
+        new Date("2026-12-20T00:00:00.000Z"),
+      );
+      assert.equal(zeroCamp.totals.current.total, 0);
+      assert.equal(zeroCamp.totals.previous?.total, 0);
+      assert.deepEqual(zeroCamp.platforms, []);
+      assert.equal(zeroCamp.dataQuality.eligibleIntentCount, 0);
+      assert.equal(
+        zeroCamp.dataQuality.workspaceDiagnostics.current.rawIntentCount,
+        19,
+      );
+      assert.equal(
+        zeroCamp.dataQuality.workspaceDiagnostics.current
+          .foreignOrMissingCampaignExcluded,
+        1,
+      );
+      assert.equal(zeroCamp.reconciliation.workspacePartitionReconciled, true);
+
+      // Completely empty window returns clean zeros and zero truncation
+      const emptyWindow = await service.getPublicationPlatforms(
+        orgA.id,
+        {
+          startDate: "2026-01-10T00:00:00.000Z",
+          endDate: "2026-01-11T23:59:59.999Z",
+        },
+        new Date("2026-12-20T00:00:00.000Z"),
+      );
+      assert.equal(emptyWindow.totals.current.total, 0);
+      assert.equal(emptyWindow.totals.previous?.total, 0);
+      assert.deepEqual(emptyWindow.platforms, []);
+      assert.equal(emptyWindow.dataQuality.platformsTruncated, false);
+      assert.equal(emptyWindow.dataQuality.totalPlatformCount, 0);
+      assert.equal(
+        emptyWindow.reconciliation.workspacePartitionReconciled,
+        true,
+      );
     });
   });
 

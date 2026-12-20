@@ -685,23 +685,32 @@ function PublicationPlatformsSection({
 
             {hasExclusions && (
               <p className={styles.disclosureNote} role="status">
-                Data integrity note: excluded{" "}
-                {data.dataQuality.foreignOrMissingContentExcluded} intent
+                <strong>Workspace window integrity diagnostics</strong> (
+                {data.filters.campaignId
+                  ? "not attributed to the selected campaign"
+                  : "current UTC window"}
+                ): excluded {data.dataQuality.foreignOrMissingContentExcluded}{" "}
+                intent
                 {data.dataQuality.foreignOrMissingContentExcluded === 1
                   ? ""
                   : "s"}{" "}
                 with missing/foreign content and{" "}
                 {data.dataQuality.foreignOrMissingCampaignExcluded} with
-                missing/foreign campaign links; withheld{" "}
+                missing/foreign campaign links
+                {data.filters.campaignId &&
+                (data.dataQuality.otherCampaignOrUnassignedExcluded ?? 0) > 0
+                  ? `; ${data.dataQuality.otherCampaignOrUnassignedExcluded} eligible workspace intent${data.dataQuality.otherCampaignOrUnassignedExcluded === 1 ? "" : "s"} outside this campaign`
+                  : ""}
+                . <strong>Selected cohort:</strong>{" "}
                 {data.dataQuality.inconsistentAttemptLinksExcluded} inconsistent
                 linked attempt
                 {data.dataQuality.inconsistentAttemptLinksExcluded === 1
                   ? ""
                   : "s"}{" "}
-                (counted under no linked attempt so bucket sums match distinct
-                intents).
+                withheld (counted under no linked attempt so bucket sums match
+                distinct intents).
                 {data.dataQuality.platformsTruncated &&
-                  " Platform rows are capped at 100 distinct stored platforms."}
+                  ` Platform rows show the top ${data.dataQuality.returnedPlatformCount ?? data.platforms.length} of ${data.dataQuality.totalPlatformCount ?? "100+"} distinct stored platforms (${data.dataQuality.omittedPlatformCount ?? 0} omitted: ${data.dataQuality.omittedCurrentIntentCount ?? 0} current intent${(data.dataQuality.omittedCurrentIntentCount ?? 0) === 1 ? "" : "s"}${data.comparisonAvailable && data.dataQuality.omittedPreviousIntentCount !== null && data.dataQuality.omittedPreviousIntentCount !== undefined ? `, ${data.dataQuality.omittedPreviousIntentCount} previous intent${data.dataQuality.omittedPreviousIntentCount === 1 ? "" : "s"}` : ""}). Full cohort totals above still include omitted platforms.`}
               </p>
             )}
 
