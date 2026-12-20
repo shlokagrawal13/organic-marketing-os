@@ -353,6 +353,7 @@ export default function Workspace({
     policy: false,
     media: false,
     social: false,
+    team: false,
   });
   const hasChildWritePending = () =>
     childWritesRef.current.content ||
@@ -360,7 +361,8 @@ export default function Workspace({
     childWritesRef.current.growth ||
     childWritesRef.current.policy ||
     childWritesRef.current.media ||
-    childWritesRef.current.social;
+    childWritesRef.current.social ||
+    childWritesRef.current.team;
   const syncChildWrites = useCallback(() => {
     setChildWritePending(hasChildWritePending());
   }, []);
@@ -406,6 +408,13 @@ export default function Workspace({
     },
     [syncChildWrites],
   );
+  const reportTeamWritePending = useCallback(
+    (value: boolean) => {
+      childWritesRef.current.team = value;
+      syncChildWrites();
+    },
+    [syncChildWrites],
+  );
   const clearChildWrites = useCallback(() => {
     childWritesRef.current.content = false;
     childWritesRef.current.research = false;
@@ -413,6 +422,7 @@ export default function Workspace({
     childWritesRef.current.policy = false;
     childWritesRef.current.media = false;
     childWritesRef.current.social = false;
+    childWritesRef.current.team = false;
     setChildWritePending(false);
   }, []);
   const clearChildDirty = useCallback(() => {
@@ -2302,7 +2312,13 @@ export default function Workspace({
                     />
                   )}
                   {admin && (
-                    <Team base={base} owner={member.role === "OWNER"} />
+                    <Team
+                      key={`${effectiveScope}:${member.role}`}
+                      base={base}
+                      owner={member.role === "OWNER"}
+                      onWritePendingChange={reportTeamWritePending}
+                      onSessionExpired={onReload}
+                    />
                   )}
                 </>
               )}
