@@ -148,6 +148,12 @@ Open verified users, unverified users or erased organizations to see the corresp
 
 The view uses the existing guarded GET summary endpoint. It discards unknown fields, rejects inconsistent totals and shows Retry when a response cannot be used. A denied request closes the platform panel. The view has no write actions.
 
+## ADMIN-01BD credit reversal page totals
+
+In Billing, choose an organization and open **Credit reversals**. Each page reports how many events matched the credit ledger. The two subtotals count only verified product credits removed for refunds and expiry. When no events match, amounts stay hidden. When some match, zero for a category means no verified removal in that category on this page. Check excluded events individually. A missing amount can indicate incomplete or inconsistent evidence.
+
+Changing pages recomputes both subtotals. Changing organizations clears the old result. The browser rejects unexpected tenant IDs, invalid cursor boundaries, duplicate events and rows outside descending receipt time and ID order. The figures cover the visible page only. Use the payment provider for cash refund confirmation.
+
 ## ADMIN-01AM product credit reversals
 
 Under Billing, select an organization and expand **Credit reversals**. The read-only panel shows applied refund and expiry events across all dates. Each event opens its recorded processing timeline. An unavailable match means the amount cannot be verified. Never interpret it as zero, or treat a product credit adjustment as confirmation of a cash refund.

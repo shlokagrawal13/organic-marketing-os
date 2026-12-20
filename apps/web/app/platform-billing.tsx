@@ -4,12 +4,12 @@ import {
   billingStates,
   readPlanHistory,
   readPaymentFailures,
-  readCreditReversals,
   readWebhookFailures,
   readWebhookAttempts,
   type BillingView,
 } from "../../../packages/core/platform-billing";
 import {
+  readReversalSummary,
   checkedBillingPage,
   billingDefaults,
   billingPath,
@@ -309,15 +309,33 @@ function CreditReversals({
               new URLSearchParams({ organizationId, take: "10" })
             }
             parse={(raw, cursors) =>
-              checkedBillingPage(
-                readCreditReversals(organizationId, raw),
-                cursors,
-              )
+              readReversalSummary(organizationId, raw, cursors)
             }
             onDenied={onDenied}
           >
-            {({ items, nextCursor }, paging) => (
+            {(
+              { items, nextCursor, matched, unmatched, refunds, expired },
+              paging,
+            ) => (
               <>
+                {items.length > 0 && (
+                  <div role="group" aria-label="Credit reversals on this page">
+                    <p>
+                      Ledger matches on this page: {matched} of {items.length}
+                    </p>
+                    {matched > 0 && (
+                      <p>
+                        Matched credits removed by refund adjustments: {refunds}
+                        . Matched credits removed by expiry: {expired}.
+                      </p>
+                    )}
+                    {unmatched > 0 && (
+                      <p>
+                        Excluded events with unverified amounts: {unmatched}.
+                      </p>
+                    )}
+                  </div>
+                )}
                 {!items.length && (
                   <p role="status">No recorded credit reversals.</p>
                 )}

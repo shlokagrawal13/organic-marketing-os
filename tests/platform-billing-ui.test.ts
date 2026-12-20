@@ -12,6 +12,7 @@ import {
   billingState,
 } from "../packages/core/platform-billing";
 import {
+  readReversalSummary,
   checkedBillingPage,
   billingDefaults,
   billingPath,
@@ -285,4 +286,56 @@ test("credit reversals reject foreign, duplicate, zero and private fields", () =
     assert.throws(() =>
       readCreditReversals(organizationId, { ...page, ...invalid }),
     );
+});
+
+test("reversal summaries separate verified credits from unknowns and reject stale or unordered rows", () => {
+  const organizationId = randomUUID(),
+    receivedAt = "2026-01-01T00:00:00.000Z";
+  const items = [
+    "credits.refunded",
+    "credits.expired",
+    "credits.refunded",
+    "credits.refunded",
+  ].map((kind, i) => ({
+    kind,
+    receivedAt: new Date(Date.parse(receivedAt) - i * 1000).toISOString(),
+    id: randomUUID(),
+    creditsRemoved: [10, 5, null, 7][i],
+  }));
+  const page = { organizationId, items, nextCursor: null };
+  assert.deepEqual(readReversalSummary(organizationId, page, []), {
+    ...page,
+    matched: 3,
+    unmatched: 1,
+    refunds: 17,
+    expired: 5,
+  });
+  for (const rows of [[], [items[2]]]) {
+    const result = readReversalSummary(
+      organizationId,
+      { ...page, items: rows },
+      [],
+    );
+    assert.equal(result.refunds, null);
+    assert.equal(result.expired, null);
+  }
+  assert.throws(() => readReversalSummary(randomUUID(), page, []));
+  assert.throws(() => readReversalSummary(organizationId, page, [items[1].id]));
+  assert.throws(() =>
+    readReversalSummary(
+      organizationId,
+      { ...page, items: [...items].reverse() },
+      [],
+    ),
+  );
+  const tied = items
+    .map((row) => ({ ...row, receivedAt }))
+    .sort((a, b) => (a.id > b.id ? -1 : 1));
+  assert.equal(
+    readReversalSummary(organizationId, { ...page, items: tied }, []).matched,
+    3,
+  );
+  assert.throws(() =>
+    readReversalSummary(organizationId, { ...page, items: tied.reverse() }, []),
+  );
 });

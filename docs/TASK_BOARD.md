@@ -1,14 +1,14 @@
-## ADMIN-01BC - 2026-12-20
+## ADMIN-01BD - 2026-12-20
 
-Admin Overview shows quality, allowed plans and capabilities per configured text AI route. The UI validates policy lists and keeps provider prices private. Routing and credits are unchanged.
+Admin Billing separates matched credit removals for refund and expiry events on each page. It counts excluded events and hides subtotals when all amounts are unknown. No credit or payment writes changed.
 
-Prisma, API and web builds, 29 focused tests, 1 HTTP check, 37 browser flows and a populated 29-migration upgrade passed locally. Both audits found zero vulnerabilities. See docs/qa/admin01bc-evidence.json.
+Prisma, API and web builds, 27 focused tests, 1 HTTP case, 38 browser flows and a populated 29-migration upgrade passed locally. Both audits found zero vulnerabilities. See docs/qa/admin01bd-evidence.json.
 
-Pair admin01bc-final-ci-receipt.json with the exact published SHA and ZIP. Review section 54 refund and billing history coverage against existing read-only tools.
+Pair admin01bd-final-ci-receipt.json with the exact published SHA and ZIP. Investigate the intermittent platform-operations unit process failure and review billing history gaps.
 
-API settings cannot establish remote worker configuration or actual costs. Live providers, devices, deployment and full acceptance remain open.
+Product credit reversals cannot confirm cash refunds. Live providers, devices, deployment and full acceptance remain open.
 
-ADMIN-01BB closed at [2050dbe, run #590](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50584362823). All 41 steps across three jobs passed. The source ZIP and receipt match.
+ADMIN-01BC closed at [8178f64, run #591 attempt 2](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50587018003). All 41 steps across three jobs passed. The source ZIP and receipt match. Attempt 1 reported a file-level test process failure after 709 passing cases.
 
 ## EDITOR-01AQ completed
 
@@ -1189,7 +1189,8 @@ EDITOR-01K covers narration trim/padding, scene boundaries, silence, music loopi
 | EDITOR-01AS | completed_published_exact_ci_verified_package_receipt_paired | Timed Japanese captions and mapped/default glyphs | 64eb603 passed #363, all 41 steps and three jobs | ZIP and receipt paired | docs/qa/editor01as-evidence.json |
 | INTEGRATION-01F | completed_published_exact_ci_verified_package_receipt_paired | ADMIN-01B, CONTENT-01B and EDITOR-01AT | 8332a2b passed #367, 41 steps across three jobs | Final ZIP and receipt paired | docs/qa/integration01f-evidence.json |
 | ADMIN-01C | completed_published_exact_ci_verified_package_receipt_paired | Read-only Platform operations dashboard | beaa9f6 passed #368 across three jobs and 41 steps | Source ZIP and receipt paired | docs/qa/admin01c-evidence.json |
-| ADMIN-01BC | awaiting_exact_ci | Platform Overview | Text AI route policy | Match ZIP and receipt | docs/qa/admin01bc-evidence.json |
+| ADMIN-01BD | awaiting_exact_ci | Platform Billing | Credit reversal subtotals | Match ZIP and receipt | docs/qa/admin01bd-evidence.json |
+| ADMIN-01BC | completed_published_exact_ci_verified_package_receipt_paired | Platform Overview | 8178f64 passed #591 attempt 2 | ZIP and receipt paired | docs/qa/admin01bc-evidence.json |
 | ADMIN-01BB | completed_published_exact_ci_verified_package_receipt_paired | Platform Overview | 2050dbe passed #590 | ZIP and receipt paired | docs/qa/admin01bb-evidence.json |
 | ADMIN-01BA | completed_published_exact_ci_verified_package_receipt_paired | Platform Overview | 3107957 passed #589 | ZIP and receipt paired | docs/qa/admin01ba-evidence.json |
 | ADMIN-01AZ | completed_published_exact_ci_verified_package_receipt_paired | Platform Operations | a51db5e passed #588 (attempt 2) | ZIP and receipt paired | docs/qa/admin01az-evidence.json |

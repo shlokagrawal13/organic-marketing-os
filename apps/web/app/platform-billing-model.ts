@@ -1,5 +1,6 @@
 import {
   billingPage,
+  readCreditReversals,
   type BillingView,
 } from "../../../packages/core/platform-billing";
 import { platformScope } from "./platform-operations-model";
@@ -84,4 +85,37 @@ export function minorAmount(amount: number | null, currency: string | null) {
     (currency ?? "currency unknown") +
     ")"
   );
+}
+
+export function readReversalSummary(
+  organizationId: string,
+  raw: unknown,
+  cursors: readonly string[],
+) {
+  const page = checkedBillingPage(
+    readCreditReversals(organizationId, raw),
+    cursors,
+  );
+  let refunds = 0,
+    expired = 0,
+    unmatched = 0;
+  for (const [index, item] of page.items.entries()) {
+    const previous = page.items[index - 1];
+    if (previous) {
+      const gap = Date.parse(previous.receivedAt) - Date.parse(item.receivedAt);
+      if (gap < 0 || (gap === 0 && previous.id <= item.id))
+        throw new Error("Unexpected credit reversal order.");
+    }
+    if (item.creditsRemoved === null) unmatched++;
+    else if (item.kind === "credits.refunded") refunds += item.creditsRemoved;
+    else expired += item.creditsRemoved;
+  }
+  const matched = page.items.length - unmatched;
+  return {
+    ...page,
+    matched,
+    unmatched,
+    refunds: matched ? refunds : null,
+    expired: matched ? expired : null,
+  };
 }

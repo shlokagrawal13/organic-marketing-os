@@ -2086,6 +2086,60 @@ suite(
 );
 
 suite(
+  "credit reversal amounts stay on the selected page and clear when organization changes",
+  async ({ page, fixture }) => {
+    await signIn(page, fixture.session);
+    await button(page, navName).click();
+    await button(page, "Billing").click();
+    const org = page.getByLabel("Organization ID");
+    await org.fill(fixture.org);
+    const items = Array.from({ length: 11 }, (_, i) => ({
+      id: randomUUID(),
+      receivedAt: new Date(Date.UTC(2026, 0, 1, 0, 0, 20 - i)).toISOString(),
+      kind: i === 0 ? "credits.refunded" : "credits.expired",
+      creditsRemoved: i === 0 ? 12 : i === 1 ? 7 : i === 10 ? 23 : null,
+    }));
+    await page.route(
+      "**/platform/billing/credit-reversals?*",
+      async (route) => {
+        const params = new URL(route.request().url()).searchParams;
+        expect(params.get("organizationId")).toBe(fixture.org);
+        const cursor = params.get("cursor");
+        if (cursor) expect(cursor).toBe(items[9].id);
+        await route.fulfill({
+          json: {
+            organizationId: fixture.org,
+            items: cursor ? items.slice(10) : items.slice(0, 10),
+            nextCursor: cursor ? null : items[9].id,
+          },
+        });
+      },
+    );
+    const panel = page.getByRole("region", { name: "Credit reversals" });
+    await panel.getByRole("button").click();
+    const summary = panel.getByRole("group", {
+      name: "Credit reversals on this page",
+    });
+    await expect(summary).toContainText("2 of 10");
+    await expect(summary).toContainText("refund adjustments: 12");
+    await expect(summary).toContainText("expiry: 7");
+    await expect(summary).toContainText("unverified amounts: 8");
+    await expect(panel.getByRole("article").first()).toContainText(
+      "Refund adjustment",
+    );
+    await panel.getByRole("button", { name: "Next page" }).click();
+    await expect(summary).toContainText("1 of 1");
+    await expect(summary).toContainText("expiry: 23");
+    await expect(summary).toContainText("refund adjustments: 0");
+    await expect(summary).not.toContainText("unverified amounts");
+    await panel.getByRole("button", { name: "Previous" }).click();
+    await expect(summary).toContainText("2 of 10");
+    await org.fill(fixture.other);
+    await expect(summary).toHaveCount(0);
+    await expect(panel.getByRole("article")).toHaveCount(0);
+  },
+);
+suite(
   "payment failures are visible without invoices and cleared on access loss",
   async ({ page, fixture }) => {
     test.setTimeout(90000);
@@ -2118,6 +2172,10 @@ suite(
       await reversals.getByRole("button").press("Enter");
       await expect(reversals).toContainText(reversal.id);
       await expect(reversals).toContainText("Ledger match unavailable");
+      await expect(reversals).toContainText(
+        "Ledger matches on this page: 0 of 1",
+      );
+      await expect(reversals).not.toContainText("Matched credits removed");
       await expect(reversals).not.toContainText(secret);
       await reversals
         .getByRole("button", { name: "View event timeline" })

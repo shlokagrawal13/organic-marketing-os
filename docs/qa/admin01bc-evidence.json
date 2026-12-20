@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "taskId": "ADMIN-01BC",
   "title": "Show text AI routing policy in Admin Overview",
-  "status": "awaiting_exact_ci",
+  "status": "completed_published_exact_ci_verified_package_receipt_paired",
   "recordedLocalDate": "2026-12-20",
   "baseCommit": "2050dbecb0178c2e760be8f96670b3b884bd1b8f",
   "scope": "Admin Overview shows quality, allowed plans and capabilities per configured text AI route. The UI validates policy lists and keeps provider prices private. Routing and credits are unchanged.",
@@ -75,6 +75,23 @@
   ],
   "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01bc-source.zip",
   "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01bc-final-ci-receipt.json",
-  "nextAction": "Pair admin01bc-final-ci-receipt.json with the exact published SHA and ZIP. Review section 54 refund and billing history coverage against existing read-only tools.",
-  "evidence": "docs/qa/admin01bc-evidence.json"
+  "nextAction": "Closed by run #591 attempt 2 and paired receipt. Continue with ADMIN-01BD.",
+  "evidence": "docs/qa/admin01bc-evidence.json",
+  "priorAttempt": "709 tests passed with an additional file-level ERR_TEST_FAILURE in tests/platform-operations.test.ts. Cause unknown. Three isolated repeats passed 10/10 each. All jobs rerun on unchanged SHA.",
+  "finalCommit": "8178f64ef6bebcc7aa844432dd1cba24cb23168f",
+  "finalCi": {
+    "attempt": 2,
+    "runId": 50587018003,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50587018003",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "jobsPassed": 3,
+    "testsPassed": {
+      "unit": 709,
+      "http": 126,
+      "browser": 200,
+      "recovery": 5
+    }
+  },
+  "sourcePackageSha256": "e4bbe0c3fd70322f135caa04f6e99222ee3c87ff2a6d01a6505b818c0eb045d1"
 }
