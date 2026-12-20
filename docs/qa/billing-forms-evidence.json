@@ -1,0 +1,100 @@
+{
+  "schemaVersion": 1,
+  "taskId": "BILLING-FORMS",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "a22e9413ba9918c0612a26dadc4ec9cc77720c84",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/web/app/credits-workspace.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/BILLING.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/billing-forms-evidence.json",
+    "docs/qa/verification-summary.json",
+    "tests/ui/credits.spec.ts"
+  ],
+  "evidence": "docs/qa/billing-forms-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-billing-forms-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/billing-forms-final-ci-receipt.json",
+  "title": "Keep credit form values stable during pending writes",
+  "scope": "The amount, reason, consumption and review evidence fields are disabled while Credits is busy. Transient failures restore editing with all four values intact. In the mounted view, adjustment retries reuse the original amount, trimmed reason and key. After a failed submission, starting a different adjustment requires a successful history refresh and explicit restart. A platform downgrade clears admin drafts. Leaving the page does not cancel a server operation.",
+  "recordedLocalDate": "2026-12-21",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 18,
+    "httpPassed": 2,
+    "browserPassed": 11,
+    "focusedHttp": "billing-history.test.ts",
+    "browserSpec": "credits.spec.ts",
+    "unit": [
+      "platform-credits.test.ts",
+      "platform-credit-review-ui.test.ts",
+      "platform-billing-ui.test.ts"
+    ],
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the billing-forms receipt for exact main CI. Review reservation settlement and history reconciliation after uncertain responses. Monitor Calendar, Assets and Notifications without editing their worktrees.",
+  "prior": [
+    {
+      "taskId": "ANALYTICS-5354",
+      "commit": "a22e9413ba9918c0612a26dadc4ec9cc77720c84",
+      "tree": "f36e152f63d00ed00a447fd254204264a60f8490",
+      "runId": 50692961546,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50692961546",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 724,
+        "http": 131,
+        "browser": 228,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/analytics5354-final-ci-receipt.json",
+      "sourcePackageSha256": "5d6cbf64136e0c647ce68741f7c03ba2f9992b570ee0a071992549f079a94706"
+    },
+    {
+      "taskId": "BILLING-ACTIONS",
+      "commit": "2a5aec6d65ac8bcbfb44b60fd3ea7abc8941be1d",
+      "tree": "7e996cd9e5e2e5d0bf8a01f9bab1678393560d7e",
+      "runId": 50687965859,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50687965859",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 719,
+        "http": 130,
+        "browser": 226,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/billing-actions-final-ci-receipt.json",
+      "sourcePackageSha256": "abf2cd7645c6c629046295af6e51c570ab8da55f4357e97c3c2c9aa12e37a52d"
+    }
+  ]
+}

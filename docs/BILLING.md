@@ -88,3 +88,7 @@ Verified platform administrators can inspect current subscriptions and recorded 
 ## Billing action access changes
 
 Denied checkout, portal, credit adjustment and reservation review actions clear the credit view and private drafts on 401, 403 or 404. Temporary failures preserve retry keys where supported. Late results cannot redirect or refresh an abandoned view. Leaving the view does not cancel an accepted server operation. Check the ledger before retrying an uncertain adjustment.
+
+## Pending credit forms
+
+The amount, reason, consumption and review evidence fields are disabled while Credits is busy. Transient failures restore editing with all four values intact. In the mounted view, adjustment retries reuse the original amount, trimmed reason and key. After a failed submission, starting a different adjustment requires a successful history refresh and explicit restart. A platform downgrade clears admin drafts. Leaving the page does not cancel a server operation.

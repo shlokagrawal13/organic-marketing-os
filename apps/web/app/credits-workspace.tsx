@@ -11,7 +11,12 @@ export default function CreditsWorkspace({
   base: string;
   organizationId: string;
 }) {
-  const adjustmentKey = useRef<string | null>(null);
+  const [pendingAdjustment, setPendingAdjustment] = useState<{
+    requestKey: string;
+    amount: number;
+    reason: string;
+  } | null>(null);
+  const [historyRefreshed, setHistoryRefreshed] = useState(false);
   const checkoutKeys = useRef<Record<string, string>>({});
   const portalKey = useRef<string | null>(null);
   const [data, setData] = useState<any>(null),
@@ -39,9 +44,7 @@ export default function CreditsWorkspace({
     setEntries([]);
     setInvoices([]);
     setBilling(null);
-    setResolution({});
-    setAmount("");
-    setReason("");
+    clearAdminDrafts();
     setReservationError("");
     setError("Credits are unavailable. Refresh to check your access.");
     return true;
@@ -51,6 +54,17 @@ export default function CreditsWorkspace({
   const [resolution, setResolution] = useState<
     Record<string, { consumed: string; reason: string }>
   >({});
+  function clearAdminDrafts() {
+    setResolution({});
+    setAmount("");
+    setReason("");
+    setPendingAdjustment(null);
+    setHistoryRefreshed(false);
+  }
+  const changedAdjustment =
+    pendingAdjustment !== null &&
+    (Number(amount) !== pendingAdjustment.amount ||
+      reason.trim() !== pendingAdjustment.reason);
   const load = useCallback(async () => {
     const request = ++generation.current;
     setBusy(true);
@@ -75,6 +89,8 @@ export default function CreditsWorkspace({
       setInvoices(invoiceHistory.items);
       setInvoiceCursor(invoiceHistory.nextCursor ?? null);
       setAdmin(access.allowed);
+      if (access.allowed) setHistoryRefreshed(true);
+      else clearAdminDrafts();
       setCostRefresh((n) => n + 1);
     } catch (e) {
       if (request === generation.current && !clearDenied(e))
@@ -141,15 +157,19 @@ export default function CreditsWorkspace({
   }
   function adjust(e: React.FormEvent) {
     e.preventDefault();
+    if (busy || changedAdjustment) return;
+    const operation = pendingAdjustment ?? {
+      requestKey: crypto.randomUUID(),
+      amount: Number(amount),
+      reason: reason.trim(),
+    };
+    setPendingAdjustment(operation);
+    setHistoryRefreshed(false);
     void submitCreditAction(
       () =>
-        api(`/platform/credits/${organizationId}/adjust`, "POST", {
-          requestKey: (adjustmentKey.current ||= crypto.randomUUID()),
-          amount: Number(amount),
-          reason,
-        }),
+        api(`/platform/credits/${organizationId}/adjust`, "POST", operation),
       () => {
-        adjustmentKey.current = null;
+        setPendingAdjustment(null);
         setAmount("");
         setReason("");
         return load();
@@ -486,6 +506,7 @@ export default function CreditsWorkspace({
                           required
                           min="0"
                           max={r.credits}
+                          disabled={busy}
                           value={resolution[r.id]?.consumed ?? ""}
                           onChange={(e) =>
                             setResolution((old) => ({
@@ -504,6 +525,7 @@ export default function CreditsWorkspace({
                           required
                           minLength={10}
                           maxLength={1000}
+                          disabled={busy}
                           value={resolution[r.id]?.reason ?? ""}
                           onChange={(e) =>
                             setResolution((old) => ({
@@ -605,6 +627,7 @@ export default function CreditsWorkspace({
                     required
                     min="-1000000"
                     max="1000000"
+                    disabled={busy}
                     value={amount}
                     onChange={(e) => setAmount(e.target.value)}
                   />
@@ -615,11 +638,56 @@ export default function CreditsWorkspace({
                     required
                     minLength={10}
                     maxLength={1000}
+                    disabled={busy}
                     value={reason}
                     onChange={(e) => setReason(e.target.value)}
                   />
                 </label>
-                <button className="button" disabled={busy || !Number(amount)}>
+                {pendingAdjustment && !busy && (
+                  <div>
+                    <p role="status">
+                      Check credit history before starting a new adjustment. The
+                      previous request may have been recorded.
+                      {changedAdjustment &&
+                        " Restore the submitted values to retry the same request."}
+                    </p>
+                    {changedAdjustment && (
+                      <button
+                        type="button"
+                        className="button"
+                        onClick={() => {
+                          setAmount(String(pendingAdjustment.amount));
+                          setReason(pendingAdjustment.reason);
+                        }}
+                      >
+                        Restore submitted values
+                      </button>
+                    )}
+                    {historyRefreshed && (
+                      <button
+                        type="button"
+                        className="button"
+                        onClick={() => {
+                          setPendingAdjustment(null);
+                          setAmount("");
+                          setReason("");
+                          setError("");
+                        }}
+                      >
+                        I checked history — start a new adjustment
+                      </button>
+                    )}
+                  </div>
+                )}
+                <button
+                  className="button"
+                  disabled={
+                    busy ||
+                    changedAdjustment ||
+                    !Number(amount) ||
+                    reason.trim().length < 10
+                  }
+                >
                   Record adjustment
                 </button>
               </form>

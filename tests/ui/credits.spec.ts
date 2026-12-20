@@ -342,9 +342,14 @@ for (const action of ["checkout", "portal", "adjust", "resolve"] as const) {
       } as const
     )[action];
     const keys: string[] = [];
-    await page.route(path, (route) => {
+    let release!: () => void;
+    const pending = new Promise<void>((done) => {
+      release = done;
+    });
+    await page.route(path, async (route) => {
       expect(route.request().method()).toBe("POST");
       keys.push(route.request().postDataJSON().requestKey);
+      if (keys.length === 1) await pending;
       return route.fulfill({
         status: keys.length === 1 ? 503 : status,
         json: {
@@ -363,8 +368,21 @@ for (const action of ["checkout", "portal", "adjust", "resolve"] as const) {
     await page.getByLabel("Credits to consume").fill("2");
     await review.fill("Private review evidence");
     const submit = page.getByRole("button", { name: label });
+    const consume = page.getByLabel("Credits to consume");
+    const inputs = [amount, reason, consume, review];
     await submit.click();
+    try {
+      await expect.poll(() => keys.length).toBe(1);
+      await expect(submit).toBeDisabled();
+      for (const input of inputs) await expect(input).toBeDisabled();
+    } finally {
+      release();
+    }
     await expect(page.getByText(/Temporary failure/)).toBeVisible();
+    for (const input of inputs) await expect(input).toBeEnabled();
+    await expect(amount).toHaveValue("3");
+    await expect(consume).toHaveValue("2");
+    await expect(review).toHaveValue("Private review evidence");
     await expect(reason).toHaveValue("Private adjustment draft");
     await submit.click();
     await expect(page.getByText(/Credits are unavailable/)).toBeVisible();
@@ -416,4 +434,88 @@ test("leaving credits prevents late portal navigation", async ({ page }) => {
     .click();
   await expect(page.locator(".credits-total")).toHaveText(["87", "5"]);
   await expect(page).not.toHaveURL(/stale-portal/);
+});
+
+test("credit adjustment retries keep the original payload until a verified history refresh and explicit restart", async ({
+  page,
+}) => {
+  const { org } = await openCreditActions(page);
+  const requests: { amount: number; reason: string; requestKey: string }[] = [];
+  await page.route(`**/platform/credits/${org}/adjust`, (route) => {
+    requests.push(route.request().postDataJSON());
+    return route.fulfill({
+      status: requests.length === 3 ? 201 : 503,
+      json:
+        requests.length === 3 ? {} : { error: { message: "Write uncertain" } },
+    });
+  });
+  const amount = page.getByLabel("Credits to add or remove");
+  const reason = page.getByLabel("Adjustment reason");
+  const submit = page.getByRole("button", { name: "Record adjustment" });
+  const restart = page.getByRole("button", { name: /I checked history/ });
+  const refresh = page.getByRole("button", { name: "Refresh credits" });
+  await amount.fill("5");
+  await reason.fill("Original adjustment");
+  await submit.click();
+  await expect(page.getByText(/Write uncertain/)).toBeVisible();
+  await amount.fill("6");
+  await expect(submit).toBeDisabled();
+  await amount.fill("5");
+  await reason.fill("Different adjustment");
+  await expect(submit).toBeDisabled();
+  await expect(restart).toHaveCount(0);
+  await page.getByRole("button", { name: "Restore submitted values" }).click();
+  await expect(reason).toHaveValue("Original adjustment");
+  await submit.click();
+  await expect.poll(() => requests.length).toBe(2);
+  await expect(submit).toBeEnabled();
+  expect(requests[1]).toEqual(requests[0]);
+  await page.route(
+    `**/workspaces/${org}/credits/entries`,
+    (route) =>
+      route.fulfill({
+        status: 503,
+        json: { error: { message: "History offline" } },
+      }),
+    { times: 1 },
+  );
+  await refresh.click();
+  await expect(page.getByText("History offline")).toBeVisible();
+  await expect(restart).toHaveCount(0);
+  await refresh.click();
+  await restart.click();
+  await expect(amount).toHaveValue("");
+  await expect(reason).toHaveValue("");
+  expect(requests).toHaveLength(2);
+  await amount.fill("6");
+  await reason.fill("Reviewed correction");
+  await submit.click();
+  await expect(amount).toHaveValue("");
+  await expect(refresh).toBeEnabled();
+  expect(requests).toHaveLength(3);
+  expect(requests[2].requestKey).not.toBe(requests[0].requestKey);
+  expect(requests[2].amount).toBe(6);
+});
+
+test("platform access downgrade clears adjustment and reservation drafts even when workspace access remains", async ({
+  page,
+}) => {
+  await openCreditActions(page);
+  const amount = page.getByLabel("Credits to add or remove");
+  const evidence = page.getByLabel("Provider review evidence");
+  await amount.fill("5");
+  await evidence.fill("Private evidence");
+  await page.route(
+    "**/api/platform/access",
+    (route) => route.fulfill({ json: { allowed: false } }),
+    { times: 1 },
+  );
+  const refresh = page.getByRole("button", { name: "Refresh credits" });
+  await refresh.click();
+  await expect(amount).toHaveCount(0);
+  await expect(evidence).toHaveCount(0);
+  await expect(page.locator(".credits-total")).toHaveText(["87", "5"]);
+  await refresh.click();
+  await expect(amount).toHaveValue("");
+  await expect(evidence).toHaveValue("");
 });
