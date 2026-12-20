@@ -70,6 +70,11 @@
       "RenderPanel (media-workspace.tsx, mounted in Video studio and ContentWorkspace)",
       "SocialConnectionsPanel (social-connections-panel.tsx)"
     ],
+    "protectedInPost387dd1aReview": [
+      "Team (team.tsx): scoped GET AbortController, createWriteTracker, actionLockRef, key={effectiveScope:member.role}, 401/403 list clearing, TEAM_SAFE_ERRORS, read-only Retry refresh",
+      "SocialConnectionsPanel (social-connections-panel.tsx): exact Google OAuth origin/path validation (https://accounts.google.com/o/oauth2/v2/auth) and SOCIAL_SAFE_ERRORS allowlist",
+      "AssetLibrary, GeneratedMediaPanel, RenderPanel: domain-specific fail-closed error allowlists"
+    ],
     "readOnlyConfirmed": [
       "AssetIntelligencePanel (asset-intelligence-panel.tsx)",
       "OperationsWorkspace (operations-workspace.tsx)",
@@ -78,17 +83,64 @@
       "WorkspaceSearch (workspace-search.tsx)"
     ],
     "remainingGapsAndOutOfScope": [
-      "Team (team.tsx): POST /team/invite and DELETE /team/:userId have local busy only without onWritePendingChange or scopeGen guard (follow-up candidate).",
       "CreditsWorkspace (credits-workspace.tsx): Billing/Admin lane (out of scope).",
       "NotificationsPanel (notifications-panel.tsx): Notifications lane (out of scope).",
       "AccountSecurityPanel (account-security-panel.tsx): Account-scoped, not workspace-scoped.",
       "PersonalExport (personal-export.tsx): Account-scoped read-only download."
     ]
   },
+  "post387dd1aReview": {
+    "recordedLocalDate": "2026-12-20",
+    "baselineHead": "387dd1a8e741985eeb9a53633a3a44b9ad56e322",
+    "originMainChecked": "318c3b2",
+    "overlappingFilesWithOriginMain": 0,
+    "unitPassed": 49,
+    "unitFailed": 0,
+    "unitSkipped": 0,
+    "httpPassed": 14,
+    "httpFailedLocalHarnessOnly": 1,
+    "httpNote": "content-calendar, social-dispatch, workspace-policy, workspace-search passed 14/14. collaboration.test.ts returned 400 at line 33 because run-platform-http.mjs has no SMTP server configured (verified in Linux CI with Mailpit).",
+    "playwrightPassed": 75,
+    "playwrightFailed": 0,
+    "playwrightBreakdown": {
+      "accessibility": 4,
+      "assetIntelligence": 3,
+      "draftAutosave": 9,
+      "knowledgeAutosave": 9,
+      "settingsDraft": 15,
+      "socialPolicyReview": 1,
+      "workspaceFinder": 11,
+      "workspacePolicy": 3,
+      "workspaceSearch": 11,
+      "workspaceSwitchMediaSocial": 9
+    },
+    "mockedVsReal": {
+      "realDisposableFixture": [
+        "Auth sessions, organizations, memberships, seeded Asset/ContentItem/RenderJob",
+        "GET /assets, GET /renders, PATCH /assets/:id retry & archive, PUT /content/:id, 320px reflow and role checks"
+      ],
+      "syntheticRouteMocks": [
+        "https://accounts.google.com/** local OAuth navigation interceptor (zero external traffic)",
+        "POST /social-connections/youtube/authorize, POST .../revoke-provider, GET /social-connections",
+        "GET/POST/DELETE /team*",
+        "POST /assets upload error/malformed/201 cases, GET/POST /media-generations*, POST /renders* gates, and unfamiliar 503 error bodies"
+      ]
+    },
+    "verifyUpgrade": {
+      "passed": true,
+      "migrations": 29,
+      "archiveBytes": 5070102,
+      "sha256": "34149c028a319f17978db19b1f65e3623424195d57672a38f69b29435f20c847"
+    },
+    "audits": {
+      "production": 0,
+      "full": 0
+    }
+  },
   "residualRisks": [
-    "Team (team.tsx) write guard gap recorded for a future Settings/Team follow-up.",
     "MediaGeneration API JSON includes providerJobId/providerRequestId (not rendered in UI; API contract left untouched).",
-    "Real OAuth authorize/disconnect, live providers, physical devices, and manual screen-reader checks remain open."
+    "SocialConnectionsPanel clears connections on scope/role change rather than immediately on 403 during authorize/revoke.",
+    "Real OAuth authorize/disconnect, real team invites/removals, live providers, physical devices, and manual screen-reader checks remain open."
   ],
   "changedPaths": [
     "apps/web/app/api-client.ts",
@@ -96,6 +148,7 @@
     "apps/web/app/generated-media-panel.tsx",
     "apps/web/app/media-workspace.tsx",
     "apps/web/app/social-connections-panel.tsx",
+    "apps/web/app/team.tsx",
     "apps/web/app/workspace-switch-guards.ts",
     "apps/web/app/workspace.tsx",
     "docs/WORKSPACE_SWITCHING.md",
