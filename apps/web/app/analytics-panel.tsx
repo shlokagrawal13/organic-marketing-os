@@ -18,6 +18,7 @@ import {
   EXTERNAL_ANALYTICS_UNAVAILABLE_NOTICE,
   PUBLICATION_OUTCOME_FILTERS,
   PUBLICATION_OUTCOME_LABELS,
+  PUBLICATION_PLATFORM_SORT_OPTIONS,
   PUBLICATION_PRESENCE_LABELS,
   buildAnalyticsCsvReport,
   buildAnalyticsQueryString,
@@ -34,6 +35,7 @@ import {
   canReadInternalAnalytics,
   checkAnalyticsTrendsWindowSupport,
   downloadCsvReport,
+  filterAndSortPublicationPlatforms,
   formatAiCostLabel,
   formatBytes,
   formatComparisonPercent,
@@ -49,6 +51,7 @@ import {
   formatTrendWindowSourceLabel,
   formatUsd,
   getDomainStatuses,
+  resolveEffectivePlatformSort,
   supportsCampaignFilter,
   validateAnalyticsDateRange,
   type AnalyticsAiUsageResponse,
@@ -60,6 +63,8 @@ import {
   type AnalyticsOverview,
   type AnalyticsPublicationPlatformsResponse,
   type AnalyticsTrendsResponse,
+  type PublicationPlatformExportScope,
+  type PublicationPlatformSort,
 } from "./analytics-helpers";
 
 const CAMPAIGNS_PAGE_TAKE = 10;
@@ -551,6 +556,15 @@ function TrendsSection({
 function PublicationPlatformsSection({
   headingId,
   headingRef,
+  comparePrevious,
+  onToggleComparePrevious,
+  searchQuery,
+  onChangeSearchQuery,
+  sortOrder,
+  onChangeSortOrder,
+  onResetView,
+  exportScope,
+  onChangeExportScope,
   data,
   loading,
   error,
@@ -563,6 +577,15 @@ function PublicationPlatformsSection({
 }: {
   headingId: string;
   headingRef: React.RefObject<HTMLHeadingElement | null>;
+  comparePrevious: boolean;
+  onToggleComparePrevious: (enabled: boolean) => void;
+  searchQuery: string;
+  onChangeSearchQuery: (value: string) => void;
+  sortOrder: PublicationPlatformSort;
+  onChangeSortOrder: (sort: PublicationPlatformSort) => void;
+  onResetView: () => void;
+  exportScope: PublicationPlatformExportScope;
+  onChangeExportScope: (scope: PublicationPlatformExportScope) => void;
   data: AnalyticsPublicationPlatformsResponse | null;
   loading: boolean;
   error: string;
@@ -577,11 +600,32 @@ function PublicationPlatformsSection({
     triggerEl: HTMLButtonElement | null,
   ) => void;
 }) {
-  const maxPlatformValue = data
+  const searchInputId = useId();
+  const sortSelectId = useId();
+  const exportScopeSelectId = useId();
+  const compareToggleId = useId();
+
+  const comparisonEnabled = Boolean(data?.comparisonAvailable);
+  const effectiveSort = resolveEffectivePlatformSort(
+    sortOrder,
+    comparisonEnabled,
+  );
+  const visiblePlatforms = data
+    ? filterAndSortPublicationPlatforms(data.platforms, {
+        search: searchQuery,
+        sort: effectiveSort,
+        comparisonAvailable: comparisonEnabled,
+      })
+    : [];
+  const totalReturnedPlatforms = data?.platforms.length ?? 0;
+  const maxPlatformValue = visiblePlatforms.length
     ? Math.max(
         1,
-        ...data.platforms.map((entry) =>
-          Math.max(entry.current.total, entry.previous?.total ?? 0),
+        ...visiblePlatforms.map((entry) =>
+          Math.max(
+            entry.current.total,
+            comparisonEnabled ? (entry.previous?.total ?? 0) : 0,
+          ),
         ),
       )
     : 1;
@@ -596,6 +640,8 @@ function PublicationPlatformsSection({
       (data.dataQuality.previousForeignOrMissingCampaignExcluded ?? 0) > 0 ||
       (data.dataQuality.previousInconsistentAttemptLinksExcluded ?? 0) > 0),
   );
+  const hasLocalViewFilters =
+    searchQuery.trim().length > 0 || sortOrder !== "current_desc";
 
   return (
     <section
@@ -618,7 +664,30 @@ function PublicationPlatformsSection({
           </p>
         </div>
 
-        <div className={styles.trendControls}>
+        <div className={styles.platformExportGroup}>
+          <label
+            htmlFor={exportScopeSelectId}
+            className={styles.trendSelectLabel}
+          >
+            Platform CSV scope
+            <select
+              id={exportScopeSelectId}
+              value={exportScope}
+              disabled={!canExportCsv}
+              onChange={(e) =>
+                onChangeExportScope(
+                  e.target.value as PublicationPlatformExportScope,
+                )
+              }
+            >
+              <option value="ALL_RETURNED">
+                All returned rows ({totalReturnedPlatforms})
+              </option>
+              <option value="VISIBLE_FILTERED">
+                Visible filtered rows ({visiblePlatforms.length})
+              </option>
+            </select>
+          </label>
           <button
             type="button"
             className="button"
@@ -629,6 +698,65 @@ function PublicationPlatformsSection({
             Export platform CSV
           </button>
         </div>
+      </div>
+
+      <div className={styles.platformToolbar}>
+        <label
+          htmlFor={compareToggleId}
+          className={styles.platformCompareToggle}
+        >
+          <input
+            id={compareToggleId}
+            type="checkbox"
+            checked={comparePrevious}
+            disabled={Boolean(unavailableReason)}
+            onChange={(e) => onToggleComparePrevious(e.target.checked)}
+          />
+          Compare with previous period
+        </label>
+
+        <label htmlFor={searchInputId} className={styles.trendSelectLabel}>
+          Find platform
+          <input
+            id={searchInputId}
+            type="search"
+            className={styles.platformFilterInput}
+            placeholder="Filter returned platforms…"
+            value={searchQuery}
+            disabled={
+              Boolean(unavailableReason) || totalReturnedPlatforms === 0
+            }
+            onChange={(e) => onChangeSearchQuery(e.target.value)}
+          />
+        </label>
+
+        <label htmlFor={sortSelectId} className={styles.trendSelectLabel}>
+          Sort platforms
+          <select
+            id={sortSelectId}
+            value={effectiveSort}
+            disabled={
+              Boolean(unavailableReason) || totalReturnedPlatforms === 0
+            }
+            onChange={(e) =>
+              onChangeSortOrder(e.target.value as PublicationPlatformSort)
+            }
+          >
+            {PUBLICATION_PLATFORM_SORT_OPTIONS.filter(
+              (opt) => !opt.requiresComparison || comparisonEnabled,
+            ).map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        {hasLocalViewFilters && (
+          <button type="button" className="button" onClick={onResetView}>
+            Reset platform view
+          </button>
+        )}
       </div>
 
       {unavailableReason ? (
@@ -674,12 +802,20 @@ function PublicationPlatformsSection({
                   Campaign: {data.filters.campaignName}
                 </span>
               )}
+              <span className="pill">
+                Showing {visiblePlatforms.length} of {totalReturnedPlatforms}{" "}
+                returned platform{totalReturnedPlatforms === 1 ? "" : "s"}
+                {data.dataQuality.platformsTruncated
+                  ? ` (${data.dataQuality.totalPlatformCount ?? "100+"} total in window)`
+                  : ""}
+              </span>
             </div>
 
-            {!data.comparisonAvailable && (
+            {!comparisonEnabled && (
               <div className={styles.disclosureNote} role="status">
-                <strong>Prior-period comparison unavailable</strong> for this
-                request. Showing current UTC cohort totals only.
+                <strong>Prior-period comparison disabled/unavailable.</strong>{" "}
+                Showing current UTC cohort totals only; previous values are
+                marked unavailable in reports rather than zero.
               </div>
             )}
 
@@ -710,7 +846,7 @@ function PublicationPlatformsSection({
                 withheld (counted under no linked attempt so bucket sums match
                 distinct intents).
                 {data.dataQuality.platformsTruncated &&
-                  ` Platform rows show the top ${data.dataQuality.returnedPlatformCount ?? data.platforms.length} of ${data.dataQuality.totalPlatformCount ?? "100+"} distinct stored platforms (${data.dataQuality.omittedPlatformCount ?? 0} omitted: ${data.dataQuality.omittedCurrentIntentCount ?? 0} current intent${(data.dataQuality.omittedCurrentIntentCount ?? 0) === 1 ? "" : "s"}${data.comparisonAvailable && data.dataQuality.omittedPreviousIntentCount !== null && data.dataQuality.omittedPreviousIntentCount !== undefined ? `, ${data.dataQuality.omittedPreviousIntentCount} previous intent${data.dataQuality.omittedPreviousIntentCount === 1 ? "" : "s"}` : ""}). Full cohort totals above still include omitted platforms.`}
+                  ` Platform rows show the top ${data.dataQuality.returnedPlatformCount ?? data.platforms.length} of ${data.dataQuality.totalPlatformCount ?? "100+"} distinct stored platforms (${data.dataQuality.omittedPlatformCount ?? 0} omitted: ${data.dataQuality.omittedCurrentIntentCount ?? 0} current intent${(data.dataQuality.omittedCurrentIntentCount ?? 0) === 1 ? "" : "s"}${comparisonEnabled && data.dataQuality.omittedPreviousIntentCount !== null && data.dataQuality.omittedPreviousIntentCount !== undefined ? `, ${data.dataQuality.omittedPreviousIntentCount} previous intent${data.dataQuality.omittedPreviousIntentCount === 1 ? "" : "s"}` : ""}). Local search and sorting apply only to these returned rows; full cohort totals above include omitted platforms.`}
               </p>
             )}
 
@@ -726,7 +862,7 @@ function PublicationPlatformsSection({
                   {data.window.dayCount === 1 ? "" : "s"}
                   {data.window.isPartial ? ", partial" : ""})
                 </span>
-                {data.previousWindow && (
+                {comparisonEnabled && data.previousWindow ? (
                   <span>
                     <strong>Previous period:</strong>{" "}
                     {data.previousWindow.startDay} to{" "}
@@ -734,17 +870,22 @@ function PublicationPlatformsSection({
                     UTC day{data.previousWindow.dayCount === 1 ? "" : "s"}
                     {data.previousWindow.isPartial ? ", partial" : ""})
                   </span>
+                ) : (
+                  <span>
+                    <strong>Previous period:</strong> Unavailable (comparison
+                    disabled)
+                  </span>
                 )}
               </div>
 
               <div className={styles.comparisonGrid}>
                 <div className={styles.comparisonCard}>
                   <span className={styles.comparisonLabel}>
-                    Distinct publication intents
+                    Distinct publication intents (full cohort)
                   </span>
                   <div className={styles.comparisonValueRow}>
                     <b>{data.totals.current.total}</b>
-                    {data.totals.comparison && (
+                    {comparisonEnabled && data.totals.comparison && (
                       <span className={styles.comparisonDelta}>
                         Delta{" "}
                         {formatSignedDelta(data.totals.comparison.total.delta)}
@@ -752,19 +893,19 @@ function PublicationPlatformsSection({
                     )}
                   </div>
                   <p className={styles.comparisonBaseline}>
-                    {data.totals.comparison
+                    {comparisonEnabled && data.totals.comparison
                       ? formatComparisonPercent(data.totals.comparison.total)
-                      : "Comparison unavailable"}
+                      : "Previous period unavailable"}
                   </p>
                 </div>
 
                 <div className={styles.comparisonCard}>
                   <span className={styles.comparisonLabel}>
-                    Confirmed attempts (cohort)
+                    Confirmed attempts (full cohort)
                   </span>
                   <div className={styles.comparisonValueRow}>
                     <b>{data.totals.current.byAttemptState.CONFIRMED}</b>
-                    {data.totals.comparison && (
+                    {comparisonEnabled && data.totals.comparison && (
                       <span className={styles.comparisonDelta}>
                         Delta{" "}
                         {formatSignedDelta(
@@ -774,11 +915,11 @@ function PublicationPlatformsSection({
                     )}
                   </div>
                   <p className={styles.comparisonBaseline}>
-                    {data.totals.comparison
+                    {comparisonEnabled && data.totals.comparison
                       ? formatComparisonPercent(
                           data.totals.comparison.confirmed,
                         )
-                      : "Comparison unavailable"}
+                      : "Previous period unavailable"}
                   </p>
                 </div>
 
@@ -804,7 +945,7 @@ function PublicationPlatformsSection({
               <div className={styles.disclosureNote} role="status">
                 <strong>Zero publication intents recorded</strong> across{" "}
                 {data.window.startDay} to {data.window.endDay}
-                {data.previousWindow
+                {comparisonEnabled && data.previousWindow
                   ? ` and previous period ${data.previousWindow.startDay} to ${data.previousWindow.endDay}`
                   : ""}
                 {data.filters.campaignName
@@ -813,6 +954,15 @@ function PublicationPlatformsSection({
                 . This reflects zero logged database intents, not unavailable
                 external reach or engagement metrics.
               </div>
+            ) : visiblePlatforms.length === 0 ? (
+              <div className={styles.disclosureNote} role="status">
+                <strong>No returned platforms matched</strong>{" "}
+                <code>{searchQuery.trim()}</code>. Full cohort totals above
+                remain unchanged.{" "}
+                <button type="button" className="button" onClick={onResetView}>
+                  Reset platform view
+                </button>
+              </div>
             ) : (
               <>
                 <figure className={styles.chartFigure}>
@@ -820,9 +970,9 @@ function PublicationPlatformsSection({
                     <span>
                       Publication intents by stored platform (
                       {data.window.startDay} to {data.window.endDay}
-                      {data.previousWindow
+                      {comparisonEnabled && data.previousWindow
                         ? ` vs ${data.previousWindow.startDay} to ${data.previousWindow.endDay}`
-                        : ""}
+                        : " — prior comparison unavailable"}
                       )
                     </span>
                     <ul className={styles.chartLegend}>
@@ -831,17 +981,20 @@ function PublicationPlatformsSection({
                           aria-hidden="true"
                           className={`${styles.swatch} ${styles.swatchCurrentPeriod}`}
                         />
-                        Current period ({data.totals.current.total})
+                        Current period ({data.totals.current.total} full cohort)
                       </li>
-                      {data.previousWindow && data.totals.previous && (
-                        <li className={styles.legendItem}>
-                          <span
-                            aria-hidden="true"
-                            className={`${styles.swatch} ${styles.swatchPreviousPeriod}`}
-                          />
-                          Previous period ({data.totals.previous.total})
-                        </li>
-                      )}
+                      {comparisonEnabled &&
+                        data.previousWindow &&
+                        data.totals.previous && (
+                          <li className={styles.legendItem}>
+                            <span
+                              aria-hidden="true"
+                              className={`${styles.swatch} ${styles.swatchPreviousPeriod}`}
+                            />
+                            Previous period ({data.totals.previous.total} full
+                            cohort)
+                          </li>
+                        )}
                     </ul>
                   </figcaption>
 
@@ -849,7 +1002,7 @@ function PublicationPlatformsSection({
                     className={styles.platformChartList}
                     aria-label="Publication platform cohort comparison chart"
                   >
-                    {data.platforms.map((entry) => {
+                    {visiblePlatforms.map((entry) => {
                       const currPct =
                         entry.current.total > 0
                           ? Math.max(
@@ -859,15 +1012,19 @@ function PublicationPlatformsSection({
                               ),
                             )
                           : 0;
-                      const prevCount = entry.previous?.total ?? 0;
+                      const prevCount = comparisonEnabled
+                        ? (entry.previous?.total ?? 0)
+                        : 0;
                       const prevPct =
-                        prevCount > 0
+                        comparisonEnabled && prevCount > 0
                           ? Math.max(
                               4,
                               Math.round((prevCount / maxPlatformValue) * 100),
                             )
                           : 0;
-                      const srSummary = `${entry.platform} (${PUBLICATION_PRESENCE_LABELS[entry.presence]}): ${entry.current.total} current intents (${entry.current.byAttemptState.CONFIRMED} confirmed, ${entry.current.byAttemptState.noAttempt} no linked attempt)${entry.previous ? `, ${entry.previous.total} previous intents (${entry.previous.byAttemptState.CONFIRMED} confirmed)` : ""}.`;
+                      const srSummary = comparisonEnabled
+                        ? `${entry.platform} (${PUBLICATION_PRESENCE_LABELS[entry.presence]}): ${entry.current.total} current intents (${entry.current.byAttemptState.CONFIRMED} confirmed, ${entry.current.byAttemptState.noAttempt} no linked attempt)${entry.previous ? `, ${entry.previous.total} previous intents (${entry.previous.byAttemptState.CONFIRMED} confirmed)` : ""}.`
+                        : `${entry.platform}: ${entry.current.total} current intents (${entry.current.byAttemptState.CONFIRMED} confirmed, ${entry.current.byAttemptState.noAttempt} no linked attempt). Prior comparison unavailable.`;
                       return (
                         <li
                           key={entry.platform}
@@ -876,18 +1033,20 @@ function PublicationPlatformsSection({
                           <div className={styles.platformBarHeader}>
                             <span>
                               <strong>{entry.platform}</strong>
-                              <span
-                                className={`${styles.presenceTag}${entry.presence === "PREVIOUS_ONLY" ? ` ${styles.presencePriorOnly}` : ""}`}
-                              >
-                                {PUBLICATION_PRESENCE_LABELS[entry.presence]}
-                              </span>
+                              {comparisonEnabled && (
+                                <span
+                                  className={`${styles.presenceTag}${entry.presence === "PREVIOUS_ONLY" ? ` ${styles.presencePriorOnly}` : ""}`}
+                                >
+                                  {PUBLICATION_PRESENCE_LABELS[entry.presence]}
+                                </span>
+                              )}
                             </span>
                             <span className={styles.platformBarMeta}>
-                              {entry.comparison
+                              {comparisonEnabled && entry.comparison
                                 ? formatComparisonPercent(
                                     entry.comparison.total,
                                   )
-                                : "Current cohort only"}
+                                : "Prior comparison disabled"}
                             </span>
                           </div>
                           <div
@@ -910,24 +1069,26 @@ function PublicationPlatformsSection({
                                 {entry.current.total}
                               </span>
                             </div>
-                            {data.previousWindow && entry.previous && (
-                              <div className={styles.platformTrackRow}>
-                                <span className={styles.platformTrackLabel}>
-                                  Previous
-                                </span>
-                                <div className={styles.platformTrackBg}>
-                                  {prevPct > 0 && (
-                                    <div
-                                      className={styles.platformFillPrevious}
-                                      style={{ width: `${prevPct}%` }}
-                                    />
-                                  )}
+                            {comparisonEnabled &&
+                              data.previousWindow &&
+                              entry.previous && (
+                                <div className={styles.platformTrackRow}>
+                                  <span className={styles.platformTrackLabel}>
+                                    Previous
+                                  </span>
+                                  <div className={styles.platformTrackBg}>
+                                    {prevPct > 0 && (
+                                      <div
+                                        className={styles.platformFillPrevious}
+                                        style={{ width: `${prevPct}%` }}
+                                      />
+                                    )}
+                                  </div>
+                                  <span className={styles.platformTrackCount}>
+                                    {prevCount}
+                                  </span>
                                 </div>
-                                <span className={styles.platformTrackCount}>
-                                  {prevCount}
-                                </span>
-                              </div>
-                            )}
+                              )}
                           </div>
                           <span className="sr-only">{srSummary}</span>
                         </li>
@@ -944,34 +1105,40 @@ function PublicationPlatformsSection({
                     <thead>
                       <tr>
                         <th scope="col">Platform</th>
-                        <th scope="col">Intents (current / prior)</th>
+                        <th scope="col">
+                          {comparisonEnabled
+                            ? "Intents (current / prior)"
+                            : "Intents (current)"}
+                        </th>
                         <th scope="col">Linked attempt states (current)</th>
                         <th scope="col">Intent statuses (current)</th>
                         <th scope="col">Inspect cohort</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {data.platforms.map((entry) => (
+                      {visiblePlatforms.map((entry) => (
                         <tr key={entry.platform}>
                           <th scope="row">
                             {entry.platform}
-                            <span
-                              className={`${styles.presenceTag}${entry.presence === "PREVIOUS_ONLY" ? ` ${styles.presencePriorOnly}` : ""}`}
-                            >
-                              {PUBLICATION_PRESENCE_LABELS[entry.presence]}
-                            </span>
+                            {comparisonEnabled && (
+                              <span
+                                className={`${styles.presenceTag}${entry.presence === "PREVIOUS_ONLY" ? ` ${styles.presencePriorOnly}` : ""}`}
+                              >
+                                {PUBLICATION_PRESENCE_LABELS[entry.presence]}
+                              </span>
+                            )}
                           </th>
                           <td>
                             <b>
                               {entry.current.total}
-                              {entry.previous
+                              {comparisonEnabled && entry.previous
                                 ? ` / ${entry.previous.total}`
                                 : ""}
                             </b>
                             <small>
-                              {entry.comparison
+                              {comparisonEnabled && entry.comparison
                                 ? `Delta ${formatSignedDelta(entry.comparison.total.delta)} · ${formatComparisonPercent(entry.comparison.total)}`
-                                : "Prior unavailable"}
+                                : "Prior comparison disabled"}
                             </small>
                           </td>
                           <td>
@@ -1036,22 +1203,24 @@ function PublicationPlatformsSection({
                               >
                                 Inspect current
                               </button>
-                              {data.previousWindow && entry.previous && (
-                                <button
-                                  type="button"
-                                  className="button"
-                                  aria-label={`Inspect ${entry.platform} previous period (${entry.previous.total} intent${entry.previous.total === 1 ? "" : "s"})`}
-                                  onClick={(e) =>
-                                    onInspectPlatform(
-                                      entry.platform,
-                                      "previous",
-                                      e.currentTarget,
-                                    )
-                                  }
-                                >
-                                  Inspect prior
-                                </button>
-                              )}
+                              {comparisonEnabled &&
+                                data.previousWindow &&
+                                entry.previous && (
+                                  <button
+                                    type="button"
+                                    className="button"
+                                    aria-label={`Inspect ${entry.platform} previous period (${entry.previous.total} intent${entry.previous.total === 1 ? "" : "s"})`}
+                                    onClick={(e) =>
+                                      onInspectPlatform(
+                                        entry.platform,
+                                        "previous",
+                                        e.currentTarget,
+                                      )
+                                    }
+                                  >
+                                    Inspect prior
+                                  </button>
+                                )}
                             </div>
                           </td>
                         </tr>
@@ -1671,6 +1840,9 @@ export default function AnalyticsPanel({
   const roleCanViewUsage = canReadAiUsageAnalytics(role);
 
   const [accessRevoked, setAccessRevoked] = useState(false);
+  const [accessDenialKind, setAccessDenialKind] = useState<
+    "access" | "session" | null
+  >(null);
   const [aiUsageRevoked, setAiUsageRevoked] = useState(false);
   const canRead = roleCanRead && !accessRevoked;
   const canViewUsage = roleCanViewUsage && !aiUsageRevoked && canRead;
@@ -1707,6 +1879,12 @@ export default function AnalyticsPanel({
   } | null>(null);
 
   const [trendCampaignId, setTrendCampaignId] = useState("");
+  const [pubComparePrevious, setPubComparePrevious] = useState(true);
+  const [platformSearch, setPlatformSearch] = useState("");
+  const [platformSort, setPlatformSort] =
+    useState<PublicationPlatformSort>("current_desc");
+  const [platformExportScope, setPlatformExportScope] =
+    useState<PublicationPlatformExportScope>("ALL_RETURNED");
   const [drilldownDomain, setDrilldownDomain] =
     useState<AnalyticsDomain>("content");
   const [drilldownStatus, setDrilldownStatus] = useState("");
@@ -1796,6 +1974,7 @@ export default function AnalyticsPanel({
     role,
     appliedRange: { startDate: appliedStartDate, endDate: appliedEndDate },
     campaignId: trendCampaignId,
+    comparePrevious: pubComparePrevious,
   });
   const cohortStartDate =
     drilldownDomain === "publications"
@@ -1880,37 +2059,42 @@ export default function AnalyticsPanel({
     setLoadingMoreDrilldown(false);
   }, []);
 
-  const revokeAccessState = useCallback(() => {
-    coreGeneration.current++;
-    trendsGeneration.current++;
-    pubPlatformsGeneration.current++;
-    drilldownGeneration.current++;
-    cancelAllInFlight();
-    setAccessRevoked(true);
-    setAiUsageRevoked(true);
-    setCoreSnapshot(null);
-    setTrendsSnapshot(null);
-    setPubPlatformsSnapshot(null);
-    setDrilldownSnapshot(null);
-    setPubCohortOverride(null);
-    lastPlatformTriggerRef.current = null;
-    setLoadingCore(false);
-    setLoadingTrends(false);
-    setLoadingPubPlatforms(false);
-    setLoadingDrilldown(false);
-    setCoreError("");
-    setTrendsError("");
-    setPubPlatformsError("");
-    setDrilldownError("");
-    setCampaignMoreError("");
-    setDrilldownMoreError("");
-  }, [cancelAllInFlight]);
+  const revokeAccessState = useCallback(
+    (kind: "access" | "session" = "access") => {
+      coreGeneration.current++;
+      trendsGeneration.current++;
+      pubPlatformsGeneration.current++;
+      drilldownGeneration.current++;
+      cancelAllInFlight();
+      setAccessRevoked(true);
+      setAccessDenialKind(kind);
+      setAiUsageRevoked(true);
+      setCoreSnapshot(null);
+      setTrendsSnapshot(null);
+      setPubPlatformsSnapshot(null);
+      setDrilldownSnapshot(null);
+      setPubCohortOverride(null);
+      lastPlatformTriggerRef.current = null;
+      setLoadingCore(false);
+      setLoadingTrends(false);
+      setLoadingPubPlatforms(false);
+      setLoadingDrilldown(false);
+      setCoreError("");
+      setTrendsError("");
+      setPubPlatformsError("");
+      setDrilldownError("");
+      setCampaignMoreError("");
+      setDrilldownMoreError("");
+    },
+    [cancelAllInFlight],
+  );
 
   useEffect(() => {
     const baseChanged = previousBase.current !== base;
     previousBase.current = base;
     cancelAllInFlight();
     setAccessRevoked(false);
+    setAccessDenialKind(null);
     setAiUsageRevoked(false);
     setCoreSnapshot(null);
     setTrendsSnapshot(null);
@@ -1930,6 +2114,10 @@ export default function AnalyticsPanel({
       setActivePreset("all");
       setDateError("");
       setTrendCampaignId("");
+      setPubComparePrevious(true);
+      setPlatformSearch("");
+      setPlatformSort("current_desc");
+      setPlatformExportScope("ALL_RETURNED");
       setDrilldownDomain("content");
       setDrilldownStatus("");
       setDrilldownCampaignId("");
@@ -2006,6 +2194,7 @@ export default function AnalyticsPanel({
               controller.signal,
             ).catch((err) => {
               if (
+                (err as { status?: number })?.status === 401 ||
                 (err as { status?: number })?.status === 403 ||
                 (err as { status?: number })?.status === 404
               ) {
@@ -2073,6 +2262,10 @@ export default function AnalyticsPanel({
         return;
       }
       const status = (err as { status?: number })?.status;
+      if (status === 401) {
+        revokeAccessState("session");
+        return;
+      }
       if (status === 403 || status === 404) {
         revokeAccessState();
         return;
@@ -2172,6 +2365,10 @@ export default function AnalyticsPanel({
         return;
       }
       const status = (err as { status?: number })?.status;
+      if (status === 401) {
+        revokeAccessState("session");
+        return;
+      }
       if (status === 403 || status === 404) {
         revokeAccessState();
         return;
@@ -2263,6 +2460,10 @@ export default function AnalyticsPanel({
         return;
       }
       const status = (err as { status?: number })?.status;
+      if (status === 401) {
+        revokeAccessState("session");
+        return;
+      }
       if (status === 403) {
         revokeAccessState();
         return;
@@ -2291,6 +2492,7 @@ export default function AnalyticsPanel({
     appliedEndDate,
     appliedStartDate,
     base,
+    pubComparePrevious,
     revokeAccessState,
     role,
     roleCanRead,
@@ -2319,6 +2521,7 @@ export default function AnalyticsPanel({
       role,
       appliedRange: { startDate: appliedStartDate, endDate: appliedEndDate },
       campaignId: trendCampaignId,
+      comparePrevious: pubComparePrevious,
     });
 
     setPubPlatformsSnapshot(null);
@@ -2329,6 +2532,7 @@ export default function AnalyticsPanel({
       startDate: appliedStartDate,
       endDate: appliedEndDate,
       campaignId: trendCampaignId || undefined,
+      comparePrevious: pubComparePrevious,
     });
 
     try {
@@ -2354,6 +2558,10 @@ export default function AnalyticsPanel({
         return;
       }
       const status = (err as { status?: number })?.status;
+      if (status === 401) {
+        revokeAccessState("session");
+        return;
+      }
       if (status === 403) {
         revokeAccessState();
         return;
@@ -2383,6 +2591,7 @@ export default function AnalyticsPanel({
     appliedEndDate,
     appliedStartDate,
     base,
+    pubComparePrevious,
     revokeAccessState,
     role,
     roleCanRead,
@@ -2488,6 +2697,10 @@ export default function AnalyticsPanel({
         return;
       }
       const status = (err as { status?: number })?.status;
+      if (status === 401) {
+        revokeAccessState("session");
+        return;
+      }
       if (status === 403 || status === 404) {
         revokeAccessState();
         return;
@@ -2566,6 +2779,10 @@ export default function AnalyticsPanel({
         return;
       }
       const status = (err as { status?: number })?.status;
+      if (status === 401) {
+        revokeAccessState("session");
+        return;
+      }
       if (status === 403 || status === 404) {
         revokeAccessState();
         return;
@@ -2744,6 +2961,7 @@ export default function AnalyticsPanel({
     accessRevoked,
     appliedRange: { startDate: appliedStartDate, endDate: appliedEndDate },
     campaignId: trendCampaignId,
+    comparePrevious: pubComparePrevious,
     loading: loadingPubPlatforms,
     error: pubPlatformsError,
     unavailableReason: trendsUnavailableReason,
@@ -2757,6 +2975,7 @@ export default function AnalyticsPanel({
     appliedRange: { startDate: appliedStartDate, endDate: appliedEndDate },
     drilldownDomain,
     trendCampaignId,
+    pubComparePrevious,
     loadingCore,
     loadingTrends,
     loadingPublicationPlatforms: loadingPubPlatforms,
@@ -2789,6 +3008,7 @@ export default function AnalyticsPanel({
       appliedRange: { startDate: appliedStartDate, endDate: appliedEndDate },
       drilldownDomain,
       trendCampaignId,
+      pubComparePrevious,
       trendsUnavailableReason,
       overview,
       trends,
@@ -2810,6 +3030,7 @@ export default function AnalyticsPanel({
       appliedRange: { startDate: appliedStartDate, endDate: appliedEndDate },
       drilldownDomain,
       trendCampaignId,
+      pubComparePrevious,
       trendsUnavailableReason,
       overview,
       trends,
@@ -2823,13 +3044,34 @@ export default function AnalyticsPanel({
   }
 
   function handleExportPlatformCsv() {
-    if (!canExportPlatformCsv) return;
+    if (!canExportPlatformCsv || !pubPlatforms) return;
+    const effectiveSort = resolveEffectivePlatformSort(
+      platformSort,
+      pubPlatforms.comparisonAvailable,
+    );
+    const visibleRows = filterAndSortPublicationPlatforms(
+      pubPlatforms.platforms,
+      {
+        search: platformSearch,
+        sort: effectiveSort,
+        comparisonAvailable: pubPlatforms.comparisonAvailable,
+      },
+    );
     const csv = buildPublicationPlatformsCsvReport({
       role,
       accessRevoked,
       appliedRange: { startDate: appliedStartDate, endDate: appliedEndDate },
       campaignId: trendCampaignId,
+      comparePrevious: pubComparePrevious,
       data: pubPlatforms,
+      exportScope: platformExportScope,
+      rowsOverride:
+        platformExportScope === "VISIBLE_FILTERED"
+          ? visibleRows
+          : pubPlatforms.platforms,
+      searchFilter:
+        platformExportScope === "VISIBLE_FILTERED" ? platformSearch : "",
+      sortOrder: effectiveSort,
     });
     downloadCsvReport("publication-platform-cohort.csv", csv);
   }
@@ -2891,8 +3133,9 @@ export default function AnalyticsPanel({
       {!canRead ? (
         <>
           <div className="inline-notice" role="status">
-            Internal workspace production analytics are restricted to Owner,
-            Admin, Editor, Creator, and Analyst roles.
+            {accessDenialKind === "session"
+              ? "Your session is no longer authorized. Protected analytics were cleared; sign in again to continue."
+              : "Internal workspace production analytics are restricted to Owner, Admin, Editor, Creator, and Analyst roles."}
           </div>
           <section className="panel analytics-panel">
             <EmptyCard title="Channel data is unavailable">
@@ -3189,6 +3432,43 @@ export default function AnalyticsPanel({
           <PublicationPlatformsSection
             headingId={pubPlatformsHeadingId}
             headingRef={pubPlatformsHeadingRef}
+            comparePrevious={pubComparePrevious}
+            onToggleComparePrevious={(enabled) => {
+              setPubComparePrevious(enabled);
+              if (!enabled) {
+                setPlatformSort((prev) =>
+                  prev === "previous_desc" || prev === "previous_asc"
+                    ? "current_desc"
+                    : prev,
+                );
+                if (pubCohortOverride?.period === "previous") {
+                  setPubCohortOverride(null);
+                  setDrilldownPlatform("");
+                  setDrilldownOutcome("");
+                  setDrilldownStatus("");
+                  lastPlatformTriggerRef.current = null;
+                  requestAnimationFrame(() => {
+                    pubPlatformsHeadingRef.current?.focus();
+                  });
+                }
+              }
+              setAnnouncement(
+                enabled
+                  ? "Enabled previous-period comparison for publication platforms."
+                  : "Disabled previous-period comparison for publication platforms; previous values are unavailable.",
+              );
+            }}
+            searchQuery={platformSearch}
+            onChangeSearchQuery={setPlatformSearch}
+            sortOrder={platformSort}
+            onChangeSortOrder={setPlatformSort}
+            onResetView={() => {
+              setPlatformSearch("");
+              setPlatformSort("current_desc");
+              setAnnouncement("Reset publication platform search and sort.");
+            }}
+            exportScope={platformExportScope}
+            onChangeExportScope={setPlatformExportScope}
             data={pubPlatforms}
             loading={loadingPubPlatforms}
             error={pubPlatformsError}

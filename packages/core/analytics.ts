@@ -1388,10 +1388,17 @@ export const PUBLICATION_PLATFORMS_CSV_HEADERS = [
   "notes",
 ] as const;
 
+export type PublicationPlatformExportScope =
+  "ALL_RETURNED" | "VISIBLE_FILTERED";
+
 export function serializePublicationPlatformsCsv(input: {
   role: string;
   generatedAt: string;
   data: PublicationPlatformsCsvPayload;
+  exportScope?: PublicationPlatformExportScope;
+  rowsOverride?: readonly PublicationPlatformCsvRow[];
+  searchFilter?: string;
+  sortOrder?: string;
 }): string {
   const forbiddenHits = findForbiddenAnalyticsFields(input);
   if (forbiddenHits.length > 0) {
@@ -1400,10 +1407,21 @@ export function serializePublicationPlatformsCsv(input: {
     );
   }
   const { data } = input;
+  const exportScope: PublicationPlatformExportScope =
+    input.exportScope ?? "ALL_RETURNED";
+  const exportedRows = input.rowsOverride ?? data.platforms;
+  const returnedCount =
+    data.dataQuality.returnedPlatformCount ?? data.platforms.length;
+  const totalCount =
+    data.dataQuality.totalPlatformCount ?? data.platforms.length;
+  const omittedCount = data.dataQuality.omittedPlatformCount ?? 0;
+  const trimmedSearch = (input.searchFilter ?? "").trim();
+  const sortOrder = input.sortOrder ?? "current_desc";
   const currentPeriod = `${data.window.startDay}..${data.window.endDay} (${data.window.dayCount} UTC days${data.window.isPartial ? ", partial" : ""})`;
-  const previousPeriod = data.previousWindow
-    ? `${data.previousWindow.startDay}..${data.previousWindow.endDay} (${data.previousWindow.dayCount} UTC days${data.previousWindow.isPartial ? ", partial" : ""})`
-    : "comparison-unavailable";
+  const previousPeriod =
+    data.comparisonAvailable && data.previousWindow
+      ? `${data.previousWindow.startDay}..${data.previousWindow.endDay} (${data.previousWindow.dayCount} UTC days${data.previousWindow.isPartial ? ", partial" : ""})`
+      : "comparison-unavailable";
   const campaignScope =
     data.filters.campaignName || data.filters.campaignId || "all-campaigns";
 
@@ -1412,15 +1430,23 @@ export function serializePublicationPlatformsCsv(input: {
     formatCsvRow([
       "metadata",
       "ALL",
-      data.comparisonAvailable ? "COMPARISON_ENABLED" : "CURRENT_ONLY",
+      data.comparisonAvailable ? "COMPARISON_ENABLED" : "COMPARISON_DISABLED",
       currentPeriod,
       previousPeriod,
       campaignScope,
       data.totals.current.total,
-      data.totals.previous?.total ?? "",
-      data.totals.comparison?.total.delta ?? "",
-      data.totals.comparison?.total.baselineStatus ?? "UNAVAILABLE",
-      data.totals.comparison?.total.percentChange ?? "",
+      data.comparisonAvailable
+        ? (data.totals.previous?.total ?? "")
+        : "unavailable",
+      data.comparisonAvailable
+        ? (data.totals.comparison?.total.delta ?? "")
+        : "unavailable",
+      data.comparisonAvailable
+        ? (data.totals.comparison?.total.baselineStatus ?? "UNAVAILABLE")
+        : "UNAVAILABLE",
+      data.comparisonAvailable
+        ? (data.totals.comparison?.total.percentChange ?? "")
+        : "unavailable",
       data.totals.current.byAttemptState.noAttempt,
       data.totals.current.byAttemptState.RESERVED,
       data.totals.current.byAttemptState.SUBMITTING,
@@ -1431,9 +1457,13 @@ export function serializePublicationPlatformsCsv(input: {
       data.totals.current.byIntentStatus.PREPARED,
       data.totals.current.byIntentStatus.INVALIDATED,
       data.totals.current.byIntentStatus.CANCELED,
-      data.totals.previous?.byAttemptState.noAttempt ?? "",
-      data.totals.previous?.byAttemptState.CONFIRMED ?? "",
-      `generatedAt=${input.generatedAt}; role=${input.role}; unit=${data.cohortDefinition.unit}; external_analytics_available=false; preparation_counted_as_publishing=false; outcomes_mutable_after_period=true; comparison_available=${data.comparisonAvailable}; diagnostics_scope=${data.dataQuality.diagnosticsScope ?? (data.filters.campaignId ? "WORKSPACE_WINDOW_WITH_CAMPAIGN_SELECTION" : "WORKSPACE_WINDOW")}; workspace_raw_intents=${data.dataQuality.rawIntentCount}; workspace_excluded_content=${data.dataQuality.foreignOrMissingContentExcluded}; workspace_excluded_campaign=${data.dataQuality.foreignOrMissingCampaignExcluded}; workspace_other_or_unassigned=${data.dataQuality.otherCampaignOrUnassignedExcluded ?? 0}; selection_eligible_intents=${data.dataQuality.eligibleIntentCount}; selection_withheld_attempt_links=${data.dataQuality.inconsistentAttemptLinksExcluded}; returned_platforms=${data.dataQuality.returnedPlatformCount ?? data.platforms.length}; total_platforms=${data.dataQuality.totalPlatformCount ?? data.platforms.length}; omitted_platforms=${data.dataQuality.omittedPlatformCount ?? 0}; omitted_current_intents=${data.dataQuality.omittedCurrentIntentCount ?? 0}; omitted_previous_intents=${data.dataQuality.omittedPreviousIntentCount ?? "unavailable"}; platforms_truncated=${data.dataQuality.platformsTruncated}`,
+      data.comparisonAvailable
+        ? (data.totals.previous?.byAttemptState.noAttempt ?? "")
+        : "unavailable",
+      data.comparisonAvailable
+        ? (data.totals.previous?.byAttemptState.CONFIRMED ?? "")
+        : "unavailable",
+      `generatedAt=${input.generatedAt}; role=${input.role}; unit=${data.cohortDefinition.unit}; totals_scope=FULL_COHORT; export_scope=${exportScope}; exported_platforms=${exportedRows.length}; returned_platforms=${returnedCount}; total_platforms=${totalCount}; omitted_platforms=${omittedCount}; search_filter=${trimmedSearch || "none"}; sort_order=${sortOrder}; external_analytics_available=false; preparation_counted_as_publishing=false; outcomes_mutable_after_period=true; comparison_available=${data.comparisonAvailable}; diagnostics_scope=${data.dataQuality.diagnosticsScope ?? (data.filters.campaignId ? "WORKSPACE_WINDOW_WITH_CAMPAIGN_SELECTION" : "WORKSPACE_WINDOW")}; workspace_raw_intents=${data.dataQuality.rawIntentCount}; workspace_excluded_content=${data.dataQuality.foreignOrMissingContentExcluded}; workspace_excluded_campaign=${data.dataQuality.foreignOrMissingCampaignExcluded}; workspace_other_or_unassigned=${data.dataQuality.otherCampaignOrUnassignedExcluded ?? 0}; selection_eligible_intents=${data.dataQuality.eligibleIntentCount}; selection_withheld_attempt_links=${data.dataQuality.inconsistentAttemptLinksExcluded}; omitted_current_intents=${data.dataQuality.omittedCurrentIntentCount ?? 0}; omitted_previous_intents=${data.comparisonAvailable ? (data.dataQuality.omittedPreviousIntentCount ?? 0) : "unavailable"}; platforms_truncated=${data.dataQuality.platformsTruncated}`,
     ]),
   );
   rows.push(
@@ -1465,20 +1495,28 @@ export function serializePublicationPlatformsCsv(input: {
     ]),
   );
 
-  for (const entry of data.platforms) {
+  for (const entry of exportedRows) {
     rows.push(
       formatCsvRow([
         "platform",
         entry.platform,
-        entry.presence,
+        data.comparisonAvailable ? entry.presence : "COMPARISON_UNAVAILABLE",
         currentPeriod,
         previousPeriod,
         campaignScope,
         entry.current.total,
-        entry.previous?.total ?? "",
-        entry.comparison?.total.delta ?? "",
-        entry.comparison?.total.baselineStatus ?? "UNAVAILABLE",
-        entry.comparison?.total.percentChange ?? "",
+        data.comparisonAvailable
+          ? (entry.previous?.total ?? "")
+          : "unavailable",
+        data.comparisonAvailable
+          ? (entry.comparison?.total.delta ?? "")
+          : "unavailable",
+        data.comparisonAvailable
+          ? (entry.comparison?.total.baselineStatus ?? "UNAVAILABLE")
+          : "UNAVAILABLE",
+        data.comparisonAvailable
+          ? (entry.comparison?.total.percentChange ?? "")
+          : "unavailable",
         entry.current.byAttemptState.noAttempt,
         entry.current.byAttemptState.RESERVED,
         entry.current.byAttemptState.SUBMITTING,
@@ -1489,9 +1527,15 @@ export function serializePublicationPlatformsCsv(input: {
         entry.current.byIntentStatus.PREPARED,
         entry.current.byIntentStatus.INVALIDATED,
         entry.current.byIntentStatus.CANCELED,
-        entry.previous?.byAttemptState.noAttempt ?? "",
-        entry.previous?.byAttemptState.CONFIRMED ?? "",
-        "Stored platform cohort; outcomes reflect current linked attempt state.",
+        data.comparisonAvailable
+          ? (entry.previous?.byAttemptState.noAttempt ?? "")
+          : "unavailable",
+        data.comparisonAvailable
+          ? (entry.previous?.byAttemptState.CONFIRMED ?? "")
+          : "unavailable",
+        data.comparisonAvailable
+          ? "Stored platform cohort; outcomes reflect current linked attempt state."
+          : "Stored platform cohort; prior-period comparison unavailable/disabled; outcomes reflect current linked attempt state.",
       ]),
     );
   }
@@ -1755,15 +1799,15 @@ export function serializeAnalyticsCsvReport(
           "platform_cohort",
           entry.platform,
           ppRange,
-          entry.presence,
+          pp.comparisonAvailable ? entry.presence : "COMPARISON_UNAVAILABLE",
           `${entry.platform} (${ppScope})`,
           "intents_curr_prev",
-          `${entry.current.total}/${entry.previous?.total ?? "N/A"}`,
+          `${entry.current.total}/${pp.comparisonAvailable ? (entry.previous?.total ?? "unavailable") : "unavailable"}`,
           "confirmed_curr_prev",
-          `${entry.current.byAttemptState.CONFIRMED}/${entry.previous?.byAttemptState.CONFIRMED ?? "N/A"}`,
+          `${entry.current.byAttemptState.CONFIRMED}/${pp.comparisonAvailable ? (entry.previous?.byAttemptState.CONFIRMED ?? "unavailable") : "unavailable"}`,
           "no_attempt_curr",
           entry.current.byAttemptState.noAttempt,
-          `unit=PUBLICATION_INTENT; prepared=${entry.current.byIntentStatus.PREPARED}; invalidated=${entry.current.byIntentStatus.INVALIDATED}; canceled=${entry.current.byIntentStatus.CANCELED}; outcomes_mutable_after_period=true`,
+          `unit=PUBLICATION_INTENT; comparison_available=${pp.comparisonAvailable}; export_scope=ALL_RETURNED; prepared=${entry.current.byIntentStatus.PREPARED}; invalidated=${entry.current.byIntentStatus.INVALIDATED}; canceled=${entry.current.byIntentStatus.CANCELED}; outcomes_mutable_after_period=true`,
         ]),
       );
     }

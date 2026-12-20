@@ -563,6 +563,63 @@
   gap: 6px;
 }
 
+.platformToolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 14px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.platformCompareToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.platformCompareToggle input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+
+.platformCompareToggle input[type="checkbox"]:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.platformFilterInput {
+  min-height: 36px;
+  max-width: 100%;
+  width: 210px;
+  box-sizing: border-box;
+  padding: 6px 10px;
+  border: 1px solid var(--control-line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.platformFilterInput:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.platformExportGroup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+}
+
 @media (max-width: 720px) {
   .comparisonGrid {
     grid-template-columns: 1fr;
@@ -571,6 +628,10 @@
   .platformTrackRow {
     grid-template-columns: 54px minmax(0, 1fr) auto;
     gap: 6px;
+  }
+
+  .platformFilterInput {
+    width: 100%;
   }
 }
 
