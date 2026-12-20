@@ -351,12 +351,16 @@ export default function Workspace({
     research: false,
     growth: false,
     policy: false,
+    media: false,
+    social: false,
   });
   const hasChildWritePending = () =>
     childWritesRef.current.content ||
     childWritesRef.current.research ||
     childWritesRef.current.growth ||
-    childWritesRef.current.policy;
+    childWritesRef.current.policy ||
+    childWritesRef.current.media ||
+    childWritesRef.current.social;
   const syncChildWrites = useCallback(() => {
     setChildWritePending(hasChildWritePending());
   }, []);
@@ -388,11 +392,27 @@ export default function Workspace({
     },
     [syncChildWrites],
   );
+  const reportMediaWritePending = useCallback(
+    (value: boolean) => {
+      childWritesRef.current.media = value;
+      syncChildWrites();
+    },
+    [syncChildWrites],
+  );
+  const reportSocialWritePending = useCallback(
+    (value: boolean) => {
+      childWritesRef.current.social = value;
+      syncChildWrites();
+    },
+    [syncChildWrites],
+  );
   const clearChildWrites = useCallback(() => {
     childWritesRef.current.content = false;
     childWritesRef.current.research = false;
     childWritesRef.current.growth = false;
     childWritesRef.current.policy = false;
+    childWritesRef.current.media = false;
+    childWritesRef.current.social = false;
     setChildWritePending(false);
   }, []);
   const clearChildDirty = useCallback(() => {
@@ -1403,6 +1423,7 @@ export default function Workspace({
                   role={member.role}
                   view={view}
                   onNavigate={go}
+                  onWritePendingChange={reportMediaWritePending}
                   initialAssetId={
                     searchTarget?.kind === "asset" ? searchTarget.id : undefined
                   }
@@ -2134,6 +2155,7 @@ export default function Workspace({
                     key={effectiveScope}
                     base={base}
                     role={member.role}
+                    onWritePendingChange={reportSocialWritePending}
                   />
                   <WorkspaceYoutubePolicyPanel
                     key={`${effectiveScope}:${member.role}:${navVersion}`}
