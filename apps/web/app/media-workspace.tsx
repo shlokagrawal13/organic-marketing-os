@@ -30,6 +30,10 @@ import {
   X,
 } from "lucide-react";
 import { api, uploadAsset } from "./api-client";
+import {
+  createWriteTracker,
+  sanitizeUserFacingError,
+} from "./workspace-switch-guards";
 import GeneratedMediaPanel from "./generated-media-panel";
 import AssetIntelligencePanel from "./asset-intelligence-panel";
 import {
@@ -51,6 +55,7 @@ export default function MediaWorkspace({
   role,
   view,
   onNavigate,
+  onWritePendingChange,
   initialAssetId,
   initialRenderId,
 }: {
@@ -58,12 +63,18 @@ export default function MediaWorkspace({
   role: string;
   view: string;
   onNavigate: (v: string) => void;
+  onWritePendingChange?: (pending: boolean) => void;
   initialAssetId?: string;
   initialRenderId?: string;
 }) {
   if (view === "assets")
     return (
-      <AssetLibrary base={base} role={role} initialAssetId={initialAssetId} />
+      <AssetLibrary
+        base={base}
+        role={role}
+        initialAssetId={initialAssetId}
+        onWritePendingChange={onWritePendingChange}
+      />
     );
   return (
     <>
@@ -78,7 +89,12 @@ export default function MediaWorkspace({
           Open content library
         </button>
       </div>
-      <RenderPanel base={base} role={role} initialRenderId={initialRenderId} />
+      <RenderPanel
+        base={base}
+        role={role}
+        initialRenderId={initialRenderId}
+        onWritePendingChange={onWritePendingChange}
+      />
     </>
   );
 }
@@ -86,10 +102,12 @@ function AssetLibrary({
   base,
   role,
   initialAssetId,
+  onWritePendingChange,
 }: {
   base: string;
   role: string;
   initialAssetId?: string;
+  onWritePendingChange?: (pending: boolean) => void;
 }) {
   const [focusedId, setFocusedId] = useState(initialAssetId);
   const [showGeneration, setShowGeneration] = useState(false);
@@ -111,7 +129,49 @@ function AssetLibrary({
   const fileRef = useRef<HTMLInputElement>(null),
     dialog = useRef<HTMLDialogElement>(null),
     editTriggerRef = useRef<HTMLButtonElement | null>(null),
-    generation = useRef(0);
+    generation = useRef(0),
+    scopeGenRef = useRef(0),
+    activeBaseRef = useRef(base),
+    actionLockRef = useRef(false),
+    uploadControllerRef = useRef<AbortController | null>(null),
+    genWriteReleaseRef = useRef<(() => void) | null>(null);
+  activeBaseRef.current = base;
+  const writePendingCbRef = useRef(onWritePendingChange);
+  writePendingCbRef.current = onWritePendingChange;
+  const writeTrackerRef = useRef<ReturnType<typeof createWriteTracker> | null>(
+    null,
+  );
+  if (!writeTrackerRef.current) {
+    writeTrackerRef.current = createWriteTracker((writing) => {
+      writePendingCbRef.current?.(writing);
+    });
+  }
+  const reportGenWritePending = useCallback((writing: boolean) => {
+    if (writing) {
+      if (!genWriteReleaseRef.current) {
+        genWriteReleaseRef.current = writeTrackerRef.current!.begin();
+      }
+    } else if (genWriteReleaseRef.current) {
+      genWriteReleaseRef.current();
+      genWriteReleaseRef.current = null;
+    }
+  }, []);
+  useEffect(() => {
+    scopeGenRef.current += 1;
+    actionLockRef.current = false;
+    setError("");
+    setNotice("");
+    setBusy(false);
+    const tracker = writeTrackerRef.current;
+    return () => {
+      scopeGenRef.current += 1;
+      actionLockRef.current = false;
+      uploadControllerRef.current?.abort();
+      uploadControllerRef.current = null;
+      genWriteReleaseRef.current = null;
+      tracker?.clear();
+    };
+  }, [base]);
   useEffect(() => {
     if (editing) {
       if (dialog.current && !dialog.current.open) dialog.current.showModal();
@@ -140,7 +200,13 @@ function AssetLibrary({
         setStatus(s);
       }
     } catch (e) {
-      if (current === generation.current) setError((e as Error).message);
+      if (current === generation.current)
+        setError(
+          sanitizeUserFacingError(
+            (e as Error).message,
+            "Could not load assets. Please try again.",
+          ),
+        );
     } finally {
       if (current === generation.current) setLoading(false);
     }
@@ -154,7 +220,13 @@ function AssetLibrary({
   }, [load]);
   async function upload(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!file || !rights) return;
+    if (!file || !rights || actionLockRef.current) return;
+    actionLockRef.current = true;
+    const scopeGen = scopeGenRef.current;
+    const reqBase = base;
+    const controller = new AbortController();
+    uploadControllerRef.current = controller;
+    const releaseWrite = writeTrackerRef.current!.begin();
     const form = e.currentTarget,
       data = new FormData(form);
     data.set("file", file);
@@ -164,7 +236,29 @@ function AssetLibrary({
     setNotice("");
     setProgress(0);
     try {
-      const result = await uploadAsset(base + "/assets", data, setProgress);
+      const result = await uploadAsset(
+        reqBase + "/assets",
+        data,
+        setProgress,
+        controller.signal,
+      );
+      releaseWrite();
+      if (
+        controller.signal.aborted ||
+        scopeGen !== scopeGenRef.current ||
+        reqBase !== activeBaseRef.current
+      )
+        return;
+      if (
+        !result ||
+        typeof result !== "object" ||
+        !result.asset ||
+        typeof result.asset.id !== "string"
+      ) {
+        throw new Error(
+          "Upload response was incomplete. Check the asset library before retrying.",
+        );
+      }
       setNotice(
         result.deduplicated
           ? result.asset.archivedAt
@@ -178,29 +272,73 @@ function AssetLibrary({
       setIntelRefresh((n) => n + 1);
       await load();
     } catch (e) {
-      setError((e as Error).message);
+      releaseWrite();
+      if (
+        !controller.signal.aborted &&
+        scopeGen === scopeGenRef.current &&
+        reqBase === activeBaseRef.current
+      ) {
+        setError(
+          sanitizeUserFacingError(
+            (e as Error).message,
+            "Upload failed. Please try again.",
+          ),
+        );
+      }
     } finally {
-      setBusy(false);
+      releaseWrite();
+      if (uploadControllerRef.current === controller) {
+        uploadControllerRef.current = null;
+      }
+      if (scopeGen === scopeGenRef.current) {
+        actionLockRef.current = false;
+        setBusy(false);
+      }
     }
   }
   async function update(id: string, data: Any) {
+    if (actionLockRef.current) return;
+    actionLockRef.current = true;
+    const scopeGen = scopeGenRef.current;
+    const reqBase = base;
+    const releaseWrite = writeTrackerRef.current!.begin();
     setBusy(true);
     setError("");
     try {
-      await api(`${base}/assets/${id}`, "PATCH", data);
+      await api(`${reqBase}/assets/${id}`, "PATCH", data);
+      releaseWrite();
+      if (scopeGen !== scopeGenRef.current || reqBase !== activeBaseRef.current)
+        return;
       dialog.current?.close();
       setEditing(null);
       setIntelRefresh((n) => n + 1);
       await load();
+      if (scopeGen !== scopeGenRef.current || reqBase !== activeBaseRef.current)
+        return;
       setNotice(
         data.archived === true
           ? "Asset archived. Existing content and renders keep their files."
           : "Asset updated.",
       );
     } catch (e) {
-      setError((e as Error).message);
+      releaseWrite();
+      if (
+        scopeGen === scopeGenRef.current &&
+        reqBase === activeBaseRef.current
+      ) {
+        setError(
+          sanitizeUserFacingError(
+            (e as Error).message,
+            "Could not update asset. Please try again.",
+          ),
+        );
+      }
     } finally {
-      setBusy(false);
+      releaseWrite();
+      if (scopeGen === scopeGenRef.current) {
+        actionLockRef.current = false;
+        setBusy(false);
+      }
     }
   }
   return (
@@ -259,6 +397,7 @@ function AssetLibrary({
         <GeneratedMediaPanel
           base={base}
           role={role}
+          onWritePendingChange={reportGenWritePending}
           onAssetsChanged={async () => {
             setIntelRefresh((n) => n + 1);
             await load();
@@ -597,12 +736,14 @@ export function RenderPanel({
   content,
   dirty = false,
   initialRenderId,
+  onWritePendingChange,
 }: {
   base: string;
   role: string;
   content?: Any;
   dirty?: boolean;
   initialRenderId?: string;
+  onWritePendingChange?: (pending: boolean) => void;
 }) {
   const [items, setItems] = useState<Any[]>([]),
     [videos, setVideos] = useState<Any[]>([]),
@@ -635,29 +776,104 @@ export function RenderPanel({
     current?.scenes ?? [],
     options.captions,
   );
+  const scopeGenRef = useRef(0);
+  const jobsGenRef = useRef(0);
+  const activeBaseRef = useRef(base);
+  const activeContentIdRef = useRef(contentId);
+  const actionLockRef = useRef(false);
+  activeBaseRef.current = base;
+  activeContentIdRef.current = contentId;
+  const writePendingCbRef = useRef(onWritePendingChange);
+  writePendingCbRef.current = onWritePendingChange;
+  const writeTrackerRef = useRef<ReturnType<typeof createWriteTracker> | null>(
+    null,
+  );
+  if (!writeTrackerRef.current) {
+    writeTrackerRef.current = createWriteTracker((writing) => {
+      writePendingCbRef.current?.(writing);
+    });
+  }
+  useEffect(() => {
+    scopeGenRef.current += 1;
+    actionLockRef.current = false;
+    setItems([]);
+    setVideos([]);
+    setAssets([]);
+    setStatus(null);
+    setSelected("");
+    setActiveId("");
+    setError("");
+    setNotice("");
+    setBusy(false);
+    setReviewed(false);
+    const tracker = writeTrackerRef.current;
+    return () => {
+      scopeGenRef.current += 1;
+      actionLockRef.current = false;
+      tracker?.clear();
+    };
+  }, [base]);
   const loadJobs = useCallback(async () => {
-    setItems(
-      await api(
-        base + "/renders" + (contentId ? `?contentId=${contentId}` : ""),
-      ),
+    const scopeGen = scopeGenRef.current;
+    const reqGen = ++jobsGenRef.current;
+    const reqBase = base;
+    const reqContentId = contentId;
+    const next = await api(
+      reqBase + "/renders" + (reqContentId ? `?contentId=${reqContentId}` : ""),
     );
+    if (
+      scopeGen !== scopeGenRef.current ||
+      reqGen !== jobsGenRef.current ||
+      reqBase !== activeBaseRef.current ||
+      reqContentId !== activeContentIdRef.current
+    )
+      return;
+    setItems(Array.isArray(next) ? next : []);
   }, [base, contentId]);
   useEffect(() => {
     if (!initialRenderId || content) return;
-    api(`${base}/renders/${initialRenderId}`)
-      .then((job) => setSelected(job.contentId))
-      .catch((e) => setError((e as Error).message));
+    const scopeGen = scopeGenRef.current;
+    const reqBase = base;
+    api(`${reqBase}/renders/${initialRenderId}`)
+      .then((job) => {
+        if (
+          scopeGen === scopeGenRef.current &&
+          reqBase === activeBaseRef.current &&
+          typeof job?.contentId === "string"
+        ) {
+          setSelected(job.contentId);
+        }
+      })
+      .catch((e) => {
+        if (
+          scopeGen === scopeGenRef.current &&
+          reqBase === activeBaseRef.current
+        ) {
+          setError(
+            sanitizeUserFacingError(
+              (e as Error).message,
+              "Could not load render details. Please try again.",
+            ),
+          );
+        }
+      });
   }, [base, content, initialRenderId]);
   useEffect(() => {
     let mounted = true;
+    const scopeGen = scopeGenRef.current;
+    const reqBase = base;
     setLoading(true);
     Promise.all([
-      api(base + "/content?take=100"),
-      api(base + "/assets?take=100"),
-      api(base + "/assets/status"),
+      api(reqBase + "/content?take=100"),
+      api(reqBase + "/assets?take=100"),
+      api(reqBase + "/assets/status"),
     ])
       .then(([c, a, s]) => {
-        if (mounted) {
+        if (
+          mounted &&
+          scopeGen === scopeGenRef.current &&
+          reqBase === activeBaseRef.current
+        ) {
           const v = c.items.filter((row: Any) => row.format === "Video");
           setVideos(v);
           setAssets(a.items);
@@ -665,14 +881,42 @@ export function RenderPanel({
           setSelected((old) => old || v[0]?.id || "");
         }
       })
-      .catch((e) => mounted && setError(e.message))
-      .finally(() => mounted && setLoading(false));
+      .catch((e) => {
+        if (
+          mounted &&
+          scopeGen === scopeGenRef.current &&
+          reqBase === activeBaseRef.current
+        ) {
+          setError(
+            sanitizeUserFacingError(
+              e.message,
+              "Could not load video tools. Please try again.",
+            ),
+          );
+        }
+      })
+      .finally(() => {
+        if (
+          mounted &&
+          scopeGen === scopeGenRef.current &&
+          reqBase === activeBaseRef.current
+        ) {
+          setLoading(false);
+        }
+      });
     return () => {
       mounted = false;
     };
   }, [base]);
   useEffect(() => {
-    loadJobs().catch((e) => setError(e.message));
+    loadJobs().catch((e) =>
+      setError(
+        sanitizeUserFacingError(
+          e.message,
+          "Could not load renders. Please try again.",
+        ),
+      ),
+    );
     setActiveId("");
     setReviewed(false);
   }, [loadJobs, content?.revision, content?.status]);
@@ -685,26 +929,71 @@ export function RenderPanel({
   useEffect(() => {
     if (!items.some((j) => ["QUEUED", "RUNNING"].includes(j.status))) return;
     const timer = setInterval(
-      () => loadJobs().catch((e) => setError(e.message)),
+      () =>
+        loadJobs().catch((e) =>
+          setError(
+            sanitizeUserFacingError(
+              e.message,
+              "Could not refresh renders. Please try again.",
+            ),
+          ),
+        ),
       1500,
     );
     return () => clearInterval(timer);
   }, [items, loadJobs]);
   const active = items.find((j) => j.id === activeId) || items[0];
-  async function action(fn: () => Promise<any>, message: string) {
+  async function action(
+    fn: () => Promise<any>,
+    message: string,
+    requireId = false,
+  ) {
+    if (actionLockRef.current) return;
+    actionLockRef.current = true;
+    const scopeGen = scopeGenRef.current;
+    const reqBase = base;
+    const releaseWrite = writeTrackerRef.current!.begin();
     setBusy(true);
     setError("");
     setNotice("");
     try {
       const result = await fn();
+      releaseWrite();
+      if (scopeGen !== scopeGenRef.current || reqBase !== activeBaseRef.current)
+        return;
+      if (
+        requireId &&
+        (!result || typeof result !== "object" || typeof result.id !== "string")
+      ) {
+        throw new Error(
+          "Render response was incomplete. Refresh render history before trying again.",
+        );
+      }
       await loadJobs();
+      if (scopeGen !== scopeGenRef.current || reqBase !== activeBaseRef.current)
+        return;
       if (result?.id) setActiveId(result.id);
       setReviewed(false);
       setNotice(message);
     } catch (e) {
-      setError((e as Error).message);
+      releaseWrite();
+      if (
+        scopeGen === scopeGenRef.current &&
+        reqBase === activeBaseRef.current
+      ) {
+        setError(
+          sanitizeUserFacingError(
+            (e as Error).message,
+            "Could not update render. Please try again.",
+          ),
+        );
+      }
     } finally {
-      setBusy(false);
+      releaseWrite();
+      if (scopeGen === scopeGenRef.current) {
+        actionLockRef.current = false;
+        setBusy(false);
+      }
     }
   }
   function option(key: string, value: any) {
@@ -1008,6 +1297,7 @@ export function RenderPanel({
                             requestKey: crypto.randomUUID(),
                           }),
                         "Video queued. You can keep working while it renders.",
+                        true,
                       )
                     }
                   >
@@ -1182,7 +1472,14 @@ export function RenderPanel({
                         )}
                       </>
                     )}
-                    {active.error && <p role="alert">{active.error}</p>}
+                    {active.error && (
+                      <p role="alert">
+                        {sanitizeUserFacingError(
+                          active.error,
+                          "Render failed. Check video inputs and try again.",
+                        )}
+                      </p>
+                    )}
                     {["FAILED", "CANCELED"].includes(active.status) &&
                       canWrite(role) && (
                         <button
@@ -1197,6 +1494,7 @@ export function RenderPanel({
                                   { requestKey: crypto.randomUUID() },
                                 ),
                               "Retry queued from the original saved snapshot.",
+                              true,
                             )
                           }
                         >

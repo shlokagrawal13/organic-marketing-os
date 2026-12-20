@@ -2,6 +2,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Sparkles, RefreshCw, Download, CheckCircle2 } from "lucide-react";
 import { api } from "./api-client";
+import {
+  createWriteTracker,
+  sanitizeUserFacingError,
+} from "./workspace-switch-guards";
 type RecordData = Record<string, any>;
 const stateLabels: Record<string, string> = {
   QUEUED: "Queued",
@@ -18,10 +22,12 @@ export default function GeneratedMediaPanel({
   base,
   role,
   onAssetsChanged,
+  onWritePendingChange,
 }: {
   base: string;
   role: string;
   onAssetsChanged: () => Promise<void>;
+  onWritePendingChange?: (pending: boolean) => void;
 }) {
   const [status, setStatus] = useState<RecordData | null>(null),
     [jobs, setJobs] = useState<RecordData[]>([]),
@@ -45,22 +51,46 @@ export default function GeneratedMediaPanel({
     [error, setError] = useState(""),
     [notice, setNotice] = useState("");
   const mounted = useRef(true),
+    scopeGenRef = useRef(0),
+    loadGenRef = useRef(0),
+    activeBaseRef = useRef(base),
     lock = useRef(false),
     pending = useRef<{ payload: string; key: string } | null>(null),
     seenAssets = useRef(new Set<string>());
+  activeBaseRef.current = base;
+  const writePendingCbRef = useRef(onWritePendingChange);
+  writePendingCbRef.current = onWritePendingChange;
+  const writeTrackerRef = useRef<ReturnType<typeof createWriteTracker> | null>(
+    null,
+  );
+  if (!writeTrackerRef.current) {
+    writeTrackerRef.current = createWriteTracker((writing) => {
+      writePendingCbRef.current?.(writing);
+    });
+  }
   const canWrite = ["OWNER", "ADMIN", "EDITOR", "CREATOR"].includes(role);
   const model = status?.models.find((m: RecordData) => m.kind === kind);
-  const pricing = sourceAssetIds.length && kind === "image" ? model?.imageEdit : model;
+  const pricing =
+    sourceAssetIds.length && kind === "image" ? model?.imageEdit : model;
   const selectedContent = content.find((c) => c.id === contentId);
   const load = useCallback(async () => {
+    const scopeGen = scopeGenRef.current;
+    const reqGen = ++loadGenRef.current;
+    const reqBase = base;
     try {
       const [configuration, history, drafts, assets] = await Promise.all([
-        api(`${base}/media-generations/status`),
-        api(`${base}/media-generations?take=50`),
-        api(`${base}/content?take=100`),
-        api(`${base}/assets?kind=IMAGE&take=100`),
+        api(`${reqBase}/media-generations/status`),
+        api(`${reqBase}/media-generations?take=50`),
+        api(`${reqBase}/content?take=100`),
+        api(`${reqBase}/assets?kind=IMAGE&take=100`),
       ]);
-      if (!mounted.current) return;
+      if (
+        !mounted.current ||
+        scopeGen !== scopeGenRef.current ||
+        reqGen !== loadGenRef.current ||
+        reqBase !== activeBaseRef.current
+      )
+        return;
       setStatus(configuration);
       setJobs(history.items);
       setContent(drafts.items);
@@ -73,9 +103,40 @@ export default function GeneratedMediaPanel({
       });
       if (newAssets.length) await onAssetsChanged();
     } catch (e) {
-      if (mounted.current) setError((e as Error).message);
+      if (
+        mounted.current &&
+        scopeGen === scopeGenRef.current &&
+        reqGen === loadGenRef.current &&
+        reqBase === activeBaseRef.current
+      ) {
+        setError(
+          sanitizeUserFacingError(
+            (e as Error).message,
+            "Could not load media generations. Please try again.",
+          ),
+        );
+      }
     }
   }, [base, onAssetsChanged]);
+  useEffect(() => {
+    scopeGenRef.current += 1;
+    lock.current = false;
+    pending.current = null;
+    seenAssets.current.clear();
+    setStatus(null);
+    setJobs([]);
+    setContent([]);
+    setImages([]);
+    setError("");
+    setNotice("");
+    setBusy(false);
+    const tracker = writeTrackerRef.current;
+    return () => {
+      scopeGenRef.current += 1;
+      lock.current = false;
+      tracker?.clear();
+    };
+  }, [base]);
   useEffect(() => {
     mounted.current = true;
     void load();
@@ -129,9 +190,7 @@ export default function GeneratedMediaPanel({
               },
             }
           : {}),
-      ...(sourceAssetIds.length && kind === "image"
-        ? { sourceAssetIds }
-        : {}),
+      ...(sourceAssetIds.length && kind === "image" ? { sourceAssetIds } : {}),
       ...(selectedContent && sceneId
         ? {
             target: {
@@ -146,11 +205,30 @@ export default function GeneratedMediaPanel({
     const payload = JSON.stringify({ request, maxCredits: pricing.credits });
     if (pending.current?.payload !== payload)
       pending.current = { payload, key: crypto.randomUUID() };
+    const scopeGen = scopeGenRef.current;
+    const reqBase = base;
+    const releaseWrite = writeTrackerRef.current!.begin();
     try {
-      await api(`${base}/media-generations`, "POST", {
+      const created = (await api(`${reqBase}/media-generations`, "POST", {
         requestKey: pending.current.key,
         ...JSON.parse(payload),
-      });
+      })) as RecordData;
+      releaseWrite();
+      if (
+        !created ||
+        typeof created !== "object" ||
+        typeof created.id !== "string"
+      ) {
+        throw new Error(
+          "Generation response was incomplete. Retry safely using the same request key.",
+        );
+      }
+      if (
+        !mounted.current ||
+        scopeGen !== scopeGenRef.current ||
+        reqBase !== activeBaseRef.current
+      )
+        return;
       pending.current = null;
       setNotice(
         "Generation queued. You can leave this page; progress is saved.",
@@ -159,10 +237,25 @@ export default function GeneratedMediaPanel({
       setAcceptedCost(false);
       await load();
     } catch (e) {
-      setError((e as Error).message);
+      releaseWrite();
+      if (
+        mounted.current &&
+        scopeGen === scopeGenRef.current &&
+        reqBase === activeBaseRef.current
+      ) {
+        setError(
+          sanitizeUserFacingError(
+            (e as Error).message,
+            "Could not start generation. Please try again.",
+          ),
+        );
+      }
     } finally {
-      lock.current = false;
-      if (mounted.current) setBusy(false);
+      releaseWrite();
+      if (scopeGen === scopeGenRef.current) {
+        lock.current = false;
+        if (mounted.current) setBusy(false);
+      }
     }
   }
   async function act(job: RecordData, action: "cancel" | "attach") {
@@ -171,25 +264,50 @@ export default function GeneratedMediaPanel({
     setBusy(true);
     setError("");
     setNotice("");
+    const scopeGen = scopeGenRef.current;
+    const reqBase = base;
+    const releaseWrite = writeTrackerRef.current!.begin();
     try {
-      const result = await api(
-        `${base}/media-generations/${job.id}/${action}`,
+      const result = (await api(
+        `${reqBase}/media-generations/${job.id}/${action}`,
         "POST",
         action === "attach" ? { revision: job.request.target.revision } : {},
-      );
+      )) as RecordData;
+      releaseWrite();
+      if (
+        !mounted.current ||
+        scopeGen !== scopeGenRef.current ||
+        reqBase !== activeBaseRef.current
+      )
+        return;
       setNotice(
         action === "attach"
           ? "Media attached to the saved scene. Review and approve the new draft revision."
-          : result.state === "CANCELED"
+          : result?.state === "CANCELED"
             ? "Canceled before submission. Reserved credits were released."
             : "Cancellation requested. The provider may still finish and charge for this job.",
       );
       await load();
     } catch (e) {
-      setError((e as Error).message);
+      releaseWrite();
+      if (
+        mounted.current &&
+        scopeGen === scopeGenRef.current &&
+        reqBase === activeBaseRef.current
+      ) {
+        setError(
+          sanitizeUserFacingError(
+            (e as Error).message,
+            "Could not update generation. Please try again.",
+          ),
+        );
+      }
     } finally {
-      lock.current = false;
-      if (mounted.current) setBusy(false);
+      releaseWrite();
+      if (scopeGen === scopeGenRef.current) {
+        lock.current = false;
+        if (mounted.current) setBusy(false);
+      }
     }
   }
   return (
@@ -392,7 +510,8 @@ export default function GeneratedMediaPanel({
               )}
               {kind === "image" && model?.imageEdit && (
                 <label>
-                  Reference images (optional, up to {model.imageEdit.maxSourceImages})
+                  Reference images (optional, up to{" "}
+                  {model.imageEdit.maxSourceImages})
                   <select
                     multiple
                     value={sourceAssetIds}
@@ -593,7 +712,14 @@ export default function GeneratedMediaPanel({
                   ? "not reported"
                   : `$${job.actualCostUsd.toFixed(4)}`}
               </p>
-              {job.error && <p className="alert error" role="alert">{job.error}</p>}
+              {job.error && (
+                <p className="alert error" role="alert">
+                  {sanitizeUserFacingError(
+                    job.error,
+                    "Generation failed. Review status and credits before retrying.",
+                  )}
+                </p>
+              )}
               {job.cancellationNotice && (
                 <p className="field-help">{job.cancellationNotice}</p>
               )}

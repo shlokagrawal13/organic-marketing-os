@@ -222,6 +222,7 @@ export default function ContentWorkspace({
   }
   const persistenceWriteReleaseRef = useRef<(() => void) | null>(null);
   const calendarWriteReleaseRef = useRef<(() => void) | null>(null);
+  const renderWriteReleaseRef = useRef<(() => void) | null>(null);
   const reportCalendarWritePending = useCallback((writing: boolean) => {
     if (writing) {
       if (!calendarWriteReleaseRef.current) {
@@ -232,11 +233,22 @@ export default function ContentWorkspace({
       calendarWriteReleaseRef.current = null;
     }
   }, []);
+  const reportRenderWritePending = useCallback((writing: boolean) => {
+    if (writing) {
+      if (!renderWriteReleaseRef.current) {
+        renderWriteReleaseRef.current = writeTrackerRef.current!.begin();
+      }
+    } else if (renderWriteReleaseRef.current) {
+      renderWriteReleaseRef.current();
+      renderWriteReleaseRef.current = null;
+    }
+  }, []);
   useEffect(() => {
     const tracker = writeTrackerRef.current;
     return () => {
       persistenceWriteReleaseRef.current = null;
       calendarWriteReleaseRef.current = null;
+      renderWriteReleaseRef.current = null;
       tracker?.clear();
     };
   }, [base]);
@@ -1919,6 +1931,7 @@ export default function ContentWorkspace({
             <RenderPanel
               base={base}
               role={role}
+              onWritePendingChange={reportRenderWritePending}
               content={
                 detail.item.id
                   ? { ...detail.item, scenes: draft.scenes }
