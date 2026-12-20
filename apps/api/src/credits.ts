@@ -115,26 +115,65 @@ class PlatformAccessController {
 @Roles("OWNER", "ADMIN", "ANALYST")
 class CreditController {
   constructor(private db: Db) {}
+  private async openPage(
+    organizationId: string,
+    before?: string,
+    state?: "RESERVED" | "REVIEW",
+  ) {
+    // A reservation can settle between pages. Only its tenant and immutable sort keys matter.
+    const anchor = before
+      ? await this.db.creditReservation.findFirst({
+          where: { organizationId, id: before },
+          select: { id: true, createdAt: true },
+        })
+      : null;
+    if (before && !anchor)
+      throw new NotFoundException("Reservation cursor not found.");
+    const rows = await this.db.creditReservation.findMany({
+      where: {
+        organizationId,
+        state: state ?? { in: ["RESERVED", "REVIEW"] },
+        ...(anchor
+          ? {
+              OR: [
+                { createdAt: { lt: anchor.createdAt } },
+                { createdAt: anchor.createdAt, id: { lt: anchor.id } },
+              ],
+            }
+          : {}),
+      },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      take: 101,
+    });
+    return {
+      reservations: rows.slice(0, 100),
+      nextReservationBefore: rows.length > 100 ? rows[99].id : null,
+    };
+  }
+  @Get("reservations")
+  reservations(@Req() req: AuthedRequest, @Query() query: unknown) {
+    const { before, state } = z
+      .object({
+        before: z.string().uuid().optional(),
+        state: z.enum(["RESERVED", "REVIEW"]).optional(),
+      })
+      .strict()
+      .parse(query);
+    return this.openPage(req.organizationId, before, state);
+  }
   @Get() async summary(@Req() req: AuthedRequest) {
     const stripe = stripeBillingConfiguration();
-    const [account, reservations] = await Promise.all([
+    const [account, page] = await Promise.all([
       this.db.creditAccount.findUnique({
         where: { organizationId: req.organizationId },
       }),
-      this.db.creditReservation.findMany({
-        where: {
-          organizationId: req.organizationId,
-          state: { in: ["RESERVED", "REVIEW"] },
-        },
-        orderBy: { createdAt: "desc" },
-        take: 100,
-      }),
+      this.openPage(req.organizationId),
     ]);
     return {
       ...creditPolicy(),
       available: account?.available || 0,
       reserved: account?.reserved || 0,
-      reservations,
+      ...page,
       paymentsConfigured: stripe.configured,
       purchasedCreditsSupported: stripe.configured,
     };

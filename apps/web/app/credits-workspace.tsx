@@ -24,14 +24,31 @@ export default function CreditsWorkspace({
   const [admin, setAdmin] = useState(false),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
+  const [reservationFilter, setReservationFilter] = useState("");
+  const [reservationError, setReservationError] = useState("");
+  const generation = useRef(0);
+  function clearDenied(e: unknown) {
+    const status = (e as { status?: number })?.status;
+    if (status !== 401 && status !== 403 && status !== 404) return false;
+    setData(null);
+    setAdmin(false);
+    setEntries([]);
+    setInvoices([]);
+    setBilling(null);
+    setResolution({});
+    setError("Credits are unavailable. Refresh to check your access.");
+    return true;
+  }
   const [amount, setAmount] = useState(""),
     [reason, setReason] = useState("");
   const [resolution, setResolution] = useState<
     Record<string, { consumed: string; reason: string }>
   >({});
   const load = useCallback(async () => {
+    const request = ++generation.current;
     setBusy(true);
     setError("");
+    setReservationError("");
     try {
       const [summary, billingSummary, history, invoiceHistory, access] =
         await Promise.all([
@@ -41,6 +58,8 @@ export default function CreditsWorkspace({
           api(base + "/billing/invoices"),
           api("/platform/access"),
         ]);
+      if (request !== generation.current) return;
+      setReservationFilter("");
       setData(summary);
       setBilling(billingSummary);
       setEntries(history.items);
@@ -50,14 +69,48 @@ export default function CreditsWorkspace({
       setAdmin(access.allowed);
       setCostRefresh((n) => n + 1);
     } catch (e) {
-      setError((e as Error).message);
+      if (request === generation.current && !clearDenied(e))
+        setError((e as Error).message);
     } finally {
-      setBusy(false);
+      if (request === generation.current) setBusy(false);
     }
   }, [base]);
   useEffect(() => {
     void load();
+    return () => {
+      generation.current++;
+    };
   }, [load]);
+  async function readReservations(filter: string, before?: string) {
+    if (busy) return;
+    const request = ++generation.current;
+    const params = new URLSearchParams();
+    if (filter) params.set("state", filter);
+    if (before) params.set("before", before);
+    setBusy(true);
+    setReservationError("");
+    try {
+      const page = await api(
+        base + "/credits/reservations?" + params.toString(),
+      );
+      if (request !== generation.current) return;
+      setReservationFilter(filter);
+      setData({
+        ...data,
+        reservations: before
+          ? [...data.reservations, ...page.reservations]
+          : page.reservations,
+        nextReservationBefore: page.nextReservationBefore,
+      });
+    } catch (e) {
+      if (request === generation.current && !clearDenied(e))
+        setReservationError(
+          "Could not load reservations. Your previous results are still shown. Try again.",
+        );
+    } finally {
+      if (request === generation.current) setBusy(false);
+    }
+  }
   async function adjust(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
@@ -353,8 +406,29 @@ export default function CreditsWorkspace({
           )}
           <section className="panel">
             <h2>Open reservations</h2>
+            <label>
+              Reservation status
+              <select
+                disabled={busy}
+                value={reservationFilter}
+                onChange={(e) => void readReservations(e.target.value)}
+              >
+                <option value="">All open</option>
+                <option value="REVIEW">Needs review</option>
+                <option value="RESERVED">Reserved</option>
+              </select>
+            </label>
+            {reservationError && <p role="alert">{reservationError}</p>}
+            <p role="status">
+              {data.reservations.length} shown
+              {data.nextReservationBefore ? " · More available" : ""}
+            </p>
             {!data.reservations.length ? (
-              <p className="small-copy">No credits are currently reserved.</p>
+              <p className="small-copy">
+                {reservationFilter
+                  ? "No open reservations match this status."
+                  : "No credits are currently reserved."}
+              </p>
             ) : (
               data.reservations.map((r: any) => (
                 <div className="panel" key={r.id}>
@@ -425,6 +499,20 @@ export default function CreditsWorkspace({
                   )}
                 </div>
               ))
+            )}
+            {data.nextReservationBefore && (
+              <button
+                className="button"
+                disabled={busy}
+                onClick={() =>
+                  void readReservations(
+                    reservationFilter,
+                    data.nextReservationBefore,
+                  )
+                }
+              >
+                Load older reservations
+              </button>
             )}
           </section>
           <section className="panel">

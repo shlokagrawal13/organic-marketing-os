@@ -1,0 +1,101 @@
+{
+  "schemaVersion": 1,
+  "taskId": "BILLING-RESERVATIONS",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "18412903a0ef437cb1f2271647b2fec5a0059459",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/api/src/credits.ts",
+    "apps/web/app/credits-workspace.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/BILLING.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/billing-reservations-evidence.json",
+    "docs/qa/verification-summary.json",
+    "tests/integration/credit-reservation-pages.test.ts",
+    "tests/ui/credits.spec.ts"
+  ],
+  "evidence": "docs/qa/billing-reservations-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-billing-reservations-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/billing-reservations-final-ci-receipt.json",
+  "title": "Browse and filter older open credit reservations",
+  "scope": "Credits & usage shows open holds in pages of 100. Filter by Reserved or Needs review across the workspace. Matching timestamps use ID order. Settling the last item on a page keeps its position usable.",
+  "recordedLocalDate": "2026-12-21",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 8,
+    "httpPassed": 1,
+    "browserPassed": 2,
+    "focusedHttp": "credit-reservation-pages.test.ts",
+    "browserSpec": "credits.spec.ts",
+    "unit": [
+      "platform-credits.test.ts",
+      "platform-credit-review-ui.test.ts"
+    ],
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the external billing-reservations receipt for exact main CI. Review the workspace invoice and ledger pagination access paths. Keep Analytics H–K separate.",
+  "prior": [
+    {
+      "taskId": "MEDIA-01F",
+      "commit": "18412903a0ef437cb1f2271647b2fec5a0059459",
+      "tree": "833661567bfda67f211a5bc76ae4024bb5f33a0c",
+      "runId": 50629236471,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50629236471",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 717,
+        "http": 127,
+        "browser": 218,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media01f-final-ci-receipt.json",
+      "sourcePackageSha256": "93d3452564a0aeb093c0e5ce2936a903981574d7a21d7b1c5fa149571375b1e2"
+    },
+    {
+      "taskId": "SWITCH-52",
+      "commit": "114718fd4a78389af4b5c8b322206bf682912ae7",
+      "tree": "211f15513e200dc28ac907784d98a9a7a08eb299",
+      "runId": 50628154280,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50628154280",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 717,
+        "http": 126,
+        "browser": 218,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/switch52-final-ci-receipt.json",
+      "sourcePackageSha256": "c3c130e83302e59600d718de9af1fa7f2cc5aad97c269d3e97e6d812acbd050c"
+    }
+  ]
+}

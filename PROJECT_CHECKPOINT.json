@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "project": "Organic Marketing OS",
   "applicationVersion": "0.9.2",
-  "checkpointRevision": "media01f-20261220",
-  "savedAtUtc": "2026-12-20T13:07:31.711Z",
+  "checkpointRevision": "billing-reservations-20261221",
+  "savedAtUtc": "2026-12-20T19:35:00.221Z",
   "currentMilestone": "Admin Overview shows the Stripe mode, local override indicator and separate signed test webhook status. The existing validation rules are shared without exposing credentials or constructing a Stripe client for the report.",
-  "activeTaskId": "MEDIA-01F",
+  "activeTaskId": "BILLING-RESERVATIONS",
   "workInProgress": true,
   "policy01bRecovery": {
     "baseCommit": "d1fe69b6b0ac4af3c36f3045e4df8434bd7d7938",
@@ -74,8 +74,8 @@
     "publicCommit": "da352cb78355ca98a985288d82ca84995018b382",
     "publicTree": "71563c7c27216d0ffc3ef32233998821881b157f"
   },
-  "nextTaskId": "MEDIA-01F",
-  "nextAction": "Verify both external receipts for SWITCH-52 and MEDIA-01F. Check Analytics H–K ownership before starting the next Admin or Billing item.",
+  "nextTaskId": "BILLING-RESERVATIONS",
+  "nextAction": "Check the external billing-reservations receipt for exact main CI. Review the workspace invoice and ledger pagination access paths. Keep Analytics H–K separate.",
   "userIntent": [
     "Build the full supplied V3 specification while preserving the existing architecture.",
     "Do routine implementation and verification independently; do not assign routine testing to the user.",
@@ -91,11 +91,11 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
-    "apps/api/src/generated-media.ts",
-    "apps/api/src/operations.ts",
+    "apps/api/src/credits.ts",
+    "apps/web/app/credits-workspace.tsx",
     "docs/ACTIVE_HANDOFF.md",
+    "docs/BILLING.md",
     "docs/CHANGELOG.md",
-    "docs/GENERATED_MEDIA.md",
     "docs/HANDOFF.md",
     "docs/PROJECT_STATUS.md",
     "docs/REQUIREMENTS_MATRIX.md",
@@ -103,10 +103,10 @@
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/media01f-evidence.json",
+    "docs/qa/billing-reservations-evidence.json",
     "docs/qa/verification-summary.json",
-    "tests/integration/data-export.test.ts",
-    "tests/integration/generated-media.test.ts"
+    "tests/integration/credit-reservation-pages.test.ts",
+    "tests/ui/credits.spec.ts"
   ],
   "sourceOfTruth": {
     "spec": "docs/MASTER_SPEC.md",
@@ -6831,8 +6831,8 @@
   "repository": {
     "remote": "https://github.com/shlokagrawal13/organic-marketing-os.git",
     "branch": "main",
-    "commit": "114718fd4a78389af4b5c8b322206bf682912ae7",
-    "status": "SWITCH52_PUBLISHED_MEDIA01F_AWAITING_EXACT_CI",
+    "commit": "18412903a0ef437cb1f2271647b2fec5a0059459",
+    "status": "MEDIA01F_VERIFIED_BILLING_RESERVATIONS_AWAITING_EXACT_CI",
     "excludedTarget": "https://github.com/shlokagrawal13/OrganicMarketing.git",
     "abandonedPreparation": {
       "localCommit": "3eb01d9d1588a5460e212014760873cffcb04863",
@@ -6847,9 +6847,9 @@
     "id": 1389748509,
     "sourceTree": "847140932924d68b17d83c8c2ad45d750913db3c",
     "independentRootCommit": "40e552455688260db0c878b162535e41bb39bfb6",
-    "commitMeaning": "Immediate base for MEDIA-01F. See external receipts for both CI outcomes.",
+    "commitMeaning": "Verified base for BILLING-RESERVATIONS. See external receipt for published SHA.",
     "latestHeadCommand": "git rev-parse origin/main",
-    "lastLocalCheckpointCommit": "114718fd4a78389af4b5c8b322206bf682912ae7",
+    "lastLocalCheckpointCommit": "18412903a0ef437cb1f2271647b2fec5a0059459",
     "beforeEditor01AS_uploadGate": {
       "taskId": "UX-01E",
       "status": "local_verified_own_exact_commit_ci_pending",
@@ -7156,7 +7156,7 @@
       "requiresAllThreeJobsOnOwnCommit": true,
       "finalReceipt": "External ux01e-final-ci-receipt.json paired with portable source ZIP"
     },
-    "lastLocalCheckpointCommitMeaning": "Immediate base for MEDIA-01F. See external receipts for both CI outcomes.",
+    "lastLocalCheckpointCommitMeaning": "Verified base for BILLING-RESERVATIONS. See external receipt for published SHA.",
     "editor01iUploadGate": {
       "slice": "EDITOR-01I CI portability follow-up",
       "initialRejected": false,
@@ -7874,62 +7874,56 @@
       },
       "receipt": "docs/qa/ux01j-final-ci-receipt.json"
     },
-    "latestApplicationSourceCommit": "114718fd4a78389af4b5c8b322206bf682912ae7",
+    "latestApplicationSourceCommit": "18412903a0ef437cb1f2271647b2fec5a0059459",
     "localBranch": "main",
     "publication": {
-      "taskId": "ADMIN-01BF",
-      "commit": "07dc4c797c43df5de83b66e726f39d33b9716b57",
-      "tree": "c57f01259a5aafa677c467ba70c7608f150de326",
-      "runId": 50611287634,
-      "runNumber": 597,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50611287634",
-      "headSha": "07dc4c797c43df5de83b66e726f39d33b9716b57",
-      "attempt": 1,
+      "taskId": "MEDIA-01F",
+      "commit": "18412903a0ef437cb1f2271647b2fec5a0059459",
+      "tree": "833661567bfda67f211a5bc76ae4024bb5f33a0c",
+      "runId": 50629236471,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50629236471",
       "status": "completed",
       "conclusion": "success",
-      "requiredJobsPassed": 3,
-      "requiredStepsPassed": 41,
-      "testsPassed": {
-        "unit": 712,
-        "http": 126,
-        "browser": 201,
-        "recovery": 5
-      },
-      "migrations": 29,
-      "productionAuditVulnerabilities": 0,
-      "fullAuditVulnerabilities": 0,
+      "attempt": 1,
       "allThreeJobsAndRequiredStepsPassed": true,
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01bf-final-ci-receipt.json"
+      "results": {
+        "unit": 717,
+        "http": 127,
+        "browser": 218,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media01f-final-ci-receipt.json",
+      "sourcePackageSha256": "93d3452564a0aeb093c0e5ce2936a903981574d7a21d7b1c5fa149571375b1e2"
     },
     "latestPublication": {
-      "taskId": "ADMIN-01BF",
-      "commit": "07dc4c797c43df5de83b66e726f39d33b9716b57",
-      "tree": "c57f01259a5aafa677c467ba70c7608f150de326",
-      "runId": 50611287634,
-      "runNumber": 597,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50611287634",
-      "headSha": "07dc4c797c43df5de83b66e726f39d33b9716b57",
-      "attempt": 1,
+      "taskId": "MEDIA-01F",
+      "commit": "18412903a0ef437cb1f2271647b2fec5a0059459",
+      "tree": "833661567bfda67f211a5bc76ae4024bb5f33a0c",
+      "runId": 50629236471,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50629236471",
       "status": "completed",
       "conclusion": "success",
-      "requiredJobsPassed": 3,
-      "requiredStepsPassed": 41,
-      "testsPassed": {
-        "unit": 712,
-        "http": 126,
-        "browser": 201,
-        "recovery": 5
-      },
-      "migrations": 29,
-      "productionAuditVulnerabilities": 0,
-      "fullAuditVulnerabilities": 0,
+      "attempt": 1,
       "allThreeJobsAndRequiredStepsPassed": true,
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01bf-final-ci-receipt.json"
+      "results": {
+        "unit": 717,
+        "http": 127,
+        "browser": 218,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media01f-final-ci-receipt.json",
+      "sourcePackageSha256": "93d3452564a0aeb093c0e5ce2936a903981574d7a21d7b1c5fa149571375b1e2"
     },
     "currentUploadGate": {
-      "taskId": "MEDIA-01F",
+      "taskId": "BILLING-RESERVATIONS",
       "status": "awaiting_exact_ci",
-      "baseCommit": "114718fd4a78389af4b5c8b322206bf682912ae7",
+      "baseCommit": "18412903a0ef437cb1f2271647b2fec5a0059459",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7938,11 +7932,11 @@
         "REQUIREMENTS_MATRIX.md",
         "RESUME_PROMPT.txt",
         "START_HERE.md",
-        "apps/api/src/generated-media.ts",
-        "apps/api/src/operations.ts",
+        "apps/api/src/credits.ts",
+        "apps/web/app/credits-workspace.tsx",
         "docs/ACTIVE_HANDOFF.md",
+        "docs/BILLING.md",
         "docs/CHANGELOG.md",
-        "docs/GENERATED_MEDIA.md",
         "docs/HANDOFF.md",
         "docs/PROJECT_STATUS.md",
         "docs/REQUIREMENTS_MATRIX.md",
@@ -7950,19 +7944,19 @@
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/media01f-evidence.json",
+        "docs/qa/billing-reservations-evidence.json",
         "docs/qa/verification-summary.json",
-        "tests/integration/data-export.test.ts",
-        "tests/integration/generated-media.test.ts"
+        "tests/integration/credit-reservation-pages.test.ts",
+        "tests/ui/credits.spec.ts"
       ],
-      "evidence": "docs/qa/media01f-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-media01f-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media01f-final-ci-receipt.json"
+      "evidence": "docs/qa/billing-reservations-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-billing-reservations-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/billing-reservations-final-ci-receipt.json"
     },
     "nextPublication": {
-      "taskId": "MEDIA-01F",
+      "taskId": "BILLING-RESERVATIONS",
       "status": "awaiting_exact_ci",
-      "baseCommit": "114718fd4a78389af4b5c8b322206bf682912ae7",
+      "baseCommit": "18412903a0ef437cb1f2271647b2fec5a0059459",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7971,11 +7965,11 @@
         "REQUIREMENTS_MATRIX.md",
         "RESUME_PROMPT.txt",
         "START_HERE.md",
-        "apps/api/src/generated-media.ts",
-        "apps/api/src/operations.ts",
+        "apps/api/src/credits.ts",
+        "apps/web/app/credits-workspace.tsx",
         "docs/ACTIVE_HANDOFF.md",
+        "docs/BILLING.md",
         "docs/CHANGELOG.md",
-        "docs/GENERATED_MEDIA.md",
         "docs/HANDOFF.md",
         "docs/PROJECT_STATUS.md",
         "docs/REQUIREMENTS_MATRIX.md",
@@ -7983,31 +7977,38 @@
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/media01f-evidence.json",
+        "docs/qa/billing-reservations-evidence.json",
         "docs/qa/verification-summary.json",
-        "tests/integration/data-export.test.ts",
-        "tests/integration/generated-media.test.ts"
+        "tests/integration/credit-reservation-pages.test.ts",
+        "tests/ui/credits.spec.ts"
       ],
-      "evidence": "docs/qa/media01f-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-media01f-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media01f-final-ci-receipt.json"
+      "evidence": "docs/qa/billing-reservations-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-billing-reservations-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/billing-reservations-final-ci-receipt.json"
     }
   },
   "credentialsIncluded": false,
   "runtimeDatabaseOrMediaIncluded": false,
   "remainingTasks": [
     {
-      "id": "MEDIA-01F",
+      "id": "BILLING-RESERVATIONS",
       "state": "awaiting_exact_ci",
+      "title": "Browse and filter older open credit reservations",
+      "nextAction": "Check the external billing-reservations receipt for exact main CI. Review the workspace invoice and ledger pagination access paths. Keep Analytics H–K separate.",
+      "currentEvidence": "docs/qa/billing-reservations-evidence.json"
+    },
+    {
+      "id": "MEDIA-01F",
+      "state": "completed_published_exact_ci_verified_package_receipt_paired",
       "title": "Keep media provider identifiers out of API and workspace export",
-      "nextAction": "Verify both external receipts for SWITCH-52 and MEDIA-01F. Check Analytics H–K ownership before starting the next Admin or Billing item.",
+      "nextAction": "Closed with paired receipt",
       "currentEvidence": "docs/qa/media01f-evidence.json"
     },
     {
       "id": "SWITCH-52",
-      "state": "awaiting_exact_ci",
+      "state": "completed_published_exact_ci_verified_package_receipt_paired",
       "title": "Integrate workspace write guards and clear channels after access denial",
-      "nextAction": "Check switch52-final-ci-receipt.json for exact main CI and ZIP. Review generated media provider identifiers in API responses. Keep Analytics H–K separate."
+      "nextAction": "Closed with paired receipt"
     },
     {
       "id": "EDITOR-01AP",
@@ -9222,6 +9223,7 @@
     }
   ],
   "lastChanges": [
+    "2026-12-21 BILLING-RESERVATIONS. Credits & usage shows open holds in pages of 100. Filter by Reserved or Needs review across the workspace. Matching timestamps use ID order. Settling the last item on a page keeps its position usable.",
     "2026-12-20 MEDIA-01F. Media generation responses explicitly select public fields. Workspace NDJSON also omits provider job and request identifiers. Internal worker records remain intact.",
     "2026-12-20 SWITCH-52. Workspace switching waits for pending writes. YouTube connections clear cached channel details, notices and actions on 401 or 403 during authorization, disconnection or refresh. Denied writes cannot trigger a follow-up list read.",
     "2026-12-20 ADMIN-01BF. Admin Overview shows the Stripe mode, local override indicator and separate signed test webhook status. The existing validation rules are shared without exposing credentials or constructing a Stripe client for the report.",
@@ -9510,10 +9512,40 @@
     "prisma/migrations/202610180002_research_insight/migration.sql": "d2a34db75ff259354558fb777a55801ca37ebfd8221c67ce65b5be59501c0b57",
     "prisma/migrations/202610310001_workspace_settings_revision/migration.sql": "138149c9a946a6580db74b53f0c04ee131fd2de6dade526cd2d31c0ae8ee36ae"
   },
-  "checkpointVerificationEvidence": "docs/qa/media01f-evidence.json",
+  "checkpointVerificationEvidence": "docs/qa/billing-reservations-evidence.json",
   "latestStatus": {
-    "taskId": "MEDIA-01F",
+    "taskId": "BILLING-RESERVATIONS",
     "status": "awaiting_exact_ci",
+    "changedPaths": [
+      "AGENTS.md",
+      "CHECKPOINT_MANIFEST.json",
+      "PROJECT_CHECKPOINT.json",
+      "PROJECT_STATUS.md",
+      "REQUIREMENTS_MATRIX.md",
+      "RESUME_PROMPT.txt",
+      "START_HERE.md",
+      "apps/api/src/credits.ts",
+      "apps/web/app/credits-workspace.tsx",
+      "docs/ACTIVE_HANDOFF.md",
+      "docs/BILLING.md",
+      "docs/CHANGELOG.md",
+      "docs/HANDOFF.md",
+      "docs/PROJECT_STATUS.md",
+      "docs/REQUIREMENTS_MATRIX.md",
+      "docs/RESUME_CONTEXT.md",
+      "docs/SESSION_LOG.md",
+      "docs/TASK_BOARD.md",
+      "docs/VERIFICATION_REPORT.md",
+      "docs/qa/billing-reservations-evidence.json",
+      "docs/qa/verification-summary.json",
+      "tests/integration/credit-reservation-pages.test.ts",
+      "tests/ui/credits.spec.ts"
+    ],
+    "nextAction": "Check the external billing-reservations receipt for exact main CI. Review the workspace invoice and ledger pagination access paths. Keep Analytics H–K separate."
+  },
+  "previousLatestStatus": {
+    "taskId": "MEDIA-01F",
+    "status": "completed_published_exact_ci_verified_package_receipt_paired",
     "changedPaths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -9539,63 +9571,29 @@
       "tests/integration/data-export.test.ts",
       "tests/integration/generated-media.test.ts"
     ],
-    "nextAction": "Verify both external receipts for SWITCH-52 and MEDIA-01F. Check Analytics H–K ownership before starting the next Admin or Billing item."
-  },
-  "previousLatestStatus": {
-    "taskId": "SWITCH-52",
-    "status": "awaiting_exact_ci",
-    "changedPaths": [
-      "AGENTS.md",
-      "CHECKPOINT_MANIFEST.json",
-      "PROJECT_CHECKPOINT.json",
-      "PROJECT_STATUS.md",
-      "REQUIREMENTS_MATRIX.md",
-      "RESUME_PROMPT.txt",
-      "START_HERE.md",
-      "apps/web/app/api-client.ts",
-      "apps/web/app/content-calendar-panel.tsx",
-      "apps/web/app/content-workspace.tsx",
-      "apps/web/app/generated-media-panel.tsx",
-      "apps/web/app/growth-observations.tsx",
-      "apps/web/app/growth-recommendations.tsx",
-      "apps/web/app/growth-workspace.tsx",
-      "apps/web/app/media-workspace.tsx",
-      "apps/web/app/page.tsx",
-      "apps/web/app/research-workspace.tsx",
-      "apps/web/app/social-connections-panel.tsx",
-      "apps/web/app/team.tsx",
-      "apps/web/app/workspace-settings.tsx",
-      "apps/web/app/workspace-switch-guards.ts",
-      "apps/web/app/workspace-switcher.tsx",
-      "apps/web/app/workspace-youtube-policy-panel.tsx",
-      "apps/web/app/workspace.tsx",
-      "docs/ACTIVE_HANDOFF.md",
-      "docs/CHANGELOG.md",
-      "docs/HANDOFF.md",
-      "docs/PROJECT_STATUS.md",
-      "docs/REQUIREMENTS_MATRIX.md",
-      "docs/RESUME_CONTEXT.md",
-      "docs/SESSION_LOG.md",
-      "docs/TASK_BOARD.md",
-      "docs/VERIFICATION_REPORT.md",
-      "docs/WORKSPACE_SEARCH.md",
-      "docs/WORKSPACE_SWITCHING.md",
-      "docs/qa/search-01f-i-evidence.json",
-      "docs/qa/switch52-evidence.json",
-      "docs/qa/verification-summary.json",
-      "docs/qa/workspace-switch-media-social-evidence.json",
-      "tests/ui/workspace-finder.spec.ts",
-      "tests/ui/workspace-switch-media-social.spec.ts",
-      "tests/workspace-switch-guards.test.ts"
-    ],
-    "nextAction": "Check switch52-final-ci-receipt.json for exact main CI and ZIP. Review generated media provider identifiers in API responses. Keep Analytics H–K separate.",
-    "commit": "114718fd4a78389af4b5c8b322206bf682912ae7",
-    "runId": 50628154280,
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/switch52-final-ci-receipt.json"
+    "nextAction": "Closed by #599",
+    "commit": "18412903a0ef437cb1f2271647b2fec5a0059459",
+    "tree": "833661567bfda67f211a5bc76ae4024bb5f33a0c",
+    "runId": 50629236471,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50629236471",
+    "conclusion": "success",
+    "attempt": 1,
+    "allThreeJobsAndRequiredStepsPassed": true,
+    "results": {
+      "unit": 717,
+      "http": 127,
+      "browser": 218,
+      "recovery": 5,
+      "migrations": 29,
+      "productionAuditVulnerabilities": 0,
+      "fullAuditVulnerabilities": 0
+    },
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media01f-final-ci-receipt.json",
+    "sourcePackageSha256": "93d3452564a0aeb093c0e5ce2936a903981574d7a21d7b1c5fa149571375b1e2"
   },
   "activeTask": {
-    "id": "MEDIA-01F",
-    "title": "Keep media provider identifiers out of API and workspace export",
+    "id": "BILLING-RESERVATIONS",
+    "title": "Browse and filter older open credit reservations",
     "status": "awaiting_exact_ci"
   },
   "workspaceRecovery": {
@@ -9609,9 +9607,9 @@
     "evidence": "docs/qa/policy01b-evidence-source-evidence.json"
   },
   "pendingPublication": {
-    "taskId": "MEDIA-01F",
+    "taskId": "BILLING-RESERVATIONS",
     "status": "awaiting_exact_ci",
-    "baseCommit": "114718fd4a78389af4b5c8b322206bf682912ae7",
+    "baseCommit": "18412903a0ef437cb1f2271647b2fec5a0059459",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -9620,11 +9618,11 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
-      "apps/api/src/generated-media.ts",
-      "apps/api/src/operations.ts",
+      "apps/api/src/credits.ts",
+      "apps/web/app/credits-workspace.tsx",
       "docs/ACTIVE_HANDOFF.md",
+      "docs/BILLING.md",
       "docs/CHANGELOG.md",
-      "docs/GENERATED_MEDIA.md",
       "docs/HANDOFF.md",
       "docs/PROJECT_STATUS.md",
       "docs/REQUIREMENTS_MATRIX.md",
@@ -9632,14 +9630,14 @@
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/media01f-evidence.json",
+      "docs/qa/billing-reservations-evidence.json",
       "docs/qa/verification-summary.json",
-      "tests/integration/data-export.test.ts",
-      "tests/integration/generated-media.test.ts"
+      "tests/integration/credit-reservation-pages.test.ts",
+      "tests/ui/credits.spec.ts"
     ],
-    "evidence": "docs/qa/media01f-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-media01f-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media01f-final-ci-receipt.json"
+    "evidence": "docs/qa/billing-reservations-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-billing-reservations-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/billing-reservations-final-ci-receipt.json"
   },
   "previousNotificationPublication": {
     "taskId": "NOTIFY-01M",
@@ -10271,9 +10269,9 @@
   },
   "currentVerification": {
     "schemaVersion": 1,
-    "taskId": "MEDIA-01F",
+    "taskId": "BILLING-RESERVATIONS",
     "status": "awaiting_exact_ci",
-    "baseCommit": "114718fd4a78389af4b5c8b322206bf682912ae7",
+    "baseCommit": "18412903a0ef437cb1f2271647b2fec5a0059459",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -10282,11 +10280,11 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
-      "apps/api/src/generated-media.ts",
-      "apps/api/src/operations.ts",
+      "apps/api/src/credits.ts",
+      "apps/web/app/credits-workspace.tsx",
       "docs/ACTIVE_HANDOFF.md",
+      "docs/BILLING.md",
       "docs/CHANGELOG.md",
-      "docs/GENERATED_MEDIA.md",
       "docs/HANDOFF.md",
       "docs/PROJECT_STATUS.md",
       "docs/REQUIREMENTS_MATRIX.md",
@@ -10294,34 +10292,81 @@
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/media01f-evidence.json",
+      "docs/qa/billing-reservations-evidence.json",
       "docs/qa/verification-summary.json",
-      "tests/integration/data-export.test.ts",
-      "tests/integration/generated-media.test.ts"
+      "tests/integration/credit-reservation-pages.test.ts",
+      "tests/ui/credits.spec.ts"
     ],
-    "evidence": "docs/qa/media01f-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-media01f-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media01f-final-ci-receipt.json",
-    "title": "Keep media provider identifiers out of API and workspace export",
-    "scope": "Media generation responses explicitly select public fields. Workspace NDJSON also omits provider job and request identifiers. Internal worker records remain intact.",
-    "recordedLocalDate": "2026-12-20",
+    "evidence": "docs/qa/billing-reservations-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-billing-reservations-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/billing-reservations-final-ci-receipt.json",
+    "title": "Browse and filter older open credit reservations",
+    "scope": "Credits & usage shows open holds in pages of 100. Filter by Reserved or Needs review across the workspace. Matching timestamps use ID order. Settling the last item on a page keeps its position usable.",
+    "recordedLocalDate": "2026-12-21",
     "local": {
       "apiBuild": true,
-      "unitPassed": 6,
-      "httpPassed": 21,
-      "focusedHttp": "data-export.test.ts",
-      "unit": "generated-media.test.ts",
-      "generatedMediaHttp": "Windows ERR_UNKNOWN_SIGNAL at SIGSTOP before pre-submit cancellation, after provider ID checks",
-      "generatedMediaUi": "Video render failed at line 150. Worker reported unreadable configured font.",
-      "fullVerification": "See exact Linux CI receipt"
+      "webProductionBuild": true,
+      "unitPassed": 8,
+      "httpPassed": 1,
+      "browserPassed": 2,
+      "focusedHttp": "credit-reservation-pages.test.ts",
+      "browserSpec": "credits.spec.ts",
+      "unit": [
+        "platform-credits.test.ts",
+        "platform-credit-review-ui.test.ts"
+      ],
+      "populatedUpgrade": true,
+      "migrations": 29,
+      "productionAuditVulnerabilities": 0,
+      "fullAuditVulnerabilities": 0
     },
-    "nextAction": "Verify both external receipts for SWITCH-52 and MEDIA-01F. Check Analytics H–K ownership before starting the next Admin or Billing item.",
-    "previous": {
-      "taskId": "SWITCH-52",
-      "commit": "114718fd4a78389af4b5c8b322206bf682912ae7",
-      "runId": 50628154280,
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/switch52-final-ci-receipt.json"
-    }
+    "nextAction": "Check the external billing-reservations receipt for exact main CI. Review the workspace invoice and ledger pagination access paths. Keep Analytics H–K separate.",
+    "prior": [
+      {
+        "taskId": "MEDIA-01F",
+        "commit": "18412903a0ef437cb1f2271647b2fec5a0059459",
+        "tree": "833661567bfda67f211a5bc76ae4024bb5f33a0c",
+        "runId": 50629236471,
+        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50629236471",
+        "status": "completed",
+        "conclusion": "success",
+        "attempt": 1,
+        "allThreeJobsAndRequiredStepsPassed": true,
+        "results": {
+          "unit": 717,
+          "http": 127,
+          "browser": 218,
+          "recovery": 5,
+          "migrations": 29,
+          "productionAuditVulnerabilities": 0,
+          "fullAuditVulnerabilities": 0
+        },
+        "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media01f-final-ci-receipt.json",
+        "sourcePackageSha256": "93d3452564a0aeb093c0e5ce2936a903981574d7a21d7b1c5fa149571375b1e2"
+      },
+      {
+        "taskId": "SWITCH-52",
+        "commit": "114718fd4a78389af4b5c8b322206bf682912ae7",
+        "tree": "211f15513e200dc28ac907784d98a9a7a08eb299",
+        "runId": 50628154280,
+        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50628154280",
+        "status": "completed",
+        "conclusion": "success",
+        "attempt": 1,
+        "allThreeJobsAndRequiredStepsPassed": true,
+        "results": {
+          "unit": 717,
+          "http": 126,
+          "browser": 218,
+          "recovery": 5,
+          "migrations": 29,
+          "productionAuditVulnerabilities": 0,
+          "fullAuditVulnerabilities": 0
+        },
+        "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/switch52-final-ci-receipt.json",
+        "sourcePackageSha256": "c3c130e83302e59600d718de9af1fa7f2cc5aad97c269d3e97e6d812acbd050c"
+      }
+    ]
   },
   "social01PolicyReview": {
     "status": "local_verified_not_published",
@@ -23753,11 +23798,11 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
-    "apps/api/src/generated-media.ts",
-    "apps/api/src/operations.ts",
+    "apps/api/src/credits.ts",
+    "apps/web/app/credits-workspace.tsx",
     "docs/ACTIVE_HANDOFF.md",
+    "docs/BILLING.md",
     "docs/CHANGELOG.md",
-    "docs/GENERATED_MEDIA.md",
     "docs/HANDOFF.md",
     "docs/PROJECT_STATUS.md",
     "docs/REQUIREMENTS_MATRIX.md",
@@ -23765,10 +23810,10 @@
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/media01f-evidence.json",
+    "docs/qa/billing-reservations-evidence.json",
     "docs/qa/verification-summary.json",
-    "tests/integration/data-export.test.ts",
-    "tests/integration/generated-media.test.ts"
+    "tests/integration/credit-reservation-pages.test.ts",
+    "tests/ui/credits.spec.ts"
   ],
   "secondUx01bPublication": {
     "taskId": "UX-01B",
@@ -28641,19 +28686,26 @@
     "artifactInspectionGap": "API digests recorded. Direct Compose ZIP API returned HTTP 401. Connector provided a file reference. Artifact bytes and reports uninspected."
   },
   "verification": {
-    "taskId": "MEDIA-01F",
+    "taskId": "BILLING-RESERVATIONS",
     "status": "awaiting_exact_ci",
     "local": {
       "apiBuild": true,
-      "unitPassed": 6,
-      "httpPassed": 21,
-      "focusedHttp": "data-export.test.ts",
-      "unit": "generated-media.test.ts",
-      "generatedMediaHttp": "Windows ERR_UNKNOWN_SIGNAL at SIGSTOP before pre-submit cancellation, after provider ID checks",
-      "generatedMediaUi": "Video render failed at line 150. Worker reported unreadable configured font.",
-      "fullVerification": "See exact Linux CI receipt"
+      "webProductionBuild": true,
+      "unitPassed": 8,
+      "httpPassed": 1,
+      "browserPassed": 2,
+      "focusedHttp": "credit-reservation-pages.test.ts",
+      "browserSpec": "credits.spec.ts",
+      "unit": [
+        "platform-credits.test.ts",
+        "platform-credit-review-ui.test.ts"
+      ],
+      "populatedUpgrade": true,
+      "migrations": 29,
+      "productionAuditVulnerabilities": 0,
+      "fullAuditVulnerabilities": 0
     },
-    "evidence": "docs/qa/media01f-evidence.json"
+    "evidence": "docs/qa/billing-reservations-evidence.json"
   },
   "lastVerifiedPublication": {
     "taskId": "ADMIN-01BE",
