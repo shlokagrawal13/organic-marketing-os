@@ -1252,6 +1252,206 @@ export interface AnalyticsCsvReportInput {
     nextCursor: string | null;
     items: Array<Record<string, unknown>>;
   };
+  publicationPlatforms?: PublicationPlatformsCsvPayload | null;
+}
+
+export interface PublicationPlatformCsvRow {
+  platform: string;
+  presence: "CURRENT_ONLY" | "PREVIOUS_ONLY" | "BOTH";
+  current: PublicationCohortBucket;
+  previous: PublicationCohortBucket | null;
+  comparison: {
+    total: PeriodMetricComparison;
+    confirmed: PeriodMetricComparison;
+  } | null;
+}
+
+export interface PublicationPlatformsCsvPayload {
+  readOnly: boolean;
+  externalAnalyticsAvailable: boolean;
+  externalMetricsNotice: string;
+  cohortDefinition: typeof PUBLICATION_COHORT_DEFINITION;
+  window: {
+    startDay: string;
+    endDay: string;
+    dayCount: number;
+    windowSource: string;
+    isPartial: boolean;
+  };
+  previousWindow: {
+    startDay: string;
+    endDay: string;
+    dayCount: number;
+    isPartial: boolean;
+  } | null;
+  filters: {
+    campaignId: string | null;
+    campaignName: string | null;
+  };
+  comparisonAvailable: boolean;
+  totals: {
+    current: PublicationCohortBucket;
+    previous: PublicationCohortBucket | null;
+    comparison: {
+      total: PeriodMetricComparison;
+      confirmed: PeriodMetricComparison;
+    } | null;
+  };
+  platforms: PublicationPlatformCsvRow[];
+  dataQuality: {
+    rawIntentCount: number;
+    eligibleIntentCount: number;
+    foreignOrMissingContentExcluded: number;
+    foreignOrMissingCampaignExcluded: number;
+    inconsistentAttemptLinksExcluded: number;
+    previousRawIntentCount: number | null;
+    previousEligibleIntentCount: number | null;
+    previousForeignOrMissingContentExcluded: number | null;
+    previousForeignOrMissingCampaignExcluded: number | null;
+    previousInconsistentAttemptLinksExcluded: number | null;
+    platformsTruncated: boolean;
+    preparationCountedAsPublishing: false;
+    outcomesMutableAfterPeriod: true;
+    olderRevisionsPreserved: true;
+  };
+}
+
+export const PUBLICATION_PLATFORMS_CSV_HEADERS = [
+  "record_type",
+  "platform",
+  "presence",
+  "current_period",
+  "previous_period",
+  "campaign_scope",
+  "current_total_intents",
+  "previous_total_intents",
+  "total_delta",
+  "total_baseline_status",
+  "total_percent_change",
+  "current_no_attempt",
+  "current_reserved",
+  "current_submitting",
+  "current_unknown",
+  "current_confirmed",
+  "current_rejected",
+  "current_blocked",
+  "current_prepared",
+  "current_invalidated",
+  "current_canceled",
+  "previous_no_attempt",
+  "previous_confirmed",
+  "notes",
+] as const;
+
+export function serializePublicationPlatformsCsv(input: {
+  role: string;
+  generatedAt: string;
+  data: PublicationPlatformsCsvPayload;
+}): string {
+  const forbiddenHits = findForbiddenAnalyticsFields(input);
+  if (forbiddenHits.length > 0) {
+    throw new Error(
+      `Refusing platform CSV export with forbidden fields: ${forbiddenHits.join(", ")}`,
+    );
+  }
+  const { data } = input;
+  const currentPeriod = `${data.window.startDay}..${data.window.endDay} (${data.window.dayCount} UTC days${data.window.isPartial ? ", partial" : ""})`;
+  const previousPeriod = data.previousWindow
+    ? `${data.previousWindow.startDay}..${data.previousWindow.endDay} (${data.previousWindow.dayCount} UTC days${data.previousWindow.isPartial ? ", partial" : ""})`
+    : "comparison-unavailable";
+  const campaignScope =
+    data.filters.campaignName || data.filters.campaignId || "all-campaigns";
+
+  const rows: string[] = [formatCsvRow(PUBLICATION_PLATFORMS_CSV_HEADERS)];
+  rows.push(
+    formatCsvRow([
+      "metadata",
+      "ALL",
+      data.comparisonAvailable ? "COMPARISON_ENABLED" : "CURRENT_ONLY",
+      currentPeriod,
+      previousPeriod,
+      campaignScope,
+      data.totals.current.total,
+      data.totals.previous?.total ?? "",
+      data.totals.comparison?.total.delta ?? "",
+      data.totals.comparison?.total.baselineStatus ?? "UNAVAILABLE",
+      data.totals.comparison?.total.percentChange ?? "",
+      data.totals.current.byAttemptState.noAttempt,
+      data.totals.current.byAttemptState.RESERVED,
+      data.totals.current.byAttemptState.SUBMITTING,
+      data.totals.current.byAttemptState.UNKNOWN,
+      data.totals.current.byAttemptState.CONFIRMED,
+      data.totals.current.byAttemptState.REJECTED,
+      data.totals.current.byAttemptState.BLOCKED,
+      data.totals.current.byIntentStatus.PREPARED,
+      data.totals.current.byIntentStatus.INVALIDATED,
+      data.totals.current.byIntentStatus.CANCELED,
+      data.totals.previous?.byAttemptState.noAttempt ?? "",
+      data.totals.previous?.byAttemptState.CONFIRMED ?? "",
+      `generatedAt=${input.generatedAt}; role=${input.role}; unit=${data.cohortDefinition.unit}; external_analytics_available=false; preparation_counted_as_publishing=false; outcomes_mutable_after_period=true; platforms_truncated=${data.dataQuality.platformsTruncated}; excluded_content=${data.dataQuality.foreignOrMissingContentExcluded}; excluded_campaign=${data.dataQuality.foreignOrMissingCampaignExcluded}; withheld_attempt_links=${data.dataQuality.inconsistentAttemptLinksExcluded}`,
+    ]),
+  );
+  rows.push(
+    formatCsvRow([
+      "definition",
+      "UNIT_AND_OUTCOMES",
+      "",
+      currentPeriod,
+      previousPeriod,
+      campaignScope,
+      "",
+      "",
+      "",
+      "",
+      "",
+      data.cohortDefinition.outcomeLabels.noAttempt,
+      data.cohortDefinition.outcomeLabels.RESERVED,
+      data.cohortDefinition.outcomeLabels.SUBMITTING,
+      data.cohortDefinition.outcomeLabels.UNKNOWN,
+      data.cohortDefinition.outcomeLabels.CONFIRMED,
+      data.cohortDefinition.outcomeLabels.REJECTED,
+      data.cohortDefinition.outcomeLabels.BLOCKED,
+      data.cohortDefinition.intentStatusLabels.PREPARED,
+      data.cohortDefinition.intentStatusLabels.INVALIDATED,
+      data.cohortDefinition.intentStatusLabels.CANCELED,
+      data.cohortDefinition.outcomeLabels.noAttempt,
+      data.cohortDefinition.outcomeLabels.CONFIRMED,
+      data.cohortDefinition.summary,
+    ]),
+  );
+
+  for (const entry of data.platforms) {
+    rows.push(
+      formatCsvRow([
+        "platform",
+        entry.platform,
+        entry.presence,
+        currentPeriod,
+        previousPeriod,
+        campaignScope,
+        entry.current.total,
+        entry.previous?.total ?? "",
+        entry.comparison?.total.delta ?? "",
+        entry.comparison?.total.baselineStatus ?? "UNAVAILABLE",
+        entry.comparison?.total.percentChange ?? "",
+        entry.current.byAttemptState.noAttempt,
+        entry.current.byAttemptState.RESERVED,
+        entry.current.byAttemptState.SUBMITTING,
+        entry.current.byAttemptState.UNKNOWN,
+        entry.current.byAttemptState.CONFIRMED,
+        entry.current.byAttemptState.REJECTED,
+        entry.current.byAttemptState.BLOCKED,
+        entry.current.byIntentStatus.PREPARED,
+        entry.current.byIntentStatus.INVALIDATED,
+        entry.current.byIntentStatus.CANCELED,
+        entry.previous?.byAttemptState.noAttempt ?? "",
+        entry.previous?.byAttemptState.CONFIRMED ?? "",
+        "Stored platform cohort; outcomes reflect current linked attempt state.",
+      ]),
+    );
+  }
+
+  return `\uFEFF${rows.join("\r\n")}\r\n`;
 }
 
 export function serializeAnalyticsCsvReport(
@@ -1479,6 +1679,34 @@ export function serializeAnalyticsCsvReport(
   const drilldownCompleteness = report.limits.drilldownTruncated
     ? `partial_cursor_page (${report.drilldown.items.length}/${report.drilldown.totalCount})`
     : `complete_window (${report.drilldown.items.length}/${report.drilldown.totalCount})`;
+  if (report.publicationPlatforms) {
+    const pp = report.publicationPlatforms;
+    const ppScope =
+      pp.filters.campaignName || pp.filters.campaignId || "all-campaigns";
+    const ppRange = pp.previousWindow
+      ? `${pp.window.startDay}..${pp.window.endDay} vs ${pp.previousWindow.startDay}..${pp.previousWindow.endDay}`
+      : `${pp.window.startDay}..${pp.window.endDay}`;
+    for (const entry of pp.platforms) {
+      rows.push(
+        formatCsvRow([
+          "publication_platforms",
+          "platform_cohort",
+          entry.platform,
+          ppRange,
+          entry.presence,
+          `${entry.platform} (${ppScope})`,
+          "intents_curr_prev",
+          `${entry.current.total}/${entry.previous?.total ?? "N/A"}`,
+          "confirmed_curr_prev",
+          `${entry.current.byAttemptState.CONFIRMED}/${entry.previous?.byAttemptState.CONFIRMED ?? "N/A"}`,
+          "no_attempt_curr",
+          entry.current.byAttemptState.noAttempt,
+          `unit=PUBLICATION_INTENT; prepared=${entry.current.byIntentStatus.PREPARED}; invalidated=${entry.current.byIntentStatus.INVALIDATED}; canceled=${entry.current.byIntentStatus.CANCELED}; outcomes_mutable_after_period=true`,
+        ]),
+      );
+    }
+  }
+
   for (const item of report.drilldown.items) {
     const label =
       (item.title as string) ||

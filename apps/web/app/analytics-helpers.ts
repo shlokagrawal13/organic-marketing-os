@@ -7,17 +7,30 @@ import {
   ANALYTICS_USAGE_ROLES,
   DOMAIN_STATUS_MAP,
   EXTERNAL_ANALYTICS_UNAVAILABLE_NOTICE,
+  MAX_ANALYTICS_PLATFORMS,
   MAX_ANALYTICS_TREND_DAYS,
+  PUBLICATION_ATTEMPT_STATES,
+  PUBLICATION_COHORT_DEFINITION,
+  PUBLICATION_OUTCOME_FILTERS,
+  PUBLICATION_PLATFORMS_CSV_HEADERS,
   classifyAiCostStatus,
   countUtcDaysInclusive,
   formatCsvRow,
   sanitizeCsvCell,
   serializeAnalyticsCsvReport,
+  serializePublicationPlatformsCsv,
   toUtcDateKey,
   type AiCostStatus,
   type AnalyticsCsvReportInput,
   type AnalyticsDomain,
   type PeriodMetricComparison,
+  type PublicationAttemptState,
+  type PublicationCohortAttemptCounts,
+  type PublicationCohortBucket,
+  type PublicationCohortIntentStatusCounts,
+  type PublicationOutcomeFilter,
+  type PublicationPlatformCsvRow,
+  type PublicationPlatformsCsvPayload,
   type TrendPartialReason,
   type TrendWindowSource,
 } from "../../../packages/core/analytics";
@@ -31,17 +44,30 @@ export {
   ANALYTICS_USAGE_ROLES,
   DOMAIN_STATUS_MAP,
   EXTERNAL_ANALYTICS_UNAVAILABLE_NOTICE,
+  MAX_ANALYTICS_PLATFORMS,
   MAX_ANALYTICS_TREND_DAYS,
+  PUBLICATION_ATTEMPT_STATES,
+  PUBLICATION_COHORT_DEFINITION,
+  PUBLICATION_OUTCOME_FILTERS,
+  PUBLICATION_PLATFORMS_CSV_HEADERS,
   classifyAiCostStatus,
   countUtcDaysInclusive,
   formatCsvRow,
   sanitizeCsvCell,
   serializeAnalyticsCsvReport,
+  serializePublicationPlatformsCsv,
   toUtcDateKey,
   type AiCostStatus,
   type AnalyticsCsvReportInput,
   type AnalyticsDomain,
   type PeriodMetricComparison,
+  type PublicationAttemptState,
+  type PublicationCohortAttemptCounts,
+  type PublicationCohortBucket,
+  type PublicationCohortIntentStatusCounts,
+  type PublicationOutcomeFilter,
+  type PublicationPlatformCsvRow,
+  type PublicationPlatformsCsvPayload,
   type TrendPartialReason,
   type TrendWindowSource,
 };
@@ -403,6 +429,63 @@ export interface AnalyticsTrendsResponse {
   };
 }
 
+export interface AnalyticsPublicationPlatformsResponse extends PublicationPlatformsCsvPayload {
+  readOnly: true;
+  externalAnalyticsAvailable: false;
+  window: AnalyticsWindow & {
+    resolvedStartDate: string;
+    resolvedEndDate: string;
+    startDay: string;
+    endDay: string;
+    dayCount: number;
+    maxDays: number;
+    windowSource: TrendWindowSource;
+    boundedDefault: boolean;
+    isPartial: boolean;
+  };
+  previousWindow: {
+    startDate: string;
+    endDate: string;
+    startDay: string;
+    endDay: string;
+    dayCount: number;
+    isPartial: boolean;
+  } | null;
+  reconciliation: {
+    attemptBucketSumMatchesTotal: boolean;
+    intentStatusSumMatchesTotal: boolean;
+    platformTotalsMatchAggregate: boolean;
+  };
+  provenance: {
+    source: string;
+    cohortTimestampField: string;
+    aggregation: string;
+    limitations: string;
+  };
+}
+
+export const PUBLICATION_OUTCOME_LABELS: Record<
+  PublicationOutcomeFilter,
+  string
+> = {
+  NO_ATTEMPT: "No linked attempt",
+  RESERVED: "Reserved",
+  SUBMITTING: "Submitting",
+  UNKNOWN: "Unknown outcome",
+  CONFIRMED: "Confirmed",
+  REJECTED: "Rejected",
+  BLOCKED: "Blocked",
+};
+
+export const PUBLICATION_PRESENCE_LABELS: Record<
+  "CURRENT_ONLY" | "PREVIOUS_ONLY" | "BOTH",
+  string
+> = {
+  CURRENT_ONLY: "Current only",
+  PREVIOUS_ONLY: "Prior only",
+  BOTH: "Both periods",
+};
+
 export const ANALYTICS_DOMAIN_LABELS: Record<AnalyticsDomain, string> = {
   content: "Content",
   renders: "Renders",
@@ -506,11 +589,15 @@ export function toIsoWindowBoundary(
 export function buildAnalyticsQueryString(params: {
   startDate?: string;
   endDate?: string;
+  exactStartDate?: string;
+  exactEndDate?: string;
   cursor?: string;
   take?: number;
   domain?: AnalyticsDomain;
   status?: string;
   campaignId?: string;
+  platform?: string;
+  outcome?: string;
 }): string {
   const search = new URLSearchParams();
   if (params.domain) search.set("domain", params.domain);
@@ -521,12 +608,20 @@ export function buildAnalyticsQueryString(params: {
   ) {
     search.set("campaignId", params.campaignId);
   }
-  const isoStart = params.startDate
-    ? toIsoWindowBoundary(params.startDate, "start")
-    : undefined;
-  const isoEnd = params.endDate
-    ? toIsoWindowBoundary(params.endDate, "end")
-    : undefined;
+  if (params.platform && params.domain === "publications") {
+    search.set("platform", params.platform);
+  }
+  if (params.outcome && params.domain === "publications") {
+    search.set("outcome", params.outcome);
+  }
+  const isoStart =
+    params.exactStartDate ||
+    (params.startDate
+      ? toIsoWindowBoundary(params.startDate, "start")
+      : undefined);
+  const isoEnd =
+    params.exactEndDate ||
+    (params.endDate ? toIsoWindowBoundary(params.endDate, "end") : undefined);
   if (isoStart) search.set("startDate", isoStart);
   if (isoEnd) search.set("endDate", isoEnd);
   if (params.cursor) search.set("cursor", params.cursor);
@@ -656,6 +751,15 @@ export function buildTrendsAnalyticsScopeKey(params: {
   ].join("\u0000");
 }
 
+export function buildPublicationPlatformsScopeKey(params: {
+  base: string;
+  role: string;
+  appliedRange: { startDate: string; endDate: string };
+  campaignId: string;
+}): string {
+  return buildTrendsAnalyticsScopeKey(params);
+}
+
 export function checkAnalyticsTrendsWindowSupport(appliedRange: {
   startDate: string;
   endDate: string;
@@ -777,19 +881,98 @@ export function buildDrilldownAnalyticsScopeKey(params: {
   domain: AnalyticsDomain;
   status: string;
   campaignId: string;
+  platform?: string;
+  outcome?: string;
+  exactStartDate?: string;
+  exactEndDate?: string;
 }): string {
   const effectiveCampaignId = supportsCampaignFilter(params.domain)
     ? params.campaignId
     : "";
+  const isPublications = params.domain === "publications";
   return [
     params.base,
     params.role,
-    params.appliedRange.startDate,
-    params.appliedRange.endDate,
+    isPublications && params.exactStartDate
+      ? params.exactStartDate
+      : params.appliedRange.startDate,
+    isPublications && params.exactEndDate
+      ? params.exactEndDate
+      : params.appliedRange.endDate,
     params.domain,
     params.status,
     effectiveCampaignId,
+    isPublications ? (params.platform ?? "") : "",
+    isPublications ? (params.outcome ?? "") : "",
   ].join("\u0000");
+}
+
+export function canExportPublicationPlatformsCsv(input: {
+  role: string;
+  accessRevoked?: boolean;
+  appliedRange: { startDate: string; endDate: string };
+  campaignId: string;
+  loading: boolean;
+  error: string;
+  unavailableReason: string | null;
+  dateError: string;
+  data: AnalyticsPublicationPlatformsResponse | null;
+}): boolean {
+  if (!canReadInternalAnalytics(input.role) || input.accessRevoked) {
+    return false;
+  }
+  if (
+    input.loading ||
+    input.error ||
+    input.unavailableReason ||
+    input.dateError
+  ) {
+    return false;
+  }
+  if (!input.data) return false;
+  const expectedWindow = toExpectedAnalyticsWindow(input.appliedRange);
+  if (!analyticsWindowsMatch(input.data.window, expectedWindow)) {
+    return false;
+  }
+  if ((input.data.filters.campaignId ?? "") !== input.campaignId) {
+    return false;
+  }
+  return true;
+}
+
+export function buildPublicationPlatformsCsvReport(input: {
+  role: string;
+  accessRevoked?: boolean;
+  appliedRange: { startDate: string; endDate: string };
+  campaignId: string;
+  data: AnalyticsPublicationPlatformsResponse | null;
+}): string {
+  if (!canReadInternalAnalytics(input.role) || input.accessRevoked) {
+    throw new Error(
+      "Publication platform export is not permitted for this role.",
+    );
+  }
+  if (!input.data) {
+    throw new Error(
+      "Publication platform comparison data is unavailable for export.",
+    );
+  }
+  const expectedWindow = toExpectedAnalyticsWindow(input.appliedRange);
+  if (!analyticsWindowsMatch(input.data.window, expectedWindow)) {
+    throw new Error(
+      "Publication platform data does not match the selected date window.",
+    );
+  }
+  if ((input.data.filters.campaignId ?? "") !== input.campaignId) {
+    throw new Error(
+      "Publication platform data does not match the selected campaign scope.",
+    );
+  }
+  return serializePublicationPlatformsCsv({
+    role: input.role,
+    generatedAt: new Date().toISOString(),
+    data: input.data,
+  });
 }
 
 export interface AnalyticsExportCheckInput {
@@ -801,11 +984,13 @@ export interface AnalyticsExportCheckInput {
   trendCampaignId?: string;
   loadingCore: boolean;
   loadingTrends?: boolean;
+  loadingPublicationPlatforms?: boolean;
   loadingDrilldown: boolean;
   loadingMoreCampaigns: boolean;
   loadingMoreDrilldown: boolean;
   coreError: string;
   trendsError?: string;
+  publicationPlatformsError?: string;
   drilldownError: string;
   campaignMoreError?: string;
   drilldownMoreError?: string;
@@ -813,6 +998,7 @@ export interface AnalyticsExportCheckInput {
   dateError: string;
   overview: AnalyticsOverview | null;
   trends?: AnalyticsTrendsResponse | null;
+  publicationPlatforms?: AnalyticsPublicationPlatformsResponse | null;
   campaigns: AnalyticsCampaignsResponse | null;
   aiUsage: AnalyticsAiUsageResponse | null;
   aiUsageTrends?: AnalyticsAiUsageTrendsResponse | null;
@@ -828,6 +1014,7 @@ export function canExportAnalyticsReport(
   if (
     input.loadingCore ||
     input.loadingTrends ||
+    input.loadingPublicationPlatforms ||
     input.loadingDrilldown ||
     input.loadingMoreCampaigns ||
     input.loadingMoreDrilldown
@@ -837,6 +1024,7 @@ export function canExportAnalyticsReport(
   if (
     input.coreError ||
     input.trendsError ||
+    input.publicationPlatformsError ||
     input.drilldownError ||
     input.campaignMoreError ||
     input.drilldownMoreError ||
@@ -867,6 +1055,23 @@ export function canExportAnalyticsReport(
     }
     if (
       (input.trends.filters.campaignId ?? "") !== (input.trendCampaignId ?? "")
+    ) {
+      return false;
+    }
+  }
+  if (
+    input.publicationPlatforms !== undefined &&
+    !input.trendsUnavailableReason
+  ) {
+    if (!input.publicationPlatforms) return false;
+    if (
+      !analyticsWindowsMatch(input.publicationPlatforms.window, expectedWindow)
+    ) {
+      return false;
+    }
+    if (
+      (input.publicationPlatforms.filters.campaignId ?? "") !==
+      (input.trendCampaignId ?? "")
     ) {
       return false;
     }
@@ -903,6 +1108,7 @@ export function buildAnalyticsReportPayload(input: {
   trendsUnavailableReason?: string | null;
   overview: AnalyticsOverview | null;
   trends?: AnalyticsTrendsResponse | null;
+  publicationPlatforms?: AnalyticsPublicationPlatformsResponse | null;
   campaigns: AnalyticsCampaignsResponse | null;
   aiUsage: AnalyticsAiUsageResponse | null;
   aiUsageTrends?: AnalyticsAiUsageTrendsResponse | null;
@@ -954,6 +1160,31 @@ export function buildAnalyticsReportPayload(input: {
     }
   }
   if (
+    input.publicationPlatforms !== undefined &&
+    !input.trendsUnavailableReason
+  ) {
+    if (!input.publicationPlatforms) {
+      throw new Error(
+        "Publication platform comparison is incomplete for the current selection.",
+      );
+    }
+    if (
+      !analyticsWindowsMatch(input.publicationPlatforms.window, expectedWindow)
+    ) {
+      throw new Error(
+        "Publication platform comparison does not match the selected date window.",
+      );
+    }
+    if (
+      (input.publicationPlatforms.filters.campaignId ?? "") !==
+      (input.trendCampaignId ?? "")
+    ) {
+      throw new Error(
+        "Publication platform comparison does not match the selected campaign scope.",
+      );
+    }
+  }
+  if (
     usageAllowed &&
     input.aiUsageTrends !== undefined &&
     !input.trendsUnavailableReason
@@ -980,6 +1211,10 @@ export function buildAnalyticsReportPayload(input: {
 
   const includedTrends =
     !input.trendsUnavailableReason && input.trends ? input.trends : null;
+  const includedPublicationPlatforms =
+    !input.trendsUnavailableReason && input.publicationPlatforms
+      ? input.publicationPlatforms
+      : null;
   const includedAiUsageTrends =
     usageAllowed && !input.trendsUnavailableReason && input.aiUsageTrends
       ? input.aiUsageTrends
@@ -1019,6 +1254,7 @@ export function buildAnalyticsReportPayload(input: {
     },
     overview: input.overview,
     trends: includedTrends,
+    publicationPlatforms: includedPublicationPlatforms,
     campaigns: input.campaigns,
     aiUsage: usageAllowed ? input.aiUsage : null,
     aiUsageTrends: includedAiUsageTrends,

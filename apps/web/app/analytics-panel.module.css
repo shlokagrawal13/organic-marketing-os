@@ -394,9 +394,183 @@
   color: var(--muted);
 }
 
+.platformChartList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.platformBarRow {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.platformBarHeader {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px 10px;
+  font-size: 0.88rem;
+  color: var(--ink);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.platformBarMeta {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.platformBarTracks {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.platformTrackRow {
+  display: grid;
+  grid-template-columns: 62px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.platformTrackLabel {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.platformTrackBg {
+  height: 12px;
+  border-radius: 4px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  overflow: hidden;
+  min-width: 0;
+}
+
+.platformFillCurrent {
+  height: 100%;
+  background: #335be7;
+  border-radius: 3px;
+}
+
+.platformFillPrevious {
+  height: 100%;
+  background: repeating-linear-gradient(
+    -45deg,
+    #475569,
+    #475569 4px,
+    #94a3b8 4px,
+    #94a3b8 8px
+  );
+  border-radius: 3px;
+}
+
+.swatchCurrentPeriod {
+  background: #335be7;
+}
+
+.swatchPreviousPeriod {
+  background: repeating-linear-gradient(
+    -45deg,
+    #475569,
+    #475569 3px,
+    #94a3b8 3px,
+    #94a3b8 6px
+  );
+}
+
+:global(html[data-theme="dark"]) .platformFillCurrent,
+:global(html[data-theme="dark"]) .swatchCurrentPeriod {
+  background: #91aaff;
+}
+
+:global(html[data-theme="dark"]) .platformFillPrevious,
+:global(html[data-theme="dark"]) .swatchPreviousPeriod {
+  background: repeating-linear-gradient(
+    -45deg,
+    #cbd5e1,
+    #cbd5e1 4px,
+    #64748b 4px,
+    #64748b 8px
+  );
+}
+
+.platformTrackCount {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.presenceTag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 7px;
+  border: 1px solid var(--control-line);
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--surface-alt);
+  white-space: nowrap;
+}
+
+.presencePriorOnly {
+  border-style: dashed;
+}
+
+.stateSummaryList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 0.8rem;
+  color: var(--ink);
+  min-width: 0;
+}
+
+.cohortBanner {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--control-line);
+  border-left: 3px solid var(--accent);
+  border-radius: 8px;
+  background: var(--surface-alt);
+  color: var(--ink);
+  font-size: 0.88rem;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.platformActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
 @media (max-width: 720px) {
   .comparisonGrid {
     grid-template-columns: 1fr;
+  }
+
+  .platformTrackRow {
+    grid-template-columns: 54px minmax(0, 1fr) auto;
+    gap: 6px;
   }
 }
 
@@ -406,13 +580,18 @@
   .comparisonCard,
   .chartFigure,
   .disclosureNote,
-  .partialCellTag {
+  .partialCellTag,
+  .platformTrackBg,
+  .presenceTag,
+  .cohortBanner {
     forced-color-adjust: auto;
     border-color: CanvasText;
   }
 
   .barContent,
-  .swatchContent {
+  .swatchContent,
+  .platformFillCurrent,
+  .swatchCurrentPeriod {
     background: Highlight;
     border-color: Highlight;
   }
@@ -427,5 +606,12 @@
   .swatchPubs {
     background: ButtonFace;
     border: 2px dotted CanvasText;
+  }
+
+  .platformFillPrevious,
+  .swatchPreviousPeriod {
+    background: ButtonFace;
+    border: 2px dashed CanvasText;
+    box-sizing: border-box;
   }
 }
