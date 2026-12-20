@@ -1,6 +1,6 @@
 ## ADMIN-01BD - 2026-12-20
 
-Admin Billing separates matched credit removals for refund and expiry events on each page. It counts excluded events and hides subtotals when all amounts are unknown. No credit or payment writes changed.
+Admin Billing separates matched credit removals for refund and expiry events on each page. It counts excluded events and hides subtotals when all amounts are unknown. No credit or payment writes changed. Run #592 passed both recovery jobs. The application job failed at file level in time-saved.test.ts despite 710 passing cases and all five in that file passing. The cause remains unknown. Six local paired runs passed 15/15 each. The reporter now records numeric exit codes and known signals when available. A child process regression verifies that a file failure still fails the suite.
 
 Prisma, API and web builds, 27 focused tests, 1 HTTP case, 38 browser flows and a populated 29-migration upgrade passed locally. Both audits found zero vulnerabilities. See docs/qa/admin01bd-evidence.json.
 

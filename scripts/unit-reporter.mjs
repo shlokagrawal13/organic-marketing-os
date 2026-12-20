@@ -1,5 +1,6 @@
 // Require a complete Node test summary; an exit code alone is not evidence.
 // https://nodejs.org/api/test.html#event-testsummary
+import { constants } from "node:os";
 import { mkdirSync, writeFileSync } from "node:fs";
 
 export default async function* report(source) {
@@ -19,13 +20,31 @@ export default async function* report(source) {
         if (/decoded.*(frames|exports)/.test(data.name))
           yield `✔ ${data.name} (${data.details.duration_ms}ms)\n`;
       } else if (type === "test:fail") {
+        const error = data.details?.error;
+        const exitCode = Number.isInteger(error?.exitCode)
+          ? error.exitCode
+          : null;
+        const signal =
+          typeof error?.signal === "string" &&
+          Object.hasOwn(constants.signals, error.signal)
+            ? error.signal
+            : null;
+        const termination =
+          exitCode !== null || signal ? { exitCode, signal } : undefined;
         const item = {
+          termination,
           name: data.name,
           file: data.file,
           error: String(data.details?.error),
           durationMs: data.details?.duration_ms,
         };
         failed.push(item);
+        if (termination)
+          yield "Test process exit code " +
+            (exitCode ?? "unknown") +
+            ", signal " +
+            (signal ?? "none") +
+            "\n";
         yield `✖ ${item.name}\n${data.details?.error?.stack || item.error}\n`;
       } else if (type === "test:diagnostic" && /HarfBuzz/.test(data.message)) {
         yield `ℹ ${data.message}\n`;
