@@ -137,11 +137,17 @@ export const webhookKind = z.enum([
   "credits.expired",
   "other",
 ]);
-export const webhookAttemptQuery = webhookFailureQuery.extend({
-  eventId: z.uuid().optional(),
-});
+export const webhookAttemptQuery = webhookFailureQuery
+  .extend({
+    eventId: z.uuid().optional(),
+    invoiceId: z.uuid().optional(),
+  })
+  .refine((q) => !q.invoiceId || (!!q.organizationId && !q.eventId), {
+    message: "Invoice history requires an organization and no event filter.",
+  });
 
 export const webhookAttemptPage = z.strictObject({
+  invoiceId: z.uuid().optional(),
   organizationId: z.uuid().nullable(),
   items: z
     .array(
@@ -161,8 +167,21 @@ export function readWebhookAttempts(
   organizationId: string | null,
   raw: unknown,
   eventId?: string,
+  invoiceId?: string,
 ) {
   const page = webhookAttemptPage.parse(raw);
+  if (
+    page.invoiceId !== invoiceId ||
+    (invoiceId !== undefined &&
+      (!organizationId ||
+        eventId !== undefined ||
+        page.items.some(
+          (item) =>
+            item.kind !== "invoice.paid" ||
+            item.eventId !== page.items[0].eventId,
+        )))
+  )
+    throw new Error("Unexpected invoice history.");
   if (
     eventId !== undefined &&
     page.items.some((item) => item.eventId !== eventId)

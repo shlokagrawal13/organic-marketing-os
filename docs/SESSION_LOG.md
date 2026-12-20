@@ -1,3 +1,15 @@
+## ADMIN-01BE - 2026-12-20
+
+Invoice details open recorded webhook attempts for the exact linked event. The API checks organization, provider and event type inside one snapshot. Billing records and credits remain read-only.
+
+Prisma, API and web builds, 33 focused tests, 1 HTTP case, 38 browser flows and a populated 29-migration upgrade passed locally. Both audits found zero vulnerabilities. See docs/qa/admin01be-evidence.json.
+
+Pair admin01be-final-ci-receipt.json with the published SHA and ZIP. Check PR #52 ownership and review remaining Admin policy and billing investigation gaps.
+
+Processing attempts cannot confirm cash settlement. Live providers, devices, deployment and full acceptance remain open.
+
+ADMIN-01BD closed at [318c3b2, run #593](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50603358295). All 41 steps across three jobs passed. The source ZIP and receipt match. Run #592 had a file-level failure with no confirmed cause.
+
 ## ADMIN-01BD - 2026-12-20
 
 Admin Billing separates matched credit removals for refund and expiry events on each page. It counts excluded events and hides subtotals when all amounts are unknown. No credit or payment writes changed. Run #592 passed both recovery jobs. The application job failed at file level in time-saved.test.ts despite 710 passing cases and all five in that file passing. The cause remains unknown. Six local paired runs passed 15/15 each. The reporter now records numeric exit codes and known signals when available. A child process regression verifies that a file failure still fails the suite.

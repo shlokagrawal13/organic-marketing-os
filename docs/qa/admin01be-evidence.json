@@ -1,0 +1,81 @@
+{
+  "schemaVersion": 1,
+  "taskId": "ADMIN-01BE",
+  "title": "Open invoice processing attempts from Admin Billing",
+  "status": "awaiting_exact_ci",
+  "recordedLocalDate": "2026-12-20",
+  "baseCommit": "318c3b29d8856e123ec32d6c9bd9bb07e6519bc1",
+  "scope": "Invoice details open recorded webhook attempts for the exact linked event. The API checks organization, provider and event type inside one snapshot. Billing records and credits remain read-only.",
+  "acceptanceChecks": [
+    "Require the exact invoice, provider and organization across pages",
+    "Reject unrelated attempts, invalid links and cursor reuse",
+    "Open one invoice timeline from a narrow screen and keep provider details private"
+  ],
+  "local": {
+    "unitPassed": 33,
+    "httpPassed": 1,
+    "browserPassed": 38,
+    "fixtureMigrations": 29,
+    "build": "Prisma generation and production API and web builds passed",
+    "populatedUpgrade": "PGlite 29 migrations passed including restore",
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0,
+    "formatting": "Prettier on changed application and test files. git diff --check.",
+    "fixture": "Reused isolated am-check dependencies after comparing tracked sources and refreshing changes. Temporary ports, media fixture origin and API rewrite only. Owned Redis 6397, Chrome, Java S3Proxy and PGlite.",
+    "commands": [
+      "npm run build",
+      "npm run verify:upgrade",
+      "node --import tsx --test tests/platform-billing-ui.test.ts tests/platform-operations-ui.test.ts tests/platform-operations.test.ts tests/time-saved.test.ts tests/unit-reporter.test.ts",
+      "npm audit --omit=dev --audit-level=moderate",
+      "npm audit --audit-level=moderate",
+      "node scripts/verify-local.mjs --production-web --redis-port=6397 --smtp-port=1029 --http-spec=platform-admin.test.ts --ui-spec=platform-operations.spec.ts --skip-recovery"
+    ]
+  },
+  "previousContinuity": {
+    "taskId": "ADMIN-01BD",
+    "evidence": "docs/qa/admin01bd-evidence.json",
+    "commit": "318c3b29d8856e123ec32d6c9bd9bb07e6519bc1",
+    "runId": 50603358295,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50603358295",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "sourcePackageSha256": "f07bcdf0d7a287b02c1126f290174acffbcf86bc8ee24a51d4d99e49f04f52ea",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01bd-final-ci-receipt.json"
+  },
+  "openGates": [
+    "Actual settlement and refunds",
+    "Manual device checks, live providers, deployment and full acceptance"
+  ],
+  "changedPaths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/api/src/platform-billing.ts",
+    "apps/web/app/platform-billing.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PLATFORM_ADMIN.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/admin01bd-evidence.json",
+    "docs/qa/admin01be-evidence.json",
+    "docs/qa/verification-summary.json",
+    "packages/core/platform-billing.ts",
+    "tests/integration/platform-admin.test.ts",
+    "tests/platform-billing-ui.test.ts",
+    "tests/ui/platform-operations.spec.ts"
+  ],
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01be-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01be-final-ci-receipt.json",
+  "nextAction": "Pair admin01be-final-ci-receipt.json with the published SHA and ZIP. Check PR #52 ownership and review remaining Admin policy and billing investigation gaps.",
+  "evidence": "docs/qa/admin01be-evidence.json"
+}

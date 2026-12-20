@@ -744,6 +744,12 @@ suite(
         },
       });
       const rows = await seedPlatformInvoices(org, sub.id, secret);
+      await db.billingAttempt.create({
+        data: { eventId: rows[21].billingEventId, outcome: "APPLIED" },
+      });
+      await db.billingAttempt.create({
+        data: { eventId: rows[0].billingEventId, outcome: "FAILED" },
+      });
       await signIn(page, fixture.session);
       await button(page, navName).click();
       await button(page, "Billing").click();
@@ -819,6 +825,16 @@ suite(
       await page.setViewportSize({ width: 320, height: 800 });
       await records.locator("summary").click();
       await expect(records.getByText("Amount due")).toBeVisible();
+      const timeline = records.getByRole("region", { name: "Event timeline" });
+      await records
+        .getByRole("button", { name: "View event timeline" })
+        .press("Enter");
+      await expect(timeline.getByRole("listitem")).toHaveCount(1);
+      await expect(timeline.getByRole("listitem")).toContainText("Applied");
+      await expect(timeline).not.toContainText(secret);
+      await expect(timeline).toContainText(
+        "Processing does not confirm payment.",
+      );
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth),
       ).toBeLessThanOrEqual(320);
@@ -861,6 +877,9 @@ suite(
       ).toBe(22);
     } finally {
       const where = { organizationId: org };
+      await db.billingAttempt.deleteMany({
+        where: { event: { organizationId: org } },
+      });
       await db.billingInvoice.deleteMany({ where });
       await db.billingEvent.deleteMany({ where });
       await db.billingSubscription.deleteMany({ where });

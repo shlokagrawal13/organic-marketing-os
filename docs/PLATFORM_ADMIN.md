@@ -148,6 +148,12 @@ Open verified users, unverified users or erased organizations to see the corresp
 
 The view uses the existing guarded GET summary endpoint. It discards unknown fields, rejects inconsistent totals and shows Retry when a response cannot be used. A denied request closes the platform panel. The view has no write actions.
 
+## ADMIN-01BE invoice processing history
+
+In Billing, open Invoice history, expand Invoice details and select **View event timeline**. The newest recorded processing attempt comes first. Failed attempts can precede a successful retry. A missing history can mean attempts were never recorded. These records describe application processing and cannot establish cash settlement or a refund.
+
+The read-only webhook-attempts endpoint accepts the internal invoice ID with its organization ID. It rejects a simultaneous event ID. In one repeatable-read transaction the API resolves the invoice, checks that the linked invoice.paid event belongs to the same organization and provider, then confines cursor lookup and attempts to that event. Invalid links return a generic error. The existing invoice list omits provider references, URLs and event payloads. The browser checks the invoice and organization on each result, including empty pages, and rejects unexpected event types or mixed event IDs.
+
 ## ADMIN-01BD credit reversal page totals
 
 In Billing, choose an organization and open **Credit reversals**. Each page reports how many events matched the credit ledger. The two subtotals count only verified product credits removed for refunds and expiry. When no events match, amounts stay hidden. When some match, zero for a category means no verified removal in that category on this page. Check excluded events individually. A missing amount can indicate incomplete or inconsistent evidence.

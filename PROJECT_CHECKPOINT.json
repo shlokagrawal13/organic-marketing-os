@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "project": "Organic Marketing OS",
   "applicationVersion": "0.9.2",
-  "checkpointRevision": "admin01bd-20261220",
-  "savedAtUtc": "2026-12-20T08:42:48.618Z",
-  "currentMilestone": "Admin Billing separates matched credit removals for refund and expiry events on each page. It counts excluded events and hides subtotals when all amounts are unknown. No credit or payment writes changed.",
-  "activeTaskId": "ADMIN-01BD",
+  "checkpointRevision": "admin01be-20261220",
+  "savedAtUtc": "2026-12-20T09:19:30.420Z",
+  "currentMilestone": "Invoice details open recorded webhook attempts for the exact linked event. The API checks organization, provider and event type inside one snapshot. Billing records and credits remain read-only.",
+  "activeTaskId": "ADMIN-01BE",
   "workInProgress": true,
   "policy01bRecovery": {
     "baseCommit": "d1fe69b6b0ac4af3c36f3045e4df8434bd7d7938",
@@ -74,8 +74,8 @@
     "publicCommit": "da352cb78355ca98a985288d82ca84995018b382",
     "publicTree": "71563c7c27216d0ffc3ef32233998821881b157f"
   },
-  "nextTaskId": "ADMIN-01BD",
-  "nextAction": "Pair admin01bd-final-ci-receipt.json with the exact published SHA and ZIP. Investigate the intermittent platform-operations unit process failure and review billing history gaps.",
+  "nextTaskId": "ADMIN-01BE",
+  "nextAction": "Pair admin01be-final-ci-receipt.json with the published SHA and ZIP. Check PR #52 ownership and review remaining Admin policy and billing investigation gaps.",
   "userIntent": [
     "Build the full supplied V3 specification while preserving the existing architecture.",
     "Do routine implementation and verification independently; do not assign routine testing to the user.",
@@ -91,7 +91,7 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
-    "apps/web/app/platform-billing-model.ts",
+    "apps/api/src/platform-billing.ts",
     "apps/web/app/platform-billing.tsx",
     "docs/ACTIVE_HANDOFF.md",
     "docs/CHANGELOG.md",
@@ -103,13 +103,13 @@
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/admin01bc-evidence.json",
     "docs/qa/admin01bd-evidence.json",
+    "docs/qa/admin01be-evidence.json",
     "docs/qa/verification-summary.json",
-    "scripts/unit-reporter.mjs",
+    "packages/core/platform-billing.ts",
+    "tests/integration/platform-admin.test.ts",
     "tests/platform-billing-ui.test.ts",
-    "tests/ui/platform-operations.spec.ts",
-    "tests/unit-reporter.test.ts"
+    "tests/ui/platform-operations.spec.ts"
   ],
   "sourceOfTruth": {
     "spec": "docs/MASTER_SPEC.md",
@@ -6834,8 +6834,8 @@
   "repository": {
     "remote": "https://github.com/shlokagrawal13/organic-marketing-os.git",
     "branch": "main",
-    "commit": "8178f64ef6bebcc7aa844432dd1cba24cb23168f",
-    "status": "ADMIN01BC_VERIFIED_ADMIN01BD_AWAITING_EXACT_CI",
+    "commit": "318c3b29d8856e123ec32d6c9bd9bb07e6519bc1",
+    "status": "ADMIN01BD_VERIFIED_ADMIN01BE_AWAITING_EXACT_CI",
     "excludedTarget": "https://github.com/shlokagrawal13/OrganicMarketing.git",
     "abandonedPreparation": {
       "localCommit": "3eb01d9d1588a5460e212014760873cffcb04863",
@@ -6850,9 +6850,9 @@
     "id": 1389748509,
     "sourceTree": "847140932924d68b17d83c8c2ad45d750913db3c",
     "independentRootCommit": "40e552455688260db0c878b162535e41bb39bfb6",
-    "commitMeaning": "Verified base for ADMIN-01BD. The external receipt records the exact publication of this package.",
+    "commitMeaning": "Verified base for ADMIN-01BE. The external receipt records the exact publication of this package.",
     "latestHeadCommand": "git rev-parse origin/main",
-    "lastLocalCheckpointCommit": "8178f64ef6bebcc7aa844432dd1cba24cb23168f",
+    "lastLocalCheckpointCommit": "318c3b29d8856e123ec32d6c9bd9bb07e6519bc1",
     "beforeEditor01AS_uploadGate": {
       "taskId": "UX-01E",
       "status": "local_verified_own_exact_commit_ci_pending",
@@ -7159,7 +7159,7 @@
       "requiresAllThreeJobsOnOwnCommit": true,
       "finalReceipt": "External ux01e-final-ci-receipt.json paired with portable source ZIP"
     },
-    "lastLocalCheckpointCommitMeaning": "Verified base for ADMIN-01BD. The external receipt records the exact publication of this package.",
+    "lastLocalCheckpointCommitMeaning": "Verified base for ADMIN-01BE. The external receipt records the exact publication of this package.",
     "editor01iUploadGate": {
       "slice": "EDITOR-01I CI portability follow-up",
       "initialRejected": false,
@@ -7877,48 +7877,48 @@
       },
       "receipt": "docs/qa/ux01j-final-ci-receipt.json"
     },
-    "latestApplicationSourceCommit": "8178f64ef6bebcc7aa844432dd1cba24cb23168f",
+    "latestApplicationSourceCommit": "318c3b29d8856e123ec32d6c9bd9bb07e6519bc1",
     "localBranch": "main",
     "publication": {
-      "taskId": "ADMIN-01BC",
-      "commit": "8178f64ef6bebcc7aa844432dd1cba24cb23168f",
-      "tree": "d0a7cdc8fbe4bdcd157478715e6da926a5af6c19",
-      "runId": 50587018003,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50587018003",
+      "taskId": "ADMIN-01BD",
+      "commit": "318c3b29d8856e123ec32d6c9bd9bb07e6519bc1",
+      "tree": "05a4ccea6432a58f9bbe3b09b1db8335aa4f7bf1",
+      "runId": 50603358295,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50603358295",
       "status": "completed",
       "conclusion": "success",
-      "attempt": 2,
+      "attempt": 1,
       "allThreeJobsAndRequiredStepsPassed": true,
       "results": {
-        "unit": 709,
+        "unit": 711,
         "http": 126,
-        "browser": 200,
+        "browser": 201,
         "recovery": 5
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01bc-final-ci-receipt.json"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01bd-final-ci-receipt.json"
     },
     "latestPublication": {
-      "taskId": "ADMIN-01BC",
-      "commit": "8178f64ef6bebcc7aa844432dd1cba24cb23168f",
-      "tree": "d0a7cdc8fbe4bdcd157478715e6da926a5af6c19",
-      "runId": 50587018003,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50587018003",
+      "taskId": "ADMIN-01BD",
+      "commit": "318c3b29d8856e123ec32d6c9bd9bb07e6519bc1",
+      "tree": "05a4ccea6432a58f9bbe3b09b1db8335aa4f7bf1",
+      "runId": 50603358295,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50603358295",
       "status": "completed",
       "conclusion": "success",
-      "attempt": 2,
+      "attempt": 1,
       "allThreeJobsAndRequiredStepsPassed": true,
       "results": {
-        "unit": 709,
+        "unit": 711,
         "http": 126,
-        "browser": 200,
+        "browser": 201,
         "recovery": 5
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01bc-final-ci-receipt.json"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01bd-final-ci-receipt.json"
     },
     "currentUploadGate": {
-      "taskId": "ADMIN-01BD",
+      "taskId": "ADMIN-01BE",
       "status": "awaiting_exact_ci",
-      "baseCommit": "8178f64ef6bebcc7aa844432dd1cba24cb23168f",
+      "baseCommit": "318c3b29d8856e123ec32d6c9bd9bb07e6519bc1",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7927,7 +7927,7 @@
         "REQUIREMENTS_MATRIX.md",
         "RESUME_PROMPT.txt",
         "START_HERE.md",
-        "apps/web/app/platform-billing-model.ts",
+        "apps/api/src/platform-billing.ts",
         "apps/web/app/platform-billing.tsx",
         "docs/ACTIVE_HANDOFF.md",
         "docs/CHANGELOG.md",
@@ -7939,22 +7939,22 @@
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/admin01bc-evidence.json",
         "docs/qa/admin01bd-evidence.json",
+        "docs/qa/admin01be-evidence.json",
         "docs/qa/verification-summary.json",
-        "scripts/unit-reporter.mjs",
+        "packages/core/platform-billing.ts",
+        "tests/integration/platform-admin.test.ts",
         "tests/platform-billing-ui.test.ts",
-        "tests/ui/platform-operations.spec.ts",
-        "tests/unit-reporter.test.ts"
+        "tests/ui/platform-operations.spec.ts"
       ],
-      "evidence": "docs/qa/admin01bd-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01bd-verified-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01bd-final-ci-receipt.json"
+      "evidence": "docs/qa/admin01be-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01be-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01be-final-ci-receipt.json"
     },
     "nextPublication": {
-      "taskId": "ADMIN-01BD",
+      "taskId": "ADMIN-01BE",
       "status": "awaiting_exact_ci",
-      "baseCommit": "8178f64ef6bebcc7aa844432dd1cba24cb23168f",
+      "baseCommit": "318c3b29d8856e123ec32d6c9bd9bb07e6519bc1",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7963,7 +7963,7 @@
         "REQUIREMENTS_MATRIX.md",
         "RESUME_PROMPT.txt",
         "START_HERE.md",
-        "apps/web/app/platform-billing-model.ts",
+        "apps/api/src/platform-billing.ts",
         "apps/web/app/platform-billing.tsx",
         "docs/ACTIVE_HANDOFF.md",
         "docs/CHANGELOG.md",
@@ -7975,17 +7975,17 @@
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/admin01bc-evidence.json",
         "docs/qa/admin01bd-evidence.json",
+        "docs/qa/admin01be-evidence.json",
         "docs/qa/verification-summary.json",
-        "scripts/unit-reporter.mjs",
+        "packages/core/platform-billing.ts",
+        "tests/integration/platform-admin.test.ts",
         "tests/platform-billing-ui.test.ts",
-        "tests/ui/platform-operations.spec.ts",
-        "tests/unit-reporter.test.ts"
+        "tests/ui/platform-operations.spec.ts"
       ],
-      "evidence": "docs/qa/admin01bd-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01bd-verified-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01bd-final-ci-receipt.json"
+      "evidence": "docs/qa/admin01be-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01be-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01be-final-ci-receipt.json"
     }
   },
   "credentialsIncluded": false,
@@ -9181,13 +9181,22 @@
     {
       "id": "ADMIN-01BD",
       "title": "Show verified refund and expiry credit totals per page",
-      "state": "awaiting_exact_ci",
+      "state": "completed_published_exact_ci_verified_package_receipt_paired",
       "currentEvidence": "docs/qa/admin01bd-evidence.json",
       "scope": "Admin Billing separates matched credit removals for refund and expiry events on each page. It counts excluded events and hides subtotals when all amounts are unknown. No credit or payment writes changed.",
-      "nextAction": "Pair admin01bd-final-ci-receipt.json with the exact published SHA and ZIP. Investigate the intermittent platform-operations unit process failure and review billing history gaps."
+      "nextAction": "Closed by run #593 and paired receipt. Continue with ADMIN-01BE."
+    },
+    {
+      "id": "ADMIN-01BE",
+      "title": "Open invoice processing attempts from Admin Billing",
+      "state": "awaiting_exact_ci",
+      "currentEvidence": "docs/qa/admin01be-evidence.json",
+      "scope": "Invoice details open recorded webhook attempts for the exact linked event. The API checks organization, provider and event type inside one snapshot. Billing records and credits remain read-only.",
+      "nextAction": "Pair admin01be-final-ci-receipt.json with the published SHA and ZIP. Check PR #52 ownership and review remaining Admin policy and billing investigation gaps."
     }
   ],
   "lastChanges": [
+    "2026-12-20 ADMIN-01BE. Invoice details open recorded webhook attempts for the exact linked event. The API checks organization, provider and event type inside one snapshot. Billing records and credits remain read-only.",
     "ADMIN-01BD. Run #592 passed both recovery jobs. The application job failed at file level in time-saved.test.ts despite 710 passing cases and all five in that file passing. The cause remains unknown. Six local paired runs passed 15/15 each. The reporter now records numeric exit codes and known signals when available. A child process regression verifies that a file failure still fails the suite.",
     "2026-12-20 ADMIN-01BD. Admin Billing separates matched credit removals for refund and expiry events on each page. It counts excluded events and hides subtotals when all amounts are unknown. No credit or payment writes changed.",
     "2026-12-20 ADMIN-01BC. Admin Overview shows quality, allowed plans and capabilities per configured text AI route. The UI validates policy lists and keeps provider prices private. Routing and credits are unchanged.",
@@ -9472,10 +9481,43 @@
     "prisma/migrations/202610180002_research_insight/migration.sql": "d2a34db75ff259354558fb777a55801ca37ebfd8221c67ce65b5be59501c0b57",
     "prisma/migrations/202610310001_workspace_settings_revision/migration.sql": "138149c9a946a6580db74b53f0c04ee131fd2de6dade526cd2d31c0ae8ee36ae"
   },
-  "checkpointVerificationEvidence": "docs/qa/admin01bd-evidence.json",
+  "checkpointVerificationEvidence": "docs/qa/admin01be-evidence.json",
   "latestStatus": {
-    "taskId": "ADMIN-01BD",
+    "taskId": "ADMIN-01BE",
     "status": "awaiting_exact_ci",
+    "changedPaths": [
+      "AGENTS.md",
+      "CHECKPOINT_MANIFEST.json",
+      "PROJECT_CHECKPOINT.json",
+      "PROJECT_STATUS.md",
+      "REQUIREMENTS_MATRIX.md",
+      "RESUME_PROMPT.txt",
+      "START_HERE.md",
+      "apps/api/src/platform-billing.ts",
+      "apps/web/app/platform-billing.tsx",
+      "docs/ACTIVE_HANDOFF.md",
+      "docs/CHANGELOG.md",
+      "docs/HANDOFF.md",
+      "docs/PLATFORM_ADMIN.md",
+      "docs/PROJECT_STATUS.md",
+      "docs/REQUIREMENTS_MATRIX.md",
+      "docs/RESUME_CONTEXT.md",
+      "docs/SESSION_LOG.md",
+      "docs/TASK_BOARD.md",
+      "docs/VERIFICATION_REPORT.md",
+      "docs/qa/admin01bd-evidence.json",
+      "docs/qa/admin01be-evidence.json",
+      "docs/qa/verification-summary.json",
+      "packages/core/platform-billing.ts",
+      "tests/integration/platform-admin.test.ts",
+      "tests/platform-billing-ui.test.ts",
+      "tests/ui/platform-operations.spec.ts"
+    ],
+    "nextAction": "Pair admin01be-final-ci-receipt.json with the published SHA and ZIP. Check PR #52 ownership and review remaining Admin policy and billing investigation gaps."
+  },
+  "previousLatestStatus": {
+    "taskId": "ADMIN-01BD",
+    "status": "completed_published_exact_ci_verified_package_receipt_paired",
     "changedPaths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -9504,43 +9546,11 @@
       "tests/ui/platform-operations.spec.ts",
       "tests/unit-reporter.test.ts"
     ],
-    "nextAction": "Pair admin01bd-final-ci-receipt.json with the exact published SHA and ZIP. Investigate the intermittent platform-operations unit process failure and review billing history gaps."
-  },
-  "previousLatestStatus": {
-    "taskId": "ADMIN-01BC",
-    "status": "completed_published_exact_ci_verified_package_receipt_paired",
-    "changedPaths": [
-      "AGENTS.md",
-      "CHECKPOINT_MANIFEST.json",
-      "PROJECT_CHECKPOINT.json",
-      "PROJECT_STATUS.md",
-      "REQUIREMENTS_MATRIX.md",
-      "RESUME_PROMPT.txt",
-      "START_HERE.md",
-      "apps/web/app/platform-operations-model.ts",
-      "apps/web/app/platform-operations.tsx",
-      "docs/ACTIVE_HANDOFF.md",
-      "docs/CHANGELOG.md",
-      "docs/HANDOFF.md",
-      "docs/PLATFORM_ADMIN.md",
-      "docs/PROJECT_STATUS.md",
-      "docs/REQUIREMENTS_MATRIX.md",
-      "docs/RESUME_CONTEXT.md",
-      "docs/SESSION_LOG.md",
-      "docs/TASK_BOARD.md",
-      "docs/VERIFICATION_REPORT.md",
-      "docs/qa/admin01bb-evidence.json",
-      "docs/qa/admin01bc-evidence.json",
-      "docs/qa/verification-summary.json",
-      "tests/integration/platform-operations.test.ts",
-      "tests/platform-operations-ui.test.ts",
-      "tests/ui/platform-operations.spec.ts"
-    ],
-    "nextAction": "Closed by run #591 attempt 2 and paired receipt. Continue with ADMIN-01BD."
+    "nextAction": "Closed by run #593 and paired receipt. Continue with ADMIN-01BE."
   },
   "activeTask": {
-    "id": "ADMIN-01BD",
-    "title": "Show verified refund and expiry credit totals per page",
+    "id": "ADMIN-01BE",
+    "title": "Open invoice processing attempts from Admin Billing",
     "status": "awaiting_exact_ci"
   },
   "workspaceRecovery": {
@@ -9554,9 +9564,9 @@
     "evidence": "docs/qa/policy01b-evidence-source-evidence.json"
   },
   "pendingPublication": {
-    "taskId": "ADMIN-01BD",
+    "taskId": "ADMIN-01BE",
     "status": "awaiting_exact_ci",
-    "baseCommit": "8178f64ef6bebcc7aa844432dd1cba24cb23168f",
+    "baseCommit": "318c3b29d8856e123ec32d6c9bd9bb07e6519bc1",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -9565,7 +9575,7 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
-      "apps/web/app/platform-billing-model.ts",
+      "apps/api/src/platform-billing.ts",
       "apps/web/app/platform-billing.tsx",
       "docs/ACTIVE_HANDOFF.md",
       "docs/CHANGELOG.md",
@@ -9577,17 +9587,17 @@
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/admin01bc-evidence.json",
       "docs/qa/admin01bd-evidence.json",
+      "docs/qa/admin01be-evidence.json",
       "docs/qa/verification-summary.json",
-      "scripts/unit-reporter.mjs",
+      "packages/core/platform-billing.ts",
+      "tests/integration/platform-admin.test.ts",
       "tests/platform-billing-ui.test.ts",
-      "tests/ui/platform-operations.spec.ts",
-      "tests/unit-reporter.test.ts"
+      "tests/ui/platform-operations.spec.ts"
     ],
-    "evidence": "docs/qa/admin01bd-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01bd-verified-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01bd-final-ci-receipt.json"
+    "evidence": "docs/qa/admin01be-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01be-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01be-final-ci-receipt.json"
   },
   "previousNotificationPublication": {
     "taskId": "NOTIFY-01M",
@@ -10107,22 +10117,22 @@
     ]
   },
   "publishedIncrement": {
-    "taskId": "ADMIN-01BC",
-    "commit": "8178f64ef6bebcc7aa844432dd1cba24cb23168f",
-    "tree": "d0a7cdc8fbe4bdcd157478715e6da926a5af6c19",
-    "runId": 50587018003,
-    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50587018003",
+    "taskId": "ADMIN-01BD",
+    "commit": "318c3b29d8856e123ec32d6c9bd9bb07e6519bc1",
+    "tree": "05a4ccea6432a58f9bbe3b09b1db8335aa4f7bf1",
+    "runId": 50603358295,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50603358295",
     "status": "completed",
     "conclusion": "success",
-    "attempt": 2,
+    "attempt": 1,
     "allThreeJobsAndRequiredStepsPassed": true,
     "results": {
-      "unit": 709,
+      "unit": 711,
       "http": 126,
-      "browser": 200,
+      "browser": 201,
       "recovery": 5
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01bc-final-ci-receipt.json"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01bd-final-ci-receipt.json"
   },
   "social01Evidence": {
     "slice": "SOCIAL-01 local foundation",
@@ -10219,19 +10229,19 @@
   },
   "currentVerification": {
     "schemaVersion": 1,
-    "taskId": "ADMIN-01BD",
-    "title": "Show verified refund and expiry credit totals per page",
+    "taskId": "ADMIN-01BE",
+    "title": "Open invoice processing attempts from Admin Billing",
     "status": "awaiting_exact_ci",
     "recordedLocalDate": "2026-12-20",
-    "baseCommit": "8178f64ef6bebcc7aa844432dd1cba24cb23168f",
-    "scope": "Admin Billing separates matched credit removals for refund and expiry events on each page. It counts excluded events and hides subtotals when all amounts are unknown. No credit or payment writes changed.",
+    "baseCommit": "318c3b29d8856e123ec32d6c9bd9bb07e6519bc1",
+    "scope": "Invoice details open recorded webhook attempts for the exact linked event. The API checks organization, provider and event type inside one snapshot. Billing records and credits remain read-only.",
     "acceptanceChecks": [
-      "Verify signed fixture credit adjustments and reject foreign matches via billing HTTP",
-      "Exercise partial matches and pagination with intercepted browser responses and an unmatched database event",
-      "Reject stale anchors, foreign scope and incorrect order"
+      "Require the exact invoice, provider and organization across pages",
+      "Reject unrelated attempts, invalid links and cursor reuse",
+      "Open one invoice timeline from a narrow screen and keep provider details private"
     ],
     "local": {
-      "unitPassed": 27,
+      "unitPassed": 33,
       "httpPassed": 1,
       "browserPassed": 38,
       "fixtureMigrations": 29,
@@ -10244,27 +10254,25 @@
       "commands": [
         "npm run build",
         "npm run verify:upgrade",
-        "node --import tsx --test tests/platform-billing-ui.test.ts tests/platform-operations-ui.test.ts tests/platform-operations.test.ts",
+        "node --import tsx --test tests/platform-billing-ui.test.ts tests/platform-operations-ui.test.ts tests/platform-operations.test.ts tests/time-saved.test.ts tests/unit-reporter.test.ts",
         "npm audit --omit=dev --audit-level=moderate",
         "npm audit --audit-level=moderate",
-        "node scripts/verify-local.mjs --production-web --redis-port=6397 --smtp-port=1029 --http-spec=billing.test.ts --ui-spec=platform-operations.spec.ts --skip-recovery",
-        "node --import tsx --test --test-concurrency=2 --test-reporter=./scripts/unit-reporter.mjs tests/unit-reporter.test.ts tests/time-saved.test.ts tests/platform-operations.test.ts tests/platform-billing-ui.test.ts"
-      ],
-      "reporterTestsPassed": 26
+        "node scripts/verify-local.mjs --production-web --redis-port=6397 --smtp-port=1029 --http-spec=platform-admin.test.ts --ui-spec=platform-operations.spec.ts --skip-recovery"
+      ]
     },
     "previousContinuity": {
-      "taskId": "ADMIN-01BC",
-      "evidence": "docs/qa/admin01bc-evidence.json",
-      "commit": "8178f64ef6bebcc7aa844432dd1cba24cb23168f",
-      "runId": 50587018003,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50587018003",
+      "taskId": "ADMIN-01BD",
+      "evidence": "docs/qa/admin01bd-evidence.json",
+      "commit": "318c3b29d8856e123ec32d6c9bd9bb07e6519bc1",
+      "runId": 50603358295,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50603358295",
       "conclusion": "success",
       "requiredStepsPassed": 41,
-      "sourcePackageSha256": "e4bbe0c3fd70322f135caa04f6e99222ee3c87ff2a6d01a6505b818c0eb045d1",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01bc-final-ci-receipt.json"
+      "sourcePackageSha256": "f07bcdf0d7a287b02c1126f290174acffbcf86bc8ee24a51d4d99e49f04f52ea",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01bd-final-ci-receipt.json"
     },
     "openGates": [
-      "Provider money refunds and settlement",
+      "Actual settlement and refunds",
       "Manual device checks, live providers, deployment and full acceptance"
     ],
     "changedPaths": [
@@ -10275,7 +10283,7 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
-      "apps/web/app/platform-billing-model.ts",
+      "apps/api/src/platform-billing.ts",
       "apps/web/app/platform-billing.tsx",
       "docs/ACTIVE_HANDOFF.md",
       "docs/CHANGELOG.md",
@@ -10287,23 +10295,18 @@
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/admin01bc-evidence.json",
       "docs/qa/admin01bd-evidence.json",
+      "docs/qa/admin01be-evidence.json",
       "docs/qa/verification-summary.json",
-      "scripts/unit-reporter.mjs",
+      "packages/core/platform-billing.ts",
+      "tests/integration/platform-admin.test.ts",
       "tests/platform-billing-ui.test.ts",
-      "tests/ui/platform-operations.spec.ts",
-      "tests/unit-reporter.test.ts"
+      "tests/ui/platform-operations.spec.ts"
     ],
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01bd-verified-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01bd-final-ci-receipt.json",
-    "nextAction": "Pair admin01bd-final-ci-receipt.json with the exact published SHA and ZIP. Investigate the intermittent platform-operations unit process failure and review billing history gaps.",
-    "evidence": "docs/qa/admin01bd-evidence.json",
-    "initialFailure": {
-      "commit": "666046835f091f799a05b12b7e2c8e608282bdac",
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50602036942",
-      "details": "Run #592 passed both recovery jobs. The application job failed at file level in time-saved.test.ts despite 710 passing cases and all five in that file passing. The cause remains unknown. Six local paired runs passed 15/15 each. The reporter now records numeric exit codes and known signals when available. A child process regression verifies that a file failure still fails the suite."
-    }
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01be-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01be-final-ci-receipt.json",
+    "nextAction": "Pair admin01be-final-ci-receipt.json with the published SHA and ZIP. Check PR #52 ownership and review remaining Admin policy and billing investigation gaps.",
+    "evidence": "docs/qa/admin01be-evidence.json"
   },
   "social01PolicyReview": {
     "status": "local_verified_not_published",
@@ -10626,8 +10629,8 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
-    "apps/web/app/platform-operations-model.ts",
-    "apps/web/app/platform-operations.tsx",
+    "apps/web/app/platform-billing-model.ts",
+    "apps/web/app/platform-billing.tsx",
     "docs/ACTIVE_HANDOFF.md",
     "docs/CHANGELOG.md",
     "docs/HANDOFF.md",
@@ -10638,12 +10641,13 @@
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/admin01bb-evidence.json",
     "docs/qa/admin01bc-evidence.json",
+    "docs/qa/admin01bd-evidence.json",
     "docs/qa/verification-summary.json",
-    "tests/integration/platform-operations.test.ts",
-    "tests/platform-operations-ui.test.ts",
-    "tests/ui/platform-operations.spec.ts"
+    "scripts/unit-reporter.mjs",
+    "tests/platform-billing-ui.test.ts",
+    "tests/ui/platform-operations.spec.ts",
+    "tests/unit-reporter.test.ts"
   ],
   "priorPendingPublicationBeforeCaptureRunner": {
     "scope": "SOCIAL-01 manual posting guidance native CI closure docs/evidence only",
@@ -23734,7 +23738,7 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
-    "apps/web/app/platform-billing-model.ts",
+    "apps/api/src/platform-billing.ts",
     "apps/web/app/platform-billing.tsx",
     "docs/ACTIVE_HANDOFF.md",
     "docs/CHANGELOG.md",
@@ -23746,13 +23750,13 @@
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/admin01bc-evidence.json",
     "docs/qa/admin01bd-evidence.json",
+    "docs/qa/admin01be-evidence.json",
     "docs/qa/verification-summary.json",
-    "scripts/unit-reporter.mjs",
+    "packages/core/platform-billing.ts",
+    "tests/integration/platform-admin.test.ts",
     "tests/platform-billing-ui.test.ts",
-    "tests/ui/platform-operations.spec.ts",
-    "tests/unit-reporter.test.ts"
+    "tests/ui/platform-operations.spec.ts"
   ],
   "secondUx01bPublication": {
     "taskId": "UX-01B",
@@ -25613,11 +25617,11 @@
     }
   },
   "previousVerifiedTask": {
-    "id": "ADMIN-01BC",
+    "id": "ADMIN-01BD",
     "status": "completed_published_exact_ci_verified_package_receipt_paired",
-    "commit": "8178f64ef6bebcc7aa844432dd1cba24cb23168f",
-    "evidence": "docs/qa/admin01bc-evidence.json",
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01bc-final-ci-receipt.json"
+    "commit": "318c3b29d8856e123ec32d6c9bd9bb07e6519bc1",
+    "evidence": "docs/qa/admin01bd-evidence.json",
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01bd-final-ci-receipt.json"
   },
   "priorVerificationBeforeNotify01P": {
     "taskId": "NOTIFY-01O",
@@ -28428,7 +28432,7 @@
     "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-integration01c-source.zip",
     "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration01c-final-ci-receipt.json"
   },
-  "lastPublishedCommit": "8178f64ef6bebcc7aa844432dd1cba24cb23168f",
+  "lastPublishedCommit": "318c3b29d8856e123ec32d6c9bd9bb07e6519bc1",
   "editor01ao": {
     "implementationCommit": "422fb3c8e3cb6174215167adf743f572c8213c0a",
     "implementationRunId": 49131405740,
@@ -28625,10 +28629,10 @@
     "artifactInspectionGap": "API digests recorded. Direct Compose ZIP API returned HTTP 401. Connector provided a file reference. Artifact bytes and reports uninspected."
   },
   "verification": {
-    "taskId": "ADMIN-01BD",
+    "taskId": "ADMIN-01BE",
     "status": "awaiting_exact_ci",
     "local": {
-      "unitPassed": 27,
+      "unitPassed": 33,
       "httpPassed": 1,
       "browserPassed": 38,
       "fixtureMigrations": 29,
@@ -28641,51 +28645,49 @@
       "commands": [
         "npm run build",
         "npm run verify:upgrade",
-        "node --import tsx --test tests/platform-billing-ui.test.ts tests/platform-operations-ui.test.ts tests/platform-operations.test.ts",
+        "node --import tsx --test tests/platform-billing-ui.test.ts tests/platform-operations-ui.test.ts tests/platform-operations.test.ts tests/time-saved.test.ts tests/unit-reporter.test.ts",
         "npm audit --omit=dev --audit-level=moderate",
         "npm audit --audit-level=moderate",
-        "node scripts/verify-local.mjs --production-web --redis-port=6397 --smtp-port=1029 --http-spec=billing.test.ts --ui-spec=platform-operations.spec.ts --skip-recovery",
-        "node --import tsx --test --test-concurrency=2 --test-reporter=./scripts/unit-reporter.mjs tests/unit-reporter.test.ts tests/time-saved.test.ts tests/platform-operations.test.ts tests/platform-billing-ui.test.ts"
-      ],
-      "reporterTestsPassed": 26
+        "node scripts/verify-local.mjs --production-web --redis-port=6397 --smtp-port=1029 --http-spec=platform-admin.test.ts --ui-spec=platform-operations.spec.ts --skip-recovery"
+      ]
     },
-    "evidence": "docs/qa/admin01bd-evidence.json"
+    "evidence": "docs/qa/admin01be-evidence.json"
   },
   "lastVerifiedPublication": {
-    "taskId": "ADMIN-01BC",
-    "commit": "8178f64ef6bebcc7aa844432dd1cba24cb23168f",
-    "tree": "d0a7cdc8fbe4bdcd157478715e6da926a5af6c19",
-    "runId": 50587018003,
-    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50587018003",
+    "taskId": "ADMIN-01BD",
+    "commit": "318c3b29d8856e123ec32d6c9bd9bb07e6519bc1",
+    "tree": "05a4ccea6432a58f9bbe3b09b1db8335aa4f7bf1",
+    "runId": 50603358295,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50603358295",
     "status": "completed",
     "conclusion": "success",
-    "attempt": 2,
+    "attempt": 1,
     "allThreeJobsAndRequiredStepsPassed": true,
     "results": {
-      "unit": 709,
+      "unit": 711,
       "http": 126,
-      "browser": 200,
+      "browser": 201,
       "recovery": 5
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01bc-final-ci-receipt.json"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01bd-final-ci-receipt.json"
   },
   "recentPublicationClosure": {
-    "taskId": "ADMIN-01BC",
-    "commit": "8178f64ef6bebcc7aa844432dd1cba24cb23168f",
-    "tree": "d0a7cdc8fbe4bdcd157478715e6da926a5af6c19",
-    "runId": 50587018003,
-    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50587018003",
+    "taskId": "ADMIN-01BD",
+    "commit": "318c3b29d8856e123ec32d6c9bd9bb07e6519bc1",
+    "tree": "05a4ccea6432a58f9bbe3b09b1db8335aa4f7bf1",
+    "runId": 50603358295,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50603358295",
     "status": "completed",
     "conclusion": "success",
-    "attempt": 2,
+    "attempt": 1,
     "allThreeJobsAndRequiredStepsPassed": true,
     "results": {
-      "unit": 709,
+      "unit": 711,
       "http": 126,
-      "browser": 200,
+      "browser": 201,
       "recovery": 5
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01bc-final-ci-receipt.json"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01bd-final-ci-receipt.json"
   },
   "beforeIntegration01F_publishedIncrement": {
     "taskId": "UX-01C",
@@ -38848,5 +38850,109 @@
       }
     },
     "sourcePackageSha256": "e4bbe0c3fd70322f135caa04f6e99222ee3c87ff2a6d01a6505b818c0eb045d1"
+  },
+  "beforeAdmin01BE_currentVerification": {
+    "schemaVersion": 1,
+    "taskId": "ADMIN-01BD",
+    "title": "Show verified refund and expiry credit totals per page",
+    "status": "completed_published_exact_ci_verified_package_receipt_paired",
+    "recordedLocalDate": "2026-12-20",
+    "baseCommit": "8178f64ef6bebcc7aa844432dd1cba24cb23168f",
+    "scope": "Admin Billing separates matched credit removals for refund and expiry events on each page. It counts excluded events and hides subtotals when all amounts are unknown. No credit or payment writes changed.",
+    "acceptanceChecks": [
+      "Verify signed fixture credit adjustments and reject foreign matches via billing HTTP",
+      "Exercise partial matches and pagination with intercepted browser responses and an unmatched database event",
+      "Reject stale anchors, foreign scope and incorrect order"
+    ],
+    "local": {
+      "unitPassed": 27,
+      "httpPassed": 1,
+      "browserPassed": 38,
+      "fixtureMigrations": 29,
+      "build": "Prisma generation and production API and web builds passed",
+      "populatedUpgrade": "PGlite 29 migrations passed including restore",
+      "productionAuditVulnerabilities": 0,
+      "fullAuditVulnerabilities": 0,
+      "formatting": "Prettier on changed application and test files. git diff --check.",
+      "fixture": "Reused isolated am-check dependencies after comparing tracked sources and refreshing changes. Temporary ports, media fixture origin and API rewrite only. Owned Redis 6397, Chrome, Java S3Proxy and PGlite.",
+      "commands": [
+        "npm run build",
+        "npm run verify:upgrade",
+        "node --import tsx --test tests/platform-billing-ui.test.ts tests/platform-operations-ui.test.ts tests/platform-operations.test.ts",
+        "npm audit --omit=dev --audit-level=moderate",
+        "npm audit --audit-level=moderate",
+        "node scripts/verify-local.mjs --production-web --redis-port=6397 --smtp-port=1029 --http-spec=billing.test.ts --ui-spec=platform-operations.spec.ts --skip-recovery",
+        "node --import tsx --test --test-concurrency=2 --test-reporter=./scripts/unit-reporter.mjs tests/unit-reporter.test.ts tests/time-saved.test.ts tests/platform-operations.test.ts tests/platform-billing-ui.test.ts"
+      ],
+      "reporterTestsPassed": 26
+    },
+    "previousContinuity": {
+      "taskId": "ADMIN-01BC",
+      "evidence": "docs/qa/admin01bc-evidence.json",
+      "commit": "8178f64ef6bebcc7aa844432dd1cba24cb23168f",
+      "runId": 50587018003,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50587018003",
+      "conclusion": "success",
+      "requiredStepsPassed": 41,
+      "sourcePackageSha256": "e4bbe0c3fd70322f135caa04f6e99222ee3c87ff2a6d01a6505b818c0eb045d1",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01bc-final-ci-receipt.json"
+    },
+    "openGates": [
+      "Provider money refunds and settlement",
+      "Manual device checks, live providers, deployment and full acceptance"
+    ],
+    "changedPaths": [
+      "AGENTS.md",
+      "CHECKPOINT_MANIFEST.json",
+      "PROJECT_CHECKPOINT.json",
+      "PROJECT_STATUS.md",
+      "REQUIREMENTS_MATRIX.md",
+      "RESUME_PROMPT.txt",
+      "START_HERE.md",
+      "apps/web/app/platform-billing-model.ts",
+      "apps/web/app/platform-billing.tsx",
+      "docs/ACTIVE_HANDOFF.md",
+      "docs/CHANGELOG.md",
+      "docs/HANDOFF.md",
+      "docs/PLATFORM_ADMIN.md",
+      "docs/PROJECT_STATUS.md",
+      "docs/REQUIREMENTS_MATRIX.md",
+      "docs/RESUME_CONTEXT.md",
+      "docs/SESSION_LOG.md",
+      "docs/TASK_BOARD.md",
+      "docs/VERIFICATION_REPORT.md",
+      "docs/qa/admin01bc-evidence.json",
+      "docs/qa/admin01bd-evidence.json",
+      "docs/qa/verification-summary.json",
+      "scripts/unit-reporter.mjs",
+      "tests/platform-billing-ui.test.ts",
+      "tests/ui/platform-operations.spec.ts",
+      "tests/unit-reporter.test.ts"
+    ],
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01bd-verified-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01bd-final-ci-receipt.json",
+    "nextAction": "Closed by run #593 and paired receipt. Continue with ADMIN-01BE.",
+    "evidence": "docs/qa/admin01bd-evidence.json",
+    "initialFailure": {
+      "commit": "666046835f091f799a05b12b7e2c8e608282bdac",
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50602036942",
+      "details": "Run #592 passed both recovery jobs. The application job failed at file level in time-saved.test.ts despite 710 passing cases and all five in that file passing. The cause remains unknown. Six local paired runs passed 15/15 each. The reporter now records numeric exit codes and known signals when available. A child process regression verifies that a file failure still fails the suite."
+    },
+    "finalCommit": "318c3b29d8856e123ec32d6c9bd9bb07e6519bc1",
+    "finalCi": {
+      "attempt": 1,
+      "runId": 50603358295,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50603358295",
+      "conclusion": "success",
+      "requiredStepsPassed": 41,
+      "jobsPassed": 3,
+      "testsPassed": {
+        "unit": 711,
+        "http": 126,
+        "browser": 201,
+        "recovery": 5
+      }
+    },
+    "sourcePackageSha256": "f07bcdf0d7a287b02c1126f290174acffbcf86bc8ee24a51d4d99e49f04f52ea"
   }
 }

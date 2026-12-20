@@ -1244,6 +1244,71 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
   await db.billingEvent.deleteMany({
     where: { id: { in: failureEvents.map((row) => row.id) } },
   });
+
+  const invoiceTrace =
+    "webhook-attempts?organizationId=" + orgPage3.id + "&invoiceId=";
+  const source = billed[0];
+  const linked = source.billingEventId;
+  try {
+    const failed = await db.billingAttempt.create({
+      data: { eventId: linked, outcome: "FAILED" },
+    });
+    const applied = await db.billingAttempt.create({
+      data: { eventId: linked, outcome: "APPLIED" },
+    });
+    const trace = await billingGet(invoiceTrace + source.id + "&take=1");
+    assert.equal(trace.status, 200);
+    assert.equal(trace.json.invoiceId, source.id);
+    assert.equal(trace.json.nextCursor, applied.id);
+    assert.deepEqual(
+      trace.json.items.map((i: { eventId: string; outcome: string }) => [
+        i.eventId,
+        i.outcome,
+      ]),
+      [[linked, "APPLIED"]],
+    );
+    assert.doesNotMatch(
+      trace.raw,
+      /external|provider|Url|payload|customer|entitlements/i,
+    );
+    const older = await billingGet(
+      invoiceTrace + source.id + "&cursor=" + applied.id,
+    );
+    assert.equal(older.json.items[0].id, failed.id);
+    assert.deepEqual(
+      (await billingGet(invoiceTrace + billed[1].id)).json.items,
+      [],
+    );
+    for (const invalid of [
+      invoiceTrace + billed[1].id + "&cursor=" + applied.id,
+      invoiceTrace + source.id + "&eventId=" + linked,
+      invoiceTrace + randomUUID(),
+      "webhook-attempts?invoiceId=" + source.id,
+      "webhook-attempts?organizationId=" +
+        orgPage1.id +
+        "&invoiceId=" +
+        source.id,
+    ])
+      assert.equal((await billingGet(invalid)).status, 400);
+    for (const change of [
+      { organizationId: orgPage1.id },
+      { provider: "different" },
+      { type: "credits.expired" },
+    ]) {
+      await db.billingEvent.update({ where: { id: linked }, data: change });
+      assert.equal((await billingGet(invoiceTrace + source.id)).status, 400);
+      await db.billingEvent.update({
+        where: { id: linked },
+        data: {
+          organizationId: orgPage3.id,
+          provider: source.provider,
+          type: "invoice.paid",
+        },
+      });
+    }
+  } finally {
+    await db.billingAttempt.deleteMany({ where: { eventId: linked } });
+  }
   const subPath = "subscriptions?organizationId=" + orgPage3.id;
   const invoicePath = "invoices?organizationId=" + orgPage3.id;
   const subscriptions = await billingGet(subPath + "&status=ACTIVE");

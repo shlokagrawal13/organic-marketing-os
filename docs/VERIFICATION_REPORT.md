@@ -1,14 +1,14 @@
-## ADMIN-01BD - 2026-12-20
+## ADMIN-01BE - 2026-12-20
 
-Admin Billing separates matched credit removals for refund and expiry events on each page. It counts excluded events and hides subtotals when all amounts are unknown. No credit or payment writes changed. Run #592 passed both recovery jobs. The application job failed at file level in time-saved.test.ts despite 710 passing cases and all five in that file passing. The cause remains unknown. Six local paired runs passed 15/15 each. The reporter now records numeric exit codes and known signals when available. A child process regression verifies that a file failure still fails the suite.
+Invoice details open recorded webhook attempts for the exact linked event. The API checks organization, provider and event type inside one snapshot. Billing records and credits remain read-only.
 
-Prisma, API and web builds, 27 focused tests, 1 HTTP case, 38 browser flows and a populated 29-migration upgrade passed locally. Both audits found zero vulnerabilities. See docs/qa/admin01bd-evidence.json.
+Prisma, API and web builds, 33 focused tests, 1 HTTP case, 38 browser flows and a populated 29-migration upgrade passed locally. Both audits found zero vulnerabilities. See docs/qa/admin01be-evidence.json.
 
-Pair admin01bd-final-ci-receipt.json with the exact published SHA and ZIP. Investigate the intermittent platform-operations unit process failure and review billing history gaps.
+Pair admin01be-final-ci-receipt.json with the published SHA and ZIP. Check PR #52 ownership and review remaining Admin policy and billing investigation gaps.
 
-Product credit reversals cannot confirm cash refunds. Live providers, devices, deployment and full acceptance remain open.
+Processing attempts cannot confirm cash settlement. Live providers, devices, deployment and full acceptance remain open.
 
-ADMIN-01BC closed at [8178f64, run #591 attempt 2](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50587018003). All 41 steps across three jobs passed. The source ZIP and receipt match. Attempt 1 reported a file-level test process failure after 709 passing cases.
+ADMIN-01BD closed at [318c3b2, run #593](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50603358295). All 41 steps across three jobs passed. The source ZIP and receipt match. Run #592 had a file-level failure with no confirmed cause.
 
 ## EDITOR-01AP completed
 

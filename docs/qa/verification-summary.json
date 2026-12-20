@@ -7,14 +7,14 @@
     "Next.js web production build"
   ],
   "passed": {
-    "unit": 709,
+    "unit": 711,
     "httpScenarios": 126,
-    "browserScenarios": 200,
+    "browserScenarios": 201,
     "recoveryAndConfigurationScenarios": 5,
     "schemaMigrations": 29,
     "readabilitySamples": 44
   },
-  "environment": "Exact Linux CI on 8178f64. See current increment evidence for isolated Windows verification.",
+  "environment": "Exact Linux CI on 318c3b2. See current increment evidence for isolated Windows verification.",
   "requirements": {
     "headings": 161,
     "labels": {
@@ -83,17 +83,12 @@
     "freshFullHarnessExecution": true
   },
   "latestIncrement": {
-    "taskId": "ADMIN-01BD",
+    "taskId": "ADMIN-01BE",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/admin01bd-evidence.json",
-    "baseCommit": "8178f64ef6bebcc7aa844432dd1cba24cb23168f",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01bd-final-ci-receipt.json",
-    "nextAction": "Pair admin01bd-final-ci-receipt.json with the exact published SHA and ZIP. Investigate the intermittent platform-operations unit process failure and review billing history gaps.",
-    "initialFailure": {
-      "commit": "666046835f091f799a05b12b7e2c8e608282bdac",
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50602036942",
-      "details": "Run #592 passed both recovery jobs. The application job failed at file level in time-saved.test.ts despite 710 passing cases and all five in that file passing. The cause remains unknown. Six local paired runs passed 15/15 each. The reporter now records numeric exit codes and known signals when available. A child process regression verifies that a file failure still fails the suite."
-    }
+    "evidence": "docs/qa/admin01be-evidence.json",
+    "baseCommit": "318c3b29d8856e123ec32d6c9bd9bb07e6519bc1",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01be-final-ci-receipt.json",
+    "nextAction": "Pair admin01be-final-ci-receipt.json with the published SHA and ZIP. Check PR #52 ownership and review remaining Admin policy and billing investigation gaps."
   },
   "policy01dPlatformPolicyProvenance": {
     "status": "source_public_native_ci_verified_closure_local",
@@ -153,22 +148,22 @@
     "nativeUnitReceipts": "docs/qa/policy01c-dispatch-freshness-native-unit-receipts.json"
   },
   "latestNativeRun": {
-    "taskId": "ADMIN-01BC",
-    "commit": "8178f64ef6bebcc7aa844432dd1cba24cb23168f",
-    "tree": "d0a7cdc8fbe4bdcd157478715e6da926a5af6c19",
-    "runId": 50587018003,
-    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50587018003",
+    "taskId": "ADMIN-01BD",
+    "commit": "318c3b29d8856e123ec32d6c9bd9bb07e6519bc1",
+    "tree": "05a4ccea6432a58f9bbe3b09b1db8335aa4f7bf1",
+    "runId": 50603358295,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50603358295",
     "status": "completed",
     "conclusion": "success",
-    "attempt": 2,
+    "attempt": 1,
     "allThreeJobsAndRequiredStepsPassed": true,
     "results": {
-      "unit": 709,
+      "unit": 711,
       "http": 126,
-      "browser": 200,
+      "browser": 201,
       "recovery": 5
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01bc-final-ci-receipt.json"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01bd-final-ci-receipt.json"
   },
   "priorFullSuite": {
     "sourceCommit": "51cd7ae5cb2f3898dd3dea49d464ee156f7449a0",
@@ -229,22 +224,22 @@
     "ciConclusion": "success"
   },
   "githubActions": {
-    "taskId": "ADMIN-01BC",
-    "commit": "8178f64ef6bebcc7aa844432dd1cba24cb23168f",
-    "tree": "d0a7cdc8fbe4bdcd157478715e6da926a5af6c19",
-    "runId": 50587018003,
-    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50587018003",
+    "taskId": "ADMIN-01BD",
+    "commit": "318c3b29d8856e123ec32d6c9bd9bb07e6519bc1",
+    "tree": "05a4ccea6432a58f9bbe3b09b1db8335aa4f7bf1",
+    "runId": 50603358295,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50603358295",
     "status": "completed",
     "conclusion": "success",
-    "attempt": 2,
+    "attempt": 1,
     "allThreeJobsAndRequiredStepsPassed": true,
     "results": {
-      "unit": 709,
+      "unit": 711,
       "http": 126,
-      "browser": 200,
+      "browser": 201,
       "recovery": 5
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01bc-final-ci-receipt.json"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01bd-final-ci-receipt.json"
   },
   "verifiedDateTimezone": "Asia/Calcutta",
   "editor01cEvidence": {
@@ -829,22 +824,22 @@
     "remoteTreeMatchesLocalVerifiedTree": true
   },
   "latestFullSuite": {
-    "taskId": "ADMIN-01BC",
-    "commit": "8178f64ef6bebcc7aa844432dd1cba24cb23168f",
-    "tree": "d0a7cdc8fbe4bdcd157478715e6da926a5af6c19",
-    "runId": 50587018003,
-    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50587018003",
+    "taskId": "ADMIN-01BD",
+    "commit": "318c3b29d8856e123ec32d6c9bd9bb07e6519bc1",
+    "tree": "05a4ccea6432a58f9bbe3b09b1db8335aa4f7bf1",
+    "runId": 50603358295,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50603358295",
     "status": "completed",
     "conclusion": "success",
-    "attempt": 2,
+    "attempt": 1,
     "allThreeJobsAndRequiredStepsPassed": true,
     "results": {
-      "unit": 709,
+      "unit": 711,
       "http": 126,
-      "browser": 200,
+      "browser": 201,
       "recovery": 5
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01bc-final-ci-receipt.json"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01bd-final-ci-receipt.json"
   },
   "currentIncrementChecks": {
     "passed": true,
@@ -852,13 +847,12 @@
     "webProductionBuild": true,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "taskId": "ADMIN-01BD",
-    "focusedUnit": 27,
+    "taskId": "ADMIN-01BE",
+    "focusedUnit": 33,
     "http": 1,
     "browser": 38,
     "migrations": 29,
-    "evidence": "docs/qa/admin01bd-evidence.json",
-    "reporterTestsPassed": 26
+    "evidence": "docs/qa/admin01be-evidence.json"
   },
   "editor01pEvidence": {
     "scope": "UI-only immutable saved-render review navigation",
@@ -7168,22 +7162,22 @@
     "scope": "Local synthetic loud narration/music AAC peak regression and isolated production media flow; not native own CI."
   },
   "latestPublicNativeCi": {
-    "taskId": "ADMIN-01BC",
-    "commit": "8178f64ef6bebcc7aa844432dd1cba24cb23168f",
-    "tree": "d0a7cdc8fbe4bdcd157478715e6da926a5af6c19",
-    "runId": 50587018003,
-    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50587018003",
+    "taskId": "ADMIN-01BD",
+    "commit": "318c3b29d8856e123ec32d6c9bd9bb07e6519bc1",
+    "tree": "05a4ccea6432a58f9bbe3b09b1db8335aa4f7bf1",
+    "runId": 50603358295,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50603358295",
     "status": "completed",
     "conclusion": "success",
-    "attempt": 2,
+    "attempt": 1,
     "allThreeJobsAndRequiredStepsPassed": true,
     "results": {
-      "unit": 709,
+      "unit": 711,
       "http": 126,
-      "browser": 200,
+      "browser": 201,
       "recovery": 5
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01bc-final-ci-receipt.json"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01bd-final-ci-receipt.json"
   },
   "localEditor01AeBusyReadability": {
     "blackBackgroundOcrPassed": 36,
@@ -7607,14 +7601,14 @@
     ],
     "closureRecordPublicWriteAttempted": false
   },
-  "latestLocalUiEvidence": "docs/qa/admin01bd-evidence.json",
+  "latestLocalUiEvidence": "docs/qa/admin01be-evidence.json",
   "latestLocalIncrement": {
-    "taskId": "ADMIN-01BD",
+    "taskId": "ADMIN-01BE",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/admin01bd-evidence.json",
-    "baseCommit": "8178f64ef6bebcc7aa844432dd1cba24cb23168f",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01bd-final-ci-receipt.json",
-    "nextAction": "Pair admin01bd-final-ci-receipt.json with the exact published SHA and ZIP. Investigate the intermittent platform-operations unit process failure and review billing history gaps."
+    "evidence": "docs/qa/admin01be-evidence.json",
+    "baseCommit": "318c3b29d8856e123ec32d6c9bd9bb07e6519bc1",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01be-final-ci-receipt.json",
+    "nextAction": "Pair admin01be-final-ci-receipt.json with the published SHA and ZIP. Check PR #52 ownership and review remaining Admin policy and billing investigation gaps."
   },
   "social01PolicyMaintenance": {
     "localEvidence": "docs/qa/social01-policy-maintenance-evidence.json",
@@ -13312,33 +13306,33 @@
     },
     "environment": "POLICY-01D exact public source and own successful native GitHub Actions run 39020625965"
   },
-  "sourceCommit": "8178f64ef6bebcc7aa844432dd1cba24cb23168f",
-  "taskId": "ADMIN-01BD",
+  "sourceCommit": "318c3b29d8856e123ec32d6c9bd9bb07e6519bc1",
+  "taskId": "ADMIN-01BE",
   "currentWork": {
-    "taskId": "ADMIN-01BD",
+    "taskId": "ADMIN-01BE",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/admin01bd-evidence.json",
-    "baseCommit": "8178f64ef6bebcc7aa844432dd1cba24cb23168f",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01bd-final-ci-receipt.json",
-    "nextAction": "Pair admin01bd-final-ci-receipt.json with the exact published SHA and ZIP. Investigate the intermittent platform-operations unit process failure and review billing history gaps."
+    "evidence": "docs/qa/admin01be-evidence.json",
+    "baseCommit": "318c3b29d8856e123ec32d6c9bd9bb07e6519bc1",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01be-final-ci-receipt.json",
+    "nextAction": "Pair admin01be-final-ci-receipt.json with the published SHA and ZIP. Check PR #52 ownership and review remaining Admin policy and billing investigation gaps."
   },
   "nativeCi": {
-    "taskId": "ADMIN-01BC",
-    "commit": "8178f64ef6bebcc7aa844432dd1cba24cb23168f",
-    "tree": "d0a7cdc8fbe4bdcd157478715e6da926a5af6c19",
-    "runId": 50587018003,
-    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50587018003",
+    "taskId": "ADMIN-01BD",
+    "commit": "318c3b29d8856e123ec32d6c9bd9bb07e6519bc1",
+    "tree": "05a4ccea6432a58f9bbe3b09b1db8335aa4f7bf1",
+    "runId": 50603358295,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50603358295",
     "status": "completed",
     "conclusion": "success",
-    "attempt": 2,
+    "attempt": 1,
     "allThreeJobsAndRequiredStepsPassed": true,
     "results": {
-      "unit": 709,
+      "unit": 711,
       "http": 126,
-      "browser": 200,
+      "browser": 201,
       "recovery": 5
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01bc-final-ci-receipt.json"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01bd-final-ci-receipt.json"
   },
   "preRecovery01FActiveViews": {
     "latestIncrement": "RECOVERY-01A local native interruption/rollback/retry verified; read current exact-source BOTH CI jobs",
@@ -13568,8 +13562,8 @@
     ]
   },
   "fixtureNativeAcceptance": {
-    "sourceCommit": "8178f64ef6bebcc7aa844432dd1cba24cb23168f",
-    "runId": 50587018003,
+    "sourceCommit": "318c3b29d8856e123ec32d6c9bd9bb07e6519bc1",
+    "runId": 50603358295,
     "threeJobsPassed": true,
     "requiredStepsPassed": 41,
     "compose": {
@@ -13975,7 +13969,7 @@
     },
     "dependencyAuditDate": "2026-10-16"
   },
-  "passedMeaning": "ADMIN-01BC verified base 8178f64, run #591 attempt 2. Check the ADMIN-01BD external receipt for its own CI.",
+  "passedMeaning": "ADMIN-01BD verified base 318c3b2, run #593. Check the ADMIN-01BE external receipt for its own CI.",
   "reconciliationHistory01K": {
     "passed": {
       "unit": 307,
@@ -14843,22 +14837,22 @@
     }
   },
   "latestAttempt": {
-    "taskId": "ADMIN-01BC",
-    "commit": "8178f64ef6bebcc7aa844432dd1cba24cb23168f",
-    "tree": "d0a7cdc8fbe4bdcd157478715e6da926a5af6c19",
-    "runId": 50587018003,
-    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50587018003",
+    "taskId": "ADMIN-01BD",
+    "commit": "318c3b29d8856e123ec32d6c9bd9bb07e6519bc1",
+    "tree": "05a4ccea6432a58f9bbe3b09b1db8335aa4f7bf1",
+    "runId": 50603358295,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50603358295",
     "status": "completed",
     "conclusion": "success",
-    "attempt": 2,
+    "attempt": 1,
     "allThreeJobsAndRequiredStepsPassed": true,
     "results": {
-      "unit": 709,
+      "unit": 711,
       "http": 126,
-      "browser": 200,
+      "browser": 201,
       "recovery": 5
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01bc-final-ci-receipt.json"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01bd-final-ci-receipt.json"
   },
   "recovery01o": {
     "priorVerifiedPublication": {
@@ -15047,22 +15041,22 @@
     "receipt": "docs/qa/ux01b-final-ci-receipt.json"
   },
   "lastVerifiedPublication": {
-    "taskId": "ADMIN-01BC",
-    "commit": "8178f64ef6bebcc7aa844432dd1cba24cb23168f",
-    "tree": "d0a7cdc8fbe4bdcd157478715e6da926a5af6c19",
-    "runId": 50587018003,
-    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50587018003",
+    "taskId": "ADMIN-01BD",
+    "commit": "318c3b29d8856e123ec32d6c9bd9bb07e6519bc1",
+    "tree": "05a4ccea6432a58f9bbe3b09b1db8335aa4f7bf1",
+    "runId": 50603358295,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50603358295",
     "status": "completed",
     "conclusion": "success",
-    "attempt": 2,
+    "attempt": 1,
     "allThreeJobsAndRequiredStepsPassed": true,
     "results": {
-      "unit": 709,
+      "unit": 711,
       "http": 126,
-      "browser": 200,
+      "browser": 201,
       "recovery": 5
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01bc-final-ci-receipt.json"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01bd-final-ci-receipt.json"
   },
   "ux01c": {
     "taskId": "UX-01C",
@@ -15278,21 +15272,20 @@
     "webProductionBuild": true,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "taskId": "ADMIN-01BD",
-    "focusedUnit": 27,
+    "taskId": "ADMIN-01BE",
+    "focusedUnit": 33,
     "http": 1,
     "browser": 38,
     "migrations": 29,
-    "evidence": "docs/qa/admin01bd-evidence.json",
-    "reporterTestsPassed": 26
+    "evidence": "docs/qa/admin01be-evidence.json"
   },
   "currentLocalIncrement": {
-    "taskId": "ADMIN-01BD",
+    "taskId": "ADMIN-01BE",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/admin01bd-evidence.json",
-    "baseCommit": "8178f64ef6bebcc7aa844432dd1cba24cb23168f",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01bd-final-ci-receipt.json",
-    "nextAction": "Pair admin01bd-final-ci-receipt.json with the exact published SHA and ZIP. Investigate the intermittent platform-operations unit process failure and review billing history gaps."
+    "evidence": "docs/qa/admin01be-evidence.json",
+    "baseCommit": "318c3b29d8856e123ec32d6c9bd9bb07e6519bc1",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01be-final-ci-receipt.json",
+    "nextAction": "Pair admin01be-final-ci-receipt.json with the published SHA and ZIP. Check PR #52 ownership and review remaining Admin policy and billing investigation gaps."
   },
   "historicalBeforeAdmin01D": {
     "verifiedDate": "2026-11-18",

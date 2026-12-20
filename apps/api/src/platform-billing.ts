@@ -165,14 +165,43 @@ export class PlatformBillingController {
       take,
       cursor,
       eventId,
+      invoiceId,
     } = parse(webhookAttemptQuery, raw);
-    // Follow the event's current assignment, including failures before a successful retry.
-    const scope = {
-      event: { organizationId },
-      ...(eventId ? { eventId } : {}),
-    };
     return this.db.$transaction(
       async (tx) => {
+        // Resolve the invoice and its event in the same snapshot as pagination.
+        let selectedEventId = eventId;
+        if (invoiceId) {
+          if (!organizationId)
+            throw new BadRequestException("Invalid invoice history");
+          const invoice = await tx.billingInvoice.findFirst({
+            where: { id: invoiceId, organizationId },
+            select: {
+              provider: true,
+              billingEvent: {
+                select: {
+                  id: true,
+                  organizationId: true,
+                  provider: true,
+                  type: true,
+                },
+              },
+            },
+          });
+          if (
+            !invoice ||
+            invoice.billingEvent.organizationId !== organizationId ||
+            invoice.billingEvent.provider !== invoice.provider ||
+            invoice.billingEvent.type !== "invoice.paid"
+          )
+            throw new BadRequestException("Invalid invoice history");
+          selectedEventId = invoice.billingEvent.id;
+        }
+        // Include failures recorded before a successful retry.
+        const scope = {
+          event: { organizationId },
+          ...(selectedEventId ? { eventId: selectedEventId } : {}),
+        };
         const anchor = cursor
           ? await tx.billingAttempt.findFirst({
               where: { ...scope, id: cursor },
@@ -197,6 +226,7 @@ export class PlatformBillingController {
           },
         });
         return webhookAttemptPage.parse({
+          ...(invoiceId ? { invoiceId } : {}),
           organizationId,
           items: rows.slice(0, take).map(({ event, recordedAt, ...row }) => ({
             ...row,

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "taskId": "ADMIN-01BD",
   "title": "Show verified refund and expiry credit totals per page",
-  "status": "awaiting_exact_ci",
+  "status": "completed_published_exact_ci_verified_package_receipt_paired",
   "recordedLocalDate": "2026-12-20",
   "baseCommit": "8178f64ef6bebcc7aa844432dd1cba24cb23168f",
   "scope": "Admin Billing separates matched credit removals for refund and expiry events on each page. It counts excluded events and hides subtotals when all amounts are unknown. No credit or payment writes changed.",
@@ -78,11 +78,27 @@
   ],
   "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01bd-verified-source.zip",
   "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01bd-final-ci-receipt.json",
-  "nextAction": "Pair admin01bd-final-ci-receipt.json with the exact published SHA and ZIP. Investigate the intermittent platform-operations unit process failure and review billing history gaps.",
+  "nextAction": "Closed by run #593 and paired receipt. Continue with ADMIN-01BE.",
   "evidence": "docs/qa/admin01bd-evidence.json",
   "initialFailure": {
     "commit": "666046835f091f799a05b12b7e2c8e608282bdac",
     "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50602036942",
     "details": "Run #592 passed both recovery jobs. The application job failed at file level in time-saved.test.ts despite 710 passing cases and all five in that file passing. The cause remains unknown. Six local paired runs passed 15/15 each. The reporter now records numeric exit codes and known signals when available. A child process regression verifies that a file failure still fails the suite."
-  }
+  },
+  "finalCommit": "318c3b29d8856e123ec32d6c9bd9bb07e6519bc1",
+  "finalCi": {
+    "attempt": 1,
+    "runId": 50603358295,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50603358295",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "jobsPassed": 3,
+    "testsPassed": {
+      "unit": 711,
+      "http": 126,
+      "browser": 201,
+      "recovery": 5
+    }
+  },
+  "sourcePackageSha256": "f07bcdf0d7a287b02c1126f290174acffbcf86bc8ee24a51d4d99e49f04f52ea"
 }

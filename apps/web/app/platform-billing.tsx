@@ -266,6 +266,13 @@ export function PlatformBilling({
                         </>
                       )}
                     </dl>
+                    {"amountPaid" in row && (
+                      <EventTimeline
+                        invoiceId={row.id}
+                        organizationId={row.organizationId}
+                        onDenied={onDenied}
+                      />
+                    )}
                   </details>
                 </article>
               ))}
@@ -379,17 +386,17 @@ function CreditReversals({
   );
 }
 
-function EventTimeline({
-  eventId,
-  organizationId,
-  onDenied,
-}: {
-  eventId: string;
-  organizationId: string | null;
-  onDenied: () => void;
-}) {
+function EventTimeline(
+  props: { onDenied: () => void } & (
+    | { invoiceId: string; organizationId: string }
+    | { eventId: string; organizationId: string | null }
+  ),
+) {
+  const { organizationId, onDenied } = props;
   const [open, setOpen] = useState(false);
-  const query = new URLSearchParams({ eventId, take: "10" });
+  const query = new URLSearchParams({ take: "10" });
+  if ("invoiceId" in props) query.set("invoiceId", props.invoiceId);
+  else query.set("eventId", props.eventId);
   if (organizationId) query.set("organizationId", organizationId);
   return (
     <>
@@ -412,7 +419,12 @@ function EventTimeline({
             onDenied={onDenied}
             parse={(raw, cursors) =>
               checkedBillingPage(
-                readWebhookAttempts(organizationId, raw, eventId),
+                readWebhookAttempts(
+                  organizationId,
+                  raw,
+                  "eventId" in props ? props.eventId : undefined,
+                  "invoiceId" in props ? props.invoiceId : undefined,
+                ),
                 cursors,
               )
             }
