@@ -40,6 +40,9 @@ export default function CreditsWorkspace({
     setInvoices([]);
     setBilling(null);
     setResolution({});
+    setAmount("");
+    setReason("");
+    setReservationError("");
     setError("Credits are unavailable. Refresh to check your access.");
     return true;
   }
@@ -116,44 +119,54 @@ export default function CreditsWorkspace({
       if (request === generation.current) setBusy(false);
     }
   }
-  async function adjust(e: React.FormEvent) {
-    e.preventDefault();
+  async function submitCreditAction<T>(
+    write: () => Promise<T>,
+    onSuccess: (result: T) => void | Promise<void>,
+    retryHint = "",
+  ) {
+    if (busy) return;
+    const request = ++generation.current;
     setBusy(true);
     setError("");
     try {
-      await api(`/platform/credits/${organizationId}/adjust`, "POST", {
-        requestKey: (adjustmentKey.current ||= crypto.randomUUID()),
-        amount: Number(amount),
-        reason,
-      });
-      adjustmentKey.current = null;
-      setAmount("");
-      setReason("");
-      await load();
+      const result = await write();
+      // A late write may have committed, but its old view no longer owns navigation.
+      if (request === generation.current) await onSuccess(result);
     } catch (e) {
-      setError(
-        (e as Error).message +
-          " Refresh the credit history before making another adjustment. Retrying this form keeps the same operation key.",
-      );
+      if (request === generation.current && !clearDenied(e))
+        setError((e as Error).message + retryHint);
     } finally {
-      setBusy(false);
+      if (request === generation.current) setBusy(false);
     }
   }
-  async function resolve(id: string) {
-    setBusy(true);
-    setError("");
-    try {
-      const r = resolution[id];
-      await api(`/platform/credits/reservations/${id}/resolve`, "POST", {
-        consumed: Number(r?.consumed),
-        reason: r?.reason,
-      });
-      await load();
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
+  function adjust(e: React.FormEvent) {
+    e.preventDefault();
+    void submitCreditAction(
+      () =>
+        api(`/platform/credits/${organizationId}/adjust`, "POST", {
+          requestKey: (adjustmentKey.current ||= crypto.randomUUID()),
+          amount: Number(amount),
+          reason,
+        }),
+      () => {
+        adjustmentKey.current = null;
+        setAmount("");
+        setReason("");
+        return load();
+      },
+      " Refresh the credit history before making another adjustment. Retrying this form keeps the same operation key.",
+    );
+  }
+  function resolve(id: string) {
+    const r = resolution[id];
+    return submitCreditAction(
+      () =>
+        api(`/platform/credits/reservations/${id}/resolve`, "POST", {
+          consumed: Number(r?.consumed),
+          reason: r?.reason,
+        }),
+      load,
+    );
   }
   async function loadOlder(kind: "invoices" | "entries") {
     const cursor = kind === "invoices" ? invoiceCursor : next;
@@ -198,34 +211,32 @@ export default function CreditsWorkspace({
       currency: invoice.currency.toUpperCase(),
     }).format(invoice.amountPaid / 100);
   }
-  async function checkout(planId: "starter" | "growth") {
-    setBusy(true);
-    setError("");
-    try {
-      const session = await api(base + "/billing/checkout", "POST", {
-        planId,
-        requestKey: (checkoutKeys.current[planId] ||= crypto.randomUUID()),
-      });
-      checkoutKeys.current[planId] = "";
-      window.location.assign(session.url);
-    } catch (e) {
-      setError((e as Error).message);
-      setBusy(false);
-    }
+  function checkout(planId: "starter" | "growth") {
+    return submitCreditAction(
+      () =>
+        api(base + "/billing/checkout", "POST", {
+          planId,
+          requestKey: (checkoutKeys.current[planId] ||= crypto.randomUUID()),
+        }),
+      (session: { url: string }) => {
+        window.location.assign(session.url);
+        generation.current++;
+        checkoutKeys.current[planId] = "";
+      },
+    );
   }
-  async function portal() {
-    setBusy(true);
-    setError("");
-    try {
-      const session = await api(base + "/billing/portal", "POST", {
-        requestKey: (portalKey.current ||= crypto.randomUUID()),
-      });
-      portalKey.current = null;
-      window.location.assign(session.url);
-    } catch (e) {
-      setError((e as Error).message);
-      setBusy(false);
-    }
+  function portal() {
+    return submitCreditAction(
+      () =>
+        api(base + "/billing/portal", "POST", {
+          requestKey: (portalKey.current ||= crypto.randomUUID()),
+        }),
+      (session: { url: string }) => {
+        window.location.assign(session.url);
+        generation.current++;
+        portalKey.current = null;
+      },
+    );
   }
   return (
     <>

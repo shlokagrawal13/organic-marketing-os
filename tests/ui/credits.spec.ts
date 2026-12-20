@@ -270,3 +270,150 @@ for (const kind of ["invoices", "entries"] as const) {
     ]);
   });
 }
+
+async function openCreditActions(page: import("@playwright/test").Page) {
+  const headers = { "X-Requested-With": "MarketingOS" };
+  const signup = await page.request.post("/api/auth/register", {
+    headers,
+    data: {
+      name: "Billing",
+      email: `actions-${randomUUID()}@example.test`,
+      password: "A test password 123456",
+    },
+  });
+  expect(signup.status()).toBe(201);
+  const created = await page.request.post("/api/organizations", {
+    headers,
+    data: { name: "Credit actions", timezone: "UTC" },
+  });
+  expect(created.status()).toBe(201);
+  const org = (await created.json()).id;
+  const root = `**/workspaces/${org}`;
+  const reservation = randomUUID();
+  await page.route("**/api/platform/access", (route) =>
+    route.fulfill({ json: { allowed: true } }),
+  );
+  await page.route(root + "/billing", (route) =>
+    route.fulfill({
+      json: { portalConfigured: true, checkoutAvailable: true },
+    }),
+  );
+  await page.route(root + "/credits", (route) =>
+    route.fulfill({
+      json: {
+        available: 87,
+        reserved: 5,
+        reservations: [
+          {
+            id: reservation,
+            reference: "Private review row",
+            state: "REVIEW",
+            credits: 5,
+            createdAt: "2026-01-01T00:00:00Z",
+          },
+        ],
+      },
+    }),
+  );
+  await page.goto("/");
+  await page
+    .getByRole("navigation")
+    .getByRole("button", { name: "Credits & usage", exact: true })
+    .click();
+  await expect(page.locator(".credits-total")).toHaveText(["87", "5"]);
+  return { root, org, reservation };
+}
+
+for (const action of ["checkout", "portal", "adjust", "resolve"] as const) {
+  test(`credits clear private records and drafts on denied ${action}`, async ({
+    page,
+  }) => {
+    const { root, org, reservation } = await openCreditActions(page);
+    const [path, label, status] = (
+      {
+        checkout: [root + "/billing/checkout", /Choose Starter/, 401],
+        portal: [root + "/billing/portal", /Manage billing/, 403],
+        adjust: [`**/platform/credits/${org}/adjust`, /Record adjustment/, 403],
+        resolve: [
+          `**/platform/credits/reservations/${reservation}/resolve`,
+          /Resolve reservation/,
+          404,
+        ],
+      } as const
+    )[action];
+    const keys: string[] = [];
+    await page.route(path, (route) => {
+      expect(route.request().method()).toBe("POST");
+      keys.push(route.request().postDataJSON().requestKey);
+      return route.fulfill({
+        status: keys.length === 1 ? 503 : status,
+        json: {
+          error: {
+            message:
+              keys.length === 1 ? "Temporary failure" : "Private denial detail",
+          },
+        },
+      });
+    });
+    const amount = page.getByLabel("Credits to add or remove");
+    const reason = page.getByLabel("Adjustment reason");
+    const review = page.getByLabel("Provider review evidence");
+    await amount.fill("3");
+    await reason.fill("Private adjustment draft");
+    await page.getByLabel("Credits to consume").fill("2");
+    await review.fill("Private review evidence");
+    const submit = page.getByRole("button", { name: label });
+    await submit.click();
+    await expect(page.getByText(/Temporary failure/)).toBeVisible();
+    await expect(reason).toHaveValue("Private adjustment draft");
+    await submit.click();
+    await expect(page.getByText(/Credits are unavailable/)).toBeVisible();
+    await expect(page.locator(".credits-total")).toHaveCount(0);
+    await expect(
+      page.getByText(/Private review row|Private denial detail/),
+    ).toHaveCount(0);
+    await expect(submit).toHaveCount(0);
+    expect(keys).toHaveLength(2);
+    if (action !== "resolve") {
+      expect(keys[0]).toBeTruthy();
+      expect(keys[1]).toBe(keys[0]);
+    }
+    await page.getByRole("button", { name: "Refresh credits" }).click();
+    await expect(amount).toHaveValue("");
+    await expect(reason).toHaveValue("");
+    await expect(review).toHaveValue("");
+  });
+}
+
+test("leaving credits prevents late portal navigation", async ({ page }) => {
+  const { root } = await openCreditActions(page);
+  let release!: () => void;
+  const barrier = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(root + "/billing/portal", async (route) => {
+    await barrier;
+    await route.fulfill({ json: { url: "#stale-portal" } });
+  });
+  const pending = page.waitForRequest((request) =>
+    request.url().endsWith("/billing/portal"),
+  );
+  await page.getByRole("button", { name: "Manage billing" }).click();
+  await pending;
+  await page
+    .getByRole("navigation")
+    .getByRole("button", { name: "Command center", exact: true })
+    .click();
+  await expect(page.locator(".credits-total")).toHaveCount(0);
+  const response = page.waitForResponse((res) =>
+    res.url().endsWith("/billing/portal"),
+  );
+  release();
+  await (await response).finished();
+  await page
+    .getByRole("navigation")
+    .getByRole("button", { name: "Credits & usage", exact: true })
+    .click();
+  await expect(page.locator(".credits-total")).toHaveText(["87", "5"]);
+  await expect(page).not.toHaveURL(/stale-portal/);
+});

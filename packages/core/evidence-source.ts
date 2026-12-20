@@ -1,5 +1,3 @@
-import { isIP } from "node:net";
-
 export const claimEvidencePolicyVersion = "claim-evidence-source-2026-10-15";
 export const claimEvidenceMaximumAgeDays = 30;
 export const claimEvidenceMaximumAgeMs = claimEvidenceMaximumAgeDays * 86400000;
@@ -30,7 +28,9 @@ export function canonicalEvidenceSourceUrl(value: string): string {
     .replace(/^\[|\]$/gu, "")
     .replace(/\.$/u, "");
   if (
-    isIP(host) ||
+    // HTTPS URL parsing normalizes IPv4 literals to dotted decimal and brackets IPv6.
+    url.hostname.startsWith("[") ||
+    /^(?:[0-9]+\.){3}[0-9]+$/u.test(host) ||
     !host.includes(".") ||
     host.length > 253 ||
     host

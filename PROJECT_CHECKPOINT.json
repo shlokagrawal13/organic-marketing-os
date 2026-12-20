@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "project": "Organic Marketing OS",
   "applicationVersion": "0.9.2",
-  "checkpointRevision": "billing-history-20261221",
-  "savedAtUtc": "2026-12-20T20:35:07.287Z",
+  "checkpointRevision": "billing-actions-20261221",
+  "savedAtUtc": "2026-12-20T22:08:33.725Z",
   "currentMilestone": "Admin Overview shows the Stripe mode, local override indicator and separate signed test webhook status. The existing validation rules are shared without exposing credentials or constructing a Stripe client for the report.",
-  "activeTaskId": "BILLING-HISTORY",
+  "activeTaskId": "BILLING-ACTIONS",
   "workInProgress": true,
   "policy01bRecovery": {
     "baseCommit": "d1fe69b6b0ac4af3c36f3045e4df8434bd7d7938",
@@ -74,8 +74,8 @@
     "publicCommit": "da352cb78355ca98a985288d82ca84995018b382",
     "publicTree": "71563c7c27216d0ffc3ef32233998821881b157f"
   },
-  "nextTaskId": "BILLING-HISTORY",
-  "nextAction": "Check the external billing-history-recovery-final-ci-receipt.json for exact main CI. Review Analytics PR #53 against current main before integration.",
+  "nextTaskId": "BILLING-ACTIONS",
+  "nextAction": "Check the external billing-actions receipt for exact main CI. Review Analytics #53 and its dependent #54 in order. Check credit form edits during pending submissions.",
   "userIntent": [
     "Build the full supplied V3 specification while preserving the existing architecture.",
     "Do routine implementation and verification independently; do not assign routine testing to the user.",
@@ -91,7 +91,6 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
-    "apps/api/src/credits.ts",
     "apps/web/app/credits-workspace.tsx",
     "docs/ACTIVE_HANDOFF.md",
     "docs/BILLING.md",
@@ -103,11 +102,10 @@
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/billing-history-evidence.json",
+    "docs/qa/billing-actions-evidence.json",
     "docs/qa/verification-summary.json",
-    "scripts/physical-media-fixture.mjs",
-    "tests/integration/billing-history.test.ts",
-    "tests/physical-media-read.test.ts",
+    "packages/core/evidence-source.ts",
+    "tests/evidence-source.test.ts",
     "tests/ui/credits.spec.ts"
   ],
   "sourceOfTruth": {
@@ -6833,8 +6831,8 @@
   "repository": {
     "remote": "https://github.com/shlokagrawal13/organic-marketing-os.git",
     "branch": "main",
-    "commit": "bc5319a752f4fbd5858a4282d393d5f622224c3b",
-    "status": "BILLING_RESERVATIONS_VERIFIED_BILLING_HISTORY_AWAITING_EXACT_CI",
+    "commit": "3acc0de5ba896cf2d4ba1e3e3f09994cce73e159",
+    "status": "BILLING_HISTORY_VERIFIED_BILLING_ACTIONS_AWAITING_EXACT_CI",
     "excludedTarget": "https://github.com/shlokagrawal13/OrganicMarketing.git",
     "abandonedPreparation": {
       "localCommit": "3eb01d9d1588a5460e212014760873cffcb04863",
@@ -6849,9 +6847,9 @@
     "id": 1389748509,
     "sourceTree": "847140932924d68b17d83c8c2ad45d750913db3c",
     "independentRootCommit": "40e552455688260db0c878b162535e41bb39bfb6",
-    "commitMeaning": "Verified base for BILLING-HISTORY. See external receipt for published SHA.",
+    "commitMeaning": "Verified base for BILLING-ACTIONS. See external receipt for published SHA.",
     "latestHeadCommand": "git rev-parse origin/main",
-    "lastLocalCheckpointCommit": "bc5319a752f4fbd5858a4282d393d5f622224c3b",
+    "lastLocalCheckpointCommit": "3acc0de5ba896cf2d4ba1e3e3f09994cce73e159",
     "beforeEditor01AS_uploadGate": {
       "taskId": "UX-01E",
       "status": "local_verified_own_exact_commit_ci_pending",
@@ -7158,7 +7156,7 @@
       "requiresAllThreeJobsOnOwnCommit": true,
       "finalReceipt": "External ux01e-final-ci-receipt.json paired with portable source ZIP"
     },
-    "lastLocalCheckpointCommitMeaning": "Verified base for BILLING-HISTORY. See external receipt for published SHA.",
+    "lastLocalCheckpointCommitMeaning": "Verified base for BILLING-ACTIONS. See external receipt for published SHA.",
     "editor01iUploadGate": {
       "slice": "EDITOR-01I CI portability follow-up",
       "initialRejected": false,
@@ -7876,56 +7874,56 @@
       },
       "receipt": "docs/qa/ux01j-final-ci-receipt.json"
     },
-    "latestApplicationSourceCommit": "bc5319a752f4fbd5858a4282d393d5f622224c3b",
+    "latestApplicationSourceCommit": "3acc0de5ba896cf2d4ba1e3e3f09994cce73e159",
     "localBranch": "main",
     "publication": {
-      "taskId": "BILLING-RESERVATIONS",
-      "commit": "bc5319a752f4fbd5858a4282d393d5f622224c3b",
-      "tree": "29bab7a847eb91aa95ba55f7b6c5aa59572281ad",
-      "runId": 50670563231,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50670563231",
+      "taskId": "BILLING-HISTORY",
+      "commit": "3acc0de5ba896cf2d4ba1e3e3f09994cce73e159",
+      "tree": "1b5011fe01d5a848086e7b4240721d3da016fc8d",
+      "runId": 50676743156,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50676743156",
       "status": "completed",
       "conclusion": "success",
       "attempt": 1,
       "allThreeJobsAndRequiredStepsPassed": true,
       "results": {
-        "unit": 717,
-        "http": 128,
-        "browser": 219,
+        "unit": 719,
+        "http": 130,
+        "browser": 221,
         "recovery": 5,
         "migrations": 29,
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/billing-reservations-final-ci-receipt.json",
-      "sourcePackageSha256": "88545be760016e68dcbe3893c90c50feb992659ec7b7d25e10f70336a8d8dcc8"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/billing-history-recovery-final-ci-receipt.json",
+      "sourcePackageSha256": "684e3d4a20b38e7b9e691f09dc4fb9e5664849035eb6b59a6d8fcae5595c3f31"
     },
     "latestPublication": {
-      "taskId": "BILLING-RESERVATIONS",
-      "commit": "bc5319a752f4fbd5858a4282d393d5f622224c3b",
-      "tree": "29bab7a847eb91aa95ba55f7b6c5aa59572281ad",
-      "runId": 50670563231,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50670563231",
+      "taskId": "BILLING-HISTORY",
+      "commit": "3acc0de5ba896cf2d4ba1e3e3f09994cce73e159",
+      "tree": "1b5011fe01d5a848086e7b4240721d3da016fc8d",
+      "runId": 50676743156,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50676743156",
       "status": "completed",
       "conclusion": "success",
       "attempt": 1,
       "allThreeJobsAndRequiredStepsPassed": true,
       "results": {
-        "unit": 717,
-        "http": 128,
-        "browser": 219,
+        "unit": 719,
+        "http": 130,
+        "browser": 221,
         "recovery": 5,
         "migrations": 29,
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/billing-reservations-final-ci-receipt.json",
-      "sourcePackageSha256": "88545be760016e68dcbe3893c90c50feb992659ec7b7d25e10f70336a8d8dcc8"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/billing-history-recovery-final-ci-receipt.json",
+      "sourcePackageSha256": "684e3d4a20b38e7b9e691f09dc4fb9e5664849035eb6b59a6d8fcae5595c3f31"
     },
     "currentUploadGate": {
-      "taskId": "BILLING-HISTORY",
+      "taskId": "BILLING-ACTIONS",
       "status": "awaiting_exact_ci",
-      "baseCommit": "bc5319a752f4fbd5858a4282d393d5f622224c3b",
+      "baseCommit": "3acc0de5ba896cf2d4ba1e3e3f09994cce73e159",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7934,7 +7932,6 @@
         "REQUIREMENTS_MATRIX.md",
         "RESUME_PROMPT.txt",
         "START_HERE.md",
-        "apps/api/src/credits.ts",
         "apps/web/app/credits-workspace.tsx",
         "docs/ACTIVE_HANDOFF.md",
         "docs/BILLING.md",
@@ -7946,21 +7943,20 @@
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/billing-history-evidence.json",
+        "docs/qa/billing-actions-evidence.json",
         "docs/qa/verification-summary.json",
-        "scripts/physical-media-fixture.mjs",
-        "tests/integration/billing-history.test.ts",
-        "tests/physical-media-read.test.ts",
+        "packages/core/evidence-source.ts",
+        "tests/evidence-source.test.ts",
         "tests/ui/credits.spec.ts"
       ],
-      "evidence": "docs/qa/billing-history-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-billing-history-recovery-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/billing-history-recovery-final-ci-receipt.json"
+      "evidence": "docs/qa/billing-actions-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-billing-actions-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/billing-actions-final-ci-receipt.json"
     },
     "nextPublication": {
-      "taskId": "BILLING-HISTORY",
+      "taskId": "BILLING-ACTIONS",
       "status": "awaiting_exact_ci",
-      "baseCommit": "bc5319a752f4fbd5858a4282d393d5f622224c3b",
+      "baseCommit": "3acc0de5ba896cf2d4ba1e3e3f09994cce73e159",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7969,7 +7965,6 @@
         "REQUIREMENTS_MATRIX.md",
         "RESUME_PROMPT.txt",
         "START_HERE.md",
-        "apps/api/src/credits.ts",
         "apps/web/app/credits-workspace.tsx",
         "docs/ACTIVE_HANDOFF.md",
         "docs/BILLING.md",
@@ -7981,26 +7976,32 @@
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/billing-history-evidence.json",
+        "docs/qa/billing-actions-evidence.json",
         "docs/qa/verification-summary.json",
-        "scripts/physical-media-fixture.mjs",
-        "tests/integration/billing-history.test.ts",
-        "tests/physical-media-read.test.ts",
+        "packages/core/evidence-source.ts",
+        "tests/evidence-source.test.ts",
         "tests/ui/credits.spec.ts"
       ],
-      "evidence": "docs/qa/billing-history-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-billing-history-recovery-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/billing-history-recovery-final-ci-receipt.json"
+      "evidence": "docs/qa/billing-actions-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-billing-actions-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/billing-actions-final-ci-receipt.json"
     }
   },
   "credentialsIncluded": false,
   "runtimeDatabaseOrMediaIncluded": false,
   "remainingTasks": [
     {
-      "id": "BILLING-HISTORY",
+      "id": "BILLING-ACTIONS",
       "state": "awaiting_exact_ci",
+      "title": "Protect billing actions after access loss and navigation",
+      "nextAction": "Check the external billing-actions receipt for exact main CI. Review Analytics #53 and its dependent #54 in order. Check credit form edits during pending submissions.",
+      "currentEvidence": "docs/qa/billing-actions-evidence.json"
+    },
+    {
+      "id": "BILLING-HISTORY",
+      "state": "completed_published_exact_ci_verified_package_receipt_paired",
       "title": "Preserve tied invoice rows and recover billing pagination safely",
-      "nextAction": "Check the external billing-history-recovery-final-ci-receipt.json for exact main CI. Review Analytics PR #53 against current main before integration.",
+      "nextAction": "Closed with paired receipt",
       "currentEvidence": "docs/qa/billing-history-evidence.json"
     },
     {
@@ -9236,6 +9237,7 @@
     }
   ],
   "lastChanges": [
+    "2026-12-21 BILLING-ACTIONS. Denied checkout, portal, credit adjustment and reservation review actions clear the credit view and private drafts on 401, 403 or 404. Temporary failures preserve retry keys where supported. Late results cannot redirect or refresh an abandoned view.",
     "Run #603 failed during physical media restart with a fetch error. The exact transport cause is unknown. Recovery reads now use separate connections and identify the failing stage without logging private URLs or cookies. All 34 focused recovery checks passed locally.",
     "2026-12-21 BILLING-HISTORY. Credits & usage now pages invoices by period end, creation time and ID. Both invoice and credit history retain the previous page on temporary errors and clear workspace billing data on access denial.",
     "2026-12-21 BILLING-RESERVATIONS. Credits & usage shows open holds in pages of 100. Filter by Reserved or Needs review across the workspace. Matching timestamps use ID order. Settling the last item on a page keeps its position usable.",
@@ -9527,9 +9529,9 @@
     "prisma/migrations/202610180002_research_insight/migration.sql": "d2a34db75ff259354558fb777a55801ca37ebfd8221c67ce65b5be59501c0b57",
     "prisma/migrations/202610310001_workspace_settings_revision/migration.sql": "138149c9a946a6580db74b53f0c04ee131fd2de6dade526cd2d31c0ae8ee36ae"
   },
-  "checkpointVerificationEvidence": "docs/qa/billing-history-evidence.json",
+  "checkpointVerificationEvidence": "docs/qa/billing-actions-evidence.json",
   "latestStatus": {
-    "taskId": "BILLING-HISTORY",
+    "taskId": "BILLING-ACTIONS",
     "status": "awaiting_exact_ci",
     "changedPaths": [
       "AGENTS.md",
@@ -9539,7 +9541,6 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
-      "apps/api/src/credits.ts",
       "apps/web/app/credits-workspace.tsx",
       "docs/ACTIVE_HANDOFF.md",
       "docs/BILLING.md",
@@ -9551,17 +9552,16 @@
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/billing-history-evidence.json",
+      "docs/qa/billing-actions-evidence.json",
       "docs/qa/verification-summary.json",
-      "scripts/physical-media-fixture.mjs",
-      "tests/integration/billing-history.test.ts",
-      "tests/physical-media-read.test.ts",
+      "packages/core/evidence-source.ts",
+      "tests/evidence-source.test.ts",
       "tests/ui/credits.spec.ts"
     ],
-    "nextAction": "Check the external billing-history-recovery-final-ci-receipt.json for exact main CI. Review Analytics PR #53 against current main before integration."
+    "nextAction": "Check the external billing-actions receipt for exact main CI. Review Analytics #53 and its dependent #54 in order. Check credit form edits during pending submissions."
   },
   "previousLatestStatus": {
-    "taskId": "BILLING-RESERVATIONS",
+    "taskId": "BILLING-HISTORY",
     "status": "completed_published_exact_ci_verified_package_receipt_paired",
     "changedPaths": [
       "AGENTS.md",
@@ -9583,34 +9583,36 @@
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/billing-reservations-evidence.json",
+      "docs/qa/billing-history-evidence.json",
       "docs/qa/verification-summary.json",
-      "tests/integration/credit-reservation-pages.test.ts",
+      "scripts/physical-media-fixture.mjs",
+      "tests/integration/billing-history.test.ts",
+      "tests/physical-media-read.test.ts",
       "tests/ui/credits.spec.ts"
     ],
-    "nextAction": "Closed by #600",
-    "commit": "bc5319a752f4fbd5858a4282d393d5f622224c3b",
-    "tree": "29bab7a847eb91aa95ba55f7b6c5aa59572281ad",
-    "runId": 50670563231,
-    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50670563231",
+    "nextAction": "Closed by #604",
+    "commit": "3acc0de5ba896cf2d4ba1e3e3f09994cce73e159",
+    "tree": "1b5011fe01d5a848086e7b4240721d3da016fc8d",
+    "runId": 50676743156,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50676743156",
     "conclusion": "success",
     "attempt": 1,
     "allThreeJobsAndRequiredStepsPassed": true,
     "results": {
-      "unit": 717,
-      "http": 128,
-      "browser": 219,
+      "unit": 719,
+      "http": 130,
+      "browser": 221,
       "recovery": 5,
       "migrations": 29,
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/billing-reservations-final-ci-receipt.json",
-    "sourcePackageSha256": "88545be760016e68dcbe3893c90c50feb992659ec7b7d25e10f70336a8d8dcc8"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/billing-history-recovery-final-ci-receipt.json",
+    "sourcePackageSha256": "684e3d4a20b38e7b9e691f09dc4fb9e5664849035eb6b59a6d8fcae5595c3f31"
   },
   "activeTask": {
-    "id": "BILLING-HISTORY",
-    "title": "Preserve tied invoice rows and recover billing pagination safely",
+    "id": "BILLING-ACTIONS",
+    "title": "Protect billing actions after access loss and navigation",
     "status": "awaiting_exact_ci"
   },
   "workspaceRecovery": {
@@ -9624,9 +9626,9 @@
     "evidence": "docs/qa/policy01b-evidence-source-evidence.json"
   },
   "pendingPublication": {
-    "taskId": "BILLING-HISTORY",
+    "taskId": "BILLING-ACTIONS",
     "status": "awaiting_exact_ci",
-    "baseCommit": "bc5319a752f4fbd5858a4282d393d5f622224c3b",
+    "baseCommit": "3acc0de5ba896cf2d4ba1e3e3f09994cce73e159",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -9635,7 +9637,6 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
-      "apps/api/src/credits.ts",
       "apps/web/app/credits-workspace.tsx",
       "docs/ACTIVE_HANDOFF.md",
       "docs/BILLING.md",
@@ -9647,16 +9648,15 @@
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/billing-history-evidence.json",
+      "docs/qa/billing-actions-evidence.json",
       "docs/qa/verification-summary.json",
-      "scripts/physical-media-fixture.mjs",
-      "tests/integration/billing-history.test.ts",
-      "tests/physical-media-read.test.ts",
+      "packages/core/evidence-source.ts",
+      "tests/evidence-source.test.ts",
       "tests/ui/credits.spec.ts"
     ],
-    "evidence": "docs/qa/billing-history-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-billing-history-recovery-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/billing-history-recovery-final-ci-receipt.json"
+    "evidence": "docs/qa/billing-actions-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-billing-actions-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/billing-actions-final-ci-receipt.json"
   },
   "previousNotificationPublication": {
     "taskId": "NOTIFY-01M",
@@ -10288,9 +10288,9 @@
   },
   "currentVerification": {
     "schemaVersion": 1,
-    "taskId": "BILLING-HISTORY",
+    "taskId": "BILLING-ACTIONS",
     "status": "awaiting_exact_ci",
-    "baseCommit": "bc5319a752f4fbd5858a4282d393d5f622224c3b",
+    "baseCommit": "3acc0de5ba896cf2d4ba1e3e3f09994cce73e159",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -10299,7 +10299,6 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
-      "apps/api/src/credits.ts",
       "apps/web/app/credits-workspace.tsx",
       "docs/ACTIVE_HANDOFF.md",
       "docs/BILLING.md",
@@ -10311,25 +10310,27 @@
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/billing-history-evidence.json",
+      "docs/qa/billing-actions-evidence.json",
       "docs/qa/verification-summary.json",
-      "scripts/physical-media-fixture.mjs",
-      "tests/integration/billing-history.test.ts",
-      "tests/physical-media-read.test.ts",
+      "packages/core/evidence-source.ts",
+      "tests/evidence-source.test.ts",
       "tests/ui/credits.spec.ts"
     ],
-    "evidence": "docs/qa/billing-history-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-billing-history-recovery-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/billing-history-recovery-final-ci-receipt.json",
-    "title": "Preserve tied invoice rows and recover billing pagination safely",
-    "scope": "Credits & usage now pages invoices by period end, creation time and ID. Both invoice and credit history retain the previous page on temporary errors and clear workspace billing data on access denial.",
+    "evidence": "docs/qa/billing-actions-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-billing-actions-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/billing-actions-final-ci-receipt.json",
+    "title": "Protect billing actions after access loss and navigation",
+    "scope": "Denied checkout, portal, credit adjustment and reservation review actions clear the credit view and private drafts on 401, 403 or 404. Temporary failures preserve retry keys where supported. Late results cannot redirect or refresh an abandoned view.",
     "recordedLocalDate": "2026-12-21",
     "local": {
+      "researchEvidencePassed": 76,
+      "devSmokeStatus": 200,
+      "localLimitations": "Production UI and HTTP passed before the browser-safe URL change. An interim research split failed 39 checks and was discarded. Dev Playwright teardown timed out. Docker later owned port 3000 so final local dev verification used an isolated port. Check exact Linux CI for combined coverage.",
       "apiBuild": true,
       "webProductionBuild": true,
       "unitPassed": 18,
       "httpPassed": 2,
-      "browserPassed": 4,
+      "browserPassed": 9,
       "focusedHttp": "billing-history.test.ts",
       "browserSpec": "credits.spec.ts",
       "unit": [
@@ -10340,11 +10341,32 @@
       "populatedUpgrade": true,
       "migrations": 29,
       "productionAuditVulnerabilities": 0,
-      "fullAuditVulnerabilities": 0,
-      "recoveryFocusedPassed": 34
+      "fullAuditVulnerabilities": 0
     },
-    "nextAction": "Check the external billing-history-recovery-final-ci-receipt.json for exact main CI. Review Analytics PR #53 against current main before integration.",
+    "nextAction": "Check the external billing-actions receipt for exact main CI. Review Analytics #53 and its dependent #54 in order. Check credit form edits during pending submissions.",
     "prior": [
+      {
+        "taskId": "BILLING-HISTORY",
+        "commit": "3acc0de5ba896cf2d4ba1e3e3f09994cce73e159",
+        "tree": "1b5011fe01d5a848086e7b4240721d3da016fc8d",
+        "runId": 50676743156,
+        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50676743156",
+        "status": "completed",
+        "conclusion": "success",
+        "attempt": 1,
+        "allThreeJobsAndRequiredStepsPassed": true,
+        "results": {
+          "unit": 719,
+          "http": 130,
+          "browser": 221,
+          "recovery": 5,
+          "migrations": 29,
+          "productionAuditVulnerabilities": 0,
+          "fullAuditVulnerabilities": 0
+        },
+        "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/billing-history-recovery-final-ci-receipt.json",
+        "sourcePackageSha256": "684e3d4a20b38e7b9e691f09dc4fb9e5664849035eb6b59a6d8fcae5595c3f31"
+      },
       {
         "taskId": "BILLING-RESERVATIONS",
         "commit": "bc5319a752f4fbd5858a4282d393d5f622224c3b",
@@ -10366,37 +10388,8 @@
         },
         "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/billing-reservations-final-ci-receipt.json",
         "sourcePackageSha256": "88545be760016e68dcbe3893c90c50feb992659ec7b7d25e10f70336a8d8dcc8"
-      },
-      {
-        "taskId": "MEDIA-01F",
-        "commit": "18412903a0ef437cb1f2271647b2fec5a0059459",
-        "tree": "833661567bfda67f211a5bc76ae4024bb5f33a0c",
-        "runId": 50629236471,
-        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50629236471",
-        "status": "completed",
-        "conclusion": "success",
-        "attempt": 1,
-        "allThreeJobsAndRequiredStepsPassed": true,
-        "results": {
-          "unit": 717,
-          "http": 127,
-          "browser": 218,
-          "recovery": 5,
-          "migrations": 29,
-          "productionAuditVulnerabilities": 0,
-          "fullAuditVulnerabilities": 0
-        },
-        "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media01f-final-ci-receipt.json",
-        "sourcePackageSha256": "93d3452564a0aeb093c0e5ce2936a903981574d7a21d7b1c5fa149571375b1e2"
       }
-    ],
-    "initialAttempt": {
-      "commit": "2d39ce0c7caa3369de22951dfce850f761a84f46",
-      "runId": 50674752953,
-      "compose": "physical-media-restart fetch failed",
-      "upgrade": "success",
-      "nativeAtFollowUp": "Install media dependencies in progress"
-    }
+    ]
   },
   "social01PolicyReview": {
     "status": "local_verified_not_published",
@@ -23828,7 +23821,6 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
-    "apps/api/src/credits.ts",
     "apps/web/app/credits-workspace.tsx",
     "docs/ACTIVE_HANDOFF.md",
     "docs/BILLING.md",
@@ -23840,11 +23832,10 @@
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/billing-history-evidence.json",
+    "docs/qa/billing-actions-evidence.json",
     "docs/qa/verification-summary.json",
-    "scripts/physical-media-fixture.mjs",
-    "tests/integration/billing-history.test.ts",
-    "tests/physical-media-read.test.ts",
+    "packages/core/evidence-source.ts",
+    "tests/evidence-source.test.ts",
     "tests/ui/credits.spec.ts"
   ],
   "secondUx01bPublication": {
@@ -28718,14 +28709,17 @@
     "artifactInspectionGap": "API digests recorded. Direct Compose ZIP API returned HTTP 401. Connector provided a file reference. Artifact bytes and reports uninspected."
   },
   "verification": {
-    "taskId": "BILLING-HISTORY",
+    "taskId": "BILLING-ACTIONS",
     "status": "awaiting_exact_ci",
     "local": {
+      "researchEvidencePassed": 76,
+      "devSmokeStatus": 200,
+      "localLimitations": "Production UI and HTTP passed before the browser-safe URL change. An interim research split failed 39 checks and was discarded. Dev Playwright teardown timed out. Docker later owned port 3000 so final local dev verification used an isolated port. Check exact Linux CI for combined coverage.",
       "apiBuild": true,
       "webProductionBuild": true,
       "unitPassed": 18,
       "httpPassed": 2,
-      "browserPassed": 4,
+      "browserPassed": 9,
       "focusedHttp": "billing-history.test.ts",
       "browserSpec": "credits.spec.ts",
       "unit": [
@@ -28736,10 +28730,9 @@
       "populatedUpgrade": true,
       "migrations": 29,
       "productionAuditVulnerabilities": 0,
-      "fullAuditVulnerabilities": 0,
-      "recoveryFocusedPassed": 34
+      "fullAuditVulnerabilities": 0
     },
-    "evidence": "docs/qa/billing-history-evidence.json"
+    "evidence": "docs/qa/billing-actions-evidence.json"
   },
   "lastVerifiedPublication": {
     "taskId": "ADMIN-01BE",

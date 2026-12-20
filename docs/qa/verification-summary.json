@@ -83,18 +83,11 @@
     "freshFullHarnessExecution": true
   },
   "latestIncrement": {
-    "taskId": "BILLING-HISTORY",
+    "taskId": "BILLING-ACTIONS",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/billing-history-evidence.json",
-    "scope": "Credits & usage now pages invoices by period end, creation time and ID. Both invoice and credit history retain the previous page on temporary errors and clear workspace billing data on access denial.",
-    "nextAction": "Check the external billing-history-recovery-final-ci-receipt.json for exact main CI. Review Analytics PR #53 against current main before integration.",
-    "initialAttempt": {
-      "commit": "2d39ce0c7caa3369de22951dfce850f761a84f46",
-      "runId": 50674752953,
-      "compose": "physical-media-restart fetch failed",
-      "upgrade": "success",
-      "nativeAtFollowUp": "Install media dependencies in progress"
-    }
+    "evidence": "docs/qa/billing-actions-evidence.json",
+    "scope": "Denied checkout, portal, credit adjustment and reservation review actions clear the credit view and private drafts on 401, 403 or 404. Temporary failures preserve retry keys where supported. Late results cannot redirect or refresh an abandoned view.",
+    "nextAction": "Check the external billing-actions receipt for exact main CI. Review Analytics #53 and its dependent #54 in order. Check credit form edits during pending submissions."
   },
   "policy01dPlatformPolicyProvenance": {
     "status": "source_public_native_ci_verified_closure_local",
@@ -848,12 +841,15 @@
     "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01be-final-ci-receipt.json"
   },
   "currentIncrementChecks": {
-    "taskId": "BILLING-HISTORY",
+    "taskId": "BILLING-ACTIONS",
+    "researchEvidencePassed": 76,
+    "devSmokeStatus": 200,
+    "localLimitations": "Production UI and HTTP passed before the browser-safe URL change. An interim research split failed 39 checks and was discarded. Dev Playwright teardown timed out. Docker later owned port 3000 so final local dev verification used an isolated port. Check exact Linux CI for combined coverage.",
     "apiBuild": true,
     "webProductionBuild": true,
     "unitPassed": 18,
     "httpPassed": 2,
-    "browserPassed": 4,
+    "browserPassed": 9,
     "focusedHttp": "billing-history.test.ts",
     "browserSpec": "credits.spec.ts",
     "unit": [
@@ -865,8 +861,7 @@
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/billing-history-evidence.json",
-    "recoveryFocusedPassed": 34
+    "evidence": "docs/qa/billing-actions-evidence.json"
   },
   "editor01pEvidence": {
     "scope": "UI-only immutable saved-render review navigation",
@@ -7615,20 +7610,13 @@
     ],
     "closureRecordPublicWriteAttempted": false
   },
-  "latestLocalUiEvidence": "docs/qa/billing-history-evidence.json",
+  "latestLocalUiEvidence": "docs/qa/billing-actions-evidence.json",
   "latestLocalIncrement": {
-    "taskId": "BILLING-HISTORY",
+    "taskId": "BILLING-ACTIONS",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/billing-history-evidence.json",
-    "scope": "Credits & usage now pages invoices by period end, creation time and ID. Both invoice and credit history retain the previous page on temporary errors and clear workspace billing data on access denial.",
-    "nextAction": "Check the external billing-history-recovery-final-ci-receipt.json for exact main CI. Review Analytics PR #53 against current main before integration.",
-    "initialAttempt": {
-      "commit": "2d39ce0c7caa3369de22951dfce850f761a84f46",
-      "runId": 50674752953,
-      "compose": "physical-media-restart fetch failed",
-      "upgrade": "success",
-      "nativeAtFollowUp": "Install media dependencies in progress"
-    }
+    "evidence": "docs/qa/billing-actions-evidence.json",
+    "scope": "Denied checkout, portal, credit adjustment and reservation review actions clear the credit view and private drafts on 401, 403 or 404. Temporary failures preserve retry keys where supported. Late results cannot redirect or refresh an abandoned view.",
+    "nextAction": "Check the external billing-actions receipt for exact main CI. Review Analytics #53 and its dependent #54 in order. Check credit form edits during pending submissions."
   },
   "social01PolicyMaintenance": {
     "localEvidence": "docs/qa/social01-policy-maintenance-evidence.json",
@@ -13327,20 +13315,13 @@
     "environment": "POLICY-01D exact public source and own successful native GitHub Actions run 39020625965"
   },
   "sourceCommit": "31540fa59097143ca6a55cd841a1ec59340654fb",
-  "taskId": "BILLING-HISTORY",
+  "taskId": "BILLING-ACTIONS",
   "currentWork": {
-    "taskId": "BILLING-HISTORY",
+    "taskId": "BILLING-ACTIONS",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/billing-history-evidence.json",
-    "scope": "Credits & usage now pages invoices by period end, creation time and ID. Both invoice and credit history retain the previous page on temporary errors and clear workspace billing data on access denial.",
-    "nextAction": "Check the external billing-history-recovery-final-ci-receipt.json for exact main CI. Review Analytics PR #53 against current main before integration.",
-    "initialAttempt": {
-      "commit": "2d39ce0c7caa3369de22951dfce850f761a84f46",
-      "runId": 50674752953,
-      "compose": "physical-media-restart fetch failed",
-      "upgrade": "success",
-      "nativeAtFollowUp": "Install media dependencies in progress"
-    }
+    "evidence": "docs/qa/billing-actions-evidence.json",
+    "scope": "Denied checkout, portal, credit adjustment and reservation review actions clear the credit view and private drafts on 401, 403 or 404. Temporary failures preserve retry keys where supported. Late results cannot redirect or refresh an abandoned view.",
+    "nextAction": "Check the external billing-actions receipt for exact main CI. Review Analytics #53 and its dependent #54 in order. Check credit form edits during pending submissions."
   },
   "nativeCi": {
     "taskId": "ADMIN-01BE",
@@ -15293,12 +15274,15 @@
     }
   },
   "currentLocal": {
-    "taskId": "BILLING-HISTORY",
+    "taskId": "BILLING-ACTIONS",
+    "researchEvidencePassed": 76,
+    "devSmokeStatus": 200,
+    "localLimitations": "Production UI and HTTP passed before the browser-safe URL change. An interim research split failed 39 checks and was discarded. Dev Playwright teardown timed out. Docker later owned port 3000 so final local dev verification used an isolated port. Check exact Linux CI for combined coverage.",
     "apiBuild": true,
     "webProductionBuild": true,
     "unitPassed": 18,
     "httpPassed": 2,
-    "browserPassed": 4,
+    "browserPassed": 9,
     "focusedHttp": "billing-history.test.ts",
     "browserSpec": "credits.spec.ts",
     "unit": [
@@ -15310,22 +15294,14 @@
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/billing-history-evidence.json",
-    "recoveryFocusedPassed": 34
+    "evidence": "docs/qa/billing-actions-evidence.json"
   },
   "currentLocalIncrement": {
-    "taskId": "BILLING-HISTORY",
+    "taskId": "BILLING-ACTIONS",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/billing-history-evidence.json",
-    "scope": "Credits & usage now pages invoices by period end, creation time and ID. Both invoice and credit history retain the previous page on temporary errors and clear workspace billing data on access denial.",
-    "nextAction": "Check the external billing-history-recovery-final-ci-receipt.json for exact main CI. Review Analytics PR #53 against current main before integration.",
-    "initialAttempt": {
-      "commit": "2d39ce0c7caa3369de22951dfce850f761a84f46",
-      "runId": 50674752953,
-      "compose": "physical-media-restart fetch failed",
-      "upgrade": "success",
-      "nativeAtFollowUp": "Install media dependencies in progress"
-    }
+    "evidence": "docs/qa/billing-actions-evidence.json",
+    "scope": "Denied checkout, portal, credit adjustment and reservation review actions clear the credit view and private drafts on 401, 403 or 404. Temporary failures preserve retry keys where supported. Late results cannot redirect or refresh an abandoned view.",
+    "nextAction": "Check the external billing-actions receipt for exact main CI. Review Analytics #53 and its dependent #54 in order. Check credit form edits during pending submissions."
   },
   "historicalBeforeAdmin01D": {
     "verifiedDate": "2026-11-18",
