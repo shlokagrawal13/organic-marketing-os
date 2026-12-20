@@ -169,7 +169,11 @@ export default function Workspace({
   platformPanel,
 }: {
   session: Any;
-  onReload: (suppressError?: boolean) => void | Promise<boolean | void>;
+  onReload: (
+    suppressError?: boolean,
+  ) => void | Promise<
+    boolean | "authenticated" | "unauthorized" | "error" | "stale" | void
+  >;
   platformPanel: React.ReactNode;
 }) {
   const [navVersion, setNavVersion] = useState(0),
@@ -298,6 +302,7 @@ export default function Workspace({
     [notice, setNotice] = useState(""),
     [actionBusy, setBusy] = useState(false);
   const [switchPending, setSwitchPending] = useState(false),
+    [sessionRefreshing, setSessionRefreshing] = useState(false),
     [switchError, setSwitchError] = useState(""),
     [filterResetToken, setFilterResetToken] = useState(0);
   const switchGeneration = useRef(0);
@@ -308,6 +313,138 @@ export default function Workspace({
   const lastUserIdRef = useRef(session.user.id);
   const mainEditEpochRef = useRef(0);
   const hasDirtyRef = useRef(false);
+  const brandDirtyRef = useRef(false);
+  const childDirtyRef = useRef({
+    content: false,
+    policy: false,
+    research: false,
+    growth: false,
+    settings: false,
+  });
+  const setBrandDirty = useCallback((value: boolean) => {
+    brandDirtyRef.current = value;
+    setDirty(value);
+  }, []);
+  const reportContentDirty = useCallback((value: boolean) => {
+    childDirtyRef.current.content = value;
+    setContentDirty(value);
+  }, []);
+  const reportPolicyDirty = useCallback((value: boolean) => {
+    childDirtyRef.current.policy = value;
+    setPolicyDirty(value);
+  }, []);
+  const reportResearchDirty = useCallback((value: boolean) => {
+    childDirtyRef.current.research = value;
+    setResearchDirty(value);
+  }, []);
+  const reportGrowthDirty = useCallback((value: boolean) => {
+    childDirtyRef.current.growth = value;
+    setGrowthDirty(value);
+  }, []);
+  const reportSettingsDirty = useCallback((value: boolean) => {
+    childDirtyRef.current.settings = value;
+    setSettingsDirty(value);
+  }, []);
+  const [childWritePending, setChildWritePending] = useState(false);
+  const childWritesRef = useRef({
+    content: false,
+    research: false,
+    growth: false,
+    policy: false,
+    media: false,
+    social: false,
+    team: false,
+  });
+  const hasChildWritePending = () =>
+    childWritesRef.current.content ||
+    childWritesRef.current.research ||
+    childWritesRef.current.growth ||
+    childWritesRef.current.policy ||
+    childWritesRef.current.media ||
+    childWritesRef.current.social ||
+    childWritesRef.current.team;
+  const syncChildWrites = useCallback(() => {
+    setChildWritePending(hasChildWritePending());
+  }, []);
+  const reportContentWritePending = useCallback(
+    (value: boolean) => {
+      childWritesRef.current.content = value;
+      syncChildWrites();
+    },
+    [syncChildWrites],
+  );
+  const reportResearchWritePending = useCallback(
+    (value: boolean) => {
+      childWritesRef.current.research = value;
+      syncChildWrites();
+    },
+    [syncChildWrites],
+  );
+  const reportGrowthWritePending = useCallback(
+    (value: boolean) => {
+      childWritesRef.current.growth = value;
+      syncChildWrites();
+    },
+    [syncChildWrites],
+  );
+  const reportPolicyWritePending = useCallback(
+    (value: boolean) => {
+      childWritesRef.current.policy = value;
+      syncChildWrites();
+    },
+    [syncChildWrites],
+  );
+  const reportMediaWritePending = useCallback(
+    (value: boolean) => {
+      childWritesRef.current.media = value;
+      syncChildWrites();
+    },
+    [syncChildWrites],
+  );
+  const reportSocialWritePending = useCallback(
+    (value: boolean) => {
+      childWritesRef.current.social = value;
+      syncChildWrites();
+    },
+    [syncChildWrites],
+  );
+  const reportTeamWritePending = useCallback(
+    (value: boolean) => {
+      childWritesRef.current.team = value;
+      syncChildWrites();
+    },
+    [syncChildWrites],
+  );
+  const clearChildWrites = useCallback(() => {
+    childWritesRef.current.content = false;
+    childWritesRef.current.research = false;
+    childWritesRef.current.growth = false;
+    childWritesRef.current.policy = false;
+    childWritesRef.current.media = false;
+    childWritesRef.current.social = false;
+    childWritesRef.current.team = false;
+    setChildWritePending(false);
+  }, []);
+  const clearChildDirty = useCallback(() => {
+    childDirtyRef.current.content = false;
+    childDirtyRef.current.policy = false;
+    childDirtyRef.current.research = false;
+    childDirtyRef.current.growth = false;
+    childDirtyRef.current.settings = false;
+    setContentDirty(false);
+    setPolicyDirty(false);
+    setResearchDirty(false);
+    setGrowthDirty(false);
+    setSettingsDirty(false);
+  }, []);
+  const isWorkspaceDirty = () =>
+    brandDirtyRef.current ||
+    childDirtyRef.current.content ||
+    childDirtyRef.current.policy ||
+    childDirtyRef.current.research ||
+    childDirtyRef.current.growth ||
+    childDirtyRef.current.settings ||
+    hasDirtyRef.current;
   const hasMemberships = session.memberships.length > 0;
   const userChanged = lastUserIdRef.current !== session.user.id;
   const membershipMissing =
@@ -363,8 +500,9 @@ export default function Workspace({
       hasMemberships &&
       knowledgeView &&
       !!brain,
+    pauseAutomatic: switchPending,
     creation: !brain,
-    busy: actionBusy,
+    busy: actionBusy || switchPending,
     write: (payload, automatic) =>
       api(
         base + "/brand",
@@ -379,7 +517,7 @@ export default function Workspace({
     onSaved(r, unchanged) {
       setBrain(r.brain);
       setProgress(r.progress);
-      setDirty(!unchanged);
+      setBrandDirty(!unchanged);
       if (unchanged) {
         setProfile({ ...initialProfile, name: org.name, ...r.brain.profile });
         setDna({ ...initialDna, ...r.brain.creativeDna });
@@ -423,6 +561,8 @@ export default function Workspace({
     },
   });
   const busy = actionBusy || brandPersistence.saving;
+  const switchBlocked =
+    actionBusy || settingsBusy || brandPersistence.saving || childWritePending;
   const load = useCallback(async () => {
     if (
       !effectiveScope ||
@@ -463,7 +603,7 @@ export default function Workspace({
       setDna({ ...initialDna, ...b.brain?.creativeDna });
       setActivity(a);
       setVersions(v);
-      setDirty(false);
+      setBrandDirty(false);
     } catch (e) {
       if (
         generation === loadGeneration.current &&
@@ -489,6 +629,7 @@ export default function Workspace({
     switchController.current?.abort();
     switchController.current = null;
     pendingSelectFocusRef.current = false;
+    setSessionRefreshing(false);
     setSwitchPending(false);
     if (userChanged) {
       setSwitchError("");
@@ -501,11 +642,8 @@ export default function Workspace({
       );
     }
     setOrgId(hasMemberships ? session.memberships[0].organizationId : "");
-    setContentDirty(false);
-    setPolicyDirty(false);
-    setResearchDirty(false);
-    setGrowthDirty(false);
-    setSettingsDirty(false);
+    clearChildDirty();
+    clearChildWrites();
     setSearchTarget(null);
     setNotificationContentId(null);
     setNotificationAiJobId(null);
@@ -519,7 +657,7 @@ export default function Workspace({
     loadGeneration.current++;
     setLoading(hasMemberships);
     setBusy(false);
-    setDirty(false);
+    setBrandDirty(false);
     setBrain(null);
     setProfile(initialProfile);
     setDna(initialDna);
@@ -607,38 +745,38 @@ export default function Workspace({
     if (navigationBusy && !discardConfirmed) return;
     if (
       !discardConfirmed &&
-      contentDirty &&
+      (contentDirty || childDirtyRef.current.content) &&
       !confirm("Discard unsaved content changes?")
     )
       return;
     if (
       !discardConfirmed &&
-      policyDirty &&
+      (policyDirty || childDirtyRef.current.policy) &&
       !confirm("Discard unsaved YouTube policy changes?")
     )
       return;
     if (
       !discardConfirmed &&
-      researchDirty &&
+      (researchDirty || childDirtyRef.current.research) &&
       !confirm("Discard unsaved research changes?")
     )
       return;
     if (
       !discardConfirmed &&
-      growthDirty &&
+      (growthDirty || childDirtyRef.current.growth) &&
       !confirm("Discard unsaved growth experiment changes?")
     )
       return;
     if (
       !discardConfirmed &&
-      settingsDirty &&
+      (settingsDirty || childDirtyRef.current.settings) &&
       !confirm("Discard unsaved workspace settings?")
     )
       return;
     const leaveKnowledge = !["brand", "dna"].includes(next);
     if (
       leaveKnowledge &&
-      dirty &&
+      (dirty || brandDirtyRef.current) &&
       !discardConfirmed &&
       !confirm("Discard unsaved brand knowledge changes?")
     )
@@ -649,13 +787,10 @@ export default function Workspace({
       setLoading(false);
       setProfile({ ...initialProfile, name: org.name, ...brain?.profile });
       setDna({ ...initialDna, ...brain?.creativeDna });
-      setDirty(false);
+      setBrandDirty(false);
     }
     if (!leaveKnowledge && !knowledgeView) void load();
-    setContentDirty(false);
-    setPolicyDirty(false);
-    setResearchDirty(false);
-    setSettingsDirty(false);
+    clearChildDirty();
     setSearchTarget(null);
     setNotificationContentId(null);
     setNotificationAiJobId(null);
@@ -746,12 +881,7 @@ export default function Workspace({
   function signOut(allDevices: boolean) {
     if (navigationBusy) return;
     if (
-      (dirty ||
-        contentDirty ||
-        policyDirty ||
-        researchDirty ||
-        growthDirty ||
-        settingsDirty) &&
+      isWorkspaceDirty() &&
       !confirm(
         "Discard unsaved changes and sign out? A save already started may still finish.",
       )
@@ -783,7 +913,13 @@ export default function Workspace({
     }, "");
   }
   async function handleSwitchWorkspace(targetOrgId: string) {
-    if (targetOrgId === activeOrgId || navigationBusy) return;
+    if (
+      targetOrgId === activeOrgId ||
+      navigationBusy ||
+      brandPersistence.saving ||
+      hasChildWritePending()
+    )
+      return;
     const targetMembership = session.memberships.find(
       (m: Any) => m.organizationId === targetOrgId,
     );
@@ -791,7 +927,7 @@ export default function Workspace({
       setSwitchError("That workspace is not available for your account.");
       return;
     }
-    const wasDirtyAtStart = hasDirtyRef.current;
+    const wasDirtyAtStart = isWorkspaceDirty();
     if (wasDirtyAtStart && !confirm("Discard unsaved workspace changes?"))
       return;
     const editEpochAtStart = mainEditEpochRef.current;
@@ -833,7 +969,7 @@ export default function Workspace({
         return;
       }
       const editedDuringCheck = mainEditEpochRef.current !== editEpochAtStart;
-      const becameDirtyDuringCheck = !wasDirtyAtStart && hasDirtyRef.current;
+      const becameDirtyDuringCheck = !wasDirtyAtStart && isWorkspaceDirty();
       if (
         (editedDuringCheck || becameDirtyDuringCheck) &&
         !confirm(
@@ -864,8 +1000,9 @@ export default function Workspace({
       loadGeneration.current++;
       setLoading(true);
       setBusy(false);
-      setDirty(false);
-      setGrowthDirty(false);
+      setBrandDirty(false);
+      clearChildDirty();
+      clearChildWrites();
       setBrain(null);
       setProfile(initialProfile);
       setDna(initialDna);
@@ -882,7 +1019,11 @@ export default function Workspace({
         return;
       const status = (e as { status?: number })?.status;
       if (status === 401) {
+        setSwitchError("");
         setSettingsOverrides({});
+        setBrandDirty(false);
+        clearChildDirty();
+        clearChildWrites();
         setBrain(null);
         setProfile(initialProfile);
         setDna(initialDna);
@@ -890,7 +1031,14 @@ export default function Workspace({
         setVersions([]);
         setActivity([]);
         setFilterResetToken((value) => value + 1);
-        onReload();
+        setSessionRefreshing(true);
+        const refreshed = await onReload(false);
+        if (
+          controller.signal.aborted ||
+          switchGeneration.current !== currentSwitch
+        )
+          return;
+        if (refreshed === "authenticated" || refreshed === true) void load();
         return;
       }
       if (status === 403 || status === 404) {
@@ -904,8 +1052,9 @@ export default function Workspace({
           switchGeneration.current !== currentSwitch
         )
           return;
+        if (refreshed === "stale") return;
         setSwitchError(
-          refreshed === false
+          refreshed === false || refreshed === "error"
             ? "You no longer have access to that workspace, and your workspace list could not be refreshed. Try again."
             : "You no longer have access to that workspace. Your workspace list has been refreshed.",
         );
@@ -926,6 +1075,7 @@ export default function Workspace({
     } finally {
       if (switchGeneration.current === currentSwitch) {
         switchController.current = null;
+        setSessionRefreshing(false);
         setSwitchPending(false);
       }
     }
@@ -936,11 +1086,11 @@ export default function Workspace({
   }
   function updateProfile(key: string, value: any) {
     setProfile((p) => ({ ...p, [key]: value }));
-    setDirty(true);
+    setBrandDirty(true);
   }
   function updateDna(key: string, value: any) {
     setDna((d) => ({ ...d, [key]: value }));
-    setDirty(true);
+    setBrandDirty(true);
   }
   const items = [
     { id: "dashboard", label: "Command center", icon: LayoutDashboard },
@@ -1048,8 +1198,9 @@ export default function Workspace({
           orgId={activeOrgId}
           role={member.role}
           displayName={org.name}
-          disabled={actionBusy || settingsBusy}
+          disabled={switchBlocked}
           switching={switchPending}
+          sessionRefreshing={sessionRefreshing}
           tabIndex={sidebarTabIndex}
           filterResetToken={filterResetToken}
           switchError={switchError}
@@ -1188,6 +1339,8 @@ export default function Workspace({
           ref={mainRef}
           className="main-content"
           tabIndex={-1}
+          inert={switchPending}
+          aria-busy={switchPending || undefined}
           onInputCapture={() => {
             mainEditEpochRef.current += 1;
           }}
@@ -1258,7 +1411,8 @@ export default function Workspace({
                   view={view}
                   role={member.role}
                   onNavigate={go}
-                  onDirtyChange={setContentDirty}
+                  onDirtyChange={reportContentDirty}
+                  onWritePendingChange={reportContentWritePending}
                   initialContentId={
                     searchTarget?.kind === "content"
                       ? searchTarget.id
@@ -1279,6 +1433,7 @@ export default function Workspace({
                   role={member.role}
                   view={view}
                   onNavigate={go}
+                  onWritePendingChange={reportMediaWritePending}
                   initialAssetId={
                     searchTarget?.kind === "asset" ? searchTarget.id : undefined
                   }
@@ -1290,7 +1445,8 @@ export default function Workspace({
                   key={`${effectiveScope}:${member.role}:${navVersion}`}
                   base={base}
                   role={member.role}
-                  onDirtyChange={setResearchDirty}
+                  onDirtyChange={reportResearchDirty}
+                  onWritePendingChange={reportResearchWritePending}
                   initialRecordId={
                     searchTarget?.kind === "research"
                       ? searchTarget.id
@@ -1303,7 +1459,8 @@ export default function Workspace({
                   key={`${effectiveScope}:${member.role}:${navVersion}`}
                   base={base}
                   role={member.role}
-                  onDirtyChange={setGrowthDirty}
+                  onDirtyChange={reportGrowthDirty}
+                  onWritePendingChange={reportGrowthWritePending}
                 />
               )}
               {view === "time-saved" && (
@@ -1549,7 +1706,9 @@ export default function Workspace({
                     }}
                   />
                   <form className="brand-form" onSubmit={save}>
-                    <fieldset disabled={!editable || actionBusy}>
+                    <fieldset
+                      disabled={!editable || actionBusy || switchPending}
+                    >
                       <div className="form-main">
                         {view === "brand" ? (
                           <>
@@ -1901,6 +2060,7 @@ export default function Workspace({
                           disabled={
                             !editable ||
                             busy ||
+                            switchPending ||
                             brandPersistence.failure?.kind === "conflict" ||
                             brandPersistence.failure?.kind === "uncertain"
                           }
@@ -1937,7 +2097,7 @@ export default function Workspace({
                                   className="icon-button"
                                   title={`Restore revision ${v.revision}`}
                                   aria-label={`Restore revision ${v.revision}`}
-                                  disabled={busy || dirty}
+                                  disabled={busy || dirty || switchPending}
                                   onClick={() =>
                                     action(async () => {
                                       await api(
@@ -2005,12 +2165,14 @@ export default function Workspace({
                     key={effectiveScope}
                     base={base}
                     role={member.role}
+                    onWritePendingChange={reportSocialWritePending}
                   />
                   <WorkspaceYoutubePolicyPanel
                     key={`${effectiveScope}:${member.role}:${navVersion}`}
                     base={base}
                     role={member.role}
-                    onDirtyChange={setPolicyDirty}
+                    onDirtyChange={reportPolicyDirty}
+                    onWritePendingChange={reportPolicyWritePending}
                   />
                   <section className="panel connection-list">
                     <div>
@@ -2096,7 +2258,7 @@ export default function Workspace({
                       base={base}
                       userId={session.user.id}
                       editable={admin && !actionBusy}
-                      onDirtyChange={setSettingsDirty}
+                      onDirtyChange={reportSettingsDirty}
                       onBusyChange={setSettingsBusy}
                       onSaved={rememberSettings}
                     />
@@ -2150,7 +2312,13 @@ export default function Workspace({
                     />
                   )}
                   {admin && (
-                    <Team base={base} owner={member.role === "OWNER"} />
+                    <Team
+                      key={`${effectiveScope}:${member.role}`}
+                      base={base}
+                      owner={member.role === "OWNER"}
+                      onWritePendingChange={reportTeamWritePending}
+                      onSessionExpired={onReload}
+                    />
                   )}
                 </>
               )}

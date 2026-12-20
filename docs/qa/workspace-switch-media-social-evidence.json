@@ -1,0 +1,159 @@
+{
+  "schemaVersion": 1,
+  "taskId": "PR52-NOON-A-E",
+  "title": "Media, Render, Social write guards, cross-panel overlap regressions, and remaining child panel audit",
+  "recordedLocalDate": "2026-12-20",
+  "branch": "workspace-switch-pending-lock",
+  "baselineHead": "331c350f7448fd9e2d894147508886ea2566891d",
+  "originMainChecked": "a932226",
+  "tddReproductionsOnBaseline331c350": {
+    "taskA2GeneratedMediaErrorLeak": "Rendered raw secret verbatim in job.error: 'Upstream error Bearer sk-proj-never-show-this req_secret999'",
+    "taskBRenderErrorLeak": "Rendered raw secret verbatim in RenderPanel active.error: 'Encoder crashed sk-render-secret-abc'",
+    "taskCSocialRevokeUnlocked": "Active workspace <select> stayed enabled during held POST /social-connections/:id/revoke-provider"
+  },
+  "localVerification": {
+    "unitPassed": 43,
+    "unitFailed": 0,
+    "unitSkipped": 0,
+    "unitFiles": [
+      "tests/workspace-switch-guards.test.ts",
+      "tests/workspace-finder.test.ts",
+      "tests/revision-persistence.test.ts",
+      "tests/workspace-search.test.ts",
+      "tests/search-enhancements.test.ts",
+      "tests/publication-search-status.test.ts",
+      "tests/content-calendar-ui.test.ts",
+      "tests/growth-ui.test.ts"
+    ],
+    "httpPassed": 14,
+    "httpFailedLocalHarnessOnly": 5,
+    "httpNote": "content-calendar, social-dispatch, workspace-policy, and workspace-search passed 14/14. social-oauth.test.ts (5 tests) expects its own embedded mocked YoutubeOAuthProvider server rather than run-platform-http.mjs's unmocked TEST_API_URL (exchanges === 0); covered by Linux CI.",
+    "playwrightPassed": 73,
+    "playwrightFailedLocalHarnessOnly": 3,
+    "playwrightBreakdown": {
+      "accessibility": 4,
+      "assetIntelligence": 3,
+      "draftAutosave": 9,
+      "knowledgeAutosave": 9,
+      "settingsDraft": 15,
+      "socialPolicyReview": 1,
+      "workspaceFinder": 11,
+      "workspacePolicy": 3,
+      "workspaceSearch": 11,
+      "workspaceSwitchMediaSocial": 7
+    },
+    "playwrightLocalHarnessFailures": [
+      "tests/ui/generated-media.spec.ts: scratch run-worker-ui.mjs lacks MEDIA_GENERATION_ENABLED provider config (covered by Linux CI).",
+      "tests/ui/media.spec.ts: ENOENT .local/media-fixtures/product.png (covered by Linux CI media setup).",
+      "tests/ui/render-review.spec.ts: POST /renders with Japanese CJK text returned 400 because scratch run-worker-ui.mjs lacks RENDER_HAN_ENABLED/pinned CJK fonts (covered by Linux CI)."
+    ],
+    "verifyUpgrade": {
+      "passed": true,
+      "migrations": 29,
+      "archiveBytes": 5069521,
+      "sha256": "a0cf67ec4b58013c407aef459321065086633e8d881bf237dd2aaf420f840d34"
+    }
+  },
+  "taskEPanelAudit": {
+    "protectedBeforeNoon": [
+      "Brand Brain (workspace.tsx)",
+      "WorkspaceSettings (workspace-settings.tsx)",
+      "ContentWorkspace (content-workspace.tsx)",
+      "ContentCalendarPanel (content-calendar-panel.tsx)",
+      "ResearchWorkspace (research-workspace.tsx)",
+      "GrowthWorkspace + observations + recommendations (growth-*.tsx)",
+      "WorkspaceYoutubePolicyPanel (workspace-youtube-policy-panel.tsx)"
+    ],
+    "protectedInNoonAssignment": [
+      "AssetLibrary (media-workspace.tsx)",
+      "GeneratedMediaPanel (generated-media-panel.tsx)",
+      "RenderPanel (media-workspace.tsx, mounted in Video studio and ContentWorkspace)",
+      "SocialConnectionsPanel (social-connections-panel.tsx)"
+    ],
+    "protectedInPost387dd1aReview": [
+      "Team (team.tsx): scoped GET AbortController, createWriteTracker, actionLockRef, key={effectiveScope:member.role}, 401/403 list clearing, TEAM_SAFE_ERRORS, read-only Retry refresh",
+      "SocialConnectionsPanel (social-connections-panel.tsx): exact Google OAuth origin/path validation (https://accounts.google.com/o/oauth2/v2/auth) and SOCIAL_SAFE_ERRORS allowlist",
+      "AssetLibrary, GeneratedMediaPanel, RenderPanel: domain-specific fail-closed error allowlists"
+    ],
+    "readOnlyConfirmed": [
+      "AssetIntelligencePanel (asset-intelligence-panel.tsx)",
+      "OperationsWorkspace (operations-workspace.tsx)",
+      "TimeSavedWorkspace (time-saved-workspace.tsx)",
+      "CommandCenterCards (command-center-cards.tsx)",
+      "WorkspaceSearch (workspace-search.tsx)"
+    ],
+    "remainingGapsAndOutOfScope": [
+      "CreditsWorkspace (credits-workspace.tsx): Billing/Admin lane (out of scope).",
+      "NotificationsPanel (notifications-panel.tsx): Notifications lane (out of scope).",
+      "AccountSecurityPanel (account-security-panel.tsx): Account-scoped, not workspace-scoped.",
+      "PersonalExport (personal-export.tsx): Account-scoped read-only download."
+    ]
+  },
+  "post387dd1aReview": {
+    "recordedLocalDate": "2026-12-20",
+    "baselineHead": "387dd1a8e741985eeb9a53633a3a44b9ad56e322",
+    "originMainChecked": "318c3b2",
+    "overlappingFilesWithOriginMain": 0,
+    "unitPassed": 49,
+    "unitFailed": 0,
+    "unitSkipped": 0,
+    "httpPassed": 14,
+    "httpFailedLocalHarnessOnly": 1,
+    "httpNote": "content-calendar, social-dispatch, workspace-policy, workspace-search passed 14/14. collaboration.test.ts returned 400 at line 33 because run-platform-http.mjs has no SMTP server configured (verified in Linux CI with Mailpit).",
+    "playwrightPassed": 75,
+    "playwrightFailed": 0,
+    "playwrightBreakdown": {
+      "accessibility": 4,
+      "assetIntelligence": 3,
+      "draftAutosave": 9,
+      "knowledgeAutosave": 9,
+      "settingsDraft": 15,
+      "socialPolicyReview": 1,
+      "workspaceFinder": 11,
+      "workspacePolicy": 3,
+      "workspaceSearch": 11,
+      "workspaceSwitchMediaSocial": 9
+    },
+    "mockedVsReal": {
+      "realDisposableFixture": [
+        "Auth sessions, organizations, memberships, seeded Asset/ContentItem/RenderJob",
+        "GET /assets, GET /renders, PATCH /assets/:id retry & archive, PUT /content/:id, 320px reflow and role checks"
+      ],
+      "syntheticRouteMocks": [
+        "https://accounts.google.com/** local OAuth navigation interceptor (zero external traffic)",
+        "POST /social-connections/youtube/authorize, POST .../revoke-provider, GET /social-connections",
+        "GET/POST/DELETE /team*",
+        "POST /assets upload error/malformed/201 cases, GET/POST /media-generations*, POST /renders* gates, and unfamiliar 503 error bodies"
+      ]
+    },
+    "verifyUpgrade": {
+      "passed": true,
+      "migrations": 29,
+      "archiveBytes": 5070102,
+      "sha256": "34149c028a319f17978db19b1f65e3623424195d57672a38f69b29435f20c847"
+    },
+    "audits": {
+      "production": 0,
+      "full": 0
+    }
+  },
+  "residualRisks": [
+    "MediaGeneration API JSON includes providerJobId/providerRequestId (not rendered in UI; API contract left untouched).",
+    "SocialConnectionsPanel clears connections on scope/role change rather than immediately on 403 during authorize/revoke.",
+    "Real OAuth authorize/disconnect, real team invites/removals, live providers, physical devices, and manual screen-reader checks remain open."
+  ],
+  "changedPaths": [
+    "apps/web/app/api-client.ts",
+    "apps/web/app/content-workspace.tsx",
+    "apps/web/app/generated-media-panel.tsx",
+    "apps/web/app/media-workspace.tsx",
+    "apps/web/app/social-connections-panel.tsx",
+    "apps/web/app/team.tsx",
+    "apps/web/app/workspace-switch-guards.ts",
+    "apps/web/app/workspace.tsx",
+    "docs/WORKSPACE_SWITCHING.md",
+    "docs/qa/workspace-switch-media-social-evidence.json",
+    "tests/ui/workspace-switch-media-social.spec.ts",
+    "tests/workspace-switch-guards.test.ts"
+  ]
+}

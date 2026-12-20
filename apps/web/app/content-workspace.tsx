@@ -3,7 +3,13 @@ import {
   strategyResearchCategories,
   ResearchSelection,
 } from "../../../packages/core/research-selection";
-import { useState, useEffect, useCallback, useRef } from "react";
+import {
+  useState,
+  useEffect,
+  useLayoutEffect,
+  useCallback,
+  useRef,
+} from "react";
 import {
   Plus,
   ArrowLeft,
@@ -36,6 +42,7 @@ import ContentCalendarPanel, {
   type CalendarReturnState,
 } from "./content-calendar-panel";
 import { useDraftPersistence } from "./use-draft-persistence";
+import { createWriteTracker } from "./workspace-switch-guards";
 import { RenderPanel } from "./media-workspace";
 import YoutubePolicyReview from "./youtube-policy-review";
 import { CaptionEditor } from "./caption-editor";
@@ -131,6 +138,7 @@ export default function ContentWorkspace({
   role,
   onNavigate,
   onDirtyChange,
+  onWritePendingChange,
   initialContentId,
   initialCampaignId,
   initialAiJobId,
@@ -140,6 +148,7 @@ export default function ContentWorkspace({
   role: string;
   onNavigate: (v: string) => void;
   onDirtyChange: (v: boolean) => void;
+  onWritePendingChange?: (pending: boolean) => void;
   initialContentId?: string;
   initialCampaignId?: string;
   initialAiJobId?: string;
@@ -189,6 +198,60 @@ export default function ContentWorkspace({
     >
   >({});
   const [calendarPending, setCalendarPending] = useState(false);
+  const dirtyRef = useRef(false);
+  dirtyRef.current = dirty;
+  const calendarPendingRef = useRef(false);
+  calendarPendingRef.current = calendarPending;
+  const reportCalendarPending = useCallback(
+    (value: boolean) => {
+      calendarPendingRef.current = value;
+      setCalendarPending(value);
+      onDirtyChange(dirtyRef.current || value);
+    },
+    [onDirtyChange],
+  );
+  const writePendingCbRef = useRef(onWritePendingChange);
+  writePendingCbRef.current = onWritePendingChange;
+  const writeTrackerRef = useRef<ReturnType<typeof createWriteTracker> | null>(
+    null,
+  );
+  if (!writeTrackerRef.current) {
+    writeTrackerRef.current = createWriteTracker((writing) => {
+      writePendingCbRef.current?.(writing);
+    });
+  }
+  const persistenceWriteReleaseRef = useRef<(() => void) | null>(null);
+  const calendarWriteReleaseRef = useRef<(() => void) | null>(null);
+  const renderWriteReleaseRef = useRef<(() => void) | null>(null);
+  const reportCalendarWritePending = useCallback((writing: boolean) => {
+    if (writing) {
+      if (!calendarWriteReleaseRef.current) {
+        calendarWriteReleaseRef.current = writeTrackerRef.current!.begin();
+      }
+    } else if (calendarWriteReleaseRef.current) {
+      calendarWriteReleaseRef.current();
+      calendarWriteReleaseRef.current = null;
+    }
+  }, []);
+  const reportRenderWritePending = useCallback((writing: boolean) => {
+    if (writing) {
+      if (!renderWriteReleaseRef.current) {
+        renderWriteReleaseRef.current = writeTrackerRef.current!.begin();
+      }
+    } else if (renderWriteReleaseRef.current) {
+      renderWriteReleaseRef.current();
+      renderWriteReleaseRef.current = null;
+    }
+  }, []);
+  useEffect(() => {
+    const tracker = writeTrackerRef.current;
+    return () => {
+      persistenceWriteReleaseRef.current = null;
+      calendarWriteReleaseRef.current = null;
+      renderWriteReleaseRef.current = null;
+      tracker?.clear();
+    };
+  }, [base]);
   const selectionGeneration = useRef(0);
   const draggedSceneId = useRef<string | null>(null);
   const scenePointerDrag = useRef<{
@@ -253,6 +316,16 @@ export default function ContentWorkspace({
     },
   });
   const busy = actionBusy || persistence.saving;
+  useLayoutEffect(() => {
+    if (persistence.saving) {
+      if (!persistenceWriteReleaseRef.current) {
+        persistenceWriteReleaseRef.current = writeTrackerRef.current!.begin();
+      }
+    } else if (persistenceWriteReleaseRef.current) {
+      persistenceWriteReleaseRef.current();
+      persistenceWriteReleaseRef.current = null;
+    }
+  }, [persistence.saving]);
   const load = useCallback(async () => {
     setLoading(true);
     try {
@@ -283,7 +356,7 @@ export default function ContentWorkspace({
   useEffect(() => {
     load();
   }, [load]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     onDirtyChange(dirty || calendarPending);
   }, [dirty, calendarPending, onDirtyChange]);
   useEffect(() => {
@@ -365,6 +438,7 @@ export default function ContentWorkspace({
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty, calendarPending]);
   async function run(fn: () => Promise<any>, message = "") {
+    const releaseWrite = writeTrackerRef.current!.begin();
     setBusy(true);
     setError("");
     setNotice("");
@@ -374,12 +448,15 @@ export default function ContentWorkspace({
     } catch (e) {
       setError((e as Error).message);
     } finally {
+      releaseWrite();
       setBusy(false);
     }
   }
   function edit(k: string, v: any) {
     setDraft((d) => ({ ...d, [k]: v }));
+    dirtyRef.current = true;
     setDirty(true);
+    onDirtyChange(true);
     setAck(false);
   }
   function reorderSceneAtDropTarget(
@@ -563,7 +640,9 @@ export default function ContentWorkspace({
       comments: [],
       quality: null,
     });
+    dirtyRef.current = true;
     setDirty(true);
+    onDirtyChange(true);
     setAck(false);
     setClaimResolutions({});
   }
@@ -1852,6 +1931,7 @@ export default function ContentWorkspace({
             <RenderPanel
               base={base}
               role={role}
+              onWritePendingChange={reportRenderWritePending}
               content={
                 detail.item.id
                   ? { ...detail.item, scenes: draft.scenes }
@@ -2032,7 +2112,8 @@ export default function ContentWorkspace({
                   key={role}
                   returnState={calendarReturn}
                   onRemember={setCalendarReturn}
-                  onPendingChange={setCalendarPending}
+                  onPendingChange={reportCalendarPending}
+                  onWritePendingChange={reportCalendarWritePending}
                   month={month}
                   onMonthChange={setMonth}
                   onEditItem={(target) =>

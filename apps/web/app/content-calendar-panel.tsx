@@ -4,6 +4,7 @@ import {
   useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -77,6 +78,7 @@ import {
   PlatformCalendarView,
   WeeklyCalendarView,
 } from "./content-calendar-views";
+import { createWriteTracker } from "./workspace-switch-guards";
 import styles from "./content-calendar-panel.module.css";
 
 export interface ContentCalendarCampaignOption {
@@ -102,6 +104,7 @@ export interface ContentCalendarPanelProps {
   returnState?: CalendarReturnState;
   onRemember?: (state: CalendarReturnState) => void;
   onPendingChange: (pending: boolean) => void;
+  onWritePendingChange?: (pending: boolean) => void;
   onEditItem?: (target: CalendarEditorTarget) => void;
   base: string;
   role: string;
@@ -133,6 +136,7 @@ export default function ContentCalendarPanel({
   role,
   campaigns,
   onPendingChange,
+  onWritePendingChange,
   onOpenItem: openItem,
   onEditItem,
   returnState,
@@ -215,6 +219,22 @@ export default function ContentCalendarPanel({
   const loadMoreController = useRef<AbortController | null>(null);
   const mutationGeneration = useRef(0);
   const mutationController = useRef<AbortController | null>(null);
+  const writePendingCbRef = useRef(onWritePendingChange);
+  writePendingCbRef.current = onWritePendingChange;
+  const writeTrackerRef = useRef<ReturnType<typeof createWriteTracker> | null>(
+    null,
+  );
+  if (!writeTrackerRef.current) {
+    writeTrackerRef.current = createWriteTracker((writing) => {
+      writePendingCbRef.current?.(writing);
+    });
+  }
+  useEffect(() => {
+    const tracker = writeTrackerRef.current;
+    return () => {
+      tracker?.clear();
+    };
+  }, [base]);
   const planDrawerRef = useRef<HTMLElement | null>(null);
 
   const statusFilterId = useId();
@@ -329,7 +349,7 @@ export default function ContentCalendarPanel({
       planCampaignId !== (selectedPlanItem.campaignId ?? ""));
   const feedbackChanged = !!selectedPlanItem && rejectFeedback.length > 0;
   const pending = planChanged || feedbackChanged || !!recovery;
-  useEffect(() => {
+  useLayoutEffect(() => {
     onPendingChange(pending || planBusy);
   }, [pending, planBusy, onPendingChange]);
   useEffect(() => () => onPendingChange(false), [onPendingChange]);
@@ -539,6 +559,7 @@ export default function ContentCalendarPanel({
 
       const targetBase = base;
       const targetRole = role;
+      const releaseWrite = writeTrackerRef.current!.begin();
       setPlanBusy(true);
       setPlanError("");
       setPlanNotice("");
@@ -550,6 +571,7 @@ export default function ContentCalendarPanel({
           body,
           AbortSignal.any([controller.signal, AbortSignal.timeout(20000)]),
         )) as Record<string, unknown>;
+        releaseWrite();
 
         if (
           controller.signal.aborted ||
@@ -600,6 +622,7 @@ export default function ContentCalendarPanel({
             : "Calendar action could not be completed.",
         );
       } finally {
+        releaseWrite();
         if (mutationController.current === controller) {
           mutationController.current = null;
         }
@@ -1610,7 +1633,25 @@ export default function ContentCalendarPanel({
                         selectedPlanItem.status === "ARCHIVED" ||
                         hasActiveCurrentSchedule(selectedPlanItem)
                       }
-                      onChange={(e) => setPlanDateInput(e.target.value)}
+                      onChange={(e) => {
+                        const nextDate = e.target.value;
+                        setPlanDateInput(nextDate);
+                        if (selectedPlanItem) {
+                          const nextChanged =
+                            nextDate !==
+                              toUtcDateTimeInputValue(
+                                selectedPlanItem.plannedAt,
+                              ) ||
+                            planCampaignId !==
+                              (selectedPlanItem.campaignId ?? "");
+                          onPendingChange(
+                            nextChanged ||
+                              feedbackChanged ||
+                              !!recovery ||
+                              planBusy,
+                          );
+                        }
+                      }}
                     />
                   </label>
 
@@ -1630,7 +1671,25 @@ export default function ContentCalendarPanel({
                         selectedPlanItem.status === "ARCHIVED" ||
                         hasActiveCurrentSchedule(selectedPlanItem)
                       }
-                      onChange={(e) => setPlanCampaignId(e.target.value)}
+                      onChange={(e) => {
+                        const nextCampaign = e.target.value;
+                        setPlanCampaignId(nextCampaign);
+                        if (selectedPlanItem) {
+                          const nextChanged =
+                            planDateInput !==
+                              toUtcDateTimeInputValue(
+                                selectedPlanItem.plannedAt,
+                              ) ||
+                            nextCampaign !==
+                              (selectedPlanItem.campaignId ?? "");
+                          onPendingChange(
+                            nextChanged ||
+                              feedbackChanged ||
+                              !!recovery ||
+                              planBusy,
+                          );
+                        }
+                      }}
                     >
                       <option value="">No campaign assigned</option>
                       {campaigns.map((campaign) => (
@@ -1671,7 +1730,24 @@ export default function ContentCalendarPanel({
                         selectedPlanItem.status === "ARCHIVED" ||
                         hasActiveCurrentSchedule(selectedPlanItem)
                       }
-                      onClick={() => setPlanDateInput("")}
+                      onClick={() => {
+                        setPlanDateInput("");
+                        if (selectedPlanItem) {
+                          const nextChanged =
+                            "" !==
+                              toUtcDateTimeInputValue(
+                                selectedPlanItem.plannedAt,
+                              ) ||
+                            planCampaignId !==
+                              (selectedPlanItem.campaignId ?? "");
+                          onPendingChange(
+                            nextChanged ||
+                              feedbackChanged ||
+                              !!recovery ||
+                              planBusy,
+                          );
+                        }
+                      }}
                     >
                       Clear date
                     </button>
@@ -1770,9 +1846,16 @@ export default function ContentCalendarPanel({
                               placeholder="Explain what needs revision before approval (min 3 characters)…"
                               value={rejectFeedback}
                               disabled={planBusy || !!recovery || planChanged}
-                              onChange={(e) =>
-                                setRejectFeedback(e.target.value)
-                              }
+                              onChange={(e) => {
+                                const nextFeedback = e.target.value;
+                                setRejectFeedback(nextFeedback);
+                                onPendingChange(
+                                  planChanged ||
+                                    nextFeedback.length > 0 ||
+                                    !!recovery ||
+                                    planBusy,
+                                );
+                              }}
                             />
                           </label>
                           <div className={styles.badgeRow}>

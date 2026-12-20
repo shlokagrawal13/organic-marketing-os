@@ -1,3 +1,13 @@
+## SWITCH-52 - 2026-12-20
+
+Workspace switching waits for pending writes. YouTube connections clear cached channel details, notices and actions on 401 or 403 during authorization, disconnection or refresh. Denied writes cannot trigger a follow-up list read.
+
+PR #52 at e576594 passed runs #595 and #596. Combined local verification passed Prisma, API and web builds, 5 guard tests, 1 collaboration HTTP test, 12 browser flows and the populated 29-migration upgrade. Both audits found zero vulnerabilities. See docs/qa/switch52-evidence.json.
+
+Check switch52-final-ci-receipt.json for exact main CI and ZIP. Review generated media provider identifiers in API responses. Keep Analytics H–K separate. Live providers, physical devices, deployment and full acceptance remain open.
+
+ADMIN-01BF at [07dc4c7, run #597](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50611287634) passed all three jobs and 41 steps. The source ZIP and receipt match.
+
 ## ADMIN-01BF - 2026-12-20
 
 Admin Overview shows the Stripe mode, local override indicator and separate signed test webhook status. The existing validation rules are shared without exposing credentials or constructing a Stripe client for the report.
@@ -1189,7 +1199,8 @@ EDITOR-01K covers narration trim/padding, scene boundaries, silence, music loopi
 | EDITOR-01AS | completed_published_exact_ci_verified_package_receipt_paired | Timed Japanese captions and mapped/default glyphs | 64eb603 passed #363, all 41 steps and three jobs | ZIP and receipt paired | docs/qa/editor01as-evidence.json |
 | INTEGRATION-01F | completed_published_exact_ci_verified_package_receipt_paired | ADMIN-01B, CONTENT-01B and EDITOR-01AT | 8332a2b passed #367, 41 steps across three jobs | Final ZIP and receipt paired | docs/qa/integration01f-evidence.json |
 | ADMIN-01C | completed_published_exact_ci_verified_package_receipt_paired | Read-only Platform operations dashboard | beaa9f6 passed #368 across three jobs and 41 steps | Source ZIP and receipt paired | docs/qa/admin01c-evidence.json |
-| ADMIN-01BF | awaiting_exact_ci | Platform Overview | Billing configuration | Match ZIP and receipt | docs/qa/admin01bf-evidence.json |
+| SWITCH-52 | awaiting_exact_ci | Workspace | Access guards | Verify combined CI | docs/qa/switch52-evidence.json |
+| ADMIN-01BF | completed_published_exact_ci_verified_package_receipt_paired | Platform Overview | Billing configuration | #597 | docs/qa/admin01bf-evidence.json |
 | ADMIN-01BE | completed_published_exact_ci_verified_package_receipt_paired | Platform Billing | 31540fa passed #594 | ZIP and receipt paired | docs/qa/admin01be-evidence.json |
 | ADMIN-01BD | completed_published_exact_ci_verified_package_receipt_paired | Platform Billing | 318c3b2 passed #593 | ZIP and receipt paired | docs/qa/admin01bd-evidence.json |
 | ADMIN-01BC | completed_published_exact_ci_verified_package_receipt_paired | Platform Overview | 8178f64 passed #591 attempt 2 | ZIP and receipt paired | docs/qa/admin01bc-evidence.json |

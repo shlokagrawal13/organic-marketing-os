@@ -83,12 +83,11 @@
     "freshFullHarnessExecution": true
   },
   "latestIncrement": {
-    "taskId": "ADMIN-01BF",
+    "taskId": "SWITCH-52",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/admin01bf-evidence.json",
-    "baseCommit": "31540fa59097143ca6a55cd841a1ec59340654fb",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01bf-final-ci-receipt.json",
-    "nextAction": "Pair admin01bf-final-ci-receipt.json with the published SHA and ZIP. Review the PR #52 handoff and latest main overlap before integration."
+    "evidence": "docs/qa/switch52-evidence.json",
+    "scope": "Workspace switching waits for pending writes. YouTube connections clear cached channel details, notices and actions on 401 or 403 during authorization, disconnection or refresh. Denied writes cannot trigger a follow-up list read.",
+    "nextAction": "Check switch52-final-ci-receipt.json for exact main CI and ZIP. Review generated media provider identifiers in API responses. Keep Analytics H–K separate."
   },
   "policy01dPlatformPolicyProvenance": {
     "status": "source_public_native_ci_verified_closure_local",
@@ -847,12 +846,12 @@
     "webProductionBuild": true,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "taskId": "ADMIN-01BF",
-    "focusedUnit": 34,
-    "http": 2,
-    "browser": 38,
+    "taskId": "SWITCH-52",
+    "focusedUnit": 5,
+    "http": 1,
+    "browser": 12,
     "migrations": 29,
-    "evidence": "docs/qa/admin01bf-evidence.json"
+    "evidence": "docs/qa/switch52-evidence.json"
   },
   "editor01pEvidence": {
     "scope": "UI-only immutable saved-render review navigation",
@@ -7601,14 +7600,13 @@
     ],
     "closureRecordPublicWriteAttempted": false
   },
-  "latestLocalUiEvidence": "docs/qa/admin01bf-evidence.json",
+  "latestLocalUiEvidence": "docs/qa/switch52-evidence.json",
   "latestLocalIncrement": {
-    "taskId": "ADMIN-01BF",
+    "taskId": "SWITCH-52",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/admin01bf-evidence.json",
-    "baseCommit": "31540fa59097143ca6a55cd841a1ec59340654fb",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01bf-final-ci-receipt.json",
-    "nextAction": "Pair admin01bf-final-ci-receipt.json with the published SHA and ZIP. Review the PR #52 handoff and latest main overlap before integration."
+    "evidence": "docs/qa/switch52-evidence.json",
+    "scope": "Workspace switching waits for pending writes. YouTube connections clear cached channel details, notices and actions on 401 or 403 during authorization, disconnection or refresh. Denied writes cannot trigger a follow-up list read.",
+    "nextAction": "Check switch52-final-ci-receipt.json for exact main CI and ZIP. Review generated media provider identifiers in API responses. Keep Analytics H–K separate."
   },
   "social01PolicyMaintenance": {
     "localEvidence": "docs/qa/social01-policy-maintenance-evidence.json",
@@ -13307,14 +13305,13 @@
     "environment": "POLICY-01D exact public source and own successful native GitHub Actions run 39020625965"
   },
   "sourceCommit": "31540fa59097143ca6a55cd841a1ec59340654fb",
-  "taskId": "ADMIN-01BF",
+  "taskId": "SWITCH-52",
   "currentWork": {
-    "taskId": "ADMIN-01BF",
+    "taskId": "SWITCH-52",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/admin01bf-evidence.json",
-    "baseCommit": "31540fa59097143ca6a55cd841a1ec59340654fb",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01bf-final-ci-receipt.json",
-    "nextAction": "Pair admin01bf-final-ci-receipt.json with the published SHA and ZIP. Review the PR #52 handoff and latest main overlap before integration."
+    "evidence": "docs/qa/switch52-evidence.json",
+    "scope": "Workspace switching waits for pending writes. YouTube connections clear cached channel details, notices and actions on 401 or 403 during authorization, disconnection or refresh. Denied writes cannot trigger a follow-up list read.",
+    "nextAction": "Check switch52-final-ci-receipt.json for exact main CI and ZIP. Review generated media provider identifiers in API responses. Keep Analytics H–K separate."
   },
   "nativeCi": {
     "taskId": "ADMIN-01BE",
@@ -13969,7 +13966,7 @@
     },
     "dependencyAuditDate": "2026-10-16"
   },
-  "passedMeaning": "ADMIN-01BE verified base 31540fa, run #594. Check the ADMIN-01BF external receipt for its own CI.",
+  "passedMeaning": "SWITCH-52 focused local checks passed. Check the paired receipt for exact main CI.",
   "reconciliationHistory01K": {
     "passed": {
       "unit": 307,
@@ -15272,20 +15269,19 @@
     "webProductionBuild": true,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "taskId": "ADMIN-01BF",
-    "focusedUnit": 34,
-    "http": 2,
-    "browser": 38,
+    "taskId": "SWITCH-52",
+    "focusedUnit": 5,
+    "http": 1,
+    "browser": 12,
     "migrations": 29,
-    "evidence": "docs/qa/admin01bf-evidence.json"
+    "evidence": "docs/qa/switch52-evidence.json"
   },
   "currentLocalIncrement": {
-    "taskId": "ADMIN-01BF",
+    "taskId": "SWITCH-52",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/admin01bf-evidence.json",
-    "baseCommit": "31540fa59097143ca6a55cd841a1ec59340654fb",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01bf-final-ci-receipt.json",
-    "nextAction": "Pair admin01bf-final-ci-receipt.json with the published SHA and ZIP. Review the PR #52 handoff and latest main overlap before integration."
+    "evidence": "docs/qa/switch52-evidence.json",
+    "scope": "Workspace switching waits for pending writes. YouTube connections clear cached channel details, notices and actions on 401 or 403 during authorization, disconnection or refresh. Denied writes cannot trigger a follow-up list read.",
+    "nextAction": "Check switch52-final-ci-receipt.json for exact main CI and ZIP. Review generated media provider identifiers in API responses. Keep Analytics H–K separate."
   },
   "historicalBeforeAdmin01D": {
     "verifiedDate": "2026-11-18",

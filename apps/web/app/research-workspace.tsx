@@ -1,8 +1,16 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import {
+  FormEvent,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { BookOpen, ExternalLink, Plus } from "lucide-react";
 import { api } from "./api-client";
+import { createWriteTracker } from "./workspace-switch-guards";
 import {
   parseResearchInsight,
   ResearchInsight,
@@ -189,11 +197,13 @@ export default function ResearchWorkspace({
   base,
   role,
   onDirtyChange,
+  onWritePendingChange,
   initialRecordId,
 }: {
   base: string;
   role: string;
   onDirtyChange: (dirty: boolean) => void;
+  onWritePendingChange?: (pending: boolean) => void;
   initialRecordId?: string;
 }) {
   const [activeView, setActiveView] =
@@ -220,6 +230,22 @@ export default function ResearchWorkspace({
   const [draft, setDraft] = useState<Draft | null>(null);
   const [creating, setCreating] = useState(false);
   const [busy, setBusy] = useState(true);
+  const writePendingCbRef = useRef(onWritePendingChange);
+  writePendingCbRef.current = onWritePendingChange;
+  const writeTrackerRef = useRef<ReturnType<typeof createWriteTracker> | null>(
+    null,
+  );
+  if (!writeTrackerRef.current) {
+    writeTrackerRef.current = createWriteTracker((writing) => {
+      writePendingCbRef.current?.(writing);
+    });
+  }
+  useEffect(() => {
+    const tracker = writeTrackerRef.current;
+    return () => {
+      tracker?.clear();
+    };
+  }, [base]);
   const [loadingMore, setLoadingMore] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState("");
@@ -321,7 +347,7 @@ export default function ResearchWorkspace({
     [clearForms],
   );
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     onDirtyChange(anyWorkspaceDirty);
   }, [anyWorkspaceDirty, onDirtyChange]);
   useEffect(() => () => onDirtyChange(false), [onDirtyChange]);
@@ -821,20 +847,31 @@ export default function ResearchWorkspace({
     setNotice("");
   }
   function edit(change: Partial<Draft>) {
-    setDraft((current) =>
-      current
-        ? {
-            ...current,
-            ...change,
-            ...(change.category && change.category !== current.category
-              ? { insight: null }
-              : {}),
-            ...(Object.keys(change).some((key) => key !== "authorizedSource")
-              ? { authorizedSource: false }
-              : {}),
-          }
-        : null,
-    );
+    if (draft) {
+      const nextDraft: Draft = {
+        ...draft,
+        ...change,
+        ...(change.category && change.category !== draft.category
+          ? { insight: null }
+          : {}),
+        ...(Object.keys(change).some((key) => key !== "authorizedSource")
+          ? { authorizedSource: false }
+          : {}),
+      };
+      const nextDraftDirty =
+        JSON.stringify(nextDraft) !==
+        JSON.stringify(
+          creating || !selected ? emptyDraft : draftFrom(selected),
+        );
+      setDraft(nextDraft);
+      onDirtyChange(
+        nextDraftDirty ||
+          !!reviewNote ||
+          reviewAcknowledged ||
+          plannerDirty ||
+          briefDirty,
+      );
+    }
     setNotice("");
   }
   function keepSaved(saved: ResearchRecord) {
@@ -904,6 +941,7 @@ export default function ResearchWorkspace({
     )
       return;
     const sequence = ++request.current;
+    const releaseWrite = writeTrackerRef.current!.begin();
     setBusy(true);
     setError("");
     setNotice("");
@@ -922,6 +960,7 @@ export default function ResearchWorkspace({
             ...data,
             expectedRevision: selected!.revision,
           });
+      releaseWrite();
       if (sequence !== request.current) return;
       keepSaved(saved);
       setNotice(
@@ -930,6 +969,7 @@ export default function ResearchWorkspace({
     } catch (err) {
       if (sequence === request.current) fail(err);
     } finally {
+      releaseWrite();
       if (sequence === request.current) setBusy(false);
     }
   }
@@ -945,6 +985,7 @@ export default function ResearchWorkspace({
     )
       return;
     const sequence = ++request.current;
+    const releaseWrite = writeTrackerRef.current!.begin();
     setBusy(true);
     setError("");
     setNotice("");
@@ -959,6 +1000,7 @@ export default function ResearchWorkspace({
           sourcesReviewed: true,
         },
       );
+      releaseWrite();
       if (sequence !== request.current) return;
       keepSaved(saved);
       setNotice(
@@ -967,6 +1009,7 @@ export default function ResearchWorkspace({
     } catch (err) {
       if (sequence === request.current) fail(err);
     } finally {
+      releaseWrite();
       if (sequence === request.current) setBusy(false);
     }
   }
@@ -1190,6 +1233,7 @@ export default function ResearchWorkspace({
                   ...current,
                   [activePlannerScope]: next,
                 }));
+                onDirtyChange(dirty || isPlannerDraftDirty(next) || briefDirty);
               }}
               onVerifiedScope={(serverUserId) => {
                 const targetScope = plannerScopeKey(base, serverUserId);
@@ -1300,6 +1344,7 @@ export default function ResearchWorkspace({
                   ...current,
                   [activeBriefScope]: next,
                 }));
+                onDirtyChange(dirty || plannerDirty || isBriefDraftDirty(next));
               }}
               onVerifiedScope={(serverUserId) => {
                 const targetBriefScope = briefDraftScopeKey(base, serverUserId);
@@ -1835,8 +1880,15 @@ export default function ResearchWorkspace({
                         rows={3}
                         value={reviewNote}
                         onChange={(event) => {
-                          setReviewNote(event.target.value);
+                          const nextNote = event.target.value;
+                          setReviewNote(nextNote);
                           setReviewAcknowledged(false);
+                          onDirtyChange(
+                            draftDirty ||
+                              !!nextNote ||
+                              plannerDirty ||
+                              briefDirty,
+                          );
                         }}
                       />
                     </label>
@@ -1844,9 +1896,17 @@ export default function ResearchWorkspace({
                       <input
                         type="checkbox"
                         checked={reviewAcknowledged}
-                        onChange={(event) =>
-                          setReviewAcknowledged(event.target.checked)
-                        }
+                        onChange={(event) => {
+                          const nextAck = event.target.checked;
+                          setReviewAcknowledged(nextAck);
+                          onDirtyChange(
+                            draftDirty ||
+                              !!reviewNote ||
+                              nextAck ||
+                              plannerDirty ||
+                              briefDirty,
+                          );
+                        }}
                       />
                       I reviewed the source, observation time and summary for
                       this record.
