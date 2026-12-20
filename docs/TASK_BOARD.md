@@ -1,3 +1,9 @@
+## ANALYTICS-5354 - 2026-12-21
+
+Integrated #53 (4677489) then #54 (eb52715). Platform cohorts join both periods before limiting results. Workspace diagnostics are distinct from campaign totals. The panel adds comparison, search, sorting, scoped export and access-loss handling. These are internal activity counts only.
+
+Production builds, 21 focused tests, 2 HTTP cases, nine browser flows and a 29-migration upgrade passed locally. Both audits found zero vulnerabilities. See docs/qa/analytics5354-evidence.json. BILLING-ACTIONS at 2a5aec6 passed all 41 steps of #609 with a paired receipt. Check the analytics5354 external receipt for exact main CI. Protect credit form edits while writes are pending. Keep Calendar, Assets and Notifications with Antigravity. Live providers, devices, deployment and full acceptance remain open.
+
 ## BILLING-ACTIONS - 2026-12-21
 
 Denied checkout, portal, credit adjustment and reservation review actions clear the credit view and private drafts on 401, 403 or 404. Temporary failures preserve retry keys where supported. Late results cannot redirect or refresh an abandoned view.
@@ -1233,7 +1239,8 @@ EDITOR-01K covers narration trim/padding, scene boundaries, silence, music loopi
 | EDITOR-01AS | completed_published_exact_ci_verified_package_receipt_paired | Timed Japanese captions and mapped/default glyphs | 64eb603 passed #363, all 41 steps and three jobs | ZIP and receipt paired | docs/qa/editor01as-evidence.json |
 | INTEGRATION-01F | completed_published_exact_ci_verified_package_receipt_paired | ADMIN-01B, CONTENT-01B and EDITOR-01AT | 8332a2b passed #367, 41 steps across three jobs | Final ZIP and receipt paired | docs/qa/integration01f-evidence.json |
 | ADMIN-01C | completed_published_exact_ci_verified_package_receipt_paired | Read-only Platform operations dashboard | beaa9f6 passed #368 across three jobs and 41 steps | Source ZIP and receipt paired | docs/qa/admin01c-evidence.json |
-| BILLING-ACTIONS | awaiting_exact_ci | Credits | Access loss during billing actions | Check exact CI | docs/qa/billing-actions-evidence.json |
+| ANALYTICS-5354 | awaiting_exact_ci | Analytics | Platform cohort controls | Check exact CI | docs/qa/analytics5354-evidence.json |
+| BILLING-ACTIONS | completed_published_exact_ci_verified_package_receipt_paired | Credits | Access loss during billing actions | Closed by #609 | docs/qa/billing-actions-evidence.json |
 | BILLING-HISTORY | completed_published_exact_ci_verified_package_receipt_paired | Credits | Invoice and ledger pagination | Closed by #604 | docs/qa/billing-history-evidence.json |
 | BILLING-RESERVATIONS | completed_published_exact_ci_verified_package_receipt_paired | Credits | Open reservation filters and pagination | Closed by #600 | docs/qa/billing-reservations-evidence.json |
 | MEDIA-01F | completed_published_exact_ci_verified_package_receipt_paired | Media privacy | Public responses and export | Closed by #599 | docs/qa/media01f-evidence.json |

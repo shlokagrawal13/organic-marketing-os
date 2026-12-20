@@ -1,0 +1,129 @@
+{
+  "schemaVersion": 1,
+  "taskId": "ANALYTICS-5354",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "2a5aec6d65ac8bcbfb44b60fd3ea7abc8941be1d",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/api/src/analytics.ts",
+    "apps/web/app/analytics-helpers.ts",
+    "apps/web/app/analytics-panel.module.css",
+    "apps/web/app/analytics-panel.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/ANALYTICS.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/analytics-platform-controls-evidence.json",
+    "docs/qa/analytics01hk-evidence.json",
+    "docs/qa/analytics5354-evidence.json",
+    "docs/qa/verification-summary.json",
+    "packages/core/analytics.ts",
+    "tests/analytics-ui.test.ts",
+    "tests/analytics.test.ts",
+    "tests/integration/analytics.test.ts",
+    "tests/ui/analytics.spec.ts"
+  ],
+  "evidence": "docs/qa/analytics5354-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-analytics5354-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/analytics5354-final-ci-receipt.json",
+  "title": "Integrate publication platform analytics and report controls",
+  "scope": "Integrated #53 (4677489) then #54 (eb52715). Platform cohorts join both periods before limiting results. Workspace diagnostics are distinct from campaign totals. The panel adds comparison, search, sorting, scoped export and access-loss handling. These are internal activity counts only.",
+  "recordedLocalDate": "2026-12-21",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 21,
+    "httpPassed": 2,
+    "browserPassed": 9,
+    "focusedHttp": "analytics.test.ts",
+    "browserSpec": "analytics.spec.ts",
+    "unit": [
+      "analytics.test.ts",
+      "analytics-ui.test.ts"
+    ],
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0,
+    "firstAttempt": "Two tests loaded stale dist during API compilation. Both passed in the full rerun after compilation."
+  },
+  "nextAction": "Check the analytics5354 external receipt for exact main CI. Protect credit form edits while writes are pending. Keep Calendar, Assets and Notifications with Antigravity.",
+  "prior": [
+    {
+      "taskId": "BILLING-ACTIONS",
+      "commit": "2a5aec6d65ac8bcbfb44b60fd3ea7abc8941be1d",
+      "tree": "7e996cd9e5e2e5d0bf8a01f9bab1678393560d7e",
+      "runId": 50687965859,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50687965859",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 719,
+        "http": 130,
+        "browser": 226,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/billing-actions-final-ci-receipt.json",
+      "sourcePackageSha256": "abf2cd7645c6c629046295af6e51c570ab8da55f4357e97c3c2c9aa12e37a52d"
+    },
+    {
+      "taskId": "BILLING-HISTORY",
+      "commit": "3acc0de5ba896cf2d4ba1e3e3f09994cce73e159",
+      "tree": "1b5011fe01d5a848086e7b4240721d3da016fc8d",
+      "runId": 50676743156,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50676743156",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 719,
+        "http": 130,
+        "browser": 221,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/billing-history-recovery-final-ci-receipt.json",
+      "sourcePackageSha256": "684e3d4a20b38e7b9e691f09dc4fb9e5664849035eb6b59a6d8fcae5595c3f31"
+    }
+  ],
+  "integrations": [
+    {
+      "pr": 53,
+      "head": "4677489b7c7ea0b1fac1a3ca9881e220a24afca6",
+      "merge": "082c299d917142ae3a1c09ddbe1aafb3b9e957e8",
+      "runs": [
+        50681464231,
+        50681469378
+      ]
+    },
+    {
+      "pr": 54,
+      "head": "eb52715ec8bd136f026c43ba085beefae0e51179",
+      "merge": "32357924476397d1f0e5ff985823ff02297777a2",
+      "runs": [
+        50682722762,
+        50682752142
+      ]
+    }
+  ]
+}
