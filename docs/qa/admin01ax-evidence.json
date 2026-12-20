@@ -1,0 +1,81 @@
+{
+  "schemaVersion": 1,
+  "taskId": "ADMIN-01AX",
+  "title": "Reject repeated cursors and inconsistent billing history pages",
+  "status": "awaiting_exact_ci",
+  "recordedLocalDate": "2026-12-20",
+  "baseCommit": "34c180254c978c42afeb8488a452ddd1bd203611",
+  "scope": "Platform Billing rejects reused page cursors across subscriptions, invoices, plans, payment failures, credit reversals and webhook histories. Invoice and subscription IDs must be unique per page. Lists and plan history validate chronology and page boundaries.",
+  "acceptanceChecks": [
+    "Reject repeated page anchors and invalid continuations",
+    "Check chronology and invoice identity",
+    "Retry, navigate back and forward, and clear revoked access"
+  ],
+  "local": {
+    "unitPassed": 9,
+    "httpPassed": 1,
+    "browserPassed": 37,
+    "fixtureMigrations": 29,
+    "build": "Prisma generation and production API and web builds passed",
+    "populatedUpgrade": "PGlite 29 migrations passed including restore",
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0,
+    "formatting": "Prettier on changed application and test files. git diff --check.",
+    "fixture": "Reused isolated am-check dependencies after comparing tracked sources and refreshing changes. Temporary ports, media fixture origin and API rewrite only. Owned Redis 6397, Chrome, Java S3Proxy and PGlite.",
+    "commands": [
+      "npm run build",
+      "npm run verify:upgrade",
+      "node --import tsx --test tests/platform-billing-ui.test.ts",
+      "npm audit --omit=dev --audit-level=moderate",
+      "npm audit --audit-level=moderate",
+      "node scripts/verify-local.mjs --production-web --redis-port=6397 --smtp-port=1029 --http-spec=platform-admin.test.ts --ui-spec=platform-operations.spec.ts --skip-recovery"
+    ]
+  },
+  "previousContinuity": {
+    "taskId": "ADMIN-01AW",
+    "evidence": "docs/qa/admin01aw-evidence.json",
+    "commit": "34c180254c978c42afeb8488a452ddd1bd203611",
+    "runId": 50564320920,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50564320920",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "sourcePackageSha256": "ddb1a284309456ab784a2a718b5c31582c6cd84ee1786fdaf98518d7001f9313",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01aw-final-ci-receipt.json"
+  },
+  "openGates": [
+    "Point-in-time snapshot across pages",
+    "Manual device checks, live providers, deployment and full acceptance"
+  ],
+  "changedPaths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/web/app/platform-billing-model.ts",
+    "apps/web/app/platform-billing.tsx",
+    "apps/web/app/platform-read.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PLATFORM_ADMIN.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/admin01aw-evidence.json",
+    "docs/qa/admin01ax-evidence.json",
+    "docs/qa/verification-summary.json",
+    "packages/core/platform-billing.ts",
+    "tests/platform-billing-ui.test.ts",
+    "tests/ui/platform-operations.spec.ts"
+  ],
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01ax-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01ax-final-ci-receipt.json",
+  "nextAction": "Pair admin01ax-final-ci-receipt.json with the exact published SHA and ZIP. Check assignments and review platform directory and credit history pagination for the same risk.",
+  "evidence": "docs/qa/admin01ax-evidence.json"
+}

@@ -19,6 +19,27 @@ export function billingPath(view: BillingView, filters: BillingFilters) {
   return { path: "/platform/billing/" + view + "?" + scope.params };
 }
 
+// Pages can change between requests. A previously used anchor cannot
+// appear again in a forward traversal, even as the last record.
+export function checkedBillingPage<
+  T extends { nextCursor: string | null; items: unknown[] },
+>(page: T, cursors: readonly string[]) {
+  const used = new Set(cursors);
+  if (
+    (page.nextCursor && used.has(page.nextCursor)) ||
+    page.items.some(
+      (row) =>
+        row &&
+        typeof row === "object" &&
+        "id" in row &&
+        typeof row.id === "string" &&
+        used.has(row.id),
+    )
+  )
+    throw new Error("Repeated billing cursor.");
+  return page;
+}
+
 export function readBillingPage(
   view: BillingView,
   filters: BillingFilters,
@@ -29,6 +50,13 @@ export function readBillingPage(
   if (
     result.view !== view ||
     result.items.length > 20 ||
+    new Set(result.items.map((row) => row.id)).size !== result.items.length ||
+    result.items.some(
+      (row, index) =>
+        index > 0 &&
+        Date.parse(row.createdAt) >
+          Date.parse(result.items[index - 1].createdAt),
+    ) ||
     result.items.some(
       (row) =>
         (org && row.organizationId !== org) ||
@@ -36,7 +64,9 @@ export function readBillingPage(
         (filters.start && row.createdAt.slice(0, 10) < filters.start) ||
         (filters.end && row.createdAt.slice(0, 10) > filters.end),
     ) ||
-    (result.nextCursor && result.nextCursor !== result.items.at(-1)?.id)
+    (result.nextCursor &&
+      (result.items.length !== 20 ||
+        result.nextCursor !== result.items.at(-1)?.id))
   )
     throw new Error("Unexpected billing page.");
   return result;

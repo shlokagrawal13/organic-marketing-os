@@ -101,9 +101,11 @@ export type Paging = {
 // keeps the same cursor, while a new query starts at the first page.
 export function PlatformPages<T>({
   path,
+  parse,
   children,
   ...props
-}: RequestProps<T> & {
+}: Omit<RequestProps<T>, "parse"> & {
+  parse: (raw: unknown, cursors: readonly string[]) => T;
   children: (result: T, paging: Paging) => ReactNode;
 }) {
   const [cursors, setCursors] = useState<string[]>([]);
@@ -133,6 +135,7 @@ export function PlatformPages<T>({
       <PlatformRead
         {...props}
         path={url}
+        parse={(raw) => parse(raw, cursors)}
         previous={cursor ? paging.previous : undefined}
       >
         {(result) => children(result, paging)}

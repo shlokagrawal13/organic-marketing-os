@@ -1,14 +1,14 @@
-## ADMIN-01AW - 2026-12-20
+## ADMIN-01AX - 2026-12-20
 
-Admin Payments shows average minor units per paid invoice and days with payments. Previous-period changes use exact fractions before rounding and exclude incomplete or other-currency invoices.
+Platform Billing rejects reused page cursors across subscriptions, invoices, plans, payment failures, credit reversals and webhook histories. Invoice and subscription IDs must be unique per page. Lists and plan history validate chronology and page boundaries.
 
-Prisma, API and web builds, 24 focused tests, 1 HTTP check, 37 browser flows and a populated 29-migration upgrade passed locally. Both audits found zero vulnerabilities. See docs/qa/admin01aw-evidence.json.
+Prisma, API and web builds, 9 focused tests, 1 HTTP check, 37 browser flows and a populated 29-migration upgrade passed locally. Both audits found zero vulnerabilities. See docs/qa/admin01ax-evidence.json.
 
-Pair admin01aw-final-ci-receipt.json with the exact published SHA and ZIP. Check assignments and review admin billing history and export safeguards.
+Pair admin01ax-final-ci-receipt.json with the exact published SHA and ZIP. Check assignments and review platform directory and credit history pagination for the same risk.
 
-Invoice recording dates do not establish settlement dates or recurring revenue. Live providers, devices, deployment and full acceptance remain open.
+Pages are separate reads and do not establish a consistent historical snapshot. Live providers, devices, deployment and full acceptance remain open.
 
-ADMIN-01AV closed at [7e96105, run #584](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50561037534). All 41 steps across three jobs passed. The source ZIP and receipt match.
+ADMIN-01AW closed at [34c1802, run #585](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50564320920). All 41 steps across three jobs passed. The source ZIP and receipt match.
 
 ## EDITOR-01AQ completed
 

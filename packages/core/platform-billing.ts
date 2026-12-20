@@ -266,7 +266,15 @@ export const planHistoryPage = z.strictObject({
 
 export function readPlanHistory(organizationId: string, raw: unknown) {
   const page = planHistoryPage.parse(raw);
-  if (page.organizationId !== organizationId)
-    throw new Error("Unexpected organization");
+  if (
+    page.organizationId !== organizationId ||
+    page.items.length > 10 ||
+    (page.nextCursor && page.items.length !== 10) ||
+    page.items.some(
+      (item, i) =>
+        i > 0 && Date.parse(item.at) > Date.parse(page.items[i - 1].at),
+    )
+  )
+    throw new Error("Unexpected plan history page.");
   return page;
 }

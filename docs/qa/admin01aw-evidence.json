@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "taskId": "ADMIN-01AW",
   "title": "Compare paid invoice averages by currency",
-  "status": "awaiting_exact_ci",
+  "status": "completed_published_exact_ci_verified_package_receipt_paired",
   "recordedLocalDate": "2026-12-20",
   "baseCommit": "7e9610533b95fcbc2991e64d6312d9266fe11467",
   "scope": "Admin Payments shows average minor units per paid invoice and days with payments. Previous-period changes use exact fractions before rounding and exclude incomplete or other-currency invoices.",
@@ -74,6 +74,21 @@
   ],
   "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01aw-source.zip",
   "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01aw-final-ci-receipt.json",
-  "nextAction": "Pair admin01aw-final-ci-receipt.json with the exact published SHA and ZIP. Check assignments and review admin billing history and export safeguards.",
-  "evidence": "docs/qa/admin01aw-evidence.json"
+  "nextAction": "Closed by run #585 and paired receipt. Continue with ADMIN-01AX.",
+  "evidence": "docs/qa/admin01aw-evidence.json",
+  "finalCommit": "34c180254c978c42afeb8488a452ddd1bd203611",
+  "finalCi": {
+    "runId": 50564320920,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50564320920",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "jobsPassed": 3,
+    "testsPassed": {
+      "unit": 705,
+      "http": 126,
+      "browser": 200,
+      "recovery": 5
+    }
+  },
+  "sourcePackageSha256": "ddb1a284309456ab784a2a718b5c31582c6cd84ee1786fdaf98518d7001f9313"
 }

@@ -12,6 +12,7 @@ import {
   billingState,
 } from "../packages/core/platform-billing";
 import {
+  checkedBillingPage,
   billingDefaults,
   billingPath,
   minorAmount,
@@ -102,9 +103,32 @@ test("platform billing rejects wrong scope, malformed amounts and unrelated curs
     { readOnly: false },
     { view: "subscriptions" },
     { nextCursor: randomUUID() },
+    { nextCursor: row.id },
+    { items: [row, row] },
+    {
+      items: [
+        { ...row, id: randomUUID(), createdAt: "2024-01-01T00:00:00Z" },
+        row,
+      ],
+    },
     { items: Array(21).fill(row) },
   ])
     assert.throws(() => read({ ...raw, ...change }));
+});
+
+test("billing navigation rejects prior anchors and permits backtracking", () => {
+  const first = randomUUID(),
+    second = randomUUID();
+  const page = { items: [{ id: first }], nextCursor: null };
+  assert.throws(() => checkedBillingPage(page, [first, second]));
+  assert.throws(() =>
+    checkedBillingPage({ items: [{ at: "2024-01-01" }], nextCursor: first }, [
+      first,
+      second,
+    ]),
+  );
+  assert.equal(checkedBillingPage(page, []), page);
+  assert.equal(checkedBillingPage(page, [second]), page);
 });
 
 test("platform billing preserves recorded minor units without assuming a currency scale", () => {
@@ -136,6 +160,21 @@ test("plan history requires scoped queries and rejects leaked fields and inconsi
     ],
   };
   assert.deepEqual(readPlanHistory(organizationId, page), page);
+  assert.throws(() =>
+    readPlanHistory(organizationId, { ...page, nextCursor: randomUUID() }),
+  );
+  assert.throws(() =>
+    readPlanHistory(organizationId, {
+      ...page,
+      items: Array(11).fill(page.items[0]),
+    }),
+  );
+  assert.throws(() =>
+    readPlanHistory(organizationId, {
+      ...page,
+      items: [{ kind: "gap", at: "2000-01-01T00:00:00Z" }, page.items[0]],
+    }),
+  );
   assert.throws(() => readPlanHistory(randomUUID(), page));
   for (const extra of [
     { previous: null },

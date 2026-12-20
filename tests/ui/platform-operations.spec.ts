@@ -775,8 +775,27 @@ suite(
       await records.first().locator("summary").click();
       await expect(records.first().getByText("Amount due")).toBeVisible();
       await page.screenshot({ path: "test-results/platform-billing.png" });
+      await page.route(
+        "**/api/platform/billing/invoices?*cursor=*",
+        async (route) => {
+          const response = await route.fetch();
+          const json = await response.json();
+          json.items[0].id = ids[19];
+          await route.fulfill({ response, json });
+        },
+        { times: 1 },
+      );
       await button(page, "Next page").click();
+      await expect(main.getByRole("alert")).toContainText(
+        "Could not load platform data",
+      );
+      await expect(records).toHaveCount(0);
+      await button(page, "Retry").click();
       await expect(records).toHaveCount(1);
+      await expect(records).toContainText(ids[20]);
+      await button(page, "Previous").click();
+      await expect(records).toHaveCount(20);
+      await button(page, "Next page").click();
       await expect(records).toContainText(ids[20]);
       await button(page, "Refresh").click();
       await expect(records).toHaveCount(20);

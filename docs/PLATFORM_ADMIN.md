@@ -8,6 +8,12 @@ With queue reporting enabled, Health adds the three database counts using exact 
 
 In Storage, expand **Size coverage** to compare measured references with all references of each type across workspaces. A recorded zero-byte file counts as measured. A group with only missing sizes shows zero coverage. A group with no references has no denominator and no meter. The table still compares known bytes. Shared objects can be counted more than once and untracked versions are absent.
 
+## Billing history pagination
+
+The admin UI checks each page before display. Invoice and subscription pages have at most 20 records, and plan changes have at most 10. A continuation requires a full page. Creation times and plan observation times must run newest first, with ties allowed. Invoice and subscription IDs must be unique within the page.
+
+Billing lists reject a continuation that points back to any cursor on the current path. When the response includes row IDs, a previous cursor cannot reappear as a row either. Plan changes omit record IDs, so only their continuation can be checked against earlier cursors. Retry repeats the same request. Previous shortens the path and Refresh starts over. These checks cannot detect every change between separately fetched pages.
+
 ## Authority Model
 
 Platform overview and operations endpoints reuse `PlatformGuard` from `apps/api/src/credits.ts` behind global `AuthGuard`:

@@ -10,6 +10,7 @@ import {
   type BillingView,
 } from "../../../packages/core/platform-billing";
 import {
+  checkedBillingPage,
   billingDefaults,
   billingPath,
   readBillingPage,
@@ -152,7 +153,9 @@ export function PlatformBilling({
           path={path}
           onDenied={onDenied}
           delay={filters.organizationId ? 200 : 0}
-          parse={(raw) => readBillingPage(view, filters, raw)}
+          parse={(raw, cursors) =>
+            checkedBillingPage(readBillingPage(view, filters, raw), cursors)
+          }
         >
           {(result, paging) => (
             <section className={"panel " + styles.box} aria-label={title}>
@@ -305,7 +308,12 @@ function CreditReversals({
               "/platform/billing/credit-reversals?" +
               new URLSearchParams({ organizationId, take: "10" })
             }
-            parse={(raw) => readCreditReversals(organizationId, raw)}
+            parse={(raw, cursors) =>
+              checkedBillingPage(
+                readCreditReversals(organizationId, raw),
+                cursors,
+              )
+            }
             onDenied={onDenied}
           >
             {({ items, nextCursor }, paging) => (
@@ -384,7 +392,12 @@ function EventTimeline({
           <PlatformPages
             path={"/platform/billing/webhook-attempts?" + query}
             onDenied={onDenied}
-            parse={(raw) => readWebhookAttempts(organizationId, raw, eventId)}
+            parse={(raw, cursors) =>
+              checkedBillingPage(
+                readWebhookAttempts(organizationId, raw, eventId),
+                cursors,
+              )
+            }
           >
             {({ items, nextCursor }, paging) => (
               <>
@@ -447,7 +460,12 @@ function WebhookAttempts({
           <PlatformPages
             path={"/platform/billing/webhook-attempts?" + query}
             onDenied={onDenied}
-            parse={(raw) => readWebhookAttempts(organizationId, raw)}
+            parse={(raw, cursors) =>
+              checkedBillingPage(
+                readWebhookAttempts(organizationId, raw),
+                cursors,
+              )
+            }
           >
             {({ items, nextCursor }, paging) => (
               <>
@@ -530,7 +548,12 @@ function WebhookFailures({
           <PlatformPages
             path={"/platform/billing/webhook-failures?" + query}
             onDenied={onDenied}
-            parse={(raw) => readWebhookFailures(organizationId, raw)}
+            parse={(raw, cursors) =>
+              checkedBillingPage(
+                readWebhookFailures(organizationId, raw),
+                cursors,
+              )
+            }
           >
             {({ items, nextCursor }, paging) => (
               <>
@@ -602,7 +625,12 @@ function PaymentFailures({
               "&take=10"
             }
             onDenied={onDenied}
-            parse={(raw) => readPaymentFailures(organizationId, raw)}
+            parse={(raw, cursors) =>
+              checkedBillingPage(
+                readPaymentFailures(organizationId, raw),
+                cursors,
+              )
+            }
           >
             {({ items, nextCursor }, paging) => (
               <>
@@ -672,7 +700,9 @@ function PlanHistory({
               "&take=10"
             }
             onDenied={onDenied}
-            parse={(raw) => readPlanHistory(organizationId, raw)}
+            parse={(raw, cursors) =>
+              checkedBillingPage(readPlanHistory(organizationId, raw), cursors)
+            }
           >
             {({ items, nextCursor }, paging) => (
               <>
