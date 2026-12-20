@@ -300,14 +300,39 @@ export function providersFromEnv(
   });
 }
 
-export function routingOptionsFromEnv(plan: AIPlan): RoutingOptions {
+export function routingOptionsFromEnv(
+  plan: AIPlan,
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): RoutingOptions {
   const planKey = plan.toUpperCase();
-  const raw =
-    process.env[`AI_MAX_REQUEST_USD_${planKey}`] ||
-    process.env.AI_MAX_REQUEST_USD;
+  const raw = env[`AI_MAX_REQUEST_USD_${planKey}`] || env.AI_MAX_REQUEST_USD;
   return {
     plan,
     maxEstimatedCostUsd: parseNonnegative(raw, "AI_MAX_REQUEST_USD"),
+  };
+}
+// Report effective values using the worker's parser. An invalid plan
+// override must never silently fall back to the global cap.
+export function textRequestCaps(
+  env: Readonly<Record<string, string | undefined>> = process.env,
+) {
+  const read = (plan: AIPlan) => {
+    try {
+      const amount = routingOptionsFromEnv(plan, env).maxEstimatedCostUsd;
+      if (amount === undefined) return { source: "unset" as const };
+      const source = env[`AI_MAX_REQUEST_USD_${plan.toUpperCase()}`]
+        ? ("plan" as const)
+        : ("global" as const);
+      return { source, amount };
+    } catch {
+      return { source: "invalid" as const };
+    }
+  };
+  return {
+    free: read("free"),
+    starter: read("starter"),
+    growth: read("growth"),
+    self_hosted: read("self_hosted"),
   };
 }
 export function schemaFor(task: AITask) {

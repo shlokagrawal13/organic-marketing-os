@@ -510,6 +510,20 @@ export const queueAgeReport = z.strictObject({
   renders: queueAgeSchema,
   media: queueAgeSchema,
 });
+const requestCap = z.union([
+  z.strictObject({ source: z.enum(["unset", "invalid"]) }),
+  z.strictObject({
+    source: z.enum(["plan", "global"]),
+    amount: z.number().nonnegative(),
+  }),
+]);
+export const textRequestCapsSchema = z.strictObject({
+  free: requestCap,
+  starter: requestCap,
+  growth: requestCap,
+  self_hosted: requestCap,
+});
+
 export const renderFlagSchema = z.record(
   z.enum(OUTLINE_SCRIPTS.map((script) => script.name)),
   z.enum(["enabled", "disabled", "invalid"]),

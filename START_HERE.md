@@ -1,14 +1,14 @@
-## ADMIN-01BA - 2026-12-20
+## ADMIN-01BB - 2026-12-20
 
-Admin Overview shows the current API settings for 19 outline scripts with explicit invalid, disabled and unavailable states. The report exposes only registered names and status codes. No switches or rendering policies changed.
+Admin Overview shows global and plan-specific text AI request caps using the routing parser. Zero, missing and invalid settings remain distinct. No job routing policy or credit balances changed.
 
-Prisma, API and web builds, 15 focused tests, 1 HTTP check, 37 browser flows and a populated 29-migration upgrade passed locally. Both audits found zero vulnerabilities. See docs/qa/admin01ba-evidence.json.
+Prisma, API and web builds, 28 focused tests, 1 HTTP check, 37 browser flows and a populated 29-migration upgrade passed locally. Both audits found zero vulnerabilities. See docs/qa/admin01bb-evidence.json.
 
-Pair admin01ba-final-ci-receipt.json with the exact published SHA and ZIP. Check assignments and review remaining platform policy configuration visibility under section 54.
+Pair admin01bb-final-ci-receipt.json with the exact published SHA and ZIP. Review Admin AI pricing visibility and the remaining section 54 policy gaps.
 
-API flags do not prove font or worker readiness. Live providers, devices, deployment and full acceptance remain open.
+API settings cannot establish remote worker configuration or actual costs. Live providers, devices, deployment and full acceptance remain open.
 
-ADMIN-01AZ closed at [a51db5e, run #588 (attempt 2)](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50577615582). All 41 steps across three jobs passed. The source ZIP and receipt match.
+ADMIN-01BA closed at [3107957, run #589](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50581673178). All 41 steps across three jobs passed. The source ZIP and receipt match.
 
 ## EDITOR-01AQ completed
 

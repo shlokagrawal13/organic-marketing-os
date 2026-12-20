@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "taskId": "ADMIN-01BA",
   "title": "Report API render script flags to verified platform admins",
-  "status": "awaiting_exact_ci",
+  "status": "completed_published_exact_ci_verified_package_receipt_paired",
   "recordedLocalDate": "2026-12-20",
   "baseCommit": "a51db5e76d7cc1acee9e2b9fc46e500846b38f7f",
   "scope": "Admin Overview shows the current API settings for 19 outline scripts with explicit invalid, disabled and unavailable states. The report exposes only registered names and status codes. No switches or rendering policies changed.",
@@ -77,6 +77,21 @@
   ],
   "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01ba-source.zip",
   "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01ba-final-ci-receipt.json",
-  "nextAction": "Pair admin01ba-final-ci-receipt.json with the exact published SHA and ZIP. Check assignments and review remaining platform policy configuration visibility under section 54.",
-  "evidence": "docs/qa/admin01ba-evidence.json"
+  "nextAction": "Closed by run #589 and paired receipt. Continue with ADMIN-01BB.",
+  "evidence": "docs/qa/admin01ba-evidence.json",
+  "finalCommit": "3107957fa77dfda235a50de1b28afc654d49c0ca",
+  "finalCi": {
+    "runId": 50581673178,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50581673178",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "jobsPassed": 3,
+    "testsPassed": {
+      "unit": 707,
+      "http": 126,
+      "browser": 200,
+      "recovery": 5
+    }
+  },
+  "sourcePackageSha256": "053e1c02871794d5ef203f359094ba4b1c8a49a40452a286d8e956c9610997b3"
 }

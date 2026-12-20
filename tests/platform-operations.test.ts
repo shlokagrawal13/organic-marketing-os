@@ -2,6 +2,7 @@ import {
   textJobLimits,
   textJobLimitsSchema,
 } from "../packages/core/text-job-limits";
+import { textRequestCaps, routingOptionsFromEnv } from "../packages/core/ai";
 import { test, describe, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -11,6 +12,7 @@ import { PrismaClient } from "@prisma/client";
 import { fileURLToPath } from "node:url";
 import { applicationMigrations } from "../scripts/application-pitr-fixture.mjs";
 import {
+  textRequestCapsSchema,
   renderFlags,
   renderFlagSchema,
   queueAgeEnabled,
@@ -811,4 +813,33 @@ test("render flags report exact API opt-ins without exposing settings", () => {
     renderFlagSchema.parse({ ...flags, unexpected: "enabled" }),
   );
   assert.throws(() => renderFlagSchema.parse({ ...flags, Tamil: secret }));
+});
+
+test("request cap report respects routing overrides, unset limits, zero and invalid settings", () => {
+  const secret = randomUUID();
+  const env = {
+    AI_MAX_REQUEST_USD: "0.012",
+    AI_MAX_REQUEST_USD_FREE: "0",
+    AI_MAX_REQUEST_USD_STARTER: "",
+    AI_MAX_REQUEST_USD_GROWTH: secret,
+    AI_MAX_REQUEST_USD_SELF_HOSTED: "1e-8",
+  };
+  const caps = textRequestCapsSchema.parse(textRequestCaps(env));
+  assert.deepEqual(caps.free, { source: "plan", amount: 0 });
+  assert.deepEqual(caps.starter, { source: "global", amount: 0.012 });
+  assert.deepEqual(caps.growth, { source: "invalid" });
+  assert.throws(() => routingOptionsFromEnv("growth", env));
+  assert.deepEqual(caps.self_hosted, { source: "plan", amount: 1e-8 });
+  assert.deepEqual(textRequestCaps({}).free, { source: "unset" });
+  assert.deepEqual(textRequestCaps({ AI_MAX_REQUEST_USD: "-1" }).free, {
+    source: "invalid",
+  });
+  assert.ok(!JSON.stringify(caps).includes(secret));
+  for (const bad of [
+    { source: "plan", amount: -1 },
+    { source: "invalid", amount: 0 },
+    { source: "global", amount: Infinity },
+    { source: "unset", raw: secret },
+  ])
+    assert.throws(() => textRequestCapsSchema.parse({ ...caps, free: bad }));
 });

@@ -23,11 +23,13 @@ import {
 import { type AuthedRequest, Cache, Db, parse } from "./common";
 import { PlatformGuard } from "./credits";
 import {
+  textRequestCaps,
   providersFromEnv,
   textProviderAvailability,
   RedisProviderHealthStore,
 } from "../../../packages/core/ai";
 import {
+  textRequestCapsSchema,
   renderFlags,
   queueAgeEnabled,
   queueAgeReport,
@@ -379,6 +381,7 @@ export class PlatformOperationsService {
         },
         configuredAiProviders: configuredProviders,
         textProviderAvailability: textProviderAvailability(),
+        textRequestCaps: textRequestCapsSchema.parse(textRequestCaps()),
         renderFlags: renderFlags(process.env),
         textJobLimits: textJobLimits(process.env.AI_DAILY_JOB_LIMIT),
         textCreditPolicy: textCreditPolicySchema.parse({

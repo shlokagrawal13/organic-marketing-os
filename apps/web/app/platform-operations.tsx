@@ -517,6 +517,43 @@ function Overview({ health, inspect }: { health: Health; inspect: Inspect }) {
             <p>Script settings unavailable.</p>
           )}
         </section>
+        <section
+          className={"panel " + styles.box}
+          aria-label="Text AI request caps"
+        >
+          <h2>Text AI request caps</h2>
+          <p>
+            Maximum estimated cost per provider attempt in USD, using this API
+            instance’s settings. A cap excludes routes without an estimate.
+            Worker settings can differ. These limits do not cap total spending.
+          </p>
+          {infra.textRequestCaps ? (
+            <dl>
+              {Object.entries(infra.textRequestCaps).map(([plan, cap]) => (
+                <div className={styles.line} key={plan}>
+                  <dt>
+                    {plan === "self_hosted"
+                      ? "Self-hosted"
+                      : plan.charAt(0).toUpperCase() + plan.slice(1)}
+                  </dt>
+                  <dd>
+                    {"amount" in cap
+                      ? "USD " +
+                        String(cap.amount) +
+                        (cap.source === "plan"
+                          ? " (plan override)"
+                          : " (global)")
+                      : cap.source === "invalid"
+                        ? "Invalid setting"
+                        : "No cap configured"}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          ) : (
+            <p>Request caps unavailable.</p>
+          )}
+        </section>
         {infra.textJobLimits && (
           <section
             className={"panel " + styles.box}

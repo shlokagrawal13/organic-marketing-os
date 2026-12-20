@@ -3086,6 +3086,9 @@ suite(
     await expect(limits.getByRole("button")).toHaveCount(0);
     const card = page.getByRole("region", { name: "Text AI credit settings" });
     await expect(card).toContainText("Self-hosted. These rates are inactive.");
+    const caps = page.getByRole("region", { name: "Text AI request caps" });
+    await expect(caps.locator("dd")).toHaveCount(4);
+    const initialCaps = await caps.locator("dd").allTextContents();
     await expect(card.getByText("1 credit", { exact: true })).toBeVisible();
     await expect(card).not.toContainText("Low balance alert");
     await expect(card.getByRole("button")).toHaveCount(0);
@@ -3094,6 +3097,12 @@ suite(
       async (route) => {
         const response = await route.fetch();
         const json = await response.json();
+        json.infrastructure.textRequestCaps = {
+          free: { source: "plan", amount: 0 },
+          starter: { source: "global", amount: 0.012 },
+          growth: { source: "invalid" },
+          self_hosted: { source: "unset" },
+        };
         json.infrastructure.textJobLimits = {
           source: "invalid",
           dailyJobs: 0,
@@ -3111,6 +3120,13 @@ suite(
     );
     await button(page, "Refresh").click();
     await expect(card).toContainText("Credit billing.");
+
+    await expect(caps.locator("dd")).toHaveText([
+      "USD 0 (plan override)",
+      "USD 0.012 (global)",
+      "Invalid setting",
+      "No cap configured",
+    ]);
     await expect(card).toContainText("21 credits");
     await expect(card).toContainText("At zero balance");
     await expect(limits).toContainText(
@@ -3126,6 +3142,7 @@ suite(
     await button(page, "Refresh").click();
     await expect(card).toContainText("Self-hosted.");
     await expect(card).not.toContainText("21 credits");
+    await expect(caps.locator("dd")).toHaveText(initialCaps);
     await expect(limits).toContainText("50 (default)");
     await expect(limits).not.toContainText("blocked");
   },

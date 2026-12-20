@@ -8,6 +8,12 @@ With queue reporting enabled, Health adds the three database counts using exact 
 
 In Storage, expand **Size coverage** to compare measured references with all references of each type across workspaces. A recorded zero-byte file counts as measured. A group with only missing sizes shows zero coverage. A group with no references has no denominator and no meter. The table still compares known bytes. Shared objects can be counted more than once and untracked versions are absent.
 
+## Text AI request caps
+
+Overview reads the API instance's routing configuration using the same parser as the text job worker. Free, Starter, Growth and Self-hosted each use their plan override when nonempty, otherwise the global setting. A missing or empty global value means no configured cap. A valid zero is shown explicitly. Negative or nonfinite settings show an invalid state without exposing their raw values. Invalid overrides do not fall back to the global cap.
+
+The router checks the estimated maximum cost of each candidate against the applicable USD cap. A candidate with no estimate cannot pass a configured cap. This is a read-only configuration report. It cannot verify a separate worker's environment, establish actual spend or enforce a cumulative budget.
+
 ## Render feature flags
 
 On Overview, expand **Render feature flags** to see the API instance's current settings for the outline scripts registered in `packages/core/render-scripts.ts`. Refresh reads them again independently of the date range. Only the exact string `true` enables a script. Unset, empty and `false` mean disabled. Other values are invalid and remain disabled. Older API responses without this report show settings unavailable.
