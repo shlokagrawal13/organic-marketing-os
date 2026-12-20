@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "taskId": "ADMIN-01AV",
   "title": "Explain opening workspace outcomes in churn reporting",
-  "status": "awaiting_exact_ci",
+  "status": "completed_published_exact_ci_verified_package_receipt_paired",
   "recordedLocalDate": "2026-12-20",
   "baseCommit": "be1fc41abb6acbdd09ecf71b39e8b62a39b11011",
   "scope": "Cancellation activity separates active, canceled, other known and unknown outcomes for workspaces active at the start. Comparison and CSV include active and unknown closing counts. The existing churn denominator still excludes unreadable closing states.",
@@ -78,6 +78,21 @@
   ],
   "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01av-source.zip",
   "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01av-final-ci-receipt.json",
-  "nextAction": "Pair admin01av-final-ci-receipt.json with the published main SHA and ZIP. Review billing reporting gaps using recorded data and check assignments.",
-  "evidence": "docs/qa/admin01av-evidence.json"
+  "nextAction": "Closed by run #584 and paired receipt. Continue with ADMIN-01AW.",
+  "evidence": "docs/qa/admin01av-evidence.json",
+  "finalCommit": "7e9610533b95fcbc2991e64d6312d9266fe11467",
+  "finalCi": {
+    "runId": 50561037534,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50561037534",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "jobsPassed": 3,
+    "testsPassed": {
+      "unit": 704,
+      "http": 126,
+      "browser": 200,
+      "recovery": 5
+    }
+  },
+  "sourcePackageSha256": "85ada5f391d17f5602fc25e3d47706041ed7720c90c8564698a606022a544c5c"
 }

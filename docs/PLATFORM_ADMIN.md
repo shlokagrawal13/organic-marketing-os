@@ -182,6 +182,12 @@ Verified platform admins can compare recorded paid invoices and amounts in one c
 
 GET /api/platform/overview/payment-activity accepts inclusive start and end through today and one uppercase three-letter currency. The verified platform guard and private cache policy apply. A single query groups current PAID invoice rows by stored UTC creation day. Zero amounts count. Other valid currency rows are counted separately from incomplete rows with missing or malformed codes or missing amounts. Codes are normalized by case without a currency registry or conversion. Missing days show zero. Totals must remain safe integers.
 
+### ADMIN-01AW payment averages
+
+Payments shows how many UTC days have at least one included paid invoice and the mean amount per included invoice for the selected currency. A recorded zero counts as an invoice. Days with no included invoices contribute neither amount nor count. Other currencies and incomplete records remain excluded.
+
+Divide the sum of the daily minor-unit amounts by the sum of daily invoice counts to reproduce the average from CSV. The comparison subtracts the exact fractions before rounding to hundredths of a minor unit. A nonzero difference that rounds to zero keeps its direction. A period with no included invoices has no average and cannot produce a change.
+
 The invoice records lack a settlement timestamp and refund ledger. The current subscription and plan do not provide historical prices, discounts, quantities and billing intervals for each day. This view cannot establish net revenue or historical MRR.
 
 ## ADMIN-01L subscription changes

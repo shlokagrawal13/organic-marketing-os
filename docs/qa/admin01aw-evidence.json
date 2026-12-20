@@ -1,0 +1,79 @@
+{
+  "schemaVersion": 1,
+  "taskId": "ADMIN-01AW",
+  "title": "Compare paid invoice averages by currency",
+  "status": "awaiting_exact_ci",
+  "recordedLocalDate": "2026-12-20",
+  "baseCommit": "7e9610533b95fcbc2991e64d6312d9266fe11467",
+  "scope": "Admin Payments shows average minor units per paid invoice and days with payments. Previous-period changes use exact fractions before rounding and exclude incomplete or other-currency invoices.",
+  "acceptanceChecks": [
+    "Weight invoices and keep zero distinct from missing averages",
+    "Compare unrounded totals safely at numeric boundaries",
+    "Preserve USD and INR separation, export and access checks"
+  ],
+  "local": {
+    "unitPassed": 24,
+    "httpPassed": 1,
+    "browserPassed": 37,
+    "fixtureMigrations": 29,
+    "build": "Prisma generation and production API and web builds passed",
+    "populatedUpgrade": "PGlite 29 migrations passed including restore",
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0,
+    "formatting": "Prettier on changed application and test files. git diff --check.",
+    "fixture": "Reused isolated am-check dependencies after comparing tracked sources and refreshing changes. Temporary ports, media fixture origin and API rewrite only. Owned Redis 6397, Chrome, Java S3Proxy and PGlite.",
+    "commands": [
+      "npm run build",
+      "npm run verify:upgrade",
+      "node --import tsx --test tests/platform-activity-ui.test.ts",
+      "npm audit --omit=dev --audit-level=moderate",
+      "npm audit --audit-level=moderate",
+      "node scripts/verify-local.mjs --production-web --redis-port=6397 --smtp-port=1029 --http-spec=platform-admin.test.ts --ui-spec=platform-operations.spec.ts --skip-recovery"
+    ]
+  },
+  "previousContinuity": {
+    "taskId": "ADMIN-01AV",
+    "evidence": "docs/qa/admin01av-evidence.json",
+    "commit": "7e9610533b95fcbc2991e64d6312d9266fe11467",
+    "runId": 50561037534,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50561037534",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "sourcePackageSha256": "85ada5f391d17f5602fc25e3d47706041ed7720c90c8564698a606022a544c5c",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01av-final-ci-receipt.json"
+  },
+  "openGates": [
+    "Historical MRR and settlement reporting",
+    "Manual device checks, live providers, deployment and full acceptance"
+  ],
+  "changedPaths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/web/app/platform-activity.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PLATFORM_ADMIN.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/admin01av-evidence.json",
+    "docs/qa/admin01aw-evidence.json",
+    "docs/qa/verification-summary.json",
+    "packages/core/platform-activity.ts",
+    "tests/platform-activity-ui.test.ts",
+    "tests/ui/platform-operations.spec.ts"
+  ],
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01aw-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01aw-final-ci-receipt.json",
+  "nextAction": "Pair admin01aw-final-ci-receipt.json with the exact published SHA and ZIP. Check assignments and review admin billing history and export safeguards.",
+  "evidence": "docs/qa/admin01aw-evidence.json"
+}

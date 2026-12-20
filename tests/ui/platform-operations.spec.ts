@@ -1544,6 +1544,16 @@ suite(
       await expect(comparison).toContainText(
         "previous 2014-04-29 to 2014-04-30",
       );
+      await expect(
+        comparison
+          .getByRole("row", { name: /Average per invoice/ })
+          .getByRole("cell"),
+      ).toHaveText(["Unavailable", "1,045.00", "Unavailable"]);
+      await expect(
+        page
+          .locator("p")
+          .filter({ hasText: "Average per invoice (USD minor units)" }),
+      ).toContainText("Days with payments: 1 of 2");
       await button(page, "Hide comparison").click();
       await expect(comparison.getByRole("table")).toHaveCount(0);
       await compare.click();
@@ -1566,6 +1576,16 @@ suite(
           .getByRole("row", { name: /other currencies/ })
           .getByRole("cell"),
       ).toHaveText(["0", "20", "+20"]);
+      await expect(
+        comparison
+          .getByRole("row", { name: /Average per invoice/ })
+          .getByRole("cell"),
+      ).toHaveText(["Unavailable", "100.00", "Unavailable"]);
+      await expect(
+        page
+          .locator("p")
+          .filter({ hasText: "Average per invoice (USD minor units)" }),
+      ).toHaveCount(0);
       const file = await activityCsv(
         page,
         "payments-INR-2014-05-01-2014-05-02.csv",

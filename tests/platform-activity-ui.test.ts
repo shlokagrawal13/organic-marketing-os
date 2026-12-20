@@ -22,6 +22,8 @@ import {
   paymentCurrencies,
   parsePaymentActivity,
   comparePaymentPeriods,
+  paymentSummary,
+  comparePaymentAverages,
   parsePublishedActivity,
   parsePublishingActivity,
   parseActivity,
@@ -140,6 +142,39 @@ test("publishing series reject missing statuses, private fields and invalid day 
     { ...last, providerPostId: "secret" },
   ])
     assert.throws(() => read([first, bad]));
+});
+
+test("invoice averages weight invoices, retain measured zero and compare before rounding", () => {
+  const day = (amount: number, invoices: number) => ({
+    amount,
+    invoices,
+    other: 3,
+    incomplete: 1,
+    day: "2024-01-01",
+  });
+  assert.deepEqual(paymentSummary([day(0, 0)]), {
+    average: "Unavailable",
+    recordedDays: 0,
+  });
+  assert.deepEqual(paymentSummary([day(0, 1), day(0, 0)]), {
+    average: "0.00",
+    recordedDays: 1,
+  });
+  assert.deepEqual(paymentSummary([day(100, 1), day(200, 3)]), {
+    average: "75.00",
+    recordedDays: 2,
+  });
+  const delta = (a: ReturnType<typeof day>, b: ReturnType<typeof day>) =>
+    comparePaymentAverages([a], [b])[1].change;
+  assert.equal(delta(day(2, 3), day(1, 3)), "+0.33");
+  assert.equal(delta(day(1, 3), day(2, 3)), "-0.33");
+  assert.equal(delta(day(1, 1000), day(0, 1)), "Up <0.01");
+  assert.equal(delta(day(0, 1), day(1, 1000)), "Down <0.01");
+  assert.equal(delta(day(0, 0), day(0, 1)), "Unavailable");
+  assert.equal(
+    delta(day(Number.MAX_SAFE_INTEGER, 3), day(Number.MAX_SAFE_INTEGER - 1, 3)),
+    "+0.33",
+  );
 });
 
 test("payment rows preserve currency, date order and exact range totals", () => {

@@ -1,14 +1,14 @@
-## ADMIN-01AV - 2026-12-20
+## ADMIN-01AW - 2026-12-20
 
-Cancellation activity separates active, canceled, other known and unknown outcomes for workspaces active at the start. Comparison and CSV include active and unknown closing counts. The existing churn denominator still excludes unreadable closing states.
+Admin Payments shows average minor units per paid invoice and days with payments. Previous-period changes use exact fractions before rounding and exclude incomplete or other-currency invoices.
 
-Prisma, API and web builds, 23 focused tests, 1 HTTP check, 37 browser flows and a populated 29-migration upgrade passed locally. Both audits found zero vulnerabilities. See docs/qa/admin01av-evidence.json.
+Prisma, API and web builds, 24 focused tests, 1 HTTP check, 37 browser flows and a populated 29-migration upgrade passed locally. Both audits found zero vulnerabilities. See docs/qa/admin01aw-evidence.json.
 
-Pair admin01av-final-ci-receipt.json with the published main SHA and ZIP. Review billing reporting gaps using recorded data and check assignments.
+Pair admin01aw-final-ci-receipt.json with the exact published SHA and ZIP. Check assignments and review admin billing history and export safeguards.
 
-Workspace churn differs from revenue churn. Historical pricing is unavailable. Live providers, devices, deployment and full acceptance remain open.
+Invoice recording dates do not establish settlement dates or recurring revenue. Live providers, devices, deployment and full acceptance remain open.
 
-ADMIN-01AU closed at [be1fc41, run #581](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50557640157). All 41 steps across three jobs passed. The source ZIP and receipt match.
+ADMIN-01AV closed at [7e96105, run #584](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50561037534). All 41 steps across three jobs passed. The source ZIP and receipt match.
 
 ## EDITOR-01AP completed
 

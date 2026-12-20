@@ -17,6 +17,8 @@ import {
   paymentCurrencies,
   parsePaymentActivity,
   comparePaymentPeriods,
+  paymentSummary,
+  comparePaymentAverages,
   type PaymentDay,
   type ActivityRange,
   parseActivity,
@@ -115,6 +117,7 @@ function chart(
     const days = parsePaymentActivity(raw, { ...range, currency });
     return {
       paymentDays: days,
+      payment: paymentSummary(days),
       headers: ["Invoices", currency + " minor units"],
       undatedAllTime: null,
       exclusions: {
@@ -489,10 +492,17 @@ function PeriodComparison({
       other: "Excluded · other currencies",
       incomplete: "Excluded · incomplete",
     };
-    return comparePaymentPeriods(
-      report.current,
-      parsePaymentActivity(raw, { ...previous, currency: report.currency }),
-    ).map((row) => ({ ...row, label: labels[row.field] }));
+    const prior = parsePaymentActivity(raw, {
+      ...previous,
+      currency: report.currency,
+    });
+    return [
+      ...comparePaymentPeriods(report.current, prior).map((row) => ({
+        ...row,
+        label: labels[row.field],
+      })),
+      ...comparePaymentAverages(report.current, prior),
+    ];
   }
   return (
     <section
@@ -580,7 +590,7 @@ function PeriodComparison({
                   {!payment &&
                     comparisons[report.kind].note +
                       " Today may be incomplete. "}
-                  Change is the applied total minus the previous total. The two
+                  Change is the applied value minus the previous value. The two
                   periods load separately. CSV includes only the applied dates.
                 </p>
               </>
@@ -996,6 +1006,15 @@ export function PlatformActivity({
                 </div>
               )}
               {exportButton}
+              {result.payment && (
+                <p>
+                  <strong>Average per invoice ({currency} minor units)</strong>{" "}
+                  {result.payment.average}. Days with payments:{" "}
+                  {result.payment.recordedDays} of {result.paymentDays.length}.
+                  Averages use all included invoices. Changes use unrounded
+                  values.
+                </p>
+              )}
               {result.exclusions && (
                 <p role="status">
                   Excluded paid invoices across these dates:{" "}

@@ -163,6 +163,66 @@ export function parsePaymentActivity(
   return days;
 }
 
+// Use the range sums, never the mean of daily averages. Cross products
+// for two valid periods can exceed safe numeric precision.
+function paidTotals(days: PaymentDay[]) {
+  return days.reduce(
+    (sum, day) => ({
+      amount: sum.amount + BigInt(day.amount),
+      invoices: sum.invoices + BigInt(day.invoices),
+      recordedDays: sum.recordedDays + Number(day.invoices > 0),
+    }),
+    { amount: BigInt(0), invoices: BigInt(0), recordedDays: 0 },
+  );
+}
+
+function minorUnits(amount: bigint, invoices: bigint, signed = false) {
+  if (!invoices) return "Unavailable";
+  const magnitude = amount < 0 ? -amount : amount;
+  const hundred = BigInt(100);
+  const rounded = (magnitude * hundred + invoices / BigInt(2)) / invoices;
+  if (magnitude && !rounded)
+    return amount < 0 ? "Down <0.01" : signed ? "Up <0.01" : "<0.01";
+  const sign = amount < 0 ? "-" : signed && amount > 0 ? "+" : "";
+  return (
+    sign +
+    (rounded / hundred).toLocaleString("en-US") +
+    "." +
+    String(rounded % hundred).padStart(2, "0")
+  );
+}
+
+export function paymentSummary(days: PaymentDay[]) {
+  const { amount, invoices, recordedDays } = paidTotals(days);
+  return { average: minorUnits(amount, invoices), recordedDays };
+}
+
+export function comparePaymentAverages(
+  current: PaymentDay[],
+  previous: PaymentDay[],
+) {
+  const a = paidTotals(current),
+    b = paidTotals(previous);
+  return [
+    {
+      label: "Days with payments",
+      prior: b.recordedDays,
+      applied: a.recordedDays,
+      change: a.recordedDays - b.recordedDays,
+    },
+    {
+      label: "Average per invoice",
+      prior: minorUnits(b.amount, b.invoices),
+      applied: minorUnits(a.amount, a.invoices),
+      change: minorUnits(
+        a.amount * b.invoices - b.amount * a.invoices,
+        a.invoices * b.invoices,
+        true,
+      ),
+    },
+  ];
+}
+
 // Both series come from parsePaymentActivity with the same applied currency.
 export function comparePaymentPeriods(
   current: PaymentDay[],

@@ -1,14 +1,14 @@
-## ADMIN-01AV - 2026-12-20
+## ADMIN-01AW - 2026-12-20
 
-Cancellation activity separates active, canceled, other known and unknown outcomes for workspaces active at the start. Comparison and CSV include active and unknown closing counts. The existing churn denominator still excludes unreadable closing states.
+Admin Payments shows average minor units per paid invoice and days with payments. Previous-period changes use exact fractions before rounding and exclude incomplete or other-currency invoices.
 
-Prisma, API and web builds, 23 focused tests, 1 HTTP check, 37 browser flows and a populated 29-migration upgrade passed locally. Both audits found zero vulnerabilities. See docs/qa/admin01av-evidence.json.
+Prisma, API and web builds, 24 focused tests, 1 HTTP check, 37 browser flows and a populated 29-migration upgrade passed locally. Both audits found zero vulnerabilities. See docs/qa/admin01aw-evidence.json.
 
-Pair admin01av-final-ci-receipt.json with the published main SHA and ZIP. Review billing reporting gaps using recorded data and check assignments.
+Pair admin01aw-final-ci-receipt.json with the exact published SHA and ZIP. Check assignments and review admin billing history and export safeguards.
 
-Workspace churn differs from revenue churn. Historical pricing is unavailable. Live providers, devices, deployment and full acceptance remain open.
+Invoice recording dates do not establish settlement dates or recurring revenue. Live providers, devices, deployment and full acceptance remain open.
 
-ADMIN-01AU closed at [be1fc41, run #581](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50557640157). All 41 steps across three jobs passed. The source ZIP and receipt match.
+ADMIN-01AV closed at [7e96105, run #584](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50561037534). All 41 steps across three jobs passed. The source ZIP and receipt match.
 
 ## EDITOR-01AQ completed
 
@@ -1189,7 +1189,8 @@ EDITOR-01K covers narration trim/padding, scene boundaries, silence, music loopi
 | EDITOR-01AS | completed_published_exact_ci_verified_package_receipt_paired | Timed Japanese captions and mapped/default glyphs | 64eb603 passed #363, all 41 steps and three jobs | ZIP and receipt paired | docs/qa/editor01as-evidence.json |
 | INTEGRATION-01F | completed_published_exact_ci_verified_package_receipt_paired | ADMIN-01B, CONTENT-01B and EDITOR-01AT | 8332a2b passed #367, 41 steps across three jobs | Final ZIP and receipt paired | docs/qa/integration01f-evidence.json |
 | ADMIN-01C | completed_published_exact_ci_verified_package_receipt_paired | Read-only Platform operations dashboard | beaa9f6 passed #368 across three jobs and 41 steps | Source ZIP and receipt paired | docs/qa/admin01c-evidence.json |
-| ADMIN-01AV | awaiting_exact_ci | Platform Activity | Workspace churn outcomes | Match ZIP and receipt | docs/qa/admin01av-evidence.json |
+| ADMIN-01AW | awaiting_exact_ci | Platform Activity | Per-currency payment averages | Match ZIP and receipt | docs/qa/admin01aw-evidence.json |
+| ADMIN-01AV | completed_published_exact_ci_verified_package_receipt_paired | Platform Activity | 7e96105 passed #584 | ZIP and receipt paired | docs/qa/admin01av-evidence.json |
 | ADMIN-01AU | completed_published_exact_ci_verified_package_receipt_paired | Platform Operations | be1fc41 passed #581 | ZIP and receipt paired | docs/qa/admin01au-evidence.json |
 | SEARCH-01J-M | completed_published_exact_ci_verified_package_receipt_paired | Workspace Search | a932226 passed #578 | ZIP and receipt paired | docs/qa/search01jm-integration-evidence.json |
 | ADMIN-01AT | completed_published_exact_ci_verified_package_receipt_paired | Platform Activity | 73c9361 passed #575 | ZIP and receipt paired | docs/qa/admin01at-evidence.json |
