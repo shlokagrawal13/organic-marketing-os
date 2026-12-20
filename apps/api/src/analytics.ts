@@ -42,6 +42,7 @@ import {
   findForbiddenAnalyticsFields,
   resolveAnalyticsTrendWindow,
   roundUsd,
+  sanitizePublicationOutcomeCode,
   sumAttemptStateCounts,
   sumIntentStatusCounts,
   type AiUsageGroupInput,
@@ -717,11 +718,10 @@ export class AnalyticsService {
   async getDrilldown(organizationId: string, rawQuery: unknown) {
     const query = parse(analyticsDrilldownQuerySchema, rawQuery);
     const createdAt = buildCreatedAtFilter(query);
-    const cursorOwned = await this.ownsCursor(
-      organizationId,
-      query.cursor,
-      query.domain,
-    );
+    const cursorOwned =
+      query.domain === "publications"
+        ? true
+        : await this.ownsCursor(organizationId, query.cursor, query.domain);
 
     if (query.campaignId) {
       const ownedCampaign = await this.db.campaign.findFirst({
@@ -919,70 +919,180 @@ export class AnalyticsService {
       }));
     }
 
-    const where = {
-      organizationId,
-      ...(createdAt ? { createdAt } : {}),
-      ...(query.status
-        ? { status: query.status as PublicationIntentStatus }
-        : {}),
-      ...(query.campaignId
-        ? { content: { campaignId: query.campaignId } }
-        : {}),
+    const validAttemptPredicate = Prisma.sql`
+      a.id IS NOT NULL
+      AND a."organizationId" = ${organizationId}
+      AND a."contentId" = i."contentId"
+      AND a."contentRevision" = i."contentRevision"
+    `;
+    const scopeConditions: Prisma.Sql[] = [
+      Prisma.sql`i."organizationId" = ${organizationId}`,
+      Prisma.sql`c.id IS NOT NULL`,
+      Prisma.sql`c."organizationId" = ${organizationId}`,
+      Prisma.sql`(c."campaignId" IS NULL OR (cam.id IS NOT NULL AND cam."organizationId" = ${organizationId}))`,
+    ];
+    if (createdAt?.gte) {
+      scopeConditions.push(
+        Prisma.sql`i."createdAt" >= (${createdAt.gte.toISOString()}::timestamptz AT TIME ZONE 'UTC')`,
+      );
+    }
+    if (createdAt?.lte) {
+      scopeConditions.push(
+        Prisma.sql`i."createdAt" <= (${createdAt.lte.toISOString()}::timestamptz AT TIME ZONE 'UTC')`,
+      );
+    }
+    if (query.status) {
+      scopeConditions.push(Prisma.sql`i.status::text = ${query.status}`);
+    }
+    if (query.campaignId) {
+      scopeConditions.push(
+        Prisma.sql`c."campaignId" = ${query.campaignId} AND cam.id IS NOT NULL AND cam."organizationId" = ${organizationId}`,
+      );
+    }
+    if (query.platform !== undefined) {
+      scopeConditions.push(Prisma.sql`i.platform = ${query.platform}`);
+    }
+    if (query.outcome === "NO_ATTEMPT") {
+      scopeConditions.push(Prisma.sql`NOT (${validAttemptPredicate})`);
+    } else if (query.outcome) {
+      scopeConditions.push(
+        Prisma.sql`(${validAttemptPredicate}) AND a.status::text = ${query.outcome}`,
+      );
+    }
+    const whereSql = Prisma.join(scopeConditions, " AND ");
+
+    type PublicationDrilldownRow = {
+      id: string;
+      contentId: string;
+      contentTitle: string;
+      contentRevision: number;
+      campaignId: string | null;
+      platform: string;
+      status: PublicationIntentStatus;
+      scheduleStatus: PublicationScheduleStatus | null;
+      scheduleDueAt: Date | null;
+      attemptStatus: PublicationAttemptStatus | null;
+      attemptOutcomeCode: string | null;
+      attemptCompletedAt: Date | null;
+      createdAt: Date;
     };
-    const [totalCount, rows] = await Promise.all([
-      this.db.publicationIntent.count({ where }),
-      cursorOwned
-        ? this.db.publicationIntent.findMany({
-            where,
-            orderBy,
-            take: query.take + 1,
-            ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
-            select: {
-              id: true,
-              contentId: true,
-              contentRevision: true,
-              platform: true,
-              status: true,
-              createdAt: true,
-              content: { select: { title: true, campaignId: true } },
-              schedule: {
-                select: {
-                  status: true,
-                  dueAt: true,
-                },
-              },
-              attempt: {
-                select: {
-                  status: true,
-                  outcomeCode: true,
-                  completedAt: true,
-                },
-              },
-            },
-          })
-        : Promise.resolve([]),
+
+    const [countRows, cursorMatchRows] = await Promise.all([
+      this.db.$queryRaw<Array<{ count: number }>>`
+        SELECT COUNT(*)::int AS count
+        FROM "PublicationIntent" i
+        LEFT JOIN "ContentItem" c ON c.id = i."contentId"
+        LEFT JOIN "Campaign" cam ON cam.id = c."campaignId"
+        LEFT JOIN "PublicationAttempt" a ON a."intentId" = i.id
+        WHERE ${whereSql}
+      `,
+      query.cursor
+        ? this.db.$queryRaw<Array<{ id: string }>>`
+            SELECT i.id
+            FROM "PublicationIntent" i
+            LEFT JOIN "ContentItem" c ON c.id = i."contentId"
+            LEFT JOIN "Campaign" cam ON cam.id = c."campaignId"
+            LEFT JOIN "PublicationAttempt" a ON a."intentId" = i.id
+            WHERE ${whereSql} AND i.id = ${query.cursor}
+            LIMIT 1
+          `
+        : Promise.resolve(null),
     ]);
-    return this.buildDrilldownPage(query, totalCount, rows, (row) => ({
+
+    const totalCount = Number(countRows[0]?.count ?? 0);
+    const pubCursorScoped = !query.cursor || (cursorMatchRows?.length ?? 0) > 0;
+    const rows: PublicationDrilldownRow[] = pubCursorScoped
+      ? query.cursor
+        ? await this.db.$queryRaw<PublicationDrilldownRow[]>`
+            WITH cursor_row AS (
+              SELECT i2."createdAt" AS "createdAt", i2.id AS id
+              FROM "PublicationIntent" i2
+              WHERE i2.id = ${query.cursor}
+                AND i2."organizationId" = ${organizationId}
+              LIMIT 1
+            )
+            SELECT
+              i.id AS id,
+              i."contentId" AS "contentId",
+              c.title AS "contentTitle",
+              i."contentRevision" AS "contentRevision",
+              c."campaignId" AS "campaignId",
+              i.platform AS platform,
+              i.status::text AS status,
+              s.status::text AS "scheduleStatus",
+              s."dueAt" AS "scheduleDueAt",
+              CASE WHEN (${validAttemptPredicate}) THEN a.status::text ELSE NULL END AS "attemptStatus",
+              CASE WHEN (${validAttemptPredicate}) THEN a."outcomeCode" ELSE NULL END AS "attemptOutcomeCode",
+              CASE WHEN (${validAttemptPredicate}) THEN a."completedAt" ELSE NULL END AS "attemptCompletedAt",
+              i."createdAt" AS "createdAt"
+            FROM "PublicationIntent" i
+            LEFT JOIN "ContentItem" c ON c.id = i."contentId"
+            LEFT JOIN "Campaign" cam ON cam.id = c."campaignId"
+            LEFT JOIN "PublicationSchedule" s ON s."intentId" = i.id AND s."organizationId" = ${organizationId}
+            LEFT JOIN "PublicationAttempt" a ON a."intentId" = i.id
+            CROSS JOIN cursor_row
+            WHERE ${whereSql}
+              AND (
+                i."createdAt" < cursor_row."createdAt"
+                OR (i."createdAt" = cursor_row."createdAt" AND i.id < cursor_row.id)
+              )
+            ORDER BY i."createdAt" DESC, i.id DESC
+            LIMIT ${query.take + 1}
+          `
+        : await this.db.$queryRaw<PublicationDrilldownRow[]>`
+            SELECT
+              i.id AS id,
+              i."contentId" AS "contentId",
+              c.title AS "contentTitle",
+              i."contentRevision" AS "contentRevision",
+              c."campaignId" AS "campaignId",
+              i.platform AS platform,
+              i.status::text AS status,
+              s.status::text AS "scheduleStatus",
+              s."dueAt" AS "scheduleDueAt",
+              CASE WHEN (${validAttemptPredicate}) THEN a.status::text ELSE NULL END AS "attemptStatus",
+              CASE WHEN (${validAttemptPredicate}) THEN a."outcomeCode" ELSE NULL END AS "attemptOutcomeCode",
+              CASE WHEN (${validAttemptPredicate}) THEN a."completedAt" ELSE NULL END AS "attemptCompletedAt",
+              i."createdAt" AS "createdAt"
+            FROM "PublicationIntent" i
+            LEFT JOIN "ContentItem" c ON c.id = i."contentId"
+            LEFT JOIN "Campaign" cam ON cam.id = c."campaignId"
+            LEFT JOIN "PublicationSchedule" s ON s."intentId" = i.id AND s."organizationId" = ${organizationId}
+            LEFT JOIN "PublicationAttempt" a ON a."intentId" = i.id
+            WHERE ${whereSql}
+            ORDER BY i."createdAt" DESC, i.id DESC
+            LIMIT ${query.take + 1}
+          `
+      : [];
+
+    const response = this.buildDrilldownPage(query, totalCount, rows, (row) => ({
       id: row.id,
       contentId: row.contentId,
-      contentTitle: row.content.title,
-      contentRevision: row.contentRevision,
-      campaignId: row.content.campaignId,
+      contentTitle: row.contentTitle,
+      contentRevision: Number(row.contentRevision),
+      campaignId: row.campaignId,
       platform: row.platform,
       status: row.status,
-      scheduleStatus:
-        (row.schedule?.status as PublicationScheduleStatus | undefined) ?? null,
-      scheduleDueAt: row.schedule?.dueAt
-        ? row.schedule.dueAt.toISOString()
+      scheduleStatus: row.scheduleStatus ?? null,
+      scheduleDueAt: row.scheduleDueAt
+        ? new Date(row.scheduleDueAt).toISOString()
         : null,
-      attemptStatus:
-        (row.attempt?.status as PublicationAttemptStatus | undefined) ?? null,
-      attemptOutcomeCode: row.attempt?.outcomeCode ?? null,
-      attemptCompletedAt: row.attempt?.completedAt
-        ? row.attempt.completedAt.toISOString()
+      attemptStatus: row.attemptStatus ?? null,
+      attemptOutcomeCode: sanitizePublicationOutcomeCode(row.attemptOutcomeCode),
+      attemptCompletedAt: row.attemptCompletedAt
+        ? new Date(row.attemptCompletedAt).toISOString()
         : null,
-      createdAt: row.createdAt.toISOString(),
+      createdAt: new Date(row.createdAt).toISOString(),
     }));
+
+    const leaked = findForbiddenAnalyticsFields(response);
+    if (leaked.length > 0) {
+      throw new Error(
+        `Publication drill-down unexpectedly contained forbidden fields: ${leaked.join(", ")}`,
+      );
+    }
+
+    return response;
   }
 
   private async queryDailyEntityTrends(

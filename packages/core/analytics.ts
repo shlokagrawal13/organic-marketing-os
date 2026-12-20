@@ -376,6 +376,13 @@ export const analyticsDrilldownQuerySchema = z
     domain: z.enum(ANALYTICS_DOMAINS),
     status: z.string().trim().min(1).max(40).optional(),
     campaignId: z.string().uuid().optional(),
+    platform: z
+      .string()
+      .min(1)
+      .max(120)
+      .refine((v) => v.trim().length > 0, "platform must not be blank.")
+      .optional(),
+    outcome: z.enum(PUBLICATION_OUTCOME_FILTERS).optional(),
     startDate: isoDatetimeOptional,
     endDate: isoDatetimeOptional,
     cursor: z.string().uuid().optional(),
@@ -403,6 +410,20 @@ export const analyticsDrilldownQuerySchema = z
         code: z.ZodIssueCode.custom,
         path: ["campaignId"],
         message: `campaignId filtering is only supported for "content" or "publications" analytics.`,
+      });
+    }
+    if (value.platform !== undefined && value.domain !== "publications") {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["platform"],
+        message: `platform filtering is only supported for "publications" analytics.`,
+      });
+    }
+    if (value.outcome !== undefined && value.domain !== "publications") {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["outcome"],
+        message: `outcome filtering is only supported for "publications" analytics.`,
       });
     }
   });
