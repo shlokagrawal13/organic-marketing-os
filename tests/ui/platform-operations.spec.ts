@@ -241,7 +241,23 @@ suite(
     await expect(main.getByRole("article")).toHaveCount(0);
     await page.getByLabel("Organization ID").fill(other);
     await expect(main.getByRole("article")).toHaveCount(20);
+    const nextJobs = page.waitForResponse((response) => {
+      const url = new URL(response.url());
+      return (
+        url.pathname.endsWith("/platform/operations/jobs") &&
+        url.searchParams.has("cursor")
+      );
+    });
     await button(page, "Next page").click();
+    const response = await nextJobs;
+    expect(response.status()).toBe(200);
+    expect(new URL(response.url()).searchParams.get("organizationId")).toBe(
+      other,
+    );
+    const nextPage = await response.json();
+    expect(nextPage.items.map((item: { id: string }) => item.id)).toEqual([
+      jobs[0].id,
+    ]);
     await expect(main.getByRole("article")).toHaveCount(1);
     await main.getByText("Record details").first().click();
     await expect(main.getByText(jobs[0].id, { exact: true })).toBeVisible();
@@ -3169,6 +3185,10 @@ suite(
     const plans = providers.getByText(/^Allowed plans:/).first();
     await expect(plans).toBeVisible();
     const originalPlans = await plans.innerText();
+    const billing = page.getByRole("region", { name: "Billing configuration" });
+    await expect(billing.getByText("Stripe mode")).toBeVisible();
+    await expect(billing.getByRole("button")).toHaveCount(0);
+    const originalBilling = await billing.locator("dd").allTextContents();
     const initialCaps = await caps.locator("dd").allTextContents();
     await expect(card.getByText("1 credit", { exact: true })).toBeVisible();
     await expect(card).not.toContainText("Low balance alert");
@@ -3178,6 +3198,11 @@ suite(
       async (route) => {
         const response = await route.fetch();
         const json = await response.json();
+        json.infrastructure.billingIntegration = {
+          stripe: "test",
+          loopback: true,
+          testWebhook: "invalid",
+        };
         json.infrastructure.textRequestCaps = {
           free: { source: "plan", amount: 0 },
           starter: { source: "global", amount: 0.012 },
@@ -3206,6 +3231,11 @@ suite(
     );
     await button(page, "Refresh").click();
     await expect(card).toContainText("Credit billing.");
+    await expect(billing.locator("dd")).toHaveText([
+      "Test",
+      "Local override",
+      "Invalid settings",
+    ]);
 
     await expect(caps.locator("dd")).toHaveText([
       "USD 0 (plan override)",
@@ -3233,6 +3263,7 @@ suite(
     await expect(card).not.toContainText("21 credits");
     await expect(caps.locator("dd")).toHaveText(initialCaps);
     await expect(plans).toHaveText(originalPlans);
+    await expect(billing.locator("dd")).toHaveText(originalBilling);
     await expect(limits).toContainText("50 (default)");
     await expect(limits).not.toContainText("blocked");
   },

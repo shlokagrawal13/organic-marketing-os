@@ -575,6 +575,16 @@ export const textCreditPolicySchema = z.strictObject({
   }),
   lowBalanceThreshold: z.number().int().min(0).max(1000000000),
 });
+export const billingIntegrationStatusSchema = z
+  .strictObject({
+    stripe: z.enum(["disabled", "test", "live", "invalid"]),
+    loopback: z.boolean(),
+    testWebhook: z.enum(["disabled", "configured", "invalid"]),
+  })
+  .refine(
+    (value) =>
+      !value.loopback || value.stripe === "test" || value.stripe === "live",
+  );
 export const providerPricingSchema = z.enum([
   "complete",
   "missing_input",

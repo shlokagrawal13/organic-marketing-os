@@ -205,6 +205,13 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
       ...process.env,
       API_PORT: String(port),
       PLATFORM_ADMIN_USER_IDS: unverifiedAdmin.id,
+      STRIPE_MODE: "test",
+      STRIPE_SECRET_KEY: "sk_test_privateBillingFixture",
+      STRIPE_WEBHOOK_SECRET: "whsec_privateBillingFixture",
+      STRIPE_PRICE_STARTER: "price_privateBillingFixtureA",
+      STRIPE_PRICE_GROWTH: "price_privateBillingFixtureB",
+      STRIPE_API_BASE_URL: "",
+      BILLING_WEBHOOK_SECRET: "privateBillingFixture".repeat(2),
       AI_PRIMARY_INPUT_USD_PER_MILLION: "0",
       AI_PRIMARY_OUTPUT_USD_PER_MILLION: "7.654321",
       AI_FALLBACK_INPUT_USD_PER_MILLION: "",
@@ -337,6 +344,15 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
   );
   assert.equal(baseHealth.status, 200);
   assert.equal(baseHealth.json.readOnly, true);
+  assert.deepEqual(baseHealth.json.infrastructure.billingIntegration, {
+    stripe: "test",
+    loopback: false,
+    testWebhook: "configured",
+  });
+  assert.doesNotMatch(
+    baseHealth.raw,
+    /privateBillingFixture|STRIPE_|BILLING_WEBHOOK_SECRET/,
+  );
   assert.deepEqual(baseHealth.json.infrastructure.textJobLimits, {
     source: "default",
     dailyJobs: 50,

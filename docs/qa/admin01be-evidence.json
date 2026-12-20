@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "taskId": "ADMIN-01BE",
   "title": "Open invoice processing attempts from Admin Billing",
-  "status": "awaiting_exact_ci",
+  "status": "completed_published_exact_ci_verified_package_receipt_paired",
   "recordedLocalDate": "2026-12-20",
   "baseCommit": "318c3b29d8856e123ec32d6c9bd9bb07e6519bc1",
   "scope": "Invoice details open recorded webhook attempts for the exact linked event. The API checks organization, provider and event type inside one snapshot. Billing records and credits remain read-only.",
@@ -76,6 +76,22 @@
   ],
   "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01be-source.zip",
   "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01be-final-ci-receipt.json",
-  "nextAction": "Pair admin01be-final-ci-receipt.json with the published SHA and ZIP. Check PR #52 ownership and review remaining Admin policy and billing investigation gaps.",
-  "evidence": "docs/qa/admin01be-evidence.json"
+  "nextAction": "Closed by run #594 and paired receipt. Continue with ADMIN-01BF.",
+  "evidence": "docs/qa/admin01be-evidence.json",
+  "finalCommit": "31540fa59097143ca6a55cd841a1ec59340654fb",
+  "finalCi": {
+    "attempt": 1,
+    "runId": 50606860683,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50606860683",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "jobsPassed": 3,
+    "testsPassed": {
+      "unit": 711,
+      "http": 126,
+      "browser": 201,
+      "recovery": 5
+    }
+  },
+  "sourcePackageSha256": "8691e187ed040318e3b0ae9427ffdb0ee4d91517a57b721a75ba1ae030bf74f4"
 }

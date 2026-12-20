@@ -1,3 +1,4 @@
+import { billingIntegrationStatus } from "../../../packages/core/billing";
 import { textJobLimits } from "../../../packages/core/text-job-limits";
 import { sanitizeSafeCode } from "../../../packages/core/platform-support";
 import {
@@ -34,6 +35,7 @@ import {
   queueAgeEnabled,
   queueAgeReport,
   textCreditPolicySchema,
+  billingIntegrationStatusSchema,
   providerPricing,
   JOB_STATUSES,
   MEDIA_GENERATION_STATES,
@@ -380,6 +382,9 @@ export class PlatformOperationsService {
           media: workerHeartbeat(4),
         },
         configuredAiProviders: configuredProviders,
+        billingIntegration: billingIntegrationStatusSchema.parse(
+          billingIntegrationStatus(),
+        ),
         textProviderAvailability: textProviderAvailability(),
         textRequestCaps: textRequestCapsSchema.parse(textRequestCaps()),
         renderFlags: renderFlags(process.env),

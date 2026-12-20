@@ -519,6 +519,55 @@ function Overview({ health, inspect }: { health: Health; inspect: Inspect }) {
         </section>
         <section
           className={"panel " + styles.box}
+          aria-label="Billing configuration"
+        >
+          <h2>Billing configuration</h2>
+          {infra.billingIntegration ? (
+            <>
+              <dl>
+                <div className={styles.line}>
+                  <dt>Stripe mode</dt>
+                  <dd>
+                    {
+                      {
+                        disabled: "Disabled",
+                        test: "Test",
+                        live: "Live",
+                        invalid: "Invalid settings",
+                      }[infra.billingIntegration.stripe]
+                    }
+                  </dd>
+                </div>
+                {infra.billingIntegration.loopback && (
+                  <div className={styles.line}>
+                    <dt>API destination</dt>
+                    <dd>Local override</dd>
+                  </div>
+                )}
+                <div className={styles.line}>
+                  <dt>Signed test webhook</dt>
+                  <dd>
+                    {
+                      {
+                        disabled: "Disabled",
+                        invalid: "Invalid settings",
+                        configured: "Configured",
+                      }[infra.billingIntegration.testWebhook]
+                    }
+                  </dd>
+                </div>
+              </dl>
+              <p>
+                Settings on this API instance. Provider connectivity and webhook
+                delivery are unverified.
+              </p>
+            </>
+          ) : (
+            <p>Billing settings unavailable.</p>
+          )}
+        </section>
+        <section
+          className={"panel " + styles.box}
           aria-label="Text AI request caps"
         >
           <h2>Text AI request caps</h2>

@@ -138,20 +138,21 @@ type StripeBillingConfiguration =
       plansByPrice: Map<string, "starter" | "growth">;
     };
 
-export function stripeBillingConfiguration(): StripeBillingConfiguration {
-  const mode = process.env.STRIPE_MODE || "disabled";
-  if (mode === "disabled") return { mode, configured: false };
+type BillingEnvironment = Readonly<Record<string, string | undefined>>;
+function parseStripeSettings(env: BillingEnvironment) {
+  const mode = env.STRIPE_MODE || "disabled";
+  if (mode === "disabled") return { mode, configured: false } as const;
   if (mode !== "test" && mode !== "live")
     throw new Error("STRIPE_MODE must be disabled, test or live.");
-  const secretKey = process.env.STRIPE_SECRET_KEY || "";
+  const secretKey = env.STRIPE_SECRET_KEY || "";
   if (!secretKey.startsWith(mode === "test" ? "sk_test_" : "sk_live_"))
     throw new Error(`STRIPE_SECRET_KEY must be a ${mode}-mode secret key.`);
-  const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET || "";
+  const webhookSecret = env.STRIPE_WEBHOOK_SECRET || "";
   if (!/^whsec_[A-Za-z0-9_]{12,}$/.test(webhookSecret))
     throw new Error("STRIPE_WEBHOOK_SECRET is invalid.");
   const prices = {
-    starter: process.env.STRIPE_PRICE_STARTER || "",
-    growth: process.env.STRIPE_PRICE_GROWTH || "",
+    starter: env.STRIPE_PRICE_STARTER || "",
+    growth: env.STRIPE_PRICE_GROWTH || "",
   };
   if (!Object.values(prices).every((id) => /^price_[A-Za-z0-9]+$/.test(id)))
     throw new Error("Stripe Starter and Growth price IDs are required.");
@@ -162,9 +163,9 @@ export function stripeBillingConfiguration(): StripeBillingConfiguration {
     timeout: 10_000,
     telemetry: false,
   };
-  const baseUrl = process.env.STRIPE_API_BASE_URL;
+  const baseUrl = env.STRIPE_API_BASE_URL;
   if (baseUrl) {
-    if (process.env.NODE_ENV === "production")
+    if (env.NODE_ENV === "production")
       throw new Error(
         "STRIPE_API_BASE_URL cannot be overridden in production.",
       );
@@ -181,6 +182,42 @@ export function stripeBillingConfiguration(): StripeBillingConfiguration {
     );
     options.protocol = parsed.protocol === "https:" ? "https" : "http";
   }
+  return {
+    mode,
+    configured: true,
+    secretKey,
+    options,
+    webhookSecret,
+    prices,
+  } as const;
+}
+
+const minimumWebhookSecretLength = 32;
+export function billingIntegrationStatus(
+  env: BillingEnvironment = process.env,
+) {
+  const secret = env.BILLING_WEBHOOK_SECRET;
+  const testWebhook = !secret
+    ? "disabled"
+    : secret.length < minimumWebhookSecretLength
+      ? "invalid"
+      : "configured";
+  try {
+    const settings = parseStripeSettings(env);
+    return {
+      stripe: settings.mode,
+      loopback: settings.configured && !!settings.options.host,
+      testWebhook,
+    };
+  } catch {
+    return { stripe: "invalid", loopback: false, testWebhook };
+  }
+}
+
+export function stripeBillingConfiguration(): StripeBillingConfiguration {
+  const settings = parseStripeSettings(process.env);
+  if (!settings.configured) return settings;
+  const { mode, secretKey, options, webhookSecret, prices } = settings;
   return {
     mode,
     configured: true,
@@ -374,7 +411,7 @@ export function verifyBillingSignature(
   now = Date.now(),
 ) {
   const secret = process.env.BILLING_WEBHOOK_SECRET || "";
-  if (secret.length < 32)
+  if (secret.length < minimumWebhookSecretLength)
     throw new CreditError(503, "Billing webhook is not configured.");
   if (!timestampHeader || !/^\d{10}$/.test(timestampHeader))
     throw new CreditError(401, "Invalid billing signature timestamp.");

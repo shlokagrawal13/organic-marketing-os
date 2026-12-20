@@ -1,14 +1,14 @@
-## ADMIN-01BE - 2026-12-20
+## ADMIN-01BF - 2026-12-20
 
-Invoice details open recorded webhook attempts for the exact linked event. The API checks organization, provider and event type inside one snapshot. Billing records and credits remain read-only.
+Admin Overview shows the Stripe mode, local override indicator and separate signed test webhook status. The existing validation rules are shared without exposing credentials or constructing a Stripe client for the report.
 
-Prisma, API and web builds, 33 focused tests, 1 HTTP case, 38 browser flows and a populated 29-migration upgrade passed locally. Both audits found zero vulnerabilities. See docs/qa/admin01be-evidence.json.
+Prisma, API and web builds, 34 focused tests, 2 HTTP cases, 38 browser flows and a populated 29-migration upgrade passed locally. Both audits found zero vulnerabilities. See docs/qa/admin01bf-evidence.json.
 
-Pair admin01be-final-ci-receipt.json with the published SHA and ZIP. Check PR #52 ownership and review remaining Admin policy and billing investigation gaps.
+Pair admin01bf-final-ci-receipt.json with the published SHA and ZIP. Review the PR #52 handoff and latest main overlap before integration.
 
-Processing attempts cannot confirm cash settlement. Live providers, devices, deployment and full acceptance remain open.
+Configuration does not verify live connectivity or delivery. Live providers, devices, deployment and full acceptance remain open.
 
-ADMIN-01BD closed at [318c3b2, run #593](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50603358295). All 41 steps across three jobs passed. The source ZIP and receipt match. Run #592 had a file-level failure with no confirmed cause.
+ADMIN-01BE closed at [31540fa, run #594](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50606860683). All 41 steps across three jobs passed. The source ZIP and receipt match.
 
 ## EDITOR-01AQ completed
 
@@ -1189,7 +1189,8 @@ EDITOR-01K covers narration trim/padding, scene boundaries, silence, music loopi
 | EDITOR-01AS | completed_published_exact_ci_verified_package_receipt_paired | Timed Japanese captions and mapped/default glyphs | 64eb603 passed #363, all 41 steps and three jobs | ZIP and receipt paired | docs/qa/editor01as-evidence.json |
 | INTEGRATION-01F | completed_published_exact_ci_verified_package_receipt_paired | ADMIN-01B, CONTENT-01B and EDITOR-01AT | 8332a2b passed #367, 41 steps across three jobs | Final ZIP and receipt paired | docs/qa/integration01f-evidence.json |
 | ADMIN-01C | completed_published_exact_ci_verified_package_receipt_paired | Read-only Platform operations dashboard | beaa9f6 passed #368 across three jobs and 41 steps | Source ZIP and receipt paired | docs/qa/admin01c-evidence.json |
-| ADMIN-01BE | awaiting_exact_ci | Platform Billing | Invoice processing history | Match ZIP and receipt | docs/qa/admin01be-evidence.json |
+| ADMIN-01BF | awaiting_exact_ci | Platform Overview | Billing configuration | Match ZIP and receipt | docs/qa/admin01bf-evidence.json |
+| ADMIN-01BE | completed_published_exact_ci_verified_package_receipt_paired | Platform Billing | 31540fa passed #594 | ZIP and receipt paired | docs/qa/admin01be-evidence.json |
 | ADMIN-01BD | completed_published_exact_ci_verified_package_receipt_paired | Platform Billing | 318c3b2 passed #593 | ZIP and receipt paired | docs/qa/admin01bd-evidence.json |
 | ADMIN-01BC | completed_published_exact_ci_verified_package_receipt_paired | Platform Overview | 8178f64 passed #591 attempt 2 | ZIP and receipt paired | docs/qa/admin01bc-evidence.json |
 | ADMIN-01BB | completed_published_exact_ci_verified_package_receipt_paired | Platform Overview | 2050dbe passed #590 | ZIP and receipt paired | docs/qa/admin01bb-evidence.json |

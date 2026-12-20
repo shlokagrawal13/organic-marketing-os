@@ -3,6 +3,7 @@ import {
   textJobLimitsSchema,
 } from "../packages/core/text-job-limits";
 import { textRequestCaps, routingOptionsFromEnv } from "../packages/core/ai";
+import { billingIntegrationStatus } from "../packages/core/billing";
 import { test, describe, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -17,6 +18,7 @@ import {
   renderFlagSchema,
   queueAgeEnabled,
   textCreditPolicySchema,
+  billingIntegrationStatusSchema,
   providerPricing,
   queueAgeSchema,
   DEFAULT_PLATFORM_OPS_TAKE,
@@ -842,4 +844,58 @@ test("request cap report respects routing overrides, unset limits, zero and inva
     { source: "unset", raw: secret },
   ])
     assert.throws(() => textRequestCapsSchema.parse({ ...caps, free: bad }));
+});
+
+test("billing status shares Stripe validation, separates the test webhook and exposes only state", () => {
+  const env = {
+    STRIPE_MODE: "test",
+    STRIPE_SECRET_KEY: "sk_test_private",
+    STRIPE_WEBHOOK_SECRET: "whsec_privatevalue123",
+    STRIPE_PRICE_STARTER: "price_privateA",
+    STRIPE_PRICE_GROWTH: "price_privateB",
+    STRIPE_API_BASE_URL: "http://127.0.0.1:6789",
+    BILLING_WEBHOOK_SECRET: "x".repeat(32),
+  };
+  const status = (config: Record<string, string>) =>
+    billingIntegrationStatusSchema.parse(billingIntegrationStatus(config));
+  assert.deepEqual(status({}), {
+    stripe: "disabled",
+    loopback: false,
+    testWebhook: "disabled",
+  });
+  assert.deepEqual(status(env), {
+    stripe: "test",
+    loopback: true,
+    testWebhook: "configured",
+  });
+  assert.deepEqual(
+    status({
+      ...env,
+      STRIPE_API_BASE_URL: "",
+      STRIPE_MODE: "live",
+      STRIPE_SECRET_KEY: "sk_live_fixture",
+      BILLING_WEBHOOK_SECRET: "x".repeat(31),
+    }),
+    { stripe: "live", loopback: false, testWebhook: "invalid" },
+  );
+  for (const override of [
+    { STRIPE_MODE: "unexpected" },
+    { STRIPE_MODE: "live" },
+    { STRIPE_WEBHOOK_SECRET: "bad" },
+    { STRIPE_PRICE_STARTER: env.STRIPE_PRICE_GROWTH },
+    { NODE_ENV: "production" },
+    { STRIPE_API_BASE_URL: "invalid" },
+  ]) {
+    assert.deepEqual(status({ ...env, ...override }), {
+      stripe: "invalid",
+      loopback: false,
+      testWebhook: "configured",
+    });
+  }
+  assert.throws(() =>
+    billingIntegrationStatusSchema.parse({ ...status(env), key: "hidden" }),
+  );
+  assert.throws(() =>
+    billingIntegrationStatusSchema.parse({ ...status({}), loopback: true }),
+  );
 });

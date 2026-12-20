@@ -148,6 +148,12 @@ Open verified users, unverified users or erased organizations to see the corresp
 
 The view uses the existing guarded GET summary endpoint. It discards unknown fields, rejects inconsistent totals and shows Retry when a response cannot be used. A denied request closes the platform panel. The view has no write actions.
 
+## ADMIN-01BF billing configuration
+
+In Overview, **Billing configuration** shows the Stripe mode on the current API instance. A local override label means the Stripe client targets a loopback address. The separate signed test webhook is configured when its secret meets the same minimum length as the signature verifier. An empty value disables that test webhook. A nonempty short value is invalid.
+
+This read-only panel uses the Stripe startup parser without constructing a client. Invalid Stripe configuration still prevents API startup. The report handles invalid settings if configuration changes in a running instance. An older API with no report shows unavailable. No key, signing secret, price identifier, address or raw configuration error is included. Check provider connectivity, delivery and settlement separately.
+
 ## ADMIN-01BE invoice processing history
 
 In Billing, open Invoice history, expand Invoice details and select **View event timeline**. The newest recorded processing attempt comes first. Failed attempts can precede a successful retry. A missing history can mean attempts were never recorded. These records describe application processing and cannot establish cash settlement or a refund.
