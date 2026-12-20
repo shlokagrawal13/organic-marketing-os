@@ -2,6 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import {
+  checkCreditPage,
+  reservations,
   creditDefaults,
   creditQuery,
   delta,
@@ -94,6 +96,28 @@ test("credit details bind both identities, reject inconsistent readiness and dis
     resolutionAudits: [],
   };
   assert.deepEqual(parseCreditDetail(raw, expected).reservation, reservation);
+  const reviews = reservations.parse({
+    readOnly: true,
+    items: [reservation],
+    pagination: { totalCount: 1, nextCursor: null, hasMore: false },
+    queueSummary: {
+      totalReservations: 1,
+      byState: { RESERVED: 0, REVIEW: 1, SETTLED: 0, RELEASED: 0 },
+      heldCreditsByState: { RESERVED: 0, REVIEW: 3 },
+      resolvableReviewCount: 0,
+      blockedReviewCount: 1,
+    },
+  });
+  assert.equal(
+    checkCreditPage(reviews, { ...creditDefaults, ready: "false" }, []),
+    reviews,
+  );
+  assert.throws(() =>
+    checkCreditPage(reviews, { ...creditDefaults, ready: "true" }, []),
+  );
+  assert.throws(() =>
+    checkCreditPage(reviews, { ...creditDefaults, state: "SETTLED" }, []),
+  );
   for (const change of [
     { id: randomUUID() },
     { organizationId: randomUUID() },
@@ -143,6 +167,45 @@ test("credit pages reject contradictory cursors and strip private entry fields",
     ],
   };
   assert.deepEqual(ledger.parse(page).items, [item]);
+  const parsed = ledger.parse(page);
+  const filters = {
+    ...creditDefaults,
+    organizationId: item.organizationId,
+    kind: item.kind,
+    source: item.source,
+  };
+  assert.equal(checkCreditPage(parsed, filters, []), parsed);
+  for (const changes of [
+    { organizationId: randomUUID() },
+    { source: "ai" },
+    { kind: "GRANT" },
+    { end: "2000-01-01" },
+  ])
+    assert.throws(() =>
+      checkCreditPage(parsed, { ...filters, ...changes }, []),
+    );
+  assert.throws(() => checkCreditPage(parsed, filters, [item.id]));
+  assert.throws(() =>
+    checkCreditPage(
+      { ...parsed, items: [...parsed.items, ...parsed.items] },
+      filters,
+      [],
+    ),
+  );
+  assert.throws(() =>
+    checkCreditPage(
+      {
+        ...parsed,
+        pagination: {
+          ...parsed.pagination,
+          hasMore: true,
+          nextCursor: item.id,
+        },
+      },
+      filters,
+      [],
+    ),
+  );
   assert.throws(() =>
     ledger.parse({
       ...page,

@@ -8,6 +8,12 @@ With queue reporting enabled, Health adds the three database counts using exact 
 
 In Storage, expand **Size coverage** to compare measured references with all references of each type across workspaces. A recorded zero-byte file counts as measured. A group with only missing sizes shows zero coverage. A group with no references has no denominator and no meter. The table still compares known bytes. Shared objects can be counted more than once and untracked versions are absent.
 
+## Directory and credit review pages
+
+Before display, directory pages check the requested page size and the current verification or erasure filter. Credit pages check the selected organization, UTC creation dates, descending creation time and the active view's filters. Reservation state and readiness apply to reviews. Entry kind and source apply to the ledger.
+
+Both views reject duplicate IDs, repeated anchors and continuations that do not identify the last row of a full page. The UI requests 20 records. The directory API continues to support other valid page sizes. Retry re-reads the same scope. These display checks supplement the API's access controls. No credit entry or reservation is modified.
+
 ## Billing history pagination
 
 The admin UI checks each page before display. Invoice and subscription pages have at most 20 records, and plan changes have at most 10. A continuation requires a full page. Creation times and plan observation times must run newest first, with ties allowed. Invoice and subscription IDs must be unique within the page.

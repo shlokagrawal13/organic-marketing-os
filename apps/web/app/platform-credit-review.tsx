@@ -9,6 +9,7 @@ import { PageControls, PlatformPages, PlatformRead } from "./platform-read";
 import { platformTime } from "./platform-time";
 import {
   blocked,
+  checkCreditPage,
   creditDefaults,
   creditQuery,
   delta,
@@ -155,7 +156,9 @@ export function PlatformCreditReview({
           {...read}
           key={path + "#" + version}
           path={path}
-          parse={(raw) => reservations.parse(raw)}
+          parse={(raw, cursors) =>
+            checkCreditPage(reservations.parse(raw), filters, cursors)
+          }
         >
           {({ queueSummary: q, items, pagination }, paging) => (
             <>
@@ -218,7 +221,9 @@ export function PlatformCreditReview({
           {...read}
           key={path + "#" + version}
           path={path}
-          parse={(raw) => ledger.parse(raw)}
+          parse={(raw, cursors) =>
+            checkCreditPage(ledger.parse(raw), filters, cursors)
+          }
         >
           {({ items, summary, pagination }, paging) => (
             <section

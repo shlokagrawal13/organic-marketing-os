@@ -1,3 +1,4 @@
+import { checkPlatformPage } from "./platform-operations-model";
 import { z } from "zod";
 import {
   MAX_MEMBER_OVERVIEW_ITEMS,
@@ -43,17 +44,25 @@ const organizations = paging.extend({
 const users = paging.extend({
   items: z.array(user).max(MAX_PLATFORM_OVERVIEW_TAKE),
 });
-export function parseDirectoryPage(kind: Directory, raw: unknown) {
+export function parseDirectoryPage(
+  kind: Directory,
+  raw: unknown,
+  filter = "",
+  cursors: readonly string[] = [],
+  expectedTake?: number,
+) {
   const page =
     kind === "organizations" ? organizations.parse(raw) : users.parse(raw);
-  const ids = page.items.map((row) => row.id);
+  checkPlatformPage(page.items, page.nextCursor, cursors, page.take);
   if (
-    ids.length > page.take ||
-    new Set(ids).size !== ids.length ||
-    (page.nextCursor !== null && page.nextCursor !== ids.at(-1))
-  ) {
+    (expectedTake !== undefined && page.take !== expectedTake) ||
+    (filter &&
+      page.items.some(
+        (row) =>
+          String("verified" in row ? row.verified : row.erased) !== filter,
+      ))
+  )
     throw new Error("Invalid directory page.");
-  }
   return page;
 }
 export type DirectoryPage = ReturnType<typeof parseDirectoryPage>;

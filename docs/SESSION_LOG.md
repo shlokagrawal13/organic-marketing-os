@@ -1,3 +1,15 @@
+## ADMIN-01AY - 2026-12-20
+
+Admin directory and credit views reject repeated anchors and invalid continuations. Credit pages check organization, creation dates, chronology, reservation readiness and ledger filters. Directory rows must match the selected verification or erasure state.
+
+Prisma, API and web builds, 13 focused tests, 1 HTTP check, 37 browser flows and a populated 29-migration upgrade passed locally. Both audits found zero vulnerabilities. See docs/qa/admin01ay-evidence.json.
+
+Pair admin01ay-final-ci-receipt.json with the exact published SHA and ZIP. Review Admin jobs and audit log filter boundaries and current assignments.
+
+Pages are separate reads and do not establish a consistent historical snapshot. Live providers, devices, deployment and full acceptance remain open.
+
+ADMIN-01AX closed at [185da4c, run #586](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50567098125). All 41 steps across three jobs passed. The source ZIP and receipt match.
+
 ## ADMIN-01AX - 2026-12-20
 
 Platform Billing rejects reused page cursors across subscriptions, invoices, plans, payment failures, credit reversals and webhook histories. Invoice and subscription IDs must be unique per page. Lists and plan history validate chronology and page boundaries.

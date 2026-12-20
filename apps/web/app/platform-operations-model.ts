@@ -10,6 +10,26 @@ import {
   type PlatformJobDomain,
 } from "../../../packages/core/platform-operations";
 
+// The UI requests 20 records. A continuation must name the final
+// visible row and may never lead back to a previously visited anchor.
+export function checkPlatformPage(
+  items: readonly { id: string }[],
+  next: string | null,
+  cursors: readonly string[],
+  take = 20,
+) {
+  const seen = new Set(cursors);
+  if (
+    items.length > take ||
+    (next !== null && (items.length !== take || items.at(-1)?.id !== next))
+  )
+    throw new Error("Unexpected platform page boundary.");
+  for (const { id } of items) {
+    if (seen.has(id)) throw new Error("Repeated platform record.");
+    seen.add(id);
+  }
+}
+
 export type Section = "health" | "jobs" | "audit";
 export const queues: Record<PlatformJobDomain, string> = {
   ai: "Text AI",

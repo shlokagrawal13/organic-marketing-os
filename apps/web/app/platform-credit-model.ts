@@ -7,7 +7,11 @@ import {
   MAX_PLATFORM_CREDIT_DETAIL_ENTRIES,
   MAX_PLATFORM_CREDIT_DETAIL_AUDITS,
 } from "../../../packages/core/platform-credits";
-import { platformScope, money } from "./platform-operations-model";
+import {
+  platformScope,
+  money,
+  checkPlatformPage,
+} from "./platform-operations-model";
 
 export const creditDefaults = {
   organizationId: "",
@@ -111,6 +115,38 @@ export const ledger = z.object({
   items: entry.extend(organization).array().max(20),
   summary: z.object({ netAvailableDelta: z.int(), netReservedDelta: z.int() }),
 });
+export function checkCreditPage<
+  T extends z.infer<typeof ledger> | z.infer<typeof reservations>,
+>(data: T, filters: typeof creditDefaults, cursors: readonly string[]) {
+  checkPlatformPage(data.items, data.pagination.nextCursor, cursors);
+  const org = filters.organizationId.trim();
+  for (const [index, row] of data.items.entries()) {
+    const date = row.createdAt.slice(0, 10);
+    if (
+      (org && row.organizationId !== org) ||
+      (filters.start && date < filters.start) ||
+      (filters.end && date > filters.end) ||
+      (index > 0 &&
+        Date.parse(row.createdAt) > Date.parse(data.items[index - 1].createdAt))
+    )
+      throw new Error("Unexpected credit scope.");
+    if ("state" in row) {
+      if (
+        (filters.state && row.state !== filters.state) ||
+        (filters.state === "REVIEW" &&
+          filters.ready &&
+          String(row.resolvable) !== filters.ready)
+      )
+        throw new Error("Unexpected reservation state.");
+    } else if (
+      (filters.kind && filters.kind !== row.kind) ||
+      (filters.source && filters.source !== row.source)
+    )
+      throw new Error("Unexpected ledger entry.");
+  }
+  return data;
+}
+
 const detail = z.object({
   readOnly: z.literal(true),
   reservation,

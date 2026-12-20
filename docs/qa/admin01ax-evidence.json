@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "taskId": "ADMIN-01AX",
   "title": "Reject repeated cursors and inconsistent billing history pages",
-  "status": "awaiting_exact_ci",
+  "status": "completed_published_exact_ci_verified_package_receipt_paired",
   "recordedLocalDate": "2026-12-20",
   "baseCommit": "34c180254c978c42afeb8488a452ddd1bd203611",
   "scope": "Platform Billing rejects reused page cursors across subscriptions, invoices, plans, payment failures, credit reversals and webhook histories. Invoice and subscription IDs must be unique per page. Lists and plan history validate chronology and page boundaries.",
@@ -76,6 +76,21 @@
   ],
   "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01ax-source.zip",
   "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01ax-final-ci-receipt.json",
-  "nextAction": "Pair admin01ax-final-ci-receipt.json with the exact published SHA and ZIP. Check assignments and review platform directory and credit history pagination for the same risk.",
-  "evidence": "docs/qa/admin01ax-evidence.json"
+  "nextAction": "Closed by run #586 and paired receipt. Continue with ADMIN-01AY.",
+  "evidence": "docs/qa/admin01ax-evidence.json",
+  "finalCommit": "185da4ccdaab75e4776cbab1fde50b096cccadd2",
+  "finalCi": {
+    "runId": 50567098125,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50567098125",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "jobsPassed": 3,
+    "testsPassed": {
+      "unit": 706,
+      "http": 126,
+      "browser": 200,
+      "recovery": 5
+    }
+  },
+  "sourcePackageSha256": "4f0f7e28a82f0387d44e2b3bec2481c61ae4ce5261f15212abc46663a70a70a3"
 }

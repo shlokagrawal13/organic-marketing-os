@@ -1148,7 +1148,22 @@ suite(
       path: "test-results/platform-credit-mobile.png",
       fullPage: true,
     });
+    await page.route(
+      "**/api/platform/credits/entries?*",
+      async (route) => {
+        const response = await route.fetch();
+        const json = await response.json();
+        json.items[0].organizationId = randomUUID();
+        await route.fulfill({ response, json });
+      },
+      { times: 1 },
+    );
     await page.getByLabel("Credit view").selectOption("entries");
+    await expect(results.getByRole("alert")).toContainText(
+      "Could not load platform data",
+    );
+    await expect(results).not.toContainText("Available +26");
+    await button(page, "Retry").click();
     await expect(results).toContainText("Credit ledger (21)");
     await expect(results).toContainText("Available +26 · Reserved +3");
     await expect(results).not.toContainText("#1 · GRANT");

@@ -93,8 +93,41 @@ test("Directory pages retain only list fields and reject malformed IDs, rows and
     }).items,
     [organization],
   );
+  assert.throws(() =>
+    parseDirectoryPage("users", { ...page, items: [user] }, "false"),
+  );
+  assert.throws(() =>
+    parseDirectoryPage("users", { ...page, items: [user] }, "true", [user.id]),
+  );
+  assert.throws(() =>
+    parseDirectoryPage(
+      "organizations",
+      { ...page, items: [organization] },
+      String(!organization.erased),
+    ),
+  );
+  assert.throws(() =>
+    parseDirectoryPage(
+      "users",
+      { ...page, items: [user], take: 21 },
+      "",
+      [],
+      20,
+    ),
+  );
+  assert.equal(
+    parseDirectoryPage("users", {
+      ...page,
+      take: 1,
+      items: [user],
+      nextCursor: user.id,
+    }).take,
+    1,
+  );
   for (const invalid of [
     { items: [organization] },
+    { items: [user], nextCursor: user.id },
+
     { items: [user, user] },
     { items: [{ ...user, id: "../organizations" }] },
     { items: [user], nextCursor: randomUUID() },

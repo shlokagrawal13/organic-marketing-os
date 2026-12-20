@@ -102,7 +102,9 @@ export function PlatformDirectory({
         key={path + "#" + version}
         path={path}
         delay={search.trim() ? 250 : 0}
-        parse={(raw) => parseDirectoryPage(kind, raw)}
+        parse={(raw, cursors) =>
+          parseDirectoryPage(kind, raw, filter, cursors, 20)
+        }
         onDenied={onDenied}
       >
         {(data, paging) => (
