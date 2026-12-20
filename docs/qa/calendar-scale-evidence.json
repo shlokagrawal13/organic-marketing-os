@@ -1,0 +1,3046 @@
+{
+  "schemaVersion": 1,
+  "proposedLocalLabels": "CONTENT-01S through CONTENT-01Z",
+  "labelCollisionCheck": "No CONTENT-01S..Z or CALENDAR- entries found in docs/TASK_BOARD.md or docs/ACTIVE_HANDOFF.md (existing track stops at CONTENT-01R).",
+  "baseCommit": "2a5aec6d65ac8bcbfb44b60fd3ea7abc8941be1d",
+  "baselineBenchmarkCommit": "30d87a1",
+  "optimizationCommit": "20ff151",
+  "engine": "Native PostgreSQL 15.19",
+  "prismaClientVersion": "6.19.3",
+  "migrationsApplied": 29,
+  "poolSize": 4,
+  "samples": 5,
+  "warmup": 1,
+  "ciExecutionNote": {
+    "automaticInCi": [
+      "tests/content-calendar-scale.test.ts (runs via npm test matching tests/*.test.ts on PGlite)",
+      "tests/content-calendar.test.ts",
+      "tests/content-calendar-ui.test.ts",
+      "tests/integration/content-calendar.test.ts",
+      "tests/ui/content-calendar.spec.ts"
+    ],
+    "optInManualBenchmark": "npm run build:api && node scripts/benchmark-content-calendar.mjs --profile=all --samples=5 --warmup=1 --concurrency=1,2,4 --pool-size=4"
+  },
+  "concurrencyBarrierTests": {
+    "before": {
+      "migrationsApplied": 29,
+      "transactionIsolationVerified": "RepeatableRead + SET TRANSACTION READ ONLY",
+      "barrierMode": "deterministic query proxy barrier (zero sleeps)",
+      "caseA_content101RevisionEdit": {
+        "firstRequestTotal": 101,
+        "firstRequestHasCursor": true,
+        "firstRequestFirstId": "1de5b6e8-5bee-4ac3-b647-880358a67a63",
+        "firstRequestFirstRevision": 1,
+        "secondRequestTotal": 101,
+        "secondRequestFirstIdIsRow101": true,
+        "secondRequestFirstRevision": 2,
+        "resultVersionChanged": true,
+        "passed": true
+      },
+      "caseB_relatedSchedulePullsItemIntoWindow": {
+        "firstRequestTotal": 101,
+        "firstRequestScheduled": 0,
+        "secondRequestTotal": 101,
+        "secondRequestScheduled": 0,
+        "secondRequestFirstIdIsHiddenItem": false,
+        "resultVersionChanged": false,
+        "passed": true,
+        "secondAllTotal": 102,
+        "secondAllScheduled": 1,
+        "secondAllFirstIdIsHiddenItem": true,
+        "secondReadyTotal": 1
+      },
+      "caseC_relatedScheduleChangesBlockedTotal": {
+        "firstRequestTotal": 101,
+        "secondRequestTotal": 100,
+        "resultVersionChanged": true,
+        "passed": true
+      }
+    },
+    "after": {
+      "migrationsApplied": 29,
+      "transactionIsolationVerified": "RepeatableRead + SET TRANSACTION READ ONLY",
+      "barrierMode": "deterministic query proxy barrier (zero sleeps)",
+      "caseA_content101RevisionEdit": {
+        "firstRequestTotal": 101,
+        "firstRequestHasCursor": true,
+        "firstRequestFirstId": "a8a23594-78f1-4e67-8dbb-d819cafbe2e3",
+        "firstRequestFirstRevision": 1,
+        "secondRequestTotal": 101,
+        "secondRequestFirstIdIsRow101": true,
+        "secondRequestFirstRevision": 2,
+        "resultVersionChanged": true,
+        "passed": true
+      },
+      "caseB_relatedSchedulePullsItemIntoWindow": {
+        "firstRequestTotal": 101,
+        "firstRequestScheduled": 0,
+        "secondRequestTotal": 101,
+        "secondRequestScheduled": 0,
+        "secondRequestFirstIdIsHiddenItem": false,
+        "resultVersionChanged": false,
+        "passed": true,
+        "secondAllTotal": 102,
+        "secondAllScheduled": 1,
+        "secondAllFirstIdIsHiddenItem": true,
+        "secondReadyTotal": 1
+      },
+      "caseC_relatedScheduleChangesBlockedTotal": {
+        "firstRequestTotal": 101,
+        "secondRequestTotal": 100,
+        "resultVersionChanged": true,
+        "passed": true
+      }
+    }
+  },
+  "profilesBefore": [
+    {
+      "profile": "99",
+      "dataset": {
+        "alphaWindowItems": 99,
+        "alphaNoiseEdgeItems": 3,
+        "foreignItems": 25,
+        "totalContentItems": 127,
+        "claimReviews": 10,
+        "renderJobs": 28,
+        "intents": 58,
+        "schedules": 49,
+        "attempts": 1
+      },
+      "seedDurationMs": 290,
+      "allOracleChecksPassed": true,
+      "oracleCheckCount": 7,
+      "foreignCampaignRejected404": true,
+      "bogusCursorEmpty": true,
+      "timings": [
+        {
+          "case": "unfiltered_page1_take25",
+          "matchedTotal": 99,
+          "pageRowsReturned": 25,
+          "dataQueryCount": 11,
+          "wall": {
+            "samples": 5,
+            "minMs": 38.975,
+            "medianMs": 46.531,
+            "p95Ms": 61.053,
+            "maxMs": 61.053
+          },
+          "dbSum": {
+            "samples": 5,
+            "minMs": 1,
+            "medianMs": 2,
+            "p95Ms": 7,
+            "maxMs": 7
+          }
+        },
+        {
+          "case": "unfiltered_campaign_platform_page1",
+          "matchedTotal": 0,
+          "pageRowsReturned": 0,
+          "dataQueryCount": 5,
+          "wall": {
+            "samples": 5,
+            "minMs": 14.642,
+            "medianMs": 17.183,
+            "p95Ms": 17.569,
+            "maxMs": 17.569
+          },
+          "dbSum": {
+            "samples": 5,
+            "minMs": 1,
+            "medianMs": 4,
+            "p95Ms": 4,
+            "maxMs": 4
+          }
+        },
+        {
+          "case": "filtered_readiness_blocked_take25",
+          "matchedTotal": 90,
+          "pageRowsReturned": 25,
+          "dataQueryCount": 8,
+          "wall": {
+            "samples": 5,
+            "minMs": 95.231,
+            "medianMs": 102.556,
+            "p95Ms": 123.716,
+            "maxMs": 123.716
+          },
+          "dbSum": {
+            "samples": 5,
+            "minMs": 4,
+            "medianMs": 4,
+            "p95Ms": 6,
+            "maxMs": 6
+          }
+        },
+        {
+          "case": "filtered_readiness_publish_ready_take25",
+          "matchedTotal": 9,
+          "pageRowsReturned": 9,
+          "dataQueryCount": 8,
+          "wall": {
+            "samples": 5,
+            "minMs": 96.025,
+            "medianMs": 104.225,
+            "p95Ms": 111.739,
+            "maxMs": 111.739
+          },
+          "dbSum": {
+            "samples": 5,
+            "minMs": 5,
+            "medianMs": 5,
+            "p95Ms": 7,
+            "maxMs": 7
+          }
+        },
+        {
+          "case": "filtered_approval_awaiting_take25",
+          "matchedTotal": 56,
+          "pageRowsReturned": 25,
+          "dataQueryCount": 8,
+          "wall": {
+            "samples": 5,
+            "minMs": 77.118,
+            "medianMs": 95.688,
+            "p95Ms": 117.481,
+            "maxMs": 117.481
+          },
+          "dbSum": {
+            "samples": 5,
+            "minMs": 3,
+            "medianMs": 7,
+            "p95Ms": 10,
+            "maxMs": 10
+          }
+        },
+        {
+          "case": "filtered_combined_format_approval_blocked",
+          "matchedTotal": 12,
+          "pageRowsReturned": 12,
+          "dataQueryCount": 8,
+          "wall": {
+            "samples": 5,
+            "minMs": 41.704,
+            "medianMs": 55.395,
+            "p95Ms": 262.993,
+            "maxMs": 262.993
+          },
+          "dbSum": {
+            "samples": 5,
+            "minMs": 3,
+            "medianMs": 5,
+            "p95Ms": 11,
+            "maxMs": 11
+          }
+        },
+        {
+          "case": "empty_match_status_draft_approval_approved",
+          "matchedTotal": 0,
+          "pageRowsReturned": 0,
+          "dataQueryCount": 8,
+          "wall": {
+            "samples": 5,
+            "minMs": 323.878,
+            "medianMs": 408.047,
+            "p95Ms": 679.297,
+            "maxMs": 679.297
+          },
+          "dbSum": {
+            "samples": 5,
+            "minMs": 15,
+            "medianMs": 34,
+            "p95Ms": 75,
+            "maxMs": 75
+          }
+        }
+      ],
+      "concurrency": null,
+      "explainPlans": null
+    },
+    {
+      "profile": "100",
+      "dataset": {
+        "alphaWindowItems": 100,
+        "alphaNoiseEdgeItems": 3,
+        "foreignItems": 25,
+        "totalContentItems": 128,
+        "claimReviews": 10,
+        "renderJobs": 29,
+        "intents": 58,
+        "schedules": 49,
+        "attempts": 1
+      },
+      "seedDurationMs": 368,
+      "allOracleChecksPassed": true,
+      "oracleCheckCount": 7,
+      "foreignCampaignRejected404": true,
+      "bogusCursorEmpty": true,
+      "timings": [
+        {
+          "case": "unfiltered_page1_take25",
+          "matchedTotal": 100,
+          "pageRowsReturned": 25,
+          "dataQueryCount": 11,
+          "wall": {
+            "samples": 5,
+            "minMs": 44.386,
+            "medianMs": 48.874,
+            "p95Ms": 66.184,
+            "maxMs": 66.184
+          },
+          "dbSum": {
+            "samples": 5,
+            "minMs": 3,
+            "medianMs": 4,
+            "p95Ms": 7,
+            "maxMs": 7
+          }
+        },
+        {
+          "case": "unfiltered_campaign_platform_page1",
+          "matchedTotal": 0,
+          "pageRowsReturned": 0,
+          "dataQueryCount": 5,
+          "wall": {
+            "samples": 5,
+            "minMs": 23.463,
+            "medianMs": 26.507,
+            "p95Ms": 34.919,
+            "maxMs": 34.919
+          },
+          "dbSum": {
+            "samples": 5,
+            "minMs": 0,
+            "medianMs": 1,
+            "p95Ms": 1,
+            "maxMs": 1
+          }
+        },
+        {
+          "case": "filtered_readiness_blocked_take25",
+          "matchedTotal": 91,
+          "pageRowsReturned": 25,
+          "dataQueryCount": 9,
+          "wall": {
+            "samples": 5,
+            "minMs": 153.727,
+            "medianMs": 180.216,
+            "p95Ms": 207.548,
+            "maxMs": 207.548
+          },
+          "dbSum": {
+            "samples": 5,
+            "minMs": 7,
+            "medianMs": 13,
+            "p95Ms": 15,
+            "maxMs": 15
+          }
+        },
+        {
+          "case": "filtered_readiness_publish_ready_take25",
+          "matchedTotal": 9,
+          "pageRowsReturned": 9,
+          "dataQueryCount": 10,
+          "wall": {
+            "samples": 5,
+            "minMs": 193.728,
+            "medianMs": 345.202,
+            "p95Ms": 505.719,
+            "maxMs": 505.719
+          },
+          "dbSum": {
+            "samples": 5,
+            "minMs": 15,
+            "medianMs": 21,
+            "p95Ms": 94,
+            "maxMs": 94
+          }
+        },
+        {
+          "case": "filtered_approval_awaiting_take25",
+          "matchedTotal": 56,
+          "pageRowsReturned": 25,
+          "dataQueryCount": 8,
+          "wall": {
+            "samples": 5,
+            "minMs": 132.814,
+            "medianMs": 149.001,
+            "p95Ms": 167.227,
+            "maxMs": 167.227
+          },
+          "dbSum": {
+            "samples": 5,
+            "minMs": 8,
+            "medianMs": 11,
+            "p95Ms": 17,
+            "maxMs": 17
+          }
+        },
+        {
+          "case": "filtered_combined_format_approval_blocked",
+          "matchedTotal": 13,
+          "pageRowsReturned": 13,
+          "dataQueryCount": 8,
+          "wall": {
+            "samples": 5,
+            "minMs": 49.756,
+            "medianMs": 60.822,
+            "p95Ms": 63.782,
+            "maxMs": 63.782
+          },
+          "dbSum": {
+            "samples": 5,
+            "minMs": 4,
+            "medianMs": 5,
+            "p95Ms": 5,
+            "maxMs": 5
+          }
+        },
+        {
+          "case": "empty_match_status_draft_approval_approved",
+          "matchedTotal": 0,
+          "pageRowsReturned": 0,
+          "dataQueryCount": 8,
+          "wall": {
+            "samples": 5,
+            "minMs": 82.61,
+            "medianMs": 84.466,
+            "p95Ms": 102.42,
+            "maxMs": 102.42
+          },
+          "dbSum": {
+            "samples": 5,
+            "minMs": 5,
+            "medianMs": 6,
+            "p95Ms": 8,
+            "maxMs": 8
+          }
+        }
+      ],
+      "concurrency": null,
+      "explainPlans": null
+    },
+    {
+      "profile": "101",
+      "dataset": {
+        "alphaWindowItems": 101,
+        "alphaNoiseEdgeItems": 3,
+        "foreignItems": 30,
+        "totalContentItems": 134,
+        "claimReviews": 10,
+        "renderJobs": 30,
+        "intents": 59,
+        "schedules": 50,
+        "attempts": 1
+      },
+      "seedDurationMs": 207,
+      "allOracleChecksPassed": true,
+      "oracleCheckCount": 7,
+      "foreignCampaignRejected404": true,
+      "bogusCursorEmpty": true,
+      "timings": [
+        {
+          "case": "unfiltered_page1_take25",
+          "matchedTotal": 101,
+          "pageRowsReturned": 25,
+          "dataQueryCount": 11,
+          "wall": {
+            "samples": 5,
+            "minMs": 48.689,
+            "medianMs": 67.584,
+            "p95Ms": 79.357,
+            "maxMs": 79.357
+          },
+          "dbSum": {
+            "samples": 5,
+            "minMs": 3,
+            "medianMs": 5,
+            "p95Ms": 8,
+            "maxMs": 8
+          }
+        },
+        {
+          "case": "unfiltered_campaign_platform_page1",
+          "matchedTotal": 0,
+          "pageRowsReturned": 0,
+          "dataQueryCount": 5,
+          "wall": {
+            "samples": 5,
+            "minMs": 14.384,
+            "medianMs": 18.265,
+            "p95Ms": 19.501,
+            "maxMs": 19.501
+          },
+          "dbSum": {
+            "samples": 5,
+            "minMs": 0,
+            "medianMs": 0,
+            "p95Ms": 4,
+            "maxMs": 4
+          }
+        },
+        {
+          "case": "filtered_readiness_blocked_take25",
+          "matchedTotal": 92,
+          "pageRowsReturned": 25,
+          "dataQueryCount": 14,
+          "wall": {
+            "samples": 5,
+            "minMs": 138.253,
+            "medianMs": 154.344,
+            "p95Ms": 166.013,
+            "maxMs": 166.013
+          },
+          "dbSum": {
+            "samples": 5,
+            "minMs": 5,
+            "medianMs": 7,
+            "p95Ms": 10,
+            "maxMs": 10
+          }
+        },
+        {
+          "case": "filtered_readiness_publish_ready_take25",
+          "matchedTotal": 9,
+          "pageRowsReturned": 9,
+          "dataQueryCount": 14,
+          "wall": {
+            "samples": 5,
+            "minMs": 193.645,
+            "medianMs": 204.587,
+            "p95Ms": 585.721,
+            "maxMs": 585.721
+          },
+          "dbSum": {
+            "samples": 5,
+            "minMs": 10,
+            "medianMs": 12,
+            "p95Ms": 39,
+            "maxMs": 39
+          }
+        },
+        {
+          "case": "filtered_approval_awaiting_take25",
+          "matchedTotal": 57,
+          "pageRowsReturned": 25,
+          "dataQueryCount": 8,
+          "wall": {
+            "samples": 5,
+            "minMs": 86.964,
+            "medianMs": 98.631,
+            "p95Ms": 110.226,
+            "maxMs": 110.226
+          },
+          "dbSum": {
+            "samples": 5,
+            "minMs": 4,
+            "medianMs": 6,
+            "p95Ms": 10,
+            "maxMs": 10
+          }
+        },
+        {
+          "case": "filtered_combined_format_approval_blocked",
+          "matchedTotal": 13,
+          "pageRowsReturned": 13,
+          "dataQueryCount": 8,
+          "wall": {
+            "samples": 5,
+            "minMs": 44.015,
+            "medianMs": 47.771,
+            "p95Ms": 58.103,
+            "maxMs": 58.103
+          },
+          "dbSum": {
+            "samples": 5,
+            "minMs": 2,
+            "medianMs": 4,
+            "p95Ms": 6,
+            "maxMs": 6
+          }
+        },
+        {
+          "case": "empty_match_status_draft_approval_approved",
+          "matchedTotal": 0,
+          "pageRowsReturned": 0,
+          "dataQueryCount": 8,
+          "wall": {
+            "samples": 5,
+            "minMs": 74.549,
+            "medianMs": 83.409,
+            "p95Ms": 90.214,
+            "maxMs": 90.214
+          },
+          "dbSum": {
+            "samples": 5,
+            "minMs": 4,
+            "medianMs": 6,
+            "p95Ms": 8,
+            "maxMs": 8
+          }
+        }
+      ],
+      "concurrency": null,
+      "explainPlans": null
+    },
+    {
+      "profile": "1k",
+      "dataset": {
+        "alphaWindowItems": 1000,
+        "alphaNoiseEdgeItems": 3,
+        "foreignItems": 200,
+        "totalContentItems": 1203,
+        "claimReviews": 95,
+        "renderJobs": 257,
+        "intents": 488,
+        "schedules": 394,
+        "attempts": 11
+      },
+      "seedDurationMs": 1521,
+      "allOracleChecksPassed": true,
+      "oracleCheckCount": 7,
+      "foreignCampaignRejected404": true,
+      "bogusCursorEmpty": true,
+      "timings": [
+        {
+          "case": "unfiltered_page1_take25",
+          "matchedTotal": 1000,
+          "pageRowsReturned": 25,
+          "dataQueryCount": 11,
+          "wall": {
+            "samples": 5,
+            "minMs": 53.315,
+            "medianMs": 56.076,
+            "p95Ms": 65.9,
+            "maxMs": 65.9
+          },
+          "dbSum": {
+            "samples": 5,
+            "minMs": 15,
+            "medianMs": 17,
+            "p95Ms": 23,
+            "maxMs": 23
+          }
+        },
+        {
+          "case": "unfiltered_campaign_platform_page1",
+          "matchedTotal": 0,
+          "pageRowsReturned": 0,
+          "dataQueryCount": 5,
+          "wall": {
+            "samples": 5,
+            "minMs": 14.229,
+            "medianMs": 18.977,
+            "p95Ms": 21.149,
+            "maxMs": 21.149
+          },
+          "dbSum": {
+            "samples": 5,
+            "minMs": 2,
+            "medianMs": 4,
+            "p95Ms": 7,
+            "maxMs": 7
+          }
+        },
+        {
+          "case": "filtered_readiness_blocked_take25",
+          "matchedTotal": 904,
+          "pageRowsReturned": 25,
+          "dataQueryCount": 81,
+          "wall": {
+            "samples": 5,
+            "minMs": 986.39,
+            "medianMs": 1185.591,
+            "p95Ms": 2046.522,
+            "maxMs": 2046.522
+          },
+          "dbSum": {
+            "samples": 5,
+            "minMs": 100,
+            "medianMs": 111,
+            "p95Ms": 209,
+            "maxMs": 209
+          }
+        },
+        {
+          "case": "filtered_readiness_publish_ready_take25",
+          "matchedTotal": 96,
+          "pageRowsReturned": 25,
+          "dataQueryCount": 81,
+          "wall": {
+            "samples": 5,
+            "minMs": 1358.095,
+            "medianMs": 1869.304,
+            "p95Ms": 2925.283,
+            "maxMs": 2925.283
+          },
+          "dbSum": {
+            "samples": 5,
+            "minMs": 128,
+            "medianMs": 200,
+            "p95Ms": 304,
+            "maxMs": 304
+          }
+        },
+        {
+          "case": "filtered_approval_awaiting_take25",
+          "matchedTotal": 547,
+          "pageRowsReturned": 25,
+          "dataQueryCount": 56,
+          "wall": {
+            "samples": 5,
+            "minMs": 1001.747,
+            "medianMs": 1589.224,
+            "p95Ms": 3241.175,
+            "maxMs": 3241.175
+          },
+          "dbSum": {
+            "samples": 5,
+            "minMs": 107,
+            "medianMs": 173,
+            "p95Ms": 288,
+            "maxMs": 288
+          }
+        },
+        {
+          "case": "filtered_combined_format_approval_blocked",
+          "matchedTotal": 126,
+          "pageRowsReturned": 25,
+          "dataQueryCount": 24,
+          "wall": {
+            "samples": 5,
+            "minMs": 310.636,
+            "medianMs": 378.743,
+            "p95Ms": 446.603,
+            "maxMs": 446.603
+          },
+          "dbSum": {
+            "samples": 5,
+            "minMs": 32,
+            "medianMs": 34,
+            "p95Ms": 41,
+            "maxMs": 41
+          }
+        },
+        {
+          "case": "empty_match_status_draft_approval_approved",
+          "matchedTotal": 0,
+          "pageRowsReturned": 0,
+          "dataQueryCount": 40,
+          "wall": {
+            "samples": 5,
+            "minMs": 564.338,
+            "medianMs": 643.739,
+            "p95Ms": 720.714,
+            "maxMs": 720.714
+          },
+          "dbSum": {
+            "samples": 5,
+            "minMs": 46,
+            "medianMs": 59,
+            "p95Ms": 88,
+            "maxMs": 88
+          }
+        }
+      ],
+      "concurrency": [
+        {
+          "mode": "unfiltered",
+          "clients": 1,
+          "poolSize": 4,
+          "failures": 0,
+          "batchWallMs": 54.063,
+          "perRequest": {
+            "samples": 1,
+            "minMs": 53.736,
+            "medianMs": 53.736,
+            "p95Ms": null,
+            "maxMs": 53.736
+          }
+        },
+        {
+          "mode": "unfiltered",
+          "clients": 2,
+          "poolSize": 4,
+          "failures": 0,
+          "batchWallMs": 215.204,
+          "perRequest": {
+            "samples": 2,
+            "minMs": 66.89,
+            "medianMs": 66.89,
+            "p95Ms": null,
+            "maxMs": 215.116
+          }
+        },
+        {
+          "mode": "unfiltered",
+          "clients": 4,
+          "poolSize": 4,
+          "failures": 0,
+          "batchWallMs": 287.436,
+          "perRequest": {
+            "samples": 4,
+            "minMs": 109.47,
+            "medianMs": 132.051,
+            "p95Ms": 287.304,
+            "maxMs": 287.304
+          }
+        },
+        {
+          "mode": "filtered_blocked",
+          "clients": 1,
+          "poolSize": 4,
+          "failures": 0,
+          "batchWallMs": 1354.89,
+          "perRequest": {
+            "samples": 1,
+            "minMs": 1354.871,
+            "medianMs": 1354.871,
+            "p95Ms": null,
+            "maxMs": 1354.871
+          }
+        },
+        {
+          "mode": "filtered_blocked",
+          "clients": 2,
+          "poolSize": 4,
+          "failures": 0,
+          "batchWallMs": 1947.367,
+          "perRequest": {
+            "samples": 2,
+            "minMs": 1903.5,
+            "medianMs": 1903.5,
+            "p95Ms": null,
+            "maxMs": 1947.258
+          }
+        },
+        {
+          "mode": "filtered_blocked",
+          "clients": 4,
+          "poolSize": 4,
+          "failures": 0,
+          "batchWallMs": 4035.002,
+          "perRequest": {
+            "samples": 4,
+            "minMs": 3976.496,
+            "medianMs": 3977.012,
+            "p95Ms": 4034.986,
+            "maxMs": 4034.986
+          }
+        }
+      ],
+      "explainPlans": [
+        {
+          "query": "unfiltered_content_page1",
+          "planningTimeMs": 36.884,
+          "executionTimeMs": 7.019,
+          "sharedHitBlocks": 107,
+          "sharedReadBlocks": 0,
+          "nodeTypes": [
+            "Bitmap Heap Scan",
+            "Bitmap Index Scan",
+            "Hash",
+            "Hash Join",
+            "Limit",
+            "Seq Scan",
+            "Sort"
+          ],
+          "indexesUsed": ["ContentItem_organizationId_status_idx"],
+          "seqScanTables": [
+            "Campaign",
+            "PublicationIntent",
+            "PublicationSchedule"
+          ],
+          "relationScans": [
+            {
+              "nodeType": "Bitmap Heap Scan",
+              "relation": "ContentItem",
+              "index": null,
+              "actualRows": 1000,
+              "actualLoops": 1,
+              "rowsRemovedByFilter": 3
+            },
+            {
+              "nodeType": "Seq Scan",
+              "relation": "Campaign",
+              "index": null,
+              "actualRows": 3,
+              "actualLoops": 1,
+              "rowsRemovedByFilter": 13
+            },
+            {
+              "nodeType": "Seq Scan",
+              "relation": "PublicationIntent",
+              "index": null,
+              "actualRows": 488,
+              "actualLoops": 1,
+              "rowsRemovedByFilter": 175
+            },
+            {
+              "nodeType": "Seq Scan",
+              "relation": "PublicationSchedule",
+              "index": null,
+              "actualRows": 380,
+              "actualLoops": 1,
+              "rowsRemovedByFilter": 162
+            }
+          ]
+        },
+        {
+          "query": "unfiltered_scheduled_count_sql",
+          "planningTimeMs": 54.452,
+          "executionTimeMs": 5.419,
+          "sharedHitBlocks": 588,
+          "sharedReadBlocks": 0,
+          "nodeTypes": [
+            "Aggregate",
+            "Hash",
+            "Hash Join",
+            "Index Scan",
+            "Nested Loop",
+            "Seq Scan"
+          ],
+          "indexesUsed": ["ContentItem_pkey"],
+          "seqScanTables": [
+            "Campaign",
+            "PublicationIntent",
+            "PublicationSchedule"
+          ],
+          "relationScans": [
+            {
+              "nodeType": "Seq Scan",
+              "relation": "PublicationIntent",
+              "index": null,
+              "actualRows": 488,
+              "actualLoops": 1,
+              "rowsRemovedByFilter": 175
+            },
+            {
+              "nodeType": "Seq Scan",
+              "relation": "PublicationSchedule",
+              "index": null,
+              "actualRows": 181,
+              "actualLoops": 1,
+              "rowsRemovedByFilter": 361
+            },
+            {
+              "nodeType": "Index Scan",
+              "relation": "ContentItem",
+              "index": "ContentItem_pkey",
+              "actualRows": 1,
+              "actualLoops": 181,
+              "rowsRemovedByFilter": 0
+            },
+            {
+              "nodeType": "Seq Scan",
+              "relation": "Campaign",
+              "index": null,
+              "actualRows": 16,
+              "actualLoops": 1,
+              "rowsRemovedByFilter": null
+            }
+          ]
+        },
+        {
+          "query": "batch_publication_intent_or_100",
+          "planningTimeMs": 19.777,
+          "executionTimeMs": 5.82,
+          "sharedHitBlocks": 21,
+          "sharedReadBlocks": 0,
+          "nodeTypes": ["Bitmap Heap Scan", "Bitmap Index Scan", "Sort"],
+          "indexesUsed": ["PublicationIntent_organizationId_createdAt_idx"],
+          "seqScanTables": [],
+          "relationScans": [
+            {
+              "nodeType": "Bitmap Heap Scan",
+              "relation": "PublicationIntent",
+              "index": null,
+              "actualRows": 25,
+              "actualLoops": 1,
+              "rowsRemovedByFilter": 463
+            }
+          ]
+        },
+        {
+          "query": "batch_render_job_groupby_or_100",
+          "planningTimeMs": 18.172,
+          "executionTimeMs": 3.758,
+          "sharedHitBlocks": 19,
+          "sharedReadBlocks": 0,
+          "nodeTypes": [
+            "Bitmap Heap Scan",
+            "Bitmap Index Scan",
+            "BitmapAnd",
+            "Group",
+            "Sort"
+          ],
+          "indexesUsed": [
+            "RenderJob_organizationId_createdAt_idx",
+            "RenderJob_status_heartbeatAt_idx"
+          ],
+          "seqScanTables": [],
+          "relationScans": [
+            {
+              "nodeType": "Bitmap Heap Scan",
+              "relation": "RenderJob",
+              "index": null,
+              "actualRows": 16,
+              "actualLoops": 1,
+              "rowsRemovedByFilter": 185
+            }
+          ]
+        },
+        {
+          "query": "batch_claim_review_or_100",
+          "planningTimeMs": 16.39,
+          "executionTimeMs": 1.429,
+          "sharedHitBlocks": 10,
+          "sharedReadBlocks": 0,
+          "nodeTypes": ["Seq Scan"],
+          "indexesUsed": [],
+          "seqScanTables": ["ContentClaimReview"],
+          "relationScans": [
+            {
+              "nodeType": "Seq Scan",
+              "relation": "ContentClaimReview",
+              "index": null,
+              "actualRows": 10,
+              "actualLoops": 1,
+              "rowsRemovedByFilter": 115
+            }
+          ]
+        },
+        {
+          "query": "batch_history_lateral_100",
+          "planningTimeMs": 47.2,
+          "executionTimeMs": 3.206,
+          "sharedHitBlocks": 348,
+          "sharedReadBlocks": 0,
+          "nodeTypes": [
+            "Hash",
+            "Hash Join",
+            "Index Scan",
+            "Limit",
+            "Nested Loop",
+            "Seq Scan",
+            "Sort",
+            "Values Scan"
+          ],
+          "indexesUsed": [
+            "PublicationIntent_organizationId_contentId_status_idx",
+            "PublicationSchedule_intentId_key"
+          ],
+          "seqScanTables": ["PublicationAttempt"],
+          "relationScans": [
+            {
+              "nodeType": "Index Scan",
+              "relation": "PublicationIntent",
+              "index": "PublicationIntent_organizationId_contentId_status_idx",
+              "actualRows": 0,
+              "actualLoops": 100,
+              "rowsRemovedByFilter": 0
+            },
+            {
+              "nodeType": "Index Scan",
+              "relation": "PublicationSchedule",
+              "index": "PublicationSchedule_intentId_key",
+              "actualRows": 1,
+              "actualLoops": 31,
+              "rowsRemovedByFilter": 0
+            },
+            {
+              "nodeType": "Seq Scan",
+              "relation": "PublicationAttempt",
+              "index": null,
+              "actualRows": 11,
+              "actualLoops": 1,
+              "rowsRemovedByFilter": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "profile": "10k",
+      "dataset": {
+        "alphaWindowItems": 10000,
+        "alphaNoiseEdgeItems": 3,
+        "foreignItems": 1000,
+        "totalContentItems": 11003,
+        "claimReviews": 952,
+        "renderJobs": 2529,
+        "intents": 4776,
+        "schedules": 3835,
+        "attempts": 117
+      },
+      "seedDurationMs": 12245,
+      "allOracleChecksPassed": true,
+      "oracleCheckCount": 7,
+      "foreignCampaignRejected404": true,
+      "bogusCursorEmpty": true,
+      "timings": [
+        {
+          "case": "unfiltered_page1_take25",
+          "matchedTotal": 10000,
+          "pageRowsReturned": 25,
+          "dataQueryCount": 11,
+          "wall": {
+            "samples": 5,
+            "minMs": 207.096,
+            "medianMs": 209.671,
+            "p95Ms": 274.449,
+            "maxMs": 274.449
+          },
+          "dbSum": {
+            "samples": 5,
+            "minMs": 156,
+            "medianMs": 166,
+            "p95Ms": 220,
+            "maxMs": 220
+          }
+        },
+        {
+          "case": "unfiltered_campaign_platform_page1",
+          "matchedTotal": 0,
+          "pageRowsReturned": 0,
+          "dataQueryCount": 5,
+          "wall": {
+            "samples": 5,
+            "minMs": 37.489,
+            "medianMs": 46.539,
+            "p95Ms": 58.587,
+            "maxMs": 58.587
+          },
+          "dbSum": {
+            "samples": 5,
+            "minMs": 26,
+            "medianMs": 33,
+            "p95Ms": 42,
+            "maxMs": 42
+          }
+        },
+        {
+          "case": "filtered_readiness_blocked_take25",
+          "matchedTotal": 9025,
+          "pageRowsReturned": 25,
+          "dataQueryCount": 802,
+          "wall": {
+            "samples": 5,
+            "minMs": 10382.204,
+            "medianMs": 11888.582,
+            "p95Ms": 13590.046,
+            "maxMs": 13590.046
+          },
+          "dbSum": {
+            "samples": 5,
+            "minMs": 3570,
+            "medianMs": 4080,
+            "p95Ms": 4666,
+            "maxMs": 4666
+          }
+        },
+        {
+          "case": "filtered_readiness_publish_ready_take25",
+          "matchedTotal": 975,
+          "pageRowsReturned": 25,
+          "dataQueryCount": 801,
+          "wall": {
+            "samples": 5,
+            "minMs": 12435.268,
+            "medianMs": 20834.38,
+            "p95Ms": 25013.448,
+            "maxMs": 25013.448
+          },
+          "dbSum": {
+            "samples": 5,
+            "minMs": 4270,
+            "medianMs": 7372,
+            "p95Ms": 8740,
+            "maxMs": 8740
+          }
+        },
+        {
+          "case": "filtered_approval_awaiting_take25",
+          "matchedTotal": 5451,
+          "pageRowsReturned": 25,
+          "dataQueryCount": 521,
+          "wall": {
+            "samples": 5,
+            "minMs": 8563.692,
+            "medianMs": 10665.001,
+            "p95Ms": 10947.034,
+            "maxMs": 10947.034
+          },
+          "dbSum": {
+            "samples": 5,
+            "minMs": 2821,
+            "medianMs": 3499,
+            "p95Ms": 3625,
+            "maxMs": 3625
+          }
+        },
+        {
+          "case": "filtered_combined_format_approval_blocked",
+          "matchedTotal": 1262,
+          "pageRowsReturned": 25,
+          "dataQueryCount": 201,
+          "wall": {
+            "samples": 5,
+            "minMs": 2350.843,
+            "medianMs": 2503.426,
+            "p95Ms": 2589.188,
+            "maxMs": 2589.188
+          },
+          "dbSum": {
+            "samples": 5,
+            "minMs": 692,
+            "medianMs": 752,
+            "p95Ms": 797,
+            "maxMs": 797
+          }
+        },
+        {
+          "case": "empty_match_status_draft_approval_approved",
+          "matchedTotal": 0,
+          "pageRowsReturned": 0,
+          "dataQueryCount": 361,
+          "wall": {
+            "samples": 5,
+            "minMs": 4326.848,
+            "medianMs": 4418.277,
+            "p95Ms": 5691.433,
+            "maxMs": 5691.433
+          },
+          "dbSum": {
+            "samples": 5,
+            "minMs": 1305,
+            "medianMs": 1360,
+            "p95Ms": 1760,
+            "maxMs": 1760
+          }
+        }
+      ],
+      "concurrency": [
+        {
+          "mode": "unfiltered",
+          "clients": 1,
+          "poolSize": 4,
+          "failures": 0,
+          "batchWallMs": 135.242,
+          "perRequest": {
+            "samples": 1,
+            "minMs": 135.162,
+            "medianMs": 135.162,
+            "p95Ms": null,
+            "maxMs": 135.162
+          }
+        },
+        {
+          "mode": "unfiltered",
+          "clients": 2,
+          "poolSize": 4,
+          "failures": 0,
+          "batchWallMs": 274.646,
+          "perRequest": {
+            "samples": 2,
+            "minMs": 144.157,
+            "medianMs": 144.157,
+            "p95Ms": null,
+            "maxMs": 274.627
+          }
+        },
+        {
+          "mode": "unfiltered",
+          "clients": 4,
+          "poolSize": 4,
+          "failures": 0,
+          "batchWallMs": 279.743,
+          "perRequest": {
+            "samples": 4,
+            "minMs": 160.121,
+            "medianMs": 178.016,
+            "p95Ms": 279.604,
+            "maxMs": 279.604
+          }
+        },
+        {
+          "mode": "filtered_blocked",
+          "clients": 1,
+          "poolSize": 4,
+          "failures": 0,
+          "batchWallMs": 13162.025,
+          "perRequest": {
+            "samples": 1,
+            "minMs": 13162.004,
+            "medianMs": 13162.004,
+            "p95Ms": null,
+            "maxMs": 13162.004
+          }
+        },
+        {
+          "mode": "filtered_blocked",
+          "clients": 2,
+          "poolSize": 4,
+          "failures": 0,
+          "batchWallMs": 20873.668,
+          "perRequest": {
+            "samples": 2,
+            "minMs": 20811.019,
+            "medianMs": 20811.019,
+            "p95Ms": null,
+            "maxMs": 20873.649
+          }
+        },
+        {
+          "mode": "filtered_blocked",
+          "clients": 4,
+          "poolSize": 4,
+          "failures": 4,
+          "batchWallMs": 30117.017,
+          "perRequest": {
+            "samples": 4,
+            "minMs": 30116.742,
+            "medianMs": 30116.786,
+            "p95Ms": 30116.844,
+            "maxMs": 30116.844
+          }
+        }
+      ],
+      "explainPlans": [
+        {
+          "query": "unfiltered_content_page1",
+          "planningTimeMs": 30.481,
+          "executionTimeMs": 42.714,
+          "sharedHitBlocks": 901,
+          "sharedReadBlocks": 0,
+          "nodeTypes": [
+            "Bitmap Heap Scan",
+            "Bitmap Index Scan",
+            "Hash",
+            "Hash Join",
+            "Limit",
+            "Seq Scan",
+            "Sort"
+          ],
+          "indexesUsed": ["ContentItem_organizationId_status_idx"],
+          "seqScanTables": [
+            "Campaign",
+            "PublicationIntent",
+            "PublicationSchedule"
+          ],
+          "relationScans": [
+            {
+              "nodeType": "Bitmap Heap Scan",
+              "relation": "ContentItem",
+              "index": null,
+              "actualRows": 10000,
+              "actualLoops": 1,
+              "rowsRemovedByFilter": 3
+            },
+            {
+              "nodeType": "Seq Scan",
+              "relation": "Campaign",
+              "index": null,
+              "actualRows": 3,
+              "actualLoops": 1,
+              "rowsRemovedByFilter": 17
+            },
+            {
+              "nodeType": "Seq Scan",
+              "relation": "PublicationIntent",
+              "index": null,
+              "actualRows": 4776,
+              "actualLoops": 1,
+              "rowsRemovedByFilter": 663
+            },
+            {
+              "nodeType": "Seq Scan",
+              "relation": "PublicationSchedule",
+              "index": null,
+              "actualRows": 3821,
+              "actualLoops": 1,
+              "rowsRemovedByFilter": 556
+            }
+          ]
+        },
+        {
+          "query": "unfiltered_scheduled_count_sql",
+          "planningTimeMs": 29.69,
+          "executionTimeMs": 24.805,
+          "sharedHitBlocks": 5807,
+          "sharedReadBlocks": 0,
+          "nodeTypes": [
+            "Aggregate",
+            "Bitmap Heap Scan",
+            "Bitmap Index Scan",
+            "Hash",
+            "Hash Join",
+            "Index Scan",
+            "Nested Loop",
+            "Seq Scan"
+          ],
+          "indexesUsed": [
+            "ContentItem_pkey",
+            "PublicationSchedule_status_dueAt_idx"
+          ],
+          "seqScanTables": ["Campaign", "PublicationIntent"],
+          "relationScans": [
+            {
+              "nodeType": "Seq Scan",
+              "relation": "PublicationIntent",
+              "index": null,
+              "actualRows": 4776,
+              "actualLoops": 1,
+              "rowsRemovedByFilter": 663
+            },
+            {
+              "nodeType": "Bitmap Heap Scan",
+              "relation": "PublicationSchedule",
+              "index": null,
+              "actualRows": 1822,
+              "actualLoops": 1,
+              "rowsRemovedByFilter": 229
+            },
+            {
+              "nodeType": "Index Scan",
+              "relation": "ContentItem",
+              "index": "ContentItem_pkey",
+              "actualRows": 1,
+              "actualLoops": 1822,
+              "rowsRemovedByFilter": 0
+            },
+            {
+              "nodeType": "Seq Scan",
+              "relation": "Campaign",
+              "index": null,
+              "actualRows": 20,
+              "actualLoops": 1,
+              "rowsRemovedByFilter": null
+            }
+          ]
+        },
+        {
+          "query": "batch_publication_intent_or_100",
+          "planningTimeMs": 9.234,
+          "executionTimeMs": 3.562,
+          "sharedHitBlocks": 206,
+          "sharedReadBlocks": 0,
+          "nodeTypes": [
+            "Bitmap Heap Scan",
+            "Bitmap Index Scan",
+            "BitmapOr",
+            "Sort"
+          ],
+          "indexesUsed": [
+            "PublicationIntent_organizationId_contentId_status_idx"
+          ],
+          "seqScanTables": [],
+          "relationScans": [
+            {
+              "nodeType": "Bitmap Heap Scan",
+              "relation": "PublicationIntent",
+              "index": null,
+              "actualRows": 25,
+              "actualLoops": 1,
+              "rowsRemovedByFilter": 33
+            }
+          ]
+        },
+        {
+          "query": "batch_render_job_groupby_or_100",
+          "planningTimeMs": 7.406,
+          "executionTimeMs": 11.196,
+          "sharedHitBlocks": 112,
+          "sharedReadBlocks": 0,
+          "nodeTypes": [
+            "Bitmap Heap Scan",
+            "Bitmap Index Scan",
+            "BitmapAnd",
+            "Group",
+            "Sort"
+          ],
+          "indexesUsed": [
+            "RenderJob_organizationId_createdAt_idx",
+            "RenderJob_status_heartbeatAt_idx"
+          ],
+          "seqScanTables": [],
+          "relationScans": [
+            {
+              "nodeType": "Bitmap Heap Scan",
+              "relation": "RenderJob",
+              "index": null,
+              "actualRows": 16,
+              "actualLoops": 1,
+              "rowsRemovedByFilter": 1957
+            }
+          ]
+        },
+        {
+          "query": "batch_claim_review_or_100",
+          "planningTimeMs": 10.966,
+          "executionTimeMs": 3.408,
+          "sharedHitBlocks": 202,
+          "sharedReadBlocks": 0,
+          "nodeTypes": ["Bitmap Heap Scan", "Bitmap Index Scan", "BitmapOr"],
+          "indexesUsed": ["ContentClaimReview_contentId_contentRevision_key"],
+          "seqScanTables": [],
+          "relationScans": [
+            {
+              "nodeType": "Bitmap Heap Scan",
+              "relation": "ContentClaimReview",
+              "index": null,
+              "actualRows": 10,
+              "actualLoops": 1,
+              "rowsRemovedByFilter": 0
+            }
+          ]
+        },
+        {
+          "query": "batch_history_lateral_100",
+          "planningTimeMs": 29.384,
+          "executionTimeMs": 3.668,
+          "sharedHitBlocks": 353,
+          "sharedReadBlocks": 0,
+          "nodeTypes": [
+            "Hash",
+            "Hash Join",
+            "Index Scan",
+            "Limit",
+            "Nested Loop",
+            "Seq Scan",
+            "Sort",
+            "Values Scan"
+          ],
+          "indexesUsed": [
+            "PublicationIntent_organizationId_contentId_status_idx",
+            "PublicationSchedule_intentId_key"
+          ],
+          "seqScanTables": ["PublicationAttempt"],
+          "relationScans": [
+            {
+              "nodeType": "Index Scan",
+              "relation": "PublicationIntent",
+              "index": "PublicationIntent_organizationId_contentId_status_idx",
+              "actualRows": 0,
+              "actualLoops": 100,
+              "rowsRemovedByFilter": 0
+            },
+            {
+              "nodeType": "Index Scan",
+              "relation": "PublicationSchedule",
+              "index": "PublicationSchedule_intentId_key",
+              "actualRows": 1,
+              "actualLoops": 31,
+              "rowsRemovedByFilter": 0
+            },
+            {
+              "nodeType": "Seq Scan",
+              "relation": "PublicationAttempt",
+              "index": null,
+              "actualRows": 117,
+              "actualLoops": 1,
+              "rowsRemovedByFilter": 14
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "profilesAfter": [
+    {
+      "profile": "99",
+      "dataset": {
+        "alphaWindowItems": 99,
+        "alphaNoiseEdgeItems": 3,
+        "foreignItems": 25,
+        "totalContentItems": 127,
+        "claimReviews": 10,
+        "renderJobs": 28,
+        "intents": 58,
+        "schedules": 49,
+        "attempts": 1
+      },
+      "seedDurationMs": 168,
+      "allOracleChecksPassed": true,
+      "oracleCheckCount": 7,
+      "foreignCampaignRejected404": true,
+      "bogusCursorEmpty": true,
+      "timings": [
+        {
+          "case": "unfiltered_page1_take25",
+          "matchedTotal": 99,
+          "pageRowsReturned": 25,
+          "dataQueryCount": 8,
+          "wall": {
+            "samples": 5,
+            "minMs": 32.043,
+            "medianMs": 35.94,
+            "p95Ms": 39.767,
+            "maxMs": 39.767
+          },
+          "dbSum": {
+            "samples": 5,
+            "minMs": 1,
+            "medianMs": 1,
+            "p95Ms": 3,
+            "maxMs": 3
+          }
+        },
+        {
+          "case": "unfiltered_campaign_platform_page1",
+          "matchedTotal": 0,
+          "pageRowsReturned": 0,
+          "dataQueryCount": 4,
+          "wall": {
+            "samples": 5,
+            "minMs": 10.601,
+            "medianMs": 14.08,
+            "p95Ms": 14.822,
+            "maxMs": 14.822
+          },
+          "dbSum": {
+            "samples": 5,
+            "minMs": 0,
+            "medianMs": 3,
+            "p95Ms": 3,
+            "maxMs": 3
+          }
+        },
+        {
+          "case": "filtered_readiness_blocked_take25",
+          "matchedTotal": 90,
+          "pageRowsReturned": 25,
+          "dataQueryCount": 6,
+          "wall": {
+            "samples": 5,
+            "minMs": 78.749,
+            "medianMs": 86.552,
+            "p95Ms": 98.05,
+            "maxMs": 98.05
+          },
+          "dbSum": {
+            "samples": 5,
+            "minMs": 1,
+            "medianMs": 1,
+            "p95Ms": 5,
+            "maxMs": 5
+          }
+        },
+        {
+          "case": "filtered_readiness_publish_ready_take25",
+          "matchedTotal": 9,
+          "pageRowsReturned": 9,
+          "dataQueryCount": 5,
+          "wall": {
+            "samples": 5,
+            "minMs": 28.483,
+            "medianMs": 31.722,
+            "p95Ms": 32.433,
+            "maxMs": 32.433
+          },
+          "dbSum": {
+            "samples": 5,
+            "minMs": 0,
+            "medianMs": 2,
+            "p95Ms": 2,
+            "maxMs": 2
+          }
+        },
+        {
+          "case": "filtered_approval_awaiting_take25",
+          "matchedTotal": 56,
+          "pageRowsReturned": 25,
+          "dataQueryCount": 6,
+          "wall": {
+            "samples": 5,
+            "minMs": 54.077,
+            "medianMs": 55.704,
+            "p95Ms": 59.365,
+            "maxMs": 59.365
+          },
+          "dbSum": {
+            "samples": 5,
+            "minMs": 1,
+            "medianMs": 2,
+            "p95Ms": 5,
+            "maxMs": 5
+          }
+        },
+        {
+          "case": "filtered_combined_format_approval_blocked",
+          "matchedTotal": 12,
+          "pageRowsReturned": 12,
+          "dataQueryCount": 6,
+          "wall": {
+            "samples": 5,
+            "minMs": 28.205,
+            "medianMs": 43.735,
+            "p95Ms": 69.061,
+            "maxMs": 69.061
+          },
+          "dbSum": {
+            "samples": 5,
+            "minMs": 1,
+            "medianMs": 3,
+            "p95Ms": 5,
+            "maxMs": 5
+          }
+        },
+        {
+          "case": "empty_match_status_draft_approval_approved",
+          "matchedTotal": 0,
+          "pageRowsReturned": 0,
+          "dataQueryCount": 0,
+          "wall": {
+            "samples": 5,
+            "minMs": 2.411,
+            "medianMs": 2.829,
+            "p95Ms": 3.479,
+            "maxMs": 3.479
+          },
+          "dbSum": {
+            "samples": 5,
+            "minMs": 0,
+            "medianMs": 0,
+            "p95Ms": 0,
+            "maxMs": 0
+          }
+        }
+      ],
+      "concurrency": null,
+      "explainPlans": null
+    },
+    {
+      "profile": "100",
+      "dataset": {
+        "alphaWindowItems": 100,
+        "alphaNoiseEdgeItems": 3,
+        "foreignItems": 25,
+        "totalContentItems": 128,
+        "claimReviews": 10,
+        "renderJobs": 29,
+        "intents": 58,
+        "schedules": 49,
+        "attempts": 1
+      },
+      "seedDurationMs": 126,
+      "allOracleChecksPassed": true,
+      "oracleCheckCount": 7,
+      "foreignCampaignRejected404": true,
+      "bogusCursorEmpty": true,
+      "timings": [
+        {
+          "case": "unfiltered_page1_take25",
+          "matchedTotal": 100,
+          "pageRowsReturned": 25,
+          "dataQueryCount": 8,
+          "wall": {
+            "samples": 5,
+            "minMs": 30.289,
+            "medianMs": 33.15,
+            "p95Ms": 39.573,
+            "maxMs": 39.573
+          },
+          "dbSum": {
+            "samples": 5,
+            "minMs": 0,
+            "medianMs": 1,
+            "p95Ms": 2,
+            "maxMs": 2
+          }
+        },
+        {
+          "case": "unfiltered_campaign_platform_page1",
+          "matchedTotal": 0,
+          "pageRowsReturned": 0,
+          "dataQueryCount": 4,
+          "wall": {
+            "samples": 5,
+            "minMs": 10.148,
+            "medianMs": 11.154,
+            "p95Ms": 12.097,
+            "maxMs": 12.097
+          },
+          "dbSum": {
+            "samples": 5,
+            "minMs": 0,
+            "medianMs": 0,
+            "p95Ms": 0,
+            "maxMs": 0
+          }
+        },
+        {
+          "case": "filtered_readiness_blocked_take25",
+          "matchedTotal": 91,
+          "pageRowsReturned": 25,
+          "dataQueryCount": 7,
+          "wall": {
+            "samples": 5,
+            "minMs": 84.963,
+            "medianMs": 86.766,
+            "p95Ms": 93.286,
+            "maxMs": 93.286
+          },
+          "dbSum": {
+            "samples": 5,
+            "minMs": 1,
+            "medianMs": 2,
+            "p95Ms": 4,
+            "maxMs": 4
+          }
+        },
+        {
+          "case": "filtered_readiness_publish_ready_take25",
+          "matchedTotal": 9,
+          "pageRowsReturned": 9,
+          "dataQueryCount": 5,
+          "wall": {
+            "samples": 5,
+            "minMs": 25.653,
+            "medianMs": 29.842,
+            "p95Ms": 35.284,
+            "maxMs": 35.284
+          },
+          "dbSum": {
+            "samples": 5,
+            "minMs": 0,
+            "medianMs": 0,
+            "p95Ms": 1,
+            "maxMs": 1
+          }
+        },
+        {
+          "case": "filtered_approval_awaiting_take25",
+          "matchedTotal": 56,
+          "pageRowsReturned": 25,
+          "dataQueryCount": 6,
+          "wall": {
+            "samples": 5,
+            "minMs": 48.616,
+            "medianMs": 52.109,
+            "p95Ms": 55.109,
+            "maxMs": 55.109
+          },
+          "dbSum": {
+            "samples": 5,
+            "minMs": 1,
+            "medianMs": 2,
+            "p95Ms": 2,
+            "maxMs": 2
+          }
+        },
+        {
+          "case": "filtered_combined_format_approval_blocked",
+          "matchedTotal": 13,
+          "pageRowsReturned": 13,
+          "dataQueryCount": 6,
+          "wall": {
+            "samples": 5,
+            "minMs": 29.331,
+            "medianMs": 42.647,
+            "p95Ms": 64.624,
+            "maxMs": 64.624
+          },
+          "dbSum": {
+            "samples": 5,
+            "minMs": 1,
+            "medianMs": 2,
+            "p95Ms": 2,
+            "maxMs": 2
+          }
+        },
+        {
+          "case": "empty_match_status_draft_approval_approved",
+          "matchedTotal": 0,
+          "pageRowsReturned": 0,
+          "dataQueryCount": 0,
+          "wall": {
+            "samples": 5,
+            "minMs": 1.432,
+            "medianMs": 2.192,
+            "p95Ms": 2.312,
+            "maxMs": 2.312
+          },
+          "dbSum": {
+            "samples": 5,
+            "minMs": 0,
+            "medianMs": 0,
+            "p95Ms": 0,
+            "maxMs": 0
+          }
+        }
+      ],
+      "concurrency": null,
+      "explainPlans": null
+    },
+    {
+      "profile": "101",
+      "dataset": {
+        "alphaWindowItems": 101,
+        "alphaNoiseEdgeItems": 3,
+        "foreignItems": 30,
+        "totalContentItems": 134,
+        "claimReviews": 10,
+        "renderJobs": 30,
+        "intents": 59,
+        "schedules": 50,
+        "attempts": 1
+      },
+      "seedDurationMs": 166,
+      "allOracleChecksPassed": true,
+      "oracleCheckCount": 7,
+      "foreignCampaignRejected404": true,
+      "bogusCursorEmpty": true,
+      "timings": [
+        {
+          "case": "unfiltered_page1_take25",
+          "matchedTotal": 101,
+          "pageRowsReturned": 25,
+          "dataQueryCount": 8,
+          "wall": {
+            "samples": 5,
+            "minMs": 27.616,
+            "medianMs": 28.536,
+            "p95Ms": 28.996,
+            "maxMs": 28.996
+          },
+          "dbSum": {
+            "samples": 5,
+            "minMs": 0,
+            "medianMs": 1,
+            "p95Ms": 2,
+            "maxMs": 2
+          }
+        },
+        {
+          "case": "unfiltered_campaign_platform_page1",
+          "matchedTotal": 0,
+          "pageRowsReturned": 0,
+          "dataQueryCount": 4,
+          "wall": {
+            "samples": 5,
+            "minMs": 9.158,
+            "medianMs": 9.22,
+            "p95Ms": 12.243,
+            "maxMs": 12.243
+          },
+          "dbSum": {
+            "samples": 5,
+            "minMs": 0,
+            "medianMs": 0,
+            "p95Ms": 2,
+            "maxMs": 2
+          }
+        },
+        {
+          "case": "filtered_readiness_blocked_take25",
+          "matchedTotal": 92,
+          "pageRowsReturned": 25,
+          "dataQueryCount": 9,
+          "wall": {
+            "samples": 5,
+            "minMs": 61.827,
+            "medianMs": 70.538,
+            "p95Ms": 82.767,
+            "maxMs": 82.767
+          },
+          "dbSum": {
+            "samples": 5,
+            "minMs": 2,
+            "medianMs": 2,
+            "p95Ms": 2,
+            "maxMs": 2
+          }
+        },
+        {
+          "case": "filtered_readiness_publish_ready_take25",
+          "matchedTotal": 9,
+          "pageRowsReturned": 9,
+          "dataQueryCount": 5,
+          "wall": {
+            "samples": 5,
+            "minMs": 20.41,
+            "medianMs": 21.934,
+            "p95Ms": 24.446,
+            "maxMs": 24.446
+          },
+          "dbSum": {
+            "samples": 5,
+            "minMs": 0,
+            "medianMs": 0,
+            "p95Ms": 1,
+            "maxMs": 1
+          }
+        },
+        {
+          "case": "filtered_approval_awaiting_take25",
+          "matchedTotal": 57,
+          "pageRowsReturned": 25,
+          "dataQueryCount": 6,
+          "wall": {
+            "samples": 5,
+            "minMs": 53.771,
+            "medianMs": 56.422,
+            "p95Ms": 86.363,
+            "maxMs": 86.363
+          },
+          "dbSum": {
+            "samples": 5,
+            "minMs": 2,
+            "medianMs": 3,
+            "p95Ms": 3,
+            "maxMs": 3
+          }
+        },
+        {
+          "case": "filtered_combined_format_approval_blocked",
+          "matchedTotal": 13,
+          "pageRowsReturned": 13,
+          "dataQueryCount": 6,
+          "wall": {
+            "samples": 5,
+            "minMs": 22.928,
+            "medianMs": 24.159,
+            "p95Ms": 27.836,
+            "maxMs": 27.836
+          },
+          "dbSum": {
+            "samples": 5,
+            "minMs": 0,
+            "medianMs": 0,
+            "p95Ms": 2,
+            "maxMs": 2
+          }
+        },
+        {
+          "case": "empty_match_status_draft_approval_approved",
+          "matchedTotal": 0,
+          "pageRowsReturned": 0,
+          "dataQueryCount": 0,
+          "wall": {
+            "samples": 5,
+            "minMs": 1.713,
+            "medianMs": 1.734,
+            "p95Ms": 2.217,
+            "maxMs": 2.217
+          },
+          "dbSum": {
+            "samples": 5,
+            "minMs": 0,
+            "medianMs": 0,
+            "p95Ms": 0,
+            "maxMs": 0
+          }
+        }
+      ],
+      "concurrency": null,
+      "explainPlans": null
+    },
+    {
+      "profile": "1k",
+      "dataset": {
+        "alphaWindowItems": 1000,
+        "alphaNoiseEdgeItems": 3,
+        "foreignItems": 200,
+        "totalContentItems": 1203,
+        "claimReviews": 95,
+        "renderJobs": 257,
+        "intents": 488,
+        "schedules": 394,
+        "attempts": 11
+      },
+      "seedDurationMs": 647,
+      "allOracleChecksPassed": true,
+      "oracleCheckCount": 7,
+      "foreignCampaignRejected404": true,
+      "bogusCursorEmpty": true,
+      "timings": [
+        {
+          "case": "unfiltered_page1_take25",
+          "matchedTotal": 1000,
+          "pageRowsReturned": 25,
+          "dataQueryCount": 8,
+          "wall": {
+            "samples": 5,
+            "minMs": 38.571,
+            "medianMs": 39.649,
+            "p95Ms": 43.653,
+            "maxMs": 43.653
+          },
+          "dbSum": {
+            "samples": 5,
+            "minMs": 8,
+            "medianMs": 10,
+            "p95Ms": 12,
+            "maxMs": 12
+          }
+        },
+        {
+          "case": "unfiltered_campaign_platform_page1",
+          "matchedTotal": 0,
+          "pageRowsReturned": 0,
+          "dataQueryCount": 4,
+          "wall": {
+            "samples": 5,
+            "minMs": 10.659,
+            "medianMs": 11.776,
+            "p95Ms": 15.574,
+            "maxMs": 15.574
+          },
+          "dbSum": {
+            "samples": 5,
+            "minMs": 1,
+            "medianMs": 2,
+            "p95Ms": 4,
+            "maxMs": 4
+          }
+        },
+        {
+          "case": "filtered_readiness_blocked_take25",
+          "matchedTotal": 904,
+          "pageRowsReturned": 25,
+          "dataQueryCount": 43,
+          "wall": {
+            "samples": 5,
+            "minMs": 646.619,
+            "medianMs": 681.046,
+            "p95Ms": 712.761,
+            "maxMs": 712.761
+          },
+          "dbSum": {
+            "samples": 5,
+            "minMs": 55,
+            "medianMs": 56,
+            "p95Ms": 66,
+            "maxMs": 66
+          }
+        },
+        {
+          "case": "filtered_readiness_publish_ready_take25",
+          "matchedTotal": 96,
+          "pageRowsReturned": 25,
+          "dataQueryCount": 14,
+          "wall": {
+            "samples": 5,
+            "minMs": 175.498,
+            "medianMs": 185.275,
+            "p95Ms": 192.143,
+            "maxMs": 192.143
+          },
+          "dbSum": {
+            "samples": 5,
+            "minMs": 12,
+            "medianMs": 14,
+            "p95Ms": 16,
+            "maxMs": 16
+          }
+        },
+        {
+          "case": "filtered_approval_awaiting_take25",
+          "matchedTotal": 547,
+          "pageRowsReturned": 25,
+          "dataQueryCount": 30,
+          "wall": {
+            "samples": 5,
+            "minMs": 434.264,
+            "medianMs": 458.142,
+            "p95Ms": 506.066,
+            "maxMs": 506.066
+          },
+          "dbSum": {
+            "samples": 5,
+            "minMs": 32,
+            "medianMs": 35,
+            "p95Ms": 37,
+            "maxMs": 37
+          }
+        },
+        {
+          "case": "filtered_combined_format_approval_blocked",
+          "matchedTotal": 126,
+          "pageRowsReturned": 25,
+          "dataQueryCount": 14,
+          "wall": {
+            "samples": 5,
+            "minMs": 171.303,
+            "medianMs": 189.393,
+            "p95Ms": 197.978,
+            "maxMs": 197.978
+          },
+          "dbSum": {
+            "samples": 5,
+            "minMs": 11,
+            "medianMs": 13,
+            "p95Ms": 14,
+            "maxMs": 14
+          }
+        },
+        {
+          "case": "empty_match_status_draft_approval_approved",
+          "matchedTotal": 0,
+          "pageRowsReturned": 0,
+          "dataQueryCount": 0,
+          "wall": {
+            "samples": 5,
+            "minMs": 1.834,
+            "medianMs": 2.124,
+            "p95Ms": 2.377,
+            "maxMs": 2.377
+          },
+          "dbSum": {
+            "samples": 5,
+            "minMs": 0,
+            "medianMs": 0,
+            "p95Ms": 0,
+            "maxMs": 0
+          }
+        }
+      ],
+      "concurrency": [
+        {
+          "mode": "unfiltered",
+          "clients": 1,
+          "poolSize": 4,
+          "failures": 0,
+          "batchWallMs": 48.401,
+          "perRequest": {
+            "samples": 1,
+            "minMs": 48.226,
+            "medianMs": 48.226,
+            "p95Ms": null,
+            "maxMs": 48.226
+          }
+        },
+        {
+          "mode": "unfiltered",
+          "clients": 2,
+          "poolSize": 4,
+          "failures": 0,
+          "batchWallMs": 151.774,
+          "perRequest": {
+            "samples": 2,
+            "minMs": 64.069,
+            "medianMs": 64.069,
+            "p95Ms": null,
+            "maxMs": 151.687
+          }
+        },
+        {
+          "mode": "unfiltered",
+          "clients": 4,
+          "poolSize": 4,
+          "failures": 0,
+          "batchWallMs": 164.326,
+          "perRequest": {
+            "samples": 4,
+            "minMs": 54.788,
+            "medianMs": 62.567,
+            "p95Ms": 164.237,
+            "maxMs": 164.237
+          }
+        },
+        {
+          "mode": "filtered_blocked",
+          "clients": 1,
+          "poolSize": 4,
+          "failures": 0,
+          "batchWallMs": 719.895,
+          "perRequest": {
+            "samples": 1,
+            "minMs": 719.884,
+            "medianMs": 719.884,
+            "p95Ms": null,
+            "maxMs": 719.884
+          }
+        },
+        {
+          "mode": "filtered_blocked",
+          "clients": 2,
+          "poolSize": 4,
+          "failures": 0,
+          "batchWallMs": 1130.101,
+          "perRequest": {
+            "samples": 2,
+            "minMs": 1112.305,
+            "medianMs": 1112.305,
+            "p95Ms": null,
+            "maxMs": 1130.013
+          }
+        },
+        {
+          "mode": "filtered_blocked",
+          "clients": 4,
+          "poolSize": 4,
+          "failures": 0,
+          "batchWallMs": 1917.352,
+          "perRequest": {
+            "samples": 4,
+            "minMs": 1898.095,
+            "medianMs": 1902.801,
+            "p95Ms": 1917.342,
+            "maxMs": 1917.342
+          }
+        }
+      ],
+      "explainPlans": [
+        {
+          "query": "unfiltered_content_page1",
+          "planningTimeMs": 18.35,
+          "executionTimeMs": 2.405,
+          "sharedHitBlocks": 107,
+          "sharedReadBlocks": 0,
+          "nodeTypes": [
+            "Bitmap Heap Scan",
+            "Bitmap Index Scan",
+            "Hash",
+            "Hash Join",
+            "Limit",
+            "Seq Scan",
+            "Sort"
+          ],
+          "indexesUsed": ["ContentItem_organizationId_status_idx"],
+          "seqScanTables": [
+            "Campaign",
+            "PublicationIntent",
+            "PublicationSchedule"
+          ],
+          "relationScans": [
+            {
+              "nodeType": "Bitmap Heap Scan",
+              "relation": "ContentItem",
+              "index": null,
+              "actualRows": 1000,
+              "actualLoops": 1,
+              "rowsRemovedByFilter": 3
+            },
+            {
+              "nodeType": "Seq Scan",
+              "relation": "Campaign",
+              "index": null,
+              "actualRows": 3,
+              "actualLoops": 1,
+              "rowsRemovedByFilter": 13
+            },
+            {
+              "nodeType": "Seq Scan",
+              "relation": "PublicationIntent",
+              "index": null,
+              "actualRows": 488,
+              "actualLoops": 1,
+              "rowsRemovedByFilter": 175
+            },
+            {
+              "nodeType": "Seq Scan",
+              "relation": "PublicationSchedule",
+              "index": null,
+              "actualRows": 380,
+              "actualLoops": 1,
+              "rowsRemovedByFilter": 162
+            }
+          ]
+        },
+        {
+          "query": "unfiltered_scheduled_count_sql",
+          "planningTimeMs": 17.973,
+          "executionTimeMs": 2.376,
+          "sharedHitBlocks": 588,
+          "sharedReadBlocks": 0,
+          "nodeTypes": [
+            "Aggregate",
+            "Hash",
+            "Hash Join",
+            "Index Scan",
+            "Nested Loop",
+            "Seq Scan"
+          ],
+          "indexesUsed": ["ContentItem_pkey"],
+          "seqScanTables": [
+            "Campaign",
+            "PublicationIntent",
+            "PublicationSchedule"
+          ],
+          "relationScans": [
+            {
+              "nodeType": "Seq Scan",
+              "relation": "PublicationIntent",
+              "index": null,
+              "actualRows": 488,
+              "actualLoops": 1,
+              "rowsRemovedByFilter": 175
+            },
+            {
+              "nodeType": "Seq Scan",
+              "relation": "PublicationSchedule",
+              "index": null,
+              "actualRows": 181,
+              "actualLoops": 1,
+              "rowsRemovedByFilter": 361
+            },
+            {
+              "nodeType": "Index Scan",
+              "relation": "ContentItem",
+              "index": "ContentItem_pkey",
+              "actualRows": 1,
+              "actualLoops": 181,
+              "rowsRemovedByFilter": 0
+            },
+            {
+              "nodeType": "Seq Scan",
+              "relation": "Campaign",
+              "index": null,
+              "actualRows": 16,
+              "actualLoops": 1,
+              "rowsRemovedByFilter": null
+            }
+          ]
+        },
+        {
+          "query": "batch_publication_intent_or_100",
+          "planningTimeMs": 6.772,
+          "executionTimeMs": 3.263,
+          "sharedHitBlocks": 21,
+          "sharedReadBlocks": 0,
+          "nodeTypes": ["Bitmap Heap Scan", "Bitmap Index Scan", "Sort"],
+          "indexesUsed": ["PublicationIntent_organizationId_createdAt_idx"],
+          "seqScanTables": [],
+          "relationScans": [
+            {
+              "nodeType": "Bitmap Heap Scan",
+              "relation": "PublicationIntent",
+              "index": null,
+              "actualRows": 25,
+              "actualLoops": 1,
+              "rowsRemovedByFilter": 463
+            }
+          ]
+        },
+        {
+          "query": "batch_render_job_groupby_or_100",
+          "planningTimeMs": 7.459,
+          "executionTimeMs": 1.75,
+          "sharedHitBlocks": 19,
+          "sharedReadBlocks": 0,
+          "nodeTypes": [
+            "Bitmap Heap Scan",
+            "Bitmap Index Scan",
+            "BitmapAnd",
+            "Group",
+            "Sort"
+          ],
+          "indexesUsed": [
+            "RenderJob_organizationId_createdAt_idx",
+            "RenderJob_status_heartbeatAt_idx"
+          ],
+          "seqScanTables": [],
+          "relationScans": [
+            {
+              "nodeType": "Bitmap Heap Scan",
+              "relation": "RenderJob",
+              "index": null,
+              "actualRows": 16,
+              "actualLoops": 1,
+              "rowsRemovedByFilter": 185
+            }
+          ]
+        },
+        {
+          "query": "batch_claim_review_or_100",
+          "planningTimeMs": 7.833,
+          "executionTimeMs": 0.704,
+          "sharedHitBlocks": 10,
+          "sharedReadBlocks": 0,
+          "nodeTypes": ["Seq Scan"],
+          "indexesUsed": [],
+          "seqScanTables": ["ContentClaimReview"],
+          "relationScans": [
+            {
+              "nodeType": "Seq Scan",
+              "relation": "ContentClaimReview",
+              "index": null,
+              "actualRows": 10,
+              "actualLoops": 1,
+              "rowsRemovedByFilter": 115
+            }
+          ]
+        },
+        {
+          "query": "batch_history_lateral_100",
+          "planningTimeMs": 19.445,
+          "executionTimeMs": 1.856,
+          "sharedHitBlocks": 348,
+          "sharedReadBlocks": 0,
+          "nodeTypes": [
+            "Hash",
+            "Hash Join",
+            "Index Scan",
+            "Limit",
+            "Nested Loop",
+            "Seq Scan",
+            "Sort",
+            "Values Scan"
+          ],
+          "indexesUsed": [
+            "PublicationIntent_organizationId_contentId_status_idx",
+            "PublicationSchedule_intentId_key"
+          ],
+          "seqScanTables": ["PublicationAttempt"],
+          "relationScans": [
+            {
+              "nodeType": "Index Scan",
+              "relation": "PublicationIntent",
+              "index": "PublicationIntent_organizationId_contentId_status_idx",
+              "actualRows": 0,
+              "actualLoops": 100,
+              "rowsRemovedByFilter": 0
+            },
+            {
+              "nodeType": "Index Scan",
+              "relation": "PublicationSchedule",
+              "index": "PublicationSchedule_intentId_key",
+              "actualRows": 1,
+              "actualLoops": 31,
+              "rowsRemovedByFilter": 0
+            },
+            {
+              "nodeType": "Seq Scan",
+              "relation": "PublicationAttempt",
+              "index": null,
+              "actualRows": 11,
+              "actualLoops": 1,
+              "rowsRemovedByFilter": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "profile": "10k",
+      "dataset": {
+        "alphaWindowItems": 10000,
+        "alphaNoiseEdgeItems": 3,
+        "foreignItems": 1000,
+        "totalContentItems": 11003,
+        "claimReviews": 952,
+        "renderJobs": 2529,
+        "intents": 4776,
+        "schedules": 3835,
+        "attempts": 117
+      },
+      "seedDurationMs": 5855,
+      "allOracleChecksPassed": true,
+      "oracleCheckCount": 7,
+      "foreignCampaignRejected404": true,
+      "bogusCursorEmpty": true,
+      "timings": [
+        {
+          "case": "unfiltered_page1_take25",
+          "matchedTotal": 10000,
+          "pageRowsReturned": 25,
+          "dataQueryCount": 8,
+          "wall": {
+            "samples": 5,
+            "minMs": 119.324,
+            "medianMs": 125.624,
+            "p95Ms": 134.718,
+            "maxMs": 134.718
+          },
+          "dbSum": {
+            "samples": 5,
+            "minMs": 93,
+            "medianMs": 95,
+            "p95Ms": 107,
+            "maxMs": 107
+          }
+        },
+        {
+          "case": "unfiltered_campaign_platform_page1",
+          "matchedTotal": 0,
+          "pageRowsReturned": 0,
+          "dataQueryCount": 4,
+          "wall": {
+            "samples": 5,
+            "minMs": 33.425,
+            "medianMs": 34.794,
+            "p95Ms": 42.167,
+            "maxMs": 42.167
+          },
+          "dbSum": {
+            "samples": 5,
+            "minMs": 22,
+            "medianMs": 24,
+            "p95Ms": 29,
+            "maxMs": 29
+          }
+        },
+        {
+          "case": "filtered_readiness_blocked_take25",
+          "matchedTotal": 9025,
+          "pageRowsReturned": 25,
+          "dataQueryCount": 404,
+          "wall": {
+            "samples": 5,
+            "minMs": 10070.979,
+            "medianMs": 10306.988,
+            "p95Ms": 10737.889,
+            "maxMs": 10737.889
+          },
+          "dbSum": {
+            "samples": 5,
+            "minMs": 4006,
+            "medianMs": 4147,
+            "p95Ms": 4290,
+            "maxMs": 4290
+          }
+        },
+        {
+          "case": "filtered_readiness_publish_ready_take25",
+          "matchedTotal": 975,
+          "pageRowsReturned": 25,
+          "dataQueryCount": 103,
+          "wall": {
+            "samples": 5,
+            "minMs": 2328.476,
+            "medianMs": 2355.258,
+            "p95Ms": 2380.106,
+            "maxMs": 2380.106
+          },
+          "dbSum": {
+            "samples": 5,
+            "minMs": 757,
+            "medianMs": 767,
+            "p95Ms": 782,
+            "maxMs": 782
+          }
+        },
+        {
+          "case": "filtered_approval_awaiting_take25",
+          "matchedTotal": 5451,
+          "pageRowsReturned": 25,
+          "dataQueryCount": 263,
+          "wall": {
+            "samples": 5,
+            "minMs": 6191.159,
+            "medianMs": 6514.389,
+            "p95Ms": 6672.151,
+            "maxMs": 6672.151
+          },
+          "dbSum": {
+            "samples": 5,
+            "minMs": 2384,
+            "medianMs": 2476,
+            "p95Ms": 2550,
+            "maxMs": 2550
+          }
+        },
+        {
+          "case": "filtered_combined_format_approval_blocked",
+          "matchedTotal": 1262,
+          "pageRowsReturned": 25,
+          "dataQueryCount": 103,
+          "wall": {
+            "samples": 5,
+            "minMs": 2257.999,
+            "medianMs": 2490.403,
+            "p95Ms": 2614.327,
+            "maxMs": 2614.327
+          },
+          "dbSum": {
+            "samples": 5,
+            "minMs": 789,
+            "medianMs": 873,
+            "p95Ms": 902,
+            "maxMs": 902
+          }
+        },
+        {
+          "case": "empty_match_status_draft_approval_approved",
+          "matchedTotal": 0,
+          "pageRowsReturned": 0,
+          "dataQueryCount": 0,
+          "wall": {
+            "samples": 5,
+            "minMs": 1.555,
+            "medianMs": 1.747,
+            "p95Ms": 2.254,
+            "maxMs": 2.254
+          },
+          "dbSum": {
+            "samples": 5,
+            "minMs": 0,
+            "medianMs": 0,
+            "p95Ms": 0,
+            "maxMs": 0
+          }
+        }
+      ],
+      "concurrency": [
+        {
+          "mode": "unfiltered",
+          "clients": 1,
+          "poolSize": 4,
+          "failures": 0,
+          "batchWallMs": 124.506,
+          "perRequest": {
+            "samples": 1,
+            "minMs": 124.494,
+            "medianMs": 124.494,
+            "p95Ms": null,
+            "maxMs": 124.494
+          }
+        },
+        {
+          "mode": "unfiltered",
+          "clients": 2,
+          "poolSize": 4,
+          "failures": 0,
+          "batchWallMs": 160.526,
+          "perRequest": {
+            "samples": 2,
+            "minMs": 131.635,
+            "medianMs": 131.635,
+            "p95Ms": null,
+            "maxMs": 160.435
+          }
+        },
+        {
+          "mode": "unfiltered",
+          "clients": 4,
+          "poolSize": 4,
+          "failures": 0,
+          "batchWallMs": 181.022,
+          "perRequest": {
+            "samples": 4,
+            "minMs": 110.036,
+            "medianMs": 169.991,
+            "p95Ms": 180.922,
+            "maxMs": 180.922
+          }
+        },
+        {
+          "mode": "filtered_blocked",
+          "clients": 1,
+          "poolSize": 4,
+          "failures": 0,
+          "batchWallMs": 10866.228,
+          "perRequest": {
+            "samples": 1,
+            "minMs": 10866.217,
+            "medianMs": 10866.217,
+            "p95Ms": null,
+            "maxMs": 10866.217
+          }
+        },
+        {
+          "mode": "filtered_blocked",
+          "clients": 2,
+          "poolSize": 4,
+          "failures": 0,
+          "batchWallMs": 12869.966,
+          "perRequest": {
+            "samples": 2,
+            "minMs": 12848.548,
+            "medianMs": 12848.548,
+            "p95Ms": null,
+            "maxMs": 12869.957
+          }
+        },
+        {
+          "mode": "filtered_blocked",
+          "clients": 4,
+          "poolSize": 4,
+          "failures": 0,
+          "batchWallMs": 22175.102,
+          "perRequest": {
+            "samples": 4,
+            "minMs": 22153.089,
+            "medianMs": 22156.723,
+            "p95Ms": 22175.091,
+            "maxMs": 22175.091
+          }
+        }
+      ],
+      "explainPlans": [
+        {
+          "query": "unfiltered_content_page1",
+          "planningTimeMs": 20.756,
+          "executionTimeMs": 25.932,
+          "sharedHitBlocks": 901,
+          "sharedReadBlocks": 0,
+          "nodeTypes": [
+            "Bitmap Heap Scan",
+            "Bitmap Index Scan",
+            "Hash",
+            "Hash Join",
+            "Limit",
+            "Seq Scan",
+            "Sort"
+          ],
+          "indexesUsed": ["ContentItem_organizationId_plannedAt_idx"],
+          "seqScanTables": [
+            "Campaign",
+            "PublicationIntent",
+            "PublicationSchedule"
+          ],
+          "relationScans": [
+            {
+              "nodeType": "Bitmap Heap Scan",
+              "relation": "ContentItem",
+              "index": null,
+              "actualRows": 10000,
+              "actualLoops": 1,
+              "rowsRemovedByFilter": 3
+            },
+            {
+              "nodeType": "Seq Scan",
+              "relation": "Campaign",
+              "index": null,
+              "actualRows": 3,
+              "actualLoops": 1,
+              "rowsRemovedByFilter": 17
+            },
+            {
+              "nodeType": "Seq Scan",
+              "relation": "PublicationIntent",
+              "index": null,
+              "actualRows": 4776,
+              "actualLoops": 1,
+              "rowsRemovedByFilter": 663
+            },
+            {
+              "nodeType": "Seq Scan",
+              "relation": "PublicationSchedule",
+              "index": null,
+              "actualRows": 3821,
+              "actualLoops": 1,
+              "rowsRemovedByFilter": 556
+            }
+          ]
+        },
+        {
+          "query": "unfiltered_scheduled_count_sql",
+          "planningTimeMs": 16.489,
+          "executionTimeMs": 19.777,
+          "sharedHitBlocks": 5807,
+          "sharedReadBlocks": 0,
+          "nodeTypes": [
+            "Aggregate",
+            "Bitmap Heap Scan",
+            "Bitmap Index Scan",
+            "Hash",
+            "Hash Join",
+            "Index Scan",
+            "Nested Loop",
+            "Seq Scan"
+          ],
+          "indexesUsed": [
+            "ContentItem_pkey",
+            "PublicationSchedule_status_dueAt_idx"
+          ],
+          "seqScanTables": ["Campaign", "PublicationIntent"],
+          "relationScans": [
+            {
+              "nodeType": "Seq Scan",
+              "relation": "PublicationIntent",
+              "index": null,
+              "actualRows": 4776,
+              "actualLoops": 1,
+              "rowsRemovedByFilter": 663
+            },
+            {
+              "nodeType": "Bitmap Heap Scan",
+              "relation": "PublicationSchedule",
+              "index": null,
+              "actualRows": 1822,
+              "actualLoops": 1,
+              "rowsRemovedByFilter": 229
+            },
+            {
+              "nodeType": "Index Scan",
+              "relation": "ContentItem",
+              "index": "ContentItem_pkey",
+              "actualRows": 1,
+              "actualLoops": 1822,
+              "rowsRemovedByFilter": 0
+            },
+            {
+              "nodeType": "Seq Scan",
+              "relation": "Campaign",
+              "index": null,
+              "actualRows": 20,
+              "actualLoops": 1,
+              "rowsRemovedByFilter": null
+            }
+          ]
+        },
+        {
+          "query": "batch_publication_intent_or_100",
+          "planningTimeMs": 6.534,
+          "executionTimeMs": 2.254,
+          "sharedHitBlocks": 206,
+          "sharedReadBlocks": 0,
+          "nodeTypes": [
+            "Bitmap Heap Scan",
+            "Bitmap Index Scan",
+            "BitmapOr",
+            "Sort"
+          ],
+          "indexesUsed": [
+            "PublicationIntent_organizationId_contentId_status_idx"
+          ],
+          "seqScanTables": [],
+          "relationScans": [
+            {
+              "nodeType": "Bitmap Heap Scan",
+              "relation": "PublicationIntent",
+              "index": null,
+              "actualRows": 25,
+              "actualLoops": 1,
+              "rowsRemovedByFilter": 33
+            }
+          ]
+        },
+        {
+          "query": "batch_render_job_groupby_or_100",
+          "planningTimeMs": 6.818,
+          "executionTimeMs": 7.975,
+          "sharedHitBlocks": 112,
+          "sharedReadBlocks": 0,
+          "nodeTypes": [
+            "Bitmap Heap Scan",
+            "Bitmap Index Scan",
+            "BitmapAnd",
+            "Group",
+            "Sort"
+          ],
+          "indexesUsed": [
+            "RenderJob_organizationId_createdAt_idx",
+            "RenderJob_status_heartbeatAt_idx"
+          ],
+          "seqScanTables": [],
+          "relationScans": [
+            {
+              "nodeType": "Bitmap Heap Scan",
+              "relation": "RenderJob",
+              "index": null,
+              "actualRows": 16,
+              "actualLoops": 1,
+              "rowsRemovedByFilter": 1957
+            }
+          ]
+        },
+        {
+          "query": "batch_claim_review_or_100",
+          "planningTimeMs": 6.481,
+          "executionTimeMs": 2.061,
+          "sharedHitBlocks": 202,
+          "sharedReadBlocks": 0,
+          "nodeTypes": ["Bitmap Heap Scan", "Bitmap Index Scan", "BitmapOr"],
+          "indexesUsed": ["ContentClaimReview_contentId_contentRevision_key"],
+          "seqScanTables": [],
+          "relationScans": [
+            {
+              "nodeType": "Bitmap Heap Scan",
+              "relation": "ContentClaimReview",
+              "index": null,
+              "actualRows": 10,
+              "actualLoops": 1,
+              "rowsRemovedByFilter": 0
+            }
+          ]
+        },
+        {
+          "query": "batch_history_lateral_100",
+          "planningTimeMs": 16.76,
+          "executionTimeMs": 1.369,
+          "sharedHitBlocks": 353,
+          "sharedReadBlocks": 0,
+          "nodeTypes": [
+            "Hash",
+            "Hash Join",
+            "Index Scan",
+            "Limit",
+            "Nested Loop",
+            "Seq Scan",
+            "Sort",
+            "Values Scan"
+          ],
+          "indexesUsed": [
+            "PublicationIntent_organizationId_contentId_status_idx",
+            "PublicationSchedule_intentId_key"
+          ],
+          "seqScanTables": ["PublicationAttempt"],
+          "relationScans": [
+            {
+              "nodeType": "Index Scan",
+              "relation": "PublicationIntent",
+              "index": "PublicationIntent_organizationId_contentId_status_idx",
+              "actualRows": 0,
+              "actualLoops": 100,
+              "rowsRemovedByFilter": 0
+            },
+            {
+              "nodeType": "Index Scan",
+              "relation": "PublicationSchedule",
+              "index": "PublicationSchedule_intentId_key",
+              "actualRows": 1,
+              "actualLoops": 31,
+              "rowsRemovedByFilter": 0
+            },
+            {
+              "nodeType": "Seq Scan",
+              "relation": "PublicationAttempt",
+              "index": null,
+              "actualRows": 117,
+              "actualLoops": 1,
+              "rowsRemovedByFilter": 14
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "optimizationsApplied": [
+    "Coalesced current-revision PublicationIntent + PublicationSchedule + PublicationAttempt (both @unique on intentId) from 3 Prisma queries into 1 parameterized SQL LEFT JOIN per chunk/page.",
+    "Removed campaign name select from chunk scans and fetched unique campaign names once only for the final returned page rows (while keeping campaign workspace-ownership predicate inside contentWorkspaceScope).",
+    "Deferred historicalSchedules CROSS JOIN LATERAL query from filtered scan chunks to the final returned page rows only (skipping rows with revision <= 1), recomputing publicationEvidence on the final page.",
+    "Dropped redundant contentItem.count({ where }) on the unfiltered path by summing groupBy(status) counts.",
+    "Tightened coarseWhere status narrowing for readiness=PUBLISH_READY (status='APPROVED') and short-circuited mathematically impossible status/approval/readiness combinations without scanning rows.",
+    "Preserved FILTER_SCAN_CHUNK_SIZE=100, renderJob.groupBy and contentClaimReview.findMany per-chunk batching (CONTENT-01M/P assertions), resultVersion, RepeatableRead + SET TRANSACTION READ ONLY, and 30s timeout."
+  ],
+  "localVerification": {
+    "apiBuild": "passed",
+    "webBuild": "passed (Next.js 16.4.6 Turbopack)",
+    "unitAndPglite": "28/28 passed (content-calendar.test.ts, content-calendar-ui.test.ts, content-calendar-scale.test.ts, claim-policy.test.ts; 0 failed, 0 skipped)",
+    "isolatedHttp": "2/2 passed (tests/integration/content-calendar.test.ts; 0 failed, 0 skipped)",
+    "isolatedPlaywright": {
+      "fullRun": "16/17 passed on Windows disposable harness (test 12 CONTENT-01K failed reads hit pre-existing Playwright route.abort timing race where GET /api/workspaces/:org/content/:id returned 200 instead of aborting)",
+      "focusedRerun1": "0/1 passed on Windows without DEBUG=pw:api (same pre-existing route.abort timing race)",
+      "focusedRerunWithPwApiTrace": "1/1 passed in 2.8s with DEBUG=pw:api (confirmed route.abort fired and test assertions passed unchanged; Linux CI verifies the full suite cleanly)",
+      "note": "Zero edits made to apps/web or tests/ui/content-calendar.spec.ts; /content/:id GET does not invoke apps/api/src/content-calendar.ts."
+    },
+    "verifyUpgrade": {
+      "passed": true,
+      "engine": "PGlite WASM PostgreSQL",
+      "migrations": 29,
+      "archiveBytes": 5069740,
+      "sha256": "80668a396f247062d0d7ec308791edeaa02e8fb7f631097e2620a8b89dd008a2"
+    },
+    "audits": {
+      "production": 0,
+      "full": 0
+    }
+  },
+  "outOfScopeRecommendations": [
+    "Add ContentItem composite index (organizationId, updatedAt DESC, id DESC) to match calendar keyset pagination ordering.",
+    "Add PublicationIntent composite index (organizationId, contentId, contentRevision) to cover current-intent and historical LATERAL joins.",
+    "Add PublicationSchedule composite index (organizationId, dueAt) (or (organizationId, status, dueAt)) to reduce seq scans on window schedule predicates.",
+    "Add RenderJob partial/composite index (organizationId, contentId, contentRevision) WHERE status = 'SUCCEEDED' AND \"approvedAt\" IS NOT NULL to avoid bitmap index intersection during filtered scans.",
+    "For workspaces routinely exceeding 10k items per 93-day window, consider SQL-side relation loading or increasing FILTER_SCAN_CHUNK_SIZE alongside explicit updates to CONTENT-01M/P batch assertions."
+  ],
+  "limitations": [
+    "All benchmark data is deterministic synthetic fixtures on loopback native PostgreSQL 15.19 with 64MB shared_buffers; results do not predict production hardware latency, remote network RTT, or pool sizing.",
+    "Prisma Rust pool queue-wait time is not exposed separately from total request wall time in concurrent reads.",
+    "Unfiltered pages still use structural cursor checks only (CONTENT-01Q/R limitation unchanged).",
+    "No schema changes, indexes, migrations, dependencies, frontend changes, live providers, or deployment were performed."
+  ]
+}

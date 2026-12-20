@@ -156,3 +156,54 @@ Approval and readiness scans version the ordered set of matching content IDs, re
 Each calendar request uses one read-only PostgreSQL Repeatable Read transaction for counts, content, publication evidence, claim reviews and render approvals. An edit during a filtered scan can no longer move an unread item ahead of that scan’s cursor. A request holds one connection for the transaction with a 30-second timeout. Each subsequent request sees its own snapshot. CONTENT-01Q still guards changes between requests. Unfiltered pages cannot detect all changes with unchanged counts. Production latency and pool capacity remain unmeasured.
 
 To reproduce with disposable PostgreSQL, seed 101 blocked drafts with distinct descending update times. After the first 100 rows return and before the second chunk, commit a revision increment on row 101 from a second connection and set its update time ahead of the first row. The initial filtered request must still count 101 and return a cursor. The next request must count 101 with the new revision first and a different resultVersion.
+
+## CONTENT-01S through CONTENT-01Z (proposed local labels): calendar benchmark, oracle, concurrency, and read-path optimization
+
+Checked `docs/TASK_BOARD.md` and `docs/ACTIVE_HANDOFF.md`: no existing `CONTENT-01S..Z` or `CALENDAR-` entries collide (prior track ends at `CONTENT-01R`).
+
+### Call-path map (`GET /api/workspaces/:organizationId/content/calendar`)
+
+- Route in `apps/api/src/content.ts` (`TenantGuard`, read-only for all workspace roles) delegates to `queryWorkspaceContentCalendar` (`apps/api/src/content-calendar.ts`).
+- Strict Zod parsing via `contentCalendarQuerySchema` (`packages/core/content-calendar.ts`), then one `RepeatableRead` transaction with `SET TRANSACTION READ ONLY` and a `30000` ms timeout.
+- **Unfiltered path** (no `approval`/`readiness`): optional cursor validation (`findFirst`), parallel scheduled `COUNT(DISTINCT c.id)` SQL, `groupBy(status)` (now also summed for `totalInWindow`, replacing duplicate `count`), and `findMany` (`take + 1`, ordered by `updatedAt DESC, id DESC`), followed by `projectCalendarRows` (with history) and `attachCampaignNames`. Returns no `resultVersion`.
+- **Filtered path** (`approval` or `readiness` set): narrows `coarseWhere.status` to the mathematically required subset and short-circuits impossible combinations (`status=DRAFT&approval=APPROVED`, `approval=AWAITING_APPROVAL&readiness=PUBLISH_READY`, etc.) with exact zero totals and empty-stream SHA-256 `resultVersion`. Scans `FILTER_SCAN_CHUNK_SIZE = 100` rows per chunk in `updatedAt DESC, id DESC` order, computes SHA-256 `resultVersion` over `[id, revision, status, updatedAt]` independently of `take`/`cursor`, preserves `renderJob.groupBy` and `contentClaimReview.findMany` batching (`CONTENT-01M`/`P`), and defers `campaignName` + `historicalSchedules` (`CROSS JOIN LATERAL`, `revision > 1`) until the final returned page.
+- Both paths enforce `findForbiddenContentCalendarFields` before returning.
+
+### Verification & opt-in native benchmark
+
+- **Runs automatically in CI (`npm test`)**: `tests/content-calendar-scale.test.ts` covers refusal/cleanup guards, `EXPLAIN` sanitization, `p95` sample-count gating, PGlite `99`/`100`/`101` full-paged oracle parity (tied timestamps across chunk edges, window boundaries `start-1ms`/`start`/`end`/`end+1ms`, foreign campaign links, unrelated tenant, duplicate schedules, >10 historical revisions, rev `0`/future rev, mismatched attempt revisions, stale/unapproved/failed/foreign renders, expired/missing/valid claim reviews, `resultVersion` stability, foreign `campaignId` `404`, bogus cursor), and query-count N+1 regression guards.
+- **Opt-in manual benchmark (NOT run automatically in CI)**:
+  ```bash
+  npm run build:api
+  node scripts/benchmark-content-calendar.mjs --profile=all --samples=5 --warmup=1 --concurrency=1,2,4 --pool-size=4 --out=.local/calendar-scale-bench.json
+  ```
+  Refuses supplied `DATABASE_URL`/`PG*` env vars or URL flags, occupied ports, port `5432`, non-loopback hosts, and populated directories. Spawns a fresh disposable loopback PostgreSQL cluster (`scram-sha-256` with random fixture-only credentials), applies all 29 migrations, separates seed time from query time, runs native two-connection barrier tests (Case A: 101-row revision+`updatedAt` edit; Case B: new `PublicationSchedule` pulling an out-of-window item into window; Case C: new schedule changing blocked total), runs bounded `1`/`2`/`4`-client reads (`poolSize=4`), captures sanitized `EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON)` summaries, and cleans up only its owned temp directory.
+
+### Measured native PostgreSQL 15.19 results (`10k` profile: 10,000 Alpha + 1,000 Beta items; pool=4, samples=5, warmup=1)
+
+| Case | Queries (before -> after) | Median wall (before -> after) | Speedup |
+|---|---:|---:|---:|
+| `unfiltered_page1_take25` | 11 -> 8 | 209.7ms -> 125.6ms | 1.67x |
+| `unfiltered_campaign_platform_page1` | 5 -> 4 | 46.5ms -> 34.8ms | 1.34x |
+| `filtered_readiness_blocked_take25` | 802 -> 404 | 11,888.6ms -> 10,307.0ms | 1.15x |
+| `filtered_readiness_publish_ready_take25` | 801 -> 103 | 20,834.4ms -> 2,355.3ms | 8.85x |
+| `filtered_approval_awaiting_take25` | 521 -> 263 | 10,665.0ms -> 6,514.4ms | 1.64x |
+| `empty_match_status_draft_approval_approved` | 361 -> 0 | 4,418.3ms -> 1.75ms | 2,529x |
+| Concurrent `filtered_blocked` c=4 (pool=4) | 4/4 fail (`P2028`, 30,117ms) -> 0/4 fail (22,175ms max) | — | Timeout eliminated |
+
+- Full before/after measurements across `99`, `100`, `101`, `1k`, and `10k`, concurrency Cases A/B/C (all `passed: true`), and sanitized `EXPLAIN` plans are recorded in `docs/qa/calendar-scale-evidence.json`.
+- Note: on `10k` `filtered_readiness_blocked_take25`, `dbSum` median was `4,080ms` -> `4,147ms` (variance on unindexed `ContentItem` chunk scans), while wall-clock dropped `-1,582ms` and total queries dropped `-49.6%`.
+
+### Optimizations applied (no schema, index, migration, or frontend changes)
+
+1. Coalesced `PublicationIntent` + `PublicationSchedule` + `PublicationAttempt` (both `@unique` on `intentId`) from 3 Prisma selects into 1 parameterized SQL `LEFT JOIN` per chunk/page.
+2. Removed `campaign` display-name select from chunk scans and fetched unique names once for final returned page rows only (retaining tenant ownership inside `contentWorkspaceScope`).
+3. Deferred `historicalSchedules` `CROSS JOIN LATERAL` from filtered scan chunks to the final returned page rows only (skipping `revision <= 1`).
+4. Replaced redundant unfiltered `contentItem.count({ where })` by summing `groupBy(status)`.
+5. Narrowed `coarseWhere.status` for `readiness=PUBLISH_READY` (`status="APPROVED"`) and short-circuited contradictory `status`/`approval`/`readiness` combinations.
+
+### Out-of-scope recommendations & limitations
+
+- Recommended schema indexes (not applied here): `ContentItem(organizationId, updatedAt DESC, id DESC)`, `PublicationIntent(organizationId, contentId, contentRevision)`, `PublicationSchedule(organizationId, dueAt)`, and partial/composite `RenderJob(organizationId, contentId, contentRevision)` `WHERE status = 'SUCCEEDED' AND "approvedAt" IS NOT NULL`.
+- All benchmark numbers come from local synthetic loopback fixtures (`64MB` `shared_buffers`), not production hardware or remote network RTT. Prisma Rust pool queue wait is not instrumented separately from wall time. Unfiltered pagination remains structurally checked only (`CONTENT-01Q`/`R`).
+- Windows local Playwright note: full `tests/ui/content-calendar.spec.ts` run passed `16/17` (`test 12 CONTENT-01K` hit a pre-existing `page.route` `route.abort` timing quirk where `GET /api/workspaces/:org/content/:id` returned `200`; focused rerun with `DEBUG=pw:api` passed `1/1` in `2.8s`). `/content/:id` GET does not invoke `content-calendar.ts`; full Linux CI verifies all 17 browser flows.
