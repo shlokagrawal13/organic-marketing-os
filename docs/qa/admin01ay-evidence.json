@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "taskId": "ADMIN-01AY",
   "title": "Validate directory and credit pages against applied filters",
-  "status": "awaiting_exact_ci",
+  "status": "completed_published_exact_ci_verified_package_receipt_paired",
   "recordedLocalDate": "2026-12-20",
   "baseCommit": "185da4ccdaab75e4776cbab1fde50b096cccadd2",
   "scope": "Admin directory and credit views reject repeated anchors and invalid continuations. Credit pages check organization, creation dates, chronology, reservation readiness and ledger filters. Directory rows must match the selected verification or erasure state.",
@@ -79,6 +79,21 @@
   ],
   "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01ay-source.zip",
   "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01ay-final-ci-receipt.json",
-  "nextAction": "Pair admin01ay-final-ci-receipt.json with the exact published SHA and ZIP. Review Admin jobs and audit log filter boundaries and current assignments.",
-  "evidence": "docs/qa/admin01ay-evidence.json"
+  "nextAction": "Closed by run #587 and paired receipt. Continue with ADMIN-01AZ.",
+  "evidence": "docs/qa/admin01ay-evidence.json",
+  "finalCommit": "15ef58a03f8c63b1ee51d5dfd9aaec4e915f1039",
+  "finalCi": {
+    "runId": 50575172232,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50575172232",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "jobsPassed": 3,
+    "testsPassed": {
+      "unit": 706,
+      "http": 126,
+      "browser": 200,
+      "recovery": 5
+    }
+  },
+  "sourcePackageSha256": "246a94387ca50e5c6cb9ba6a6361c10cab48e4477e0ed91a07de977698c6a888"
 }

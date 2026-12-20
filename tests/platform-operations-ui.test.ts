@@ -141,6 +141,38 @@ test("Platform records drop unrequested fields and reject wrong or malformed res
     parseOperations("audit", "ai", audit, audit.items[0].actorId),
   );
   assert.throws(() => parseOperations("jobs", "renders", page));
+  const jobs = (changes: Partial<Filters>, anchors: string[] = []) =>
+    parseOperations(
+      "jobs",
+      "ai",
+      page,
+      "",
+      { ...defaults, ...changes },
+      anchors,
+    );
+  assert.doesNotThrow(() =>
+    jobs({ organizationId: row.organizationId, status: "FAILED" }),
+  );
+  for (const changes of [
+    { organizationId: randomUUID() },
+    { status: "RUNNING" },
+    { onlyStuck: true },
+    { end: "2000-01-01" },
+  ])
+    assert.throws(() => jobs(changes));
+  assert.throws(() => jobs({}, [row.id]));
+  assert.throws(() =>
+    parseOperations("audit", "ai", audit, "", {
+      ...defaults,
+      action: "member_",
+    }),
+  );
+  assert.doesNotThrow(() =>
+    parseOperations("audit", "ai", audit, "", {
+      ...defaults,
+      action: " member. ",
+    }),
+  );
   assert.throws(() =>
     parseOperations("jobs", "ai", { ...page, readOnly: false }),
   );

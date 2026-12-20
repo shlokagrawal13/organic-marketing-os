@@ -1,3 +1,15 @@
+## ADMIN-01AZ - 2026-12-20
+
+Admin audit reads escape SQL pattern characters in action prefixes for counts, pagination and records. The UI verifies organization, date, order, cursor, actor, prefix and job filters before display.
+
+Prisma, API and web builds, 14 focused tests, 1 HTTP check, 37 browser flows and a populated 29-migration upgrade passed locally. Both audits found zero vulnerabilities. See docs/qa/admin01az-evidence.json.
+
+Pair admin01az-final-ci-receipt.json with the exact published SHA and ZIP. Check assignments and review remaining admin requirements against master sections 54 and 55.
+
+Pages are separate reads and do not establish a consistent historical snapshot. Live providers, devices, deployment and full acceptance remain open.
+
+ADMIN-01AY closed at [15ef58a, run #587](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50575172232). All 41 steps across three jobs passed. The source ZIP and receipt match.
+
 ## ADMIN-01AY - 2026-12-20
 
 Admin directory and credit views reject repeated anchors and invalid continuations. Credit pages check organization, creation dates, chronology, reservation readiness and ledger filters. Directory rows must match the selected verification or erasure state.

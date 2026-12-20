@@ -308,27 +308,59 @@ const auditPage = page.extend({
     }),
   ),
 });
+function checkOpsScope(
+  page: {
+    items: { id: string; organizationId: string; createdAt: string }[];
+    nextCursor: string | null;
+  },
+  filters: Filters,
+  cursors: readonly string[],
+) {
+  checkPlatformPage(page.items, page.nextCursor, cursors);
+  const org = filters.organizationId.trim();
+  for (const [index, row] of page.items.entries()) {
+    const date = new Date(row.createdAt).toISOString().slice(0, 10);
+    if (
+      (org && row.organizationId !== org) ||
+      (filters.start && date < filters.start) ||
+      (filters.end && date > filters.end) ||
+      (index > 0 &&
+        Date.parse(row.createdAt) > Date.parse(page.items[index - 1].createdAt))
+    )
+      throw new Error("Unexpected operations scope.");
+  }
+}
 export function parseOperations(
   section: Section,
   domain: PlatformJobDomain,
   raw: unknown,
   actorId = "",
+  filters: Filters = defaults,
+  cursors: readonly string[] = [],
 ) {
   if (section === "health")
     return { kind: "health" as const, data: healthSchema.parse(raw) };
   if (section === "audit") {
     const data = auditPage.parse(raw);
+    checkOpsScope(data, filters, cursors);
+    const prefix = filters.action.trim();
+    if (prefix && data.items.some((row) => !row.action.startsWith(prefix)))
+      throw new Error("Unexpected audit action.");
     const actor = actorId.trim();
     if (actor && data.items.some((row) => row.actorId !== actor))
       throw new Error("Unexpected audit actor.");
     return { kind: "audit" as const, data };
   }
   const data = jobPage.parse(raw);
+  checkOpsScope(data, filters, cursors);
   if (
     data.domain !== domain ||
     data.items.some(
       (row) =>
-        !PLATFORM_JOB_STATUS_MAP[domain].includes(
+        (filters.onlyStuck && row.stuck !== true) ||
+        (filters.status && (row.status ?? row.state) !== filters.status) ||
+        (row.status !== undefined && row.state !== undefined) ||
+        !jobStatuses(domain, filters.onlyStuck).includes(
           row.status ?? row.state ?? "",
         ),
     )

@@ -1,14 +1,14 @@
-## ADMIN-01AY - 2026-12-20
+## ADMIN-01AZ - 2026-12-20
 
-Admin directory and credit views reject repeated anchors and invalid continuations. Credit pages check organization, creation dates, chronology, reservation readiness and ledger filters. Directory rows must match the selected verification or erasure state.
+Admin audit reads escape SQL pattern characters in action prefixes for counts, pagination and records. The UI verifies organization, date, order, cursor, actor, prefix and job filters before display.
 
-Prisma, API and web builds, 13 focused tests, 1 HTTP check, 37 browser flows and a populated 29-migration upgrade passed locally. Both audits found zero vulnerabilities. See docs/qa/admin01ay-evidence.json.
+Prisma, API and web builds, 14 focused tests, 1 HTTP check, 37 browser flows and a populated 29-migration upgrade passed locally. Both audits found zero vulnerabilities. See docs/qa/admin01az-evidence.json.
 
-Pair admin01ay-final-ci-receipt.json with the exact published SHA and ZIP. Review Admin jobs and audit log filter boundaries and current assignments.
+Pair admin01az-final-ci-receipt.json with the exact published SHA and ZIP. Check assignments and review remaining admin requirements against master sections 54 and 55.
 
 Pages are separate reads and do not establish a consistent historical snapshot. Live providers, devices, deployment and full acceptance remain open.
 
-ADMIN-01AX closed at [185da4c, run #586](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50567098125). All 41 steps across three jobs passed. The source ZIP and receipt match.
+ADMIN-01AY closed at [15ef58a, run #587](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50575172232). All 41 steps across three jobs passed. The source ZIP and receipt match.
 
 ## EDITOR-01AQ completed
 
@@ -1189,7 +1189,8 @@ EDITOR-01K covers narration trim/padding, scene boundaries, silence, music loopi
 | EDITOR-01AS | completed_published_exact_ci_verified_package_receipt_paired | Timed Japanese captions and mapped/default glyphs | 64eb603 passed #363, all 41 steps and three jobs | ZIP and receipt paired | docs/qa/editor01as-evidence.json |
 | INTEGRATION-01F | completed_published_exact_ci_verified_package_receipt_paired | ADMIN-01B, CONTENT-01B and EDITOR-01AT | 8332a2b passed #367, 41 steps across three jobs | Final ZIP and receipt paired | docs/qa/integration01f-evidence.json |
 | ADMIN-01C | completed_published_exact_ci_verified_package_receipt_paired | Read-only Platform operations dashboard | beaa9f6 passed #368 across three jobs and 41 steps | Source ZIP and receipt paired | docs/qa/admin01c-evidence.json |
-| ADMIN-01AY | awaiting_exact_ci | Platform directory and credits | Check response scope | Match ZIP and receipt | docs/qa/admin01ay-evidence.json |
+| ADMIN-01AZ | awaiting_exact_ci | Platform Operations | Audit prefix and filter scope | Match ZIP and receipt | docs/qa/admin01az-evidence.json |
+| ADMIN-01AY | completed_published_exact_ci_verified_package_receipt_paired | Platform directory and credits | 15ef58a passed #587 | ZIP and receipt paired | docs/qa/admin01ay-evidence.json |
 | ADMIN-01AX | completed_published_exact_ci_verified_package_receipt_paired | Platform Billing | 185da4c passed #586 | ZIP and receipt paired | docs/qa/admin01ax-evidence.json |
 | ADMIN-01AW | completed_published_exact_ci_verified_package_receipt_paired | Platform Activity | 34c1802 passed #585 | ZIP and receipt paired | docs/qa/admin01aw-evidence.json |
 | ADMIN-01AV | completed_published_exact_ci_verified_package_receipt_paired | Platform Activity | 7e96105 passed #584 | ZIP and receipt paired | docs/qa/admin01av-evidence.json |

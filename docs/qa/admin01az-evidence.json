@@ -1,0 +1,81 @@
+{
+  "schemaVersion": 1,
+  "taskId": "ADMIN-01AZ",
+  "title": "Treat audit prefixes literally and check job and audit page scope",
+  "status": "awaiting_exact_ci",
+  "recordedLocalDate": "2026-12-20",
+  "baseCommit": "15ef58a03f8c63b1ee51d5dfd9aaec4e915f1039",
+  "scope": "Admin audit reads escape SQL pattern characters in action prefixes for counts, pagination and records. The UI verifies organization, date, order, cursor, actor, prefix and job filters before display.",
+  "acceptanceChecks": [
+    "Literal underscore, percent and backslash in audit prefixes",
+    "Reject mismatched filters and reused cursors",
+    "Retain existing actor and queue checks"
+  ],
+  "local": {
+    "unitPassed": 14,
+    "httpPassed": 1,
+    "browserPassed": 37,
+    "fixtureMigrations": 29,
+    "build": "Prisma generation and production API and web builds passed",
+    "populatedUpgrade": "PGlite 29 migrations passed including restore",
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0,
+    "formatting": "Prettier on changed application and test files. git diff --check.",
+    "fixture": "Reused isolated am-check dependencies after comparing tracked sources and refreshing changes. Temporary ports, media fixture origin and API rewrite only. Owned Redis 6397, Chrome, Java S3Proxy and PGlite.",
+    "commands": [
+      "npm run build",
+      "npm run verify:upgrade",
+      "node --import tsx --test tests/platform-operations-ui.test.ts tests/platform-operations.test.ts",
+      "npm audit --omit=dev --audit-level=moderate",
+      "npm audit --audit-level=moderate",
+      "node scripts/verify-local.mjs --production-web --redis-port=6397 --smtp-port=1029 --http-spec=platform-operations.test.ts --ui-spec=platform-operations.spec.ts --skip-recovery"
+    ]
+  },
+  "previousContinuity": {
+    "taskId": "ADMIN-01AY",
+    "evidence": "docs/qa/admin01ay-evidence.json",
+    "commit": "15ef58a03f8c63b1ee51d5dfd9aaec4e915f1039",
+    "runId": 50575172232,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50575172232",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "sourcePackageSha256": "246a94387ca50e5c6cb9ba6a6361c10cab48e4477e0ed91a07de977698c6a888",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01ay-final-ci-receipt.json"
+  },
+  "openGates": [
+    "Point-in-time snapshot across pages",
+    "Manual device checks, live providers, deployment and full acceptance"
+  ],
+  "changedPaths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/api/src/platform-operations.ts",
+    "apps/web/app/platform-operations-model.ts",
+    "apps/web/app/platform-operations.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PLATFORM_ADMIN.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/admin01ay-evidence.json",
+    "docs/qa/admin01az-evidence.json",
+    "docs/qa/verification-summary.json",
+    "tests/integration/platform-operations.test.ts",
+    "tests/platform-operations-ui.test.ts",
+    "tests/ui/platform-operations.spec.ts"
+  ],
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01az-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01az-final-ci-receipt.json",
+  "nextAction": "Pair admin01az-final-ci-receipt.json with the exact published SHA and ZIP. Check assignments and review remaining admin requirements against master sections 54 and 55.",
+  "evidence": "docs/qa/admin01az-evidence.json"
+}

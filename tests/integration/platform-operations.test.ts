@@ -523,6 +523,23 @@ test("ADMIN-01B: platform operations enforces verified platform authority, multi
   assert.equal(auditFiltered.json.totalCount, 1);
   assert.equal(auditFiltered.json.items[0].id, auditA.id);
   assert.equal(auditFiltered.json.items[0].hasDetail, true);
+  for (const prefix of ["data%", "dat_", "data.legal\\", "data.legal_"]) {
+    const literal = await httpCall(
+      apiRoot,
+      adminCookie,
+      "/platform/operations/audit?organizationId=" +
+        orgA.id +
+        "&action=" +
+        encodeURIComponent(prefix),
+    );
+    assert.equal(literal.status, 200);
+    const expected = auditA.action.startsWith(prefix) ? [auditA.id] : [];
+    assert.equal(literal.json.totalCount, expected.length);
+    assert.deepEqual(
+      literal.json.items.map((item: { id: string }) => item.id),
+      expected,
+    );
+  }
 
   const auditForeignCursor = await httpCall(
     apiRoot,

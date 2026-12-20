@@ -1148,8 +1148,15 @@ function FilteredOperations({
         <PlatformPages
           key={query.path + "#" + version}
           path={query.path}
-          parse={(raw) =>
-            parseOperations(section, domain, raw, filters.actorId)
+          parse={(raw, cursors) =>
+            parseOperations(
+              section,
+              domain,
+              raw,
+              filters.actorId,
+              filters,
+              cursors,
+            )
           }
           onDenied={handleDenied}
           missing="Organization not found. Check the organization ID."

@@ -279,6 +279,11 @@ suite(
     await main.getByText("Record details").first().click();
     await expect(main.getByText("Withheld", { exact: true })).toBeVisible();
     await expect(main).not.toContainText(secret);
+    await page.getByLabel("Action prefix").fill("review.fixture._");
+    await expect(
+      main.getByText("No records match these filters."),
+    ).toBeVisible();
+    await expect(main.getByRole("article")).toHaveCount(0);
     await page.getByLabel("Action prefix").fill("review.fixture.20");
     await expect(
       main.getByText("review.fixture.20", { exact: true }),

@@ -8,6 +8,12 @@ With queue reporting enabled, Health adds the three database counts using exact 
 
 In Storage, expand **Size coverage** to compare measured references with all references of each type across workspaces. A recorded zero-byte file counts as measured. A group with only missing sizes shows zero coverage. A group with no references has no denominator and no meter. The table still compares known bytes. Shared objects can be counted more than once and untracked versions are absent.
 
+## Audit prefixes and job filters
+
+Action prefix is a case-sensitive literal prefix. Underscores, percent signs and backslashes match those characters in the recorded action. Counts, cursor lookup and page reads use the same escaped predicate. For example, the underscore in `data.legal_hold` matches only an underscore.
+
+Before displaying an audit or job page, the UI checks organization, UTC dates, newest-first order and page boundaries. Audit rows must match the actor and action filters. Job rows must belong to the selected queue and match the status and stalled filters. A mismatch hides the page and offers retry. Health summaries are independent of those record filters.
+
 ## Directory and credit review pages
 
 Before display, directory pages check the requested page size and the current verification or erasure filter. Credit pages check the selected organization, UTC creation dates, descending creation time and the active view's filters. Reservation state and readiness apply to reviews. Entry kind and source apply to the ledger.

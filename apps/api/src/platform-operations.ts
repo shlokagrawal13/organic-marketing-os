@@ -859,7 +859,11 @@ export class PlatformOperationsService {
     const where = {
       ...(query.organizationId ? { organizationId: query.organizationId } : {}),
       ...(query.actorId ? { actorId: query.actorId } : {}),
-      ...(query.action ? { action: { startsWith: query.action } } : {}),
+      // Prisma translates startsWith to LIKE. Keep audit prefixes literal for
+      // counts, cursor ownership and rows, including underscores in event names.
+      ...(query.action
+        ? { action: { startsWith: query.action.replace(/[\\%_]/g, "\\$&") } }
+        : {}),
       ...(createdAt ? { createdAt } : {}),
     };
 
