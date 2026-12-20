@@ -894,31 +894,51 @@ test("Task C: SocialConnectionsPanel locks switching only during authorize/revok
   await listGate.completed;
   expect(revokeCalls).toBe(1);
 
-  // Unsafe authorize URL is rejected without navigation; raw secret error is redacted.
-  const auth1 = makeGate();
-  const auth2 = makeGate();
-  const auth3 = makeGate();
-  let authCount = 0;
+  // Intercept all synthetic Google OAuth navigations locally — never send OAuth traffic.
+  const interceptedNavUrls: string[] = [];
+  await page.route("https://accounts.google.com/**", async (route) => {
+    interceptedNavUrls.push(route.request().url());
+    await route.fulfill({
+      status: 200,
+      contentType: "text/html",
+      body: "<!doctype html><title>Synthetic OAuth Intercept</title><p>Intercepted locally</p>",
+    });
+  });
+
+  // Invalid authorize URLs (foreign HTTPS, lookalike host, wrong path, port, javascript:)
+  // are rejected without navigation; unfamiliar upstream error collapses to safe generic copy.
+  const authInvalidUrls = [
+    "javascript:alert(1)",
+    "https://accounts.example.invalid/o/oauth2/v2/auth?state=synthetic",
+    "https://accounts.google.com.evil.example/o/oauth2/v2/auth?state=synthetic",
+    "https://accounts.google.com/o/oauth2/v1/auth?state=synthetic",
+    "https://accounts.google.com:8443/o/oauth2/v2/auth?state=synthetic",
+  ];
+  const validSyntheticGoogleAuthUrl =
+    "https://accounts.google.com/o/oauth2/v2/auth?client_id=synthetic-client&response_type=code&state=synthetic-state";
+  let authCall = 0;
+  let staleAuthGate = makeGate();
+  let nextAuthMode: "invalid" | "secret" | "unknown" | "stale-valid" | "valid" =
+    "invalid";
+  let nextInvalidUrl = authInvalidUrls[0];
+  let authGate = makeGate();
   await page.route(
     `**/workspaces/${orgA.id}/social-connections/youtube/authorize`,
     async (route) => {
-      authCount += 1;
-      if (authCount === 1) {
-        auth1.arrived();
-        await auth1.held;
-        try {
+      authCall += 1;
+      const mode = nextAuthMode;
+      const invalidUrl = nextInvalidUrl;
+      const gate = mode === "stale-valid" ? staleAuthGate : authGate;
+      gate.arrived();
+      await gate.held;
+      try {
+        if (mode === "invalid") {
           await route.fulfill({
             status: 200,
             contentType: "application/json",
-            body: JSON.stringify({ authorizationUrl: "javascript:alert(1)" }),
+            body: JSON.stringify({ authorizationUrl: invalidUrl }),
           });
-        } finally {
-          auth1.finish();
-        }
-      } else if (authCount === 2) {
-        auth2.arrived();
-        await auth2.held;
-        try {
+        } else if (mode === "secret") {
           await route.fulfill({
             status: 503,
             contentType: "application/json",
@@ -926,66 +946,118 @@ test("Task C: SocialConnectionsPanel locks switching only during authorize/revok
               error: { message: "OAuth error Bearer oauth-secret-xyz" },
             }),
           });
-        } finally {
-          auth2.finish();
-        }
-      } else {
-        auth3.arrived();
-        await auth3.held;
-        try {
+        } else if (mode === "unknown") {
+          await route.fulfill({
+            status: 503,
+            contentType: "application/json",
+            body: JSON.stringify({
+              error: {
+                message: "Upstream edge proxy node google-gw-09 disconnected",
+              },
+            }),
+          });
+        } else {
           await route.fulfill({
             status: 200,
             contentType: "application/json",
             body: JSON.stringify({
-              authorizationUrl:
-                "https://accounts.example.invalid/oauth?state=synthetic",
+              authorizationUrl: validSyntheticGoogleAuthUrl,
             }),
           });
-        } finally {
-          auth3.finish();
         }
+      } finally {
+        gate.finish();
       }
     },
   );
 
-  await page
-    .getByRole("button", { name: "Connect or reconnect YouTube", exact: true })
-    .click();
-  await auth1.started;
-  await expect(select).toBeDisabled();
-  auth1.release();
-  await auth1.completed;
-  await expect(select).toBeEnabled();
-  expect(page.url()).toMatch(/localhost|127\.0\.0\.1/);
-  await expect(page.locator(".social-panel [role='alert']")).toBeVisible();
+  for (const badUrl of authInvalidUrls) {
+    authGate = makeGate();
+    nextAuthMode = "invalid";
+    nextInvalidUrl = badUrl;
+    await page
+      .getByRole("button", {
+        name: "Connect or reconnect YouTube",
+        exact: true,
+      })
+      .click();
+    await authGate.started;
+    await expect(select).toBeDisabled();
+    authGate.release();
+    await authGate.completed;
+    await expect(select).toBeEnabled();
+    expect(page.url()).toMatch(/localhost|127\.0\.0\.1/);
+    expect(interceptedNavUrls).toHaveLength(0);
+    await expect(page.locator(".social-panel [role='alert']")).toContainText(
+      "redirect URL was invalid",
+    );
+  }
 
+  authGate = makeGate();
+  nextAuthMode = "secret";
   await page
     .getByRole("button", { name: "Connect or reconnect YouTube", exact: true })
     .click();
-  await auth2.started;
+  await authGate.started;
   await expect(select).toBeDisabled();
-  auth2.release();
-  await auth2.completed;
+  authGate.release();
+  await authGate.completed;
   await expect(select).toBeEnabled();
   const socialErr = await page
     .locator(".social-panel [role='alert']")
     .textContent();
   expect(socialErr || "").not.toContain("oauth-secret-xyz");
 
-  // Navigating away while authorize POST is held cancels redirect and unlocks switcher.
+  authGate = makeGate();
+  nextAuthMode = "unknown";
   await page
     .getByRole("button", { name: "Connect or reconnect YouTube", exact: true })
     .click();
-  await auth3.started;
+  await authGate.started;
+  await expect(select).toBeDisabled();
+  authGate.release();
+  await authGate.completed;
+  await expect(select).toBeEnabled();
+  await expect(page.locator(".social-panel [role='alert']")).toHaveText(
+    "Could not start YouTube authorization. Please try again.",
+  );
+
+  // Navigating away while a VALID synthetic Google authorize POST is held:
+  // the stale-scope guard itself must prevent navigation.
+  staleAuthGate = makeGate();
+  nextAuthMode = "stale-valid";
+  await page
+    .getByRole("button", { name: "Connect or reconnect YouTube", exact: true })
+    .click();
+  await staleAuthGate.started;
   await expect(select).toBeDisabled();
   await page
     .getByRole("navigation")
     .getByRole("button", { name: "Command center", exact: true })
     .click();
   await expect(select).toBeEnabled();
-  auth3.release();
-  await auth3.completed;
+  staleAuthGate.release();
+  await staleAuthGate.completed;
   expect(page.url()).toMatch(/localhost|127\.0\.0\.1/);
+  expect(interceptedNavUrls).toHaveLength(0);
+
+  // Control: when NOT stale, the exact same valid synthetic Google URL passes the guard
+  // and hits our local interceptor (confirming the stale guard blocked the earlier attempt).
+  await page.getByRole("button", { name: "Connections", exact: true }).click();
+  await expect(page.getByText("Synthetic Alpha Channel")).toBeVisible();
+  authGate = makeGate();
+  nextAuthMode = "valid";
+  await page
+    .getByRole("button", { name: "Connect or reconnect YouTube", exact: true })
+    .click();
+  await authGate.started;
+  authGate.release();
+  await authGate.completed;
+  await expect.poll(() => interceptedNavUrls.length).toBe(1);
+  expect(interceptedNavUrls[0]).toContain(
+    "https://accounts.google.com/o/oauth2/v2/auth?",
+  );
+  expect(authCall).toBe(9);
 });
 
 test("Task D: overlapping Content PUT + RenderPanel retry release in forward and reverse order, and stale orgA completion cannot unlock orgB", async ({
@@ -1583,4 +1655,549 @@ test("Task C2: SocialConnectionsPanel enforces read/manage roles and hides conne
     ),
   ).toBeVisible();
   await expect(page.getByText("Editor Visible Channel")).toHaveCount(0);
+});
+
+test("Task B-Team: Team guards writes, deduplicates submits, preserves success on refresh failure, isolates stale scopes, enforces roles, and reflows at 320px", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await resetFixtureRateBudget();
+
+  const orgA = await db.organization.create({
+    data: { name: "Team Guard Alpha", timezone: "UTC" },
+  });
+  const orgB = await db.organization.create({
+    data: { name: "Team Guard Beta", timezone: "UTC" },
+  });
+  orgs.push(orgA.id, orgB.id);
+
+  const owner = await actor(orgA.id, "OWNER");
+  users.push(owner.id);
+  await db.membership.create({
+    data: { userId: owner.id, organizationId: orgB.id, role: "OWNER" },
+  });
+
+  const alphaMemberId = "aaaa1111-1111-4111-8111-111111111111";
+  const betaMemberId = "bbbb2222-2222-4222-8222-222222222222";
+  const alphaInviteId = "cccc3333-3333-4333-8333-333333333333";
+
+  let alphaMembers = [
+    {
+      userId: owner.id,
+      role: "OWNER",
+      user: { name: "Alpha Owner", email: "owner@alpha.example.test" },
+    },
+    {
+      userId: alphaMemberId,
+      role: "EDITOR",
+      user: { name: "Alpha Editor", email: "editor@alpha.example.test" },
+    },
+  ];
+  let alphaInvites: Array<{ id: string; email: string; role: string }> = [];
+  let alphaGetGate = makeGate();
+  let gateAlphaGet = false;
+  let alphaGetMode: "ok" | "fail-unknown" | "403" | "401" = "ok";
+  let alphaGetCount = 0;
+
+  await page.route(`**/workspaces/${orgA.id}/team`, async (route) => {
+    if (route.request().method() === "GET") {
+      alphaGetCount += 1;
+      const shouldGate = gateAlphaGet;
+      const mode = alphaGetMode;
+      const gate = alphaGetGate;
+      if (shouldGate) {
+        gateAlphaGet = false;
+        gate.arrived();
+        await gate.held;
+      }
+      try {
+        if (mode === "fail-unknown") {
+          await route.fulfill({
+            status: 503,
+            contentType: "application/json",
+            body: JSON.stringify({
+              error: { message: "Replica pool team-db-04 unreachable" },
+            }),
+          });
+        } else if (mode === "403") {
+          await route.fulfill({
+            status: 403,
+            contentType: "application/json",
+            body: JSON.stringify({
+              error: { message: "Your role does not allow this action." },
+            }),
+          });
+        } else if (mode === "401") {
+          await route.fulfill({
+            status: 401,
+            contentType: "application/json",
+            body: JSON.stringify({
+              error: { message: "Please sign in." },
+            }),
+          });
+        } else {
+          await route.fulfill({
+            status: 200,
+            contentType: "application/json",
+            body: JSON.stringify({
+              members: alphaMembers,
+              invitations: alphaInvites,
+            }),
+          });
+        }
+      } finally {
+        if (shouldGate) gate.finish();
+      }
+    } else {
+      await route.continue();
+    }
+  });
+
+  let alphaInviteCalls = 0;
+  let alphaInviteGate = makeGate();
+  let alphaInviteMode: "ok" | "safe-error" | "unknown-error" = "ok";
+  await page.route(`**/workspaces/${orgA.id}/team/invite`, async (route) => {
+    alphaInviteCalls += 1;
+    const gate = alphaInviteGate;
+    const mode = alphaInviteMode;
+    gate.arrived();
+    await gate.held;
+    try {
+      if (mode === "safe-error") {
+        await route.fulfill({
+          status: 400,
+          contentType: "application/json",
+          body: JSON.stringify({
+            error: {
+              message: "Configure email delivery before inviting teammates.",
+            },
+          }),
+        });
+      } else if (mode === "unknown-error") {
+        await route.fulfill({
+          status: 503,
+          contentType: "application/json",
+          body: JSON.stringify({
+            error: {
+              message: "SMTP relay node mail-eu-west-7 refused socket",
+            },
+          }),
+        });
+      } else {
+        alphaInvites = [
+          {
+            id: alphaInviteId,
+            email: "newbie@alpha.example.test",
+            role: "CREATOR",
+          },
+        ];
+        await route.fulfill({
+          status: 201,
+          contentType: "application/json",
+          body: JSON.stringify(alphaInvites[0]),
+        });
+      }
+    } finally {
+      gate.finish();
+    }
+  });
+
+  let alphaDeleteCalls = 0;
+  let alphaDeleteGate = makeGate();
+  await page.route(
+    `**/workspaces/${orgA.id}/team/${alphaMemberId}`,
+    async (route) => {
+      if (route.request().method() === "DELETE") {
+        alphaDeleteCalls += 1;
+        alphaDeleteGate.arrived();
+        await alphaDeleteGate.held;
+        try {
+          alphaMembers = alphaMembers.filter((m) => m.userId !== alphaMemberId);
+          await route.fulfill({
+            status: 200,
+            contentType: "application/json",
+            body: JSON.stringify({ ok: true }),
+          });
+        } finally {
+          alphaDeleteGate.finish();
+        }
+      } else {
+        await route.continue();
+      }
+    },
+  );
+
+  // Beta mocks for stale orgA -> orgB isolation test
+  await page.route(`**/workspaces/${orgB.id}/team`, (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        members: [
+          {
+            userId: betaMemberId,
+            role: "OWNER",
+            user: { name: "Beta Owner", email: "owner@beta.example.test" },
+          },
+        ],
+        invitations: [],
+      }),
+    }),
+  );
+  let betaInviteGate = makeGate();
+  await page.route(`**/workspaces/${orgB.id}/team/invite`, async (route) => {
+    betaInviteGate.arrived();
+    await betaInviteGate.held;
+    try {
+      await route.fulfill({
+        status: 201,
+        contentType: "application/json",
+        body: JSON.stringify({
+          id: "dddd4444-4444-4444-8444-444444444444",
+          email: "beta@beta.example.test",
+          role: "CREATOR",
+        }),
+      });
+    } finally {
+      betaInviteGate.finish();
+    }
+  });
+
+  await signInSession(page, owner.headers.cookie);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/");
+
+  const select = page.getByRole("combobox", {
+    name: "Active workspace",
+    exact: true,
+  });
+
+  // 1) Read-only GET /team does NOT lock workspace switcher.
+  alphaGetGate = makeGate();
+  gateAlphaGet = true;
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await alphaGetGate.started;
+  await expect(select).toBeEnabled();
+  alphaGetGate.release();
+  await alphaGetGate.completed;
+  const teamPanel = page.getByRole("region", { name: "Team management" });
+  await expect(teamPanel.getByText("Alpha Editor")).toBeVisible();
+
+  // 2) Unknown upstream error collapses to generic text; known safe error is preserved.
+  alphaInviteGate = makeGate();
+  alphaInviteMode = "unknown-error";
+  await teamPanel.getByLabel("Email address").fill("bad@alpha.example.test");
+  await teamPanel
+    .getByRole("button", { name: "Send invitation", exact: true })
+    .click();
+  await alphaInviteGate.started;
+  await expect(select).toBeDisabled();
+  alphaInviteGate.release();
+  await alphaInviteGate.completed;
+  await expect(select).toBeEnabled();
+  await expect(teamPanel.getByRole("alert")).toHaveText(
+    "Could not send invitation. Please try again.",
+  );
+
+  alphaInviteGate = makeGate();
+  alphaInviteMode = "safe-error";
+  await teamPanel
+    .getByRole("button", { name: "Send invitation", exact: true })
+    .click();
+  await alphaInviteGate.started;
+  alphaInviteGate.release();
+  await alphaInviteGate.completed;
+  await expect(teamPanel.getByRole("alert")).toHaveText(
+    "Configure email delivery before inviting teammates.",
+  );
+
+  // 3) Synchronous duplicate submit fires POST once; imperative switch while held is blocked;
+  //    write lock releases BEFORE follow-up GET finishes; refresh failure preserves notice + read-only Retry refresh.
+  alphaInviteCalls = 0;
+  alphaInviteGate = makeGate();
+  alphaInviteMode = "ok";
+  alphaGetGate = makeGate();
+  gateAlphaGet = true;
+  alphaGetMode = "fail-unknown";
+  await teamPanel.getByLabel("Email address").fill("newbie@alpha.example.test");
+  await teamPanel.evaluate((panel, orgBId) => {
+    const form = panel.querySelector("form")!;
+    form.dispatchEvent(
+      new Event("submit", { bubbles: true, cancelable: true }),
+    );
+    form.dispatchEvent(
+      new Event("submit", { bubbles: true, cancelable: true }),
+    );
+    const sel = document.querySelector(
+      'select[aria-label="Active workspace"], select[aria-describedby*="workspace-role-hint"]',
+    ) as HTMLSelectElement | null;
+    if (sel) {
+      sel.value = orgBId;
+      sel.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+  }, orgB.id);
+  await alphaInviteGate.started;
+  await expect(select).toBeDisabled();
+  expect(alphaInviteCalls).toBe(1);
+  alphaInviteGate.release();
+  await alphaInviteGate.completed;
+  await alphaGetGate.started;
+  await expect(select).toBeEnabled();
+  await expect(select).toHaveValue(orgA.id);
+  await expect(
+    teamPanel.locator("p.inline-notice[role='status']"),
+  ).toContainText("Invitation sent.");
+  alphaGetGate.release();
+  await alphaGetGate.completed;
+  await expect(
+    teamPanel.locator("p.inline-notice[role='status']"),
+  ).toContainText("Invitation sent.");
+  await expect(teamPanel.getByRole("alert")).toContainText(
+    "Your change was saved, but the team list could not be refreshed.",
+  );
+  await expect(teamPanel.getByRole("alert")).not.toContainText("team-db-04");
+
+  const getsBeforeRetry = alphaGetCount;
+  alphaGetMode = "ok";
+  await teamPanel
+    .getByRole("button", { name: "Retry refresh", exact: true })
+    .click();
+  await expect.poll(() => alphaGetCount).toBe(getsBeforeRetry + 1);
+  expect(alphaInviteCalls).toBe(1);
+  await expect(teamPanel.getByText("newbie@alpha.example.test")).toBeVisible();
+
+  // 4) Remove cancel sends 0 DELETEs; confirm locks switcher and preserves success on refresh failure.
+  page.once("dialog", (d) => d.dismiss());
+  await teamPanel.getByRole("button", { name: "Remove", exact: true }).click();
+  expect(alphaDeleteCalls).toBe(0);
+
+  alphaDeleteGate = makeGate();
+  alphaGetGate = makeGate();
+  gateAlphaGet = true;
+  alphaGetMode = "fail-unknown";
+  page.once("dialog", (d) => d.accept());
+  await teamPanel.getByRole("button", { name: "Remove", exact: true }).click();
+  await alphaDeleteGate.started;
+  await expect(select).toBeDisabled();
+  alphaDeleteGate.release();
+  await alphaDeleteGate.completed;
+  await alphaGetGate.started;
+  await expect(select).toBeEnabled();
+  alphaGetGate.release();
+  await alphaGetGate.completed;
+  await expect(
+    teamPanel.locator("p.inline-notice[role='status']"),
+  ).toContainText("Member removed.");
+  await expect(teamPanel.getByText("Alpha Editor")).toHaveCount(0);
+  expect(alphaDeleteCalls).toBe(1);
+
+  // 5) Delayed orgA invite after navigating away & switching to orgB cannot unlock orgB's active write lock.
+  alphaInviteGate = makeGate();
+  alphaInviteMode = "ok";
+  await teamPanel.getByLabel("Email address").fill("stale@alpha.example.test");
+  await teamPanel
+    .getByRole("button", { name: "Send invitation", exact: true })
+    .click();
+  await alphaInviteGate.started;
+  await expect(select).toBeDisabled();
+  await page
+    .getByRole("navigation")
+    .getByRole("button", { name: "Command center", exact: true })
+    .click();
+  await expect(select).toBeEnabled();
+  await select.selectOption(orgB.id);
+  await expect(select).toHaveValue(orgB.id);
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await expect(teamPanel.getByText("Beta Owner")).toBeVisible();
+
+  betaInviteGate = makeGate();
+  await teamPanel.getByLabel("Email address").fill("beta@beta.example.test");
+  await teamPanel
+    .getByRole("button", { name: "Send invitation", exact: true })
+    .click();
+  await betaInviteGate.started;
+  await expect(select).toBeDisabled();
+
+  // Releasing stale orgA write must NOT unlock orgB or overwrite Beta's list/form!
+  alphaInviteGate.release();
+  await alphaInviteGate.completed;
+  await expect(select).toBeDisabled();
+  await expect(teamPanel.getByText("Beta Owner")).toBeVisible();
+  await expect(teamPanel.getByLabel("Email address")).toHaveValue(
+    "beta@beta.example.test",
+  );
+  betaInviteGate.release();
+  await betaInviteGate.completed;
+  await expect(select).toBeEnabled();
+
+  // 6) 320px narrow mobile check on Team settings view.
+  await page.setViewportSize({ width: 320, height: 640 });
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth + 1,
+    ),
+  ).toBe(true);
+  await page.setViewportSize({ width: 1280, height: 800 });
+
+  // 7) 403 clears stale team list & hides invite form; ADMIN sees no Remove button.
+  await select.selectOption(orgA.id);
+  alphaGetMode = "403";
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await expect(teamPanel.getByRole("alert")).toHaveText(
+    "Your role does not allow this action.",
+  );
+  await expect(teamPanel.getByText("Alpha Owner")).toHaveCount(0);
+  await expect(
+    teamPanel.getByRole("button", { name: "Send invitation" }),
+  ).toHaveCount(0);
+
+  // ADMIN role: read list works, Remove button hidden.
+  const adminUser = await actor(orgA.id, "ADMIN");
+  users.push(adminUser.id);
+  alphaMembers = [
+    {
+      userId: owner.id,
+      role: "OWNER",
+      user: { name: "Alpha Owner", email: "owner@alpha.example.test" },
+    },
+    {
+      userId: alphaMemberId,
+      role: "EDITOR",
+      user: { name: "Alpha Editor", email: "editor@alpha.example.test" },
+    },
+  ];
+  alphaGetMode = "ok";
+  await page.context().clearCookies();
+  await signInSession(page, adminUser.headers.cookie);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await expect(teamPanel.getByText("Alpha Editor")).toBeVisible();
+  await expect(teamPanel.getByRole("button", { name: "Remove" })).toHaveCount(
+    0,
+  );
+
+  // 401 on refresh clears stale members and triggers session reload.
+  let meAfter401 = false;
+  await page.route("**/auth/me", async (route) => {
+    if (alphaGetMode === "401") {
+      meAfter401 = true;
+      await route.fulfill({
+        status: 401,
+        contentType: "application/json",
+        body: JSON.stringify({ error: { message: "Please sign in." } }),
+      });
+    } else {
+      await route.continue();
+    }
+  });
+  alphaGetMode = "401";
+  await teamPanel
+    .getByRole("button", { name: "Refresh team list", exact: true })
+    .click();
+  await expect.poll(() => meAfter401).toBe(true);
+  await expect(teamPanel.getByText("Alpha Editor")).toHaveCount(0);
+});
+
+test("Task C-Errors: unfamiliar upstream provider text collapses to generic copy on AssetLibrary, GeneratedMedia, and RenderPanel", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await resetFixtureRateBudget();
+
+  const org = await db.organization.create({
+    data: { name: "Safe Copy Org", timezone: "UTC" },
+  });
+  orgs.push(org.id);
+  const user = await actor(org.id, "OWNER");
+  users.push(user.id);
+
+  await page.route(`**/workspaces/${org.id}/assets?*`, (route) =>
+    route.fulfill({
+      status: 503,
+      contentType: "application/json",
+      body: JSON.stringify({
+        error: { message: "S3 replica cluster s3-ap-south-2 timed out" },
+      }),
+    }),
+  );
+  await page.route(
+    `**/workspaces/${org.id}/media-generations/status`,
+    (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          workerOnline: true,
+          storageConfigured: true,
+          billingMode: "credits",
+          models: [],
+        }),
+      }),
+  );
+  await page.route(
+    `**/workspaces/${org.id}/media-generations?take=50`,
+    (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          items: [
+            {
+              id: "11111111-1111-4111-8111-111111111199",
+              state: "FAILED",
+              request: {
+                kind: "image",
+                model: "synthetic-image-1",
+                prompt: "Unfamiliar error test",
+              },
+              createdAt: "2026-12-20T00:00:00.000Z",
+              quotedCredits: 4,
+              actualCostUsd: null,
+              assetId: null,
+              attachedRevision: null,
+              cancellationRequestedAt: null,
+              error: "Upstream vendor fault code E_MEDIA_QUOTA_SHARD_12",
+            },
+          ],
+        }),
+      }),
+  );
+  await page.route(`**/workspaces/${org.id}/renders*`, (route) =>
+    route.fulfill({
+      status: 503,
+      contentType: "application/json",
+      body: JSON.stringify({
+        error: { message: "FFmpeg worker pod render-west-09 crashed" },
+      }),
+    }),
+  );
+
+  await signInSession(page, user.headers.cookie);
+  await page.goto("/");
+
+  await page
+    .getByRole("navigation")
+    .getByRole("button", { name: "Asset library", exact: true })
+    .click();
+  await expect(page.getByRole("alert").first()).toHaveText(
+    "Could not load assets. Please try again.",
+  );
+  await page.unroute(`**/workspaces/${org.id}/assets?*`);
+
+  await page
+    .getByRole("button", { name: "Generate with AI", exact: true })
+    .click();
+  await expect(
+    page
+      .getByRole("article", { name: "Generation: Unfamiliar error test" })
+      .getByRole("alert"),
+  ).toHaveText("Generation failed. Review status and credits before retrying.");
+
+  await page
+    .getByRole("navigation")
+    .getByRole("button", { name: "Video studio", exact: true })
+    .click();
+  await expect(page.locator(".render-composer [role='alert']")).toHaveText(
+    "Could not load renders. Please try again.",
+  );
 });
