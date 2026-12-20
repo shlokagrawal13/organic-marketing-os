@@ -3,6 +3,53 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
+// Synchronous media probes can outlive a pooled socket's idle timeout.
+// Keep each fixture read independent. Never put cookies, URLs or keys in errors.
+export async function physicalMediaRead(
+  stage,
+  url,
+  expectedStatus,
+  cookie,
+  fetcher = fetch,
+) {
+  let response;
+  try {
+    response = await fetcher(url, {
+      headers: { connection: "close", ...(cookie ? { cookie } : {}) },
+      signal: AbortSignal.timeout(30000),
+    });
+  } catch (error) {
+    const code = error?.cause?.code;
+    const reason = [
+      "ECONNRESET",
+      "ECONNREFUSED",
+      "UND_ERR_SOCKET",
+      "EAI_AGAIN",
+      "ENOTFOUND",
+    ].includes(code)
+      ? code
+      : error?.name === "TimeoutError"
+        ? "timeout"
+        : "transport";
+    throw new Error(
+      "Physical media " + stage + " read failed (" + reason + ")",
+    );
+  }
+  if (expectedStatus !== 200 || response.status !== expectedStatus)
+    await response.body?.cancel();
+  assert.equal(
+    response.status,
+    expectedStatus,
+    "Physical media " +
+      stage +
+      " status " +
+      response.status +
+      ", expected " +
+      expectedStatus,
+  );
+  return response;
+}
+
 export async function runPhysicalMedia({
   mode,
   state,
@@ -558,8 +605,10 @@ export async function runPhysicalMedia({
       );
       assert.equal(await queues[1].getJob(ids.ambiguous), undefined);
       const receipt = await (
-        await fetch(
+        await physicalMediaRead(
+          "worker barrier",
           "http://fixture-provider:4999/worker-barriers/" + state.nonce,
+          200,
         )
       ).json();
       assert.deepEqual(receipt.media, state.processInterruption.barrier.media);
@@ -625,18 +674,21 @@ export async function runPhysicalMedia({
       ],
       ["video", `/renders/${ids.render}/file/video`, null, "mp4"],
     ]) {
-      const res = await fetch(root + path, {
-        headers: { cookie: login.cookie },
-      });
-      assert.equal(res.status, 200);
+      const res = await physicalMediaRead(
+        key + " owner",
+        root + path,
+        200,
+        login.cookie,
+      );
       const bytes = Buffer.from(await res.arrayBuffer());
       hashes[key] = sha(bytes);
       if (expected) assert.equal(hashes[key], expected);
-      assert.equal((await fetch(root + path)).status, 401);
-      assert.equal(
-        (await fetch(root + path, { headers: { cookie: other.cookie } }))
-          .status,
+      await physicalMediaRead(key + " anonymous", root + path, 401);
+      await physicalMediaRead(
+        key + " other tenant",
+        root + path,
         404,
+        other.cookie,
       );
       const info = probe(bytes, ext, true),
         v = info.streams.find((v) => v.codec_type === "video");
@@ -656,9 +708,9 @@ export async function runPhysicalMedia({
       const o = await store.get(key);
       const bytes = Buffer.from(await o.Body.transformToByteArray());
       hashes[key] = sha(bytes);
-      assert.equal(
-        (await fetch(`${process.env.S3_ENDPOINT}/${store.bucket}/${key}`))
-          .status,
+      await physicalMediaRead(
+        "private object",
+        `${process.env.S3_ENDPOINT}/${store.bucket}/${key}`,
         403,
       );
     }

@@ -87,7 +87,14 @@
     "status": "awaiting_exact_ci",
     "evidence": "docs/qa/billing-history-evidence.json",
     "scope": "Credits & usage now pages invoices by period end, creation time and ID. Both invoice and credit history retain the previous page on temporary errors and clear workspace billing data on access denial.",
-    "nextAction": "Check the external billing-history receipt for exact main CI. Review Analytics PR #53 against current main before integration."
+    "nextAction": "Check the external billing-history-recovery-final-ci-receipt.json for exact main CI. Review Analytics PR #53 against current main before integration.",
+    "initialAttempt": {
+      "commit": "2d39ce0c7caa3369de22951dfce850f761a84f46",
+      "runId": 50674752953,
+      "compose": "physical-media-restart fetch failed",
+      "upgrade": "success",
+      "nativeAtFollowUp": "Install media dependencies in progress"
+    }
   },
   "policy01dPlatformPolicyProvenance": {
     "status": "source_public_native_ci_verified_closure_local",
@@ -858,7 +865,8 @@
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/billing-history-evidence.json"
+    "evidence": "docs/qa/billing-history-evidence.json",
+    "recoveryFocusedPassed": 34
   },
   "editor01pEvidence": {
     "scope": "UI-only immutable saved-render review navigation",
@@ -7613,7 +7621,14 @@
     "status": "awaiting_exact_ci",
     "evidence": "docs/qa/billing-history-evidence.json",
     "scope": "Credits & usage now pages invoices by period end, creation time and ID. Both invoice and credit history retain the previous page on temporary errors and clear workspace billing data on access denial.",
-    "nextAction": "Check the external billing-history receipt for exact main CI. Review Analytics PR #53 against current main before integration."
+    "nextAction": "Check the external billing-history-recovery-final-ci-receipt.json for exact main CI. Review Analytics PR #53 against current main before integration.",
+    "initialAttempt": {
+      "commit": "2d39ce0c7caa3369de22951dfce850f761a84f46",
+      "runId": 50674752953,
+      "compose": "physical-media-restart fetch failed",
+      "upgrade": "success",
+      "nativeAtFollowUp": "Install media dependencies in progress"
+    }
   },
   "social01PolicyMaintenance": {
     "localEvidence": "docs/qa/social01-policy-maintenance-evidence.json",
@@ -13318,7 +13333,14 @@
     "status": "awaiting_exact_ci",
     "evidence": "docs/qa/billing-history-evidence.json",
     "scope": "Credits & usage now pages invoices by period end, creation time and ID. Both invoice and credit history retain the previous page on temporary errors and clear workspace billing data on access denial.",
-    "nextAction": "Check the external billing-history receipt for exact main CI. Review Analytics PR #53 against current main before integration."
+    "nextAction": "Check the external billing-history-recovery-final-ci-receipt.json for exact main CI. Review Analytics PR #53 against current main before integration.",
+    "initialAttempt": {
+      "commit": "2d39ce0c7caa3369de22951dfce850f761a84f46",
+      "runId": 50674752953,
+      "compose": "physical-media-restart fetch failed",
+      "upgrade": "success",
+      "nativeAtFollowUp": "Install media dependencies in progress"
+    }
   },
   "nativeCi": {
     "taskId": "ADMIN-01BE",
@@ -15288,14 +15310,22 @@
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/billing-history-evidence.json"
+    "evidence": "docs/qa/billing-history-evidence.json",
+    "recoveryFocusedPassed": 34
   },
   "currentLocalIncrement": {
     "taskId": "BILLING-HISTORY",
     "status": "awaiting_exact_ci",
     "evidence": "docs/qa/billing-history-evidence.json",
     "scope": "Credits & usage now pages invoices by period end, creation time and ID. Both invoice and credit history retain the previous page on temporary errors and clear workspace billing data on access denial.",
-    "nextAction": "Check the external billing-history receipt for exact main CI. Review Analytics PR #53 against current main before integration."
+    "nextAction": "Check the external billing-history-recovery-final-ci-receipt.json for exact main CI. Review Analytics PR #53 against current main before integration.",
+    "initialAttempt": {
+      "commit": "2d39ce0c7caa3369de22951dfce850f761a84f46",
+      "runId": 50674752953,
+      "compose": "physical-media-restart fetch failed",
+      "upgrade": "success",
+      "nativeAtFollowUp": "Install media dependencies in progress"
+    }
   },
   "historicalBeforeAdmin01D": {
     "verifiedDate": "2026-11-18",

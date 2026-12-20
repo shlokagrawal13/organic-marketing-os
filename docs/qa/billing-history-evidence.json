@@ -25,12 +25,14 @@
     "docs/VERIFICATION_REPORT.md",
     "docs/qa/billing-history-evidence.json",
     "docs/qa/verification-summary.json",
+    "scripts/physical-media-fixture.mjs",
     "tests/integration/billing-history.test.ts",
+    "tests/physical-media-read.test.ts",
     "tests/ui/credits.spec.ts"
   ],
   "evidence": "docs/qa/billing-history-evidence.json",
-  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-billing-history-source.zip",
-  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/billing-history-final-ci-receipt.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-billing-history-recovery-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/billing-history-recovery-final-ci-receipt.json",
   "title": "Preserve tied invoice rows and recover billing pagination safely",
   "scope": "Credits & usage now pages invoices by period end, creation time and ID. Both invoice and credit history retain the previous page on temporary errors and clear workspace billing data on access denial.",
   "recordedLocalDate": "2026-12-21",
@@ -50,9 +52,10 @@
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
-    "fullAuditVulnerabilities": 0
+    "fullAuditVulnerabilities": 0,
+    "recoveryFocusedPassed": 34
   },
-  "nextAction": "Check the external billing-history receipt for exact main CI. Review Analytics PR #53 against current main before integration.",
+  "nextAction": "Check the external billing-history-recovery-final-ci-receipt.json for exact main CI. Review Analytics PR #53 against current main before integration.",
   "prior": [
     {
       "taskId": "BILLING-RESERVATIONS",
@@ -98,5 +101,12 @@
       "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media01f-final-ci-receipt.json",
       "sourcePackageSha256": "93d3452564a0aeb093c0e5ce2936a903981574d7a21d7b1c5fa149571375b1e2"
     }
-  ]
+  ],
+  "initialAttempt": {
+    "commit": "2d39ce0c7caa3369de22951dfce850f761a84f46",
+    "runId": 50674752953,
+    "compose": "physical-media-restart fetch failed",
+    "upgrade": "success",
+    "nativeAtFollowUp": "Install media dependencies in progress"
+  }
 }
