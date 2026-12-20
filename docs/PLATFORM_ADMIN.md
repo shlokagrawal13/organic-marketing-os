@@ -8,6 +8,12 @@ With queue reporting enabled, Health adds the three database counts using exact 
 
 In Storage, expand **Size coverage** to compare measured references with all references of each type across workspaces. A recorded zero-byte file counts as measured. A group with only missing sizes shows zero coverage. A group with no references has no denominator and no meter. The table still compares known bytes. Shared objects can be counted more than once and untracked versions are absent.
 
+## Text AI routing policy
+
+In Overview, read **AI providers** to see the configured quality tier, allowed plans and capabilities of each text route. For example, a route that allows Growth but lacks the scene capability cannot handle scene jobs for Growth. Task requirements, request caps and current provider health can further restrict selection. Use Activity to investigate recorded attempts.
+
+The view reads the existing platform health response. It shows pricing completeness and keeps provider rates private. Invalid policy lists prevent the health report from displaying misleading access information. Live connectivity and the configuration of a separate worker still need independent verification.
+
 ## Text AI request caps
 
 Overview reads the API instance's routing configuration using the same parser as the text job worker. Free, Starter, Growth and Self-hosted each use their plan override when nonempty, otherwise the global setting. A missing or empty global value means no configured cap. A valid zero is shown explicitly. Negative or nonfinite settings show an invalid state without exposing their raw values. Invalid overrides do not fall back to the global cap.

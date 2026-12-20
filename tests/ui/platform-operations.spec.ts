@@ -3088,6 +3088,10 @@ suite(
     await expect(card).toContainText("Self-hosted. These rates are inactive.");
     const caps = page.getByRole("region", { name: "Text AI request caps" });
     await expect(caps.locator("dd")).toHaveCount(4);
+    const providers = page.getByRole("region", { name: "AI providers" });
+    const plans = providers.getByText(/^Allowed plans:/).first();
+    await expect(plans).toBeVisible();
+    const originalPlans = await plans.innerText();
     const initialCaps = await caps.locator("dd").allTextContents();
     await expect(card.getByText("1 credit", { exact: true })).toBeVisible();
     await expect(card).not.toContainText("Low balance alert");
@@ -3113,7 +3117,12 @@ suite(
           prices: { strategy: 21, content: 8, scene: 2 },
           lowBalanceThreshold: 0,
         };
-        json.infrastructure.configuredAiProviders[0].pricing = "missing_input";
+        Object.assign(json.infrastructure.configuredAiProviders[0], {
+          pricing: "missing_input",
+          allowedPlans: ["starter", "self_hosted"],
+          qualityTier: "premium",
+          capabilities: ["text", "json", "scene"],
+        });
         await route.fulfill({ response, json });
       },
       { times: 1 },
@@ -3135,6 +3144,9 @@ suite(
     await expect(
       page.getByRole("region", { name: "AI providers" }),
     ).toContainText("Input rate missing");
+    await expect(plans).toHaveText("Allowed plans: Starter, Self-hosted");
+    await expect(providers).toContainText("Quality tier: premium");
+    await expect(providers).toContainText("Capabilities: text, JSON, scene");
     await page.setViewportSize({ width: 320, height: 800 });
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
@@ -3143,6 +3155,7 @@ suite(
     await expect(card).toContainText("Self-hosted.");
     await expect(card).not.toContainText("21 credits");
     await expect(caps.locator("dd")).toHaveText(initialCaps);
+    await expect(plans).toHaveText(originalPlans);
     await expect(limits).toContainText("50 (default)");
     await expect(limits).not.toContainText("blocked");
   },

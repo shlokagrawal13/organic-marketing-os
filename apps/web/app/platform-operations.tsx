@@ -631,8 +631,8 @@ function Overview({ health, inspect }: { health: Health; inspect: Inspect }) {
             AI providers
           </h2>
           <p>
-            Current configuration and recorded attempts. Live connectivity is
-            unverified.
+            Current configuration and recorded attempts. Plan access alone does
+            not guarantee selection. Live connectivity is unverified.
           </p>
           {infra.textProviderAvailability && (
             <div role="group" aria-label="Text AI routing">
@@ -663,6 +663,27 @@ function Overview({ health, inspect }: { health: Health; inspect: Inspect }) {
               <div>
                 <b>{p.aiProviderRole}</b>
                 <small>{p.model}</small>
+                <small>Quality tier: {p.qualityTier}</small>
+                <small>
+                  Allowed plans:{" "}
+                  {p.allowedPlans
+                    .map(
+                      (plan) =>
+                        ({
+                          free: "Free",
+                          starter: "Starter",
+                          growth: "Growth",
+                          self_hosted: "Self-hosted",
+                        })[plan],
+                    )
+                    .join(", ")}
+                </small>
+                <small>
+                  Capabilities:{" "}
+                  {p.capabilities
+                    .map((c) => (c === "json" ? "JSON" : c))
+                    .join(", ")}
+                </small>
                 {p.pricing && (
                   <small>
                     {

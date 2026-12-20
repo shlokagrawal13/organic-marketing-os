@@ -189,6 +189,19 @@ export const mediaPresetsSchema = z.strictObject({
   video: mediaPreset,
   voice: mediaPreset,
 });
+export const routePolicySchema = z.object({
+  qualityTier: z.enum(["economy", "standard", "premium"]),
+  allowedPlans: z
+    .array(z.enum(["free", "starter", "growth", "self_hosted"]))
+    .min(1)
+    .max(4)
+    .refine((values) => new Set(values).size === values.length),
+  capabilities: z
+    .array(z.enum(["text", "json", "strategy", "content", "scene"]))
+    .min(1)
+    .max(5)
+    .refine((values) => new Set(values).size === values.length),
+});
 export const healthSchema = z.object({
   queueAge: queueAgeReport.optional(),
   readOnly: z.literal(true),
@@ -222,6 +235,7 @@ export const healthSchema = z.object({
       .optional(),
     configuredAiProviders: z.array(
       z.object({
+        ...routePolicySchema.shape,
         aiProviderRole: z.string(),
         pricing: providerPricingSchema.optional(),
         model: z.string(),

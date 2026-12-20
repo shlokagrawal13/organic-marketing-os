@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 1,
+  "taskId": "ADMIN-01BC",
+  "title": "Show text AI routing policy in Admin Overview",
+  "status": "awaiting_exact_ci",
+  "recordedLocalDate": "2026-12-20",
+  "baseCommit": "2050dbecb0178c2e760be8f96670b3b884bd1b8f",
+  "scope": "Admin Overview shows quality, allowed plans and capabilities per configured text AI route. The UI validates policy lists and keeps provider prices private. Routing and credits are unchanged.",
+  "acceptanceChecks": [
+    "Read configured policy from protected health data",
+    "Reject unknown or duplicate list values",
+    "Refresh plan restrictions and capabilities on narrow screens"
+  ],
+  "local": {
+    "unitPassed": 29,
+    "httpPassed": 1,
+    "browserPassed": 37,
+    "fixtureMigrations": 29,
+    "build": "Prisma generation and production API and web builds passed",
+    "populatedUpgrade": "PGlite 29 migrations passed including restore",
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0,
+    "formatting": "Prettier on changed application and test files. git diff --check.",
+    "fixture": "Reused isolated am-check dependencies after comparing tracked sources and refreshing changes. Temporary ports, media fixture origin and API rewrite only. Owned Redis 6397, Chrome, Java S3Proxy and PGlite.",
+    "commands": [
+      "npm run build",
+      "npm run verify:upgrade",
+      "node --import tsx --test tests/platform-operations-ui.test.ts tests/platform-operations.test.ts tests/ai.test.ts",
+      "npm audit --omit=dev --audit-level=moderate",
+      "npm audit --audit-level=moderate",
+      "node scripts/verify-local.mjs --production-web --redis-port=6397 --smtp-port=1029 --http-spec=platform-operations.test.ts --ui-spec=platform-operations.spec.ts --skip-recovery"
+    ]
+  },
+  "previousContinuity": {
+    "taskId": "ADMIN-01BB",
+    "evidence": "docs/qa/admin01bb-evidence.json",
+    "commit": "2050dbecb0178c2e760be8f96670b3b884bd1b8f",
+    "runId": 50584362823,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50584362823",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "sourcePackageSha256": "556ef499b38046e8a216c43ef481ff777c98b477e32f5f5223c18231e1a4d4f6",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01bb-final-ci-receipt.json"
+  },
+  "openGates": [
+    "Independent worker configuration and live provider selection",
+    "Manual device checks, live providers, deployment and full acceptance"
+  ],
+  "changedPaths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/web/app/platform-operations-model.ts",
+    "apps/web/app/platform-operations.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PLATFORM_ADMIN.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/admin01bb-evidence.json",
+    "docs/qa/admin01bc-evidence.json",
+    "docs/qa/verification-summary.json",
+    "tests/integration/platform-operations.test.ts",
+    "tests/platform-operations-ui.test.ts",
+    "tests/ui/platform-operations.spec.ts"
+  ],
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01bc-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01bc-final-ci-receipt.json",
+  "nextAction": "Pair admin01bc-final-ci-receipt.json with the exact published SHA and ZIP. Review section 54 refund and billing history coverage against existing read-only tools.",
+  "evidence": "docs/qa/admin01bc-evidence.json"
+}

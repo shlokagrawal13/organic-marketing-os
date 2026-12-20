@@ -8,6 +8,7 @@ import {
   parsePlatformOpsWindowQuery,
 } from "../packages/core/platform-operations";
 import {
+  routePolicySchema,
   defaults,
   estimatedCost,
   queuedTotal,
@@ -229,4 +230,29 @@ test("queue totals distinguish unavailable and empty and preserve large counts",
     queuedTotal({ ai: busy, media: busy, renders: { ...busy, queued: 3 } }),
     BigInt("18014398509481985"),
   );
+});
+
+test("Route policy only accepts known tiers and distinct, nonempty plan and capability lists", () => {
+  const valid = {
+    qualityTier: "economy",
+    allowedPlans: ["growth", "self_hosted"],
+    capabilities: ["text", "json"],
+  };
+  assert.deepEqual(
+    routePolicySchema.parse({ ...valid, inputPrice: 9, key: "private" }),
+    valid,
+  );
+  for (const invalid of [
+    { qualityTier: "secret" },
+    { allowedPlans: [] },
+    { allowedPlans: ["unknown"] },
+    { allowedPlans: ["free", "free"] },
+    { capabilities: [] },
+    { capabilities: ["text", "text"] },
+    { capabilities: ["other"] },
+  ])
+    assert.equal(
+      routePolicySchema.safeParse({ ...valid, ...invalid }).success,
+      false,
+    );
 });

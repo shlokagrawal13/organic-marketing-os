@@ -194,6 +194,9 @@ test("ADMIN-01B: platform operations enforces verified platform authority, multi
         ...process.env,
         API_PORT: String(port),
         PLATFORM_ADMIN_USER_IDS: unverifiedPlatformUser.id,
+        AI_PRIMARY_QUALITY: "premium",
+        AI_PRIMARY_PLANS: "growth,free,growth",
+        AI_PRIMARY_CAPABILITIES: "text,json,scene",
       },
       stdio: "ignore",
     },
@@ -463,6 +466,14 @@ test("ADMIN-01B: platform operations enforces verified platform authority, multi
     JSON.stringify(healthRes.json.infrastructure.renderFlags),
     /RENDER_|FONT_PATH/,
   );
+  const primaryPolicy = healthSchema
+    .parse(healthRes.json)
+    .infrastructure.configuredAiProviders.find(
+      (p) => p.aiProviderRole === "primary",
+    );
+  assert.deepEqual(primaryPolicy?.allowedPlans, ["growth", "free"]);
+  assert.deepEqual(primaryPolicy?.capabilities, ["text", "json", "scene"]);
+  assert.equal(primaryPolicy?.qualityTier, "premium");
   assert.ok(healthSchema.parse(healthRes.json).queues.auditEventsInWindow >= 2);
   assert.ok(healthRes.json.queues.aiJobs.stuckRunning >= 1);
   assert.ok(healthRes.json.queues.mediaGenerations.stuckActive >= 1);

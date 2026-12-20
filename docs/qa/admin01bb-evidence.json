@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "taskId": "ADMIN-01BB",
   "title": "Show effective text AI request cost caps by plan",
-  "status": "awaiting_exact_ci",
+  "status": "completed_published_exact_ci_verified_package_receipt_paired",
   "recordedLocalDate": "2026-12-20",
   "baseCommit": "3107957fa77dfda235a50de1b28afc654d49c0ca",
   "scope": "Admin Overview shows global and plan-specific text AI request caps using the routing parser. Zero, missing and invalid settings remain distinct. No job routing policy or credit balances changed.",
@@ -78,6 +78,21 @@
   ],
   "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin01bb-source.zip",
   "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01bb-final-ci-receipt.json",
-  "nextAction": "Pair admin01bb-final-ci-receipt.json with the exact published SHA and ZIP. Review Admin AI pricing visibility and the remaining section 54 policy gaps.",
-  "evidence": "docs/qa/admin01bb-evidence.json"
+  "nextAction": "Closed by run #590 and paired receipt. Continue with ADMIN-01BC.",
+  "evidence": "docs/qa/admin01bb-evidence.json",
+  "finalCommit": "2050dbecb0178c2e760be8f96670b3b884bd1b8f",
+  "finalCi": {
+    "runId": 50584362823,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50584362823",
+    "conclusion": "success",
+    "requiredStepsPassed": 41,
+    "jobsPassed": 3,
+    "testsPassed": {
+      "unit": 708,
+      "http": 126,
+      "browser": 200,
+      "recovery": 5
+    }
+  },
+  "sourcePackageSha256": "556ef499b38046e8a216c43ef481ff777c98b477e32f5f5223c18231e1a4d4f6"
 }
