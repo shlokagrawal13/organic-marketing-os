@@ -636,7 +636,7 @@ function PublicationPlatformsSection({
           <strong>Platform cohort comparison unavailable:</strong>{" "}
           {unavailableReason}{" "}
           <button type="button" className="button" onClick={onSwitchTo30Days}>
-            Use Last 30 days
+            Reset cohort window to 30 days
           </button>
         </div>
       ) : error ? (
@@ -655,11 +655,18 @@ function PublicationPlatformsSection({
           <>
             <div className={styles.statusStrip}>
               <span className="pill">
-                {formatTrendWindowSourceLabel(data.window.windowSource)}
+                Cohort window:{" "}
+                {data.window.windowSource === "DEFAULT_LAST_30_UTC_DAYS"
+                  ? "default last 30 UTC days"
+                  : data.window.windowSource === "START_BOUNDED_30_UTC_DAYS"
+                    ? "forward 30 UTC days from start"
+                    : data.window.windowSource === "END_BOUNDED_30_UTC_DAYS"
+                      ? "back 30 UTC days from end"
+                      : "explicit selection"}
               </span>
               {data.window.isPartial && (
                 <span className="pill">
-                  Incomplete period: includes current UTC day or boundary cut
+                  Partial cohort: includes current UTC day or boundary cut
                 </span>
               )}
               {data.filters.campaignName && (

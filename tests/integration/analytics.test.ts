@@ -773,3 +773,205 @@ test("ANALYTICS-01A: workspace analytics enforces role and tenant isolation, win
     assert.equal(aiSerialized.includes(secret), false, `Leaked ${secret}`);
   }
 });
+
+test("ANALYTICS-01H/I/K: publication platform cohort HTTP contracts enforce roles, tenant/campaign/cursor isolation, exact counts, and read-only safety", async () => {
+  await resetFixtureRateBudget();
+
+  const orgAlpha = await db.organization.create({
+    data: { name: "Pub Cohort HTTP Alpha" },
+  });
+  const orgBeta = await db.organization.create({
+    data: { name: "Pub Cohort HTTP Beta" },
+  });
+  createdOrgIds.push(orgAlpha.id, orgBeta.id);
+
+  const owner = await actor(orgAlpha.id, "OWNER");
+  const admin = await actor(orgAlpha.id, "ADMIN");
+  const analyst = await actor(orgAlpha.id, "ANALYST");
+  const editor = await actor(orgAlpha.id, "EDITOR");
+  const creator = await actor(orgAlpha.id, "CREATOR");
+  const clientRole = await actor(orgAlpha.id, "CLIENT");
+  const betaOwner = await actor(orgBeta.id, "OWNER");
+  createdUserIds.push(
+    owner.id,
+    admin.id,
+    analyst.id,
+    editor.id,
+    creator.id,
+    clientRole.id,
+    betaOwner.id,
+  );
+
+  const endpoint = `/workspaces/${orgAlpha.id}/analytics/publication-platforms`;
+  assert.equal((await fetch(`${base}${endpoint}`)).status, 401);
+  assert.equal((await betaOwner.call(endpoint)).status, 404);
+  assert.equal((await clientRole.call(endpoint)).status, 403);
+  for (const allowed of [owner, admin, analyst, editor, creator]) {
+    assert.equal((await allowed.call(endpoint)).status, 200);
+  }
+  for (const method of ["POST", "PATCH", "DELETE"]) {
+    assert.equal(
+      (await analyst.call(endpoint, method, { mutate: true })).status,
+      404,
+    );
+  }
+
+  const campA = await db.campaign.create({
+    data: {
+      organizationId: orgAlpha.id,
+      name: "HTTP Cohort Camp A",
+      goal: "Distribution",
+      audience: "Creators",
+    },
+  });
+  const campBeta = await db.campaign.create({
+    data: {
+      organizationId: orgBeta.id,
+      name: "HTTP Cohort Camp Beta",
+      goal: "Hidden",
+      audience: "Beta",
+    },
+  });
+  const contentA = await db.contentItem.create({
+    data: {
+      organizationId: orgAlpha.id,
+      campaignId: campA.id,
+      title: "HTTP Cohort Video",
+      platform: "YOUTUBE",
+      format: "Video",
+      status: "APPROVED",
+      revision: 3,
+      createdBy: owner.id,
+    },
+  });
+  const connA = await db.socialConnection.create({
+    data: {
+      organizationId: orgAlpha.id,
+      provider: "YOUTUBE",
+      externalAccountId: "http-cohort-yt",
+      accountLabel: "Private HTTP Channel",
+      scopes: ["upload"],
+      accessTokenCiphertext: "http-cohort-oauth-secret",
+    },
+  });
+
+  const prevIntent = await db.publicationIntent.create({
+    data: {
+      organizationId: orgAlpha.id,
+      contentId: contentA.id,
+      contentRevision: 1,
+      platform: "LINKEDIN",
+      snapshot: { secret: "http-prev-snap-secret" },
+      requestKey: randomUUID(),
+      requestHash: "http-prev-hash",
+      status: "PREPARED",
+      createdBy: owner.id,
+      createdAt: new Date("2026-12-04T23:59:59.999Z"),
+    },
+  });
+  const currIntent = await db.publicationIntent.create({
+    data: {
+      organizationId: orgAlpha.id,
+      contentId: contentA.id,
+      contentRevision: 2,
+      platform: "YOUTUBE",
+      snapshot: { secret: "http-curr-snap-secret" },
+      requestKey: randomUUID(),
+      requestHash: "http-curr-hash",
+      status: "PREPARED",
+      createdBy: owner.id,
+      createdAt: new Date("2026-12-05T00:00:00.000Z"),
+    },
+  });
+  await db.publicationAttempt.create({
+    data: {
+      organizationId: orgAlpha.id,
+      intentId: currIntent.id,
+      connectionId: connA.id,
+      contentId: contentA.id,
+      contentRevision: 2,
+      requestKey: randomUUID(),
+      requestHash: "http-curr-attempt-hash",
+      status: "UNKNOWN",
+      outcomeCode: "WORKER_INTERRUPTED",
+      uploadSessionCiphertext: "http-cohort-upload-secret",
+      createdAt: new Date("2026-12-05T00:05:00.000Z"),
+    },
+  });
+
+  // Foreign campaign -> 404; bad params -> 400
+  assert.equal(
+    (await analyst.call(`${endpoint}?campaignId=${campBeta.id}`)).status,
+    404,
+  );
+  for (const badUrl of [
+    `${endpoint}?startDate=2026-01-01T00:00:00Z&endDate=2026-05-01T00:00:00Z`,
+    `${endpoint}?startDate=2026-12-10T00:00:00Z&endDate=2026-12-01T00:00:00Z`,
+    `${endpoint}?campaignId=bad`,
+    `${endpoint}?comparePrevious=maybe`,
+    `${endpoint}?extra=1`,
+    `/workspaces/${orgAlpha.id}/analytics/drilldown?domain=content&platform=YOUTUBE`,
+    `/workspaces/${orgAlpha.id}/analytics/drilldown?domain=publications&outcome=BAD`,
+    `/workspaces/${orgAlpha.id}/analytics/drilldown?domain=publications&platform=%20%20`,
+  ]) {
+    assert.equal(
+      (await analyst.call(badUrl)).status,
+      400,
+      `Expected 400 on ${badUrl}`,
+    );
+  }
+
+  const res = await analyst.call(
+    `${endpoint}?startDate=${encodeURIComponent("2026-12-05T00:00:00.000Z")}&endDate=${encodeURIComponent("2026-12-06T23:59:59.999Z")}&campaignId=${campA.id}`,
+  );
+  assert.equal(res.status, 200);
+  assert.equal(res.body.externalAnalyticsAvailable, false);
+  assert.equal(res.body.totals.current.total, 1);
+  assert.equal(res.body.totals.previous.total, 1);
+  assert.equal(res.body.reconciliation.attemptBucketSumMatchesTotal, true);
+  assert.equal(res.body.reconciliation.intentStatusSumMatchesTotal, true);
+  assert.equal(res.body.reconciliation.platformTotalsMatchAggregate, true);
+  const yt = res.body.platforms.find((p: any) => p.platform === "YOUTUBE");
+  const li = res.body.platforms.find((p: any) => p.platform === "LINKEDIN");
+  assert.equal(yt.current.byAttemptState.UNKNOWN, 1);
+  assert.equal(li.presence, "PREVIOUS_ONLY");
+  assert.equal(li.previous.byAttemptState.noAttempt, 1);
+
+  const drillCurr = await analyst.call(
+    `/workspaces/${orgAlpha.id}/analytics/drilldown?domain=publications&platform=YOUTUBE&outcome=UNKNOWN&campaignId=${campA.id}&startDate=${encodeURIComponent("2026-12-05T00:00:00.000Z")}&endDate=${encodeURIComponent("2026-12-06T23:59:59.999Z")}`,
+  );
+  assert.equal(drillCurr.status, 200);
+  assert.equal(drillCurr.body.totalCount, 1);
+  assert.equal(drillCurr.body.items[0].id, currIntent.id);
+  assert.equal(
+    drillCurr.body.items[0].attemptOutcomeCode,
+    "WORKER_INTERRUPTED",
+  );
+
+  const wrongCursor = await analyst.call(
+    `/workspaces/${orgAlpha.id}/analytics/drilldown?domain=publications&platform=YOUTUBE&cursor=${prevIntent.id}&startDate=${encodeURIComponent("2026-12-05T00:00:00.000Z")}&endDate=${encodeURIComponent("2026-12-06T23:59:59.999Z")}`,
+  );
+  assert.equal(wrongCursor.status, 200);
+  assert.deepEqual(wrongCursor.body.items, []);
+  assert.equal(wrongCursor.body.nextCursor, null);
+
+  assert.deepEqual(findForbiddenAnalyticsFields(res.body), []);
+  assert.deepEqual(findForbiddenAnalyticsFields(drillCurr.body), []);
+  const serialized = JSON.stringify({
+    res: res.body,
+    drillCurr: drillCurr.body,
+  });
+  for (const secret of [
+    "http-cohort-oauth-secret",
+    "http-prev-snap-secret",
+    "http-curr-snap-secret",
+    "http-cohort-upload-secret",
+    "Private HTTP Channel",
+  ]) {
+    assert.equal(serialized.includes(secret), false, `Leaked ${secret}`);
+  }
+  assert.equal(
+    await db.auditLog.count({ where: { organizationId: orgAlpha.id } }),
+    0,
+  );
+});

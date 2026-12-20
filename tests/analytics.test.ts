@@ -15,6 +15,9 @@ import {
   EXTERNAL_ANALYTICS_UNAVAILABLE_NOTICE,
   MAX_ANALYTICS_TAKE,
   MAX_ANALYTICS_TREND_DAYS,
+  PUBLICATION_COHORT_DEFINITION,
+  PUBLICATION_OUTCOME_FILTERS,
+  PUBLICATION_PLATFORMS_CSV_HEADERS,
   aggregateAiUsageGroups,
   aggregateAiUsageRows,
   buildCreatedAtFilter,
@@ -26,13 +29,16 @@ import {
   parseAnalyticsAiUsageTrendsQuery,
   parseAnalyticsCampaignsQuery,
   parseAnalyticsDrilldownQuery,
+  parseAnalyticsPublicationPlatformsQuery,
   parseAnalyticsTrendsQuery,
   parseAnalyticsWindowQuery,
   parseCampaignAnalyticsLookup,
   resolveAnalyticsTrendWindow,
   roundUsd,
   sanitizeCsvCell,
+  sanitizePublicationOutcomeCode,
   serializeAnalyticsCsvReport,
+  serializePublicationPlatformsCsv,
 } from "../packages/core/analytics";
 import { AnalyticsService } from "../dist/apps/api/src/analytics";
 
@@ -1399,6 +1405,434 @@ describe("ANALYTICS-01A Workspace Analytics - Unit & DB Contracts", () => {
       assert.equal(windowedEmpty.totalCount, 0);
       assert.deepEqual(windowedEmpty.items, []);
     });
+
+    test("ANALYTICS-01H/I/K reconciles platform cohorts, UTC boundaries, previous-only platforms, all states, older vs mismatched links, and equal-timestamp cursors", async () => {
+      const owner = await prisma.user.create({
+        data: {
+          name: "Cohort Owner",
+          email: "analytics-cohort-owner@example.test",
+          passwordHash: "scrypt:unit:cohort",
+          verifiedAt: new Date(),
+        },
+      });
+      const orgA = await prisma.organization.create({
+        data: { name: "Cohort Org A" },
+      });
+      const orgB = await prisma.organization.create({
+        data: { name: "Cohort Org B" },
+      });
+
+      const campA = await prisma.campaign.create({
+        data: {
+          organizationId: orgA.id,
+          name: "Cohort Camp A",
+          goal: "Launch",
+          audience: "Creators",
+        },
+      });
+      const campB = await prisma.campaign.create({
+        data: {
+          organizationId: orgB.id,
+          name: "Cohort Camp B",
+          goal: "Foreign",
+          audience: "Foreign",
+        },
+      });
+
+      const contentOldRev = await prisma.contentItem.create({
+        data: {
+          organizationId: orgA.id,
+          campaignId: campA.id,
+          title: "Legitimate Older Revision Post",
+          platform: "YOUTUBE",
+          format: "Video",
+          status: "APPROVED",
+          revision: 5,
+          createdBy: owner.id,
+        },
+      });
+      const contentForeignCamp = await prisma.contentItem.create({
+        data: {
+          organizationId: orgA.id,
+          campaignId: campB.id,
+          title: "Corrupted Foreign Campaign Post",
+          platform: "YOUTUBE",
+          format: "Video",
+          status: "APPROVED",
+          createdBy: owner.id,
+        },
+      });
+      const contentB = await prisma.contentItem.create({
+        data: {
+          organizationId: orgB.id,
+          campaignId: campB.id,
+          title: "Foreign Tenant Post",
+          platform: "YOUTUBE",
+          format: "Video",
+          status: "APPROVED",
+          createdBy: owner.id,
+        },
+      });
+      const connA = await prisma.socialConnection.create({
+        data: {
+          organizationId: orgA.id,
+          provider: "YOUTUBE",
+          externalAccountId: "cohort-conn-a",
+          accountLabel: "Cohort Channel A",
+          scopes: ["upload"],
+          accessTokenCiphertext: "secret-conn-a",
+        },
+      });
+      const connB = await prisma.socialConnection.create({
+        data: {
+          organizationId: orgB.id,
+          provider: "YOUTUBE",
+          externalAccountId: "cohort-conn-b",
+          accountLabel: "Cohort Channel B",
+          scopes: ["upload"],
+          accessTokenCiphertext: "secret-conn-b",
+        },
+      });
+
+      const equalCurrentTs = new Date("2026-12-05T12:00:00.000Z");
+
+      const prevOnlyIntent = await prisma.publicationIntent.create({
+        data: {
+          organizationId: orgA.id,
+          contentId: contentOldRev.id,
+          contentRevision: 1,
+          platform: "LINKEDIN",
+          snapshot: { secret: "snap-prev-only" },
+          requestKey: randomUUID(),
+          requestHash: "h-prev-only",
+          status: "PREPARED",
+          createdBy: owner.id,
+          createdAt: new Date("2026-12-04T23:59:59.999Z"),
+        },
+      });
+      await prisma.publicationAttempt.create({
+        data: {
+          organizationId: orgA.id,
+          intentId: prevOnlyIntent.id,
+          connectionId: connA.id,
+          contentId: contentOldRev.id,
+          contentRevision: 1,
+          requestKey: randomUUID(),
+          requestHash: "ha-prev-only",
+          status: "CONFIRMED",
+          completedAt: new Date("2026-12-05T08:00:00.000Z"),
+          createdAt: new Date("2026-12-04T23:59:59.999Z"),
+        },
+      });
+
+      const edgeIntentNoAttempt = await prisma.publicationIntent.create({
+        data: {
+          organizationId: orgA.id,
+          contentId: contentOldRev.id,
+          contentRevision: 1,
+          platform: "YOUTUBE",
+          snapshot: { secret: "snap-edge" },
+          requestKey: randomUUID(),
+          requestHash: "h-edge-1",
+          status: "CANCELED",
+          createdBy: owner.id,
+          createdAt: new Date("2026-12-05T00:00:00.000Z"),
+        },
+      });
+      await prisma.publicationSchedule.create({
+        data: {
+          organizationId: orgB.id,
+          intentId: edgeIntentNoAttempt.id,
+          connectionId: connB.id,
+          actorId: owner.id,
+          requestKey: randomUUID(),
+          dueAt: new Date("2026-12-05T01:00:00.000Z"),
+          status: "SCHEDULED",
+        },
+      });
+
+      const states: Array<{
+        attemptStatus:
+          | "RESERVED"
+          | "SUBMITTING"
+          | "UNKNOWN"
+          | "CONFIRMED"
+          | "REJECTED"
+          | "BLOCKED";
+        intentStatus: "PREPARED" | "INVALIDATED" | "CANCELED";
+        outcomeCode: string | null;
+      }> = [
+        {
+          attemptStatus: "RESERVED",
+          intentStatus: "PREPARED",
+          outcomeCode: null,
+        },
+        {
+          attemptStatus: "SUBMITTING",
+          intentStatus: "PREPARED",
+          outcomeCode: null,
+        },
+        {
+          attemptStatus: "UNKNOWN",
+          intentStatus: "PREPARED",
+          outcomeCode: "WORKER_INTERRUPTED",
+        },
+        {
+          attemptStatus: "CONFIRMED",
+          intentStatus: "PREPARED",
+          outcomeCode: "https://unsafe.example/secret-token",
+        },
+        {
+          attemptStatus: "REJECTED",
+          intentStatus: "INVALIDATED",
+          outcomeCode: "AUTH_REVOKED",
+        },
+        {
+          attemptStatus: "BLOCKED",
+          intentStatus: "PREPARED",
+          outcomeCode: null,
+        },
+      ];
+      for (const spec of states) {
+        const intent = await prisma.publicationIntent.create({
+          data: {
+            organizationId: orgA.id,
+            contentId: contentOldRev.id,
+            contentRevision: 1,
+            platform: "YOUTUBE",
+            snapshot: { secret: "snap-state" },
+            requestKey: randomUUID(),
+            requestHash: randomUUID(),
+            status: spec.intentStatus,
+            createdBy: owner.id,
+            createdAt: equalCurrentTs,
+          },
+        });
+        await prisma.publicationAttempt.create({
+          data: {
+            organizationId: orgA.id,
+            intentId: intent.id,
+            connectionId: connA.id,
+            contentId: contentOldRev.id,
+            contentRevision: 1,
+            requestKey: randomUUID(),
+            requestHash: randomUUID(),
+            status: spec.attemptStatus,
+            outcomeCode: spec.outcomeCode,
+            completedAt:
+              spec.attemptStatus === "CONFIRMED"
+                ? new Date("2026-12-06T23:59:59.999Z")
+                : null,
+            createdAt: equalCurrentTs,
+          },
+        });
+      }
+
+      const mismatchedRevIntent = await prisma.publicationIntent.create({
+        data: {
+          organizationId: orgA.id,
+          contentId: contentOldRev.id,
+          contentRevision: 2,
+          platform: "YOUTUBE",
+          snapshot: { secret: "snap-mismatch" },
+          requestKey: randomUUID(),
+          requestHash: randomUUID(),
+          status: "PREPARED",
+          createdBy: owner.id,
+          createdAt: equalCurrentTs,
+        },
+      });
+      await prisma.publicationAttempt.create({
+        data: {
+          organizationId: orgA.id,
+          intentId: mismatchedRevIntent.id,
+          connectionId: connA.id,
+          contentId: contentOldRev.id,
+          contentRevision: 3,
+          requestKey: randomUUID(),
+          requestHash: randomUUID(),
+          status: "CONFIRMED",
+          outcomeCode: "LEAKED_REV_CODE",
+          createdAt: equalCurrentTs,
+        },
+      });
+
+      const foreignAttemptIntent = await prisma.publicationIntent.create({
+        data: {
+          organizationId: orgA.id,
+          contentId: contentOldRev.id,
+          contentRevision: 2,
+          platform: "YOUTUBE",
+          snapshot: { secret: "snap-foreign-attempt" },
+          requestKey: randomUUID(),
+          requestHash: randomUUID(),
+          status: "PREPARED",
+          createdBy: owner.id,
+          createdAt: equalCurrentTs,
+        },
+      });
+      await prisma.publicationAttempt.create({
+        data: {
+          organizationId: orgB.id,
+          intentId: foreignAttemptIntent.id,
+          connectionId: connB.id,
+          contentId: contentOldRev.id,
+          contentRevision: 2,
+          requestKey: randomUUID(),
+          requestHash: randomUUID(),
+          status: "CONFIRMED",
+          outcomeCode: "FOREIGN_ATTEMPT_CODE",
+          createdAt: equalCurrentTs,
+        },
+      });
+
+      await prisma.publicationIntent.create({
+        data: {
+          organizationId: orgA.id,
+          contentId: contentB.id,
+          contentRevision: 1,
+          platform: "YOUTUBE",
+          snapshot: { secret: "snap-foreign-content" },
+          requestKey: randomUUID(),
+          requestHash: randomUUID(),
+          status: "PREPARED",
+          createdBy: owner.id,
+          createdAt: equalCurrentTs,
+        },
+      });
+
+      await prisma.publicationIntent.create({
+        data: {
+          organizationId: orgA.id,
+          contentId: contentForeignCamp.id,
+          contentRevision: 1,
+          platform: "YOUTUBE",
+          snapshot: { secret: "snap-foreign-camp" },
+          requestKey: randomUUID(),
+          requestHash: randomUUID(),
+          status: "PREPARED",
+          createdBy: owner.id,
+          createdAt: equalCurrentTs,
+        },
+      });
+
+      const cohort = await service.getPublicationPlatforms(
+        orgA.id,
+        {
+          startDate: "2026-12-05T00:00:00.000Z",
+          endDate: "2026-12-06T23:59:59.999Z",
+          campaignId: campA.id,
+        },
+        new Date("2026-12-20T00:00:00.000Z"),
+      );
+      assert.equal(cohort.readOnly, true);
+      assert.equal(cohort.externalAnalyticsAvailable, false);
+      assert.equal(cohort.dataQuality.rawIntentCount, 11);
+      assert.equal(cohort.dataQuality.eligibleIntentCount, 9);
+      assert.equal(cohort.dataQuality.foreignOrMissingContentExcluded, 1);
+      assert.equal(cohort.dataQuality.foreignOrMissingCampaignExcluded, 1);
+      assert.equal(cohort.dataQuality.inconsistentAttemptLinksExcluded, 2);
+      assert.deepEqual(cohort.reconciliation, {
+        attemptBucketSumMatchesTotal: true,
+        intentStatusSumMatchesTotal: true,
+        platformTotalsMatchAggregate: true,
+      });
+
+      const yt = cohort.platforms.find((p) => p.platform === "YOUTUBE");
+      const li = cohort.platforms.find((p) => p.platform === "LINKEDIN");
+      assert.ok(yt && li);
+      assert.equal(yt.presence, "CURRENT_ONLY");
+      assert.equal(yt.current.total, 9);
+      assert.deepEqual(yt.current.byAttemptState, {
+        noAttempt: 3,
+        RESERVED: 1,
+        SUBMITTING: 1,
+        UNKNOWN: 1,
+        CONFIRMED: 1,
+        REJECTED: 1,
+        BLOCKED: 1,
+      });
+      assert.deepEqual(yt.current.byIntentStatus, {
+        PREPARED: 7,
+        INVALIDATED: 1,
+        CANCELED: 1,
+      });
+      assert.equal(li.presence, "PREVIOUS_ONLY");
+      assert.equal(li.current.total, 0);
+      assert.equal(li.previous?.total, 1);
+      assert.equal(li.previous?.byAttemptState.CONFIRMED, 1);
+      assert.deepEqual(findForbiddenAnalyticsFields(cohort), []);
+
+      // Reconcile cohort totals vs paginated drill-down across equal timestamps
+      const allIds = new Set<string>();
+      let cursor: string | undefined;
+      for (let pageIdx = 0; pageIdx < 10; pageIdx += 1) {
+        const page = await service.getDrilldown(orgA.id, {
+          domain: "publications",
+          platform: "YOUTUBE",
+          campaignId: campA.id,
+          startDate: "2026-12-05T00:00:00.000Z",
+          endDate: "2026-12-06T23:59:59.999Z",
+          take: 2,
+          ...(cursor ? { cursor } : {}),
+        });
+        assert.equal(page.totalCount, 9);
+        for (const item of page.items as Array<Record<string, any>>) {
+          assert.equal(allIds.has(item.id), false, "Duplicate paginated row");
+          allIds.add(item.id);
+          if (item.id === edgeIntentNoAttempt.id) {
+            assert.equal(item.scheduleStatus, null);
+          }
+          if (
+            item.id === mismatchedRevIntent.id ||
+            item.id === foreignAttemptIntent.id
+          ) {
+            assert.equal(item.attemptStatus, null);
+            assert.equal(item.attemptOutcomeCode, null);
+          }
+          assert.notEqual(
+            item.attemptOutcomeCode,
+            "https://unsafe.example/secret-token",
+          );
+        }
+        if (!page.nextCursor) break;
+        cursor = page.nextCursor;
+      }
+      assert.equal(allIds.size, 9);
+
+      const noAttemptPage = await service.getDrilldown(orgA.id, {
+        domain: "publications",
+        platform: "YOUTUBE",
+        outcome: "NO_ATTEMPT",
+        campaignId: campA.id,
+        startDate: "2026-12-05T00:00:00.000Z",
+        endDate: "2026-12-06T23:59:59.999Z",
+        take: 10,
+      });
+      assert.equal(noAttemptPage.totalCount, 3);
+      assert.equal(noAttemptPage.items.length, 3);
+
+      const mismatchedFilterCursor = await service.getDrilldown(orgA.id, {
+        domain: "publications",
+        platform: "LINKEDIN",
+        startDate: "2026-12-05T00:00:00.000Z",
+        endDate: "2026-12-06T23:59:59.999Z",
+        cursor: edgeIntentNoAttempt.id,
+      });
+      assert.deepEqual(mismatchedFilterCursor.items, []);
+      assert.equal(mismatchedFilterCursor.nextCursor, null);
+
+      const serializedAll = JSON.stringify({ cohort, noAttemptPage });
+      for (const secret of [
+        "LEAKED_REV_CODE",
+        "FOREIGN_ATTEMPT_CODE",
+        "https://unsafe.example/secret-token",
+        "Foreign Tenant Post",
+        "Corrupted Foreign Campaign Post",
+      ]) {
+        assert.equal(serializedAll.includes(secret), false, `Leaked ${secret}`);
+      }
+    });
   });
 
   test("ANALYTICS-01C trend query validation, UTC period resolution, and zero-baseline comparison", () => {
@@ -1880,5 +2314,181 @@ describe("ANALYTICS-01A Workspace Analytics - Unit & DB Contracts", () => {
         ) as any),
       }),
     );
+  });
+
+  test("ANALYTICS-01H/I/J query validation, outcome-code sanitization, and platform CSV injection hardening", () => {
+    const valid = parseAnalyticsPublicationPlatformsQuery({
+      startDate: "2026-12-01T00:00:00.000Z",
+      endDate: "2026-12-07T23:59:59.999Z",
+      campaignId: "00000000-0000-4000-8000-000000000001",
+      comparePrevious: "true",
+    });
+    assert.equal(valid.comparePrevious, "true");
+    assert.throws(() =>
+      parseAnalyticsPublicationPlatformsQuery({
+        startDate: "2026-01-01T00:00:00.000Z",
+        endDate: "2026-05-01T23:59:59.999Z",
+      }),
+    );
+    assert.throws(() =>
+      parseAnalyticsPublicationPlatformsQuery({ extra: "no" }),
+    );
+    assert.throws(() =>
+      parseAnalyticsPublicationPlatformsQuery({
+        startDate: "2026-12-10T00:00:00Z",
+        endDate: "2026-12-01T00:00:00Z",
+      }),
+    );
+    assert.throws(() =>
+      parseAnalyticsPublicationPlatformsQuery({ campaignId: "not-uuid" }),
+    );
+
+    const validPubDrill = parseAnalyticsDrilldownQuery({
+      domain: "publications",
+      platform: "YOUTUBE",
+      outcome: "NO_ATTEMPT",
+    });
+    assert.equal(validPubDrill.platform, "YOUTUBE");
+    assert.equal(validPubDrill.outcome, "NO_ATTEMPT");
+    for (const bad of [
+      { domain: "content", platform: "YOUTUBE" },
+      { domain: "renders", outcome: "CONFIRMED" },
+      { domain: "publications", platform: "   " },
+      { domain: "publications", outcome: "INVALID_STATE" },
+    ]) {
+      assert.throws(() => parseAnalyticsDrilldownQuery(bad));
+    }
+
+    assert.equal(
+      sanitizePublicationOutcomeCode("WORKER_INTERRUPTED"),
+      "WORKER_INTERRUPTED",
+    );
+    assert.equal(
+      sanitizePublicationOutcomeCode("https://evil.test/token=abc"),
+      null,
+    );
+    assert.equal(
+      sanitizePublicationOutcomeCode("Raw Error: secret leaked"),
+      null,
+    );
+    assert.equal(sanitizePublicationOutcomeCode(null), null);
+
+    assert.equal(PUBLICATION_OUTCOME_FILTERS.length, 7);
+    const platformCsv = serializePublicationPlatformsCsv({
+      role: "OWNER",
+      generatedAt: "2026-12-20T00:00:00.000Z",
+      data: {
+        readOnly: true,
+        externalAnalyticsAvailable: false,
+        externalMetricsNotice: EXTERNAL_ANALYTICS_UNAVAILABLE_NOTICE,
+        cohortDefinition: PUBLICATION_COHORT_DEFINITION,
+        window: {
+          startDay: "2026-12-05",
+          endDay: "2026-12-06",
+          dayCount: 2,
+          windowSource: "EXPLICIT",
+          isPartial: false,
+        },
+        previousWindow: {
+          startDay: "2026-12-03",
+          endDay: "2026-12-04",
+          dayCount: 2,
+          isPartial: false,
+        },
+        filters: { campaignId: null, campaignName: null },
+        comparisonAvailable: true,
+        totals: {
+          current: {
+            total: 2,
+            byAttemptState: {
+              noAttempt: 1,
+              RESERVED: 0,
+              SUBMITTING: 0,
+              UNKNOWN: 0,
+              CONFIRMED: 1,
+              REJECTED: 0,
+              BLOCKED: 0,
+            },
+            byIntentStatus: { PREPARED: 2, INVALIDATED: 0, CANCELED: 0 },
+          },
+          previous: {
+            total: 1,
+            byAttemptState: {
+              noAttempt: 0,
+              RESERVED: 0,
+              SUBMITTING: 0,
+              UNKNOWN: 0,
+              CONFIRMED: 1,
+              REJECTED: 0,
+              BLOCKED: 0,
+            },
+            byIntentStatus: { PREPARED: 1, INVALIDATED: 0, CANCELED: 0 },
+          },
+          comparison: {
+            total: compareTrendMetric(2, 1),
+            confirmed: compareTrendMetric(1, 1),
+          },
+        },
+        platforms: [
+          {
+            platform: '=CMD("evil")',
+            presence: "PREVIOUS_ONLY",
+            current: {
+              total: 0,
+              byAttemptState: {
+                noAttempt: 0,
+                RESERVED: 0,
+                SUBMITTING: 0,
+                UNKNOWN: 0,
+                CONFIRMED: 0,
+                REJECTED: 0,
+                BLOCKED: 0,
+              },
+              byIntentStatus: { PREPARED: 0, INVALIDATED: 0, CANCELED: 0 },
+            },
+            previous: {
+              total: 1,
+              byAttemptState: {
+                noAttempt: 0,
+                RESERVED: 0,
+                SUBMITTING: 0,
+                UNKNOWN: 0,
+                CONFIRMED: 1,
+                REJECTED: 0,
+                BLOCKED: 0,
+              },
+              byIntentStatus: { PREPARED: 1, INVALIDATED: 0, CANCELED: 0 },
+            },
+            comparison: {
+              total: compareTrendMetric(0, 1),
+              confirmed: compareTrendMetric(0, 1),
+            },
+          },
+        ],
+        dataQuality: {
+          rawIntentCount: 2,
+          eligibleIntentCount: 2,
+          foreignOrMissingContentExcluded: 0,
+          foreignOrMissingCampaignExcluded: 0,
+          inconsistentAttemptLinksExcluded: 0,
+          previousRawIntentCount: 1,
+          previousEligibleIntentCount: 1,
+          previousForeignOrMissingContentExcluded: 0,
+          previousForeignOrMissingCampaignExcluded: 0,
+          previousInconsistentAttemptLinksExcluded: 0,
+          platformsTruncated: false,
+          preparationCountedAsPublishing: false,
+          outcomesMutableAfterPeriod: true,
+          olderRevisionsPreserved: true,
+        },
+      },
+    });
+    assert.equal(platformCsv.startsWith("\uFEFF"), true);
+    assert.ok(
+      platformCsv.includes(PUBLICATION_PLATFORMS_CSV_HEADERS.join(",")),
+    );
+    assert.ok(platformCsv.includes("PREVIOUS_ONLY"));
+    assert.ok(platformCsv.includes('"\'=CMD(""evil"")"'));
+    assert.ok(platformCsv.includes("preparation_counted_as_publishing=false"));
   });
 });

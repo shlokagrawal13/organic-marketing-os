@@ -1065,25 +1065,32 @@ export class AnalyticsService {
           `
       : [];
 
-    const response = this.buildDrilldownPage(query, totalCount, rows, (row) => ({
-      id: row.id,
-      contentId: row.contentId,
-      contentTitle: row.contentTitle,
-      contentRevision: Number(row.contentRevision),
-      campaignId: row.campaignId,
-      platform: row.platform,
-      status: row.status,
-      scheduleStatus: row.scheduleStatus ?? null,
-      scheduleDueAt: row.scheduleDueAt
-        ? new Date(row.scheduleDueAt).toISOString()
-        : null,
-      attemptStatus: row.attemptStatus ?? null,
-      attemptOutcomeCode: sanitizePublicationOutcomeCode(row.attemptOutcomeCode),
-      attemptCompletedAt: row.attemptCompletedAt
-        ? new Date(row.attemptCompletedAt).toISOString()
-        : null,
-      createdAt: new Date(row.createdAt).toISOString(),
-    }));
+    const response = this.buildDrilldownPage(
+      query,
+      totalCount,
+      rows,
+      (row) => ({
+        id: row.id,
+        contentId: row.contentId,
+        contentTitle: row.contentTitle,
+        contentRevision: Number(row.contentRevision),
+        campaignId: row.campaignId,
+        platform: row.platform,
+        status: row.status,
+        scheduleStatus: row.scheduleStatus ?? null,
+        scheduleDueAt: row.scheduleDueAt
+          ? new Date(row.scheduleDueAt).toISOString()
+          : null,
+        attemptStatus: row.attemptStatus ?? null,
+        attemptOutcomeCode: sanitizePublicationOutcomeCode(
+          row.attemptOutcomeCode,
+        ),
+        attemptCompletedAt: row.attemptCompletedAt
+          ? new Date(row.attemptCompletedAt).toISOString()
+          : null,
+        createdAt: new Date(row.createdAt).toISOString(),
+      }),
+    );
 
     const leaked = findForbiddenAnalyticsFields(response);
     if (leaked.length > 0) {

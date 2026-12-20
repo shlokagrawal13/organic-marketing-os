@@ -13,8 +13,11 @@ import {
   buildCoreAnalyticsScopeKey,
   buildDrilldownAnalyticsScopeKey,
   buildPresetDateRange,
+  buildPublicationPlatformsCsvReport,
+  buildPublicationPlatformsScopeKey,
   buildTrendsAnalyticsScopeKey,
   canExportAnalyticsReport,
+  canExportPublicationPlatformsCsv,
   canReadAiUsageAnalytics,
   canReadInternalAnalytics,
   checkAnalyticsTrendsWindowSupport,
@@ -41,11 +44,13 @@ import {
   type AnalyticsCampaignsResponse,
   type AnalyticsDrilldownResponse,
   type AnalyticsOverview,
+  type AnalyticsPublicationPlatformsResponse,
   type AnalyticsTrendsResponse,
 } from "../apps/web/app/analytics-helpers";
 import {
   ANALYTICS_AI_USAGE_DEFINITIONS,
   DOMAIN_STATUS_MAP,
+  PUBLICATION_COHORT_DEFINITION,
 } from "../packages/core/analytics";
 
 function makeSampleSlices(range = { startDate: "", endDate: "" }): {
@@ -827,6 +832,296 @@ describe("ANALYTICS-01B Performance UI Helpers", () => {
         drilldownDomain: "content",
         ...maliciousSlices,
       }),
+    );
+  });
+
+  test("ANALYTICS-01J platform cohort query builder, scope keys, export freshness guards, and CSV safety", () => {
+    const range = { startDate: "2026-12-05", endDate: "2026-12-06" };
+    const slices = makeSampleSlices(range);
+    const exactStart = "2026-12-03T00:00:00.000Z";
+    const exactEnd = "2026-12-04T23:59:59.999Z";
+
+    const q = new URLSearchParams(
+      buildAnalyticsQueryString({
+        domain: "publications",
+        platform: "YOUTUBE",
+        outcome: "NO_ATTEMPT",
+        exactStartDate: exactStart,
+        exactEndDate: exactEnd,
+        take: 15,
+      }).slice(1),
+    );
+    assert.equal(q.get("platform"), "YOUTUBE");
+    assert.equal(q.get("outcome"), "NO_ATTEMPT");
+    assert.equal(q.get("startDate"), exactStart);
+    assert.equal(q.get("endDate"), exactEnd);
+
+    const nonPubQ = new URLSearchParams(
+      buildAnalyticsQueryString({
+        domain: "content",
+        platform: "YOUTUBE",
+        outcome: "CONFIRMED",
+      }).slice(1),
+    );
+    assert.equal(nonPubQ.get("platform"), null);
+    assert.equal(nonPubQ.get("outcome"), null);
+
+    assert.notEqual(
+      buildDrilldownAnalyticsScopeKey({
+        base: "/w/a",
+        role: "OWNER",
+        appliedRange: range,
+        domain: "publications",
+        status: "",
+        campaignId: "",
+        platform: "YOUTUBE",
+        outcome: "CONFIRMED",
+        exactStartDate: exactStart,
+        exactEndDate: exactEnd,
+      }),
+      buildDrilldownAnalyticsScopeKey({
+        base: "/w/a",
+        role: "OWNER",
+        appliedRange: range,
+        domain: "publications",
+        status: "",
+        campaignId: "",
+        platform: "LINKEDIN",
+        outcome: "CONFIRMED",
+        exactStartDate: exactStart,
+        exactEndDate: exactEnd,
+      }),
+    );
+
+    assert.notEqual(
+      buildPublicationPlatformsScopeKey({
+        base: "/w/a",
+        role: "OWNER",
+        appliedRange: range,
+        campaignId: "c1",
+      }),
+      buildPublicationPlatformsScopeKey({
+        base: "/w/a",
+        role: "OWNER",
+        appliedRange: range,
+        campaignId: "c2",
+      }),
+    );
+
+    const window = toExpectedAnalyticsWindow(range);
+    const samplePubPlatforms: AnalyticsPublicationPlatformsResponse = {
+      readOnly: true,
+      externalAnalyticsAvailable: false,
+      externalMetricsNotice: EXTERNAL_ANALYTICS_UNAVAILABLE_NOTICE,
+      cohortDefinition: PUBLICATION_COHORT_DEFINITION,
+      window: {
+        ...window,
+        resolvedStartDate: window.startDate ?? "2026-12-05T00:00:00.000Z",
+        resolvedEndDate: window.endDate ?? "2026-12-06T23:59:59.999Z",
+        startDay: "2026-12-05",
+        endDay: "2026-12-06",
+        dayCount: 2,
+        maxDays: MAX_ANALYTICS_TREND_DAYS,
+        windowSource: "EXPLICIT",
+        boundedDefault: false,
+        isPartial: false,
+      },
+      previousWindow: {
+        startDate: exactStart,
+        endDate: exactEnd,
+        startDay: "2026-12-03",
+        endDay: "2026-12-04",
+        dayCount: 2,
+        isPartial: false,
+      },
+      filters: { campaignId: null, campaignName: null },
+      comparisonAvailable: true,
+      totals: {
+        current: {
+          total: 1,
+          byAttemptState: {
+            noAttempt: 1,
+            RESERVED: 0,
+            SUBMITTING: 0,
+            UNKNOWN: 0,
+            CONFIRMED: 0,
+            REJECTED: 0,
+            BLOCKED: 0,
+          },
+          byIntentStatus: { PREPARED: 1, INVALIDATED: 0, CANCELED: 0 },
+        },
+        previous: {
+          total: 0,
+          byAttemptState: {
+            noAttempt: 0,
+            RESERVED: 0,
+            SUBMITTING: 0,
+            UNKNOWN: 0,
+            CONFIRMED: 0,
+            REJECTED: 0,
+            BLOCKED: 0,
+          },
+          byIntentStatus: { PREPARED: 0, INVALIDATED: 0, CANCELED: 0 },
+        },
+        comparison: {
+          total: {
+            current: 1,
+            previous: 0,
+            delta: 1,
+            percentChange: null,
+            baselineStatus: "ZERO_BASELINE",
+          },
+          confirmed: {
+            current: 0,
+            previous: 0,
+            delta: 0,
+            percentChange: null,
+            baselineStatus: "ZERO_BASELINE",
+          },
+        },
+      },
+      platforms: [
+        {
+          platform: "YOUTUBE",
+          presence: "CURRENT_ONLY",
+          current: {
+            total: 1,
+            byAttemptState: {
+              noAttempt: 1,
+              RESERVED: 0,
+              SUBMITTING: 0,
+              UNKNOWN: 0,
+              CONFIRMED: 0,
+              REJECTED: 0,
+              BLOCKED: 0,
+            },
+            byIntentStatus: { PREPARED: 1, INVALIDATED: 0, CANCELED: 0 },
+          },
+          previous: {
+            total: 0,
+            byAttemptState: {
+              noAttempt: 0,
+              RESERVED: 0,
+              SUBMITTING: 0,
+              UNKNOWN: 0,
+              CONFIRMED: 0,
+              REJECTED: 0,
+              BLOCKED: 0,
+            },
+            byIntentStatus: { PREPARED: 0, INVALIDATED: 0, CANCELED: 0 },
+          },
+          comparison: {
+            total: {
+              current: 1,
+              previous: 0,
+              delta: 1,
+              percentChange: null,
+              baselineStatus: "ZERO_BASELINE",
+            },
+            confirmed: {
+              current: 0,
+              previous: 0,
+              delta: 0,
+              percentChange: null,
+              baselineStatus: "ZERO_BASELINE",
+            },
+          },
+        },
+      ],
+      dataQuality: {
+        rawIntentCount: 1,
+        eligibleIntentCount: 1,
+        foreignOrMissingContentExcluded: 0,
+        foreignOrMissingCampaignExcluded: 0,
+        inconsistentAttemptLinksExcluded: 0,
+        previousRawIntentCount: 0,
+        previousEligibleIntentCount: 0,
+        previousForeignOrMissingContentExcluded: 0,
+        previousForeignOrMissingCampaignExcluded: 0,
+        previousInconsistentAttemptLinksExcluded: 0,
+        platformsTruncated: false,
+        preparationCountedAsPublishing: false,
+        outcomesMutableAfterPeriod: true,
+        olderRevisionsPreserved: true,
+      },
+      reconciliation: {
+        attemptBucketSumMatchesTotal: true,
+        intentStatusSumMatchesTotal: true,
+        platformTotalsMatchAggregate: true,
+      },
+      provenance: {
+        source: "PostgreSQL",
+        cohortTimestampField: "PublicationIntent.createdAt (UTC)",
+        aggregation: "Grouped by stored platform",
+        limitations: "Preparation does not prove publication",
+      },
+    };
+
+    const okExport = {
+      role: "EDITOR",
+      appliedRange: range,
+      campaignId: "",
+      loading: false,
+      error: "",
+      unavailableReason: null,
+      dateError: "",
+      data: samplePubPlatforms,
+    };
+    assert.equal(canExportPublicationPlatformsCsv(okExport), true);
+    assert.equal(
+      canExportPublicationPlatformsCsv({ ...okExport, role: "CLIENT" }),
+      false,
+    );
+    assert.equal(
+      canExportPublicationPlatformsCsv({ ...okExport, loading: true }),
+      false,
+    );
+    assert.equal(
+      canExportPublicationPlatformsCsv({ ...okExport, campaignId: "other" }),
+      false,
+    );
+    assert.equal(
+      canExportPublicationPlatformsCsv({
+        ...okExport,
+        error: "Failed",
+      }),
+      false,
+    );
+
+    const platformCsv = buildPublicationPlatformsCsvReport({
+      role: "EDITOR",
+      appliedRange: range,
+      campaignId: "",
+      data: samplePubPlatforms,
+    });
+    assert.equal(platformCsv.startsWith("\uFEFF"), true);
+    assert.ok(platformCsv.includes("YOUTUBE"));
+    assert.ok(platformCsv.includes("ZERO_BASELINE"));
+
+    assert.equal(
+      canExportAnalyticsReport({
+        role: "OWNER",
+        appliedRange: range,
+        drilldownDomain: "publications",
+        trendCampaignId: "",
+        loadingCore: false,
+        loadingPublicationPlatforms: false,
+        loadingDrilldown: false,
+        loadingMoreCampaigns: false,
+        loadingMoreDrilldown: false,
+        coreError: "",
+        publicationPlatformsError: "",
+        drilldownError: "",
+        dateError: "",
+        ...slices,
+        publicationPlatforms: samplePubPlatforms,
+        drilldown: {
+          ...slices.drilldown,
+          domain: "publications",
+          window: { startDate: exactStart, endDate: exactEnd },
+        },
+      }),
+      false,
     );
   });
 });

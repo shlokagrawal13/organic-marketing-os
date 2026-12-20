@@ -1,0 +1,85 @@
+{
+  "increment": "ANALYTICS-01H-K",
+  "title": "Publication platform cohort comparison, filtered drill-down, accessible UI, and formula-hardened CSV export",
+  "branch": "analytics-01h-k",
+  "baseCommit": "1841290",
+  "latestObservedOriginMain": "bc5319a",
+  "originMainFileOverlap": "none",
+  "readOnly": true,
+  "externalAnalyticsAvailable": false,
+  "liveExternalMetricsClaimed": false,
+  "productionAcceptanceClaimed": false,
+  "schemaOrMigrationChanges": false,
+  "sharedContinuityFilesModified": false,
+  "allowedPaths": [
+    "packages/core/analytics.ts",
+    "apps/api/src/analytics.ts",
+    "apps/web/app/analytics-helpers.ts",
+    "apps/web/app/analytics-panel.tsx",
+    "apps/web/app/analytics-panel.module.css",
+    "tests/analytics.test.ts",
+    "tests/analytics-ui.test.ts",
+    "tests/integration/analytics.test.ts",
+    "tests/ui/analytics.spec.ts",
+    "docs/ANALYTICS.md",
+    "docs/qa/analytics01hk-evidence.json"
+  ],
+  "localVerification": {
+    "environment": "Windows PowerShell, Node >= 22.13, PGlite WASM PostgreSQL, disposable Redis 5.0.14.1 on free ports, isolated mock AI and S3Proxy",
+    "prismaGenerate": "passed (Prisma v6.19.3)",
+    "buildApi": "passed",
+    "buildWeb": "passed (Next.js 16.4.6 Turbopack + TypeScript)",
+    "unitAndPgliteTests": {
+      "command": "node --import tsx --test tests/analytics.test.ts tests/analytics-ui.test.ts",
+      "passed": 19,
+      "failed": 0,
+      "skipped": 0
+    },
+    "httpIntegrationTests": {
+      "command": "node scratch/run-platform-http.mjs <worktree> tests/integration/analytics.test.ts tests/integration/workspace-search.test.ts",
+      "passed": 11,
+      "failed": 0,
+      "skipped": 0
+    },
+    "playwrightBrowserTests": {
+      "command": "node scratch/run-worker-ui.mjs <worktree> tests/ui/analytics.spec.ts tests/ui/campaign-search-analytics.spec.ts",
+      "passed": 11,
+      "failed": 0,
+      "skipped": 0
+    },
+    "populatedUpgradeCheck": {
+      "command": "npm run verify:upgrade",
+      "passed": true,
+      "engine": "PGlite WASM PostgreSQL",
+      "migrations": 29,
+      "archiveSha256": "9a7e85566c0b5ef711d2a59e2022a5c8e6411bd1effc6996576da0c6f6b9285a",
+      "nativePostgresRestoreVerified": false
+    },
+    "npmAuditProduction": "0 vulnerabilities (--omit=dev --audit-level=moderate)",
+    "npmAuditFull": "0 vulnerabilities (--audit-level=moderate)",
+    "fixesFoundDuringQa": [
+      "Updated PublicationPlatformsSection pill/button copy so existing ANALYTICS-01D strict-mode assertions for 'Bounded default: last 30 UTC days', 'Incomplete period:', and 'Use Last 30 days' stay uniquely matched in TrendsSection.",
+      "Moved ANALYTICS-01H-K Playwright fixture timestamps from UTC midnight edges to midday UTC for local-timezone portability (IST UTC+05:30); exact UTC midnight boundaries remain covered in PGlite unit and HTTP tests."
+    ]
+  },
+  "coverage": [
+    "Multi-tenant isolation across >= 2 workspaces, foreign campaign 404, foreign/missing/mismatched-filter cursor returning empty page",
+    "All workspace roles (OWNER/ADMIN/EDITOR/CREATOR/ANALYST allowed, CLIENT 403, anonymous 401, non-member 404), read-only POST/PATCH/DELETE 404, zero audit writes, live 403 revocation clearing in browser",
+    "Invalid queries rejected with 400 (>93 UTC days, inverted window, non-ISO dates, bad UUIDs, blank platform, unsupported outcome, platform/outcome on non-publications domains, unknown keys)",
+    "Equal-timestamp keyset pagination across multiple pages with zero duplicates or skips",
+    "UTC midnight boundary split (23:59:59.999Z vs 00:00:00.000Z) in PGlite unit and HTTP tests",
+    "Previous-only platforms (PREVIOUS_ONLY / Prior only), all 6 attempt states plus NO_ATTEMPT, and all 3 intent statuses kept separate",
+    "Legitimate older intent revisions preserved while foreign content, foreign campaign, foreign schedule, foreign attempt org, and mismatched attempt revision links are excluded/withheld",
+    "Bucket reconciliation flags and exact 1:1 totals vs paginated drill-down",
+    "Delayed out-of-order response guard, keyboard drill-down focus movement and Back focus return, prior-cohort export pause",
+    "Light and dark WCAG contrast (>= 4.5:1), 320px mobile reflow, 640px 200% zoom, forced-colors: active pattern distinction",
+    "UTF-8 BOM RFC-4180 CSV export safety including formula triggers, leading whitespace/control chars, quotes, commas, multiline LF, Unicode, role checks, and forbidden-field refusal"
+  ],
+  "remainingLimitationsAndOpenGates": [
+    "External platform reach, impressions, clicks, engagement, revenue, and attribution remain unavailable without connected platform analytics sources.",
+    "Preparation intents never prove publication; linked attempt states are mutable after the cohort window ends.",
+    "Browser YYYY-MM-DD date inputs convert to ISO UTC instants using the existing local-calendar helper (toIsoWindowBoundary), preserved for compatibility with ANALYTICS-01B-F.",
+    "GitHub Actions Linux CI (native PostgreSQL, Compose/restore, populated upgrade/PITR, full repository suite) is authoritative for published verification; receipt is stored externally outside the repo.",
+    "Real screen readers, physical mobile devices, native OS High Contrast, live providers, and deployment acceptance remain open."
+  ]
+}
