@@ -9,32 +9,25 @@ import {
   useState,
 } from "react";
 import { api } from "./api-client";
+import {
+  accessDenialMessage,
+  isWorkspaceAccessDenial,
+  parseWorkspaceYoutubePolicy,
+  sanitizePolicyMessage,
+  VALID_POLICY_VISIBILITY,
+  WorkspaceYoutubePolicyItem,
+} from "./publishing-settings-helpers";
 import { createWriteTracker } from "./workspace-switch-guards";
+import styles from "./workspace-youtube-policy-panel.module.css";
 
-type Rules = {
-  revision: string;
-  platform: "YouTube";
-  format: "Video";
-  titleMaxCharacters: number;
-  descriptionMaxUtf8Bytes: number;
-  allowedPrivacyStatuses: string[];
-  requireSyntheticMediaDeclaration: boolean;
-};
-type Policy = {
-  revision: number;
-  rules: Rules;
-  deploymentRules: Rules;
-  needsReview: boolean;
-  updatedAt: string | null;
-};
 type Draft = {
   title: string;
   description: string;
   visibility: string[];
   synthetic: boolean;
 };
-const visibilityOptions = ["private", "unlisted", "public"];
-function draftFrom(policy: Policy): Draft {
+
+function draftFrom(policy: WorkspaceYoutubePolicyItem): Draft {
   const rules = policy.needsReview ? policy.deploymentRules : policy.rules;
   return {
     title: String(rules.titleMaxCharacters),
@@ -56,16 +49,28 @@ export default function WorkspaceYoutubePolicyPanel({
   onWritePendingChange?: (pending: boolean) => void;
 }) {
   const canManage = ["OWNER", "ADMIN"].includes(role);
-  const [policy, setPolicy] = useState<Policy | null>(null);
+  const [policy, setPolicy] = useState<WorkspaceYoutubePolicyItem | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [busy, setBusy] = useState(false);
+  const [denied, setDenied] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [conflict, setConflict] = useState(false);
   const [acknowledged, setAcknowledged] = useState(false);
-  const request = useRef(0);
+
+  const scopeGenRef = useRef(0);
+  const requestRef = useRef(0);
+  const actionLockRef = useRef(false);
+  const activeBaseRef = useRef(base);
+  const activeRoleRef = useRef(role);
+  const headingRef = useRef<HTMLHeadingElement | null>(null);
+  activeBaseRef.current = base;
+  activeRoleRef.current = role;
+
   const writePendingCbRef = useRef(onWritePendingChange);
   writePendingCbRef.current = onWritePendingChange;
+  const dirtyCbRef = useRef(onDirtyChange);
+  dirtyCbRef.current = onDirtyChange;
   const writeTrackerRef = useRef<ReturnType<typeof createWriteTracker> | null>(
     null,
   );
@@ -74,41 +79,107 @@ export default function WorkspaceYoutubePolicyPanel({
       writePendingCbRef.current?.(writing);
     });
   }
+
   useEffect(() => {
+    scopeGenRef.current += 1;
+    requestRef.current += 1;
+    actionLockRef.current = false;
+    setDenied(false);
+    setPolicy(null);
+    setDraft(null);
+    setConflict(false);
+    setAcknowledged(false);
+    setError("");
+    setNotice("");
+    setBusy(false);
+    dirtyCbRef.current?.(false);
     const tracker = writeTrackerRef.current;
     return () => {
+      scopeGenRef.current += 1;
+      requestRef.current += 1;
+      actionLockRef.current = false;
       tracker?.clear();
+      dirtyCbRef.current?.(false);
     };
-  }, [base]);
+  }, [base, role]);
+
+  const handleDenial = useCallback((err: unknown) => {
+    if (!isWorkspaceAccessDenial(err)) return false;
+    scopeGenRef.current += 1;
+    requestRef.current += 1;
+    actionLockRef.current = false;
+    setPolicy(null);
+    setDraft(null);
+    setConflict(false);
+    setAcknowledged(false);
+    setNotice("");
+    setBusy(false);
+    setDenied(true);
+    dirtyCbRef.current?.(false);
+    setError(accessDenialMessage(err, "policy"));
+    headingRef.current?.focus();
+    return true;
+  }, []);
 
   const load = useCallback(async () => {
-    if (!canManage) return;
-    const sequence = ++request.current;
+    if (!canManage || actionLockRef.current) return;
+    const scopeGen = scopeGenRef.current;
+    const sequence = ++requestRef.current;
+    const reqBase = base;
+    const reqRole = role;
     setBusy(true);
     setError("");
     setNotice("");
     setAcknowledged(false);
-    setPolicy(null);
     try {
-      const current: Policy = await api(base + "/youtube-policy");
-      if (sequence !== request.current) return;
+      const raw = await api(reqBase + "/youtube-policy");
+      if (
+        scopeGen !== scopeGenRef.current ||
+        sequence !== requestRef.current ||
+        reqBase !== activeBaseRef.current ||
+        reqRole !== activeRoleRef.current
+      ) {
+        return;
+      }
+      const current = parseWorkspaceYoutubePolicy(raw);
+      setDenied(false);
       setPolicy(current);
       setDraft(draftFrom(current));
       setConflict(false);
     } catch (err) {
-      if (sequence === request.current) setError((err as Error).message);
+      if (
+        scopeGen !== scopeGenRef.current ||
+        sequence !== requestRef.current ||
+        reqBase !== activeBaseRef.current ||
+        reqRole !== activeRoleRef.current
+      ) {
+        return;
+      }
+      if (handleDenial(err)) return;
+      setError(
+        sanitizePolicyMessage(
+          (err as Error)?.message,
+          "Could not load YouTube upload rules. Please try again.",
+        ),
+      );
     } finally {
-      if (sequence === request.current) setBusy(false);
+      if (
+        scopeGen === scopeGenRef.current &&
+        sequence === requestRef.current &&
+        reqBase === activeBaseRef.current &&
+        reqRole === activeRoleRef.current
+      ) {
+        setBusy(false);
+      }
     }
-  }, [base, canManage]);
+  }, [base, role, canManage, handleDenial]);
+
   useEffect(() => {
     void load();
-    return () => {
-      request.current++;
-    };
   }, [load]);
 
   const dirty =
+    !denied &&
     !!policy &&
     !!draft &&
     (policy.needsReview ||
@@ -122,13 +193,15 @@ export default function WorkspaceYoutubePolicyPanel({
     },
     [onDirtyChange],
   );
+
   if (!canManage) return null;
+
   let validation = "";
   let titleInvalid = false;
   let descriptionInvalid = false;
   if (policy && draft) {
-    const title = Number(draft.title),
-      description = Number(draft.description);
+    const title = Number(draft.title);
+    const description = Number(draft.description);
     titleInvalid =
       !Number.isInteger(title) ||
       title < 1 ||
@@ -137,47 +210,56 @@ export default function WorkspaceYoutubePolicyPanel({
       !Number.isInteger(description) ||
       description < 1 ||
       description > policy.deploymentRules.descriptionMaxUtf8Bytes;
-    if (titleInvalid)
+    if (titleInvalid) {
       validation = `Title limit must be a whole number from 1 to ${policy.deploymentRules.titleMaxCharacters}.`;
-    else if (descriptionInvalid)
+    } else if (descriptionInvalid) {
       validation = `Description limit must be a whole number from 1 to ${policy.deploymentRules.descriptionMaxUtf8Bytes}.`;
-    else if (!draft.visibility.length)
+    } else if (!draft.visibility.length) {
       validation = "Allow at least one visibility option.";
+    }
   }
+
   function edit(change: Partial<Draft>) {
-    if (draft) {
-      const nextDraft = { ...draft, ...change };
-      setDraft(nextDraft);
-      if (policy) {
-        onDirtyChange?.(
-          policy.needsReview ||
-            JSON.stringify(nextDraft) !== JSON.stringify(draftFrom(policy)),
-        );
-      }
+    if (denied || !draft) return;
+    const nextDraft = { ...draft, ...change };
+    setDraft(nextDraft);
+    if (policy) {
+      onDirtyChange?.(
+        policy.needsReview ||
+          JSON.stringify(nextDraft) !== JSON.stringify(draftFrom(policy)),
+      );
     }
     setAcknowledged(false);
     setNotice("");
   }
+
   async function save(event: FormEvent) {
     event.preventDefault();
     if (
+      denied ||
       !policy ||
       !draft ||
       !dirty ||
       !acknowledged ||
       validation ||
       conflict ||
-      busy
-    )
+      busy ||
+      actionLockRef.current
+    ) {
       return;
-    const sequence = ++request.current;
+    }
+    actionLockRef.current = true;
+    const scopeGen = scopeGenRef.current;
+    const sequence = ++requestRef.current;
+    const reqBase = base;
+    const reqRole = role;
     const releaseWrite = writeTrackerRef.current!.begin();
     setBusy(true);
     setError("");
     setNotice("");
     const baseline = policy.needsReview ? policy.deploymentRules : policy.rules;
     try {
-      const saved: Policy = await api(base + "/youtube-policy", "PUT", {
+      const savedRaw = await api(reqBase + "/youtube-policy", "PUT", {
         expectedRevision: policy.revision,
         rules: {
           ...baseline,
@@ -188,7 +270,15 @@ export default function WorkspaceYoutubePolicyPanel({
         },
       });
       releaseWrite();
-      if (sequence !== request.current) return;
+      if (
+        scopeGen !== scopeGenRef.current ||
+        sequence !== requestRef.current ||
+        reqBase !== activeBaseRef.current ||
+        reqRole !== activeRoleRef.current
+      ) {
+        return;
+      }
+      const saved = parseWorkspaceYoutubePolicy(savedRaw);
       setPolicy(saved);
       setDraft(draftFrom(saved));
       setAcknowledged(false);
@@ -196,45 +286,89 @@ export default function WorkspaceYoutubePolicyPanel({
         `Policy saved at revision ${saved.revision}. Existing upload reviews must be renewed before new sends.`,
       );
     } catch (err) {
-      if (sequence !== request.current) return;
+      releaseWrite();
+      if (
+        scopeGen !== scopeGenRef.current ||
+        sequence !== requestRef.current ||
+        reqBase !== activeBaseRef.current ||
+        reqRole !== activeRoleRef.current
+      ) {
+        return;
+      }
       const failure = err as Error & { status?: number };
       setAcknowledged(false);
+      if (handleDenial(err)) return;
       if (failure.status === 409) {
         setConflict(true);
         setError(
           "Another update changed this policy. Your edits are still shown. Discard edits and reload the current rules, then review your changes again.",
         );
       } else {
-        if (failure.status === 403 || failure.status === 404) setPolicy(null);
-        setError(failure.message);
+        setError(
+          sanitizePolicyMessage(
+            failure.message,
+            "Could not save YouTube upload rules. Please try again.",
+          ),
+        );
       }
     } finally {
       releaseWrite();
-      if (sequence === request.current) setBusy(false);
+      if (
+        scopeGen === scopeGenRef.current &&
+        sequence === requestRef.current &&
+        reqBase === activeBaseRef.current &&
+        reqRole === activeRoleRef.current
+      ) {
+        actionLockRef.current = false;
+        setBusy(false);
+      }
     }
   }
 
   return (
     <section
-      className="panel workspace-youtube-policy"
+      className={`panel workspace-youtube-policy ${styles.panel}`}
       aria-label="Workspace YouTube policy"
       aria-busy={busy}
     >
-      <div className="social-panel-heading">
+      <div className={`social-panel-heading ${styles.headingRow}`}>
         <div>
-          <h2>YouTube upload rules</h2>
+          <h2 ref={headingRef} tabIndex={-1} className={styles.heading}>
+            YouTube upload rules
+          </h2>
           <p>
             Set workspace limits within the deployment bounds. Owners and admins
             can update these rules.
           </p>
         </div>
-        <button className="button" disabled={busy} onClick={() => void load()}>
-          {dirty || conflict ? "Discard edits and reload" : "Reload rules"}
-        </button>
+        {!denied && (
+          <button
+            className="button"
+            type="button"
+            disabled={busy}
+            onClick={() => void load()}
+          >
+            {dirty || conflict ? "Discard edits and reload" : "Reload rules"}
+          </button>
+        )}
       </div>
       {error && (
-        <div className="alert error" role="alert">
-          {error}
+        <div className={styles.alertBox}>
+          <p className={`alert error ${styles.alertText}`} role="alert">
+            {error}
+          </p>
+          {!denied && !policy && (
+            <div className={styles.retryRow}>
+              <button
+                className="button"
+                type="button"
+                disabled={busy}
+                onClick={() => void load()}
+              >
+                Retry loading rules
+              </button>
+            </div>
+          )}
         </div>
       )}
       {notice && (
@@ -243,7 +377,7 @@ export default function WorkspaceYoutubePolicyPanel({
         </div>
       )}
       {busy && !policy && <p role="status">Loading YouTube upload rules…</p>}
-      {policy && draft && (
+      {!denied && policy && draft && (
         <form onSubmit={(event) => void save(event)}>
           <p>
             {policy.revision === 0
@@ -313,7 +447,7 @@ export default function WorkspaceYoutubePolicyPanel({
             </div>
             <fieldset className="youtube-policy-visibility">
               <legend>Allowed visibility</legend>
-              {visibilityOptions.map((status) => (
+              {VALID_POLICY_VISIBILITY.map((status) => (
                 <label className="review-ack" key={status}>
                   <input
                     type="checkbox"
