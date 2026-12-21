@@ -93,6 +93,122 @@ function validateCampaignRows(
     throw new Error("Could not verify campaign data.");
 }
 
+type CampaignOption = { id: string; name: string };
+function useEditorCampaigns(
+  base: string,
+  itemId: string | null | undefined,
+  selected: string | null,
+) {
+  const scope = itemId === undefined ? null : base + "/" + (itemId ?? "new");
+  const [page, setPage] = useState<{
+    scope: string;
+    rows: CampaignOption[];
+    cursor: string | null;
+    linked: CampaignOption | null;
+  } | null>(null);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [retry, setRetry] = useState(0);
+  const request = useRef<AbortController | null>(null);
+  const picker = useRef<HTMLSelectElement>(null);
+  const moreButton = useRef<HTMLButtonElement>(null);
+  const active = page?.scope === scope ? page : null;
+  const rows = active?.rows ?? [];
+  const options =
+    active?.linked && !rows.some((row) => row.id === active.linked?.id)
+      ? [active.linked, ...rows]
+      : rows;
+  const missing =
+    selected && !options.some((row) => row.id === selected) ? selected : null;
+  const selectedRef = useRef(selected);
+  useLayoutEffect(() => {
+    selectedRef.current = selected;
+  }, [selected]);
+  const read = useCallback(
+    async (previous: typeof page) => {
+      if (!scope) return;
+      request.current?.abort();
+      const controller = new AbortController();
+      request.current = controller;
+      setError("");
+      setLoading(true);
+      const get = (path: string) =>
+        api(base + "/campaigns/" + path, "GET", undefined, controller.signal);
+      const linkedId = previous ? null : selectedRef.current;
+      try {
+        const [result, linked] = await readProtectedSnapshot([
+          get(
+            "directory/page" +
+              (previous?.cursor
+                ? "?after=" + encodeURIComponent(previous.cursor)
+                : ""),
+          ),
+          linkedId ? get(encodeURIComponent(linkedId)) : Promise.resolve(null),
+        ]);
+        if (controller.signal.aborted) return;
+        validateCampaignRows(result.items, base);
+        validateCampaignCursor(result.nextCursor, result.items);
+        if (linkedId) validateCampaignRows([linked], base, linkedId);
+        const old = previous?.rows ?? [];
+        const seen = new Set(old.map((row) => row.id));
+        if (result.items.some((row: CampaignOption) => seen.has(row.id)))
+          throw new Error("Repeated campaign");
+        setPage({
+          scope,
+          rows: [...old, ...result.items],
+          cursor: result.nextCursor,
+          linked: previous?.linked ?? linked,
+        });
+        if (previous && document.activeElement === moreButton.current)
+          picker.current?.focus();
+      } catch (e) {
+        if (controller.signal.aborted) return;
+        if (
+          accessDenied(e) ||
+          !previous ||
+          (e as { status?: number })?.status === 400
+        ) {
+          setPage(null);
+          setError(
+            accessDenied(e)
+              ? "Campaign access is unavailable."
+              : "Could not verify campaigns. Reload the list.",
+          );
+        } else setError("Could not load more campaigns. Try again.");
+      } finally {
+        if (request.current === controller) {
+          request.current = null;
+          setLoading(false);
+        }
+      }
+    },
+    [base, scope],
+  );
+  useEffect(() => {
+    setPage(null);
+    setError("");
+    void read(null);
+    return () => request.current?.abort();
+  }, [read, retry]);
+  useEffect(() => {
+    if (active && missing && !loading && !error) void read(null);
+  }, [active, missing, loading, error, read]);
+  return {
+    picker,
+    moreButton,
+    options,
+    loading,
+    error,
+    missing,
+    disabled: !active || Boolean(missing),
+    cursor: active?.cursor,
+    more: () => {
+      if (active?.cursor && !request.current) void read(active);
+    },
+    reload: () => setRetry((n) => n + 1),
+  };
+}
+
 type ClaimResolutionState = {
   disposition: "EVIDENCE" | "OWNER_OVERRIDE";
   sourceUrl?: string;
@@ -319,6 +435,11 @@ export default function ContentWorkspace({
   } | null>(null);
   const editable = ["OWNER", "ADMIN", "EDITOR", "CREATOR"].includes(role),
     approver = ["OWNER", "ADMIN", "EDITOR"].includes(role);
+  const editorCampaigns = useEditorCampaigns(
+    base,
+    detail?.item.id,
+    draft.campaignId,
+  );
   const persistence = useDraftPersistence({
     base,
     scope: `${base}:${view}:${selectionGeneration.current}:${detail?.item.id ?? "new"}`,
@@ -342,7 +463,7 @@ export default function ContentWorkspace({
         const updated = {
           ...data.item,
           campaign:
-            campaigns.find(
+            editorCampaigns.options.find(
               (campaign) => campaign.id === data.item.campaignId,
             ) || null,
         };
@@ -447,7 +568,12 @@ export default function ContentWorkspace({
             )
           : view === "campaigns"
             ? get("/campaigns/directory/page")
-            : get("/campaigns").then((items) => ({ items, nextCursor: null })),
+            : view === "content"
+              ? Promise.resolve({ items: [], nextCursor: null })
+              : get("/campaigns").then((items) => ({
+                  items,
+                  nextCursor: null,
+                })),
         get("/ai/jobs"),
         get("/ai/status"),
         get("/assets?take=100"),
@@ -1092,22 +1218,62 @@ export default function ContentWorkspace({
                     />
                   </label>
                   <div className="form-grid">
-                    <label>
-                      Campaign
-                      <select
-                        value={draft.campaignId || ""}
-                        onChange={(e) =>
-                          edit("campaignId", e.target.value || null)
-                        }
-                      >
-                        <option value="">No campaign</option>
-                        {campaigns.map((c) => (
-                          <option key={c.id} value={c.id}>
-                            {c.name}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
+                    <div>
+                      <label>
+                        Campaign
+                        <select
+                          ref={editorCampaigns.picker}
+                          disabled={editorCampaigns.disabled}
+                          value={draft.campaignId || ""}
+                          onChange={(e) =>
+                            edit("campaignId", e.target.value || null)
+                          }
+                        >
+                          <option value="">No campaign</option>
+                          {editorCampaigns.missing && (
+                            <option value={editorCampaigns.missing}>
+                              {editorCampaigns.error
+                                ? "Linked campaign unavailable"
+                                : "Loading linked campaign…"}
+                            </option>
+                          )}
+                          {editorCampaigns.options.map((c) => (
+                            <option key={c.id} value={c.id}>
+                              {c.name}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      {editorCampaigns.loading && (
+                        <span role="status">Loading campaign options…</span>
+                      )}
+                      {editorCampaigns.error && (
+                        <p role="alert">{editorCampaigns.error}</p>
+                      )}
+                      {editorCampaigns.cursor ? (
+                        <button
+                          type="button"
+                          className="button"
+                          ref={editorCampaigns.moreButton}
+                          aria-disabled={editorCampaigns.loading}
+                          onClick={editorCampaigns.more}
+                        >
+                          {editorCampaigns.error
+                            ? "Retry more campaigns"
+                            : "Load more campaigns"}
+                        </button>
+                      ) : (
+                        editorCampaigns.error && (
+                          <button
+                            type="button"
+                            className="button"
+                            onClick={editorCampaigns.reload}
+                          >
+                            Retry campaign options
+                          </button>
+                        )
+                      )}
+                    </div>
                     <label>
                       Planned date and time
                       <input

@@ -946,3 +946,106 @@ test("Campaign directory: retry keeps rows, focus follows append and denial clea
   await page.getByRole("button", { name: "Retry campaigns" }).click();
   await expect(rows).toHaveCount(25);
 });
+
+test("Editor campaign: preserve a linked campaign beyond 100, page without duplicates and save a different older link", async ({
+  page,
+}) => {
+  const w = await setup(page);
+  const ids = Array.from({ length: 102 }, () => randomUUID());
+  await db.campaign.createMany({
+    data: ids.map((id, i) => ({
+      id,
+      organizationId: w.org.id,
+      name: "Archive " + i,
+      goal: "Fixture",
+      audience: "Test",
+      createdAt: new Date(2020, 0, 1, 0, i),
+    })),
+  });
+  await db.contentItem.update({
+    where: { id: w.content.id },
+    data: { campaignId: ids[0] },
+  });
+  await page.goto("/");
+  await page
+    .getByRole("navigation")
+    .getByRole("button", { name: "Content library", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Open Synthetic launch draft", exact: true })
+    .click();
+  const picker = page.getByRole("combobox", { name: "Campaign", exact: true });
+  await expect(picker).toBeEnabled();
+  await expect(picker).toHaveValue(ids[0]!);
+  await expect(picker.locator("option:checked")).toHaveText("Archive 0");
+  const more = page.getByRole("button", { name: "Load more campaigns" });
+  await page.route(
+    "**/campaigns/directory/page?after=*",
+    (route) => route.fulfill({ status: 503, json: { message: "Unavailable" } }),
+    { times: 1 },
+  );
+  await more.click();
+  await expect(picker).toHaveValue(ids[0]!);
+  await page.getByRole("button", { name: "Retry more campaigns" }).click();
+  await expect(picker.locator("option")).toHaveCount(52);
+  await expect(picker).toBeFocused();
+  for (let i = 0; i < 3; i++) await more.click();
+  await expect(more).toHaveCount(0);
+  await expect(picker.locator("option")).toHaveCount(104);
+  await expect(picker.locator("option:checked")).toHaveText("Archive 0");
+  await picker.selectOption(ids[1]!);
+  await page.getByRole("button", { name: "Save draft", exact: true }).click();
+  await expect(page.getByText("Draft saved.", { exact: true })).toBeVisible();
+  expect(
+    (await db.contentItem.findUniqueOrThrow({ where: { id: w.content.id } }))
+      .campaignId,
+  ).toBe(ids[1]);
+});
+
+test("Editor campaign: denial clears names, retry verifies the saved link without writing", async ({
+  page,
+}) => {
+  const w = await setup(page);
+  const linked = await db.campaign.findFirstOrThrow({
+    where: { organizationId: w.org.id },
+  });
+  await db.contentItem.update({
+    where: { id: w.content.id },
+    data: { campaignId: linked.id },
+  });
+  await db.campaign.createMany({
+    data: Array.from({ length: 25 }, (_, i) => ({
+      organizationId: w.org.id,
+      name: "Private option " + i,
+      goal: "Fixture",
+      audience: "Test",
+    })),
+  });
+  await page.goto("/");
+  await page
+    .getByRole("navigation")
+    .getByRole("button", { name: "Content library", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Open Synthetic launch draft", exact: true })
+    .click();
+  const picker = page.getByRole("combobox", { name: "Campaign", exact: true });
+  await expect(picker).toBeEnabled();
+  await page.route("**/campaigns/directory/page?after=*", (route) =>
+    route.fulfill({ status: 403, json: { message: "Private error" } }),
+  );
+  await page.getByRole("button", { name: "Load more campaigns" }).click();
+  await expect(page.getByText("Campaign access is unavailable.")).toBeVisible();
+  await expect(picker).toBeDisabled();
+  await expect(picker).not.toContainText("Private option");
+  await expect(picker.locator("option:checked")).toHaveText(
+    "Linked campaign unavailable",
+  );
+  await page.getByRole("button", { name: "Retry campaign options" }).click();
+  await expect(picker).toBeEnabled();
+  await expect(picker).toHaveValue(linked.id);
+  expect(
+    (await db.contentItem.findUniqueOrThrow({ where: { id: w.content.id } }))
+      .revision,
+  ).toBe(w.content.revision);
+});

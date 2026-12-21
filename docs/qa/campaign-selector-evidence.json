@@ -1,0 +1,112 @@
+{
+  "schemaVersion": 1,
+  "taskId": "CAMPAIGN-SELECTOR",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "7b241b5dd69194c554f48fea379c24d8085cde67",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/web/app/content-workspace.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/campaign-selector-evidence.json",
+    "docs/qa/verification-summary.json",
+    "tests/ui/workspace-search.spec.ts"
+  ],
+  "evidence": "docs/qa/campaign-selector-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-campaign-selector-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/campaign-selector-final-ci-receipt.json",
+  "title": "Keep older campaign links visible and editable in drafts",
+  "scope": "The editor verifies the linked campaign by workspace and ID and loads options 25 at a time. It preserves the draft ID during loading, errors and retries, removes duplicate options and clears option names on access denial. The content library no longer requests the old 100-row list. Calendar filtering is unchanged.",
+  "recordedLocalDate": "2026-12-22",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 15,
+    "httpPassed": 11,
+    "browserPassed": 18,
+    "flows": [
+      {
+        "spec": "workspace-search",
+        "http": 10,
+        "browser": 16
+      },
+      {
+        "spec": "foundation",
+        "http": 1,
+        "browser": 2
+      }
+    ],
+    "httpSpecs": [
+      "workspace-search.test.ts",
+      "foundation.test.ts"
+    ],
+    "unit": [
+      "analytics.test.ts",
+      "protected-snapshot.test.ts"
+    ],
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the campaign-selector receipt for exact CI. Review the calendar campaign filter beyond 100 entries and check current PR ownership before changing it.",
+  "prior": [
+    {
+      "taskId": "CAMPAIGN-DIRECTORY",
+      "commit": "7b241b5dd69194c554f48fea379c24d8085cde67",
+      "tree": "726ef43e9f656df4c6ec339a80a2325eebb19cd5",
+      "runId": 50878402317,
+      "url": "https://github.com/avinash123shukla/organic-marketing-os/actions/runs/50878402317",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 752,
+        "http": 135,
+        "browser": 276,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/campaign-directory-final-ci-receipt.json",
+      "sourcePackageSha256": "533a30a53b0dc667b879a703645d5646bef019df90d20a5d5db790f94f258827"
+    },
+    {
+      "taskId": "CAMPAIGN-CREATE",
+      "commit": "9cc6eccd7f6c6bd6160e5a0ee3308a25ebf25a9a",
+      "tree": "27a98c68ec1c16bc33f9156f4a1cf22459a91395",
+      "runId": 50840340199,
+      "url": "https://github.com/avinash123shukla/organic-marketing-os/actions/runs/50840340199",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 752,
+        "http": 134,
+        "browser": 275,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/campaign-create-final-ci-receipt.json",
+      "sourcePackageSha256": "ba74465217b8befd802e3c70ba6dd870afdd941b86fb8de7cbad1c7a4e5a44b4"
+    }
+  ]
+}

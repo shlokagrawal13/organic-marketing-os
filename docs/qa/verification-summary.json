@@ -83,11 +83,11 @@
     "freshFullHarnessExecution": true
   },
   "latestIncrement": {
-    "taskId": "CAMPAIGN-DIRECTORY",
+    "taskId": "CAMPAIGN-SELECTOR",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/campaign-directory-evidence.json",
-    "scope": "Campaigns loads 25 rows per page using creation time and ID. The API checks cursor ownership and counts only workspace content. Retry keeps existing rows on temporary errors. Denial clears the list and pagination. Keyboard focus moves to the first appended heading. Direct campaign reads and editor selectors retain their existing contracts.",
-    "nextAction": "Check the campaign-directory receipt for exact main CI. Review the editor campaign selector for existing links beyond the first 100 campaigns and check current PR ownership."
+    "evidence": "docs/qa/campaign-selector-evidence.json",
+    "scope": "The editor verifies the linked campaign by workspace and ID and loads options 25 at a time. It preserves the draft ID during loading, errors and retries, removes duplicate options and clears option names on access denial. The content library no longer requests the old 100-row list. Calendar filtering is unchanged.",
+    "nextAction": "Check the campaign-selector receipt for exact CI. Review the calendar campaign filter beyond 100 entries and check current PR ownership before changing it."
   },
   "policy01dPlatformPolicyProvenance": {
     "status": "source_public_native_ci_verified_closure_local",
@@ -841,27 +841,27 @@
     "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01be-final-ci-receipt.json"
   },
   "currentIncrementChecks": {
-    "taskId": "CAMPAIGN-DIRECTORY",
+    "taskId": "CAMPAIGN-SELECTOR",
     "apiBuild": true,
     "webProductionBuild": true,
     "unitPassed": 15,
-    "httpPassed": 12,
-    "browserPassed": 17,
+    "httpPassed": 11,
+    "browserPassed": 18,
     "flows": [
       {
         "spec": "workspace-search",
         "http": 10,
-        "browser": 14
+        "browser": 16
       },
       {
-        "spec": "campaign-search-analytics",
-        "http": 2,
-        "browser": 3
+        "spec": "foundation",
+        "http": 1,
+        "browser": 2
       }
     ],
     "httpSpecs": [
       "workspace-search.test.ts",
-      "analytics.test.ts"
+      "foundation.test.ts"
     ],
     "unit": [
       "analytics.test.ts",
@@ -871,7 +871,7 @@
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/campaign-directory-evidence.json"
+    "evidence": "docs/qa/campaign-selector-evidence.json"
   },
   "editor01pEvidence": {
     "scope": "UI-only immutable saved-render review navigation",
@@ -7620,13 +7620,13 @@
     ],
     "closureRecordPublicWriteAttempted": false
   },
-  "latestLocalUiEvidence": "docs/qa/campaign-directory-evidence.json",
+  "latestLocalUiEvidence": "docs/qa/campaign-selector-evidence.json",
   "latestLocalIncrement": {
-    "taskId": "CAMPAIGN-DIRECTORY",
+    "taskId": "CAMPAIGN-SELECTOR",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/campaign-directory-evidence.json",
-    "scope": "Campaigns loads 25 rows per page using creation time and ID. The API checks cursor ownership and counts only workspace content. Retry keeps existing rows on temporary errors. Denial clears the list and pagination. Keyboard focus moves to the first appended heading. Direct campaign reads and editor selectors retain their existing contracts.",
-    "nextAction": "Check the campaign-directory receipt for exact main CI. Review the editor campaign selector for existing links beyond the first 100 campaigns and check current PR ownership."
+    "evidence": "docs/qa/campaign-selector-evidence.json",
+    "scope": "The editor verifies the linked campaign by workspace and ID and loads options 25 at a time. It preserves the draft ID during loading, errors and retries, removes duplicate options and clears option names on access denial. The content library no longer requests the old 100-row list. Calendar filtering is unchanged.",
+    "nextAction": "Check the campaign-selector receipt for exact CI. Review the calendar campaign filter beyond 100 entries and check current PR ownership before changing it."
   },
   "social01PolicyMaintenance": {
     "localEvidence": "docs/qa/social01-policy-maintenance-evidence.json",
@@ -13325,13 +13325,13 @@
     "environment": "POLICY-01D exact public source and own successful native GitHub Actions run 39020625965"
   },
   "sourceCommit": "31540fa59097143ca6a55cd841a1ec59340654fb",
-  "taskId": "CAMPAIGN-DIRECTORY",
+  "taskId": "CAMPAIGN-SELECTOR",
   "currentWork": {
-    "taskId": "CAMPAIGN-DIRECTORY",
+    "taskId": "CAMPAIGN-SELECTOR",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/campaign-directory-evidence.json",
-    "scope": "Campaigns loads 25 rows per page using creation time and ID. The API checks cursor ownership and counts only workspace content. Retry keeps existing rows on temporary errors. Denial clears the list and pagination. Keyboard focus moves to the first appended heading. Direct campaign reads and editor selectors retain their existing contracts.",
-    "nextAction": "Check the campaign-directory receipt for exact main CI. Review the editor campaign selector for existing links beyond the first 100 campaigns and check current PR ownership."
+    "evidence": "docs/qa/campaign-selector-evidence.json",
+    "scope": "The editor verifies the linked campaign by workspace and ID and loads options 25 at a time. It preserves the draft ID during loading, errors and retries, removes duplicate options and clears option names on access denial. The content library no longer requests the old 100-row list. Calendar filtering is unchanged.",
+    "nextAction": "Check the campaign-selector receipt for exact CI. Review the calendar campaign filter beyond 100 entries and check current PR ownership before changing it."
   },
   "nativeCi": {
     "taskId": "ADMIN-01BE",
@@ -15284,27 +15284,27 @@
     }
   },
   "currentLocal": {
-    "taskId": "CAMPAIGN-DIRECTORY",
+    "taskId": "CAMPAIGN-SELECTOR",
     "apiBuild": true,
     "webProductionBuild": true,
     "unitPassed": 15,
-    "httpPassed": 12,
-    "browserPassed": 17,
+    "httpPassed": 11,
+    "browserPassed": 18,
     "flows": [
       {
         "spec": "workspace-search",
         "http": 10,
-        "browser": 14
+        "browser": 16
       },
       {
-        "spec": "campaign-search-analytics",
-        "http": 2,
-        "browser": 3
+        "spec": "foundation",
+        "http": 1,
+        "browser": 2
       }
     ],
     "httpSpecs": [
       "workspace-search.test.ts",
-      "analytics.test.ts"
+      "foundation.test.ts"
     ],
     "unit": [
       "analytics.test.ts",
@@ -15314,14 +15314,14 @@
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/campaign-directory-evidence.json"
+    "evidence": "docs/qa/campaign-selector-evidence.json"
   },
   "currentLocalIncrement": {
-    "taskId": "CAMPAIGN-DIRECTORY",
+    "taskId": "CAMPAIGN-SELECTOR",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/campaign-directory-evidence.json",
-    "scope": "Campaigns loads 25 rows per page using creation time and ID. The API checks cursor ownership and counts only workspace content. Retry keeps existing rows on temporary errors. Denial clears the list and pagination. Keyboard focus moves to the first appended heading. Direct campaign reads and editor selectors retain their existing contracts.",
-    "nextAction": "Check the campaign-directory receipt for exact main CI. Review the editor campaign selector for existing links beyond the first 100 campaigns and check current PR ownership."
+    "evidence": "docs/qa/campaign-selector-evidence.json",
+    "scope": "The editor verifies the linked campaign by workspace and ID and loads options 25 at a time. It preserves the draft ID during loading, errors and retries, removes duplicate options and clears option names on access denial. The content library no longer requests the old 100-row list. Calendar filtering is unchanged.",
+    "nextAction": "Check the campaign-selector receipt for exact CI. Review the calendar campaign filter beyond 100 entries and check current PR ownership before changing it."
   },
   "historicalBeforeAdmin01D": {
     "verifiedDate": "2026-11-18",

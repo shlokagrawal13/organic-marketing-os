@@ -1,3 +1,9 @@
+## CAMPAIGN-SELECTOR - 2026-12-22
+
+The editor verifies the linked campaign by workspace and ID and loads options 25 at a time. It preserves the draft ID during loading, errors and retries, removes duplicate options and clears option names on access denial. The content library no longer requests the old 100-row list. Calendar filtering is unchanged.
+
+Production builds, 15 focused tests, 11 HTTP cases, 18 browser flows and a 29-migration upgrade passed locally. Both audits found zero vulnerabilities. See docs/qa/campaign-selector-evidence.json. CAMPAIGN-DIRECTORY at 7b241b5 passed all 41 steps of #655 with a paired receipt. Check the campaign-selector receipt for exact CI. Review the calendar campaign filter beyond 100 entries and check current PR ownership before changing it. Live providers, devices, deployment and full acceptance remain open.
+
 ## CAMPAIGN-DIRECTORY - 2026-12-22
 
 Campaigns loads 25 rows per page using creation time and ID. The API checks cursor ownership and counts only workspace content. Retry keeps existing rows on temporary errors. Denial clears the list and pagination. Keyboard focus moves to the first appended heading. Direct campaign reads and editor selectors retain their existing contracts.
@@ -1337,7 +1343,8 @@ EDITOR-01K covers narration trim/padding, scene boundaries, silence, music loopi
 | EDITOR-01AS | completed_published_exact_ci_verified_package_receipt_paired | Timed Japanese captions and mapped/default glyphs | 64eb603 passed #363, all 41 steps and three jobs | ZIP and receipt paired | docs/qa/editor01as-evidence.json |
 | INTEGRATION-01F | completed_published_exact_ci_verified_package_receipt_paired | ADMIN-01B, CONTENT-01B and EDITOR-01AT | 8332a2b passed #367, 41 steps across three jobs | Final ZIP and receipt paired | docs/qa/integration01f-evidence.json |
 | ADMIN-01C | completed_published_exact_ci_verified_package_receipt_paired | Read-only Platform operations dashboard | beaa9f6 passed #368 across three jobs and 41 steps | Source ZIP and receipt paired | docs/qa/admin01c-evidence.json |
-| CAMPAIGN-DIRECTORY | awaiting_exact_ci | Campaigns | Page beyond 100 campaigns | Check exact CI | docs/qa/campaign-directory-evidence.json |
+| CAMPAIGN-SELECTOR | awaiting_exact_ci | Campaigns | Select older campaigns | Check exact CI | docs/qa/campaign-selector-evidence.json |
+| CAMPAIGN-DIRECTORY | completed_published_exact_ci_verified_package_receipt_paired | Campaigns | Page beyond 100 campaigns | Closed by #655 | docs/qa/campaign-directory-evidence.json |
 | CAMPAIGN-CREATE | completed_published_exact_ci_verified_package_receipt_paired | Campaigns | Pending submissions | Closed by #654 | docs/qa/campaign-create-evidence.json |
 | CAMPAIGN-DIRECT | reverified_in_campaign_create | Campaigns | Verified campaign reads | Reverified in #654 | docs/qa/campaign-direct-evidence.json |
 | CAMPAIGN-REFRESH | completed_published_exact_ci_verified_package_receipt_paired | Search | Campaign analytics refresh | Closed by #652 | docs/qa/campaign-refresh-evidence.json |

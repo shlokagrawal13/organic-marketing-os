@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "project": "Organic Marketing OS",
   "applicationVersion": "0.9.2",
-  "checkpointRevision": "campaign-directory-20261222",
-  "savedAtUtc": "2026-12-21T19:14:47.131Z",
+  "checkpointRevision": "campaign-selector-20261222",
+  "savedAtUtc": "2026-12-21T20:29:21.502Z",
   "currentMilestone": "Admin Overview shows the Stripe mode, local override indicator and separate signed test webhook status. The existing validation rules are shared without exposing credentials or constructing a Stripe client for the report.",
-  "activeTaskId": "CAMPAIGN-DIRECTORY",
+  "activeTaskId": "CAMPAIGN-SELECTOR",
   "workInProgress": true,
   "policy01bRecovery": {
     "baseCommit": "d1fe69b6b0ac4af3c36f3045e4df8434bd7d7938",
@@ -74,8 +74,8 @@
     "publicCommit": "da352cb78355ca98a985288d82ca84995018b382",
     "publicTree": "71563c7c27216d0ffc3ef32233998821881b157f"
   },
-  "nextTaskId": "CAMPAIGN-DIRECTORY",
-  "nextAction": "Check the campaign-directory receipt for exact main CI. Review the editor campaign selector for existing links beyond the first 100 campaigns and check current PR ownership.",
+  "nextTaskId": "CAMPAIGN-SELECTOR",
+  "nextAction": "Check the campaign-selector receipt for exact CI. Review the calendar campaign filter beyond 100 entries and check current PR ownership before changing it.",
   "userIntent": [
     "Build the full supplied V3 specification while preserving the existing architecture.",
     "Do routine implementation and verification independently; do not assign routine testing to the user.",
@@ -91,7 +91,6 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
-    "apps/api/src/content.ts",
     "apps/web/app/content-workspace.tsx",
     "docs/ACTIVE_HANDOFF.md",
     "docs/CHANGELOG.md",
@@ -102,9 +101,8 @@
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/campaign-directory-evidence.json",
+    "docs/qa/campaign-selector-evidence.json",
     "docs/qa/verification-summary.json",
-    "tests/integration/workspace-search.test.ts",
     "tests/ui/workspace-search.spec.ts"
   ],
   "sourceOfTruth": {
@@ -6830,8 +6828,8 @@
   "repository": {
     "remote": "https://github.com/shlokagrawal13/organic-marketing-os.git",
     "branch": "main",
-    "commit": "9cc6eccd7f6c6bd6160e5a0ee3308a25ebf25a9a",
-    "status": "CAMPAIGN_CREATE_VERIFIED_CAMPAIGN_DIRECTORY_AWAITING_EXACT_CI",
+    "commit": "7b241b5dd69194c554f48fea379c24d8085cde67",
+    "status": "CAMPAIGN_DIRECTORY_VERIFIED_CAMPAIGN_SELECTOR_AWAITING_EXACT_CI",
     "excludedTarget": "https://github.com/shlokagrawal13/OrganicMarketing.git",
     "abandonedPreparation": {
       "localCommit": "3eb01d9d1588a5460e212014760873cffcb04863",
@@ -6846,9 +6844,9 @@
     "id": 1389748509,
     "sourceTree": "847140932924d68b17d83c8c2ad45d750913db3c",
     "independentRootCommit": "40e552455688260db0c878b162535e41bb39bfb6",
-    "commitMeaning": "Verified base for CAMPAIGN-DIRECTORY. See external receipt for published SHA.",
+    "commitMeaning": "Verified base for CAMPAIGN-SELECTOR. See external receipt for published SHA.",
     "latestHeadCommand": "git rev-parse origin/main",
-    "lastLocalCheckpointCommit": "9cc6eccd7f6c6bd6160e5a0ee3308a25ebf25a9a",
+    "lastLocalCheckpointCommit": "7b241b5dd69194c554f48fea379c24d8085cde67",
     "beforeEditor01AS_uploadGate": {
       "taskId": "UX-01E",
       "status": "local_verified_own_exact_commit_ci_pending",
@@ -7155,7 +7153,7 @@
       "requiresAllThreeJobsOnOwnCommit": true,
       "finalReceipt": "External ux01e-final-ci-receipt.json paired with portable source ZIP"
     },
-    "lastLocalCheckpointCommitMeaning": "Verified base for CAMPAIGN-DIRECTORY. See external receipt for published SHA.",
+    "lastLocalCheckpointCommitMeaning": "Verified base for CAMPAIGN-SELECTOR. See external receipt for published SHA.",
     "editor01iUploadGate": {
       "slice": "EDITOR-01I CI portability follow-up",
       "initialRejected": false,
@@ -7873,56 +7871,56 @@
       },
       "receipt": "docs/qa/ux01j-final-ci-receipt.json"
     },
-    "latestApplicationSourceCommit": "9cc6eccd7f6c6bd6160e5a0ee3308a25ebf25a9a",
+    "latestApplicationSourceCommit": "7b241b5dd69194c554f48fea379c24d8085cde67",
     "localBranch": "main",
     "publication": {
-      "taskId": "CAMPAIGN-CREATE",
-      "commit": "9cc6eccd7f6c6bd6160e5a0ee3308a25ebf25a9a",
-      "tree": "27a98c68ec1c16bc33f9156f4a1cf22459a91395",
-      "runId": 50840340199,
-      "url": "https://github.com/avinash123shukla/organic-marketing-os/actions/runs/50840340199",
+      "taskId": "CAMPAIGN-DIRECTORY",
+      "commit": "7b241b5dd69194c554f48fea379c24d8085cde67",
+      "tree": "726ef43e9f656df4c6ec339a80a2325eebb19cd5",
+      "runId": 50878402317,
+      "url": "https://github.com/avinash123shukla/organic-marketing-os/actions/runs/50878402317",
       "status": "completed",
       "conclusion": "success",
       "attempt": 1,
       "allThreeJobsAndRequiredStepsPassed": true,
       "results": {
         "unit": 752,
-        "http": 134,
-        "browser": 275,
+        "http": 135,
+        "browser": 276,
         "recovery": 5,
         "migrations": 29,
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/campaign-create-final-ci-receipt.json",
-      "sourcePackageSha256": "ba74465217b8befd802e3c70ba6dd870afdd941b86fb8de7cbad1c7a4e5a44b4"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/campaign-directory-final-ci-receipt.json",
+      "sourcePackageSha256": "533a30a53b0dc667b879a703645d5646bef019df90d20a5d5db790f94f258827"
     },
     "latestPublication": {
-      "taskId": "CAMPAIGN-CREATE",
-      "commit": "9cc6eccd7f6c6bd6160e5a0ee3308a25ebf25a9a",
-      "tree": "27a98c68ec1c16bc33f9156f4a1cf22459a91395",
-      "runId": 50840340199,
-      "url": "https://github.com/avinash123shukla/organic-marketing-os/actions/runs/50840340199",
+      "taskId": "CAMPAIGN-DIRECTORY",
+      "commit": "7b241b5dd69194c554f48fea379c24d8085cde67",
+      "tree": "726ef43e9f656df4c6ec339a80a2325eebb19cd5",
+      "runId": 50878402317,
+      "url": "https://github.com/avinash123shukla/organic-marketing-os/actions/runs/50878402317",
       "status": "completed",
       "conclusion": "success",
       "attempt": 1,
       "allThreeJobsAndRequiredStepsPassed": true,
       "results": {
         "unit": 752,
-        "http": 134,
-        "browser": 275,
+        "http": 135,
+        "browser": 276,
         "recovery": 5,
         "migrations": 29,
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/campaign-create-final-ci-receipt.json",
-      "sourcePackageSha256": "ba74465217b8befd802e3c70ba6dd870afdd941b86fb8de7cbad1c7a4e5a44b4"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/campaign-directory-final-ci-receipt.json",
+      "sourcePackageSha256": "533a30a53b0dc667b879a703645d5646bef019df90d20a5d5db790f94f258827"
     },
     "currentUploadGate": {
-      "taskId": "CAMPAIGN-DIRECTORY",
+      "taskId": "CAMPAIGN-SELECTOR",
       "status": "awaiting_exact_ci",
-      "baseCommit": "9cc6eccd7f6c6bd6160e5a0ee3308a25ebf25a9a",
+      "baseCommit": "7b241b5dd69194c554f48fea379c24d8085cde67",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7931,7 +7929,6 @@
         "REQUIREMENTS_MATRIX.md",
         "RESUME_PROMPT.txt",
         "START_HERE.md",
-        "apps/api/src/content.ts",
         "apps/web/app/content-workspace.tsx",
         "docs/ACTIVE_HANDOFF.md",
         "docs/CHANGELOG.md",
@@ -7942,19 +7939,18 @@
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/campaign-directory-evidence.json",
+        "docs/qa/campaign-selector-evidence.json",
         "docs/qa/verification-summary.json",
-        "tests/integration/workspace-search.test.ts",
         "tests/ui/workspace-search.spec.ts"
       ],
-      "evidence": "docs/qa/campaign-directory-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-campaign-directory-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/campaign-directory-final-ci-receipt.json"
+      "evidence": "docs/qa/campaign-selector-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-campaign-selector-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/campaign-selector-final-ci-receipt.json"
     },
     "nextPublication": {
-      "taskId": "CAMPAIGN-DIRECTORY",
+      "taskId": "CAMPAIGN-SELECTOR",
       "status": "awaiting_exact_ci",
-      "baseCommit": "9cc6eccd7f6c6bd6160e5a0ee3308a25ebf25a9a",
+      "baseCommit": "7b241b5dd69194c554f48fea379c24d8085cde67",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7963,7 +7959,6 @@
         "REQUIREMENTS_MATRIX.md",
         "RESUME_PROMPT.txt",
         "START_HERE.md",
-        "apps/api/src/content.ts",
         "apps/web/app/content-workspace.tsx",
         "docs/ACTIVE_HANDOFF.md",
         "docs/CHANGELOG.md",
@@ -7974,24 +7969,30 @@
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/campaign-directory-evidence.json",
+        "docs/qa/campaign-selector-evidence.json",
         "docs/qa/verification-summary.json",
-        "tests/integration/workspace-search.test.ts",
         "tests/ui/workspace-search.spec.ts"
       ],
-      "evidence": "docs/qa/campaign-directory-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-campaign-directory-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/campaign-directory-final-ci-receipt.json"
+      "evidence": "docs/qa/campaign-selector-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-campaign-selector-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/campaign-selector-final-ci-receipt.json"
     }
   },
   "credentialsIncluded": false,
   "runtimeDatabaseOrMediaIncluded": false,
   "remainingTasks": [
     {
-      "id": "CAMPAIGN-DIRECTORY",
+      "id": "CAMPAIGN-SELECTOR",
       "state": "awaiting_exact_ci",
+      "title": "Keep older campaign links visible and editable in drafts",
+      "nextAction": "Check the campaign-selector receipt for exact CI. Review the calendar campaign filter beyond 100 entries and check current PR ownership before changing it.",
+      "currentEvidence": "docs/qa/campaign-selector-evidence.json"
+    },
+    {
+      "id": "CAMPAIGN-DIRECTORY",
+      "state": "completed_published_exact_ci_verified_package_receipt_paired",
       "title": "Page through the workspace campaign directory",
-      "nextAction": "Check the campaign-directory receipt for exact main CI. Review the editor campaign selector for existing links beyond the first 100 campaigns and check current PR ownership.",
+      "nextAction": "Closed with paired receipt",
       "currentEvidence": "docs/qa/campaign-directory-evidence.json"
     },
     {
@@ -9353,6 +9354,7 @@
     }
   ],
   "lastChanges": [
+    "2026-12-22 CAMPAIGN-SELECTOR. The editor verifies the linked campaign by workspace and ID and loads options 25 at a time. It preserves the draft ID during loading, errors and retries, removes duplicate options and clears option names on access denial. The content library no longer requests the old 100-row list. Calendar filtering is unchanged.",
     "2026-12-22 CAMPAIGN-DIRECTORY. Campaigns loads 25 rows per page using creation time and ID. The API checks cursor ownership and counts only workspace content. Retry keeps existing rows on temporary errors. Denial clears the list and pagination. Keyboard focus moves to the first appended heading. Direct campaign reads and editor selectors retain their existing contracts.",
     "2026-12-21 CAMPAIGN-CREATE. Campaign creation locks the form during a pending write. Validation errors preserve drafts. Denied writes clear the form and list. Unconfirmed outcomes offer list review instead of resubmitting. This client guard does not provide server-side idempotency.",
     "2026-12-21 CAMPAIGN-DIRECT. Content workspace checks campaign identity and tenant before display. Parallel reads prioritize access denial and cancel obsolete loads. Campaign errors suppress empty prompts, disable creation and offer a read-only retry.",
@@ -9662,10 +9664,37 @@
     "prisma/migrations/202610180002_research_insight/migration.sql": "d2a34db75ff259354558fb777a55801ca37ebfd8221c67ce65b5be59501c0b57",
     "prisma/migrations/202610310001_workspace_settings_revision/migration.sql": "138149c9a946a6580db74b53f0c04ee131fd2de6dade526cd2d31c0ae8ee36ae"
   },
-  "checkpointVerificationEvidence": "docs/qa/campaign-directory-evidence.json",
+  "checkpointVerificationEvidence": "docs/qa/campaign-selector-evidence.json",
   "latestStatus": {
-    "taskId": "CAMPAIGN-DIRECTORY",
+    "taskId": "CAMPAIGN-SELECTOR",
     "status": "awaiting_exact_ci",
+    "changedPaths": [
+      "AGENTS.md",
+      "CHECKPOINT_MANIFEST.json",
+      "PROJECT_CHECKPOINT.json",
+      "PROJECT_STATUS.md",
+      "REQUIREMENTS_MATRIX.md",
+      "RESUME_PROMPT.txt",
+      "START_HERE.md",
+      "apps/web/app/content-workspace.tsx",
+      "docs/ACTIVE_HANDOFF.md",
+      "docs/CHANGELOG.md",
+      "docs/HANDOFF.md",
+      "docs/PROJECT_STATUS.md",
+      "docs/REQUIREMENTS_MATRIX.md",
+      "docs/RESUME_CONTEXT.md",
+      "docs/SESSION_LOG.md",
+      "docs/TASK_BOARD.md",
+      "docs/VERIFICATION_REPORT.md",
+      "docs/qa/campaign-selector-evidence.json",
+      "docs/qa/verification-summary.json",
+      "tests/ui/workspace-search.spec.ts"
+    ],
+    "nextAction": "Check the campaign-selector receipt for exact CI. Review the calendar campaign filter beyond 100 entries and check current PR ownership before changing it."
+  },
+  "previousLatestStatus": {
+    "taskId": "CAMPAIGN-DIRECTORY",
+    "status": "completed_published_exact_ci_verified_package_receipt_paired",
     "changedPaths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -9690,57 +9719,29 @@
       "tests/integration/workspace-search.test.ts",
       "tests/ui/workspace-search.spec.ts"
     ],
-    "nextAction": "Check the campaign-directory receipt for exact main CI. Review the editor campaign selector for existing links beyond the first 100 campaigns and check current PR ownership."
-  },
-  "previousLatestStatus": {
-    "taskId": "CAMPAIGN-CREATE",
-    "status": "completed_published_exact_ci_verified_package_receipt_paired",
-    "changedPaths": [
-      "AGENTS.md",
-      "CHECKPOINT_MANIFEST.json",
-      "PROJECT_CHECKPOINT.json",
-      "PROJECT_STATUS.md",
-      "REQUIREMENTS_MATRIX.md",
-      "RESUME_PROMPT.txt",
-      "START_HERE.md",
-      "apps/web/app/content-workspace.tsx",
-      "docs/ACTIVE_HANDOFF.md",
-      "docs/CHANGELOG.md",
-      "docs/HANDOFF.md",
-      "docs/PROJECT_STATUS.md",
-      "docs/REQUIREMENTS_MATRIX.md",
-      "docs/RESUME_CONTEXT.md",
-      "docs/SESSION_LOG.md",
-      "docs/TASK_BOARD.md",
-      "docs/VERIFICATION_REPORT.md",
-      "docs/qa/campaign-create-evidence.json",
-      "docs/qa/verification-summary.json",
-      "tests/ui/accessibility.spec.ts",
-      "tests/ui/workspace-search.spec.ts"
-    ],
-    "nextAction": "Closed by #654",
-    "commit": "9cc6eccd7f6c6bd6160e5a0ee3308a25ebf25a9a",
-    "tree": "27a98c68ec1c16bc33f9156f4a1cf22459a91395",
-    "runId": 50840340199,
-    "url": "https://github.com/avinash123shukla/organic-marketing-os/actions/runs/50840340199",
+    "nextAction": "Closed by #655",
+    "commit": "7b241b5dd69194c554f48fea379c24d8085cde67",
+    "tree": "726ef43e9f656df4c6ec339a80a2325eebb19cd5",
+    "runId": 50878402317,
+    "url": "https://github.com/avinash123shukla/organic-marketing-os/actions/runs/50878402317",
     "conclusion": "success",
     "attempt": 1,
     "allThreeJobsAndRequiredStepsPassed": true,
     "results": {
       "unit": 752,
-      "http": 134,
-      "browser": 275,
+      "http": 135,
+      "browser": 276,
       "recovery": 5,
       "migrations": 29,
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/campaign-create-final-ci-receipt.json",
-    "sourcePackageSha256": "ba74465217b8befd802e3c70ba6dd870afdd941b86fb8de7cbad1c7a4e5a44b4"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/campaign-directory-final-ci-receipt.json",
+    "sourcePackageSha256": "533a30a53b0dc667b879a703645d5646bef019df90d20a5d5db790f94f258827"
   },
   "activeTask": {
-    "id": "CAMPAIGN-DIRECTORY",
-    "title": "Page through the workspace campaign directory",
+    "id": "CAMPAIGN-SELECTOR",
+    "title": "Keep older campaign links visible and editable in drafts",
     "status": "awaiting_exact_ci"
   },
   "workspaceRecovery": {
@@ -9754,9 +9755,9 @@
     "evidence": "docs/qa/policy01b-evidence-source-evidence.json"
   },
   "pendingPublication": {
-    "taskId": "CAMPAIGN-DIRECTORY",
+    "taskId": "CAMPAIGN-SELECTOR",
     "status": "awaiting_exact_ci",
-    "baseCommit": "9cc6eccd7f6c6bd6160e5a0ee3308a25ebf25a9a",
+    "baseCommit": "7b241b5dd69194c554f48fea379c24d8085cde67",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -9765,7 +9766,6 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
-      "apps/api/src/content.ts",
       "apps/web/app/content-workspace.tsx",
       "docs/ACTIVE_HANDOFF.md",
       "docs/CHANGELOG.md",
@@ -9776,14 +9776,13 @@
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/campaign-directory-evidence.json",
+      "docs/qa/campaign-selector-evidence.json",
       "docs/qa/verification-summary.json",
-      "tests/integration/workspace-search.test.ts",
       "tests/ui/workspace-search.spec.ts"
     ],
-    "evidence": "docs/qa/campaign-directory-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-campaign-directory-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/campaign-directory-final-ci-receipt.json"
+    "evidence": "docs/qa/campaign-selector-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-campaign-selector-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/campaign-selector-final-ci-receipt.json"
   },
   "previousNotificationPublication": {
     "taskId": "NOTIFY-01M",
@@ -10415,9 +10414,9 @@
   },
   "currentVerification": {
     "schemaVersion": 1,
-    "taskId": "CAMPAIGN-DIRECTORY",
+    "taskId": "CAMPAIGN-SELECTOR",
     "status": "awaiting_exact_ci",
-    "baseCommit": "9cc6eccd7f6c6bd6160e5a0ee3308a25ebf25a9a",
+    "baseCommit": "7b241b5dd69194c554f48fea379c24d8085cde67",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -10426,7 +10425,6 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
-      "apps/api/src/content.ts",
       "apps/web/app/content-workspace.tsx",
       "docs/ACTIVE_HANDOFF.md",
       "docs/CHANGELOG.md",
@@ -10437,38 +10435,37 @@
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/campaign-directory-evidence.json",
+      "docs/qa/campaign-selector-evidence.json",
       "docs/qa/verification-summary.json",
-      "tests/integration/workspace-search.test.ts",
       "tests/ui/workspace-search.spec.ts"
     ],
-    "evidence": "docs/qa/campaign-directory-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-campaign-directory-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/campaign-directory-final-ci-receipt.json",
-    "title": "Page through the workspace campaign directory",
-    "scope": "Campaigns loads 25 rows per page using creation time and ID. The API checks cursor ownership and counts only workspace content. Retry keeps existing rows on temporary errors. Denial clears the list and pagination. Keyboard focus moves to the first appended heading. Direct campaign reads and editor selectors retain their existing contracts.",
+    "evidence": "docs/qa/campaign-selector-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-campaign-selector-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/campaign-selector-final-ci-receipt.json",
+    "title": "Keep older campaign links visible and editable in drafts",
+    "scope": "The editor verifies the linked campaign by workspace and ID and loads options 25 at a time. It preserves the draft ID during loading, errors and retries, removes duplicate options and clears option names on access denial. The content library no longer requests the old 100-row list. Calendar filtering is unchanged.",
     "recordedLocalDate": "2026-12-22",
     "local": {
       "apiBuild": true,
       "webProductionBuild": true,
       "unitPassed": 15,
-      "httpPassed": 12,
-      "browserPassed": 17,
+      "httpPassed": 11,
+      "browserPassed": 18,
       "flows": [
         {
           "spec": "workspace-search",
           "http": 10,
-          "browser": 14
+          "browser": 16
         },
         {
-          "spec": "campaign-search-analytics",
-          "http": 2,
-          "browser": 3
+          "spec": "foundation",
+          "http": 1,
+          "browser": 2
         }
       ],
       "httpSpecs": [
         "workspace-search.test.ts",
-        "analytics.test.ts"
+        "foundation.test.ts"
       ],
       "unit": [
         "analytics.test.ts",
@@ -10479,8 +10476,30 @@
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "nextAction": "Check the campaign-directory receipt for exact main CI. Review the editor campaign selector for existing links beyond the first 100 campaigns and check current PR ownership.",
+    "nextAction": "Check the campaign-selector receipt for exact CI. Review the calendar campaign filter beyond 100 entries and check current PR ownership before changing it.",
     "prior": [
+      {
+        "taskId": "CAMPAIGN-DIRECTORY",
+        "commit": "7b241b5dd69194c554f48fea379c24d8085cde67",
+        "tree": "726ef43e9f656df4c6ec339a80a2325eebb19cd5",
+        "runId": 50878402317,
+        "url": "https://github.com/avinash123shukla/organic-marketing-os/actions/runs/50878402317",
+        "status": "completed",
+        "conclusion": "success",
+        "attempt": 1,
+        "allThreeJobsAndRequiredStepsPassed": true,
+        "results": {
+          "unit": 752,
+          "http": 135,
+          "browser": 276,
+          "recovery": 5,
+          "migrations": 29,
+          "productionAuditVulnerabilities": 0,
+          "fullAuditVulnerabilities": 0
+        },
+        "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/campaign-directory-final-ci-receipt.json",
+        "sourcePackageSha256": "533a30a53b0dc667b879a703645d5646bef019df90d20a5d5db790f94f258827"
+      },
       {
         "taskId": "CAMPAIGN-CREATE",
         "commit": "9cc6eccd7f6c6bd6160e5a0ee3308a25ebf25a9a",
@@ -10502,28 +10521,6 @@
         },
         "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/campaign-create-final-ci-receipt.json",
         "sourcePackageSha256": "ba74465217b8befd802e3c70ba6dd870afdd941b86fb8de7cbad1c7a4e5a44b4"
-      },
-      {
-        "taskId": "CAMPAIGN-REFRESH",
-        "commit": "ffbe8004ed2376b46b4b1bb0003dcb0dc884550b",
-        "tree": "37e6d7547bb04224957f1ee22b9b7bc39bfc4b72",
-        "runId": 50829288331,
-        "url": "https://github.com/avinash123shukla/organic-marketing-os/actions/runs/50829288331",
-        "status": "completed",
-        "conclusion": "success",
-        "attempt": 1,
-        "allThreeJobsAndRequiredStepsPassed": true,
-        "results": {
-          "unit": 752,
-          "http": 134,
-          "browser": 273,
-          "recovery": 5,
-          "migrations": 29,
-          "productionAuditVulnerabilities": 0,
-          "fullAuditVulnerabilities": 0
-        },
-        "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/campaign-refresh-final-ci-receipt.json",
-        "sourcePackageSha256": "68a759b070598e1b4825c3773b22d1020b810ad15adc038a7c76a8ecffb8af0d"
       }
     ]
   },
@@ -23957,7 +23954,6 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
-    "apps/api/src/content.ts",
     "apps/web/app/content-workspace.tsx",
     "docs/ACTIVE_HANDOFF.md",
     "docs/CHANGELOG.md",
@@ -23968,9 +23964,8 @@
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/campaign-directory-evidence.json",
+    "docs/qa/campaign-selector-evidence.json",
     "docs/qa/verification-summary.json",
-    "tests/integration/workspace-search.test.ts",
     "tests/ui/workspace-search.spec.ts"
   ],
   "secondUx01bPublication": {
@@ -28844,29 +28839,29 @@
     "artifactInspectionGap": "API digests recorded. Direct Compose ZIP API returned HTTP 401. Connector provided a file reference. Artifact bytes and reports uninspected."
   },
   "verification": {
-    "taskId": "CAMPAIGN-DIRECTORY",
+    "taskId": "CAMPAIGN-SELECTOR",
     "status": "awaiting_exact_ci",
     "local": {
       "apiBuild": true,
       "webProductionBuild": true,
       "unitPassed": 15,
-      "httpPassed": 12,
-      "browserPassed": 17,
+      "httpPassed": 11,
+      "browserPassed": 18,
       "flows": [
         {
           "spec": "workspace-search",
           "http": 10,
-          "browser": 14
+          "browser": 16
         },
         {
-          "spec": "campaign-search-analytics",
-          "http": 2,
-          "browser": 3
+          "spec": "foundation",
+          "http": 1,
+          "browser": 2
         }
       ],
       "httpSpecs": [
         "workspace-search.test.ts",
-        "analytics.test.ts"
+        "foundation.test.ts"
       ],
       "unit": [
         "analytics.test.ts",
@@ -28877,7 +28872,7 @@
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "evidence": "docs/qa/campaign-directory-evidence.json"
+    "evidence": "docs/qa/campaign-selector-evidence.json"
   },
   "lastVerifiedPublication": {
     "taskId": "ADMIN-01BE",
