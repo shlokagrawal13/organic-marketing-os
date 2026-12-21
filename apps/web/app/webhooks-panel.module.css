@@ -43,6 +43,13 @@
   flex-wrap: wrap;
   gap: 0.45rem;
   min-width: 0;
+  max-width: 100%;
+}
+
+.chipRow :global(.button) {
+  max-width: 100%;
+  white-space: normal;
+  text-align: left;
 }
 
 .formGrid {
