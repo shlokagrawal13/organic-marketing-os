@@ -1,0 +1,162 @@
+{
+  "review": [
+    {
+      "pr": 63,
+      "head": "4dcea57cac12a386cac34e0a04eb6010483260ec",
+      "pushRun": 50806941465,
+      "prRun": 50806954583,
+      "stepsPassedEach": 41
+    },
+    {
+      "pr": 64,
+      "head": "87b07069bbdaeee42f1c9752a1b53741b85ea6f1",
+      "pushRun": 50807519203,
+      "prRun": 50807534906,
+      "stepsPassedEach": 41
+    }
+  ],
+  "schemaVersion": 1,
+  "taskId": "INTEGRATION-63-64",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "42b781412ddace24596bb0b31a467e93697b9edd",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/web/app/localization-panel-helpers.ts",
+    "apps/web/app/localization-panel.module.css",
+    "apps/web/app/localization-panel.tsx",
+    "apps/web/app/webhooks-panel-helpers.ts",
+    "apps/web/app/webhooks-panel.module.css",
+    "apps/web/app/webhooks-panel.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/LOCALIZATION.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/WEBHOOKS.md",
+    "docs/qa/integration63-64-evidence.json",
+    "docs/qa/localization-access-review-evidence.json",
+    "docs/qa/verification-summary.json",
+    "docs/qa/webhooks-access-review-evidence.json",
+    "tests/localization-access.test.ts",
+    "tests/ui/localization-access-review.spec.ts",
+    "tests/ui/webhooks-access-review.spec.ts",
+    "tests/webhooks-access.test.ts"
+  ],
+  "evidence": "docs/qa/integration63-64-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-integration63-64-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration63-64-final-ci-receipt.json",
+  "title": "Integrate localization and webhook reports with scoped validation",
+  "scope": "PRs #63 and #64 clear denied localization and webhook data and cancel obsolete checks and exports. Integration rejects malformed lists, mismatched workspace or locale in reports and previews, and misleading CSV types. Resetting filters after denial cannot trigger a fresh read.",
+  "recordedLocalDate": "2026-12-21",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 15,
+    "httpPassed": 2,
+    "browserPassed": 18,
+    "flows": [
+      {
+        "spec": "localization",
+        "http": 1,
+        "browser": 4
+      },
+      {
+        "spec": "webhooks",
+        "http": 1,
+        "browser": 3
+      },
+      {
+        "spec": "localization-access-review",
+        "http": 0,
+        "browser": 2
+      },
+      {
+        "spec": "webhooks-access-review",
+        "http": 0,
+        "browser": 2
+      },
+      {
+        "spec": "operations-export",
+        "http": 0,
+        "browser": 2
+      },
+      {
+        "spec": "security",
+        "http": 0,
+        "browser": 5
+      }
+    ],
+    "httpSpecs": [
+      "localization.test.ts",
+      "webhooks.test.ts"
+    ],
+    "unit": [
+      "localization.test.ts",
+      "localization-access.test.ts",
+      "webhooks.test.ts",
+      "webhooks-access.test.ts"
+    ],
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the integration63-64 receipt for exact main CI. Review asset intelligence #65, asset search #66 and publication search #67 against current main before integration.",
+  "prior": [
+    {
+      "taskId": "EXPORT-ACCESS",
+      "commit": "42b781412ddace24596bb0b31a467e93697b9edd",
+      "tree": "b96eaf7e9a90eaae99ed27cb797a53817f83f39e",
+      "runId": 50814185256,
+      "url": "https://github.com/avinash123shukla/organic-marketing-os/actions/runs/50814185256",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 742,
+        "http": 134,
+        "browser": 265,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/export-access-final-ci-receipt.json",
+      "sourcePackageSha256": "cd11b2bee601f135b5f43d0cee068c41bca1af58c697ef90721f3777f62588bf"
+    },
+    {
+      "taskId": "REPORT-ACCESS",
+      "commit": "46665fd3b1187d6541d17d307e1a3768277b7eda",
+      "tree": "308587ff5a229931b8b9eca8f9f60c8d6feddf02",
+      "runId": 50804377069,
+      "url": "https://github.com/avinash123shukla/organic-marketing-os/actions/runs/50804377069",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 742,
+        "http": 134,
+        "browser": 263,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/report-access-final-ci-receipt.json",
+      "sourcePackageSha256": "6465eb13b339608bb854e85a9dc0fe472360dfcf5ec2fb9a1e5e7473bd68efe6"
+    }
+  ]
+}

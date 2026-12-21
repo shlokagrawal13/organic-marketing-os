@@ -83,11 +83,11 @@
     "freshFullHarnessExecution": true
   },
   "latestIncrement": {
-    "taskId": "EXPORT-ACCESS",
+    "taskId": "INTEGRATION-63-64",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/export-access-evidence.json",
-    "scope": "Workspace status and export denial (401, 403 or 404) clears private health data and cancels pending requests. A temporary refresh failure keeps the previous view. Leaving Settings cancels personal downloads. Both exports still verify NDJSON before saving.",
-    "nextAction": "Check the export-access receipt for exact main CI. Review PR #63 before integration. Reject malformed localization lists and misleading CSV types. Keep Antigravity worktrees separate."
+    "evidence": "docs/qa/integration63-64-evidence.json",
+    "scope": "PRs #63 and #64 clear denied localization and webhook data and cancel obsolete checks and exports. Integration rejects malformed lists, mismatched workspace or locale in reports and previews, and misleading CSV types. Resetting filters after denial cannot trigger a fresh read.",
+    "nextAction": "Check the integration63-64 receipt for exact main CI. Review asset intelligence #65, asset search #66 and publication search #67 against current main before integration."
   },
   "policy01dPlatformPolicyProvenance": {
     "status": "source_public_native_ci_verified_closure_local",
@@ -841,43 +841,59 @@
     "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01be-final-ci-receipt.json"
   },
   "currentIncrementChecks": {
-    "taskId": "EXPORT-ACCESS",
+    "taskId": "INTEGRATION-63-64",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 26,
-    "httpPassed": 22,
-    "browserPassed": 8,
+    "unitPassed": 15,
+    "httpPassed": 2,
+    "browserPassed": 18,
     "flows": [
       {
+        "spec": "localization",
+        "http": 1,
+        "browser": 4
+      },
+      {
+        "spec": "webhooks",
+        "http": 1,
+        "browser": 3
+      },
+      {
+        "spec": "localization-access-review",
+        "http": 0,
+        "browser": 2
+      },
+      {
+        "spec": "webhooks-access-review",
+        "http": 0,
+        "browser": 2
+      },
+      {
         "spec": "operations-export",
-        "http": 21,
+        "http": 0,
         "browser": 2
       },
       {
         "spec": "security",
-        "http": 1,
-        "browser": 5
-      },
-      {
-        "spec": "operations",
         "http": 0,
-        "browser": 1
+        "browser": 5
       }
     ],
     "httpSpecs": [
-      "data-export.test.ts",
-      "personal-export.test.ts"
+      "localization.test.ts",
+      "webhooks.test.ts"
     ],
     "unit": [
-      "ndjson-export-verifier.test.ts",
-      "personal-account-export-contract.test.ts",
-      "operations-governance-ui.test.ts"
+      "localization.test.ts",
+      "localization-access.test.ts",
+      "webhooks.test.ts",
+      "webhooks-access.test.ts"
     ],
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/export-access-evidence.json"
+    "evidence": "docs/qa/integration63-64-evidence.json"
   },
   "editor01pEvidence": {
     "scope": "UI-only immutable saved-render review navigation",
@@ -7626,13 +7642,13 @@
     ],
     "closureRecordPublicWriteAttempted": false
   },
-  "latestLocalUiEvidence": "docs/qa/export-access-evidence.json",
+  "latestLocalUiEvidence": "docs/qa/integration63-64-evidence.json",
   "latestLocalIncrement": {
-    "taskId": "EXPORT-ACCESS",
+    "taskId": "INTEGRATION-63-64",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/export-access-evidence.json",
-    "scope": "Workspace status and export denial (401, 403 or 404) clears private health data and cancels pending requests. A temporary refresh failure keeps the previous view. Leaving Settings cancels personal downloads. Both exports still verify NDJSON before saving.",
-    "nextAction": "Check the export-access receipt for exact main CI. Review PR #63 before integration. Reject malformed localization lists and misleading CSV types. Keep Antigravity worktrees separate."
+    "evidence": "docs/qa/integration63-64-evidence.json",
+    "scope": "PRs #63 and #64 clear denied localization and webhook data and cancel obsolete checks and exports. Integration rejects malformed lists, mismatched workspace or locale in reports and previews, and misleading CSV types. Resetting filters after denial cannot trigger a fresh read.",
+    "nextAction": "Check the integration63-64 receipt for exact main CI. Review asset intelligence #65, asset search #66 and publication search #67 against current main before integration."
   },
   "social01PolicyMaintenance": {
     "localEvidence": "docs/qa/social01-policy-maintenance-evidence.json",
@@ -13331,13 +13347,13 @@
     "environment": "POLICY-01D exact public source and own successful native GitHub Actions run 39020625965"
   },
   "sourceCommit": "31540fa59097143ca6a55cd841a1ec59340654fb",
-  "taskId": "EXPORT-ACCESS",
+  "taskId": "INTEGRATION-63-64",
   "currentWork": {
-    "taskId": "EXPORT-ACCESS",
+    "taskId": "INTEGRATION-63-64",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/export-access-evidence.json",
-    "scope": "Workspace status and export denial (401, 403 or 404) clears private health data and cancels pending requests. A temporary refresh failure keeps the previous view. Leaving Settings cancels personal downloads. Both exports still verify NDJSON before saving.",
-    "nextAction": "Check the export-access receipt for exact main CI. Review PR #63 before integration. Reject malformed localization lists and misleading CSV types. Keep Antigravity worktrees separate."
+    "evidence": "docs/qa/integration63-64-evidence.json",
+    "scope": "PRs #63 and #64 clear denied localization and webhook data and cancel obsolete checks and exports. Integration rejects malformed lists, mismatched workspace or locale in reports and previews, and misleading CSV types. Resetting filters after denial cannot trigger a fresh read.",
+    "nextAction": "Check the integration63-64 receipt for exact main CI. Review asset intelligence #65, asset search #66 and publication search #67 against current main before integration."
   },
   "nativeCi": {
     "taskId": "ADMIN-01BE",
@@ -13992,7 +14008,7 @@
     },
     "dependencyAuditDate": "2026-10-16"
   },
-  "passedMeaning": "Focused export checks passed. See external receipt for exact three-job CI.",
+  "passedMeaning": "Focused localization and webhook checks passed. See external receipt for exact three-job CI.",
   "reconciliationHistory01K": {
     "passed": {
       "unit": 307,
@@ -15290,50 +15306,66 @@
     }
   },
   "currentLocal": {
-    "taskId": "EXPORT-ACCESS",
+    "taskId": "INTEGRATION-63-64",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 26,
-    "httpPassed": 22,
-    "browserPassed": 8,
+    "unitPassed": 15,
+    "httpPassed": 2,
+    "browserPassed": 18,
     "flows": [
       {
+        "spec": "localization",
+        "http": 1,
+        "browser": 4
+      },
+      {
+        "spec": "webhooks",
+        "http": 1,
+        "browser": 3
+      },
+      {
+        "spec": "localization-access-review",
+        "http": 0,
+        "browser": 2
+      },
+      {
+        "spec": "webhooks-access-review",
+        "http": 0,
+        "browser": 2
+      },
+      {
         "spec": "operations-export",
-        "http": 21,
+        "http": 0,
         "browser": 2
       },
       {
         "spec": "security",
-        "http": 1,
-        "browser": 5
-      },
-      {
-        "spec": "operations",
         "http": 0,
-        "browser": 1
+        "browser": 5
       }
     ],
     "httpSpecs": [
-      "data-export.test.ts",
-      "personal-export.test.ts"
+      "localization.test.ts",
+      "webhooks.test.ts"
     ],
     "unit": [
-      "ndjson-export-verifier.test.ts",
-      "personal-account-export-contract.test.ts",
-      "operations-governance-ui.test.ts"
+      "localization.test.ts",
+      "localization-access.test.ts",
+      "webhooks.test.ts",
+      "webhooks-access.test.ts"
     ],
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/export-access-evidence.json"
+    "evidence": "docs/qa/integration63-64-evidence.json"
   },
   "currentLocalIncrement": {
-    "taskId": "EXPORT-ACCESS",
+    "taskId": "INTEGRATION-63-64",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/export-access-evidence.json",
-    "scope": "Workspace status and export denial (401, 403 or 404) clears private health data and cancels pending requests. A temporary refresh failure keeps the previous view. Leaving Settings cancels personal downloads. Both exports still verify NDJSON before saving.",
-    "nextAction": "Check the export-access receipt for exact main CI. Review PR #63 before integration. Reject malformed localization lists and misleading CSV types. Keep Antigravity worktrees separate."
+    "evidence": "docs/qa/integration63-64-evidence.json",
+    "scope": "PRs #63 and #64 clear denied localization and webhook data and cancel obsolete checks and exports. Integration rejects malformed lists, mismatched workspace or locale in reports and previews, and misleading CSV types. Resetting filters after denial cannot trigger a fresh read.",
+    "nextAction": "Check the integration63-64 receipt for exact main CI. Review asset intelligence #65, asset search #66 and publication search #67 against current main before integration."
   },
   "historicalBeforeAdmin01D": {
     "verifiedDate": "2026-11-18",

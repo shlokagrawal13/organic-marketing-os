@@ -1,3 +1,9 @@
+## INTEGRATION-63-64 - 2026-12-21
+
+PRs #63 and #64 clear denied localization and webhook data and cancel obsolete checks and exports. Integration rejects malformed lists, mismatched workspace or locale in reports and previews, and misleading CSV types. Resetting filters after denial cannot trigger a fresh read.
+
+Production builds, 15 focused tests, 2 HTTP cases, 18 browser flows and a 29-migration upgrade passed locally. Both audits found zero vulnerabilities. See docs/qa/integration63-64-evidence.json. EXPORT-ACCESS at 42b7814 passed all 41 steps of #649 with a paired receipt. Check the integration63-64 receipt for exact main CI. Review asset intelligence #65, asset search #66 and publication search #67 against current main before integration. Live providers, devices, deployment and full acceptance remain open.
+
 ## EXPORT-ACCESS - 2026-12-21
 
 Workspace status and export denial (401, 403 or 404) clears private health data and cancels pending requests. A temporary refresh failure keeps the previous view. Leaving Settings cancels personal downloads. Both exports still verify NDJSON before saving.
@@ -1301,7 +1307,8 @@ EDITOR-01K covers narration trim/padding, scene boundaries, silence, music loopi
 | EDITOR-01AS | completed_published_exact_ci_verified_package_receipt_paired | Timed Japanese captions and mapped/default glyphs | 64eb603 passed #363, all 41 steps and three jobs | ZIP and receipt paired | docs/qa/editor01as-evidence.json |
 | INTEGRATION-01F | completed_published_exact_ci_verified_package_receipt_paired | ADMIN-01B, CONTENT-01B and EDITOR-01AT | 8332a2b passed #367, 41 steps across three jobs | Final ZIP and receipt paired | docs/qa/integration01f-evidence.json |
 | ADMIN-01C | completed_published_exact_ci_verified_package_receipt_paired | Read-only Platform operations dashboard | beaa9f6 passed #368 across three jobs and 41 steps | Source ZIP and receipt paired | docs/qa/admin01c-evidence.json |
-| EXPORT-ACCESS | awaiting_exact_ci | Data | Workspace and personal exports | Check exact CI | docs/qa/export-access-evidence.json |
+| INTEGRATION-63-64 | awaiting_exact_ci | Localization and Webhooks | Scoped audits and exports | Check exact CI | docs/qa/integration63-64-evidence.json |
+| EXPORT-ACCESS | completed_published_exact_ci_verified_package_receipt_paired | Data | Workspace and personal exports | Closed by #649 | docs/qa/export-access-evidence.json |
 | REPORT-ACCESS | completed_published_exact_ci_verified_package_receipt_paired | Reports | Time saved and Activity | Closed by #638 | docs/qa/report-access-evidence.json |
 | INTEGRATION-60-62 | completed_published_exact_ci_verified_package_receipt_paired | Integration | Team directory pagination, retries and accessibility | Closed by #637 | docs/qa/integration60-62-evidence.json |
 | GROWTH-ATTRIBUTION-ACCESS | completed_published_exact_ci_verified_package_receipt_paired | Access | Growth and Attribution | Closed by #634 | docs/qa/growth-attribution-access-evidence.json |

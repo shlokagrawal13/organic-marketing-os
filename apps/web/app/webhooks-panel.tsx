@@ -1,8 +1,26 @@
 "use client";
 
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { Download, RefreshCw, ShieldCheck } from "lucide-react";
 import { api, download } from "./api-client";
+import { accessDenied } from "./protected-snapshot";
+import {
+  formatWebhooksError,
+  getWebhooksAccessLossMessage,
+  isCsvContentType,
+  isValidWebhooksExportJson,
+  isScopedWebhooksReport,
+  isValidWebhooksVerifyResponse,
+  isWebhooksAccessLossStatus,
+  type WebhooksAccessLossStatus,
+} from "./webhooks-panel-helpers";
 import styles from "./webhooks-panel.module.css";
 import {
   SUPPORTED_BILLING_WEBHOOK_PROVIDERS,
@@ -63,6 +81,8 @@ export default function WebhooksPanel({
   const [reportScopeKey, setReportScopeKey] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [denied, setDenied] = useState(false);
+  const [deniedStatus, setDeniedStatus] =
+    useState<WebhooksAccessLossStatus | null>(null);
   const [error, setError] = useState("");
   const [exportError, setExportError] = useState("");
   const [exportNotice, setExportNotice] = useState("");
@@ -81,27 +101,96 @@ export default function WebhooksPanel({
   const [verifying, setVerifying] = useState(false);
   const [verifyError, setVerifyError] = useState("");
 
+  const panelRef = useRef<HTMLElement | null>(null);
+  const headingRef = useRef<HTMLHeadingElement | null>(null);
+  const prevBtnRef = useRef<HTMLButtonElement | null>(null);
+  const nextBtnRef = useRef<HTMLButtonElement | null>(null);
+  const refreshBtnRef = useRef<HTMLButtonElement | null>(null);
+  const pendingFocusRef = useRef<"prev" | "next" | "refresh" | "denied" | null>(
+    null,
+  );
+
   const mountedRef = useRef(true);
   const deniedRef = useRef(denied);
   deniedRef.current = denied;
+  const activeBaseRef = useRef(base);
+  activeBaseRef.current = base;
+  const prevBaseRef = useRef(base);
+  const onDeniedRef = useRef(onDenied);
+  onDeniedRef.current = onDenied;
   const abortRef = useRef<AbortController | null>(null);
   const seqRef = useRef(0);
   const exportAbortRef = useRef<AbortController | null>(null);
   const exportSeqRef = useRef(0);
+  const exportLockRef = useRef(false);
   const verifyAbortRef = useRef<AbortController | null>(null);
   const verifySeqRef = useRef(0);
+  const verifyLockRef = useRef(false);
 
   const activeScopeKey = `${base}|${domainFilter}|${skip}|${reloadNonce}`;
   const latestScopeRef = useRef(activeScopeKey);
   latestScopeRef.current = activeScopeKey;
 
-  useEffect(() => {
+  const enterAccessLost = useCallback(
+    (status: WebhooksAccessLossStatus, reqBase: string) => {
+      if (!mountedRef.current || reqBase !== activeBaseRef.current) return;
+      deniedRef.current = true;
+      seqRef.current += 1;
+      exportSeqRef.current += 1;
+      verifySeqRef.current += 1;
+      abortRef.current?.abort();
+      abortRef.current = null;
+      exportAbortRef.current?.abort();
+      exportAbortRef.current = null;
+      verifyAbortRef.current?.abort();
+      verifyAbortRef.current = null;
+      exportLockRef.current = false;
+      verifyLockRef.current = false;
+
+      const active = document.activeElement;
+      if (
+        !active ||
+        active === document.body ||
+        panelRef.current?.contains(active)
+      ) {
+        pendingFocusRef.current = "denied";
+      }
+
+      setDenied(true);
+      setDeniedStatus(status);
+      setReport(null);
+      setReportScopeKey(null);
+      setLoading(false);
+      setExporting(false);
+      setVerifying(false);
+      setError("");
+      setExportError("");
+      setExportNotice("");
+      setVerifyResult(null);
+      setVerifyError("");
+      setSigningSecret("");
+      setSignatureHex("");
+      setTimestampInput("");
+      setDestUrl("");
+      setIdemKey("");
+      setRawPayload("");
+      setVerifyProvider("");
+      setDomainFilter("ALL");
+      setSkip(0);
+      onDeniedRef.current?.();
+    },
+    [],
+  );
+
+  useLayoutEffect(() => {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
       seqRef.current += 1;
       exportSeqRef.current += 1;
       verifySeqRef.current += 1;
+      exportLockRef.current = false;
+      verifyLockRef.current = false;
       abortRef.current?.abort();
       exportAbortRef.current?.abort();
       verifyAbortRef.current?.abort();
@@ -109,22 +198,68 @@ export default function WebhooksPanel({
   }, []);
 
   useEffect(() => {
+    const baseChanged = prevBaseRef.current !== base;
+    if (!baseChanged && deniedRef.current) return;
+    if (baseChanged) {
+      prevBaseRef.current = base;
+      deniedRef.current = false;
+      setDenied(false);
+      setDeniedStatus(null);
+      setVerifyDomain("PAYMENT");
+      setVerifyProvider("stripe");
+      setDestUrl("https://hooks.example.org/mos");
+      setIdemKey("evt_sample_idempotent_01");
+      setSigningSecret("");
+      setTimestampInput("");
+      setSignatureHex("");
+      setRawPayload('{"event":"render.succeeded"}');
+      if (domainFilter !== "ALL" || skip !== 0) {
+        seqRef.current += 1;
+        exportSeqRef.current += 1;
+        verifySeqRef.current += 1;
+        exportLockRef.current = false;
+        verifyLockRef.current = false;
+        abortRef.current?.abort();
+        exportAbortRef.current?.abort();
+        verifyAbortRef.current?.abort();
+        setReport(null);
+        setReportScopeKey(null);
+        setError("");
+        setExportError("");
+        setExportNotice("");
+        setVerifyResult(null);
+        setVerifyError("");
+        setExporting(false);
+        setVerifying(false);
+        setDomainFilter("ALL");
+        setSkip(0);
+        return;
+      }
+    }
+
     exportSeqRef.current += 1;
     exportAbortRef.current?.abort();
+    exportAbortRef.current = null;
+    exportLockRef.current = false;
     setExporting(false);
     verifySeqRef.current += 1;
     verifyAbortRef.current?.abort();
+    verifyAbortRef.current = null;
+    verifyLockRef.current = false;
     setVerifying(false);
 
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
     const seq = ++seqRef.current;
+    const reqBase = base;
     const scopeAtStart = activeScopeKey;
 
+    deniedRef.current = false;
     setReport(null);
     setReportScopeKey(null);
     setDenied(false);
+    setDeniedStatus(null);
     setError("");
     setExportError("");
     setExportNotice("");
@@ -138,19 +273,24 @@ export default function WebhooksPanel({
     params.set("take", String(PAGE_TAKE));
 
     void api(
-      `${base}/webhooks/overview?${params.toString()}`,
+      `${reqBase}/webhooks/overview?${params.toString()}`,
       "GET",
       undefined,
       controller.signal,
     )
-      .then((data: WebhooksOverviewReport) => {
+      .then((data: unknown) => {
         if (
           !mountedRef.current ||
+          deniedRef.current ||
           controller.signal.aborted ||
           seq !== seqRef.current ||
+          reqBase !== activeBaseRef.current ||
           scopeAtStart !== latestScopeRef.current
         )
           return;
+        if (!isScopedWebhooksReport(data, reqBase, domainFilter)) {
+          throw new Error("Invalid webhook overview response.");
+        }
         setReport(data);
         setReportScopeKey(scopeAtStart);
         setLoading(false);
@@ -159,25 +299,23 @@ export default function WebhooksPanel({
         if (
           !mountedRef.current ||
           controller.signal.aborted ||
-          seq !== seqRef.current
+          seq !== seqRef.current ||
+          reqBase !== activeBaseRef.current
         )
           return;
         if (err instanceof DOMException && err.name === "AbortError") return;
         const status = (err as Error & { status?: number })?.status;
-        if (status === 403) {
-          setDenied(true);
-          setReport(null);
-          setReportScopeKey(null);
-          setLoading(false);
-          onDenied?.();
+        if (accessDenied(err) && isWebhooksAccessLossStatus(status)) {
+          enterAccessLost(status, reqBase);
           return;
         }
         setReport(null);
         setReportScopeKey(null);
         setError(
-          err instanceof Error
-            ? err.message
-            : "Could not load webhook architecture overview.",
+          formatWebhooksError(
+            err,
+            "Could not load webhook architecture overview.",
+          ),
         );
         setLoading(false);
       });
@@ -185,7 +323,47 @@ export default function WebhooksPanel({
     return () => {
       controller.abort();
     };
-  }, [activeScopeKey, base, domainFilter, skip, reloadNonce, onDenied]);
+  }, [activeScopeKey, base, domainFilter, skip, reloadNonce, enterAccessLost]);
+
+  useLayoutEffect(() => {
+    const target = pendingFocusRef.current;
+    if (!target) return;
+    if (target === "denied") {
+      if (!denied) return;
+      pendingFocusRef.current = null;
+      headingRef.current?.focus();
+      return;
+    }
+    if (loading) return;
+    pendingFocusRef.current = null;
+    if (target === "next") {
+      if (nextBtnRef.current && !nextBtnRef.current.disabled) {
+        nextBtnRef.current.focus();
+      } else if (prevBtnRef.current && !prevBtnRef.current.disabled) {
+        prevBtnRef.current.focus();
+      } else {
+        headingRef.current?.focus();
+      }
+      return;
+    }
+    if (target === "prev") {
+      if (prevBtnRef.current && !prevBtnRef.current.disabled) {
+        prevBtnRef.current.focus();
+      } else if (nextBtnRef.current && !nextBtnRef.current.disabled) {
+        nextBtnRef.current.focus();
+      } else {
+        headingRef.current?.focus();
+      }
+      return;
+    }
+    if (target === "refresh") {
+      if (refreshBtnRef.current && !refreshBtnRef.current.disabled) {
+        refreshBtnRef.current.focus();
+      } else {
+        headingRef.current?.focus();
+      }
+    }
+  }, [denied, loading, report, error]);
 
   const canExport =
     !denied &&
@@ -197,24 +375,27 @@ export default function WebhooksPanel({
 
   const handleExport = useCallback(
     async (format: "csv" | "json") => {
-      if (!canExport) return;
+      if (!canExport || exportLockRef.current || deniedRef.current) return;
+      exportLockRef.current = true;
       exportAbortRef.current?.abort();
       const controller = new AbortController();
       exportAbortRef.current = controller;
       const seq = ++exportSeqRef.current;
+      const reqBase = base;
       const scopeSnapshot = activeScopeKey;
+      const domainSnapshot = domainFilter;
       setExporting(true);
       setExportError("");
       setExportNotice("");
       try {
         const params = new URLSearchParams();
         params.set("format", format);
-        params.set("domain", domainFilter);
+        params.set("domain", domainSnapshot);
         params.set("take", "100");
 
         if (format === "csv") {
           const res = await fetch(
-            `/api${base}/webhooks/export?${params.toString()}`,
+            `/api${reqBase}/webhooks/export?${params.toString()}`,
             {
               method: "GET",
               credentials: "include",
@@ -222,20 +403,31 @@ export default function WebhooksPanel({
               signal: controller.signal,
             },
           );
-          if (res.status === 403) {
-            if (mountedRef.current) {
-              setDenied(true);
-              setReport(null);
-              setReportScopeKey(null);
-              onDenied?.();
-            }
+          if (
+            !mountedRef.current ||
+            deniedRef.current ||
+            controller.signal.aborted ||
+            seq !== exportSeqRef.current ||
+            reqBase !== activeBaseRef.current ||
+            scopeSnapshot !== latestScopeRef.current
+          )
+            return;
+          if (isWebhooksAccessLossStatus(res.status)) {
+            enterAccessLost(res.status, reqBase);
             return;
           }
           if (!res.ok) {
             const payload = await res.json().catch(() => ({}));
+            const rawMsg =
+              typeof payload?.error?.message === "string"
+                ? payload.error.message
+                : "";
             throw new Error(
-              payload?.error?.message || "Webhook audit CSV export failed.",
+              formatWebhooksError(rawMsg, "Webhook audit CSV export failed."),
             );
+          }
+          if (!isCsvContentType(res.headers.get("content-type"))) {
+            throw new Error("Webhook audit CSV export failed.");
           }
           const rawBytes = await res.arrayBuffer();
           if (
@@ -243,6 +435,7 @@ export default function WebhooksPanel({
             deniedRef.current ||
             controller.signal.aborted ||
             seq !== exportSeqRef.current ||
+            reqBase !== activeBaseRef.current ||
             scopeSnapshot !== latestScopeRef.current
           )
             return;
@@ -252,12 +445,12 @@ export default function WebhooksPanel({
           const url = URL.createObjectURL(blob);
           const a = document.createElement("a");
           a.href = url;
-          a.download = `webhook-events-${domainFilter.toLowerCase()}.csv`;
+          a.download = `webhook-events-${domainSnapshot.toLowerCase()}.csv`;
           a.click();
           URL.revokeObjectURL(url);
         } else {
           const payload = await api(
-            `${base}/webhooks/export?${params.toString()}`,
+            `${reqBase}/webhooks/export?${params.toString()}`,
             "GET",
             undefined,
             controller.signal,
@@ -267,11 +460,18 @@ export default function WebhooksPanel({
             deniedRef.current ||
             controller.signal.aborted ||
             seq !== exportSeqRef.current ||
+            reqBase !== activeBaseRef.current ||
             scopeSnapshot !== latestScopeRef.current
           )
             return;
+          if (
+            !isValidWebhooksExportJson(payload) ||
+            !isScopedWebhooksReport(payload, reqBase, domainSnapshot)
+          ) {
+            throw new Error("Webhook audit JSON export failed.");
+          }
           download(
-            `webhook-events-${domainFilter.toLowerCase()}.json`,
+            `webhook-events-${domainSnapshot.toLowerCase()}.json`,
             payload,
           );
         }
@@ -280,6 +480,7 @@ export default function WebhooksPanel({
           deniedRef.current ||
           controller.signal.aborted ||
           seq !== exportSeqRef.current ||
+          reqBase !== activeBaseRef.current ||
           scopeSnapshot !== latestScopeRef.current
         )
           return;
@@ -291,36 +492,39 @@ export default function WebhooksPanel({
           !mountedRef.current ||
           controller.signal.aborted ||
           seq !== exportSeqRef.current ||
+          reqBase !== activeBaseRef.current ||
           scopeSnapshot !== latestScopeRef.current
         )
           return;
         if (err instanceof DOMException && err.name === "AbortError") return;
         const status = (err as Error & { status?: number })?.status;
-        if (status === 403) {
-          setDenied(true);
-          setReport(null);
-          setReportScopeKey(null);
-          onDenied?.();
+        if (accessDenied(err) && isWebhooksAccessLossStatus(status)) {
+          enterAccessLost(status, reqBase);
           return;
         }
         setExportError(
-          err instanceof Error
-            ? err.message
-            : "Could not export webhook event ledger.",
+          formatWebhooksError(err, "Could not export webhook event ledger."),
         );
       } finally {
-        if (mountedRef.current && seq === exportSeqRef.current) {
-          setExporting(false);
+        if (exportAbortRef.current === controller) {
+          exportAbortRef.current = null;
+        }
+        if (seq === exportSeqRef.current) {
+          exportLockRef.current = false;
+          if (mountedRef.current) {
+            setExporting(false);
+          }
         }
       }
     },
-    [canExport, activeScopeKey, domainFilter, base, onDenied],
+    [canExport, activeScopeKey, domainFilter, base, enterAccessLost],
   );
 
   const invalidateVerify = useCallback(() => {
     verifySeqRef.current += 1;
     verifyAbortRef.current?.abort();
     verifyAbortRef.current = null;
+    verifyLockRef.current = false;
     if (mountedRef.current) {
       setVerifying(false);
       setVerifyResult(null);
@@ -331,20 +535,20 @@ export default function WebhooksPanel({
   const runVerifyContract = useCallback(
     async (e: React.FormEvent) => {
       e.preventDefault();
-      if (signingSecret.length < 16 || !rawPayload.trim()) return;
-      verifyAbortRef.current?.abort();
-      const controller = new AbortController();
-      verifyAbortRef.current = controller;
-      const seq = ++verifySeqRef.current;
-      const scopeSnapshot = activeScopeKey;
-      setVerifyResult(null);
-      setVerifyError("");
+      if (
+        signingSecret.length < 16 ||
+        !rawPayload.trim() ||
+        verifyLockRef.current ||
+        deniedRef.current
+      )
+        return;
 
       const trimmedTimestamp = timestampInput.trim();
       const clientGeneratedTimestamp = trimmedTimestamp.length === 0;
       let parsedTimestamp = Math.floor(Date.now() / 1000);
       if (!clientGeneratedTimestamp) {
         if (!/^\d+$/.test(trimmedTimestamp)) {
+          setVerifyResult(null);
           setVerifyError(
             "Synthetic delivery timestamp must be a non-negative integer Unix timestamp in seconds.",
           );
@@ -355,17 +559,28 @@ export default function WebhooksPanel({
 
       const trimmedProvider = verifyProvider.trim().toLowerCase();
       if (verifyDomain === "PAYMENT" && !trimmedProvider) {
+        setVerifyResult(null);
         setVerifyError(
           "Billing provider is required when verifying PAYMENT domain webhooks.",
         );
         return;
       }
 
+      verifyLockRef.current = true;
+      verifyAbortRef.current?.abort();
+      const controller = new AbortController();
+      verifyAbortRef.current = controller;
+      const seq = ++verifySeqRef.current;
+      const reqBase = base;
+      const scopeSnapshot = activeScopeKey;
+      setVerifyResult(null);
+      setVerifyError("");
+
       const trimmedSignatureHex = signatureHex.trim();
       setVerifying(true);
       try {
-        const res = (await api(
-          `${base}/webhooks/verify`,
+        const res = await api(
+          `${reqBase}/webhooks/verify`,
           "POST",
           {
             domain: verifyDomain,
@@ -382,17 +597,24 @@ export default function WebhooksPanel({
               : {}),
           },
           controller.signal,
-        )) as Omit<VerifyUiResult, "clientGeneratedTimestamp">;
+        );
         if (
           !mountedRef.current ||
           deniedRef.current ||
           controller.signal.aborted ||
           seq !== verifySeqRef.current ||
+          reqBase !== activeBaseRef.current ||
           scopeSnapshot !== latestScopeRef.current
         )
           return;
+        if (
+          !isValidWebhooksVerifyResponse(res) ||
+          res.domain !== verifyDomain
+        ) {
+          throw new Error("Invalid webhook verification response.");
+        }
         setVerifyResult({
-          ...res,
+          ...(res as Omit<VerifyUiResult, "clientGeneratedTimestamp">),
           clientGeneratedTimestamp,
         });
       } catch (err: unknown) {
@@ -400,31 +622,29 @@ export default function WebhooksPanel({
           !mountedRef.current ||
           controller.signal.aborted ||
           seq !== verifySeqRef.current ||
+          reqBase !== activeBaseRef.current ||
           scopeSnapshot !== latestScopeRef.current
         )
           return;
         if (err instanceof DOMException && err.name === "AbortError") return;
         const status = (err as Error & { status?: number })?.status;
-        if (status === 403) {
-          setDenied(true);
-          setReport(null);
-          setReportScopeKey(null);
-          setVerifyResult(null);
-          onDenied?.();
+        if (accessDenied(err) && isWebhooksAccessLossStatus(status)) {
+          enterAccessLost(status, reqBase);
           return;
         }
         setVerifyResult(null);
         setVerifyError(
-          err instanceof Error
-            ? err.message
-            : "Webhook verification request failed.",
+          formatWebhooksError(err, "Webhook verification request failed."),
         );
       } finally {
         if (verifyAbortRef.current === controller) {
           verifyAbortRef.current = null;
         }
-        if (mountedRef.current && seq === verifySeqRef.current) {
-          setVerifying(false);
+        if (seq === verifySeqRef.current) {
+          verifyLockRef.current = false;
+          if (mountedRef.current) {
+            setVerifying(false);
+          }
         }
       }
     },
@@ -439,21 +659,40 @@ export default function WebhooksPanel({
       timestampInput,
       signatureHex,
       rawPayload,
-      onDenied,
+      enterAccessLost,
     ],
   );
 
-  if (denied) return null;
+  if (denied) {
+    return (
+      <section
+        ref={panelRef}
+        className={`panel ${styles.panelSection}`}
+        aria-labelledby={headingId}
+      >
+        <h2 ref={headingRef} id={headingId} tabIndex={-1}>
+          Webhook architecture &amp; signed event inbox
+        </h2>
+        <p className="muted" role="status">
+          {getWebhooksAccessLossMessage(deniedStatus ?? 403)}
+        </p>
+      </section>
+    );
+  }
 
   return (
     <section
+      ref={panelRef}
       className={`panel ${styles.panelSection}`}
       aria-labelledby={headingId}
+      aria-busy={loading || undefined}
     >
       <div className="section-top">
         <div>
           <span className="eyebrow muted">65 · WEBHOOK ARCHITECTURE</span>
-          <h2 id={headingId}>Webhook architecture &amp; signed event inbox</h2>
+          <h2 ref={headingRef} id={headingId} tabIndex={-1}>
+            Webhook architecture &amp; signed event inbox
+          </h2>
           <p className="muted">
             Inspect idempotent event streams across payments, renders,
             publishing, AI/media callbacks, and social connections, and test
@@ -462,10 +701,14 @@ export default function WebhooksPanel({
         </div>
         <div className={styles.chipRow}>
           <button
+            ref={refreshBtnRef}
             type="button"
             className="button"
             disabled={loading}
-            onClick={() => setReloadNonce((n) => n + 1)}
+            onClick={() => {
+              pendingFocusRef.current = "refresh";
+              setReloadNonce((n) => n + 1);
+            }}
           >
             <RefreshCw size={15} aria-hidden="true" />
             Refresh webhooks
@@ -515,17 +758,20 @@ export default function WebhooksPanel({
         </div>
       )}
       {exportError && (
-        <div className="alert error" role="alert">
-          {exportError}
+        <div className="alert error">
+          <span role="alert">{exportError}</span>
         </div>
       )}
       {error && (
-        <div className="alert error" role="alert">
-          <span>{error}</span>{" "}
+        <div className="alert error">
+          <span role="alert">{error}</span>{" "}
           <button
             type="button"
             className="text-button"
-            onClick={() => setReloadNonce((n) => n + 1)}
+            onClick={() => {
+              pendingFocusRef.current = "refresh";
+              setReloadNonce((n) => n + 1);
+            }}
           >
             Retry
           </button>
@@ -726,6 +972,7 @@ export default function WebhooksPanel({
               <input
                 id={secretInputId}
                 type="password"
+                autoComplete="off"
                 required
                 minLength={16}
                 value={signingSecret}
@@ -762,6 +1009,7 @@ export default function WebhooksPanel({
               <input
                 id={signatureInputId}
                 type="text"
+                autoComplete="off"
                 placeholder="Optional 64-char HMAC-SHA256 hex digest"
                 value={signatureHex}
                 onChange={(e) => {
@@ -796,8 +1044,8 @@ export default function WebhooksPanel({
               </button>
             </div>
             {verifyError && (
-              <div className="alert error" role="alert">
-                {verifyError}
+              <div className="alert error">
+                <span role="alert">{verifyError}</span>
               </div>
             )}
             {verifyResult && (
@@ -836,9 +1084,32 @@ export default function WebhooksPanel({
           <div>
             <h3>Workspace event &amp; webhook ledger</h3>
             {report.events.length === 0 ? (
-              <p className="muted">
-                No recorded events in the selected webhook domain filter yet.
-              </p>
+              <>
+                <p className="muted">
+                  {skip > 0
+                    ? "No recorded webhook events remain on this page."
+                    : "No recorded events in the selected webhook domain filter yet."}
+                </p>
+                {skip > 0 && (
+                  <div className={styles.paginationRow}>
+                    <button
+                      ref={prevBtnRef}
+                      type="button"
+                      className="button"
+                      disabled={loading}
+                      onClick={() => {
+                        pendingFocusRef.current = "prev";
+                        setSkip((s) => Math.max(0, s - PAGE_TAKE));
+                      }}
+                    >
+                      Previous webhook events
+                    </button>
+                    <span className="muted">
+                      {report.pagination.totalCount} total event(s)
+                    </span>
+                  </div>
+                )}
+              </>
             ) : (
               <>
                 <div className={styles.tableWrap}>
@@ -875,13 +1146,17 @@ export default function WebhooksPanel({
                   </table>
                 </div>
 
-                {report.pagination.totalCount > PAGE_TAKE && (
+                {(skip > 0 || report.pagination.totalCount > PAGE_TAKE) && (
                   <div className={styles.paginationRow}>
                     <button
+                      ref={prevBtnRef}
                       type="button"
                       className="button"
                       disabled={skip === 0 || loading}
-                      onClick={() => setSkip((s) => Math.max(0, s - PAGE_TAKE))}
+                      onClick={() => {
+                        pendingFocusRef.current = "prev";
+                        setSkip((s) => Math.max(0, s - PAGE_TAKE));
+                      }}
                     >
                       Previous webhook events
                     </button>
@@ -890,10 +1165,14 @@ export default function WebhooksPanel({
                       {report.pagination.totalCount}
                     </span>
                     <button
+                      ref={nextBtnRef}
                       type="button"
                       className="button"
                       disabled={!report.pagination.hasMore || loading}
-                      onClick={() => setSkip((s) => s + PAGE_TAKE)}
+                      onClick={() => {
+                        pendingFocusRef.current = "next";
+                        setSkip((s) => s + PAGE_TAKE);
+                      }}
                     >
                       Next webhook events
                     </button>

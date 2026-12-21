@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "taskId": "webhooks-access-review",
+  "baseCommit": "f471453815c8eaada978a6201097b23f83ec5d3d",
+  "scope": "Consistent 401/403/404 access-loss handling across webhooks overview GET, dry-run verify POST, and CSV/JSON exports; atomic clearing of simulator inputs (signingSecret, signatureHex, timestampInput, destUrl, idemKey, rawPayload, verifyProvider), results, rows, filters, errors, and notices on access loss; standalone accessible denied fallback view; workspace-switch resets preventing cross-tenant input/filter/skip leaks; stale-scope guards before reading CSV HTTP status codes; synchronous duplicate verify and export locks; CSV text/csv content-type and JSON/overview/verify payload validation; autocomplete='off' on signingSecret and signatureHex; strict allowlist error sanitization via sanitizeUserFacingError; Retry outside role='alert' (replaying only GET /overview); keyboard focus restoration across pagination/refresh/retry/denial; stranded skip>0 Previous webhook events recovery; and 320px narrow wrapping.",
+  "changedFiles": [
+    "apps/web/app/webhooks-panel-helpers.ts",
+    "apps/web/app/webhooks-panel.tsx",
+    "apps/web/app/webhooks-panel.module.css",
+    "tests/webhooks-access.test.ts",
+    "tests/ui/webhooks-access-review.spec.ts",
+    "docs/WEBHOOKS.md",
+    "docs/qa/webhooks-access-review-evidence.json"
+  ],
+  "localVerification": {
+    "apiBuild": "passed",
+    "webBuild": "passed (Next.js 16.4.6 Turbopack)",
+    "prettierCheck": "passed",
+    "gitDiffCheck": "passed",
+    "unitTests": "7/7 passed (tests/webhooks.test.ts + tests/webhooks-access.test.ts, 0 failed, 0 skipped)",
+    "isolatedHttp": "1/1 passed (tests/integration/webhooks.test.ts, 0 failed, 0 skipped)",
+    "isolatedPlaywright": "4/4 passed (tests/ui/webhooks-access-review.spec.ts 1/1 + tests/ui/webhooks.spec.ts 3/3, 26.6s)",
+    "verifyUpgrade": {
+      "passed": true,
+      "engine": "PGlite WASM PostgreSQL",
+      "migrations": 29,
+      "archiveBytes": 5069945,
+      "sha256": "33056040400d50bf12c59d9e0b15ea1131480a554909fb569ab9d604f7f88667"
+    },
+    "audits": {
+      "production": 0,
+      "full": 0
+    }
+  },
+  "limitations": [
+    "Automated checks use synthetic fixtures and dry-run simulation only; zero outbound webhook delivery or live provider calls were executed.",
+    "Local Windows verification used Redis 5.0.14.1 and PGlite; native PostgreSQL/Redis 7, PITR, and Compose restore run in GitHub Actions."
+  ]
+}
