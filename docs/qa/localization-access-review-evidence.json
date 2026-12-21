@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "taskId": "localization-access-review",
+  "baseCommit": "f471453815c8eaada978a6201097b23f83ec5d3d",
+  "scope": "Consistent 401/403/404 access-loss handling across localization audit GET, adaptation check POST, and CSV/JSON exports; atomic clearing of draft inputs (title/hook/body/cta), preview results, locale/pagination state, notices, and errors on access loss; workspace-switch resets preventing cross-tenant draft/locale/skip leaks; stale-scope guards before reading CSV HTTP status codes; synchronous duplicate-export lock; CSV text/csv content-type and JSON payload validation; strict allowlist error sanitization via sanitizeUserFacingError; Retry outside role='alert' (replaying only GET /audit); keyboard focus restoration across pagination/refresh/retry/denial; stranded skip>0 Previous drafts page recovery; and 320px narrow wrapping.",
+  "changedFiles": [
+    "apps/web/app/localization-panel-helpers.ts",
+    "apps/web/app/localization-panel.tsx",
+    "apps/web/app/localization-panel.module.css",
+    "tests/localization-access.test.ts",
+    "tests/ui/localization-access-review.spec.ts",
+    "docs/LOCALIZATION.md",
+    "docs/qa/localization-access-review-evidence.json"
+  ],
+  "localVerification": {
+    "apiBuild": "passed",
+    "webBuild": "passed (Next.js 16.4.6 Turbopack)",
+    "prettierCheck": "passed",
+    "gitDiffCheck": "passed",
+    "unitTests": "8/8 passed (tests/localization.test.ts + tests/localization-access.test.ts, 0 failed, 0 skipped)",
+    "isolatedHttp": "1/1 passed (tests/integration/localization.test.ts, 0 failed, 0 skipped)",
+    "isolatedPlaywright": "5/5 passed (tests/ui/localization-access-review.spec.ts 1/1 + tests/ui/localization.spec.ts 4/4, 24.6s)",
+    "verifyUpgrade": {
+      "passed": true,
+      "engine": "PGlite WASM PostgreSQL",
+      "migrations": 29,
+      "archiveBytes": 5069747,
+      "sha256": "80b1616939ee10443a4f49d7c6eb140d32f2e287c9b88d5374cd356040e5fa6c"
+    },
+    "audits": {
+      "production": 0,
+      "full": 0
+    }
+  },
+  "limitations": [
+    "Automated checks use synthetic fixtures only; live providers, real devices, OS scaling, and native screen-reader acceptance remain open.",
+    "Local Windows verification used Redis 5.0.14.1 and PGlite; native PostgreSQL/Redis 7, PITR, and Compose restore run in GitHub Actions."
+  ]
+}
