@@ -1,6 +1,22 @@
 "use client";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { api } from "./api-client";
+import {
+  ALL_TEAM_ROLES,
+  filterTeamInvitations,
+  filterTeamMembers,
+  formatTeamDirectorySummary,
+  isTeamRoleFilter,
+  type TeamRoleFilter,
+} from "./team-directory-helpers";
+import styles from "./team.module.css";
 import {
   createWriteTracker,
   sanitizeUserFacingError,
@@ -45,7 +61,14 @@ export default function Team({
     [busy, setBusy] = useState(false),
     [denied, setDenied] = useState(false),
     [inviteEmail, setInviteEmail] = useState(""),
-    [inviteRole, setInviteRole] = useState("CREATOR");
+    [inviteRole, setInviteRole] = useState("CREATOR"),
+    [searchQuery, setSearchQuery] = useState(""),
+    [roleFilter, setRoleFilter] = useState<TeamRoleFilter>("ALL");
+
+  const searchInputId = useId();
+  const roleFilterId = useId();
+  const scopeNoteId = useId();
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
 
   const scopeGenRef = useRef(0);
   const loadGenRef = useRef(0);
@@ -72,6 +95,8 @@ export default function Team({
   const handleAuthFailure = useCallback((status?: number) => {
     if (status === 401 || status === 403) {
       setTeam(EMPTY_TEAM);
+      setSearchQuery("");
+      setRoleFilter("ALL");
       setNotice("");
       setRefreshError("");
       setDenied(true);
@@ -167,6 +192,8 @@ export default function Team({
     scopeGenRef.current += 1;
     actionLockRef.current = false;
     setTeam(EMPTY_TEAM);
+    setSearchQuery("");
+    setRoleFilter("ALL");
     setError("");
     setRefreshError("");
     setNotice("");
@@ -340,6 +367,29 @@ export default function Team({
     }
   }
 
+  const filteredMembers = useMemo(
+    () => filterTeamMembers(team.members, searchQuery, roleFilter),
+    [team.members, searchQuery, roleFilter],
+  );
+  const filteredInvitations = useMemo(
+    () => filterTeamInvitations(team.invitations, searchQuery, roleFilter),
+    [team.invitations, searchQuery, roleFilter],
+  );
+  const hasActiveFilters =
+    searchQuery.trim().length > 0 || roleFilter !== "ALL";
+  const directorySummary = formatTeamDirectorySummary({
+    shownMembers: filteredMembers.length,
+    loadedMembers: team.members.length,
+    shownInvitations: filteredInvitations.length,
+    loadedInvitations: team.invitations.length,
+  });
+
+  function clearDirectoryFilters() {
+    setSearchQuery("");
+    setRoleFilter("ALL");
+    window.requestAnimationFrame(() => searchInputRef.current?.focus());
+  }
+
   return (
     <section className="panel team-panel" aria-label="Team management">
       <div className="section-top">
@@ -381,9 +431,76 @@ export default function Team({
           Loading team list…
         </p>
       )}
-      <div className="team-list" aria-busy={loading || undefined}>
-        {team.members.map((m) => (
-          <div key={m.userId}>
+      {!denied && (
+        <div className={styles.directoryControls}>
+          <div className={styles.filterRow}>
+            <label htmlFor={searchInputId} className={styles.searchField}>
+              Find members or invitations
+              <input
+                ref={searchInputRef}
+                id={searchInputId}
+                type="search"
+                autoComplete="off"
+                spellCheck={false}
+                placeholder="Search loaded name or email"
+                aria-describedby={scopeNoteId}
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+            </label>
+            <label htmlFor={roleFilterId} className={styles.roleField}>
+              Filter by role
+              <select
+                id={roleFilterId}
+                value={roleFilter}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  if (isTeamRoleFilter(next)) setRoleFilter(next);
+                }}
+              >
+                <option value="ALL">All roles</option>
+                {ALL_TEAM_ROLES.map((r) => (
+                  <option key={r} value={r}>
+                    {r}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button
+              type="button"
+              className={`button ${styles.clearButton}`}
+              disabled={!hasActiveFilters}
+              onClick={clearDirectoryFilters}
+            >
+              Clear filters
+            </button>
+          </div>
+          {!loading && (
+            <p className={styles.summaryRow} role="status" aria-live="polite">
+              <span>{directorySummary}</span>
+            </p>
+          )}
+          <p id={scopeNoteId} className={styles.scopeNote}>
+            Filters only the authorized workspace directory rows already loaded.
+            Nothing is saved to URLs or browser storage.
+          </p>
+        </div>
+      )}
+      <div
+        className="team-list"
+        role={filteredMembers.length > 0 ? "list" : undefined}
+        aria-label={
+          filteredMembers.length > 0 ? "Workspace members" : undefined
+        }
+        aria-busy={loading || undefined}
+      >
+        {filteredMembers.map((m) => (
+          <div
+            key={m.userId}
+            role="listitem"
+            data-member-id={m.userId}
+            aria-label={`${m.user.name}, ${m.user.email}, ${m.role}`}
+          >
             <div>
               <b>{m.user.name}</b>
               <small>{m.user.email}</small>
@@ -402,6 +519,19 @@ export default function Team({
           </div>
         ))}
       </div>
+      {!loading && !denied && team.members.length === 0 && (
+        <p className={styles.emptyState}>
+          No members loaded in this workspace.
+        </p>
+      )}
+      {!loading &&
+        !denied &&
+        team.members.length > 0 &&
+        filteredMembers.length === 0 && (
+          <p className={styles.emptyState}>
+            No members match the current filters.
+          </p>
+        )}
       {!denied && (
         <form onSubmit={(e) => void invite(e)}>
           <h3>Invite a teammate</h3>
@@ -442,15 +572,21 @@ export default function Team({
           </p>
         </form>
       )}
-      {team.invitations.length > 0 && (
+      {!denied && team.invitations.length > 0 && (
         <>
           <h3>Pending invitations</h3>
-          {team.invitations.map((i) => (
-            <div className="account-row" key={i.id}>
-              <span>{i.email}</span>
-              <b>{i.role}</b>
-            </div>
-          ))}
+          {filteredInvitations.length === 0 ? (
+            <p className={styles.emptyState}>
+              No pending invitations match the current filters.
+            </p>
+          ) : (
+            filteredInvitations.map((i) => (
+              <div className="account-row" key={i.id} data-invitation-id={i.id}>
+                <span className={styles.invitationEmail}>{i.email}</span>
+                <b>{i.role}</b>
+              </div>
+            ))
+          )}
         </>
       )}
     </section>

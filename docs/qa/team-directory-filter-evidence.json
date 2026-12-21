@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "taskId": "team-directory-filter",
+  "baseCommit": "867b16d8b4ed8c8dfa7b8e1bf0062ada8e1b3823",
+  "scope": "Local-only accessible member and invitation directory finder inside apps/web/app/team.tsx using pure helpers (apps/web/app/team-directory-helpers.ts) and scoped CSS module (apps/web/app/team.module.css). Supports Unicode NFC/trimmed case-insensitive search over loaded member names/emails and invitation emails, exact role filtering across all six roles, truthful loaded vs matching counts and scope note, empty vs no-match states, Clear filters with focus return, stable userId/id row identity across duplicate names, owner/self-protection preservation, workspace/role/401/403 filter reset, and zero persistence in URLs/storage/logs/telemetry. No API, schema, migration, or global CSS changes.",
+  "changedFiles": [
+    "apps/web/app/team-directory-helpers.ts",
+    "apps/web/app/team.module.css",
+    "apps/web/app/team.tsx",
+    "tests/team-directory-filter.test.ts",
+    "tests/ui/team-directory-filter.spec.ts",
+    "docs/TEAM_DIRECTORY.md",
+    "docs/qa/team-directory-filter-evidence.json"
+  ],
+  "localVerification": {
+    "apiBuild": "passed",
+    "webBuild": "passed (Next.js 16.4.6 Turbopack)",
+    "prettierCheck": "passed",
+    "gitDiffCheck": "passed",
+    "unitTests": "4/4 passed (tests/team-directory-filter.test.ts, 1 suite, 0 failed, 0 skipped, 711ms)",
+    "isolatedPlaywright": "13/13 passed (tests/ui/workspace-switch-media-social.spec.ts 12/12 incl. unmodified Task B-Team + tests/ui/team-directory-filter.spec.ts 1/1, 3.9s)",
+    "verifyUpgrade": {
+      "passed": true,
+      "engine": "PGlite WASM PostgreSQL",
+      "migrations": 29,
+      "archiveBytes": 5069053,
+      "sha256": "c52faeaa5c9ca80793df9f87e9d3e88ccfe27b0ada17b28b84e3b230cd727cae"
+    },
+    "audits": {
+      "production": 0,
+      "full": 0
+    }
+  },
+  "limitations": [
+    "GET /workspaces/:organizationId/team currently returns full authorized member and invitation arrays without server pagination; counts explicitly label loaded rows only.",
+    "No real email/invitation delivery exercised; synthetic fixtures used only. Local harness used PGlite WASM PostgreSQL and Redis 5.0.14.1; real devices, screen readers, live SMTP, and main integration remain open."
+  ]
+}
