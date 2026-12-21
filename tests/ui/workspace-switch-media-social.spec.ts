@@ -687,33 +687,41 @@ test("Task B: RenderPanel create/cancel/retry/approve lock switching, keep reads
     exact: true,
   });
 
-  // Read-only GET /renders keeps selector enabled.
+  // The initial workspace list can race the selected video's list. Hold the
+  // latter and let the browser issue the real GET with its session cookie.
   const rendersGetGate = makeGate();
-  let getSeen = false;
-  await page.route(`**/workspaces/${orgA.id}/renders*`, async (route) => {
-    if (!getSeen && route.request().method() === "GET") {
-      getSeen = true;
+  const isVideoList = (url: URL) =>
+    url.pathname === "/api/workspaces/" + orgA.id + "/renders" &&
+    url.searchParams.get("contentId") === video.id;
+  await page.route(
+    isVideoList,
+    async (route) => {
       rendersGetGate.arrived();
-      const resp = await route.fetch();
       await rendersGetGate.held;
-      try {
-        await route.fulfill({ response: resp });
-      } finally {
-        rendersGetGate.finish();
-      }
-    } else {
       await route.continue();
-    }
-  });
+    },
+    { times: 1 },
+  );
+  const videoList = page.waitForResponse(
+    (response) =>
+      response.request().method() === "GET" &&
+      isVideoList(new URL(response.url())),
+  );
   await page
     .getByRole("navigation")
     .getByRole("button", { name: "Video studio", exact: true })
     .click();
   await rendersGetGate.started;
-  await expect(select).toBeEnabled();
-  rendersGetGate.release();
-  await rendersGetGate.completed;
-  await page.unroute(`**/workspaces/${orgA.id}/renders*`);
+  try {
+    await expect(select).toBeEnabled();
+  } finally {
+    rendersGetGate.release();
+  }
+  const response = await videoList;
+  expect(response.ok()).toBe(true);
+  expect(await response.json()).toContainEqual(
+    expect.objectContaining({ id: failedRender.id, status: "FAILED" }),
+  );
 
   await expect(
     page.getByRole("button", { name: "Retry render", exact: true }),

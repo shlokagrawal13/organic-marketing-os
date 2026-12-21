@@ -83,11 +83,11 @@
     "freshFullHarnessExecution": true
   },
   "latestIncrement": {
-    "taskId": "MEDIA-ANALYTICS-ACCESS",
+    "taskId": "INTEGRATION-58-59",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/media-analytics-access-evidence.json",
-    "scope": "Generated Media clears history, prompts, rights, selected sources, scene targets and pending retry data after a denied read or write. Automatic reads pause until a successful manual refresh. Analytics treats a delayed workspace denial as authoritative even after a temporary error. An AI usage denial alone leaves the workspace overview available.",
-    "nextAction": "Check the media-analytics-access external receipt for exact CI. Review the remaining parallel reads in Growth and Attribution. Check the Sessions and Team handoff before integration."
+    "evidence": "docs/qa/integration58-59-evidence.json",
+    "scope": "Account Security #58 keeps confirmed changes separate from failed session reads. Repeated refresh failures keep the confirmation and a read-only retry without repeating the write. Team #59 filters loaded members and invitations by name, email and role. Losing access clears the search, invitation address and role selection.",
+    "nextAction": "Check the integration58-59 receipt for exact main CI. Review Growth reference lists and recommendation data on permission loss. Check Attribution read and export denials."
   },
   "policy01dPlatformPolicyProvenance": {
     "status": "source_public_native_ci_verified_closure_local",
@@ -841,41 +841,48 @@
     "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01be-final-ci-receipt.json"
   },
   "currentIncrementChecks": {
-    "taskId": "MEDIA-ANALYTICS-ACCESS",
+    "taskId": "INTEGRATION-58-59",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 32,
+    "unitPassed": 13,
     "httpPassed": 2,
-    "browserPassed": 27,
+    "browserPassed": 23,
     "flows": [
       {
-        "spec": "media-analytics-access",
-        "http": 2,
+        "spec": "account-session-refresh",
+        "http": 1,
         "browser": 6
+      },
+      {
+        "spec": "team-directory-filter",
+        "http": 1,
+        "browser": 1
+      },
+      {
+        "spec": "security",
+        "http": 0,
+        "browser": 4
       },
       {
         "spec": "workspace-switch-media-social",
         "http": 0,
         "browser": 12
-      },
-      {
-        "spec": "analytics",
-        "http": 0,
-        "browser": 9
       }
     ],
-    "httpSpec": "analytics.test.ts",
+    "httpSpecs": [
+      "security-sessions.test.ts",
+      "collaboration.test.ts"
+    ],
     "unit": [
-      "analytics-ui.test.ts",
-      "analytics.test.ts",
-      "generated-media.test.ts",
-      "protected-snapshot.test.ts"
+      "security-ui.test.ts",
+      "security.test.ts",
+      "team-directory-filter.test.ts"
     ],
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/media-analytics-access-evidence.json"
+    "evidence": "docs/qa/integration58-59-evidence.json"
   },
   "editor01pEvidence": {
     "scope": "UI-only immutable saved-render review navigation",
@@ -7624,13 +7631,13 @@
     ],
     "closureRecordPublicWriteAttempted": false
   },
-  "latestLocalUiEvidence": "docs/qa/media-analytics-access-evidence.json",
+  "latestLocalUiEvidence": "docs/qa/integration58-59-evidence.json",
   "latestLocalIncrement": {
-    "taskId": "MEDIA-ANALYTICS-ACCESS",
+    "taskId": "INTEGRATION-58-59",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/media-analytics-access-evidence.json",
-    "scope": "Generated Media clears history, prompts, rights, selected sources, scene targets and pending retry data after a denied read or write. Automatic reads pause until a successful manual refresh. Analytics treats a delayed workspace denial as authoritative even after a temporary error. An AI usage denial alone leaves the workspace overview available.",
-    "nextAction": "Check the media-analytics-access external receipt for exact CI. Review the remaining parallel reads in Growth and Attribution. Check the Sessions and Team handoff before integration."
+    "evidence": "docs/qa/integration58-59-evidence.json",
+    "scope": "Account Security #58 keeps confirmed changes separate from failed session reads. Repeated refresh failures keep the confirmation and a read-only retry without repeating the write. Team #59 filters loaded members and invitations by name, email and role. Losing access clears the search, invitation address and role selection.",
+    "nextAction": "Check the integration58-59 receipt for exact main CI. Review Growth reference lists and recommendation data on permission loss. Check Attribution read and export denials."
   },
   "social01PolicyMaintenance": {
     "localEvidence": "docs/qa/social01-policy-maintenance-evidence.json",
@@ -13329,13 +13336,13 @@
     "environment": "POLICY-01D exact public source and own successful native GitHub Actions run 39020625965"
   },
   "sourceCommit": "31540fa59097143ca6a55cd841a1ec59340654fb",
-  "taskId": "MEDIA-ANALYTICS-ACCESS",
+  "taskId": "INTEGRATION-58-59",
   "currentWork": {
-    "taskId": "MEDIA-ANALYTICS-ACCESS",
+    "taskId": "INTEGRATION-58-59",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/media-analytics-access-evidence.json",
-    "scope": "Generated Media clears history, prompts, rights, selected sources, scene targets and pending retry data after a denied read or write. Automatic reads pause until a successful manual refresh. Analytics treats a delayed workspace denial as authoritative even after a temporary error. An AI usage denial alone leaves the workspace overview available.",
-    "nextAction": "Check the media-analytics-access external receipt for exact CI. Review the remaining parallel reads in Growth and Attribution. Check the Sessions and Team handoff before integration."
+    "evidence": "docs/qa/integration58-59-evidence.json",
+    "scope": "Account Security #58 keeps confirmed changes separate from failed session reads. Repeated refresh failures keep the confirmation and a read-only retry without repeating the write. Team #59 filters loaded members and invitations by name, email and role. Losing access clears the search, invitation address and role selection.",
+    "nextAction": "Check the integration58-59 receipt for exact main CI. Review Growth reference lists and recommendation data on permission loss. Check Attribution read and export denials."
   },
   "nativeCi": {
     "taskId": "ADMIN-01BE",
@@ -13990,7 +13997,7 @@
     },
     "dependencyAuditDate": "2026-10-16"
   },
-  "passedMeaning": "Focused media and analytics checks passed. See external receipt for exact three-job CI.",
+  "passedMeaning": "Focused session and team checks passed. See external receipt for exact three-job CI.",
   "reconciliationHistory01K": {
     "passed": {
       "unit": 307,
@@ -15288,48 +15295,55 @@
     }
   },
   "currentLocal": {
-    "taskId": "MEDIA-ANALYTICS-ACCESS",
+    "taskId": "INTEGRATION-58-59",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 32,
+    "unitPassed": 13,
     "httpPassed": 2,
-    "browserPassed": 27,
+    "browserPassed": 23,
     "flows": [
       {
-        "spec": "media-analytics-access",
-        "http": 2,
+        "spec": "account-session-refresh",
+        "http": 1,
         "browser": 6
+      },
+      {
+        "spec": "team-directory-filter",
+        "http": 1,
+        "browser": 1
+      },
+      {
+        "spec": "security",
+        "http": 0,
+        "browser": 4
       },
       {
         "spec": "workspace-switch-media-social",
         "http": 0,
         "browser": 12
-      },
-      {
-        "spec": "analytics",
-        "http": 0,
-        "browser": 9
       }
     ],
-    "httpSpec": "analytics.test.ts",
+    "httpSpecs": [
+      "security-sessions.test.ts",
+      "collaboration.test.ts"
+    ],
     "unit": [
-      "analytics-ui.test.ts",
-      "analytics.test.ts",
-      "generated-media.test.ts",
-      "protected-snapshot.test.ts"
+      "security-ui.test.ts",
+      "security.test.ts",
+      "team-directory-filter.test.ts"
     ],
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/media-analytics-access-evidence.json"
+    "evidence": "docs/qa/integration58-59-evidence.json"
   },
   "currentLocalIncrement": {
-    "taskId": "MEDIA-ANALYTICS-ACCESS",
+    "taskId": "INTEGRATION-58-59",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/media-analytics-access-evidence.json",
-    "scope": "Generated Media clears history, prompts, rights, selected sources, scene targets and pending retry data after a denied read or write. Automatic reads pause until a successful manual refresh. Analytics treats a delayed workspace denial as authoritative even after a temporary error. An AI usage denial alone leaves the workspace overview available.",
-    "nextAction": "Check the media-analytics-access external receipt for exact CI. Review the remaining parallel reads in Growth and Attribution. Check the Sessions and Team handoff before integration."
+    "evidence": "docs/qa/integration58-59-evidence.json",
+    "scope": "Account Security #58 keeps confirmed changes separate from failed session reads. Repeated refresh failures keep the confirmation and a read-only retry without repeating the write. Team #59 filters loaded members and invitations by name, email and role. Losing access clears the search, invitation address and role selection.",
+    "nextAction": "Check the integration58-59 receipt for exact main CI. Review Growth reference lists and recommendation data on permission loss. Check Attribution read and export denials."
   },
   "historicalBeforeAdmin01D": {
     "verifiedDate": "2026-11-18",

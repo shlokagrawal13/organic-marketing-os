@@ -199,6 +199,17 @@ test("SESSION-REFRESH: failed reload after single revoke keeps confirmation, hid
   await expect(retryBtn).toBeVisible();
   await expect(retryBtn).toBeFocused();
 
+  // A second failed read must retain the confirmation and the read-only retry.
+  failReloadOnce = true;
+  await retryBtn.click();
+  await expect.poll(() => getAfterDeleteCalls).toBe(2);
+  await expect(retryBtn).toBeEnabled();
+  await expect(region.getByText("Refresh required")).toBeVisible();
+  await expect(region.getByRole("listitem")).toHaveCount(0);
+  await expect(
+    region.getByText("Signed out session ending " + suffix + "."),
+  ).toBeVisible();
+  expect(deleteCalls).toBe(1);
   const getsBeforeRetry = getAfterDeleteCalls;
   await retryBtn.click();
   await expect(region.getByText("2 active sessions")).toBeVisible();

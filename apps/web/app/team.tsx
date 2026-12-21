@@ -95,6 +95,8 @@ export default function Team({
   const handleAuthFailure = useCallback((status?: number) => {
     if (status === 401 || status === 403) {
       setTeam(EMPTY_TEAM);
+      setInviteEmail("");
+      setInviteRole("CREATOR");
       setSearchQuery("");
       setRoleFilter("ALL");
       setNotice("");

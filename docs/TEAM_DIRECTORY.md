@@ -18,3 +18,7 @@ Scope: client-side filtering inside `apps/web/app/team.tsx` backed by pure helpe
 
 - Filtering applies only to rows returned by the current authorized `GET /team` response; if server pagination is added later, the UI should be updated to reflect server limits and pagination explicitly.
 - No real email or invitation delivery is exercised in automated fixtures; live SMTP, physical devices, and screen-reader testing remain open.
+
+## Integration checks
+
+After a 401 or 403, fetching the team again starts with empty directory filters and invitation address. The invitation role resets to CREATOR.

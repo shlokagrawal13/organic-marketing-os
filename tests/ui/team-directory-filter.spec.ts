@@ -305,6 +305,10 @@ test("TEAM-DIR: local filter combines query/role, preserves duplicate-name IDs, 
   // Role downgrade (403) clears directory controls, filters, members, and invitations
   await search.fill("alpha");
   await roleSelect.selectOption("EDITOR");
+  const inviteAddress = teamPanel.getByLabel("Email address");
+  const inviteAccess = teamPanel.getByLabel("Workspace role");
+  await inviteAddress.fill("private-draft@example.test");
+  await inviteAccess.selectOption("ADMIN");
   alphaGetMode = "403";
   await teamPanel
     .getByRole("button", { name: "Refresh team list", exact: true })
@@ -319,6 +323,16 @@ test("TEAM-DIR: local filter combines query/role, preserves duplicate-name IDs, 
   await expect(
     teamPanel.getByText("priya.pending@alpha.example.test"),
   ).toHaveCount(0);
+
+  await expect(inviteAddress).toHaveCount(0);
+  alphaGetMode = "ok";
+  await teamPanel
+    .getByRole("button", { name: "Refresh team list", exact: true })
+    .click();
+  await expect(inviteAddress).toHaveValue("");
+  await expect(inviteAccess).toHaveValue("CREATOR");
+  await expect(search).toHaveValue("");
+  await expect(roleSelect).toHaveValue("ALL");
 
   // ADMIN view can filter loaded authorized rows locally but never sees Remove buttons
   const adminUser = await actor(orgA.id, "ADMIN");

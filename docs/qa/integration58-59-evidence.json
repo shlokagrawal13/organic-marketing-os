@@ -1,0 +1,153 @@
+{
+  "schemaVersion": 1,
+  "taskId": "INTEGRATION-58-59",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "6367ac026cd7231a945e57c5cb1c3a5c5e30acd7",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/web/app/account-security-helpers.ts",
+    "apps/web/app/account-security-panel.tsx",
+    "apps/web/app/team-directory-helpers.ts",
+    "apps/web/app/team.module.css",
+    "apps/web/app/team.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SECURITY.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/TEAM_DIRECTORY.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/account-session-refresh-evidence.json",
+    "docs/qa/integration58-59-evidence.json",
+    "docs/qa/team-directory-filter-evidence.json",
+    "docs/qa/verification-summary.json",
+    "tests/security-ui.test.ts",
+    "tests/team-directory-filter.test.ts",
+    "tests/ui/account-session-refresh.spec.ts",
+    "tests/ui/team-directory-filter.spec.ts",
+    "tests/ui/workspace-switch-media-social.spec.ts"
+  ],
+  "evidence": "docs/qa/integration58-59-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-integration58-59-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration58-59-final-ci-receipt.json",
+  "title": "Integrate session recovery and team directory filters",
+  "scope": "Account Security #58 keeps confirmed changes separate from failed session reads. Repeated refresh failures keep the confirmation and a read-only retry without repeating the write. Team #59 filters loaded members and invitations by name, email and role. Losing access clears the search, invitation address and role selection.",
+  "recordedLocalDate": "2026-12-21",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 13,
+    "httpPassed": 2,
+    "browserPassed": 23,
+    "flows": [
+      {
+        "spec": "account-session-refresh",
+        "http": 1,
+        "browser": 6
+      },
+      {
+        "spec": "team-directory-filter",
+        "http": 1,
+        "browser": 1
+      },
+      {
+        "spec": "security",
+        "http": 0,
+        "browser": 4
+      },
+      {
+        "spec": "workspace-switch-media-social",
+        "http": 0,
+        "browser": 12
+      }
+    ],
+    "httpSpecs": [
+      "security-sessions.test.ts",
+      "collaboration.test.ts"
+    ],
+    "unit": [
+      "security-ui.test.ts",
+      "security.test.ts",
+      "team-directory-filter.test.ts"
+    ],
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the integration58-59 receipt for exact main CI. Review Growth reference lists and recommendation data on permission loss. Check Attribution read and export denials.",
+  "prior": [
+    {
+      "taskId": "MEDIA-ANALYTICS-ACCESS",
+      "commit": "6367ac026cd7231a945e57c5cb1c3a5c5e30acd7",
+      "tree": "66d86c8c569c0aa494251c1acee97d3559b3f19f",
+      "runId": 50758576702,
+      "url": "https://github.com/avinash123shukla/organic-marketing-os/actions/runs/50758576702",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 734,
+        "http": 133,
+        "browser": 245,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media-analytics-access-final-ci-receipt.json",
+      "sourcePackageSha256": "ef7941de64f9dc4ac7c3a747d916385cef7b5d25b96def5622db121fd71eb5c6"
+    },
+    {
+      "taskId": "INTEGRATION-55-57",
+      "commit": "867b16d8b4ed8c8dfa7b8e1bf0062ada8e1b3823",
+      "tree": "01c95816b43e76c748f9e1451aa0430283244005",
+      "runId": 50746371494,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50746371494",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 734,
+        "http": 133,
+        "browser": 239,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration55-57-final-ci-receipt.json",
+      "sourcePackageSha256": "2b6a60999410305d157a4e67eceb8a75a43dab7b1aaec5cdea421d6ae11724aa"
+    }
+  ],
+  "integratedHeads": [
+    {
+      "pr": "58",
+      "sha": "df94fb62fdbe10341a1cee7c1a035492d5258f0d"
+    },
+    {
+      "pr": "59",
+      "sha": "28284ca7e399398fc2fc7c1c169504d9caa3e8d4"
+    }
+  ],
+  "renderTest": "Run #624 attempt 1 timed out waiting for Retry render in Video studio. The exact cause is unconfirmed. The browser test now holds the selected video request, checks the actual failed job ID and status, and retains the original selector and action assertions. All 12 workspace switch tests passed locally after this change.",
+  "branchChecks": {
+    "sessionPushAttempt2": 50758696310,
+    "teamPR": 50759833498,
+    "teamPush": 50759825125,
+    "sessionPR": 50758894188,
+    "requiredStepsPassedEach": 41
+  }
+}

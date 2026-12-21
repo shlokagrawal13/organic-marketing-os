@@ -1,3 +1,9 @@
+## INTEGRATION-58-59 - 2026-12-21
+
+Account Security #58 keeps confirmed changes separate from failed session reads. Repeated refresh failures keep the confirmation and a read-only retry without repeating the write. Team #59 filters loaded members and invitations by name, email and role. Losing access clears the search, invitation address and role selection.
+
+Production builds, 13 focused tests, 2 HTTP cases, 23 browser flows and a 29-migration upgrade passed locally. Both audits found zero vulnerabilities. See docs/qa/integration58-59-evidence.json. MEDIA-ANALYTICS-ACCESS at 6367ac0 passed all 41 steps of #623 with a paired receipt. Check the integration58-59 receipt for exact main CI. Review Growth reference lists and recommendation data on permission loss. Check Attribution read and export denials. Live providers, devices, deployment and full acceptance remain open.
+
 ## MEDIA-ANALYTICS-ACCESS - 2026-12-21
 
 Generated Media clears history, prompts, rights, selected sources, scene targets and pending retry data after a denied read or write. Automatic reads pause until a successful manual refresh. Analytics treats a delayed workspace denial as authoritative even after a temporary error. An AI usage denial alone leaves the workspace overview available.
@@ -1269,7 +1275,8 @@ EDITOR-01K covers narration trim/padding, scene boundaries, silence, music loopi
 | EDITOR-01AS | completed_published_exact_ci_verified_package_receipt_paired | Timed Japanese captions and mapped/default glyphs | 64eb603 passed #363, all 41 steps and three jobs | ZIP and receipt paired | docs/qa/editor01as-evidence.json |
 | INTEGRATION-01F | completed_published_exact_ci_verified_package_receipt_paired | ADMIN-01B, CONTENT-01B and EDITOR-01AT | 8332a2b passed #367, 41 steps across three jobs | Final ZIP and receipt paired | docs/qa/integration01f-evidence.json |
 | ADMIN-01C | completed_published_exact_ci_verified_package_receipt_paired | Read-only Platform operations dashboard | beaa9f6 passed #368 across three jobs and 41 steps | Source ZIP and receipt paired | docs/qa/admin01c-evidence.json |
-| MEDIA-ANALYTICS-ACCESS | awaiting_exact_ci | Access | Generated Media and Analytics | Check exact CI | docs/qa/media-analytics-access-evidence.json |
+| INTEGRATION-58-59 | awaiting_exact_ci | Integration | Session recovery and team filters | Check exact CI | docs/qa/integration58-59-evidence.json |
+| MEDIA-ANALYTICS-ACCESS | completed_published_exact_ci_verified_package_receipt_paired | Access | Generated Media and Analytics | Closed by #623 | docs/qa/media-analytics-access-evidence.json |
 | INTEGRATION-55-57 | completed_published_exact_ci_verified_package_receipt_paired | Integration | Calendar, Assets and Notifications | Closed by #622 | docs/qa/integration55-57-evidence.json |
 | BILLING-ACCESS | completed_published_exact_ci_verified_package_receipt_paired | Billing | Mixed refresh failures | Closed by #621 | docs/qa/billing-access-evidence.json |
 | BILLING-SETTLEMENT | completed_published_exact_ci_verified_package_receipt_paired | Billing | Settlement reconciliation | Closed by #616 | docs/qa/billing-settlement-evidence.json |

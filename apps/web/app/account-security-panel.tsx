@@ -455,8 +455,10 @@ export default function AccountSecurityPanel({
                   sessionsAccessDenied
                 }
                 onClick={() => {
-                  setSessionsNotice("");
-                  void loadSessions();
+                  if (!sessionsStale) setSessionsNotice("");
+                  void loadSessions(undefined, {
+                    afterMutation: sessionsStale,
+                  });
                 }}
               >
                 <RefreshCw size={15} aria-hidden="true" />
@@ -523,7 +525,9 @@ export default function AccountSecurityPanel({
                   type="button"
                   className="button"
                   disabled={sessionsLoading || sessionsBusy || passwordBusy}
-                  onClick={() => void loadSessions()}
+                  onClick={() =>
+                    void loadSessions(undefined, { afterMutation: true })
+                  }
                 >
                   Retry refresh
                 </button>

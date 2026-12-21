@@ -63,3 +63,7 @@ Follow-up hardening in `apps/web/app/account-security-panel.tsx` and `apps/web/a
 - **Access loss & stale guards**: `401`/`403` on session reads or mutations (excluding wrong-current-password `401` on `change-password`) immediately clears session details, counts, notices, and typed password inputs, aborts in-flight loads, and calls `onSessionExpired` on `401`. `AbortController` and generation counters ignore out-of-order responses across refreshes and unmount/remount.
 - **Error sanitization**: `sanitizeAccountSecurityError` reuses `sanitizeUserFacingError` with `COMMON_SAFE_UI_ERRORS` plus exact `/api/auth` safe errors so upstream/provider faults or secrets never display in the UI.
 - **Limitations**: synthetic fixtures only; live providers, real devices, screen readers, native Postgres concurrency, and main integration remain open.
+
+## Integration checks
+
+After a confirmed change, repeated temporary session list errors preserve the confirmation and Retry refresh. Both refresh buttons issue reads only. Stale actions stay hidden until a successful list response.
