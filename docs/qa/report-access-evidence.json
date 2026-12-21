@@ -1,0 +1,120 @@
+{
+  "schemaVersion": 1,
+  "taskId": "REPORT-ACCESS",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "f471453815c8eaada978a6201097b23f83ec5d3d",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/web/app/time-saved-workspace.tsx",
+    "apps/web/app/workspace.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/TIME_SAVED_AND_ONBOARDING.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/report-access-evidence.json",
+    "docs/qa/verification-summary.json",
+    "tests/ui/value.spec.ts"
+  ],
+  "evidence": "docs/qa/report-access-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-report-access-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/report-access-final-ci-receipt.json",
+  "title": "Recheck Activity exports and clear denied Time saved reports",
+  "scope": "Activity refreshes on entry and before exporting up to 100 rows. Denial clears history. Time saved clears denied reports and filters, cancels obsolete downloads and retries reads without replaying exports.",
+  "recordedLocalDate": "2026-12-21",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 13,
+    "httpPassed": 2,
+    "browserPassed": 16,
+    "flows": [
+      {
+        "spec": "value",
+        "http": 1,
+        "browser": 5
+      },
+      {
+        "spec": "foundation",
+        "http": 1,
+        "browser": 2
+      },
+      {
+        "spec": "knowledge-autosave",
+        "http": 0,
+        "browser": 9
+      }
+    ],
+    "httpSpecs": [
+      "value.test.ts",
+      "foundation.test.ts"
+    ],
+    "unit": [
+      "time-saved.test.ts",
+      "value-ui.test.ts",
+      "protected-snapshot.test.ts"
+    ],
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the report-access receipt for exact CI. Review workspace data export and personal export handling for obsolete downloads. Respect the Antigravity evening queue.",
+  "prior": [
+    {
+      "taskId": "INTEGRATION-60-62",
+      "commit": "f471453815c8eaada978a6201097b23f83ec5d3d",
+      "tree": "24cd1d99199d231371b3c6e452a372c190211375",
+      "runId": 50794566176,
+      "url": "https://github.com/avinash123shukla/organic-marketing-os/actions/runs/50794566176",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 742,
+        "http": 134,
+        "browser": 259,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration60-62-final-ci-receipt.json",
+      "sourcePackageSha256": "5c8a528ae18be1cb802b41e09fa4d76810f264b534429327ff9a3e1b64077a3a"
+    },
+    {
+      "taskId": "GROWTH-ATTRIBUTION-ACCESS",
+      "commit": "19d8b2065c522e46672d3a1bca271b426d16eab5",
+      "tree": "08754ee64d04dfe8741c35e39ddaec01e423e343",
+      "runId": 50787236888,
+      "url": "https://github.com/avinash123shukla/organic-marketing-os/actions/runs/50787236888",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 739,
+        "http": 133,
+        "browser": 256,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/growth-attribution-access-final-ci-receipt.json",
+      "sourcePackageSha256": "bf9640c735f8fd90f5826bd3056a634a1765253600d6a2d076bf4324b1f251d8"
+    }
+  ]
+}

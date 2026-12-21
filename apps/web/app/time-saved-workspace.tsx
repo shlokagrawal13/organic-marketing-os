@@ -4,12 +4,14 @@ import {
   useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from "react";
 import { Clock3, Download, RefreshCw } from "lucide-react";
 import { api, download } from "./api-client";
+import { accessDenied } from "./protected-snapshot";
 import styles from "./value-workspace.module.css";
 import {
   TIME_SAVED_BENCHMARK_VERSION,
@@ -66,9 +68,34 @@ export default function TimeSavedWorkspace({
   const [exporting, setExporting] = useState(false);
   const [reloadNonce, setReloadNonce] = useState(0);
 
+  const [denied, setDenied] = useState(false);
   const requestSeq = useRef(0);
   const abortRef = useRef<AbortController | null>(null);
   const exportAbortRef = useRef<AbortController | null>(null);
+
+  const clearDeniedReport = useCallback(() => {
+    requestSeq.current++;
+    abortRef.current?.abort();
+    exportAbortRef.current?.abort();
+    exportAbortRef.current = null;
+    setDenied(true);
+    setReport(null);
+    setReportScopeKey(null);
+    setSearchInput("");
+    setAppliedQuery("");
+    setCustomStartDay("");
+    setCustomEndDay("");
+    setPreset("30");
+    setContentSkip(0);
+    setCampaignSkip(0);
+    setExportScope("all");
+    setActiveTab("automation");
+    setLoading(false);
+    setExporting(false);
+    setError("");
+    setExportError("");
+    setExportNotice("");
+  }, []);
 
   const queryBuild = useMemo(
     () =>
@@ -106,17 +133,25 @@ export default function TimeSavedWorkspace({
   const latestScopeKeyRef = useRef<string | null>(activeScopeKey);
   latestScopeKeyRef.current = activeScopeKey;
 
+  // A download belongs to one report, export scope and refresh attempt.
+  useLayoutEffect(() => {
+    setExporting(false);
+    setExportNotice("");
+    setExportError("");
+    return () => {
+      exportAbortRef.current?.abort();
+      exportAbortRef.current = null;
+    };
+  }, [activeScopeKey, exportScope, reloadNonce]);
+
   // Clear stale report immediately on workspace, role, or query change.
   useEffect(() => {
-    exportAbortRef.current?.abort();
     setReport(null);
     setReportScopeKey(null);
-    setExportError("");
-    setExportNotice("");
   }, [base, role, activeScopeKey]);
 
   useEffect(() => {
-    if (!allowed) {
+    if (!allowed || denied) {
       abortRef.current?.abort();
       setReport(null);
       setReportScopeKey(null);
@@ -159,20 +194,25 @@ export default function TimeSavedWorkspace({
       .catch((err: unknown) => {
         if (controller.signal.aborted || seq !== requestSeq.current) return;
         if (err instanceof DOMException && err.name === "AbortError") return;
+        if (accessDenied(err)) return clearDeniedReport();
         setReport(null);
         setReportScopeKey(null);
-        setError(
-          err instanceof Error
-            ? err.message
-            : "Could not load time saved metrics. Please retry.",
-        );
+        setError("Could not load time saved metrics. Please retry.");
         setLoading(false);
       });
 
     return () => {
       controller.abort();
     };
-  }, [allowed, base, activeScopeKey, queryBuild, reloadNonce]);
+  }, [
+    allowed,
+    denied,
+    clearDeniedReport,
+    base,
+    activeScopeKey,
+    queryBuild,
+    reloadNonce,
+  ]);
 
   const canExport =
     !exporting &&
@@ -187,9 +227,14 @@ export default function TimeSavedWorkspace({
 
   const handleExport = useCallback(
     async (format: "csv" | "json") => {
-      if (!canExport || !queryBuild.ok || !activeScopeKey) return;
+      if (
+        exportAbortRef.current ||
+        !canExport ||
+        !queryBuild.ok ||
+        !activeScopeKey
+      )
+        return;
       const scopeSnapshot = activeScopeKey;
-      exportAbortRef.current?.abort();
       const controller = new AbortController();
       exportAbortRef.current = controller;
       setExporting(true);
@@ -213,10 +258,9 @@ export default function TimeSavedWorkspace({
             },
           );
           if (!res.ok) {
-            const payload = await res.json().catch(() => ({}));
-            throw new Error(
-              payload?.error?.message || "Time saved CSV export failed.",
-            );
+            throw Object.assign(new Error("Time saved CSV export failed."), {
+              status: res.status,
+            });
           }
           const rawBytes = await res.arrayBuffer();
           if (
@@ -256,17 +300,26 @@ export default function TimeSavedWorkspace({
           `Downloaded ${format.toUpperCase()} time saved report.`,
         );
       } catch (err: unknown) {
-        if (err instanceof DOMException && err.name === "AbortError") return;
-        setExportError(
-          err instanceof Error
-            ? err.message
-            : "Could not export time saved report.",
-        );
+        if (controller.signal.aborted || exportAbortRef.current !== controller)
+          return;
+        if (accessDenied(err)) return clearDeniedReport();
+        setExportError("Could not export time saved report. Please retry.");
       } finally {
-        setExporting(false);
+        if (exportAbortRef.current === controller) {
+          exportAbortRef.current = null;
+          setExporting(false);
+        }
       }
     },
-    [canExport, queryBuild, activeScopeKey, exportScope, base, report],
+    [
+      canExport,
+      clearDeniedReport,
+      queryBuild,
+      activeScopeKey,
+      exportScope,
+      base,
+      report,
+    ],
   );
 
   function handleTabKeyDown(
@@ -308,6 +361,23 @@ export default function TimeSavedWorkspace({
       </section>
     );
   }
+
+  if (denied)
+    return (
+      <section className={styles.valueSection}>
+        <h1>Time saved</h1>
+        <p role="alert">
+          Time saved data is unavailable. Check your workspace access.
+        </p>
+        <button
+          className="button"
+          type="button"
+          onClick={() => setDenied(false)}
+        >
+          Retry report
+        </button>
+      </section>
+    );
 
   const maxAutoManual = Math.max(
     1,

@@ -414,3 +414,148 @@ test("VALUE-01 UI: 8-stage onboarding, command center alerts, time saved paginat
     page.getByText(/available to workspace staff roles only/i),
   ).toBeVisible();
 });
+
+async function openReport(page: Page, name: "Activity" | "Time saved") {
+  await resetFixtureRateBudget();
+  const org = await db.organization.create({
+    data: { name: "Report access", timezone: "UTC" },
+  });
+  orgs.push(org.id);
+  await signInAs(page, org.id, "OWNER");
+  await page.goto("/");
+  await page
+    .getByRole("navigation")
+    .getByRole("button", { name, exact: true })
+    .click();
+  return org.id;
+}
+
+for (const [format, status] of [
+  ["CSV", 401],
+  ["JSON", 403],
+] as const) {
+  test(`Report access: ${format} denial clears Time saved and retry only reads the report`, async ({
+    page,
+  }) => {
+    const id = await openReport(page, "Time saved");
+    const button = page.getByRole("button", {
+      name: "Export " + format,
+      exact: true,
+    });
+    await expect(button).toBeEnabled();
+    const search = page.getByLabel("Filter content or campaign");
+    await search.fill("private draft");
+    let calls = 0;
+    const files: string[] = [];
+    page.on("download", (d) => files.push(d.suggestedFilename()));
+    await page.route(
+      `**/workspaces/${id}/time-saved/export?*`,
+      async (route) => {
+        calls++;
+        await route.fulfill({
+          status,
+          json: { error: { message: "private provider error" } },
+        });
+      },
+    );
+    await button.click();
+    await expect(
+      page.getByRole("button", { name: "Retry report" }),
+    ).toBeVisible();
+    await expect(search).toHaveCount(0);
+    await expect(button).toHaveCount(0);
+    await expect(page.getByText("private provider error")).toHaveCount(0);
+    await page.getByRole("button", { name: "Retry report" }).click();
+    await expect(button).toBeEnabled();
+    await expect(search).toHaveValue("");
+    expect(calls).toBe(1);
+    expect(files).toEqual([]);
+    await button.click();
+    await expect(
+      page.getByRole("button", { name: "Retry report" }),
+    ).toBeVisible();
+    expect(calls).toBe(2);
+  });
+}
+
+test("Report access: abandoned Time saved CSV cannot download after export scope change", async ({
+  page,
+}) => {
+  const id = await openReport(page, "Time saved");
+  const button = page.getByRole("button", { name: "Export CSV" });
+  await expect(button).toBeEnabled();
+  const files: string[] = [];
+  page.on("download", (d) => files.push(d.suggestedFilename()));
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const routePattern = `**/workspaces/${id}/time-saved/export?*`;
+  const seen = page.waitForRequest(routePattern);
+  await page.route(routePattern, async (route) => {
+    if (new URL(route.request().url()).searchParams.get("scope") === "all") {
+      await gate;
+      await route.fulfill({ status: 200, body: "private report" });
+    } else
+      await route.fulfill({
+        status: 503,
+        json: { error: { message: "private error" } },
+      });
+  });
+  await button.click();
+  await seen;
+  await page.getByLabel("Export scope").selectOption("campaign");
+  await expect(button).toBeEnabled();
+  release();
+  await button.click();
+  await expect(
+    page.getByText("Could not export time saved report. Please retry."),
+  ).toBeVisible();
+  await expect(button).toBeEnabled();
+  expect(files).toEqual([]);
+});
+
+test("Report access: Activity exports only fresh rows and a workspace 404 removes cached history", async ({
+  page,
+}) => {
+  const id = await openReport(page, "Activity");
+  const button = page.getByRole("button", { name: "Export", exact: true });
+  await expect(button).toBeEnabled();
+  const fresh = [
+    {
+      id: randomUUID(),
+      action: "fixture.fresh",
+      createdAt: new Date().toISOString(),
+    },
+  ];
+  let calls = 0;
+  await page.route(`**/workspaces/${id}/activity`, async (route) => {
+    calls++;
+    if (calls === 1 || calls === 4) await route.fulfill({ json: fresh });
+    else
+      await route.fulfill({
+        status: calls === 2 ? 503 : 404,
+        json: { error: { message: "private error" } },
+      });
+  });
+  const files: string[] = [];
+  page.on("download", (d) => files.push(d.suggestedFilename()));
+  const downloaded = page.waitForEvent("download");
+  await button.click();
+  const file = await downloaded;
+  const { readFile } = await import("node:fs/promises");
+  expect(JSON.parse(await readFile(await file.path(), "utf8"))).toEqual(fresh);
+  await button.click();
+  await expect(
+    page.getByText("Could not refresh activity. Please try again."),
+  ).toBeVisible();
+  await expect(page.getByText("Fixture fresh")).toBeVisible();
+  await button.click();
+  await expect(page.getByText(/Activity is no longer available/)).toBeVisible();
+  await expect(page.getByText("Fixture fresh")).toHaveCount(0);
+  await expect(button).toBeDisabled();
+  await page.getByRole("button", { name: "Retry activity" }).click();
+  await expect(page.getByText("Fixture fresh")).toBeVisible();
+  expect(calls).toBe(4);
+  expect(files).toEqual(["workspace-activity.json"]);
+});

@@ -1,6 +1,12 @@
 "use client";
 import { PersonalExport } from "./personal-export";
-import { useState, useEffect, useCallback, useRef } from "react";
+import {
+  useState,
+  useLayoutEffect,
+  useEffect,
+  useCallback,
+  useRef,
+} from "react";
 import {
   LayoutDashboard,
   Brain,
@@ -38,6 +44,7 @@ import {
   Image as ImageIcon,
   FlaskConical,
 } from "lucide-react";
+import { accessDenied, readProtectedSnapshot } from "./protected-snapshot";
 import { api, download } from "./api-client";
 import { BrandMark } from "./auth-ui";
 import ContentWorkspace from "./content-workspace";
@@ -527,7 +534,7 @@ export default function Workspace({
       const generation = loadGeneration.current;
       const metadata = ++metadataGeneration.current;
       const scope = effectiveScope;
-      Promise.all([
+      readProtectedSnapshot([
         api(
           base + "/brand/versions",
           "GET",
@@ -547,16 +554,21 @@ export default function Workspace({
             setActivity(a);
           }
         })
-        .catch(() => {
+        .catch((error) => {
           if (
             activeScope.current === scope &&
             activeBase.current === base &&
             generation === loadGeneration.current &&
             metadata === metadataGeneration.current
-          )
+          ) {
+            if (accessDenied(error)) {
+              setVersions([]);
+              setActivity([]);
+            }
             setError(
               "Brand knowledge was saved, but history could not refresh. Reload the latest saved knowledge to refresh history.",
             );
+          }
         });
     },
   });
@@ -577,7 +589,7 @@ export default function Workspace({
     setLoading(true);
     setError("");
     try {
-      const [b, a, v] = await Promise.all([
+      const [b, a, v] = await readProtectedSnapshot([
         api(base + "/brand", "GET", undefined, AbortSignal.timeout(20000)),
         api(base + "/activity", "GET", undefined, AbortSignal.timeout(20000)),
         api(
@@ -609,8 +621,15 @@ export default function Workspace({
         generation === loadGeneration.current &&
         activeScope.current === scope &&
         activeBase.current === base
-      )
-        setError((e as Error).message);
+      ) {
+        if (accessDenied(e)) {
+          setActivity([]);
+          setVersions([]);
+          setError(
+            "Workspace history is no longer available. Check your access.",
+          );
+        } else setError((e as Error).message);
+      }
     } finally {
       if (
         generation === loadGeneration.current &&
@@ -2125,26 +2144,22 @@ export default function Workspace({
                 </>
               )}
               {view === "activity" && (
-                <>
-                  <div className="page-heading">
-                    <div>
-                      <h1>Workspace activity</h1>
-                      <p>A record of changes across {org.name}.</p>
-                    </div>
-                    <button
-                      className="button"
-                      onClick={() =>
-                        download("workspace-activity.json", activity)
-                      }
-                    >
-                      <Download size={16} />
-                      Export
-                    </button>
-                  </div>
-                  <section className="panel">
-                    <ActivityList rows={activity} />
-                  </section>
-                </>
+                <ActivityPanel
+                  key={JSON.stringify([
+                    effectiveScope,
+                    member.role,
+                    navVersion,
+                  ])}
+                  base={base}
+                  name={org.name}
+                  onDenied={() => {
+                    metadataGeneration.current++;
+                    loadGeneration.current++;
+                    setLoading(false);
+                    setVersions([]);
+                    setActivity([]);
+                  }}
+                />
               )}
               {view === "integrations" && (
                 <>
@@ -2333,6 +2348,103 @@ export default function Workspace({
     </div>
   );
 }
+function ActivityPanel({
+  base,
+  name,
+  onDenied,
+}: {
+  base: string;
+  name: string;
+  onDenied: () => void;
+}) {
+  const [rows, setRows] = useState<Any[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const pending = useRef<AbortController | null>(null);
+  const deny = useRef(onDenied);
+  deny.current = onDenied;
+  const read = useCallback(
+    async (exporting = false) => {
+      if (pending.current) return;
+      const controller = new AbortController();
+      pending.current = controller;
+      setBusy(true);
+      setError("");
+      try {
+        const latest = await api(
+          base + "/activity",
+          "GET",
+          undefined,
+          AbortSignal.any([controller.signal, AbortSignal.timeout(20000)]),
+        );
+        if (controller.signal.aborted) return;
+        if (!Array.isArray(latest))
+          throw new Error("Invalid activity response");
+        setRows(latest);
+        if (exporting) download("workspace-activity.json", latest);
+      } catch (err) {
+        if (controller.signal.aborted) return;
+        if (accessDenied(err)) {
+          setRows(null);
+          deny.current();
+          setError(
+            "Activity is no longer available. Check your workspace access.",
+          );
+        } else {
+          setError("Could not refresh activity. Please try again.");
+        }
+      } finally {
+        if (pending.current === controller) {
+          pending.current = null;
+          setBusy(false);
+        }
+      }
+    },
+    [base],
+  );
+  useLayoutEffect(() => {
+    void read();
+    return () => {
+      pending.current?.abort();
+      pending.current = null;
+    };
+  }, [read]);
+  return (
+    <>
+      <div className="page-heading">
+        <div>
+          <h1>Workspace activity</h1>
+          <p>Up to 100 recent changes across {name}.</p>
+        </div>
+        <button
+          type="button"
+          className="button"
+          disabled={busy || !rows}
+          onClick={() => void read(true)}
+        >
+          <Download size={16} /> Export
+        </button>
+      </div>
+      <section className="panel" aria-busy={busy}>
+        {error && (
+          <>
+            <p role="alert">{error}</p>
+            <button
+              type="button"
+              className="button"
+              onClick={() => void read()}
+            >
+              Retry activity
+            </button>
+          </>
+        )}
+        {busy && <p role="status">Refreshing activity…</p>}
+        {rows && <ActivityList rows={rows} />}
+      </section>
+    </>
+  );
+}
+
 function ActivityList({ rows }: { rows: Any[] }) {
   return rows.length ? (
     <div className="activity-list">

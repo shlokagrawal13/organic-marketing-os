@@ -59,3 +59,9 @@ Estimated manual work uses fixed reference assumptions per completed automation 
 
 - Manual-effort benchmarks are transparent product reference assumptions, not time-motion empirical team studies.
 - External social reach, impressions, follower growth, and downstream CRM revenue attribution remain unavailable until authorized external platform/CRM connectors are verified.
+
+## Report access and downloads
+
+Changing export scope, changing report filters, refreshing or leaving the page cancels the pending Time saved download. A 401, 403 or 404 clears the report, filters and export notice. Retry report fetches a fresh report without issuing an export. A temporary export error leaves the report available.
+
+Workspace activity fetches up to 100 recent rows on entry. Export reads the same authorized endpoint again and downloads only the new response. Temporary failures preserve the visible rows and offer a read-only retry. Access denial clears the list and cached history. Parallel brand and history reads give access denials precedence over temporary errors.

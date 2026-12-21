@@ -83,11 +83,11 @@
     "freshFullHarnessExecution": true
   },
   "latestIncrement": {
-    "taskId": "INTEGRATION-60-62",
+    "taskId": "REPORT-ACCESS",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/integration60-62-evidence.json",
-    "scope": "Team PRs #60–62 add separate member and invitation pages, server search, retry controls and keyboard focus recovery. Integration preserves organizationId, matches literal pattern characters, and clears private data on workspace 404 while keeping stale cursor recovery. The UI verifier accepts digits in test names.",
-    "nextAction": "Check the integration60-62 receipt for exact CI. Review Time saved and Activity for stale reads on access loss. Check parallel work before editing."
+    "evidence": "docs/qa/report-access-evidence.json",
+    "scope": "Activity refreshes on entry and before exporting up to 100 rows. Denial clears history. Time saved clears denied reports and filters, cancels obsolete downloads and retries reads without replaying exports.",
+    "nextAction": "Check the report-access receipt for exact CI. Review workspace data export and personal export handling for obsolete downloads. Respect the Antigravity evening queue."
   },
   "policy01dPlatformPolicyProvenance": {
     "status": "source_public_native_ci_verified_closure_local",
@@ -841,52 +841,43 @@
     "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01be-final-ci-receipt.json"
   },
   "currentIncrementChecks": {
-    "taskId": "INTEGRATION-60-62",
+    "taskId": "REPORT-ACCESS",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 12,
+    "unitPassed": 13,
     "httpPassed": 2,
     "browserPassed": 16,
     "flows": [
       {
-        "spec": "team-directory-scalability",
+        "spec": "value",
         "http": 1,
-        "browser": 1
+        "browser": 5
       },
       {
-        "spec": "team-directory-reliability",
+        "spec": "foundation",
         "http": 1,
-        "browser": 1
+        "browser": 2
       },
       {
-        "spec": "team-directory-filter",
+        "spec": "knowledge-autosave",
         "http": 0,
-        "browser": 1
-      },
-      {
-        "spec": "team-directory-a11y",
-        "http": 0,
-        "browser": 1
-      },
-      {
-        "spec": "workspace-switch-media-social",
-        "http": 0,
-        "browser": 12
+        "browser": 9
       }
     ],
     "httpSpecs": [
-      "team-directory-scalability.test.ts",
-      "collaboration.test.ts"
+      "value.test.ts",
+      "foundation.test.ts"
     ],
     "unit": [
-      "team-directory-filter.test.ts",
-      "workspace-switch-guards.test.ts"
+      "time-saved.test.ts",
+      "value-ui.test.ts",
+      "protected-snapshot.test.ts"
     ],
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/integration60-62-evidence.json"
+    "evidence": "docs/qa/report-access-evidence.json"
   },
   "editor01pEvidence": {
     "scope": "UI-only immutable saved-render review navigation",
@@ -7635,13 +7626,13 @@
     ],
     "closureRecordPublicWriteAttempted": false
   },
-  "latestLocalUiEvidence": "docs/qa/integration60-62-evidence.json",
+  "latestLocalUiEvidence": "docs/qa/report-access-evidence.json",
   "latestLocalIncrement": {
-    "taskId": "INTEGRATION-60-62",
+    "taskId": "REPORT-ACCESS",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/integration60-62-evidence.json",
-    "scope": "Team PRs #60–62 add separate member and invitation pages, server search, retry controls and keyboard focus recovery. Integration preserves organizationId, matches literal pattern characters, and clears private data on workspace 404 while keeping stale cursor recovery. The UI verifier accepts digits in test names.",
-    "nextAction": "Check the integration60-62 receipt for exact CI. Review Time saved and Activity for stale reads on access loss. Check parallel work before editing."
+    "evidence": "docs/qa/report-access-evidence.json",
+    "scope": "Activity refreshes on entry and before exporting up to 100 rows. Denial clears history. Time saved clears denied reports and filters, cancels obsolete downloads and retries reads without replaying exports.",
+    "nextAction": "Check the report-access receipt for exact CI. Review workspace data export and personal export handling for obsolete downloads. Respect the Antigravity evening queue."
   },
   "social01PolicyMaintenance": {
     "localEvidence": "docs/qa/social01-policy-maintenance-evidence.json",
@@ -13340,13 +13331,13 @@
     "environment": "POLICY-01D exact public source and own successful native GitHub Actions run 39020625965"
   },
   "sourceCommit": "31540fa59097143ca6a55cd841a1ec59340654fb",
-  "taskId": "INTEGRATION-60-62",
+  "taskId": "REPORT-ACCESS",
   "currentWork": {
-    "taskId": "INTEGRATION-60-62",
+    "taskId": "REPORT-ACCESS",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/integration60-62-evidence.json",
-    "scope": "Team PRs #60–62 add separate member and invitation pages, server search, retry controls and keyboard focus recovery. Integration preserves organizationId, matches literal pattern characters, and clears private data on workspace 404 while keeping stale cursor recovery. The UI verifier accepts digits in test names.",
-    "nextAction": "Check the integration60-62 receipt for exact CI. Review Time saved and Activity for stale reads on access loss. Check parallel work before editing."
+    "evidence": "docs/qa/report-access-evidence.json",
+    "scope": "Activity refreshes on entry and before exporting up to 100 rows. Denial clears history. Time saved clears denied reports and filters, cancels obsolete downloads and retries reads without replaying exports.",
+    "nextAction": "Check the report-access receipt for exact CI. Review workspace data export and personal export handling for obsolete downloads. Respect the Antigravity evening queue."
   },
   "nativeCi": {
     "taskId": "ADMIN-01BE",
@@ -14001,7 +13992,7 @@
     },
     "dependencyAuditDate": "2026-10-16"
   },
-  "passedMeaning": "Focused Team checks passed. See external receipt for exact three-job CI.",
+  "passedMeaning": "Focused report checks passed. See external receipt for exact three-job CI.",
   "reconciliationHistory01K": {
     "passed": {
       "unit": 307,
@@ -15299,59 +15290,50 @@
     }
   },
   "currentLocal": {
-    "taskId": "INTEGRATION-60-62",
+    "taskId": "REPORT-ACCESS",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 12,
+    "unitPassed": 13,
     "httpPassed": 2,
     "browserPassed": 16,
     "flows": [
       {
-        "spec": "team-directory-scalability",
+        "spec": "value",
         "http": 1,
-        "browser": 1
+        "browser": 5
       },
       {
-        "spec": "team-directory-reliability",
+        "spec": "foundation",
         "http": 1,
-        "browser": 1
+        "browser": 2
       },
       {
-        "spec": "team-directory-filter",
+        "spec": "knowledge-autosave",
         "http": 0,
-        "browser": 1
-      },
-      {
-        "spec": "team-directory-a11y",
-        "http": 0,
-        "browser": 1
-      },
-      {
-        "spec": "workspace-switch-media-social",
-        "http": 0,
-        "browser": 12
+        "browser": 9
       }
     ],
     "httpSpecs": [
-      "team-directory-scalability.test.ts",
-      "collaboration.test.ts"
+      "value.test.ts",
+      "foundation.test.ts"
     ],
     "unit": [
-      "team-directory-filter.test.ts",
-      "workspace-switch-guards.test.ts"
+      "time-saved.test.ts",
+      "value-ui.test.ts",
+      "protected-snapshot.test.ts"
     ],
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/integration60-62-evidence.json"
+    "evidence": "docs/qa/report-access-evidence.json"
   },
   "currentLocalIncrement": {
-    "taskId": "INTEGRATION-60-62",
+    "taskId": "REPORT-ACCESS",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/integration60-62-evidence.json",
-    "scope": "Team PRs #60–62 add separate member and invitation pages, server search, retry controls and keyboard focus recovery. Integration preserves organizationId, matches literal pattern characters, and clears private data on workspace 404 while keeping stale cursor recovery. The UI verifier accepts digits in test names.",
-    "nextAction": "Check the integration60-62 receipt for exact CI. Review Time saved and Activity for stale reads on access loss. Check parallel work before editing."
+    "evidence": "docs/qa/report-access-evidence.json",
+    "scope": "Activity refreshes on entry and before exporting up to 100 rows. Denial clears history. Time saved clears denied reports and filters, cancels obsolete downloads and retries reads without replaying exports.",
+    "nextAction": "Check the report-access receipt for exact CI. Review workspace data export and personal export handling for obsolete downloads. Respect the Antigravity evening queue."
   },
   "historicalBeforeAdmin01D": {
     "verifiedDate": "2026-11-18",
