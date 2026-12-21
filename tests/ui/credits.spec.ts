@@ -628,3 +628,44 @@ for (const action of ["Reservation", "Adjustment"] as const) {
     expect(writes).toBe(1);
   });
 }
+
+test("a temporary billing error cannot hide a later credit history denial", async ({
+  page,
+}) => {
+  const { root } = await openCreditActions(page);
+  const amount = page.getByLabel("Credits to add or remove");
+  await amount.fill("5");
+  let release!: () => void;
+  const gate = new Promise<void>((r) => {
+    release = r;
+  });
+  await page.route(
+    root + "/credits/entries",
+    async (route) => {
+      await gate;
+      await route.fulfill({ status: 403, json: { message: "Access denied" } });
+    },
+    { times: 1 },
+  );
+  await page.route(
+    root + "/billing",
+    (route) =>
+      route.fulfill({ status: 503, json: { message: "Temporary error" } }),
+    { times: 1 },
+  );
+  const first = page.waitForResponse(
+    (r) => r.url().endsWith("/billing") && r.status() === 503,
+  );
+  const refresh = page.getByRole("button", { name: "Refresh credits" });
+  try {
+    await refresh.click();
+    await (await first).finished();
+  } finally {
+    release();
+  }
+  await expect(page.getByText(/Credits are unavailable/)).toBeVisible();
+  await expect(page.locator(".credits-total")).toHaveCount(0);
+  await expect(amount).toHaveCount(0);
+  await refresh.click();
+  await expect(amount).toHaveValue("");
+});

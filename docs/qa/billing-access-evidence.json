@@ -1,0 +1,100 @@
+{
+  "schemaVersion": 1,
+  "taskId": "BILLING-ACCESS",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "72f6e6cc9409b20f271264c14d701e1dfb6b6e9c",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/web/app/credits-workspace.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/BILLING.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/billing-access-evidence.json",
+    "docs/qa/verification-summary.json",
+    "tests/ui/credits.spec.ts"
+  ],
+  "evidence": "docs/qa/billing-access-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-billing-access-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/billing-access-final-ci-receipt.json",
+  "title": "Prioritize credit access denial during mixed refresh failures",
+  "scope": "A billing 503 previously masked a later credit history 403 and left both balances and the adjustment draft visible in an isolated browser reproduction. The parallel reads now reject access loss immediately and report temporary errors only after sibling reads finish. A successful retry starts with an empty adjustment draft.",
+  "recordedLocalDate": "2026-12-21",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 18,
+    "httpPassed": 1,
+    "browserPassed": 15,
+    "focusedHttp": "credits.test.ts",
+    "browserSpec": "credits.spec.ts",
+    "unit": [
+      "platform-credits.test.ts",
+      "platform-credit-review-ui.test.ts",
+      "platform-billing-ui.test.ts"
+    ],
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Verify the exact billing-access main run and pair the receipt. Review Calendar #55, Assets #56 and Notifications #57 before integration.",
+  "prior": [
+    {
+      "taskId": "BILLING-SETTLEMENT",
+      "commit": "72f6e6cc9409b20f271264c14d701e1dfb6b6e9c",
+      "tree": "dbda3e6b753dec80d4d5da6b24960b47d7fd0500",
+      "runId": 50699304301,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50699304301",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 724,
+        "http": 131,
+        "browser": 233,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/billing-settlement-final-ci-receipt.json",
+      "sourcePackageSha256": "353e82d126d1be6d374e894505f42f75607f654e0ea9c51f9bccb81394793ec1"
+    },
+    {
+      "taskId": "BILLING-FORMS",
+      "commit": "cb050ca636cf6d007c1adc6f0c0b211692b59d11",
+      "tree": "fc039c0b33122d0673b37a09d263c86e154edd0c",
+      "runId": 50695819146,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50695819146",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 724,
+        "http": 131,
+        "browser": 230,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/billing-forms-final-ci-receipt.json",
+      "sourcePackageSha256": "a12e2fb46e81aa37722f26eb0568b3dbfde28873f7e357cd06489912b8d6a735"
+    }
+  ]
+}

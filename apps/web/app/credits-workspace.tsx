@@ -4,6 +4,30 @@ import { RefreshCw } from "lucide-react";
 import { api } from "./api-client";
 import AiCostBaselinePanel from "./ai-cost-baseline-panel";
 
+function accessDenied(error: unknown) {
+  const status = (error as { status?: number })?.status;
+  return status === 401 || status === 403 || status === 404;
+}
+
+// A temporary error must not mask a later denial from a sibling request.
+// Reject denials immediately, but defer reporting other failures until all
+// access checks have finished.
+async function readCreditSnapshot(paths: string[]) {
+  const results = await Promise.all(
+    paths.map(async (path) => {
+      try {
+        return { value: await api(path) };
+      } catch (error) {
+        if (accessDenied(error)) throw error;
+        return { error };
+      }
+    }),
+  );
+  const failure = results.find((result) => "error" in result);
+  if (failure) throw failure.error;
+  return results.map((result) => result.value);
+}
+
 export default function CreditsWorkspace({
   base,
   organizationId,
@@ -34,8 +58,7 @@ export default function CreditsWorkspace({
   const [pageErrors, setPageErrors] = useState({ invoices: "", entries: "" });
   const generation = useRef(0);
   function clearDenied(e: unknown) {
-    const status = (e as { status?: number })?.status;
-    if (status !== 401 && status !== 403 && status !== 404) return false;
+    if (!accessDenied(e)) return false;
     setData(null);
     setNext(null);
     setInvoiceCursor(null);
@@ -90,12 +113,12 @@ export default function CreditsWorkspace({
       setPageErrors({ invoices: "", entries: "" });
       try {
         const [summary, billingSummary, history, invoiceHistory, access] =
-          await Promise.all([
-            api(base + "/credits"),
-            api(base + "/billing"),
-            api(base + "/credits/entries"),
-            api(base + "/billing/invoices"),
-            api("/platform/access"),
+          await readCreditSnapshot([
+            base + "/credits",
+            base + "/billing",
+            base + "/credits/entries",
+            base + "/billing/invoices",
+            "/platform/access",
           ]);
         if (request !== generation.current) return;
         setReservationFilter("");
