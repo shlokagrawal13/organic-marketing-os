@@ -83,11 +83,11 @@
     "freshFullHarnessExecution": true
   },
   "latestIncrement": {
-    "taskId": "CAMPAIGN-DIRECT",
+    "taskId": "CAMPAIGN-CREATE",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/campaign-direct-evidence.json",
-    "scope": "Content workspace checks campaign identity and tenant before display. Parallel reads prioritize access denial and cancel obsolete loads. Campaign errors suppress empty prompts, disable creation and offer a read-only retry.",
-    "nextAction": "Check the campaign-direct receipt for exact main CI. Review duplicate campaign creation and dialog draft handling during pending writes. Check PR ownership before starting."
+    "evidence": "docs/qa/campaign-create-evidence.json",
+    "scope": "Campaign creation locks the form during a pending write. Validation errors preserve drafts. Denied writes clear the form and list. Unconfirmed outcomes offer list review instead of resubmitting. This client guard does not provide server-side idempotency.",
+    "nextAction": "Check the campaign-create receipt for exact main CI. Review the 100-row campaigns list limit, including older records and tenant-checked pagination. Check current PR ownership first."
   },
   "policy01dPlatformPolicyProvenance": {
     "status": "source_public_native_ci_verified_closure_local",
@@ -841,17 +841,17 @@
     "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01be-final-ci-receipt.json"
   },
   "currentIncrementChecks": {
-    "taskId": "CAMPAIGN-DIRECT",
+    "taskId": "CAMPAIGN-CREATE",
     "apiBuild": true,
     "webProductionBuild": true,
     "unitPassed": 15,
-    "httpPassed": 11,
-    "browserPassed": 17,
+    "httpPassed": 12,
+    "browserPassed": 22,
     "flows": [
       {
         "spec": "workspace-search",
         "http": 9,
-        "browser": 12
+        "browser": 13
       },
       {
         "spec": "campaign-search-analytics",
@@ -859,19 +859,20 @@
         "browser": 3
       },
       {
-        "spec": "asset-search-lineage-review",
-        "http": 0,
-        "browser": 1
+        "spec": "foundation",
+        "http": 1,
+        "browser": 2
       },
       {
-        "spec": "publication-search-detail-review",
+        "spec": "accessibility",
         "http": 0,
-        "browser": 1
+        "browser": 4
       }
     ],
     "httpSpecs": [
       "workspace-search.test.ts",
-      "analytics.test.ts"
+      "analytics.test.ts",
+      "foundation.test.ts"
     ],
     "unit": [
       "analytics.test.ts",
@@ -881,7 +882,7 @@
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/campaign-direct-evidence.json"
+    "evidence": "docs/qa/campaign-create-evidence.json"
   },
   "editor01pEvidence": {
     "scope": "UI-only immutable saved-render review navigation",
@@ -7630,13 +7631,13 @@
     ],
     "closureRecordPublicWriteAttempted": false
   },
-  "latestLocalUiEvidence": "docs/qa/campaign-direct-evidence.json",
+  "latestLocalUiEvidence": "docs/qa/campaign-create-evidence.json",
   "latestLocalIncrement": {
-    "taskId": "CAMPAIGN-DIRECT",
+    "taskId": "CAMPAIGN-CREATE",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/campaign-direct-evidence.json",
-    "scope": "Content workspace checks campaign identity and tenant before display. Parallel reads prioritize access denial and cancel obsolete loads. Campaign errors suppress empty prompts, disable creation and offer a read-only retry.",
-    "nextAction": "Check the campaign-direct receipt for exact main CI. Review duplicate campaign creation and dialog draft handling during pending writes. Check PR ownership before starting."
+    "evidence": "docs/qa/campaign-create-evidence.json",
+    "scope": "Campaign creation locks the form during a pending write. Validation errors preserve drafts. Denied writes clear the form and list. Unconfirmed outcomes offer list review instead of resubmitting. This client guard does not provide server-side idempotency.",
+    "nextAction": "Check the campaign-create receipt for exact main CI. Review the 100-row campaigns list limit, including older records and tenant-checked pagination. Check current PR ownership first."
   },
   "social01PolicyMaintenance": {
     "localEvidence": "docs/qa/social01-policy-maintenance-evidence.json",
@@ -13335,13 +13336,13 @@
     "environment": "POLICY-01D exact public source and own successful native GitHub Actions run 39020625965"
   },
   "sourceCommit": "31540fa59097143ca6a55cd841a1ec59340654fb",
-  "taskId": "CAMPAIGN-DIRECT",
+  "taskId": "CAMPAIGN-CREATE",
   "currentWork": {
-    "taskId": "CAMPAIGN-DIRECT",
+    "taskId": "CAMPAIGN-CREATE",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/campaign-direct-evidence.json",
-    "scope": "Content workspace checks campaign identity and tenant before display. Parallel reads prioritize access denial and cancel obsolete loads. Campaign errors suppress empty prompts, disable creation and offer a read-only retry.",
-    "nextAction": "Check the campaign-direct receipt for exact main CI. Review duplicate campaign creation and dialog draft handling during pending writes. Check PR ownership before starting."
+    "evidence": "docs/qa/campaign-create-evidence.json",
+    "scope": "Campaign creation locks the form during a pending write. Validation errors preserve drafts. Denied writes clear the form and list. Unconfirmed outcomes offer list review instead of resubmitting. This client guard does not provide server-side idempotency.",
+    "nextAction": "Check the campaign-create receipt for exact main CI. Review the 100-row campaigns list limit, including older records and tenant-checked pagination. Check current PR ownership first."
   },
   "nativeCi": {
     "taskId": "ADMIN-01BE",
@@ -13996,7 +13997,7 @@
     },
     "dependencyAuditDate": "2026-10-16"
   },
-  "passedMeaning": "Focused campaign read checks passed. See external receipt for exact three-job CI.",
+  "passedMeaning": "Focused campaign creation checks passed. See external receipt for exact three-job CI.",
   "reconciliationHistory01K": {
     "passed": {
       "unit": 307,
@@ -15294,17 +15295,17 @@
     }
   },
   "currentLocal": {
-    "taskId": "CAMPAIGN-DIRECT",
+    "taskId": "CAMPAIGN-CREATE",
     "apiBuild": true,
     "webProductionBuild": true,
     "unitPassed": 15,
-    "httpPassed": 11,
-    "browserPassed": 17,
+    "httpPassed": 12,
+    "browserPassed": 22,
     "flows": [
       {
         "spec": "workspace-search",
         "http": 9,
-        "browser": 12
+        "browser": 13
       },
       {
         "spec": "campaign-search-analytics",
@@ -15312,19 +15313,20 @@
         "browser": 3
       },
       {
-        "spec": "asset-search-lineage-review",
-        "http": 0,
-        "browser": 1
+        "spec": "foundation",
+        "http": 1,
+        "browser": 2
       },
       {
-        "spec": "publication-search-detail-review",
+        "spec": "accessibility",
         "http": 0,
-        "browser": 1
+        "browser": 4
       }
     ],
     "httpSpecs": [
       "workspace-search.test.ts",
-      "analytics.test.ts"
+      "analytics.test.ts",
+      "foundation.test.ts"
     ],
     "unit": [
       "analytics.test.ts",
@@ -15334,14 +15336,14 @@
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/campaign-direct-evidence.json"
+    "evidence": "docs/qa/campaign-create-evidence.json"
   },
   "currentLocalIncrement": {
-    "taskId": "CAMPAIGN-DIRECT",
+    "taskId": "CAMPAIGN-CREATE",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/campaign-direct-evidence.json",
-    "scope": "Content workspace checks campaign identity and tenant before display. Parallel reads prioritize access denial and cancel obsolete loads. Campaign errors suppress empty prompts, disable creation and offer a read-only retry.",
-    "nextAction": "Check the campaign-direct receipt for exact main CI. Review duplicate campaign creation and dialog draft handling during pending writes. Check PR ownership before starting."
+    "evidence": "docs/qa/campaign-create-evidence.json",
+    "scope": "Campaign creation locks the form during a pending write. Validation errors preserve drafts. Denied writes clear the form and list. Unconfirmed outcomes offer list review instead of resubmitting. This client guard does not provide server-side idempotency.",
+    "nextAction": "Check the campaign-create receipt for exact main CI. Review the 100-row campaigns list limit, including older records and tenant-checked pagination. Check current PR ownership first."
   },
   "historicalBeforeAdmin01D": {
     "verifiedDate": "2026-11-18",

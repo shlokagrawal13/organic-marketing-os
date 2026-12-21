@@ -277,6 +277,81 @@ test("delayed publication detail cannot reappear after returning to results or s
     }
   }
 });
+test("Campaign creation: one pending write, validation retry, uncertain result and denied draft clearing", async ({
+  page,
+}) => {
+  const w = await setup(page);
+  await page.goto("/");
+  await page
+    .getByRole("navigation")
+    .getByRole("button", { name: "Campaigns", exact: true })
+    .click();
+  const open = page.getByRole("button", { name: "New campaign", exact: true });
+  await open.click();
+  const dialog = page.getByRole("dialog", { name: "Create a campaign" });
+  const name = dialog.getByLabel("Campaign name");
+  const goal = dialog.getByLabel("Goal", { exact: true });
+  const submit = dialog.getByRole("button", {
+    name: "Create campaign",
+    exact: true,
+  });
+  await name.fill("Sensitive draft");
+  await goal.fill("Test campaign");
+  let posts = 0;
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(`**/api/workspaces/${w.org.id}/campaigns`, async (route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    posts++;
+    if (posts === 1) await gate;
+    await route.fulfill({
+      status: posts === 1 ? 400 : posts === 2 ? 503 : 403,
+      json: { error: { message: "Hidden error" } },
+    });
+  });
+  await submit.click();
+  try {
+    await expect.poll(() => posts).toBe(1);
+    await expect(name).toBeDisabled();
+    await expect(goal).toBeDisabled();
+    await expect(
+      dialog.getByRole("button", { name: "Close campaign dialog" }),
+    ).toBeDisabled();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeVisible();
+    await dialog
+      .locator("form")
+      .evaluate((f) => (f as HTMLFormElement).requestSubmit());
+  } finally {
+    release();
+  }
+  await expect(dialog.getByRole("alert")).toContainText(
+    "Check the campaign details",
+  );
+  await expect(name).toHaveValue("Sensitive draft");
+  expect(posts).toBe(1);
+  await submit.click();
+  await expect(dialog.getByRole("alert")).toContainText(
+    "Could not confirm creation",
+  );
+  await expect(submit).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Check campaign list" }).click();
+  await expect(dialog).toHaveCount(0);
+  await open.click();
+  await expect(name).toHaveValue("");
+  expect(posts).toBe(2);
+  await name.fill("Denied draft");
+  await goal.fill("No access");
+  await submit.click();
+  await expect(page.getByText("Campaign access is unavailable.")).toBeVisible();
+  await expect(page.locator('input[name="name"]')).toHaveValue("");
+  await expect(page.getByText("Hidden error")).toHaveCount(0);
+  await expect(open).toBeDisabled();
+  expect(posts).toBe(3);
+});
+
 test("Direct campaign: reject unrelated results, distinguish denial from empty, and retry only reads", async ({
   page,
 }) => {

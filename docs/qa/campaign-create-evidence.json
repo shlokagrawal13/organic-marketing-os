@@ -1,0 +1,138 @@
+{
+  "failedBase": {
+    "taskId": "CAMPAIGN-DIRECT",
+    "commit": "dd3b7a8851d35ad8f2d0aa43d72970a8eadcfdf0",
+    "runId": 50835376678,
+    "url": "https://github.com/avinash123shukla/organic-marketing-os/actions/runs/50835376678",
+    "status": "completed",
+    "conclusion": "failure",
+    "allThreeJobsAndRequiredStepsPassed": false,
+    "recoveryJobsPassed": 2,
+    "browserPassed": 273,
+    "browserFailed": 1,
+    "failedTest": "accessibility.spec.ts:613 campaign dialog visibility",
+    "nextAction": "Reverify with CAMPAIGN-CREATE"
+  },
+  "schemaVersion": 1,
+  "taskId": "CAMPAIGN-CREATE",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "dd3b7a8851d35ad8f2d0aa43d72970a8eadcfdf0",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/web/app/content-workspace.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/campaign-create-evidence.json",
+    "docs/qa/verification-summary.json",
+    "tests/ui/accessibility.spec.ts",
+    "tests/ui/workspace-search.spec.ts"
+  ],
+  "evidence": "docs/qa/campaign-create-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-campaign-create-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/campaign-create-final-ci-receipt.json",
+  "title": "Prevent overlapping campaign submissions and handle uncertain creation",
+  "scope": "Campaign creation locks the form during a pending write. Validation errors preserve drafts. Denied writes clear the form and list. Unconfirmed outcomes offer list review instead of resubmitting. This client guard does not provide server-side idempotency.",
+  "recordedLocalDate": "2026-12-21",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 15,
+    "httpPassed": 12,
+    "browserPassed": 22,
+    "flows": [
+      {
+        "spec": "workspace-search",
+        "http": 9,
+        "browser": 13
+      },
+      {
+        "spec": "campaign-search-analytics",
+        "http": 2,
+        "browser": 3
+      },
+      {
+        "spec": "foundation",
+        "http": 1,
+        "browser": 2
+      },
+      {
+        "spec": "accessibility",
+        "http": 0,
+        "browser": 4
+      }
+    ],
+    "httpSpecs": [
+      "workspace-search.test.ts",
+      "analytics.test.ts",
+      "foundation.test.ts"
+    ],
+    "unit": [
+      "analytics.test.ts",
+      "protected-snapshot.test.ts"
+    ],
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the campaign-create receipt for exact main CI. Review the 100-row campaigns list limit, including older records and tenant-checked pagination. Check current PR ownership first.",
+  "prior": [
+    {
+      "taskId": "CAMPAIGN-REFRESH",
+      "commit": "ffbe8004ed2376b46b4b1bb0003dcb0dc884550b",
+      "tree": "37e6d7547bb04224957f1ee22b9b7bc39bfc4b72",
+      "runId": 50829288331,
+      "url": "https://github.com/avinash123shukla/organic-marketing-os/actions/runs/50829288331",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 752,
+        "http": 134,
+        "browser": 273,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/campaign-refresh-final-ci-receipt.json",
+      "sourcePackageSha256": "68a759b070598e1b4825c3773b22d1020b810ad15adc038a7c76a8ecffb8af0d"
+    },
+    {
+      "taskId": "INTEGRATION-65-67",
+      "commit": "898cb5f67bcec3bd2b9cd57f147d87baacbe7001",
+      "tree": "9441249c47251f0721d9180d440f7403cf4e4213",
+      "runId": 50824567189,
+      "url": "https://github.com/avinash123shukla/organic-marketing-os/actions/runs/50824567189",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 752,
+        "http": 134,
+        "browser": 273,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration65-67-final-ci-receipt.json",
+      "sourcePackageSha256": "f2ff8390a9e543ced1480530ae859477264af208a29106742b7000950f889032"
+    }
+  ]
+}

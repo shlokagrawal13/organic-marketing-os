@@ -187,6 +187,9 @@ export default function ContentWorkspace({
   );
   const campaignDialog = useRef<HTMLDialogElement>(null);
   const campaignFormRef = useRef<HTMLFormElement>(null);
+  const campaignSubmitting = useRef(false);
+  const [campaignSaveError, setCampaignSaveError] = useState("");
+  const [creationUncertain, setCreationUncertain] = useState(false);
   const newCampaignBtnRef = useRef<HTMLButtonElement>(null);
   const addSceneBtnRef = useRef<HTMLButtonElement>(null);
   const sceneActionRefs = useRef<
@@ -2194,8 +2197,14 @@ export default function ContentWorkspace({
                   ref={newCampaignBtnRef}
                   type="button"
                   className="button primary"
-                  disabled={!editable || loading || Boolean(campaignError)}
-                  onClick={() => campaignDialog.current?.showModal()}
+                  disabled={
+                    !editable || busy || loading || Boolean(campaignError)
+                  }
+                  onClick={() => {
+                    setCampaignSaveError("");
+                    setCreationUncertain(false);
+                    campaignDialog.current?.showModal();
+                  }}
                 >
                   <Plus size={17} />
                   New campaign
@@ -2274,10 +2283,19 @@ export default function ContentWorkspace({
                 ref={campaignDialog}
                 className="modal"
                 aria-labelledby="campaign-dialog-title"
+                onCancel={(event) => {
+                  if (campaignSubmitting.current) event.preventDefault();
+                }}
                 onClose={() => {
+                  if (campaignDialog.current?.open) return;
+                  setCampaignSaveError("");
                   campaignFormRef.current?.reset();
                   requestAnimationFrame(() => {
-                    if (newCampaignBtnRef.current?.isConnected) {
+                    if (
+                      newCampaignBtnRef.current?.isConnected &&
+                      !campaignDialog.current?.open &&
+                      document.activeElement === document.body
+                    ) {
                       newCampaignBtnRef.current.focus();
                     }
                   });
@@ -2289,6 +2307,7 @@ export default function ContentWorkspace({
                     type="button"
                     className="icon-button"
                     aria-label="Close campaign dialog"
+                    disabled={busy}
                     onClick={() => campaignDialog.current?.close()}
                   >
                     <X size={20} />
@@ -2296,12 +2315,27 @@ export default function ContentWorkspace({
                 </div>
                 <form
                   ref={campaignFormRef}
-                  onSubmit={(e) => {
+                  aria-busy={busy || undefined}
+                  onSubmit={async (e) => {
                     e.preventDefault();
+                    if (
+                      campaignSubmitting.current ||
+                      creationUncertain ||
+                      busy ||
+                      !editable ||
+                      campaignError ||
+                      !campaignDialog.current?.open
+                    )
+                      return;
                     const values = Object.fromEntries(
                       new FormData(e.currentTarget),
                     );
-                    run(async () => {
+                    campaignSubmitting.current = true;
+                    const release = writeTrackerRef.current!.begin();
+                    setBusy(true);
+                    setNotice("");
+                    setCampaignSaveError("");
+                    try {
                       await api(base + "/campaigns", "POST", {
                         ...values,
                         startsAt: values.startsAt
@@ -2311,19 +2345,50 @@ export default function ContentWorkspace({
                           ? new Date(values.endsAt as string).toISOString()
                           : null,
                       });
-                      campaignDialog.current?.close();
+                      if (!campaignDialog.current?.isConnected) return;
+                      campaignFormRef.current?.reset();
+                      campaignDialog.current.close();
+                      setNotice("Campaign created.");
                       await load();
-                    }, "Campaign created.");
+                    } catch (err) {
+                      if (!campaignDialog.current?.isConnected) return;
+                      if (accessDenied(err)) {
+                        campaignFormRef.current?.reset();
+                        campaignDialog.current.close();
+                        setCampaigns([]);
+                        setCampaignError("Campaign access is unavailable.");
+                      } else {
+                        const uncertain =
+                          (err as { status?: number })?.status !== 400;
+                        setCreationUncertain(uncertain);
+                        setCampaignSaveError(
+                          !uncertain
+                            ? "Check the campaign details and date order, then try again."
+                            : "Could not confirm creation. Check the campaign list before submitting again.",
+                        );
+                      }
+                    } finally {
+                      campaignSubmitting.current = false;
+                      setBusy(false);
+                      release();
+                    }
                   }}
                 >
                   <label>
                     Campaign name
-                    <input name="name" required minLength={2} maxLength={160} />
+                    <input
+                      disabled={busy}
+                      name="name"
+                      required
+                      minLength={2}
+                      maxLength={160}
+                    />
                   </label>
                   <label>
                     Goal
                     <textarea
                       name="goal"
+                      disabled={busy}
                       required
                       minLength={3}
                       maxLength={4000}
@@ -2331,34 +2396,51 @@ export default function ContentWorkspace({
                   </label>
                   <label>
                     Audience
-                    <input name="audience" maxLength={4000} />
+                    <input disabled={busy} name="audience" maxLength={4000} />
                   </label>
                   <label>
                     Campaign brief
-                    <textarea name="description" maxLength={4000} />
+                    <textarea
+                      disabled={busy}
+                      name="description"
+                      maxLength={4000}
+                    />
                   </label>
                   <div className="form-grid">
                     <label>
                       Start date
-                      <input type="date" name="startsAt" />
+                      <input disabled={busy} type="date" name="startsAt" />
                     </label>
                     <label>
                       End date
-                      <input type="date" name="endsAt" />
+                      <input disabled={busy} type="date" name="endsAt" />
                     </label>
                   </div>
-                  {error && (
+                  {campaignSaveError && (
                     <div className="alert error" role="alert">
-                      {error}
+                      {campaignSaveError}
                     </div>
                   )}
-                  <button
-                    type="submit"
-                    className="button primary"
-                    disabled={busy}
-                  >
-                    Create campaign
-                  </button>
+                  {creationUncertain ? (
+                    <button
+                      className="button"
+                      type="button"
+                      onClick={() => {
+                        campaignDialog.current?.close();
+                        onNavigate("campaigns");
+                      }}
+                    >
+                      Check campaign list
+                    </button>
+                  ) : (
+                    <button
+                      type="submit"
+                      className="button primary"
+                      disabled={busy}
+                    >
+                      {busy ? "Creating campaign…" : "Create campaign"}
+                    </button>
+                  )}
                 </form>
               </dialog>
             </>

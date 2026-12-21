@@ -605,7 +605,9 @@ test("dialogs, dynamic storyboard/caption removal, calendar button labels, table
     name: "New campaign",
     exact: true,
   });
+  await expect(newCampaignBtn).toBeEnabled();
   await newCampaignBtn.focus();
+  await expect(newCampaignBtn).toBeFocused();
   await page.keyboard.press("Enter");
   const campaignDialog = page.getByRole("dialog", {
     name: "Create a campaign",

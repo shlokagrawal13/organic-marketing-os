@@ -1,3 +1,9 @@
+## CAMPAIGN-CREATE - 2026-12-21
+
+Campaign creation locks the form during a pending write. Validation errors preserve drafts. Denied writes clear the form and list. Unconfirmed outcomes offer list review instead of resubmitting. This client guard does not provide server-side idempotency.
+
+Production builds, 15 focused tests, 12 HTTP cases, 22 browser flows and a 29-migration upgrade passed locally. Both audits found zero vulnerabilities. See docs/qa/campaign-create-evidence.json. CAMPAIGN-DIRECT at dd3b7a8 failed #653 on keyboard dialog opening while New campaign could be disabled during initial load. Both recovery jobs passed. The test now waits for enabled state and verifies focus before Enter. All four accessibility flows passed locally. The next main CI covers both changes. Check the campaign-create receipt for exact main CI. Review the 100-row campaigns list limit, including older records and tenant-checked pagination. Check current PR ownership first. Live providers, devices, deployment and full acceptance remain open.
+
 ## CAMPAIGN-DIRECT - 2026-12-21
 
 Content workspace checks campaign identity and tenant before display. Parallel reads prioritize access denial and cancel obsolete loads. Campaign errors suppress empty prompts, disable creation and offer a read-only retry.
@@ -1325,7 +1331,8 @@ EDITOR-01K covers narration trim/padding, scene boundaries, silence, music loopi
 | EDITOR-01AS | completed_published_exact_ci_verified_package_receipt_paired | Timed Japanese captions and mapped/default glyphs | 64eb603 passed #363, all 41 steps and three jobs | ZIP and receipt paired | docs/qa/editor01as-evidence.json |
 | INTEGRATION-01F | completed_published_exact_ci_verified_package_receipt_paired | ADMIN-01B, CONTENT-01B and EDITOR-01AT | 8332a2b passed #367, 41 steps across three jobs | Final ZIP and receipt paired | docs/qa/integration01f-evidence.json |
 | ADMIN-01C | completed_published_exact_ci_verified_package_receipt_paired | Read-only Platform operations dashboard | beaa9f6 passed #368 across three jobs and 41 steps | Source ZIP and receipt paired | docs/qa/admin01c-evidence.json |
-| CAMPAIGN-DIRECT | awaiting_exact_ci | Campaigns | Verified campaign reads | Check exact CI | docs/qa/campaign-direct-evidence.json |
+| CAMPAIGN-CREATE | awaiting_exact_ci | Campaigns | Pending submissions | Check exact CI | docs/qa/campaign-create-evidence.json |
+| CAMPAIGN-DIRECT | superseded_pending_reverification | Campaigns | Verified campaign reads | Recheck via CAMPAIGN-CREATE after #653 | docs/qa/campaign-direct-evidence.json |
 | CAMPAIGN-REFRESH | completed_published_exact_ci_verified_package_receipt_paired | Search | Campaign analytics refresh | Closed by #652 | docs/qa/campaign-refresh-evidence.json |
 | INTEGRATION-65-67 | completed_published_exact_ci_verified_package_receipt_paired | Assets and Search | Inventory and detail access | Closed by #651 | docs/qa/integration65-67-evidence.json |
 | INTEGRATION-63-64 | completed_published_exact_ci_verified_package_receipt_paired | Localization and Webhooks | Scoped audits and exports | Closed by #650 | docs/qa/integration63-64-evidence.json |
