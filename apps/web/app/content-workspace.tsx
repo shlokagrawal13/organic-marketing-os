@@ -55,6 +55,44 @@ import {
 } from "../../../packages/core/captions";
 import { moveSceneRelative } from "../../../packages/core/scene-order";
 type Any = Record<string, any>;
+function validateCampaignCursor(cursor: unknown, items: Any[]) {
+  if (
+    items.length > 25 ||
+    new Set(items.map((row) => row.id)).size !== items.length ||
+    (cursor !== null && (items.length !== 25 || cursor !== items.at(-1)?.id))
+  )
+    throw new Error("Invalid campaign page.");
+}
+function validateCampaignRows(
+  ca: unknown,
+  base: string,
+  initialCampaignId?: string,
+): asserts ca is Any[] {
+  if (
+    !Array.isArray(ca) ||
+    ca.some(
+      (row) =>
+        !row ||
+        typeof row.organizationId !== "string" ||
+        "/workspaces/" + row.organizationId !== base ||
+        typeof row.id !== "string" ||
+        !row.id.trim() ||
+        (initialCampaignId && row.id !== initialCampaignId) ||
+        typeof row.name !== "string" ||
+        !Number.isSafeInteger(row._count?.content) ||
+        row._count.content < 0 ||
+        ![
+          row.goal,
+          row.description,
+          row.audience,
+          row.startsAt,
+          row.endsAt,
+        ].every((field) => field == null || typeof field === "string"),
+    )
+  )
+    throw new Error("Could not verify campaign data.");
+}
+
 type ClaimResolutionState = {
   disposition: "EVIDENCE" | "OWNER_OVERRIDE";
   sourceUrl?: string;
@@ -188,6 +226,8 @@ export default function ContentWorkspace({
   const campaignDialog = useRef<HTMLDialogElement>(null);
   const campaignFormRef = useRef<HTMLFormElement>(null);
   const campaignSubmitting = useRef(false);
+  const [campaignCursor, setCampaignCursor] = useState<string | null>(null);
+  const [moreError, setMoreError] = useState("");
   const [campaignSaveError, setCampaignSaveError] = useState("");
   const [creationUncertain, setCreationUncertain] = useState(false);
   const newCampaignBtnRef = useRef<HTMLButtonElement>(null);
@@ -331,6 +371,62 @@ export default function ContentWorkspace({
       persistenceWriteReleaseRef.current = null;
     }
   }, [persistence.saving]);
+  const appendedHeading = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    if (appendedHeading.current) {
+      document
+        .getElementById("campaign-heading-" + appendedHeading.current)
+        ?.focus();
+      appendedHeading.current = null;
+    }
+  }, [campaigns]);
+  async function loadMoreCampaigns() {
+    if (!campaignCursor || pendingLoad.current || busy) return;
+    const controller = new AbortController();
+    pendingLoad.current = controller;
+    setLoading(true);
+    setMoreError("");
+    try {
+      const page = await api(
+        base +
+          "/campaigns/directory/page?after=" +
+          encodeURIComponent(campaignCursor),
+        "GET",
+        undefined,
+        controller.signal,
+      );
+      if (controller.signal.aborted) return;
+      validateCampaignRows(page.items, base);
+      validateCampaignCursor(page.nextCursor, page.items);
+      const seen = new Set(campaigns.map((c) => c.id));
+      if (page.items.some((c: Any) => seen.has(c.id)))
+        throw new Error("Repeated campaign.");
+      setCampaigns((previous) => [...previous, ...page.items]);
+      setCampaignCursor(page.nextCursor);
+      const first = page.items[0]?.id;
+      appendedHeading.current = first ?? null;
+    } catch (err) {
+      if (controller.signal.aborted) return;
+      if (accessDenied(err)) {
+        setCampaigns([]);
+        setCampaignCursor(null);
+        setItems([]);
+        setJobs([]);
+        setAssets([]);
+        setTotal(0);
+        setAiStatus({ configured: false, usage: [] });
+        setCampaignError("Campaign access is unavailable.");
+      } else if ((err as { status?: number })?.status === 400) {
+        setCampaignCursor(null);
+        setCampaignError("Campaign list changed. Reload from the first page.");
+      } else setMoreError("Could not load more campaigns. Try again.");
+    } finally {
+      if (pendingLoad.current === controller) {
+        pendingLoad.current = null;
+        setLoading(false);
+      }
+    }
+  }
   const pendingLoad = useRef<AbortController | null>(null);
   const load = useCallback(async () => {
     pendingLoad.current?.abort();
@@ -340,41 +436,27 @@ export default function ContentWorkspace({
       api(base + path, "GET", undefined, controller.signal);
     setLoading(true);
     setCampaignError("");
+    setMoreError("");
+    setCampaignCursor(null);
     try {
-      const [c, ca, j, s, a] = await readProtectedSnapshot([
+      const [c, page, j, s, a] = await readProtectedSnapshot([
         get("/content?take=100"),
         initialCampaignId
           ? get("/campaigns/" + encodeURIComponent(initialCampaignId)).then(
-              (c) => [c],
+              (c) => ({ items: [c], nextCursor: null }),
             )
-          : get("/campaigns"),
+          : view === "campaigns"
+            ? get("/campaigns/directory/page")
+            : get("/campaigns").then((items) => ({ items, nextCursor: null })),
         get("/ai/jobs"),
         get("/ai/status"),
         get("/assets?take=100"),
       ]);
       if (controller.signal.aborted) return;
-      if (
-        !Array.isArray(ca) ||
-        ca.some(
-          (row) =>
-            !row ||
-            typeof row.organizationId !== "string" ||
-            "/workspaces/" + row.organizationId !== base ||
-            typeof row.id !== "string" ||
-            (initialCampaignId && row.id !== initialCampaignId) ||
-            typeof row.name !== "string" ||
-            !Number.isSafeInteger(row._count?.content) ||
-            row._count.content < 0 ||
-            ![
-              row.goal,
-              row.description,
-              row.audience,
-              row.startsAt,
-              row.endsAt,
-            ].every((field) => field == null || typeof field === "string"),
-        )
-      )
-        throw new Error("Could not verify campaign data.");
+      const ca = page.items;
+      validateCampaignRows(ca, base, initialCampaignId);
+      if (view === "campaigns") validateCampaignCursor(page.nextCursor, ca);
+      setCampaignCursor(page.nextCursor);
       setItems(c.items);
       setTotal(c.total);
       setCampaigns(ca);
@@ -2229,7 +2311,9 @@ export default function ContentWorkspace({
                         {c._count.content} content items
                       </span>
                     </div>
-                    <h2>{c.name}</h2>
+                    <h2 tabIndex={-1} id={"campaign-heading-" + c.id}>
+                      {c.name}
+                    </h2>
                     <p>{c.goal}</p>
                     {c.audience && (
                       <div className="campaign-detail">
@@ -2259,6 +2343,17 @@ export default function ContentWorkspace({
                 ))}
               </div>
               {loading && <p role="status">Loading campaigns…</p>}
+              {moreError && <p role="alert">{moreError}</p>}
+              {campaignCursor && (
+                <button
+                  type="button"
+                  className="button"
+                  disabled={busy || loading}
+                  onClick={() => void loadMoreCampaigns()}
+                >
+                  {moreError ? "Retry more campaigns" : "Load more campaigns"}
+                </button>
+              )}
               {campaignError && (
                 <div className="alert error">
                   <span role="alert">{campaignError}</span>
@@ -2355,6 +2450,8 @@ export default function ContentWorkspace({
                       if (accessDenied(err)) {
                         campaignFormRef.current?.reset();
                         campaignDialog.current.close();
+                        setCampaignCursor(null);
+                        setMoreError("");
                         setCampaigns([]);
                         setCampaignError("Campaign access is unavailable.");
                       } else {

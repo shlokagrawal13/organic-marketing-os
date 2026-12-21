@@ -599,6 +599,44 @@ const campaignSchema = z
 @UseGuards(TenantGuard)
 export class CampaignsController {
   constructor(private db: Db) {}
+  @Get("directory/page")
+  async page(@Req() req: AuthedRequest, @Query() query: unknown) {
+    const { after } = parse(
+      z.object({ after: idSchema.optional() }).strict(),
+      query,
+    );
+    const organizationId = req.organizationId;
+    const anchor = after
+      ? await this.db.campaign.findFirst({
+          where: { organizationId, id: after },
+          select: { id: true, createdAt: true },
+        })
+      : null;
+    if (after && !anchor)
+      throw new BadRequestException("Campaign page is unavailable.");
+    const rows = await this.db.campaign.findMany({
+      where: {
+        organizationId,
+        ...(anchor
+          ? {
+              OR: [
+                { createdAt: { lt: anchor.createdAt } },
+                { createdAt: anchor.createdAt, id: { lt: anchor.id } },
+              ],
+            }
+          : {}),
+      },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      include: {
+        _count: { select: { content: { where: { organizationId } } } },
+      },
+      take: 26,
+    });
+    return {
+      items: rows.slice(0, 25),
+      nextCursor: rows.length > 25 ? rows[24]!.id : null,
+    };
+  }
   @Get(":id") async get(@Req() req: AuthedRequest, @Param("id") id: string) {
     const row = await this.db.campaign.findFirst({
       where: { id: idSchema.parse(id), organizationId: req.organizationId },

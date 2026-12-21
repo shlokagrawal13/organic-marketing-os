@@ -654,3 +654,44 @@ test("campaign on later search result page resolves via direct campaignId analyt
   assert.equal(lookup.body.items[0].id, olderCamp.id);
   assert.equal(lookup.body.items[0].goal, "Horizon older goal");
 });
+
+test("campaign directory traverses tied timestamps past 100 and rejects foreign and deleted cursors", async () => {
+  const w = await setup(),
+    other = await setup();
+  const path = w.path + "/campaigns/directory/page";
+  const ids = Array.from({ length: 101 }, () => randomUUID())
+    .sort()
+    .reverse();
+  await db.campaign.createMany({
+    data: ids.map((id) => ({
+      id,
+      organizationId: w.org.id,
+      name: "Page " + id,
+      audience: "Test audience",
+      goal: "Test",
+      createdAt: new Date("2020-01-01"),
+    })),
+  });
+  assert.equal((await fetch(base + path)).status, 401);
+  assert.equal((await other.user.call(path)).status, 404);
+  for (const suffix of [
+    "?after=" + other.campaign.id,
+    "?after=bad",
+    "?take=999",
+  ])
+    assert.equal((await w.user.call(path + suffix)).status, 400);
+  const seen: string[] = [];
+  let cursor: string | null = null;
+  for (let i = 0; i < 5; i++) {
+    const result = await w.user.call(path + (cursor ? "?after=" + cursor : ""));
+    assert.equal(result.status, 200);
+    const { items, nextCursor } = result.body;
+    assert.equal(items.length, i === 4 ? 2 : 25);
+    assert.equal(nextCursor, i === 4 ? null : items[24].id);
+    seen.push(...items.map((row: { id: string }) => row.id));
+    cursor = nextCursor;
+  }
+  assert.deepEqual(seen, [w.campaign.id, ...ids]);
+  await db.campaign.delete({ where: { id: ids[23] } });
+  assert.equal((await w.user.call(path + "?after=" + ids[23])).status, 400);
+});

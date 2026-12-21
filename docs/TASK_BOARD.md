@@ -1,3 +1,9 @@
+## CAMPAIGN-DIRECTORY - 2026-12-22
+
+Campaigns loads 25 rows per page using creation time and ID. The API checks cursor ownership and counts only workspace content. Retry keeps existing rows on temporary errors. Denial clears the list and pagination. Keyboard focus moves to the first appended heading. Direct campaign reads and editor selectors retain their existing contracts.
+
+Production builds, 15 focused tests, 12 HTTP cases, 17 browser flows and a 29-migration upgrade passed locally. Both audits found zero vulnerabilities. See docs/qa/campaign-directory-evidence.json. CAMPAIGN-CREATE at 9cc6ecc passed all 41 steps of #654 with a paired receipt and reverified the keyboard flow from #653. Check the campaign-directory receipt for exact main CI. Review the editor campaign selector for existing links beyond the first 100 campaigns and check current PR ownership. Live providers, devices, deployment and full acceptance remain open.
+
 ## CAMPAIGN-CREATE - 2026-12-21
 
 Campaign creation locks the form during a pending write. Validation errors preserve drafts. Denied writes clear the form and list. Unconfirmed outcomes offer list review instead of resubmitting. This client guard does not provide server-side idempotency.
@@ -1331,8 +1337,9 @@ EDITOR-01K covers narration trim/padding, scene boundaries, silence, music loopi
 | EDITOR-01AS | completed_published_exact_ci_verified_package_receipt_paired | Timed Japanese captions and mapped/default glyphs | 64eb603 passed #363, all 41 steps and three jobs | ZIP and receipt paired | docs/qa/editor01as-evidence.json |
 | INTEGRATION-01F | completed_published_exact_ci_verified_package_receipt_paired | ADMIN-01B, CONTENT-01B and EDITOR-01AT | 8332a2b passed #367, 41 steps across three jobs | Final ZIP and receipt paired | docs/qa/integration01f-evidence.json |
 | ADMIN-01C | completed_published_exact_ci_verified_package_receipt_paired | Read-only Platform operations dashboard | beaa9f6 passed #368 across three jobs and 41 steps | Source ZIP and receipt paired | docs/qa/admin01c-evidence.json |
-| CAMPAIGN-CREATE | awaiting_exact_ci | Campaigns | Pending submissions | Check exact CI | docs/qa/campaign-create-evidence.json |
-| CAMPAIGN-DIRECT | superseded_pending_reverification | Campaigns | Verified campaign reads | Recheck via CAMPAIGN-CREATE after #653 | docs/qa/campaign-direct-evidence.json |
+| CAMPAIGN-DIRECTORY | awaiting_exact_ci | Campaigns | Page beyond 100 campaigns | Check exact CI | docs/qa/campaign-directory-evidence.json |
+| CAMPAIGN-CREATE | completed_published_exact_ci_verified_package_receipt_paired | Campaigns | Pending submissions | Closed by #654 | docs/qa/campaign-create-evidence.json |
+| CAMPAIGN-DIRECT | reverified_in_campaign_create | Campaigns | Verified campaign reads | Reverified in #654 | docs/qa/campaign-direct-evidence.json |
 | CAMPAIGN-REFRESH | completed_published_exact_ci_verified_package_receipt_paired | Search | Campaign analytics refresh | Closed by #652 | docs/qa/campaign-refresh-evidence.json |
 | INTEGRATION-65-67 | completed_published_exact_ci_verified_package_receipt_paired | Assets and Search | Inventory and detail access | Closed by #651 | docs/qa/integration65-67-evidence.json |
 | INTEGRATION-63-64 | completed_published_exact_ci_verified_package_receipt_paired | Localization and Webhooks | Scoped audits and exports | Closed by #650 | docs/qa/integration63-64-evidence.json |

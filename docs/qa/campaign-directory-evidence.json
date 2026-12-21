@@ -1,0 +1,114 @@
+{
+  "schemaVersion": 1,
+  "taskId": "CAMPAIGN-DIRECTORY",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "9cc6eccd7f6c6bd6160e5a0ee3308a25ebf25a9a",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/api/src/content.ts",
+    "apps/web/app/content-workspace.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/campaign-directory-evidence.json",
+    "docs/qa/verification-summary.json",
+    "tests/integration/workspace-search.test.ts",
+    "tests/ui/workspace-search.spec.ts"
+  ],
+  "evidence": "docs/qa/campaign-directory-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-campaign-directory-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/campaign-directory-final-ci-receipt.json",
+  "title": "Page through the workspace campaign directory",
+  "scope": "Campaigns loads 25 rows per page using creation time and ID. The API checks cursor ownership and counts only workspace content. Retry keeps existing rows on temporary errors. Denial clears the list and pagination. Keyboard focus moves to the first appended heading. Direct campaign reads and editor selectors retain their existing contracts.",
+  "recordedLocalDate": "2026-12-22",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 15,
+    "httpPassed": 12,
+    "browserPassed": 17,
+    "flows": [
+      {
+        "spec": "workspace-search",
+        "http": 10,
+        "browser": 14
+      },
+      {
+        "spec": "campaign-search-analytics",
+        "http": 2,
+        "browser": 3
+      }
+    ],
+    "httpSpecs": [
+      "workspace-search.test.ts",
+      "analytics.test.ts"
+    ],
+    "unit": [
+      "analytics.test.ts",
+      "protected-snapshot.test.ts"
+    ],
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the campaign-directory receipt for exact main CI. Review the editor campaign selector for existing links beyond the first 100 campaigns and check current PR ownership.",
+  "prior": [
+    {
+      "taskId": "CAMPAIGN-CREATE",
+      "commit": "9cc6eccd7f6c6bd6160e5a0ee3308a25ebf25a9a",
+      "tree": "27a98c68ec1c16bc33f9156f4a1cf22459a91395",
+      "runId": 50840340199,
+      "url": "https://github.com/avinash123shukla/organic-marketing-os/actions/runs/50840340199",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 752,
+        "http": 134,
+        "browser": 275,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/campaign-create-final-ci-receipt.json",
+      "sourcePackageSha256": "ba74465217b8befd802e3c70ba6dd870afdd941b86fb8de7cbad1c7a4e5a44b4"
+    },
+    {
+      "taskId": "CAMPAIGN-REFRESH",
+      "commit": "ffbe8004ed2376b46b4b1bb0003dcb0dc884550b",
+      "tree": "37e6d7547bb04224957f1ee22b9b7bc39bfc4b72",
+      "runId": 50829288331,
+      "url": "https://github.com/avinash123shukla/organic-marketing-os/actions/runs/50829288331",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 752,
+        "http": 134,
+        "browser": 273,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/campaign-refresh-final-ci-receipt.json",
+      "sourcePackageSha256": "68a759b070598e1b4825c3773b22d1020b810ad15adc038a7c76a8ecffb8af0d"
+    }
+  ]
+}

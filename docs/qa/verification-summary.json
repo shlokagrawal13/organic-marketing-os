@@ -1,6 +1,6 @@
 {
   "release": "0.9.2",
-  "verifiedDate": "2026-12-21",
+  "verifiedDate": "2026-12-22",
   "builds": [
     "Prisma Client generation",
     "NestJS API production build",
@@ -83,11 +83,11 @@
     "freshFullHarnessExecution": true
   },
   "latestIncrement": {
-    "taskId": "CAMPAIGN-CREATE",
+    "taskId": "CAMPAIGN-DIRECTORY",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/campaign-create-evidence.json",
-    "scope": "Campaign creation locks the form during a pending write. Validation errors preserve drafts. Denied writes clear the form and list. Unconfirmed outcomes offer list review instead of resubmitting. This client guard does not provide server-side idempotency.",
-    "nextAction": "Check the campaign-create receipt for exact main CI. Review the 100-row campaigns list limit, including older records and tenant-checked pagination. Check current PR ownership first."
+    "evidence": "docs/qa/campaign-directory-evidence.json",
+    "scope": "Campaigns loads 25 rows per page using creation time and ID. The API checks cursor ownership and counts only workspace content. Retry keeps existing rows on temporary errors. Denial clears the list and pagination. Keyboard focus moves to the first appended heading. Direct campaign reads and editor selectors retain their existing contracts.",
+    "nextAction": "Check the campaign-directory receipt for exact main CI. Review the editor campaign selector for existing links beyond the first 100 campaigns and check current PR ownership."
   },
   "policy01dPlatformPolicyProvenance": {
     "status": "source_public_native_ci_verified_closure_local",
@@ -841,38 +841,27 @@
     "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01be-final-ci-receipt.json"
   },
   "currentIncrementChecks": {
-    "taskId": "CAMPAIGN-CREATE",
+    "taskId": "CAMPAIGN-DIRECTORY",
     "apiBuild": true,
     "webProductionBuild": true,
     "unitPassed": 15,
     "httpPassed": 12,
-    "browserPassed": 22,
+    "browserPassed": 17,
     "flows": [
       {
         "spec": "workspace-search",
-        "http": 9,
-        "browser": 13
+        "http": 10,
+        "browser": 14
       },
       {
         "spec": "campaign-search-analytics",
         "http": 2,
         "browser": 3
-      },
-      {
-        "spec": "foundation",
-        "http": 1,
-        "browser": 2
-      },
-      {
-        "spec": "accessibility",
-        "http": 0,
-        "browser": 4
       }
     ],
     "httpSpecs": [
       "workspace-search.test.ts",
-      "analytics.test.ts",
-      "foundation.test.ts"
+      "analytics.test.ts"
     ],
     "unit": [
       "analytics.test.ts",
@@ -882,7 +871,7 @@
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/campaign-create-evidence.json"
+    "evidence": "docs/qa/campaign-directory-evidence.json"
   },
   "editor01pEvidence": {
     "scope": "UI-only immutable saved-render review navigation",
@@ -7631,13 +7620,13 @@
     ],
     "closureRecordPublicWriteAttempted": false
   },
-  "latestLocalUiEvidence": "docs/qa/campaign-create-evidence.json",
+  "latestLocalUiEvidence": "docs/qa/campaign-directory-evidence.json",
   "latestLocalIncrement": {
-    "taskId": "CAMPAIGN-CREATE",
+    "taskId": "CAMPAIGN-DIRECTORY",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/campaign-create-evidence.json",
-    "scope": "Campaign creation locks the form during a pending write. Validation errors preserve drafts. Denied writes clear the form and list. Unconfirmed outcomes offer list review instead of resubmitting. This client guard does not provide server-side idempotency.",
-    "nextAction": "Check the campaign-create receipt for exact main CI. Review the 100-row campaigns list limit, including older records and tenant-checked pagination. Check current PR ownership first."
+    "evidence": "docs/qa/campaign-directory-evidence.json",
+    "scope": "Campaigns loads 25 rows per page using creation time and ID. The API checks cursor ownership and counts only workspace content. Retry keeps existing rows on temporary errors. Denial clears the list and pagination. Keyboard focus moves to the first appended heading. Direct campaign reads and editor selectors retain their existing contracts.",
+    "nextAction": "Check the campaign-directory receipt for exact main CI. Review the editor campaign selector for existing links beyond the first 100 campaigns and check current PR ownership."
   },
   "social01PolicyMaintenance": {
     "localEvidence": "docs/qa/social01-policy-maintenance-evidence.json",
@@ -13336,13 +13325,13 @@
     "environment": "POLICY-01D exact public source and own successful native GitHub Actions run 39020625965"
   },
   "sourceCommit": "31540fa59097143ca6a55cd841a1ec59340654fb",
-  "taskId": "CAMPAIGN-CREATE",
+  "taskId": "CAMPAIGN-DIRECTORY",
   "currentWork": {
-    "taskId": "CAMPAIGN-CREATE",
+    "taskId": "CAMPAIGN-DIRECTORY",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/campaign-create-evidence.json",
-    "scope": "Campaign creation locks the form during a pending write. Validation errors preserve drafts. Denied writes clear the form and list. Unconfirmed outcomes offer list review instead of resubmitting. This client guard does not provide server-side idempotency.",
-    "nextAction": "Check the campaign-create receipt for exact main CI. Review the 100-row campaigns list limit, including older records and tenant-checked pagination. Check current PR ownership first."
+    "evidence": "docs/qa/campaign-directory-evidence.json",
+    "scope": "Campaigns loads 25 rows per page using creation time and ID. The API checks cursor ownership and counts only workspace content. Retry keeps existing rows on temporary errors. Denial clears the list and pagination. Keyboard focus moves to the first appended heading. Direct campaign reads and editor selectors retain their existing contracts.",
+    "nextAction": "Check the campaign-directory receipt for exact main CI. Review the editor campaign selector for existing links beyond the first 100 campaigns and check current PR ownership."
   },
   "nativeCi": {
     "taskId": "ADMIN-01BE",
@@ -13997,7 +13986,7 @@
     },
     "dependencyAuditDate": "2026-10-16"
   },
-  "passedMeaning": "Focused campaign creation checks passed. See external receipt for exact three-job CI.",
+  "passedMeaning": "Focused campaign read checks passed. See external receipt for exact three-job CI.",
   "reconciliationHistory01K": {
     "passed": {
       "unit": 307,
@@ -15295,38 +15284,27 @@
     }
   },
   "currentLocal": {
-    "taskId": "CAMPAIGN-CREATE",
+    "taskId": "CAMPAIGN-DIRECTORY",
     "apiBuild": true,
     "webProductionBuild": true,
     "unitPassed": 15,
     "httpPassed": 12,
-    "browserPassed": 22,
+    "browserPassed": 17,
     "flows": [
       {
         "spec": "workspace-search",
-        "http": 9,
-        "browser": 13
+        "http": 10,
+        "browser": 14
       },
       {
         "spec": "campaign-search-analytics",
         "http": 2,
         "browser": 3
-      },
-      {
-        "spec": "foundation",
-        "http": 1,
-        "browser": 2
-      },
-      {
-        "spec": "accessibility",
-        "http": 0,
-        "browser": 4
       }
     ],
     "httpSpecs": [
       "workspace-search.test.ts",
-      "analytics.test.ts",
-      "foundation.test.ts"
+      "analytics.test.ts"
     ],
     "unit": [
       "analytics.test.ts",
@@ -15336,14 +15314,14 @@
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/campaign-create-evidence.json"
+    "evidence": "docs/qa/campaign-directory-evidence.json"
   },
   "currentLocalIncrement": {
-    "taskId": "CAMPAIGN-CREATE",
+    "taskId": "CAMPAIGN-DIRECTORY",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/campaign-create-evidence.json",
-    "scope": "Campaign creation locks the form during a pending write. Validation errors preserve drafts. Denied writes clear the form and list. Unconfirmed outcomes offer list review instead of resubmitting. This client guard does not provide server-side idempotency.",
-    "nextAction": "Check the campaign-create receipt for exact main CI. Review the 100-row campaigns list limit, including older records and tenant-checked pagination. Check current PR ownership first."
+    "evidence": "docs/qa/campaign-directory-evidence.json",
+    "scope": "Campaigns loads 25 rows per page using creation time and ID. The API checks cursor ownership and counts only workspace content. Retry keeps existing rows on temporary errors. Denial clears the list and pagination. Keyboard focus moves to the first appended heading. Direct campaign reads and editor selectors retain their existing contracts.",
+    "nextAction": "Check the campaign-directory receipt for exact main CI. Review the editor campaign selector for existing links beyond the first 100 campaigns and check current PR ownership."
   },
   "historicalBeforeAdmin01D": {
     "verifiedDate": "2026-11-18",

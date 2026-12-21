@@ -281,6 +281,14 @@ test("Campaign creation: one pending write, validation retry, uncertain result a
   page,
 }) => {
   const w = await setup(page);
+  await db.campaign.createMany({
+    data: Array.from({ length: 25 }, (_, i) => ({
+      organizationId: w.org.id,
+      name: "Creation fixture " + i,
+      audience: "Test audience",
+      goal: "Fixture",
+    })),
+  });
   await page.goto("/");
   await page
     .getByRole("navigation")
@@ -339,6 +347,9 @@ test("Campaign creation: one pending write, validation retry, uncertain result a
   await expect(submit).toHaveCount(0);
   await dialog.getByRole("button", { name: "Check campaign list" }).click();
   await expect(dialog).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Load more campaigns" }),
+  ).toBeVisible();
   await open.click();
   await expect(name).toHaveValue("");
   expect(posts).toBe(2);
@@ -349,6 +360,9 @@ test("Campaign creation: one pending write, validation retry, uncertain result a
   await expect(page.locator('input[name="name"]')).toHaveValue("");
   await expect(page.getByText("Hidden error")).toHaveCount(0);
   await expect(open).toBeDisabled();
+  await expect(
+    page.getByRole("button", { name: "Load more campaigns" }),
+  ).toHaveCount(0);
   expect(posts).toBe(3);
 });
 
@@ -884,4 +898,51 @@ test("UX-01O: malformed search pages preserve verified matches and keyboard retr
   await more.press("Enter");
   await expect(buttons).toHaveCount(22);
   await expect(buttons.nth(20)).toBeFocused();
+});
+
+test("Campaign directory: retry keeps rows, focus follows append and denial clears private results", async ({
+  page,
+}) => {
+  const w = await setup(page);
+  await db.campaign.createMany({
+    data: Array.from({ length: 50 }, (_, i) => ({
+      organizationId: w.org.id,
+      name: "Directory item " + i,
+      audience: "Test audience",
+      goal: "Fixture",
+      createdAt: new Date(2020, 0, 1, 0, i),
+    })),
+  });
+  await page.goto("/");
+  await page
+    .getByRole("navigation")
+    .getByRole("button", { name: "Campaigns", exact: true })
+    .click();
+  const rows = page.locator(".campaign-grid h2");
+  await expect(rows).toHaveCount(25);
+  let requests = 0;
+  await page.route("**/campaigns/directory/page?after=*", async (route) => {
+    requests++;
+    if (requests === 2) return route.continue();
+    await route.fulfill({
+      status: requests === 1 ? 503 : 403,
+      json: { message: "Unavailable" },
+    });
+  });
+  const more = page.getByRole("button", { name: "Load more campaigns" });
+  await more.click();
+  await expect(
+    page.getByText("Could not load more campaigns. Try again."),
+  ).toBeVisible();
+  await expect(rows).toHaveCount(25);
+  await page.getByRole("button", { name: "Retry more campaigns" }).click();
+  await expect(rows).toHaveCount(50);
+  await expect(rows.nth(25)).toBeFocused();
+  await expect(rows.nth(25)).toHaveText("Directory item 25");
+  await more.click();
+  await expect(page.getByText("Campaign access is unavailable.")).toBeVisible();
+  await expect(rows).toHaveCount(0);
+  await expect(more).toHaveCount(0);
+  await page.getByRole("button", { name: "Retry campaigns" }).click();
+  await expect(rows).toHaveCount(25);
 });
