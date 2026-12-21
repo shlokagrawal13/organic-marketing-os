@@ -548,8 +548,9 @@ export default function GrowthWorkspace({
         setActionNotice(
           `Experiment "${created.title}" created in Draft (rev ${created.revision}).`,
         );
+        // Leaving CREATE triggers the selection effect. A second detail read
+        // here would cancel it and could replace a newer selection.
         await loadExperiments();
-        await loadExperimentDetail(created.id);
       } else {
         const updated = (await api(
           `${base}/growth/experiments/${selectedExperiment.id}`,

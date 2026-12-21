@@ -846,7 +846,7 @@
     "webProductionBuild": true,
     "unitPassed": 13,
     "httpPassed": 2,
-    "browserPassed": 23,
+    "browserPassed": 34,
     "flows": [
       {
         "spec": "account-session-refresh",
@@ -867,6 +867,11 @@
         "spec": "workspace-switch-media-social",
         "http": 0,
         "browser": 12
+      },
+      {
+        "spec": "workspace-finder",
+        "browser": 11,
+        "http": 0
       }
     ],
     "httpSpecs": [
@@ -15300,7 +15305,7 @@
     "webProductionBuild": true,
     "unitPassed": 13,
     "httpPassed": 2,
-    "browserPassed": 23,
+    "browserPassed": 34,
     "flows": [
       {
         "spec": "account-session-refresh",
@@ -15321,6 +15326,11 @@
         "spec": "workspace-switch-media-social",
         "http": 0,
         "browser": 12
+      },
+      {
+        "spec": "workspace-finder",
+        "browser": 11,
+        "http": 0
       }
     ],
     "httpSpecs": [

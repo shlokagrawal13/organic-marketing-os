@@ -13,6 +13,7 @@
     "START_HERE.md",
     "apps/web/app/account-security-helpers.ts",
     "apps/web/app/account-security-panel.tsx",
+    "apps/web/app/growth-workspace.tsx",
     "apps/web/app/team-directory-helpers.ts",
     "apps/web/app/team.module.css",
     "apps/web/app/team.tsx",
@@ -35,10 +36,11 @@
     "tests/team-directory-filter.test.ts",
     "tests/ui/account-session-refresh.spec.ts",
     "tests/ui/team-directory-filter.spec.ts",
+    "tests/ui/workspace-finder.spec.ts",
     "tests/ui/workspace-switch-media-social.spec.ts"
   ],
   "evidence": "docs/qa/integration58-59-evidence.json",
-  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-integration58-59-source.zip",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-integration58-59-growth-source.zip",
   "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration58-59-final-ci-receipt.json",
   "title": "Integrate session recovery and team directory filters",
   "scope": "Account Security #58 keeps confirmed changes separate from failed session reads. Repeated refresh failures keep the confirmation and a read-only retry without repeating the write. Team #59 filters loaded members and invitations by name, email and role. Losing access clears the search, invitation address and role selection.",
@@ -48,7 +50,7 @@
     "webProductionBuild": true,
     "unitPassed": 13,
     "httpPassed": 2,
-    "browserPassed": 23,
+    "browserPassed": 34,
     "flows": [
       {
         "spec": "account-session-refresh",
@@ -69,6 +71,11 @@
         "spec": "workspace-switch-media-social",
         "http": 0,
         "browser": 12
+      },
+      {
+        "spec": "workspace-finder",
+        "browser": 11,
+        "http": 0
       }
     ],
     "httpSpecs": [
@@ -149,5 +156,6 @@
     "teamPush": 50759825125,
     "sessionPR": 50758894188,
     "requiredStepsPassedEach": 41
-  }
+  },
+  "growthTest": "Run #628 stopped at Activate experiment with the new draft still loading. The selection effect now owns the detail read after creation. The test checks for one detail request and an enabled action. All 11 workspace finder tests passed locally. The exact CI transport timing is unknown."
 }

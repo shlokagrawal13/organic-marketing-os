@@ -1996,6 +1996,15 @@ test("Task C: in-flight writes across Research, Content, Calendar, Growth, and Y
   // 5) Held Growth POST write blocks switcher and unlocks on finish;
   //    unmounting GrowthObservationsPanel while POST /observations is held clears its write lock.
   const growthSave = makeGate();
+  const detailReads: string[] = [];
+  page.on("request", (request) => {
+    const path = new URL(request.url()).pathname;
+    const prefix = `/workspaces/${orgA.id}/growth/experiments/`;
+    if (request.method() === "GET" && path.includes(prefix)) {
+      const id = path.split(prefix)[1];
+      if (id && !id.includes("/")) detailReads.push(id);
+    }
+  });
   await page.route(
     `**/workspaces/${orgA.id}/growth/experiments`,
     async (route) => {
@@ -2040,9 +2049,13 @@ test("Task C: in-flight writes across Research, Content, Calendar, Growth, and Y
   ).toBeVisible();
   await page.unroute(`**/workspaces/${orgA.id}/growth/experiments`);
 
-  await page
-    .getByRole("button", { name: "Activate experiment", exact: true })
-    .click();
+  const activate = page.getByRole("button", {
+    name: "Activate experiment",
+    exact: true,
+  });
+  await expect(activate).toBeEnabled();
+  expect(detailReads).toHaveLength(1);
+  await activate.click();
   await expect(
     page
       .getByRole("status")
