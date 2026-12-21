@@ -1,3 +1,16 @@
+# Organic Marketing OS
+
+Organic Marketing OS is a workspace for planning content, creating videos, and managing publishing workflows. Shlok Agrawal founded the project and leads product and engineering.
+
+## Start here
+
+- [Set up the local development environment](docs/SETUP.md). The Docker setup uses local services and does not require a production account.
+- [Read the contribution guide](CONTRIBUTING.md) before proposing a change.
+- [See the project architecture](docs/ARCHITECTURE.md) and [test strategy](docs/TEST_STRATEGY.md).
+- [Check the current handoff](START_HERE.md) and [CI runs](../../actions) for the latest engineering status. Passing CI is not proof of a production deployment.
+
+The engineering history below is retained for reference.
+
 ## Current recovery continuation — RECOVERY-01E
 
 Actual physical PostgreSQL backup verification and named-target WAL recovery now have an isolated native fixture and CI step, including corrupt-base/missing-WAL/missing-target controls. See [status](PROJECT_STATUS.md) and [procedure/evidence](docs/POSTGRES_PHYSICAL_PITR.md). All three exact-source CI jobs remain required. Full product acceptance remains partial; CI verifies and does not deploy.
