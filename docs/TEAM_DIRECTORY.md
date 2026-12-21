@@ -34,3 +34,10 @@ After a 401 or 403, fetching the team again starts with empty directory filters 
 - `section` (`all | members | invitations`, default `all`): lets the UI paginate members and invitations independently without refetching the other list.
 - Response keeps top-level `members` and `invitations` arrays and adds `memberPage` / `invitationPage` metadata (`{ take, totalCount, nextCursor, hasMore }`). Foreign, missing, or filter-mismatched cursors return an indistinguishable `404` (`"Team cursor not found."`). No `passwordHash` or `tokenHash` is projected.
 - The UI keeps bare `/team` when unfiltered and keeps typing instant/local until the user presses Enter or selects **Search directory** (or changes role while more server pages exist), preserving existing local-filter expectations while giving truthful server-total counts and independent **Load more members** / **Load more invitations** buttons.
+
+## Reliability and retry behavior (`team-directory-reliability`)
+
+- Dedicated `AbortController`s and synchronous lock refs protect full reloads, **Load more members**, and **Load more invitations** independently so changing filters, refreshing, switching workspaces, or losing permissions aborts and ignores late pagination responses.
+- Transient failures on manual refresh or pagination preserve previously verified rows and offer safe read-only **Retry load more members**, **Retry load more invitations**, or **Retry refresh** buttons (outside `<span role="alert">`) that replay only the failed `GET` without repeating mutations.
+- Stale cursor `404` responses stay distinct from `401`/`403` workspace access denial: rows stay visible with a clear prompt to refresh from page 1, while `401`/`403` on any read or write immediately clears rows, pagination metadata, retry cursors, filters, and invite drafts (`email` cleared, `role` reset to `CREATOR`).
+- Confirmed removals decrement `memberPage.totalCount` optimistically and refresh under active filters, disabling **Load more** while a post-mutation `refreshError` awaits read-only retry.
