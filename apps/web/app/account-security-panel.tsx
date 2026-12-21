@@ -13,7 +13,9 @@ import {
   MAX_PASSWORD_LENGTH,
   MIN_PASSWORD_LENGTH,
   formatSessionTimestamp,
+  isAccessLossStatus,
   mergeUniqueSessions,
+  sanitizeAccountSecurityError,
   validateChangePasswordForm,
   type ActiveSessionItem,
   type PasswordFieldErrors,
@@ -24,6 +26,11 @@ type ServerFieldIssues = {
   fieldErrors?: Record<string, string[] | undefined>;
 };
 
+type LoadSessionsResult = "ok" | "denied" | "error" | "aborted";
+
+const POST_MUTATION_REFRESH_ERROR =
+  "Your change was saved, but active sessions could not be refreshed. Retry refresh without repeating the action.";
+
 export default function AccountSecurityPanel({
   onSessionExpired,
 }: {
@@ -32,9 +39,13 @@ export default function AccountSecurityPanel({
   const [sessions, setSessions] = useState<ActiveSessionItem[]>([]);
   const [totalCount, setTotalCount] = useState(0);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [retryCursor, setRetryCursor] = useState<string | null>(null);
   const [sessionsLoading, setSessionsLoading] = useState(true);
   const [sessionsBusy, setSessionsBusy] = useState(false);
+  const [sessionsStale, setSessionsStale] = useState(false);
+  const [sessionsAccessDenied, setSessionsAccessDenied] = useState(false);
   const [sessionsError, setSessionsError] = useState("");
+  const [sessionsRefreshError, setSessionsRefreshError] = useState("");
   const [sessionsNotice, setSessionsNotice] = useState("");
 
   const [currentPassword, setCurrentPassword] = useState("");
@@ -46,93 +57,245 @@ export default function AccountSecurityPanel({
   const [passwordFields, setPasswordFields] = useState<PasswordFieldErrors>({});
 
   const mountedRef = useRef(true);
+  const loadGenRef = useRef(0);
+  const loadControllerRef = useRef<AbortController | null>(null);
+  const actionLockRef = useRef(false);
   const refreshButtonRef = useRef<HTMLButtonElement>(null);
+  const retryRefreshRef = useRef<HTMLButtonElement>(null);
+  const onSessionExpiredRef = useRef(onSessionExpired);
+  onSessionExpiredRef.current = onSessionExpired;
 
-  const loadSessions = useCallback(async (cursor?: string) => {
-    if (!cursor) {
-      setSessionsLoading(true);
-    } else {
-      setSessionsBusy(true);
-    }
-    setSessionsError("");
-    const qs = new URLSearchParams({
-      take: String(DEFAULT_UI_SESSIONS_TAKE),
-      ...(cursor ? { cursor } : {}),
-    });
-    try {
-      const data = (await api(
-        `/auth/sessions?${qs.toString()}`,
-      )) as SessionListResponse;
-      if (!mountedRef.current) return;
-      setTotalCount(data.totalCount);
-      setNextCursor(data.nextCursor);
-      setSessions((prev) =>
-        cursor ? mergeUniqueSessions(prev, data.items) : data.items,
-      );
-    } catch (error) {
-      if (!mountedRef.current) return;
-      setSessionsError((error as Error).message);
-    } finally {
-      if (!mountedRef.current) return;
-      setSessionsLoading(false);
-      setSessionsBusy(false);
+  const clearOnAccessLoss = useCallback((status: 401 | 403) => {
+    loadGenRef.current += 1;
+    loadControllerRef.current?.abort();
+    loadControllerRef.current = null;
+    actionLockRef.current = false;
+    setSessions([]);
+    setTotalCount(0);
+    setNextCursor(null);
+    setRetryCursor(null);
+    setSessionsStale(false);
+    setSessionsAccessDenied(true);
+    setSessionsLoading(false);
+    setSessionsBusy(false);
+    setSessionsNotice("");
+    setSessionsRefreshError("");
+    setSessionsError(
+      status === 401
+        ? "Session expired. Please sign in again."
+        : "Your role does not allow this action.",
+    );
+    setCurrentPassword("");
+    setNewPassword("");
+    setConfirmPassword("");
+    setPasswordBusy(false);
+    setPasswordNotice("");
+    setPasswordError("");
+    setPasswordFields({});
+    if (status === 401) {
+      onSessionExpiredRef.current?.();
     }
   }, []);
 
+  const loadSessions = useCallback(
+    async (
+      cursor?: string,
+      options: { afterMutation?: boolean } = {},
+    ): Promise<LoadSessionsResult> => {
+      const reqGen = ++loadGenRef.current;
+      loadControllerRef.current?.abort();
+      const controller = new AbortController();
+      loadControllerRef.current = controller;
+
+      if (!cursor) {
+        setSessionsLoading(true);
+      } else {
+        setSessionsBusy(true);
+      }
+      setSessionsError("");
+      if (!options.afterMutation) {
+        setSessionsRefreshError("");
+      }
+
+      const qs = new URLSearchParams({
+        take: String(DEFAULT_UI_SESSIONS_TAKE),
+        ...(cursor ? { cursor } : {}),
+      });
+      try {
+        const data = (await api(
+          `/auth/sessions?${qs.toString()}`,
+          "GET",
+          undefined,
+          controller.signal,
+        )) as SessionListResponse;
+        if (
+          controller.signal.aborted ||
+          !mountedRef.current ||
+          reqGen !== loadGenRef.current
+        ) {
+          return "aborted";
+        }
+        if (
+          !data ||
+          typeof data.totalCount !== "number" ||
+          !Array.isArray(data.items)
+        ) {
+          throw new Error("Invalid session response.");
+        }
+        setTotalCount(data.totalCount);
+        setNextCursor(data.nextCursor ?? null);
+        setRetryCursor(null);
+        setSessionsStale(false);
+        setSessionsAccessDenied(false);
+        setSessionsRefreshError("");
+        setSessionsError("");
+        setSessions((prev) =>
+          cursor ? mergeUniqueSessions(prev, data.items) : data.items,
+        );
+        return "ok";
+      } catch (error) {
+        if (
+          controller.signal.aborted ||
+          (error as Error).name === "AbortError" ||
+          !mountedRef.current ||
+          reqGen !== loadGenRef.current
+        ) {
+          return "aborted";
+        }
+        const err = error as Error & { status?: number };
+        if (isAccessLossStatus(err.status)) {
+          clearOnAccessLoss(err.status);
+          return "denied";
+        }
+        if (options.afterMutation) {
+          // Hide stale actionable rows and counts after a confirmed mutation
+          // whose follow-up read failed; offer a read-only Retry refresh.
+          setSessions([]);
+          setTotalCount(0);
+          setNextCursor(null);
+          setRetryCursor(null);
+          setSessionsStale(true);
+          setSessionsRefreshError(POST_MUTATION_REFRESH_ERROR);
+          return "error";
+        }
+        if (cursor) {
+          // Preserve verified page(s) on transient load-more errors so retry
+          // replays the same cursor without wiping or duplicating rows.
+          setRetryCursor(cursor);
+          setSessionsError(
+            sanitizeAccountSecurityError(
+              err.message,
+              "Could not load more sessions. Please try again.",
+            ),
+          );
+          return "error";
+        }
+        setSessionsError(
+          sanitizeAccountSecurityError(
+            err.message,
+            "Could not load active sessions. Please try again.",
+          ),
+        );
+        return "error";
+      } finally {
+        if (loadControllerRef.current === controller) {
+          loadControllerRef.current = null;
+        }
+        if (mountedRef.current && reqGen === loadGenRef.current) {
+          setSessionsLoading(false);
+          setSessionsBusy(false);
+        }
+      }
+    },
+    [clearOnAccessLoss],
+  );
+
   useEffect(() => {
     mountedRef.current = true;
+    actionLockRef.current = false;
     void loadSessions();
     return () => {
       mountedRef.current = false;
+      loadGenRef.current += 1;
+      loadControllerRef.current?.abort();
+      loadControllerRef.current = null;
+      actionLockRef.current = false;
     };
   }, [loadSessions]);
 
-  // Restore focus after React commits the refreshed list and enables Refresh.
-  // Respect focus moved elsewhere while the request was pending.
+  // Restore focus after React commits the refreshed list or read-only retry
+  // control and enables buttons. Respect focus moved elsewhere while pending.
   useLayoutEffect(() => {
-    if (
-      sessionsNotice &&
-      (!document.activeElement || document.activeElement === document.body)
-    ) {
-      refreshButtonRef.current?.focus();
+    if (sessionsLoading || sessionsBusy || passwordBusy) return;
+    if (!document.activeElement || document.activeElement === document.body) {
+      if (sessionsRefreshError && retryRefreshRef.current) {
+        retryRefreshRef.current.focus();
+      } else if (sessionsNotice && refreshButtonRef.current) {
+        refreshButtonRef.current.focus();
+      }
     }
-  }, [sessionsNotice]);
+  }, [
+    sessionsNotice,
+    sessionsRefreshError,
+    sessionsLoading,
+    sessionsBusy,
+    passwordBusy,
+  ]);
 
   async function revokeSingleSession(sessionId: string) {
+    if (sessionsAccessDenied || sessionsStale || actionLockRef.current) return;
+    actionLockRef.current = true;
     setSessionsBusy(true);
     setSessionsError("");
+    setSessionsRefreshError("");
     setSessionsNotice("");
+    let mutationConfirmed = false;
+    const confirmedNotice = `Signed out session ending ${sessionId.slice(-6)}.`;
     try {
       await api(`/auth/sessions/${encodeURIComponent(sessionId)}`, "DELETE");
       if (!mountedRef.current) return;
-      await loadSessions();
-      if (!mountedRef.current) return;
-      setSessionsNotice(`Signed out session ending ${sessionId.slice(-6)}.`);
+      mutationConfirmed = true;
+      setSessionsNotice(confirmedNotice);
+      const reloadStatus = await loadSessions(undefined, {
+        afterMutation: true,
+      });
+      if (!mountedRef.current || reloadStatus === "denied") return;
     } catch (error) {
       if (!mountedRef.current) return;
       const err = error as Error & { status?: number };
-      if (err.status === 401 && onSessionExpired) {
-        onSessionExpired();
+      if (isAccessLossStatus(err.status)) {
+        clearOnAccessLoss(err.status);
         return;
       }
-      setSessionsError(err.message);
+      if (!mutationConfirmed) {
+        setSessionsError(
+          sanitizeAccountSecurityError(
+            err.message,
+            "Could not sign out that session. Please try again.",
+          ),
+        );
+      }
     } finally {
+      actionLockRef.current = false;
       if (mountedRef.current) setSessionsBusy(false);
     }
   }
 
   async function revokeOtherSessions() {
+    if (sessionsAccessDenied || sessionsStale || actionLockRef.current) return;
+    actionLockRef.current = true;
     setSessionsBusy(true);
     setSessionsError("");
+    setSessionsRefreshError("");
     setSessionsNotice("");
+    let mutationConfirmed = false;
     try {
       const result = (await api("/auth/sessions/revoke-others", "POST")) as {
         ok: boolean;
         revokedCount: number;
       };
       if (!mountedRef.current) return;
-      await loadSessions();
-      if (!mountedRef.current) return;
+      mutationConfirmed = true;
       setSessionsNotice(
         result.revokedCount === 0
           ? "No other active sessions were signed in."
@@ -140,21 +303,34 @@ export default function AccountSecurityPanel({
             ? "Signed out 1 other active session."
             : `Signed out ${result.revokedCount} other active sessions.`,
       );
+      const reloadStatus = await loadSessions(undefined, {
+        afterMutation: true,
+      });
+      if (!mountedRef.current || reloadStatus === "denied") return;
     } catch (error) {
       if (!mountedRef.current) return;
       const err = error as Error & { status?: number };
-      if (err.status === 401 && onSessionExpired) {
-        onSessionExpired();
+      if (isAccessLossStatus(err.status)) {
+        clearOnAccessLoss(err.status);
         return;
       }
-      setSessionsError(err.message);
+      if (!mutationConfirmed) {
+        setSessionsError(
+          sanitizeAccountSecurityError(
+            err.message,
+            "Could not sign out other sessions. Please try again.",
+          ),
+        );
+      }
     } finally {
+      actionLockRef.current = false;
       if (mountedRef.current) setSessionsBusy(false);
     }
   }
 
   async function handleChangePassword(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (sessionsAccessDenied || actionLockRef.current) return;
     setPasswordError("");
     setPasswordNotice("");
     setPasswordFields({});
@@ -170,7 +346,10 @@ export default function AccountSecurityPanel({
       return;
     }
 
+    actionLockRef.current = true;
     setPasswordBusy(true);
+    setSessionsRefreshError("");
+    let mutationConfirmed = false;
     try {
       const result = (await api("/auth/change-password", "POST", {
         currentPassword,
@@ -181,46 +360,67 @@ export default function AccountSecurityPanel({
         revokedOtherSessions: number;
       };
       if (!mountedRef.current) return;
+      mutationConfirmed = true;
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
       setPasswordFields({});
-      await loadSessions();
-      if (!mountedRef.current) return;
+      setSessionsNotice("");
       setPasswordNotice(
         result.revokedOtherSessions > 0
           ? `Password updated and current session rotated. Signed out ${result.revokedOtherSessions} other active session${result.revokedOtherSessions === 1 ? "" : "s"}.`
           : "Password updated and current session rotated.",
       );
+      const reloadStatus = await loadSessions(undefined, {
+        afterMutation: true,
+      });
+      if (!mountedRef.current || reloadStatus === "denied") return;
     } catch (error) {
       if (!mountedRef.current) return;
       const err = error as Error & {
         status?: number;
         issues?: ServerFieldIssues;
       };
-      setPasswordError(err.message);
+      if (mutationConfirmed) return;
+      if (
+        err.status === 401 &&
+        /current password is incorrect/iu.test(err.message)
+      ) {
+        setPasswordError("Current password is incorrect.");
+        setPasswordFields({ currentPassword: true });
+        return;
+      }
+      if (isAccessLossStatus(err.status)) {
+        clearOnAccessLoss(err.status);
+        return;
+      }
+      setPasswordError(
+        sanitizeAccountSecurityError(
+          err.message,
+          "Could not update password. Please try again.",
+        ),
+      );
       const serverFields = err.issues?.fieldErrors;
       if (serverFields) {
         setPasswordFields({
           currentPassword: Boolean(serverFields.currentPassword?.length),
           newPassword: Boolean(serverFields.newPassword?.length),
         });
-      } else if (err.status === 401) {
-        if (/current password is incorrect/iu.test(err.message)) {
-          setPasswordFields({ currentPassword: true });
-        } else if (onSessionExpired) {
-          onSessionExpired();
-        }
       } else if (err.status === 400) {
         setPasswordFields({ newPassword: true });
       }
     } finally {
+      actionLockRef.current = false;
       if (mountedRef.current) setPasswordBusy(false);
     }
   }
 
   const otherSessionCount = Math.max(0, totalCount - 1);
-  const sessionCountLabel = `${totalCount} active ${totalCount === 1 ? "session" : "sessions"}`;
+  const sessionCountLabel = sessionsAccessDenied
+    ? "Unavailable"
+    : sessionsStale
+      ? "Refresh required"
+      : `${totalCount} active ${totalCount === 1 ? "session" : "sessions"}`;
 
   return (
     <section
@@ -248,7 +448,12 @@ export default function AccountSecurityPanel({
                 ref={refreshButtonRef}
                 type="button"
                 className="button"
-                disabled={sessionsLoading || sessionsBusy || passwordBusy}
+                disabled={
+                  sessionsLoading ||
+                  sessionsBusy ||
+                  passwordBusy ||
+                  sessionsAccessDenied
+                }
                 onClick={() => {
                   setSessionsNotice("");
                   void loadSessions();
@@ -264,6 +469,8 @@ export default function AccountSecurityPanel({
                   sessionsLoading ||
                   sessionsBusy ||
                   passwordBusy ||
+                  sessionsStale ||
+                  sessionsAccessDenied ||
                   otherSessionCount === 0
                 }
                 onClick={() => void revokeOtherSessions()}
@@ -275,8 +482,52 @@ export default function AccountSecurityPanel({
           </div>
 
           {sessionsError && (
-            <div className="alert error" role="alert">
-              {sessionsError}
+            <div
+              className="alert error"
+              style={{
+                display: "flex",
+                flexWrap: "wrap",
+                gap: "0.75rem",
+                alignItems: "center",
+                justifyContent: "space-between",
+              }}
+            >
+              <span role="alert">{sessionsError}</span>
+              {retryCursor && !sessionsAccessDenied && (
+                <button
+                  type="button"
+                  className="button"
+                  disabled={sessionsLoading || sessionsBusy || passwordBusy}
+                  onClick={() => void loadSessions(retryCursor)}
+                >
+                  Retry load more
+                </button>
+              )}
+            </div>
+          )}
+          {sessionsRefreshError && (
+            <div
+              className="alert error"
+              style={{
+                display: "flex",
+                flexWrap: "wrap",
+                gap: "0.75rem",
+                alignItems: "center",
+                justifyContent: "space-between",
+              }}
+            >
+              <span role="alert">{sessionsRefreshError}</span>
+              {!sessionsAccessDenied && (
+                <button
+                  ref={retryRefreshRef}
+                  type="button"
+                  className="button"
+                  disabled={sessionsLoading || sessionsBusy || passwordBusy}
+                  onClick={() => void loadSessions()}
+                >
+                  Retry refresh
+                </button>
+              )}
             </div>
           )}
           {sessionsNotice && (
@@ -285,7 +536,15 @@ export default function AccountSecurityPanel({
             </div>
           )}
 
-          {sessionsLoading && sessions.length === 0 ? (
+          {sessionsAccessDenied ? (
+            <p className="small-copy muted">
+              Active sessions are unavailable for this session.
+            </p>
+          ) : sessionsStale ? (
+            <p className="small-copy muted">
+              Active sessions are hidden until the latest list is refreshed.
+            </p>
+          ) : sessionsLoading && sessions.length === 0 ? (
             <p className="small-copy muted" role="status">
               Loading active sessions…
             </p>
@@ -335,7 +594,7 @@ export default function AccountSecurityPanel({
             </div>
           )}
 
-          {nextCursor && (
+          {!sessionsAccessDenied && !sessionsStale && nextCursor && (
             <div className="button-row security-load-more">
               <button
                 type="button"
@@ -368,6 +627,7 @@ export default function AccountSecurityPanel({
                 type="password"
                 autoComplete="current-password"
                 required
+                disabled={passwordBusy || sessionsAccessDenied}
                 maxLength={MAX_PASSWORD_LENGTH}
                 value={currentPassword}
                 aria-invalid={passwordFields.currentPassword || undefined}
@@ -394,6 +654,7 @@ export default function AccountSecurityPanel({
                 type="password"
                 autoComplete="new-password"
                 required
+                disabled={passwordBusy || sessionsAccessDenied}
                 minLength={MIN_PASSWORD_LENGTH}
                 maxLength={MAX_PASSWORD_LENGTH}
                 value={newPassword}
@@ -419,6 +680,7 @@ export default function AccountSecurityPanel({
                 type="password"
                 autoComplete="new-password"
                 required
+                disabled={passwordBusy || sessionsAccessDenied}
                 minLength={MIN_PASSWORD_LENGTH}
                 maxLength={MAX_PASSWORD_LENGTH}
                 value={confirmPassword}
@@ -458,7 +720,7 @@ export default function AccountSecurityPanel({
               <button
                 type="submit"
                 className="button primary"
-                disabled={passwordBusy || sessionsBusy}
+                disabled={passwordBusy || sessionsBusy || sessionsAccessDenied}
               >
                 <KeyRound size={15} aria-hidden="true" />
                 {passwordBusy ? "Updating password…" : "Update password"}

@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "taskId": "account-session-refresh",
+  "baseCommit": "867b16d8b4ed8c8dfa7b8e1bf0062ada8e1b3823",
+  "scope": "Post-mutation session reload failure handling in AccountSecurityPanel, hiding stale actionable rows and counts while preserving confirmed mutation notices separately with read-only Retry refresh (never repeating mutations), transient load-more cursor retention with Retry load more and duplicate suppression, immediate 401/403 clearing of session rows and password fields (preserving wrong-current-password 401 validation), AbortController/generation stale-response guards, accessible focus return, and allowlisted error sanitization. No API, auth policy, schema, migration, or global CSS changes.",
+  "changedFiles": [
+    "apps/web/app/account-security-helpers.ts",
+    "apps/web/app/account-security-panel.tsx",
+    "tests/security-ui.test.ts",
+    "tests/ui/account-session-refresh.spec.ts",
+    "docs/SECURITY.md",
+    "docs/qa/account-session-refresh-evidence.json"
+  ],
+  "beforeFixReproduction": {
+    "command": "node run-worker-ui.mjs <worktree> tests/ui/account-session-refresh.spec.ts",
+    "result": "6 failed, 0 passed on unmodified 867b16d",
+    "failures": [
+      "Post-single-revoke 503 reload displayed raw upstream fault text and left stale session rows/counts visible.",
+      "Post-revoke-others 503 reload displayed raw cache shard error text and left stale peer rows/counts visible.",
+      "Post-password-rotation 503 reload displayed raw postgres error code text and left pre-rotation session rows visible.",
+      "Transient load-more 503 displayed raw Bearer/token error text with no Retry load more action.",
+      "403 refresh response left 3 session rows and typed password fields visible.",
+      "401 refresh response left 2 session rows and typed password fields visible."
+    ]
+  },
+  "localVerification": {
+    "apiBuild": "passed",
+    "webBuild": "passed (Next.js 16.4.6 Turbopack)",
+    "unitTests": "3/3 passed (tests/security-ui.test.ts, 1 suite, 0 failed, 0 skipped, 2.3s)",
+    "isolatedHttp": "1/1 passed (tests/integration/security-sessions.test.ts, 0 failed, 0 skipped, 4.3s)",
+    "isolatedPlaywright": "10/10 passed (tests/ui/account-session-refresh.spec.ts 6/6 + tests/ui/security.spec.ts 4/4, 33.0s)",
+    "verifyUpgrade": {
+      "passed": true,
+      "engine": "PGlite WASM PostgreSQL",
+      "migrations": 29,
+      "archiveBytes": 5069581,
+      "sha256": "2dde4ac13bce53f2493c897df134b495758bc5f8dcd68e9aacd2e9a3876eb039"
+    },
+    "audits": {
+      "production": 0,
+      "full": 0
+    }
+  },
+  "limitations": [
+    "No raw credentials or full session identifiers are recorded in evidence.",
+    "Local harness used PGlite WASM PostgreSQL and Redis 5.0.14.1; native PostgreSQL/Redis 7, real devices, screen readers, live providers, and main integration remain open."
+  ]
+}

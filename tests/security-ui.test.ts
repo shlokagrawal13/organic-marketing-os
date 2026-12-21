@@ -4,7 +4,9 @@ import {
   MAX_PASSWORD_LENGTH,
   MIN_PASSWORD_LENGTH,
   formatSessionTimestamp,
+  isAccessLossStatus,
   mergeUniqueSessions,
+  sanitizeAccountSecurityError,
   validateChangePasswordForm,
   type ActiveSessionItem,
 } from "../apps/web/app/account-security-helpers";
@@ -115,5 +117,37 @@ describe("SECURITY-01B Account Security UI helpers", () => {
 
     assert.notEqual(formatSessionTimestamp("2026-12-13T10:00:00.000Z"), "");
     assert.equal(formatSessionTimestamp("not-a-date"), "not-a-date");
+  });
+
+  test("sanitizeAccountSecurityError preserves allowlisted messages and scrubs raw secrets or provider faults", () => {
+    assert.equal(
+      sanitizeAccountSecurityError(
+        "Current password is incorrect.",
+        "Fallback",
+      ),
+      "Current password is incorrect.",
+    );
+    assert.equal(
+      sanitizeAccountSecurityError("Active session not found.", "Fallback"),
+      "Active session not found.",
+    );
+    assert.equal(
+      sanitizeAccountSecurityError(
+        "Replica auth-pg-09 token=rawsecret timed out",
+        "Could not load active sessions. Please try again.",
+      ),
+      "Could not load active sessions. Please try again.",
+    );
+    assert.equal(
+      sanitizeAccountSecurityError(
+        "Bearer sk-secret-123456 failed",
+        "Fallback",
+      ),
+      "Fallback",
+    );
+    assert.equal(isAccessLossStatus(401), true);
+    assert.equal(isAccessLossStatus(403), true);
+    assert.equal(isAccessLossStatus(404), false);
+    assert.equal(isAccessLossStatus(503), false);
   });
 });

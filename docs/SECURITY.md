@@ -53,3 +53,13 @@ Added an accessible account-security section (`apps/web/app/account-security-pan
 
 - **Active session management (`GET /api/auth/sessions`, `DELETE /api/auth/sessions/:sessionId`, `POST /api/auth/sessions/revoke-others`)**: lists server-tracked active sessions (`createdAt`, `expiresAt`, and `This browser` badge on the current session) with cursor pagination (`Load more sessions`), disables invalid revocation against the current session, revokes individual peer sessions or all peer sessions cleanly, and preserves keyboard focus when rows unmount.
 - **Password rotation (`POST /api/auth/change-password`)**: validates `12–128` characters, different new password, and matching confirmation with `aria-invalid`, `aria-describedby`, `role="alert"`, and `role="status"` announcements; clears sensitive inputs immediately after rotation, never persists password values to `localStorage`, refreshes the rotated active session list, and supports `200%` text zoom, `320px` mobile reflow, light/dark contrast, and `forced-colors`.
+
+## Account session refresh hardening (`account-session-refresh`)
+
+Follow-up hardening in `apps/web/app/account-security-panel.tsx` and `apps/web/app/account-security-helpers.ts` (no auth policy, API, schema, or migration changes):
+
+- **Post-mutation reload failures**: after confirmed single revocation, `revoke-others`, or password rotation, a failed `GET /api/auth/sessions` preserves the confirmed mutation notice separately, clears stale session rows/counts/pagination, disables `Revoke all other sessions`, and exposes a read-only `Retry refresh` button (with focus restoration and `role="alert"` scoped to the error text span) that never repeats the mutation.
+- **Load-more recovery**: transient cursor-page failures retain previously loaded session rows and offer `Retry load more` for the same cursor, deduplicating IDs via `mergeUniqueSessions`.
+- **Access loss & stale guards**: `401`/`403` on session reads or mutations (excluding wrong-current-password `401` on `change-password`) immediately clears session details, counts, notices, and typed password inputs, aborts in-flight loads, and calls `onSessionExpired` on `401`. `AbortController` and generation counters ignore out-of-order responses across refreshes and unmount/remount.
+- **Error sanitization**: `sanitizeAccountSecurityError` reuses `sanitizeUserFacingError` with `COMMON_SAFE_UI_ERRORS` plus exact `/api/auth` safe errors so upstream/provider faults or secrets never display in the UI.
+- **Limitations**: synthetic fixtures only; live providers, real devices, screen readers, native Postgres concurrency, and main integration remain open.
