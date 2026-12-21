@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { createHash, randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { actor, db } from "../support/http";
+import { holdExport } from "../support/hold-export";
 import { resetFixtureRateBudget } from "../support/fixture-rate-budget";
 
 const orgs: string[] = [];
@@ -50,6 +51,54 @@ async function openWorkspaceHealth(page: Page) {
     page.getByRole("heading", { name: "Workspace health", exact: true }),
   ).toBeVisible();
 }
+
+test("Export access: status 404 cancels a pending workspace download after a temporary refresh failure", async ({
+  page,
+}) => {
+  await resetFixtureRateBudget();
+  const org = await db.organization.create({
+    data: { name: `Health ${randomUUID().slice(0, 6)}` },
+  });
+  orgs.push(org.id);
+  await signInAs(page, org.id, "OWNER");
+  await openWorkspaceHealth(page);
+  const button = page.getByRole("button", {
+    name: "Export workspace data",
+    exact: true,
+  });
+  await expect(button).toBeEnabled();
+  await holdExport(page, "/operations/export");
+  await button.click();
+  const root = page.locator("html");
+  await expect(root).toHaveAttribute("data-export-state", "pending");
+  for (const status of [503, 404]) {
+    await page.route(
+      "**/operations/status",
+      (route) =>
+        route.fulfill({
+          status,
+          json: { error: { message: "hidden diagnostic" } },
+        }),
+      { times: 1 },
+    );
+    await page
+      .getByRole("button", { name: "Refresh status", exact: true })
+      .click();
+    if (status === 503) {
+      await expect(
+        page.getByText("Could not refresh workspace health. Try again."),
+      ).toBeVisible();
+      await expect(page.getByText("Service availability")).toBeVisible();
+      await expect(root).toHaveAttribute("data-export-state", "pending");
+    }
+    await expect(page.getByText("hidden diagnostic")).toHaveCount(0);
+  }
+  await expect(
+    page.getByText("Workspace health access is unavailable."),
+  ).toBeVisible();
+  await expect(page.getByText("Service availability")).toHaveCount(0);
+  await expect(root).toHaveAttribute("data-export-state", "aborted");
+});
 
 test("DATA-01I: protects workspace NDJSON export against tampering, incorrect counts, foreign scope, malformed bytes, network drops, 401/403/429, duplicate clicks, workspace switch, and mobile", async ({
   page,
@@ -418,8 +467,8 @@ test("DATA-01I: protects workspace NDJSON export against tampering, incorrect co
     expect(staleAborted || downloadCount === 1).toBe(true);
     await page.unroute(`**/workspaces/${orgA.id}/operations/export`);
 
-    // 8. 401 and 403 revoke workspace health view and prevent downloads
-    for (const status of [401, 403]) {
+    // 8. Denied or missing workspaces revoke health and prevent downloads.
+    for (const status of [401, 403, 404]) {
       await openWorkspaceHealth(page);
       await page.route("**/operations/export", async (route) => {
         await route.fulfill({
@@ -435,6 +484,8 @@ test("DATA-01I: protects workspace NDJSON export against tampering, incorrect co
         page.getByText("Workspace health access is unavailable."),
       ).toBeVisible();
       await page.unroute("**/operations/export");
+      await expect(exportBtn).toHaveCount(0);
+      expect(downloadCount).toBe(1);
     }
   } finally {
     page.off("download", countDownload);

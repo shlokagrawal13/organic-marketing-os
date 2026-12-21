@@ -1,0 +1,121 @@
+{
+  "schemaVersion": 1,
+  "taskId": "EXPORT-ACCESS",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "46665fd3b1187d6541d17d307e1a3768277b7eda",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/web/app/operations-workspace.tsx",
+    "apps/web/app/personal-export.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/export-access-evidence.json",
+    "docs/qa/verification-summary.json",
+    "tests/support/hold-export.ts",
+    "tests/ui/operations-export.spec.ts",
+    "tests/ui/security.spec.ts"
+  ],
+  "evidence": "docs/qa/export-access-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-export-access-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/export-access-final-ci-receipt.json",
+  "title": "Cancel obsolete exports and clear denied workspace health",
+  "scope": "Workspace status and export denial (401, 403 or 404) clears private health data and cancels pending requests. A temporary refresh failure keeps the previous view. Leaving Settings cancels personal downloads. Both exports still verify NDJSON before saving.",
+  "recordedLocalDate": "2026-12-21",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 26,
+    "httpPassed": 22,
+    "browserPassed": 8,
+    "flows": [
+      {
+        "spec": "operations-export",
+        "http": 21,
+        "browser": 2
+      },
+      {
+        "spec": "security",
+        "http": 1,
+        "browser": 5
+      },
+      {
+        "spec": "operations",
+        "http": 0,
+        "browser": 1
+      }
+    ],
+    "httpSpecs": [
+      "data-export.test.ts",
+      "personal-export.test.ts"
+    ],
+    "unit": [
+      "ndjson-export-verifier.test.ts",
+      "personal-account-export-contract.test.ts",
+      "operations-governance-ui.test.ts"
+    ],
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the export-access receipt for exact main CI. Review PR #63 before integration. Reject malformed localization lists and misleading CSV types. Keep Antigravity worktrees separate.",
+  "prior": [
+    {
+      "taskId": "REPORT-ACCESS",
+      "commit": "46665fd3b1187d6541d17d307e1a3768277b7eda",
+      "tree": "308587ff5a229931b8b9eca8f9f60c8d6feddf02",
+      "runId": 50804377069,
+      "url": "https://github.com/avinash123shukla/organic-marketing-os/actions/runs/50804377069",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 742,
+        "http": 134,
+        "browser": 263,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/report-access-final-ci-receipt.json",
+      "sourcePackageSha256": "6465eb13b339608bb854e85a9dc0fe472360dfcf5ec2fb9a1e5e7473bd68efe6"
+    },
+    {
+      "taskId": "INTEGRATION-60-62",
+      "commit": "f471453815c8eaada978a6201097b23f83ec5d3d",
+      "tree": "24cd1d99199d231371b3c6e452a372c190211375",
+      "runId": 50794566176,
+      "url": "https://github.com/avinash123shukla/organic-marketing-os/actions/runs/50794566176",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 742,
+        "http": 134,
+        "browser": 259,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration60-62-final-ci-receipt.json",
+      "sourcePackageSha256": "5c8a528ae18be1cb802b41e09fa4d76810f264b534429327ff9a3e1b64077a3a"
+    }
+  ]
+}

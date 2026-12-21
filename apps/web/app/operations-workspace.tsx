@@ -1,5 +1,11 @@
 "use client";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { Download, RefreshCw, CheckCircle2, CircleAlert } from "lucide-react";
 import { api } from "./api-client";
 import { parseNdjsonDownloadFilename } from "./operations-governance-helpers";
@@ -26,17 +32,23 @@ function WorkspaceHealth({ base }: { base: string }) {
   const scopeRef = useRef(base);
   scopeRef.current = base;
   const deniedRef = useRef(denied);
-  deniedRef.current = denied;
   const exportingRef = useRef(false);
   const exportControllerRef = useRef<AbortController | null>(null);
   const statusControllerRef = useRef<AbortController | null>(null);
 
   const onDenied = useCallback(() => {
+    if (!mountedRef.current || deniedRef.current) return;
     deniedRef.current = true;
+    statusControllerRef.current?.abort();
+    statusControllerRef.current = null;
     exportControllerRef.current?.abort();
     exportControllerRef.current = null;
     exportingRef.current = false;
     setExporting(false);
+    setData(null);
+    setError("");
+    setExportError("");
+    setExportBanner("");
     deny(true);
   }, []);
 
@@ -70,8 +82,9 @@ function WorkspaceHealth({ base }: { base: string }) {
       ) {
         return;
       }
-      if ([401, 403].includes((e as { status: number }).status)) onDenied();
-      setError((e as Error).message);
+      if ([401, 403, 404].includes((e as { status: number }).status))
+        return onDenied();
+      setError("Could not refresh workspace health. Try again.");
     } finally {
       if (statusControllerRef.current === controller) {
         statusControllerRef.current = null;
@@ -84,7 +97,7 @@ function WorkspaceHealth({ base }: { base: string }) {
     void load();
   }, [load]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
@@ -114,6 +127,7 @@ function WorkspaceHealth({ base }: { base: string }) {
 
     try {
       const response = await fetch(`/api${requestedBase}/operations/export`, {
+        cache: "no-store",
         credentials: "include",
         signal: controller.signal,
         headers: {
@@ -128,13 +142,16 @@ function WorkspaceHealth({ base }: { base: string }) {
       ) {
         return;
       }
-      if (response.status === 401 || response.status === 403) {
+      if ([401, 403, 404].includes(response.status)) {
         onDenied();
         return;
       }
       if (!response.ok) {
-        const body = await response.json().catch(() => ({}));
-        throw new Error(body.error?.message || "Workspace export failed.");
+        throw new Error(
+          response.status === 429
+            ? "Export cooldown active. Wait one minute before trying again."
+            : "Workspace export failed. Try again.",
+        );
       }
 
       const verified = await verifyWorkspaceExportResponse(response, {

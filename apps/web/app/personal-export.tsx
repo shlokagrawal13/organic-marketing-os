@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { z } from "zod";
 import {
   streamAndVerifyNdjsonResponse,
@@ -95,7 +95,7 @@ export function PersonalExport({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState(false);
-  useEffect(
+  useLayoutEffect(
     () => () => {
       request.current?.abort();
       request.current = null;

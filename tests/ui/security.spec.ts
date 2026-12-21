@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { db } from "../support/http";
+import { holdExport } from "../support/hold-export";
 import { digest, hashPassword, token } from "../../packages/core/security";
 import { resetFixtureRateBudget } from "../support/fixture-rate-budget";
 
@@ -418,6 +419,27 @@ test("SECURITY-01B: accessible to non-admin roles and passes contrast, 320px ref
     .first()
     .evaluate((el) => getComputedStyle(el).borderTopWidth);
   expect(pillBorder).toBe("1px");
+});
+
+test("Export access: leaving Settings cancels the personal download and clears the password", async ({
+  page,
+}) => {
+  const { initialPassword } = await setupSignedInSettings(page);
+  await holdExport(page, "/auth/personal-export");
+  const password = page.getByLabel("Confirm password to export");
+  await password.fill(initialPassword);
+  await page.getByRole("button", { name: "Download account data" }).click();
+  const root = page.locator("html");
+  await expect(root).toHaveAttribute("data-export-state", "pending");
+  await expect(password).toHaveValue("");
+  const nav = page.locator("#workspace-sidebar");
+  await nav
+    .getByRole("button", { name: "Command center", exact: true })
+    .click();
+  await expect(root).toHaveAttribute("data-export-state", "aborted");
+  await nav.getByRole("button", { name: "Settings", exact: true }).click();
+  await expect(password).toBeEnabled();
+  await expect(password).toHaveValue("");
 });
 
 test("personal export verifies account and checksum before saving and handles throttling", async ({
