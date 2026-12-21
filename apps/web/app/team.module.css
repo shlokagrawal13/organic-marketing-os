@@ -1,0 +1,95 @@
+.directoryControls {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin: 0.9rem 0 0.75rem;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-subtle, var(--surface));
+}
+
+.filterRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  align-items: flex-end;
+}
+
+.searchField {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  flex: 1 1 14rem;
+  min-width: 0;
+  font-size: 0.85rem;
+}
+
+.roleField {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  flex: 0 1 10.5rem;
+  min-width: 0;
+  font-size: 0.85rem;
+}
+
+.searchField input,
+.roleField select {
+  width: 100%;
+  min-width: 0;
+}
+
+.clearButton {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.summaryRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.75rem;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: 0.8rem;
+  color: var(--muted);
+  margin: 0;
+}
+
+.scopeNote {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.emptyState {
+  margin: 0.5rem 0 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.invitationEmail {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 480px) {
+  .directoryControls {
+    padding: 0.6rem;
+  }
+
+  .filterRow {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .searchField,
+  .roleField {
+    flex: 1 1 auto;
+    width: 100%;
+  }
+
+  .clearButton {
+    align-self: flex-start;
+  }
+}
