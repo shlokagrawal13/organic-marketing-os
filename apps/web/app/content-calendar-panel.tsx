@@ -15,6 +15,8 @@ import {
   ChevronRight,
   RefreshCw,
 } from "lucide-react";
+import { useCampaignOptions } from "./use-campaign-options";
+import { accessDenied } from "./protected-snapshot";
 import { api } from "./api-client";
 import {
   CONTENT_CALENDAR_APPROVAL_FILTERS,
@@ -81,12 +83,6 @@ import {
 import { createWriteTracker } from "./workspace-switch-guards";
 import styles from "./content-calendar-panel.module.css";
 
-export interface ContentCalendarCampaignOption {
-  id: string;
-  name: string;
-  status?: string;
-}
-
 export interface CalendarEditorTarget {
   item: Pick<ContentCalendarItem, "id" | "revision" | "status">;
   signal: AbortSignal;
@@ -108,7 +104,7 @@ export interface ContentCalendarPanelProps {
   onEditItem?: (target: CalendarEditorTarget) => void;
   base: string;
   role: string;
-  campaigns: ContentCalendarCampaignOption[];
+
   onOpenItem: (id: string, signal: AbortSignal) => void | Promise<void>;
   month?: Date;
   onMonthChange?: (month: Date) => void;
@@ -134,7 +130,6 @@ const WEEKDAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 export default function ContentCalendarPanel({
   base,
   role,
-  campaigns,
   onPendingChange,
   onWritePendingChange,
   onOpenItem: openItem,
@@ -343,6 +338,46 @@ export default function ContentCalendarPanel({
     );
   }, [canPlan, selectedPlanItemId, activeData]);
 
+  const choices = useCampaignOptions(base, "calendar", filters.campaignId);
+  const denyCampaigns = choices.deny;
+  const campaigns = choices.options;
+  const linked = selectedPlanItem?.campaignId;
+  const planOptions =
+    linked &&
+    selectedPlanItem.campaignName &&
+    !choices.disabled &&
+    !campaigns.some((row) => row.id === linked)
+      ? [{ id: linked, name: selectedPlanItem.campaignName }, ...campaigns]
+      : campaigns;
+  const missingPlan =
+    !!planCampaignId && !planOptions.some((row) => row.id === planCampaignId);
+  const blockPlan = choices.disabled || missingPlan;
+  function campaignPaging(id: string) {
+    return (
+      <>
+        {choices.loading && (
+          <span role="status">Loading campaign options…</span>
+        )}
+        {choices.cursor ? (
+          <button
+            type="button"
+            className="button"
+            aria-controls={id}
+            aria-disabled={choices.loading}
+            onClick={choices.more}
+          >
+            {choices.error ? "Retry more campaigns" : "Load more campaigns"}
+          </button>
+        ) : (
+          choices.error && (
+            <button type="button" className="button" onClick={choices.reload}>
+              Retry campaign options
+            </button>
+          )
+        )}
+      </>
+    );
+  }
   const planChanged =
     !!selectedPlanItem &&
     (planDateInput !== toUtcDateTimeInputValue(selectedPlanItem.plannedAt) ||
@@ -489,6 +524,7 @@ export default function ContentCalendarPanel({
         ) {
           return;
         }
+        if (accessDenied(err)) denyCampaigns();
         setSnapshot(null);
         setError(
           err instanceof Error
@@ -606,6 +642,7 @@ export default function ContentCalendarPanel({
         }
         setRecovery(null);
         if (status === 401 || status === 403 || status === 404) {
+          denyCampaigns();
           cancelAllInFlight();
           setSnapshot(null);
           setSelectedPlanItemId(null);
@@ -638,6 +675,7 @@ export default function ContentCalendarPanel({
     if (
       !selectedPlanItem ||
       !canPlan ||
+      blockPlan ||
       (recovery && recovery.state !== "retry")
     )
       return;
@@ -685,6 +723,7 @@ export default function ContentCalendarPanel({
     canPlan,
     planDateInput,
     planCampaignId,
+    blockPlan,
     executeCalendarMutation,
   ]);
 
@@ -745,6 +784,7 @@ export default function ContentCalendarPanel({
     } catch (err) {
       if (controller.signal.aborted) return;
       if ([401, 403, 404].includes((err as { status?: number }).status ?? 0)) {
+        denyCampaigns();
         cancelAllInFlight();
         setSnapshot(null);
         setSelectedPlanItemId(null);
@@ -880,6 +920,7 @@ export default function ContentCalendarPanel({
       }
       const status = (err as { status?: number })?.status;
       if (status === 401 || status === 403 || status === 404) {
+        denyCampaigns();
         abortMutations();
         setSelectedPlanItemId(null);
         setPlanNotice("");
@@ -1182,6 +1223,7 @@ export default function ContentCalendarPanel({
             Campaign
             <select
               id={campaignFilterId}
+              disabled={choices.disabled}
               value={filters.campaignId}
               onChange={(e) =>
                 changeFilters((prev) => ({
@@ -1191,6 +1233,11 @@ export default function ContentCalendarPanel({
               }
             >
               <option value="">All campaigns</option>
+              {choices.missing && (
+                <option value={choices.missing}>
+                  Selected campaign unavailable
+                </option>
+              )}
               {campaigns.map((campaign) => (
                 <option key={campaign.id} value={campaign.id}>
                   {campaign.name}
@@ -1199,7 +1246,9 @@ export default function ContentCalendarPanel({
             </select>
           </label>
 
+          {choices.error && <p role="alert">{choices.error}</p>}
           <div className="button-row calendar-filter-actions">
+            {campaignPaging(campaignFilterId)}
             <button
               type="button"
               className="button"
@@ -1665,6 +1714,7 @@ export default function ContentCalendarPanel({
                       className={styles.planSelect}
                       value={planCampaignId}
                       disabled={
+                        blockPlan ||
                         planBusy ||
                         !!recovery ||
                         feedbackChanged ||
@@ -1692,19 +1742,26 @@ export default function ContentCalendarPanel({
                       }}
                     >
                       <option value="">No campaign assigned</option>
-                      {campaigns.map((campaign) => (
+                      {missingPlan && (
+                        <option value={planCampaignId}>
+                          Linked campaign unavailable
+                        </option>
+                      )}
+                      {planOptions.map((campaign) => (
                         <option key={campaign.id} value={campaign.id}>
                           {campaign.name}
                         </option>
                       ))}
                     </select>
                   </label>
+                  {campaignPaging(planCampaignInputId)}
 
                   <div className={styles.badgeRow}>
                     <button
                       type="button"
                       className="button primary"
                       disabled={
+                        blockPlan ||
                         planBusy ||
                         (!!recovery && recovery.state !== "retry") ||
                         feedbackChanged ||

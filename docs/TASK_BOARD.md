@@ -1,3 +1,9 @@
+## CALENDAR-CAMPAIGNS - 2026-12-22
+
+Calendar filters and planning share 25-row campaign pages. The planner includes its saved campaign from the calendar item even when that option is outside the current page. Access denial clears both option lists and blocks plan saves. Temporary failures allow read-only retry. The editor and calendar share option validation and pagination.
+
+Production builds, 31 focused tests, 12 HTTP cases, 34 browser flows and a 29-migration upgrade passed locally. Both audits found zero vulnerabilities. See docs/qa/calendar-campaigns-evidence.json. CAMPAIGN-SELECTOR at 2339480 passed all 41 steps of #659 with a paired receipt. Check the calendar-campaigns receipt for exact CI. Review publishing PRs #68 through #70 in dependency order against current main and check active ownership. Live providers, devices, deployment and full acceptance remain open.
+
 ## CAMPAIGN-SELECTOR - 2026-12-22
 
 The editor verifies the linked campaign by workspace and ID and loads options 25 at a time. It preserves the draft ID during loading, errors and retries, removes duplicate options and clears option names on access denial. The content library no longer requests the old 100-row list. Calendar filtering is unchanged.
@@ -1343,7 +1349,8 @@ EDITOR-01K covers narration trim/padding, scene boundaries, silence, music loopi
 | EDITOR-01AS | completed_published_exact_ci_verified_package_receipt_paired | Timed Japanese captions and mapped/default glyphs | 64eb603 passed #363, all 41 steps and three jobs | ZIP and receipt paired | docs/qa/editor01as-evidence.json |
 | INTEGRATION-01F | completed_published_exact_ci_verified_package_receipt_paired | ADMIN-01B, CONTENT-01B and EDITOR-01AT | 8332a2b passed #367, 41 steps across three jobs | Final ZIP and receipt paired | docs/qa/integration01f-evidence.json |
 | ADMIN-01C | completed_published_exact_ci_verified_package_receipt_paired | Read-only Platform operations dashboard | beaa9f6 passed #368 across three jobs and 41 steps | Source ZIP and receipt paired | docs/qa/admin01c-evidence.json |
-| CAMPAIGN-SELECTOR | awaiting_exact_ci | Campaigns | Select older campaigns | Check exact CI | docs/qa/campaign-selector-evidence.json |
+| CALENDAR-CAMPAIGNS | awaiting_exact_ci | Campaigns | Page calendar campaign choices | Check exact CI | docs/qa/calendar-campaigns-evidence.json |
+| CAMPAIGN-SELECTOR | completed_published_exact_ci_verified_package_receipt_paired | Campaigns | Select older campaigns | Closed by #659 | docs/qa/campaign-selector-evidence.json |
 | CAMPAIGN-DIRECTORY | completed_published_exact_ci_verified_package_receipt_paired | Campaigns | Page beyond 100 campaigns | Closed by #655 | docs/qa/campaign-directory-evidence.json |
 | CAMPAIGN-CREATE | completed_published_exact_ci_verified_package_receipt_paired | Campaigns | Pending submissions | Closed by #654 | docs/qa/campaign-create-evidence.json |
 | CAMPAIGN-DIRECT | reverified_in_campaign_create | Campaigns | Verified campaign reads | Reverified in #654 | docs/qa/campaign-direct-evidence.json |

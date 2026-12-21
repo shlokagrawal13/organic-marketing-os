@@ -2420,3 +2420,102 @@ test("CONTENT-01L: ambiguous approval never enables a retry on unchanged status"
   await expect(drawer.getByRole("button", { name: /retry/i })).toHaveCount(0);
   expect(posts).toBe(1);
 });
+
+test("Calendar campaign options: preserve the linked plan, retry safely and filter beyond 100", async ({
+  page,
+}) => {
+  test.setTimeout(90000);
+  await resetFixtureRateBudget();
+  const org = await db.organization.create({
+    data: { name: "Campaign options QA", timezone: "UTC" },
+  });
+  orgs.push(org.id);
+  const owner = await setupUserSession(page, org.id, "OWNER");
+  const ids = Array.from({ length: 102 }, () => randomUUID());
+  await db.campaign.createMany({
+    data: ids.map((id, i) => ({
+      organizationId: org.id,
+      id,
+      name: "Calendar archive " + i,
+      goal: "Fixture",
+      audience: "QA",
+      createdAt: new Date(Date.UTC(2020, 0, 1, 0, i)),
+    })),
+  });
+  const now = new Date();
+  const plannedAt = new Date(
+    Date.UTC(now.getFullYear(), now.getMonth(), 15, 11),
+  );
+  const item = await db.contentItem.create({
+    data: {
+      ...draft,
+      organizationId: org.id,
+      createdBy: owner.id,
+      plannedAt,
+      campaignId: ids[0],
+    },
+  });
+  await openCalendarView(page);
+  const filter = page.getByRole("combobox", { name: "Campaign", exact: true });
+  await expect(filter.locator("option")).toHaveCount(26);
+  const open = page.getByRole("button", {
+    name: "Plan or review " + item.title,
+  });
+  await open.click();
+  const drawer = page.getByRole("region", {
+    name: /Planning and workflow controls for/,
+  });
+  const assignment = drawer.getByLabel("Campaign assignment");
+  await expect(assignment.locator("option:checked")).toHaveText(
+    "Calendar archive 0",
+  );
+  const more = drawer.getByRole("button", { name: "Load more campaigns" });
+  const route = "**/campaigns/directory/page?after=*";
+  await page.route(
+    route,
+    (r) => r.fulfill({ status: 503, json: { message: "Unavailable" } }),
+    { times: 1 },
+  );
+  await more.click();
+  await expect(assignment).toHaveValue(ids[0]!);
+  await drawer.getByRole("button", { name: "Retry more campaigns" }).click();
+  await expect(assignment).toBeFocused();
+  await expect(filter.locator("option")).toHaveCount(51);
+  await page.route(
+    route,
+    (r) => r.fulfill({ status: 403, json: { message: "Denied" } }),
+    { times: 1 },
+  );
+  await more.click();
+  await expect(filter).toBeDisabled();
+  await expect(filter.locator("option")).toHaveCount(1);
+  await expect(assignment).not.toContainText("Calendar archive");
+  const save = drawer.getByRole("button", { name: "Save plan", exact: true });
+  await expect(save).toBeDisabled();
+  await drawer.getByRole("button", { name: "Retry campaign options" }).click();
+  await expect(assignment).toBeEnabled();
+  await expect(assignment).toHaveValue(ids[0]!);
+  for (let i = 0; i < 4; i++) await more.click();
+  await expect(assignment.locator("option")).toHaveCount(103);
+  await expect(filter.locator("option")).toHaveCount(103);
+  await assignment.selectOption(ids[1]!);
+  await save.click();
+  await expect(
+    page.getByText('Saved Rev 2 plan for "' + item.title + '".'),
+  ).toBeVisible();
+  const saved = await db.contentItem.findUniqueOrThrow({
+    where: { id: item.id },
+  });
+  expect(saved.campaignId).toBe(ids[1]);
+  expect(saved.plannedAt).toEqual(plannedAt);
+  expect(saved.revision).toBe(2);
+  const read = page.waitForRequest(
+    (req) =>
+      req.url().includes("/content/calendar?") &&
+      new URL(req.url()).searchParams.get("campaignId") === ids[1],
+  );
+  await filter.selectOption(ids[1]!);
+  await read;
+  await expect(open).toBeVisible();
+  await expect(filter).toHaveValue(ids[1]!);
+});

@@ -1,0 +1,116 @@
+{
+  "schemaVersion": 1,
+  "taskId": "CALENDAR-CAMPAIGNS",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "233948022895aef0d29bb6dca7a16c9b06464cdb",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/web/app/content-calendar-panel.tsx",
+    "apps/web/app/content-workspace.tsx",
+    "apps/web/app/use-campaign-options.ts",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/calendar-campaigns-evidence.json",
+    "docs/qa/verification-summary.json",
+    "tests/ui/content-calendar.spec.ts"
+  ],
+  "evidence": "docs/qa/calendar-campaigns-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-calendar-campaigns-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/calendar-campaigns-final-ci-receipt.json",
+  "title": "Page calendar campaign filters and planning assignments",
+  "scope": "Calendar filters and planning share 25-row campaign pages. The planner includes its saved campaign from the calendar item even when that option is outside the current page. Access denial clears both option lists and blocks plan saves. Temporary failures allow read-only retry. The editor and calendar share option validation and pagination.",
+  "recordedLocalDate": "2026-12-22",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 31,
+    "httpPassed": 12,
+    "browserPassed": 34,
+    "flows": [
+      {
+        "spec": "workspace-search",
+        "http": 10,
+        "browser": 16
+      },
+      {
+        "spec": "content-calendar",
+        "http": 2,
+        "browser": 18
+      }
+    ],
+    "httpSpecs": [
+      "workspace-search.test.ts",
+      "content-calendar.test.ts"
+    ],
+    "unit": [
+      "content-calendar-ui.test.ts",
+      "content-calendar.test.ts",
+      "content-calendar-scale.test.ts",
+      "protected-snapshot.test.ts"
+    ],
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the calendar-campaigns receipt for exact CI. Review publishing PRs #68 through #70 in dependency order against current main and check active ownership.",
+  "prior": [
+    {
+      "taskId": "CAMPAIGN-SELECTOR",
+      "commit": "233948022895aef0d29bb6dca7a16c9b06464cdb",
+      "tree": "5abf43a6b78d9c8cb83be8d3c112e7b12195c184",
+      "runId": 50892346615,
+      "url": "https://github.com/avinash123shukla/organic-marketing-os/actions/runs/50892346615",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 752,
+        "http": 135,
+        "browser": 278,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/campaign-selector-final-ci-receipt.json",
+      "sourcePackageSha256": "bfc79e93d63ab9d58495681a7d670fd9b7a50a8715701f3f995a8ff6c1b99e1f"
+    },
+    {
+      "taskId": "CAMPAIGN-DIRECTORY",
+      "commit": "7b241b5dd69194c554f48fea379c24d8085cde67",
+      "tree": "726ef43e9f656df4c6ec339a80a2325eebb19cd5",
+      "runId": 50878402317,
+      "url": "https://github.com/avinash123shukla/organic-marketing-os/actions/runs/50878402317",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 752,
+        "http": 135,
+        "browser": 276,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/campaign-directory-final-ci-receipt.json",
+      "sourcePackageSha256": "533a30a53b0dc667b879a703645d5646bef019df90d20a5d5db790f94f258827"
+    }
+  ]
+}
