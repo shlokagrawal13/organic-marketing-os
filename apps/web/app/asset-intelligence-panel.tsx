@@ -4,12 +4,25 @@ import {
   useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from "react";
 import { Download, Layers3, RefreshCw, Search, Sparkles } from "lucide-react";
 import { api, download } from "./api-client";
+import {
+  extractWorkspaceIdFromBase,
+  formatAssetIntelError,
+  getAssetIntelAccessLossMessage,
+  isCsvContentType,
+  isValidAssetExportJson,
+  isValidAssetLineage,
+  isValidAssetOverview,
+  isValidAssetRecommendations,
+  isWorkspaceAccessLossError,
+  type AssetIntelAccessLossStatus,
+} from "./asset-intelligence-panel-helpers";
 import styles from "./asset-intelligence.module.css";
 import {
   ASSET_CATEGORY_LABELS,
@@ -111,7 +124,7 @@ export default function AssetIntelligencePanel({
   const reuseKindId = useId();
   const reuseAspectId = useId();
 
-  const allowed = canReadAssetIntelligence(role);
+  const roleAllowed = canReadAssetIntelligence(role);
 
   const [selectedCategory, setSelectedCategory] = useState<AssetCategory | "">(
     "",
@@ -126,6 +139,9 @@ export default function AssetIntelligencePanel({
   );
   const [overviewScopeKey, setOverviewScopeKey] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [accessLost, setAccessLost] = useState(false);
+  const [accessLostStatus, setAccessLostStatus] =
+    useState<AssetIntelAccessLossStatus | null>(null);
   const [error, setError] = useState("");
   const [exportError, setExportError] = useState("");
   const [exportNotice, setExportNotice] = useState("");
@@ -145,12 +161,28 @@ export default function AssetIntelligencePanel({
   const [reuseError, setReuseError] = useState("");
 
   const [lineage, setLineage] = useState<AssetLineageResponse | null>(null);
+  const [lineageAssetId, setLineageAssetId] = useState<string | null>(null);
   const [lineageLoading, setLineageLoading] = useState(false);
   const [lineageError, setLineageError] = useState("");
+  const [lineageMissing, setLineageMissing] = useState(false);
+
+  const allowed = roleAllowed && !accessLost;
+
+  const panelRef = useRef<HTMLElement | null>(null);
+  const headingRef = useRef<HTMLHeadingElement | null>(null);
+  const prevBtnRef = useRef<HTMLButtonElement | null>(null);
+  const nextBtnRef = useRef<HTMLButtonElement | null>(null);
+  const refreshBtnRef = useRef<HTMLButtonElement | null>(null);
+  const lineageTriggerRef = useRef<HTMLElement | null>(null);
+  const pendingFocusRef = useRef<
+    "prev" | "next" | "refresh" | "denied" | "lineage-close" | null
+  >(null);
 
   const mountedRef = useRef(true);
   const allowedRef = useRef(allowed);
   allowedRef.current = allowed;
+  const activeBaseRef = useRef(base);
+  activeBaseRef.current = base;
 
   const overviewSeq = useRef(0);
   const overviewAbort = useRef<AbortController | null>(null);
@@ -160,6 +192,7 @@ export default function AssetIntelligencePanel({
   const lineageAbort = useRef<AbortController | null>(null);
   const exportSeq = useRef(0);
   const exportAbort = useRef<AbortController | null>(null);
+  const exportLockRef = useRef(false);
 
   const overviewQueryString = useMemo(() => {
     const params = new URLSearchParams();
@@ -177,6 +210,98 @@ export default function AssetIntelligencePanel({
   const tenantRoleKey = `${base}|${role}`;
   const latestTenantRoleRef = useRef(tenantRoleKey);
   latestTenantRoleRef.current = tenantRoleKey;
+  const prevTenantRoleRef = useRef(tenantRoleKey);
+  const reuseContextKey = JSON.stringify([
+    tenantRoleKey,
+    reuseQuery,
+    reuseKind,
+    reuseAspect,
+  ]);
+  const latestReuseContextRef = useRef(reuseContextKey);
+  latestReuseContextRef.current = reuseContextKey;
+
+  const invalidateReuse = useCallback(() => {
+    reuseSeq.current += 1;
+    reuseAbort.current?.abort();
+    reuseAbort.current = null;
+    if (mountedRef.current) {
+      setReuseLoading(false);
+      setReuseResult(null);
+      setReuseError("");
+    }
+  }, []);
+
+  const clearLineage = useCallback(() => {
+    lineageSeq.current += 1;
+    lineageAbort.current?.abort();
+    lineageAbort.current = null;
+    if (mountedRef.current) {
+      setLineageLoading(false);
+      setLineage(null);
+      setLineageAssetId(null);
+      setLineageError("");
+      setLineageMissing(false);
+    }
+  }, []);
+
+  const enterAccessLost = useCallback(
+    (status: AssetIntelAccessLossStatus, reqTenantRole: string) => {
+      if (
+        !mountedRef.current ||
+        reqTenantRole !== latestTenantRoleRef.current
+      ) {
+        return;
+      }
+      allowedRef.current = false;
+      overviewSeq.current += 1;
+      reuseSeq.current += 1;
+      lineageSeq.current += 1;
+      exportSeq.current += 1;
+      overviewAbort.current?.abort();
+      overviewAbort.current = null;
+      reuseAbort.current?.abort();
+      reuseAbort.current = null;
+      lineageAbort.current?.abort();
+      lineageAbort.current = null;
+      exportAbort.current?.abort();
+      exportAbort.current = null;
+      exportLockRef.current = false;
+
+      const active = document.activeElement;
+      if (
+        !active ||
+        active === document.body ||
+        panelRef.current?.contains(active)
+      ) {
+        pendingFocusRef.current = "denied";
+      }
+
+      setAccessLost(true);
+      setAccessLostStatus(status);
+      setOverview(null);
+      setOverviewScopeKey(null);
+      setLoading(false);
+      setError("");
+      setExportError("");
+      setExportNotice("");
+      setExporting(false);
+      setReuseQuery("");
+      setReuseKind("");
+      setReuseAspect("");
+      setReuseResult(null);
+      setReuseLoading(false);
+      setReuseError("");
+      setLineage(null);
+      setLineageAssetId(null);
+      setLineageLoading(false);
+      setLineageError("");
+      setLineageMissing(false);
+      setSelectedCategory("");
+      setSelectedProvenance("");
+      setSkip(0);
+    },
+    [],
+  );
 
   useEffect(() => {
     mountedRef.current = true;
@@ -186,6 +311,7 @@ export default function AssetIntelligencePanel({
       reuseSeq.current += 1;
       lineageSeq.current += 1;
       exportSeq.current += 1;
+      exportLockRef.current = false;
       overviewAbort.current?.abort();
       reuseAbort.current?.abort();
       lineageAbort.current?.abort();
@@ -194,45 +320,67 @@ export default function AssetIntelligencePanel({
   }, []);
 
   useEffect(() => {
-    reuseSeq.current += 1;
-    reuseAbort.current?.abort();
-    lineageSeq.current += 1;
-    lineageAbort.current?.abort();
-    exportSeq.current += 1;
-    exportAbort.current?.abort();
-    setReuseLoading(false);
-    setLineageLoading(false);
-    setExporting(false);
-    setOverview(null);
-    setOverviewScopeKey(null);
-    setReuseResult(null);
-    setReuseError("");
-    setLineage(null);
-    setLineageError("");
-    setExportError("");
-    setExportNotice("");
-  }, [base, role]);
-
-  useEffect(() => {
-    exportSeq.current += 1;
-    exportAbort.current?.abort();
-    setExporting(false);
-
-    if (!allowed) {
-      overviewSeq.current += 1;
-      overviewAbort.current?.abort();
+    const scopeChanged = prevTenantRoleRef.current !== tenantRoleKey;
+    if (scopeChanged) {
+      prevTenantRoleRef.current = tenantRoleKey;
+      allowedRef.current = roleAllowed;
+      setAccessLost(false);
+      setAccessLostStatus(null);
+      setSelectedCategory("");
+      setSelectedProvenance("");
+      setSkip(0);
+      setReuseQuery("");
+      setReuseKind("");
+      setReuseAspect("");
       reuseSeq.current += 1;
       reuseAbort.current?.abort();
       lineageSeq.current += 1;
       lineageAbort.current?.abort();
+      exportSeq.current += 1;
+      exportAbort.current?.abort();
+      exportLockRef.current = false;
+      setReuseLoading(false);
+      setLineageLoading(false);
+      setExporting(false);
+      setOverview(null);
+      setOverviewScopeKey(null);
+      setReuseResult(null);
+      setReuseError("");
+      setLineage(null);
+      setLineageAssetId(null);
+      setLineageError("");
+      setLineageMissing(false);
+      setExportError("");
+      setExportNotice("");
+      if (selectedCategory !== "" || selectedProvenance !== "" || skip !== 0) {
+        return;
+      }
+    }
+
+    exportSeq.current += 1;
+    exportAbort.current?.abort();
+    exportAbort.current = null;
+    exportLockRef.current = false;
+    setExporting(false);
+    lineageSeq.current += 1;
+    lineageAbort.current?.abort();
+    lineageAbort.current = null;
+    setLineageLoading(false);
+    setLineage(null);
+    setLineageAssetId(null);
+    setLineageError("");
+    setLineageMissing(false);
+
+    if (!roleAllowed || (!scopeChanged && accessLost)) {
+      overviewSeq.current += 1;
+      overviewAbort.current?.abort();
+      reuseSeq.current += 1;
+      reuseAbort.current?.abort();
       setOverview(null);
       setOverviewScopeKey(null);
       setReuseResult(null);
       setReuseError("");
       setReuseLoading(false);
-      setLineage(null);
-      setLineageError("");
-      setLineageLoading(false);
       setLoading(false);
       return;
     }
@@ -242,10 +390,13 @@ export default function AssetIntelligencePanel({
     overviewAbort.current = controller;
     const seq = ++overviewSeq.current;
     const scopeAtStart = activeScopeKey;
+    const tenantRoleAtStart = tenantRoleKey;
+    const expectedOrgId = extractWorkspaceIdFromBase(base);
 
     setLoading(true);
     setError("");
     setExportError("");
+    setExportNotice("");
 
     api(
       `${base}/asset-intelligence/overview?${overviewQueryString}`,
@@ -253,15 +404,19 @@ export default function AssetIntelligencePanel({
       undefined,
       controller.signal,
     )
-      .then((data: AssetIntelligenceOverview) => {
+      .then((data: unknown) => {
         if (
           !mountedRef.current ||
           !allowedRef.current ||
           controller.signal.aborted ||
           seq !== overviewSeq.current ||
-          scopeAtStart !== latestScopeRef.current
+          scopeAtStart !== latestScopeRef.current ||
+          tenantRoleAtStart !== latestTenantRoleRef.current
         )
           return;
+        if (!isValidAssetOverview(data, expectedOrgId)) {
+          throw new Error("Invalid asset intelligence overview response.");
+        }
         setOverview(data);
         setOverviewScopeKey(scopeAtStart);
         setLoading(false);
@@ -270,16 +425,29 @@ export default function AssetIntelligencePanel({
         if (
           !mountedRef.current ||
           controller.signal.aborted ||
-          seq !== overviewSeq.current
+          seq !== overviewSeq.current ||
+          tenantRoleAtStart !== latestTenantRoleRef.current
         )
           return;
         if (err instanceof DOMException && err.name === "AbortError") return;
+        const status = (err as Error & { status?: number })?.status;
+        if (
+          isWorkspaceAccessLossError(
+            status,
+            err instanceof Error ? err.message : "",
+            "overview",
+          )
+        ) {
+          enterAccessLost(status, tenantRoleAtStart);
+          return;
+        }
         setOverview(null);
         setOverviewScopeKey(null);
         setError(
-          err instanceof Error
-            ? err.message
-            : "Could not load asset intelligence metrics.",
+          formatAssetIntelError(
+            err,
+            "Could not load asset intelligence metrics.",
+          ),
         );
         setLoading(false);
       });
@@ -288,13 +456,71 @@ export default function AssetIntelligencePanel({
       controller.abort();
     };
   }, [
-    allowed,
+    roleAllowed,
+    accessLost,
     base,
+    tenantRoleKey,
     activeScopeKey,
     overviewQueryString,
     refreshNonce,
     reloadNonce,
+    selectedCategory,
+    selectedProvenance,
+    skip,
+    enterAccessLost,
   ]);
+
+  useLayoutEffect(() => {
+    const target = pendingFocusRef.current;
+    if (!target) return;
+    if (target === "denied") {
+      if (!accessLost && roleAllowed) return;
+      pendingFocusRef.current = null;
+      headingRef.current?.focus();
+      return;
+    }
+    if (target === "lineage-close") {
+      if (lineage) return;
+      pendingFocusRef.current = null;
+      const trigger = lineageTriggerRef.current;
+      lineageTriggerRef.current = null;
+      if (trigger && trigger.isConnected) {
+        trigger.focus();
+      } else {
+        headingRef.current?.focus();
+      }
+      return;
+    }
+    if (loading) return;
+    pendingFocusRef.current = null;
+    if (target === "next") {
+      if (nextBtnRef.current && !nextBtnRef.current.disabled) {
+        nextBtnRef.current.focus();
+      } else if (prevBtnRef.current && !prevBtnRef.current.disabled) {
+        prevBtnRef.current.focus();
+      } else {
+        headingRef.current?.focus();
+      }
+      return;
+    }
+    if (target === "prev") {
+      if (prevBtnRef.current && !prevBtnRef.current.disabled) {
+        prevBtnRef.current.focus();
+      } else if (nextBtnRef.current && !nextBtnRef.current.disabled) {
+        nextBtnRef.current.focus();
+      } else {
+        headingRef.current?.focus();
+      }
+      return;
+    }
+    if (target === "refresh") {
+      if (refreshBtnRef.current && !refreshBtnRef.current.disabled) {
+        refreshBtnRef.current.focus();
+      } else {
+        headingRef.current?.focus();
+      }
+    }
+  }, [accessLost, roleAllowed, loading, overview, error, lineage]);
 
   const findReusableAssets = useCallback(
     async (e?: React.FormEvent) => {
@@ -304,7 +530,9 @@ export default function AssetIntelligencePanel({
       const controller = new AbortController();
       reuseAbort.current = controller;
       const seq = ++reuseSeq.current;
-      const tenantRoleAtStart = `${base}|${role}`;
+      const tenantRoleAtStart = tenantRoleKey;
+      const reuseContextAtStart = reuseContextKey;
+      const expectedOrgId = extractWorkspaceIdFromBase(base);
 
       setReuseLoading(true);
       setReuseError("");
@@ -326,46 +554,73 @@ export default function AssetIntelligencePanel({
           !allowedRef.current ||
           controller.signal.aborted ||
           seq !== reuseSeq.current ||
-          tenantRoleAtStart !== latestTenantRoleRef.current
+          tenantRoleAtStart !== latestTenantRoleRef.current ||
+          reuseContextAtStart !== latestReuseContextRef.current
         )
           return;
+        if (!isValidAssetRecommendations(result, expectedOrgId)) {
+          throw new Error("Invalid asset recommendation response.");
+        }
         setReuseResult(result);
         setReuseLoading(false);
       } catch (err: unknown) {
         if (
           !mountedRef.current ||
           controller.signal.aborted ||
-          seq !== reuseSeq.current
+          seq !== reuseSeq.current ||
+          tenantRoleAtStart !== latestTenantRoleRef.current
         )
           return;
         if (err instanceof DOMException && err.name === "AbortError") return;
-        if (tenantRoleAtStart !== latestTenantRoleRef.current) return;
+        const status = (err as Error & { status?: number })?.status;
+        if (
+          isWorkspaceAccessLossError(
+            status,
+            err instanceof Error ? err.message : "",
+            "recommendations",
+          )
+        ) {
+          enterAccessLost(status, tenantRoleAtStart);
+          return;
+        }
         setReuseResult(null);
         setReuseError(
-          err instanceof Error
-            ? err.message
-            : "Could not search reusable assets.",
+          formatAssetIntelError(err, "Could not search reusable assets."),
         );
         setReuseLoading(false);
       }
     },
-    [base, role, reuseQuery, reuseKind, reuseAspect],
+    [
+      base,
+      tenantRoleKey,
+      reuseContextKey,
+      reuseQuery,
+      reuseKind,
+      reuseAspect,
+      enterAccessLost,
+    ],
   );
 
   const inspectAssetLineage = useCallback(
-    async (assetId: string) => {
+    async (assetId: string, trigger?: HTMLElement | null) => {
       if (!allowedRef.current) return;
+      if (trigger) lineageTriggerRef.current = trigger;
       lineageAbort.current?.abort();
       const controller = new AbortController();
       lineageAbort.current = controller;
       const seq = ++lineageSeq.current;
-      const tenantRoleAtStart = `${base}|${role}`;
+      const tenantRoleAtStart = tenantRoleKey;
+      const scopeAtStart = activeScopeKey;
+      const expectedOrgId = extractWorkspaceIdFromBase(base);
 
+      setLineageAssetId(assetId);
+      setLineage(null);
       setLineageLoading(true);
       setLineageError("");
+      setLineageMissing(false);
       try {
         const data = await api(
-          `${base}/asset-intelligence/${assetId}/lineage`,
+          `${base}/asset-intelligence/${encodeURIComponent(assetId)}/lineage`,
           "GET",
           undefined,
           controller.signal,
@@ -375,30 +630,39 @@ export default function AssetIntelligencePanel({
           !allowedRef.current ||
           controller.signal.aborted ||
           seq !== lineageSeq.current ||
-          tenantRoleAtStart !== latestTenantRoleRef.current
+          tenantRoleAtStart !== latestTenantRoleRef.current ||
+          scopeAtStart !== latestScopeRef.current
         )
           return;
-        setLineage(data);
+        if (!isValidAssetLineage(data, expectedOrgId, assetId)) {
+          throw new Error("Invalid asset lineage response.");
+        }
+        setLineage(data as AssetLineageResponse);
         setLineageLoading(false);
       } catch (err: unknown) {
         if (
           !mountedRef.current ||
           controller.signal.aborted ||
-          seq !== lineageSeq.current
+          seq !== lineageSeq.current ||
+          tenantRoleAtStart !== latestTenantRoleRef.current
         )
           return;
         if (err instanceof DOMException && err.name === "AbortError") return;
-        if (tenantRoleAtStart !== latestTenantRoleRef.current) return;
+        const status = (err as Error & { status?: number })?.status;
+        const rawMsg = err instanceof Error ? err.message : "";
+        if (isWorkspaceAccessLossError(status, rawMsg, "lineage")) {
+          enterAccessLost(status, tenantRoleAtStart);
+          return;
+        }
         setLineage(null);
+        setLineageMissing(status === 404);
         setLineageError(
-          err instanceof Error
-            ? err.message
-            : "Could not load asset usage lineage.",
+          formatAssetIntelError(err, "Could not load asset usage lineage."),
         );
         setLineageLoading(false);
       }
     },
-    [base, role],
+    [base, tenantRoleKey, activeScopeKey, enterAccessLost],
   );
 
   const canExport =
@@ -411,12 +675,15 @@ export default function AssetIntelligencePanel({
 
   const handleExport = useCallback(
     async (format: "csv" | "json") => {
-      if (!canExport) return;
+      if (!canExport || exportLockRef.current || !allowedRef.current) return;
+      exportLockRef.current = true;
       exportAbort.current?.abort();
       const controller = new AbortController();
       exportAbort.current = controller;
       const seq = ++exportSeq.current;
       const scopeSnapshot = activeScopeKey;
+      const tenantRoleAtStart = tenantRoleKey;
+      const expectedOrgId = extractWorkspaceIdFromBase(base);
       setExporting(true);
       setExportError("");
       setExportNotice("");
@@ -438,11 +705,34 @@ export default function AssetIntelligencePanel({
               signal: controller.signal,
             },
           );
+          if (
+            !mountedRef.current ||
+            !allowedRef.current ||
+            controller.signal.aborted ||
+            seq !== exportSeq.current ||
+            scopeSnapshot !== latestScopeRef.current ||
+            tenantRoleAtStart !== latestTenantRoleRef.current
+          )
+            return;
+          if (isWorkspaceAccessLossError(res.status, "", "export")) {
+            enterAccessLost(res.status, tenantRoleAtStart);
+            return;
+          }
           if (!res.ok) {
             const payload = await res.json().catch(() => ({}));
+            const rawMsg =
+              typeof payload?.error?.message === "string"
+                ? payload.error.message
+                : "";
             throw new Error(
-              payload?.error?.message || "Asset inventory CSV export failed.",
+              formatAssetIntelError(
+                rawMsg,
+                "Asset inventory CSV export failed.",
+              ),
             );
+          }
+          if (!isCsvContentType(res.headers.get("content-type"))) {
+            throw new Error("Asset inventory CSV export failed.");
           }
           const rawBytes = await res.arrayBuffer();
           if (
@@ -450,7 +740,8 @@ export default function AssetIntelligencePanel({
             !allowedRef.current ||
             controller.signal.aborted ||
             seq !== exportSeq.current ||
-            scopeSnapshot !== latestScopeRef.current
+            scopeSnapshot !== latestScopeRef.current ||
+            tenantRoleAtStart !== latestTenantRoleRef.current
           )
             return;
           const blob = new Blob([rawBytes], {
@@ -474,9 +765,13 @@ export default function AssetIntelligencePanel({
             !allowedRef.current ||
             controller.signal.aborted ||
             seq !== exportSeq.current ||
-            scopeSnapshot !== latestScopeRef.current
+            scopeSnapshot !== latestScopeRef.current ||
+            tenantRoleAtStart !== latestTenantRoleRef.current
           )
             return;
+          if (!isValidAssetExportJson(payload, expectedOrgId)) {
+            throw new Error("Asset inventory JSON export failed.");
+          }
           download(
             `asset-intelligence-${new Date().toISOString().slice(0, 10)}.json`,
             payload,
@@ -487,7 +782,8 @@ export default function AssetIntelligencePanel({
           !allowedRef.current ||
           controller.signal.aborted ||
           seq !== exportSeq.current ||
-          scopeSnapshot !== latestScopeRef.current
+          scopeSnapshot !== latestScopeRef.current ||
+          tenantRoleAtStart !== latestTenantRoleRef.current
         )
           return;
         setExportNotice(
@@ -498,36 +794,65 @@ export default function AssetIntelligencePanel({
           !mountedRef.current ||
           controller.signal.aborted ||
           seq !== exportSeq.current ||
-          scopeSnapshot !== latestScopeRef.current
+          scopeSnapshot !== latestScopeRef.current ||
+          tenantRoleAtStart !== latestTenantRoleRef.current
         )
           return;
         if (err instanceof DOMException && err.name === "AbortError") return;
+        const status = (err as Error & { status?: number })?.status;
+        if (
+          isWorkspaceAccessLossError(
+            status,
+            err instanceof Error ? err.message : "",
+            "export",
+          )
+        ) {
+          enterAccessLost(status, tenantRoleAtStart);
+          return;
+        }
         setExportError(
-          err instanceof Error
-            ? err.message
-            : "Could not export asset intelligence report.",
+          formatAssetIntelError(
+            err,
+            "Could not export asset intelligence report.",
+          ),
         );
       } finally {
-        if (mountedRef.current && seq === exportSeq.current) {
-          setExporting(false);
+        if (exportAbort.current === controller) {
+          exportAbort.current = null;
+        }
+        if (seq === exportSeq.current) {
+          exportLockRef.current = false;
+          if (mountedRef.current) {
+            setExporting(false);
+          }
         }
       }
     },
-    [canExport, activeScopeKey, selectedCategory, selectedProvenance, base],
+    [
+      canExport,
+      activeScopeKey,
+      tenantRoleKey,
+      selectedCategory,
+      selectedProvenance,
+      base,
+      enterAccessLost,
+    ],
   );
 
   if (!allowed) {
     return (
       <section
+        ref={panelRef}
         className={`panel ${styles.panelSection}`}
         aria-labelledby={headingId}
       >
         <div className="section-top">
-          <h2 id={headingId}>Asset intelligence &amp; reuse</h2>
+          <h2 ref={headingRef} id={headingId} tabIndex={-1}>
+            Asset intelligence &amp; reuse
+          </h2>
         </div>
-        <p className="muted">
-          Asset reuse diagnostics, usage lineage, and inventory exports are
-          restricted to workspace staff roles.
+        <p className="muted" role="status">
+          {getAssetIntelAccessLossMessage(accessLostStatus ?? 403)}
         </p>
       </section>
     );
@@ -535,13 +860,17 @@ export default function AssetIntelligencePanel({
 
   return (
     <section
+      ref={panelRef}
       className={`panel ${styles.panelSection}`}
       aria-labelledby={headingId}
+      aria-busy={loading || undefined}
     >
       <div className="section-top">
         <div>
           <span className="eyebrow muted">32 · ASSET INTELLIGENCE</span>
-          <h2 id={headingId}>Asset intelligence &amp; reuse finder</h2>
+          <h2 ref={headingRef} id={headingId} tabIndex={-1}>
+            Asset intelligence &amp; reuse finder
+          </h2>
           <p className="muted">
             Discover existing media before generating duplicates, track asset
             versions &amp; render usage, and spot archived references in active
@@ -550,10 +879,14 @@ export default function AssetIntelligencePanel({
         </div>
         <div className={styles.chipRow}>
           <button
+            ref={refreshBtnRef}
             type="button"
             className="button"
             disabled={loading}
-            onClick={() => setReloadNonce((n) => n + 1)}
+            onClick={() => {
+              pendingFocusRef.current = "refresh";
+              setReloadNonce((n) => n + 1);
+            }}
           >
             <RefreshCw size={15} aria-hidden="true" />
             Refresh intelligence
@@ -567,6 +900,15 @@ export default function AssetIntelligencePanel({
             <Download size={15} aria-hidden="true" />
             Export inventory CSV
           </button>
+          <button
+            type="button"
+            className="button"
+            disabled={!canExport}
+            onClick={() => void handleExport("json")}
+          >
+            <Download size={15} aria-hidden="true" />
+            Export inventory JSON
+          </button>
         </div>
       </div>
 
@@ -576,17 +918,20 @@ export default function AssetIntelligencePanel({
         </div>
       )}
       {exportError && (
-        <div className="alert error" role="alert">
-          {exportError}
+        <div className="alert error">
+          <span role="alert">{exportError}</span>
         </div>
       )}
       {error && (
-        <div className="alert error" role="alert">
-          <span>{error}</span>{" "}
+        <div className="alert error">
+          <span role="alert">{error}</span>{" "}
           <button
             type="button"
             className="text-button"
-            onClick={() => setReloadNonce((n) => n + 1)}
+            onClick={() => {
+              pendingFocusRef.current = "refresh";
+              setReloadNonce((n) => n + 1);
+            }}
           >
             Retry
           </button>
@@ -675,7 +1020,9 @@ export default function AssetIntelligencePanel({
                     <button
                       type="button"
                       className="text-button"
-                      onClick={() => void inspectAssetLineage(w.assetId)}
+                      onClick={(e) =>
+                        void inspectAssetLineage(w.assetId, e.currentTarget)
+                      }
                     >
                       Inspect asset lineage
                     </button>
@@ -706,7 +1053,10 @@ export default function AssetIntelligencePanel({
                   id={reuseQueryId}
                   type="search"
                   value={reuseQuery}
-                  onChange={(e) => setReuseQuery(e.target.value)}
+                  onChange={(e) => {
+                    setReuseQuery(e.target.value);
+                    invalidateReuse();
+                  }}
                   placeholder="e.g. product bottle portrait background 9:16..."
                   maxLength={300}
                 />
@@ -716,11 +1066,12 @@ export default function AssetIntelligencePanel({
                 <select
                   id={reuseKindId}
                   value={reuseKind}
-                  onChange={(e) =>
+                  onChange={(e) => {
                     setReuseKind(
                       e.target.value as "" | "IMAGE" | "VIDEO" | "AUDIO",
-                    )
-                  }
+                    );
+                    invalidateReuse();
+                  }}
                 >
                   <option value="">All kinds</option>
                   <option value="IMAGE">Image</option>
@@ -733,11 +1084,12 @@ export default function AssetIntelligencePanel({
                 <select
                   id={reuseAspectId}
                   value={reuseAspect}
-                  onChange={(e) =>
+                  onChange={(e) => {
                     setReuseAspect(
                       e.target.value as "" | "9:16" | "16:9" | "1:1",
-                    )
-                  }
+                    );
+                    invalidateReuse();
+                  }}
                 >
                   <option value="">Any aspect</option>
                   <option value="9:16">9:16 Reels/Shorts</option>
@@ -756,8 +1108,16 @@ export default function AssetIntelligencePanel({
             </form>
 
             {reuseError && (
-              <div className="alert error" role="alert">
-                {reuseError}
+              <div className="alert error">
+                <span role="alert">{reuseError}</span>{" "}
+                <button
+                  type="button"
+                  className="text-button"
+                  disabled={reuseLoading}
+                  onClick={() => void findReusableAssets()}
+                >
+                  Retry search
+                </button>
               </div>
             )}
 
@@ -802,7 +1162,9 @@ export default function AssetIntelligencePanel({
                       <button
                         type="button"
                         className="text-button"
-                        onClick={() => void inspectAssetLineage(rec.assetId)}
+                        onClick={(e) =>
+                          void inspectAssetLineage(rec.assetId, e.currentTarget)
+                        }
                       >
                         Inspect lineage
                       </button>
@@ -874,8 +1236,24 @@ export default function AssetIntelligencePanel({
                 <Layers3 size={22} />
               </div>
               <p className="muted">
-                No assets match the selected intelligence filters yet.
+                {skip > 0
+                  ? "No asset records remain on this page."
+                  : "No assets match the selected intelligence filters yet."}
               </p>
+              {skip > 0 && (
+                <button
+                  ref={prevBtnRef}
+                  type="button"
+                  className="button"
+                  disabled={loading}
+                  onClick={() => {
+                    pendingFocusRef.current = "prev";
+                    setSkip((s) => Math.max(0, s - PAGE_TAKE));
+                  }}
+                >
+                  Previous assets page
+                </button>
+              )}
             </div>
           ) : (
             <>
@@ -927,7 +1305,12 @@ export default function AssetIntelligencePanel({
                             <button
                               type="button"
                               className="text-button"
-                              onClick={() => void inspectAssetLineage(item.id)}
+                              onClick={(e) =>
+                                void inspectAssetLineage(
+                                  item.id,
+                                  e.currentTarget,
+                                )
+                              }
                             >
                               Lineage
                             </button>
@@ -946,13 +1329,17 @@ export default function AssetIntelligencePanel({
                 </table>
               </div>
 
-              {overview.pagination.totalCount > PAGE_TAKE && (
+              {(skip > 0 || overview.pagination.totalCount > PAGE_TAKE) && (
                 <div className={styles.paginationRow}>
                   <button
+                    ref={prevBtnRef}
                     type="button"
                     className="button"
                     disabled={skip === 0 || loading}
-                    onClick={() => setSkip((s) => Math.max(0, s - PAGE_TAKE))}
+                    onClick={() => {
+                      pendingFocusRef.current = "prev";
+                      setSkip((s) => Math.max(0, s - PAGE_TAKE));
+                    }}
                   >
                     Previous assets page
                   </button>
@@ -961,10 +1348,14 @@ export default function AssetIntelligencePanel({
                     {overview.pagination.totalCount}
                   </span>
                   <button
+                    ref={nextBtnRef}
                     type="button"
                     className="button"
                     disabled={!overview.pagination.hasMore || loading}
-                    onClick={() => setSkip((s) => s + PAGE_TAKE)}
+                    onClick={() => {
+                      pendingFocusRef.current = "next";
+                      setSkip((s) => s + PAGE_TAKE);
+                    }}
                   >
                     Next assets page
                   </button>
@@ -979,6 +1370,7 @@ export default function AssetIntelligencePanel({
               className={styles.lineagePanel}
               role="region"
               aria-label="Selected asset lineage"
+              aria-busy={lineageLoading || undefined}
             >
               {lineageLoading && (
                 <p className="muted" role="status">
@@ -986,8 +1378,25 @@ export default function AssetIntelligencePanel({
                 </p>
               )}
               {lineageError && (
-                <div className="alert error" role="alert">
-                  {lineageError}
+                <div className="alert error">
+                  <span role="alert">{lineageError}</span>{" "}
+                  {!lineageMissing && lineageAssetId && (
+                    <button
+                      type="button"
+                      className="text-button"
+                      disabled={lineageLoading}
+                      onClick={() => void inspectAssetLineage(lineageAssetId)}
+                    >
+                      Retry lineage
+                    </button>
+                  )}{" "}
+                  <button
+                    type="button"
+                    className="text-button"
+                    onClick={clearLineage}
+                  >
+                    Dismiss
+                  </button>
                 </div>
               )}
               {!lineageLoading && !lineageError && lineage && (
@@ -997,7 +1406,10 @@ export default function AssetIntelligencePanel({
                     <button
                       type="button"
                       className="text-button"
-                      onClick={() => setLineage(null)}
+                      onClick={() => {
+                        pendingFocusRef.current = "lineage-close";
+                        clearLineage();
+                      }}
                     >
                       Close lineage
                     </button>
