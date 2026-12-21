@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "batch": "Batch C (independent fallback)",
+  "branch": "research-report-export-review",
+  "baseMainSha": "ed089319afa68f2b0a50623ccb2836044154a4e7",
+  "scope": [
+    "Aborted delayed exports on filter change, manual refresh, workspace switch, access denial, and unmount with generation/mount/requestUrl guards in apps/web/app/research-reporting.tsx.",
+    "Added synchronous duplicate-click lock (exportLockRef) and disabled export buttons during active load/export.",
+    "Added strict export response validation (matching content-type, non-empty body, JSON reportVersion/readOnly/records/executiveSummary/coverage checks plus recursive forbidden private-key rejection, CSV expected header check, Markdown header check) before creating Blob URLs or triggering downloads.",
+    "Separated confirmed access denial (401/403/404 'Workspace not found.') from transient errors, clearing preview and hiding export controls while moving focus to the section heading.",
+    "Sanitized export and report error messages, added role='status' with accurate parsed/counted row count on export completion notice, and moved Retry report view button outside role='alert'."
+  ],
+  "changedFiles": [
+    "apps/web/app/research-reporting.tsx",
+    "docs/qa/research-report-export-review-evidence.json",
+    "tests/ui/research-report-export-review.spec.ts"
+  ],
+  "initialTestNotes": [
+    "Initial Batch C Playwright run caught missing exportMode assignments in the new malformed/unsafe export test (validator properly rejected text/html on Export JSON with 'Export response format did not match JSON.'). Fixed test setup and added an explicit pending duplicate-click lock check.",
+    "Second run saw one transient cold-boot timeout on 'Opening your workspace...' in test 1 before ResearchReporting mounted; immediate clean rerun passed 3/3 in 10.4s."
+  ],
+  "localVerification": {
+    "prettier": "passed",
+    "gitDiffCheck": "passed",
+    "buildApi": "passed",
+    "buildWeb": "passed",
+    "unitTests": {
+      "passed": 3,
+      "failed": 0,
+      "files": ["tests/research-report-export.test.ts"]
+    },
+    "httpIntegrationTests": {
+      "passed": 1,
+      "failed": 0,
+      "files": ["tests/integration/research-report-export.test.ts"]
+    },
+    "playwrightTests": {
+      "passed": 3,
+      "failed": 0,
+      "durationSeconds": 10.4,
+      "files": [
+        "tests/ui/research-report-export-review.spec.ts",
+        "tests/ui/research-reporting.spec.ts"
+      ]
+    },
+    "populatedUpgrade": {
+      "passed": true,
+      "engine": "PGlite WASM PostgreSQL",
+      "migrations": 29,
+      "archiveBytes": 5068733,
+      "sha256": "fd796c41b44c78b66a9325f83d1f73b988e2031a5c901a4a5e5c52e14504b07a",
+      "nativePostgresRestoreVerified": false
+    },
+    "auditProdVulnerabilities": 0,
+    "auditAllVulnerabilities": 0
+  },
+  "limitations": [
+    "ResearchReporting currently does not receive a parent role prop; role downgrades are enforced and verified via server 401/403/404 responses without changing research-workspace.tsx.",
+    "All local tests used disposable synthetic PGlite and local Redis fixtures; no live external providers, credentials, or production data were contacted.",
+    "Real mobile devices, screen readers, native PostgreSQL restore, and deployed environments remain unverified."
+  ]
+}
