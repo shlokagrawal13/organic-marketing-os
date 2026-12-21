@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "taskId": "asset-library-pages",
+  "baseCommit": "cb050ca636cf6d007c1adc6f0c0b211692b59d11",
+  "scope": "Deterministic Asset list tie-breaker (createdAt desc, id desc) and bounded 50-item browser pagination in AssetLibrary with filter resets, abort/generation guards, transient Retry preserving last verified page, post-archive boundary clamping, dirty edit discard confirmation, individual 404 vs workspace denial distinction, and 320px reflow. Video editor asset picker unchanged.",
+  "changedFiles": [
+    "apps/api/src/assets.ts",
+    "apps/web/app/media-workspace.tsx",
+    "tests/integration/asset-library-pages.test.ts",
+    "tests/ui/asset-library-pages.spec.ts",
+    "docs/ASSETS.md",
+    "docs/qa/asset-library-pages-evidence.json"
+  ],
+  "localVerification": {
+    "apiBuild": "passed",
+    "webBuild": "passed (Next.js 16.4.6 Turbopack)",
+    "isolatedHttp": "2/2 passed (asset-library-pages.test.ts, asset-intelligence.test.ts; 0/1/99/100/101/201 boundaries, tied timestamps, filters, isolation, roles, bounds, redaction)",
+    "isolatedPlaywright": "5/5 passed (asset-intelligence.spec.ts 3/3, asset-library-pages.spec.ts 2/2)",
+    "verifyUpgrade": {
+      "passed": true,
+      "engine": "PGlite WASM PostgreSQL",
+      "migrations": 29,
+      "archiveBytes": 5069791,
+      "sha256": "6aaeed3c553631090aa11958104cf3c114b50e2132ec98a02e341690beb80964"
+    },
+    "audits": {
+      "production": 0,
+      "full": 0
+    }
+  },
+  "limitations": [
+    "skip/take pagination does not provide a cross-request transaction snapshot during concurrent uploads/archives.",
+    "Synthetic metadata rows only; live S3/storage provider, real devices, screen readers, and main integration remain open.",
+    "Initial asset-library-pages.spec.ts run hit Playwright strict-mode selector matching Next.js #__next-route-announcer__ alongside main .alert.error[role='alert']; narrowed selector and re-ran cleanly (2/2 passed)."
+  ]
+}
