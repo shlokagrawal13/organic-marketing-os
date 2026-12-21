@@ -217,7 +217,12 @@ test("Batch C2: WorkspaceYoutubePolicy prevents stale 401/403/404 drafts, redact
           contentType: "application/json",
           body: JSON.stringify({
             revision: 1,
-            rules: { ...rules, titleMaxCharacters: 88 },
+            rules: {
+              ...rules,
+              titleMaxCharacters: 88,
+              allowedPrivacyStatuses: ["private", "public", "unlisted"],
+            },
+            policyVersion: "workspace-v1-test",
             deploymentRules: rules,
             needsReview: false,
             updatedAt: new Date().toISOString(),
@@ -317,4 +322,374 @@ test("Batch C3: Connections and Policy reflow cleanly at 320px, 375px, 768px, an
       ).toBe(false);
     }
   }
+});
+
+test("PR #70 follow-up: policy save validates revision and normalized rules, preserves draft on ambiguous 2xx/failed read, and reconciles via keyboard-accessible Check saved rules", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const { org } = await setupOwner(page, "save-confirm");
+  const url = `**/workspaces/${org.id}/youtube-policy`;
+  const ackText =
+    "I reviewed these rules and understand existing upload reviews and scheduled posts may need review again.";
+  let putCalls = 0;
+  let putMode:
+    | "stale-rev"
+    | "skipped-rev"
+    | "mismatch-rules"
+    | "lost-503"
+    | "valid-normalized" = "stale-rev";
+  let getMode: "real" | "fail" | "committed-1" = "real";
+
+  await page.route(url, async (route) => {
+    if (route.request().method() === "GET") {
+      if (getMode === "fail") {
+        return route.fulfill({
+          status: 503,
+          json: { error: { message: "Temporary read outage" } },
+        });
+      }
+      if (getMode === "committed-1") {
+        return route.fulfill({
+          status: 200,
+          json: {
+            revision: 1,
+            rules: {
+              ...rules,
+              titleMaxCharacters: 75,
+              descriptionMaxUtf8Bytes: 5000,
+              allowedPrivacyStatuses: ["private", "public"],
+              requireSyntheticMediaDeclaration: true,
+            },
+            policyVersion: "workspace-v1-check",
+            updatedAt: new Date().toISOString(),
+            needsReview: false,
+            deploymentRules: rules,
+          },
+        });
+      }
+      return route.continue();
+    }
+    putCalls += 1;
+    if (putMode === "lost-503") {
+      getMode = "fail";
+      return route.fulfill({
+        status: 503,
+        json: { error: { message: "Gateway timeout" } },
+      });
+    }
+    if (putMode === "stale-rev") {
+      return route.fulfill({
+        status: 200,
+        json: {
+          revision: 0,
+          rules: {
+            ...rules,
+            titleMaxCharacters: 75,
+            allowedPrivacyStatuses: ["private", "public"],
+            requireSyntheticMediaDeclaration: true,
+          },
+          policyVersion: "workspace-v0-stale",
+          updatedAt: new Date().toISOString(),
+          needsReview: false,
+          deploymentRules: rules,
+        },
+      });
+    }
+    if (putMode === "skipped-rev") {
+      return route.fulfill({
+        status: 200,
+        json: {
+          revision: 2,
+          rules: {
+            ...rules,
+            titleMaxCharacters: 75,
+            allowedPrivacyStatuses: ["private", "public"],
+            requireSyntheticMediaDeclaration: true,
+          },
+          policyVersion: "workspace-v2-skip",
+          updatedAt: new Date().toISOString(),
+          needsReview: false,
+          deploymentRules: rules,
+        },
+      });
+    }
+    if (putMode === "mismatch-rules") {
+      return route.fulfill({
+        status: 200,
+        json: {
+          revision: 1,
+          rules: {
+            ...rules,
+            titleMaxCharacters: 74,
+            allowedPrivacyStatuses: ["private", "public"],
+            requireSyntheticMediaDeclaration: true,
+          },
+          policyVersion: "workspace-v1-mismatch",
+          updatedAt: new Date().toISOString(),
+          needsReview: false,
+          deploymentRules: rules,
+        },
+      });
+    }
+    // valid-normalized: real server persists rev 1 with sorted visibility
+    return route.continue();
+  });
+
+  await page.goto("/");
+  await page.getByRole("button", { name: "Connections", exact: true }).click();
+  const panel = page.getByRole("region", { name: "Workspace YouTube policy" });
+  const title = panel.getByRole("spinbutton", { name: /Title length limit/ });
+  const save = panel.getByRole("button", { name: "Save upload rules" });
+  const ack = panel.getByRole("checkbox", { name: ackText });
+
+  await expect(title).toHaveValue("100");
+  await title.fill("75");
+  await panel
+    .getByRole("checkbox", { name: "Unlisted", exact: true })
+    .uncheck();
+  await panel
+    .getByRole("checkbox", {
+      name: "Only allow uploads declared as realistic synthetic or altered media",
+    })
+    .check();
+
+  // 1. Stale revision 200 rejected; draft kept; no false success.
+  await ack.check();
+  await save.click();
+  await expect(panel.getByRole("alert")).toContainText(
+    /confirmation did not match/i,
+  );
+  await expect(panel.getByText(/Policy saved at revision/i)).toHaveCount(0);
+  await expect(title).toHaveValue("75");
+  await expect(ack).not.toBeChecked();
+  expect(putCalls).toBe(1);
+
+  // 2. Skipped revision 200 rejected; draft kept.
+  putMode = "skipped-rev";
+  await ack.check();
+  await save.click();
+  await expect(panel.getByRole("alert")).toContainText(
+    /confirmation did not match/i,
+  );
+  await expect(title).toHaveValue("75");
+  expect(putCalls).toBe(2);
+
+  // 3. Mismatched rules 200 rejected; draft kept.
+  putMode = "mismatch-rules";
+  await ack.check();
+  await save.click();
+  await expect(panel.getByRole("alert")).toContainText(
+    /confirmation did not match/i,
+  );
+  await expect(title).toHaveValue("75");
+  expect(putCalls).toBe(3);
+
+  // 4. Ambiguous 503 + failed GET locks Save until keyboard-accessible Check saved rules succeeds.
+  putMode = "lost-503";
+  await ack.check();
+  await save.click();
+  await expect(panel.getByRole("alert")).toContainText(
+    /outcome is unconfirmed/i,
+  );
+  await expect(title).toHaveValue("75");
+  await expect(save).toBeDisabled();
+  await expect(ack).toBeDisabled();
+  const checkBtn = panel.getByRole("button", { name: "Check saved rules" });
+  await expect(checkBtn).toBeVisible();
+  expect(await panel.getByRole("alert").getByRole("button").count()).toBe(0);
+  expect(putCalls).toBe(4);
+
+  // Reconciling GET confirms nothing committed -> unlocks retry with draft preserved and NO extra PUT.
+  getMode = "real";
+  await checkBtn.focus();
+  await page.keyboard.press("Enter");
+  await expect(panel.getByRole("alert")).toContainText(/did not commit/i);
+  await expect(title).toHaveValue("75");
+  await expect(ack).toBeEnabled();
+  expect(putCalls).toBe(4);
+
+  // 5. Real normalized PUT saves revision 1 cleanly.
+  putMode = "valid-normalized";
+  await ack.check();
+  await save.click();
+  await expect(panel.getByRole("status")).toContainText(
+    "Policy saved at revision 1",
+  );
+  expect(putCalls).toBe(5);
+  await expect(save).toBeDisabled();
+
+  // Verify Check saved rules also adopts committed state if a PUT response was lost after commit.
+  await title.fill("80");
+  await page.unroute(url);
+  await page.route(url, async (route) => {
+    if (route.request().method() === "GET") {
+      if (getMode === "fail") {
+        return route.fulfill({
+          status: 503,
+          json: { error: { message: "Read outage" } },
+        });
+      }
+      return route.fulfill({
+        status: 200,
+        json: {
+          revision: 2,
+          rules: {
+            ...rules,
+            titleMaxCharacters: 80,
+            allowedPrivacyStatuses: ["private", "public"],
+            requireSyntheticMediaDeclaration: true,
+          },
+          policyVersion: "workspace-v2-committed",
+          updatedAt: new Date().toISOString(),
+          needsReview: false,
+          deploymentRules: rules,
+        },
+      });
+    }
+    putCalls += 1;
+    getMode = "fail";
+    return route.fulfill({
+      status: 503,
+      json: { error: { message: "Dropped after commit" } },
+    });
+  });
+  await ack.check();
+  await save.click();
+  await expect(panel.getByRole("alert")).toContainText(
+    /outcome is unconfirmed/i,
+  );
+  getMode = "real";
+  await panel.getByRole("button", { name: "Check saved rules" }).click();
+  await expect(panel.getByRole("status")).toContainText(
+    "Policy saved at revision 2",
+  );
+  expect(putCalls).toBe(6);
+});
+
+test("PR #70 follow-up: in-flight PUT locks workspace switcher and late Check saved rules response after workspace switch cannot overwrite the active workspace", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const { org } = await setupOwner(page, "switch-race");
+  const headers = { "X-Requested-With": "MarketingOS" };
+  const second = await (
+    await page.request.post("/api/organizations", {
+      headers,
+      data: { name: "ConnPolicy second", timezone: "Asia/Kolkata" },
+    })
+  ).json();
+  orgs.push(second.id);
+
+  const putGate = makeGate();
+  const lateGetGate = makeGate();
+  let getAttempt = 0;
+  let holdLateGet = false;
+  let putShouldFail = false;
+  await page.route(`**/workspaces/${org.id}/youtube-policy`, async (route) => {
+    if (route.request().method() === "PUT") {
+      if (putShouldFail) {
+        holdLateGet = true;
+        return route.fulfill({
+          status: 503,
+          json: { error: { message: "Dropped PUT" } },
+        });
+      }
+      putGate.arrived();
+      await putGate.held;
+      try {
+        await route.fulfill({
+          status: 200,
+          json: {
+            revision: 1,
+            rules: {
+              ...rules,
+              titleMaxCharacters: 62,
+              allowedPrivacyStatuses: ["private", "public", "unlisted"],
+            },
+            policyVersion: "workspace-v1-late",
+            updatedAt: new Date().toISOString(),
+            needsReview: false,
+            deploymentRules: rules,
+          },
+        });
+      } finally {
+        putGate.finish();
+      }
+      return;
+    }
+    if (holdLateGet) {
+      getAttempt += 1;
+      if (getAttempt === 1) {
+        return route.fulfill({
+          status: 503,
+          json: { error: { message: "Initial read outage" } },
+        });
+      }
+      lateGetGate.arrived();
+      await lateGetGate.held;
+      try {
+        await route.fulfill({
+          status: 200,
+          json: {
+            revision: 2,
+            rules: {
+              ...rules,
+              titleMaxCharacters: 64,
+              allowedPrivacyStatuses: ["private", "public", "unlisted"],
+            },
+            policyVersion: "workspace-v2-late",
+            updatedAt: new Date().toISOString(),
+            needsReview: false,
+            deploymentRules: rules,
+          },
+        });
+      } finally {
+        lateGetGate.finish();
+      }
+      return;
+    }
+    return route.continue();
+  });
+
+  await page.goto("/");
+  await page.getByLabel("Active workspace").selectOption(org.id);
+  await page.getByRole("button", { name: "Connections", exact: true }).click();
+  const panel = page.getByRole("region", { name: "Workspace YouTube policy" });
+  const title = panel.getByRole("spinbutton", { name: /Title length limit/ });
+  const ack = panel.getByRole("checkbox", {
+    name: "I reviewed these rules and understand existing upload reviews and scheduled posts may need review again.",
+  });
+  await title.fill("62");
+  await ack.check();
+  await panel.getByRole("button", { name: "Save upload rules" }).click();
+  await putGate.started;
+
+  // In-flight PUT locks workspace switcher; release completes cleanly.
+  await expect(page.getByLabel("Active workspace")).toBeDisabled();
+  putGate.release();
+  await putGate.completed;
+  await expect(panel.getByRole("status")).toContainText(
+    "Policy saved at revision 1",
+  );
+  await expect(page.getByLabel("Active workspace")).toBeEnabled();
+
+  // Enter uncertain state via 503 PUT + failed initial GET, start Check saved rules, switch workspace before it settles.
+  putShouldFail = true;
+  await title.fill("64");
+  await ack.check();
+  await panel.getByRole("button", { name: "Save upload rules" }).click();
+  await expect(panel.getByRole("alert")).toContainText(
+    /outcome is unconfirmed/i,
+  );
+  await panel.getByRole("button", { name: "Check saved rules" }).click();
+  await lateGetGate.started;
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByLabel("Active workspace").selectOption(second.id);
+  await page.getByRole("button", { name: "Connections", exact: true }).click();
+  await expect(title).toHaveValue("100");
+  lateGetGate.release();
+  await lateGetGate.completed;
+  await expect(title).toHaveValue("100");
+  await expect(panel.getByText(/Policy saved at revision 2/i)).toHaveCount(0);
 });

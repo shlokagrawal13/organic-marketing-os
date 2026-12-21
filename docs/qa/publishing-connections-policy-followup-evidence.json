@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "batch": "PR #70 follow-up (Batch B)",
+  "branch": "publishing-connections-policy-a11y",
+  "baseMainSha": "ed089319afa68f2b0a50623ccb2836044154a4e7",
+  "priorHeadSha": "1b1b76da6b7a8cfe0699141997e1ebbbe8d8b48a",
+  "scope": [
+    "Added policyVersion extraction, policyRulesMatchSubmitted (comparing normalized sorted allowedPrivacyStatuses), parseWorkspaceYoutubePolicySaveConfirmation (requiring expectedRevision + 1, needsReview === false, non-empty policyVersion, and exact effective normalized rules), and isUncertainPolicyWriteError in apps/web/app/publishing-settings-helpers.ts.",
+    "Updated apps/web/app/workspace-youtube-policy-panel.tsx to validate PUT /youtube-policy strictly, guard async callbacks with isMountedRef alongside scope/role generations, preserve the private draft on ambiguous/mismatched writes, reconcile read-only via GET /youtube-policy, lock saving behind saveOutcomeUncertain if reconciliation fails until keyboard-accessible Check saved rules succeeds (outside role='alert'), keep 409 conflict and transient non-commit errors intact, and clear state on confirmed 401/403/Workspace not found..",
+    "Aligned pre-existing Batch C2 synthetic PUT mock in tests/ui/publishing-connections-policy.spec.ts with the real API response contract (policyVersion + sorted allowedPrivacyStatuses)."
+  ],
+  "tddRedBeforeFix": {
+    "testFile": "tests/workspace-youtube-policy-save-confirmation.test.ts",
+    "result": "parseWorkspaceYoutubePolicySaveConfirmation and isUncertainPolicyWriteError missing before helper edits"
+  },
+  "initialBrowserFailuresFixed": [
+    "Batch C2 expected exact fallback copy 'Could not save YouTube upload rules. Please try again.' on redacted 503 PUT; restored exact fallback string in workspace-youtube-policy-panel.tsx.",
+    "Batch C2 and new switch-race synthetic PUT mocks used unsorted allowedPrivacyStatuses and (in C2) omitted policyVersion; aligned mocks with workspace-youtube-policy-controller.ts without weakening any assertion."
+  ],
+  "changedFiles": [
+    "apps/web/app/publishing-settings-helpers.ts",
+    "apps/web/app/workspace-youtube-policy-panel.tsx",
+    "docs/POLICY_01G_MANAGEMENT_UI.md",
+    "docs/qa/publishing-connections-policy-followup-evidence.json",
+    "tests/ui/publishing-connections-policy.spec.ts",
+    "tests/workspace-youtube-policy-save-confirmation.test.ts"
+  ],
+  "localVerification": {
+    "prettier": "passed",
+    "gitDiffCheck": "passed",
+    "buildApi": "passed",
+    "buildWeb": "passed",
+    "unitTests": {
+      "passed": 7,
+      "failed": 0,
+      "files": [
+        "tests/workspace-youtube-policy-save-confirmation.test.ts",
+        "tests/publishing-settings-helpers.test.ts"
+      ]
+    },
+    "httpIntegrationTests": {
+      "passed": 3,
+      "failed": 0,
+      "files": [
+        "tests/integration/workspace-policy.test.ts",
+        "tests/integration/publications.test.ts"
+      ]
+    },
+    "playwrightTests": {
+      "passed": 8,
+      "failed": 0,
+      "durationSeconds": 26.7,
+      "files": [
+        "tests/ui/publishing-connections-policy.spec.ts",
+        "tests/ui/workspace-policy.spec.ts"
+      ]
+    },
+    "populatedUpgrade": {
+      "passed": true,
+      "engine": "PGlite WASM PostgreSQL",
+      "migrations": 29,
+      "archiveBytes": 5069268,
+      "sha256": "a7368777bb30d72147ad3517b5cd5dea2183c80ac01e83d6b9b9b47971298563",
+      "nativePostgresRestoreVerified": false
+    },
+    "auditProdVulnerabilities": 0,
+    "auditAllVulnerabilities": 0
+  },
+  "limitations": [
+    "All local tests used disposable synthetic PGlite and local Redis fixtures; no live YouTube OAuth, uploads, credentials, or production data were contacted.",
+    "Real mobile devices, screen readers, native PostgreSQL restore, and deployed environments remain unverified."
+  ]
+}

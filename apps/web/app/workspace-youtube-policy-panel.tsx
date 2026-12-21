@@ -11,11 +11,15 @@ import {
 import { api } from "./api-client";
 import {
   accessDenialMessage,
+  isUncertainPolicyWriteError,
   isWorkspaceAccessDenial,
   parseWorkspaceYoutubePolicy,
+  parseWorkspaceYoutubePolicySaveConfirmation,
+  policyRulesMatchSubmitted,
   sanitizePolicyMessage,
   VALID_POLICY_VISIBILITY,
   WorkspaceYoutubePolicyItem,
+  YoutubeRulesConfig,
 } from "./publishing-settings-helpers";
 import { createWriteTracker } from "./workspace-switch-guards";
 import styles from "./workspace-youtube-policy-panel.module.css";
@@ -56,8 +60,14 @@ export default function WorkspaceYoutubePolicyPanel({
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [conflict, setConflict] = useState(false);
+  const [saveOutcomeUncertain, setSaveOutcomeUncertain] = useState(false);
   const [acknowledged, setAcknowledged] = useState(false);
 
+  const isMountedRef = useRef(true);
+  const pendingCheckRef = useRef<{
+    expectedRevision: number;
+    submittedRules: YoutubeRulesConfig;
+  } | null>(null);
   const scopeGenRef = useRef(0);
   const requestRef = useRef(0);
   const actionLockRef = useRef(false);
@@ -81,13 +91,16 @@ export default function WorkspaceYoutubePolicyPanel({
   }
 
   useEffect(() => {
+    isMountedRef.current = true;
     scopeGenRef.current += 1;
     requestRef.current += 1;
     actionLockRef.current = false;
+    pendingCheckRef.current = null;
     setDenied(false);
     setPolicy(null);
     setDraft(null);
     setConflict(false);
+    setSaveOutcomeUncertain(false);
     setAcknowledged(false);
     setError("");
     setNotice("");
@@ -95,9 +108,11 @@ export default function WorkspaceYoutubePolicyPanel({
     dirtyCbRef.current?.(false);
     const tracker = writeTrackerRef.current;
     return () => {
+      isMountedRef.current = false;
       scopeGenRef.current += 1;
       requestRef.current += 1;
       actionLockRef.current = false;
+      pendingCheckRef.current = null;
       tracker?.clear();
       dirtyCbRef.current?.(false);
     };
@@ -108,9 +123,11 @@ export default function WorkspaceYoutubePolicyPanel({
     scopeGenRef.current += 1;
     requestRef.current += 1;
     actionLockRef.current = false;
+    pendingCheckRef.current = null;
     setPolicy(null);
     setDraft(null);
     setConflict(false);
+    setSaveOutcomeUncertain(false);
     setAcknowledged(false);
     setNotice("");
     setBusy(false);
@@ -134,6 +151,7 @@ export default function WorkspaceYoutubePolicyPanel({
     try {
       const raw = await api(reqBase + "/youtube-policy");
       if (
+        !isMountedRef.current ||
         scopeGen !== scopeGenRef.current ||
         sequence !== requestRef.current ||
         reqBase !== activeBaseRef.current ||
@@ -142,12 +160,15 @@ export default function WorkspaceYoutubePolicyPanel({
         return;
       }
       const current = parseWorkspaceYoutubePolicy(raw);
+      pendingCheckRef.current = null;
       setDenied(false);
       setPolicy(current);
       setDraft(draftFrom(current));
       setConflict(false);
+      setSaveOutcomeUncertain(false);
     } catch (err) {
       if (
+        !isMountedRef.current ||
         scopeGen !== scopeGenRef.current ||
         sequence !== requestRef.current ||
         reqBase !== activeBaseRef.current ||
@@ -164,6 +185,7 @@ export default function WorkspaceYoutubePolicyPanel({
       );
     } finally {
       if (
+        isMountedRef.current &&
         scopeGen === scopeGenRef.current &&
         sequence === requestRef.current &&
         reqBase === activeBaseRef.current &&
@@ -233,6 +255,68 @@ export default function WorkspaceYoutubePolicyPanel({
     setNotice("");
   }
 
+  async function checkSavedRules() {
+    if (!canManage || denied || busy || actionLockRef.current) return;
+    const expected = pendingCheckRef.current;
+    const scopeGen = scopeGenRef.current;
+    const sequence = ++requestRef.current;
+    const reqBase = base;
+    const reqRole = role;
+    const currentScope = () =>
+      isMountedRef.current &&
+      scopeGen === scopeGenRef.current &&
+      sequence === requestRef.current &&
+      reqBase === activeBaseRef.current &&
+      reqRole === activeRoleRef.current;
+
+    setBusy(true);
+    setError("");
+    try {
+      const currentRaw = await api(reqBase + "/youtube-policy");
+      if (!currentScope()) return;
+      const current = parseWorkspaceYoutubePolicy(currentRaw);
+      pendingCheckRef.current = null;
+      setSaveOutcomeUncertain(false);
+      if (
+        expected &&
+        current.revision === expected.expectedRevision + 1 &&
+        !current.needsReview &&
+        policyRulesMatchSubmitted(current.rules, expected.submittedRules)
+      ) {
+        setPolicy(current);
+        setDraft(draftFrom(current));
+        setConflict(false);
+        setAcknowledged(false);
+        setNotice(
+          `Policy saved at revision ${current.revision}. Existing upload reviews must be renewed before new sends.`,
+        );
+      } else if (expected && current.revision !== expected.expectedRevision) {
+        setConflict(true);
+        setAcknowledged(false);
+        setError(
+          "Another update changed this policy. Your edits are still shown. Discard edits and reload the current rules, then review your changes again.",
+        );
+      } else {
+        setPolicy(current);
+        setAcknowledged(false);
+        setError(
+          "The previous save did not commit. Your edits are still shown. Review and save again.",
+        );
+      }
+    } catch (err) {
+      if (!currentScope()) return;
+      if (handleDenial(err)) return;
+      setSaveOutcomeUncertain(true);
+      setError(
+        "Policy save outcome is still unconfirmed because current rules could not be refreshed. Your edits are still shown. Use Check saved rules before trying again.",
+      );
+    } finally {
+      if (currentScope()) {
+        setBusy(false);
+      }
+    }
+  }
+
   async function save(event: FormEvent) {
     event.preventDefault();
     if (
@@ -243,6 +327,7 @@ export default function WorkspaceYoutubePolicyPanel({
       !acknowledged ||
       validation ||
       conflict ||
+      saveOutcomeUncertain ||
       busy ||
       actionLockRef.current
     ) {
@@ -253,32 +338,39 @@ export default function WorkspaceYoutubePolicyPanel({
     const sequence = ++requestRef.current;
     const reqBase = base;
     const reqRole = role;
+    const currentScope = () =>
+      isMountedRef.current &&
+      scopeGen === scopeGenRef.current &&
+      sequence === requestRef.current &&
+      reqBase === activeBaseRef.current &&
+      reqRole === activeRoleRef.current;
     const releaseWrite = writeTrackerRef.current!.begin();
     setBusy(true);
     setError("");
     setNotice("");
+    const expectedRevision = policy.revision;
     const baseline = policy.needsReview ? policy.deploymentRules : policy.rules;
+    const submittedRules: YoutubeRulesConfig = {
+      ...baseline,
+      titleMaxCharacters: Number(draft.title),
+      descriptionMaxUtf8Bytes: Number(draft.description),
+      allowedPrivacyStatuses: [...draft.visibility],
+      requireSyntheticMediaDeclaration: draft.synthetic,
+    };
     try {
       const savedRaw = await api(reqBase + "/youtube-policy", "PUT", {
-        expectedRevision: policy.revision,
-        rules: {
-          ...baseline,
-          titleMaxCharacters: Number(draft.title),
-          descriptionMaxUtf8Bytes: Number(draft.description),
-          allowedPrivacyStatuses: draft.visibility,
-          requireSyntheticMediaDeclaration: draft.synthetic,
-        },
+        expectedRevision,
+        rules: submittedRules,
       });
       releaseWrite();
-      if (
-        scopeGen !== scopeGenRef.current ||
-        sequence !== requestRef.current ||
-        reqBase !== activeBaseRef.current ||
-        reqRole !== activeRoleRef.current
-      ) {
-        return;
-      }
-      const saved = parseWorkspaceYoutubePolicy(savedRaw);
+      if (!currentScope()) return;
+      const saved = parseWorkspaceYoutubePolicySaveConfirmation(savedRaw, {
+        expectedRevision,
+        submittedRules,
+      });
+      pendingCheckRef.current = null;
+      setSaveOutcomeUncertain(false);
+      setConflict(false);
       setPolicy(saved);
       setDraft(draftFrom(saved));
       setAcknowledged(false);
@@ -287,38 +379,70 @@ export default function WorkspaceYoutubePolicyPanel({
       );
     } catch (err) {
       releaseWrite();
-      if (
-        scopeGen !== scopeGenRef.current ||
-        sequence !== requestRef.current ||
-        reqBase !== activeBaseRef.current ||
-        reqRole !== activeRoleRef.current
-      ) {
-        return;
-      }
+      if (!currentScope()) return;
       const failure = err as Error & { status?: number };
       setAcknowledged(false);
       if (handleDenial(err)) return;
       if (failure.status === 409) {
+        pendingCheckRef.current = null;
+        setSaveOutcomeUncertain(false);
         setConflict(true);
         setError(
           "Another update changed this policy. Your edits are still shown. Discard edits and reload the current rules, then review your changes again.",
         );
-      } else {
-        setError(
-          sanitizePolicyMessage(
-            failure.message,
-            "Could not save YouTube upload rules. Please try again.",
-          ),
-        );
+        return;
       }
+      if (isUncertainPolicyWriteError(err)) {
+        const sanitizedError = sanitizePolicyMessage(
+          failure.message,
+          "Could not save YouTube upload rules. Please try again.",
+        );
+        try {
+          const currentRaw = await api(reqBase + "/youtube-policy");
+          if (!currentScope()) return;
+          const current = parseWorkspaceYoutubePolicy(currentRaw);
+          pendingCheckRef.current = null;
+          setSaveOutcomeUncertain(false);
+          if (
+            current.revision === expectedRevision + 1 &&
+            !current.needsReview &&
+            policyRulesMatchSubmitted(current.rules, submittedRules)
+          ) {
+            setPolicy(current);
+            setDraft(draftFrom(current));
+            setConflict(false);
+            setNotice(
+              `Policy saved at revision ${current.revision}. Existing upload reviews must be renewed before new sends.`,
+            );
+          } else if (current.revision !== expectedRevision) {
+            setConflict(true);
+            setError(
+              "Another update changed this policy. Your edits are still shown. Discard edits and reload the current rules, then review your changes again.",
+            );
+          } else {
+            setPolicy(current);
+            setError(sanitizedError);
+          }
+        } catch (readErr) {
+          if (!currentScope()) return;
+          if (handleDenial(readErr)) return;
+          pendingCheckRef.current = { expectedRevision, submittedRules };
+          setSaveOutcomeUncertain(true);
+          setError(
+            "Policy save outcome is unconfirmed and current rules could not be refreshed. Your edits are still shown. Use Check saved rules before trying again.",
+          );
+        }
+        return;
+      }
+      setError(
+        sanitizePolicyMessage(
+          failure.message,
+          "Could not save YouTube upload rules. Please try again.",
+        ),
+      );
     } finally {
       releaseWrite();
-      if (
-        scopeGen === scopeGenRef.current &&
-        sequence === requestRef.current &&
-        reqBase === activeBaseRef.current &&
-        reqRole === activeRoleRef.current
-      ) {
+      if (currentScope()) {
         actionLockRef.current = false;
         setBusy(false);
       }
@@ -366,6 +490,18 @@ export default function WorkspaceYoutubePolicyPanel({
                 onClick={() => void load()}
               >
                 Retry loading rules
+              </button>
+            </div>
+          )}
+          {!denied && policy && saveOutcomeUncertain && (
+            <div className={styles.retryRow}>
+              <button
+                className="button"
+                type="button"
+                disabled={busy}
+                onClick={() => void checkSavedRules()}
+              >
+                Check saved rules
               </button>
             </div>
           )}
@@ -503,7 +639,9 @@ export default function WorkspaceYoutubePolicyPanel({
               <input
                 type="checkbox"
                 checked={acknowledged}
-                disabled={!dirty || !!validation || conflict}
+                disabled={
+                  !dirty || !!validation || conflict || saveOutcomeUncertain
+                }
                 onChange={(event) => setAcknowledged(event.target.checked)}
               />
               I reviewed these rules and understand existing upload reviews and
@@ -512,7 +650,13 @@ export default function WorkspaceYoutubePolicyPanel({
             <button
               className="button primary"
               type="submit"
-              disabled={!dirty || !acknowledged || !!validation || conflict}
+              disabled={
+                !dirty ||
+                !acknowledged ||
+                !!validation ||
+                conflict ||
+                saveOutcomeUncertain
+              }
             >
               Save upload rules
             </button>

@@ -30,6 +30,7 @@ export type WorkspaceYoutubePolicyItem = {
   rules: YoutubeRulesConfig;
   deploymentRules: YoutubeRulesConfig;
   needsReview: boolean;
+  policyVersion: string | null;
   updatedAt: string | null;
 };
 
@@ -234,6 +235,65 @@ export function parseWorkspaceYoutubePolicy(
       : raw.rules) as YoutubeRulesConfig,
     deploymentRules: raw.deploymentRules,
     needsReview: raw.needsReview,
+    policyVersion: isNonEmptyString(raw.policyVersion)
+      ? raw.policyVersion
+      : null,
     updatedAt: raw.updatedAt ?? null,
   };
+}
+
+export function policyRulesMatchSubmitted(
+  actual: YoutubeRulesConfig,
+  submitted: YoutubeRulesConfig,
+): boolean {
+  const normalizedSubmitted = [
+    ...new Set(submitted.allowedPrivacyStatuses),
+  ].sort();
+  return (
+    actual.revision === submitted.revision &&
+    actual.platform === submitted.platform &&
+    actual.format === submitted.format &&
+    actual.titleMaxCharacters === submitted.titleMaxCharacters &&
+    actual.descriptionMaxUtf8Bytes === submitted.descriptionMaxUtf8Bytes &&
+    actual.requireSyntheticMediaDeclaration ===
+      submitted.requireSyntheticMediaDeclaration &&
+    actual.allowedPrivacyStatuses.length === normalizedSubmitted.length &&
+    actual.allowedPrivacyStatuses.every(
+      (status, index) => status === normalizedSubmitted[index],
+    )
+  );
+}
+
+export function parseWorkspaceYoutubePolicySaveConfirmation(
+  raw: unknown,
+  expected: {
+    expectedRevision: number;
+    submittedRules: YoutubeRulesConfig;
+  },
+): WorkspaceYoutubePolicyItem {
+  const saved = parseWorkspaceYoutubePolicy(raw);
+  if (
+    saved.revision !== expected.expectedRevision + 1 ||
+    saved.needsReview ||
+    !isNonEmptyString(saved.policyVersion) ||
+    !policyRulesMatchSubmitted(saved.rules, expected.submittedRules)
+  ) {
+    throw new Error("Policy save confirmation did not match this request.");
+  }
+  return saved;
+}
+
+export function isUncertainPolicyWriteError(err: unknown): boolean {
+  const status = (err as { status?: unknown })?.status;
+  if (typeof status !== "number") return true;
+  if (status >= 500 || status === 408 || status === 429) return true;
+  const msg =
+    typeof (err as { message?: unknown })?.message === "string"
+      ? (err as { message: string }).message
+      : "";
+  return (
+    msg.includes("response was invalid") ||
+    msg.includes("did not match") ||
+    msg.includes("confirmation")
+  );
 }
