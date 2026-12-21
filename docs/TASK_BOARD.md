@@ -1,3 +1,9 @@
+## INTEGRATION-65-67 - 2026-12-21
+
+PRs #65–67 protect asset intelligence, asset lineage and publication search detail against late responses and access changes. Integration requires the current workspace ID and rejects hidden private fields, excessive nesting, malformed inventory lists and misleading CSV media types.
+
+Production builds, 13 focused tests, 3 HTTP cases, 10 browser flows and a 29-migration upgrade passed locally. Both audits found zero vulnerabilities. See docs/qa/integration65-67-evidence.json. INTEGRATION-63-64 at 1c174af passed all 41 steps of #650 with a paired receipt. Check the integration65-67 receipt for exact main CI. Review remaining workspace search detail views for stale results and denied reads. Check current PR ownership first. Live providers, devices, deployment and full acceptance remain open.
+
 ## INTEGRATION-63-64 - 2026-12-21
 
 PRs #63 and #64 clear denied localization and webhook data and cancel obsolete checks and exports. Integration rejects malformed lists, mismatched workspace or locale in reports and previews, and misleading CSV types. Resetting filters after denial cannot trigger a fresh read.
@@ -1307,7 +1313,8 @@ EDITOR-01K covers narration trim/padding, scene boundaries, silence, music loopi
 | EDITOR-01AS | completed_published_exact_ci_verified_package_receipt_paired | Timed Japanese captions and mapped/default glyphs | 64eb603 passed #363, all 41 steps and three jobs | ZIP and receipt paired | docs/qa/editor01as-evidence.json |
 | INTEGRATION-01F | completed_published_exact_ci_verified_package_receipt_paired | ADMIN-01B, CONTENT-01B and EDITOR-01AT | 8332a2b passed #367, 41 steps across three jobs | Final ZIP and receipt paired | docs/qa/integration01f-evidence.json |
 | ADMIN-01C | completed_published_exact_ci_verified_package_receipt_paired | Read-only Platform operations dashboard | beaa9f6 passed #368 across three jobs and 41 steps | Source ZIP and receipt paired | docs/qa/admin01c-evidence.json |
-| INTEGRATION-63-64 | awaiting_exact_ci | Localization and Webhooks | Scoped audits and exports | Check exact CI | docs/qa/integration63-64-evidence.json |
+| INTEGRATION-65-67 | awaiting_exact_ci | Assets and Search | Inventory and detail access | Check exact CI | docs/qa/integration65-67-evidence.json |
+| INTEGRATION-63-64 | completed_published_exact_ci_verified_package_receipt_paired | Localization and Webhooks | Scoped audits and exports | Closed by #650 | docs/qa/integration63-64-evidence.json |
 | EXPORT-ACCESS | completed_published_exact_ci_verified_package_receipt_paired | Data | Workspace and personal exports | Closed by #649 | docs/qa/export-access-evidence.json |
 | REPORT-ACCESS | completed_published_exact_ci_verified_package_receipt_paired | Reports | Time saved and Activity | Closed by #638 | docs/qa/report-access-evidence.json |
 | INTEGRATION-60-62 | completed_published_exact_ci_verified_package_receipt_paired | Integration | Team directory pagination, retries and accessibility | Closed by #637 | docs/qa/integration60-62-evidence.json |

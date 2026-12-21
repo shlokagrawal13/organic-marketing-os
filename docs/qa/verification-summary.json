@@ -83,11 +83,11 @@
     "freshFullHarnessExecution": true
   },
   "latestIncrement": {
-    "taskId": "INTEGRATION-63-64",
+    "taskId": "INTEGRATION-65-67",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/integration63-64-evidence.json",
-    "scope": "PRs #63 and #64 clear denied localization and webhook data and cancel obsolete checks and exports. Integration rejects malformed lists, mismatched workspace or locale in reports and previews, and misleading CSV types. Resetting filters after denial cannot trigger a fresh read.",
-    "nextAction": "Check the integration63-64 receipt for exact main CI. Review asset intelligence #65, asset search #66 and publication search #67 against current main before integration."
+    "evidence": "docs/qa/integration65-67-evidence.json",
+    "scope": "PRs #65–67 protect asset intelligence, asset lineage and publication search detail against late responses and access changes. Integration requires the current workspace ID and rejects hidden private fields, excessive nesting, malformed inventory lists and misleading CSV media types.",
+    "nextAction": "Check the integration65-67 receipt for exact main CI. Review remaining workspace search detail views for stale results and denied reads. Check current PR ownership first."
   },
   "policy01dPlatformPolicyProvenance": {
     "status": "source_public_native_ci_verified_closure_local",
@@ -841,59 +841,53 @@
     "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01be-final-ci-receipt.json"
   },
   "currentIncrementChecks": {
-    "taskId": "INTEGRATION-63-64",
+    "taskId": "INTEGRATION-65-67",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 15,
-    "httpPassed": 2,
-    "browserPassed": 18,
+    "unitPassed": 13,
+    "httpPassed": 3,
+    "browserPassed": 10,
     "flows": [
       {
-        "spec": "localization",
-        "http": 1,
-        "browser": 4
-      },
-      {
-        "spec": "webhooks",
+        "spec": "asset-intelligence",
         "http": 1,
         "browser": 3
       },
       {
-        "spec": "localization-access-review",
+        "spec": "publication-search-status",
+        "http": 2,
+        "browser": 3
+      },
+      {
+        "spec": "asset-intelligence-access-review",
         "http": 0,
         "browser": 2
       },
       {
-        "spec": "webhooks-access-review",
+        "spec": "asset-search-lineage-review",
         "http": 0,
-        "browser": 2
+        "browser": 1
       },
       {
-        "spec": "operations-export",
+        "spec": "publication-search-detail-review",
         "http": 0,
-        "browser": 2
-      },
-      {
-        "spec": "security",
-        "http": 0,
-        "browser": 5
+        "browser": 1
       }
     ],
     "httpSpecs": [
-      "localization.test.ts",
-      "webhooks.test.ts"
+      "asset-intelligence.test.ts",
+      "publication-search-status.test.ts"
     ],
     "unit": [
-      "localization.test.ts",
-      "localization-access.test.ts",
-      "webhooks.test.ts",
-      "webhooks-access.test.ts"
+      "asset-intelligence.test.ts",
+      "asset-intelligence-access.test.ts",
+      "publication-search-status.test.ts"
     ],
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/integration63-64-evidence.json"
+    "evidence": "docs/qa/integration65-67-evidence.json"
   },
   "editor01pEvidence": {
     "scope": "UI-only immutable saved-render review navigation",
@@ -7642,13 +7636,13 @@
     ],
     "closureRecordPublicWriteAttempted": false
   },
-  "latestLocalUiEvidence": "docs/qa/integration63-64-evidence.json",
+  "latestLocalUiEvidence": "docs/qa/integration65-67-evidence.json",
   "latestLocalIncrement": {
-    "taskId": "INTEGRATION-63-64",
+    "taskId": "INTEGRATION-65-67",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/integration63-64-evidence.json",
-    "scope": "PRs #63 and #64 clear denied localization and webhook data and cancel obsolete checks and exports. Integration rejects malformed lists, mismatched workspace or locale in reports and previews, and misleading CSV types. Resetting filters after denial cannot trigger a fresh read.",
-    "nextAction": "Check the integration63-64 receipt for exact main CI. Review asset intelligence #65, asset search #66 and publication search #67 against current main before integration."
+    "evidence": "docs/qa/integration65-67-evidence.json",
+    "scope": "PRs #65–67 protect asset intelligence, asset lineage and publication search detail against late responses and access changes. Integration requires the current workspace ID and rejects hidden private fields, excessive nesting, malformed inventory lists and misleading CSV media types.",
+    "nextAction": "Check the integration65-67 receipt for exact main CI. Review remaining workspace search detail views for stale results and denied reads. Check current PR ownership first."
   },
   "social01PolicyMaintenance": {
     "localEvidence": "docs/qa/social01-policy-maintenance-evidence.json",
@@ -13347,13 +13341,13 @@
     "environment": "POLICY-01D exact public source and own successful native GitHub Actions run 39020625965"
   },
   "sourceCommit": "31540fa59097143ca6a55cd841a1ec59340654fb",
-  "taskId": "INTEGRATION-63-64",
+  "taskId": "INTEGRATION-65-67",
   "currentWork": {
-    "taskId": "INTEGRATION-63-64",
+    "taskId": "INTEGRATION-65-67",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/integration63-64-evidence.json",
-    "scope": "PRs #63 and #64 clear denied localization and webhook data and cancel obsolete checks and exports. Integration rejects malformed lists, mismatched workspace or locale in reports and previews, and misleading CSV types. Resetting filters after denial cannot trigger a fresh read.",
-    "nextAction": "Check the integration63-64 receipt for exact main CI. Review asset intelligence #65, asset search #66 and publication search #67 against current main before integration."
+    "evidence": "docs/qa/integration65-67-evidence.json",
+    "scope": "PRs #65–67 protect asset intelligence, asset lineage and publication search detail against late responses and access changes. Integration requires the current workspace ID and rejects hidden private fields, excessive nesting, malformed inventory lists and misleading CSV media types.",
+    "nextAction": "Check the integration65-67 receipt for exact main CI. Review remaining workspace search detail views for stale results and denied reads. Check current PR ownership first."
   },
   "nativeCi": {
     "taskId": "ADMIN-01BE",
@@ -14008,7 +14002,7 @@
     },
     "dependencyAuditDate": "2026-10-16"
   },
-  "passedMeaning": "Focused localization and webhook checks passed. See external receipt for exact three-job CI.",
+  "passedMeaning": "Focused asset and search checks passed. See external receipt for exact three-job CI.",
   "reconciliationHistory01K": {
     "passed": {
       "unit": 307,
@@ -15306,66 +15300,60 @@
     }
   },
   "currentLocal": {
-    "taskId": "INTEGRATION-63-64",
+    "taskId": "INTEGRATION-65-67",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 15,
-    "httpPassed": 2,
-    "browserPassed": 18,
+    "unitPassed": 13,
+    "httpPassed": 3,
+    "browserPassed": 10,
     "flows": [
       {
-        "spec": "localization",
-        "http": 1,
-        "browser": 4
-      },
-      {
-        "spec": "webhooks",
+        "spec": "asset-intelligence",
         "http": 1,
         "browser": 3
       },
       {
-        "spec": "localization-access-review",
+        "spec": "publication-search-status",
+        "http": 2,
+        "browser": 3
+      },
+      {
+        "spec": "asset-intelligence-access-review",
         "http": 0,
         "browser": 2
       },
       {
-        "spec": "webhooks-access-review",
+        "spec": "asset-search-lineage-review",
         "http": 0,
-        "browser": 2
+        "browser": 1
       },
       {
-        "spec": "operations-export",
+        "spec": "publication-search-detail-review",
         "http": 0,
-        "browser": 2
-      },
-      {
-        "spec": "security",
-        "http": 0,
-        "browser": 5
+        "browser": 1
       }
     ],
     "httpSpecs": [
-      "localization.test.ts",
-      "webhooks.test.ts"
+      "asset-intelligence.test.ts",
+      "publication-search-status.test.ts"
     ],
     "unit": [
-      "localization.test.ts",
-      "localization-access.test.ts",
-      "webhooks.test.ts",
-      "webhooks-access.test.ts"
+      "asset-intelligence.test.ts",
+      "asset-intelligence-access.test.ts",
+      "publication-search-status.test.ts"
     ],
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/integration63-64-evidence.json"
+    "evidence": "docs/qa/integration65-67-evidence.json"
   },
   "currentLocalIncrement": {
-    "taskId": "INTEGRATION-63-64",
+    "taskId": "INTEGRATION-65-67",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/integration63-64-evidence.json",
-    "scope": "PRs #63 and #64 clear denied localization and webhook data and cancel obsolete checks and exports. Integration rejects malformed lists, mismatched workspace or locale in reports and previews, and misleading CSV types. Resetting filters after denial cannot trigger a fresh read.",
-    "nextAction": "Check the integration63-64 receipt for exact main CI. Review asset intelligence #65, asset search #66 and publication search #67 against current main before integration."
+    "evidence": "docs/qa/integration65-67-evidence.json",
+    "scope": "PRs #65–67 protect asset intelligence, asset lineage and publication search detail against late responses and access changes. Integration requires the current workspace ID and rejects hidden private fields, excessive nesting, malformed inventory lists and misleading CSV media types.",
+    "nextAction": "Check the integration65-67 receipt for exact main CI. Review remaining workspace search detail views for stale results and denied reads. Check current PR ownership first."
   },
   "historicalBeforeAdmin01D": {
     "verifiedDate": "2026-11-18",

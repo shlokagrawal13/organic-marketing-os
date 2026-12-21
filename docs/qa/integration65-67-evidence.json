@@ -1,0 +1,162 @@
+{
+  "review": [
+    {
+      "pr": 65,
+      "head": "72e269181ccef4054b61e066b005813f9472ae85",
+      "pushRun": 50808381763,
+      "prRun": 50808392184,
+      "stepsPassedEach": 41
+    },
+    {
+      "pr": 66,
+      "head": "f48aa2c4839bdb625c3036bbfcd2bb910824b1c1",
+      "pushRun": 50810894196,
+      "prRun": 50810907210,
+      "stepsPassedEach": 41
+    },
+    {
+      "pr": 67,
+      "head": "bc5cf93003a5f7c315528458868d07a659e36a2d",
+      "pushRun": 50811571624,
+      "prRun": 50811584961,
+      "stepsPassedEach": 41
+    }
+  ],
+  "schemaVersion": 1,
+  "taskId": "INTEGRATION-65-67",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "1c174afc3a914ab6a67dc438a6c7e7b7e0f5d584",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/web/app/asset-intelligence-panel-helpers.ts",
+    "apps/web/app/asset-intelligence-panel.tsx",
+    "apps/web/app/asset-intelligence.module.css",
+    "apps/web/app/asset-search-lineage.tsx",
+    "apps/web/app/publication-search-detail.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/ASSETS.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/asset-intelligence-access-review-evidence.json",
+    "docs/qa/asset-search-lineage-access-review-evidence.json",
+    "docs/qa/integration65-67-evidence.json",
+    "docs/qa/publication-search-detail-access-review-evidence.json",
+    "docs/qa/verification-summary.json",
+    "tests/asset-intelligence-access.test.ts",
+    "tests/ui/asset-intelligence-access-review.spec.ts",
+    "tests/ui/asset-search-lineage-review.spec.ts",
+    "tests/ui/publication-search-detail-review.spec.ts"
+  ],
+  "evidence": "docs/qa/integration65-67-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-integration65-67-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration65-67-final-ci-receipt.json",
+  "title": "Integrate asset intelligence, lineage and publication detail access checks",
+  "scope": "PRs #65–67 protect asset intelligence, asset lineage and publication search detail against late responses and access changes. Integration requires the current workspace ID and rejects hidden private fields, excessive nesting, malformed inventory lists and misleading CSV media types.",
+  "recordedLocalDate": "2026-12-21",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 13,
+    "httpPassed": 3,
+    "browserPassed": 10,
+    "flows": [
+      {
+        "spec": "asset-intelligence",
+        "http": 1,
+        "browser": 3
+      },
+      {
+        "spec": "publication-search-status",
+        "http": 2,
+        "browser": 3
+      },
+      {
+        "spec": "asset-intelligence-access-review",
+        "http": 0,
+        "browser": 2
+      },
+      {
+        "spec": "asset-search-lineage-review",
+        "http": 0,
+        "browser": 1
+      },
+      {
+        "spec": "publication-search-detail-review",
+        "http": 0,
+        "browser": 1
+      }
+    ],
+    "httpSpecs": [
+      "asset-intelligence.test.ts",
+      "publication-search-status.test.ts"
+    ],
+    "unit": [
+      "asset-intelligence.test.ts",
+      "asset-intelligence-access.test.ts",
+      "publication-search-status.test.ts"
+    ],
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the integration65-67 receipt for exact main CI. Review remaining workspace search detail views for stale results and denied reads. Check current PR ownership first.",
+  "prior": [
+    {
+      "taskId": "INTEGRATION-63-64",
+      "commit": "1c174afc3a914ab6a67dc438a6c7e7b7e0f5d584",
+      "tree": "6c23e142f26db02c8a4ea84f287cdb2e4a8f1129",
+      "runId": 50818647212,
+      "url": "https://github.com/avinash123shukla/organic-marketing-os/actions/runs/50818647212",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 749,
+        "http": 134,
+        "browser": 269,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration63-64-final-ci-receipt.json",
+      "sourcePackageSha256": "67f172fa61b77f0eea2bd5ba481c9006d18c2d72b278c4720087825acd3b38ac"
+    },
+    {
+      "taskId": "EXPORT-ACCESS",
+      "commit": "42b781412ddace24596bb0b31a467e93697b9edd",
+      "tree": "b96eaf7e9a90eaae99ed27cb797a53817f83f39e",
+      "runId": 50814185256,
+      "url": "https://github.com/avinash123shukla/organic-marketing-os/actions/runs/50814185256",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 742,
+        "http": 134,
+        "browser": 265,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/export-access-final-ci-receipt.json",
+      "sourcePackageSha256": "cd11b2bee601f135b5f43d0cee068c41bca1af58c697ef90721f3777f62588bf"
+    }
+  ]
+}

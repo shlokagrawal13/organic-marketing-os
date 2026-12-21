@@ -74,23 +74,32 @@ export default function PublicationSearchDetail({
   const heading = useRef<HTMLHeadingElement>(null);
   const statusHeading = useRef<HTMLHeadingElement>(null);
   const statusToggle = useRef<HTMLButtonElement>(null);
+  const prepGeneration = useRef(0);
   const statusGeneration = useRef(0);
   const statusController = useRef<AbortController | null>(null);
+  const statusLockRef = useRef(false);
+  const activeScope = useRef(`${base}|${id}`);
+  activeScope.current = `${base}|${id}`;
+  const [prepLoading, setPrepLoading] = useState(true);
   const returnFocusToToggle = useRef(false);
   const focusStatusOnOpen = useRef(false);
 
   const abortStatusRequest = useCallback(() => {
     statusGeneration.current += 1;
+    statusLockRef.current = false;
     statusController.current?.abort();
     statusController.current = null;
   }, []);
 
   useEffect(() => {
     heading.current?.focus();
-  }, []);
+  }, [base, id]);
 
   useEffect(() => {
+    const scopeAtStart = `${base}|${id}`;
+    const currentPrep = ++prepGeneration.current;
     const controller = new AbortController();
+    setPrepLoading(true);
     setPreparation(null);
     setError("");
     setStatusOpen(false);
@@ -107,27 +116,46 @@ export default function PublicationSearchDetail({
       AbortSignal.any([controller.signal, AbortSignal.timeout(20000)]),
     )
       .then((data) => {
-        if (controller.signal.aborted) return;
+        if (
+          controller.signal.aborted ||
+          currentPrep !== prepGeneration.current ||
+          scopeAtStart !== activeScope.current
+        )
+          return;
         const parsed = preparationSchema.safeParse(data);
         if (
           !parsed.success ||
           parsed.data.id !== id ||
           base !== "/workspaces/" + parsed.data.organizationId
         ) {
+          setPreparation(null);
           setError("Could not verify this publication preparation.");
+          setPrepLoading(false);
           return;
         }
         setPreparation(parsed.data);
+        setPrepLoading(false);
       })
       .catch((e) => {
-        if (controller.signal.aborted) return;
+        if (
+          controller.signal.aborted ||
+          currentPrep !== prepGeneration.current ||
+          scopeAtStart !== activeScope.current
+        )
+          return;
         if ([401, 403, 404].includes(e?.status)) {
+          setPreparation(null);
+          setError("");
+          setPrepLoading(false);
           onUnavailable();
           return;
         }
+        setPreparation(null);
         setError("Could not load this publication preparation.");
+        setPrepLoading(false);
       });
     return () => {
+      prepGeneration.current += 1;
       controller.abort();
       abortStatusRequest();
     };
@@ -151,7 +179,16 @@ export default function PublicationSearchDetail({
 
   const loadPublishingStatus = useCallback(
     async (target: Preparation) => {
+      if (
+        statusLockRef.current ||
+        target.id !== id ||
+        base !== "/workspaces/" + target.organizationId
+      ) {
+        return;
+      }
       abortStatusRequest();
+      statusLockRef.current = true;
+      const scopeAtStart = `${base}|${id}`;
       const current = ++statusGeneration.current;
       const controller = new AbortController();
       statusController.current = controller;
@@ -165,7 +202,11 @@ export default function PublicationSearchDetail({
           undefined,
           AbortSignal.any([controller.signal, AbortSignal.timeout(20000)]),
         );
-        if (controller.signal.aborted || current !== statusGeneration.current) {
+        if (
+          controller.signal.aborted ||
+          current !== statusGeneration.current ||
+          scopeAtStart !== activeScope.current
+        ) {
           return;
         }
         const parsed = parseYoutubePublishingStatus(raw, {
@@ -182,7 +223,11 @@ export default function PublicationSearchDetail({
         }
         setPublishingStatus(parsed.data);
       } catch (e) {
-        if (controller.signal.aborted || current !== statusGeneration.current) {
+        if (
+          controller.signal.aborted ||
+          current !== statusGeneration.current ||
+          scopeAtStart !== activeScope.current
+        ) {
           return;
         }
         const statusCode = (e as { status?: number })?.status;
@@ -199,18 +244,20 @@ export default function PublicationSearchDetail({
         if (statusCode === 401 || statusCode === 404) {
           setStatusOpen(false);
           setPublishingStatus(null);
+          setStatusError("");
           onUnavailable();
           return;
         }
         setStatusError("Could not load YouTube publishing status. Try again.");
       } finally {
         if (current === statusGeneration.current) {
+          statusLockRef.current = false;
           statusController.current = null;
           setStatusBusy(false);
         }
       }
     },
-    [abortStatusRequest, base, onUnavailable],
+    [abortStatusRequest, base, id, onUnavailable],
   );
 
   const hidePublishingStatus = useCallback(() => {
@@ -249,6 +296,7 @@ export default function PublicationSearchDetail({
     <section
       className={`panel workspace-search-panel ${styles.detailSection}`}
       aria-label="Publication preparation details"
+      aria-busy={prepLoading || undefined}
       onKeyDown={(e) => {
         if (e.key !== "Escape") return;
         e.preventDefault();
@@ -279,11 +327,12 @@ export default function PublicationSearchDetail({
         Upload attempts and schedules require their separate review.
       </p>
       {error ? (
-        <div className="alert error" role="alert">
-          {error}
+        <div className="alert error">
+          <span role="alert">{error}</span>{" "}
           <button
             className="button"
             type="button"
+            disabled={prepLoading}
             onClick={() => {
               heading.current?.focus();
               setError("");
@@ -293,7 +342,7 @@ export default function PublicationSearchDetail({
             Retry preparation
           </button>
         </div>
-      ) : !preparation ? (
+      ) : prepLoading || !preparation ? (
         <p role="status">Loading publication preparation…</p>
       ) : (
         <>
@@ -377,12 +426,13 @@ export default function PublicationSearchDetail({
               {statusBusy ? (
                 <p role="status">Loading YouTube publishing status…</p>
               ) : statusError ? (
-                <div className="alert error" role="alert">
-                  <p>{statusError}</p>
+                <div className="alert error">
+                  <p role="alert">{statusError}</p>
                   <div className={styles.actionRow}>
                     <button
                       className="button"
                       type="button"
+                      disabled={statusBusy}
                       onClick={() => void loadPublishingStatus(preparation)}
                     >
                       Retry publishing status

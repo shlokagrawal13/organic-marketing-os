@@ -42,16 +42,20 @@ export default function AssetSearchLineageDetail({
   onDeniedRole: () => void;
 }) {
   const [lineage, setLineage] = useState<AssetSearchLineage | null>(null);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
   const heading = useRef<HTMLHeadingElement>(null);
   const generation = useRef(0);
+  const activeScope = useRef(`${base}|${assetId}`);
+  activeScope.current = `${base}|${assetId}`;
 
   useEffect(() => {
     heading.current?.focus();
-  }, [assetId]);
+  }, [base, assetId]);
 
   useEffect(() => {
+    const scopeAtStart = `${base}|${assetId}`;
     const organizationId = base.startsWith("/workspaces/")
       ? base.slice("/workspaces/".length)
       : "";
@@ -59,6 +63,7 @@ export default function AssetSearchLineageDetail({
     const controller = new AbortController();
     setLineage(null);
     setError("");
+    setLoading(true);
 
     api(
       `${base}/asset-intelligence/${encodeURIComponent(assetId)}/lineage`,
@@ -67,29 +72,50 @@ export default function AssetSearchLineageDetail({
       AbortSignal.any([controller.signal, AbortSignal.timeout(20000)]),
     )
       .then((raw) => {
-        if (controller.signal.aborted || current !== generation.current) return;
+        if (
+          controller.signal.aborted ||
+          current !== generation.current ||
+          scopeAtStart !== activeScope.current
+        )
+          return;
         const parsed = parseAssetSearchLineage(raw, {
           organizationId,
           assetId,
         });
         if (!parsed.ok) {
+          setLineage(null);
           setError("Could not verify usage and lineage for this asset.");
+          setLoading(false);
           return;
         }
         setLineage(parsed.data);
+        setLoading(false);
       })
       .catch((e) => {
-        if (controller.signal.aborted || current !== generation.current) return;
+        if (
+          controller.signal.aborted ||
+          current !== generation.current ||
+          scopeAtStart !== activeScope.current
+        )
+          return;
         const status = (e as { status?: number })?.status;
         if (status === 403) {
+          setLineage(null);
+          setError("");
+          setLoading(false);
           onDeniedRole();
           return;
         }
         if (status === 401 || status === 404) {
+          setLineage(null);
+          setError("");
+          setLoading(false);
           onUnavailable();
           return;
         }
+        setLineage(null);
         setError("Could not load asset usage and lineage. Try again.");
+        setLoading(false);
       });
 
     return () => {
@@ -104,6 +130,7 @@ export default function AssetSearchLineageDetail({
     <section
       className={`panel workspace-search-panel ${styles.detailSection}`}
       aria-label="Asset usage and lineage details"
+      aria-busy={loading || undefined}
       onKeyDown={(e) => {
         if (e.key !== "Escape") return;
         e.preventDefault();
@@ -122,12 +149,13 @@ export default function AssetSearchLineageDetail({
         are excluded from search results. {ASSET_INTELLIGENCE_NOTICE}
       </p>
       {error ? (
-        <div className="alert error" role="alert">
-          <p>{error}</p>
+        <div className="alert error">
+          <p role="alert">{error}</p>
           <div className={styles.actionRow}>
             <button
               className="button"
               type="button"
+              disabled={loading}
               onClick={() => {
                 heading.current?.focus();
                 setAttempt((n) => n + 1);
@@ -137,7 +165,7 @@ export default function AssetSearchLineageDetail({
             </button>
           </div>
         </div>
-      ) : !lineage || !asset ? (
+      ) : loading || !lineage || !asset ? (
         <p role="status">Loading asset usage and lineage…</p>
       ) : (
         <>
@@ -298,7 +326,11 @@ export default function AssetSearchLineageDetail({
             <button
               className="button"
               type="button"
-              onClick={() => setAttempt((n) => n + 1)}
+              disabled={loading}
+              onClick={() => {
+                heading.current?.focus();
+                setAttempt((n) => n + 1);
+              }}
             >
               Refresh usage &amp; lineage
             </button>

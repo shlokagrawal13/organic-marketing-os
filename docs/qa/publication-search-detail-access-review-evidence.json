@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "taskId": "publication-search-detail-access-review",
+  "baseCommit": "f471453815c8eaada978a6201097b23f83ec5d3d",
+  "scope": "Hardens apps/web/app/publication-search-detail.tsx without modifying workspace-search.tsx or existing shared search specs: prepGeneration counter and active base+id comparison on preparation and YouTube status reads, target identity check inside loadPublishingStatus, synchronous statusLockRef guarding duplicate publishing-status clicks, explicit prepLoading/aria-busy state, heading focus restoration on base/id changes, clearing preparation/status/error state before onUnavailable or denial, disabled guards on Retry buttons, and role='alert' strictly scoped to error text outside Retry/Hide buttons.",
+  "changedFiles": [
+    "apps/web/app/publication-search-detail.tsx",
+    "tests/ui/publication-search-detail-review.spec.ts",
+    "docs/qa/publication-search-detail-access-review-evidence.json"
+  ],
+  "localVerification": {
+    "apiBuild": "passed",
+    "webBuild": "passed (Next.js 16.4.6 Turbopack)",
+    "prettierCheck": "passed",
+    "gitDiffCheck": "passed",
+    "isolatedPlaywright": "1/1 passed (tests/ui/publication-search-detail-review.spec.ts, 6.7s)",
+    "verifyUpgrade": {
+      "passed": true,
+      "engine": "PGlite WASM PostgreSQL",
+      "migrations": 29,
+      "archiveBytes": 5069866,
+      "sha256": "2ec5368cf336e2f92307d7ef99cfaefae6680bf654700410a0580c0fca4e87c3"
+    },
+    "audits": {
+      "production": 0,
+      "full": 0
+    }
+  },
+  "limitations": [
+    "Automated checks use synthetic fixtures only; zero external publication requests, real OAuth calls, devices, or screen readers were exercised.",
+    "Shared workspace-search.tsx and existing search specs were left untouched; GitHub Actions runs the full suite."
+  ]
+}

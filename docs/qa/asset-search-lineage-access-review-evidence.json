@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "taskId": "asset-search-lineage-access-review",
+  "baseCommit": "f471453815c8eaada978a6201097b23f83ec5d3d",
+  "scope": "Hardens apps/web/app/asset-search-lineage.tsx without modifying workspace-search.tsx or existing shared search specs: active scope comparison on base+assetId, explicit loading/aria-busy state that clears stale lineage during Refresh usage & lineage, clearing lineage/error before invoking onDeniedRole/onUnavailable, heading focus restoration on base/assetId changes, disabled guards on Refresh/Retry buttons, and role='alert' strictly scoped to error text outside Retry usage & lineage.",
+  "changedFiles": [
+    "apps/web/app/asset-search-lineage.tsx",
+    "tests/ui/asset-search-lineage-review.spec.ts",
+    "docs/qa/asset-search-lineage-access-review-evidence.json"
+  ],
+  "localVerification": {
+    "apiBuild": "passed",
+    "webBuild": "passed (Next.js 16.4.6 Turbopack)",
+    "prettierCheck": "passed",
+    "gitDiffCheck": "passed",
+    "isolatedPlaywright": "1/1 passed (tests/ui/asset-search-lineage-review.spec.ts, 6.5s)",
+    "verifyUpgrade": {
+      "passed": true,
+      "engine": "PGlite WASM PostgreSQL",
+      "migrations": 29,
+      "archiveBytes": 5069491,
+      "sha256": "a134c87ef6bdc9f21c87a0895980575668492a91bcec35146d1540d2ae26d099"
+    },
+    "audits": {
+      "production": 0,
+      "full": 0
+    }
+  },
+  "limitations": [
+    "Automated checks use synthetic fixtures only; live object storage, devices, and real screen readers remain open.",
+    "Shared workspace-search.tsx and existing search specs were left untouched; GitHub Actions runs the full suite."
+  ]
+}

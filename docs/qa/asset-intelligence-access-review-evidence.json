@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "taskId": "asset-intelligence-access-review",
+  "baseCommit": "f471453815c8eaada978a6201097b23f83ec5d3d",
+  "scope": "Consistent 401/403/404 access-loss handling across asset-intelligence overview, recommendations, lineage, and CSV/JSON exports (adding explicit Export inventory JSON button alongside CSV); real API contract distinction between deleted asset 404 ('Asset not found.' on GET /:assetId/lineage) and missing workspace 404 ('Workspace not found.' / overview/recommendations/export); atomic clearing of overview, reuse query/results, lineage, filters, pagination, errors, and notices on workspace access loss; workspace/role-switch resets; stale-scope guards before inspecting HTTP status codes; strict organizationId/asset.id/forbidden-private-field payload validation and CSV text/csv content-type checks; synchronous duplicate-export lock; sanitizeUserFacingError allowlist; Retry outside role='alert' for overview, reuse, and lineage (hidden on deleted asset 404); keyboard focus restoration on pagination/refresh/close-lineage/denial; stranded skip>0 recovery; and 320px long-filename wrapping.",
+  "changedFiles": [
+    "apps/web/app/asset-intelligence-panel-helpers.ts",
+    "apps/web/app/asset-intelligence-panel.tsx",
+    "apps/web/app/asset-intelligence.module.css",
+    "tests/asset-intelligence-access.test.ts",
+    "tests/ui/asset-intelligence-access-review.spec.ts",
+    "docs/ASSETS.md",
+    "docs/qa/asset-intelligence-access-review-evidence.json"
+  ],
+  "localVerification": {
+    "apiBuild": "passed",
+    "webBuild": "passed (Next.js 16.4.6 Turbopack)",
+    "prettierCheck": "passed",
+    "gitDiffCheck": "passed",
+    "unitTests": "9/9 passed (tests/asset-intelligence.test.ts + tests/asset-intelligence-access.test.ts, 0 failed, 0 skipped)",
+    "isolatedHttp": "1/1 passed (tests/integration/asset-intelligence.test.ts, 0 failed, 0 skipped)",
+    "isolatedPlaywright": "4/4 passed (tests/ui/asset-intelligence-access-review.spec.ts 1/1 + tests/ui/asset-intelligence.spec.ts 3/3, 53.4s)",
+    "verifyUpgrade": {
+      "passed": true,
+      "engine": "PGlite WASM PostgreSQL",
+      "migrations": 29,
+      "archiveBytes": 5069381,
+      "sha256": "ac02a73843874b5e085d0c4ef53f5f23962e4388569dc97fbb66b80a800ab760"
+    },
+    "audits": {
+      "production": 0,
+      "full": 0
+    }
+  },
+  "limitations": [
+    "Automated checks use synthetic fixtures only; live object storage, AI providers, real devices, OS scaling, and native screen-reader acceptance remain open.",
+    "Local Windows verification used Redis 5.0.14.1 and PGlite; native PostgreSQL/Redis 7, PITR, and Compose restore run in GitHub Actions."
+  ]
+}
