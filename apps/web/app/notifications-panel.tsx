@@ -1,5 +1,6 @@
 "use client";
 
+import { readProtectedSnapshot } from "./protected-snapshot";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import {
   ArrowLeft,
@@ -259,7 +260,7 @@ export default function NotificationsPanel({
       if (category !== "ALL") query.set("category", category);
       if (onlyUnread) query.set("unreadOnly", "true");
       try {
-        const [result, summary] = await Promise.all([
+        const [result, summary] = await readProtectedSnapshot([
           api(
             `${base}/notifications?${query.toString()}`,
             "GET",

@@ -83,11 +83,11 @@
     "freshFullHarnessExecution": true
   },
   "latestIncrement": {
-    "taskId": "BILLING-ACCESS",
+    "taskId": "INTEGRATION-55-57",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/billing-access-evidence.json",
-    "scope": "A billing 503 previously masked a later credit history 403 and left both balances and the adjustment draft visible in an isolated browser reproduction. The parallel reads now reject access loss immediately and report temporary errors only after sibling reads finish. A successful retry starts with an empty adjustment draft.",
-    "nextAction": "Verify the exact billing-access main run and pair the receipt. Review Calendar #55, Assets #56 and Notifications #57 before integration."
+    "evidence": "docs/qa/integration55-57-evidence.json",
+    "scope": "Calendar #55 limits campaign names and historical schedules to the returned page during filtered scans. Asset library #56 pages 50 items with retry and boundary recovery. Notifications #57 adds an unread-only filter with acknowledgement reconciliation. Asset and notification lists use ID tie-breakers. A shared parallel read helper prevents a temporary failure from masking a delayed denial in Credits, Assets and Notifications.",
+    "nextAction": "Verify the exact integration main run and pair the receipt. Review remaining parallel reads for mixed access failures. Check Sessions and Team ownership before starting new work."
   },
   "policy01dPlatformPolicyProvenance": {
     "status": "source_public_native_ci_verified_closure_local",
@@ -841,24 +841,47 @@
     "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01be-final-ci-receipt.json"
   },
   "currentIncrementChecks": {
-    "taskId": "BILLING-ACCESS",
+    "taskId": "INTEGRATION-55-57",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 18,
-    "httpPassed": 1,
-    "browserPassed": 15,
-    "focusedHttp": "credits.test.ts",
-    "browserSpec": "credits.spec.ts",
+    "unitPassed": 72,
+    "httpPassed": 5,
+    "browserPassed": 37,
+    "flows": [
+      {
+        "spec": "content-calendar",
+        "http": 2,
+        "browser": 17
+      },
+      {
+        "spec": "asset-library-pages",
+        "http": 1,
+        "browser": 3
+      },
+      {
+        "spec": "notification-unread-view",
+        "http": 1,
+        "browser": 2
+      },
+      {
+        "spec": "credits",
+        "http": 1,
+        "browser": 15
+      }
+    ],
     "unit": [
-      "platform-credits.test.ts",
-      "platform-credit-review-ui.test.ts",
-      "platform-billing-ui.test.ts"
+      "content-calendar-scale.test.ts",
+      "content-calendar.test.ts",
+      "content-calendar-ui.test.ts",
+      "notifications.test.ts",
+      "asset-intelligence.test.ts",
+      "protected-snapshot.test.ts"
     ],
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/billing-access-evidence.json"
+    "evidence": "docs/qa/integration55-57-evidence.json"
   },
   "editor01pEvidence": {
     "scope": "UI-only immutable saved-render review navigation",
@@ -7607,13 +7630,13 @@
     ],
     "closureRecordPublicWriteAttempted": false
   },
-  "latestLocalUiEvidence": "docs/qa/billing-access-evidence.json",
+  "latestLocalUiEvidence": "docs/qa/integration55-57-evidence.json",
   "latestLocalIncrement": {
-    "taskId": "BILLING-ACCESS",
+    "taskId": "INTEGRATION-55-57",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/billing-access-evidence.json",
-    "scope": "A billing 503 previously masked a later credit history 403 and left both balances and the adjustment draft visible in an isolated browser reproduction. The parallel reads now reject access loss immediately and report temporary errors only after sibling reads finish. A successful retry starts with an empty adjustment draft.",
-    "nextAction": "Verify the exact billing-access main run and pair the receipt. Review Calendar #55, Assets #56 and Notifications #57 before integration."
+    "evidence": "docs/qa/integration55-57-evidence.json",
+    "scope": "Calendar #55 limits campaign names and historical schedules to the returned page during filtered scans. Asset library #56 pages 50 items with retry and boundary recovery. Notifications #57 adds an unread-only filter with acknowledgement reconciliation. Asset and notification lists use ID tie-breakers. A shared parallel read helper prevents a temporary failure from masking a delayed denial in Credits, Assets and Notifications.",
+    "nextAction": "Verify the exact integration main run and pair the receipt. Review remaining parallel reads for mixed access failures. Check Sessions and Team ownership before starting new work."
   },
   "social01PolicyMaintenance": {
     "localEvidence": "docs/qa/social01-policy-maintenance-evidence.json",
@@ -13312,13 +13335,13 @@
     "environment": "POLICY-01D exact public source and own successful native GitHub Actions run 39020625965"
   },
   "sourceCommit": "31540fa59097143ca6a55cd841a1ec59340654fb",
-  "taskId": "BILLING-ACCESS",
+  "taskId": "INTEGRATION-55-57",
   "currentWork": {
-    "taskId": "BILLING-ACCESS",
+    "taskId": "INTEGRATION-55-57",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/billing-access-evidence.json",
-    "scope": "A billing 503 previously masked a later credit history 403 and left both balances and the adjustment draft visible in an isolated browser reproduction. The parallel reads now reject access loss immediately and report temporary errors only after sibling reads finish. A successful retry starts with an empty adjustment draft.",
-    "nextAction": "Verify the exact billing-access main run and pair the receipt. Review Calendar #55, Assets #56 and Notifications #57 before integration."
+    "evidence": "docs/qa/integration55-57-evidence.json",
+    "scope": "Calendar #55 limits campaign names and historical schedules to the returned page during filtered scans. Asset library #56 pages 50 items with retry and boundary recovery. Notifications #57 adds an unread-only filter with acknowledgement reconciliation. Asset and notification lists use ID tie-breakers. A shared parallel read helper prevents a temporary failure from masking a delayed denial in Credits, Assets and Notifications.",
+    "nextAction": "Verify the exact integration main run and pair the receipt. Review remaining parallel reads for mixed access failures. Check Sessions and Team ownership before starting new work."
   },
   "nativeCi": {
     "taskId": "ADMIN-01BE",
@@ -13973,7 +13996,7 @@
     },
     "dependencyAuditDate": "2026-10-16"
   },
-  "passedMeaning": "Focused credit checks passed. See external receipt for exact three-job CI.",
+  "passedMeaning": "Focused integration checks passed. See external receipt for exact three-job CI.",
   "reconciliationHistory01K": {
     "passed": {
       "unit": 307,
@@ -15271,31 +15294,54 @@
     }
   },
   "currentLocal": {
-    "taskId": "BILLING-ACCESS",
+    "taskId": "INTEGRATION-55-57",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 18,
-    "httpPassed": 1,
-    "browserPassed": 15,
-    "focusedHttp": "credits.test.ts",
-    "browserSpec": "credits.spec.ts",
+    "unitPassed": 72,
+    "httpPassed": 5,
+    "browserPassed": 37,
+    "flows": [
+      {
+        "spec": "content-calendar",
+        "http": 2,
+        "browser": 17
+      },
+      {
+        "spec": "asset-library-pages",
+        "http": 1,
+        "browser": 3
+      },
+      {
+        "spec": "notification-unread-view",
+        "http": 1,
+        "browser": 2
+      },
+      {
+        "spec": "credits",
+        "http": 1,
+        "browser": 15
+      }
+    ],
     "unit": [
-      "platform-credits.test.ts",
-      "platform-credit-review-ui.test.ts",
-      "platform-billing-ui.test.ts"
+      "content-calendar-scale.test.ts",
+      "content-calendar.test.ts",
+      "content-calendar-ui.test.ts",
+      "notifications.test.ts",
+      "asset-intelligence.test.ts",
+      "protected-snapshot.test.ts"
     ],
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/billing-access-evidence.json"
+    "evidence": "docs/qa/integration55-57-evidence.json"
   },
   "currentLocalIncrement": {
-    "taskId": "BILLING-ACCESS",
+    "taskId": "INTEGRATION-55-57",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/billing-access-evidence.json",
-    "scope": "A billing 503 previously masked a later credit history 403 and left both balances and the adjustment draft visible in an isolated browser reproduction. The parallel reads now reject access loss immediately and report temporary errors only after sibling reads finish. A successful retry starts with an empty adjustment draft.",
-    "nextAction": "Verify the exact billing-access main run and pair the receipt. Review Calendar #55, Assets #56 and Notifications #57 before integration."
+    "evidence": "docs/qa/integration55-57-evidence.json",
+    "scope": "Calendar #55 limits campaign names and historical schedules to the returned page during filtered scans. Asset library #56 pages 50 items with retry and boundary recovery. Notifications #57 adds an unread-only filter with acknowledgement reconciliation. Asset and notification lists use ID tie-breakers. A shared parallel read helper prevents a temporary failure from masking a delayed denial in Credits, Assets and Notifications.",
+    "nextAction": "Verify the exact integration main run and pair the receipt. Review remaining parallel reads for mixed access failures. Check Sessions and Team ownership before starting new work."
   },
   "historicalBeforeAdmin01D": {
     "verifiedDate": "2026-11-18",

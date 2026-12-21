@@ -1,0 +1,156 @@
+{
+  "schemaVersion": 1,
+  "taskId": "INTEGRATION-55-57",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "af2e73644d4cbaa3ad212248cf10dd656a7ec0ce",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/api/src/assets.ts",
+    "apps/api/src/content-calendar.ts",
+    "apps/api/src/notifications.ts",
+    "apps/web/app/credits-workspace.tsx",
+    "apps/web/app/media-workspace.tsx",
+    "apps/web/app/notifications-panel.tsx",
+    "apps/web/app/protected-snapshot.ts",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/ASSETS.md",
+    "docs/CHANGELOG.md",
+    "docs/CONTENT_CALENDAR.md",
+    "docs/HANDOFF.md",
+    "docs/NOTIFICATIONS.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/asset-library-pages-evidence.json",
+    "docs/qa/calendar-scale-evidence.json",
+    "docs/qa/integration55-57-evidence.json",
+    "docs/qa/notification-unread-view-evidence.json",
+    "docs/qa/verification-summary.json",
+    "scripts/benchmark-content-calendar.mjs",
+    "scripts/content-calendar-benchmark-helpers.mjs",
+    "tests/content-calendar-scale.test.ts",
+    "tests/integration/asset-library-pages.test.ts",
+    "tests/integration/notification-unread-view.test.ts",
+    "tests/protected-snapshot.test.ts",
+    "tests/support/mixed-denial.ts",
+    "tests/ui/asset-library-pages.spec.ts",
+    "tests/ui/notification-unread-view.spec.ts"
+  ],
+  "evidence": "docs/qa/integration55-57-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-integration55-57-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration55-57-final-ci-receipt.json",
+  "title": "Integrate calendar scaling, asset pages and the unread inbox",
+  "scope": "Calendar #55 limits campaign names and historical schedules to the returned page during filtered scans. Asset library #56 pages 50 items with retry and boundary recovery. Notifications #57 adds an unread-only filter with acknowledgement reconciliation. Asset and notification lists use ID tie-breakers. A shared parallel read helper prevents a temporary failure from masking a delayed denial in Credits, Assets and Notifications.",
+  "recordedLocalDate": "2026-12-21",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 72,
+    "httpPassed": 5,
+    "browserPassed": 37,
+    "flows": [
+      {
+        "spec": "content-calendar",
+        "http": 2,
+        "browser": 17
+      },
+      {
+        "spec": "asset-library-pages",
+        "http": 1,
+        "browser": 3
+      },
+      {
+        "spec": "notification-unread-view",
+        "http": 1,
+        "browser": 2
+      },
+      {
+        "spec": "credits",
+        "http": 1,
+        "browser": 15
+      }
+    ],
+    "unit": [
+      "content-calendar-scale.test.ts",
+      "content-calendar.test.ts",
+      "content-calendar-ui.test.ts",
+      "notifications.test.ts",
+      "asset-intelligence.test.ts",
+      "protected-snapshot.test.ts"
+    ],
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Verify the exact integration main run and pair the receipt. Review remaining parallel reads for mixed access failures. Check Sessions and Team ownership before starting new work.",
+  "prior": [
+    {
+      "taskId": "BILLING-ACCESS",
+      "commit": "af2e73644d4cbaa3ad212248cf10dd656a7ec0ce",
+      "tree": "b9ecb5c32dec8598499f263bcb6c466bf83552a9",
+      "runId": 50743090389,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50743090389",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 724,
+        "http": 131,
+        "browser": 234,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/billing-access-final-ci-receipt.json",
+      "sourcePackageSha256": "26061fee065e75db286bb03a03719524c55f5dad56c26ca7ad48b4a5a45127d5"
+    },
+    {
+      "taskId": "BILLING-SETTLEMENT",
+      "commit": "72f6e6cc9409b20f271264c14d701e1dfb6b6e9c",
+      "tree": "dbda3e6b753dec80d4d5da6b24960b47d7fd0500",
+      "runId": 50699304301,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50699304301",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 724,
+        "http": 131,
+        "browser": 233,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/billing-settlement-final-ci-receipt.json",
+      "sourcePackageSha256": "353e82d126d1be6d374e894505f42f75607f654e0ea9c51f9bccb81394793ec1"
+    }
+  ],
+  "integratedHeads": [
+    {
+      "pr": "55",
+      "sha": "6c05bb4323961ead03f663767bb66c263f341167"
+    },
+    {
+      "pr": "56",
+      "sha": "53ff6decbaba8fc577b7d7cf542144b77831f9e0"
+    },
+    {
+      "pr": "57",
+      "sha": "adb9288ac08b21e7e1568f9c4618b4987dc8b260"
+    }
+  ]
+}

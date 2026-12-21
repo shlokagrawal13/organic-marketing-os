@@ -1,3 +1,4 @@
+import { refreshWithDelayedDenial } from "../support/mixed-denial";
 import { test, expect, type Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { actor, db } from "../support/http";
@@ -291,4 +292,26 @@ test("ASSET-PAGES: missing individual focused asset (404) stays distinct from wo
     ),
   ).toBeVisible();
   await expect(page.locator(".asset-card")).toHaveCount(3);
+});
+test("an asset status outage cannot mask a later workspace denial", async ({
+  page,
+}) => {
+  const { org, user } = await seedSession(page, "Mixed asset reads");
+  await seedAssets(org.id, user.id, 1);
+  await openAssetLibrary(page);
+  await expect(page.locator(".asset-card")).toHaveCount(1);
+  const path = "/api/workspaces/" + org.id + "/assets";
+  await refreshWithDelayedDenial(
+    page,
+    page.getByRole("button", { name: "Refresh", exact: true }),
+    path,
+    path + "/status",
+  );
+  await expect(
+    page.getByText(/Asset library access is no longer available/),
+  ).toBeVisible();
+  await expect(page.locator(".asset-card")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Upload asset" })).toHaveCount(
+    0,
+  );
 });

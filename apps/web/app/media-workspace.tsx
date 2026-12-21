@@ -1,4 +1,5 @@
 "use client";
+import { readProtectedSnapshot } from "./protected-snapshot";
 import { CompositionGuides } from "./render-composition";
 import { RenderReview } from "./render-review";
 import { unsupportedRenderFields } from "./render-text-warnings";
@@ -279,7 +280,7 @@ function AssetLibrary({
               undefined,
               controller.signal,
             );
-        const [data, s] = await Promise.all([
+        const [data, s] = await readProtectedSnapshot([
           listPromise,
           api(reqBase + "/assets/status", "GET", undefined, controller.signal),
         ]);

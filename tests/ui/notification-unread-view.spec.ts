@@ -1,3 +1,4 @@
+import { refreshWithDelayedDenial } from "../support/mixed-denial";
 import { test, expect, type Page, type Route } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { actor, db } from "../support/http";
@@ -292,6 +293,39 @@ test("UNREAD-VIEW: toggle off by default, paginates 41 unread items beyond read 
   await dialog.getByRole("button", { name: "Refresh notifications" }).click();
   await expect(dialog.getByRole("alert")).toContainText(
     "Notifications are not available in this workspace.",
+  );
+  await expect(dialog.locator(".notification-row")).toHaveCount(0);
+  await expect(dialog.getByLabel("Unread only")).toHaveCount(0);
+});
+test("a notification summary outage cannot mask a later feed denial", async ({
+  page,
+}) => {
+  const { org } = await seedSession(page, "Mixed notification reads");
+  await db.notification.create({
+    data: {
+      organizationId: org.id,
+      type: "RENDER_SUCCEEDED",
+      category: "RENDER",
+      title: "Protected notification",
+      body: "Private fixture",
+      eventKey: randomUUID(),
+    },
+  });
+  await page.goto("/");
+  const bell = page.locator(".notification-trigger");
+  await expect(bell).toHaveAttribute("aria-label", /1 unread/);
+  await bell.click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.locator(".notification-row")).toHaveCount(1);
+  const path = "/api/workspaces/" + org.id + "/notifications";
+  await refreshWithDelayedDenial(
+    page,
+    dialog.getByRole("button", { name: "Refresh notifications" }),
+    path,
+    path + "/summary",
+  );
+  await expect(dialog.getByRole("alert")).toContainText(
+    "Notifications are not available",
   );
   await expect(dialog.locator(".notification-row")).toHaveCount(0);
   await expect(dialog.getByLabel("Unread only")).toHaveCount(0);

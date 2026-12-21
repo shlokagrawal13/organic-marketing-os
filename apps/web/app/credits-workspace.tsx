@@ -4,30 +4,7 @@ import { RefreshCw } from "lucide-react";
 import { api } from "./api-client";
 import AiCostBaselinePanel from "./ai-cost-baseline-panel";
 
-function accessDenied(error: unknown) {
-  const status = (error as { status?: number })?.status;
-  return status === 401 || status === 403 || status === 404;
-}
-
-// A temporary error must not mask a later denial from a sibling request.
-// Reject denials immediately, but defer reporting other failures until all
-// access checks have finished.
-async function readCreditSnapshot(paths: string[]) {
-  const results = await Promise.all(
-    paths.map(async (path) => {
-      try {
-        return { value: await api(path) };
-      } catch (error) {
-        if (accessDenied(error)) throw error;
-        return { error };
-      }
-    }),
-  );
-  const failure = results.find((result) => "error" in result);
-  if (failure) throw failure.error;
-  return results.map((result) => result.value);
-}
-
+import { accessDenied, readProtectedSnapshot } from "./protected-snapshot";
 export default function CreditsWorkspace({
   base,
   organizationId,
@@ -113,13 +90,15 @@ export default function CreditsWorkspace({
       setPageErrors({ invoices: "", entries: "" });
       try {
         const [summary, billingSummary, history, invoiceHistory, access] =
-          await readCreditSnapshot([
-            base + "/credits",
-            base + "/billing",
-            base + "/credits/entries",
-            base + "/billing/invoices",
-            "/platform/access",
-          ]);
+          await readProtectedSnapshot(
+            [
+              base + "/credits",
+              base + "/billing",
+              base + "/credits/entries",
+              base + "/billing/invoices",
+              "/platform/access",
+            ].map((path) => api(path)),
+          );
         if (request !== generation.current) return;
         setReservationFilter("");
         setData(summary);

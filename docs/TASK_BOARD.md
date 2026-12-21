@@ -1,3 +1,9 @@
+## INTEGRATION-55-57 - 2026-12-21
+
+Calendar #55 limits campaign names and historical schedules to the returned page during filtered scans. Asset library #56 pages 50 items with retry and boundary recovery. Notifications #57 adds an unread-only filter with acknowledgement reconciliation. Asset and notification lists use ID tie-breakers. A shared parallel read helper prevents a temporary failure from masking a delayed denial in Credits, Assets and Notifications.
+
+Production builds, 72 focused tests, 5 HTTP cases, 37 browser flows and a 29-migration upgrade passed locally. Both audits found zero vulnerabilities. See docs/qa/integration55-57-evidence.json. BILLING-ACCESS at af2e736 passed all 41 steps of #621 with a paired receipt. Verify the exact integration main run and pair the receipt. Review remaining parallel reads for mixed access failures. Check Sessions and Team ownership before starting new work. Live providers, devices, deployment and full acceptance remain open.
+
 ## BILLING-ACCESS - 2026-12-21
 
 A billing 503 previously masked a later credit history 403 and left both balances and the adjustment draft visible in an isolated browser reproduction. The parallel reads now reject access loss immediately and report temporary errors only after sibling reads finish. A successful retry starts with an empty adjustment draft.
@@ -1257,7 +1263,8 @@ EDITOR-01K covers narration trim/padding, scene boundaries, silence, music loopi
 | EDITOR-01AS | completed_published_exact_ci_verified_package_receipt_paired | Timed Japanese captions and mapped/default glyphs | 64eb603 passed #363, all 41 steps and three jobs | ZIP and receipt paired | docs/qa/editor01as-evidence.json |
 | INTEGRATION-01F | completed_published_exact_ci_verified_package_receipt_paired | ADMIN-01B, CONTENT-01B and EDITOR-01AT | 8332a2b passed #367, 41 steps across three jobs | Final ZIP and receipt paired | docs/qa/integration01f-evidence.json |
 | ADMIN-01C | completed_published_exact_ci_verified_package_receipt_paired | Read-only Platform operations dashboard | beaa9f6 passed #368 across three jobs and 41 steps | Source ZIP and receipt paired | docs/qa/admin01c-evidence.json |
-| BILLING-ACCESS | awaiting_exact_ci | Billing | Mixed refresh failures | Check exact CI | docs/qa/billing-access-evidence.json |
+| INTEGRATION-55-57 | awaiting_exact_ci | Integration | Calendar, Assets and Notifications | Check exact CI | docs/qa/integration55-57-evidence.json |
+| BILLING-ACCESS | completed_published_exact_ci_verified_package_receipt_paired | Billing | Mixed refresh failures | Closed by #621 | docs/qa/billing-access-evidence.json |
 | BILLING-SETTLEMENT | completed_published_exact_ci_verified_package_receipt_paired | Billing | Settlement reconciliation | Closed by #616 | docs/qa/billing-settlement-evidence.json |
 | BILLING-FORMS | completed_published_exact_ci_verified_package_receipt_paired | Billing | Pending credit edits | Closed by #613 | docs/qa/billing-forms-evidence.json |
 | ANALYTICS-5354 | completed_published_exact_ci_verified_package_receipt_paired | Analytics | Platform cohort controls | Closed by #610 | docs/qa/analytics5354-evidence.json |
