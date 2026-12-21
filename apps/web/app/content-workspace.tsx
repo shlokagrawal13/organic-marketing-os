@@ -36,6 +36,7 @@ import {
   Layers3,
 } from "lucide-react";
 import { api, download } from "./api-client";
+import { accessDenied, readProtectedSnapshot } from "./protected-snapshot";
 import AnalyticsPanel from "./analytics-panel";
 import ContentCalendarPanel, {
   type CalendarEditorTarget,
@@ -157,6 +158,7 @@ export default function ContentWorkspace({
     [assets, setAssets] = useState<Any[]>([]),
     [total, setTotal] = useState(0),
     [campaigns, setCampaigns] = useState<Any[]>([]),
+    [campaignError, setCampaignError] = useState(""),
     [jobs, setJobs] = useState<Any[]>([]),
     [aiStatus, setAiStatus] = useState<Any>({ configured: false, usage: [] }),
     [loading, setLoading] = useState(true),
@@ -326,18 +328,50 @@ export default function ContentWorkspace({
       persistenceWriteReleaseRef.current = null;
     }
   }, [persistence.saving]);
+  const pendingLoad = useRef<AbortController | null>(null);
   const load = useCallback(async () => {
+    pendingLoad.current?.abort();
+    const controller = new AbortController();
+    pendingLoad.current = controller;
+    const get = (path: string) =>
+      api(base + path, "GET", undefined, controller.signal);
     setLoading(true);
+    setCampaignError("");
     try {
-      const [c, ca, j, s, a] = await Promise.all([
-        api(base + "/content?take=100"),
+      const [c, ca, j, s, a] = await readProtectedSnapshot([
+        get("/content?take=100"),
         initialCampaignId
-          ? api(base + "/campaigns/" + initialCampaignId).then((c) => [c])
-          : api(base + "/campaigns"),
-        api(base + "/ai/jobs"),
-        api(base + "/ai/status"),
-        api(base + "/assets?take=100"),
+          ? get("/campaigns/" + encodeURIComponent(initialCampaignId)).then(
+              (c) => [c],
+            )
+          : get("/campaigns"),
+        get("/ai/jobs"),
+        get("/ai/status"),
+        get("/assets?take=100"),
       ]);
+      if (controller.signal.aborted) return;
+      if (
+        !Array.isArray(ca) ||
+        ca.some(
+          (row) =>
+            !row ||
+            typeof row.organizationId !== "string" ||
+            "/workspaces/" + row.organizationId !== base ||
+            typeof row.id !== "string" ||
+            (initialCampaignId && row.id !== initialCampaignId) ||
+            typeof row.name !== "string" ||
+            !Number.isSafeInteger(row._count?.content) ||
+            row._count.content < 0 ||
+            ![
+              row.goal,
+              row.description,
+              row.audience,
+              row.startsAt,
+              row.endsAt,
+            ].every((field) => field == null || typeof field === "string"),
+        )
+      )
+        throw new Error("Could not verify campaign data.");
       setItems(c.items);
       setTotal(c.total);
       setCampaigns(ca);
@@ -345,16 +379,37 @@ export default function ContentWorkspace({
       setAiStatus(s);
       setAssets(a.items);
     } catch (e) {
-      setError((e as Error).message);
+      if (controller.signal.aborted) return;
+      if (accessDenied(e)) {
+        controller.abort();
+        setCampaigns([]);
+        setItems([]);
+        setTotal(0);
+        setJobs([]);
+        setAiStatus({ configured: false, usage: [] });
+        setAssets([]);
+      }
+      if (view === "campaigns") {
+        setCampaigns([]);
+        setCampaignError(
+          accessDenied(e)
+            ? "Campaign access is unavailable."
+            : "Could not load campaigns. Try again.",
+        );
+      } else setError((e as Error).message);
     } finally {
-      setLoading(false);
+      if (pendingLoad.current === controller) {
+        pendingLoad.current = null;
+        setLoading(false);
+      }
     }
-  }, [base, initialCampaignId]);
+  }, [base, initialCampaignId, view]);
   useEffect(() => {
     setResearchSelection({ categories: [], market: "", language: "" });
   }, [base]);
   useEffect(() => {
-    load();
+    void load();
+    return () => pendingLoad.current?.abort();
   }, [load]);
   useLayoutEffect(() => {
     onDirtyChange(dirty || calendarPending);
@@ -2139,7 +2194,7 @@ export default function ContentWorkspace({
                   ref={newCampaignBtnRef}
                   type="button"
                   className="button primary"
-                  disabled={!editable}
+                  disabled={!editable || loading || Boolean(campaignError)}
                   onClick={() => campaignDialog.current?.showModal()}
                 >
                   <Plus size={17} />
@@ -2194,7 +2249,20 @@ export default function ContentWorkspace({
                   </section>
                 ))}
               </div>
-              {!campaigns.length && !loading && (
+              {loading && <p role="status">Loading campaigns…</p>}
+              {campaignError && (
+                <div className="alert error">
+                  <span role="alert">{campaignError}</span>
+                  <button
+                    className="button"
+                    type="button"
+                    onClick={() => void load()}
+                  >
+                    Retry campaigns
+                  </button>
+                </div>
+              )}
+              {!campaigns.length && !loading && !campaignError && (
                 <section className="panel">
                   <Blank title="Start with a shared goal">
                     Create a campaign, then link drafts to keep the work

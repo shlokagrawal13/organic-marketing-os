@@ -1,0 +1,123 @@
+{
+  "testCorrection": "The first new test matched the Next.js route announcer too. Scoping the alert to the content workspace preserved exact text checks. All 12 search scenarios passed on rerun.",
+  "schemaVersion": 1,
+  "taskId": "CAMPAIGN-DIRECT",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "ffbe8004ed2376b46b4b1bb0003dcb0dc884550b",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/web/app/content-workspace.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/campaign-direct-evidence.json",
+    "docs/qa/verification-summary.json",
+    "tests/ui/workspace-search.spec.ts"
+  ],
+  "evidence": "docs/qa/campaign-direct-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-campaign-direct-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/campaign-direct-final-ci-receipt.json",
+  "title": "Verify direct campaign reads and distinguish unavailable data from empty lists",
+  "scope": "Content workspace checks campaign identity and tenant before display. Parallel reads prioritize access denial and cancel obsolete loads. Campaign errors suppress empty prompts, disable creation and offer a read-only retry.",
+  "recordedLocalDate": "2026-12-21",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 15,
+    "httpPassed": 11,
+    "browserPassed": 17,
+    "flows": [
+      {
+        "spec": "workspace-search",
+        "http": 9,
+        "browser": 12
+      },
+      {
+        "spec": "campaign-search-analytics",
+        "http": 2,
+        "browser": 3
+      },
+      {
+        "spec": "asset-search-lineage-review",
+        "http": 0,
+        "browser": 1
+      },
+      {
+        "spec": "publication-search-detail-review",
+        "http": 0,
+        "browser": 1
+      }
+    ],
+    "httpSpecs": [
+      "workspace-search.test.ts",
+      "analytics.test.ts"
+    ],
+    "unit": [
+      "analytics.test.ts",
+      "protected-snapshot.test.ts"
+    ],
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the campaign-direct receipt for exact main CI. Review duplicate campaign creation and dialog draft handling during pending writes. Check PR ownership before starting.",
+  "prior": [
+    {
+      "taskId": "CAMPAIGN-REFRESH",
+      "commit": "ffbe8004ed2376b46b4b1bb0003dcb0dc884550b",
+      "tree": "37e6d7547bb04224957f1ee22b9b7bc39bfc4b72",
+      "runId": 50829288331,
+      "url": "https://github.com/avinash123shukla/organic-marketing-os/actions/runs/50829288331",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 752,
+        "http": 134,
+        "browser": 273,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/campaign-refresh-final-ci-receipt.json",
+      "sourcePackageSha256": "68a759b070598e1b4825c3773b22d1020b810ad15adc038a7c76a8ecffb8af0d"
+    },
+    {
+      "taskId": "INTEGRATION-65-67",
+      "commit": "898cb5f67bcec3bd2b9cd57f147d87baacbe7001",
+      "tree": "9441249c47251f0721d9180d440f7403cf4e4213",
+      "runId": 50824567189,
+      "url": "https://github.com/avinash123shukla/organic-marketing-os/actions/runs/50824567189",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 752,
+        "http": 134,
+        "browser": 273,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration65-67-final-ci-receipt.json",
+      "sourcePackageSha256": "f2ff8390a9e543ced1480530ae859477264af208a29106742b7000950f889032"
+    }
+  ]
+}

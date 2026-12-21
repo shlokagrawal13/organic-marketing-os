@@ -83,11 +83,11 @@
     "freshFullHarnessExecution": true
   },
   "latestIncrement": {
-    "taskId": "CAMPAIGN-REFRESH",
+    "taskId": "CAMPAIGN-DIRECT",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/campaign-refresh-evidence.json",
-    "scope": "Campaign analytics details can refresh recorded counts. Refresh clears old data, moves focus to the heading and marks the view busy. Retry actions stay outside announcements. Denied reads retain existing search access handling.",
-    "nextAction": "Check the campaign-refresh receipt for exact main CI. Review direct campaign navigation and related workspace access handling against active PR ownership."
+    "evidence": "docs/qa/campaign-direct-evidence.json",
+    "scope": "Content workspace checks campaign identity and tenant before display. Parallel reads prioritize access denial and cancel obsolete loads. Campaign errors suppress empty prompts, disable creation and offer a read-only retry.",
+    "nextAction": "Check the campaign-direct receipt for exact main CI. Review duplicate campaign creation and dialog draft handling during pending writes. Check PR ownership before starting."
   },
   "policy01dPlatformPolicyProvenance": {
     "status": "source_public_native_ci_verified_closure_local",
@@ -841,13 +841,18 @@
     "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01be-final-ci-receipt.json"
   },
   "currentIncrementChecks": {
-    "taskId": "CAMPAIGN-REFRESH",
+    "taskId": "CAMPAIGN-DIRECT",
     "apiBuild": true,
     "webProductionBuild": true,
     "unitPassed": 15,
-    "httpPassed": 2,
-    "browserPassed": 5,
+    "httpPassed": 11,
+    "browserPassed": 17,
     "flows": [
+      {
+        "spec": "workspace-search",
+        "http": 9,
+        "browser": 12
+      },
       {
         "spec": "campaign-search-analytics",
         "http": 2,
@@ -865,6 +870,7 @@
       }
     ],
     "httpSpecs": [
+      "workspace-search.test.ts",
       "analytics.test.ts"
     ],
     "unit": [
@@ -875,7 +881,7 @@
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/campaign-refresh-evidence.json"
+    "evidence": "docs/qa/campaign-direct-evidence.json"
   },
   "editor01pEvidence": {
     "scope": "UI-only immutable saved-render review navigation",
@@ -7624,13 +7630,13 @@
     ],
     "closureRecordPublicWriteAttempted": false
   },
-  "latestLocalUiEvidence": "docs/qa/campaign-refresh-evidence.json",
+  "latestLocalUiEvidence": "docs/qa/campaign-direct-evidence.json",
   "latestLocalIncrement": {
-    "taskId": "CAMPAIGN-REFRESH",
+    "taskId": "CAMPAIGN-DIRECT",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/campaign-refresh-evidence.json",
-    "scope": "Campaign analytics details can refresh recorded counts. Refresh clears old data, moves focus to the heading and marks the view busy. Retry actions stay outside announcements. Denied reads retain existing search access handling.",
-    "nextAction": "Check the campaign-refresh receipt for exact main CI. Review direct campaign navigation and related workspace access handling against active PR ownership."
+    "evidence": "docs/qa/campaign-direct-evidence.json",
+    "scope": "Content workspace checks campaign identity and tenant before display. Parallel reads prioritize access denial and cancel obsolete loads. Campaign errors suppress empty prompts, disable creation and offer a read-only retry.",
+    "nextAction": "Check the campaign-direct receipt for exact main CI. Review duplicate campaign creation and dialog draft handling during pending writes. Check PR ownership before starting."
   },
   "social01PolicyMaintenance": {
     "localEvidence": "docs/qa/social01-policy-maintenance-evidence.json",
@@ -13329,13 +13335,13 @@
     "environment": "POLICY-01D exact public source and own successful native GitHub Actions run 39020625965"
   },
   "sourceCommit": "31540fa59097143ca6a55cd841a1ec59340654fb",
-  "taskId": "CAMPAIGN-REFRESH",
+  "taskId": "CAMPAIGN-DIRECT",
   "currentWork": {
-    "taskId": "CAMPAIGN-REFRESH",
+    "taskId": "CAMPAIGN-DIRECT",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/campaign-refresh-evidence.json",
-    "scope": "Campaign analytics details can refresh recorded counts. Refresh clears old data, moves focus to the heading and marks the view busy. Retry actions stay outside announcements. Denied reads retain existing search access handling.",
-    "nextAction": "Check the campaign-refresh receipt for exact main CI. Review direct campaign navigation and related workspace access handling against active PR ownership."
+    "evidence": "docs/qa/campaign-direct-evidence.json",
+    "scope": "Content workspace checks campaign identity and tenant before display. Parallel reads prioritize access denial and cancel obsolete loads. Campaign errors suppress empty prompts, disable creation and offer a read-only retry.",
+    "nextAction": "Check the campaign-direct receipt for exact main CI. Review duplicate campaign creation and dialog draft handling during pending writes. Check PR ownership before starting."
   },
   "nativeCi": {
     "taskId": "ADMIN-01BE",
@@ -13990,7 +13996,7 @@
     },
     "dependencyAuditDate": "2026-10-16"
   },
-  "passedMeaning": "Focused campaign search checks passed. See external receipt for exact three-job CI.",
+  "passedMeaning": "Focused campaign read checks passed. See external receipt for exact three-job CI.",
   "reconciliationHistory01K": {
     "passed": {
       "unit": 307,
@@ -15288,13 +15294,18 @@
     }
   },
   "currentLocal": {
-    "taskId": "CAMPAIGN-REFRESH",
+    "taskId": "CAMPAIGN-DIRECT",
     "apiBuild": true,
     "webProductionBuild": true,
     "unitPassed": 15,
-    "httpPassed": 2,
-    "browserPassed": 5,
+    "httpPassed": 11,
+    "browserPassed": 17,
     "flows": [
+      {
+        "spec": "workspace-search",
+        "http": 9,
+        "browser": 12
+      },
       {
         "spec": "campaign-search-analytics",
         "http": 2,
@@ -15312,6 +15323,7 @@
       }
     ],
     "httpSpecs": [
+      "workspace-search.test.ts",
       "analytics.test.ts"
     ],
     "unit": [
@@ -15322,14 +15334,14 @@
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/campaign-refresh-evidence.json"
+    "evidence": "docs/qa/campaign-direct-evidence.json"
   },
   "currentLocalIncrement": {
-    "taskId": "CAMPAIGN-REFRESH",
+    "taskId": "CAMPAIGN-DIRECT",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/campaign-refresh-evidence.json",
-    "scope": "Campaign analytics details can refresh recorded counts. Refresh clears old data, moves focus to the heading and marks the view busy. Retry actions stay outside announcements. Denied reads retain existing search access handling.",
-    "nextAction": "Check the campaign-refresh receipt for exact main CI. Review direct campaign navigation and related workspace access handling against active PR ownership."
+    "evidence": "docs/qa/campaign-direct-evidence.json",
+    "scope": "Content workspace checks campaign identity and tenant before display. Parallel reads prioritize access denial and cancel obsolete loads. Campaign errors suppress empty prompts, disable creation and offer a read-only retry.",
+    "nextAction": "Check the campaign-direct receipt for exact main CI. Review duplicate campaign creation and dialog draft handling during pending writes. Check PR ownership before starting."
   },
   "historicalBeforeAdmin01D": {
     "verifiedDate": "2026-11-18",

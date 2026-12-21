@@ -277,6 +277,64 @@ test("delayed publication detail cannot reappear after returning to results or s
     }
   }
 });
+test("Direct campaign: reject unrelated results, distinguish denial from empty, and retry only reads", async ({
+  page,
+}) => {
+  const w = await setup(page);
+  await page.goto("/");
+  await w.open();
+  await w.search();
+  const endpoint = `**/api/workspaces/${w.org.id}/campaigns/*`;
+  let reads = 0;
+  await page.route(endpoint, async (route) => {
+    expect(route.request().method()).toBe("GET");
+    reads++;
+    if (reads === 3)
+      return route.fulfill({
+        status: 404,
+        json: { error: { message: "hidden campaign diagnostic" } },
+      });
+    if (reads > 3) return route.continue();
+    const response = await route.fetch();
+    const campaign = await response.json();
+    return route.fulfill({
+      json: {
+        ...campaign,
+        ...(reads === 1 ? { organizationId: "another" } : { id: "another" }),
+        name: "Other private campaign",
+      },
+    });
+  });
+  await page
+    .getByRole("button", { name: "Synthetic launch campaign", exact: true })
+    .click();
+  const retry = page.getByRole("button", { name: "Retry campaigns" });
+  const campaignAlert = page.locator(".content-workspace").getByRole("alert");
+  for (let count = 1; count <= 2; count++) {
+    await expect(campaignAlert).toHaveText(
+      "Could not load campaigns. Try again.",
+    );
+    await expect(page.getByText("Other private campaign")).toHaveCount(0);
+    await expect(page.getByText("Start with a shared goal")).toHaveCount(0);
+    expect(reads).toBe(count);
+    await retry.click();
+  }
+  await expect(campaignAlert).toHaveText("Campaign access is unavailable.");
+  await expect(page.getByText("hidden campaign diagnostic")).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "New campaign", exact: true }),
+  ).toBeDisabled();
+  await retry.click();
+  await expect(
+    page.getByRole("heading", {
+      name: "Synthetic launch campaign",
+      exact: true,
+    }),
+  ).toBeVisible();
+  expect(reads).toBe(4);
+  await expect(retry).toHaveCount(0);
+});
+
 test("workspace search opens saved content, campaigns and assets and preserves unsaved-change confirmation", async ({
   page,
 }) => {
