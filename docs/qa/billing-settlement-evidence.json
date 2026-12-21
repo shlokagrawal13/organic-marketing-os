@@ -1,0 +1,101 @@
+{
+  "schemaVersion": 1,
+  "taskId": "BILLING-SETTLEMENT",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "cb050ca636cf6d007c1adc6f0c0b211692b59d11",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/web/app/credits-workspace.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/BILLING.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/billing-settlement-evidence.json",
+    "docs/qa/verification-summary.json",
+    "tests/integration/credits.test.ts",
+    "tests/ui/credits.spec.ts"
+  ],
+  "evidence": "docs/qa/billing-settlement-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-billing-settlement-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/billing-settlement-final-ci-receipt.json",
+  "title": "Reconcile credit settlement retries and refresh failures",
+  "scope": "After an uncertain reservation review, the same submission can be retried. Changed values require a successful credits refresh first. After a confirmed adjustment or settlement, stale balances and write controls stay hidden if history cannot be refreshed. Refresh only reads data. An isolated HTTP replay produced one settlement entry and one audit record.",
+  "recordedLocalDate": "2026-12-21",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 18,
+    "httpPassed": 1,
+    "browserPassed": 14,
+    "focusedHttp": "credits.test.ts",
+    "browserSpec": "credits.spec.ts",
+    "unit": [
+      "platform-credits.test.ts",
+      "platform-credit-review-ui.test.ts",
+      "platform-billing-ui.test.ts"
+    ],
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the billing-settlement receipt. Review Calendar PR #55 and monitor the separate asset and notification queues. Review stale credit history during partial refresh failures.",
+  "prior": [
+    {
+      "taskId": "BILLING-FORMS",
+      "commit": "cb050ca636cf6d007c1adc6f0c0b211692b59d11",
+      "tree": "fc039c0b33122d0673b37a09d263c86e154edd0c",
+      "runId": 50695819146,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50695819146",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 724,
+        "http": 131,
+        "browser": 230,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/billing-forms-final-ci-receipt.json",
+      "sourcePackageSha256": "a12e2fb46e81aa37722f26eb0568b3dbfde28873f7e357cd06489912b8d6a735"
+    },
+    {
+      "taskId": "ANALYTICS-5354",
+      "commit": "a22e9413ba9918c0612a26dadc4ec9cc77720c84",
+      "tree": "f36e152f63d00ed00a447fd254204264a60f8490",
+      "runId": 50692961546,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50692961546",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 724,
+        "http": 131,
+        "browser": 228,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/analytics5354-final-ci-receipt.json",
+      "sourcePackageSha256": "5d6cbf64136e0c647ce68741f7c03ba2f9992b570ee0a071992549f079a94706"
+    }
+  ]
+}

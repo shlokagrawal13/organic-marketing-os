@@ -1,3 +1,9 @@
+## BILLING-SETTLEMENT - 2026-12-21
+
+After an uncertain reservation review, the same submission can be retried. Changed values require a successful credits refresh first. After a confirmed adjustment or settlement, stale balances and write controls stay hidden if history cannot be refreshed. Refresh only reads data. An isolated HTTP replay produced one settlement entry and one audit record.
+
+Production builds, 18 focused tests, 1 HTTP test, fourteen browser flows and a 29-migration upgrade passed locally. Both audits found zero vulnerabilities. See docs/qa/billing-settlement-evidence.json. BILLING-FORMS at cb050ca passed all 41 steps of #613 with a paired receipt. Check the billing-settlement receipt. Review Calendar PR #55 and monitor the separate asset and notification queues. Review stale credit history during partial refresh failures. Live providers, devices, deployment and full acceptance remain open.
+
 ## BILLING-FORMS - 2026-12-21
 
 The amount, reason, consumption and review evidence fields are disabled while Credits is busy. Transient failures restore editing with all four values intact. In the mounted view, adjustment retries reuse the original amount, trimmed reason and key. After a failed submission, starting a different adjustment requires a successful history refresh and explicit restart. A platform downgrade clears admin drafts. Leaving the page does not cancel a server operation.
@@ -1245,7 +1251,8 @@ EDITOR-01K covers narration trim/padding, scene boundaries, silence, music loopi
 | EDITOR-01AS | completed_published_exact_ci_verified_package_receipt_paired | Timed Japanese captions and mapped/default glyphs | 64eb603 passed #363, all 41 steps and three jobs | ZIP and receipt paired | docs/qa/editor01as-evidence.json |
 | INTEGRATION-01F | completed_published_exact_ci_verified_package_receipt_paired | ADMIN-01B, CONTENT-01B and EDITOR-01AT | 8332a2b passed #367, 41 steps across three jobs | Final ZIP and receipt paired | docs/qa/integration01f-evidence.json |
 | ADMIN-01C | completed_published_exact_ci_verified_package_receipt_paired | Read-only Platform operations dashboard | beaa9f6 passed #368 across three jobs and 41 steps | Source ZIP and receipt paired | docs/qa/admin01c-evidence.json |
-| BILLING-FORMS | awaiting_exact_ci | Billing | Pending credit edits | Check exact CI | docs/qa/billing-forms-evidence.json |
+| BILLING-SETTLEMENT | awaiting_exact_ci | Billing | Settlement reconciliation | Check exact CI | docs/qa/billing-settlement-evidence.json |
+| BILLING-FORMS | completed_published_exact_ci_verified_package_receipt_paired | Billing | Pending credit edits | Closed by #613 | docs/qa/billing-forms-evidence.json |
 | ANALYTICS-5354 | completed_published_exact_ci_verified_package_receipt_paired | Analytics | Platform cohort controls | Closed by #610 | docs/qa/analytics5354-evidence.json |
 | BILLING-ACTIONS | completed_published_exact_ci_verified_package_receipt_paired | Credits | Access loss during billing actions | Closed by #609 | docs/qa/billing-actions-evidence.json |
 | BILLING-HISTORY | completed_published_exact_ci_verified_package_receipt_paired | Credits | Invoice and ledger pagination | Closed by #604 | docs/qa/billing-history-evidence.json |

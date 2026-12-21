@@ -519,3 +519,112 @@ test("platform access downgrade clears adjustment and reservation drafts even wh
   await expect(amount).toHaveValue("");
   await expect(evidence).toHaveValue("");
 });
+
+test("uncertain reservation review cannot change until refresh succeeds", async ({
+  page,
+}) => {
+  const { org, reservation } = await openCreditActions(page);
+  const submitted: unknown[] = [];
+  await page.route(
+    `**/platform/credits/reservations/${reservation}/resolve`,
+    (route) => {
+      submitted.push(route.request().postDataJSON());
+      return route.fulfill({
+        status: 503,
+        json: { error: { message: "Uncertain response" } },
+      });
+    },
+  );
+  const amount = page.getByLabel("Credits to consume");
+  const evidence = page.getByLabel("Provider review evidence");
+  const submit = page.getByRole("button", { name: "Resolve reservation" });
+  const refresh = page.getByRole("button", { name: "Refresh credits" });
+  await amount.fill("0");
+  await evidence.fill("Reviewed release");
+  await submit.click();
+  await expect(page.getByText(/Uncertain response/)).toBeVisible();
+  await amount.fill("2");
+  await expect(submit).toBeDisabled();
+  await amount.fill("0");
+  await evidence.fill("Different review");
+  await expect(submit).toBeDisabled();
+  await evidence.fill("Reviewed release");
+  await submit.click();
+  await expect.poll(() => submitted.length).toBe(2);
+  expect(submitted[1]).toEqual(submitted[0]);
+  await amount.fill("1");
+  await page.route(
+    `**/workspaces/${org}/credits/entries`,
+    (route) =>
+      route.fulfill({
+        status: 503,
+        json: { error: { message: "History offline" } },
+      }),
+    { times: 1 },
+  );
+  await refresh.click();
+  await expect(page.getByText("History offline")).toBeVisible();
+  await expect(submit).toBeDisabled();
+  await refresh.click();
+  await expect(submit).toBeEnabled();
+  await expect(amount).toHaveValue("1");
+  expect(submitted).toHaveLength(2);
+});
+
+for (const action of ["Reservation", "Adjustment"] as const) {
+  test(`recorded ${action} hides stale balances and actions when history refresh fails`, async ({
+    page,
+  }) => {
+    const { root, org, reservation } = await openCreditActions(page);
+    const isReview = action === "Reservation";
+    const path = isReview
+      ? `**/platform/credits/reservations/${reservation}/resolve`
+      : `**/platform/credits/${org}/adjust`;
+    let writes = 0;
+    await page.route(path, (route) => {
+      writes++;
+      return route.fulfill({ status: 201, json: { id: reservation } });
+    });
+    await page.route(
+      root + "/credits/entries",
+      (route) =>
+        route.fulfill({
+          status: 503,
+          json: { error: { message: "Private upstream error" } },
+        }),
+      { times: 1 },
+    );
+    await page
+      .getByLabel(isReview ? "Credits to consume" : "Credits to add or remove")
+      .fill("3");
+    await page
+      .getByLabel(isReview ? "Provider review evidence" : "Adjustment reason")
+      .fill("Checked against provider");
+    const submit = page.getByRole("button", {
+      name: isReview ? "Resolve reservation" : "Record adjustment",
+    });
+    await submit.click();
+    await expect(
+      page.getByText(action + " recorded.", { exact: false }),
+    ).toBeVisible();
+    await expect(page.locator(".credits-total")).toHaveCount(0);
+    await expect(
+      page.getByText(/Private upstream error|Private review row/),
+    ).toHaveCount(0);
+    await expect(submit).toHaveCount(0);
+    await page.route(root + "/credits", (route) =>
+      route.fulfill({
+        json: {
+          available: isReview ? 89 : 90,
+          reserved: isReview ? 0 : 5,
+          reservations: [],
+        },
+      }),
+    );
+    await page.getByRole("button", { name: "Refresh credits" }).click();
+    await expect(page.locator(".credits-total")).toHaveText(
+      isReview ? ["89", "0"] : ["90", "5"],
+    );
+    expect(writes).toBe(1);
+  });
+}

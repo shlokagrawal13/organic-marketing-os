@@ -83,11 +83,11 @@
     "freshFullHarnessExecution": true
   },
   "latestIncrement": {
-    "taskId": "BILLING-FORMS",
+    "taskId": "BILLING-SETTLEMENT",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/billing-forms-evidence.json",
-    "scope": "The amount, reason, consumption and review evidence fields are disabled while Credits is busy. Transient failures restore editing with all four values intact. In the mounted view, adjustment retries reuse the original amount, trimmed reason and key. After a failed submission, starting a different adjustment requires a successful history refresh and explicit restart. A platform downgrade clears admin drafts. Leaving the page does not cancel a server operation.",
-    "nextAction": "Check the billing-forms receipt for exact main CI. Review reservation settlement and history reconciliation after uncertain responses. Monitor Calendar, Assets and Notifications without editing their worktrees."
+    "evidence": "docs/qa/billing-settlement-evidence.json",
+    "scope": "After an uncertain reservation review, the same submission can be retried. Changed values require a successful credits refresh first. After a confirmed adjustment or settlement, stale balances and write controls stay hidden if history cannot be refreshed. Refresh only reads data. An isolated HTTP replay produced one settlement entry and one audit record.",
+    "nextAction": "Check the billing-settlement receipt. Review Calendar PR #55 and monitor the separate asset and notification queues. Review stale credit history during partial refresh failures."
   },
   "policy01dPlatformPolicyProvenance": {
     "status": "source_public_native_ci_verified_closure_local",
@@ -841,13 +841,13 @@
     "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01be-final-ci-receipt.json"
   },
   "currentIncrementChecks": {
-    "taskId": "BILLING-FORMS",
+    "taskId": "BILLING-SETTLEMENT",
     "apiBuild": true,
     "webProductionBuild": true,
     "unitPassed": 18,
-    "httpPassed": 2,
-    "browserPassed": 11,
-    "focusedHttp": "billing-history.test.ts",
+    "httpPassed": 1,
+    "browserPassed": 14,
+    "focusedHttp": "credits.test.ts",
     "browserSpec": "credits.spec.ts",
     "unit": [
       "platform-credits.test.ts",
@@ -858,7 +858,7 @@
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/billing-forms-evidence.json"
+    "evidence": "docs/qa/billing-settlement-evidence.json"
   },
   "editor01pEvidence": {
     "scope": "UI-only immutable saved-render review navigation",
@@ -7607,13 +7607,13 @@
     ],
     "closureRecordPublicWriteAttempted": false
   },
-  "latestLocalUiEvidence": "docs/qa/billing-forms-evidence.json",
+  "latestLocalUiEvidence": "docs/qa/billing-settlement-evidence.json",
   "latestLocalIncrement": {
-    "taskId": "BILLING-FORMS",
+    "taskId": "BILLING-SETTLEMENT",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/billing-forms-evidence.json",
-    "scope": "The amount, reason, consumption and review evidence fields are disabled while Credits is busy. Transient failures restore editing with all four values intact. In the mounted view, adjustment retries reuse the original amount, trimmed reason and key. After a failed submission, starting a different adjustment requires a successful history refresh and explicit restart. A platform downgrade clears admin drafts. Leaving the page does not cancel a server operation.",
-    "nextAction": "Check the billing-forms receipt for exact main CI. Review reservation settlement and history reconciliation after uncertain responses. Monitor Calendar, Assets and Notifications without editing their worktrees."
+    "evidence": "docs/qa/billing-settlement-evidence.json",
+    "scope": "After an uncertain reservation review, the same submission can be retried. Changed values require a successful credits refresh first. After a confirmed adjustment or settlement, stale balances and write controls stay hidden if history cannot be refreshed. Refresh only reads data. An isolated HTTP replay produced one settlement entry and one audit record.",
+    "nextAction": "Check the billing-settlement receipt. Review Calendar PR #55 and monitor the separate asset and notification queues. Review stale credit history during partial refresh failures."
   },
   "social01PolicyMaintenance": {
     "localEvidence": "docs/qa/social01-policy-maintenance-evidence.json",
@@ -13312,13 +13312,13 @@
     "environment": "POLICY-01D exact public source and own successful native GitHub Actions run 39020625965"
   },
   "sourceCommit": "31540fa59097143ca6a55cd841a1ec59340654fb",
-  "taskId": "BILLING-FORMS",
+  "taskId": "BILLING-SETTLEMENT",
   "currentWork": {
-    "taskId": "BILLING-FORMS",
+    "taskId": "BILLING-SETTLEMENT",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/billing-forms-evidence.json",
-    "scope": "The amount, reason, consumption and review evidence fields are disabled while Credits is busy. Transient failures restore editing with all four values intact. In the mounted view, adjustment retries reuse the original amount, trimmed reason and key. After a failed submission, starting a different adjustment requires a successful history refresh and explicit restart. A platform downgrade clears admin drafts. Leaving the page does not cancel a server operation.",
-    "nextAction": "Check the billing-forms receipt for exact main CI. Review reservation settlement and history reconciliation after uncertain responses. Monitor Calendar, Assets and Notifications without editing their worktrees."
+    "evidence": "docs/qa/billing-settlement-evidence.json",
+    "scope": "After an uncertain reservation review, the same submission can be retried. Changed values require a successful credits refresh first. After a confirmed adjustment or settlement, stale balances and write controls stay hidden if history cannot be refreshed. Refresh only reads data. An isolated HTTP replay produced one settlement entry and one audit record.",
+    "nextAction": "Check the billing-settlement receipt. Review Calendar PR #55 and monitor the separate asset and notification queues. Review stale credit history during partial refresh failures."
   },
   "nativeCi": {
     "taskId": "ADMIN-01BE",
@@ -15271,13 +15271,13 @@
     }
   },
   "currentLocal": {
-    "taskId": "BILLING-FORMS",
+    "taskId": "BILLING-SETTLEMENT",
     "apiBuild": true,
     "webProductionBuild": true,
     "unitPassed": 18,
-    "httpPassed": 2,
-    "browserPassed": 11,
-    "focusedHttp": "billing-history.test.ts",
+    "httpPassed": 1,
+    "browserPassed": 14,
+    "focusedHttp": "credits.test.ts",
     "browserSpec": "credits.spec.ts",
     "unit": [
       "platform-credits.test.ts",
@@ -15288,14 +15288,14 @@
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/billing-forms-evidence.json"
+    "evidence": "docs/qa/billing-settlement-evidence.json"
   },
   "currentLocalIncrement": {
-    "taskId": "BILLING-FORMS",
+    "taskId": "BILLING-SETTLEMENT",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/billing-forms-evidence.json",
-    "scope": "The amount, reason, consumption and review evidence fields are disabled while Credits is busy. Transient failures restore editing with all four values intact. In the mounted view, adjustment retries reuse the original amount, trimmed reason and key. After a failed submission, starting a different adjustment requires a successful history refresh and explicit restart. A platform downgrade clears admin drafts. Leaving the page does not cancel a server operation.",
-    "nextAction": "Check the billing-forms receipt for exact main CI. Review reservation settlement and history reconciliation after uncertain responses. Monitor Calendar, Assets and Notifications without editing their worktrees."
+    "evidence": "docs/qa/billing-settlement-evidence.json",
+    "scope": "After an uncertain reservation review, the same submission can be retried. Changed values require a successful credits refresh first. After a confirmed adjustment or settlement, stale balances and write controls stay hidden if history cannot be refreshed. Refresh only reads data. An isolated HTTP replay produced one settlement entry and one audit record.",
+    "nextAction": "Check the billing-settlement receipt. Review Calendar PR #55 and monitor the separate asset and notification queues. Review stale credit history during partial refresh failures."
   },
   "historicalBeforeAdmin01D": {
     "verifiedDate": "2026-11-18",

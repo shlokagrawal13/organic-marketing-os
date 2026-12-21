@@ -155,7 +155,10 @@ test(
     const lowCreditNotice = await db.notification.findFirst({
       where: { organizationId: org.id, type: "CREDITS_LOW" },
     });
-    assert.ok(lowCreditNotice, "crossing the configured threshold emits a notification");
+    assert.ok(
+      lowCreditNotice,
+      "crossing the configured threshold emits a notification",
+    );
     assert.equal(lowCreditNotice.userId, null);
     assert.equal(lowCreditNotice.eventKey, `credits:low:${org.id}:20:17`);
     const replay = await call(owner, root + "/ai/jobs", "POST", request);
@@ -223,6 +226,30 @@ test(
       reason: "Fixture review confirms this test credit should be released",
     });
     assert.equal(released.status, 201);
+    const reviewReplay = await call(admin, review, "POST", {
+      consumed: 0,
+      reason: "Fixture review confirms this test credit should be released",
+    });
+    assert.equal(reviewReplay.status, 201);
+    assert.equal(
+      await db.auditLog.count({
+        where: {
+          organizationId: org.id,
+          entityId: reservation.id,
+          action: "credits.review_resolved",
+        },
+      }),
+      1,
+    );
+    assert.equal(
+      await db.creditEntry.count({
+        where: {
+          organizationId: org.id,
+          operationKey: "settle:" + reservation.id,
+        },
+      }),
+      1,
+    );
     assert.equal(
       (
         await call(admin, review, "POST", {

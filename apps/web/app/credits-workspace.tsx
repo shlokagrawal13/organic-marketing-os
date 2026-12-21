@@ -54,7 +54,22 @@ export default function CreditsWorkspace({
   const [resolution, setResolution] = useState<
     Record<string, { consumed: string; reason: string }>
   >({});
+  const [submittedReviews, setSubmittedReviews] = useState<
+    Record<string, { consumed: number; reason: string }>
+  >({});
+  function reviewChanged(id: string) {
+    const submitted = submittedReviews[id],
+      draft = resolution[id];
+    return (
+      !!submitted &&
+      (!draft ||
+        !draft.consumed ||
+        Number(draft.consumed) !== submitted.consumed ||
+        draft.reason.trim() !== submitted.reason)
+    );
+  }
   function clearAdminDrafts() {
+    setSubmittedReviews({});
     setResolution({});
     setAmount("");
     setReason("");
@@ -65,40 +80,50 @@ export default function CreditsWorkspace({
     pendingAdjustment !== null &&
     (Number(amount) !== pendingAdjustment.amount ||
       reason.trim() !== pendingAdjustment.reason);
-  const load = useCallback(async () => {
-    const request = ++generation.current;
-    setBusy(true);
-    setError("");
-    setReservationError("");
-    setPageErrors({ invoices: "", entries: "" });
-    try {
-      const [summary, billingSummary, history, invoiceHistory, access] =
-        await Promise.all([
-          api(base + "/credits"),
-          api(base + "/billing"),
-          api(base + "/credits/entries"),
-          api(base + "/billing/invoices"),
-          api("/platform/access"),
-        ]);
-      if (request !== generation.current) return;
-      setReservationFilter("");
-      setData(summary);
-      setBilling(billingSummary);
-      setEntries(history.items);
-      setNext(history.nextBefore);
-      setInvoices(invoiceHistory.items);
-      setInvoiceCursor(invoiceHistory.nextCursor ?? null);
-      setAdmin(access.allowed);
-      if (access.allowed) setHistoryRefreshed(true);
-      else clearAdminDrafts();
-      setCostRefresh((n) => n + 1);
-    } catch (e) {
-      if (request === generation.current && !clearDenied(e))
-        setError((e as Error).message);
-    } finally {
-      if (request === generation.current) setBusy(false);
-    }
-  }, [base]);
+  const load = useCallback(
+    async (saved?: "Adjustment" | "Reservation") => {
+      if (saved) setData(null);
+      const request = ++generation.current;
+      setBusy(true);
+      setError("");
+      setReservationError("");
+      setPageErrors({ invoices: "", entries: "" });
+      try {
+        const [summary, billingSummary, history, invoiceHistory, access] =
+          await Promise.all([
+            api(base + "/credits"),
+            api(base + "/billing"),
+            api(base + "/credits/entries"),
+            api(base + "/billing/invoices"),
+            api("/platform/access"),
+          ]);
+        if (request !== generation.current) return;
+        setReservationFilter("");
+        setData(summary);
+        setBilling(billingSummary);
+        setEntries(history.items);
+        setNext(history.nextBefore);
+        setInvoices(invoiceHistory.items);
+        setInvoiceCursor(invoiceHistory.nextCursor ?? null);
+        setSubmittedReviews({});
+        setAdmin(access.allowed);
+        if (access.allowed) setHistoryRefreshed(true);
+        else clearAdminDrafts();
+        setCostRefresh((n) => n + 1);
+      } catch (e) {
+        if (request === generation.current && !clearDenied(e))
+          setError(
+            saved
+              ? saved +
+                  " recorded. Balances and history could not be refreshed. Refresh credits before taking another action."
+              : (e as Error).message,
+          );
+      } finally {
+        if (request === generation.current) setBusy(false);
+      }
+    },
+    [base],
+  );
   useEffect(() => {
     void load();
     return () => {
@@ -172,20 +197,36 @@ export default function CreditsWorkspace({
         setPendingAdjustment(null);
         setAmount("");
         setReason("");
-        return load();
+        return load("Adjustment");
       },
       " Refresh the credit history before making another adjustment. Retrying this form keeps the same operation key.",
     );
   }
   function resolve(id: string) {
     const r = resolution[id];
+    if (
+      busy ||
+      !r?.consumed ||
+      r.reason.trim().length < 10 ||
+      reviewChanged(id)
+    )
+      return;
+    const body = submittedReviews[id] ?? {
+      consumed: Number(r.consumed),
+      reason: r.reason.trim(),
+    };
+    setSubmittedReviews((old) => ({ ...old, [id]: body }));
     return submitCreditAction(
-      () =>
-        api(`/platform/credits/reservations/${id}/resolve`, "POST", {
-          consumed: Number(r?.consumed),
-          reason: r?.reason,
-        }),
-      load,
+      () => api(`/platform/credits/reservations/${id}/resolve`, "POST", body),
+      () => {
+        setResolution((old) => {
+          const next = { ...old };
+          delete next[id];
+          return next;
+        });
+        return load("Reservation");
+      },
+      " Refresh credits to check whether the reservation was settled before changing the review.",
     );
   }
   async function loadOlder(kind: "invoices" | "entries") {
@@ -266,7 +307,7 @@ export default function CreditsWorkspace({
           <h1>Credits & usage</h1>
           <p>Review reservations, completed work and account adjustments.</p>
         </div>
-        <button className="button" onClick={load} disabled={busy}>
+        <button className="button" onClick={() => void load()} disabled={busy}>
           <RefreshCw size={16} />
           Refresh credits
         </button>
@@ -538,7 +579,20 @@ export default function CreditsWorkspace({
                           }
                         />
                       </label>
-                      <button className="button" disabled={busy}>
+                      {reviewChanged(r.id) && (
+                        <p role="status">
+                          Refresh credits before changing a submitted review, or
+                          restore the original values to retry.
+                        </p>
+                      )}
+                      <button
+                        className="button"
+                        disabled={
+                          busy ||
+                          reviewChanged(r.id) ||
+                          (resolution[r.id]?.reason.trim().length ?? 0) < 10
+                        }
+                      >
                         Resolve reservation
                       </button>
                     </form>
