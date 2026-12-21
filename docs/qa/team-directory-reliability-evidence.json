@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "taskId": "team-directory-reliability",
+  "baseCommit": "efb8809730a7b78ea5ab43be5ad5ed1fea827e30",
+  "stackedOn": "team-directory-scalability (Draft PR #60)",
+  "scope": "Dedicated AbortControllers and synchronous locks for full reloads, Load more members, and Load more invitations; preserved verified rows on transient refresh/pagination failures; safe read-only Retry load more members / Retry load more invitations / Retry refresh buttons (outside <span role='alert'>); 404 stale cursor distinction from 401/403 access loss; full private-data/pagination/filter/invite-draft clearing on 401/403; and filtered post-mutation refresh hardening.",
+  "changedFiles": [
+    "apps/web/app/team.tsx",
+    "tests/ui/team-directory-reliability.spec.ts",
+    "docs/TEAM_DIRECTORY.md",
+    "docs/qa/team-directory-reliability-evidence.json"
+  ],
+  "localVerification": {
+    "apiBuild": "passed",
+    "webBuild": "passed (Next.js 16.4.6 Turbopack)",
+    "prettierCheck": "passed",
+    "gitDiffCheck": "passed",
+    "unitTests": "7/7 passed (tests/team-directory-filter.test.ts, 1 suite, 0 failed, 0 skipped, 1.5s)",
+    "isolatedPlaywright": "15/15 passed (team-directory-filter.spec.ts 1/1 + team-directory-reliability.spec.ts 1/1 + team-directory-scalability.spec.ts 1/1 + workspace-switch-media-social.spec.ts 12/12, 1.3m)",
+    "verifyUpgrade": {
+      "passed": true,
+      "engine": "PGlite WASM PostgreSQL",
+      "migrations": 29,
+      "archiveBytes": 5070133,
+      "sha256": "0b335ffaa2e73788548c41e53164867c3d696a326e4d645a328f4e442821adf6"
+    },
+    "audits": {
+      "production": 0,
+      "full": 0
+    }
+  },
+  "limitations": [
+    "Synthetic fixtures only; live SMTP, native PG/Redis 7, real devices, screen readers, and Batch C accessibility/zoom/edge regressions remain open."
+  ]
+}

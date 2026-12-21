@@ -74,6 +74,14 @@ export default function Team({
     [loadingMoreInvitations, setLoadingMoreInvitations] = useState(false),
     [error, setError] = useState(""),
     [refreshError, setRefreshError] = useState(""),
+    [memberPageError, setMemberPageError] = useState(""),
+    [retryMemberCursor, setRetryMemberCursor] = useState<string | null>(null),
+    [memberCursorInvalid, setMemberCursorInvalid] = useState(false),
+    [invitationPageError, setInvitationPageError] = useState(""),
+    [retryInvitationCursor, setRetryInvitationCursor] = useState<string | null>(
+      null,
+    ),
+    [invitationCursorInvalid, setInvitationCursorInvalid] = useState(false),
     [notice, setNotice] = useState(""),
     [busy, setBusy] = useState(false),
     [denied, setDenied] = useState(false),
@@ -94,7 +102,11 @@ export default function Team({
   const activeBaseRef = useRef(base);
   const activeOwnerRef = useRef(owner);
   const actionLockRef = useRef(false);
+  const memberMoreLockRef = useRef(false);
+  const invitationMoreLockRef = useRef(false);
   const loadControllerRef = useRef<AbortController | null>(null);
+  const memberMoreControllerRef = useRef<AbortController | null>(null);
+  const invitationMoreControllerRef = useRef<AbortController | null>(null);
   const sessionExpiredCbRef = useRef(onSessionExpired);
   activeBaseRef.current = base;
   activeOwnerRef.current = owner;
@@ -113,36 +125,66 @@ export default function Team({
     });
   }
 
-  const handleAuthFailure = useCallback((status?: number) => {
-    if (status === 401 || status === 403) {
-      setTeam(EMPTY_TEAM);
-      setMemberPage(null);
-      setInvitationPage(null);
-      setAppliedQuery("");
-      setAppliedRole("ALL");
-      appliedQueryRef.current = "";
-      appliedRoleRef.current = "ALL";
-      setInviteEmail("");
-      setInviteRole("CREATOR");
-      setSearchQuery("");
-      setRoleFilter("ALL");
-      setLoadingMoreMembers(false);
-      setLoadingMoreInvitations(false);
-      setNotice("");
-      setRefreshError("");
-      setDenied(true);
-      setError(
-        status === 401
-          ? "Session expired. Please sign in again."
-          : "Your role does not allow this action.",
-      );
-      if (status === 401) {
-        void sessionExpiredCbRef.current?.();
-      }
-      return true;
-    }
-    return false;
+  const abortAllReads = useCallback(() => {
+    loadControllerRef.current?.abort();
+    loadControllerRef.current = null;
+    memberMoreControllerRef.current?.abort();
+    memberMoreControllerRef.current = null;
+    invitationMoreControllerRef.current?.abort();
+    invitationMoreControllerRef.current = null;
+    memberMoreLockRef.current = false;
+    invitationMoreLockRef.current = false;
   }, []);
+
+  const clearPaginationErrors = useCallback(() => {
+    setMemberPageError("");
+    setRetryMemberCursor(null);
+    setMemberCursorInvalid(false);
+    setInvitationPageError("");
+    setRetryInvitationCursor(null);
+    setInvitationCursorInvalid(false);
+  }, []);
+
+  const handleAuthFailure = useCallback(
+    (status?: number) => {
+      if (status === 401 || status === 403) {
+        scopeGenRef.current += 1;
+        loadGenRef.current += 1;
+        abortAllReads();
+        actionLockRef.current = false;
+        setTeam(EMPTY_TEAM);
+        setMemberPage(null);
+        setInvitationPage(null);
+        setAppliedQuery("");
+        setAppliedRole("ALL");
+        appliedQueryRef.current = "";
+        appliedRoleRef.current = "ALL";
+        setInviteEmail("");
+        setInviteRole("CREATOR");
+        setSearchQuery("");
+        setRoleFilter("ALL");
+        setLoading(false);
+        setBusy(false);
+        setLoadingMoreMembers(false);
+        setLoadingMoreInvitations(false);
+        clearPaginationErrors();
+        setNotice("");
+        setRefreshError("");
+        setDenied(true);
+        setError(
+          status === 401
+            ? "Session expired. Please sign in again."
+            : "Your role does not allow this action.",
+        );
+        if (status === 401) {
+          void sessionExpiredCbRef.current?.();
+        }
+        return true;
+      }
+      return false;
+    },
+    [abortAllReads, clearPaginationErrors],
+  );
 
   const load = useCallback(
     async ({
@@ -159,12 +201,13 @@ export default function Team({
       const reqBase = base;
       const targetQuery = q !== undefined ? q : appliedQueryRef.current;
       const targetRole = role !== undefined ? role : appliedRoleRef.current;
-      loadControllerRef.current?.abort();
+      abortAllReads();
       const controller = new AbortController();
       loadControllerRef.current = controller;
       setLoading(true);
       setLoadingMoreMembers(false);
       setLoadingMoreInvitations(false);
+      clearPaginationErrors();
       if (!preserveNotice) {
         setError("");
       }
@@ -202,10 +245,12 @@ export default function Team({
         appliedRoleRef.current = targetRole;
         setDenied(false);
         setRefreshError("");
+        setError("");
         return true;
       } catch (e) {
         if (
           controller.signal.aborted ||
+          (e as Error).name === "AbortError" ||
           scopeGen !== scopeGenRef.current ||
           reqGen !== loadGenRef.current ||
           reqBase !== activeBaseRef.current
@@ -223,6 +268,7 @@ export default function Team({
             "Your change was saved, but the team list could not be refreshed. Refresh the list without repeating the action.",
           );
         } else {
+          // Preserve currently displayed verified results on temporary read failures.
           setError(safeMessage);
         }
         return false;
@@ -239,39 +285,47 @@ export default function Team({
         }
       }
     },
-    [base, handleAuthFailure],
+    [abortAllReads, base, clearPaginationErrors, handleAuthFailure],
   );
 
-  async function loadMoreMembers() {
+  async function loadMoreMembers(explicitCursor?: string) {
+    const cursor = explicitCursor ?? memberPage?.nextCursor ?? null;
     if (
       denied ||
       loading ||
       busy ||
-      loadingMoreMembers ||
-      !memberPage?.hasMore ||
-      !memberPage.nextCursor
+      Boolean(refreshError) ||
+      memberCursorInvalid ||
+      memberMoreLockRef.current ||
+      !cursor ||
+      (!explicitCursor && !memberPage?.hasMore)
     ) {
       return;
     }
+    memberMoreLockRef.current = true;
     const scopeGen = scopeGenRef.current;
     const reqGen = loadGenRef.current;
     const reqBase = base;
+    memberMoreControllerRef.current?.abort();
+    const controller = new AbortController();
+    memberMoreControllerRef.current = controller;
     setLoadingMoreMembers(true);
-    setError("");
+    setMemberPageError("");
     try {
       const path = buildTeamListPath(reqBase, {
         q: appliedQueryRef.current,
         role: appliedRoleRef.current,
         section: "members",
-        memberCursor: memberPage.nextCursor,
+        memberCursor: cursor,
       });
       const next = (await api(
         path,
         "GET",
         undefined,
-        AbortSignal.timeout(15000),
+        AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]),
       )) as TeamApiResponse;
       if (
+        controller.signal.aborted ||
         scopeGen !== scopeGenRef.current ||
         reqGen !== loadGenRef.current ||
         reqBase !== activeBaseRef.current
@@ -285,8 +339,13 @@ export default function Team({
         members: mergeUniqueMembers(prev.members, next.members!),
       }));
       if (next.memberPage) setMemberPage(next.memberPage);
+      setRetryMemberCursor(null);
+      setMemberCursorInvalid(false);
+      setMemberPageError("");
     } catch (e) {
       if (
+        controller.signal.aborted ||
+        (e as Error).name === "AbortError" ||
         scopeGen !== scopeGenRef.current ||
         reqGen !== loadGenRef.current ||
         reqBase !== activeBaseRef.current
@@ -294,52 +353,71 @@ export default function Team({
         return;
       const status = (e as { status?: number })?.status;
       if (handleAuthFailure(status)) return;
-      setError(
-        status === 404
-          ? "The member page cursor is no longer valid. Refresh the team list to load the latest pages."
-          : sanitizeUserFacingError(
-              (e as Error).message,
-              "Could not load more members. Please try again.",
-              TEAM_SAFE_ERRORS,
-            ),
-      );
+      if (status === 404) {
+        setRetryMemberCursor(null);
+        setMemberCursorInvalid(true);
+        setMemberPageError(
+          "The member page cursor is no longer valid because the directory changed. Refresh the team list to load the latest pages.",
+        );
+      } else {
+        setRetryMemberCursor(cursor);
+        setMemberPageError(
+          sanitizeUserFacingError(
+            (e as Error).message,
+            "Could not load more members. Please try again.",
+            TEAM_SAFE_ERRORS,
+          ),
+        );
+      }
     } finally {
+      if (memberMoreControllerRef.current === controller) {
+        memberMoreControllerRef.current = null;
+      }
       if (scopeGen === scopeGenRef.current && reqGen === loadGenRef.current) {
+        memberMoreLockRef.current = false;
         setLoadingMoreMembers(false);
       }
     }
   }
 
-  async function loadMoreInvitations() {
+  async function loadMoreInvitations(explicitCursor?: string) {
+    const cursor = explicitCursor ?? invitationPage?.nextCursor ?? null;
     if (
       denied ||
       loading ||
       busy ||
-      loadingMoreInvitations ||
-      !invitationPage?.hasMore ||
-      !invitationPage.nextCursor
+      Boolean(refreshError) ||
+      invitationCursorInvalid ||
+      invitationMoreLockRef.current ||
+      !cursor ||
+      (!explicitCursor && !invitationPage?.hasMore)
     ) {
       return;
     }
+    invitationMoreLockRef.current = true;
     const scopeGen = scopeGenRef.current;
     const reqGen = loadGenRef.current;
     const reqBase = base;
+    invitationMoreControllerRef.current?.abort();
+    const controller = new AbortController();
+    invitationMoreControllerRef.current = controller;
     setLoadingMoreInvitations(true);
-    setError("");
+    setInvitationPageError("");
     try {
       const path = buildTeamListPath(reqBase, {
         q: appliedQueryRef.current,
         role: appliedRoleRef.current,
         section: "invitations",
-        invitationCursor: invitationPage.nextCursor,
+        invitationCursor: cursor,
       });
       const next = (await api(
         path,
         "GET",
         undefined,
-        AbortSignal.timeout(15000),
+        AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]),
       )) as TeamApiResponse;
       if (
+        controller.signal.aborted ||
         scopeGen !== scopeGenRef.current ||
         reqGen !== loadGenRef.current ||
         reqBase !== activeBaseRef.current
@@ -356,8 +434,13 @@ export default function Team({
         ),
       }));
       if (next.invitationPage) setInvitationPage(next.invitationPage);
+      setRetryInvitationCursor(null);
+      setInvitationCursorInvalid(false);
+      setInvitationPageError("");
     } catch (e) {
       if (
+        controller.signal.aborted ||
+        (e as Error).name === "AbortError" ||
         scopeGen !== scopeGenRef.current ||
         reqGen !== loadGenRef.current ||
         reqBase !== activeBaseRef.current
@@ -365,17 +448,28 @@ export default function Team({
         return;
       const status = (e as { status?: number })?.status;
       if (handleAuthFailure(status)) return;
-      setError(
-        status === 404
-          ? "The invitation page cursor is no longer valid. Refresh the team list to load the latest pages."
-          : sanitizeUserFacingError(
-              (e as Error).message,
-              "Could not load more invitations. Please try again.",
-              TEAM_SAFE_ERRORS,
-            ),
-      );
+      if (status === 404) {
+        setRetryInvitationCursor(null);
+        setInvitationCursorInvalid(true);
+        setInvitationPageError(
+          "The invitation page cursor is no longer valid because the directory changed. Refresh the team list to load the latest pages.",
+        );
+      } else {
+        setRetryInvitationCursor(cursor);
+        setInvitationPageError(
+          sanitizeUserFacingError(
+            (e as Error).message,
+            "Could not load more invitations. Please try again.",
+            TEAM_SAFE_ERRORS,
+          ),
+        );
+      }
     } finally {
+      if (invitationMoreControllerRef.current === controller) {
+        invitationMoreControllerRef.current = null;
+      }
       if (scopeGen === scopeGenRef.current && reqGen === loadGenRef.current) {
+        invitationMoreLockRef.current = false;
         setLoadingMoreInvitations(false);
       }
     }
@@ -395,6 +489,7 @@ export default function Team({
     setRoleFilter("ALL");
     setLoadingMoreMembers(false);
     setLoadingMoreInvitations(false);
+    clearPaginationErrors();
     setError("");
     setRefreshError("");
     setNotice("");
@@ -407,11 +502,10 @@ export default function Team({
     return () => {
       scopeGenRef.current += 1;
       actionLockRef.current = false;
-      loadControllerRef.current?.abort();
-      loadControllerRef.current = null;
+      abortAllReads();
       tracker?.clear();
     };
-  }, [base, owner, load]);
+  }, [abortAllReads, base, clearPaginationErrors, owner, load]);
 
   async function invite(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -426,6 +520,7 @@ export default function Team({
     setBusy(true);
     setError("");
     setRefreshError("");
+    clearPaginationErrors();
     setNotice("");
     let succeeded = false;
     try {
@@ -516,6 +611,7 @@ export default function Team({
     setBusy(true);
     setError("");
     setRefreshError("");
+    clearPaginationErrors();
     setNotice("");
     let succeeded = false;
     try {
@@ -538,6 +634,14 @@ export default function Team({
         ...prev,
         members: prev.members.filter((m) => m.userId !== member.userId),
       }));
+      setMemberPage((prev) =>
+        prev
+          ? {
+              ...prev,
+              totalCount: Math.max(0, prev.totalCount - 1),
+            }
+          : prev,
+      );
     } catch (err) {
       releaseWrite();
       if (scopeGen !== scopeGenRef.current || reqBase !== activeBaseRef.current)
@@ -649,8 +753,8 @@ export default function Team({
         </div>
       )}
       {refreshError && (
-        <div className="alert error" role="alert">
-          <span>{refreshError}</span>{" "}
+        <div className="alert error">
+          <span role="alert">{refreshError}</span>{" "}
           <button
             type="button"
             className="text-button"
@@ -797,12 +901,29 @@ export default function Team({
             No members match the current filters.
           </p>
         )}
-      {!denied && memberPage?.hasMore && (
+      {!denied && memberPageError && (
+        <div className={`alert error ${styles.loadMoreRow}`}>
+          <span role="alert">{memberPageError}</span>
+          {retryMemberCursor && !memberCursorInvalid && (
+            <button
+              type="button"
+              className="button"
+              disabled={loading || busy || loadingMoreMembers}
+              onClick={() => void loadMoreMembers(retryMemberCursor)}
+            >
+              Retry load more members
+            </button>
+          )}
+        </div>
+      )}
+      {!denied && memberPage?.hasMore && !memberCursorInvalid && (
         <div className={styles.loadMoreRow}>
           <button
             type="button"
             className="button"
-            disabled={loading || busy || loadingMoreMembers}
+            disabled={
+              loading || busy || Boolean(refreshError) || loadingMoreMembers
+            }
             onClick={() => void loadMoreMembers()}
           >
             {loadingMoreMembers ? "Loading more members…" : "Load more members"}
@@ -872,12 +993,34 @@ export default function Team({
                 </div>
               ))
             )}
-            {invitationPage?.hasMore && (
+            {invitationPageError && (
+              <div className={`alert error ${styles.loadMoreRow}`}>
+                <span role="alert">{invitationPageError}</span>
+                {retryInvitationCursor && !invitationCursorInvalid && (
+                  <button
+                    type="button"
+                    className="button"
+                    disabled={loading || busy || loadingMoreInvitations}
+                    onClick={() =>
+                      void loadMoreInvitations(retryInvitationCursor)
+                    }
+                  >
+                    Retry load more invitations
+                  </button>
+                )}
+              </div>
+            )}
+            {invitationPage?.hasMore && !invitationCursorInvalid && (
               <div className={styles.loadMoreRow}>
                 <button
                   type="button"
                   className="button"
-                  disabled={loading || busy || loadingMoreInvitations}
+                  disabled={
+                    loading ||
+                    busy ||
+                    Boolean(refreshError) ||
+                    loadingMoreInvitations
+                  }
                   onClick={() => void loadMoreInvitations()}
                 >
                   {loadingMoreInvitations
