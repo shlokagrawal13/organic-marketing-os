@@ -17,6 +17,7 @@ import {
   notificationStreamRetryDelay,
   notificationStreamRetryDelayForHint,
 } from "./notifications-stream";
+import { COMMON_SAFE_UI_ERRORS } from "./workspace-switch-guards";
 
 type Notification = {
   id: string;
@@ -87,6 +88,26 @@ const EMPTY_UNREAD_BY_CATEGORY: Record<NotificationCategory, number> = {
   CONTENT: 0,
 };
 
+const SAFE_NOTIFICATION_ERRORS: ReadonlySet<string> = new Set([
+  ...COMMON_SAFE_UI_ERRORS,
+  "Notification not found.",
+  "You cannot access this notification.",
+]);
+
+const UNSAFE_NOTIFICATION_ERROR_PATTERN =
+  /\b(?:bearer|sk-|aiza|ya29\.|x-amz-|req_|stack|trace|token|secret|password|cipher|prisma|postgres|sql|redis|exception|econn|etimedout|api[_-]?key|oauth|private[_-]?key|upstream)\b|https?:\/\/|[\r\n]|[A-Za-z]:\\|\/(?:var|usr|home|app|tmp)\//i;
+
+function sanitizeNotificationError(message: unknown, fallback: string): string {
+  if (typeof message !== "string") return fallback;
+  const trimmed = message.trim();
+  if (!trimmed) return fallback;
+  if (SAFE_NOTIFICATION_ERRORS.has(trimmed)) return trimmed;
+  if (trimmed.length > 160 || UNSAFE_NOTIFICATION_ERROR_PATTERN.test(trimmed)) {
+    return fallback;
+  }
+  return trimmed;
+}
+
 function relativeTime(value: string) {
   const age = Date.now() - new Date(value).getTime();
   const minutes = Math.max(0, Math.round(age / 60000));
@@ -118,7 +139,11 @@ export default function NotificationsPanel({
   const [loadingMore, setLoadingMore] = useState(false);
   const [categoryFilter, setCategoryFilter] =
     useState<NotificationCategoryFilter>("ALL");
+  const [unreadOnly, setUnreadOnly] = useState(false);
   const [hasMore, setHasMore] = useState(false);
+  const [totalMatching, setTotalMatching] = useState(0);
+  const [retryLoadMore, setRetryLoadMore] = useState<number | null>(null);
+  const [accessDenied, setAccessDenied] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [preferencesOpen, setPreferencesOpen] = useState(false);
@@ -136,16 +161,67 @@ export default function NotificationsPanel({
   >(disabled ? "fallback" : "connecting");
   const generation = useRef(0);
   const preferencesGeneration = useRef(0);
+  const fetchControllerRef = useRef<AbortController | null>(null);
   const streamRef = useRef<EventSource | null>(null);
   const streamRetryRef = useRef<number | null>(null);
   const streamAttemptRef = useRef(0);
+  const accessDeniedRef = useRef(false);
   const categoryFilterRef = useRef<NotificationCategoryFilter>("ALL");
+  const unreadOnlyRef = useRef(false);
   const loadingMoreRef = useRef(false);
+  const itemsRef = useRef<Notification[]>([]);
+  const nextFocusTargetRef = useRef<{
+    fallbackIndex: number;
+    removedId: string;
+  } | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+  const unreadToggleRef = useRef<HTMLInputElement | null>(null);
   const dialogRef = useRef<HTMLElement | null>(null);
   const dialogId = useId();
   const dialogTitleId = useId();
+  const unreadToggleId = useId();
+  itemsRef.current = items;
+
+  const stopStream = useCallback(() => {
+    if (streamRetryRef.current !== null) {
+      window.clearTimeout(streamRetryRef.current);
+      streamRetryRef.current = null;
+    }
+    streamRef.current?.close();
+    streamRef.current = null;
+  }, []);
+
+  const clearProtectedNotifications = useCallback(
+    (message: string) => {
+      accessDeniedRef.current = true;
+      setAccessDenied(true);
+      fetchControllerRef.current?.abort();
+      fetchControllerRef.current = null;
+      generation.current++;
+      preferencesGeneration.current++;
+      stopStream();
+      setStreamState("fallback");
+      setItems([]);
+      setUnreadCount(0);
+      setUnreadByCategory(EMPTY_UNREAD_BY_CATEGORY);
+      setFeedUnreadCount(0);
+      setTotalMatching(0);
+      setHasMore(false);
+      setRetryLoadMore(null);
+      setMutedCategories([]);
+      setSavedMutedCategories([]);
+      setPreferencesOpen(false);
+      setAlertsOpen(false);
+      setPreferencesError("");
+      setPreferencesNotice("");
+      setLoading(false);
+      loadingMoreRef.current = false;
+      setLoadingMore(false);
+      setError(message);
+    },
+    [stopStream],
+  );
 
   const preferencesDirty =
     mutedCategories.join("\u0000") !== savedMutedCategories.join("\u0000");
@@ -155,33 +231,74 @@ export default function NotificationsPanel({
       signal?: AbortSignal,
       options: {
         category?: NotificationCategoryFilter;
+        unreadOnly?: boolean;
         skip?: number;
+        take?: number;
         append?: boolean;
       } = {},
     ) => {
+      if (accessDeniedRef.current) return;
+      if (!signal) {
+        fetchControllerRef.current?.abort();
+      }
+      const ownedController = signal ? null : new AbortController();
+      if (ownedController) fetchControllerRef.current = ownedController;
+      const effectiveSignal = signal ?? ownedController?.signal;
       const generationId = ++generation.current;
       const category = options.category ?? categoryFilterRef.current;
+      const onlyUnread = options.unreadOnly ?? unreadOnlyRef.current;
       const skip = options.skip ?? 0;
+      const take = Math.max(
+        1,
+        Math.min(100, options.take ?? NOTIFICATION_PAGE_SIZE),
+      );
       const query = new URLSearchParams({
-        take: String(NOTIFICATION_PAGE_SIZE),
+        take: String(take),
         skip: String(skip),
       });
       if (category !== "ALL") query.set("category", category);
+      if (onlyUnread) query.set("unreadOnly", "true");
       try {
         const [result, summary] = await Promise.all([
           api(
             `${base}/notifications?${query.toString()}`,
             "GET",
             undefined,
-            signal,
+            effectiveSignal,
           ),
-          api(`${base}/notifications/summary`, "GET", undefined, signal),
+          api(
+            `${base}/notifications/summary`,
+            "GET",
+            undefined,
+            effectiveSignal,
+          ),
         ]);
-        if (generationId !== generation.current) return;
-        const nextItems = Array.isArray(result.items) ? result.items : [];
-        setItems((current) =>
-          options.append ? [...current, ...nextItems] : nextItems,
-        );
+        if (
+          effectiveSignal?.aborted ||
+          generationId !== generation.current ||
+          accessDeniedRef.current
+        ) {
+          return;
+        }
+        const rawItems: Notification[] = Array.isArray(result.items)
+          ? result.items
+          : [];
+        const total =
+          typeof result.total === "number" && Number.isFinite(result.total)
+            ? Math.max(0, result.total)
+            : rawItems.length;
+        setItems((current) => {
+          const combined = options.append
+            ? [...current, ...rawItems]
+            : rawItems;
+          const seen = new Set<string>();
+          return combined.filter((item) => {
+            if (!item?.id || seen.has(item.id)) return false;
+            seen.add(item.id);
+            return true;
+          });
+        });
+        setTotalMatching(total);
         setUnreadCount(summary.totalUnread || 0);
         setUnreadByCategory({
           ...EMPTY_UNREAD_BY_CATEGORY,
@@ -197,43 +314,89 @@ export default function NotificationsPanel({
             ? summary.totalUnread || 0
             : result.unreadCount || 0,
         );
-        setHasMore(skip + nextItems.length < (result.total || 0));
+        setHasMore(skip + rawItems.length < total);
+        setRetryLoadMore(null);
         setError("");
       } catch (cause) {
-        if ((cause as Error).name === "AbortError") return;
-        if (generationId === generation.current)
-          setError((cause as Error).message);
-      } finally {
-        if (generationId === generation.current) setLoading(false);
+        if (
+          effectiveSignal?.aborted ||
+          (cause as Error).name === "AbortError" ||
+          generationId !== generation.current ||
+          accessDeniedRef.current
+        ) {
+          return;
+        }
+        const status = (cause as { status?: number })?.status ?? 0;
+        if (status === 401 || status === 403 || status === 404) {
+          clearProtectedNotifications(
+            status === 401
+              ? "Your session is no longer authorized. Notifications were cleared."
+              : "Notifications are not available in this workspace.",
+          );
+          return;
+        }
         if (options.append) {
+          setRetryLoadMore(skip);
+        }
+        setError(
+          sanitizeNotificationError(
+            (cause as Error).message,
+            "Unable to load notifications. Please try again.",
+          ),
+        );
+      } finally {
+        if (ownedController && fetchControllerRef.current === ownedController) {
+          fetchControllerRef.current = null;
+        }
+        if (generationId === generation.current) setLoading(false);
+        if (options.append && generationId === generation.current) {
           loadingMoreRef.current = false;
           setLoadingMore(false);
         }
       }
     },
-    [base],
+    [base, clearProtectedNotifications],
   );
 
-  const loadMore = useCallback(() => {
-    if (loading || loadingMore || !hasMore) return;
-    loadingMoreRef.current = true;
-    setLoadingMore(true);
-    void load(undefined, {
-      category: categoryFilterRef.current,
-      skip: items.length,
-      append: true,
-    });
-  }, [hasMore, items.length, load, loading, loadingMore]);
+  const loadMore = useCallback(
+    (explicitSkip?: number) => {
+      if (
+        accessDeniedRef.current ||
+        loading ||
+        loadingMore ||
+        (!hasMore && explicitSkip === undefined)
+      ) {
+        return;
+      }
+      const targetSkip = explicitSkip ?? items.length;
+      loadingMoreRef.current = true;
+      setLoadingMore(true);
+      setRetryLoadMore(null);
+      void load(undefined, {
+        category: categoryFilterRef.current,
+        unreadOnly: unreadOnlyRef.current,
+        skip: targetSkip,
+        append: true,
+      });
+    },
+    [hasMore, items.length, load, loading, loadingMore],
+  );
 
   useEffect(() => {
     const controller = new AbortController();
+    accessDeniedRef.current = false;
+    setAccessDenied(false);
     setLoading(true);
     setItems([]);
     setUnreadCount(0);
     setUnreadByCategory(EMPTY_UNREAD_BY_CATEGORY);
     setFeedUnreadCount(0);
+    setTotalMatching(0);
+    setRetryLoadMore(null);
     setCategoryFilter("ALL");
     categoryFilterRef.current = "ALL";
+    setUnreadOnly(false);
+    unreadOnlyRef.current = false;
     setHasMore(false);
     setPreferencesOpen(false);
     setAlertsOpen(false);
@@ -243,9 +406,9 @@ export default function NotificationsPanel({
     setPreferencesNotice("");
     setStreamState(disabled ? "fallback" : "connecting");
     streamAttemptRef.current = 0;
-    void load(controller.signal, { category: "ALL" });
+    void load(controller.signal, { category: "ALL", unreadOnly: false });
     const timer = window.setInterval(() => {
-      if (!loadingMoreRef.current) void load();
+      if (!loadingMoreRef.current && !accessDeniedRef.current) void load();
     }, 60000);
     let disposed = false;
     const clearRetry = () => {
@@ -260,7 +423,12 @@ export default function NotificationsPanel({
     };
     const connectStream = () => {
       streamRetryRef.current = null;
-      if (disposed || disabled || typeof window.EventSource !== "function") {
+      if (
+        disposed ||
+        disabled ||
+        accessDeniedRef.current ||
+        typeof window.EventSource !== "function"
+      ) {
         setStreamState("fallback");
         return;
       }
@@ -278,14 +446,19 @@ export default function NotificationsPanel({
       source.addEventListener("notification", (event) => {
         try {
           JSON.parse((event as MessageEvent).data);
-          if (!loadingMoreRef.current)
-            void load(undefined, { category: categoryFilterRef.current });
+          if (!loadingMoreRef.current && !accessDeniedRef.current) {
+            void load(undefined, {
+              category: categoryFilterRef.current,
+              unreadOnly: unreadOnlyRef.current,
+            });
+          }
         } catch {
           setStreamState("fallback");
         }
       });
       const scheduleReconnect = (retryAfterMs?: unknown) => {
-        if (disposed || streamRef.current !== source) return;
+        if (disposed || accessDeniedRef.current || streamRef.current !== source)
+          return;
         source.close();
         streamRef.current = null;
         const attempt = streamAttemptRef.current++;
@@ -314,6 +487,8 @@ export default function NotificationsPanel({
     return () => {
       disposed = true;
       controller.abort();
+      fetchControllerRef.current?.abort();
+      fetchControllerRef.current = null;
       generation.current++;
       loadingMoreRef.current = false;
       preferencesGeneration.current++;
@@ -322,6 +497,25 @@ export default function NotificationsPanel({
       closeStream();
     };
   }, [base, disabled, load]);
+
+  useEffect(() => {
+    const pending = nextFocusTargetRef.current;
+    if (!pending || !open) return;
+    nextFocusTargetRef.current = null;
+    if (items.length === 0) {
+      unreadToggleRef.current?.focus();
+      return;
+    }
+    const targetIdx = Math.min(pending.fallbackIndex, items.length - 1);
+    const targetId = items[targetIdx]?.id;
+    const targetButton = targetId
+      ? dialogRef.current?.querySelector<HTMLButtonElement>(
+          `[data-notification-id="${targetId}"]`,
+        )
+      : null;
+    if (targetButton) targetButton.focus();
+    else unreadToggleRef.current?.focus();
+  }, [items, open]);
 
   useEffect(() => {
     if (!open) return;
@@ -369,9 +563,34 @@ export default function NotificationsPanel({
     setCategoryFilter(next);
     setItems([]);
     setFeedUnreadCount(0);
+    setTotalMatching(0);
     setHasMore(false);
+    setRetryLoadMore(null);
+    loadingMoreRef.current = false;
+    setLoadingMore(false);
     setLoading(true);
-    void load(undefined, { category: next });
+    void load(undefined, {
+      category: next,
+      unreadOnly: unreadOnlyRef.current,
+      skip: 0,
+    });
+  }
+
+  function toggleUnreadOnly(next: boolean) {
+    unreadOnlyRef.current = next;
+    setUnreadOnly(next);
+    setItems([]);
+    setTotalMatching(0);
+    setHasMore(false);
+    setRetryLoadMore(null);
+    loadingMoreRef.current = false;
+    setLoadingMore(false);
+    setLoading(true);
+    void load(undefined, {
+      category: categoryFilterRef.current,
+      unreadOnly: next,
+      skip: 0,
+    });
   }
 
   const loadPreferences = useCallback(
@@ -448,7 +667,10 @@ export default function NotificationsPanel({
       setSavedMutedCategories(saved);
       setPreferencesNotice("Notification preferences saved.");
       setLoading(true);
-      await load(undefined, { category: categoryFilterRef.current });
+      await load(undefined, {
+        category: categoryFilterRef.current,
+        unreadOnly: unreadOnlyRef.current,
+      });
     } catch (cause) {
       setPreferencesError((cause as Error).message);
     } finally {
@@ -459,25 +681,74 @@ export default function NotificationsPanel({
   async function setRead(
     notification: Notification,
     read: boolean,
+    options?: { skipFocusRestore?: boolean },
   ): Promise<boolean> {
+    if (accessDeniedRef.current) return false;
     setBusyId(notification.id);
     setError("");
+    const currentIndex = itemsRef.current.findIndex(
+      (item) => item.id === notification.id,
+    );
+    const loadedCount = itemsRef.current.length;
     try {
       const updated = await api(
         `${base}/notifications/${notification.id}/${read ? "read" : "unread"}`,
         "POST",
       );
-      setItems((current) =>
-        current.map((item) =>
-          item.id === notification.id
-            ? { ...item, readAt: updated.readAt }
-            : item,
-        ),
-      );
-      await load(undefined, { category: categoryFilterRef.current });
+      if (accessDeniedRef.current) return false;
+      if (read && unreadOnlyRef.current) {
+        if (!options?.skipFocusRestore && currentIndex >= 0) {
+          nextFocusTargetRef.current = {
+            fallbackIndex: currentIndex,
+            removedId: notification.id,
+          };
+        }
+        const refreshTake = Math.min(
+          100,
+          Math.max(
+            NOTIFICATION_PAGE_SIZE,
+            Math.ceil(Math.max(1, loadedCount) / NOTIFICATION_PAGE_SIZE) *
+              NOTIFICATION_PAGE_SIZE,
+          ),
+        );
+        await load(undefined, {
+          category: categoryFilterRef.current,
+          unreadOnly: true,
+          skip: 0,
+          take: refreshTake,
+        });
+      } else {
+        setItems((current) =>
+          current.map((item) =>
+            item.id === notification.id
+              ? { ...item, readAt: updated.readAt }
+              : item,
+          ),
+        );
+        await load(undefined, {
+          category: categoryFilterRef.current,
+          unreadOnly: unreadOnlyRef.current,
+          skip: 0,
+          take: Math.min(100, Math.max(NOTIFICATION_PAGE_SIZE, loadedCount)),
+        });
+      }
       return true;
     } catch (cause) {
-      setError((cause as Error).message);
+      const status = (cause as { status?: number })?.status ?? 0;
+      if (status === 401 || status === 403) {
+        clearProtectedNotifications(
+          status === 401
+            ? "Your session is no longer authorized. Notifications were cleared."
+            : "Notifications are not available in this workspace.",
+        );
+        return false;
+      }
+      setError(
+        sanitizeNotificationError(
+          (cause as Error).message,
+          "Could not update notification status. Please try again.",
+        ),
+      );
       return false;
     } finally {
       setBusyId(null);
@@ -485,6 +756,7 @@ export default function NotificationsPanel({
   }
 
   async function readAll() {
+    if (accessDeniedRef.current) return;
     setBusyId("all");
     setError("");
     try {
@@ -494,16 +766,39 @@ export default function NotificationsPanel({
           : `?category=${encodeURIComponent(categoryFilterRef.current)}`;
       await api(`${base}/notifications/read-all${query}`, "POST");
       setLoading(true);
-      await load(undefined, { category: categoryFilterRef.current });
+      await load(undefined, {
+        category: categoryFilterRef.current,
+        unreadOnly: unreadOnlyRef.current,
+        skip: 0,
+      });
     } catch (cause) {
-      setError((cause as Error).message);
+      const status = (cause as { status?: number })?.status ?? 0;
+      if (status === 401 || status === 403) {
+        clearProtectedNotifications(
+          status === 401
+            ? "Your session is no longer authorized. Notifications were cleared."
+            : "Notifications are not available in this workspace.",
+        );
+        return;
+      }
+      setError(
+        sanitizeNotificationError(
+          (cause as Error).message,
+          "Could not mark notifications as read. Please try again.",
+        ),
+      );
     } finally {
       setBusyId(null);
     }
   }
 
   async function openNotification(notification: Notification) {
-    if (!notification.readAt && !(await setRead(notification, true))) return;
+    if (
+      !notification.readAt &&
+      !(await setRead(notification, true, { skipFocusRestore: true }))
+    ) {
+      return;
+    }
     setOpen(false);
     setPreferencesOpen(false);
     setAlertsOpen(false);
@@ -618,11 +913,19 @@ export default function NotificationsPanel({
                 aria-label="Refresh notifications"
                 title="Refresh notifications"
                 disabled={
-                  preferencesOpen || alertsOpen || loading || busyId !== null
+                  accessDenied ||
+                  preferencesOpen ||
+                  alertsOpen ||
+                  loading ||
+                  busyId !== null
                 }
                 onClick={() => {
                   setLoading(true);
-                  void load();
+                  void load(undefined, {
+                    category: categoryFilterRef.current,
+                    unreadOnly: unreadOnlyRef.current,
+                    skip: 0,
+                  });
                 }}
               >
                 <RotateCcw size={16} />
@@ -635,6 +938,9 @@ export default function NotificationsPanel({
                 onClick={() => {
                   if (preferencesOpen) closePreferences();
                   setAlertsOpen(false);
+                  generation.current++;
+                  fetchControllerRef.current?.abort();
+                  fetchControllerRef.current = null;
                   setOpen(false);
                   window.requestAnimationFrame(() =>
                     triggerRef.current?.focus(),
@@ -713,61 +1019,129 @@ export default function NotificationsPanel({
           ) : (
             <>
               {error && (
-                <p className="notification-error" role="alert">
-                  {error}
+                <div
+                  className="notification-error"
+                  role="alert"
+                  style={{
+                    display: "flex",
+                    flexWrap: "wrap",
+                    gap: "0.5rem",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                  }}
+                >
+                  <span>{error}</span>
+                  {retryLoadMore !== null && !accessDenied && (
+                    <button
+                      type="button"
+                      className="text-button"
+                      disabled={loading || loadingMore || busyId !== null}
+                      onClick={() => loadMore(retryLoadMore)}
+                    >
+                      Retry load more
+                    </button>
+                  )}
+                </div>
+              )}
+              {!accessDenied &&
+                (categoryFilter === "ALL"
+                  ? unreadCount > 0
+                  : feedUnreadCount > 0) && (
+                  <button
+                    className="text-button notification-read-all"
+                    type="button"
+                    disabled={busyId !== null}
+                    onClick={() => void readAll()}
+                  >
+                    <Check size={15} />
+                    {categoryFilter === "ALL"
+                      ? "Mark all as read"
+                      : `Mark all ${
+                          NOTIFICATION_CATEGORIES.find(
+                            (category) => category.value === categoryFilter,
+                          )?.label ?? "filtered notifications"
+                        } as read`}
+                  </button>
+                )}
+              {!accessDenied && (
+                <div
+                  className="notification-filter-row"
+                  style={{ flexWrap: "wrap", gap: "0.5rem" }}
+                >
+                  <label htmlFor="notification-category-filter">Show</label>
+                  <select
+                    id="notification-category-filter"
+                    className="notification-filter"
+                    value={categoryFilter}
+                    disabled={loading || loadingMore || busyId !== null}
+                    onChange={(event) =>
+                      changeCategoryFilter(
+                        event.target.value as NotificationCategoryFilter,
+                      )
+                    }
+                  >
+                    <option value="ALL">All categories</option>
+                    {NOTIFICATION_CATEGORIES.map((category) => (
+                      <option key={category.value} value={category.value}>
+                        {category.label}
+                        {unreadByCategory[category.value]
+                          ? ` (${unreadByCategory[category.value]} unread)`
+                          : ""}
+                      </option>
+                    ))}
+                  </select>
+                  <label
+                    htmlFor={unreadToggleId}
+                    className="check-label"
+                    style={{ marginLeft: "auto" }}
+                  >
+                    <input
+                      ref={unreadToggleRef}
+                      id={unreadToggleId}
+                      type="checkbox"
+                      checked={unreadOnly}
+                      disabled={busyId !== null}
+                      onChange={(event) =>
+                        toggleUnreadOnly(event.target.checked)
+                      }
+                    />
+                    Unread only
+                  </label>
+                </div>
+              )}
+              {!accessDenied && !loading && (
+                <p
+                  className="muted"
+                  role="status"
+                  aria-live="polite"
+                  style={{ margin: "0 0 0.5rem", fontSize: "0.8rem" }}
+                >
+                  {unreadOnly
+                    ? `Showing ${items.length} of ${totalMatching} unread notification${totalMatching === 1 ? "" : "s"}${
+                        categoryFilter === "ALL"
+                          ? " (non-muted categories)"
+                          : ` in ${categoryFilter}`
+                      }.`
+                    : `Showing ${items.length} of ${totalMatching} notification${totalMatching === 1 ? "" : "s"}.`}{" "}
+                  {categoryFilter === "ALL"
+                    ? "Mark all applies to all accessible unread notifications."
+                    : `Mark all applies to ${categoryFilter} only.`}
                 </p>
               )}
-              {(categoryFilter === "ALL"
-                ? unreadCount > 0
-                : feedUnreadCount > 0) && (
-                <button
-                  className="text-button notification-read-all"
-                  type="button"
-                  disabled={busyId !== null}
-                  onClick={() => void readAll()}
-                >
-                  <Check size={15} />
-                  {categoryFilter === "ALL"
-                    ? "Mark all as read"
-                    : `Mark all ${
-                        NOTIFICATION_CATEGORIES.find(
-                          (category) => category.value === categoryFilter,
-                        )?.label ?? "filtered notifications"
-                      } as read`}
-                </button>
-              )}
-              <div className="notification-filter-row">
-                <label htmlFor="notification-category-filter">Show</label>
-                <select
-                  id="notification-category-filter"
-                  className="notification-filter"
-                  value={categoryFilter}
-                  disabled={loading || loadingMore || busyId !== null}
-                  onChange={(event) =>
-                    changeCategoryFilter(
-                      event.target.value as NotificationCategoryFilter,
-                    )
-                  }
-                >
-                  <option value="ALL">All categories</option>
-                  {NOTIFICATION_CATEGORIES.map((category) => (
-                    <option key={category.value} value={category.value}>
-                      {category.label}
-                      {unreadByCategory[category.value]
-                        ? ` (${unreadByCategory[category.value]} unread)`
-                        : ""}
-                    </option>
-                  ))}
-                </select>
-              </div>
               <div className="notification-list" aria-live="polite">
-                {loading ? (
+                {accessDenied ? (
+                  <div className="notification-empty">
+                    Access to notifications is unavailable.
+                  </div>
+                ) : loading ? (
                   <div className="notification-empty">
                     <LoaderCircle className="spin" size={18} /> Loading updates…
                   </div>
                 ) : items.length === 0 ? (
                   <div className="notification-empty">
-                    You’re all caught up.
+                    {unreadOnly
+                      ? "No unread notifications in this view."
+                      : "You’re all caught up."}
                   </div>
                 ) : (
                   items.map((notification) => {
@@ -780,6 +1154,7 @@ export default function NotificationsPanel({
                         <button
                           className="notification-content"
                           type="button"
+                          data-notification-id={notification.id}
                           onClick={() => void openNotification(notification)}
                           aria-label={`${notification.title}${unread ? ", unread" : ""}${notification.link ? ", open notification" : ""}`}
                         >
@@ -808,12 +1183,12 @@ export default function NotificationsPanel({
                   })
                 )}
               </div>
-              {hasMore && !loading && (
+              {!accessDenied && hasMore && !loading && (
                 <button
                   className="text-button notification-load-more"
                   type="button"
                   disabled={loadingMore || busyId !== null}
-                  onClick={loadMore}
+                  onClick={() => loadMore()}
                 >
                   {loadingMore ? "Loading more…" : "Load more"}
                 </button>

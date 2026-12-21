@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "taskId": "notification-unread-view",
+  "baseCommit": "cb050ca636cf6d007c1adc6f0c0b211692b59d11",
+  "scope": "Deterministic notification list tie-breaker (createdAt desc, id desc), transient Unread only checkbox (OFF by default, never persisted, reset on workspace switch), summary-based bell badge and category counts, bounded 20-item unread pagination across 41+ records beyond unfiltered page 1, offset-shift safe acknowledgement reconciliation from skip=0 with focus restoration, Retry load more, abort/generation guards across filter/refresh/SSE races, access-loss clearing with SSE reconnect stop, sanitized plain-error handling preserving existing assertions, explicit scope copy, and 320px reflow.",
+  "changedFiles": [
+    "apps/api/src/notifications.ts",
+    "apps/web/app/notifications-panel.tsx",
+    "tests/integration/notification-unread-view.test.ts",
+    "tests/ui/notification-unread-view.spec.ts",
+    "docs/NOTIFICATIONS.md",
+    "docs/qa/notification-unread-view-evidence.json"
+  ],
+  "localVerification": {
+    "apiBuild": "passed",
+    "webBuild": "passed (Next.js 16.4.6 Turbopack)",
+    "prettierCheck": "passed",
+    "gitDiffCheck": "passed",
+    "unitTests": "35/35 passed (tests/notifications.test.ts, 2 suites, 0 failed, 0 skipped, 13.6s)",
+    "isolatedHttp": "13/13 passed (tests/integration/notification-unread-view.test.ts + tests/integration/notifications.test.ts, 0 failed, 0 skipped, 10.6s)",
+    "isolatedPlaywright": "8/8 passed on owned disposable worker-enabled harness bound to localhost:3000 (tests/ui/notification-unread-view.spec.ts 1/1 + tests/ui/notifications.spec.ts 7/7, 27.2s)",
+    "verifyUpgrade": {
+      "passed": true,
+      "engine": "PGlite WASM PostgreSQL",
+      "migrations": 29,
+      "archiveBytes": 5069476,
+      "sha256": "705a4a0cebc1d58da616c37764c8549566652f996ecc902035f4541028593ea5"
+    },
+    "audits": {
+      "production": 0,
+      "full": 0
+    }
+  },
+  "resolvedLocalIterations": [
+    "Initial web build rejected readonly array typing on SAFE_NOTIFICATION_ERRORS; replaced with module-level ReadonlySet<string>.",
+    "Initial Playwright run failed on stale accessible-name trigger locator after bell updated from 41 to 40 unread and strict allowlist scrubbed existing notifications.spec.ts:555 assertion ('Temporary read failure'); updated test locator to .notification-trigger and introduced bounded sanitizeNotificationError scrubbing secret/token/stack/URL/provider/upstream/path patterns and >160-char/multiline payloads while passing concise plain server messages through.",
+    "Second Playwright run caught case-insensitive substring matching ('Unread Item 00' contains 'read Item 00') on the newly added request-gated delayed unfiltered refresh race and ephemeral port 50208 mismatch vs unmodified notifications.spec.ts:561 (/localhost:3000\\/$/); added exact: true on item text checks and ran final verification on owned free port 3000 (8/8 passed)."
+  ],
+  "limitations": [
+    "skip/take offset pagination does not provide a cross-request transaction snapshot during concurrent event creation.",
+    "Local harness used PGlite WASM PostgreSQL and Redis 5.0.14.1; native PostgreSQL/Redis 7, real devices, screen readers, external delivery channels, and main integration remain open."
+  ]
+}

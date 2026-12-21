@@ -177,7 +177,7 @@ export class NotificationsController {
 
     const items = await this.db.notification.findMany({
       where,
-      orderBy: { createdAt: "desc" },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       skip: q.skip,
       take: q.take,
     });

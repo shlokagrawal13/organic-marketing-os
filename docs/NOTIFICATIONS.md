@@ -15,7 +15,9 @@
 > NOTIFY-01J exact-source closure: implementation commit 66d8782f5b8c0a6df21384a4a611597bdaf6e2f5 passed [run 43636741527](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/43636741527), followed by continuity commit 79323d0d24663466cb7a4277f14aef464ed6c745 / [run 43639145310](https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/43639145310) with all three jobs and all 41 required steps. The portable source package and final external receipt are paired outside the repository; artifact bytes/reports remain uninspected because authenticated routes returned proxy 401/403. See [feed filtering design](NOTIFICATION_FEED_FILTERING.md) and [QA evidence](qa/notify01j-evidence.json).
 
 ## Overview & Scope
+
 NOTIFY-01 introduces a durable, tenant-bound in-app notification engine driven by real terminal system events:
+
 - **Render Events (NOTIFY-01A)**: `SUCCEEDED`, `FAILED`, `CANCELED` from video render worker and cancellation flows (`category: "RENDER"`).
 - **Publishing Events (NOTIFY-01B)**: Terminal publication attempt outcomes `CONFIRMED` (`PUBLISH_SUCCEEDED`) and `REJECTED` (`PUBLISH_FAILED`) recorded in `recordPublicationOutcome` (`category: "PUBLISH"`).
 - **AI Generation Events (NOTIFY-01B)**: Asynchronous media generation failures (`AI_GENERATION_FAILED`) recorded in `media-generation-runtime.ts` (`category: "AI"`).
@@ -34,6 +36,7 @@ NOTIFY-01 introduces a durable, tenant-bound in-app notification engine driven b
 It provides idempotent creation, tenant-isolated and role-authorized list and single retrieval APIs, category filtering (`?category=RENDER|PUBLISH|AI|BILLING|APPROVAL|CONTENT`), bounded pagination, and single/batch read/unread actions.
 
 In accordance with bounded scope:
+
 - No synthetic or mock notification generation is used by the application. Unit tests may call event creators directly to verify their idempotent contracts.
 - No external delivery channels (email, SMS, or mobile push).
 - No realtime WebSocket or SLO guarantees claimed.
@@ -75,6 +78,7 @@ model Notification {
 ```
 
 ### Key Schema Properties
+
 1. **Deduplication Key (`eventKey`)**:
    Terminal render events construct an event key: `render:${renderId}:${status}`.
    The compound unique constraint `@@unique([organizationId, eventKey])` guarantees database-level idempotency against duplicate worker messages, retries, or concurrent dispatcher completions.
@@ -154,24 +158,26 @@ Notifications are emitted strictly upon reaching terminal render status:
 
 The API controller is mounted at `/workspaces/:organizationId/notifications` and guarded by `TenantGuard`:
 
-| Role | Access Level | Scoping Behavior |
-| :--- | :--- | :--- |
-| `OWNER` | Full | Access to all workspace notifications; optional `mine=true` filter |
-| `ADMIN` | Full | Access to all workspace notifications; optional `mine=true` filter |
-| `EDITOR` | Scoped | Access restricted to notifications addressed to user or unassigned broadcasts (`userId === null`) |
-| `CREATOR` | Scoped | Access restricted to notifications addressed to user or unassigned broadcasts (`userId === null`) |
-| `ANALYST` | Scoped | Access restricted to notifications addressed to user or unassigned broadcasts (`userId === null`) |
-| `CLIENT` | Denied | HTTP 403 Forbidden |
-| Non-member | Denied | HTTP 404 Not Found (TenantGuard boundary) |
+| Role       | Access Level | Scoping Behavior                                                                                  |
+| :--------- | :----------- | :------------------------------------------------------------------------------------------------ |
+| `OWNER`    | Full         | Access to all workspace notifications; optional `mine=true` filter                                |
+| `ADMIN`    | Full         | Access to all workspace notifications; optional `mine=true` filter                                |
+| `EDITOR`   | Scoped       | Access restricted to notifications addressed to user or unassigned broadcasts (`userId === null`) |
+| `CREATOR`  | Scoped       | Access restricted to notifications addressed to user or unassigned broadcasts (`userId === null`) |
+| `ANALYST`  | Scoped       | Access restricted to notifications addressed to user or unassigned broadcasts (`userId === null`) |
+| `CLIENT`   | Denied       | HTTP 403 Forbidden                                                                                |
+| Non-member | Denied       | HTTP 404 Not Found (TenantGuard boundary)                                                         |
 
 ---
 
 ## API Endpoints
 
 ### 1. List Workspace Notifications
+
 `GET /workspaces/:organizationId/notifications`
 
 **Query Parameters:**
+
 - `skip`: Integer, $\ge 0$ (default `0`)
 - `take`: Integer, $1 \dots 100$ (default `50`)
 - `unreadOnly`: `"true" | "false"` (optional, filters `readAt === null`)
@@ -179,6 +185,7 @@ The API controller is mounted at `/workspaces/:organizationId/notifications` and
 - `mine`: `"true" | "false"` (optional, for elevated roles)
 
 **Response:**
+
 ```json
 {
   "items": [
@@ -208,6 +215,7 @@ The API controller is mounted at `/workspaces/:organizationId/notifications` and
 ```
 
 ### 2. Get Single Notification
+
 `GET /workspaces/:organizationId/notifications/:id`
 
 - Returns the notification record.
@@ -215,6 +223,7 @@ The API controller is mounted at `/workspaces/:organizationId/notifications` and
 - Returns 403 if non-elevated user attempts to access a notification assigned to another user.
 
 ### 3. Acknowledge Notification Read
+
 `POST /workspaces/:organizationId/notifications/:id/read`
 `PATCH /workspaces/:organizationId/notifications/:id/read`
 
@@ -222,6 +231,7 @@ The API controller is mounted at `/workspaces/:organizationId/notifications` and
 - Subsequent calls preserve original `readAt` timestamp and return 200 OK.
 
 ### 4. Read All Notifications
+
 `POST /workspaces/:organizationId/notifications/read-all`
 `POST /workspaces/:organizationId/notifications/read-all?category=PUBLISH`
 
@@ -229,6 +239,7 @@ The API controller is mounted at `/workspaces/:organizationId/notifications` and
 - Returns `{ "acknowledged": <count> }`.
 
 ### 5. Mark Notification Unread (NOTIFY-01C)
+
 `POST /workspaces/:organizationId/notifications/:id/unread`
 `PATCH /workspaces/:organizationId/notifications/:id/unread`
 
@@ -237,6 +248,7 @@ The API controller is mounted at `/workspaces/:organizationId/notifications` and
 - Idempotent: subsequent calls on an already-unread notification safely return 200 OK.
 
 ### 6. Unread Category Summary (NOTIFY-01D)
+
 `GET /workspaces/:organizationId/notifications/summary`
 
 - Returns `totalUnread` and `byCategory` for the current workspace.
@@ -244,6 +256,7 @@ The API controller is mounted at `/workspaces/:organizationId/notifications` and
 - Tenant membership is enforced by the existing guard and cross-workspace requests return 404.
 
 ### 7. Notification Preferences & Category Muting (NOTIFY-01E)
+
 `GET /workspaces/:organizationId/notifications/preferences`
 `PUT /workspaces/:organizationId/notifications/preferences`
 `PATCH /workspaces/:organizationId/notifications/preferences`
@@ -282,7 +295,9 @@ Policy-review links use the existing notification `data.contentId` when it is pr
 - No schema, migration or notification event producer changed for this increment.
 
 ---
+
 ## Concurrency & Retry Guarantees
+
 - **Deduplication**: Replays of the same terminal event with the same `(organizationId, eventKey)` are ignored via atomic `upsert`, preventing duplicate notifications.
 - **Retries**: A retry job generates a distinct `renderId`, correctly yielding a new notification while preserving the terminal failure record of the previous attempt.
 - **Concurrent Acknowledgment**: Concurrent read requests atomically set `readAt` and preserve the first acknowledgement timestamp without regression.
@@ -316,9 +331,16 @@ preferences, focus containment, scroll isolation, reconnect and deep links
 remain unchanged. See [the filtered acknowledgement design](NOTIFICATION_FILTERED_ACKNOWLEDGEMENT.md)
 and [QA evidence](qa/notify01m-evidence.json). Implementation commit 00f97432fe1459b54dbe42378c9e21da8f47ce3 passed exact run 43752790194; continuity commit fd1f025938c197279e9bfc7ec21df39403d9a7f5 passed exact run 43755578622; final reconciliation c47f18baf2dd9c8c5a9ea1ad9b44f16ac37427cd passed exact run 43757868315 across all three jobs and 41 required steps. The portable source package and external receipt are paired outside the repository.
 
-
 ## NOTIFY-01P text AI job failure alerts
 
 Normal text generation failures and stale-heartbeat recovery now create one durable notification for the job actor in the winning FAILED transaction. The event key is organization-scoped and idempotent. The link resolves through a tenant-bound detail endpoint using the existing public job projection. The Create with AI view pins exact older jobs beyond its 50-row history and includes a targeted scene even though ordinary history hides scene jobs. Worker errors are bounded and provider exceptions are not copied.
 
 No schema, migration, provider, media-generation or external-delivery contract changed. Local builds and 35/35 notification units, 12/12 focused HTTP cases and 7/7 focused browser cases pass. Source commit 7f2ac0bbe4586fd5e12428b5f7c4974a06f4b498 passed exact run 46410378156 across all three jobs and 41 required steps, including recovery verification. The docs closure commit still needs its own exact CI; see [evidence](qa/notify01p-evidence.json).
+
+## Unread-only notification view (`notification-unread-view`)
+
+- **Deterministic list ordering (`apps/api/src/notifications.ts`)**: `GET /workspaces/:organizationId/notifications` now orders by `[{ createdAt: "desc" }, { id: "desc" }]` (matching `streamSnapshot` and `getUserMutedCategories`) so equal timestamps never drift across `skip`/`take` pages. Existing `unreadOnly`, `category`, `includeMuted`, `mine`, user/broadcast scope, and role guards remain unchanged. No second endpoint was added.
+- **Unread only toggle (`apps/web/app/notifications-panel.tsx`)**: Adds an **Unread only** checkbox (OFF by default, never persisted to `localStorage`, reset on workspace switch) applied server-side alongside the active category filter. Summary-based bell counts and category unread counts remain unchanged and are never inferred from loaded rows.
+- **Offset-shift reconciliation & focus safety**: Acknowledging a row while **Unread only** is active reconciles from `skip=0` with a bounded `take` (`min(100, ceil(loaded/20)*20)`) and deduplicates IDs so unseen unread items are never skipped as offsets shift. When an active item disappears, focus moves to the next notification item (or the **Unread only** checkbox if empty).
+- **Resilience & scope clarity**: Explicit status copy shows visible/matching totals and whether **Mark all** covers all accessible non-muted unread notifications or only the selected category. Preserves `unreadOnly` across summary refreshes, SSE updates, reconnects, and 60-second polling; aborts stale requests on toggle, category change, close, or workspace switch; retains verified rows with **Retry load more** on transient paging errors; keeps unread rows intact on failed acknowledgements with sanitized errors; stops SSE reconnect and clears protected state on `401`/`403`/`404`.
+- **Limits**: `skip`/`take` pagination does not provide a cross-request transaction snapshot during concurrent arrivals; bounded reconciliation cap refreshes up to 100 items at once. See `docs/qa/notification-unread-view-evidence.json`.
