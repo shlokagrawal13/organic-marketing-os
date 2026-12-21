@@ -10,10 +10,15 @@ import {
 import { api } from "./api-client";
 import {
   ALL_TEAM_ROLES,
+  buildTeamListPath,
   filterTeamInvitations,
   filterTeamMembers,
+  formatServerDirectorySummary,
   formatTeamDirectorySummary,
   isTeamRoleFilter,
+  mergeUniqueInvitations,
+  mergeUniqueMembers,
+  type TeamPageMeta,
   type TeamRoleFilter,
 } from "./team-directory-helpers";
 import styles from "./team.module.css";
@@ -26,6 +31,7 @@ import {
 type TeamMember = {
   userId: string;
   role: string;
+  createdAt?: string;
   user: { id?: string; name: string; email: string };
 };
 type TeamInvitation = {
@@ -33,10 +39,15 @@ type TeamInvitation = {
   email: string;
   role: string;
   expiresAt?: string;
+  createdAt?: string;
 };
 type TeamState = {
   members: TeamMember[];
   invitations: TeamInvitation[];
+};
+type TeamApiResponse = Partial<TeamState> & {
+  memberPage?: TeamPageMeta | null;
+  invitationPage?: TeamPageMeta | null;
 };
 
 const EMPTY_TEAM: TeamState = { members: [], invitations: [] };
@@ -54,7 +65,13 @@ export default function Team({
   onSessionExpired?: () => void | Promise<unknown>;
 }) {
   const [team, setTeam] = useState<TeamState>(EMPTY_TEAM),
+    [memberPage, setMemberPage] = useState<TeamPageMeta | null>(null),
+    [invitationPage, setInvitationPage] = useState<TeamPageMeta | null>(null),
+    [appliedQuery, setAppliedQuery] = useState(""),
+    [appliedRole, setAppliedRole] = useState<TeamRoleFilter>("ALL"),
     [loading, setLoading] = useState(true),
+    [loadingMoreMembers, setLoadingMoreMembers] = useState(false),
+    [loadingMoreInvitations, setLoadingMoreInvitations] = useState(false),
     [error, setError] = useState(""),
     [refreshError, setRefreshError] = useState(""),
     [notice, setNotice] = useState(""),
@@ -72,6 +89,8 @@ export default function Team({
 
   const scopeGenRef = useRef(0);
   const loadGenRef = useRef(0);
+  const appliedQueryRef = useRef("");
+  const appliedRoleRef = useRef<TeamRoleFilter>("ALL");
   const activeBaseRef = useRef(base);
   const activeOwnerRef = useRef(owner);
   const actionLockRef = useRef(false);
@@ -79,6 +98,8 @@ export default function Team({
   const sessionExpiredCbRef = useRef(onSessionExpired);
   activeBaseRef.current = base;
   activeOwnerRef.current = owner;
+  appliedQueryRef.current = appliedQuery;
+  appliedRoleRef.current = appliedRole;
   sessionExpiredCbRef.current = onSessionExpired;
 
   const writePendingCbRef = useRef(onWritePendingChange);
@@ -95,10 +116,18 @@ export default function Team({
   const handleAuthFailure = useCallback((status?: number) => {
     if (status === 401 || status === 403) {
       setTeam(EMPTY_TEAM);
+      setMemberPage(null);
+      setInvitationPage(null);
+      setAppliedQuery("");
+      setAppliedRole("ALL");
+      appliedQueryRef.current = "";
+      appliedRoleRef.current = "ALL";
       setInviteEmail("");
       setInviteRole("CREATOR");
       setSearchQuery("");
       setRoleFilter("ALL");
+      setLoadingMoreMembers(false);
+      setLoadingMoreInvitations(false);
       setNotice("");
       setRefreshError("");
       setDenied(true);
@@ -116,24 +145,40 @@ export default function Team({
   }, []);
 
   const load = useCallback(
-    async ({ preserveNotice = false }: { preserveNotice?: boolean } = {}) => {
+    async ({
+      preserveNotice = false,
+      q,
+      role,
+    }: {
+      preserveNotice?: boolean;
+      q?: string;
+      role?: TeamRoleFilter;
+    } = {}) => {
       const scopeGen = scopeGenRef.current;
       const reqGen = ++loadGenRef.current;
       const reqBase = base;
+      const targetQuery = q !== undefined ? q : appliedQueryRef.current;
+      const targetRole = role !== undefined ? role : appliedRoleRef.current;
       loadControllerRef.current?.abort();
       const controller = new AbortController();
       loadControllerRef.current = controller;
       setLoading(true);
+      setLoadingMoreMembers(false);
+      setLoadingMoreInvitations(false);
       if (!preserveNotice) {
         setError("");
       }
       try {
+        const path = buildTeamListPath(reqBase, {
+          q: targetQuery,
+          role: targetRole,
+        });
         const next = (await api(
-          reqBase + "/team",
+          path,
           "GET",
           undefined,
           AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]),
-        )) as Partial<TeamState>;
+        )) as TeamApiResponse;
         if (
           controller.signal.aborted ||
           scopeGen !== scopeGenRef.current ||
@@ -148,6 +193,13 @@ export default function Team({
           throw new Error("Invalid team response.");
         }
         setTeam({ members: next.members, invitations: next.invitations });
+        setMemberPage(next.memberPage ?? null);
+        setInvitationPage(next.invitationPage ?? null);
+        const normalizedApplied = targetQuery.normalize("NFC").trim();
+        setAppliedQuery(normalizedApplied);
+        setAppliedRole(targetRole);
+        appliedQueryRef.current = normalizedApplied;
+        appliedRoleRef.current = targetRole;
         setDenied(false);
         setRefreshError("");
         return true;
@@ -190,12 +242,159 @@ export default function Team({
     [base, handleAuthFailure],
   );
 
+  async function loadMoreMembers() {
+    if (
+      denied ||
+      loading ||
+      busy ||
+      loadingMoreMembers ||
+      !memberPage?.hasMore ||
+      !memberPage.nextCursor
+    ) {
+      return;
+    }
+    const scopeGen = scopeGenRef.current;
+    const reqGen = loadGenRef.current;
+    const reqBase = base;
+    setLoadingMoreMembers(true);
+    setError("");
+    try {
+      const path = buildTeamListPath(reqBase, {
+        q: appliedQueryRef.current,
+        role: appliedRoleRef.current,
+        section: "members",
+        memberCursor: memberPage.nextCursor,
+      });
+      const next = (await api(
+        path,
+        "GET",
+        undefined,
+        AbortSignal.timeout(15000),
+      )) as TeamApiResponse;
+      if (
+        scopeGen !== scopeGenRef.current ||
+        reqGen !== loadGenRef.current ||
+        reqBase !== activeBaseRef.current
+      )
+        return;
+      if (!Array.isArray(next?.members)) {
+        throw new Error("Invalid team response.");
+      }
+      setTeam((prev) => ({
+        ...prev,
+        members: mergeUniqueMembers(prev.members, next.members!),
+      }));
+      if (next.memberPage) setMemberPage(next.memberPage);
+    } catch (e) {
+      if (
+        scopeGen !== scopeGenRef.current ||
+        reqGen !== loadGenRef.current ||
+        reqBase !== activeBaseRef.current
+      )
+        return;
+      const status = (e as { status?: number })?.status;
+      if (handleAuthFailure(status)) return;
+      setError(
+        status === 404
+          ? "The member page cursor is no longer valid. Refresh the team list to load the latest pages."
+          : sanitizeUserFacingError(
+              (e as Error).message,
+              "Could not load more members. Please try again.",
+              TEAM_SAFE_ERRORS,
+            ),
+      );
+    } finally {
+      if (scopeGen === scopeGenRef.current && reqGen === loadGenRef.current) {
+        setLoadingMoreMembers(false);
+      }
+    }
+  }
+
+  async function loadMoreInvitations() {
+    if (
+      denied ||
+      loading ||
+      busy ||
+      loadingMoreInvitations ||
+      !invitationPage?.hasMore ||
+      !invitationPage.nextCursor
+    ) {
+      return;
+    }
+    const scopeGen = scopeGenRef.current;
+    const reqGen = loadGenRef.current;
+    const reqBase = base;
+    setLoadingMoreInvitations(true);
+    setError("");
+    try {
+      const path = buildTeamListPath(reqBase, {
+        q: appliedQueryRef.current,
+        role: appliedRoleRef.current,
+        section: "invitations",
+        invitationCursor: invitationPage.nextCursor,
+      });
+      const next = (await api(
+        path,
+        "GET",
+        undefined,
+        AbortSignal.timeout(15000),
+      )) as TeamApiResponse;
+      if (
+        scopeGen !== scopeGenRef.current ||
+        reqGen !== loadGenRef.current ||
+        reqBase !== activeBaseRef.current
+      )
+        return;
+      if (!Array.isArray(next?.invitations)) {
+        throw new Error("Invalid team response.");
+      }
+      setTeam((prev) => ({
+        ...prev,
+        invitations: mergeUniqueInvitations(
+          prev.invitations,
+          next.invitations!,
+        ),
+      }));
+      if (next.invitationPage) setInvitationPage(next.invitationPage);
+    } catch (e) {
+      if (
+        scopeGen !== scopeGenRef.current ||
+        reqGen !== loadGenRef.current ||
+        reqBase !== activeBaseRef.current
+      )
+        return;
+      const status = (e as { status?: number })?.status;
+      if (handleAuthFailure(status)) return;
+      setError(
+        status === 404
+          ? "The invitation page cursor is no longer valid. Refresh the team list to load the latest pages."
+          : sanitizeUserFacingError(
+              (e as Error).message,
+              "Could not load more invitations. Please try again.",
+              TEAM_SAFE_ERRORS,
+            ),
+      );
+    } finally {
+      if (scopeGen === scopeGenRef.current && reqGen === loadGenRef.current) {
+        setLoadingMoreInvitations(false);
+      }
+    }
+  }
+
   useEffect(() => {
     scopeGenRef.current += 1;
     actionLockRef.current = false;
     setTeam(EMPTY_TEAM);
+    setMemberPage(null);
+    setInvitationPage(null);
+    setAppliedQuery("");
+    setAppliedRole("ALL");
+    appliedQueryRef.current = "";
+    appliedRoleRef.current = "ALL";
     setSearchQuery("");
     setRoleFilter("ALL");
+    setLoadingMoreMembers(false);
+    setLoadingMoreInvitations(false);
     setError("");
     setRefreshError("");
     setNotice("");
@@ -203,7 +402,7 @@ export default function Team({
     setBusy(false);
     setInviteEmail("");
     setInviteRole("CREATOR");
-    void load();
+    void load({ q: "", role: "ALL" });
     const tracker = writeTrackerRef.current;
     return () => {
       scopeGenRef.current += 1;
@@ -369,26 +568,65 @@ export default function Team({
     }
   }
 
+  const hasServerPaging = memberPage !== null && invitationPage !== null;
+  const serverHasMore = Boolean(memberPage?.hasMore || invitationPage?.hasMore);
+  const serverFiltered = appliedQuery.length > 0 || appliedRole !== "ALL";
+  const normalizedInputQuery = searchQuery.normalize("NFC").trim();
+  const hasUnappliedEdits =
+    hasServerPaging &&
+    (normalizedInputQuery !== appliedQuery || roleFilter !== appliedRole);
+
   const filteredMembers = useMemo(
-    () => filterTeamMembers(team.members, searchQuery, roleFilter),
-    [team.members, searchQuery, roleFilter],
+    () =>
+      hasUnappliedEdits || !hasServerPaging
+        ? filterTeamMembers(team.members, searchQuery, roleFilter)
+        : team.members,
+    [team.members, searchQuery, roleFilter, hasServerPaging, hasUnappliedEdits],
   );
   const filteredInvitations = useMemo(
-    () => filterTeamInvitations(team.invitations, searchQuery, roleFilter),
-    [team.invitations, searchQuery, roleFilter],
+    () =>
+      hasUnappliedEdits || !hasServerPaging
+        ? filterTeamInvitations(team.invitations, searchQuery, roleFilter)
+        : team.invitations,
+    [
+      team.invitations,
+      searchQuery,
+      roleFilter,
+      hasServerPaging,
+      hasUnappliedEdits,
+    ],
   );
   const hasActiveFilters =
-    searchQuery.trim().length > 0 || roleFilter !== "ALL";
-  const directorySummary = formatTeamDirectorySummary({
-    shownMembers: filteredMembers.length,
-    loadedMembers: team.members.length,
-    shownInvitations: filteredInvitations.length,
-    loadedInvitations: team.invitations.length,
-  });
+    normalizedInputQuery.length > 0 || roleFilter !== "ALL" || serverFiltered;
+  const directorySummary = hasServerPaging
+    ? formatServerDirectorySummary({
+        shownMembers: filteredMembers.length,
+        loadedMembers: team.members.length,
+        totalMembers: memberPage.totalCount,
+        shownInvitations: filteredInvitations.length,
+        loadedInvitations: team.invitations.length,
+        totalInvitations: invitationPage.totalCount,
+        hasUnappliedEdits,
+        serverFiltered,
+      })
+    : formatTeamDirectorySummary({
+        shownMembers: filteredMembers.length,
+        loadedMembers: team.members.length,
+        shownInvitations: filteredInvitations.length,
+        loadedInvitations: team.invitations.length,
+      });
+
+  function applyServerSearch() {
+    if (denied || loading || busy) return;
+    void load({ q: searchQuery, role: roleFilter });
+  }
 
   function clearDirectoryFilters() {
     setSearchQuery("");
     setRoleFilter("ALL");
+    if (serverFiltered) {
+      void load({ q: "", role: "ALL" });
+    }
     window.requestAnimationFrame(() => searchInputRef.current?.focus());
   }
 
@@ -434,7 +672,7 @@ export default function Team({
         </p>
       )}
       {!denied && (
-        <div className={styles.directoryControls}>
+        <div className={styles.directoryControls} role="search">
           <div className={styles.filterRow}>
             <label htmlFor={searchInputId} className={styles.searchField}>
               Find members or invitations
@@ -444,10 +682,16 @@ export default function Team({
                 type="search"
                 autoComplete="off"
                 spellCheck={false}
-                placeholder="Search loaded name or email"
+                placeholder="Search name or email"
                 aria-describedby={scopeNoteId}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && hasServerPaging) {
+                    e.preventDefault();
+                    applyServerSearch();
+                  }
+                }}
               />
             </label>
             <label htmlFor={roleFilterId} className={styles.roleField}>
@@ -457,7 +701,11 @@ export default function Team({
                 value={roleFilter}
                 onChange={(e) => {
                   const next = e.target.value;
-                  if (isTeamRoleFilter(next)) setRoleFilter(next);
+                  if (!isTeamRoleFilter(next)) return;
+                  setRoleFilter(next);
+                  if (hasServerPaging && (serverHasMore || serverFiltered)) {
+                    void load({ q: searchQuery, role: next });
+                  }
                 }}
               >
                 <option value="ALL">All roles</option>
@@ -468,14 +716,26 @@ export default function Team({
                 ))}
               </select>
             </label>
-            <button
-              type="button"
-              className={`button ${styles.clearButton}`}
-              disabled={!hasActiveFilters}
-              onClick={clearDirectoryFilters}
-            >
-              Clear filters
-            </button>
+            <div className={styles.actionRow}>
+              {hasServerPaging && (
+                <button
+                  type="button"
+                  className={`button ${styles.clearButton}`}
+                  disabled={loading || busy || !hasUnappliedEdits}
+                  onClick={applyServerSearch}
+                >
+                  Search directory
+                </button>
+              )}
+              <button
+                type="button"
+                className={`button ${styles.clearButton}`}
+                disabled={!hasActiveFilters}
+                onClick={clearDirectoryFilters}
+              >
+                Clear filters
+              </button>
+            </div>
           </div>
           {!loading && (
             <p className={styles.summaryRow} role="status" aria-live="polite">
@@ -483,8 +743,9 @@ export default function Team({
             </p>
           )}
           <p id={scopeNoteId} className={styles.scopeNote}>
-            Filters only the authorized workspace directory rows already loaded.
-            Nothing is saved to URLs or browser storage.
+            {hasServerPaging && serverHasMore
+              ? "Press Enter or select Search directory to search across all authorized workspace records. Nothing is saved to URLs or browser storage."
+              : "Filters only the authorized workspace directory rows already loaded. Nothing is saved to URLs or browser storage."}
           </p>
         </div>
       )}
@@ -494,7 +755,7 @@ export default function Team({
         aria-label={
           filteredMembers.length > 0 ? "Workspace members" : undefined
         }
-        aria-busy={loading || undefined}
+        aria-busy={loading || loadingMoreMembers || undefined}
       >
         {filteredMembers.map((m) => (
           <div
@@ -523,7 +784,9 @@ export default function Team({
       </div>
       {!loading && !denied && team.members.length === 0 && (
         <p className={styles.emptyState}>
-          No members loaded in this workspace.
+          {serverFiltered
+            ? "No members match the current filters."
+            : "No members loaded in this workspace."}
         </p>
       )}
       {!loading &&
@@ -534,6 +797,18 @@ export default function Team({
             No members match the current filters.
           </p>
         )}
+      {!denied && memberPage?.hasMore && (
+        <div className={styles.loadMoreRow}>
+          <button
+            type="button"
+            className="button"
+            disabled={loading || busy || loadingMoreMembers}
+            onClick={() => void loadMoreMembers()}
+          >
+            {loadingMoreMembers ? "Loading more members…" : "Load more members"}
+          </button>
+        </div>
+      )}
       {!denied && (
         <form onSubmit={(e) => void invite(e)}>
           <h3>Invite a teammate</h3>
@@ -574,23 +849,45 @@ export default function Team({
           </p>
         </form>
       )}
-      {!denied && team.invitations.length > 0 && (
-        <>
-          <h3>Pending invitations</h3>
-          {filteredInvitations.length === 0 ? (
-            <p className={styles.emptyState}>
-              No pending invitations match the current filters.
-            </p>
-          ) : (
-            filteredInvitations.map((i) => (
-              <div className="account-row" key={i.id} data-invitation-id={i.id}>
-                <span className={styles.invitationEmail}>{i.email}</span>
-                <b>{i.role}</b>
+      {!denied &&
+        (team.invitations.length > 0 ||
+          (invitationPage !== null && invitationPage.totalCount > 0) ||
+          (serverFiltered && invitationPage !== null)) && (
+          <>
+            <h3>Pending invitations</h3>
+            {team.invitations.length === 0 ||
+            filteredInvitations.length === 0 ? (
+              <p className={styles.emptyState}>
+                No pending invitations match the current filters.
+              </p>
+            ) : (
+              filteredInvitations.map((i) => (
+                <div
+                  className="account-row"
+                  key={i.id}
+                  data-invitation-id={i.id}
+                >
+                  <span className={styles.invitationEmail}>{i.email}</span>
+                  <b>{i.role}</b>
+                </div>
+              ))
+            )}
+            {invitationPage?.hasMore && (
+              <div className={styles.loadMoreRow}>
+                <button
+                  type="button"
+                  className="button"
+                  disabled={loading || busy || loadingMoreInvitations}
+                  onClick={() => void loadMoreInvitations()}
+                >
+                  {loadingMoreInvitations
+                    ? "Loading more invitations…"
+                    : "Load more invitations"}
+                </button>
               </div>
-            ))
-          )}
-        </>
-      )}
+            )}
+          </>
+        )}
     </section>
   );
 }
