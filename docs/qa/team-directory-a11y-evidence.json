@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "taskId": "team-directory-a11y",
+  "baseCommit": "33408e64ce692583982a5e264476c3a601500c07",
+  "stackedOn": "team-directory-reliability (Draft PR #61)",
+  "scope": "Keyboard focus restoration after Load more members, Load more invitations, and Remove (including immediate after-remove focus restoration while follow-up reload runs); explicit list/listitem semantics and aria-busy indicators; role='alert' strictly scoped to error text spans outside retry buttons; explicit permission-denied copy; app theme tokens (--line, --surface-alt); .account-row span specificity override so long unbroken invitation emails wrap cleanly alongside member names/emails; zero horizontal overflow at 320px and 200% text zoom; forced-colors borders and outlines; and duplicate-page dedupe/a11y regression coverage.",
+  "changedFiles": [
+    "apps/web/app/team.module.css",
+    "apps/web/app/team.tsx",
+    "tests/ui/team-directory-a11y.spec.ts",
+    "docs/TEAM_DIRECTORY.md",
+    "docs/qa/team-directory-a11y-evidence.json"
+  ],
+  "fixedDuringVerification": [
+    "Fixed CSS specificity collision where globals.css .account-row span (flex-shrink: 0; white-space: nowrap; overflow-wrap: normal) overrode .invitationEmail and caused horizontal overflow at 320px, and switched team.module.css from undefined --border/--surface-subtle tokens to --line/--surface-alt.",
+    "Fixed focus-restoration race after Remove where React batched setBusy(false) with load() setLoading(true), preventing useLayoutEffect from restoring focus off BODY until the reload finished."
+  ],
+  "localVerification": {
+    "webBuild": "passed (Next.js 16.4.6 Turbopack)",
+    "prettierCheck": "passed",
+    "gitDiffCheck": "passed",
+    "unitTests": "7/7 passed (tests/team-directory-filter.test.ts, 1 suite, 0 failed, 0 skipped, 1.15s)",
+    "isolatedPlaywright": "16/16 passed (team-directory-a11y.spec.ts 1/1 + team-directory-filter.spec.ts 1/1 + team-directory-reliability.spec.ts 1/1 + team-directory-scalability.spec.ts 1/1 + workspace-switch-media-social.spec.ts 12/12, 1.3m)",
+    "verifyUpgrade": {
+      "passed": true,
+      "engine": "PGlite WASM PostgreSQL",
+      "migrations": 29,
+      "archiveBytes": 5070010,
+      "sha256": "04e7662a83d749eaa3418aee887bbbbc9590dd25c946bb43fe3ef60bc8635a71"
+    },
+    "audits": {
+      "production": 0,
+      "full": 0
+    }
+  },
+  "limitations": [
+    "Synthetic fixtures only; live SMTP, native PG/Redis 7 locally (covered in GitHub Actions), physical mobile devices, and real screen readers remain open.",
+    "Theme contrast spot-checks and 200% zoom use Chromium root font-size scaling rather than OS display scaling."
+  ]
+}
