@@ -216,7 +216,7 @@ export class AssetsController {
     const [items, total] = await Promise.all([
       this.db.asset.findMany({
         where,
-        orderBy: { createdAt: "desc" },
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
         skip: q.skip,
         take: q.take,
       }),

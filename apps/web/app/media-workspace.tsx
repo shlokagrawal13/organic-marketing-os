@@ -100,6 +100,9 @@ export default function MediaWorkspace({
     </>
   );
 }
+const ASSET_PAGE_SIZE = 50;
+const ASSET_EDIT_DIRTY_MESSAGE = "Discard unsaved asset metadata changes?";
+
 function AssetLibrary({
   base,
   role,
@@ -116,6 +119,7 @@ function AssetLibrary({
   const [intelRefresh, setIntelRefresh] = useState(0);
   const [items, setItems] = useState<Any[]>([]),
     [total, setTotal] = useState(0),
+    [skip, setSkip] = useState(0),
     [status, setStatus] = useState<Any | null>(null),
     [query, setQuery] = useState(""),
     [kind, setKind] = useState(""),
@@ -124,20 +128,30 @@ function AssetLibrary({
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [notice, setNotice] = useState(""),
+    [accessDenied, setAccessDenied] = useState(false),
+    [missingFocusedAsset, setMissingFocusedAsset] = useState(false),
+    [retryTargetSkip, setRetryTargetSkip] = useState<number | null>(null),
     [file, setFile] = useState<File | null>(null),
     [rights, setRights] = useState(false),
     [progress, setProgress] = useState(0),
-    [editing, setEditing] = useState<Any | null>(null);
+    [editing, setEditing] = useState<Any | null>(null),
+    [editName, setEditName] = useState(""),
+    [editTags, setEditTags] = useState("");
   const fileRef = useRef<HTMLInputElement>(null),
     dialog = useRef<HTMLDialogElement>(null),
     editTriggerRef = useRef<HTMLButtonElement | null>(null),
+    resultsStatusRef = useRef<HTMLParagraphElement | null>(null),
+    focusResultsOnLoadRef = useRef(false),
     generation = useRef(0),
     scopeGenRef = useRef(0),
     activeBaseRef = useRef(base),
+    skipRef = useRef(0),
+    fetchControllerRef = useRef<AbortController | null>(null),
     actionLockRef = useRef(false),
     uploadControllerRef = useRef<AbortController | null>(null),
     genWriteReleaseRef = useRef<(() => void) | null>(null);
   activeBaseRef.current = base;
+  skipRef.current = skip;
   const writePendingCbRef = useRef(onWritePendingChange);
   writePendingCbRef.current = onWritePendingChange;
   const writeTrackerRef = useRef<ReturnType<typeof createWriteTracker> | null>(
@@ -158,9 +172,61 @@ function AssetLibrary({
       genWriteReleaseRef.current = null;
     }
   }, []);
+  const clearProtectedState = useCallback(() => {
+    fetchControllerRef.current?.abort();
+    fetchControllerRef.current = null;
+    uploadControllerRef.current?.abort();
+    uploadControllerRef.current = null;
+    dialog.current?.close();
+    setEditing(null);
+    setEditName("");
+    setEditTags("");
+    setItems([]);
+    setTotal(0);
+    setSkip(0);
+    skipRef.current = 0;
+    setStatus(null);
+    setFile(null);
+    setRights(false);
+    setRetryTargetSkip(null);
+    setMissingFocusedAsset(false);
+  }, []);
+  const editDirty =
+    editing !== null &&
+    (editName !== String(editing.name ?? "") ||
+      editTags !==
+        (Array.isArray(editing.tags) ? editing.tags.join(", ") : ""));
+  const requestCloseEditor = useCallback(
+    (force = false) => {
+      if (!force && editDirty && !window.confirm(ASSET_EDIT_DIRTY_MESSAGE)) {
+        return false;
+      }
+      dialog.current?.close();
+      setEditing(null);
+      setEditName("");
+      setEditTags("");
+      return true;
+    },
+    [editDirty],
+  );
   useEffect(() => {
     scopeGenRef.current += 1;
     actionLockRef.current = false;
+    setFocusedId(initialAssetId);
+    setQuery("");
+    setKind("");
+    setArchived(false);
+    setSkip(0);
+    skipRef.current = 0;
+    setItems([]);
+    setTotal(0);
+    setStatus(null);
+    setAccessDenied(false);
+    setMissingFocusedAsset(false);
+    setRetryTargetSkip(null);
+    setEditing(null);
+    setEditName("");
+    setEditTags("");
     setError("");
     setNotice("");
     setBusy(false);
@@ -168,12 +234,14 @@ function AssetLibrary({
     return () => {
       scopeGenRef.current += 1;
       actionLockRef.current = false;
+      fetchControllerRef.current?.abort();
+      fetchControllerRef.current = null;
       uploadControllerRef.current?.abort();
       uploadControllerRef.current = null;
       genWriteReleaseRef.current = null;
       tracker?.clear();
     };
-  }, [base]);
+  }, [base, initialAssetId]);
   useEffect(() => {
     if (editing) {
       if (dialog.current && !dialog.current.open) dialog.current.showModal();
@@ -181,28 +249,118 @@ function AssetLibrary({
       editTriggerRef.current.focus();
     }
   }, [editing]);
-  const load = useCallback(async () => {
-    const current = ++generation.current;
-    setLoading(true);
-    try {
-      const [data, s] = await Promise.all([
-        focusedId
-          ? api(`${base}/assets/${focusedId}`).then((item) => ({
-              items: [item],
-              total: 1,
-            }))
+  const load = useCallback(
+    async (
+      requestedSkip?: number,
+      opts?: { moveFocus?: boolean; isClampRetry?: boolean },
+    ) => {
+      const targetSkip = Math.max(0, requestedSkip ?? skipRef.current);
+      if (opts?.moveFocus) focusResultsOnLoadRef.current = true;
+      fetchControllerRef.current?.abort();
+      const controller = new AbortController();
+      fetchControllerRef.current = controller;
+      const current = ++generation.current;
+      const scopeGen = scopeGenRef.current;
+      const reqBase = base;
+      setLoading(true);
+      setError("");
+      setMissingFocusedAsset(false);
+      try {
+        const listPromise = focusedId
+          ? api(
+              `${reqBase}/assets/${focusedId}`,
+              "GET",
+              undefined,
+              controller.signal,
+            ).then((item) => ({ items: [item], total: 1 }))
           : api(
-              `${base}/assets?take=100&archived=${archived}&q=${encodeURIComponent(query)}${kind ? `&kind=${kind}` : ""}`,
-            ),
-        api(base + "/assets/status"),
-      ]);
-      if (current === generation.current) {
-        setItems(data.items);
-        setTotal(data.total);
+              `${reqBase}/assets?take=${ASSET_PAGE_SIZE}&skip=${targetSkip}&archived=${archived}&q=${encodeURIComponent(query)}${kind ? `&kind=${kind}` : ""}`,
+              "GET",
+              undefined,
+              controller.signal,
+            );
+        const [data, s] = await Promise.all([
+          listPromise,
+          api(reqBase + "/assets/status", "GET", undefined, controller.signal),
+        ]);
+        if (
+          controller.signal.aborted ||
+          current !== generation.current ||
+          scopeGen !== scopeGenRef.current ||
+          reqBase !== activeBaseRef.current
+        ) {
+          return;
+        }
+        const rawItems = Array.isArray(data?.items) ? data.items : [];
+        const seen = new Set<string>();
+        const dedupedItems = rawItems.filter((item: Any) => {
+          if (!item || typeof item.id !== "string" || seen.has(item.id)) {
+            return false;
+          }
+          seen.add(item.id);
+          return true;
+        });
+        const nextTotal =
+          typeof data?.total === "number" && Number.isFinite(data.total)
+            ? Math.max(0, data.total)
+            : dedupedItems.length;
+        // If rows disappeared and stranded the user past the last valid page,
+        // clamp cleanly back to the last page boundary once.
+        if (
+          !focusedId &&
+          !opts?.isClampRetry &&
+          targetSkip > 0 &&
+          dedupedItems.length === 0 &&
+          nextTotal > 0
+        ) {
+          const lastValidSkip =
+            Math.floor((nextTotal - 1) / ASSET_PAGE_SIZE) * ASSET_PAGE_SIZE;
+          await load(lastValidSkip, { isClampRetry: true });
+          return;
+        }
+        setAccessDenied(false);
+        setRetryTargetSkip(null);
+        setSkip(focusedId ? 0 : targetSkip);
+        skipRef.current = focusedId ? 0 : targetSkip;
+        setItems(dedupedItems);
+        setTotal(nextTotal);
         setStatus(s);
-      }
-    } catch (e) {
-      if (current === generation.current)
+        if (focusResultsOnLoadRef.current) {
+          focusResultsOnLoadRef.current = false;
+          resultsStatusRef.current?.focus();
+        }
+      } catch (e) {
+        if (
+          controller.signal.aborted ||
+          (e as Error)?.name === "AbortError" ||
+          current !== generation.current ||
+          scopeGen !== scopeGenRef.current ||
+          reqBase !== activeBaseRef.current
+        ) {
+          return;
+        }
+        const errStatus = (e as { status?: number })?.status ?? 0;
+        if (errStatus === 404 && focusedId) {
+          setMissingFocusedAsset(true);
+          setItems([]);
+          setTotal(0);
+          setRetryTargetSkip(null);
+          setError("This asset could not be found in this workspace.");
+          return;
+        }
+        if (errStatus === 401 || errStatus === 403 || errStatus === 404) {
+          setAccessDenied(true);
+          clearProtectedState();
+          setError(
+            errStatus === 401
+              ? "Your session is no longer authorized. Protected assets were cleared."
+              : "Asset library access is no longer available in this workspace.",
+          );
+          return;
+        }
+        // Keep last verified items, total, and skip on transient failures,
+        // and remember the failed offset so Retry replays the exact request.
+        setRetryTargetSkip(focusedId ? 0 : targetSkip);
         setError(
           sanitizeUserFacingError(
             (e as Error).message,
@@ -210,15 +368,23 @@ function AssetLibrary({
             MEDIA_ASSET_SAFE_ERRORS,
           ),
         );
-    } finally {
-      if (current === generation.current) setLoading(false);
-    }
-  }, [base, query, kind, archived, focusedId]);
+      } finally {
+        if (fetchControllerRef.current === controller) {
+          fetchControllerRef.current = null;
+        }
+        if (current === generation.current) setLoading(false);
+      }
+    },
+    [base, query, kind, archived, focusedId, clearProtectedState],
+  );
   useEffect(() => {
-    const timer = setTimeout(load, 250);
+    const timer = setTimeout(() => {
+      void load(0);
+    }, 250);
     return () => {
       clearTimeout(timer);
       generation.current++;
+      fetchControllerRef.current?.abort();
     };
   }, [load]);
   async function upload(e: React.FormEvent<HTMLFormElement>) {
@@ -273,7 +439,7 @@ function AssetLibrary({
       setRights(false);
       form.reset();
       setIntelRefresh((n) => n + 1);
-      await load();
+      await load(0);
     } catch (e) {
       releaseWrite();
       if (
@@ -313,10 +479,9 @@ function AssetLibrary({
       releaseWrite();
       if (scopeGen !== scopeGenRef.current || reqBase !== activeBaseRef.current)
         return;
-      dialog.current?.close();
-      setEditing(null);
+      requestCloseEditor(true);
       setIntelRefresh((n) => n + 1);
-      await load();
+      await load(skipRef.current);
       if (scopeGen !== scopeGenRef.current || reqBase !== activeBaseRef.current)
         return;
       setNotice(
@@ -330,13 +495,32 @@ function AssetLibrary({
         scopeGen === scopeGenRef.current &&
         reqBase === activeBaseRef.current
       ) {
-        setError(
-          sanitizeUserFacingError(
-            (e as Error).message,
-            "Could not update asset. Please try again.",
-            MEDIA_ASSET_SAFE_ERRORS,
-          ),
-        );
+        const errStatus = (e as { status?: number })?.status ?? 0;
+        if (errStatus === 401 || errStatus === 403 || errStatus === 404) {
+          if (errStatus === 404 && focusedId) {
+            setMissingFocusedAsset(true);
+            requestCloseEditor(true);
+            setItems([]);
+            setTotal(0);
+            setError("This asset could not be found in this workspace.");
+          } else {
+            setAccessDenied(true);
+            clearProtectedState();
+            setError(
+              errStatus === 401
+                ? "Your session is no longer authorized. Protected assets were cleared."
+                : "Asset library access is no longer available in this workspace.",
+            );
+          }
+        } else {
+          setError(
+            sanitizeUserFacingError(
+              (e as Error).message,
+              "Could not update asset. Please try again.",
+              MEDIA_ASSET_SAFE_ERRORS,
+            ),
+          );
+        }
       }
     } finally {
       releaseWrite();
@@ -358,17 +542,36 @@ function AssetLibrary({
           className="button"
           onClick={() => {
             setIntelRefresh((n) => n + 1);
-            void load();
+            void load(retryTargetSkip ?? skipRef.current);
           }}
-          disabled={busy}
+          disabled={busy || loading || accessDenied}
         >
           <RefreshCw size={17} />
           Refresh
         </button>
       </div>
       {error && (
-        <div className="alert error" role="alert">
-          {error}
+        <div
+          className="alert error"
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            gap: "0.75rem",
+            alignItems: "center",
+            justifyContent: "space-between",
+          }}
+        >
+          <span role="alert">{error}</span>
+          {retryTargetSkip !== null && !accessDenied && (
+            <button
+              type="button"
+              className="button"
+              disabled={loading || busy}
+              onClick={() => void load(retryTargetSkip)}
+            >
+              Retry
+            </button>
+          )}
         </div>
       )}
       {notice && (
@@ -382,34 +585,36 @@ function AssetLibrary({
           this page.
         </div>
       )}
-      <div className="upload-action media-mode" aria-label="Add media">
-        <button
-          className={"button" + (!showGeneration ? " primary" : "")}
-          aria-pressed={!showGeneration}
-          onClick={() => setShowGeneration(false)}
-        >
-          Upload media
-        </button>
-        <button
-          className={"button" + (showGeneration ? " primary" : "")}
-          aria-pressed={showGeneration}
-          onClick={() => setShowGeneration(true)}
-        >
-          Generate with AI
-        </button>
-      </div>
-      {showGeneration && (
+      {!accessDenied && (
+        <div className="upload-action media-mode" aria-label="Add media">
+          <button
+            className={"button" + (!showGeneration ? " primary" : "")}
+            aria-pressed={!showGeneration}
+            onClick={() => setShowGeneration(false)}
+          >
+            Upload media
+          </button>
+          <button
+            className={"button" + (showGeneration ? " primary" : "")}
+            aria-pressed={showGeneration}
+            onClick={() => setShowGeneration(true)}
+          >
+            Generate with AI
+          </button>
+        </div>
+      )}
+      {!accessDenied && showGeneration && (
         <GeneratedMediaPanel
           base={base}
           role={role}
           onWritePendingChange={reportGenWritePending}
           onAssetsChanged={async () => {
             setIntelRefresh((n) => n + 1);
-            await load();
+            await load(0);
           }}
         />
       )}
-      {canWrite(role) && !showGeneration && (
+      {!accessDenied && canWrite(role) && !showGeneration && (
         <form className="panel asset-upload" onSubmit={upload}>
           <div className="upload-intro">
             <div className="empty-icon">
@@ -495,200 +700,294 @@ function AssetLibrary({
           </div>
         </form>
       )}
-      <section className="media-library">
-        <div className="library-toolbar media-toolbar">
-          <label className="search-box">
-            <Search size={17} />
-            <input
-              aria-label="Search assets"
-              placeholder="Search name or exact tag"
-              value={query}
-              onChange={(e) => {
+      {!accessDenied && (
+        <section className="media-library">
+          <div className="library-toolbar media-toolbar">
+            <label className="search-box">
+              <Search size={17} />
+              <input
+                aria-label="Search assets"
+                placeholder="Search name or exact tag"
+                value={query}
+                onChange={(e) => {
+                  setFocusedId(undefined);
+                  setSkip(0);
+                  skipRef.current = 0;
+                  setRetryTargetSkip(null);
+                  setQuery(e.target.value);
+                }}
+              />
+            </label>
+            <label>
+              <span className="sr-only">Asset type</span>
+              <select
+                aria-label="Asset type"
+                value={kind}
+                onChange={(e) => {
+                  setFocusedId(undefined);
+                  setSkip(0);
+                  skipRef.current = 0;
+                  setRetryTargetSkip(null);
+                  setKind(e.target.value);
+                }}
+              >
+                <option value="">All media</option>
+                <option value="IMAGE">Images</option>
+                <option value="VIDEO">Videos</option>
+                <option value="AUDIO">Audio</option>
+              </select>
+            </label>
+            <label className="check-label">
+              <input
+                type="checkbox"
+                checked={archived}
+                onChange={(e) => {
+                  setFocusedId(undefined);
+                  setSkip(0);
+                  skipRef.current = 0;
+                  setRetryTargetSkip(null);
+                  setArchived(e.target.checked);
+                }}
+              />
+              Archived
+            </label>
+            <span className="muted">
+              {total > 0 && items.length > 0 && !focusedId
+                ? `${skip + 1}–${skip + items.length} of ${total} total`
+                : `${items.length} shown · ${total} total`}
+            </span>
+          </div>
+          {focusedId && (
+            <button
+              className="button"
+              onClick={() => {
                 setFocusedId(undefined);
-                setQuery(e.target.value);
-              }}
-            />
-          </label>
-          <label>
-            <span className="sr-only">Asset type</span>
-            <select
-              aria-label="Asset type"
-              value={kind}
-              onChange={(e) => {
-                setFocusedId(undefined);
-                setKind(e.target.value);
+                setMissingFocusedAsset(false);
+                setSkip(0);
+                skipRef.current = 0;
               }}
             >
-              <option value="">All media</option>
-              <option value="IMAGE">Images</option>
-              <option value="VIDEO">Videos</option>
-              <option value="AUDIO">Audio</option>
-            </select>
-          </label>
-          <label className="check-label">
-            <input
-              type="checkbox"
-              checked={archived}
-              onChange={(e) => {
-                setFocusedId(undefined);
-                setArchived(e.target.checked);
-              }}
-            />
-            Archived
-          </label>
-          <span className="muted">
-            {items.length} shown · {total} total
-          </span>
-        </div>
-        {focusedId && (
-          <button className="button" onClick={() => setFocusedId(undefined)}>
-            Show all assets
-          </button>
-        )}
-        {loading ? (
-          <p className="page-loading" role="status">
-            Loading assets…
+              Show all assets
+            </button>
+          )}
+          <p
+            ref={resultsStatusRef}
+            tabIndex={-1}
+            role="status"
+            aria-live="polite"
+            className="muted"
+            style={{ margin: "0.5rem 0" }}
+          >
+            {loading
+              ? "Loading assets…"
+              : missingFocusedAsset
+                ? "Requested asset was not found in this workspace."
+                : focusedId
+                  ? "Showing 1 focused asset."
+                  : total === 0
+                    ? "0 matching assets."
+                    : `Showing ${skip + 1}–${skip + items.length} of ${total} matching assets · Page ${Math.floor(skip / ASSET_PAGE_SIZE) + 1} of ${Math.max(1, Math.ceil(total / ASSET_PAGE_SIZE))}${skip + items.length >= total ? " (end of results)" : ""}`}
           </p>
-        ) : items.length ? (
-          <div className="asset-grid">
-            {items.map((asset) => (
-              <article className="asset-card" key={asset.id}>
-                <div
-                  className={`asset-preview asset-${asset.kind.toLowerCase()}`}
-                >
-                  {asset.kind === "IMAGE" ? (
-                    <img
-                      src={assetUrl(base, asset.id)}
-                      alt={asset.name}
-                      loading="lazy"
-                    />
-                  ) : asset.kind === "VIDEO" ? (
-                    <video
-                      src={assetUrl(base, asset.id)}
-                      aria-label={`Video preview: ${asset.name}`}
-                      controls
-                      preload="metadata"
-                    />
-                  ) : (
-                    <>
-                      <Music2 size={38} />
-                      <audio
+          {loading && items.length === 0 ? (
+            <p className="page-loading" role="status">
+              Loading assets…
+            </p>
+          ) : items.length ? (
+            <div className="asset-grid">
+              {items.map((asset) => (
+                <article className="asset-card" key={asset.id}>
+                  <div
+                    className={`asset-preview asset-${asset.kind.toLowerCase()}`}
+                  >
+                    {asset.kind === "IMAGE" ? (
+                      <img
                         src={assetUrl(base, asset.id)}
-                        aria-label={`Audio preview: ${asset.name}`}
-                        controls
-                        preload="none"
+                        alt={asset.name}
+                        loading="lazy"
                       />
-                    </>
-                  )}
-                </div>
-                <div className="asset-card-body">
-                  <div className="section-top">
-                    <span className="pill">{asset.kind.toLowerCase()}</span>
-                    <span className="muted">{size(asset.bytes)}</span>
-                  </div>
-                  <h3 title={asset.name}>{asset.name}</h3>
-                  <p className="muted">
-                    {asset.width
-                      ? `${asset.width} × ${asset.height}`
-                      : "Audio track"}
-                    {asset.duration ? ` · ${asset.duration.toFixed(1)}s` : ""}
-                  </p>
-                  <div className="asset-tags">
-                    {asset.tags.map((tag: string) => (
-                      <span key={tag}>{tag}</span>
-                    ))}
-                  </div>
-                  <div className="asset-actions">
-                    <a
-                      className="button"
-                      href={assetUrl(base, asset.id) + "?download=1"}
-                      aria-label={`Download ${asset.name}`}
-                    >
-                      <Download size={16} />
-                    </a>
-                    {canWrite(role) && (
+                    ) : asset.kind === "VIDEO" ? (
+                      <video
+                        src={assetUrl(base, asset.id)}
+                        aria-label={`Video preview: ${asset.name}`}
+                        controls
+                        preload="metadata"
+                      />
+                    ) : (
                       <>
-                        <button
-                          type="button"
-                          className="button"
-                          onClick={(e) => {
-                            editTriggerRef.current = e.currentTarget;
-                            setEditing(asset);
-                          }}
-                          aria-label={`Edit ${asset.name}`}
-                        >
-                          Edit
-                        </button>
-                        <button
-                          type="button"
-                          className="icon-button"
-                          title={archived ? "Restore asset" : "Archive asset"}
-                          aria-label={`${archived ? "Restore" : "Archive"} ${asset.name}`}
-                          disabled={busy}
-                          onClick={() =>
-                            update(asset.id, { archived: !archived })
-                          }
-                        >
-                          {archived ? (
-                            <RotateCcw size={17} />
-                          ) : (
-                            <Archive size={17} />
-                          )}
-                        </button>
+                        <Music2 size={38} />
+                        <audio
+                          src={assetUrl(base, asset.id)}
+                          aria-label={`Audio preview: ${asset.name}`}
+                          controls
+                          preload="none"
+                        />
                       </>
                     )}
                   </div>
-                </div>
-              </article>
-            ))}
-          </div>
-        ) : (
-          <div className="empty panel">
-            <div className="empty-icon">
-              <ImageIcon size={25} />
+                  <div className="asset-card-body">
+                    <div className="section-top">
+                      <span className="pill">{asset.kind.toLowerCase()}</span>
+                      <span className="muted">{size(asset.bytes)}</span>
+                    </div>
+                    <h3 title={asset.name}>{asset.name}</h3>
+                    <p className="muted">
+                      {asset.width
+                        ? `${asset.width} × ${asset.height}`
+                        : "Audio track"}
+                      {asset.duration ? ` · ${asset.duration.toFixed(1)}s` : ""}
+                    </p>
+                    <div className="asset-tags">
+                      {asset.tags.map((tag: string) => (
+                        <span key={tag}>{tag}</span>
+                      ))}
+                    </div>
+                    <div className="asset-actions">
+                      <a
+                        className="button"
+                        href={assetUrl(base, asset.id) + "?download=1"}
+                        aria-label={`Download ${asset.name}`}
+                      >
+                        <Download size={16} />
+                      </a>
+                      {canWrite(role) && (
+                        <>
+                          <button
+                            type="button"
+                            className="button"
+                            onClick={(e) => {
+                              editTriggerRef.current = e.currentTarget;
+                              setEditing(asset);
+                              setEditName(String(asset.name ?? ""));
+                              setEditTags(
+                                Array.isArray(asset.tags)
+                                  ? asset.tags.join(", ")
+                                  : "",
+                              );
+                            }}
+                            aria-label={`Edit ${asset.name}`}
+                          >
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            className="icon-button"
+                            title={archived ? "Restore asset" : "Archive asset"}
+                            aria-label={`${archived ? "Restore" : "Archive"} ${asset.name}`}
+                            disabled={busy}
+                            onClick={() =>
+                              update(asset.id, { archived: !archived })
+                            }
+                          >
+                            {archived ? (
+                              <RotateCcw size={17} />
+                            ) : (
+                              <Archive size={17} />
+                            )}
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                </article>
+              ))}
             </div>
-            <h3>
-              {query || kind ? "No matching assets" : "Your media starts here"}
-            </h3>
-            <p>
-              {archived
-                ? "Archived assets appear here and can be restored."
-                : "Upload your product photos, clips or narration to use them in storyboard scenes."}
-            </p>
-          </div>
-        )}
-        <p className="field-help">
-          Up to 100 matching assets are shown. Search to narrow results.
-          Archiving hides an asset from new selections and keeps the original
-          for existing work.
-        </p>
-      </section>
-      <AssetIntelligencePanel
-        base={base}
-        role={role}
-        refreshNonce={intelRefresh}
-        onFocusAsset={(assetId) => {
-          setShowGeneration(false);
-          setFocusedId(assetId);
-        }}
-      />
+          ) : (
+            <div className="empty panel">
+              <div className="empty-icon">
+                <ImageIcon size={25} />
+              </div>
+              <h3>
+                {query || kind
+                  ? "No matching assets"
+                  : "Your media starts here"}
+              </h3>
+              <p>
+                {archived
+                  ? "Archived assets appear here and can be restored."
+                  : "Upload your product photos, clips or narration to use them in storyboard scenes."}
+              </p>
+            </div>
+          )}
+          {!focusedId && total > ASSET_PAGE_SIZE && (
+            <nav
+              aria-label="Asset library pages"
+              style={{
+                display: "flex",
+                flexWrap: "wrap",
+                gap: "0.75rem",
+                alignItems: "center",
+                justifyContent: "space-between",
+                marginTop: "1rem",
+              }}
+            >
+              <button
+                type="button"
+                className="button"
+                disabled={loading || busy || skip === 0}
+                onClick={() =>
+                  void load(Math.max(0, skip - ASSET_PAGE_SIZE), {
+                    moveFocus: true,
+                  })
+                }
+              >
+                Previous page
+              </button>
+              <span className="muted">
+                Page {Math.floor(skip / ASSET_PAGE_SIZE) + 1} of{" "}
+                {Math.max(1, Math.ceil(total / ASSET_PAGE_SIZE))}
+              </span>
+              <button
+                type="button"
+                className="button"
+                disabled={loading || busy || skip + items.length >= total}
+                onClick={() =>
+                  void load(skip + ASSET_PAGE_SIZE, { moveFocus: true })
+                }
+              >
+                Next page
+              </button>
+            </nav>
+          )}
+          <p className="field-help">
+            Pages load up to {ASSET_PAGE_SIZE} matching assets at a time without
+            fetching every file preview. Archiving hides an asset from new
+            selections and keeps the original for existing work.
+          </p>
+        </section>
+      )}
+      {!accessDenied && (
+        <AssetIntelligencePanel
+          base={base}
+          role={role}
+          refreshNonce={intelRefresh}
+          onFocusAsset={(assetId) => {
+            setShowGeneration(false);
+            setSkip(0);
+            skipRef.current = 0;
+            setMissingFocusedAsset(false);
+            setFocusedId(assetId);
+          }}
+        />
+      )}
       <dialog
         ref={dialog}
         className="asset-dialog"
         aria-labelledby="asset-edit-dialog-title"
-        onCancel={() => {
-          // Clear the editor before native focus returns to its trigger.
-          setEditing(null);
+        onCancel={(e) => {
+          // Clear the editor before native focus returns to its trigger, unless
+          // the user chooses to keep unsaved edits.
+          if (!requestCloseEditor()) {
+            e.preventDefault();
+          }
         }}
       >
         {editing && (
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              const d = new FormData(e.currentTarget);
               update(editing.id, {
-                name: d.get("name"),
-                tags: String(d.get("tags") || "")
+                name: editName,
+                tags: editTags
                   .split(",")
                   .map((t) => t.trim())
                   .filter(Boolean),
@@ -702,8 +1001,7 @@ function AssetLibrary({
                 className="icon-button"
                 aria-label="Close asset editor"
                 onClick={() => {
-                  dialog.current?.close();
-                  setEditing(null);
+                  requestCloseEditor();
                 }}
               >
                 <X size={19} />
@@ -713,14 +1011,19 @@ function AssetLibrary({
               Asset name
               <input
                 name="name"
-                defaultValue={editing.name}
+                value={editName}
+                onChange={(e) => setEditName(e.target.value)}
                 required
                 maxLength={160}
               />
             </label>
             <label>
               Tags, separated by commas
-              <input name="tags" defaultValue={editing.tags.join(", ")} />
+              <input
+                name="tags"
+                value={editTags}
+                onChange={(e) => setEditTags(e.target.value)}
+              />
             </label>
             <p className="field-help">
               {editing.rightsNote ||
