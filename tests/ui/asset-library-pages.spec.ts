@@ -112,7 +112,7 @@ test("ASSET-PAGES: paginates past 100 items, resets on filter, handles delayed r
   });
 
   await page.getByRole("button", { name: "Next page" }).click();
-  await expect(page.locator("main .alert.error[role='alert']")).toBeVisible();
+  await expect(page.locator("main .alert.error [role='alert']")).toBeVisible();
   // Verified page 1 stays on screen while Retry button appears
   await expect(page.locator(".asset-card")).toHaveCount(50);
   await expect(
@@ -234,7 +234,7 @@ test("ASSET-PAGES: paginates past 100 items, resets on filter, handles delayed r
     }),
   );
   await page.getByRole("button", { name: "Refresh", exact: true }).click();
-  await expect(page.locator("main .alert.error[role='alert']")).toContainText(
+  await expect(page.locator("main .alert.error [role='alert']")).toContainText(
     "Asset library access is no longer available",
   );
   await expect(page.locator(".asset-card")).toHaveCount(0);
@@ -276,7 +276,7 @@ test("ASSET-PAGES: missing individual focused asset (404) stays distinct from wo
     .getByRole("button", { name: "Focus", exact: true });
   await expect(focusBtn).toBeVisible();
   await focusBtn.click();
-  await expect(page.locator("main .alert.error[role='alert']")).toContainText(
+  await expect(page.locator("main .alert.error [role='alert']")).toContainText(
     "This asset could not be found in this workspace.",
   );
   const showAll = page.getByRole("button", {

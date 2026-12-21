@@ -553,7 +553,6 @@ function AssetLibrary({
       {error && (
         <div
           className="alert error"
-          role="alert"
           style={{
             display: "flex",
             flexWrap: "wrap",
@@ -562,7 +561,7 @@ function AssetLibrary({
             justifyContent: "space-between",
           }}
         >
-          <span>{error}</span>
+          <span role="alert">{error}</span>
           {retryTargetSkip !== null && !accessDenied && (
             <button
               type="button"
