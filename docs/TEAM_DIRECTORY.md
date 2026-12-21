@@ -22,3 +22,15 @@ Scope: client-side filtering inside `apps/web/app/team.tsx` backed by pure helpe
 ## Integration checks
 
 After a 401 or 403, fetching the team again starts with empty directory filters and invitation address. The invitation role resets to CREATOR.
+
+## Server-side pagination and search (`team-directory-scalability`)
+
+`GET /workspaces/:organizationId/team` now accepts bounded optional query parameters (retaining `TenantGuard` and `@Roles("OWNER", "ADMIN")`, zero schema/migration changes, and bare-request backward compatibility):
+
+- `q` (max 120 chars, NFC-normalized and trimmed): case-insensitive substring search across member `name`/`email` and invitation `email`.
+- `role` (`OWNER | ADMIN | EDITOR | CREATOR | ANALYST | CLIENT`): exact role filter across all authorized records in the workspace.
+- `memberTake` (`1..100`, default `50`) and `memberCursor` (UUID): deterministic ordering `createdAt ASC, userId ASC` with composite keyset cursor validation scoped to `(organizationId, q, role)`.
+- `invitationTake` (`1..100`, default `50`) and `invitationCursor` (UUID): deterministic ordering `createdAt DESC, id DESC` with composite keyset cursor validation scoped to `(organizationId, q, role)`.
+- `section` (`all | members | invitations`, default `all`): lets the UI paginate members and invitations independently without refetching the other list.
+- Response keeps top-level `members` and `invitations` arrays and adds `memberPage` / `invitationPage` metadata (`{ take, totalCount, nextCursor, hasMore }`). Foreign, missing, or filter-mismatched cursors return an indistinguishable `404` (`"Team cursor not found."`). No `passwordHash` or `tokenHash` is projected.
+- The UI keeps bare `/team` when unfiltered and keeps typing instant/local until the user presses Enter or selects **Search directory** (or changes role while more server pages exist), preserving existing local-filter expectations while giving truthful server-total counts and independent **Load more members** / **Load more invitations** buttons.

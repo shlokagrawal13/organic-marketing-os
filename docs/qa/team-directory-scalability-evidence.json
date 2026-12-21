@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "taskId": "team-directory-scalability",
+  "baseCommit": "e0678d7fe8277c36e383ad38142c1ea006c4c1b7",
+  "scope": "Server-side bounded member pagination (1..100, default 50, createdAt ASC/userId ASC), independent invitation pagination (1..100, default 50, createdAt DESC/id DESC, section=all|members|invitations), server-side NFC-trimmed case-insensitive search (q) across member name/email and invitation email, exact role filtering across all authorized records, tenant/filter-safe opaque keyset cursors returning indistinguishable 404 on missing/foreign/mismatched anchors, accurate filtered totalCount metadata, bare /team backward compatibility, and accessible Load more members / Load more invitations / Search directory controls preserving existing local-filter and Task B-Team contracts.",
+  "changedFiles": [
+    "apps/api/src/organizations.ts",
+    "apps/web/app/team-directory-helpers.ts",
+    "apps/web/app/team.module.css",
+    "apps/web/app/team.tsx",
+    "tests/team-directory-filter.test.ts",
+    "tests/integration/team-directory-scalability.test.ts",
+    "tests/ui/team-directory-scalability.spec.ts",
+    "docs/TEAM_DIRECTORY.md",
+    "docs/qa/team-directory-scalability-evidence.json"
+  ],
+  "localVerification": {
+    "apiBuild": "passed",
+    "webBuild": "passed (Next.js 16.4.6 Turbopack)",
+    "prettierCheck": "passed",
+    "gitDiffCheck": "passed",
+    "unitTests": "7/7 passed (tests/team-directory-filter.test.ts, 1 suite, 0 failed, 0 skipped, 1.9s)",
+    "isolatedHttp": "1/1 passed (tests/integration/team-directory-scalability.test.ts, 0 failed, 0 skipped, 4.1s)",
+    "isolatedPlaywright": "14/14 passed (team-directory-filter.spec.ts 1/1 + team-directory-scalability.spec.ts 1/1 + workspace-switch-media-social.spec.ts 12/12 incl. Task B-Team, 1.0m)",
+    "verifyUpgrade": {
+      "passed": true,
+      "engine": "PGlite WASM PostgreSQL",
+      "migrations": 29,
+      "archiveBytes": 5070121,
+      "sha256": "04a801f1aa3f269dd645df93ea9a2a43f60f817684c4170046078f575977ce0a"
+    },
+    "audits": {
+      "production": 0,
+      "full": 0
+    }
+  },
+  "limitations": [
+    "Zero schema/migration changes were needed; existing Membership (organizationId, createdAt, userId) and Invitation (organizationId, createdAt, id) columns serve deterministic ordering.",
+    "No cross-request transaction snapshot across pagination steps; Batch B adds fine-grained retry and stale-cursor recovery, and Batch C covers accessibility/zoom/edge regressions.",
+    "Local harness used PGlite WASM PostgreSQL and Redis 5.0.14.1; native PG/Redis 7, live SMTP, real devices, and screen readers remain open."
+  ]
+}

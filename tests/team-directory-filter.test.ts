@@ -2,10 +2,15 @@ import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import {
   ALL_TEAM_ROLES,
+  DEFAULT_TEAM_PAGE_SIZE,
+  buildTeamListPath,
   filterTeamInvitations,
   filterTeamMembers,
+  formatServerDirectorySummary,
   formatTeamDirectorySummary,
   isTeamRoleFilter,
+  mergeUniqueInvitations,
+  mergeUniqueMembers,
   normalizeDirectoryQuery,
   type FilterableTeamInvitation,
   type FilterableTeamMember,
@@ -123,6 +128,106 @@ describe("Team directory local filtering helpers", () => {
         loadedInvitations: 2,
       }),
       "Showing 2 of 4 loaded members · 1 of 2 loaded invitations.",
+    );
+  });
+
+  test("buildTeamListPath keeps bare /team URL when unfiltered and appends minimal params otherwise", () => {
+    assert.equal(
+      buildTeamListPath("/workspaces/org-1"),
+      "/workspaces/org-1/team",
+    );
+    assert.equal(
+      buildTeamListPath("/workspaces/org-1", {
+        q: "   ",
+        role: "ALL",
+        memberTake: DEFAULT_TEAM_PAGE_SIZE,
+        invitationTake: DEFAULT_TEAM_PAGE_SIZE,
+        section: "all",
+      }),
+      "/workspaces/org-1/team",
+    );
+    assert.equal(
+      buildTeamListPath("/workspaces/org-1", {
+        q: "  Zo\u0065\u0301 ",
+        role: "EDITOR",
+        memberTake: 25,
+        memberCursor: "cur-1",
+        section: "members",
+      }),
+      "/workspaces/org-1/team?q=Zo%C3%A9&role=EDITOR&section=members&memberTake=25&memberCursor=cur-1",
+    );
+  });
+
+  test("mergeUniqueMembers and mergeUniqueInvitations deduplicate across pages without mutating input", () => {
+    const mergedMembers = mergeUniqueMembers(
+      members.slice(0, 2),
+      members.slice(1, 3),
+    );
+    assert.deepEqual(
+      mergedMembers.map((m) => m.userId),
+      [
+        "00000000-0000-4000-8000-000000000001",
+        "00000000-0000-4000-8000-000000000002",
+        "00000000-0000-4000-8000-000000000003",
+      ],
+    );
+    const mergedInvites = mergeUniqueInvitations(invitations, [
+      invitations[0]!,
+      {
+        id: "10000000-0000-4000-8000-000000000003",
+        email: "new@demo.example.test",
+        role: "CLIENT",
+      },
+    ]);
+    assert.deepEqual(
+      mergedInvites.map((i) => i.id),
+      [
+        "10000000-0000-4000-8000-000000000001",
+        "10000000-0000-4000-8000-000000000002",
+        "10000000-0000-4000-8000-000000000003",
+      ],
+    );
+  });
+
+  test("formatServerDirectorySummary distinguishes server-filtered and unapplied local edits", () => {
+    assert.equal(
+      formatServerDirectorySummary({
+        shownMembers: 50,
+        loadedMembers: 50,
+        totalMembers: 55,
+        shownInvitations: 50,
+        loadedInvitations: 50,
+        totalInvitations: 53,
+        hasUnappliedEdits: false,
+        serverFiltered: false,
+      }),
+      "Showing 50 of 55 members · 50 of 53 invitations.",
+    );
+    assert.equal(
+      formatServerDirectorySummary({
+        shownMembers: 2,
+        loadedMembers: 2,
+        totalMembers: 2,
+        shownInvitations: 1,
+        loadedInvitations: 1,
+        totalInvitations: 1,
+        hasUnappliedEdits: false,
+        serverFiltered: true,
+      }),
+      "Showing 2 of 2 members · 1 of 1 invitation (server-filtered).",
+    );
+    assert.equal(
+      formatServerDirectorySummary({
+        shownMembers: 1,
+        loadedMembers: 50,
+        totalMembers: 55,
+        shownInvitations: 0,
+        loadedInvitations: 50,
+        totalInvitations: 53,
+        hasUnappliedEdits: true,
+        serverFiltered: false,
+      }),
+      "Showing 1 matching among 50 loaded (55 total members) · 0 matching among 50 loaded (53 total invitations).",
     );
   });
 });

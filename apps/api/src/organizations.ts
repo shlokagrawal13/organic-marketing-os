@@ -6,6 +6,7 @@ import {
   Patch,
   Delete,
   Param,
+  Query,
   Req,
   UseGuards,
   Module,
@@ -13,6 +14,7 @@ import {
   ConflictException,
   NotFoundException,
 } from "@nestjs/common";
+import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import {
   AuthedRequest,
@@ -33,6 +35,25 @@ const timezone = z.string().refine((v) => {
     return false;
   }
 }, "Select a valid timezone.");
+const teamRoleSchema = z.enum([
+  "OWNER",
+  "ADMIN",
+  "EDITOR",
+  "CREATOR",
+  "ANALYST",
+  "CLIENT",
+]);
+const teamListQuerySchema = z
+  .object({
+    q: z.string().max(120).optional(),
+    role: teamRoleSchema.optional(),
+    memberTake: z.coerce.number().int().min(1).max(100).default(50),
+    memberCursor: z.string().uuid().optional(),
+    invitationTake: z.coerce.number().int().min(1).max(100).default(50),
+    invitationCursor: z.string().uuid().optional(),
+    section: z.enum(["all", "members", "invitations"]).default("all"),
+  })
+  .strict();
 const workspace = z
   .object({
     name: z.string().trim().min(2).max(100),
@@ -158,16 +179,157 @@ export class WorkspaceController {
       return org;
     });
   }
-  @Get("team") @Roles("OWNER", "ADMIN") async team(@Req() req: AuthedRequest) {
+  @Get("team") @Roles("OWNER", "ADMIN") async team(
+    @Req() req: AuthedRequest,
+    @Query() rawQuery: unknown,
+  ) {
+    const query = parse(teamListQuerySchema, rawQuery ?? {});
+    const search = query.q ? query.q.normalize("NFC").trim() : "";
+    const memberBaseWhere: Prisma.MembershipWhereInput = {
+      organizationId: req.organizationId,
+      ...(query.role ? { role: query.role } : {}),
+      ...(search
+        ? {
+            user: {
+              OR: [
+                { name: { contains: search, mode: "insensitive" } },
+                { email: { contains: search, mode: "insensitive" } },
+              ],
+            },
+          }
+        : {}),
+    };
+    const invitationBaseWhere: Prisma.InvitationWhereInput = {
+      organizationId: req.organizationId,
+      ...(query.role ? { role: query.role } : {}),
+      ...(search ? { email: { contains: search, mode: "insensitive" } } : {}),
+    };
+
+    const loadMembers = query.section === "all" || query.section === "members";
+    const loadInvitations =
+      query.section === "all" || query.section === "invitations";
+
+    const fetchMembers = async () => {
+      if (!loadMembers) return { items: [], page: null };
+      let cursorRow: { userId: string; createdAt: Date } | null = null;
+      if (query.memberCursor) {
+        cursorRow = await this.db.membership.findFirst({
+          where: { ...memberBaseWhere, userId: query.memberCursor },
+          select: { userId: true, createdAt: true },
+        });
+        if (!cursorRow) {
+          throw new NotFoundException("Team cursor not found.");
+        }
+      }
+      const listWhere: Prisma.MembershipWhereInput = cursorRow
+        ? {
+            AND: [
+              memberBaseWhere,
+              {
+                OR: [
+                  { createdAt: { gt: cursorRow.createdAt } },
+                  {
+                    createdAt: cursorRow.createdAt,
+                    userId: { gt: cursorRow.userId },
+                  },
+                ],
+              },
+            ],
+          }
+        : memberBaseWhere;
+      const [totalCount, rows] = await Promise.all([
+        this.db.membership.count({ where: memberBaseWhere }),
+        this.db.membership.findMany({
+          where: listWhere,
+          orderBy: [{ createdAt: "asc" }, { userId: "asc" }],
+          take: query.memberTake + 1,
+          select: {
+            userId: true,
+            role: true,
+            createdAt: true,
+            user: { select: { id: true, name: true, email: true } },
+          },
+        }),
+      ]);
+      const hasMore = rows.length > query.memberTake;
+      const items = hasMore ? rows.slice(0, query.memberTake) : rows;
+      return {
+        items,
+        page: {
+          take: query.memberTake,
+          totalCount,
+          nextCursor: hasMore ? items[items.length - 1].userId : null,
+          hasMore,
+        },
+      };
+    };
+
+    const fetchInvitations = async () => {
+      if (!loadInvitations) return { items: [], page: null };
+      let cursorRow: { id: string; createdAt: Date } | null = null;
+      if (query.invitationCursor) {
+        cursorRow = await this.db.invitation.findFirst({
+          where: { ...invitationBaseWhere, id: query.invitationCursor },
+          select: { id: true, createdAt: true },
+        });
+        if (!cursorRow) {
+          throw new NotFoundException("Team cursor not found.");
+        }
+      }
+      const listWhere: Prisma.InvitationWhereInput = cursorRow
+        ? {
+            AND: [
+              invitationBaseWhere,
+              {
+                OR: [
+                  { createdAt: { lt: cursorRow.createdAt } },
+                  {
+                    createdAt: cursorRow.createdAt,
+                    id: { lt: cursorRow.id },
+                  },
+                ],
+              },
+            ],
+          }
+        : invitationBaseWhere;
+      const [totalCount, rows] = await Promise.all([
+        this.db.invitation.count({ where: invitationBaseWhere }),
+        this.db.invitation.findMany({
+          where: listWhere,
+          orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+          take: query.invitationTake + 1,
+          select: {
+            id: true,
+            email: true,
+            role: true,
+            expiresAt: true,
+            createdAt: true,
+          },
+        }),
+      ]);
+      const hasMore = rows.length > query.invitationTake;
+      const items = hasMore ? rows.slice(0, query.invitationTake) : rows;
+      return {
+        items,
+        page: {
+          take: query.invitationTake,
+          totalCount,
+          nextCursor: hasMore ? items[items.length - 1].id : null,
+          hasMore,
+        },
+      };
+    };
+
+    const [memberResult, invitationResult] = await Promise.all([
+      fetchMembers(),
+      fetchInvitations(),
+    ]);
+
     return {
-      members: await this.db.membership.findMany({
-        where: { organizationId: req.organizationId },
-        include: { user: { select: { id: true, name: true, email: true } } },
-      }),
-      invitations: await this.db.invitation.findMany({
-        where: { organizationId: req.organizationId },
-        select: { id: true, email: true, role: true, expiresAt: true },
-      }),
+      members: memberResult.items,
+      invitations: invitationResult.items,
+      memberPage: memberResult.page,
+      invitationPage: invitationResult.page,
     };
   }
   @Post("team/invite") @Roles("OWNER", "ADMIN") async invite(

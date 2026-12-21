@@ -45,6 +45,21 @@
   white-space: nowrap;
 }
 
+.actionRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.loadMoreRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin: 0.65rem 0 1rem;
+}
+
 .summaryRow {
   display: flex;
   flex-wrap: wrap;
