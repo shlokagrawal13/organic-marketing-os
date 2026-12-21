@@ -1,4 +1,5 @@
 "use client";
+import { readProtectedSnapshot } from "./protected-snapshot";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import {
   CalendarDays,
@@ -2165,15 +2166,15 @@ export default function AnalyticsPanel({
       take: CAMPAIGNS_PAGE_TAKE,
     });
 
+    let usageForbiddenDuringFetch = false;
     try {
-      let usageForbiddenDuringFetch = false;
       const [
         nextOverview,
         nextCampaigns,
         allCampaignsPage,
         nextAiUsage,
         nextAiUsageTrends,
-      ] = await Promise.all([
+      ] = await readProtectedSnapshot([
         api(
           `${base}/analytics/overview${windowQuery}`,
           "GET",
@@ -2270,6 +2271,7 @@ export default function AnalyticsPanel({
         revokeAccessState();
         return;
       }
+      if (usageForbiddenDuringFetch) setAiUsageRevoked(true);
       setCoreError(
         (err as Error).message || "Unable to load internal analytics.",
       );

@@ -1,4 +1,5 @@
 "use client";
+import { accessDenied, readProtectedSnapshot } from "./protected-snapshot";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Sparkles, RefreshCw, Download, CheckCircle2 } from "lucide-react";
 import { api } from "./api-client";
@@ -74,63 +75,91 @@ export default function GeneratedMediaPanel({
   const pricing =
     sourceAssetIds.length && kind === "image" ? model?.imageEdit : model;
   const selectedContent = content.find((c) => c.id === contentId);
-  const load = useCallback(async () => {
-    const scopeGen = scopeGenRef.current;
-    const reqGen = ++loadGenRef.current;
-    const reqBase = base;
-    try {
-      const [configuration, history, drafts, assets] = await Promise.all([
-        api(`${reqBase}/media-generations/status`),
-        api(`${reqBase}/media-generations?take=50`),
-        api(`${reqBase}/content?take=100`),
-        api(`${reqBase}/assets?kind=IMAGE&take=100`),
-      ]);
-      if (
-        !mounted.current ||
-        scopeGen !== scopeGenRef.current ||
-        reqGen !== loadGenRef.current ||
-        reqBase !== activeBaseRef.current
-      )
-        return;
-      setStatus(configuration);
-      setJobs(history.items);
-      setContent(drafts.items);
-      setImages(assets.items);
-      const newAssets = history.items.filter(
-        (j: RecordData) => j.assetId && !seenAssets.current.has(j.assetId),
-      );
-      history.items.forEach((j: RecordData) => {
-        if (j.assetId) seenAssets.current.add(j.assetId);
-      });
-      if (newAssets.length) await onAssetsChanged();
-    } catch (e) {
-      if (
-        mounted.current &&
-        scopeGen === scopeGenRef.current &&
-        reqGen === loadGenRef.current &&
-        reqBase === activeBaseRef.current
-      ) {
-        setError(
-          sanitizeUserFacingError(
-            (e as Error).message,
-            "Could not load media generations. Please try again.",
-            GENERATED_MEDIA_SAFE_ERRORS,
-          ),
-        );
-      }
-    }
-  }, [base, onAssetsChanged]);
-  useEffect(() => {
-    scopeGenRef.current += 1;
-    lock.current = false;
+  const denied = useRef(false);
+  const clearPrivateData = useCallback(() => {
+    loadGenRef.current++;
     pending.current = null;
     seenAssets.current.clear();
     setStatus(null);
     setJobs([]);
     setContent([]);
     setImages([]);
-    setError("");
+    setPrompt("");
+    setRightsNote("");
+    setRights(false);
+    setAcceptedCost(false);
+    setContentId("");
+    setSceneId("");
+    setSourceAssetIds([]);
     setNotice("");
+  }, []);
+  const denyAccess = useCallback(() => {
+    denied.current = true;
+    clearPrivateData();
+    setError(
+      "Media generation access is unavailable. Refresh generations to check your access.",
+    );
+  }, [clearPrivateData]);
+  const load = useCallback(
+    async (retry = false) => {
+      if (denied.current && !retry) return;
+      const scopeGen = scopeGenRef.current;
+      const reqGen = ++loadGenRef.current;
+      const reqBase = base;
+      try {
+        const [configuration, history, drafts, assets] =
+          await readProtectedSnapshot([
+            api(`${reqBase}/media-generations/status`),
+            api(`${reqBase}/media-generations?take=50`),
+            api(`${reqBase}/content?take=100`),
+            api(`${reqBase}/assets?kind=IMAGE&take=100`),
+          ]);
+        if (
+          !mounted.current ||
+          scopeGen !== scopeGenRef.current ||
+          reqGen !== loadGenRef.current ||
+          reqBase !== activeBaseRef.current
+        )
+          return;
+        if (denied.current) setError("");
+        denied.current = false;
+        setStatus(configuration);
+        setJobs(history.items);
+        setContent(drafts.items);
+        setImages(assets.items);
+        const newAssets = history.items.filter(
+          (j: RecordData) => j.assetId && !seenAssets.current.has(j.assetId),
+        );
+        history.items.forEach((j: RecordData) => {
+          if (j.assetId) seenAssets.current.add(j.assetId);
+        });
+        if (newAssets.length) await onAssetsChanged();
+      } catch (e) {
+        if (
+          mounted.current &&
+          scopeGen === scopeGenRef.current &&
+          reqGen === loadGenRef.current &&
+          reqBase === activeBaseRef.current
+        ) {
+          if (accessDenied(e)) return denyAccess();
+          setError(
+            sanitizeUserFacingError(
+              (e as Error).message,
+              "Could not load media generations. Please try again.",
+              GENERATED_MEDIA_SAFE_ERRORS,
+            ),
+          );
+        }
+      }
+    },
+    [base, onAssetsChanged, denyAccess],
+  );
+  useEffect(() => {
+    scopeGenRef.current += 1;
+    lock.current = false;
+    denied.current = false;
+    clearPrivateData();
+    setError("");
     setBusy(false);
     const tracker = writeTrackerRef.current;
     return () => {
@@ -138,11 +167,11 @@ export default function GeneratedMediaPanel({
       lock.current = false;
       tracker?.clear();
     };
-  }, [base]);
+  }, [base, clearPrivateData]);
   useEffect(() => {
     mounted.current = true;
     void load();
-    const timer = setInterval(load, 4000);
+    const timer = setInterval(() => void load(), 4000);
     return () => {
       mounted.current = false;
       clearInterval(timer);
@@ -159,7 +188,15 @@ export default function GeneratedMediaPanel({
   ]);
   async function generate(event: React.FormEvent) {
     event.preventDefault();
-    if (lock.current || !model || !pricing || !rights || !acceptedCost) return;
+    if (
+      denied.current ||
+      lock.current ||
+      !model ||
+      !pricing ||
+      !rights ||
+      !acceptedCost
+    )
+      return;
     lock.current = true;
     setBusy(true);
     setError("");
@@ -226,6 +263,7 @@ export default function GeneratedMediaPanel({
         );
       }
       if (
+        denied.current ||
         !mounted.current ||
         scopeGen !== scopeGenRef.current ||
         reqBase !== activeBaseRef.current
@@ -241,10 +279,12 @@ export default function GeneratedMediaPanel({
     } catch (e) {
       releaseWrite();
       if (
+        !denied.current &&
         mounted.current &&
         scopeGen === scopeGenRef.current &&
         reqBase === activeBaseRef.current
       ) {
+        if (accessDenied(e)) return denyAccess();
         setError(
           sanitizeUserFacingError(
             (e as Error).message,
@@ -262,7 +302,7 @@ export default function GeneratedMediaPanel({
     }
   }
   async function act(job: RecordData, action: "cancel" | "attach") {
-    if (lock.current) return;
+    if (denied.current || lock.current) return;
     lock.current = true;
     setBusy(true);
     setError("");
@@ -278,6 +318,7 @@ export default function GeneratedMediaPanel({
       )) as RecordData;
       releaseWrite();
       if (
+        denied.current ||
         !mounted.current ||
         scopeGen !== scopeGenRef.current ||
         reqBase !== activeBaseRef.current
@@ -294,10 +335,12 @@ export default function GeneratedMediaPanel({
     } catch (e) {
       releaseWrite();
       if (
+        !denied.current &&
         mounted.current &&
         scopeGen === scopeGenRef.current &&
         reqBase === activeBaseRef.current
       ) {
+        if (accessDenied(e)) return denyAccess();
         setError(
           sanitizeUserFacingError(
             (e as Error).message,
@@ -331,7 +374,7 @@ export default function GeneratedMediaPanel({
         <button
           type="button"
           className="button"
-          onClick={load}
+          onClick={() => void load(true)}
           disabled={busy}
           aria-label="Refresh generations"
         >
@@ -348,7 +391,7 @@ export default function GeneratedMediaPanel({
           {notice}
         </div>
       )}
-      {!status ? (
+      {!status && error ? null : !status ? (
         <p role="status">Loading generation settings…</p>
       ) : !status.models.length ? (
         <div className="alert">

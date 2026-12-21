@@ -146,3 +146,7 @@ cross-store restore; automatic aged staging cleanup and provider billing
 reconciliation after UNKNOWN. Ambiguous provider output is retained privately as
 structured review evidence instead of being retried or silently deleted. See
 MEDIA-01D and DATA-01.
+
+## Parallel reads and access loss
+
+When a generation read, create, cancel or attach returns 401, 403 or 404, the panel removes private job data and drafts. Refresh generations reads permissions and data again without replaying a write. A temporary failure during creation retains the original request key for an unchanged retry.

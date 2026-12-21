@@ -1,0 +1,120 @@
+{
+  "schemaVersion": 1,
+  "taskId": "MEDIA-ANALYTICS-ACCESS",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "867b16d8b4ed8c8dfa7b8e1bf0062ada8e1b3823",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/web/app/analytics-panel.tsx",
+    "apps/web/app/generated-media-panel.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/ANALYTICS.md",
+    "docs/CHANGELOG.md",
+    "docs/GENERATED_MEDIA.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/media-analytics-access-evidence.json",
+    "docs/qa/verification-summary.json",
+    "tests/ui/media-analytics-access.spec.ts"
+  ],
+  "evidence": "docs/qa/media-analytics-access-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-media-analytics-access-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media-analytics-access-final-ci-receipt.json",
+  "title": "Clear generated media and analytics on access loss",
+  "scope": "Generated Media clears history, prompts, rights, selected sources, scene targets and pending retry data after a denied read or write. Automatic reads pause until a successful manual refresh. Analytics treats a delayed workspace denial as authoritative even after a temporary error. An AI usage denial alone leaves the workspace overview available.",
+  "recordedLocalDate": "2026-12-21",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 32,
+    "httpPassed": 2,
+    "browserPassed": 27,
+    "flows": [
+      {
+        "spec": "media-analytics-access",
+        "http": 2,
+        "browser": 6
+      },
+      {
+        "spec": "workspace-switch-media-social",
+        "http": 0,
+        "browser": 12
+      },
+      {
+        "spec": "analytics",
+        "http": 0,
+        "browser": 9
+      }
+    ],
+    "httpSpec": "analytics.test.ts",
+    "unit": [
+      "analytics-ui.test.ts",
+      "analytics.test.ts",
+      "generated-media.test.ts",
+      "protected-snapshot.test.ts"
+    ],
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the media-analytics-access external receipt for exact CI. Review the remaining parallel reads in Growth and Attribution. Check the Sessions and Team handoff before integration.",
+  "prior": [
+    {
+      "taskId": "INTEGRATION-55-57",
+      "commit": "867b16d8b4ed8c8dfa7b8e1bf0062ada8e1b3823",
+      "tree": "01c95816b43e76c748f9e1451aa0430283244005",
+      "runId": 50746371494,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50746371494",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 734,
+        "http": 133,
+        "browser": 239,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration55-57-final-ci-receipt.json",
+      "sourcePackageSha256": "2b6a60999410305d157a4e67eceb8a75a43dab7b1aaec5cdea421d6ae11724aa"
+    },
+    {
+      "taskId": "BILLING-ACCESS",
+      "commit": "af2e73644d4cbaa3ad212248cf10dd656a7ec0ce",
+      "tree": "b9ecb5c32dec8598499f263bcb6c466bf83552a9",
+      "runId": 50743090389,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50743090389",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 724,
+        "http": 131,
+        "browser": 234,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/billing-access-final-ci-receipt.json",
+      "sourcePackageSha256": "26061fee065e75db286bb03a03719524c55f5dad56c26ca7ad48b4a5a45127d5"
+    }
+  ],
+  "limitations": "Full generated media verification relies on Linux CI for SIGSTOP and rendering fixtures."
+}

@@ -83,11 +83,11 @@
     "freshFullHarnessExecution": true
   },
   "latestIncrement": {
-    "taskId": "INTEGRATION-55-57",
+    "taskId": "MEDIA-ANALYTICS-ACCESS",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/integration55-57-evidence.json",
-    "scope": "Calendar #55 limits campaign names and historical schedules to the returned page during filtered scans. Asset library #56 pages 50 items with retry and boundary recovery. Notifications #57 adds an unread-only filter with acknowledgement reconciliation. Asset and notification lists use ID tie-breakers. A shared parallel read helper prevents a temporary failure from masking a delayed denial in Credits, Assets and Notifications.",
-    "nextAction": "Verify the exact integration main run and pair the receipt. Review remaining parallel reads for mixed access failures. Check Sessions and Team ownership before starting new work."
+    "evidence": "docs/qa/media-analytics-access-evidence.json",
+    "scope": "Generated Media clears history, prompts, rights, selected sources, scene targets and pending retry data after a denied read or write. Automatic reads pause until a successful manual refresh. Analytics treats a delayed workspace denial as authoritative even after a temporary error. An AI usage denial alone leaves the workspace overview available.",
+    "nextAction": "Check the media-analytics-access external receipt for exact CI. Review the remaining parallel reads in Growth and Attribution. Check the Sessions and Team handoff before integration."
   },
   "policy01dPlatformPolicyProvenance": {
     "status": "source_public_native_ci_verified_closure_local",
@@ -841,47 +841,41 @@
     "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01be-final-ci-receipt.json"
   },
   "currentIncrementChecks": {
-    "taskId": "INTEGRATION-55-57",
+    "taskId": "MEDIA-ANALYTICS-ACCESS",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 72,
-    "httpPassed": 5,
-    "browserPassed": 37,
+    "unitPassed": 32,
+    "httpPassed": 2,
+    "browserPassed": 27,
     "flows": [
       {
-        "spec": "content-calendar",
+        "spec": "media-analytics-access",
         "http": 2,
-        "browser": 17
+        "browser": 6
       },
       {
-        "spec": "asset-library-pages",
-        "http": 1,
-        "browser": 3
+        "spec": "workspace-switch-media-social",
+        "http": 0,
+        "browser": 12
       },
       {
-        "spec": "notification-unread-view",
-        "http": 1,
-        "browser": 2
-      },
-      {
-        "spec": "credits",
-        "http": 1,
-        "browser": 15
+        "spec": "analytics",
+        "http": 0,
+        "browser": 9
       }
     ],
+    "httpSpec": "analytics.test.ts",
     "unit": [
-      "content-calendar-scale.test.ts",
-      "content-calendar.test.ts",
-      "content-calendar-ui.test.ts",
-      "notifications.test.ts",
-      "asset-intelligence.test.ts",
+      "analytics-ui.test.ts",
+      "analytics.test.ts",
+      "generated-media.test.ts",
       "protected-snapshot.test.ts"
     ],
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/integration55-57-evidence.json"
+    "evidence": "docs/qa/media-analytics-access-evidence.json"
   },
   "editor01pEvidence": {
     "scope": "UI-only immutable saved-render review navigation",
@@ -7630,13 +7624,13 @@
     ],
     "closureRecordPublicWriteAttempted": false
   },
-  "latestLocalUiEvidence": "docs/qa/integration55-57-evidence.json",
+  "latestLocalUiEvidence": "docs/qa/media-analytics-access-evidence.json",
   "latestLocalIncrement": {
-    "taskId": "INTEGRATION-55-57",
+    "taskId": "MEDIA-ANALYTICS-ACCESS",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/integration55-57-evidence.json",
-    "scope": "Calendar #55 limits campaign names and historical schedules to the returned page during filtered scans. Asset library #56 pages 50 items with retry and boundary recovery. Notifications #57 adds an unread-only filter with acknowledgement reconciliation. Asset and notification lists use ID tie-breakers. A shared parallel read helper prevents a temporary failure from masking a delayed denial in Credits, Assets and Notifications.",
-    "nextAction": "Verify the exact integration main run and pair the receipt. Review remaining parallel reads for mixed access failures. Check Sessions and Team ownership before starting new work."
+    "evidence": "docs/qa/media-analytics-access-evidence.json",
+    "scope": "Generated Media clears history, prompts, rights, selected sources, scene targets and pending retry data after a denied read or write. Automatic reads pause until a successful manual refresh. Analytics treats a delayed workspace denial as authoritative even after a temporary error. An AI usage denial alone leaves the workspace overview available.",
+    "nextAction": "Check the media-analytics-access external receipt for exact CI. Review the remaining parallel reads in Growth and Attribution. Check the Sessions and Team handoff before integration."
   },
   "social01PolicyMaintenance": {
     "localEvidence": "docs/qa/social01-policy-maintenance-evidence.json",
@@ -13335,13 +13329,13 @@
     "environment": "POLICY-01D exact public source and own successful native GitHub Actions run 39020625965"
   },
   "sourceCommit": "31540fa59097143ca6a55cd841a1ec59340654fb",
-  "taskId": "INTEGRATION-55-57",
+  "taskId": "MEDIA-ANALYTICS-ACCESS",
   "currentWork": {
-    "taskId": "INTEGRATION-55-57",
+    "taskId": "MEDIA-ANALYTICS-ACCESS",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/integration55-57-evidence.json",
-    "scope": "Calendar #55 limits campaign names and historical schedules to the returned page during filtered scans. Asset library #56 pages 50 items with retry and boundary recovery. Notifications #57 adds an unread-only filter with acknowledgement reconciliation. Asset and notification lists use ID tie-breakers. A shared parallel read helper prevents a temporary failure from masking a delayed denial in Credits, Assets and Notifications.",
-    "nextAction": "Verify the exact integration main run and pair the receipt. Review remaining parallel reads for mixed access failures. Check Sessions and Team ownership before starting new work."
+    "evidence": "docs/qa/media-analytics-access-evidence.json",
+    "scope": "Generated Media clears history, prompts, rights, selected sources, scene targets and pending retry data after a denied read or write. Automatic reads pause until a successful manual refresh. Analytics treats a delayed workspace denial as authoritative even after a temporary error. An AI usage denial alone leaves the workspace overview available.",
+    "nextAction": "Check the media-analytics-access external receipt for exact CI. Review the remaining parallel reads in Growth and Attribution. Check the Sessions and Team handoff before integration."
   },
   "nativeCi": {
     "taskId": "ADMIN-01BE",
@@ -13996,7 +13990,7 @@
     },
     "dependencyAuditDate": "2026-10-16"
   },
-  "passedMeaning": "Focused integration checks passed. See external receipt for exact three-job CI.",
+  "passedMeaning": "Focused media and analytics checks passed. See external receipt for exact three-job CI.",
   "reconciliationHistory01K": {
     "passed": {
       "unit": 307,
@@ -15294,54 +15288,48 @@
     }
   },
   "currentLocal": {
-    "taskId": "INTEGRATION-55-57",
+    "taskId": "MEDIA-ANALYTICS-ACCESS",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 72,
-    "httpPassed": 5,
-    "browserPassed": 37,
+    "unitPassed": 32,
+    "httpPassed": 2,
+    "browserPassed": 27,
     "flows": [
       {
-        "spec": "content-calendar",
+        "spec": "media-analytics-access",
         "http": 2,
-        "browser": 17
+        "browser": 6
       },
       {
-        "spec": "asset-library-pages",
-        "http": 1,
-        "browser": 3
+        "spec": "workspace-switch-media-social",
+        "http": 0,
+        "browser": 12
       },
       {
-        "spec": "notification-unread-view",
-        "http": 1,
-        "browser": 2
-      },
-      {
-        "spec": "credits",
-        "http": 1,
-        "browser": 15
+        "spec": "analytics",
+        "http": 0,
+        "browser": 9
       }
     ],
+    "httpSpec": "analytics.test.ts",
     "unit": [
-      "content-calendar-scale.test.ts",
-      "content-calendar.test.ts",
-      "content-calendar-ui.test.ts",
-      "notifications.test.ts",
-      "asset-intelligence.test.ts",
+      "analytics-ui.test.ts",
+      "analytics.test.ts",
+      "generated-media.test.ts",
       "protected-snapshot.test.ts"
     ],
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/integration55-57-evidence.json"
+    "evidence": "docs/qa/media-analytics-access-evidence.json"
   },
   "currentLocalIncrement": {
-    "taskId": "INTEGRATION-55-57",
+    "taskId": "MEDIA-ANALYTICS-ACCESS",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/integration55-57-evidence.json",
-    "scope": "Calendar #55 limits campaign names and historical schedules to the returned page during filtered scans. Asset library #56 pages 50 items with retry and boundary recovery. Notifications #57 adds an unread-only filter with acknowledgement reconciliation. Asset and notification lists use ID tie-breakers. A shared parallel read helper prevents a temporary failure from masking a delayed denial in Credits, Assets and Notifications.",
-    "nextAction": "Verify the exact integration main run and pair the receipt. Review remaining parallel reads for mixed access failures. Check Sessions and Team ownership before starting new work."
+    "evidence": "docs/qa/media-analytics-access-evidence.json",
+    "scope": "Generated Media clears history, prompts, rights, selected sources, scene targets and pending retry data after a denied read or write. Automatic reads pause until a successful manual refresh. Analytics treats a delayed workspace denial as authoritative even after a temporary error. An AI usage denial alone leaves the workspace overview available.",
+    "nextAction": "Check the media-analytics-access external receipt for exact CI. Review the remaining parallel reads in Growth and Attribution. Check the Sessions and Team handoff before integration."
   },
   "historicalBeforeAdmin01D": {
     "verifiedDate": "2026-11-18",
