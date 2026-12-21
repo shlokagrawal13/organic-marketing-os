@@ -5,26 +5,35 @@ import { api } from "./api-client";
 import { readProtectedSnapshot } from "./protected-snapshot";
 import {
   AttemptItem,
+  attemptNoticeForStatus,
   ChannelItem,
   collectConsistencyIssues,
   deniedMessageForError,
   IntentItem,
+  isAttemptMissing,
   isChannelEligible,
   isConfirmedAccessDenial,
+  isManualGuidanceExpired,
   isOptionalReviewMissing,
   isPreparationUnavailable,
   isPreviewIneligible,
   isReviewExpired,
+  isScheduleMissing,
+  isUncertainWriteError,
   ManualGuidanceItem,
   parseAttemptState,
   parseChannelList,
   parseIntentList,
+  parseManualGuidance,
+  parsePostingGuidance,
   parsePreview,
   parseRenderList,
   parseReview,
   parseScheduleState,
   PostingGuidanceItem,
   PreviewItem,
+  reconcileNoticeForStatus,
+  remainingManualGuidanceMs,
   RenderItem,
   ReviewItem,
   sanitizePublishingError,
@@ -101,16 +110,50 @@ export default function YoutubePolicyReview({
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [denied, setDenied] = useState(false);
+  const [publishOutcomeUncertain, setPublishOutcomeUncertain] = useState(false);
+  const [scheduleOutcomeUncertain, setScheduleOutcomeUncertain] =
+    useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
   const scopeGenRef = useRef(0);
   const loadGenRef = useRef(0);
   const openGenRef = useRef(0);
+  const actionLockRef = useRef(false);
+  const activeMutationCountRef = useRef(0);
   const activeScopeRef = useRef(scopeKey);
   const headingRef = useRef<HTMLHeadingElement | null>(null);
   const detailHeadingRef = useRef<HTMLHeadingElement | null>(null);
   activeScopeRef.current = scopeKey;
+
+  useEffect(() => {
+    const onBeforeUnload = (event: BeforeUnloadEvent) => {
+      if (activeMutationCountRef.current > 0) {
+        event.preventDefault();
+        event.returnValue = "";
+      }
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, []);
+
+  useEffect(() => {
+    if (!manualGuidance) return;
+    const remaining = remainingManualGuidanceMs(manualGuidance, Date.now());
+    const timer = window.setTimeout(
+      () => {
+        setManualGuidance(null);
+        setManualGuidanceAck(false);
+        setPublishAck(false);
+        setPublishPhrase("");
+        setNotice(
+          "Immediate posting guidance expired after two minutes. Review guidance again before publishing.",
+        );
+      },
+      Math.max(0, remaining),
+    );
+    return () => window.clearTimeout(timer);
+  }, [manualGuidance]);
 
   const clearSelection = useCallback(() => {
     setIntent(null);
@@ -142,6 +185,8 @@ export default function YoutubePolicyReview({
     setCanReconcile(false);
     setPublishPhrase("");
     setPublishAck(false);
+    setPublishOutcomeUncertain(false);
+    setScheduleOutcomeUncertain(false);
   }, []);
 
   const clearProtectedState = useCallback(() => {
@@ -158,6 +203,8 @@ export default function YoutubePolicyReview({
       scopeGenRef.current += 1;
       loadGenRef.current += 1;
       openGenRef.current += 1;
+      actionLockRef.current = false;
+      activeMutationCountRef.current = 0;
       clearProtectedState();
       setNotice("");
       setLoading(false);
@@ -236,6 +283,8 @@ export default function YoutubePolicyReview({
     scopeGenRef.current += 1;
     loadGenRef.current += 1;
     openGenRef.current += 1;
+    actionLockRef.current = false;
+    activeMutationCountRef.current = 0;
     setDenied(false);
     setBusy(false);
     setError("");
@@ -246,11 +295,14 @@ export default function YoutubePolicyReview({
       scopeGenRef.current += 1;
       loadGenRef.current += 1;
       openGenRef.current += 1;
+      actionLockRef.current = false;
+      activeMutationCountRef.current = 0;
     };
   }, [scopeKey, clearProtectedState, load]);
 
   async function open(saved: IntentItem) {
-    if (denied) return;
+    if (denied || actionLockRef.current) return;
+    actionLockRef.current = true;
     const scopeGen = scopeGenRef.current;
     const openGen = ++openGenRef.current;
     const reqScope = scopeKey;
@@ -374,13 +426,16 @@ export default function YoutubePolicyReview({
       );
     } finally {
       if (currentSelection()) {
+        actionLockRef.current = false;
         setBusy(false);
       }
     }
   }
 
   async function prepare() {
-    if (denied || !renderId || busy) return;
+    if (denied || !renderId || busy || actionLockRef.current) return;
+    actionLockRef.current = true;
+    activeMutationCountRef.current += 1;
     const scopeGen = scopeGenRef.current;
     const openGen = ++openGenRef.current;
     const reqScope = scopeKey;
@@ -433,11 +488,29 @@ export default function YoutubePolicyReview({
       setError(
         sanitizePublishingError(
           (err as Error)?.message,
-          "Could not create this upload preparation. Please try again.",
+          "Could not confirm this upload preparation. Reload preparations before creating another.",
         ),
       );
+      if (isUncertainWriteError(err)) {
+        try {
+          const refreshed = await api(
+            base +
+              `/publication-intents?contentId=${encodeURIComponent(contentId)}`,
+          );
+          if (!currentSelection()) return;
+          setIntents(parseIntentList(refreshed, contentId));
+        } catch (readErr) {
+          if (!currentSelection()) return;
+          handleDenial(readErr);
+        }
+      }
     } finally {
+      activeMutationCountRef.current = Math.max(
+        0,
+        activeMutationCountRef.current - 1,
+      );
       if (currentSelection()) {
+        actionLockRef.current = false;
         setBusy(false);
       }
     }
@@ -463,10 +536,13 @@ export default function YoutubePolicyReview({
       !audienceAck ||
       !syntheticAck ||
       !rightsAck ||
-      busy
+      busy ||
+      actionLockRef.current
     ) {
       return;
     }
+    actionLockRef.current = true;
+    activeMutationCountRef.current += 1;
     const scopeGen = scopeGenRef.current;
     const openGen = openGenRef.current;
     const reqScope = scopeKey;
@@ -507,7 +583,13 @@ export default function YoutubePolicyReview({
       setPostingGuidance(null);
       setManualGuidance(null);
       setManualGuidanceAck(false);
+      setPublishPhrase("");
+      setPublishAck(false);
+      setSchedulePhrase("");
+      setScheduleAck(false);
       setGuidanceTime("");
+      setPublishOutcomeUncertain(false);
+      setScheduleOutcomeUncertain(false);
       const [rawAttemptState, rawScheduleState] = await readProtectedSnapshot([
         api(path + `/${targetIntent.id}/youtube-attempt`),
         api(path + `/${targetIntent.id}/youtube-schedule`),
@@ -536,14 +618,20 @@ export default function YoutubePolicyReview({
         ),
       );
     } finally {
+      activeMutationCountRef.current = Math.max(
+        0,
+        activeMutationCountRef.current - 1,
+      );
       if (currentSelection()) {
+        actionLockRef.current = false;
         setBusy(false);
       }
     }
   }
 
   async function refreshAttempt() {
-    if (denied || !intent || busy) return;
+    if (denied || !intent || busy || actionLockRef.current) return;
+    actionLockRef.current = true;
     const scopeGen = scopeGenRef.current;
     const openGen = openGenRef.current;
     const reqScope = scopeKey;
@@ -571,6 +659,8 @@ export default function YoutubePolicyReview({
       setCanReconcile(attemptState.canReconcile);
       setSchedule(scheduleState.schedule);
       setCanSchedule(scheduleState.canSchedule);
+      setPublishOutcomeUncertain(false);
+      setScheduleOutcomeUncertain(false);
     } catch (err) {
       if (!currentSelection()) return;
       if (handleDenial(err)) return;
@@ -582,6 +672,7 @@ export default function YoutubePolicyReview({
       );
     } finally {
       if (currentSelection()) {
+        actionLockRef.current = false;
         setBusy(false);
       }
     }
@@ -595,16 +686,31 @@ export default function YoutubePolicyReview({
       !canPublish ||
       attempt ||
       reviewExpired ||
+      publishOutcomeUncertain ||
+      scheduleOutcomeUncertain ||
       schedule?.status === "SCHEDULED" ||
       schedule?.status === "CLAIMED" ||
       !manualGuidance ||
       !manualGuidanceAck ||
       publishPhrase !== "PUBLISH TO YOUTUBE" ||
       !publishAck ||
-      busy
+      busy ||
+      actionLockRef.current
     ) {
       return;
     }
+    if (isManualGuidanceExpired(manualGuidance, Date.now())) {
+      setManualGuidance(null);
+      setManualGuidanceAck(false);
+      setPublishAck(false);
+      setPublishPhrase("");
+      setNotice(
+        "Immediate posting guidance expired after two minutes. Review guidance again before publishing.",
+      );
+      return;
+    }
+    actionLockRef.current = true;
+    activeMutationCountRef.current += 1;
     const scopeGen = scopeGenRef.current;
     const openGen = openGenRef.current;
     const reqScope = scopeKey;
@@ -641,21 +747,22 @@ export default function YoutubePolicyReview({
         },
         targetIntent.id,
       );
+      if (!attemptParsed.attempt) {
+        throw new Error("Upload attempt response was invalid.");
+      }
       setAttempt(attemptParsed.attempt);
+      setPublishOutcomeUncertain(false);
       if (
-        attemptParsed.attempt?.status === "UNKNOWN" &&
+        attemptParsed.attempt.status === "UNKNOWN" &&
         attemptParsed.attempt.canCheckStatus
       ) {
         setCanReconcile(true);
       }
-      setNotice(
-        attemptParsed.attempt?.status === "CONFIRMED"
-          ? "YouTube confirmed this upload."
-          : "Upload outcome needs review. Do not submit another video.",
-      );
+      setNotice(attemptNoticeForStatus(attemptParsed.attempt.status));
     } catch (err) {
       if (!currentSelection()) return;
       if (handleDenial(err)) return;
+      const uncertain = isUncertainWriteError(err);
       setError(
         sanitizePublishingError(
           (err as Error)?.message,
@@ -665,20 +772,37 @@ export default function YoutubePolicyReview({
       // A lost response may follow a successful external send. Read the ledger;
       // never replay a media POST automatically from the client.
       try {
-        const stateRaw = await api(
-          path + `/${targetIntent.id}/youtube-attempt`,
-        );
+        const [stateRaw, schedRaw] = await readProtectedSnapshot([
+          api(path + `/${targetIntent.id}/youtube-attempt`),
+          api(path + `/${targetIntent.id}/youtube-schedule`),
+        ]);
         if (!currentSelection()) return;
         const state = parseAttemptState(stateRaw, targetIntent.id);
+        const sched = parseScheduleState(schedRaw, targetIntent.id);
         setAttempt(state.attempt);
         setCanPublish(state.canPublish);
         setCanReconcile(state.canReconcile);
+        setSchedule(sched.schedule);
+        setCanSchedule(sched.canSchedule);
+        setPublishOutcomeUncertain(false);
       } catch (readErr) {
         if (!currentSelection()) return;
-        handleDenial(readErr);
+        if (handleDenial(readErr)) return;
+        if (uncertain) {
+          setPublishOutcomeUncertain(true);
+          setCanPublish(false);
+          setError(
+            "Upload outcome is unconfirmed and local status could not be refreshed. Do not submit another video; use Refresh local status first.",
+          );
+        }
       }
     } finally {
+      activeMutationCountRef.current = Math.max(
+        0,
+        activeMutationCountRef.current - 1,
+      );
       if (currentSelection()) {
+        actionLockRef.current = false;
         setBusy(false);
         setPublishPhrase("");
         setPublishAck(false);
@@ -689,7 +813,16 @@ export default function YoutubePolicyReview({
   }
 
   async function checkManualGuidance() {
-    if (denied || !intent || !review || !canPublish || busy) return;
+    if (
+      denied ||
+      !intent ||
+      !review ||
+      !canPublish ||
+      busy ||
+      actionLockRef.current
+    )
+      return;
+    actionLockRef.current = true;
     const scopeGen = scopeGenRef.current;
     const openGen = openGenRef.current;
     const reqScope = scopeKey;
@@ -703,13 +836,15 @@ export default function YoutubePolicyReview({
     setError("");
     setManualGuidance(null);
     setManualGuidanceAck(false);
+    setPublishAck(false);
+    setPublishPhrase("");
     try {
       const query = new URLSearchParams({ connectionId: review.connectionId });
-      const result: ManualGuidanceItem = await api(
+      const raw = await api(
         path + `/${targetIntent.id}/youtube-manual-posting-guidance?${query}`,
       );
       if (!currentSelection()) return;
-      setManualGuidance(result);
+      setManualGuidance(parseManualGuidance(raw));
     } catch (err) {
       if (!currentSelection()) return;
       if (handleDenial(err)) return;
@@ -721,6 +856,7 @@ export default function YoutubePolicyReview({
       );
     } finally {
       if (currentSelection()) {
+        actionLockRef.current = false;
         setBusy(false);
       }
     }
@@ -735,15 +871,20 @@ export default function YoutubePolicyReview({
       attempt ||
       schedule ||
       reviewExpired ||
+      scheduleOutcomeUncertain ||
+      publishOutcomeUncertain ||
       schedulePhrase !== "SCHEDULE YOUTUBE UPLOAD" ||
       !scheduleAck ||
       !scheduleTime ||
       !postingGuidance ||
       guidanceTime !== scheduleTime ||
-      busy
+      busy ||
+      actionLockRef.current
     ) {
       return;
     }
+    actionLockRef.current = true;
+    activeMutationCountRef.current += 1;
     const scopeGen = scopeGenRef.current;
     const openGen = openGenRef.current;
     const reqScope = scopeKey;
@@ -778,13 +919,18 @@ export default function YoutubePolicyReview({
         { schedule: savedRaw, canSchedule },
         targetIntent.id,
       );
+      if (!scheduleParsed.schedule) {
+        throw new Error("Upload schedule response was invalid.");
+      }
       setSchedule(scheduleParsed.schedule);
+      setScheduleOutcomeUncertain(false);
       setNotice(
         "Schedule saved for this reviewed video. No upload has started.",
       );
     } catch (err) {
       if (!currentSelection()) return;
       if (handleDenial(err)) return;
+      const uncertain = isUncertainWriteError(err);
       setError(
         sanitizePublishingError(
           (err as Error)?.message,
@@ -792,19 +938,38 @@ export default function YoutubePolicyReview({
         ),
       );
       setPostingGuidance(null);
+      setGuidanceTime("");
       try {
-        const stateRaw = await api(
-          path + `/${targetIntent.id}/youtube-schedule`,
-        );
+        const [schedRaw, attRaw] = await readProtectedSnapshot([
+          api(path + `/${targetIntent.id}/youtube-schedule`),
+          api(path + `/${targetIntent.id}/youtube-attempt`),
+        ]);
         if (!currentSelection()) return;
-        const state = parseScheduleState(stateRaw, targetIntent.id);
-        setSchedule(state.schedule);
+        const sched = parseScheduleState(schedRaw, targetIntent.id);
+        const att = parseAttemptState(attRaw, targetIntent.id);
+        setSchedule(sched.schedule);
+        setCanSchedule(sched.canSchedule);
+        setAttempt(att.attempt);
+        setCanPublish(att.canPublish);
+        setCanReconcile(att.canReconcile);
+        setScheduleOutcomeUncertain(false);
       } catch (readErr) {
         if (!currentSelection()) return;
-        handleDenial(readErr);
+        if (handleDenial(readErr)) return;
+        if (uncertain) {
+          setScheduleOutcomeUncertain(true);
+          setError(
+            "Schedule outcome is unconfirmed and local status could not be refreshed. Use Refresh schedule and attempt before trying again.",
+          );
+        }
       }
     } finally {
+      activeMutationCountRef.current = Math.max(
+        0,
+        activeMutationCountRef.current - 1,
+      );
       if (currentSelection()) {
+        actionLockRef.current = false;
         setBusy(false);
         setSchedulePhrase("");
         setScheduleAck(false);
@@ -813,9 +978,18 @@ export default function YoutubePolicyReview({
   }
 
   async function checkPostingGuidance() {
-    if (denied || !intent || !review || !scheduleTime || !canSchedule || busy) {
+    if (
+      denied ||
+      !intent ||
+      !review ||
+      !scheduleTime ||
+      !canSchedule ||
+      busy ||
+      actionLockRef.current
+    ) {
       return;
     }
+    actionLockRef.current = true;
     const scopeGen = scopeGenRef.current;
     const openGen = openGenRef.current;
     const reqScope = scopeKey;
@@ -829,7 +1003,9 @@ export default function YoutubePolicyReview({
     setBusy(true);
     setError("");
     setPostingGuidance(null);
+    setGuidanceTime("");
     setScheduleAck(false);
+    setSchedulePhrase("");
     try {
       const when = new Date(targetTime);
       if (!Number.isFinite(when.getTime())) {
@@ -839,11 +1015,11 @@ export default function YoutubePolicyReview({
         connectionId: review.connectionId,
         scheduledAt: when.toISOString(),
       });
-      const result: PostingGuidanceItem = await api(
+      const raw = await api(
         path + `/${targetIntent.id}/youtube-posting-guidance?${query}`,
       );
       if (!currentSelection()) return;
-      setPostingGuidance(result);
+      setPostingGuidance(parsePostingGuidance(raw));
       setGuidanceTime(targetTime);
     } catch (err) {
       if (!currentSelection()) return;
@@ -856,13 +1032,23 @@ export default function YoutubePolicyReview({
       );
     } finally {
       if (currentSelection()) {
+        actionLockRef.current = false;
         setBusy(false);
       }
     }
   }
 
   async function cancelSchedule() {
-    if (denied || !intent || schedule?.status !== "SCHEDULED" || busy) return;
+    if (
+      denied ||
+      !intent ||
+      schedule?.status !== "SCHEDULED" ||
+      busy ||
+      actionLockRef.current
+    )
+      return;
+    actionLockRef.current = true;
+    activeMutationCountRef.current += 1;
     const scopeGen = scopeGenRef.current;
     const openGen = openGenRef.current;
     const reqScope = scopeKey;
@@ -885,6 +1071,9 @@ export default function YoutubePolicyReview({
         { schedule: savedRaw, canSchedule },
         targetIntent.id,
       );
+      if (!scheduleParsed.schedule) {
+        throw new Error("Upload schedule response was invalid.");
+      }
       setSchedule(scheduleParsed.schedule);
       setNotice(
         "Future upload canceled. No upload was started by this schedule.",
@@ -893,24 +1082,37 @@ export default function YoutubePolicyReview({
       if (!currentSelection()) return;
       if (handleDenial(err)) return;
       setError(
-        sanitizePublishingError(
-          (err as Error)?.message,
-          "Could not cancel this schedule. Refresh status before trying again.",
-        ),
+        isScheduleMissing(err)
+          ? "This schedule is no longer available. Status has been refreshed."
+          : sanitizePublishingError(
+              (err as Error)?.message,
+              "Could not cancel this schedule. Refresh status before trying again.",
+            ),
       );
       try {
-        const stateRaw = await api(
-          path + `/${targetIntent.id}/youtube-schedule`,
-        );
+        const [schedRaw, attRaw] = await readProtectedSnapshot([
+          api(path + `/${targetIntent.id}/youtube-schedule`),
+          api(path + `/${targetIntent.id}/youtube-attempt`),
+        ]);
         if (!currentSelection()) return;
-        const state = parseScheduleState(stateRaw, targetIntent.id);
-        setSchedule(state.schedule);
+        const sched = parseScheduleState(schedRaw, targetIntent.id);
+        const att = parseAttemptState(attRaw, targetIntent.id);
+        setSchedule(sched.schedule);
+        setCanSchedule(sched.canSchedule);
+        setAttempt(att.attempt);
+        setCanPublish(att.canPublish);
+        setCanReconcile(att.canReconcile);
       } catch (readErr) {
         if (!currentSelection()) return;
         handleDenial(readErr);
       }
     } finally {
+      activeMutationCountRef.current = Math.max(
+        0,
+        activeMutationCountRef.current - 1,
+      );
       if (currentSelection()) {
+        actionLockRef.current = false;
         setBusy(false);
       }
     }
@@ -922,10 +1124,13 @@ export default function YoutubePolicyReview({
       !intent ||
       !attempt?.canCheckStatus ||
       !canReconcile ||
-      busy
+      busy ||
+      actionLockRef.current
     ) {
       return;
     }
+    actionLockRef.current = true;
+    activeMutationCountRef.current += 1;
     const scopeGen = scopeGenRef.current;
     const openGen = openGenRef.current;
     const reqScope = scopeKey;
@@ -955,15 +1160,38 @@ export default function YoutubePolicyReview({
         },
         targetIntent.id,
       );
+      if (!state.attempt) {
+        throw new Error("Upload attempt response was invalid.");
+      }
       setAttempt(state.attempt);
-      setNotice(
-        state.attempt?.status === "CONFIRMED"
-          ? "YouTube confirmed this upload."
-          : "The upload is still uncertain. Do not submit another video.",
-      );
+      setCanReconcile(state.canReconcile);
+      setNotice(reconcileNoticeForStatus(state.attempt.status));
     } catch (err) {
       if (!currentSelection()) return;
       if (handleDenial(err)) return;
+      if (isAttemptMissing(err)) {
+        setError(
+          "This upload attempt is no longer available. Status has been refreshed.",
+        );
+        try {
+          const [attRaw, schedRaw] = await readProtectedSnapshot([
+            api(path + `/${targetIntent.id}/youtube-attempt`),
+            api(path + `/${targetIntent.id}/youtube-schedule`),
+          ]);
+          if (!currentSelection()) return;
+          const att = parseAttemptState(attRaw, targetIntent.id);
+          const sched = parseScheduleState(schedRaw, targetIntent.id);
+          setAttempt(att.attempt);
+          setCanPublish(att.canPublish);
+          setCanReconcile(att.canReconcile);
+          setSchedule(sched.schedule);
+          setCanSchedule(sched.canSchedule);
+        } catch (readErr) {
+          if (!currentSelection()) return;
+          handleDenial(readErr);
+        }
+        return;
+      }
       setError(
         sanitizePublishingError(
           (err as Error)?.message,
@@ -971,7 +1199,12 @@ export default function YoutubePolicyReview({
         ),
       );
     } finally {
+      activeMutationCountRef.current = Math.max(
+        0,
+        activeMutationCountRef.current - 1,
+      );
       if (currentSelection()) {
+        actionLockRef.current = false;
         setBusy(false);
       }
     }
@@ -1381,6 +1614,27 @@ export default function YoutubePolicyReview({
                 {review && (
                   <div className="policy-saved">
                     <h4>Upload status</h4>
+                    {(publishOutcomeUncertain || scheduleOutcomeUncertain) && (
+                      <div className={styles.alertBox}>
+                        <p className="alert error" role="status">
+                          {publishOutcomeUncertain
+                            ? "Upload outcome is unconfirmed. Do not submit another video until Refresh local status succeeds."
+                            : "Schedule outcome is unconfirmed. Refresh schedule and attempt before trying again."}
+                        </p>
+                        <div className={styles.retryRow}>
+                          <button
+                            className="button"
+                            type="button"
+                            disabled={busy}
+                            onClick={() => void refreshAttempt()}
+                          >
+                            {publishOutcomeUncertain
+                              ? "Refresh local status"
+                              : "Refresh schedule and attempt"}
+                          </button>
+                        </div>
+                      </div>
+                    )}
                     {schedule && (
                       <div className="alert" role="status">
                         <p>
@@ -1579,6 +1833,8 @@ export default function YoutubePolicyReview({
                           className="button primary"
                           disabled={
                             busy ||
+                            publishOutcomeUncertain ||
+                            scheduleOutcomeUncertain ||
                             !manualGuidance ||
                             !manualGuidanceAck ||
                             publishPhrase !== "PUBLISH TO YOUTUBE" ||
@@ -1616,10 +1872,13 @@ export default function YoutubePolicyReview({
                             <input
                               type="datetime-local"
                               value={scheduleTime}
+                              disabled={busy}
                               onChange={(event) => {
                                 setScheduleTime(event.target.value);
                                 setPostingGuidance(null);
+                                setGuidanceTime("");
                                 setScheduleAck(false);
+                                setSchedulePhrase("");
                               }}
                             />
                           </label>
@@ -1701,6 +1960,8 @@ export default function YoutubePolicyReview({
                             className="button primary"
                             disabled={
                               busy ||
+                              publishOutcomeUncertain ||
+                              scheduleOutcomeUncertain ||
                               !scheduleTime ||
                               !postingGuidance ||
                               guidanceTime !== scheduleTime ||

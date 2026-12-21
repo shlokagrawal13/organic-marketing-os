@@ -814,3 +814,125 @@ export function collectConsistencyIssues(input: {
   }
   return issues;
 }
+
+export const MANUAL_GUIDANCE_TTL_MS = 2 * 60 * 1000;
+
+export function isUncertainWriteError(err: unknown): boolean {
+  const status = errorStatus(err);
+  if (status === undefined) return true;
+  if (status >= 500 || status === 408 || status === 429) return true;
+  const msg = errorMessage(err);
+  return msg.includes("response was invalid");
+}
+
+export function isScheduleMissing(err: unknown): boolean {
+  return (
+    errorStatus(err) === 404 && errorMessage(err) === "Schedule not found."
+  );
+}
+
+export function isAttemptMissing(err: unknown): boolean {
+  return (
+    errorStatus(err) === 404 &&
+    errorMessage(err) === "Publication attempt not found."
+  );
+}
+
+export function parsePostingGuidance(raw: unknown): PostingGuidanceItem {
+  if (!isPlainObject(raw) || hasForbiddenPrivateFields(raw)) {
+    throw new Error("Posting guidance response was invalid.");
+  }
+  const g = raw.guidance;
+  if (
+    typeof raw.fingerprint !== "string" ||
+    !/^[a-f0-9]{64}$/u.test(raw.fingerprint) ||
+    !Array.isArray(raw.warnings) ||
+    !raw.warnings.every(
+      (w) =>
+        isPlainObject(w) &&
+        isNonEmptyString(w.code) &&
+        typeof w.message === "string",
+    ) ||
+    !isPlainObject(g) ||
+    typeof g.dailyCount !== "number" ||
+    !Number.isFinite(g.dailyCount) ||
+    typeof g.gapMinutes !== "number" ||
+    !Number.isFinite(g.gapMinutes) ||
+    typeof g.window !== "string" ||
+    typeof raw.disclaimer !== "string"
+  ) {
+    throw new Error("Posting guidance response was invalid.");
+  }
+  return {
+    fingerprint: raw.fingerprint,
+    warnings: raw.warnings.map((w) => ({
+      code: (w as { code: string }).code,
+      message: (w as { message: string }).message,
+    })),
+    guidance: {
+      dailyCount: g.dailyCount,
+      gapMinutes: g.gapMinutes,
+      window: g.window,
+    },
+    disclaimer: raw.disclaimer,
+  };
+}
+
+export function parseManualGuidance(raw: unknown): ManualGuidanceItem {
+  const base = parsePostingGuidance(raw);
+  const checkedAt = (raw as Record<string, unknown>).checkedAt;
+  if (!isValidIsoDate(checkedAt)) {
+    throw new Error("Immediate posting guidance response was invalid.");
+  }
+  return { ...base, checkedAt };
+}
+
+export function remainingManualGuidanceMs(
+  guidance: ManualGuidanceItem | null,
+  nowMs = Date.now(),
+): number {
+  if (!guidance) return 0;
+  const checkedMs = Date.parse(guidance.checkedAt);
+  if (!Number.isFinite(checkedMs)) return 0;
+  return checkedMs + MANUAL_GUIDANCE_TTL_MS - nowMs;
+}
+
+export function isManualGuidanceExpired(
+  guidance: ManualGuidanceItem | null,
+  nowMs = Date.now(),
+): boolean {
+  return remainingManualGuidanceMs(guidance, nowMs) <= 0;
+}
+
+export function attemptNoticeForStatus(status: AttemptItem["status"]): string {
+  switch (status) {
+    case "CONFIRMED":
+      return "YouTube confirmed this upload.";
+    case "REJECTED":
+      return "YouTube rejected this upload before confirmation. Review the error and channel before preparing another video.";
+    case "BLOCKED":
+      return "This upload was blocked before sending to YouTube. Check channel access and policy review.";
+    case "RESERVED":
+    case "SUBMITTING":
+      return "An upload is reserved or in progress. Refresh local status before taking any action.";
+    case "UNKNOWN":
+    default:
+      return "Upload outcome needs review. Do not submit another video.";
+  }
+}
+
+export function reconcileNoticeForStatus(
+  status: AttemptItem["status"],
+): string {
+  switch (status) {
+    case "CONFIRMED":
+      return "YouTube confirmed this upload.";
+    case "REJECTED":
+      return "YouTube confirmed this upload did not complete (rejected).";
+    case "BLOCKED":
+      return "This upload was blocked before completion.";
+    case "UNKNOWN":
+    default:
+      return "The upload is still uncertain. Do not submit another video.";
+  }
+}
