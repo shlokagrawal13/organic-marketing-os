@@ -1,8 +1,27 @@
 "use client";
 
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { Download, Globe2, RefreshCw } from "lucide-react";
 import { api, download } from "./api-client";
+import { accessDenied } from "./protected-snapshot";
+import {
+  formatLocalizationError,
+  getLocalizationAccessLossMessage,
+  isCsvContentType,
+  isLocalizationAccessLossStatus,
+  isScopedLocalizationReport,
+  matchesLocalizationScope,
+  isValidLocalizationCheckResponse,
+  isValidLocalizationExportJson,
+  type LocalizationAccessLossStatus,
+} from "./localization-panel-helpers";
 import styles from "./localization-panel.module.css";
 import type {
   ContentLocalizationEvaluation,
@@ -34,6 +53,8 @@ export default function LocalizationPanel({
   const [reportScopeKey, setReportScopeKey] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [denied, setDenied] = useState(false);
+  const [deniedStatus, setDeniedStatus] =
+    useState<LocalizationAccessLossStatus | null>(null);
   const [error, setError] = useState("");
   const [exportError, setExportError] = useState("");
   const [exportNotice, setExportNotice] = useState("");
@@ -48,13 +69,26 @@ export default function LocalizationPanel({
   const [checking, setChecking] = useState(false);
   const [checkError, setCheckError] = useState("");
 
+  const panelRef = useRef<HTMLElement | null>(null);
+  const headingRef = useRef<HTMLHeadingElement | null>(null);
+  const prevBtnRef = useRef<HTMLButtonElement | null>(null);
+  const nextBtnRef = useRef<HTMLButtonElement | null>(null);
+  const refreshBtnRef = useRef<HTMLButtonElement | null>(null);
+  const pendingFocusRef = useRef<"prev" | "next" | "refresh" | "denied" | null>(
+    null,
+  );
+
   const mountedRef = useRef(true);
   const deniedRef = useRef(denied);
   deniedRef.current = denied;
+  const activeBaseRef = useRef(base);
+  activeBaseRef.current = base;
+  const prevBaseRef = useRef(base);
   const abortRef = useRef<AbortController | null>(null);
   const seqRef = useRef(0);
   const exportAbortRef = useRef<AbortController | null>(null);
   const exportSeqRef = useRef(0);
+  const exportLockRef = useRef(false);
   const checkAbortRef = useRef<AbortController | null>(null);
   const checkSeqRef = useRef(0);
 
@@ -86,13 +120,60 @@ export default function LocalizationPanel({
     }
   }, []);
 
-  useEffect(() => {
+  const enterAccessLost = useCallback(
+    (status: LocalizationAccessLossStatus, reqBase: string) => {
+      if (!mountedRef.current || reqBase !== activeBaseRef.current) return;
+      deniedRef.current = true;
+      seqRef.current += 1;
+      exportSeqRef.current += 1;
+      checkSeqRef.current += 1;
+      abortRef.current?.abort();
+      abortRef.current = null;
+      exportAbortRef.current?.abort();
+      exportAbortRef.current = null;
+      checkAbortRef.current?.abort();
+      checkAbortRef.current = null;
+      exportLockRef.current = false;
+
+      const active = document.activeElement;
+      if (
+        !active ||
+        active === document.body ||
+        panelRef.current?.contains(active)
+      ) {
+        pendingFocusRef.current = "denied";
+      }
+
+      setDenied(true);
+      setDeniedStatus(status);
+      setReport(null);
+      setReportScopeKey(null);
+      setLoading(false);
+      setExporting(false);
+      setChecking(false);
+      setError("");
+      setExportError("");
+      setExportNotice("");
+      setPreviewEval(null);
+      setCheckError("");
+      setDraftTitle("");
+      setDraftHook("");
+      setDraftBody("");
+      setDraftCta("");
+      setTargetLocale("");
+      setSkip(0);
+    },
+    [],
+  );
+
+  useLayoutEffect(() => {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
       seqRef.current += 1;
       exportSeqRef.current += 1;
       checkSeqRef.current += 1;
+      exportLockRef.current = false;
       abortRef.current?.abort();
       exportAbortRef.current?.abort();
       checkAbortRef.current?.abort();
@@ -100,22 +181,63 @@ export default function LocalizationPanel({
   }, []);
 
   useEffect(() => {
+    const baseChanged = prevBaseRef.current !== base;
+    // Resetting pagination and locale on denial must not reload the same tenant.
+    if (!baseChanged && deniedRef.current) return;
+    if (baseChanged) {
+      prevBaseRef.current = base;
+      deniedRef.current = false;
+      setDenied(false);
+      setDeniedStatus(null);
+      setDraftTitle("");
+      setDraftHook("");
+      setDraftBody("");
+      setDraftCta("");
+      if (targetLocale !== "" || skip !== 0) {
+        seqRef.current += 1;
+        exportSeqRef.current += 1;
+        checkSeqRef.current += 1;
+        exportLockRef.current = false;
+        abortRef.current?.abort();
+        exportAbortRef.current?.abort();
+        checkAbortRef.current?.abort();
+        setReport(null);
+        setReportScopeKey(null);
+        setError("");
+        setExportError("");
+        setExportNotice("");
+        setPreviewEval(null);
+        setCheckError("");
+        setExporting(false);
+        setChecking(false);
+        setTargetLocale("");
+        setSkip(0);
+        return;
+      }
+    }
+
     exportSeqRef.current += 1;
     exportAbortRef.current?.abort();
+    exportAbortRef.current = null;
+    exportLockRef.current = false;
     setExporting(false);
     checkSeqRef.current += 1;
     checkAbortRef.current?.abort();
+    checkAbortRef.current = null;
     setChecking(false);
 
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
     const seq = ++seqRef.current;
+    const reqBase = base;
     const scopeAtStart = activeScopeKey;
 
+    deniedRef.current = false;
     setReport(null);
     setReportScopeKey(null);
     setDenied(false);
+    setDeniedStatus(null);
     setError("");
     setExportError("");
     setExportNotice("");
@@ -129,19 +251,24 @@ export default function LocalizationPanel({
     if (targetLocale) params.set("targetLocale", targetLocale);
 
     void api(
-      `${base}/localization/audit?${params.toString()}`,
+      `${reqBase}/localization/audit?${params.toString()}`,
       "GET",
       undefined,
       controller.signal,
     )
-      .then((data: LocalizationAuditReport) => {
+      .then((data: unknown) => {
         if (
           !mountedRef.current ||
+          deniedRef.current ||
           controller.signal.aborted ||
           seq !== seqRef.current ||
+          reqBase !== activeBaseRef.current ||
           scopeAtStart !== latestScopeRef.current
         )
           return;
+        if (!isScopedLocalizationReport(data, reqBase, targetLocale)) {
+          throw new Error("Invalid localization audit response.");
+        }
         setReport(data);
         setReportScopeKey(scopeAtStart);
         setLoading(false);
@@ -150,24 +277,20 @@ export default function LocalizationPanel({
         if (
           !mountedRef.current ||
           controller.signal.aborted ||
-          seq !== seqRef.current
+          seq !== seqRef.current ||
+          reqBase !== activeBaseRef.current
         )
           return;
         if (err instanceof DOMException && err.name === "AbortError") return;
         const status = (err as Error & { status?: number })?.status;
-        if (status === 403) {
-          setDenied(true);
-          setReport(null);
-          setReportScopeKey(null);
-          setLoading(false);
+        if (accessDenied(err) && isLocalizationAccessLossStatus(status)) {
+          enterAccessLost(status, reqBase);
           return;
         }
         setReport(null);
         setReportScopeKey(null);
         setError(
-          err instanceof Error
-            ? err.message
-            : "Could not load localization audit.",
+          formatLocalizationError(err, "Could not load localization audit."),
         );
         setLoading(false);
       });
@@ -175,7 +298,55 @@ export default function LocalizationPanel({
     return () => {
       controller.abort();
     };
-  }, [activeScopeKey, base, targetLocale, skip, savedRevision, reloadNonce]);
+  }, [
+    activeScopeKey,
+    base,
+    targetLocale,
+    skip,
+    savedRevision,
+    reloadNonce,
+    enterAccessLost,
+  ]);
+
+  useLayoutEffect(() => {
+    const target = pendingFocusRef.current;
+    if (!target) return;
+    if (target === "denied") {
+      if (!denied) return;
+      pendingFocusRef.current = null;
+      headingRef.current?.focus();
+      return;
+    }
+    if (loading) return;
+    pendingFocusRef.current = null;
+    if (target === "next") {
+      if (nextBtnRef.current && !nextBtnRef.current.disabled) {
+        nextBtnRef.current.focus();
+      } else if (prevBtnRef.current && !prevBtnRef.current.disabled) {
+        prevBtnRef.current.focus();
+      } else {
+        headingRef.current?.focus();
+      }
+      return;
+    }
+    if (target === "prev") {
+      if (prevBtnRef.current && !prevBtnRef.current.disabled) {
+        prevBtnRef.current.focus();
+      } else if (nextBtnRef.current && !nextBtnRef.current.disabled) {
+        nextBtnRef.current.focus();
+      } else {
+        headingRef.current?.focus();
+      }
+      return;
+    }
+    if (target === "refresh") {
+      if (refreshBtnRef.current && !refreshBtnRef.current.disabled) {
+        refreshBtnRef.current.focus();
+      } else {
+        headingRef.current?.focus();
+      }
+    }
+  }, [denied, loading, report, error]);
 
   const canExport =
     !denied &&
@@ -187,12 +358,17 @@ export default function LocalizationPanel({
 
   const handleExport = useCallback(
     async (format: "csv" | "json") => {
-      if (!canExport || !report) return;
+      if (!canExport || !report || exportLockRef.current || deniedRef.current) {
+        return;
+      }
+      exportLockRef.current = true;
       exportAbortRef.current?.abort();
       const controller = new AbortController();
       exportAbortRef.current = controller;
       const seq = ++exportSeqRef.current;
+      const reqBase = base;
       const scopeSnapshot = activeScopeKey;
+      const targetLocaleSnapshot = report.targetLocale;
       setExporting(true);
       setExportError("");
       setExportNotice("");
@@ -200,11 +376,11 @@ export default function LocalizationPanel({
         const params = new URLSearchParams();
         params.set("format", format);
         params.set("take", "100");
-        params.set("targetLocale", report.targetLocale);
+        params.set("targetLocale", targetLocaleSnapshot);
 
         if (format === "csv") {
           const res = await fetch(
-            `/api${base}/localization/export?${params.toString()}`,
+            `/api${reqBase}/localization/export?${params.toString()}`,
             {
               method: "GET",
               credentials: "include",
@@ -212,19 +388,34 @@ export default function LocalizationPanel({
               signal: controller.signal,
             },
           );
-          if (res.status === 403) {
-            if (mountedRef.current) {
-              setDenied(true);
-              setReport(null);
-              setReportScopeKey(null);
-            }
+          if (
+            !mountedRef.current ||
+            deniedRef.current ||
+            controller.signal.aborted ||
+            seq !== exportSeqRef.current ||
+            reqBase !== activeBaseRef.current ||
+            scopeSnapshot !== latestScopeRef.current
+          )
+            return;
+          if (isLocalizationAccessLossStatus(res.status)) {
+            enterAccessLost(res.status, reqBase);
             return;
           }
           if (!res.ok) {
             const payload = await res.json().catch(() => ({}));
+            const rawMsg =
+              typeof payload?.error?.message === "string"
+                ? payload.error.message
+                : "";
             throw new Error(
-              payload?.error?.message || "Localization CSV export failed.",
+              formatLocalizationError(
+                rawMsg,
+                "Localization CSV export failed.",
+              ),
             );
+          }
+          if (!isCsvContentType(res.headers.get("content-type"))) {
+            throw new Error("Localization CSV export failed.");
           }
           const rawBytes = await res.arrayBuffer();
           if (
@@ -232,6 +423,7 @@ export default function LocalizationPanel({
             deniedRef.current ||
             controller.signal.aborted ||
             seq !== exportSeqRef.current ||
+            reqBase !== activeBaseRef.current ||
             scopeSnapshot !== latestScopeRef.current
           )
             return;
@@ -241,12 +433,12 @@ export default function LocalizationPanel({
           const url = URL.createObjectURL(blob);
           const a = document.createElement("a");
           a.href = url;
-          a.download = `localization-audit-${report.targetLocale.toLowerCase()}.csv`;
+          a.download = `localization-audit-${targetLocaleSnapshot.toLowerCase()}.csv`;
           a.click();
           URL.revokeObjectURL(url);
         } else {
           const payload = await api(
-            `${base}/localization/export?${params.toString()}`,
+            `${reqBase}/localization/export?${params.toString()}`,
             "GET",
             undefined,
             controller.signal,
@@ -256,11 +448,18 @@ export default function LocalizationPanel({
             deniedRef.current ||
             controller.signal.aborted ||
             seq !== exportSeqRef.current ||
+            reqBase !== activeBaseRef.current ||
             scopeSnapshot !== latestScopeRef.current
           )
             return;
+          if (
+            !isValidLocalizationExportJson(payload) ||
+            !isScopedLocalizationReport(payload, reqBase, targetLocaleSnapshot)
+          ) {
+            throw new Error("Localization JSON export failed.");
+          }
           download(
-            `localization-audit-${report.targetLocale.toLowerCase()}.json`,
+            `localization-audit-${targetLocaleSnapshot.toLowerCase()}.json`,
             payload,
           );
         }
@@ -269,6 +468,7 @@ export default function LocalizationPanel({
           deniedRef.current ||
           controller.signal.aborted ||
           seq !== exportSeqRef.current ||
+          reqBase !== activeBaseRef.current ||
           scopeSnapshot !== latestScopeRef.current
         )
           return;
@@ -280,39 +480,46 @@ export default function LocalizationPanel({
           !mountedRef.current ||
           controller.signal.aborted ||
           seq !== exportSeqRef.current ||
+          reqBase !== activeBaseRef.current ||
           scopeSnapshot !== latestScopeRef.current
         )
           return;
         if (err instanceof DOMException && err.name === "AbortError") return;
         const status = (err as Error & { status?: number })?.status;
-        if (status === 403) {
-          setDenied(true);
-          setReport(null);
-          setReportScopeKey(null);
+        if (accessDenied(err) && isLocalizationAccessLossStatus(status)) {
+          enterAccessLost(status, reqBase);
           return;
         }
         setExportError(
-          err instanceof Error
-            ? err.message
-            : "Could not export localization readiness report.",
+          formatLocalizationError(
+            err,
+            "Could not export localization readiness report.",
+          ),
         );
       } finally {
-        if (mountedRef.current && seq === exportSeqRef.current) {
-          setExporting(false);
+        if (exportAbortRef.current === controller) {
+          exportAbortRef.current = null;
+        }
+        if (seq === exportSeqRef.current) {
+          exportLockRef.current = false;
+          if (mountedRef.current) {
+            setExporting(false);
+          }
         }
       }
     },
-    [canExport, report, activeScopeKey, base],
+    [canExport, report, activeScopeKey, base, enterAccessLost],
   );
 
   const runPreviewCheck = useCallback(
     async (e: React.FormEvent) => {
       e.preventDefault();
-      if (!report || !draftTitle.trim()) return;
+      if (!report || !draftTitle.trim() || deniedRef.current) return;
       checkAbortRef.current?.abort();
       const controller = new AbortController();
       checkAbortRef.current = controller;
       const seq = ++checkSeqRef.current;
+      const reqBase = base;
       const scopeSnapshot = activeScopeKey;
       const draftSnapshot = draftContextKey;
       setChecking(true);
@@ -320,7 +527,7 @@ export default function LocalizationPanel({
       setCheckError("");
       try {
         const res = await api(
-          `${base}/localization/check`,
+          `${reqBase}/localization/check`,
           "POST",
           {
             targetLocale: report.targetLocale,
@@ -337,35 +544,41 @@ export default function LocalizationPanel({
           deniedRef.current ||
           controller.signal.aborted ||
           seq !== checkSeqRef.current ||
+          reqBase !== activeBaseRef.current ||
           scopeSnapshot !== latestScopeRef.current ||
           draftSnapshot !== latestDraftContextRef.current
         )
           return;
+        if (
+          !isValidLocalizationCheckResponse(res) ||
+          !matchesLocalizationScope(res, reqBase, "") ||
+          res.evaluation.targetLocale !== report.targetLocale
+        ) {
+          throw new Error("Invalid localization check response.");
+        }
         setPreviewEval(res.evaluation);
       } catch (err: unknown) {
         if (
           !mountedRef.current ||
           controller.signal.aborted ||
           seq !== checkSeqRef.current ||
+          reqBase !== activeBaseRef.current ||
           scopeSnapshot !== latestScopeRef.current ||
           draftSnapshot !== latestDraftContextRef.current
         )
           return;
         if (err instanceof DOMException && err.name === "AbortError") return;
         const status = (err as Error & { status?: number })?.status;
-        if (status === 403) {
-          setDenied(true);
-          setReport(null);
-          setReportScopeKey(null);
-          setPreviewEval(null);
-          setCheckError("");
+        if (accessDenied(err) && isLocalizationAccessLossStatus(status)) {
+          enterAccessLost(status, reqBase);
           return;
         }
         setPreviewEval(null);
         setCheckError(
-          err instanceof Error
-            ? err.message
-            : "Could not evaluate localization readiness.",
+          formatLocalizationError(
+            err,
+            "Could not evaluate localization readiness.",
+          ),
         );
       } finally {
         if (checkAbortRef.current === controller) {
@@ -374,6 +587,7 @@ export default function LocalizationPanel({
         if (
           mountedRef.current &&
           seq === checkSeqRef.current &&
+          reqBase === activeBaseRef.current &&
           scopeSnapshot === latestScopeRef.current &&
           draftSnapshot === latestDraftContextRef.current
         ) {
@@ -390,19 +604,22 @@ export default function LocalizationPanel({
       draftHook,
       draftBody,
       draftCta,
+      enterAccessLost,
     ],
   );
 
   if (denied) {
     return (
       <section
+        ref={panelRef}
         className={`panel ${styles.panelSection}`}
         aria-labelledby={headingId}
       >
-        <h3 id={headingId}>Localization &amp; cultural fit</h3>
-        <p className="muted">
-          Localization audits and adaptation tools are restricted to workspace
-          staff roles.
+        <h3 ref={headingRef} id={headingId} tabIndex={-1}>
+          Localization &amp; cultural fit
+        </h3>
+        <p className="muted" role="status">
+          {getLocalizationAccessLossMessage(deniedStatus ?? 403)}
         </p>
       </section>
     );
@@ -410,13 +627,17 @@ export default function LocalizationPanel({
 
   return (
     <section
+      ref={panelRef}
       className={`panel ${styles.panelSection}`}
       aria-labelledby={headingId}
+      aria-busy={loading || undefined}
     >
       <div className="section-top">
         <div>
           <span className="eyebrow muted">22 · LOCALIZATION INTELLIGENCE</span>
-          <h3 id={headingId}>Localization &amp; cultural readiness</h3>
+          <h3 ref={headingRef} id={headingId} tabIndex={-1}>
+            Localization &amp; cultural readiness
+          </h3>
           <p className="muted">
             Adapt messaging beyond literal translation across currency,
             timezone, cultural examples, humor, terminology, CTAs, and seasonal
@@ -425,10 +646,14 @@ export default function LocalizationPanel({
         </div>
         <div className={styles.chipRow}>
           <button
+            ref={refreshBtnRef}
             type="button"
             className="button"
             disabled={loading}
-            onClick={() => setReloadNonce((n) => n + 1)}
+            onClick={() => {
+              pendingFocusRef.current = "refresh";
+              setReloadNonce((n) => n + 1);
+            }}
           >
             <RefreshCw size={15} aria-hidden="true" />
             Refresh localization audit
@@ -489,17 +714,20 @@ export default function LocalizationPanel({
         </div>
       )}
       {exportError && (
-        <div className="alert error" role="alert">
-          {exportError}
+        <div className="alert error">
+          <span role="alert">{exportError}</span>
         </div>
       )}
       {error && (
-        <div className="alert error" role="alert">
-          <span>{error}</span>{" "}
+        <div className="alert error">
+          <span role="alert">{error}</span>{" "}
           <button
             type="button"
             className="text-button"
-            onClick={() => setReloadNonce((n) => n + 1)}
+            onClick={() => {
+              pendingFocusRef.current = "refresh";
+              setReloadNonce((n) => n + 1);
+            }}
           >
             Retry
           </button>
@@ -683,8 +911,8 @@ export default function LocalizationPanel({
               </button>
             </div>
             {checkError && (
-              <div className="alert error" role="alert">
-                {checkError}
+              <div className="alert error">
+                <span role="alert">{checkError}</span>
               </div>
             )}
             {previewEval && (
@@ -715,9 +943,32 @@ export default function LocalizationPanel({
           <div>
             <h4>Workspace draft localization readiness</h4>
             {report.items.length === 0 ? (
-              <p className="muted">
-                No active workspace drafts found to audit yet.
-              </p>
+              <>
+                <p className="muted">
+                  {skip > 0
+                    ? "No localization draft records remain on this page."
+                    : "No active workspace drafts found to audit yet."}
+                </p>
+                {skip > 0 && (
+                  <div className={styles.paginationRow}>
+                    <button
+                      ref={prevBtnRef}
+                      type="button"
+                      className="button"
+                      disabled={loading}
+                      onClick={() => {
+                        pendingFocusRef.current = "prev";
+                        setSkip((s) => Math.max(0, s - PAGE_TAKE));
+                      }}
+                    >
+                      Previous drafts page
+                    </button>
+                    <span className="muted">
+                      {report.pagination.totalCount} total draft(s)
+                    </span>
+                  </div>
+                )}
+              </>
             ) : (
               <>
                 <div className={styles.tableWrap}>
@@ -762,13 +1013,17 @@ export default function LocalizationPanel({
                   </table>
                 </div>
 
-                {report.pagination.totalCount > PAGE_TAKE && (
+                {(skip > 0 || report.pagination.totalCount > PAGE_TAKE) && (
                   <div className={styles.paginationRow}>
                     <button
+                      ref={prevBtnRef}
                       type="button"
                       className="button"
                       disabled={skip === 0 || loading}
-                      onClick={() => setSkip((s) => Math.max(0, s - PAGE_TAKE))}
+                      onClick={() => {
+                        pendingFocusRef.current = "prev";
+                        setSkip((s) => Math.max(0, s - PAGE_TAKE));
+                      }}
                     >
                       Previous drafts page
                     </button>
@@ -777,10 +1032,14 @@ export default function LocalizationPanel({
                       {report.pagination.totalCount}
                     </span>
                     <button
+                      ref={nextBtnRef}
                       type="button"
                       className="button"
                       disabled={!report.pagination.hasMore || loading}
-                      onClick={() => setSkip((s) => s + PAGE_TAKE)}
+                      onClick={() => {
+                        pendingFocusRef.current = "next";
+                        setSkip((s) => s + PAGE_TAKE);
+                      }}
                     >
                       Next drafts page
                     </button>
