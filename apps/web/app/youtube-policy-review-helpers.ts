@@ -98,6 +98,7 @@ export type ScheduleItem = {
   dueAt: string;
   outcomeCode: string | null;
   attemptId: string | null;
+  createdAt?: string;
   completedAt: string | null;
 };
 
@@ -654,6 +655,7 @@ export function parseScheduleItem(
     (raw.attemptId !== null &&
       raw.attemptId !== undefined &&
       typeof raw.attemptId !== "string") ||
+    !isNullableIsoDate(raw.createdAt) ||
     !isNullableIsoDate(raw.completedAt)
   ) {
     throw new Error("Upload schedule response was invalid.");
@@ -670,6 +672,7 @@ export function parseScheduleItem(
     dueAt: raw.dueAt,
     outcomeCode: typeof raw.outcomeCode === "string" ? raw.outcomeCode : null,
     attemptId: typeof raw.attemptId === "string" ? raw.attemptId : null,
+    createdAt: typeof raw.createdAt === "string" ? raw.createdAt : undefined,
     completedAt: typeof raw.completedAt === "string" ? raw.completedAt : null,
   };
 }
@@ -822,7 +825,157 @@ export function isUncertainWriteError(err: unknown): boolean {
   if (status === undefined) return true;
   if (status >= 500 || status === 408 || status === 429) return true;
   const msg = errorMessage(err);
-  return msg.includes("response was invalid");
+  return (
+    msg.includes("response was invalid") ||
+    msg.includes("did not match") ||
+    msg.includes("confirmation")
+  );
+}
+
+// Action-specific confirmation checks (separated from read-only shape parsers).
+// These validate exact IDs, statuses, instants, and non-contradictory fields
+// returned by publication-scheduler.ts and publications.ts.
+export function parseScheduleCreateConfirmation(
+  raw: unknown,
+  expected: {
+    intentId: string;
+    connectionId: string;
+    expectedDueAtMs: number;
+  },
+): ScheduleItem {
+  const item = parseScheduleItem(raw, expected.intentId);
+  if (!item) {
+    throw new Error("Schedule confirmation response was invalid.");
+  }
+  if (
+    item.intentId !== expected.intentId ||
+    item.connectionId !== expected.connectionId ||
+    item.status !== "SCHEDULED" ||
+    !Number.isFinite(expected.expectedDueAtMs) ||
+    Date.parse(item.dueAt) !== expected.expectedDueAtMs ||
+    item.attemptId !== null ||
+    item.completedAt !== null ||
+    item.outcomeCode !== null ||
+    !isValidIsoDate(item.createdAt)
+  ) {
+    throw new Error("Schedule confirmation did not match this request.");
+  }
+  return item;
+}
+
+export function parseScheduleCancelConfirmation(
+  raw: unknown,
+  expected: {
+    scheduleId: string;
+    intentId: string;
+    connectionId?: string;
+  },
+): ScheduleItem {
+  const item = parseScheduleItem(raw, expected.intentId);
+  if (!item) {
+    throw new Error("Schedule cancellation confirmation response was invalid.");
+  }
+  if (
+    item.id !== expected.scheduleId ||
+    item.intentId !== expected.intentId ||
+    !isNonEmptyString(item.connectionId) ||
+    (expected.connectionId !== undefined &&
+      item.connectionId !== expected.connectionId) ||
+    item.status !== "CANCELED" ||
+    item.outcomeCode !== "USER_CANCELED" ||
+    !isValidIsoDate(item.completedAt) ||
+    item.attemptId !== null ||
+    !isValidIsoDate(item.createdAt)
+  ) {
+    throw new Error(
+      "Schedule cancellation confirmation did not match this schedule.",
+    );
+  }
+  return item;
+}
+
+function validateStrictAttemptFields(
+  raw: unknown,
+  expectedIntentId: string,
+): AttemptItem {
+  if (!isPlainObject(raw) || hasForbiddenPrivateFields(raw)) {
+    throw new Error("Upload attempt confirmation response was invalid.");
+  }
+  if (
+    !isNonEmptyString(raw.id) ||
+    raw.intentId !== expectedIntentId ||
+    typeof raw.status !== "string" ||
+    !(VALID_ATTEMPT_STATUSES as readonly string[]).includes(raw.status) ||
+    (raw.outcomeCode !== null &&
+      raw.outcomeCode !== undefined &&
+      typeof raw.outcomeCode !== "string") ||
+    typeof raw.canCheckStatus !== "boolean" ||
+    !isValidIsoDate(raw.createdAt) ||
+    !isNullableIsoDate(raw.completedAt)
+  ) {
+    throw new Error("Upload attempt confirmation did not match this request.");
+  }
+  const hasPostId =
+    typeof raw.providerPostId === "string" &&
+    raw.providerPostId.trim().length > 0;
+  const nonNullPostId =
+    raw.providerPostId !== null && raw.providerPostId !== undefined;
+  const hasCompleted = typeof raw.completedAt === "string";
+
+  if (raw.status === "CONFIRMED") {
+    if (!hasPostId || !hasCompleted || raw.canCheckStatus) {
+      throw new Error("Upload attempt confirmation response was invalid.");
+    }
+  } else if (raw.status === "REJECTED" || raw.status === "BLOCKED") {
+    if (nonNullPostId || !hasCompleted || raw.canCheckStatus) {
+      throw new Error("Upload attempt confirmation response was invalid.");
+    }
+  } else if (raw.status === "UNKNOWN") {
+    if (nonNullPostId) {
+      throw new Error("Upload attempt confirmation response was invalid.");
+    }
+  } else {
+    // RESERVED / SUBMITTING
+    if (nonNullPostId || hasCompleted || raw.canCheckStatus) {
+      throw new Error("Upload attempt confirmation response was invalid.");
+    }
+  }
+  return {
+    id: raw.id,
+    intentId: expectedIntentId,
+    status: raw.status as AttemptItem["status"],
+    outcomeCode: typeof raw.outcomeCode === "string" ? raw.outcomeCode : null,
+    providerPostId:
+      raw.status === "CONFIRMED" ? (raw.providerPostId as string) : null,
+    canCheckStatus: raw.canCheckStatus,
+    createdAt: raw.createdAt,
+    completedAt: hasCompleted ? (raw.completedAt as string) : null,
+  };
+}
+
+export function parsePublishAttemptConfirmation(
+  raw: unknown,
+  expected: { intentId: string },
+): AttemptItem {
+  return validateStrictAttemptFields(raw, expected.intentId);
+}
+
+export function parseReconcileAttemptConfirmation(
+  raw: unknown,
+  expected: { attemptId: string; intentId: string },
+): AttemptItem {
+  if (!isPlainObject(raw) || hasForbiddenPrivateFields(raw)) {
+    throw new Error("Upload status confirmation response was invalid.");
+  }
+  const attempt = validateStrictAttemptFields(raw.attempt, expected.intentId);
+  if (
+    attempt.id !== expected.attemptId ||
+    attempt.status === "RESERVED" ||
+    attempt.status === "SUBMITTING"
+  ) {
+    throw new Error("Upload status confirmation did not match this attempt.");
+  }
+  return attempt;
 }
 
 export function isScheduleMissing(err: unknown): boolean {

@@ -511,3 +511,454 @@ test("Batch B2: changing scheduleTime clears confirmation phrase, uncertain sche
   await expect(panel.getByText(/Scheduled upload:\s*CANCELED/)).toBeVisible();
   expect(cancelCalls).toBe(1);
 });
+
+test("PR #69 follow-up: action-specific confirmations reject mismatched 2xx schedule create/cancel responses, lock repeat actions until read-only recovery, and never claim refreshed before reads succeed", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const { root, title, connection, intent } = await seedReviewedIntent(
+    page,
+    "sched-confirm",
+  );
+  const schedId = "55555555-5555-4555-8555-555555555555";
+  const wrongSchedId = "66666666-6666-4666-8666-666666666666";
+  const createdIso = new Date().toISOString();
+  const baseFuture = new Date(Date.now() + 30 * 60_000);
+  baseFuture.setSeconds(0, 0);
+  const dueLocalValue = new Date(
+    baseFuture.getTime() - baseFuture.getTimezoneOffset() * 60_000,
+  )
+    .toISOString()
+    .slice(0, 16);
+  const dueUtcIso = baseFuture.toISOString();
+  const duePlus530Iso = new Date(baseFuture.getTime() + 330 * 60_000)
+    .toISOString()
+    .replace("Z", "+05:30");
+
+  let createCalls = 0;
+  let cancelCalls = 0;
+  let readMode: "empty" | "fail" | "scheduled" | "canceled" = "empty";
+  let createMode: "mismatch-due" | "valid-offset" = "mismatch-due";
+  let cancelMode: "wrong-id" | "missing-404" | "valid" = "wrong-id";
+
+  const makeSchedule = (
+    status: "SCHEDULED" | "CANCELED",
+    overrides: Record<string, unknown> = {},
+  ) => ({
+    id: schedId,
+    intentId: intent.id,
+    connectionId: connection.id,
+    dueAt: dueUtcIso,
+    status,
+    outcomeCode: status === "CANCELED" ? "USER_CANCELED" : null,
+    attemptId: null,
+    createdAt: createdIso,
+    completedAt: status === "CANCELED" ? new Date().toISOString() : null,
+    ...overrides,
+  });
+
+  await page.route(
+    `**${root}/publication-intents/${intent.id}/youtube-schedule`,
+    async (route) => {
+      if (route.request().method() === "POST") {
+        createCalls += 1;
+        if (createMode === "mismatch-due") {
+          readMode = "fail";
+          return route.fulfill({
+            status: 201,
+            contentType: "application/json",
+            body: JSON.stringify(
+              makeSchedule("SCHEDULED", {
+                dueAt: new Date(baseFuture.getTime() + 60_000).toISOString(),
+              }),
+            ),
+          });
+        }
+        return route.fulfill({
+          status: 201,
+          contentType: "application/json",
+          body: JSON.stringify(
+            makeSchedule("SCHEDULED", { dueAt: duePlus530Iso }),
+          ),
+        });
+      }
+      if (readMode === "fail") {
+        return route.fulfill({
+          status: 503,
+          contentType: "application/json",
+          body: JSON.stringify({ error: { message: "Read unavailable" } }),
+        });
+      }
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          schedule:
+            readMode === "scheduled"
+              ? makeSchedule("SCHEDULED")
+              : readMode === "canceled"
+                ? makeSchedule("CANCELED")
+                : null,
+          canSchedule: true,
+        }),
+      });
+    },
+  );
+  await page.route(
+    `**${root}/publication-intents/${intent.id}/youtube-schedule/cancel`,
+    async (route) => {
+      cancelCalls += 1;
+      readMode = "fail";
+      if (cancelMode === "wrong-id") {
+        return route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify(makeSchedule("CANCELED", { id: wrongSchedId })),
+        });
+      }
+      if (cancelMode === "missing-404") {
+        return route.fulfill({
+          status: 404,
+          contentType: "application/json",
+          body: JSON.stringify({ error: { message: "Schedule not found." } }),
+        });
+      }
+      readMode = "canceled";
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify(makeSchedule("CANCELED")),
+      });
+    },
+  );
+  await page.route(
+    `**${root}/publication-intents/${intent.id}/youtube-posting-guidance?*`,
+    (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          fingerprint: "e".repeat(64),
+          warnings: [],
+          guidance: { dailyCount: 2, gapMinutes: 120, window: "24h-centered" },
+          disclaimer: "Workspace guidance only.",
+        }),
+      }),
+  );
+
+  await page.goto("/");
+  await page
+    .getByRole("navigation")
+    .getByRole("button", { name: "Content library" })
+    .click();
+  await page
+    .getByRole("button", { name: `Open ${title}`, exact: true })
+    .click();
+  const panel = page.getByRole("region", {
+    name: "YouTube publication review",
+  });
+  await panel
+    .getByRole("button", { name: new RegExp(intent.id.slice(0, 8)) })
+    .click();
+
+  const timeInput = panel.getByLabel(/Local date and time/);
+  const phraseInput = panel.getByRole("textbox", {
+    name: "Type SCHEDULE YOUTUBE UPLOAD to confirm",
+  });
+  const guidanceAck = panel.getByRole("checkbox", {
+    name: /I reviewed the current posting guidance/,
+  });
+  const schedBtn = panel.getByRole("button", {
+    name: "Schedule reviewed YouTube upload",
+  });
+
+  // 1. Mismatched dueAt in 201 + failed read locks submit without false success.
+  await timeInput.fill(dueLocalValue);
+  await panel.getByRole("button", { name: "Review posting guidance" }).click();
+  await phraseInput.fill("SCHEDULE YOUTUBE UPLOAD");
+  await guidanceAck.check();
+  await schedBtn.click();
+  await expect(panel.getByRole("alert")).toContainText(
+    /Schedule outcome is unconfirmed/i,
+  );
+  await expect(panel.getByText(/Schedule saved for this/)).toHaveCount(0);
+  await expect(schedBtn).toBeDisabled();
+  expect(createCalls).toBe(1);
+
+  // Manual read-only recovery confirms nothing was saved; retry succeeds with offset ISO instant.
+  readMode = "empty";
+  await panel
+    .getByRole("button", { name: "Refresh schedule and attempt" })
+    .click();
+  createMode = "valid-offset";
+  await panel.getByRole("button", { name: "Review posting guidance" }).click();
+  await phraseInput.fill("SCHEDULE YOUTUBE UPLOAD");
+  await guidanceAck.check();
+  await schedBtn.click();
+  await expect(
+    panel.getByText(/Schedule saved for this reviewed video/i),
+  ).toBeVisible();
+  await expect(panel.getByText(/Scheduled upload:\s*SCHEDULED/)).toBeVisible();
+  expect(createCalls).toBe(2);
+
+  // 2. Cancel returning wrong schedule id + failed read locks Cancel button and shows uncertainty.
+  await panel.getByRole("button", { name: "Cancel future upload" }).click();
+  await expect(panel.getByRole("alert")).toContainText(
+    /Cancellation outcome is unconfirmed/i,
+  );
+  await expect(panel.getByText(/Future upload canceled/i)).toHaveCount(0);
+  await expect(
+    panel.getByRole("button", { name: "Cancel future upload" }),
+  ).toBeDisabled();
+  expect(cancelCalls).toBe(1);
+
+  // Manual refresh restores SCHEDULED; 404 + failed read MUST NOT claim "Status has been refreshed."
+  readMode = "scheduled";
+  await panel
+    .getByRole("button", { name: "Refresh schedule and attempt" })
+    .first()
+    .click();
+  await expect(
+    panel.getByRole("button", { name: "Cancel future upload" }),
+  ).toBeEnabled();
+  cancelMode = "missing-404";
+  await panel.getByRole("button", { name: "Cancel future upload" }).click();
+  await expect(panel.getByRole("alert")).toContainText(
+    /could not be refreshed/i,
+  );
+  await expect(panel.getByRole("alert")).not.toContainText(
+    /Status has been refreshed/i,
+  );
+  await expect(
+    panel.getByRole("button", { name: "Cancel future upload" }),
+  ).toBeDisabled();
+  expect(cancelCalls).toBe(2);
+
+  // Recovery + valid cancel confirmation succeeds.
+  readMode = "scheduled";
+  await panel
+    .getByRole("button", { name: "Refresh schedule and attempt" })
+    .first()
+    .click();
+  cancelMode = "valid";
+  await panel.getByRole("button", { name: "Cancel future upload" }).click();
+  await expect(
+    panel.getByText(/Future upload canceled\. No upload was started/i),
+  ).toBeVisible();
+  await expect(panel.getByText(/Scheduled upload:\s*CANCELED/)).toBeVisible();
+  expect(cancelCalls).toBe(3);
+});
+
+test("PR #69 follow-up: publish/reconcile confirmations reject contradictory 2xx payloads, handle 404 with failed read honestly, and clear protected state on 403", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const { root, title, intent } = await seedReviewedIntent(page, "pub-confirm");
+  const attemptId = "77777777-7777-4777-8777-777777777777";
+  const otherAttemptId = "88888888-8888-4888-8888-888888888888";
+  const createdIso = new Date().toISOString();
+  let dispatchCalls = 0;
+  let checkCalls = 0;
+  let readMode: "empty" | "fail" | "unknown" | "deny" = "empty";
+  let checkMode: "wrong-id" | "missing-404" | "deny" = "wrong-id";
+
+  const unknownAttempt = {
+    id: attemptId,
+    intentId: intent.id,
+    status: "UNKNOWN",
+    outcomeCode: "UPLOAD_OUTCOME_UNCERTAIN",
+    providerPostId: null,
+    canCheckStatus: true,
+    createdAt: createdIso,
+    completedAt: null,
+  };
+
+  await page.route(
+    `**${root}/publication-intents/${intent.id}/youtube-attempt`,
+    (route) => {
+      if (readMode === "deny") {
+        return route.fulfill({
+          status: 403,
+          contentType: "application/json",
+          body: JSON.stringify({ error: { message: "Forbidden" } }),
+        });
+      }
+      if (readMode === "fail") {
+        return route.fulfill({
+          status: 503,
+          contentType: "application/json",
+          body: JSON.stringify({ error: { message: "Read unavailable" } }),
+        });
+      }
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          attempt: readMode === "unknown" ? unknownAttempt : null,
+          canPublish: readMode === "empty",
+          canReconcile: readMode === "unknown",
+        }),
+      });
+    },
+  );
+  await page.route(
+    `**${root}/publication-intents/${intent.id}/youtube-manual-posting-guidance?*`,
+    (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          fingerprint: "f".repeat(64),
+          checkedAt: new Date().toISOString(),
+          warnings: [],
+          guidance: { dailyCount: 2, gapMinutes: 120, window: "24h-centered" },
+          disclaimer: "Workspace guidance only.",
+        }),
+      }),
+  );
+  await page.route(
+    `**${root}/publication-intents/${intent.id}/youtube-dispatch`,
+    (route) => {
+      dispatchCalls += 1;
+      readMode = "fail";
+      // Contradictory 201 CONFIRMED without providerPostId.
+      return route.fulfill({
+        status: 201,
+        contentType: "application/json",
+        body: JSON.stringify({
+          ...unknownAttempt,
+          status: "CONFIRMED",
+          providerPostId: null,
+          canCheckStatus: false,
+          completedAt: new Date().toISOString(),
+        }),
+      });
+    },
+  );
+  await page.route(
+    `**${root}/publication-intents/${intent.id}/youtube-attempt/${attemptId}/check-status`,
+    (route) => {
+      checkCalls += 1;
+      if (checkMode === "deny") {
+        return route.fulfill({
+          status: 403,
+          contentType: "application/json",
+          body: JSON.stringify({ error: { message: "Forbidden" } }),
+        });
+      }
+      readMode = "fail";
+      if (checkMode === "missing-404") {
+        return route.fulfill({
+          status: 404,
+          contentType: "application/json",
+          body: JSON.stringify({
+            error: { message: "Publication attempt not found." },
+          }),
+        });
+      }
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          attempt: {
+            ...unknownAttempt,
+            id: otherAttemptId,
+            status: "CONFIRMED",
+            providerPostId: "yt-wrong",
+            canCheckStatus: false,
+            completedAt: new Date().toISOString(),
+          },
+        }),
+      });
+    },
+  );
+
+  await page.goto("/");
+  await page
+    .getByRole("navigation")
+    .getByRole("button", { name: "Content library" })
+    .click();
+  await page
+    .getByRole("button", { name: `Open ${title}`, exact: true })
+    .click();
+  const panel = page.getByRole("region", {
+    name: "YouTube publication review",
+  });
+  await panel
+    .getByRole("button", { name: new RegExp(intent.id.slice(0, 8)) })
+    .click();
+
+  await panel
+    .getByRole("button", { name: "Review immediate posting guidance" })
+    .click();
+  await panel
+    .getByRole("textbox", { name: "Type PUBLISH TO YOUTUBE to confirm" })
+    .fill("PUBLISH TO YOUTUBE");
+  await panel
+    .getByRole("checkbox", { name: /I approve sending this exact video/ })
+    .check();
+  await panel
+    .getByRole("checkbox", {
+      name: /I reviewed the current immediate posting guidance/,
+    })
+    .check();
+  await panel
+    .getByRole("button", { name: "Publish reviewed video to YouTube" })
+    .click();
+
+  await expect(panel.getByRole("alert")).toContainText(
+    /Upload outcome is unconfirmed/i,
+  );
+  await expect(panel.getByText(/YouTube confirmed this upload/i)).toHaveCount(
+    0,
+  );
+  expect(dispatchCalls).toBe(1);
+
+  // Manual refresh finds UNKNOWN attempt -> reconcile mismatch locks check button.
+  readMode = "unknown";
+  await panel.getByRole("button", { name: "Refresh local status" }).click();
+  await expect(panel.getByText("Status: UNKNOWN")).toBeVisible();
+  await panel
+    .getByRole("button", { name: "Check saved YouTube session status" })
+    .click();
+  await expect(panel.getByRole("alert")).toContainText(
+    /status check outcome is unconfirmed/i,
+  );
+  await expect(
+    panel.getByRole("button", { name: "Check saved YouTube session status" }),
+  ).toBeDisabled();
+  expect(checkCalls).toBe(1);
+
+  // Recovery + 404 attempt missing with failed read must NOT claim refreshed.
+  readMode = "unknown";
+  await panel
+    .getByRole("button", { name: "Refresh local status" })
+    .first()
+    .click();
+  checkMode = "missing-404";
+  await panel
+    .getByRole("button", { name: "Check saved YouTube session status" })
+    .click();
+  await expect(panel.getByRole("alert")).toContainText(
+    /could not be refreshed/i,
+  );
+  await expect(panel.getByRole("alert")).not.toContainText(
+    /Status has been refreshed/i,
+  );
+  expect(checkCalls).toBe(2);
+
+  // Recovery + 403 denial during reconcile clears protected attempt/review state.
+  readMode = "unknown";
+  await panel
+    .getByRole("button", { name: "Refresh local status" })
+    .first()
+    .click();
+  checkMode = "deny";
+  await panel
+    .getByRole("button", { name: "Check saved YouTube session status" })
+    .click();
+  await expect(panel.getByRole("alert")).toContainText(/Access denied/i);
+  await expect(panel.getByText("Status: UNKNOWN")).toHaveCount(0);
+  expect(checkCalls).toBe(3);
+  expect(dispatchCalls).toBe(1);
+});

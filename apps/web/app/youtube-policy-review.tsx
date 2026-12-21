@@ -27,8 +27,12 @@ import {
   parseManualGuidance,
   parsePostingGuidance,
   parsePreview,
+  parsePublishAttemptConfirmation,
+  parseReconcileAttemptConfirmation,
   parseRenderList,
   parseReview,
+  parseScheduleCancelConfirmation,
+  parseScheduleCreateConfirmation,
   parseScheduleState,
   PostingGuidanceItem,
   PreviewItem,
@@ -113,9 +117,13 @@ export default function YoutubePolicyReview({
   const [publishOutcomeUncertain, setPublishOutcomeUncertain] = useState(false);
   const [scheduleOutcomeUncertain, setScheduleOutcomeUncertain] =
     useState(false);
+  const [cancelOutcomeUncertain, setCancelOutcomeUncertain] = useState(false);
+  const [reconcileOutcomeUncertain, setReconcileOutcomeUncertain] =
+    useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
+  const isMountedRef = useRef(true);
   const scopeGenRef = useRef(0);
   const loadGenRef = useRef(0);
   const openGenRef = useRef(0);
@@ -187,6 +195,8 @@ export default function YoutubePolicyReview({
     setPublishAck(false);
     setPublishOutcomeUncertain(false);
     setScheduleOutcomeUncertain(false);
+    setCancelOutcomeUncertain(false);
+    setReconcileOutcomeUncertain(false);
   }, []);
 
   const clearProtectedState = useCallback(() => {
@@ -280,6 +290,7 @@ export default function YoutubePolicyReview({
   }, [base, contentId, revision, scopeKey, handleDenial, clearProtectedState]);
 
   useEffect(() => {
+    isMountedRef.current = true;
     scopeGenRef.current += 1;
     loadGenRef.current += 1;
     openGenRef.current += 1;
@@ -292,6 +303,7 @@ export default function YoutubePolicyReview({
     clearProtectedState();
     void load();
     return () => {
+      isMountedRef.current = false;
       scopeGenRef.current += 1;
       loadGenRef.current += 1;
       openGenRef.current += 1;
@@ -590,6 +602,8 @@ export default function YoutubePolicyReview({
       setGuidanceTime("");
       setPublishOutcomeUncertain(false);
       setScheduleOutcomeUncertain(false);
+      setCancelOutcomeUncertain(false);
+      setReconcileOutcomeUncertain(false);
       const [rawAttemptState, rawScheduleState] = await readProtectedSnapshot([
         api(path + `/${targetIntent.id}/youtube-attempt`),
         api(path + `/${targetIntent.id}/youtube-schedule`),
@@ -661,6 +675,8 @@ export default function YoutubePolicyReview({
       setCanSchedule(scheduleState.canSchedule);
       setPublishOutcomeUncertain(false);
       setScheduleOutcomeUncertain(false);
+      setCancelOutcomeUncertain(false);
+      setReconcileOutcomeUncertain(false);
     } catch (err) {
       if (!currentSelection()) return;
       if (handleDenial(err)) return;
@@ -716,6 +732,7 @@ export default function YoutubePolicyReview({
     const reqScope = scopeKey;
     const targetIntent = intent;
     const currentSelection = () =>
+      isMountedRef.current &&
       scopeGen === scopeGenRef.current &&
       openGen === openGenRef.current &&
       reqScope === activeScopeRef.current;
@@ -737,28 +754,17 @@ export default function YoutubePolicyReview({
         },
       );
       if (!currentSelection()) return;
-      const attemptParsed = parseAttemptState(
-        {
-          attempt: savedRaw,
-          canPublish: false,
-          canReconcile: Boolean(
-            savedRaw?.status === "UNKNOWN" && savedRaw?.canCheckStatus,
-          ),
-        },
-        targetIntent.id,
-      );
-      if (!attemptParsed.attempt) {
-        throw new Error("Upload attempt response was invalid.");
-      }
-      setAttempt(attemptParsed.attempt);
+      const published = parsePublishAttemptConfirmation(savedRaw, {
+        intentId: targetIntent.id,
+      });
+      setAttempt(published);
       setPublishOutcomeUncertain(false);
-      if (
-        attemptParsed.attempt.status === "UNKNOWN" &&
-        attemptParsed.attempt.canCheckStatus
-      ) {
-        setCanReconcile(true);
-      }
-      setNotice(attemptNoticeForStatus(attemptParsed.attempt.status));
+      setReconcileOutcomeUncertain(false);
+      setCanPublish(false);
+      setCanReconcile(
+        published.status === "UNKNOWN" && published.canCheckStatus,
+      );
+      setNotice(attemptNoticeForStatus(published.status));
     } catch (err) {
       if (!currentSelection()) return;
       if (handleDenial(err)) return;
@@ -890,6 +896,7 @@ export default function YoutubePolicyReview({
     const reqScope = scopeKey;
     const targetIntent = intent;
     const currentSelection = () =>
+      isMountedRef.current &&
       scopeGen === scopeGenRef.current &&
       openGen === openGenRef.current &&
       reqScope === activeScopeRef.current;
@@ -915,15 +922,14 @@ export default function YoutubePolicyReview({
         },
       );
       if (!currentSelection()) return;
-      const scheduleParsed = parseScheduleState(
-        { schedule: savedRaw, canSchedule },
-        targetIntent.id,
-      );
-      if (!scheduleParsed.schedule) {
-        throw new Error("Upload schedule response was invalid.");
-      }
-      setSchedule(scheduleParsed.schedule);
+      const saved = parseScheduleCreateConfirmation(savedRaw, {
+        intentId: targetIntent.id,
+        connectionId: review.connectionId,
+        expectedDueAtMs: when.getTime(),
+      });
+      setSchedule(saved);
       setScheduleOutcomeUncertain(false);
+      setCancelOutcomeUncertain(false);
       setNotice(
         "Schedule saved for this reviewed video. No upload has started.",
       );
@@ -1043,6 +1049,7 @@ export default function YoutubePolicyReview({
       denied ||
       !intent ||
       schedule?.status !== "SCHEDULED" ||
+      cancelOutcomeUncertain ||
       busy ||
       actionLockRef.current
     )
@@ -1053,7 +1060,10 @@ export default function YoutubePolicyReview({
     const openGen = openGenRef.current;
     const reqScope = scopeKey;
     const targetIntent = intent;
+    const targetScheduleId = schedule.id;
+    const targetConnectionId = schedule.connectionId;
     const currentSelection = () =>
+      isMountedRef.current &&
       scopeGen === scopeGenRef.current &&
       openGen === openGenRef.current &&
       reqScope === activeScopeRef.current;
@@ -1067,27 +1077,29 @@ export default function YoutubePolicyReview({
         "POST",
       );
       if (!currentSelection()) return;
-      const scheduleParsed = parseScheduleState(
-        { schedule: savedRaw, canSchedule },
-        targetIntent.id,
-      );
-      if (!scheduleParsed.schedule) {
-        throw new Error("Upload schedule response was invalid.");
-      }
-      setSchedule(scheduleParsed.schedule);
+      const saved = parseScheduleCancelConfirmation(savedRaw, {
+        scheduleId: targetScheduleId,
+        intentId: targetIntent.id,
+        connectionId: targetConnectionId,
+      });
+      setSchedule(saved);
+      setCancelOutcomeUncertain(false);
       setNotice(
         "Future upload canceled. No upload was started by this schedule.",
       );
     } catch (err) {
       if (!currentSelection()) return;
       if (handleDenial(err)) return;
+      const missing = isScheduleMissing(err);
+      const uncertain = isUncertainWriteError(err);
+      const fallbackError = sanitizePublishingError(
+        (err as Error)?.message,
+        "Could not cancel this schedule. Refresh status before trying again.",
+      );
       setError(
-        isScheduleMissing(err)
-          ? "This schedule is no longer available. Status has been refreshed."
-          : sanitizePublishingError(
-              (err as Error)?.message,
-              "Could not cancel this schedule. Refresh status before trying again.",
-            ),
+        missing
+          ? "This schedule is no longer available. Checking current status..."
+          : fallbackError,
       );
       try {
         const [schedRaw, attRaw] = await readProtectedSnapshot([
@@ -1102,9 +1114,26 @@ export default function YoutubePolicyReview({
         setAttempt(att.attempt);
         setCanPublish(att.canPublish);
         setCanReconcile(att.canReconcile);
+        setCancelOutcomeUncertain(false);
+        if (missing) {
+          setError(
+            "This schedule is no longer available. Status has been refreshed.",
+          );
+        }
       } catch (readErr) {
         if (!currentSelection()) return;
-        handleDenial(readErr);
+        if (handleDenial(readErr)) return;
+        if (missing) {
+          setCancelOutcomeUncertain(true);
+          setError(
+            "This schedule may no longer be available, and local status could not be refreshed. Use Refresh schedule and attempt before trying again.",
+          );
+        } else if (uncertain) {
+          setCancelOutcomeUncertain(true);
+          setError(
+            "Cancellation outcome is unconfirmed and local status could not be refreshed. Use Refresh schedule and attempt before trying again.",
+          );
+        }
       }
     } finally {
       activeMutationCountRef.current = Math.max(
@@ -1124,6 +1153,7 @@ export default function YoutubePolicyReview({
       !intent ||
       !attempt?.canCheckStatus ||
       !canReconcile ||
+      reconcileOutcomeUncertain ||
       busy ||
       actionLockRef.current
     ) {
@@ -1135,7 +1165,9 @@ export default function YoutubePolicyReview({
     const openGen = openGenRef.current;
     const reqScope = scopeKey;
     const targetIntent = intent;
+    const targetAttemptId = attempt.id;
     const currentSelection = () =>
+      isMountedRef.current &&
       scopeGen === scopeGenRef.current &&
       openGen === openGenRef.current &&
       reqScope === activeScopeRef.current;
@@ -1145,33 +1177,34 @@ export default function YoutubePolicyReview({
     setNotice("");
     try {
       const stateRaw = await api(
-        path + `/${targetIntent.id}/youtube-attempt/${attempt.id}/check-status`,
+        path +
+          `/${targetIntent.id}/youtube-attempt/${targetAttemptId}/check-status`,
         "POST",
       );
       if (!currentSelection()) return;
-      const state = parseAttemptState(
-        {
-          attempt: stateRaw?.attempt,
-          canPublish: false,
-          canReconcile: Boolean(
-            stateRaw?.attempt?.status === "UNKNOWN" &&
-            stateRaw?.attempt?.canCheckStatus,
-          ),
-        },
-        targetIntent.id,
+      const reconciled = parseReconcileAttemptConfirmation(stateRaw, {
+        attemptId: targetAttemptId,
+        intentId: targetIntent.id,
+      });
+      setAttempt(reconciled);
+      setCanReconcile(
+        reconciled.status === "UNKNOWN" && reconciled.canCheckStatus,
       );
-      if (!state.attempt) {
-        throw new Error("Upload attempt response was invalid.");
-      }
-      setAttempt(state.attempt);
-      setCanReconcile(state.canReconcile);
-      setNotice(reconcileNoticeForStatus(state.attempt.status));
+      setReconcileOutcomeUncertain(false);
+      setNotice(reconcileNoticeForStatus(reconciled.status));
     } catch (err) {
       if (!currentSelection()) return;
       if (handleDenial(err)) return;
-      if (isAttemptMissing(err)) {
+      const missing = isAttemptMissing(err);
+      const uncertain = isUncertainWriteError(err);
+      if (missing || uncertain) {
         setError(
-          "This upload attempt is no longer available. Status has been refreshed.",
+          missing
+            ? "This upload attempt is no longer available. Checking current status..."
+            : sanitizePublishingError(
+                (err as Error)?.message,
+                "Could not confirm the upload status check. Checking current status...",
+              ),
         );
         try {
           const [attRaw, schedRaw] = await readProtectedSnapshot([
@@ -1186,9 +1219,21 @@ export default function YoutubePolicyReview({
           setCanReconcile(att.canReconcile);
           setSchedule(sched.schedule);
           setCanSchedule(sched.canSchedule);
+          setReconcileOutcomeUncertain(false);
+          if (missing) {
+            setError(
+              "This upload attempt is no longer available. Status has been refreshed.",
+            );
+          }
         } catch (readErr) {
           if (!currentSelection()) return;
-          handleDenial(readErr);
+          if (handleDenial(readErr)) return;
+          setReconcileOutcomeUncertain(true);
+          setError(
+            missing
+              ? "This upload attempt may no longer be available, and local status could not be refreshed. Use Refresh local status before trying again."
+              : "Upload status check outcome is unconfirmed and local status could not be refreshed. Do not submit another video; use Refresh local status first.",
+          );
         }
         return;
       }
@@ -1614,12 +1659,19 @@ export default function YoutubePolicyReview({
                 {review && (
                   <div className="policy-saved">
                     <h4>Upload status</h4>
-                    {(publishOutcomeUncertain || scheduleOutcomeUncertain) && (
+                    {(publishOutcomeUncertain ||
+                      scheduleOutcomeUncertain ||
+                      cancelOutcomeUncertain ||
+                      reconcileOutcomeUncertain) && (
                       <div className={styles.alertBox}>
                         <p className="alert error" role="status">
-                          {publishOutcomeUncertain
-                            ? "Upload outcome is unconfirmed. Do not submit another video until Refresh local status succeeds."
-                            : "Schedule outcome is unconfirmed. Refresh schedule and attempt before trying again."}
+                          {publishOutcomeUncertain || reconcileOutcomeUncertain
+                            ? publishOutcomeUncertain
+                              ? "Upload outcome is unconfirmed. Do not submit another video until Refresh local status succeeds."
+                              : "Upload status check outcome is unconfirmed. Do not submit another video until Refresh local status succeeds."
+                            : cancelOutcomeUncertain
+                              ? "Cancellation outcome is unconfirmed. Refresh schedule and attempt before trying again."
+                              : "Schedule outcome is unconfirmed. Refresh schedule and attempt before trying again."}
                         </p>
                         <div className={styles.retryRow}>
                           <button
@@ -1628,7 +1680,8 @@ export default function YoutubePolicyReview({
                             disabled={busy}
                             onClick={() => void refreshAttempt()}
                           >
-                            {publishOutcomeUncertain
+                            {publishOutcomeUncertain ||
+                            reconcileOutcomeUncertain
                               ? "Refresh local status"
                               : "Refresh schedule and attempt"}
                           </button>
@@ -1661,7 +1714,7 @@ export default function YoutubePolicyReview({
                         {schedule.status === "SCHEDULED" && (
                           <button
                             className="button"
-                            disabled={busy}
+                            disabled={busy || cancelOutcomeUncertain}
                             onClick={() => void cancelSchedule()}
                           >
                             Cancel future upload
@@ -1711,7 +1764,7 @@ export default function YoutubePolicyReview({
                           canReconcile && (
                             <button
                               className="button"
-                              disabled={busy}
+                              disabled={busy || reconcileOutcomeUncertain}
                               onClick={() => void checkStatus()}
                             >
                               Check saved YouTube session status
