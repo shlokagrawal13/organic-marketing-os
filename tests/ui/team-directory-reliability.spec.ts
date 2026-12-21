@@ -339,4 +339,24 @@ test("TEAM-RELIABILITY: stale pagination abort, preserved rows on transient erro
   await expect(
     teamPanel.getByRole("button", { name: "Load more members", exact: true }),
   ).toHaveCount(0);
+
+  // A missing workspace membership also returns 404, but is not a stale cursor.
+  await teamPanel.getByRole("button", { name: "Refresh team list" }).click();
+  const more = teamPanel.getByRole("button", { name: "Load more invitations" });
+  await expect(more).toBeEnabled();
+  await teamPanel.getByLabel("Email address").fill("private@example.test");
+  await db.membership.delete({
+    where: {
+      userId_organizationId: { userId: owner.id, organizationId: orgA.id },
+    },
+  });
+  await more.click();
+  await expect(teamPanel.getByRole("alert")).toHaveText(
+    "Workspace access is no longer available.",
+  );
+  await expect(
+    teamPanel.locator("[data-member-id], [data-invitation-id]"),
+  ).toHaveCount(0);
+  await expect(teamPanel.getByLabel("Email address")).toHaveCount(0);
+  await expect(more).toHaveCount(0);
 });

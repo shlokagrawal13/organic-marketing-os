@@ -184,7 +184,8 @@ export class WorkspaceController {
     @Query() rawQuery: unknown,
   ) {
     const query = parse(teamListQuerySchema, rawQuery ?? {});
-    const search = query.q ? query.q.normalize("NFC").trim() : "";
+    // Prisma contains uses PostgreSQL LIKE patterns. Match the local literal filter.
+    const search = (query.q ?? "").normalize("NFC").trim().replace(/[\\%_]/g, "\\$&");
     const memberBaseWhere: Prisma.MembershipWhereInput = {
       organizationId: req.organizationId,
       ...(query.role ? { role: query.role } : {}),
@@ -245,6 +246,7 @@ export class WorkspaceController {
           take: query.memberTake + 1,
           select: {
             userId: true,
+            organizationId: true,
             role: true,
             createdAt: true,
             user: { select: { id: true, name: true, email: true } },

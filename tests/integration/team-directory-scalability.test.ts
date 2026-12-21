@@ -212,6 +212,7 @@ test("TEAM-SCALE HTTP: bounded member and invitation pagination, independent sec
     );
     assert.equal(searchRes.status, 200);
     assert.equal(searchRes.data.memberPage.totalCount, 1);
+    assert.equal(searchRes.data.members[0].organizationId, orgA.id);
     assert.equal(searchRes.data.members[0].user.name, "NeedleMember Zo\u00e9");
     assert.equal(searchRes.data.invitationPage.totalCount, 1);
     assert.match(searchRes.data.invitations[0].email, /^needle-invite-/);
@@ -302,6 +303,39 @@ test("TEAM-SCALE HTTP: bounded member and invitation pagination, independent sec
       ownerA.headers,
     );
     assert.equal(foreignInviteCursorRes.status, 404);
+    assert.equal(
+      foreignInviteCursorRes.data.error.message,
+      "Team cursor not found.",
+    );
+    assert.equal(
+      missingMemberCursorRes.data.error.message,
+      "Team cursor not found.",
+    );
+
+    // Literal search must match the local preview even for SQL pattern characters.
+    await db.user.update({
+      where: { id: extraUsers[0].id },
+      data: { name: "Progress 90%_done\\today" },
+    });
+    await db.invitation.update({
+      where: { id: inviteRows[0].id },
+      data: { email: "progress%_done@example.test" },
+    });
+    for (const term of ["%", "_", "\\"]) {
+      const result = await call(
+        `/workspaces/${orgA.id}/team?q=${encodeURIComponent(term)}`,
+        "GET",
+        undefined,
+        ownerA.headers,
+      );
+      assert.equal(result.status, 200);
+      assert.equal(result.data.memberPage.totalCount, 1);
+      assert.equal(result.data.members[0].userId, extraUsers[0].id);
+      assert.equal(
+        result.data.invitationPage.totalCount,
+        term === "\\" ? 0 : 1,
+      );
+    }
 
     // 8. Authorization: non-admin workspace roles 403, foreign owner 404, unauthenticated 401
     for (const denied of [editorA, creatorA, analystA, clientA]) {

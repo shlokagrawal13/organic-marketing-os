@@ -155,7 +155,7 @@ const httpSpec = process.argv
   .find((arg) => arg.startsWith("--http-spec="))
   ?.slice(12);
 const skipMediaFixtures = process.argv.includes("--skip-media-fixtures");
-if (uiSpec && !/^[a-z-]+\.spec\.ts$/.test(uiSpec))
+if (uiSpec && !/^[a-z][a-z0-9-]*\.spec\.ts$/.test(uiSpec))
   throw new Error("Select a test filename such as generated-media.spec.ts.");
 if (httpSpec && !/^[a-z-]+\.test\.ts$/.test(httpSpec))
   throw new Error("Select an HTTP test filename such as publications.test.ts.");

@@ -158,7 +158,7 @@ export default function Team({
 
   const handleAuthFailure = useCallback(
     (status?: number) => {
-      if (status === 401 || status === 403) {
+      if (status === 401 || status === 403 || status === 404) {
         scopeGenRef.current += 1;
         loadGenRef.current += 1;
         abortAllReads();
@@ -185,7 +185,9 @@ export default function Team({
         setError(
           status === 401
             ? "Session expired. Please sign in again."
-            : "Your role does not allow this action.",
+            : status === 404
+              ? "Workspace access is no longer available."
+              : "Your role does not allow this action.",
         );
         if (status === 401) {
           void sessionExpiredCbRef.current?.();
@@ -372,14 +374,13 @@ export default function Team({
       )
         return;
       const status = (e as { status?: number })?.status;
-      if (handleAuthFailure(status)) return;
-      if (status === 404) {
+      if (status === 404 && (e as Error).message === "Team cursor not found.") {
         setRetryMemberCursor(null);
         setMemberCursorInvalid(true);
         setMemberPageError(
           "The member page cursor is no longer valid because the directory changed. Refresh the team list to load the latest pages.",
         );
-      } else {
+      } else if (!handleAuthFailure(status)) {
         setRetryMemberCursor(cursor);
         setMemberPageError(
           sanitizeUserFacingError(
@@ -476,14 +477,13 @@ export default function Team({
       )
         return;
       const status = (e as { status?: number })?.status;
-      if (handleAuthFailure(status)) return;
-      if (status === 404) {
+      if (status === 404 && (e as Error).message === "Team cursor not found.") {
         setRetryInvitationCursor(null);
         setInvitationCursorInvalid(true);
         setInvitationPageError(
           "The invitation page cursor is no longer valid because the directory changed. Refresh the team list to load the latest pages.",
         );
-      } else {
+      } else if (!handleAuthFailure(status)) {
         setRetryInvitationCursor(cursor);
         setInvitationPageError(
           sanitizeUserFacingError(
@@ -677,7 +677,11 @@ export default function Team({
       if (scopeGen !== scopeGenRef.current || reqBase !== activeBaseRef.current)
         return;
       const status = (err as { status?: number })?.status;
-      if (!handleAuthFailure(status)) {
+      if (
+        (status === 404 &&
+          (err as Error).message === "Non-owner member not found.") ||
+        !handleAuthFailure(status)
+      ) {
         setError(
           sanitizeUserFacingError(
             (err as Error).message,

@@ -1,33 +1,28 @@
-# Team Directory Local Filtering
+# Team directory
 
-Scope: client-side filtering inside `apps/web/app/team.tsx` backed by pure helpers in `apps/web/app/team-directory-helpers.ts` and scoped layout styles in `apps/web/app/team.module.css`. No API, schema, migration, role, or invitation-delivery behavior changed.
+Owners and admins can search workspace members and invitations. Each list starts with up to 50 entries. API clients must follow the corresponding page cursor to read the rest.
 
-## API Boundary
+## UI behavior
 
-`GET /workspaces/:organizationId/team` (`apps/api/src/organizations.ts`) requires `TenantGuard` and `@Roles("OWNER", "ADMIN")` and returns the workspace's `members` and `invitations` arrays directly without cursor pagination or server-side search parameters.
-
-## UI Behavior
-
-- **Local-only filter**: filters only the rows already loaded in the authorized workspace view. Never fetches extra directory data and never persists names, emails, or search queries to URLs, `localStorage`, `sessionStorage`, logs, or telemetry.
+- Typing previews the loaded rows. Search directory submits the query to the authorized API. The application does not save it to browser storage or page history.
 - **Controls**: accessible search input (`Find members or invitations`, matching normalized member name/email and invitation email using NFC + trim + case-insensitive matching), exact role `<select>` (`All roles`, `OWNER`, `ADMIN`, `EDITOR`, `CREATOR`, `ANALYST`, `CLIENT`), and `Clear filters` (resets both filters and restores keyboard focus to the search input).
-- **Truthful counts & states**: polite `role="status"` summary shows `Showing X of Y loaded members · A of B loaded invitations.` with explicit scope text, distinguishing empty workspace state from no-match filter state for both members and pending invitations.
+- The live summary distinguishes loaded matches from server totals. Legacy responses without page metadata report only loaded rows.
 - **Safety & identity**: rows keep stable `userId`/`id` keys (`data-member-id`, `data-invitation-id`); duplicate member names stay distinct by email and removals target exact `userId` while preserving owner restrictions, self-protection, pending write tracking, and `Remove` confirmation. Filters reset on workspace switch, role prop change, and `401`/`403` access denial (which also clears loaded members, invitations, and directory controls).
 - **Mobile & keyboard**: responsive flex layout down to `320px` via `team.module.css` with `overflow-wrap: anywhere` on long emails and zero global CSS edits.
 
 ## Limitations
 
-- Filtering applies only to rows returned by the current authorized `GET /team` response; if server pagination is added later, the UI should be updated to reflect server limits and pagination explicitly.
 - No real email or invitation delivery is exercised in automated fixtures; live SMTP, physical devices, and screen-reader testing remain open.
 
 ## Integration checks
 
-After a 401 or 403, fetching the team again starts with empty directory filters and invitation address. The invitation role resets to CREATOR.
+After a 401, 403 or workspace 404, fetching the team again starts with empty directory filters and invitation address. The invitation role resets to CREATOR.
 
 ## Server-side pagination and search (`team-directory-scalability`)
 
-`GET /workspaces/:organizationId/team` now accepts bounded optional query parameters (retaining `TenantGuard` and `@Roles("OWNER", "ADMIN")`, zero schema/migration changes, and bare-request backward compatibility):
+`GET /workspaces/:organizationId/team` now accepts bounded optional query parameters (retaining `TenantGuard` and `@Roles("OWNER", "ADMIN")`, zero schema/migration changes, and the original member fields including organizationId):
 
-- `q` (max 120 chars, NFC-normalized and trimmed): case-insensitive substring search across member `name`/`email` and invitation `email`.
+- `q` (max 120 chars, NFC-normalized and trimmed): case-insensitive literal substring search (including %, _ and backslash) across member `name`/`email` and invitation `email`.
 - `role` (`OWNER | ADMIN | EDITOR | CREATOR | ANALYST | CLIENT`): exact role filter across all authorized records in the workspace.
 - `memberTake` (`1..100`, default `50`) and `memberCursor` (UUID): deterministic ordering `createdAt ASC, userId ASC` with composite keyset cursor validation scoped to `(organizationId, q, role)`.
 - `invitationTake` (`1..100`, default `50`) and `invitationCursor` (UUID): deterministic ordering `createdAt DESC, id DESC` with composite keyset cursor validation scoped to `(organizationId, q, role)`.
@@ -39,7 +34,7 @@ After a 401 or 403, fetching the team again starts with empty directory filters 
 
 - Dedicated `AbortController`s and synchronous lock refs protect full reloads, **Load more members**, and **Load more invitations** independently so changing filters, refreshing, switching workspaces, or losing permissions aborts and ignores late pagination responses.
 - Transient failures on manual refresh or pagination preserve previously verified rows and offer safe read-only **Retry load more members**, **Retry load more invitations**, or **Retry refresh** buttons (outside `<span role="alert">`) that replay only the failed `GET` without repeating mutations.
-- Stale cursor `404` responses stay distinct from `401`/`403` workspace access denial: rows stay visible with a clear prompt to refresh from page 1, while `401`/`403` on any read or write immediately clears rows, pagination metadata, retry cursors, filters, and invite drafts (`email` cleared, `role` reset to `CREATOR`).
+- Only an explicit Team cursor not found response during pagination preserves rows for a first-page refresh. A missing member during removal remains a row error. Workspace 404, 401 and 403 clear directory results, filters, pending reads and invitation drafts.
 - Confirmed removals decrement `memberPage.totalCount` optimistically and refresh under active filters, disabling **Load more** while a post-mutation `refreshError` awaits read-only retry.
 
 ## Accessibility and layout hardening (`team-directory-a11y`)

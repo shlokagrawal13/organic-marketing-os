@@ -83,11 +83,11 @@
     "freshFullHarnessExecution": true
   },
   "latestIncrement": {
-    "taskId": "GROWTH-ATTRIBUTION-ACCESS",
+    "taskId": "INTEGRATION-60-62",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/growth-attribution-access-evidence.json",
-    "scope": "Growth clears the private view and drafts when an active request returns 401, 403 or 404. Attribution clears protected analytics on denied reads, pagination, exports and UTM previews. A temporary sibling error cannot mask a later denial.",
-    "nextAction": "Check the growth-attribution-access receipt for exact CI. Review Time saved and Activity for stale reads after permission changes. Check Team PR ownership before integration."
+    "evidence": "docs/qa/integration60-62-evidence.json",
+    "scope": "Team PRs #60–62 add separate member and invitation pages, server search, retry controls and keyboard focus recovery. Integration preserves organizationId, matches literal pattern characters, and clears private data on workspace 404 while keeping stale cursor recovery. The UI verifier accepts digits in test names.",
+    "nextAction": "Check the integration60-62 receipt for exact CI. Review Time saved and Activity for stale reads on access loss. Check parallel work before editing."
   },
   "policy01dPlatformPolicyProvenance": {
     "status": "source_public_native_ci_verified_closure_local",
@@ -841,45 +841,52 @@
     "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01be-final-ci-receipt.json"
   },
   "currentIncrementChecks": {
-    "taskId": "GROWTH-ATTRIBUTION-ACCESS",
+    "taskId": "INTEGRATION-60-62",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 24,
-    "httpPassed": 3,
-    "browserPassed": 20,
+    "unitPassed": 12,
+    "httpPassed": 2,
+    "browserPassed": 16,
     "flows": [
       {
-        "spec": "growth",
+        "spec": "team-directory-scalability",
         "http": 1,
-        "browser": 5
+        "browser": 1
       },
       {
-        "spec": "attribution",
-        "http": 2,
-        "browser": 4
+        "spec": "team-directory-reliability",
+        "http": 1,
+        "browser": 1
       },
       {
-        "spec": "workspace-finder",
+        "spec": "team-directory-filter",
         "http": 0,
-        "browser": 11
+        "browser": 1
+      },
+      {
+        "spec": "team-directory-a11y",
+        "http": 0,
+        "browser": 1
+      },
+      {
+        "spec": "workspace-switch-media-social",
+        "http": 0,
+        "browser": 12
       }
     ],
     "httpSpecs": [
-      "growth.test.ts",
-      "attribution.test.ts"
+      "team-directory-scalability.test.ts",
+      "collaboration.test.ts"
     ],
     "unit": [
-      "growth.test.ts",
-      "growth-ui.test.ts",
-      "attribution.test.ts",
-      "protected-snapshot.test.ts"
+      "team-directory-filter.test.ts",
+      "workspace-switch-guards.test.ts"
     ],
-    "extraWindowsHttp": "The extra full Windows HTTP run passed 122 of 133. Four platform APIs exited early and passed on isolated reruns. Five OAuth cases lost the database and failed again on a fresh fixture with callback and exchange mismatches. Windows lacked SIGSTOP and the configured render font. Check exact Linux CI for these suites.",
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/growth-attribution-access-evidence.json"
+    "evidence": "docs/qa/integration60-62-evidence.json"
   },
   "editor01pEvidence": {
     "scope": "UI-only immutable saved-render review navigation",
@@ -7628,13 +7635,13 @@
     ],
     "closureRecordPublicWriteAttempted": false
   },
-  "latestLocalUiEvidence": "docs/qa/growth-attribution-access-evidence.json",
+  "latestLocalUiEvidence": "docs/qa/integration60-62-evidence.json",
   "latestLocalIncrement": {
-    "taskId": "GROWTH-ATTRIBUTION-ACCESS",
+    "taskId": "INTEGRATION-60-62",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/growth-attribution-access-evidence.json",
-    "scope": "Growth clears the private view and drafts when an active request returns 401, 403 or 404. Attribution clears protected analytics on denied reads, pagination, exports and UTM previews. A temporary sibling error cannot mask a later denial.",
-    "nextAction": "Check the growth-attribution-access receipt for exact CI. Review Time saved and Activity for stale reads after permission changes. Check Team PR ownership before integration."
+    "evidence": "docs/qa/integration60-62-evidence.json",
+    "scope": "Team PRs #60–62 add separate member and invitation pages, server search, retry controls and keyboard focus recovery. Integration preserves organizationId, matches literal pattern characters, and clears private data on workspace 404 while keeping stale cursor recovery. The UI verifier accepts digits in test names.",
+    "nextAction": "Check the integration60-62 receipt for exact CI. Review Time saved and Activity for stale reads on access loss. Check parallel work before editing."
   },
   "social01PolicyMaintenance": {
     "localEvidence": "docs/qa/social01-policy-maintenance-evidence.json",
@@ -13333,13 +13340,13 @@
     "environment": "POLICY-01D exact public source and own successful native GitHub Actions run 39020625965"
   },
   "sourceCommit": "31540fa59097143ca6a55cd841a1ec59340654fb",
-  "taskId": "GROWTH-ATTRIBUTION-ACCESS",
+  "taskId": "INTEGRATION-60-62",
   "currentWork": {
-    "taskId": "GROWTH-ATTRIBUTION-ACCESS",
+    "taskId": "INTEGRATION-60-62",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/growth-attribution-access-evidence.json",
-    "scope": "Growth clears the private view and drafts when an active request returns 401, 403 or 404. Attribution clears protected analytics on denied reads, pagination, exports and UTM previews. A temporary sibling error cannot mask a later denial.",
-    "nextAction": "Check the growth-attribution-access receipt for exact CI. Review Time saved and Activity for stale reads after permission changes. Check Team PR ownership before integration."
+    "evidence": "docs/qa/integration60-62-evidence.json",
+    "scope": "Team PRs #60–62 add separate member and invitation pages, server search, retry controls and keyboard focus recovery. Integration preserves organizationId, matches literal pattern characters, and clears private data on workspace 404 while keeping stale cursor recovery. The UI verifier accepts digits in test names.",
+    "nextAction": "Check the integration60-62 receipt for exact CI. Review Time saved and Activity for stale reads on access loss. Check parallel work before editing."
   },
   "nativeCi": {
     "taskId": "ADMIN-01BE",
@@ -13994,7 +14001,7 @@
     },
     "dependencyAuditDate": "2026-10-16"
   },
-  "passedMeaning": "Focused Growth and Attribution checks passed. See external receipt for exact three-job CI.",
+  "passedMeaning": "Focused Team checks passed. See external receipt for exact three-job CI.",
   "reconciliationHistory01K": {
     "passed": {
       "unit": 307,
@@ -15292,52 +15299,59 @@
     }
   },
   "currentLocal": {
-    "taskId": "GROWTH-ATTRIBUTION-ACCESS",
+    "taskId": "INTEGRATION-60-62",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 24,
-    "httpPassed": 3,
-    "browserPassed": 20,
+    "unitPassed": 12,
+    "httpPassed": 2,
+    "browserPassed": 16,
     "flows": [
       {
-        "spec": "growth",
+        "spec": "team-directory-scalability",
         "http": 1,
-        "browser": 5
+        "browser": 1
       },
       {
-        "spec": "attribution",
-        "http": 2,
-        "browser": 4
+        "spec": "team-directory-reliability",
+        "http": 1,
+        "browser": 1
       },
       {
-        "spec": "workspace-finder",
+        "spec": "team-directory-filter",
         "http": 0,
-        "browser": 11
+        "browser": 1
+      },
+      {
+        "spec": "team-directory-a11y",
+        "http": 0,
+        "browser": 1
+      },
+      {
+        "spec": "workspace-switch-media-social",
+        "http": 0,
+        "browser": 12
       }
     ],
     "httpSpecs": [
-      "growth.test.ts",
-      "attribution.test.ts"
+      "team-directory-scalability.test.ts",
+      "collaboration.test.ts"
     ],
     "unit": [
-      "growth.test.ts",
-      "growth-ui.test.ts",
-      "attribution.test.ts",
-      "protected-snapshot.test.ts"
+      "team-directory-filter.test.ts",
+      "workspace-switch-guards.test.ts"
     ],
-    "extraWindowsHttp": "The extra full Windows HTTP run passed 122 of 133. Four platform APIs exited early and passed on isolated reruns. Five OAuth cases lost the database and failed again on a fresh fixture with callback and exchange mismatches. Windows lacked SIGSTOP and the configured render font. Check exact Linux CI for these suites.",
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/growth-attribution-access-evidence.json"
+    "evidence": "docs/qa/integration60-62-evidence.json"
   },
   "currentLocalIncrement": {
-    "taskId": "GROWTH-ATTRIBUTION-ACCESS",
+    "taskId": "INTEGRATION-60-62",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/growth-attribution-access-evidence.json",
-    "scope": "Growth clears the private view and drafts when an active request returns 401, 403 or 404. Attribution clears protected analytics on denied reads, pagination, exports and UTM previews. A temporary sibling error cannot mask a later denial.",
-    "nextAction": "Check the growth-attribution-access receipt for exact CI. Review Time saved and Activity for stale reads after permission changes. Check Team PR ownership before integration."
+    "evidence": "docs/qa/integration60-62-evidence.json",
+    "scope": "Team PRs #60–62 add separate member and invitation pages, server search, retry controls and keyboard focus recovery. Integration preserves organizationId, matches literal pattern characters, and clears private data on workspace 404 while keeping stale cursor recovery. The UI verifier accepts digits in test names.",
+    "nextAction": "Check the integration60-62 receipt for exact CI. Review Time saved and Activity for stale reads on access loss. Check parallel work before editing."
   },
   "historicalBeforeAdmin01D": {
     "verifiedDate": "2026-11-18",

@@ -1,0 +1,219 @@
+{
+  "schemaVersion": 1,
+  "taskId": "INTEGRATION-60-62",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "19d8b2065c522e46672d3a1bca271b426d16eab5",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/api/src/organizations.ts",
+    "apps/web/app/team-directory-helpers.ts",
+    "apps/web/app/team.module.css",
+    "apps/web/app/team.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/TEAM_DIRECTORY.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/integration60-62-evidence.json",
+    "docs/qa/team-directory-a11y-evidence.json",
+    "docs/qa/team-directory-reliability-evidence.json",
+    "docs/qa/team-directory-scalability-evidence.json",
+    "docs/qa/verification-summary.json",
+    "scripts/verify-local.mjs",
+    "tests/integration/team-directory-scalability.test.ts",
+    "tests/team-directory-filter.test.ts",
+    "tests/ui/team-directory-a11y.spec.ts",
+    "tests/ui/team-directory-reliability.spec.ts",
+    "tests/ui/team-directory-scalability.spec.ts"
+  ],
+  "evidence": "docs/qa/integration60-62-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-integration60-62-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration60-62-final-ci-receipt.json",
+  "title": "Integrate Team directory pagination, reliability and accessibility",
+  "scope": "Team PRs #60–62 add separate member and invitation pages, server search, retry controls and keyboard focus recovery. Integration preserves organizationId, matches literal pattern characters, and clears private data on workspace 404 while keeping stale cursor recovery. The UI verifier accepts digits in test names.",
+  "recordedLocalDate": "2026-12-21",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 12,
+    "httpPassed": 2,
+    "browserPassed": 16,
+    "flows": [
+      {
+        "spec": "team-directory-scalability",
+        "http": 1,
+        "browser": 1
+      },
+      {
+        "spec": "team-directory-reliability",
+        "http": 1,
+        "browser": 1
+      },
+      {
+        "spec": "team-directory-filter",
+        "http": 0,
+        "browser": 1
+      },
+      {
+        "spec": "team-directory-a11y",
+        "http": 0,
+        "browser": 1
+      },
+      {
+        "spec": "workspace-switch-media-social",
+        "http": 0,
+        "browser": 12
+      }
+    ],
+    "httpSpecs": [
+      "team-directory-scalability.test.ts",
+      "collaboration.test.ts"
+    ],
+    "unit": [
+      "team-directory-filter.test.ts",
+      "workspace-switch-guards.test.ts"
+    ],
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the integration60-62 receipt for exact CI. Review Time saved and Activity for stale reads on access loss. Check parallel work before editing.",
+  "prior": [
+    {
+      "taskId": "GROWTH-ATTRIBUTION-ACCESS",
+      "commit": "19d8b2065c522e46672d3a1bca271b426d16eab5",
+      "tree": "08754ee64d04dfe8741c35e39ddaec01e423e343",
+      "runId": 50787236888,
+      "url": "https://github.com/avinash123shukla/organic-marketing-os/actions/runs/50787236888",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 739,
+        "http": 133,
+        "browser": 256,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/growth-attribution-access-final-ci-receipt.json",
+      "sourcePackageSha256": "bf9640c735f8fd90f5826bd3056a634a1765253600d6a2d076bf4324b1f251d8"
+    },
+    {
+      "taskId": "INTEGRATION-58-59",
+      "commit": "e0678d7fe8277c36e383ad38142c1ea006c4c1b7",
+      "tree": "3d8e926df6c39c5d503bea8228a9eed8894621f5",
+      "runId": 50773064366,
+      "url": "https://github.com/avinash123shukla/organic-marketing-os/actions/runs/50773064366",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 739,
+        "http": 133,
+        "browser": 252,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration58-59-final-ci-receipt.json",
+      "sourcePackageSha256": "b76cce2e8a1fd68e08bd08ccab18c5f7fd0243baf88576514e69d9d06e174063"
+    }
+  ],
+  "reviewedRuns": [
+    {
+      "pr": 60,
+      "sha": "efb8809730a7b78ea5ab43be5ad5ed1fea827e30",
+      "id": 50784941601,
+      "event": "push",
+      "number": 630,
+      "url": "https://github.com/avinash123shukla/organic-marketing-os/actions/runs/50784941601",
+      "steps": [
+        8,
+        11,
+        22
+      ]
+    },
+    {
+      "pr": 60,
+      "sha": "efb8809730a7b78ea5ab43be5ad5ed1fea827e30",
+      "id": 50784953925,
+      "event": "pull_request",
+      "number": 631,
+      "url": "https://github.com/avinash123shukla/organic-marketing-os/actions/runs/50784953925",
+      "steps": [
+        8,
+        11,
+        22
+      ]
+    },
+    {
+      "pr": 61,
+      "sha": "33408e64ce692583982a5e264476c3a601500c07",
+      "id": 50786546455,
+      "event": "push",
+      "number": 632,
+      "url": "https://github.com/avinash123shukla/organic-marketing-os/actions/runs/50786546455",
+      "steps": [
+        8,
+        11,
+        22
+      ]
+    },
+    {
+      "pr": 61,
+      "sha": "33408e64ce692583982a5e264476c3a601500c07",
+      "id": 50786561963,
+      "event": "pull_request",
+      "number": 633,
+      "url": "https://github.com/avinash123shukla/organic-marketing-os/actions/runs/50786561963",
+      "steps": [
+        8,
+        11,
+        22
+      ]
+    },
+    {
+      "pr": 62,
+      "sha": "989b5846c4293728eccba77f4fcde043bb3497bd",
+      "id": 50790265449,
+      "event": "push",
+      "number": 635,
+      "url": "https://github.com/avinash123shukla/organic-marketing-os/actions/runs/50790265449",
+      "steps": [
+        8,
+        11,
+        22
+      ]
+    },
+    {
+      "pr": 62,
+      "sha": "989b5846c4293728eccba77f4fcde043bb3497bd",
+      "id": 50790277468,
+      "event": "pull_request",
+      "number": 636,
+      "url": "https://github.com/avinash123shukla/organic-marketing-os/actions/runs/50790277468",
+      "steps": [
+        8,
+        11,
+        22
+      ]
+    }
+  ]
+}
