@@ -338,7 +338,14 @@ export default function ContentCalendarPanel({
     );
   }, [canPlan, selectedPlanItemId, activeData]);
 
-  const choices = useCampaignOptions(base, "calendar", filters.campaignId);
+  const choices = useCampaignOptions(
+    base,
+    "calendar",
+    filters.campaignId,
+    selectedPlanItem && selectedPlanItem.campaignId !== planCampaignId
+      ? planCampaignId
+      : undefined,
+  );
   const denyCampaigns = choices.deny;
   const campaigns = choices.options;
   const linked = selectedPlanItem?.campaignId;

@@ -2421,9 +2421,7 @@ test("CONTENT-01L: ambiguous approval never enables a retry on unchanged status"
   expect(posts).toBe(1);
 });
 
-test("Calendar campaign options: preserve the linked plan, retry safely and filter beyond 100", async ({
-  page,
-}) => {
+async function setupCampaignCalendar(page: Page, index: number) {
   test.setTimeout(90000);
   await resetFixtureRateBudget();
   const org = await db.organization.create({
@@ -2452,7 +2450,7 @@ test("Calendar campaign options: preserve the linked plan, retry safely and filt
       organizationId: org.id,
       createdBy: owner.id,
       plannedAt,
-      campaignId: ids[0],
+      campaignId: ids[index],
     },
   });
   await openCalendarView(page);
@@ -2461,6 +2459,16 @@ test("Calendar campaign options: preserve the linked plan, retry safely and filt
   const open = page.getByRole("button", {
     name: "Plan or review " + item.title,
   });
+  return { ids, item, plannedAt, filter, open };
+}
+
+test("Calendar campaign options: preserve the linked plan, retry safely and filter beyond 100", async ({
+  page,
+}) => {
+  const { ids, item, plannedAt, filter, open } = await setupCampaignCalendar(
+    page,
+    0,
+  );
   await open.click();
   const drawer = page.getByRole("region", {
     name: /Planning and workflow controls for/,
@@ -2518,4 +2526,89 @@ test("Calendar campaign options: preserve the linked plan, retry safely and filt
   await read;
   await expect(open).toBeVisible();
   await expect(filter).toHaveValue(ids[1]!);
+});
+
+test("Calendar campaign retry: revalidate both older selections before saving", async ({
+  page,
+}) => {
+  const { ids, item, plannedAt, filter, open } = await setupCampaignCalendar(
+    page,
+    60,
+  );
+  await page.getByRole("button", { name: "Load more campaigns" }).click();
+  const filtered = page.waitForResponse(
+    (r) =>
+      r.url().includes("/content/calendar?") &&
+      new URL(r.url()).searchParams.get("campaignId") === ids[60],
+  );
+  await filter.selectOption(ids[60]!);
+  await filtered;
+  await open.click();
+  const drawer = page.getByRole("region", {
+    name: /Planning and workflow controls for/,
+  });
+  const assignment = drawer.getByLabel("Campaign assignment");
+  await assignment.selectOption(ids[55]!);
+  const date = drawer.getByLabel("Planned date & time (UTC)");
+  const edited = plannedAt.toISOString().slice(0, 10) + "T14:20";
+  await date.fill(edited);
+  const writes: string[] = [];
+  page.on("request", (r) => {
+    if (r.method() === "PATCH" && r.url().endsWith("/plan"))
+      writes.push(r.postData() ?? "");
+  });
+  await page.route(
+    "**/campaigns/directory/page?after=*",
+    (r) => r.fulfill({ status: 400, json: { message: "Page unavailable" } }),
+    { times: 1 },
+  );
+  await drawer.getByRole("button", { name: "Load more campaigns" }).click();
+  const retry = drawer.getByRole("button", { name: "Retry campaign options" });
+  const save = drawer.getByRole("button", { name: "Save plan", exact: true });
+  await expect(retry).toBeVisible();
+  await expect(save).toBeDisabled();
+  await page.route(
+    "**/campaigns/" + ids[55],
+    (r) =>
+      r.fulfill({
+        json: {
+          id: ids[55],
+          organizationId: randomUUID(),
+          name: "Wrong workspace",
+          _count: { content: 0 },
+        },
+      }),
+    { times: 1 },
+  );
+  const mismatch = page.waitForResponse((r) =>
+    r.url().endsWith("/campaigns/" + ids[55]),
+  );
+  await retry.click();
+  await mismatch;
+  await expect(retry).toBeVisible();
+  await expect(assignment).not.toContainText("Wrong workspace");
+  await expect(save).toBeDisabled();
+  await retry.click();
+  await expect(assignment).toBeEnabled();
+  await expect(assignment).toHaveValue(ids[55]!);
+  await expect(filter).toHaveValue(ids[60]!);
+  await expect(date).toHaveValue(edited);
+  await expect(filter.locator("option")).toHaveCount(28);
+  await drawer.getByRole("button", { name: "Load more campaigns" }).click();
+  await expect(assignment.locator("option")).toHaveCount(51);
+  expect(writes).toHaveLength(0);
+  await save.click();
+  await expect
+    .poll(
+      async () =>
+        (await db.contentItem.findUniqueOrThrow({ where: { id: item.id } }))
+          .campaignId,
+    )
+    .toBe(ids[55]);
+  const saved = await db.contentItem.findUniqueOrThrow({
+    where: { id: item.id },
+  });
+  expect(saved.plannedAt).toEqual(new Date(edited + ":00Z"));
+  expect(saved.revision).toBe(2);
+  expect(writes).toHaveLength(1);
 });

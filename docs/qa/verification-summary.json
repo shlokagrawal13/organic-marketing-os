@@ -83,11 +83,11 @@
     "freshFullHarnessExecution": true
   },
   "latestIncrement": {
-    "taskId": "CALENDAR-CAMPAIGNS",
+    "taskId": "CALENDAR-RETRY",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/calendar-campaigns-evidence.json",
-    "scope": "Calendar filters and planning share 25-row campaign pages. The planner includes its saved campaign from the calendar item even when that option is outside the current page. Access denial clears both option lists and blocks plan saves. Temporary failures allow read-only retry. The editor and calendar share option validation and pagination.",
-    "nextAction": "Check the calendar-campaigns receipt for exact CI. Review publishing PRs #68 through #70 in dependency order against current main and check active ownership."
+    "evidence": "docs/qa/calendar-retry-evidence.json",
+    "scope": "Reloading calendar options checks the active filter and pending campaign assignment against their workspace and IDs. The date and assignment survive a stale cursor. A mismatched response blocks saving. Retry only reads and later pages remove duplicates.",
+    "nextAction": "Check the calendar-retry receipt for exact CI. Review pending publishing changes on #69 and #70 against Antigravity feedback before integration. Preserve #68 as the parent of #69 and keep research export work separate."
   },
   "policy01dPlatformPolicyProvenance": {
     "status": "source_public_native_ci_verified_closure_local",
@@ -841,12 +841,12 @@
     "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01be-final-ci-receipt.json"
   },
   "currentIncrementChecks": {
-    "taskId": "CALENDAR-CAMPAIGNS",
+    "taskId": "CALENDAR-RETRY",
     "apiBuild": true,
     "webProductionBuild": true,
     "unitPassed": 31,
     "httpPassed": 12,
-    "browserPassed": 34,
+    "browserPassed": 35,
     "flows": [
       {
         "spec": "workspace-search",
@@ -856,7 +856,7 @@
       {
         "spec": "content-calendar",
         "http": 2,
-        "browser": 18
+        "browser": 19
       }
     ],
     "httpSpecs": [
@@ -873,7 +873,7 @@
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/calendar-campaigns-evidence.json"
+    "evidence": "docs/qa/calendar-retry-evidence.json"
   },
   "editor01pEvidence": {
     "scope": "UI-only immutable saved-render review navigation",
@@ -7622,13 +7622,13 @@
     ],
     "closureRecordPublicWriteAttempted": false
   },
-  "latestLocalUiEvidence": "docs/qa/calendar-campaigns-evidence.json",
+  "latestLocalUiEvidence": "docs/qa/calendar-retry-evidence.json",
   "latestLocalIncrement": {
-    "taskId": "CALENDAR-CAMPAIGNS",
+    "taskId": "CALENDAR-RETRY",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/calendar-campaigns-evidence.json",
-    "scope": "Calendar filters and planning share 25-row campaign pages. The planner includes its saved campaign from the calendar item even when that option is outside the current page. Access denial clears both option lists and blocks plan saves. Temporary failures allow read-only retry. The editor and calendar share option validation and pagination.",
-    "nextAction": "Check the calendar-campaigns receipt for exact CI. Review publishing PRs #68 through #70 in dependency order against current main and check active ownership."
+    "evidence": "docs/qa/calendar-retry-evidence.json",
+    "scope": "Reloading calendar options checks the active filter and pending campaign assignment against their workspace and IDs. The date and assignment survive a stale cursor. A mismatched response blocks saving. Retry only reads and later pages remove duplicates.",
+    "nextAction": "Check the calendar-retry receipt for exact CI. Review pending publishing changes on #69 and #70 against Antigravity feedback before integration. Preserve #68 as the parent of #69 and keep research export work separate."
   },
   "social01PolicyMaintenance": {
     "localEvidence": "docs/qa/social01-policy-maintenance-evidence.json",
@@ -13327,13 +13327,13 @@
     "environment": "POLICY-01D exact public source and own successful native GitHub Actions run 39020625965"
   },
   "sourceCommit": "31540fa59097143ca6a55cd841a1ec59340654fb",
-  "taskId": "CALENDAR-CAMPAIGNS",
+  "taskId": "CALENDAR-RETRY",
   "currentWork": {
-    "taskId": "CALENDAR-CAMPAIGNS",
+    "taskId": "CALENDAR-RETRY",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/calendar-campaigns-evidence.json",
-    "scope": "Calendar filters and planning share 25-row campaign pages. The planner includes its saved campaign from the calendar item even when that option is outside the current page. Access denial clears both option lists and blocks plan saves. Temporary failures allow read-only retry. The editor and calendar share option validation and pagination.",
-    "nextAction": "Check the calendar-campaigns receipt for exact CI. Review publishing PRs #68 through #70 in dependency order against current main and check active ownership."
+    "evidence": "docs/qa/calendar-retry-evidence.json",
+    "scope": "Reloading calendar options checks the active filter and pending campaign assignment against their workspace and IDs. The date and assignment survive a stale cursor. A mismatched response blocks saving. Retry only reads and later pages remove duplicates.",
+    "nextAction": "Check the calendar-retry receipt for exact CI. Review pending publishing changes on #69 and #70 against Antigravity feedback before integration. Preserve #68 as the parent of #69 and keep research export work separate."
   },
   "nativeCi": {
     "taskId": "ADMIN-01BE",
@@ -15286,12 +15286,12 @@
     }
   },
   "currentLocal": {
-    "taskId": "CALENDAR-CAMPAIGNS",
+    "taskId": "CALENDAR-RETRY",
     "apiBuild": true,
     "webProductionBuild": true,
     "unitPassed": 31,
     "httpPassed": 12,
-    "browserPassed": 34,
+    "browserPassed": 35,
     "flows": [
       {
         "spec": "workspace-search",
@@ -15301,7 +15301,7 @@
       {
         "spec": "content-calendar",
         "http": 2,
-        "browser": 18
+        "browser": 19
       }
     ],
     "httpSpecs": [
@@ -15318,14 +15318,14 @@
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/calendar-campaigns-evidence.json"
+    "evidence": "docs/qa/calendar-retry-evidence.json"
   },
   "currentLocalIncrement": {
-    "taskId": "CALENDAR-CAMPAIGNS",
+    "taskId": "CALENDAR-RETRY",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/calendar-campaigns-evidence.json",
-    "scope": "Calendar filters and planning share 25-row campaign pages. The planner includes its saved campaign from the calendar item even when that option is outside the current page. Access denial clears both option lists and blocks plan saves. Temporary failures allow read-only retry. The editor and calendar share option validation and pagination.",
-    "nextAction": "Check the calendar-campaigns receipt for exact CI. Review publishing PRs #68 through #70 in dependency order against current main and check active ownership."
+    "evidence": "docs/qa/calendar-retry-evidence.json",
+    "scope": "Reloading calendar options checks the active filter and pending campaign assignment against their workspace and IDs. The date and assignment survive a stale cursor. A mismatched response blocks saving. Retry only reads and later pages remove duplicates.",
+    "nextAction": "Check the calendar-retry receipt for exact CI. Review pending publishing changes on #69 and #70 against Antigravity feedback before integration. Preserve #68 as the parent of #69 and keep research export work separate."
   },
   "historicalBeforeAdmin01D": {
     "verifiedDate": "2026-11-18",

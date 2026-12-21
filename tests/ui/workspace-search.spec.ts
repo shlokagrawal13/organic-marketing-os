@@ -46,7 +46,7 @@ async function setup(page: Page) {
       audience: "Test audience",
     },
   });
-  await db.asset.create({
+  const asset = await db.asset.create({
     data: {
       organizationId: org.id,
       createdBy: user.id,
@@ -77,7 +77,7 @@ async function setup(page: Page) {
       page.getByRole("status").filter({ hasText: "3 results shown" }),
     ).toBeVisible();
   };
-  return { org, user, content, open, search };
+  return { org, user, content, asset, open, search };
 }
 
 async function savedPreparation(w: Awaited<ReturnType<typeof setup>>) {
@@ -469,9 +469,22 @@ test("workspace search opens saved content, campaigns and assets and preserves u
   ).toBeVisible();
   await w.open();
   await w.search();
+  // The card waits for both protected reads. Verify each before checking the DOM.
+  const reads = [w.asset.id, "status"].map((id) =>
+    page.waitForResponse(
+      (response) =>
+        response.request().method() === "GET" &&
+        new URL(response.url()).pathname ===
+          "/api/workspaces/" + w.org.id + "/assets/" + id,
+    ),
+  );
   await page
     .getByRole("button", { name: "Synthetic launch image.png", exact: true })
     .click();
+  const [asset, status] = await Promise.all(reads);
+  expect(asset.status()).toBe(200);
+  expect(status.status()).toBe(200);
+  expect((await asset.json()).id).toBe(w.asset.id);
   await expect(page.locator(".asset-card")).toHaveCount(1);
   await expect(page.locator(".asset-card")).toContainText(
     "Synthetic launch image.png",

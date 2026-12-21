@@ -1,0 +1,117 @@
+{
+  "testCorrection": "Initial workspace search run passed 15/16. The focused asset card timed out before display. Cause unconfirmed. The test now checks both protected GET statuses and the requested asset ID before all original assertions. Fresh isolated rerun passed 16/16.",
+  "schemaVersion": 1,
+  "taskId": "CALENDAR-RETRY",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "ed089319afa68f2b0a50623ccb2836044154a4e7",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/web/app/content-calendar-panel.tsx",
+    "apps/web/app/use-campaign-options.ts",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/calendar-retry-evidence.json",
+    "docs/qa/verification-summary.json",
+    "tests/ui/content-calendar.spec.ts",
+    "tests/ui/workspace-search.spec.ts"
+  ],
+  "evidence": "docs/qa/calendar-retry-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-calendar-retry-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/calendar-retry-final-ci-receipt.json",
+  "title": "Revalidate unsaved calendar campaign assignments on retry",
+  "scope": "Reloading calendar options checks the active filter and pending campaign assignment against their workspace and IDs. The date and assignment survive a stale cursor. A mismatched response blocks saving. Retry only reads and later pages remove duplicates.",
+  "recordedLocalDate": "2026-12-22",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 31,
+    "httpPassed": 12,
+    "browserPassed": 35,
+    "flows": [
+      {
+        "spec": "workspace-search",
+        "http": 10,
+        "browser": 16
+      },
+      {
+        "spec": "content-calendar",
+        "http": 2,
+        "browser": 19
+      }
+    ],
+    "httpSpecs": [
+      "workspace-search.test.ts",
+      "content-calendar.test.ts"
+    ],
+    "unit": [
+      "content-calendar-ui.test.ts",
+      "content-calendar.test.ts",
+      "content-calendar-scale.test.ts",
+      "protected-snapshot.test.ts"
+    ],
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the calendar-retry receipt for exact CI. Review pending publishing changes on #69 and #70 against Antigravity feedback before integration. Preserve #68 as the parent of #69 and keep research export work separate.",
+  "prior": [
+    {
+      "taskId": "CALENDAR-CAMPAIGNS",
+      "commit": "ed089319afa68f2b0a50623ccb2836044154a4e7",
+      "tree": "76aa9ccc329ed8c7f8a4a1e784bd8b49e0b43b65",
+      "runId": 50901066870,
+      "url": "https://github.com/avinash123shukla/organic-marketing-os/actions/runs/50901066870",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 752,
+        "http": 135,
+        "browser": 279,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/calendar-campaigns-final-ci-receipt.json",
+      "sourcePackageSha256": "c12582899eb4d2aa8be795c1cfa70ca68f9f7fddc86b543ba63d6c64f00aee16"
+    },
+    {
+      "taskId": "CAMPAIGN-SELECTOR",
+      "commit": "233948022895aef0d29bb6dca7a16c9b06464cdb",
+      "tree": "5abf43a6b78d9c8cb83be8d3c112e7b12195c184",
+      "runId": 50892346615,
+      "url": "https://github.com/avinash123shukla/organic-marketing-os/actions/runs/50892346615",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 752,
+        "http": 135,
+        "browser": 278,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/campaign-selector-final-ci-receipt.json",
+      "sourcePackageSha256": "bfc79e93d63ab9d58495681a7d670fd9b7a50a8715701f3f995a8ff6c1b99e1f"
+    }
+  ]
+}

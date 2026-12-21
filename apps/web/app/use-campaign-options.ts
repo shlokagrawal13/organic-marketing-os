@@ -52,13 +52,14 @@ export function useCampaignOptions(
   base: string,
   itemId: string | null | undefined,
   selected: string | null,
+  pendingAssignment?: string,
 ) {
   const scope = itemId === undefined ? null : base + "/" + (itemId ?? "new");
   const [page, setPage] = useState<{
     scope: string;
     rows: CampaignOption[];
     cursor: string | null;
-    linked: CampaignOption | null;
+    linked: CampaignOption[];
   } | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -68,16 +69,22 @@ export function useCampaignOptions(
   const moreButton = useRef<HTMLButtonElement>(null);
   const active = page?.scope === scope ? page : null;
   const rows = active?.rows ?? [];
-  const options =
-    active?.linked && !rows.some((row) => row.id === active.linked?.id)
-      ? [active.linked, ...rows]
-      : rows;
+  const rowIds = new Set(rows.map((row) => row.id));
+  const options = [
+    ...(active?.linked ?? []).filter((row) => !rowIds.has(row.id)),
+    ...rows,
+  ];
   const missing =
     selected && !options.some((row) => row.id === selected) ? selected : null;
-  const selectedRef = useRef(selected);
+  const linkedIds = useRef<string[]>([]);
   useLayoutEffect(() => {
-    selectedRef.current = selected;
-  }, [selected]);
+    // Snapshot both controls on reload. Changing a selection must not reset pagination.
+    linkedIds.current = [
+      ...new Set(
+        [selected, pendingAssignment].filter((id): id is string => !!id),
+      ),
+    ];
+  }, [selected, pendingAssignment]);
   const read = useCallback(
     async (previous: typeof page, trigger?: HTMLButtonElement) => {
       if (!scope) return;
@@ -88,21 +95,23 @@ export function useCampaignOptions(
       setLoading(true);
       const get = (path: string) =>
         api(base + "/campaigns/" + path, "GET", undefined, controller.signal);
-      const linkedId = previous ? null : selectedRef.current;
+      const ids = previous ? [] : linkedIds.current;
       try {
-        const [result, linked] = await readProtectedSnapshot([
+        const [result, ...linked] = await readProtectedSnapshot([
           get(
             "directory/page" +
               (previous?.cursor
                 ? "?after=" + encodeURIComponent(previous.cursor)
                 : ""),
           ),
-          linkedId ? get(encodeURIComponent(linkedId)) : Promise.resolve(null),
+          ...ids.map((id) => get(encodeURIComponent(id))),
         ]);
         if (controller.signal.aborted) return;
         validateCampaignRows(result.items, base);
         validateCampaignCursor(result.nextCursor, result.items);
-        if (linkedId) validateCampaignRows([linked], base, linkedId);
+        ids.forEach((id, index) =>
+          validateCampaignRows([linked[index]], base, id),
+        );
         const old = previous?.rows ?? [];
         const seen = new Set(old.map((row) => row.id));
         if (result.items.some((row: CampaignOption) => seen.has(row.id)))
