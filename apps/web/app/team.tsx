@@ -3,6 +3,7 @@ import {
   useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -93,7 +94,17 @@ export default function Team({
   const searchInputId = useId();
   const roleFilterId = useId();
   const scopeNoteId = useId();
+  const summaryId = useId();
   const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const refreshButtonRef = useRef<HTMLButtonElement | null>(null);
+  const panelRef = useRef<HTMLElement | null>(null);
+  const pendingFocusRef = useRef<
+    | { kind: "member"; id: string }
+    | { kind: "invitation"; id: string }
+    | { kind: "after-remove" }
+    | { kind: "fallback" }
+    | null
+  >(null);
 
   const scopeGenRef = useRef(0);
   const loadGenRef = useRef(0);
@@ -334,10 +345,19 @@ export default function Team({
       if (!Array.isArray(next?.members)) {
         throw new Error("Invalid team response.");
       }
-      setTeam((prev) => ({
-        ...prev,
-        members: mergeUniqueMembers(prev.members, next.members!),
-      }));
+      setTeam((prev) => {
+        const prevIds = new Set(prev.members.map((m) => m.userId));
+        const firstNew = next.members!.find((m) => !prevIds.has(m.userId));
+        if (firstNew) {
+          pendingFocusRef.current = { kind: "member", id: firstNew.userId };
+        } else if (!next.memberPage?.hasMore) {
+          pendingFocusRef.current = { kind: "fallback" };
+        }
+        return {
+          ...prev,
+          members: mergeUniqueMembers(prev.members, next.members!),
+        };
+      });
       if (next.memberPage) setMemberPage(next.memberPage);
       setRetryMemberCursor(null);
       setMemberCursorInvalid(false);
@@ -426,13 +446,22 @@ export default function Team({
       if (!Array.isArray(next?.invitations)) {
         throw new Error("Invalid team response.");
       }
-      setTeam((prev) => ({
-        ...prev,
-        invitations: mergeUniqueInvitations(
-          prev.invitations,
-          next.invitations!,
-        ),
-      }));
+      setTeam((prev) => {
+        const prevIds = new Set(prev.invitations.map((i) => i.id));
+        const firstNew = next.invitations!.find((i) => !prevIds.has(i.id));
+        if (firstNew) {
+          pendingFocusRef.current = { kind: "invitation", id: firstNew.id };
+        } else if (!next.invitationPage?.hasMore) {
+          pendingFocusRef.current = { kind: "fallback" };
+        }
+        return {
+          ...prev,
+          invitations: mergeUniqueInvitations(
+            prev.invitations,
+            next.invitations!,
+          ),
+        };
+      });
       if (next.invitationPage) setInvitationPage(next.invitationPage);
       setRetryInvitationCursor(null);
       setInvitationCursorInvalid(false);
@@ -629,6 +658,7 @@ export default function Team({
       )
         return;
       succeeded = true;
+      pendingFocusRef.current = { kind: "after-remove" };
       setNotice("Member removed.");
       setTeam((prev) => ({
         ...prev,
@@ -720,6 +750,68 @@ export default function Team({
         loadedInvitations: team.invitations.length,
       });
 
+  useLayoutEffect(() => {
+    const target = pendingFocusRef.current;
+    if (!target || loadingMoreMembers || loadingMoreInvitations) {
+      return;
+    }
+    if (target.kind === "after-remove") {
+      if (busy) return;
+    } else if (loading) {
+      return;
+    }
+    const active = document.activeElement;
+    const focusDropped = !active || active === document.body;
+    if (!focusDropped && target.kind !== "after-remove") {
+      pendingFocusRef.current = null;
+      return;
+    }
+    if (target.kind === "member") {
+      const el = panelRef.current?.querySelector<HTMLElement>(
+        `[data-member-id="${CSS.escape(target.id)}"]`,
+      );
+      if (el) {
+        pendingFocusRef.current = null;
+        el.focus();
+        return;
+      }
+    } else if (target.kind === "invitation") {
+      const el = panelRef.current?.querySelector<HTMLElement>(
+        `[data-invitation-id="${CSS.escape(target.id)}"]`,
+      );
+      if (el) {
+        pendingFocusRef.current = null;
+        el.focus();
+        return;
+      }
+    } else if (target.kind === "after-remove") {
+      const nextRemoveBtn = panelRef.current?.querySelector<HTMLButtonElement>(
+        "[data-member-id] button:not([disabled])",
+      );
+      if (nextRemoveBtn) {
+        pendingFocusRef.current = null;
+        nextRemoveBtn.focus();
+        return;
+      }
+    }
+    pendingFocusRef.current = null;
+    if (focusDropped) {
+      if (searchInputRef.current && !denied) {
+        searchInputRef.current.focus();
+      } else if (!loading) {
+        refreshButtonRef.current?.focus();
+      }
+    }
+  }, [
+    busy,
+    denied,
+    loading,
+    loadingMoreInvitations,
+    loadingMoreMembers,
+    team.invitations,
+    team.members,
+  ]);
+
   function applyServerSearch() {
     if (denied || loading || busy) return;
     void load({ q: searchQuery, role: roleFilter });
@@ -735,10 +827,15 @@ export default function Team({
   }
 
   return (
-    <section className="panel team-panel" aria-label="Team management">
+    <section
+      ref={panelRef}
+      className="panel team-panel"
+      aria-label="Team management"
+    >
       <div className="section-top">
         <h3>People in this workspace</h3>
         <button
+          ref={refreshButtonRef}
           type="button"
           className="button"
           disabled={loading || busy}
@@ -842,7 +939,12 @@ export default function Team({
             </div>
           </div>
           {!loading && (
-            <p className={styles.summaryRow} role="status" aria-live="polite">
+            <p
+              id={summaryId}
+              className={styles.summaryRow}
+              role="status"
+              aria-live="polite"
+            >
               <span>{directorySummary}</span>
             </p>
           )}
@@ -852,6 +954,11 @@ export default function Team({
               : "Filters only the authorized workspace directory rows already loaded. Nothing is saved to URLs or browser storage."}
           </p>
         </div>
+      )}
+      {denied && (
+        <p className={styles.emptyState}>
+          Team directory access is unavailable for your current role or session.
+        </p>
       )}
       <div
         className="team-list"
@@ -865,10 +972,12 @@ export default function Team({
           <div
             key={m.userId}
             role="listitem"
+            tabIndex={-1}
+            className={styles.memberRow}
             data-member-id={m.userId}
             aria-label={`${m.user.name}, ${m.user.email}, ${m.role}`}
           >
-            <div>
+            <div className={styles.memberIdentity}>
               <b>{m.user.name}</b>
               <small>{m.user.email}</small>
             </div>
@@ -921,6 +1030,7 @@ export default function Team({
           <button
             type="button"
             className="button"
+            aria-describedby={!loading ? summaryId : undefined}
             disabled={
               loading || busy || Boolean(refreshError) || loadingMoreMembers
             }
@@ -982,16 +1092,25 @@ export default function Team({
                 No pending invitations match the current filters.
               </p>
             ) : (
-              filteredInvitations.map((i) => (
-                <div
-                  className="account-row"
-                  key={i.id}
-                  data-invitation-id={i.id}
-                >
-                  <span className={styles.invitationEmail}>{i.email}</span>
-                  <b>{i.role}</b>
-                </div>
-              ))
+              <div
+                role="list"
+                aria-label="Pending workspace invitations"
+                aria-busy={loading || loadingMoreInvitations || undefined}
+              >
+                {filteredInvitations.map((i) => (
+                  <div
+                    className={`account-row ${styles.invitationRow}`}
+                    role="listitem"
+                    tabIndex={-1}
+                    key={i.id}
+                    data-invitation-id={i.id}
+                    aria-label={`${i.email}, ${i.role}`}
+                  >
+                    <span className={styles.invitationEmail}>{i.email}</span>
+                    <b>{i.role}</b>
+                  </div>
+                ))}
+              </div>
             )}
             {invitationPageError && (
               <div className={`alert error ${styles.loadMoreRow}`}>
@@ -1015,6 +1134,7 @@ export default function Team({
                 <button
                   type="button"
                   className="button"
+                  aria-describedby={!loading ? summaryId : undefined}
                   disabled={
                     loading ||
                     busy ||

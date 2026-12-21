@@ -41,3 +41,10 @@ After a 401 or 403, fetching the team again starts with empty directory filters 
 - Transient failures on manual refresh or pagination preserve previously verified rows and offer safe read-only **Retry load more members**, **Retry load more invitations**, or **Retry refresh** buttons (outside `<span role="alert">`) that replay only the failed `GET` without repeating mutations.
 - Stale cursor `404` responses stay distinct from `401`/`403` workspace access denial: rows stay visible with a clear prompt to refresh from page 1, while `401`/`403` on any read or write immediately clears rows, pagination metadata, retry cursors, filters, and invite drafts (`email` cleared, `role` reset to `CREATOR`).
 - Confirmed removals decrement `memberPage.totalCount` optimistically and refresh under active filters, disabling **Load more** while a post-mutation `refreshError` awaits read-only retry.
+
+## Accessibility and layout hardening (`team-directory-a11y`)
+
+- Keyboard **Load more members** and **Load more invitations** move focus to the first newly appended row (or back to search/refresh when no new row exists) so unmounting the final-page button never drops focus to `BODY`.
+- Keyboard **Remove** moves focus to the next available member action (or search/refresh if none remain) as soon as the deletion completes, without waiting for the follow-up reload to finish.
+- Both members and pending invitations expose explicit `role="list"` / `role="listitem"` semantics and `aria-busy` indicators, with `role="alert"` strictly scoped to error text spans outside retry buttons and explicit permission-denied copy when `401`/`403` occurs.
+- `team.module.css` uses the app theme tokens (`--line`, `--surface-alt`), overrides `.account-row span` specificity so long unbroken invitation emails wrap cleanly alongside member names/emails (`overflow-wrap: anywhere`, `word-break: break-word`), keeps zero horizontal overflow at `320px` and `200%` text zoom, and preserves borders/outlines in `forced-colors` mode without editing global CSS.
