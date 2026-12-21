@@ -8,7 +8,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { api } from "./api-client";
+import type { api as request } from "./api-client";
 import { createWriteTracker } from "./workspace-switch-guards";
 import styles from "./growth-workspace.module.css";
 import {
@@ -31,12 +31,14 @@ import {
 } from "./growth-helpers";
 
 export default function GrowthObservationsPanel({
+  api,
   base,
   role,
   experiment,
   onObservationRecorded,
   onWritePendingChange,
 }: {
+  api: typeof request;
   base: string;
   role: string;
   experiment: GrowthExperimentView;
@@ -164,7 +166,7 @@ export default function GrowthObservationsPanel({
         }
       }
     },
-    [base, experiment.id, provenanceFilter, variantFilter],
+    [api, base, experiment.id, provenanceFilter, variantFilter],
   );
 
   useEffect(() => {
@@ -202,7 +204,7 @@ export default function GrowthObservationsPanel({
     return () => {
       cancelled = true;
     };
-  }, [base]);
+  }, [api, base]);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();

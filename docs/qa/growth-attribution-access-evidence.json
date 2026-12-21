@@ -1,0 +1,127 @@
+{
+  "schemaVersion": 1,
+  "taskId": "GROWTH-ATTRIBUTION-ACCESS",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "e0678d7fe8277c36e383ad38142c1ea006c4c1b7",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/web/app/attribution-panel.tsx",
+    "apps/web/app/growth-comparison.tsx",
+    "apps/web/app/growth-observations.tsx",
+    "apps/web/app/growth-recommendations.tsx",
+    "apps/web/app/growth-workspace.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/ATTRIBUTION.md",
+    "docs/CHANGELOG.md",
+    "docs/GROWTH_ENGINE.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/growth-attribution-access-evidence.json",
+    "docs/qa/verification-summary.json",
+    "tests/ui/attribution.spec.ts",
+    "tests/ui/growth.spec.ts"
+  ],
+  "evidence": "docs/qa/growth-attribution-access-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-growth-attribution-access-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/growth-attribution-access-final-ci-receipt.json",
+  "title": "Clear Growth and Attribution views on access loss",
+  "scope": "Growth clears the private view and drafts when an active request returns 401, 403 or 404. Attribution clears protected analytics on denied reads, pagination, exports and UTM previews. A temporary sibling error cannot mask a later denial.",
+  "recordedLocalDate": "2026-12-21",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 24,
+    "httpPassed": 3,
+    "browserPassed": 20,
+    "flows": [
+      {
+        "spec": "growth",
+        "http": 1,
+        "browser": 5
+      },
+      {
+        "spec": "attribution",
+        "http": 2,
+        "browser": 4
+      },
+      {
+        "spec": "workspace-finder",
+        "http": 0,
+        "browser": 11
+      }
+    ],
+    "httpSpecs": [
+      "growth.test.ts",
+      "attribution.test.ts"
+    ],
+    "unit": [
+      "growth.test.ts",
+      "growth-ui.test.ts",
+      "attribution.test.ts",
+      "protected-snapshot.test.ts"
+    ],
+    "extraWindowsHttp": "The extra full Windows HTTP run passed 122 of 133. Four platform APIs exited early and passed on isolated reruns. Five OAuth cases lost the database and failed again on a fresh fixture with callback and exchange mismatches. Windows lacked SIGSTOP and the configured render font. Check exact Linux CI for these suites.",
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the growth-attribution-access receipt for exact CI. Review Time saved and Activity for stale reads after permission changes. Check Team PR ownership before integration.",
+  "prior": [
+    {
+      "taskId": "INTEGRATION-58-59",
+      "commit": "e0678d7fe8277c36e383ad38142c1ea006c4c1b7",
+      "tree": "3d8e926df6c39c5d503bea8228a9eed8894621f5",
+      "runId": 50773064366,
+      "url": "https://github.com/avinash123shukla/organic-marketing-os/actions/runs/50773064366",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 739,
+        "http": 133,
+        "browser": 252,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration58-59-final-ci-receipt.json",
+      "sourcePackageSha256": "b76cce2e8a1fd68e08bd08ccab18c5f7fd0243baf88576514e69d9d06e174063"
+    },
+    {
+      "taskId": "MEDIA-ANALYTICS-ACCESS",
+      "commit": "6367ac026cd7231a945e57c5cb1c3a5c5e30acd7",
+      "tree": "66d86c8c569c0aa494251c1acee97d3559b3f19f",
+      "runId": 50758576702,
+      "url": "https://github.com/avinash123shukla/organic-marketing-os/actions/runs/50758576702",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 734,
+        "http": 133,
+        "browser": 245,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media-analytics-access-final-ci-receipt.json",
+      "sourcePackageSha256": "ef7941de64f9dc4ac7c3a747d916385cef7b5d25b96def5622db121fd71eb5c6"
+    }
+  ]
+}

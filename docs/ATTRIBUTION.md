@@ -29,3 +29,7 @@ All routes enforce `TenantGuard` (`401` unauthenticated, `404` non-member/cross-
 - Raw destination query params containing `email`, `phone`, `token`, `secret`, `auth`, `password`, or `signature` and `/@handle` path segments are redacted before projection; private/loopback/metadata IP URLs are rejected.
 - CSV exports (`workspace-attribution-report.csv`) use UTF-8 BOM, RFC-4180 quoting, CWE-1236 spreadsheet formula neutralization, and completeness metadata; in-flight exports abort automatically on scope change, role loss, or panel unmount.
 - Live external web tracking, platform analytics ingestion, CRM OAuth/webhooks, and customer revenue attribution remain explicitly open pending external connectors.
+
+## Access loss
+
+Attribution refresh and export wait for both access checks before reporting temporary failures. A denial clears the parent Performance view. Pagination and UTM preview use the same denial rules. A 401 shows the session notice.

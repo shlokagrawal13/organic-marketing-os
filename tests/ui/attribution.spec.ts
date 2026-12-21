@@ -705,3 +705,44 @@ test("ATTRIBUTION-01C-SEC: UI tables, totals, 320px reflow, and CSV/JSON exports
   );
   expect(overflow320).toBeLessThanOrEqual(0);
 });
+
+for (const action of ["Refresh attribution", "Export attribution JSON"]) {
+  test(`Attribution access clears Performance on ${action} when 503 precedes 401`, async ({
+    page,
+  }) => {
+    await resetFixtureRateBudget();
+    const org = await db.organization.create({
+      data: { name: "Attribution denial", timezone: "UTC" },
+    });
+    orgs.push(org.id);
+    await setupUserSession(page, org.id, "OWNER");
+    await openPerformanceView(page);
+    const downloadButton = page.getByRole("button", {
+      name: "Export attribution JSON",
+      exact: true,
+    });
+    await expect(downloadButton).toBeEnabled();
+    const downloads: string[] = [];
+    page.on("download", (file) => downloads.push(file.suggestedFilename()));
+    const failed = page.waitForResponse(
+      (r) => r.url().includes("/attribution/overview") && r.status() === 503,
+    );
+    await page.route("**/analytics/attribution/overview*", (route) =>
+      route.fulfill({ status: 503, json: {} }),
+    );
+    await page.route("**/analytics/attribution/items*", async (route) => {
+      await failed;
+      await route.fulfill({
+        status: 401,
+        json: { error: { message: "private error" } },
+      });
+    });
+    await page.getByRole("button", { name: action, exact: true }).click();
+    await expect(
+      page.getByText(/Your session is no longer authorized/),
+    ).toBeVisible();
+    await expect(downloadButton).toHaveCount(0);
+    await expect(page.getByText("private error")).toHaveCount(0);
+    expect(downloads).toEqual([]);
+  });
+}

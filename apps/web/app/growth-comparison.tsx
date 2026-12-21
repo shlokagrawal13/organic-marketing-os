@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { api } from "./api-client";
+import type { api as request } from "./api-client";
 import styles from "./growth-workspace.module.css";
 import {
   computeChartBarPercent,
@@ -15,9 +15,11 @@ import {
 } from "./growth-helpers";
 
 export default function GrowthComparisonPanel({
+  api,
   base,
   experiment,
 }: {
+  api: typeof request;
   base: string;
   experiment: GrowthExperimentView;
 }) {
@@ -70,7 +72,7 @@ export default function GrowthComparisonPanel({
     } finally {
       if (gen === genRef.current) setLoading(false);
     }
-  }, [base, experiment.id, selectedMetric]);
+  }, [api, base, experiment.id, selectedMetric]);
 
   useEffect(() => {
     void loadComparison();

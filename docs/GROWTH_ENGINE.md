@@ -48,3 +48,7 @@ The Growth Engine enables tenants to define structured creative/distribution hyp
 - **Live External Platform Analytics Ingestion Pending**: No YouTube/Instagram/TikTok/LinkedIn platform metrics API is connected. Real post performance, reach, watch-time curves, revenue, and external attribution remain unavailable; `EXTERNAL_SYNC` submissions fail closed with explicit disclosure.
 - **Physical Device & Assistive Technology**: Automated Playwright suites verify Chrome desktop (`1280x800`), `320px` narrow mobile reflow, `640x400` (`200%` zoom proxy), computed WCAG contrast ratios across light & dark themes, and `forced-colors` media emulation; physical mobile devices and screen-reader AT walkthroughs remain open manual checks.
 - **Verification Evidence**: Detailed unit, PGlite upgrade, HTTP integration, Chrome Playwright, and audit receipts are recorded in `docs/qa/growth01af-evidence.json`.
+
+## Access loss
+
+An active 401, 403 or 404 from the experiment, options, observation, comparison or recommendation requests closes the private view. Reopen Growth to fetch fresh data. Temporary reference failures still allow creation.

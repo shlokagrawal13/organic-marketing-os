@@ -10,7 +10,8 @@ import {
   useState,
 } from "react";
 import { FlaskConical, Plus, RefreshCw, ShieldAlert } from "lucide-react";
-import { api } from "./api-client";
+import { accessDenied } from "./protected-snapshot";
+import { api as request } from "./api-client";
 import { createWriteTracker } from "./workspace-switch-guards";
 import styles from "./growth-workspace.module.css";
 import GrowthObservationsPanel from "./growth-observations";
@@ -51,19 +52,58 @@ import {
 type CampaignOption = { id: string; name: string };
 type ContentOption = { id: string; title: string; platform: string };
 
-export default function GrowthWorkspace({
-  base,
-  role,
-  onDirtyChange,
-  onWritePendingChange,
-  initialExperimentId,
-}: {
+type GrowthProps = {
   base: string;
   role: string;
   onDirtyChange?: (dirty: boolean) => void;
   onWritePendingChange?: (pending: boolean) => void;
   initialExperimentId?: string;
-}) {
+};
+
+// The workspace shell keys this boundary by tenant, role and navigation.
+// Unmount the whole private view on denial, including unsaved form state.
+export default function GrowthWorkspace(props: GrowthProps) {
+  const [denied, setDenied] = useState(false);
+  const active = useRef(true);
+  useLayoutEffect(() => {
+    active.current = true;
+    return () => {
+      active.current = false;
+    };
+  }, []);
+  const api = useCallback<typeof request>(
+    async (path, method, body, signal) => {
+      if (!active.current) throw new DOMException("View closed", "AbortError");
+      try {
+        return await request(path, method, body, signal);
+      } catch (error) {
+        if (active.current && !signal?.aborted && accessDenied(error)) {
+          active.current = false;
+          setDenied(true);
+        }
+        throw error;
+      }
+    },
+    [],
+  );
+  if (denied)
+    return (
+      <div className="inline-notice" role="alert">
+        Growth data is no longer available. Check your access and reopen Growth
+        &amp; experiments.
+      </div>
+    );
+  return <GrowthView {...props} api={api} />;
+}
+
+function GrowthView({
+  api,
+  base,
+  role,
+  onDirtyChange,
+  onWritePendingChange,
+  initialExperimentId,
+}: GrowthProps & { api: typeof request }) {
   const readable = canReadGrowth(role);
   const editable = canEditGrowth(role);
   const approvable = canApproveGrowth(role);
@@ -212,7 +252,7 @@ export default function GrowthWorkspace({
     } catch {
       // Optional reference lists degrade cleanly without blocking experiment creation.
     }
-  }, [base, readable]);
+  }, [api, base, readable]);
 
   const loadExperiments = useCallback(
     async (cursor?: string | null) => {
@@ -310,7 +350,7 @@ export default function GrowthWorkspace({
         }
       }
     },
-    [base, initialExperimentId, readable, statusFilter, typeFilter],
+    [api, base, initialExperimentId, readable, statusFilter, typeFilter],
   );
 
   const loadExperimentDetail = useCallback(
@@ -348,7 +388,7 @@ export default function GrowthWorkspace({
         }
       }
     },
-    [base, readable],
+    [api, base, readable],
   );
 
   useEffect(() => {
@@ -950,6 +990,7 @@ export default function GrowthWorkspace({
               selectedExperiment &&
               detailTab === "OBSERVATIONS" ? (
                 <GrowthObservationsPanel
+                  api={api}
                   base={base}
                   role={role}
                   experiment={selectedExperiment}
@@ -963,6 +1004,7 @@ export default function GrowthWorkspace({
                 selectedExperiment &&
                 detailTab === "COMPARISON" ? (
                 <GrowthComparisonPanel
+                  api={api}
                   base={base}
                   experiment={selectedExperiment}
                 />
@@ -970,6 +1012,7 @@ export default function GrowthWorkspace({
                 selectedExperiment &&
                 detailTab === "RECOMMENDATIONS" ? (
                 <GrowthRecommendationsPanel
+                  api={api}
                   base={base}
                   role={role}
                   experiment={selectedExperiment}

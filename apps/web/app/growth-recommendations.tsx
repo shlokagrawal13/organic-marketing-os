@@ -8,7 +8,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { api } from "./api-client";
+import type { api as request } from "./api-client";
 import { createWriteTracker } from "./workspace-switch-guards";
 import styles from "./growth-workspace.module.css";
 import {
@@ -37,12 +37,14 @@ import {
 } from "./growth-helpers";
 
 export default function GrowthRecommendationsPanel({
+  api,
   base,
   role,
   experiment,
   onRecommendationChanged,
   onWritePendingChange,
 }: {
+  api: typeof request;
   base: string;
   role: string;
   experiment: GrowthExperimentView;
@@ -176,7 +178,7 @@ export default function GrowthRecommendationsPanel({
         }
       }
     },
-    [base, experiment.id],
+    [api, base, experiment.id],
   );
 
   useEffect(() => {

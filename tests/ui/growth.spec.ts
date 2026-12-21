@@ -590,3 +590,68 @@ test("GROWTH-01F: verifies keyboard accessibility, light/dark contrast, forced-c
     }
   }
 });
+
+test("Growth access clears private drafts after a delayed reference denial", async ({
+  page,
+}) => {
+  const { org, openGrowth } = await setup(page);
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(`**/workspaces/${org.id}/campaigns`, async (route) => {
+    await gate;
+    await route.fulfill({
+      status: 403,
+      json: { error: { message: "private error" } },
+    });
+  });
+  await openGrowth();
+  await page.getByRole("button", { name: "Create first experiment" }).click();
+  await page.getByLabel("Experiment title").fill("Private draft");
+  release();
+  await expect(
+    page.getByText(/Growth data is no longer available/),
+  ).toBeVisible();
+  await expect(page.getByLabel("Experiment title")).toHaveCount(0);
+  await expect(page.locator(".growth-workspace")).toHaveCount(0);
+  await expect(page.getByText("private error")).toHaveCount(0);
+});
+
+test("Growth access clears the experiment when a recommendation read is denied after an observation error", async ({
+  page,
+}) => {
+  const { openGrowth } = await setup(page);
+  await openGrowth();
+  await page.getByRole("button", { name: "Create first experiment" }).click();
+  await page.getByLabel("Experiment title").fill("Private experiment");
+  await page
+    .getByLabel("Hypothesis")
+    .fill("A more direct hook improves completion.");
+  await page
+    .getByLabel("Objective")
+    .fill("Measure changes in audience retention.");
+  await page
+    .getByRole("button", { name: "Create experiment", exact: true })
+    .click();
+  const tab = page.getByRole("tab", { name: /Recommendations/ });
+  await expect(tab).toBeVisible();
+  const failed = page.waitForResponse(
+    (r) => r.url().includes("/observations?") && r.status() === 503,
+  );
+  await page.route("**/growth/experiments/*/observations?*", (route) =>
+    route.fulfill({ status: 503, json: {} }),
+  );
+  await page.route(
+    "**/growth/experiments/*/recommendations?*",
+    async (route) => {
+      await failed;
+      await route.fulfill({ status: 401, json: {} });
+    },
+  );
+  await tab.click();
+  await expect(
+    page.getByText(/Growth data is no longer available/),
+  ).toBeVisible();
+  await expect(page.getByText(/Private experiment/)).toHaveCount(0);
+});

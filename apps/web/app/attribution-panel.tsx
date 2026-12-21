@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Download, Link2, RefreshCw, ShieldAlert } from "lucide-react";
+import { accessDenied, readProtectedSnapshot } from "./protected-snapshot";
 import { api, download } from "./api-client";
 import {
   canReadInternalAnalytics,
@@ -164,7 +165,7 @@ export default function AttributionPanel({
   campaignOptions: AnalyticsCampaignItem[];
   externalAccessRevoked: boolean;
   refreshNonce: number;
-  onAccessRevoked: () => void;
+  onAccessRevoked: (kind: "session" | "access") => void;
 }) {
   const canRead = canReadInternalAnalytics(role) && !externalAccessRevoked;
   const [readinessFilter, setReadinessFilter] =
@@ -286,17 +287,20 @@ export default function AttributionPanel({
     }
   }, [base, cancelAllInFlight, role]);
 
-  const handlePermissionLoss = useCallback(() => {
-    cancelAllInFlight();
-    if (!mountedRef.current) return;
-    setSnapshot(null);
-    setUtmPreview(null);
-    setLoading(false);
-    setError("");
-    setMoreError("");
-    setExportError("");
-    onAccessRevoked();
-  }, [cancelAllInFlight, onAccessRevoked]);
+  const handlePermissionLoss = useCallback(
+    (status?: number) => {
+      cancelAllInFlight();
+      if (!mountedRef.current) return;
+      setSnapshot(null);
+      setUtmPreview(null);
+      setLoading(false);
+      setError("");
+      setMoreError("");
+      setExportError("");
+      onAccessRevoked(status === 401 ? "session" : "access");
+    },
+    [cancelAllInFlight, onAccessRevoked],
+  );
 
   const loadAttribution = useCallback(async () => {
     if (!canRead) {
@@ -333,7 +337,7 @@ export default function AttributionPanel({
     });
 
     try {
-      const [overviewRes, itemsRes] = await Promise.all([
+      const [overviewRes, itemsRes] = await readProtectedSnapshot([
         api(
           `${base}/analytics/attribution/overview${overviewQuery}`,
           "GET",
@@ -372,8 +376,8 @@ export default function AttributionPanel({
         return;
       }
       const status = (err as { status?: number })?.status;
-      if (status === 403 || status === 404) {
-        handlePermissionLoss();
+      if (accessDenied(err)) {
+        handlePermissionLoss(status);
         return;
       }
       setError(
@@ -471,8 +475,8 @@ export default function AttributionPanel({
         return;
       }
       const status = (err as { status?: number })?.status;
-      if (status === 403 || status === 404) {
-        handlePermissionLoss();
+      if (accessDenied(err)) {
+        handlePermissionLoss(status);
         return;
       }
       setMoreError(
@@ -513,7 +517,7 @@ export default function AttributionPanel({
     });
 
     try {
-      const [freshOverview, freshItems] = (await Promise.all([
+      const [freshOverview, freshItems] = (await readProtectedSnapshot([
         api(
           `${base}/analytics/attribution/overview${overviewQuery}`,
           "GET",
@@ -589,8 +593,8 @@ export default function AttributionPanel({
         return;
       }
       const status = (err as { status?: number })?.status;
-      if (status === 403 || status === 404) {
-        handlePermissionLoss();
+      if (accessDenied(err)) {
+        handlePermissionLoss(status);
         return;
       }
       setExportError(
@@ -654,8 +658,8 @@ export default function AttributionPanel({
         return;
       }
       const status = (err as { status?: number })?.status;
-      if (status === 403 || status === 404) {
-        handlePermissionLoss();
+      if (accessDenied(err)) {
+        handlePermissionLoss(status);
         return;
       }
       setUtmPreview(null);

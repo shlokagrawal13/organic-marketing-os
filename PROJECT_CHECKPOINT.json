@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "project": "Organic Marketing OS",
   "applicationVersion": "0.9.2",
-  "checkpointRevision": "integration58-59-20261221",
-  "savedAtUtc": "2026-12-21T08:53:01.299Z",
+  "checkpointRevision": "growth-attribution-access-20261221",
+  "savedAtUtc": "2026-12-21T11:07:33.288Z",
   "currentMilestone": "Admin Overview shows the Stripe mode, local override indicator and separate signed test webhook status. The existing validation rules are shared without exposing credentials or constructing a Stripe client for the report.",
-  "activeTaskId": "INTEGRATION-58-59",
+  "activeTaskId": "GROWTH-ATTRIBUTION-ACCESS",
   "workInProgress": true,
   "policy01bRecovery": {
     "baseCommit": "d1fe69b6b0ac4af3c36f3045e4df8434bd7d7938",
@@ -74,8 +74,8 @@
     "publicCommit": "da352cb78355ca98a985288d82ca84995018b382",
     "publicTree": "71563c7c27216d0ffc3ef32233998821881b157f"
   },
-  "nextTaskId": "INTEGRATION-58-59",
-  "nextAction": "Check the integration58-59 receipt for exact main CI. Review Growth reference lists and recommendation data on permission loss. Check Attribution read and export denials.",
+  "nextTaskId": "GROWTH-ATTRIBUTION-ACCESS",
+  "nextAction": "Check the growth-attribution-access receipt for exact CI. Review Time saved and Activity for stale reads after permission changes. Check Team PR ownership before integration.",
   "userIntent": [
     "Build the full supplied V3 specification while preserving the existing architecture.",
     "Do routine implementation and verification independently; do not assign routine testing to the user.",
@@ -91,33 +91,26 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
-    "apps/web/app/account-security-helpers.ts",
-    "apps/web/app/account-security-panel.tsx",
+    "apps/web/app/attribution-panel.tsx",
+    "apps/web/app/growth-comparison.tsx",
+    "apps/web/app/growth-observations.tsx",
+    "apps/web/app/growth-recommendations.tsx",
     "apps/web/app/growth-workspace.tsx",
-    "apps/web/app/team-directory-helpers.ts",
-    "apps/web/app/team.module.css",
-    "apps/web/app/team.tsx",
     "docs/ACTIVE_HANDOFF.md",
+    "docs/ATTRIBUTION.md",
     "docs/CHANGELOG.md",
+    "docs/GROWTH_ENGINE.md",
     "docs/HANDOFF.md",
     "docs/PROJECT_STATUS.md",
     "docs/REQUIREMENTS_MATRIX.md",
     "docs/RESUME_CONTEXT.md",
-    "docs/SECURITY.md",
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
-    "docs/TEAM_DIRECTORY.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/account-session-refresh-evidence.json",
-    "docs/qa/integration58-59-evidence.json",
-    "docs/qa/team-directory-filter-evidence.json",
+    "docs/qa/growth-attribution-access-evidence.json",
     "docs/qa/verification-summary.json",
-    "tests/security-ui.test.ts",
-    "tests/team-directory-filter.test.ts",
-    "tests/ui/account-session-refresh.spec.ts",
-    "tests/ui/team-directory-filter.spec.ts",
-    "tests/ui/workspace-finder.spec.ts",
-    "tests/ui/workspace-switch-media-social.spec.ts"
+    "tests/ui/attribution.spec.ts",
+    "tests/ui/growth.spec.ts"
   ],
   "sourceOfTruth": {
     "spec": "docs/MASTER_SPEC.md",
@@ -6842,8 +6835,8 @@
   "repository": {
     "remote": "https://github.com/shlokagrawal13/organic-marketing-os.git",
     "branch": "main",
-    "commit": "6367ac026cd7231a945e57c5cb1c3a5c5e30acd7",
-    "status": "MEDIA_ANALYTICS_ACCESS_VERIFIED_INTEGRATION_58_59_AWAITING_EXACT_CI",
+    "commit": "e0678d7fe8277c36e383ad38142c1ea006c4c1b7",
+    "status": "INTEGRATION_58_59_VERIFIED_GROWTH_ATTRIBUTION_ACCESS_AWAITING_EXACT_CI",
     "excludedTarget": "https://github.com/shlokagrawal13/OrganicMarketing.git",
     "abandonedPreparation": {
       "localCommit": "3eb01d9d1588a5460e212014760873cffcb04863",
@@ -6858,9 +6851,9 @@
     "id": 1389748509,
     "sourceTree": "847140932924d68b17d83c8c2ad45d750913db3c",
     "independentRootCommit": "40e552455688260db0c878b162535e41bb39bfb6",
-    "commitMeaning": "Verified base for INTEGRATION-58-59. See external receipt for published SHA.",
+    "commitMeaning": "Verified base for GROWTH-ATTRIBUTION-ACCESS. See external receipt for published SHA.",
     "latestHeadCommand": "git rev-parse origin/main",
-    "lastLocalCheckpointCommit": "6367ac026cd7231a945e57c5cb1c3a5c5e30acd7",
+    "lastLocalCheckpointCommit": "e0678d7fe8277c36e383ad38142c1ea006c4c1b7",
     "beforeEditor01AS_uploadGate": {
       "taskId": "UX-01E",
       "status": "local_verified_own_exact_commit_ci_pending",
@@ -7167,7 +7160,7 @@
       "requiresAllThreeJobsOnOwnCommit": true,
       "finalReceipt": "External ux01e-final-ci-receipt.json paired with portable source ZIP"
     },
-    "lastLocalCheckpointCommitMeaning": "Verified base for INTEGRATION-58-59. See external receipt for published SHA.",
+    "lastLocalCheckpointCommitMeaning": "Verified base for GROWTH-ATTRIBUTION-ACCESS. See external receipt for published SHA.",
     "editor01iUploadGate": {
       "slice": "EDITOR-01I CI portability follow-up",
       "initialRejected": false,
@@ -7885,56 +7878,56 @@
       },
       "receipt": "docs/qa/ux01j-final-ci-receipt.json"
     },
-    "latestApplicationSourceCommit": "6367ac026cd7231a945e57c5cb1c3a5c5e30acd7",
+    "latestApplicationSourceCommit": "e0678d7fe8277c36e383ad38142c1ea006c4c1b7",
     "localBranch": "main",
     "publication": {
-      "taskId": "MEDIA-ANALYTICS-ACCESS",
-      "commit": "6367ac026cd7231a945e57c5cb1c3a5c5e30acd7",
-      "tree": "66d86c8c569c0aa494251c1acee97d3559b3f19f",
-      "runId": 50758576702,
-      "url": "https://github.com/avinash123shukla/organic-marketing-os/actions/runs/50758576702",
+      "taskId": "INTEGRATION-58-59",
+      "commit": "e0678d7fe8277c36e383ad38142c1ea006c4c1b7",
+      "tree": "3d8e926df6c39c5d503bea8228a9eed8894621f5",
+      "runId": 50773064366,
+      "url": "https://github.com/avinash123shukla/organic-marketing-os/actions/runs/50773064366",
       "status": "completed",
       "conclusion": "success",
       "attempt": 1,
       "allThreeJobsAndRequiredStepsPassed": true,
       "results": {
-        "unit": 734,
+        "unit": 739,
         "http": 133,
-        "browser": 245,
+        "browser": 252,
         "recovery": 5,
         "migrations": 29,
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media-analytics-access-final-ci-receipt.json",
-      "sourcePackageSha256": "ef7941de64f9dc4ac7c3a747d916385cef7b5d25b96def5622db121fd71eb5c6"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration58-59-final-ci-receipt.json",
+      "sourcePackageSha256": "b76cce2e8a1fd68e08bd08ccab18c5f7fd0243baf88576514e69d9d06e174063"
     },
     "latestPublication": {
-      "taskId": "MEDIA-ANALYTICS-ACCESS",
-      "commit": "6367ac026cd7231a945e57c5cb1c3a5c5e30acd7",
-      "tree": "66d86c8c569c0aa494251c1acee97d3559b3f19f",
-      "runId": 50758576702,
-      "url": "https://github.com/avinash123shukla/organic-marketing-os/actions/runs/50758576702",
+      "taskId": "INTEGRATION-58-59",
+      "commit": "e0678d7fe8277c36e383ad38142c1ea006c4c1b7",
+      "tree": "3d8e926df6c39c5d503bea8228a9eed8894621f5",
+      "runId": 50773064366,
+      "url": "https://github.com/avinash123shukla/organic-marketing-os/actions/runs/50773064366",
       "status": "completed",
       "conclusion": "success",
       "attempt": 1,
       "allThreeJobsAndRequiredStepsPassed": true,
       "results": {
-        "unit": 734,
+        "unit": 739,
         "http": 133,
-        "browser": 245,
+        "browser": 252,
         "recovery": 5,
         "migrations": 29,
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media-analytics-access-final-ci-receipt.json",
-      "sourcePackageSha256": "ef7941de64f9dc4ac7c3a747d916385cef7b5d25b96def5622db121fd71eb5c6"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration58-59-final-ci-receipt.json",
+      "sourcePackageSha256": "b76cce2e8a1fd68e08bd08ccab18c5f7fd0243baf88576514e69d9d06e174063"
     },
     "currentUploadGate": {
-      "taskId": "INTEGRATION-58-59",
+      "taskId": "GROWTH-ATTRIBUTION-ACCESS",
       "status": "awaiting_exact_ci",
-      "baseCommit": "6367ac026cd7231a945e57c5cb1c3a5c5e30acd7",
+      "baseCommit": "e0678d7fe8277c36e383ad38142c1ea006c4c1b7",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7943,42 +7936,35 @@
         "REQUIREMENTS_MATRIX.md",
         "RESUME_PROMPT.txt",
         "START_HERE.md",
-        "apps/web/app/account-security-helpers.ts",
-        "apps/web/app/account-security-panel.tsx",
+        "apps/web/app/attribution-panel.tsx",
+        "apps/web/app/growth-comparison.tsx",
+        "apps/web/app/growth-observations.tsx",
+        "apps/web/app/growth-recommendations.tsx",
         "apps/web/app/growth-workspace.tsx",
-        "apps/web/app/team-directory-helpers.ts",
-        "apps/web/app/team.module.css",
-        "apps/web/app/team.tsx",
         "docs/ACTIVE_HANDOFF.md",
+        "docs/ATTRIBUTION.md",
         "docs/CHANGELOG.md",
+        "docs/GROWTH_ENGINE.md",
         "docs/HANDOFF.md",
         "docs/PROJECT_STATUS.md",
         "docs/REQUIREMENTS_MATRIX.md",
         "docs/RESUME_CONTEXT.md",
-        "docs/SECURITY.md",
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
-        "docs/TEAM_DIRECTORY.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/account-session-refresh-evidence.json",
-        "docs/qa/integration58-59-evidence.json",
-        "docs/qa/team-directory-filter-evidence.json",
+        "docs/qa/growth-attribution-access-evidence.json",
         "docs/qa/verification-summary.json",
-        "tests/security-ui.test.ts",
-        "tests/team-directory-filter.test.ts",
-        "tests/ui/account-session-refresh.spec.ts",
-        "tests/ui/team-directory-filter.spec.ts",
-        "tests/ui/workspace-finder.spec.ts",
-        "tests/ui/workspace-switch-media-social.spec.ts"
+        "tests/ui/attribution.spec.ts",
+        "tests/ui/growth.spec.ts"
       ],
-      "evidence": "docs/qa/integration58-59-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-integration58-59-growth-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration58-59-final-ci-receipt.json"
+      "evidence": "docs/qa/growth-attribution-access-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-growth-attribution-access-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/growth-attribution-access-final-ci-receipt.json"
     },
     "nextPublication": {
-      "taskId": "INTEGRATION-58-59",
+      "taskId": "GROWTH-ATTRIBUTION-ACCESS",
       "status": "awaiting_exact_ci",
-      "baseCommit": "6367ac026cd7231a945e57c5cb1c3a5c5e30acd7",
+      "baseCommit": "e0678d7fe8277c36e383ad38142c1ea006c4c1b7",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7987,47 +7973,47 @@
         "REQUIREMENTS_MATRIX.md",
         "RESUME_PROMPT.txt",
         "START_HERE.md",
-        "apps/web/app/account-security-helpers.ts",
-        "apps/web/app/account-security-panel.tsx",
+        "apps/web/app/attribution-panel.tsx",
+        "apps/web/app/growth-comparison.tsx",
+        "apps/web/app/growth-observations.tsx",
+        "apps/web/app/growth-recommendations.tsx",
         "apps/web/app/growth-workspace.tsx",
-        "apps/web/app/team-directory-helpers.ts",
-        "apps/web/app/team.module.css",
-        "apps/web/app/team.tsx",
         "docs/ACTIVE_HANDOFF.md",
+        "docs/ATTRIBUTION.md",
         "docs/CHANGELOG.md",
+        "docs/GROWTH_ENGINE.md",
         "docs/HANDOFF.md",
         "docs/PROJECT_STATUS.md",
         "docs/REQUIREMENTS_MATRIX.md",
         "docs/RESUME_CONTEXT.md",
-        "docs/SECURITY.md",
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
-        "docs/TEAM_DIRECTORY.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/account-session-refresh-evidence.json",
-        "docs/qa/integration58-59-evidence.json",
-        "docs/qa/team-directory-filter-evidence.json",
+        "docs/qa/growth-attribution-access-evidence.json",
         "docs/qa/verification-summary.json",
-        "tests/security-ui.test.ts",
-        "tests/team-directory-filter.test.ts",
-        "tests/ui/account-session-refresh.spec.ts",
-        "tests/ui/team-directory-filter.spec.ts",
-        "tests/ui/workspace-finder.spec.ts",
-        "tests/ui/workspace-switch-media-social.spec.ts"
+        "tests/ui/attribution.spec.ts",
+        "tests/ui/growth.spec.ts"
       ],
-      "evidence": "docs/qa/integration58-59-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-integration58-59-growth-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration58-59-final-ci-receipt.json"
+      "evidence": "docs/qa/growth-attribution-access-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-growth-attribution-access-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/growth-attribution-access-final-ci-receipt.json"
     }
   },
   "credentialsIncluded": false,
   "runtimeDatabaseOrMediaIncluded": false,
   "remainingTasks": [
     {
-      "id": "INTEGRATION-58-59",
+      "id": "GROWTH-ATTRIBUTION-ACCESS",
       "state": "awaiting_exact_ci",
+      "title": "Clear Growth and Attribution views on access loss",
+      "nextAction": "Check the growth-attribution-access receipt for exact CI. Review Time saved and Activity for stale reads after permission changes. Check Team PR ownership before integration.",
+      "currentEvidence": "docs/qa/growth-attribution-access-evidence.json"
+    },
+    {
+      "id": "INTEGRATION-58-59",
+      "state": "completed_published_exact_ci_verified_package_receipt_paired",
       "title": "Integrate session recovery and team directory filters",
-      "nextAction": "Check the integration58-59 receipt for exact main CI. Review Growth reference lists and recommendation data on permission loss. Check Attribution read and export denials.",
+      "nextAction": "Closed with paired receipt",
       "currentEvidence": "docs/qa/integration58-59-evidence.json"
     },
     {
@@ -9319,6 +9305,7 @@
     }
   ],
   "lastChanges": [
+    "2026-12-21 GROWTH-ATTRIBUTION-ACCESS. Growth clears the private view and drafts when an active request returns 401, 403 or 404. Attribution clears protected analytics on denied reads, pagination, exports and UTM previews. A temporary sibling error cannot mask a later denial.",
     "2026-12-21 INTEGRATION-58-59. Account Security #58 keeps confirmed changes separate from failed session reads. Repeated refresh failures keep the confirmation and a read-only retry without repeating the write. Team #59 filters loaded members and invitations by name, email and role. Losing access clears the search, invitation address and role selection.",
     "2026-12-21 MEDIA-ANALYTICS-ACCESS. Generated Media clears history, prompts, rights, selected sources, scene targets and pending retry data after a denied read or write. Automatic reads pause until a successful manual refresh. Analytics treats a delayed workspace denial as authoritative even after a temporary error. An AI usage denial alone leaves the workspace overview available.",
     "2026-12-21 INTEGRATION-55-57. Calendar #55 limits campaign names and historical schedules to the returned page during filtered scans. Asset library #56 pages 50 items with retry and boundary recovery. Notifications #57 adds an unread-only filter with acknowledgement reconciliation. Asset and notification lists use ID tie-breakers. A shared parallel read helper prevents a temporary failure from masking a delayed denial in Credits, Assets and Notifications.",
@@ -9618,10 +9605,44 @@
     "prisma/migrations/202610180002_research_insight/migration.sql": "d2a34db75ff259354558fb777a55801ca37ebfd8221c67ce65b5be59501c0b57",
     "prisma/migrations/202610310001_workspace_settings_revision/migration.sql": "138149c9a946a6580db74b53f0c04ee131fd2de6dade526cd2d31c0ae8ee36ae"
   },
-  "checkpointVerificationEvidence": "docs/qa/integration58-59-evidence.json",
+  "checkpointVerificationEvidence": "docs/qa/growth-attribution-access-evidence.json",
   "latestStatus": {
-    "taskId": "INTEGRATION-58-59",
+    "taskId": "GROWTH-ATTRIBUTION-ACCESS",
     "status": "awaiting_exact_ci",
+    "changedPaths": [
+      "AGENTS.md",
+      "CHECKPOINT_MANIFEST.json",
+      "PROJECT_CHECKPOINT.json",
+      "PROJECT_STATUS.md",
+      "REQUIREMENTS_MATRIX.md",
+      "RESUME_PROMPT.txt",
+      "START_HERE.md",
+      "apps/web/app/attribution-panel.tsx",
+      "apps/web/app/growth-comparison.tsx",
+      "apps/web/app/growth-observations.tsx",
+      "apps/web/app/growth-recommendations.tsx",
+      "apps/web/app/growth-workspace.tsx",
+      "docs/ACTIVE_HANDOFF.md",
+      "docs/ATTRIBUTION.md",
+      "docs/CHANGELOG.md",
+      "docs/GROWTH_ENGINE.md",
+      "docs/HANDOFF.md",
+      "docs/PROJECT_STATUS.md",
+      "docs/REQUIREMENTS_MATRIX.md",
+      "docs/RESUME_CONTEXT.md",
+      "docs/SESSION_LOG.md",
+      "docs/TASK_BOARD.md",
+      "docs/VERIFICATION_REPORT.md",
+      "docs/qa/growth-attribution-access-evidence.json",
+      "docs/qa/verification-summary.json",
+      "tests/ui/attribution.spec.ts",
+      "tests/ui/growth.spec.ts"
+    ],
+    "nextAction": "Check the growth-attribution-access receipt for exact CI. Review Time saved and Activity for stale reads after permission changes. Check Team PR ownership before integration."
+  },
+  "previousLatestStatus": {
+    "taskId": "INTEGRATION-58-59",
+    "status": "completed_published_exact_ci_verified_package_receipt_paired",
     "changedPaths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -9658,59 +9679,29 @@
       "tests/ui/workspace-finder.spec.ts",
       "tests/ui/workspace-switch-media-social.spec.ts"
     ],
-    "nextAction": "Check the integration58-59 receipt for exact main CI. Review Growth reference lists and recommendation data on permission loss. Check Attribution read and export denials."
-  },
-  "previousLatestStatus": {
-    "taskId": "MEDIA-ANALYTICS-ACCESS",
-    "status": "completed_published_exact_ci_verified_package_receipt_paired",
-    "changedPaths": [
-      "AGENTS.md",
-      "CHECKPOINT_MANIFEST.json",
-      "PROJECT_CHECKPOINT.json",
-      "PROJECT_STATUS.md",
-      "REQUIREMENTS_MATRIX.md",
-      "RESUME_PROMPT.txt",
-      "START_HERE.md",
-      "apps/web/app/analytics-panel.tsx",
-      "apps/web/app/generated-media-panel.tsx",
-      "docs/ACTIVE_HANDOFF.md",
-      "docs/ANALYTICS.md",
-      "docs/CHANGELOG.md",
-      "docs/GENERATED_MEDIA.md",
-      "docs/HANDOFF.md",
-      "docs/PROJECT_STATUS.md",
-      "docs/REQUIREMENTS_MATRIX.md",
-      "docs/RESUME_CONTEXT.md",
-      "docs/SESSION_LOG.md",
-      "docs/TASK_BOARD.md",
-      "docs/VERIFICATION_REPORT.md",
-      "docs/qa/media-analytics-access-evidence.json",
-      "docs/qa/verification-summary.json",
-      "tests/ui/media-analytics-access.spec.ts"
-    ],
-    "nextAction": "Closed by #623",
-    "commit": "6367ac026cd7231a945e57c5cb1c3a5c5e30acd7",
-    "tree": "66d86c8c569c0aa494251c1acee97d3559b3f19f",
-    "runId": 50758576702,
-    "url": "https://github.com/avinash123shukla/organic-marketing-os/actions/runs/50758576702",
+    "nextAction": "Closed by #629",
+    "commit": "e0678d7fe8277c36e383ad38142c1ea006c4c1b7",
+    "tree": "3d8e926df6c39c5d503bea8228a9eed8894621f5",
+    "runId": 50773064366,
+    "url": "https://github.com/avinash123shukla/organic-marketing-os/actions/runs/50773064366",
     "conclusion": "success",
     "attempt": 1,
     "allThreeJobsAndRequiredStepsPassed": true,
     "results": {
-      "unit": 734,
+      "unit": 739,
       "http": 133,
-      "browser": 245,
+      "browser": 252,
       "recovery": 5,
       "migrations": 29,
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media-analytics-access-final-ci-receipt.json",
-    "sourcePackageSha256": "ef7941de64f9dc4ac7c3a747d916385cef7b5d25b96def5622db121fd71eb5c6"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration58-59-final-ci-receipt.json",
+    "sourcePackageSha256": "b76cce2e8a1fd68e08bd08ccab18c5f7fd0243baf88576514e69d9d06e174063"
   },
   "activeTask": {
-    "id": "INTEGRATION-58-59",
-    "title": "Integrate session recovery and team directory filters",
+    "id": "GROWTH-ATTRIBUTION-ACCESS",
+    "title": "Clear Growth and Attribution views on access loss",
     "status": "awaiting_exact_ci"
   },
   "workspaceRecovery": {
@@ -9724,9 +9715,9 @@
     "evidence": "docs/qa/policy01b-evidence-source-evidence.json"
   },
   "pendingPublication": {
-    "taskId": "INTEGRATION-58-59",
+    "taskId": "GROWTH-ATTRIBUTION-ACCESS",
     "status": "awaiting_exact_ci",
-    "baseCommit": "6367ac026cd7231a945e57c5cb1c3a5c5e30acd7",
+    "baseCommit": "e0678d7fe8277c36e383ad38142c1ea006c4c1b7",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -9735,37 +9726,30 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
-      "apps/web/app/account-security-helpers.ts",
-      "apps/web/app/account-security-panel.tsx",
+      "apps/web/app/attribution-panel.tsx",
+      "apps/web/app/growth-comparison.tsx",
+      "apps/web/app/growth-observations.tsx",
+      "apps/web/app/growth-recommendations.tsx",
       "apps/web/app/growth-workspace.tsx",
-      "apps/web/app/team-directory-helpers.ts",
-      "apps/web/app/team.module.css",
-      "apps/web/app/team.tsx",
       "docs/ACTIVE_HANDOFF.md",
+      "docs/ATTRIBUTION.md",
       "docs/CHANGELOG.md",
+      "docs/GROWTH_ENGINE.md",
       "docs/HANDOFF.md",
       "docs/PROJECT_STATUS.md",
       "docs/REQUIREMENTS_MATRIX.md",
       "docs/RESUME_CONTEXT.md",
-      "docs/SECURITY.md",
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
-      "docs/TEAM_DIRECTORY.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/account-session-refresh-evidence.json",
-      "docs/qa/integration58-59-evidence.json",
-      "docs/qa/team-directory-filter-evidence.json",
+      "docs/qa/growth-attribution-access-evidence.json",
       "docs/qa/verification-summary.json",
-      "tests/security-ui.test.ts",
-      "tests/team-directory-filter.test.ts",
-      "tests/ui/account-session-refresh.spec.ts",
-      "tests/ui/team-directory-filter.spec.ts",
-      "tests/ui/workspace-finder.spec.ts",
-      "tests/ui/workspace-switch-media-social.spec.ts"
+      "tests/ui/attribution.spec.ts",
+      "tests/ui/growth.spec.ts"
     ],
-    "evidence": "docs/qa/integration58-59-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-integration58-59-growth-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration58-59-final-ci-receipt.json"
+    "evidence": "docs/qa/growth-attribution-access-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-growth-attribution-access-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/growth-attribution-access-final-ci-receipt.json"
   },
   "previousNotificationPublication": {
     "taskId": "NOTIFY-01M",
@@ -10397,9 +10381,9 @@
   },
   "currentVerification": {
     "schemaVersion": 1,
-    "taskId": "INTEGRATION-58-59",
+    "taskId": "GROWTH-ATTRIBUTION-ACCESS",
     "status": "awaiting_exact_ci",
-    "baseCommit": "6367ac026cd7231a945e57c5cb1c3a5c5e30acd7",
+    "baseCommit": "e0678d7fe8277c36e383ad38142c1ea006c4c1b7",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -10408,89 +10392,96 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
-      "apps/web/app/account-security-helpers.ts",
-      "apps/web/app/account-security-panel.tsx",
+      "apps/web/app/attribution-panel.tsx",
+      "apps/web/app/growth-comparison.tsx",
+      "apps/web/app/growth-observations.tsx",
+      "apps/web/app/growth-recommendations.tsx",
       "apps/web/app/growth-workspace.tsx",
-      "apps/web/app/team-directory-helpers.ts",
-      "apps/web/app/team.module.css",
-      "apps/web/app/team.tsx",
       "docs/ACTIVE_HANDOFF.md",
+      "docs/ATTRIBUTION.md",
       "docs/CHANGELOG.md",
+      "docs/GROWTH_ENGINE.md",
       "docs/HANDOFF.md",
       "docs/PROJECT_STATUS.md",
       "docs/REQUIREMENTS_MATRIX.md",
       "docs/RESUME_CONTEXT.md",
-      "docs/SECURITY.md",
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
-      "docs/TEAM_DIRECTORY.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/account-session-refresh-evidence.json",
-      "docs/qa/integration58-59-evidence.json",
-      "docs/qa/team-directory-filter-evidence.json",
+      "docs/qa/growth-attribution-access-evidence.json",
       "docs/qa/verification-summary.json",
-      "tests/security-ui.test.ts",
-      "tests/team-directory-filter.test.ts",
-      "tests/ui/account-session-refresh.spec.ts",
-      "tests/ui/team-directory-filter.spec.ts",
-      "tests/ui/workspace-finder.spec.ts",
-      "tests/ui/workspace-switch-media-social.spec.ts"
+      "tests/ui/attribution.spec.ts",
+      "tests/ui/growth.spec.ts"
     ],
-    "evidence": "docs/qa/integration58-59-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-integration58-59-growth-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration58-59-final-ci-receipt.json",
-    "title": "Integrate session recovery and team directory filters",
-    "scope": "Account Security #58 keeps confirmed changes separate from failed session reads. Repeated refresh failures keep the confirmation and a read-only retry without repeating the write. Team #59 filters loaded members and invitations by name, email and role. Losing access clears the search, invitation address and role selection.",
+    "evidence": "docs/qa/growth-attribution-access-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-growth-attribution-access-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/growth-attribution-access-final-ci-receipt.json",
+    "title": "Clear Growth and Attribution views on access loss",
+    "scope": "Growth clears the private view and drafts when an active request returns 401, 403 or 404. Attribution clears protected analytics on denied reads, pagination, exports and UTM previews. A temporary sibling error cannot mask a later denial.",
     "recordedLocalDate": "2026-12-21",
     "local": {
       "apiBuild": true,
       "webProductionBuild": true,
-      "unitPassed": 13,
-      "httpPassed": 2,
-      "browserPassed": 34,
+      "unitPassed": 24,
+      "httpPassed": 3,
+      "browserPassed": 20,
       "flows": [
         {
-          "spec": "account-session-refresh",
+          "spec": "growth",
           "http": 1,
-          "browser": 6
+          "browser": 5
         },
         {
-          "spec": "team-directory-filter",
-          "http": 1,
-          "browser": 1
-        },
-        {
-          "spec": "security",
-          "http": 0,
+          "spec": "attribution",
+          "http": 2,
           "browser": 4
         },
         {
-          "spec": "workspace-switch-media-social",
-          "http": 0,
-          "browser": 12
-        },
-        {
           "spec": "workspace-finder",
-          "browser": 11,
-          "http": 0
+          "http": 0,
+          "browser": 11
         }
       ],
       "httpSpecs": [
-        "security-sessions.test.ts",
-        "collaboration.test.ts"
+        "growth.test.ts",
+        "attribution.test.ts"
       ],
       "unit": [
-        "security-ui.test.ts",
-        "security.test.ts",
-        "team-directory-filter.test.ts"
+        "growth.test.ts",
+        "growth-ui.test.ts",
+        "attribution.test.ts",
+        "protected-snapshot.test.ts"
       ],
+      "extraWindowsHttp": "The extra full Windows HTTP run passed 122 of 133. Four platform APIs exited early and passed on isolated reruns. Five OAuth cases lost the database and failed again on a fresh fixture with callback and exchange mismatches. Windows lacked SIGSTOP and the configured render font. Check exact Linux CI for these suites.",
       "populatedUpgrade": true,
       "migrations": 29,
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "nextAction": "Check the integration58-59 receipt for exact main CI. Review Growth reference lists and recommendation data on permission loss. Check Attribution read and export denials.",
+    "nextAction": "Check the growth-attribution-access receipt for exact CI. Review Time saved and Activity for stale reads after permission changes. Check Team PR ownership before integration.",
     "prior": [
+      {
+        "taskId": "INTEGRATION-58-59",
+        "commit": "e0678d7fe8277c36e383ad38142c1ea006c4c1b7",
+        "tree": "3d8e926df6c39c5d503bea8228a9eed8894621f5",
+        "runId": 50773064366,
+        "url": "https://github.com/avinash123shukla/organic-marketing-os/actions/runs/50773064366",
+        "status": "completed",
+        "conclusion": "success",
+        "attempt": 1,
+        "allThreeJobsAndRequiredStepsPassed": true,
+        "results": {
+          "unit": 739,
+          "http": 133,
+          "browser": 252,
+          "recovery": 5,
+          "migrations": 29,
+          "productionAuditVulnerabilities": 0,
+          "fullAuditVulnerabilities": 0
+        },
+        "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration58-59-final-ci-receipt.json",
+        "sourcePackageSha256": "b76cce2e8a1fd68e08bd08ccab18c5f7fd0243baf88576514e69d9d06e174063"
+      },
       {
         "taskId": "MEDIA-ANALYTICS-ACCESS",
         "commit": "6367ac026cd7231a945e57c5cb1c3a5c5e30acd7",
@@ -10512,49 +10503,8 @@
         },
         "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media-analytics-access-final-ci-receipt.json",
         "sourcePackageSha256": "ef7941de64f9dc4ac7c3a747d916385cef7b5d25b96def5622db121fd71eb5c6"
-      },
-      {
-        "taskId": "INTEGRATION-55-57",
-        "commit": "867b16d8b4ed8c8dfa7b8e1bf0062ada8e1b3823",
-        "tree": "01c95816b43e76c748f9e1451aa0430283244005",
-        "runId": 50746371494,
-        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/50746371494",
-        "status": "completed",
-        "conclusion": "success",
-        "attempt": 1,
-        "allThreeJobsAndRequiredStepsPassed": true,
-        "results": {
-          "unit": 734,
-          "http": 133,
-          "browser": 239,
-          "recovery": 5,
-          "migrations": 29,
-          "productionAuditVulnerabilities": 0,
-          "fullAuditVulnerabilities": 0
-        },
-        "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration55-57-final-ci-receipt.json",
-        "sourcePackageSha256": "2b6a60999410305d157a4e67eceb8a75a43dab7b1aaec5cdea421d6ae11724aa"
       }
-    ],
-    "integratedHeads": [
-      {
-        "pr": "58",
-        "sha": "df94fb62fdbe10341a1cee7c1a035492d5258f0d"
-      },
-      {
-        "pr": "59",
-        "sha": "28284ca7e399398fc2fc7c1c169504d9caa3e8d4"
-      }
-    ],
-    "renderTest": "Run #624 attempt 1 timed out waiting for Retry render in Video studio. The exact cause is unconfirmed. The browser test now holds the selected video request, checks the actual failed job ID and status, and retains the original selector and action assertions. All 12 workspace switch tests passed locally after this change.",
-    "branchChecks": {
-      "sessionPushAttempt2": 50758696310,
-      "teamPR": 50759833498,
-      "teamPush": 50759825125,
-      "sessionPR": 50758894188,
-      "requiredStepsPassedEach": 41
-    },
-    "growthTest": "Run #628 stopped at Activate experiment with the new draft still loading. The selection effect now owns the detail read after creation. The test checks for one detail request and an enabled action. All 11 workspace finder tests passed locally. The exact CI transport timing is unknown."
+    ]
   },
   "social01PolicyReview": {
     "status": "local_verified_not_published",
@@ -23986,33 +23936,26 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
-    "apps/web/app/account-security-helpers.ts",
-    "apps/web/app/account-security-panel.tsx",
+    "apps/web/app/attribution-panel.tsx",
+    "apps/web/app/growth-comparison.tsx",
+    "apps/web/app/growth-observations.tsx",
+    "apps/web/app/growth-recommendations.tsx",
     "apps/web/app/growth-workspace.tsx",
-    "apps/web/app/team-directory-helpers.ts",
-    "apps/web/app/team.module.css",
-    "apps/web/app/team.tsx",
     "docs/ACTIVE_HANDOFF.md",
+    "docs/ATTRIBUTION.md",
     "docs/CHANGELOG.md",
+    "docs/GROWTH_ENGINE.md",
     "docs/HANDOFF.md",
     "docs/PROJECT_STATUS.md",
     "docs/REQUIREMENTS_MATRIX.md",
     "docs/RESUME_CONTEXT.md",
-    "docs/SECURITY.md",
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
-    "docs/TEAM_DIRECTORY.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/account-session-refresh-evidence.json",
-    "docs/qa/integration58-59-evidence.json",
-    "docs/qa/team-directory-filter-evidence.json",
+    "docs/qa/growth-attribution-access-evidence.json",
     "docs/qa/verification-summary.json",
-    "tests/security-ui.test.ts",
-    "tests/team-directory-filter.test.ts",
-    "tests/ui/account-session-refresh.spec.ts",
-    "tests/ui/team-directory-filter.spec.ts",
-    "tests/ui/workspace-finder.spec.ts",
-    "tests/ui/workspace-switch-media-social.spec.ts"
+    "tests/ui/attribution.spec.ts",
+    "tests/ui/growth.spec.ts"
   ],
   "secondUx01bPublication": {
     "taskId": "UX-01B",
@@ -28885,56 +28828,48 @@
     "artifactInspectionGap": "API digests recorded. Direct Compose ZIP API returned HTTP 401. Connector provided a file reference. Artifact bytes and reports uninspected."
   },
   "verification": {
-    "taskId": "INTEGRATION-58-59",
+    "taskId": "GROWTH-ATTRIBUTION-ACCESS",
     "status": "awaiting_exact_ci",
     "local": {
       "apiBuild": true,
       "webProductionBuild": true,
-      "unitPassed": 13,
-      "httpPassed": 2,
-      "browserPassed": 34,
+      "unitPassed": 24,
+      "httpPassed": 3,
+      "browserPassed": 20,
       "flows": [
         {
-          "spec": "account-session-refresh",
+          "spec": "growth",
           "http": 1,
-          "browser": 6
+          "browser": 5
         },
         {
-          "spec": "team-directory-filter",
-          "http": 1,
-          "browser": 1
-        },
-        {
-          "spec": "security",
-          "http": 0,
+          "spec": "attribution",
+          "http": 2,
           "browser": 4
         },
         {
-          "spec": "workspace-switch-media-social",
-          "http": 0,
-          "browser": 12
-        },
-        {
           "spec": "workspace-finder",
-          "browser": 11,
-          "http": 0
+          "http": 0,
+          "browser": 11
         }
       ],
       "httpSpecs": [
-        "security-sessions.test.ts",
-        "collaboration.test.ts"
+        "growth.test.ts",
+        "attribution.test.ts"
       ],
       "unit": [
-        "security-ui.test.ts",
-        "security.test.ts",
-        "team-directory-filter.test.ts"
+        "growth.test.ts",
+        "growth-ui.test.ts",
+        "attribution.test.ts",
+        "protected-snapshot.test.ts"
       ],
+      "extraWindowsHttp": "The extra full Windows HTTP run passed 122 of 133. Four platform APIs exited early and passed on isolated reruns. Five OAuth cases lost the database and failed again on a fresh fixture with callback and exchange mismatches. Windows lacked SIGSTOP and the configured render font. Check exact Linux CI for these suites.",
       "populatedUpgrade": true,
       "migrations": 29,
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "evidence": "docs/qa/integration58-59-evidence.json"
+    "evidence": "docs/qa/growth-attribution-access-evidence.json"
   },
   "lastVerifiedPublication": {
     "taskId": "ADMIN-01BE",
