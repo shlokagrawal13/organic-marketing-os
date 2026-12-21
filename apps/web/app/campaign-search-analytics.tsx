@@ -91,12 +91,20 @@ export default function CampaignSearchAnalyticsDetail({
     };
   }, [base, campaignId, attempt, onUnavailable, onDeniedRole]);
 
+  function refresh() {
+    heading.current?.focus();
+    setLookup(null);
+    setError("");
+    setAttempt((n) => n + 1);
+  }
+
   const campaign = lookup?.campaign ?? null;
 
   return (
     <section
       className={`panel workspace-search-panel ${styles.detailSection}`}
       aria-label="Campaign analytics details"
+      aria-busy={(!lookup && !error) || undefined}
       onKeyDown={(e) => {
         if (e.key === "Escape") {
           e.preventDefault();
@@ -120,18 +128,10 @@ export default function CampaignSearchAnalyticsDetail({
       </p>
 
       {error ? (
-        <div className="alert error" role="alert">
-          <span>{error}</span>
+        <div className="alert error">
+          <span role="alert">{error}</span>
           <div className={styles.actionRow}>
-            <button
-              type="button"
-              className="button"
-              onClick={() => {
-                heading.current?.focus();
-                setError("");
-                setAttempt((n) => n + 1);
-              }}
-            >
+            <button type="button" className="button" onClick={refresh}>
               Retry analytics
             </button>
           </div>
@@ -141,22 +141,16 @@ export default function CampaignSearchAnalyticsDetail({
           Loading campaign analytics for {campaignTitle || "selected campaign"}…
         </p>
       ) : !campaign ? (
-        <div role="status" className={styles.scopeNotice}>
-          <strong>No recorded analytics found</strong>
-          <p>
-            No campaign matching <span className="mono">{campaignId}</span> was
-            found in this workspace.
-          </p>
+        <div className={styles.scopeNotice}>
+          <div role="status">
+            <strong>No recorded analytics found</strong>
+            <p>
+              No campaign matching <span className="mono">{campaignId}</span>{" "}
+              was found in this workspace.
+            </p>
+          </div>
           <div className={styles.actionRow}>
-            <button
-              type="button"
-              className="button"
-              onClick={() => {
-                heading.current?.focus();
-                setError("");
-                setAttempt((n) => n + 1);
-              }}
-            >
+            <button type="button" className="button" onClick={refresh}>
               Retry analytics
             </button>
           </div>
@@ -232,6 +226,9 @@ export default function CampaignSearchAnalyticsDetail({
           <div className={styles.actionRow}>
             <button type="button" className="button" onClick={onOpenCampaign}>
               Open campaign
+            </button>
+            <button type="button" className="button" onClick={refresh}>
+              Refresh analytics
             </button>
           </div>
         </>

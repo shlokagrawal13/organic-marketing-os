@@ -792,6 +792,47 @@ test("ignores out-of-order delayed replies on target switch, close, workspace/qu
   await expect(detail).toContainText("Race Goal One");
   await page.unroute(routePattern);
 
+  // Refresh removes stale private counts immediately and cannot overlap a retry.
+  let releaseRefresh!: () => void;
+  const pendingRefresh = new Promise<void>((resolve) => {
+    releaseRefresh = resolve;
+  });
+  await page.route(
+    routePattern,
+    async (route) => {
+      await pendingRefresh;
+      await route.fulfill({
+        status: 503,
+        json: { error: { message: "Private refresh error" } },
+      });
+    },
+    { times: 1 },
+  );
+  const refresh = detail.getByRole("button", {
+    name: "Refresh analytics",
+    exact: true,
+  });
+  const started = page.waitForRequest(routePattern);
+  await refresh.press("Enter");
+  await started;
+  try {
+    await expect(detail).toHaveAttribute("aria-busy", "true");
+    await expect(detail).not.toContainText("Race Goal One");
+    await expect(refresh).toHaveCount(0);
+    await expect(retryBtn).toHaveCount(0);
+    await expect(
+      detail.getByRole("heading", { name: "Campaign analytics", exact: true }),
+    ).toBeFocused();
+  } finally {
+    releaseRefresh();
+  }
+  await expect(detail.getByRole("alert")).toHaveText(
+    "Could not load campaign analytics. Try again.",
+  );
+  await expect(detail).not.toContainText("Private refresh error");
+  await retryBtn.click();
+  await expect(detail).toContainText("Race Goal One");
+
   // 3. Delayed detail across workspace switch does not leak back
   let releaseDelayed!: () => void;
   let delayedStarted!: () => void;

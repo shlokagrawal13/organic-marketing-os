@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "project": "Organic Marketing OS",
   "applicationVersion": "0.9.2",
-  "checkpointRevision": "integration65-67-20261221",
-  "savedAtUtc": "2026-12-21T14:39:14.694Z",
+  "checkpointRevision": "campaign-refresh-20261221",
+  "savedAtUtc": "2026-12-21T15:03:35.405Z",
   "currentMilestone": "Admin Overview shows the Stripe mode, local override indicator and separate signed test webhook status. The existing validation rules are shared without exposing credentials or constructing a Stripe client for the report.",
-  "activeTaskId": "INTEGRATION-65-67",
+  "activeTaskId": "CAMPAIGN-REFRESH",
   "workInProgress": true,
   "policy01bRecovery": {
     "baseCommit": "d1fe69b6b0ac4af3c36f3045e4df8434bd7d7938",
@@ -74,8 +74,8 @@
     "publicCommit": "da352cb78355ca98a985288d82ca84995018b382",
     "publicTree": "71563c7c27216d0ffc3ef32233998821881b157f"
   },
-  "nextTaskId": "INTEGRATION-65-67",
-  "nextAction": "Check the integration65-67 receipt for exact main CI. Review remaining workspace search detail views for stale results and denied reads. Check current PR ownership first.",
+  "nextTaskId": "CAMPAIGN-REFRESH",
+  "nextAction": "Check the campaign-refresh receipt for exact main CI. Review direct campaign navigation and related workspace access handling against active PR ownership.",
   "userIntent": [
     "Build the full supplied V3 specification while preserving the existing architecture.",
     "Do routine implementation and verification independently; do not assign routine testing to the user.",
@@ -91,13 +91,8 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
-    "apps/web/app/asset-intelligence-panel-helpers.ts",
-    "apps/web/app/asset-intelligence-panel.tsx",
-    "apps/web/app/asset-intelligence.module.css",
-    "apps/web/app/asset-search-lineage.tsx",
-    "apps/web/app/publication-search-detail.tsx",
+    "apps/web/app/campaign-search-analytics.tsx",
     "docs/ACTIVE_HANDOFF.md",
-    "docs/ASSETS.md",
     "docs/CHANGELOG.md",
     "docs/HANDOFF.md",
     "docs/PROJECT_STATUS.md",
@@ -106,15 +101,9 @@
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/asset-intelligence-access-review-evidence.json",
-    "docs/qa/asset-search-lineage-access-review-evidence.json",
-    "docs/qa/integration65-67-evidence.json",
-    "docs/qa/publication-search-detail-access-review-evidence.json",
+    "docs/qa/campaign-refresh-evidence.json",
     "docs/qa/verification-summary.json",
-    "tests/asset-intelligence-access.test.ts",
-    "tests/ui/asset-intelligence-access-review.spec.ts",
-    "tests/ui/asset-search-lineage-review.spec.ts",
-    "tests/ui/publication-search-detail-review.spec.ts"
+    "tests/ui/campaign-search-analytics.spec.ts"
   ],
   "sourceOfTruth": {
     "spec": "docs/MASTER_SPEC.md",
@@ -6839,8 +6828,8 @@
   "repository": {
     "remote": "https://github.com/shlokagrawal13/organic-marketing-os.git",
     "branch": "main",
-    "commit": "1c174afc3a914ab6a67dc438a6c7e7b7e0f5d584",
-    "status": "INTEGRATION_63_64_VERIFIED_INTEGRATION_65_67_AWAITING_EXACT_CI",
+    "commit": "898cb5f67bcec3bd2b9cd57f147d87baacbe7001",
+    "status": "INTEGRATION_65_67_VERIFIED_CAMPAIGN_REFRESH_AWAITING_EXACT_CI",
     "excludedTarget": "https://github.com/shlokagrawal13/OrganicMarketing.git",
     "abandonedPreparation": {
       "localCommit": "3eb01d9d1588a5460e212014760873cffcb04863",
@@ -6855,9 +6844,9 @@
     "id": 1389748509,
     "sourceTree": "847140932924d68b17d83c8c2ad45d750913db3c",
     "independentRootCommit": "40e552455688260db0c878b162535e41bb39bfb6",
-    "commitMeaning": "Verified base for INTEGRATION-65-67. See external receipt for published SHA.",
+    "commitMeaning": "Verified base for CAMPAIGN-REFRESH. See external receipt for published SHA.",
     "latestHeadCommand": "git rev-parse origin/main",
-    "lastLocalCheckpointCommit": "1c174afc3a914ab6a67dc438a6c7e7b7e0f5d584",
+    "lastLocalCheckpointCommit": "898cb5f67bcec3bd2b9cd57f147d87baacbe7001",
     "beforeEditor01AS_uploadGate": {
       "taskId": "UX-01E",
       "status": "local_verified_own_exact_commit_ci_pending",
@@ -7164,7 +7153,7 @@
       "requiresAllThreeJobsOnOwnCommit": true,
       "finalReceipt": "External ux01e-final-ci-receipt.json paired with portable source ZIP"
     },
-    "lastLocalCheckpointCommitMeaning": "Verified base for INTEGRATION-65-67. See external receipt for published SHA.",
+    "lastLocalCheckpointCommitMeaning": "Verified base for CAMPAIGN-REFRESH. See external receipt for published SHA.",
     "editor01iUploadGate": {
       "slice": "EDITOR-01I CI portability follow-up",
       "initialRejected": false,
@@ -7882,56 +7871,56 @@
       },
       "receipt": "docs/qa/ux01j-final-ci-receipt.json"
     },
-    "latestApplicationSourceCommit": "1c174afc3a914ab6a67dc438a6c7e7b7e0f5d584",
+    "latestApplicationSourceCommit": "898cb5f67bcec3bd2b9cd57f147d87baacbe7001",
     "localBranch": "main",
     "publication": {
-      "taskId": "INTEGRATION-63-64",
-      "commit": "1c174afc3a914ab6a67dc438a6c7e7b7e0f5d584",
-      "tree": "6c23e142f26db02c8a4ea84f287cdb2e4a8f1129",
-      "runId": 50818647212,
-      "url": "https://github.com/avinash123shukla/organic-marketing-os/actions/runs/50818647212",
+      "taskId": "INTEGRATION-65-67",
+      "commit": "898cb5f67bcec3bd2b9cd57f147d87baacbe7001",
+      "tree": "9441249c47251f0721d9180d440f7403cf4e4213",
+      "runId": 50824567189,
+      "url": "https://github.com/avinash123shukla/organic-marketing-os/actions/runs/50824567189",
       "status": "completed",
       "conclusion": "success",
       "attempt": 1,
       "allThreeJobsAndRequiredStepsPassed": true,
       "results": {
-        "unit": 749,
+        "unit": 752,
         "http": 134,
-        "browser": 269,
+        "browser": 273,
         "recovery": 5,
         "migrations": 29,
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration63-64-final-ci-receipt.json",
-      "sourcePackageSha256": "67f172fa61b77f0eea2bd5ba481c9006d18c2d72b278c4720087825acd3b38ac"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration65-67-final-ci-receipt.json",
+      "sourcePackageSha256": "f2ff8390a9e543ced1480530ae859477264af208a29106742b7000950f889032"
     },
     "latestPublication": {
-      "taskId": "INTEGRATION-63-64",
-      "commit": "1c174afc3a914ab6a67dc438a6c7e7b7e0f5d584",
-      "tree": "6c23e142f26db02c8a4ea84f287cdb2e4a8f1129",
-      "runId": 50818647212,
-      "url": "https://github.com/avinash123shukla/organic-marketing-os/actions/runs/50818647212",
+      "taskId": "INTEGRATION-65-67",
+      "commit": "898cb5f67bcec3bd2b9cd57f147d87baacbe7001",
+      "tree": "9441249c47251f0721d9180d440f7403cf4e4213",
+      "runId": 50824567189,
+      "url": "https://github.com/avinash123shukla/organic-marketing-os/actions/runs/50824567189",
       "status": "completed",
       "conclusion": "success",
       "attempt": 1,
       "allThreeJobsAndRequiredStepsPassed": true,
       "results": {
-        "unit": 749,
+        "unit": 752,
         "http": 134,
-        "browser": 269,
+        "browser": 273,
         "recovery": 5,
         "migrations": 29,
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration63-64-final-ci-receipt.json",
-      "sourcePackageSha256": "67f172fa61b77f0eea2bd5ba481c9006d18c2d72b278c4720087825acd3b38ac"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration65-67-final-ci-receipt.json",
+      "sourcePackageSha256": "f2ff8390a9e543ced1480530ae859477264af208a29106742b7000950f889032"
     },
     "currentUploadGate": {
-      "taskId": "INTEGRATION-65-67",
+      "taskId": "CAMPAIGN-REFRESH",
       "status": "awaiting_exact_ci",
-      "baseCommit": "1c174afc3a914ab6a67dc438a6c7e7b7e0f5d584",
+      "baseCommit": "898cb5f67bcec3bd2b9cd57f147d87baacbe7001",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7940,13 +7929,8 @@
         "REQUIREMENTS_MATRIX.md",
         "RESUME_PROMPT.txt",
         "START_HERE.md",
-        "apps/web/app/asset-intelligence-panel-helpers.ts",
-        "apps/web/app/asset-intelligence-panel.tsx",
-        "apps/web/app/asset-intelligence.module.css",
-        "apps/web/app/asset-search-lineage.tsx",
-        "apps/web/app/publication-search-detail.tsx",
+        "apps/web/app/campaign-search-analytics.tsx",
         "docs/ACTIVE_HANDOFF.md",
-        "docs/ASSETS.md",
         "docs/CHANGELOG.md",
         "docs/HANDOFF.md",
         "docs/PROJECT_STATUS.md",
@@ -7955,24 +7939,18 @@
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/asset-intelligence-access-review-evidence.json",
-        "docs/qa/asset-search-lineage-access-review-evidence.json",
-        "docs/qa/integration65-67-evidence.json",
-        "docs/qa/publication-search-detail-access-review-evidence.json",
+        "docs/qa/campaign-refresh-evidence.json",
         "docs/qa/verification-summary.json",
-        "tests/asset-intelligence-access.test.ts",
-        "tests/ui/asset-intelligence-access-review.spec.ts",
-        "tests/ui/asset-search-lineage-review.spec.ts",
-        "tests/ui/publication-search-detail-review.spec.ts"
+        "tests/ui/campaign-search-analytics.spec.ts"
       ],
-      "evidence": "docs/qa/integration65-67-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-integration65-67-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration65-67-final-ci-receipt.json"
+      "evidence": "docs/qa/campaign-refresh-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-campaign-refresh-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/campaign-refresh-final-ci-receipt.json"
     },
     "nextPublication": {
-      "taskId": "INTEGRATION-65-67",
+      "taskId": "CAMPAIGN-REFRESH",
       "status": "awaiting_exact_ci",
-      "baseCommit": "1c174afc3a914ab6a67dc438a6c7e7b7e0f5d584",
+      "baseCommit": "898cb5f67bcec3bd2b9cd57f147d87baacbe7001",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7981,13 +7959,8 @@
         "REQUIREMENTS_MATRIX.md",
         "RESUME_PROMPT.txt",
         "START_HERE.md",
-        "apps/web/app/asset-intelligence-panel-helpers.ts",
-        "apps/web/app/asset-intelligence-panel.tsx",
-        "apps/web/app/asset-intelligence.module.css",
-        "apps/web/app/asset-search-lineage.tsx",
-        "apps/web/app/publication-search-detail.tsx",
+        "apps/web/app/campaign-search-analytics.tsx",
         "docs/ACTIVE_HANDOFF.md",
-        "docs/ASSETS.md",
         "docs/CHANGELOG.md",
         "docs/HANDOFF.md",
         "docs/PROJECT_STATUS.md",
@@ -7996,29 +7969,30 @@
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/asset-intelligence-access-review-evidence.json",
-        "docs/qa/asset-search-lineage-access-review-evidence.json",
-        "docs/qa/integration65-67-evidence.json",
-        "docs/qa/publication-search-detail-access-review-evidence.json",
+        "docs/qa/campaign-refresh-evidence.json",
         "docs/qa/verification-summary.json",
-        "tests/asset-intelligence-access.test.ts",
-        "tests/ui/asset-intelligence-access-review.spec.ts",
-        "tests/ui/asset-search-lineage-review.spec.ts",
-        "tests/ui/publication-search-detail-review.spec.ts"
+        "tests/ui/campaign-search-analytics.spec.ts"
       ],
-      "evidence": "docs/qa/integration65-67-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-integration65-67-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration65-67-final-ci-receipt.json"
+      "evidence": "docs/qa/campaign-refresh-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-campaign-refresh-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/campaign-refresh-final-ci-receipt.json"
     }
   },
   "credentialsIncluded": false,
   "runtimeDatabaseOrMediaIncluded": false,
   "remainingTasks": [
     {
-      "id": "INTEGRATION-65-67",
+      "id": "CAMPAIGN-REFRESH",
       "state": "awaiting_exact_ci",
+      "title": "Refresh campaign analytics from workspace search",
+      "nextAction": "Check the campaign-refresh receipt for exact main CI. Review direct campaign navigation and related workspace access handling against active PR ownership.",
+      "currentEvidence": "docs/qa/campaign-refresh-evidence.json"
+    },
+    {
+      "id": "INTEGRATION-65-67",
+      "state": "completed_published_exact_ci_verified_package_receipt_paired",
       "title": "Integrate asset intelligence, lineage and publication detail access checks",
-      "nextAction": "Check the integration65-67 receipt for exact main CI. Review remaining workspace search detail views for stale results and denied reads. Check current PR ownership first.",
+      "nextAction": "Closed with paired receipt",
       "currentEvidence": "docs/qa/integration65-67-evidence.json"
     },
     {
@@ -9352,6 +9326,7 @@
     }
   ],
   "lastChanges": [
+    "2026-12-21 CAMPAIGN-REFRESH. Campaign analytics details can refresh recorded counts. Refresh clears old data, moves focus to the heading and marks the view busy. Retry actions stay outside announcements. Denied reads retain existing search access handling.",
     "2026-12-21 INTEGRATION-65-67. PRs #65–67 protect asset intelligence, asset lineage and publication search detail against late responses and access changes. Integration requires the current workspace ID and rejects hidden private fields, excessive nesting, malformed inventory lists and misleading CSV media types.",
     "2026-12-21 INTEGRATION-63-64. PRs #63 and #64 clear denied localization and webhook data and cancel obsolete checks and exports. Integration rejects malformed lists, mismatched workspace or locale in reports and previews, and misleading CSV types. Resetting filters after denial cannot trigger a fresh read.",
     "2026-12-21 EXPORT-ACCESS. Workspace status and export denial (401, 403 or 404) clears private health data and cancels pending requests. A temporary refresh failure keeps the previous view. Leaving Settings cancels personal downloads. Both exports still verify NDJSON before saving.",
@@ -9657,10 +9632,37 @@
     "prisma/migrations/202610180002_research_insight/migration.sql": "d2a34db75ff259354558fb777a55801ca37ebfd8221c67ce65b5be59501c0b57",
     "prisma/migrations/202610310001_workspace_settings_revision/migration.sql": "138149c9a946a6580db74b53f0c04ee131fd2de6dade526cd2d31c0ae8ee36ae"
   },
-  "checkpointVerificationEvidence": "docs/qa/integration65-67-evidence.json",
+  "checkpointVerificationEvidence": "docs/qa/campaign-refresh-evidence.json",
   "latestStatus": {
-    "taskId": "INTEGRATION-65-67",
+    "taskId": "CAMPAIGN-REFRESH",
     "status": "awaiting_exact_ci",
+    "changedPaths": [
+      "AGENTS.md",
+      "CHECKPOINT_MANIFEST.json",
+      "PROJECT_CHECKPOINT.json",
+      "PROJECT_STATUS.md",
+      "REQUIREMENTS_MATRIX.md",
+      "RESUME_PROMPT.txt",
+      "START_HERE.md",
+      "apps/web/app/campaign-search-analytics.tsx",
+      "docs/ACTIVE_HANDOFF.md",
+      "docs/CHANGELOG.md",
+      "docs/HANDOFF.md",
+      "docs/PROJECT_STATUS.md",
+      "docs/REQUIREMENTS_MATRIX.md",
+      "docs/RESUME_CONTEXT.md",
+      "docs/SESSION_LOG.md",
+      "docs/TASK_BOARD.md",
+      "docs/VERIFICATION_REPORT.md",
+      "docs/qa/campaign-refresh-evidence.json",
+      "docs/qa/verification-summary.json",
+      "tests/ui/campaign-search-analytics.spec.ts"
+    ],
+    "nextAction": "Check the campaign-refresh receipt for exact main CI. Review direct campaign navigation and related workspace access handling against active PR ownership."
+  },
+  "previousLatestStatus": {
+    "taskId": "INTEGRATION-65-67",
+    "status": "completed_published_exact_ci_verified_package_receipt_paired",
     "changedPaths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -9694,68 +9696,29 @@
       "tests/ui/asset-search-lineage-review.spec.ts",
       "tests/ui/publication-search-detail-review.spec.ts"
     ],
-    "nextAction": "Check the integration65-67 receipt for exact main CI. Review remaining workspace search detail views for stale results and denied reads. Check current PR ownership first."
-  },
-  "previousLatestStatus": {
-    "taskId": "INTEGRATION-63-64",
-    "status": "completed_published_exact_ci_verified_package_receipt_paired",
-    "changedPaths": [
-      "AGENTS.md",
-      "CHECKPOINT_MANIFEST.json",
-      "PROJECT_CHECKPOINT.json",
-      "PROJECT_STATUS.md",
-      "REQUIREMENTS_MATRIX.md",
-      "RESUME_PROMPT.txt",
-      "START_HERE.md",
-      "apps/web/app/localization-panel-helpers.ts",
-      "apps/web/app/localization-panel.module.css",
-      "apps/web/app/localization-panel.tsx",
-      "apps/web/app/webhooks-panel-helpers.ts",
-      "apps/web/app/webhooks-panel.module.css",
-      "apps/web/app/webhooks-panel.tsx",
-      "docs/ACTIVE_HANDOFF.md",
-      "docs/CHANGELOG.md",
-      "docs/HANDOFF.md",
-      "docs/LOCALIZATION.md",
-      "docs/PROJECT_STATUS.md",
-      "docs/REQUIREMENTS_MATRIX.md",
-      "docs/RESUME_CONTEXT.md",
-      "docs/SESSION_LOG.md",
-      "docs/TASK_BOARD.md",
-      "docs/VERIFICATION_REPORT.md",
-      "docs/WEBHOOKS.md",
-      "docs/qa/integration63-64-evidence.json",
-      "docs/qa/localization-access-review-evidence.json",
-      "docs/qa/verification-summary.json",
-      "docs/qa/webhooks-access-review-evidence.json",
-      "tests/localization-access.test.ts",
-      "tests/ui/localization-access-review.spec.ts",
-      "tests/ui/webhooks-access-review.spec.ts",
-      "tests/webhooks-access.test.ts"
-    ],
-    "nextAction": "Closed by #650",
-    "commit": "1c174afc3a914ab6a67dc438a6c7e7b7e0f5d584",
-    "tree": "6c23e142f26db02c8a4ea84f287cdb2e4a8f1129",
-    "runId": 50818647212,
-    "url": "https://github.com/avinash123shukla/organic-marketing-os/actions/runs/50818647212",
+    "nextAction": "Closed by #651",
+    "commit": "898cb5f67bcec3bd2b9cd57f147d87baacbe7001",
+    "tree": "9441249c47251f0721d9180d440f7403cf4e4213",
+    "runId": 50824567189,
+    "url": "https://github.com/avinash123shukla/organic-marketing-os/actions/runs/50824567189",
     "conclusion": "success",
     "attempt": 1,
     "allThreeJobsAndRequiredStepsPassed": true,
     "results": {
-      "unit": 749,
+      "unit": 752,
       "http": 134,
-      "browser": 269,
+      "browser": 273,
       "recovery": 5,
       "migrations": 29,
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration63-64-final-ci-receipt.json",
-    "sourcePackageSha256": "67f172fa61b77f0eea2bd5ba481c9006d18c2d72b278c4720087825acd3b38ac"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration65-67-final-ci-receipt.json",
+    "sourcePackageSha256": "f2ff8390a9e543ced1480530ae859477264af208a29106742b7000950f889032"
   },
   "activeTask": {
-    "id": "INTEGRATION-65-67",
-    "title": "Integrate asset intelligence, lineage and publication detail access checks",
+    "id": "CAMPAIGN-REFRESH",
+    "title": "Refresh campaign analytics from workspace search",
     "status": "awaiting_exact_ci"
   },
   "workspaceRecovery": {
@@ -9769,9 +9732,9 @@
     "evidence": "docs/qa/policy01b-evidence-source-evidence.json"
   },
   "pendingPublication": {
-    "taskId": "INTEGRATION-65-67",
+    "taskId": "CAMPAIGN-REFRESH",
     "status": "awaiting_exact_ci",
-    "baseCommit": "1c174afc3a914ab6a67dc438a6c7e7b7e0f5d584",
+    "baseCommit": "898cb5f67bcec3bd2b9cd57f147d87baacbe7001",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -9780,13 +9743,8 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
-      "apps/web/app/asset-intelligence-panel-helpers.ts",
-      "apps/web/app/asset-intelligence-panel.tsx",
-      "apps/web/app/asset-intelligence.module.css",
-      "apps/web/app/asset-search-lineage.tsx",
-      "apps/web/app/publication-search-detail.tsx",
+      "apps/web/app/campaign-search-analytics.tsx",
       "docs/ACTIVE_HANDOFF.md",
-      "docs/ASSETS.md",
       "docs/CHANGELOG.md",
       "docs/HANDOFF.md",
       "docs/PROJECT_STATUS.md",
@@ -9795,19 +9753,13 @@
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/asset-intelligence-access-review-evidence.json",
-      "docs/qa/asset-search-lineage-access-review-evidence.json",
-      "docs/qa/integration65-67-evidence.json",
-      "docs/qa/publication-search-detail-access-review-evidence.json",
+      "docs/qa/campaign-refresh-evidence.json",
       "docs/qa/verification-summary.json",
-      "tests/asset-intelligence-access.test.ts",
-      "tests/ui/asset-intelligence-access-review.spec.ts",
-      "tests/ui/asset-search-lineage-review.spec.ts",
-      "tests/ui/publication-search-detail-review.spec.ts"
+      "tests/ui/campaign-search-analytics.spec.ts"
     ],
-    "evidence": "docs/qa/integration65-67-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-integration65-67-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration65-67-final-ci-receipt.json"
+    "evidence": "docs/qa/campaign-refresh-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-campaign-refresh-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/campaign-refresh-final-ci-receipt.json"
   },
   "previousNotificationPublication": {
     "taskId": "NOTIFY-01M",
@@ -10438,33 +10390,10 @@
     "liveGoogleGrantOrPost": false
   },
   "currentVerification": {
-    "review": [
-      {
-        "pr": 65,
-        "head": "72e269181ccef4054b61e066b005813f9472ae85",
-        "pushRun": 50808381763,
-        "prRun": 50808392184,
-        "stepsPassedEach": 41
-      },
-      {
-        "pr": 66,
-        "head": "f48aa2c4839bdb625c3036bbfcd2bb910824b1c1",
-        "pushRun": 50810894196,
-        "prRun": 50810907210,
-        "stepsPassedEach": 41
-      },
-      {
-        "pr": 67,
-        "head": "bc5cf93003a5f7c315528458868d07a659e36a2d",
-        "pushRun": 50811571624,
-        "prRun": 50811584961,
-        "stepsPassedEach": 41
-      }
-    ],
     "schemaVersion": 1,
-    "taskId": "INTEGRATION-65-67",
+    "taskId": "CAMPAIGN-REFRESH",
     "status": "awaiting_exact_ci",
-    "baseCommit": "1c174afc3a914ab6a67dc438a6c7e7b7e0f5d584",
+    "baseCommit": "898cb5f67bcec3bd2b9cd57f147d87baacbe7001",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -10473,13 +10402,8 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
-      "apps/web/app/asset-intelligence-panel-helpers.ts",
-      "apps/web/app/asset-intelligence-panel.tsx",
-      "apps/web/app/asset-intelligence.module.css",
-      "apps/web/app/asset-search-lineage.tsx",
-      "apps/web/app/publication-search-detail.tsx",
+      "apps/web/app/campaign-search-analytics.tsx",
       "docs/ACTIVE_HANDOFF.md",
-      "docs/ASSETS.md",
       "docs/CHANGELOG.md",
       "docs/HANDOFF.md",
       "docs/PROJECT_STATUS.md",
@@ -10488,43 +10412,27 @@
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/asset-intelligence-access-review-evidence.json",
-      "docs/qa/asset-search-lineage-access-review-evidence.json",
-      "docs/qa/integration65-67-evidence.json",
-      "docs/qa/publication-search-detail-access-review-evidence.json",
+      "docs/qa/campaign-refresh-evidence.json",
       "docs/qa/verification-summary.json",
-      "tests/asset-intelligence-access.test.ts",
-      "tests/ui/asset-intelligence-access-review.spec.ts",
-      "tests/ui/asset-search-lineage-review.spec.ts",
-      "tests/ui/publication-search-detail-review.spec.ts"
+      "tests/ui/campaign-search-analytics.spec.ts"
     ],
-    "evidence": "docs/qa/integration65-67-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-integration65-67-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration65-67-final-ci-receipt.json",
-    "title": "Integrate asset intelligence, lineage and publication detail access checks",
-    "scope": "PRs #65–67 protect asset intelligence, asset lineage and publication search detail against late responses and access changes. Integration requires the current workspace ID and rejects hidden private fields, excessive nesting, malformed inventory lists and misleading CSV media types.",
+    "evidence": "docs/qa/campaign-refresh-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-campaign-refresh-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/campaign-refresh-final-ci-receipt.json",
+    "title": "Refresh campaign analytics from workspace search",
+    "scope": "Campaign analytics details can refresh recorded counts. Refresh clears old data, moves focus to the heading and marks the view busy. Retry actions stay outside announcements. Denied reads retain existing search access handling.",
     "recordedLocalDate": "2026-12-21",
     "local": {
       "apiBuild": true,
       "webProductionBuild": true,
-      "unitPassed": 13,
-      "httpPassed": 3,
-      "browserPassed": 10,
+      "unitPassed": 15,
+      "httpPassed": 2,
+      "browserPassed": 5,
       "flows": [
         {
-          "spec": "asset-intelligence",
-          "http": 1,
-          "browser": 3
-        },
-        {
-          "spec": "publication-search-status",
+          "spec": "campaign-search-analytics",
           "http": 2,
           "browser": 3
-        },
-        {
-          "spec": "asset-intelligence-access-review",
-          "http": 0,
-          "browser": 2
         },
         {
           "spec": "asset-search-lineage-review",
@@ -10538,21 +10446,41 @@
         }
       ],
       "httpSpecs": [
-        "asset-intelligence.test.ts",
-        "publication-search-status.test.ts"
+        "analytics.test.ts"
       ],
       "unit": [
-        "asset-intelligence.test.ts",
-        "asset-intelligence-access.test.ts",
-        "publication-search-status.test.ts"
+        "analytics.test.ts",
+        "protected-snapshot.test.ts"
       ],
       "populatedUpgrade": true,
       "migrations": 29,
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "nextAction": "Check the integration65-67 receipt for exact main CI. Review remaining workspace search detail views for stale results and denied reads. Check current PR ownership first.",
+    "nextAction": "Check the campaign-refresh receipt for exact main CI. Review direct campaign navigation and related workspace access handling against active PR ownership.",
     "prior": [
+      {
+        "taskId": "INTEGRATION-65-67",
+        "commit": "898cb5f67bcec3bd2b9cd57f147d87baacbe7001",
+        "tree": "9441249c47251f0721d9180d440f7403cf4e4213",
+        "runId": 50824567189,
+        "url": "https://github.com/avinash123shukla/organic-marketing-os/actions/runs/50824567189",
+        "status": "completed",
+        "conclusion": "success",
+        "attempt": 1,
+        "allThreeJobsAndRequiredStepsPassed": true,
+        "results": {
+          "unit": 752,
+          "http": 134,
+          "browser": 273,
+          "recovery": 5,
+          "migrations": 29,
+          "productionAuditVulnerabilities": 0,
+          "fullAuditVulnerabilities": 0
+        },
+        "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration65-67-final-ci-receipt.json",
+        "sourcePackageSha256": "f2ff8390a9e543ced1480530ae859477264af208a29106742b7000950f889032"
+      },
       {
         "taskId": "INTEGRATION-63-64",
         "commit": "1c174afc3a914ab6a67dc438a6c7e7b7e0f5d584",
@@ -10574,28 +10502,6 @@
         },
         "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration63-64-final-ci-receipt.json",
         "sourcePackageSha256": "67f172fa61b77f0eea2bd5ba481c9006d18c2d72b278c4720087825acd3b38ac"
-      },
-      {
-        "taskId": "EXPORT-ACCESS",
-        "commit": "42b781412ddace24596bb0b31a467e93697b9edd",
-        "tree": "b96eaf7e9a90eaae99ed27cb797a53817f83f39e",
-        "runId": 50814185256,
-        "url": "https://github.com/avinash123shukla/organic-marketing-os/actions/runs/50814185256",
-        "status": "completed",
-        "conclusion": "success",
-        "attempt": 1,
-        "allThreeJobsAndRequiredStepsPassed": true,
-        "results": {
-          "unit": 742,
-          "http": 134,
-          "browser": 265,
-          "recovery": 5,
-          "migrations": 29,
-          "productionAuditVulnerabilities": 0,
-          "fullAuditVulnerabilities": 0
-        },
-        "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/export-access-final-ci-receipt.json",
-        "sourcePackageSha256": "cd11b2bee601f135b5f43d0cee068c41bca1af58c697ef90721f3777f62588bf"
       }
     ]
   },
@@ -24029,13 +23935,8 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
-    "apps/web/app/asset-intelligence-panel-helpers.ts",
-    "apps/web/app/asset-intelligence-panel.tsx",
-    "apps/web/app/asset-intelligence.module.css",
-    "apps/web/app/asset-search-lineage.tsx",
-    "apps/web/app/publication-search-detail.tsx",
+    "apps/web/app/campaign-search-analytics.tsx",
     "docs/ACTIVE_HANDOFF.md",
-    "docs/ASSETS.md",
     "docs/CHANGELOG.md",
     "docs/HANDOFF.md",
     "docs/PROJECT_STATUS.md",
@@ -24044,15 +23945,9 @@
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/asset-intelligence-access-review-evidence.json",
-    "docs/qa/asset-search-lineage-access-review-evidence.json",
-    "docs/qa/integration65-67-evidence.json",
-    "docs/qa/publication-search-detail-access-review-evidence.json",
+    "docs/qa/campaign-refresh-evidence.json",
     "docs/qa/verification-summary.json",
-    "tests/asset-intelligence-access.test.ts",
-    "tests/ui/asset-intelligence-access-review.spec.ts",
-    "tests/ui/asset-search-lineage-review.spec.ts",
-    "tests/ui/publication-search-detail-review.spec.ts"
+    "tests/ui/campaign-search-analytics.spec.ts"
   ],
   "secondUx01bPublication": {
     "taskId": "UX-01B",
@@ -28925,29 +28820,19 @@
     "artifactInspectionGap": "API digests recorded. Direct Compose ZIP API returned HTTP 401. Connector provided a file reference. Artifact bytes and reports uninspected."
   },
   "verification": {
-    "taskId": "INTEGRATION-65-67",
+    "taskId": "CAMPAIGN-REFRESH",
     "status": "awaiting_exact_ci",
     "local": {
       "apiBuild": true,
       "webProductionBuild": true,
-      "unitPassed": 13,
-      "httpPassed": 3,
-      "browserPassed": 10,
+      "unitPassed": 15,
+      "httpPassed": 2,
+      "browserPassed": 5,
       "flows": [
         {
-          "spec": "asset-intelligence",
-          "http": 1,
-          "browser": 3
-        },
-        {
-          "spec": "publication-search-status",
+          "spec": "campaign-search-analytics",
           "http": 2,
           "browser": 3
-        },
-        {
-          "spec": "asset-intelligence-access-review",
-          "http": 0,
-          "browser": 2
         },
         {
           "spec": "asset-search-lineage-review",
@@ -28961,20 +28846,18 @@
         }
       ],
       "httpSpecs": [
-        "asset-intelligence.test.ts",
-        "publication-search-status.test.ts"
+        "analytics.test.ts"
       ],
       "unit": [
-        "asset-intelligence.test.ts",
-        "asset-intelligence-access.test.ts",
-        "publication-search-status.test.ts"
+        "analytics.test.ts",
+        "protected-snapshot.test.ts"
       ],
       "populatedUpgrade": true,
       "migrations": 29,
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "evidence": "docs/qa/integration65-67-evidence.json"
+    "evidence": "docs/qa/campaign-refresh-evidence.json"
   },
   "lastVerifiedPublication": {
     "taskId": "ADMIN-01BE",

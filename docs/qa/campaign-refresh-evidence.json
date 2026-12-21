@@ -1,0 +1,116 @@
+{
+  "schemaVersion": 1,
+  "taskId": "CAMPAIGN-REFRESH",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "898cb5f67bcec3bd2b9cd57f147d87baacbe7001",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/web/app/campaign-search-analytics.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/campaign-refresh-evidence.json",
+    "docs/qa/verification-summary.json",
+    "tests/ui/campaign-search-analytics.spec.ts"
+  ],
+  "evidence": "docs/qa/campaign-refresh-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-campaign-refresh-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/campaign-refresh-final-ci-receipt.json",
+  "title": "Refresh campaign analytics from workspace search",
+  "scope": "Campaign analytics details can refresh recorded counts. Refresh clears old data, moves focus to the heading and marks the view busy. Retry actions stay outside announcements. Denied reads retain existing search access handling.",
+  "recordedLocalDate": "2026-12-21",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 15,
+    "httpPassed": 2,
+    "browserPassed": 5,
+    "flows": [
+      {
+        "spec": "campaign-search-analytics",
+        "http": 2,
+        "browser": 3
+      },
+      {
+        "spec": "asset-search-lineage-review",
+        "http": 0,
+        "browser": 1
+      },
+      {
+        "spec": "publication-search-detail-review",
+        "http": 0,
+        "browser": 1
+      }
+    ],
+    "httpSpecs": [
+      "analytics.test.ts"
+    ],
+    "unit": [
+      "analytics.test.ts",
+      "protected-snapshot.test.ts"
+    ],
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the campaign-refresh receipt for exact main CI. Review direct campaign navigation and related workspace access handling against active PR ownership.",
+  "prior": [
+    {
+      "taskId": "INTEGRATION-65-67",
+      "commit": "898cb5f67bcec3bd2b9cd57f147d87baacbe7001",
+      "tree": "9441249c47251f0721d9180d440f7403cf4e4213",
+      "runId": 50824567189,
+      "url": "https://github.com/avinash123shukla/organic-marketing-os/actions/runs/50824567189",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 752,
+        "http": 134,
+        "browser": 273,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration65-67-final-ci-receipt.json",
+      "sourcePackageSha256": "f2ff8390a9e543ced1480530ae859477264af208a29106742b7000950f889032"
+    },
+    {
+      "taskId": "INTEGRATION-63-64",
+      "commit": "1c174afc3a914ab6a67dc438a6c7e7b7e0f5d584",
+      "tree": "6c23e142f26db02c8a4ea84f287cdb2e4a8f1129",
+      "runId": 50818647212,
+      "url": "https://github.com/avinash123shukla/organic-marketing-os/actions/runs/50818647212",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 749,
+        "http": 134,
+        "browser": 269,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/integration63-64-final-ci-receipt.json",
+      "sourcePackageSha256": "67f172fa61b77f0eea2bd5ba481c9006d18c2d72b278c4720087825acd3b38ac"
+    }
+  ]
+}
