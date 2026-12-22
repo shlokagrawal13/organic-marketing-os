@@ -131,6 +131,8 @@
   text-align: left;
   border-bottom: 1px solid var(--line);
   vertical-align: top;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .tableWrap th {
@@ -141,6 +143,15 @@
   background: var(--surface-alt);
 }
 
+.alertRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .paginationRow {
   display: flex;
   flex-wrap: wrap;
@@ -148,6 +159,7 @@
   align-items: center;
   gap: 0.75rem;
   margin-top: 0.5rem;
+  min-width: 0;
 }
 
 @media (max-width: 520px) {
@@ -157,6 +169,9 @@
   .controlsRow {
     flex-direction: column;
     align-items: stretch;
+  }
+  .selectGroup select {
+    width: 100%;
   }
 }
 
