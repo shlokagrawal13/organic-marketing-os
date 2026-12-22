@@ -1,11 +1,22 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { ArrowRight, Check, Clock3, ShieldAlert } from "lucide-react";
 import { api } from "./api-client";
-import styles from "./value-workspace.module.css";
+import styles from "./command-center-cards.module.css";
+import {
+  COMMAND_CENTER_INVALID_RESPONSE_MESSAGE,
+  canAccessCommandCenterTarget,
+  extractWorkspaceIdFromBase,
+  filterAuthorizedCommandCenterAlerts,
+  getCommandCenterErrorMessage,
+  isCommandCenterAccessLossStatus,
+  parseAndValidateCommandCenterResponse,
+  type CommandCenterAccessLossStatus,
+} from "./command-center-helpers";
 import {
   EXTERNAL_GROWTH_UNAVAILABLE_NOTICE,
+  canReadTimeSaved,
   formatLocalTimeInZone,
   formatMinutesHuman,
   formatTimeSavedDelta,
@@ -26,76 +37,196 @@ export default function CommandCenterCards({
   onNavigate: (view: CommandCenterTargetView) => void;
   onOpenContent: (contentId: string) => void;
 }) {
-  const [data, setData] = useState<CommandCenterResponse | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const onboardingHeadingId = useId();
+  const todaysPlanHeadingId = useId();
+  const contentReadyHeadingId = useId();
+  const timeSavedHeadingId = useId();
+  const alertsHeadingId = useId();
+
+  const expectedOrgId = extractWorkspaceIdFromBase(base);
   const [retryCount, setRetryCount] = useState(0);
 
-  useEffect(() => {
-    setData(null);
-    setError("");
-  }, [base, role]);
+  const activeScopeKey = `${base}|${role}|${refreshKey}`;
+  const requestKey = `${activeScopeKey}|${retryCount}`;
+
+  const [snapshot, setSnapshot] = useState<{
+    scopeKey: string;
+    data: CommandCenterResponse;
+  } | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [deniedStatus, setDeniedStatus] =
+    useState<CommandCenterAccessLossStatus | null>(null);
+  const [errorMessage, setErrorMessage] = useState("");
+  const [errorScopeKey, setErrorScopeKey] = useState<string | null>(null);
+
+  const mountedRef = useRef(true);
+  const seqRef = useRef(0);
+  const abortRef = useRef<AbortController | null>(null);
+  const latestScopeRef = useRef(activeScopeKey);
+  latestScopeRef.current = activeScopeKey;
+  const retryLockRef = useRef(false);
+  const manualRetryPendingFocusRef = useRef(false);
+  const onboardingHeadingRef = useRef<HTMLHeadingElement | null>(null);
+  const retryButtonRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      seqRef.current += 1;
+      abortRef.current?.abort();
+      abortRef.current = null;
+      retryLockRef.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    abortRef.current?.abort();
     const controller = new AbortController();
-    let active = true;
+    abortRef.current = controller;
+    const seq = ++seqRef.current;
+    const scopeAtStart = activeScopeKey;
+
+    setSnapshot(null);
+    setDeniedStatus(null);
+    setErrorMessage("");
+    setErrorScopeKey(null);
     setLoading(true);
-    setError("");
 
     api(`${base}/command-center`, "GET", undefined, controller.signal)
-      .then((res: CommandCenterResponse) => {
-        if (!active || controller.signal.aborted) return;
-        setData(res);
+      .then((raw: unknown) => {
+        if (
+          !mountedRef.current ||
+          controller.signal.aborted ||
+          seq !== seqRef.current ||
+          scopeAtStart !== latestScopeRef.current
+        ) {
+          return;
+        }
+        let validated: CommandCenterResponse;
+        try {
+          validated = parseAndValidateCommandCenterResponse(raw, {
+            organizationId: expectedOrgId,
+            role,
+          });
+        } catch {
+          setSnapshot(null);
+          setDeniedStatus(null);
+          setErrorMessage(COMMAND_CENTER_INVALID_RESPONSE_MESSAGE);
+          setErrorScopeKey(scopeAtStart);
+          setLoading(false);
+          retryLockRef.current = false;
+          return;
+        }
+        setSnapshot({ scopeKey: scopeAtStart, data: validated });
+        setDeniedStatus(null);
+        setErrorMessage("");
+        setErrorScopeKey(null);
         setLoading(false);
+        retryLockRef.current = false;
       })
       .catch((err: unknown) => {
-        if (!active || controller.signal.aborted) return;
+        if (
+          !mountedRef.current ||
+          controller.signal.aborted ||
+          seq !== seqRef.current ||
+          scopeAtStart !== latestScopeRef.current
+        ) {
+          return;
+        }
         if (err instanceof DOMException && err.name === "AbortError") return;
-        setData(null);
-        setError(
-          err instanceof Error
-            ? err.message
-            : "Could not load workspace readiness and time saved summary.",
-        );
+        const status = (err as { status?: number })?.status;
+        setSnapshot(null);
+        if (isCommandCenterAccessLossStatus(status)) {
+          setDeniedStatus(status);
+          setErrorMessage(getCommandCenterErrorMessage(status));
+        } else {
+          setDeniedStatus(null);
+          setErrorMessage(getCommandCenterErrorMessage(status));
+        }
+        setErrorScopeKey(scopeAtStart);
         setLoading(false);
+        retryLockRef.current = false;
       });
 
     return () => {
-      active = false;
       controller.abort();
     };
-  }, [base, role, refreshKey, retryCount]);
+  }, [activeScopeKey, base, expectedOrgId, requestKey, role]);
+
+  const data =
+    snapshot &&
+    snapshot.scopeKey === activeScopeKey &&
+    !loading &&
+    !errorMessage
+      ? snapshot.data
+      : null;
+  const activeError =
+    !loading && errorScopeKey === activeScopeKey ? errorMessage : "";
+  const activeDenied =
+    !loading && errorScopeKey === activeScopeKey ? deniedStatus : null;
+
+  useEffect(() => {
+    if (!manualRetryPendingFocusRef.current || loading) return;
+    manualRetryPendingFocusRef.current = false;
+    requestAnimationFrame(() => {
+      if (data) {
+        onboardingHeadingRef.current?.focus();
+      } else if (activeError && activeDenied === null) {
+        retryButtonRef.current?.focus();
+      }
+    });
+  }, [activeDenied, activeError, data, loading]);
+
+  const handleRetry = () => {
+    if (loading || retryLockRef.current || activeDenied !== null) return;
+    retryLockRef.current = true;
+    manualRetryPendingFocusRef.current = true;
+    setRetryCount((n) => n + 1);
+  };
+
+  const visibleAlerts = data
+    ? filterAuthorizedCommandCenterAlerts(data.alerts, role)
+    : [];
+  const timeSavedRoleAllowed = canReadTimeSaved(role);
 
   return (
-    <div className={styles.commandSection}>
+    <div className={styles.commandSection} aria-busy={loading}>
       {loading && (
-        <section className="panel" aria-live="polite" role="status">
+        <section className="panel" role="status">
           Loading workspace readiness, today&apos;s plan, and time saved…
         </section>
       )}
 
-      {error && (
-        <div className="alert error" role="alert">
-          <span>{error}</span>{" "}
-          <button
-            type="button"
-            className="text-button"
-            onClick={() => setRetryCount((n) => n + 1)}
-          >
-            Try again
-          </button>
+      {activeError && (
+        <div className={styles.alertRow}>
+          <div className="alert error" role="alert">
+            {activeError}
+          </div>
+          {activeDenied === null && (
+            <button
+              ref={retryButtonRef}
+              type="button"
+              className="button"
+              disabled={loading}
+              onClick={handleRetry}
+            >
+              Try again
+            </button>
+          )}
         </div>
       )}
 
-      {!loading && !error && data && (
+      {data && (
         <>
-          <section
-            className="panel"
-            aria-labelledby="onboarding-journey-heading"
-          >
+          <section className="panel" aria-labelledby={onboardingHeadingId}>
             <div className="section-top">
               <div>
-                <h2 id="onboarding-journey-heading">
+                <h2
+                  id={onboardingHeadingId}
+                  ref={onboardingHeadingRef}
+                  tabIndex={-1}
+                >
                   Workspace onboarding journey
                 </h2>
                 <p className="muted">
@@ -110,10 +241,10 @@ export default function CommandCenterCards({
             </div>
 
             <progress
+              className={styles.progressBar}
               aria-label="Workspace onboarding stages completed"
               max={data.onboarding.totalCount}
               value={data.onboarding.completedCount}
-              style={{ width: "100%", marginBottom: "0.75rem" }}
             />
 
             <div className={styles.milestoneGrid}>
@@ -136,22 +267,25 @@ export default function CommandCenterCards({
                     </span>
                   </div>
                   <small className="muted">{m.detail}</small>
-                  <button
-                    type="button"
-                    className={`text-button ${styles.milestoneAction}`}
-                    onClick={() => onNavigate(m.targetView)}
-                  >
-                    {m.actionLabel} <ArrowRight size={14} aria-hidden="true" />
-                  </button>
+                  {canAccessCommandCenterTarget(m.targetView, role) && (
+                    <button
+                      type="button"
+                      className={`text-button ${styles.milestoneAction}`}
+                      onClick={() => onNavigate(m.targetView)}
+                    >
+                      {m.actionLabel}{" "}
+                      <ArrowRight size={14} aria-hidden="true" />
+                    </button>
+                  )}
                 </article>
               ))}
             </div>
           </section>
 
           <div className={styles.commandDualGrid}>
-            <section className="panel" aria-labelledby="todays-plan-heading">
+            <section className="panel" aria-labelledby={todaysPlanHeadingId}>
               <div className="section-top">
-                <h2 id="todays-plan-heading">Today&apos;s plan</h2>
+                <h2 id={todaysPlanHeadingId}>Today&apos;s plan</h2>
                 <span className="pill">
                   {data.today.localDate} ({data.today.timezone})
                 </span>
@@ -176,7 +310,7 @@ export default function CommandCenterCards({
                 <ul className={styles.listCompact}>
                   {data.todaysPlan.schedules.map((item) => (
                     <li key={item.id} className={styles.listRow}>
-                      <div>
+                      <div className={styles.rowBody}>
                         <strong>{item.contentTitle}</strong>
                         <div className="muted">
                           {item.platform} ·{" "}
@@ -190,6 +324,7 @@ export default function CommandCenterCards({
                       <button
                         type="button"
                         className="text-button"
+                        aria-label={`Open ${item.contentTitle}`}
                         onClick={() => onOpenContent(item.contentId)}
                       >
                         Open
@@ -198,7 +333,7 @@ export default function CommandCenterCards({
                   ))}
                 </ul>
               )}
-              <div style={{ marginTop: "0.75rem" }}>
+              <div className={styles.cardFooter}>
                 <button
                   type="button"
                   className="text-button"
@@ -209,9 +344,9 @@ export default function CommandCenterCards({
               </div>
             </section>
 
-            <section className="panel" aria-labelledby="content-ready-heading">
+            <section className="panel" aria-labelledby={contentReadyHeadingId}>
               <div className="section-top">
-                <h2 id="content-ready-heading">Content ready</h2>
+                <h2 id={contentReadyHeadingId}>Content ready</h2>
                 <span className="pill">
                   {data.contentReady.approvedContentCount} approved
                 </span>
@@ -230,7 +365,7 @@ export default function CommandCenterCards({
                 <ul className={styles.listCompact}>
                   {data.contentReady.items.map((item) => (
                     <li key={item.id} className={styles.listRow}>
-                      <div>
+                      <div className={styles.rowBody}>
                         <strong>{item.title}</strong>
                         <div className="muted">
                           {item.platform} · rev {item.revision}
@@ -239,6 +374,7 @@ export default function CommandCenterCards({
                       <button
                         type="button"
                         className="text-button"
+                        aria-label={`Inspect ${item.title}`}
                         onClick={() => onOpenContent(item.id)}
                       >
                         Inspect
@@ -247,7 +383,7 @@ export default function CommandCenterCards({
                   ))}
                 </ul>
               )}
-              <div style={{ marginTop: "0.75rem" }}>
+              <div className={styles.cardFooter}>
                 <button
                   type="button"
                   className="text-button"
@@ -259,15 +395,12 @@ export default function CommandCenterCards({
               </div>
             </section>
 
-            <section
-              className="panel"
-              aria-labelledby="time-saved-summary-heading"
-            >
+            <section className="panel" aria-labelledby={timeSavedHeadingId}>
               <div className="section-top">
-                <h2 id="time-saved-summary-heading">Time saved</h2>
+                <h2 id={timeSavedHeadingId}>Time saved</h2>
                 <Clock3 size={18} aria-hidden="true" />
               </div>
-              {data.timeSaved.availableForRole ? (
+              {data.timeSaved.availableForRole && timeSavedRoleAllowed ? (
                 <>
                   <strong className={styles.kpiValue}>
                     {formatMinutesHuman(
@@ -302,32 +435,36 @@ export default function CommandCenterCards({
                   </button>
                 </>
               ) : (
-                <p className="muted">{data.timeSaved.reason}</p>
+                <p className="muted">
+                  {!data.timeSaved.availableForRole
+                    ? data.timeSaved.reason
+                    : "Time saved operational telemetry is available to workspace staff roles only."}
+                </p>
               )}
             </section>
           </div>
 
-          <section className="panel" aria-labelledby="important-alerts-heading">
+          <section className="panel" aria-labelledby={alertsHeadingId}>
             <div className="section-top">
-              <h2 id="important-alerts-heading">
+              <h2 id={alertsHeadingId}>
                 Important alerts &amp; growth telemetry
               </h2>
               <ShieldAlert size={18} aria-hidden="true" />
             </div>
             <div className={styles.listCompact}>
-              {data.alerts.length === 0 ? (
+              {visibleAlerts.length === 0 ? (
                 <p className="muted">
                   All onboarding stages are complete and no workspace alerts
                   require attention.
                 </p>
               ) : (
-                data.alerts.map((alert) => (
+                visibleAlerts.map((alert) => (
                   <div
                     key={alert.id}
                     className={styles.alertCard}
                     data-severity={alert.severity}
                   >
-                    <div>
+                    <div className={styles.rowBody}>
                       <strong>{alert.title}</strong>{" "}
                       {alert.severity === "critical" && (
                         <span className={styles.badgeCritical}>Critical</span>
@@ -345,7 +482,7 @@ export default function CommandCenterCards({
                 ))
               )}
             </div>
-            <p className="muted" style={{ marginTop: "0.75rem" }}>
+            <p className={`muted ${styles.externalNote}`}>
               <strong>Growth &amp; external performance:</strong>{" "}
               {data.externalMetrics.reason ||
                 EXTERNAL_GROWTH_UNAVAILABLE_NOTICE}
