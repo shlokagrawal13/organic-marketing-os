@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 1,
+  "batch": "C",
+  "branch": "publishing-connections-policy-a11y",
+  "baseMainSha": "7b241b5dd69194c554f48fea379c24d8085cde67",
+  "tasksCovered": [
+    "Task 9: Review connection refresh, disconnect, and permission downgrade behavior",
+    "Task 10: Protect workspace YouTube policy drafts and concurrent saves against stale responses and accidental data loss",
+    "Task 11: Verify keyboard navigation, focus restoration, loading, empty, denied, and retry states",
+    "Task 12: Verify responsive layouts at 320px, 375px, tablet (768px), and desktop (1280px) widths, dark/light mode, and accessibility"
+  ],
+  "changedFiles": [
+    "apps/web/app/publishing-settings-helpers.ts",
+    "apps/web/app/social-connections-panel.module.css",
+    "apps/web/app/social-connections-panel.tsx",
+    "apps/web/app/workspace-youtube-policy-panel.module.css",
+    "apps/web/app/workspace-youtube-policy-panel.tsx",
+    "docs/POLICY_01G_MANAGEMENT_UI.md",
+    "docs/qa/publishing-connections-policy-evidence.json",
+    "tests/publishing-settings-helpers.test.ts",
+    "tests/ui/publishing-connections-policy.spec.ts"
+  ],
+  "localVerification": {
+    "prettier": "passed",
+    "gitDiffCheck": "passed",
+    "buildApi": "passed",
+    "buildWeb": "passed",
+    "unitTests": {
+      "passed": 14,
+      "failed": 0,
+      "skipped": 0,
+      "files": [
+        "tests/publishing-settings-helpers.test.ts",
+        "tests/workspace-switch-guards.test.ts",
+        "tests/social-tokens.test.ts",
+        "tests/youtube-oauth.test.ts"
+      ]
+    },
+    "playwrightTests": {
+      "initialCombinedPassed": 14,
+      "initialCombinedFailed": 4,
+      "initialCombinedFailureCause": "parseSocialConnections rejected minimal existing test mock omitting optional provider field (3 Social access denial tests); Task A1 AssetLibrary timed out locally because focused runner omits S3Proxy unless operations.spec.ts is included. Fixed provider optionality, separated surface copy in accessDenialMessage (social vs policy) to preserve both existing suites, and fixed a duplicate object property caught by Next.js build.",
+      "rerunPassed": 17,
+      "rerunFailed": 0,
+      "rerunExcludedLocalOnly": "Task A1 (AssetLibrary upload requires S3Proxy; verified in full Linux CI)",
+      "rerunDurationSeconds": 54.0,
+      "files": [
+        "tests/ui/publishing-connections-policy.spec.ts",
+        "tests/ui/workspace-policy.spec.ts",
+        "tests/ui/workspace-switch-media-social.spec.ts"
+      ]
+    },
+    "populatedUpgrade": {
+      "passed": true,
+      "engine": "PGlite WASM PostgreSQL",
+      "migrations": 29,
+      "archiveBytes": 5070051,
+      "sha256": "62a3847a427549228e2a60716325374c92337bd42f2c965437c6b2208cab217e"
+    },
+    "auditProdVulnerabilities": 0,
+    "auditAllVulnerabilities": 0
+  },
+  "limitations": [
+    "All local tests used disposable synthetic PGlite and local Redis fixtures; no live YouTube OAuth, uploads, credentials, or production data were contacted.",
+    "Task A1 (AssetLibrary upload) was excluded from the local rerun due to missing S3Proxy in the focused runner and is covered by full Linux CI.",
+    "Real mobile devices, screen readers, and deployed environments remain unverified."
+  ]
+}

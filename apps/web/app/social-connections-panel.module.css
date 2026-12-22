@@ -1,0 +1,118 @@
+.panel {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.headingRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.headingRow > div {
+  min-width: 0;
+  flex: 1 1 14rem;
+}
+
+.heading {
+  margin: 0;
+}
+
+.heading:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.actions button {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.alertBox {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.alertText {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.retryRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.accountRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.accountInfo {
+  min-width: 0;
+  flex: 1 1 14rem;
+  overflow-wrap: anywhere;
+}
+
+.accountRow button {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.accountLabel {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.accountMeta {
+  display: block;
+  overflow-wrap: anywhere;
+  color: var(--muted);
+}
+
+.statusPill {
+  display: inline-block;
+  margin-top: 0.35rem;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+  .headingRow,
+  .accountRow {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .actions {
+    width: 100%;
+  }
+
+  .actions button,
+  .accountRow button {
+    width: 100%;
+  }
+}
+
+:global(:root[data-theme="dark"]) .accountMeta {
+  color: var(--muted);
+}
