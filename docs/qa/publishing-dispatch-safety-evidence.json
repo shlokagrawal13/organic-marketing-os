@@ -1,0 +1,69 @@
+{
+  "schemaVersion": 1,
+  "batch": "B",
+  "branch": "publishing-dispatch-safety",
+  "stackedOnBranch": "publishing-review-safety",
+  "stackedOnSha": "e58753ccd66e810a9106d90fd5df1dc17e85399b",
+  "baseMainSha": "7b241b5dd69194c554f48fea379c24d8085cde67",
+  "tasksCovered": [
+    "Task 5: Prevent duplicate submissions during pending actions",
+    "Task 6: Handle uncertain submission outcomes without automatic replay or duplicate external publication",
+    "Task 7: Invalidate outdated posting guidance and confirmations when relevant inputs change",
+    "Task 8: Verify schedule cancellation, reconciliation, and recovery from temporary failures"
+  ],
+  "changedFiles": [
+    "apps/web/app/youtube-policy-review-helpers.ts",
+    "apps/web/app/youtube-policy-review.tsx",
+    "docs/PUBLISHING.md",
+    "docs/qa/publishing-dispatch-safety-evidence.json",
+    "tests/ui/youtube-policy-dispatch-safety.spec.ts",
+    "tests/youtube-policy-dispatch-safety.test.ts"
+  ],
+  "localVerification": {
+    "prettier": "passed",
+    "gitDiffCheck": "passed",
+    "buildApi": "passed",
+    "buildWeb": "passed",
+    "unitTests": {
+      "passed": 27,
+      "failed": 0,
+      "skipped": 0,
+      "files": [
+        "tests/youtube-policy-review-helpers.test.ts",
+        "tests/youtube-policy-dispatch-safety.test.ts",
+        "tests/youtube-policy.test.ts",
+        "tests/youtube-policy-maintenance.test.ts",
+        "tests/youtube-dispatch-controls.test.ts",
+        "tests/youtube-live-readiness.test.ts",
+        "tests/publication-search-status.test.ts"
+      ]
+    },
+    "playwrightTests": {
+      "initialCombinedPassed": 4,
+      "initialCombinedFailed": 2,
+      "initialCombinedFailureCause": "Strict-mode double matches in newly written B1/B2 assertions because uncertain outcome warnings rendered in both role='alert' and role='status'; updated assertions and added real 2-minute TTL timer expiry check.",
+      "rerunPassed": 2,
+      "rerunFailed": 0,
+      "rerunDurationSeconds": 21.4,
+      "files": [
+        "tests/ui/social-policy-review.spec.ts",
+        "tests/ui/youtube-policy-review-safety.spec.ts",
+        "tests/ui/youtube-policy-dispatch-safety.spec.ts"
+      ]
+    },
+    "populatedUpgrade": {
+      "passed": true,
+      "engine": "PGlite WASM PostgreSQL",
+      "migrations": 29,
+      "archiveBytes": 5069636,
+      "sha256": "8de7c3cd597718f64469210e6ecd35ead435446e0c3fc54a497c6e3fb7cab6f0"
+    },
+    "auditProdVulnerabilities": 0,
+    "auditAllVulnerabilities": 0
+  },
+  "limitations": [
+    "Stacked on Draft PR #68 (publishing-review-safety @ e58753c); merge #68 before retargeting/merging this PR.",
+    "All local tests used disposable synthetic PGlite and local Redis fixtures; no live YouTube OAuth, uploads, credentials, or production data were contacted.",
+    "Real mobile devices, screen readers, and deployed environments remain unverified."
+  ]
+}

@@ -1,3 +1,7 @@
+import {
+  validateTimeSavedCsv,
+  validateTimeSavedJson,
+} from "../apps/web/app/time-saved-export";
 import { after, before, describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -222,6 +226,37 @@ describe("TIME-SAVED-01 / ONBOARDING-01 Unit Contracts", () => {
     assert.equal(report.byCampaign.unassignedCurrent.itemCount, 2);
 
     const csv = serializeTimeSavedCsvReport(report, "all");
+    validateTimeSavedJson(report, report);
+    for (const scope of ["all", "automation", "content", "campaign"] as const) {
+      validateTimeSavedCsv(
+        serializeTimeSavedCsvReport(
+          { ...report, organizationName: 'Acme, "भारत"\nHQ' },
+          scope,
+        ),
+        report,
+        scope,
+      );
+    }
+    for (const change of [
+      { organizationId: "other" },
+      { window: {} },
+      { byContent: null },
+      { coverage: { prompt: "private" } },
+    ])
+      assert.throws(() =>
+        validateTimeSavedJson({ ...report, ...change }, report),
+      );
+    for (const bad of [
+      csv.replace("report_info", "other"),
+      csv.replace("scope=all", "scope=content"),
+      csv.replace("section,", "actorId,"),
+      csv.replace("Current period time saved", "=1+1"),
+      csv.replace("Current period time saved", "additional,column"),
+    ])
+      assert.throws(() => validateTimeSavedCsv(bad, report, "all"));
+    assert.throws(() =>
+      validateTimeSavedCsv(csv, { ...report, organizationId: "other" }, "all"),
+    );
     assert.ok(csv.startsWith("\uFEFF"));
     assert.ok(csv.includes("\r\n"));
     assert.ok(csv.includes("'=EvilOrgName"));

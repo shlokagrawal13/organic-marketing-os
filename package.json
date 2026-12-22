@@ -41,7 +41,7 @@
     "@nestjs/core": "^11.1.0",
     "@nestjs/platform-express": "^11.1.0",
     "@prisma/client": "6.19.3",
-    "bullmq": "^5.60.0",
+    "bullmq": "6.3.5",
     "cookie-parser": "^1.4.7",
     "fontkit": "2.0.4",
     "helmet": "^8.1.0",

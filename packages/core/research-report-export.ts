@@ -213,31 +213,60 @@ export function neutralizeCsvCell(value: unknown): string {
   return `"${formulaSafe.replace(/"/g, '""')}"`;
 }
 
+const headers = [
+  "id",
+  "revision",
+  "title",
+  "category",
+  "temporalScope",
+  "reviewStatus",
+  "freshness",
+  "eligibleForStrategy",
+  "observedDate",
+  "market",
+  "language",
+  "qualityScore",
+  "confidenceTier",
+  "citationStatus",
+  "strategyReferenceCount",
+  "sourceDomain",
+  "sourceLabel",
+  "sourceUrl",
+  "summary",
+];
+const csvHeader = headers.map(neutralizeCsvCell).join(",");
+
+// Validate the exact wire format emitted below. Every field is quoted and
+// neutralizeCsvCell flattens embedded line breaks before serialization.
+export function countResearchCsvRows(text: string): number {
+  const invalid = () =>
+    new Error("Export response was not a valid research CSV report.");
+  const lines = text.replace(/^\uFEFF/, "").split(/\r?\n/);
+  if (lines.at(-1) === "") lines.pop();
+  if (lines[0] !== csvHeader) throw invalid();
+  const cell = /"((?:[^"\r\n]|"")*)"/y;
+  for (const line of lines.slice(1)) {
+    let offset = 0;
+    for (let i = 0; i < headers.length; i++) {
+      if (i && line[offset++] !== ",") throw invalid();
+      cell.lastIndex = offset;
+      const match = cell.exec(line);
+      if (
+        !match ||
+        neutralizeCsvCell(match[1].replace(/""/g, '"')) !== match[0]
+      )
+        throw invalid();
+      offset = cell.lastIndex;
+    }
+    if (offset !== line.length) throw invalid();
+  }
+  return lines.length - 1;
+}
+
 export function serializeResearchReportCsv(
   report: PrivacySafeResearchReportResponse,
 ): string {
-  const headers = [
-    "id",
-    "revision",
-    "title",
-    "category",
-    "temporalScope",
-    "reviewStatus",
-    "freshness",
-    "eligibleForStrategy",
-    "observedDate",
-    "market",
-    "language",
-    "qualityScore",
-    "confidenceTier",
-    "citationStatus",
-    "strategyReferenceCount",
-    "sourceDomain",
-    "sourceLabel",
-    "sourceUrl",
-    "summary",
-  ];
-  const lines = [headers.map((h) => neutralizeCsvCell(h)).join(",")];
+  const lines = [csvHeader];
   for (const row of report.records) {
     lines.push(
       [

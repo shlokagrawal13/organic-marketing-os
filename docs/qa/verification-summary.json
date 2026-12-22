@@ -1,6 +1,6 @@
 {
   "release": "0.9.2",
-  "verifiedDate": "2026-12-22",
+  "verifiedDate": "2026-12-23",
   "builds": [
     "Prisma Client generation",
     "NestJS API production build",
@@ -83,11 +83,11 @@
     "freshFullHarnessExecution": true
   },
   "latestIncrement": {
-    "taskId": "CALENDAR-RETRY",
+    "taskId": "TIME-SAVED-EXPORTS",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/calendar-retry-evidence.json",
-    "scope": "Reloading calendar options checks the active filter and pending campaign assignment against their workspace and IDs. The date and assignment survive a stale cursor. A mismatched response blocks saving. Retry only reads and later pages remove duplicates.",
-    "nextAction": "Check the calendar-retry receipt for exact CI. Review pending publishing changes on #69 and #70 against Antigravity feedback before integration. Preserve #68 as the parent of #69 and keep research export work separate."
+    "evidence": "docs/qa/time-saved-exports-evidence.json",
+    "scope": "Time saved rejects mismatched workspaces before showing a report. Downloads check the media type, workspace and UTC window. CSV checks the requested scope, section order, column count and formula triggers. JSON checks report sections and forbidden fields.",
+    "nextAction": "Check the time-saved-exports receipt for exact CI. Review pending AI Cost #72 against current main and check ownership before integration. Review other reporting downloads for mismatched workspace and date filters."
   },
   "policy01dPlatformPolicyProvenance": {
     "status": "source_public_native_ci_verified_closure_local",
@@ -841,39 +841,31 @@
     "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01be-final-ci-receipt.json"
   },
   "currentIncrementChecks": {
-    "taskId": "CALENDAR-RETRY",
+    "taskId": "TIME-SAVED-EXPORTS",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 31,
-    "httpPassed": 12,
-    "browserPassed": 35,
+    "unitPassed": 8,
+    "httpPassed": 1,
+    "browserPassed": 6,
     "flows": [
       {
-        "spec": "workspace-search",
-        "http": 10,
-        "browser": 16
-      },
-      {
-        "spec": "content-calendar",
-        "http": 2,
-        "browser": 19
+        "spec": "value",
+        "http": 1,
+        "browser": 6
       }
     ],
     "httpSpecs": [
-      "workspace-search.test.ts",
-      "content-calendar.test.ts"
+      "value.test.ts"
     ],
     "unit": [
-      "content-calendar-ui.test.ts",
-      "content-calendar.test.ts",
-      "content-calendar-scale.test.ts",
-      "protected-snapshot.test.ts"
+      "time-saved.test.ts",
+      "value-ui.test.ts"
     ],
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/calendar-retry-evidence.json"
+    "evidence": "docs/qa/time-saved-exports-evidence.json"
   },
   "editor01pEvidence": {
     "scope": "UI-only immutable saved-render review navigation",
@@ -7622,13 +7614,13 @@
     ],
     "closureRecordPublicWriteAttempted": false
   },
-  "latestLocalUiEvidence": "docs/qa/calendar-retry-evidence.json",
+  "latestLocalUiEvidence": "docs/qa/time-saved-exports-evidence.json",
   "latestLocalIncrement": {
-    "taskId": "CALENDAR-RETRY",
+    "taskId": "TIME-SAVED-EXPORTS",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/calendar-retry-evidence.json",
-    "scope": "Reloading calendar options checks the active filter and pending campaign assignment against their workspace and IDs. The date and assignment survive a stale cursor. A mismatched response blocks saving. Retry only reads and later pages remove duplicates.",
-    "nextAction": "Check the calendar-retry receipt for exact CI. Review pending publishing changes on #69 and #70 against Antigravity feedback before integration. Preserve #68 as the parent of #69 and keep research export work separate."
+    "evidence": "docs/qa/time-saved-exports-evidence.json",
+    "scope": "Time saved rejects mismatched workspaces before showing a report. Downloads check the media type, workspace and UTC window. CSV checks the requested scope, section order, column count and formula triggers. JSON checks report sections and forbidden fields.",
+    "nextAction": "Check the time-saved-exports receipt for exact CI. Review pending AI Cost #72 against current main and check ownership before integration. Review other reporting downloads for mismatched workspace and date filters."
   },
   "social01PolicyMaintenance": {
     "localEvidence": "docs/qa/social01-policy-maintenance-evidence.json",
@@ -13327,13 +13319,13 @@
     "environment": "POLICY-01D exact public source and own successful native GitHub Actions run 39020625965"
   },
   "sourceCommit": "31540fa59097143ca6a55cd841a1ec59340654fb",
-  "taskId": "CALENDAR-RETRY",
+  "taskId": "TIME-SAVED-EXPORTS",
   "currentWork": {
-    "taskId": "CALENDAR-RETRY",
+    "taskId": "TIME-SAVED-EXPORTS",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/calendar-retry-evidence.json",
-    "scope": "Reloading calendar options checks the active filter and pending campaign assignment against their workspace and IDs. The date and assignment survive a stale cursor. A mismatched response blocks saving. Retry only reads and later pages remove duplicates.",
-    "nextAction": "Check the calendar-retry receipt for exact CI. Review pending publishing changes on #69 and #70 against Antigravity feedback before integration. Preserve #68 as the parent of #69 and keep research export work separate."
+    "evidence": "docs/qa/time-saved-exports-evidence.json",
+    "scope": "Time saved rejects mismatched workspaces before showing a report. Downloads check the media type, workspace and UTC window. CSV checks the requested scope, section order, column count and formula triggers. JSON checks report sections and forbidden fields.",
+    "nextAction": "Check the time-saved-exports receipt for exact CI. Review pending AI Cost #72 against current main and check ownership before integration. Review other reporting downloads for mismatched workspace and date filters."
   },
   "nativeCi": {
     "taskId": "ADMIN-01BE",
@@ -13988,7 +13980,7 @@
     },
     "dependencyAuditDate": "2026-10-16"
   },
-  "passedMeaning": "Focused campaign read checks passed. See external receipt for exact three-job CI.",
+  "passedMeaning": "Focused Time saved checks passed. See external receipt for exact three-job CI.",
   "reconciliationHistory01K": {
     "passed": {
       "unit": 307,
@@ -15286,46 +15278,38 @@
     }
   },
   "currentLocal": {
-    "taskId": "CALENDAR-RETRY",
+    "taskId": "TIME-SAVED-EXPORTS",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 31,
-    "httpPassed": 12,
-    "browserPassed": 35,
+    "unitPassed": 8,
+    "httpPassed": 1,
+    "browserPassed": 6,
     "flows": [
       {
-        "spec": "workspace-search",
-        "http": 10,
-        "browser": 16
-      },
-      {
-        "spec": "content-calendar",
-        "http": 2,
-        "browser": 19
+        "spec": "value",
+        "http": 1,
+        "browser": 6
       }
     ],
     "httpSpecs": [
-      "workspace-search.test.ts",
-      "content-calendar.test.ts"
+      "value.test.ts"
     ],
     "unit": [
-      "content-calendar-ui.test.ts",
-      "content-calendar.test.ts",
-      "content-calendar-scale.test.ts",
-      "protected-snapshot.test.ts"
+      "time-saved.test.ts",
+      "value-ui.test.ts"
     ],
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/calendar-retry-evidence.json"
+    "evidence": "docs/qa/time-saved-exports-evidence.json"
   },
   "currentLocalIncrement": {
-    "taskId": "CALENDAR-RETRY",
+    "taskId": "TIME-SAVED-EXPORTS",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/calendar-retry-evidence.json",
-    "scope": "Reloading calendar options checks the active filter and pending campaign assignment against their workspace and IDs. The date and assignment survive a stale cursor. A mismatched response blocks saving. Retry only reads and later pages remove duplicates.",
-    "nextAction": "Check the calendar-retry receipt for exact CI. Review pending publishing changes on #69 and #70 against Antigravity feedback before integration. Preserve #68 as the parent of #69 and keep research export work separate."
+    "evidence": "docs/qa/time-saved-exports-evidence.json",
+    "scope": "Time saved rejects mismatched workspaces before showing a report. Downloads check the media type, workspace and UTC window. CSV checks the requested scope, section order, column count and formula triggers. JSON checks report sections and forbidden fields.",
+    "nextAction": "Check the time-saved-exports receipt for exact CI. Review pending AI Cost #72 against current main and check ownership before integration. Review other reporting downloads for mismatched workspace and date filters."
   },
   "historicalBeforeAdmin01D": {
     "verifiedDate": "2026-11-18",

@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "batch": "A",
+  "branch": "publishing-review-safety",
+  "baseMainSha": "7b241b5dd69194c554f48fea379c24d8085cde67",
+  "tasksCovered": [
+    "Task 1: Prevent stale API responses after content, revision, workspace, or preparation changes",
+    "Task 2: Clear protected publishing data on confirmed access denial, including delayed parallel request failures",
+    "Task 3: Verify preparation, approved render, connection, and content revision consistency",
+    "Task 4: Harden preview and saved-review error handling, distinguishing missing optional reviews from denial and temporary failures"
+  ],
+  "changedFiles": [
+    "apps/web/app/youtube-policy-review-helpers.ts",
+    "apps/web/app/youtube-policy-review.module.css",
+    "apps/web/app/youtube-policy-review.tsx",
+    "docs/PUBLISHING.md",
+    "docs/qa/publishing-review-safety-evidence.json",
+    "tests/ui/youtube-policy-review-safety.spec.ts",
+    "tests/youtube-policy-review-helpers.test.ts"
+  ],
+  "localVerification": {
+    "prettier": "passed",
+    "gitDiffCheck": "passed",
+    "buildApi": "passed",
+    "buildWeb": "passed",
+    "unitTests": {
+      "passed": 23,
+      "failed": 0,
+      "skipped": 0,
+      "files": [
+        "tests/youtube-policy-review-helpers.test.ts",
+        "tests/youtube-policy.test.ts",
+        "tests/youtube-policy-maintenance.test.ts",
+        "tests/youtube-dispatch-controls.test.ts",
+        "tests/youtube-live-readiness.test.ts",
+        "tests/publication-search-status.test.ts"
+      ]
+    },
+    "httpIntegrationTests": {
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "files": [
+        "tests/integration/publications.test.ts",
+        "tests/integration/publication-search-status.test.ts"
+      ]
+    },
+    "playwrightTests": {
+      "passed": 4,
+      "failed": 0,
+      "skipped": 0,
+      "durationSeconds": 41.0,
+      "files": [
+        "tests/ui/social-policy-review.spec.ts",
+        "tests/ui/youtube-policy-review-safety.spec.ts"
+      ]
+    },
+    "populatedUpgrade": {
+      "passed": true,
+      "engine": "PGlite WASM PostgreSQL",
+      "migrations": 29,
+      "archiveBytes": 5069826,
+      "sha256": "c08b95943723aba6d83bd6f7894de898166c9505bea7c205d175b7591e79d196"
+    },
+    "auditProdVulnerabilities": 0,
+    "auditAllVulnerabilities": 0
+  },
+  "limitations": [
+    "All local tests used disposable synthetic PGlite and local Redis fixtures; no live YouTube OAuth, uploads, credentials, or production data were contacted.",
+    "Batch B (scheduling/dispatch locks, uncertain outcome lock, and guidance expiry invalidation) stacks on this branch.",
+    "Real mobile devices, screen readers, and deployed environments remain unverified."
+  ]
+}

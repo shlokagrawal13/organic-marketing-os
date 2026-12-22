@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "project": "Organic Marketing OS",
   "applicationVersion": "0.9.2",
-  "checkpointRevision": "calendar-retry-20261222",
-  "savedAtUtc": "2026-12-21T22:47:24.928Z",
+  "checkpointRevision": "time-saved-exports-20261223",
+  "savedAtUtc": "2026-12-22T20:27:50.546Z",
   "currentMilestone": "Admin Overview shows the Stripe mode, local override indicator and separate signed test webhook status. The existing validation rules are shared without exposing credentials or constructing a Stripe client for the report.",
-  "activeTaskId": "CALENDAR-RETRY",
+  "activeTaskId": "TIME-SAVED-EXPORTS",
   "workInProgress": true,
   "policy01bRecovery": {
     "baseCommit": "d1fe69b6b0ac4af3c36f3045e4df8434bd7d7938",
@@ -74,8 +74,8 @@
     "publicCommit": "da352cb78355ca98a985288d82ca84995018b382",
     "publicTree": "71563c7c27216d0ffc3ef32233998821881b157f"
   },
-  "nextTaskId": "CALENDAR-RETRY",
-  "nextAction": "Check the calendar-retry receipt for exact CI. Review pending publishing changes on #69 and #70 against Antigravity feedback before integration. Preserve #68 as the parent of #69 and keep research export work separate.",
+  "nextTaskId": "TIME-SAVED-EXPORTS",
+  "nextAction": "Check the time-saved-exports receipt for exact CI. Review pending AI Cost #72 against current main and check ownership before integration. Review other reporting downloads for mismatched workspace and date filters.",
   "userIntent": [
     "Build the full supplied V3 specification while preserving the existing architecture.",
     "Do routine implementation and verification independently; do not assign routine testing to the user.",
@@ -91,8 +91,8 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
-    "apps/web/app/content-calendar-panel.tsx",
-    "apps/web/app/use-campaign-options.ts",
+    "apps/web/app/time-saved-export.ts",
+    "apps/web/app/time-saved-workspace.tsx",
     "docs/ACTIVE_HANDOFF.md",
     "docs/CHANGELOG.md",
     "docs/HANDOFF.md",
@@ -102,10 +102,10 @@
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/calendar-retry-evidence.json",
+    "docs/qa/time-saved-exports-evidence.json",
     "docs/qa/verification-summary.json",
-    "tests/ui/content-calendar.spec.ts",
-    "tests/ui/workspace-search.spec.ts"
+    "tests/time-saved.test.ts",
+    "tests/ui/value.spec.ts"
   ],
   "sourceOfTruth": {
     "spec": "docs/MASTER_SPEC.md",
@@ -6830,8 +6830,8 @@
   "repository": {
     "remote": "https://github.com/shlokagrawal13/organic-marketing-os.git",
     "branch": "main",
-    "commit": "ed089319afa68f2b0a50623ccb2836044154a4e7",
-    "status": "CALENDAR_CAMPAIGNS_VERIFIED_CALENDAR_RETRY_AWAITING_EXACT_CI",
+    "commit": "13a8ac7ce0a9ff6282ce64f0aacd556e719ee65f",
+    "status": "RESEARCH_71_VERIFIED_TIME_SAVED_EXPORTS_AWAITING_EXACT_CI",
     "excludedTarget": "https://github.com/shlokagrawal13/OrganicMarketing.git",
     "abandonedPreparation": {
       "localCommit": "3eb01d9d1588a5460e212014760873cffcb04863",
@@ -6846,9 +6846,9 @@
     "id": 1389748509,
     "sourceTree": "847140932924d68b17d83c8c2ad45d750913db3c",
     "independentRootCommit": "40e552455688260db0c878b162535e41bb39bfb6",
-    "commitMeaning": "Verified base for CALENDAR-RETRY. See external receipt for published SHA.",
+    "commitMeaning": "Verified base for TIME-SAVED-EXPORTS. See external receipt for published SHA.",
     "latestHeadCommand": "git rev-parse origin/main",
-    "lastLocalCheckpointCommit": "ed089319afa68f2b0a50623ccb2836044154a4e7",
+    "lastLocalCheckpointCommit": "13a8ac7ce0a9ff6282ce64f0aacd556e719ee65f",
     "beforeEditor01AS_uploadGate": {
       "taskId": "UX-01E",
       "status": "local_verified_own_exact_commit_ci_pending",
@@ -7155,7 +7155,7 @@
       "requiresAllThreeJobsOnOwnCommit": true,
       "finalReceipt": "External ux01e-final-ci-receipt.json paired with portable source ZIP"
     },
-    "lastLocalCheckpointCommitMeaning": "Verified base for CALENDAR-RETRY. See external receipt for published SHA.",
+    "lastLocalCheckpointCommitMeaning": "Verified base for TIME-SAVED-EXPORTS. See external receipt for published SHA.",
     "editor01iUploadGate": {
       "slice": "EDITOR-01I CI portability follow-up",
       "initialRejected": false,
@@ -7873,56 +7873,56 @@
       },
       "receipt": "docs/qa/ux01j-final-ci-receipt.json"
     },
-    "latestApplicationSourceCommit": "ed089319afa68f2b0a50623ccb2836044154a4e7",
+    "latestApplicationSourceCommit": "13a8ac7ce0a9ff6282ce64f0aacd556e719ee65f",
     "localBranch": "main",
     "publication": {
-      "taskId": "CALENDAR-CAMPAIGNS",
-      "commit": "ed089319afa68f2b0a50623ccb2836044154a4e7",
-      "tree": "76aa9ccc329ed8c7f8a4a1e784bd8b49e0b43b65",
-      "runId": 50901066870,
-      "url": "https://github.com/avinash123shukla/organic-marketing-os/actions/runs/50901066870",
+      "taskId": "RESEARCH-71",
+      "commit": "13a8ac7ce0a9ff6282ce64f0aacd556e719ee65f",
+      "tree": "3462be053efd8544e21517a4295854d279fd8a29",
+      "runId": 51147519619,
+      "url": "https://github.com/avinash123shukla/organic-marketing-os/actions/runs/51147519619",
       "status": "completed",
       "conclusion": "success",
       "attempt": 1,
       "allThreeJobsAndRequiredStepsPassed": true,
       "results": {
-        "unit": 752,
+        "unit": 775,
         "http": 135,
-        "browser": 279,
+        "browser": 294,
         "recovery": 5,
         "migrations": 29,
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/calendar-campaigns-final-ci-receipt.json",
-      "sourcePackageSha256": "c12582899eb4d2aa8be795c1cfa70ca68f9f7fddc86b543ba63d6c64f00aee16"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/research-71-final-ci-receipt.json",
+      "sourcePackageSha256": "b758c1c18e3219b45ab072301c8433956d2c836cf5591cb97e85f3cebee57cee"
     },
     "latestPublication": {
-      "taskId": "CALENDAR-CAMPAIGNS",
-      "commit": "ed089319afa68f2b0a50623ccb2836044154a4e7",
-      "tree": "76aa9ccc329ed8c7f8a4a1e784bd8b49e0b43b65",
-      "runId": 50901066870,
-      "url": "https://github.com/avinash123shukla/organic-marketing-os/actions/runs/50901066870",
+      "taskId": "RESEARCH-71",
+      "commit": "13a8ac7ce0a9ff6282ce64f0aacd556e719ee65f",
+      "tree": "3462be053efd8544e21517a4295854d279fd8a29",
+      "runId": 51147519619,
+      "url": "https://github.com/avinash123shukla/organic-marketing-os/actions/runs/51147519619",
       "status": "completed",
       "conclusion": "success",
       "attempt": 1,
       "allThreeJobsAndRequiredStepsPassed": true,
       "results": {
-        "unit": 752,
+        "unit": 775,
         "http": 135,
-        "browser": 279,
+        "browser": 294,
         "recovery": 5,
         "migrations": 29,
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/calendar-campaigns-final-ci-receipt.json",
-      "sourcePackageSha256": "c12582899eb4d2aa8be795c1cfa70ca68f9f7fddc86b543ba63d6c64f00aee16"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/research-71-final-ci-receipt.json",
+      "sourcePackageSha256": "b758c1c18e3219b45ab072301c8433956d2c836cf5591cb97e85f3cebee57cee"
     },
     "currentUploadGate": {
-      "taskId": "CALENDAR-RETRY",
+      "taskId": "TIME-SAVED-EXPORTS",
       "status": "awaiting_exact_ci",
-      "baseCommit": "ed089319afa68f2b0a50623ccb2836044154a4e7",
+      "baseCommit": "13a8ac7ce0a9ff6282ce64f0aacd556e719ee65f",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7931,8 +7931,8 @@
         "REQUIREMENTS_MATRIX.md",
         "RESUME_PROMPT.txt",
         "START_HERE.md",
-        "apps/web/app/content-calendar-panel.tsx",
-        "apps/web/app/use-campaign-options.ts",
+        "apps/web/app/time-saved-export.ts",
+        "apps/web/app/time-saved-workspace.tsx",
         "docs/ACTIVE_HANDOFF.md",
         "docs/CHANGELOG.md",
         "docs/HANDOFF.md",
@@ -7942,19 +7942,19 @@
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/calendar-retry-evidence.json",
+        "docs/qa/time-saved-exports-evidence.json",
         "docs/qa/verification-summary.json",
-        "tests/ui/content-calendar.spec.ts",
-        "tests/ui/workspace-search.spec.ts"
+        "tests/time-saved.test.ts",
+        "tests/ui/value.spec.ts"
       ],
-      "evidence": "docs/qa/calendar-retry-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-calendar-retry-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/calendar-retry-final-ci-receipt.json"
+      "evidence": "docs/qa/time-saved-exports-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-time-saved-exports-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/time-saved-exports-final-ci-receipt.json"
     },
     "nextPublication": {
-      "taskId": "CALENDAR-RETRY",
+      "taskId": "TIME-SAVED-EXPORTS",
       "status": "awaiting_exact_ci",
-      "baseCommit": "ed089319afa68f2b0a50623ccb2836044154a4e7",
+      "baseCommit": "13a8ac7ce0a9ff6282ce64f0aacd556e719ee65f",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7963,8 +7963,8 @@
         "REQUIREMENTS_MATRIX.md",
         "RESUME_PROMPT.txt",
         "START_HERE.md",
-        "apps/web/app/content-calendar-panel.tsx",
-        "apps/web/app/use-campaign-options.ts",
+        "apps/web/app/time-saved-export.ts",
+        "apps/web/app/time-saved-workspace.tsx",
         "docs/ACTIVE_HANDOFF.md",
         "docs/CHANGELOG.md",
         "docs/HANDOFF.md",
@@ -7974,24 +7974,45 @@
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/calendar-retry-evidence.json",
+        "docs/qa/time-saved-exports-evidence.json",
         "docs/qa/verification-summary.json",
-        "tests/ui/content-calendar.spec.ts",
-        "tests/ui/workspace-search.spec.ts"
+        "tests/time-saved.test.ts",
+        "tests/ui/value.spec.ts"
       ],
-      "evidence": "docs/qa/calendar-retry-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-calendar-retry-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/calendar-retry-final-ci-receipt.json"
+      "evidence": "docs/qa/time-saved-exports-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-time-saved-exports-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/time-saved-exports-final-ci-receipt.json"
     }
   },
   "credentialsIncluded": false,
   "runtimeDatabaseOrMediaIncluded": false,
   "remainingTasks": [
     {
-      "id": "CALENDAR-RETRY",
+      "id": "TIME-SAVED-EXPORTS",
       "state": "awaiting_exact_ci",
+      "title": "Check workspace, dates and format before downloading Time saved reports",
+      "nextAction": "Check the time-saved-exports receipt for exact CI. Review pending AI Cost #72 against current main and check ownership before integration. Review other reporting downloads for mismatched workspace and date filters.",
+      "currentEvidence": "docs/qa/time-saved-exports-evidence.json"
+    },
+    {
+      "id": "RESEARCH-71",
+      "state": "completed_published_exact_ci_verified_package_receipt_paired",
+      "title": "Validate research exports against the shared serializer",
+      "nextAction": "Closed with paired receipt",
+      "currentEvidence": "docs/qa/research-71-evidence.json"
+    },
+    {
+      "id": "PUBLISHING-68-70",
+      "state": "completed_published_exact_ci_verified_package_receipt_paired",
+      "title": "Integrate YouTube review, dispatch and policy confirmations",
+      "nextAction": "Closed with paired receipt",
+      "currentEvidence": "docs/qa/publishing-68-70-evidence.json"
+    },
+    {
+      "id": "CALENDAR-RETRY",
+      "state": "completed_published_exact_ci_verified_package_receipt_paired",
       "title": "Revalidate unsaved calendar campaign assignments on retry",
-      "nextAction": "Check the calendar-retry receipt for exact CI. Review pending publishing changes on #69 and #70 against Antigravity feedback before integration. Preserve #68 as the parent of #69 and keep research export work separate.",
+      "nextAction": "Closed with paired receipt",
       "currentEvidence": "docs/qa/calendar-retry-evidence.json"
     },
     {
@@ -9374,6 +9395,9 @@
     }
   ],
   "lastChanges": [
+    "2026-12-23 RESEARCH-71. Time saved rejects mismatched workspaces before showing a report. Downloads check the media type, workspace and UTC window. CSV checks the requested scope, section order, column count and formula triggers. JSON checks report sections and forbidden fields.",
+    "2026-12-23 PUBLISHING-68-70. Integrated #71 (a3478d7). Obsolete exports are cancelled and denied reports cleared. JSON, CSV and Markdown downloads require exact media types. CSV checks the shared 19-column header and every quoted field against the serializer, including formula neutralization.",
+    "2026-12-23 CALENDAR-RETRY. Integrated #68 (e58753c), its dependent #69 (2ddbd7e), then #70 (664883a). Publishing review checks action confirmations and locks pending dispatch. Connections hide revoked rows. BullMQ 6.3.5 brings cron-parser 5.10.1 to resolve the two moderate audit findings. Policy saves check revision and normalized rules and offer a read-only check after ambiguous responses.",
     "2026-12-22 CALENDAR-RETRY. Reloading calendar options checks the active filter and pending campaign assignment against their workspace and IDs. The date and assignment survive a stale cursor. A mismatched response blocks saving. Retry only reads and later pages remove duplicates.",
     "2026-12-22 CALENDAR-CAMPAIGNS. Calendar filters and planning share 25-row campaign pages. The planner includes its saved campaign from the calendar item even when that option is outside the current page. Access denial clears both option lists and blocks plan saves. Temporary failures allow read-only retry. The editor and calendar share option validation and pagination.",
     "2026-12-22 CAMPAIGN-SELECTOR. The editor verifies the linked campaign by workspace and ID and loads options 25 at a time. It preserves the draft ID during loading, errors and retries, removes duplicate options and clears option names on access denial. The content library no longer requests the old 100-row list. Calendar filtering is unchanged.",
@@ -9686,9 +9710,9 @@
     "prisma/migrations/202610180002_research_insight/migration.sql": "d2a34db75ff259354558fb777a55801ca37ebfd8221c67ce65b5be59501c0b57",
     "prisma/migrations/202610310001_workspace_settings_revision/migration.sql": "138149c9a946a6580db74b53f0c04ee131fd2de6dade526cd2d31c0ae8ee36ae"
   },
-  "checkpointVerificationEvidence": "docs/qa/calendar-retry-evidence.json",
+  "checkpointVerificationEvidence": "docs/qa/time-saved-exports-evidence.json",
   "latestStatus": {
-    "taskId": "CALENDAR-RETRY",
+    "taskId": "TIME-SAVED-EXPORTS",
     "status": "awaiting_exact_ci",
     "changedPaths": [
       "AGENTS.md",
@@ -9698,8 +9722,8 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
-      "apps/web/app/content-calendar-panel.tsx",
-      "apps/web/app/use-campaign-options.ts",
+      "apps/web/app/time-saved-export.ts",
+      "apps/web/app/time-saved-workspace.tsx",
       "docs/ACTIVE_HANDOFF.md",
       "docs/CHANGELOG.md",
       "docs/HANDOFF.md",
@@ -9709,15 +9733,15 @@
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/calendar-retry-evidence.json",
+      "docs/qa/time-saved-exports-evidence.json",
       "docs/qa/verification-summary.json",
-      "tests/ui/content-calendar.spec.ts",
-      "tests/ui/workspace-search.spec.ts"
+      "tests/time-saved.test.ts",
+      "tests/ui/value.spec.ts"
     ],
-    "nextAction": "Check the calendar-retry receipt for exact CI. Review pending publishing changes on #69 and #70 against Antigravity feedback before integration. Preserve #68 as the parent of #69 and keep research export work separate."
+    "nextAction": "Check the time-saved-exports receipt for exact CI. Review pending AI Cost #72 against current main and check ownership before integration. Review other reporting downloads for mismatched workspace and date filters."
   },
   "previousLatestStatus": {
-    "taskId": "CALENDAR-CAMPAIGNS",
+    "taskId": "RESEARCH-71",
     "status": "completed_published_exact_ci_verified_package_receipt_paired",
     "changedPaths": [
       "AGENTS.md",
@@ -9727,9 +9751,7 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
-      "apps/web/app/content-calendar-panel.tsx",
-      "apps/web/app/content-workspace.tsx",
-      "apps/web/app/use-campaign-options.ts",
+      "apps/web/app/research-reporting.tsx",
       "docs/ACTIVE_HANDOFF.md",
       "docs/CHANGELOG.md",
       "docs/HANDOFF.md",
@@ -9739,33 +9761,36 @@
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/calendar-campaigns-evidence.json",
+      "docs/qa/research-71-evidence.json",
+      "docs/qa/research-report-export-review-evidence.json",
       "docs/qa/verification-summary.json",
-      "tests/ui/content-calendar.spec.ts"
+      "packages/core/research-report-export.ts",
+      "tests/research-report-export.test.ts",
+      "tests/ui/research-report-export-review.spec.ts"
     ],
-    "nextAction": "Closed by #666",
-    "commit": "ed089319afa68f2b0a50623ccb2836044154a4e7",
-    "tree": "76aa9ccc329ed8c7f8a4a1e784bd8b49e0b43b65",
-    "runId": 50901066870,
-    "url": "https://github.com/avinash123shukla/organic-marketing-os/actions/runs/50901066870",
+    "nextAction": "Closed by #677",
+    "commit": "13a8ac7ce0a9ff6282ce64f0aacd556e719ee65f",
+    "tree": "3462be053efd8544e21517a4295854d279fd8a29",
+    "runId": 51147519619,
+    "url": "https://github.com/avinash123shukla/organic-marketing-os/actions/runs/51147519619",
     "conclusion": "success",
     "attempt": 1,
     "allThreeJobsAndRequiredStepsPassed": true,
     "results": {
-      "unit": 752,
+      "unit": 775,
       "http": 135,
-      "browser": 279,
+      "browser": 294,
       "recovery": 5,
       "migrations": 29,
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/calendar-campaigns-final-ci-receipt.json",
-    "sourcePackageSha256": "c12582899eb4d2aa8be795c1cfa70ca68f9f7fddc86b543ba63d6c64f00aee16"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/research-71-final-ci-receipt.json",
+    "sourcePackageSha256": "b758c1c18e3219b45ab072301c8433956d2c836cf5591cb97e85f3cebee57cee"
   },
   "activeTask": {
-    "id": "CALENDAR-RETRY",
-    "title": "Revalidate unsaved calendar campaign assignments on retry",
+    "id": "TIME-SAVED-EXPORTS",
+    "title": "Check workspace, dates and format before downloading Time saved reports",
     "status": "awaiting_exact_ci"
   },
   "workspaceRecovery": {
@@ -9779,9 +9804,9 @@
     "evidence": "docs/qa/policy01b-evidence-source-evidence.json"
   },
   "pendingPublication": {
-    "taskId": "CALENDAR-RETRY",
+    "taskId": "TIME-SAVED-EXPORTS",
     "status": "awaiting_exact_ci",
-    "baseCommit": "ed089319afa68f2b0a50623ccb2836044154a4e7",
+    "baseCommit": "13a8ac7ce0a9ff6282ce64f0aacd556e719ee65f",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -9790,8 +9815,8 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
-      "apps/web/app/content-calendar-panel.tsx",
-      "apps/web/app/use-campaign-options.ts",
+      "apps/web/app/time-saved-export.ts",
+      "apps/web/app/time-saved-workspace.tsx",
       "docs/ACTIVE_HANDOFF.md",
       "docs/CHANGELOG.md",
       "docs/HANDOFF.md",
@@ -9801,14 +9826,14 @@
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/calendar-retry-evidence.json",
+      "docs/qa/time-saved-exports-evidence.json",
       "docs/qa/verification-summary.json",
-      "tests/ui/content-calendar.spec.ts",
-      "tests/ui/workspace-search.spec.ts"
+      "tests/time-saved.test.ts",
+      "tests/ui/value.spec.ts"
     ],
-    "evidence": "docs/qa/calendar-retry-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-calendar-retry-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/calendar-retry-final-ci-receipt.json"
+    "evidence": "docs/qa/time-saved-exports-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-time-saved-exports-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/time-saved-exports-final-ci-receipt.json"
   },
   "previousNotificationPublication": {
     "taskId": "NOTIFY-01M",
@@ -10439,11 +10464,10 @@
     "liveGoogleGrantOrPost": false
   },
   "currentVerification": {
-    "testCorrection": "Initial workspace search run passed 15/16. The focused asset card timed out before display. Cause unconfirmed. The test now checks both protected GET statuses and the requested asset ID before all original assertions. Fresh isolated rerun passed 16/16.",
     "schemaVersion": 1,
-    "taskId": "CALENDAR-RETRY",
+    "taskId": "TIME-SAVED-EXPORTS",
     "status": "awaiting_exact_ci",
-    "baseCommit": "ed089319afa68f2b0a50623ccb2836044154a4e7",
+    "baseCommit": "13a8ac7ce0a9ff6282ce64f0aacd556e719ee65f",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -10452,8 +10476,8 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
-      "apps/web/app/content-calendar-panel.tsx",
-      "apps/web/app/use-campaign-options.ts",
+      "apps/web/app/time-saved-export.ts",
+      "apps/web/app/time-saved-workspace.tsx",
       "docs/ACTIVE_HANDOFF.md",
       "docs/CHANGELOG.md",
       "docs/HANDOFF.md",
@@ -10463,95 +10487,65 @@
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/calendar-retry-evidence.json",
+      "docs/qa/time-saved-exports-evidence.json",
       "docs/qa/verification-summary.json",
-      "tests/ui/content-calendar.spec.ts",
-      "tests/ui/workspace-search.spec.ts"
+      "tests/time-saved.test.ts",
+      "tests/ui/value.spec.ts"
     ],
-    "evidence": "docs/qa/calendar-retry-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-calendar-retry-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/calendar-retry-final-ci-receipt.json",
-    "title": "Revalidate unsaved calendar campaign assignments on retry",
-    "scope": "Reloading calendar options checks the active filter and pending campaign assignment against their workspace and IDs. The date and assignment survive a stale cursor. A mismatched response blocks saving. Retry only reads and later pages remove duplicates.",
-    "recordedLocalDate": "2026-12-22",
+    "evidence": "docs/qa/time-saved-exports-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-time-saved-exports-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/time-saved-exports-final-ci-receipt.json",
+    "title": "Check workspace, dates and format before downloading Time saved reports",
+    "scope": "Time saved rejects mismatched workspaces before showing a report. Downloads check the media type, workspace and UTC window. CSV checks the requested scope, section order, column count and formula triggers. JSON checks report sections and forbidden fields.",
+    "recordedLocalDate": "2026-12-23",
     "local": {
       "apiBuild": true,
       "webProductionBuild": true,
-      "unitPassed": 31,
-      "httpPassed": 12,
-      "browserPassed": 35,
+      "unitPassed": 8,
+      "httpPassed": 1,
+      "browserPassed": 6,
       "flows": [
         {
-          "spec": "workspace-search",
-          "http": 10,
-          "browser": 16
-        },
-        {
-          "spec": "content-calendar",
-          "http": 2,
-          "browser": 19
+          "spec": "value",
+          "http": 1,
+          "browser": 6
         }
       ],
       "httpSpecs": [
-        "workspace-search.test.ts",
-        "content-calendar.test.ts"
+        "value.test.ts"
       ],
       "unit": [
-        "content-calendar-ui.test.ts",
-        "content-calendar.test.ts",
-        "content-calendar-scale.test.ts",
-        "protected-snapshot.test.ts"
+        "time-saved.test.ts",
+        "value-ui.test.ts"
       ],
       "populatedUpgrade": true,
       "migrations": 29,
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "nextAction": "Check the calendar-retry receipt for exact CI. Review pending publishing changes on #69 and #70 against Antigravity feedback before integration. Preserve #68 as the parent of #69 and keep research export work separate.",
+    "nextAction": "Check the time-saved-exports receipt for exact CI. Review pending AI Cost #72 against current main and check ownership before integration. Review other reporting downloads for mismatched workspace and date filters.",
     "prior": [
       {
-        "taskId": "CALENDAR-CAMPAIGNS",
-        "commit": "ed089319afa68f2b0a50623ccb2836044154a4e7",
-        "tree": "76aa9ccc329ed8c7f8a4a1e784bd8b49e0b43b65",
-        "runId": 50901066870,
-        "url": "https://github.com/avinash123shukla/organic-marketing-os/actions/runs/50901066870",
+        "taskId": "RESEARCH-71",
+        "commit": "13a8ac7ce0a9ff6282ce64f0aacd556e719ee65f",
+        "tree": "3462be053efd8544e21517a4295854d279fd8a29",
+        "runId": 51147519619,
+        "url": "https://github.com/avinash123shukla/organic-marketing-os/actions/runs/51147519619",
         "status": "completed",
         "conclusion": "success",
         "attempt": 1,
         "allThreeJobsAndRequiredStepsPassed": true,
         "results": {
-          "unit": 752,
+          "unit": 775,
           "http": 135,
-          "browser": 279,
+          "browser": 294,
           "recovery": 5,
           "migrations": 29,
           "productionAuditVulnerabilities": 0,
           "fullAuditVulnerabilities": 0
         },
-        "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/calendar-campaigns-final-ci-receipt.json",
-        "sourcePackageSha256": "c12582899eb4d2aa8be795c1cfa70ca68f9f7fddc86b543ba63d6c64f00aee16"
-      },
-      {
-        "taskId": "CAMPAIGN-SELECTOR",
-        "commit": "233948022895aef0d29bb6dca7a16c9b06464cdb",
-        "tree": "5abf43a6b78d9c8cb83be8d3c112e7b12195c184",
-        "runId": 50892346615,
-        "url": "https://github.com/avinash123shukla/organic-marketing-os/actions/runs/50892346615",
-        "status": "completed",
-        "conclusion": "success",
-        "attempt": 1,
-        "allThreeJobsAndRequiredStepsPassed": true,
-        "results": {
-          "unit": 752,
-          "http": 135,
-          "browser": 278,
-          "recovery": 5,
-          "migrations": 29,
-          "productionAuditVulnerabilities": 0,
-          "fullAuditVulnerabilities": 0
-        },
-        "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/campaign-selector-final-ci-receipt.json",
-        "sourcePackageSha256": "bfc79e93d63ab9d58495681a7d670fd9b7a50a8715701f3f995a8ff6c1b99e1f"
+        "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/research-71-final-ci-receipt.json",
+        "sourcePackageSha256": "b758c1c18e3219b45ab072301c8433956d2c836cf5591cb97e85f3cebee57cee"
       }
     ]
   },
@@ -23985,8 +23979,8 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
-    "apps/web/app/content-calendar-panel.tsx",
-    "apps/web/app/use-campaign-options.ts",
+    "apps/web/app/time-saved-export.ts",
+    "apps/web/app/time-saved-workspace.tsx",
     "docs/ACTIVE_HANDOFF.md",
     "docs/CHANGELOG.md",
     "docs/HANDOFF.md",
@@ -23996,10 +23990,10 @@
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/calendar-retry-evidence.json",
+    "docs/qa/time-saved-exports-evidence.json",
     "docs/qa/verification-summary.json",
-    "tests/ui/content-calendar.spec.ts",
-    "tests/ui/workspace-search.spec.ts"
+    "tests/time-saved.test.ts",
+    "tests/ui/value.spec.ts"
   ],
   "secondUx01bPublication": {
     "taskId": "UX-01B",
@@ -28872,42 +28866,34 @@
     "artifactInspectionGap": "API digests recorded. Direct Compose ZIP API returned HTTP 401. Connector provided a file reference. Artifact bytes and reports uninspected."
   },
   "verification": {
-    "taskId": "CALENDAR-RETRY",
+    "taskId": "TIME-SAVED-EXPORTS",
     "status": "awaiting_exact_ci",
     "local": {
       "apiBuild": true,
       "webProductionBuild": true,
-      "unitPassed": 31,
-      "httpPassed": 12,
-      "browserPassed": 35,
+      "unitPassed": 8,
+      "httpPassed": 1,
+      "browserPassed": 6,
       "flows": [
         {
-          "spec": "workspace-search",
-          "http": 10,
-          "browser": 16
-        },
-        {
-          "spec": "content-calendar",
-          "http": 2,
-          "browser": 19
+          "spec": "value",
+          "http": 1,
+          "browser": 6
         }
       ],
       "httpSpecs": [
-        "workspace-search.test.ts",
-        "content-calendar.test.ts"
+        "value.test.ts"
       ],
       "unit": [
-        "content-calendar-ui.test.ts",
-        "content-calendar.test.ts",
-        "content-calendar-scale.test.ts",
-        "protected-snapshot.test.ts"
+        "time-saved.test.ts",
+        "value-ui.test.ts"
       ],
       "populatedUpgrade": true,
       "migrations": 29,
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "evidence": "docs/qa/calendar-retry-evidence.json"
+    "evidence": "docs/qa/time-saved-exports-evidence.json"
   },
   "lastVerifiedPublication": {
     "taskId": "ADMIN-01BE",

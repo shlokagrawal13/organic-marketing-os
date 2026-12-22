@@ -1,0 +1,124 @@
+.panel {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.headerRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.headerRow > div {
+  min-width: 0;
+  flex: 1 1 14rem;
+}
+
+.heading {
+  margin: 0;
+}
+
+.heading:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.actionsRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.intentList {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.intentButton {
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+
+.consistencyAlert {
+  border-left: 4px solid var(--danger);
+  padding: 0.75rem;
+  border-radius: 8px;
+  background: var(--surface-alt);
+  color: var(--ink);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.consistencyAlert ul {
+  margin: 0.4rem 0 0;
+  padding-left: 1.25rem;
+}
+
+.termsNotice {
+  font-size: 0.9rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.panel input,
+.panel select,
+.panel textarea {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.panel button {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.alertBox {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.alertText {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.retryRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.metaLine {
+  font-size: 0.9rem;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+  .headerRow {
+    flex-direction: column;
+  }
+
+  .actionsRow {
+    width: 100%;
+  }
+
+  .actionsRow button {
+    width: 100%;
+  }
+}
+
+:global(:root[data-theme="dark"]) .consistencyAlert {
+  background: var(--surface-alt);
+  border-left-color: var(--danger);
+  color: var(--ink);
+}

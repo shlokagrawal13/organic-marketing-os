@@ -3,23 +3,19 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "./api-client";
 import {
+  accessDenialMessage,
+  isSocialConnectionMissing,
+  isWorkspaceAccessDenial,
+  parseSocialConnections,
+  sanitizeSocialMessage,
+  SocialConnectionItem,
+} from "./publishing-settings-helpers";
+import {
   createWriteTracker,
-  sanitizeUserFacingError,
   SOCIAL_SAFE_ERRORS,
   validateYoutubeAuthorizationUrl,
 } from "./workspace-switch-guards";
-
-type Connection = {
-  id: string;
-  provider: string;
-  accountLabel: string;
-  externalAccountId: string;
-  scopes: string[];
-  tokenExpiresAt: string | null;
-  refreshTokenExpiresAt: string | null;
-  refreshPendingAt: string | null;
-  revokedAt: string | null;
-};
+import styles from "./social-connections-panel.module.css";
 
 export default function SocialConnectionsPanel({
   base,
@@ -30,12 +26,13 @@ export default function SocialConnectionsPanel({
   role: string;
   onWritePendingChange?: (pending: boolean) => void;
 }) {
-  const [connections, setConnections] = useState<Connection[]>([]);
+  const [connections, setConnections] = useState<SocialConnectionItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [denied, setDenied] = useState(false);
+  const [staleAfterWrite, setStaleAfterWrite] = useState(false);
   const canRead = ["OWNER", "ADMIN", "EDITOR", "CREATOR"].includes(role);
   const canManage = ["OWNER", "ADMIN"].includes(role);
   const scopeGenRef = useRef(0);
@@ -43,6 +40,7 @@ export default function SocialConnectionsPanel({
   const activeBaseRef = useRef(base);
   const activeRoleRef = useRef(role);
   const actionLockRef = useRef(false);
+  const headingRef = useRef<HTMLHeadingElement | null>(null);
   activeBaseRef.current = base;
   activeRoleRef.current = role;
   const writePendingCbRef = useRef(onWritePendingChange);
@@ -55,10 +53,13 @@ export default function SocialConnectionsPanel({
       writePendingCbRef.current?.(writing);
     });
   }
+
   useEffect(() => {
     scopeGenRef.current += 1;
+    loadGenRef.current += 1;
     actionLockRef.current = false;
     setDenied(false);
+    setStaleAfterWrite(false);
     setConnections([]);
     setError("");
     setNotice("");
@@ -66,72 +67,95 @@ export default function SocialConnectionsPanel({
     const tracker = writeTrackerRef.current;
     return () => {
       scopeGenRef.current += 1;
+      loadGenRef.current += 1;
       actionLockRef.current = false;
       tracker?.clear();
     };
   }, [base, role]);
+
   const handleDenial = useCallback((err: unknown) => {
-    const status = (err as { status?: number })?.status;
-    if (status !== 401 && status !== 403) return false;
+    if (!isWorkspaceAccessDenial(err)) return false;
     // Invalidate overlapping reads and writes, including pending OAuth redirects.
     scopeGenRef.current += 1;
+    loadGenRef.current += 1;
+    actionLockRef.current = false;
     setConnections([]);
+    setStaleAfterWrite(false);
     setNotice("");
     setDenied(true);
     setLoading(false);
     setBusy(false);
-    setError(
-      status === 401
-        ? "Session expired. Sign in again."
-        : "Access denied. Reload the workspace to check your permissions.",
-    );
+    setError(accessDenialMessage(err, "social"));
+    headingRef.current?.focus();
     return true;
   }, []);
-  const load = useCallback(async () => {
-    const scopeGen = scopeGenRef.current;
-    const reqGen = ++loadGenRef.current;
-    const reqBase = base;
-    if (!canRead) {
-      setConnections([]);
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    try {
-      const next = await api(reqBase + "/social-connections");
-      if (
-        scopeGen !== scopeGenRef.current ||
-        reqGen !== loadGenRef.current ||
-        reqBase !== activeBaseRef.current
-      )
-        return;
-      setConnections(Array.isArray(next) ? next : []);
-      setError("");
-    } catch (err) {
-      if (
-        scopeGen !== scopeGenRef.current ||
-        reqGen !== loadGenRef.current ||
-        reqBase !== activeBaseRef.current
-      )
-        return;
-      if (handleDenial(err)) return;
-      setError(
-        sanitizeUserFacingError(
-          (err as Error).message,
-          "Could not load channel connections. Please try again.",
-          SOCIAL_SAFE_ERRORS,
-        ),
-      );
-    } finally {
-      if (
-        scopeGen === scopeGenRef.current &&
-        reqGen === loadGenRef.current &&
-        reqBase === activeBaseRef.current
-      ) {
+
+  const load = useCallback(
+    async (options?: { hideOnError?: boolean }): Promise<boolean> => {
+      const scopeGen = scopeGenRef.current;
+      const reqGen = ++loadGenRef.current;
+      const reqBase = base;
+      const reqRole = role;
+      if (!canRead) {
+        setConnections([]);
+        setStaleAfterWrite(false);
         setLoading(false);
+        return false;
       }
-    }
-  }, [base, role, canRead, handleDenial]);
+      setLoading(true);
+      try {
+        const next = await api(reqBase + "/social-connections");
+        if (
+          scopeGen !== scopeGenRef.current ||
+          reqGen !== loadGenRef.current ||
+          reqBase !== activeBaseRef.current ||
+          reqRole !== activeRoleRef.current
+        ) {
+          return false;
+        }
+        const parsed = parseSocialConnections(next);
+        setConnections(parsed);
+        setStaleAfterWrite(false);
+        setError("");
+        return true;
+      } catch (err) {
+        if (
+          scopeGen !== scopeGenRef.current ||
+          reqGen !== loadGenRef.current ||
+          reqBase !== activeBaseRef.current ||
+          reqRole !== activeRoleRef.current
+        ) {
+          return false;
+        }
+        if (handleDenial(err)) return false;
+        if (options?.hideOnError) {
+          // After a confirmed revocation, never leave stale pre-revocation rows
+          // or actionable revoke buttons on screen if the refresh fails.
+          setConnections([]);
+          setStaleAfterWrite(true);
+        }
+        setError(
+          sanitizeSocialMessage(
+            (err as Error).message,
+            "Could not load channel connections. Please try again.",
+            SOCIAL_SAFE_ERRORS,
+          ),
+        );
+        return false;
+      } finally {
+        if (
+          scopeGen === scopeGenRef.current &&
+          reqGen === loadGenRef.current &&
+          reqBase === activeBaseRef.current &&
+          reqRole === activeRoleRef.current
+        ) {
+          setLoading(false);
+        }
+      }
+    },
+    [base, role, canRead, handleDenial],
+  );
+
   useEffect(() => {
     void load();
   }, [load]);
@@ -156,8 +180,9 @@ export default function SocialConnectionsPanel({
         scopeGen !== scopeGenRef.current ||
         reqBase !== activeBaseRef.current ||
         reqRole !== activeRoleRef.current
-      )
+      ) {
         return;
+      }
       const safeUrl = validateYoutubeAuthorizationUrl(result?.authorizationUrl);
       if (!safeUrl) {
         setError(
@@ -172,11 +197,12 @@ export default function SocialConnectionsPanel({
       releaseWrite();
       if (
         scopeGen === scopeGenRef.current &&
-        reqBase === activeBaseRef.current
+        reqBase === activeBaseRef.current &&
+        reqRole === activeRoleRef.current
       ) {
         if (handleDenial(err)) return;
         setError(
-          sanitizeUserFacingError(
+          sanitizeSocialMessage(
             (err as Error).message,
             "Could not start YouTube authorization. Please try again.",
             SOCIAL_SAFE_ERRORS,
@@ -190,30 +216,39 @@ export default function SocialConnectionsPanel({
     }
   }
 
-  async function revoke(connection: Connection) {
+  async function revoke(connection: SocialConnectionItem) {
     if (denied || !canManage || actionLockRef.current) return;
     if (
       !window.confirm(
         `Disconnect ${connection.accountLabel} and revoke its Google grant? Pending submissions will be blocked.`,
       )
-    )
+    ) {
       return;
+    }
     actionLockRef.current = true;
     const scopeGen = scopeGenRef.current;
     const reqBase = base;
+    const reqRole = role;
     const releaseWrite = writeTrackerRef.current!.begin();
     setBusy(true);
     setError("");
     setNotice("");
     let failure = "";
+    let confirmedRevoke = false;
     try {
       const result = await api(
         reqBase + `/social-connections/${connection.id}/revoke-provider`,
         "POST",
       );
       releaseWrite();
-      if (scopeGen !== scopeGenRef.current || reqBase !== activeBaseRef.current)
+      if (
+        scopeGen !== scopeGenRef.current ||
+        reqBase !== activeBaseRef.current ||
+        reqRole !== activeRoleRef.current
+      ) {
         return;
+      }
+      confirmedRevoke = true;
       setNotice(
         result?.providerRevocation === "CONFIRMED"
           ? "Google grant revocation confirmed."
@@ -224,26 +259,41 @@ export default function SocialConnectionsPanel({
       if (
         scopeGen !== scopeGenRef.current ||
         reqBase !== activeBaseRef.current ||
+        reqRole !== activeRoleRef.current ||
         handleDenial(err)
-      )
+      ) {
         return;
-      failure = sanitizeUserFacingError(
-        (err as Error).message,
-        "Could not revoke this connection. Please try again.",
-        SOCIAL_SAFE_ERRORS,
-      );
+      }
+      if (isSocialConnectionMissing(err)) {
+        failure =
+          "This channel connection is no longer available. The list has been refreshed.";
+      } else {
+        failure = sanitizeSocialMessage(
+          (err as Error).message,
+          "Could not revoke this connection. Please try again.",
+          SOCIAL_SAFE_ERRORS,
+        );
+      }
     } finally {
       releaseWrite();
       if (
         scopeGen === scopeGenRef.current &&
-        reqBase === activeBaseRef.current
+        reqBase === activeBaseRef.current &&
+        reqRole === activeRoleRef.current
       ) {
-        await load();
+        const refreshed = await load({ hideOnError: confirmedRevoke });
         if (
           scopeGen === scopeGenRef.current &&
-          reqBase === activeBaseRef.current
+          reqBase === activeBaseRef.current &&
+          reqRole === activeRoleRef.current
         ) {
-          if (failure) setError(failure);
+          if (failure) {
+            setError(failure);
+          } else if (confirmedRevoke && !refreshed) {
+            setError(
+              "Connection state changed, but the channel list could not be refreshed. Retry loading before taking another action.",
+            );
+          }
           actionLockRef.current = false;
           setBusy(false);
         }
@@ -252,23 +302,42 @@ export default function SocialConnectionsPanel({
   }
 
   return (
-    <section className="panel social-panel" aria-label="YouTube connections">
-      <div className="social-panel-heading">
+    <section
+      className={`panel social-panel ${styles.panel}`}
+      aria-label="YouTube connections"
+      aria-busy={loading || busy}
+    >
+      <div className={`social-panel-heading ${styles.headingRow}`}>
         <div>
-          <h2>YouTube channels</h2>
+          <h2 ref={headingRef} tabIndex={-1} className={styles.heading}>
+            YouTube channels
+          </h2>
           <p>
             Connect an owned channel for review. An account connection does not
             publish a video.
           </p>
         </div>
-        {canManage && !denied && (
-          <button
-            className="button primary"
-            disabled={busy}
-            onClick={authorize}
-          >
-            Connect or reconnect YouTube
-          </button>
+        {canRead && !denied && (
+          <div className={styles.actions}>
+            <button
+              className="button"
+              type="button"
+              disabled={busy || loading}
+              onClick={() => void load()}
+            >
+              Refresh channels
+            </button>
+            {canManage && (
+              <button
+                className="button primary"
+                type="button"
+                disabled={busy}
+                onClick={() => void authorize()}
+              >
+                Connect or reconnect YouTube
+              </button>
+            )}
+          </div>
         )}
       </div>
       {notice && (
@@ -277,8 +346,22 @@ export default function SocialConnectionsPanel({
         </div>
       )}
       {error && (
-        <div className="alert error" role="alert">
-          {error}
+        <div className={styles.alertBox}>
+          <p className={`alert error ${styles.alertText}`} role="alert">
+            {error}
+          </p>
+          {canRead && !denied && (
+            <div className={styles.retryRow}>
+              <button
+                className="button"
+                type="button"
+                disabled={busy || loading}
+                onClick={() => void load()}
+              >
+                Retry loading channels
+              </button>
+            </div>
+          )}
         </div>
       )}
       {denied ? null : !canRead ? (
@@ -290,8 +373,15 @@ export default function SocialConnectionsPanel({
         <p className="page-loading" role="status">
           Loading channel status…
         </p>
+      ) : staleAfterWrite ? (
+        <p role="status">
+          Channel rows are hidden until the refreshed list loads. No action was
+          repeated.
+        </p>
       ) : connections.length === 0 ? (
-        <p>No YouTube channel is connected to this workspace.</p>
+        error ? null : (
+          <p>No YouTube channel is connected to this workspace.</p>
+        )
       ) : (
         connections.map((connection) => {
           const revoked = Boolean(connection.revokedAt);
@@ -319,11 +409,16 @@ export default function SocialConnectionsPanel({
                     ? "Connected for review"
                     : "Upload permission missing";
           return (
-            <div className="social-account" key={connection.id}>
-              <div>
-                <b>{connection.accountLabel}</b>
-                <small>YouTube channel {connection.externalAccountId}</small>
-                <span className="pill">{state}</span>
+            <div
+              className={`social-account ${styles.accountRow}`}
+              key={connection.id}
+            >
+              <div className={styles.accountInfo}>
+                <b className={styles.accountLabel}>{connection.accountLabel}</b>
+                <small className={styles.accountMeta}>
+                  YouTube channel {connection.externalAccountId}
+                </small>
+                <span className={`pill ${styles.statusPill}`}>{state}</span>
                 {uncertain && !revoked && (
                   <p>
                     A previous token refresh has an uncertain outcome. Reconnect
@@ -340,6 +435,7 @@ export default function SocialConnectionsPanel({
               {canManage && (
                 <button
                   className="button"
+                  type="button"
                   disabled={busy}
                   onClick={() => void revoke(connection)}
                 >
