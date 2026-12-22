@@ -1,0 +1,76 @@
+{
+  "schemaVersion": 1,
+  "batch": "PR #69 follow-up (Batch A)",
+  "branch": "publishing-dispatch-safety",
+  "stackedOnBranch": "publishing-review-safety",
+  "stackedOnSha": "e58753ccd66e810a9106d90fd5df1dc17e85399b",
+  "priorHeadSha": "d783229a4265d41dd1e36ecc5a1ed620f7ed82d9",
+  "reviewedMainSha": "ed089319afa68f2b0a50623ccb2836044154a4e7",
+  "scope": [
+    "Separated action-specific confirmation validators from read-only shape parsers in apps/web/app/youtube-policy-review-helpers.ts (parseScheduleCreateConfirmation, parseScheduleCancelConfirmation, parsePublishAttemptConfirmation, parseReconcileAttemptConfirmation).",
+    "Required exact intentId/connectionId/SCHEDULED/dueAt-by-instant/null attemptId-completedAt-outcomeCode/createdAt on schedule creation confirmation.",
+    "Required exact scheduleId/intentId/connectionId/CANCELED/USER_CANCELED/completedAt/createdAt/null attemptId on schedule cancellation confirmation.",
+    "Required exact intentId/attemptId and non-contradictory terminal fields (providerPostId, completedAt, canCheckStatus) on publish and reconcile confirmations.",
+    "Added isMountedRef, cancelOutcomeUncertain, and reconcileOutcomeUncertain locks in apps/web/app/youtube-policy-review.tsx; stopped claiming status refreshed before read-only snapshots succeed; disabled repeat cancel/check actions until manual read-only refresh succeeds."
+  ],
+  "tddRedBeforeFix": {
+    "testFile": "tests/youtube-policy-action-confirmations.test.ts",
+    "result": "0/3 passed before helper implementation (parseScheduleCreateConfirmation not exported)"
+  },
+  "changedFiles": [
+    "apps/web/app/youtube-policy-review-helpers.ts",
+    "apps/web/app/youtube-policy-review.tsx",
+    "docs/PUBLISHING.md",
+    "docs/qa/publishing-dispatch-safety-followup-evidence.json",
+    "tests/ui/youtube-policy-dispatch-safety.spec.ts",
+    "tests/youtube-policy-action-confirmations.test.ts"
+  ],
+  "localVerification": {
+    "prettier": "passed",
+    "gitDiffCheck": "passed",
+    "buildApi": "passed",
+    "buildWeb": "passed",
+    "unitTests": {
+      "passed": 16,
+      "failed": 0,
+      "files": [
+        "tests/youtube-policy-action-confirmations.test.ts",
+        "tests/youtube-policy-review-helpers.test.ts",
+        "tests/youtube-policy-dispatch-safety.test.ts"
+      ]
+    },
+    "httpIntegrationTests": {
+      "passed": 3,
+      "failed": 0,
+      "files": [
+        "tests/integration/publications.test.ts",
+        "tests/integration/publication-search-status.test.ts"
+      ]
+    },
+    "playwrightTests": {
+      "passed": 8,
+      "failed": 0,
+      "durationSeconds": 49.1,
+      "files": [
+        "tests/ui/social-policy-review.spec.ts",
+        "tests/ui/youtube-policy-dispatch-safety.spec.ts",
+        "tests/ui/youtube-policy-review-safety.spec.ts"
+      ]
+    },
+    "populatedUpgrade": {
+      "passed": true,
+      "engine": "PGlite WASM PostgreSQL",
+      "migrations": 29,
+      "archiveBytes": 5069077,
+      "sha256": "5ded2f99d91021758f5e40dd02bfe2f01dee53af5ad50c89f05a3e3d08fcae52",
+      "nativePostgresRestoreVerified": false
+    },
+    "auditProdVulnerabilities": 0,
+    "auditAllVulnerabilities": 0
+  },
+  "limitations": [
+    "PR #69 remains stacked on Draft PR #68 (publishing-review-safety @ e58753c); PR #68 was left untouched.",
+    "All local tests used disposable synthetic PGlite and local Redis fixtures; no live YouTube OAuth, uploads, credentials, or production data were contacted.",
+    "Real mobile devices, screen readers, native PostgreSQL restore, and deployed environments remain unverified."
+  ]
+}

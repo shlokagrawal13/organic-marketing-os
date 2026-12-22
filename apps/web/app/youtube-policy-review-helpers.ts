@@ -98,6 +98,7 @@ export type ScheduleItem = {
   dueAt: string;
   outcomeCode: string | null;
   attemptId: string | null;
+  createdAt?: string;
   completedAt: string | null;
 };
 
@@ -654,6 +655,7 @@ export function parseScheduleItem(
     (raw.attemptId !== null &&
       raw.attemptId !== undefined &&
       typeof raw.attemptId !== "string") ||
+    !isNullableIsoDate(raw.createdAt) ||
     !isNullableIsoDate(raw.completedAt)
   ) {
     throw new Error("Upload schedule response was invalid.");
@@ -670,6 +672,7 @@ export function parseScheduleItem(
     dueAt: raw.dueAt,
     outcomeCode: typeof raw.outcomeCode === "string" ? raw.outcomeCode : null,
     attemptId: typeof raw.attemptId === "string" ? raw.attemptId : null,
+    createdAt: typeof raw.createdAt === "string" ? raw.createdAt : undefined,
     completedAt: typeof raw.completedAt === "string" ? raw.completedAt : null,
   };
 }
@@ -813,4 +816,276 @@ export function collectConsistencyIssues(input: {
     );
   }
   return issues;
+}
+
+export const MANUAL_GUIDANCE_TTL_MS = 2 * 60 * 1000;
+
+export function isUncertainWriteError(err: unknown): boolean {
+  const status = errorStatus(err);
+  if (status === undefined) return true;
+  if (status >= 500 || status === 408 || status === 429) return true;
+  const msg = errorMessage(err);
+  return (
+    msg.includes("response was invalid") ||
+    msg.includes("did not match") ||
+    msg.includes("confirmation")
+  );
+}
+
+// Action-specific confirmation checks (separated from read-only shape parsers).
+// These validate exact IDs, statuses, instants, and non-contradictory fields
+// returned by publication-scheduler.ts and publications.ts.
+export function parseScheduleCreateConfirmation(
+  raw: unknown,
+  expected: {
+    intentId: string;
+    connectionId: string;
+    expectedDueAtMs: number;
+  },
+): ScheduleItem {
+  const item = parseScheduleItem(raw, expected.intentId);
+  if (!item) {
+    throw new Error("Schedule confirmation response was invalid.");
+  }
+  if (
+    item.intentId !== expected.intentId ||
+    item.connectionId !== expected.connectionId ||
+    item.status !== "SCHEDULED" ||
+    !Number.isFinite(expected.expectedDueAtMs) ||
+    Date.parse(item.dueAt) !== expected.expectedDueAtMs ||
+    item.attemptId !== null ||
+    item.completedAt !== null ||
+    item.outcomeCode !== null ||
+    !isValidIsoDate(item.createdAt)
+  ) {
+    throw new Error("Schedule confirmation did not match this request.");
+  }
+  return item;
+}
+
+export function parseScheduleCancelConfirmation(
+  raw: unknown,
+  expected: {
+    scheduleId: string;
+    intentId: string;
+    connectionId?: string;
+  },
+): ScheduleItem {
+  const item = parseScheduleItem(raw, expected.intentId);
+  if (!item) {
+    throw new Error("Schedule cancellation confirmation response was invalid.");
+  }
+  if (
+    item.id !== expected.scheduleId ||
+    item.intentId !== expected.intentId ||
+    !isNonEmptyString(item.connectionId) ||
+    (expected.connectionId !== undefined &&
+      item.connectionId !== expected.connectionId) ||
+    item.status !== "CANCELED" ||
+    item.outcomeCode !== "USER_CANCELED" ||
+    !isValidIsoDate(item.completedAt) ||
+    item.attemptId !== null ||
+    !isValidIsoDate(item.createdAt)
+  ) {
+    throw new Error(
+      "Schedule cancellation confirmation did not match this schedule.",
+    );
+  }
+  return item;
+}
+
+function validateStrictAttemptFields(
+  raw: unknown,
+  expectedIntentId: string,
+): AttemptItem {
+  if (!isPlainObject(raw) || hasForbiddenPrivateFields(raw)) {
+    throw new Error("Upload attempt confirmation response was invalid.");
+  }
+  if (
+    !isNonEmptyString(raw.id) ||
+    raw.intentId !== expectedIntentId ||
+    typeof raw.status !== "string" ||
+    !(VALID_ATTEMPT_STATUSES as readonly string[]).includes(raw.status) ||
+    (raw.outcomeCode !== null &&
+      raw.outcomeCode !== undefined &&
+      typeof raw.outcomeCode !== "string") ||
+    typeof raw.canCheckStatus !== "boolean" ||
+    !isValidIsoDate(raw.createdAt) ||
+    !isNullableIsoDate(raw.completedAt)
+  ) {
+    throw new Error("Upload attempt confirmation did not match this request.");
+  }
+  const hasPostId =
+    typeof raw.providerPostId === "string" &&
+    raw.providerPostId.trim().length > 0;
+  const nonNullPostId =
+    raw.providerPostId !== null && raw.providerPostId !== undefined;
+  const hasCompleted = typeof raw.completedAt === "string";
+
+  if (raw.status === "CONFIRMED") {
+    if (!hasPostId || !hasCompleted || raw.canCheckStatus) {
+      throw new Error("Upload attempt confirmation response was invalid.");
+    }
+  } else if (raw.status === "REJECTED" || raw.status === "BLOCKED") {
+    if (nonNullPostId || !hasCompleted || raw.canCheckStatus) {
+      throw new Error("Upload attempt confirmation response was invalid.");
+    }
+  } else if (raw.status === "UNKNOWN") {
+    if (nonNullPostId) {
+      throw new Error("Upload attempt confirmation response was invalid.");
+    }
+  } else {
+    // RESERVED / SUBMITTING
+    if (nonNullPostId || hasCompleted || raw.canCheckStatus) {
+      throw new Error("Upload attempt confirmation response was invalid.");
+    }
+  }
+  return {
+    id: raw.id,
+    intentId: expectedIntentId,
+    status: raw.status as AttemptItem["status"],
+    outcomeCode: typeof raw.outcomeCode === "string" ? raw.outcomeCode : null,
+    providerPostId:
+      raw.status === "CONFIRMED" ? (raw.providerPostId as string) : null,
+    canCheckStatus: raw.canCheckStatus,
+    createdAt: raw.createdAt,
+    completedAt: hasCompleted ? (raw.completedAt as string) : null,
+  };
+}
+
+export function parsePublishAttemptConfirmation(
+  raw: unknown,
+  expected: { intentId: string },
+): AttemptItem {
+  return validateStrictAttemptFields(raw, expected.intentId);
+}
+
+export function parseReconcileAttemptConfirmation(
+  raw: unknown,
+  expected: { attemptId: string; intentId: string },
+): AttemptItem {
+  if (!isPlainObject(raw) || hasForbiddenPrivateFields(raw)) {
+    throw new Error("Upload status confirmation response was invalid.");
+  }
+  const attempt = validateStrictAttemptFields(raw.attempt, expected.intentId);
+  if (
+    attempt.id !== expected.attemptId ||
+    attempt.status === "RESERVED" ||
+    attempt.status === "SUBMITTING"
+  ) {
+    throw new Error("Upload status confirmation did not match this attempt.");
+  }
+  return attempt;
+}
+
+export function isScheduleMissing(err: unknown): boolean {
+  return (
+    errorStatus(err) === 404 && errorMessage(err) === "Schedule not found."
+  );
+}
+
+export function isAttemptMissing(err: unknown): boolean {
+  return (
+    errorStatus(err) === 404 &&
+    errorMessage(err) === "Publication attempt not found."
+  );
+}
+
+export function parsePostingGuidance(raw: unknown): PostingGuidanceItem {
+  if (!isPlainObject(raw) || hasForbiddenPrivateFields(raw)) {
+    throw new Error("Posting guidance response was invalid.");
+  }
+  const g = raw.guidance;
+  if (
+    typeof raw.fingerprint !== "string" ||
+    !/^[a-f0-9]{64}$/u.test(raw.fingerprint) ||
+    !Array.isArray(raw.warnings) ||
+    !raw.warnings.every(
+      (w) =>
+        isPlainObject(w) &&
+        isNonEmptyString(w.code) &&
+        typeof w.message === "string",
+    ) ||
+    !isPlainObject(g) ||
+    typeof g.dailyCount !== "number" ||
+    !Number.isFinite(g.dailyCount) ||
+    typeof g.gapMinutes !== "number" ||
+    !Number.isFinite(g.gapMinutes) ||
+    typeof g.window !== "string" ||
+    typeof raw.disclaimer !== "string"
+  ) {
+    throw new Error("Posting guidance response was invalid.");
+  }
+  return {
+    fingerprint: raw.fingerprint,
+    warnings: raw.warnings.map((w) => ({
+      code: (w as { code: string }).code,
+      message: (w as { message: string }).message,
+    })),
+    guidance: {
+      dailyCount: g.dailyCount,
+      gapMinutes: g.gapMinutes,
+      window: g.window,
+    },
+    disclaimer: raw.disclaimer,
+  };
+}
+
+export function parseManualGuidance(raw: unknown): ManualGuidanceItem {
+  const base = parsePostingGuidance(raw);
+  const checkedAt = (raw as Record<string, unknown>).checkedAt;
+  if (!isValidIsoDate(checkedAt)) {
+    throw new Error("Immediate posting guidance response was invalid.");
+  }
+  return { ...base, checkedAt };
+}
+
+export function remainingManualGuidanceMs(
+  guidance: ManualGuidanceItem | null,
+  nowMs = Date.now(),
+): number {
+  if (!guidance) return 0;
+  const checkedMs = Date.parse(guidance.checkedAt);
+  if (!Number.isFinite(checkedMs)) return 0;
+  return checkedMs + MANUAL_GUIDANCE_TTL_MS - nowMs;
+}
+
+export function isManualGuidanceExpired(
+  guidance: ManualGuidanceItem | null,
+  nowMs = Date.now(),
+): boolean {
+  return remainingManualGuidanceMs(guidance, nowMs) <= 0;
+}
+
+export function attemptNoticeForStatus(status: AttemptItem["status"]): string {
+  switch (status) {
+    case "CONFIRMED":
+      return "YouTube confirmed this upload.";
+    case "REJECTED":
+      return "YouTube rejected this upload before confirmation. Review the error and channel before preparing another video.";
+    case "BLOCKED":
+      return "This upload was blocked before sending to YouTube. Check channel access and policy review.";
+    case "RESERVED":
+    case "SUBMITTING":
+      return "An upload is reserved or in progress. Refresh local status before taking any action.";
+    case "UNKNOWN":
+    default:
+      return "Upload outcome needs review. Do not submit another video.";
+  }
+}
+
+export function reconcileNoticeForStatus(
+  status: AttemptItem["status"],
+): string {
+  switch (status) {
+    case "CONFIRMED":
+      return "YouTube confirmed this upload.";
+    case "REJECTED":
+      return "YouTube confirmed this upload did not complete (rejected).";
+    case "BLOCKED":
+      return "This upload was blocked before completion.";
+    case "UNKNOWN":
+    default:
+      return "The upload is still uncertain. Do not submit another video.";
+  }
 }
