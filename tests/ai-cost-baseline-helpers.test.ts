@@ -9,7 +9,9 @@ import {
   type AiCostBaselineReport,
 } from "../packages/core/ai-cost-baseline";
 import {
+  canReadAiCostBaseline,
   extractWorkspaceIdFromBase,
+  formatCoverageDisclosure,
   getAiCostAccessLossMessage,
   hasForbiddenAiCostPrivateField,
   isAiCostAccessLossError,
@@ -367,9 +369,56 @@ test("Batch C CSV validation preserves quoted commas/newlines, Unicode, BOM, and
   });
   assert.equal(ok.metadataRow[1], ORG_ID);
   assert.equal(ok.productionItemCount, 1);
+  assert.equal(ok.totalProductionCount, 1);
   assert.equal(ok.modelRouteCount, 2);
   assert.ok(ok.rows.some((r) => r[2].includes("Line1\nLine2 🚀")));
   assert.ok(ok.rows.some((r) => r[2].startsWith("'=CMD(")));
+
+  // Role allowlist & duplicate partial-notice prefix stripping
+  assert.equal(canReadAiCostBaseline("OWNER"), true);
+  assert.equal(canReadAiCostBaseline("ADMIN"), true);
+  assert.equal(canReadAiCostBaseline("ANALYST"), true);
+  assert.equal(canReadAiCostBaseline("EDITOR"), false);
+  assert.equal(canReadAiCostBaseline("CREATOR"), false);
+  assert.equal(canReadAiCostBaseline("CLIENT"), false);
+  assert.equal(canReadAiCostBaseline(""), false);
+  assert.equal(canReadAiCostBaseline(undefined), false);
+  assert.equal(
+    formatCoverageDisclosure(
+      "Partial attribution notice: per-production scan reached limit on text AI (2000/2400).",
+    ),
+    "per-production scan reached limit on text AI (2000/2400).",
+  );
+  assert.equal(
+    formatCoverageDisclosure("scan reached limit on renders (1000/1200)."),
+    "scan reached limit on renders (1000/1200).",
+  );
+
+  // CSV metadata showing=X/Y validation rejects mismatched shown/total counts
+  const showingMismatchCsv = `${AI_COST_CSV_HEADERS.join(",")}\r\nmetadata,${ORG_ID},"Studio",1 USD = 85 INR,1,0,text=COMPLETE; media=COMPLETE,0.02,0.15,12.75,showing=2/5\r\nproduction_item,c1,Title,Simple (20-30s),1/1 renders,0,COMPLETE,0.1,0.1,8.5,band=10-25 INR\r\n`;
+  assert.throws(() =>
+    parseAndValidateAiCostCsv(
+      new TextEncoder().encode(showingMismatchCsv),
+      "text/csv",
+      { organizationId: ORG_ID, tier: "SIMPLE_20_30S" },
+    ),
+  );
+  const showingGreaterThanTotalCsv = `${AI_COST_CSV_HEADERS.join(",")}\r\nmetadata,${ORG_ID},"Studio",1 USD = 85 INR,1,0,text=COMPLETE; media=COMPLETE,0.02,0.15,12.75,showing=1/0\r\nproduction_item,c1,Title,Simple (20-30s),1/1 renders,0,COMPLETE,0.1,0.1,8.5,band=10-25 INR\r\n`;
+  assert.throws(() =>
+    parseAndValidateAiCostCsv(
+      new TextEncoder().encode(showingGreaterThanTotalCsv),
+      "text/csv",
+      { organizationId: ORG_ID, tier: "SIMPLE_20_30S" },
+    ),
+  );
+  const showingManyTotalCsv = `${AI_COST_CSV_HEADERS.join(",")}\r\nmetadata,${ORG_ID},"Studio",1 USD = 85 INR,1,0,text=COMPLETE; media=COMPLETE,0.02,0.15,12.75,showing=1/12\r\nproduction_item,c1,Title,Simple (20-30s),1/1 renders,0,COMPLETE,0.1,0.1,8.5,band=10-25 INR\r\n`;
+  const parsedMany = parseAndValidateAiCostCsv(
+    new TextEncoder().encode(showingManyTotalCsv),
+    "text/csv",
+    { organizationId: ORG_ID, tier: "SIMPLE_20_30S" },
+  );
+  assert.equal(parsedMany.productionItemCount, 1);
+  assert.equal(parsedMany.totalProductionCount, 12);
 
   const enc = (s: string) => new TextEncoder().encode(s);
   const header = AI_COST_CSV_HEADERS.join(",");

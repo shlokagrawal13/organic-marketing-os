@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { api, download } from "./api-client";
 import AttributionPanel from "./attribution-panel";
+import PerformanceAiCostSection from "./performance-ai-cost-section";
 import styles from "./analytics-panel.module.css";
 import {
   ANALYTICS_AI_USAGE_DEFINITIONS,
@@ -3854,6 +3855,14 @@ export default function AnalyticsPanel({
             aiUsageTrends={aiUsageTrends}
             trendsUnavailableReason={trendsUnavailableReason}
             loading={loadingCore}
+          />
+          <PerformanceAiCostSection
+            base={base}
+            role={role}
+            accessRevoked={accessRevoked}
+            aiUsageRevoked={aiUsageRevoked}
+            onSessionExpired={() => revokeAccessState("session")}
+            onWorkspaceMissing={() => revokeAccessState()}
           />
           <AttributionPanel
             base={base}

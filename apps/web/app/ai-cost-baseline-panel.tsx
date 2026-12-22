@@ -10,7 +10,9 @@ import {
   type AiCostTier,
 } from "../../../packages/core/ai-cost-baseline";
 import {
+  canReadAiCostBaseline,
   extractWorkspaceIdFromBase,
+  formatCoverageDisclosure,
   getAiCostAccessLossMessage,
   isAiCostAccessLossError,
   parseAndValidateAiCostCsv,
@@ -73,14 +75,19 @@ function triggerValidatedBlobDownload(
 export default function AiCostBaselinePanel({
   base,
   refreshNonce,
+  role,
+  onAccessLoss,
 }: {
   base: string;
   refreshNonce: number;
+  role?: string;
+  onAccessLoss?: (status: AiCostAccessLossStatus) => void;
 }) {
   const headingId = useId();
   const windowSelectId = useId();
   const tierSelectId = useId();
   const expectedOrgId = extractWorkspaceIdFromBase(base);
+  const roleAllowed = role === undefined || canReadAiCostBaseline(role);
 
   const [windowPreset, setWindowPreset] = useState<"all" | "30d">("all");
   const [frozenWindow, setFrozenWindow] = useState<{
@@ -95,7 +102,7 @@ export default function AiCostBaselinePanel({
   const [reportScopeKey, setReportScopeKey] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [deniedStatus, setDeniedStatus] =
-    useState<AiCostAccessLossStatus | null>(null);
+    useState<AiCostAccessLossStatus | null>(roleAllowed ? null : 403);
   const [error, setError] = useState("");
   const [exportError, setExportError] = useState("");
   const [exportNotice, setExportNotice] = useState("");
@@ -103,6 +110,8 @@ export default function AiCostBaselinePanel({
 
   const mountedRef = useRef(true);
   const headingRef = useRef<HTMLHeadingElement | null>(null);
+  const productionHeadingRef = useRef<HTMLHeadingElement | null>(null);
+  const pendingPageFocusRef = useRef(false);
   const deniedRef = useRef(deniedStatus !== null);
   deniedRef.current = deniedStatus !== null;
   const abortRef = useRef<AbortController | null>(null);
@@ -110,12 +119,14 @@ export default function AiCostBaselinePanel({
   const exportAbortRef = useRef<AbortController | null>(null);
   const exportSeqRef = useRef(0);
   const exportLockRef = useRef(false);
+  const onAccessLossRef = useRef(onAccessLoss);
+  onAccessLossRef.current = onAccessLoss;
 
   const windowDates =
     windowPreset === "30d"
       ? frozenWindow
       : { startDate: undefined, endDate: undefined };
-  const activeScopeKey = `${base}|${windowPreset}|${windowDates.startDate ?? ""}|${windowDates.endDate ?? ""}|${selectedTier}|${skip}|${reloadNonce}|${refreshNonce}`;
+  const activeScopeKey = `${base}|${role ?? ""}|${windowPreset}|${windowDates.startDate ?? ""}|${windowDates.endDate ?? ""}|${selectedTier}|${skip}|${reloadNonce}|${refreshNonce}`;
   const latestScopeRef = useRef(activeScopeKey);
   latestScopeRef.current = activeScopeKey;
 
@@ -129,6 +140,7 @@ export default function AiCostBaselinePanel({
   const enterDeniedState = useCallback(
     (status: AiCostAccessLossStatus) => {
       seqRef.current += 1;
+      pendingPageFocusRef.current = false;
       abortRef.current?.abort();
       abortRef.current = null;
       abortExport();
@@ -141,6 +153,7 @@ export default function AiCostBaselinePanel({
       setExporting(false);
       setLoading(false);
       headingRef.current?.focus();
+      onAccessLossRef.current?.(status);
     },
     [abortExport],
   );
@@ -162,6 +175,21 @@ export default function AiCostBaselinePanel({
   useEffect(() => {
     abortExport();
     setExporting(false);
+
+    if (!roleAllowed) {
+      seqRef.current += 1;
+      pendingPageFocusRef.current = false;
+      abortRef.current?.abort();
+      abortRef.current = null;
+      setReport(null);
+      setReportScopeKey(null);
+      setDeniedStatus(403);
+      setError("");
+      setExportError("");
+      setExportNotice("");
+      setLoading(false);
+      return;
+    }
 
     abortRef.current?.abort();
     const controller = new AbortController();
@@ -239,6 +267,7 @@ export default function AiCostBaselinePanel({
     activeScopeKey,
     base,
     expectedOrgId,
+    roleAllowed,
     skip,
     selectedTier,
     windowPreset,
@@ -250,8 +279,26 @@ export default function AiCostBaselinePanel({
     enterDeniedState,
   ]);
 
+  useEffect(() => {
+    if (
+      !pendingPageFocusRef.current ||
+      loading ||
+      deniedStatus !== null ||
+      error ||
+      !report ||
+      reportScopeKey !== activeScopeKey
+    ) {
+      return;
+    }
+    pendingPageFocusRef.current = false;
+    requestAnimationFrame(() => {
+      productionHeadingRef.current?.focus();
+    });
+  }, [activeScopeKey, deniedStatus, error, loading, report, reportScopeKey]);
+
   const denied = deniedStatus !== null;
   const canExport =
+    roleAllowed &&
     !denied &&
     !loading &&
     !error &&
@@ -336,9 +383,13 @@ export default function AiCostBaselinePanel({
             "text/csv;charset=utf-8;",
           );
           setExportNotice(
-            parsedCsv.truncated
-              ? `Downloaded CSV AI cost baseline report (${parsedCsv.productionItemCount} production items; export truncated or partial scan).`
-              : `Downloaded CSV AI cost baseline report (${parsedCsv.productionItemCount} production items).`,
+            parsedCsv.totalProductionCount !== null
+              ? parsedCsv.truncated
+                ? `Downloaded CSV AI cost baseline report (${parsedCsv.productionItemCount} of ${parsedCsv.totalProductionCount} production items; export truncated or partial scan).`
+                : `Downloaded CSV AI cost baseline report (${parsedCsv.productionItemCount} of ${parsedCsv.totalProductionCount} production items).`
+              : parsedCsv.truncated
+                ? `Downloaded CSV AI cost baseline report (${parsedCsv.productionItemCount} production items; export truncated or partial scan).`
+                : `Downloaded CSV AI cost baseline report (${parsedCsv.productionItemCount} production items).`,
           );
         } else {
           const parsedReport = parseAndValidateAiCostJsonExport(
@@ -402,8 +453,16 @@ export default function AiCostBaselinePanel({
   );
 
   const handleRefresh = () => {
-    setFrozenWindow(computeUtcLast30DaysWindow());
+    if (windowPreset === "30d") {
+      setFrozenWindow(computeUtcLast30DaysWindow());
+      setSkip(0);
+    }
     setReloadNonce((n) => n + 1);
+  };
+
+  const changePage = (nextSkip: number) => {
+    pendingPageFocusRef.current = true;
+    setSkip(Math.max(0, nextSkip));
   };
 
   return (
@@ -460,6 +519,7 @@ export default function AiCostBaselinePanel({
           <label htmlFor={windowSelectId}>Usage window</label>
           <select
             id={windowSelectId}
+            disabled={!roleAllowed}
             value={windowPreset}
             onChange={(e) => {
               const next = e.target.value as "all" | "30d";
@@ -476,6 +536,7 @@ export default function AiCostBaselinePanel({
           <label htmlFor={tierSelectId}>Production tier filter</label>
           <select
             id={tierSelectId}
+            disabled={!roleAllowed}
             value={selectedTier}
             onChange={(e) => {
               setSelectedTier(e.target.value as AiCostTier | "");
@@ -491,6 +552,12 @@ export default function AiCostBaselinePanel({
           </select>
         </div>
       </div>
+
+      <p className={`muted ${styles.metaNote}`}>
+        Table shows 10 production items per page. CSV and JSON exports include
+        up to 100 matching production items per download (distinct from total
+        window counts).
+      </p>
 
       {exportNotice && (
         <div className="inline-notice" role="status">
@@ -628,7 +695,25 @@ export default function AiCostBaselinePanel({
           {report.coverage?.disclosure && (
             <div className={styles.disclosureNote} role="status">
               <strong>Partial attribution notice:</strong>{" "}
-              {report.coverage.disclosure}
+              {formatCoverageDisclosure(report.coverage.disclosure)}
+              <div className={styles.coverageChipList}>
+                <span>
+                  Text AI: {report.coverage.evaluatedUsages}/
+                  {report.coverage.totalUsages}
+                </span>
+                <span>
+                  Media: {report.coverage.evaluatedMedia}/
+                  {report.coverage.totalMedia}
+                </span>
+                <span>
+                  Renders: {report.coverage.evaluatedRenders}/
+                  {report.coverage.totalRenders}
+                </span>
+                <span>
+                  Reservations: {report.coverage.evaluatedReservations}/
+                  {report.coverage.totalReservations}
+                </span>
+              </div>
             </div>
           )}
 
@@ -753,12 +838,37 @@ export default function AiCostBaselinePanel({
 
           {/* Paginated Per-Production Unit Costs */}
           <div>
-            <h3>Per-video / content production unit costs</h3>
+            <h3 ref={productionHeadingRef} tabIndex={-1}>
+              Per-video / content production unit costs
+            </h3>
             {report.items.length === 0 ? (
-              <p className="muted">
-                No rendered or media-targeted content items found for the
-                selected filters.
-              </p>
+              <div className={styles.emptyPageBlock}>
+                <p className="muted" role="status">
+                  {skip > 0 && report.pagination.totalCount > 0
+                    ? `This page is no longer available because the matching production count changed (${report.pagination.totalCount} total).`
+                    : "No rendered or media-targeted content items found for the selected filters."}
+                </p>
+                {skip > 0 && (
+                  <div className={styles.paginationRow}>
+                    <button
+                      type="button"
+                      className="button"
+                      disabled={loading}
+                      onClick={() => changePage(Math.max(0, skip - PAGE_TAKE))}
+                    >
+                      Previous production page
+                    </button>
+                    <button
+                      type="button"
+                      className="button"
+                      disabled={loading}
+                      onClick={() => changePage(0)}
+                    >
+                      Return to first page
+                    </button>
+                  </div>
+                )}
+              </div>
             ) : (
               <>
                 <div className={styles.tableWrap}>
@@ -827,13 +937,13 @@ export default function AiCostBaselinePanel({
                   </table>
                 </div>
 
-                {report.pagination.totalCount > PAGE_TAKE && (
+                {(report.pagination.totalCount > PAGE_TAKE || skip > 0) && (
                   <div className={styles.paginationRow}>
                     <button
                       type="button"
                       className="button"
                       disabled={skip === 0 || loading}
-                      onClick={() => setSkip((s) => Math.max(0, s - PAGE_TAKE))}
+                      onClick={() => changePage(skip - PAGE_TAKE)}
                     >
                       Previous production page
                     </button>
@@ -845,7 +955,7 @@ export default function AiCostBaselinePanel({
                       type="button"
                       className="button"
                       disabled={!report.pagination.hasMore || loading}
-                      onClick={() => setSkip((s) => s + PAGE_TAKE)}
+                      onClick={() => changePage(skip + PAGE_TAKE)}
                     >
                       Next production page
                     </button>

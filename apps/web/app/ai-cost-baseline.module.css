@@ -162,6 +162,54 @@
   min-width: 0;
 }
 
+.performanceWrapper {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  margin-top: 1.25rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.disclosureHeader {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.85rem;
+  min-width: 0;
+}
+
+.disclosureText {
+  display: grid;
+  gap: 0.3rem;
+  flex: 1 1 260px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.metaNote {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.coverageChipList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.9rem;
+  margin-top: 0.45rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.emptyPageBlock {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
 @media (max-width: 520px) {
   .statGrid {
     grid-template-columns: minmax(0, 1fr);
