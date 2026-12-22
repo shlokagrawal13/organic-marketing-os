@@ -611,6 +611,7 @@ test("ATTRIBUTION-01B-SEC: HTTP overview, filtered/unfiltered pagination, cursor
     `/workspaces/${orgAlpha.id}/analytics/attribution/overview`,
   );
   assert.equal(ovRes.status, 200);
+  assert.equal(ovRes.body.organizationId, orgAlpha.id);
   const ov = ovRes.body as Record<string, any>;
   assert.equal(ov.internalSummary.contentCreated, 3);
   assert.equal(ov.internalSummary.succeededRenders, 0);
@@ -625,6 +626,7 @@ test("ATTRIBUTION-01B-SEC: HTTP overview, filtered/unfiltered pagination, cursor
     `/workspaces/${orgAlpha.id}/analytics/attribution/items?take=2`,
   );
   assert.equal(pg1Res.status, 200);
+  assert.equal(pg1Res.body.organizationId, orgAlpha.id);
   const pg1 = pg1Res.body as Record<string, any>;
   assert.equal(pg1.totalCount, 3);
   assert.equal(pg1.items.length, 2);
@@ -642,6 +644,7 @@ test("ATTRIBUTION-01B-SEC: HTTP overview, filtered/unfiltered pagination, cursor
     `/workspaces/${orgAlpha.id}/analytics/attribution/items?take=2&cursor=${pg1.nextCursor}`,
   );
   assert.equal(pg2Res.status, 200);
+  assert.equal(pg2Res.body.organizationId, orgAlpha.id);
   const pg2 = pg2Res.body as Record<string, any>;
   assert.equal(pg2.items.length, 1);
   assert.equal(pg2.items[0].id, ownedReady.id);
@@ -652,6 +655,7 @@ test("ATTRIBUTION-01B-SEC: HTTP overview, filtered/unfiltered pagination, cursor
     `/workspaces/${orgAlpha.id}/analytics/attribution/items?campaignId=${campAlpha.id}&readiness=READY`,
   );
   assert.equal(filteredRes.status, 200);
+  assert.equal(filteredRes.body.organizationId, orgAlpha.id);
   const filtered = filteredRes.body as Record<string, any>;
   assert.equal(filtered.totalCount, 1);
   assert.equal(filtered.items.length, 1);
@@ -683,6 +687,7 @@ test("ATTRIBUTION-01B-SEC: HTTP overview, filtered/unfiltered pagination, cursor
     `/workspaces/${orgAlpha.id}/analytics/attribution/items?take=100`,
   );
   assert.equal(allUnfilteredRes.status, 200);
+  assert.equal(allUnfilteredRes.body.organizationId, orgAlpha.id);
   const allUnfiltered = allUnfilteredRes.body as Record<string, any>;
   const exportPayload = {
     readOnly: true,

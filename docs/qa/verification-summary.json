@@ -83,11 +83,11 @@
     "freshFullHarnessExecution": true
   },
   "latestIncrement": {
-    "taskId": "TIME-SAVED-EXPORTS",
+    "taskId": "ATTRIBUTION-SCOPE",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/time-saved-exports-evidence.json",
-    "scope": "Time saved rejects mismatched workspaces before showing a report. Downloads check the media type, workspace and UTC window. CSV checks the requested scope, section order, column count and formula triggers. JSON checks report sections and forbidden fields.",
-    "nextAction": "Check the time-saved-exports receipt for exact CI. Review pending AI Cost #72 against current main and check ownership before integration. Review other reporting downloads for mismatched workspace and date filters."
+    "evidence": "docs/qa/attribution-scope-evidence.json",
+    "scope": "Attribution overview and item pages return the authorized workspace ID. The panel checks workspace, campaign and date range on both reads, plus item readiness and page bounds. Mismatches block CSV and JSON downloads and cannot append rows.",
+    "nextAction": "Check the attribution-scope receipt for exact CI. Check ownership of AI Cost #72 before integration. Review activity exports and report access separately."
   },
   "policy01dPlatformPolicyProvenance": {
     "status": "source_public_native_ci_verified_closure_local",
@@ -841,31 +841,31 @@
     "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01be-final-ci-receipt.json"
   },
   "currentIncrementChecks": {
-    "taskId": "TIME-SAVED-EXPORTS",
+    "taskId": "ATTRIBUTION-SCOPE",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 8,
-    "httpPassed": 1,
-    "browserPassed": 6,
+    "unitPassed": 12,
+    "httpPassed": 2,
+    "browserPassed": 4,
     "flows": [
       {
-        "spec": "value",
-        "http": 1,
-        "browser": 6
+        "spec": "attribution",
+        "http": 2,
+        "browser": 4
       }
     ],
     "httpSpecs": [
-      "value.test.ts"
+      "attribution.test.ts"
     ],
     "unit": [
-      "time-saved.test.ts",
-      "value-ui.test.ts"
+      "attribution.test.ts",
+      "protected-snapshot.test.ts"
     ],
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/time-saved-exports-evidence.json"
+    "evidence": "docs/qa/attribution-scope-evidence.json"
   },
   "editor01pEvidence": {
     "scope": "UI-only immutable saved-render review navigation",
@@ -7614,13 +7614,13 @@
     ],
     "closureRecordPublicWriteAttempted": false
   },
-  "latestLocalUiEvidence": "docs/qa/time-saved-exports-evidence.json",
+  "latestLocalUiEvidence": "docs/qa/attribution-scope-evidence.json",
   "latestLocalIncrement": {
-    "taskId": "TIME-SAVED-EXPORTS",
+    "taskId": "ATTRIBUTION-SCOPE",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/time-saved-exports-evidence.json",
-    "scope": "Time saved rejects mismatched workspaces before showing a report. Downloads check the media type, workspace and UTC window. CSV checks the requested scope, section order, column count and formula triggers. JSON checks report sections and forbidden fields.",
-    "nextAction": "Check the time-saved-exports receipt for exact CI. Review pending AI Cost #72 against current main and check ownership before integration. Review other reporting downloads for mismatched workspace and date filters."
+    "evidence": "docs/qa/attribution-scope-evidence.json",
+    "scope": "Attribution overview and item pages return the authorized workspace ID. The panel checks workspace, campaign and date range on both reads, plus item readiness and page bounds. Mismatches block CSV and JSON downloads and cannot append rows.",
+    "nextAction": "Check the attribution-scope receipt for exact CI. Check ownership of AI Cost #72 before integration. Review activity exports and report access separately."
   },
   "social01PolicyMaintenance": {
     "localEvidence": "docs/qa/social01-policy-maintenance-evidence.json",
@@ -13319,13 +13319,13 @@
     "environment": "POLICY-01D exact public source and own successful native GitHub Actions run 39020625965"
   },
   "sourceCommit": "31540fa59097143ca6a55cd841a1ec59340654fb",
-  "taskId": "TIME-SAVED-EXPORTS",
+  "taskId": "ATTRIBUTION-SCOPE",
   "currentWork": {
-    "taskId": "TIME-SAVED-EXPORTS",
+    "taskId": "ATTRIBUTION-SCOPE",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/time-saved-exports-evidence.json",
-    "scope": "Time saved rejects mismatched workspaces before showing a report. Downloads check the media type, workspace and UTC window. CSV checks the requested scope, section order, column count and formula triggers. JSON checks report sections and forbidden fields.",
-    "nextAction": "Check the time-saved-exports receipt for exact CI. Review pending AI Cost #72 against current main and check ownership before integration. Review other reporting downloads for mismatched workspace and date filters."
+    "evidence": "docs/qa/attribution-scope-evidence.json",
+    "scope": "Attribution overview and item pages return the authorized workspace ID. The panel checks workspace, campaign and date range on both reads, plus item readiness and page bounds. Mismatches block CSV and JSON downloads and cannot append rows.",
+    "nextAction": "Check the attribution-scope receipt for exact CI. Check ownership of AI Cost #72 before integration. Review activity exports and report access separately."
   },
   "nativeCi": {
     "taskId": "ADMIN-01BE",
@@ -13980,7 +13980,7 @@
     },
     "dependencyAuditDate": "2026-10-16"
   },
-  "passedMeaning": "Focused Time saved checks passed. See external receipt for exact three-job CI.",
+  "passedMeaning": "Focused attribution checks passed. See external receipt for exact three-job CI.",
   "reconciliationHistory01K": {
     "passed": {
       "unit": 307,
@@ -15278,38 +15278,38 @@
     }
   },
   "currentLocal": {
-    "taskId": "TIME-SAVED-EXPORTS",
+    "taskId": "ATTRIBUTION-SCOPE",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 8,
-    "httpPassed": 1,
-    "browserPassed": 6,
+    "unitPassed": 12,
+    "httpPassed": 2,
+    "browserPassed": 4,
     "flows": [
       {
-        "spec": "value",
-        "http": 1,
-        "browser": 6
+        "spec": "attribution",
+        "http": 2,
+        "browser": 4
       }
     ],
     "httpSpecs": [
-      "value.test.ts"
+      "attribution.test.ts"
     ],
     "unit": [
-      "time-saved.test.ts",
-      "value-ui.test.ts"
+      "attribution.test.ts",
+      "protected-snapshot.test.ts"
     ],
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/time-saved-exports-evidence.json"
+    "evidence": "docs/qa/attribution-scope-evidence.json"
   },
   "currentLocalIncrement": {
-    "taskId": "TIME-SAVED-EXPORTS",
+    "taskId": "ATTRIBUTION-SCOPE",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/time-saved-exports-evidence.json",
-    "scope": "Time saved rejects mismatched workspaces before showing a report. Downloads check the media type, workspace and UTC window. CSV checks the requested scope, section order, column count and formula triggers. JSON checks report sections and forbidden fields.",
-    "nextAction": "Check the time-saved-exports receipt for exact CI. Review pending AI Cost #72 against current main and check ownership before integration. Review other reporting downloads for mismatched workspace and date filters."
+    "evidence": "docs/qa/attribution-scope-evidence.json",
+    "scope": "Attribution overview and item pages return the authorized workspace ID. The panel checks workspace, campaign and date range on both reads, plus item readiness and page bounds. Mismatches block CSV and JSON downloads and cannot append rows.",
+    "nextAction": "Check the attribution-scope receipt for exact CI. Check ownership of AI Cost #72 before integration. Review activity exports and report access separately."
   },
   "historicalBeforeAdmin01D": {
     "verifiedDate": "2026-11-18",

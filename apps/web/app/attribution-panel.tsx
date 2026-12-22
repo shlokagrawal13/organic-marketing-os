@@ -24,6 +24,7 @@ type ReadinessFilter = "ALL" | AttributionReadinessStatus;
 
 interface AttributionOverviewResponse {
   readOnly: boolean;
+  organizationId: string;
   window: { startDate: string | null; endDate: string | null };
   filters: { campaignId: string | null; campaignName: string | null };
   availability: {
@@ -87,6 +88,7 @@ export interface AttributionItemRow {
 
 interface AttributionItemsResponse {
   readOnly: boolean;
+  organizationId: string;
   window: { startDate: string | null; endDate: string | null };
   filters: {
     campaignId: string | null;
@@ -227,6 +229,46 @@ export default function AttributionPanel({
   }, [campaignId]);
 
   const activeCampaignId = localCampaignId;
+  function checkReportScope(
+    data: AttributionOverviewResponse | AttributionItemsResponse,
+  ) {
+    if (
+      data?.readOnly !== true ||
+      !data.organizationId ||
+      base !== "/workspaces/" + data.organizationId ||
+      data.window?.startDate !== (startDate || null) ||
+      data.window?.endDate !== (endDate || null) ||
+      data.filters?.campaignId !== (activeCampaignId || null)
+    ) {
+      throw new Error(
+        "Attribution report does not match the selected workspace or filters.",
+      );
+    }
+  }
+
+  function checkItems(data: AttributionItemsResponse, take: number) {
+    checkReportScope(data);
+    if (
+      data.filters.readiness !== readinessFilter ||
+      data.take !== take ||
+      !Array.isArray(data.items) ||
+      data.items.length > take ||
+      !Number.isSafeInteger(data.totalCount) ||
+      data.totalCount < data.items.length ||
+      data.items.some(
+        (row) =>
+          !row?.id ||
+          (activeCampaignId && row.campaignId !== activeCampaignId) ||
+          (readinessFilter !== "ALL" &&
+            row.readinessStatus !== readinessFilter),
+      )
+    ) {
+      throw new Error(
+        "Attribution rows do not match the requested page or filters.",
+      );
+    }
+  }
+
   const activeScopeKey = JSON.stringify([
     base,
     role,
@@ -361,6 +403,8 @@ export default function AttributionPanel({
         return;
       }
 
+      checkReportScope(overviewRes);
+      checkItems(itemsRes, ATTRIBUTION_PAGE_TAKE);
       setSnapshot({
         scopeKey: expectedScope,
         overview: overviewRes as AttributionOverviewResponse,
@@ -453,6 +497,7 @@ export default function AttributionPanel({
         return;
       }
 
+      checkItems(next, ATTRIBUTION_PAGE_TAKE);
       setSnapshot((prev) => {
         if (!prev || prev.scopeKey !== expectedScope) return prev;
         const existingIds = new Set(prev.itemsData.items.map((r) => r.id));
@@ -542,6 +587,8 @@ export default function AttributionPanel({
         return;
       }
 
+      checkReportScope(freshOverview);
+      checkItems(freshItems, 100);
       const generatedAt = new Date().toISOString();
       const reportPayload = {
         readOnly: true,

@@ -147,6 +147,24 @@ test("ATTRIBUTION-01C: renders 8-stage pipeline without fake downstream claims, 
   expect(sectionText).not.toContain("@demo_creator");
 
   // Pagination check (15 loaded initially of 18, Load more loads rest)
+  await page.route(
+    "**/analytics/attribution/items*",
+    async (route) => {
+      const response = await route.fetch();
+      const data = await response.json();
+      data.organizationId = "other-workspace";
+      await route.fulfill({ json: data });
+    },
+    { times: 1 },
+  );
+  await page
+    .getByRole("button", { name: "Load more attribution rows", exact: true })
+    .click();
+  await expect(
+    page.getByText(
+      "Attribution report does not match the selected workspace or filters.",
+    ),
+  ).toBeVisible();
   await expect(
     page.getByText("Showing 15 of 18 matching content items."),
   ).toBeVisible();
@@ -213,6 +231,45 @@ test("ATTRIBUTION-01C: renders 8-stage pipeline without fake downstream claims, 
     page.getByText(/https:\/\/example\.org\/lp\?.*utm_campaign=q1-push/),
   ).toBeVisible();
 
+  const rejectedDownloads: string[] = [];
+  const trackDownload = (file: { suggestedFilename(): string }) =>
+    rejectedDownloads.push(file.suggestedFilename());
+  page.on("download", trackDownload);
+  for (const [endpoint, format, field] of [
+    ["overview", "CSV", "workspace"],
+    ["items", "JSON", "date"],
+    ["overview", "JSON", "campaign"],
+    ["items", "CSV", "readiness"],
+  ] as const) {
+    await page.route(
+      "**/analytics/attribution/" + endpoint + "*",
+      async (route) => {
+        const res = await route.fetch();
+        const body = await res.json();
+        if (field === "workspace") body.organizationId = "another-workspace";
+        if (field === "date") body.window.endDate = "1900-01-01";
+        if (field === "campaign") body.filters.campaignId = "another-campaign";
+        if (field === "readiness") body.filters.readiness = "unexpected";
+        await route.fulfill({ json: body });
+      },
+      { times: 1 },
+    );
+    const button = page.getByRole("button", {
+      name: "Export attribution " + format,
+      exact: true,
+    });
+    await button.click();
+    await expect(button).toBeEnabled();
+    await expect(
+      page.getByText(
+        field === "readiness"
+          ? "Attribution rows do not match the requested page or filters."
+          : "Attribution report does not match the selected workspace or filters.",
+      ),
+    ).toBeVisible();
+    expect(rejectedDownloads).toEqual([]);
+  }
+  page.off("download", trackDownload);
   // Safe CWE-1236 CSV export
   const csvDownloadPromise = page.waitForEvent("download");
   await page

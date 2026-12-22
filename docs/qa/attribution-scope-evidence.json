@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "taskId": "ATTRIBUTION-SCOPE",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "90e75db968e0a32bb1256bc0c8b222a89bbc882a",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/api/src/attribution.ts",
+    "apps/web/app/attribution-panel.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/attribution-scope-evidence.json",
+    "docs/qa/verification-summary.json",
+    "tests/integration/attribution.test.ts",
+    "tests/ui/attribution.spec.ts"
+  ],
+  "evidence": "docs/qa/attribution-scope-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-attribution-scope-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/attribution-scope-final-ci-receipt.json",
+  "title": "Validate attribution report scope on reads, pagination and export",
+  "scope": "Attribution overview and item pages return the authorized workspace ID. The panel checks workspace, campaign and date range on both reads, plus item readiness and page bounds. Mismatches block CSV and JSON downloads and cannot append rows.",
+  "recordedLocalDate": "2026-12-23",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 12,
+    "httpPassed": 2,
+    "browserPassed": 4,
+    "flows": [
+      {
+        "spec": "attribution",
+        "http": 2,
+        "browser": 4
+      }
+    ],
+    "httpSpecs": [
+      "attribution.test.ts"
+    ],
+    "unit": [
+      "attribution.test.ts",
+      "protected-snapshot.test.ts"
+    ],
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the attribution-scope receipt for exact CI. Check ownership of AI Cost #72 before integration. Review activity exports and report access separately.",
+  "prior": [
+    {
+      "taskId": "TIME-SAVED-EXPORTS",
+      "commit": "90e75db968e0a32bb1256bc0c8b222a89bbc882a",
+      "tree": "a26a61e4f5caec5a210ed731fd4524982d46ea6a",
+      "runId": 51161925300,
+      "url": "https://github.com/avinash123shukla/organic-marketing-os/actions/runs/51161925300",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 775,
+        "http": 135,
+        "browser": 295,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/time-saved-exports-final-ci-receipt.json",
+      "sourcePackageSha256": "92d37c01ab23e5f1a718b74c0bace14616802b3652fe2c4fa4f7c79ffb8ba172"
+    }
+  ]
+}

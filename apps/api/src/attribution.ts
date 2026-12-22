@@ -477,6 +477,7 @@ export class AttributionService {
 
     const response = {
       readOnly: true,
+      organizationId,
       window: {
         startDate: query.startDate ?? null,
         endDate: query.endDate ?? null,
@@ -572,6 +573,7 @@ export class AttributionService {
     if (!cursorValid) {
       const emptyResult = {
         readOnly: true,
+        organizationId,
         window: {
           startDate: query.startDate ?? null,
           endDate: query.endDate ?? null,
@@ -610,6 +612,7 @@ export class AttributionService {
       );
       const response = {
         readOnly: true,
+        organizationId,
         window: {
           startDate: query.startDate ?? null,
           endDate: query.endDate ?? null,
@@ -685,6 +688,7 @@ export class AttributionService {
 
     const response = {
       readOnly: true,
+      organizationId,
       window: {
         startDate: query.startDate ?? null,
         endDate: query.endDate ?? null,
