@@ -559,3 +559,44 @@ test("Report access: Activity exports only fresh rows and a workspace 404 remove
   expect(calls).toBe(4);
   expect(files).toEqual(["workspace-activity.json"]);
 });
+
+test("Time saved export rejects unexpected media types and other workspaces before download", async ({
+  page,
+}) => {
+  const id = await openReport(page, "Time saved");
+  const files: string[] = [];
+  page.on("download", (d) => files.push(d.suggestedFilename()));
+  const pattern = `**/workspaces/${id}/time-saved/export?*`;
+  for (const format of ["CSV", "JSON"]) {
+    const button = page.getByRole("button", { name: "Export " + format });
+    await expect(button).toBeEnabled();
+    for (const wrongType of [true, false]) {
+      await page.route(
+        pattern,
+        async (route) => {
+          const response = await route.fetch();
+          const body = await response.text();
+          expect(body).toContain(id);
+          const mime = format === "CSV" ? "text/csv" : "application/json";
+          await route.fulfill({
+            status: 200,
+            contentType: wrongType ? mime + "-extra" : mime,
+            body: wrongType ? body : body.replaceAll(id, "wrong-workspace"),
+          });
+        },
+        { times: 1 },
+      );
+      await button.click();
+      await expect(button).toBeEnabled();
+      await expect(
+        page.getByText("Could not export time saved report. Please retry."),
+      ).toBeVisible();
+      expect(files).toHaveLength(format === "CSV" ? 0 : 1);
+    }
+    const download = page.waitForEvent("download");
+    await button.click();
+    expect((await download).suggestedFilename()).toMatch(
+      new RegExp("\\." + format.toLowerCase() + "$"),
+    );
+  }
+});

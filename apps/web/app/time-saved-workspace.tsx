@@ -10,6 +10,10 @@ import {
   useState,
 } from "react";
 import { Clock3, Download, RefreshCw } from "lucide-react";
+import {
+  validateTimeSavedCsv,
+  validateTimeSavedJson,
+} from "./time-saved-export";
 import { api, download } from "./api-client";
 import { accessDenied } from "./protected-snapshot";
 import styles from "./value-workspace.module.css";
@@ -187,6 +191,11 @@ export default function TimeSavedWorkspace({
     )
       .then((data: TimeSavedReport) => {
         if (controller.signal.aborted || seq !== requestSeq.current) return;
+        if (
+          !data?.organizationId ||
+          base !== "/workspaces/" + data.organizationId
+        )
+          throw new Error("Unexpected report workspace.");
         setReport(data);
         setReportScopeKey(scopeKeyAtStart);
         setLoading(false);
@@ -230,6 +239,7 @@ export default function TimeSavedWorkspace({
       if (
         exportAbortRef.current ||
         !canExport ||
+        !report ||
         !queryBuild.ok ||
         !activeScopeKey
       )
@@ -247,28 +257,37 @@ export default function TimeSavedWorkspace({
         exportParams.set("contentTake", "50");
         exportParams.set("campaignTake", "50");
 
+        const res = await fetch(
+          `/api${base}/time-saved/export?${exportParams.toString()}`,
+          {
+            method: "GET",
+            credentials: "include",
+            signal: controller.signal,
+            headers: { "X-Requested-With": "MarketingOS" },
+          },
+        );
+        if (!res.ok) {
+          throw Object.assign(new Error("Time saved export failed."), {
+            status: res.status,
+          });
+        }
+        const mime = res.headers
+          .get("content-type")
+          ?.split(";", 1)[0]
+          .trim()
+          .toLowerCase();
+        if (mime !== (format === "csv" ? "text/csv" : "application/json"))
+          throw new Error("Unexpected export type.");
+        const rawBytes = await res.arrayBuffer();
+        if (
+          controller.signal.aborted ||
+          scopeSnapshot !== latestScopeKeyRef.current
+        ) {
+          return;
+        }
+        const text = new TextDecoder("utf-8", { fatal: true }).decode(rawBytes);
         if (format === "csv") {
-          const res = await fetch(
-            `/api${base}/time-saved/export?${exportParams.toString()}`,
-            {
-              method: "GET",
-              credentials: "include",
-              signal: controller.signal,
-              headers: { "X-Requested-With": "MarketingOS" },
-            },
-          );
-          if (!res.ok) {
-            throw Object.assign(new Error("Time saved CSV export failed."), {
-              status: res.status,
-            });
-          }
-          const rawBytes = await res.arrayBuffer();
-          if (
-            controller.signal.aborted ||
-            scopeSnapshot !== latestScopeKeyRef.current
-          ) {
-            return;
-          }
+          validateTimeSavedCsv(text, report, exportScope);
           const blob = new Blob([rawBytes], {
             type: "text/csv;charset=utf-8;",
           });
@@ -279,18 +298,8 @@ export default function TimeSavedWorkspace({
           a.click();
           URL.revokeObjectURL(url);
         } else {
-          const payload = await api(
-            `${base}/time-saved/export?${exportParams.toString()}`,
-            "GET",
-            undefined,
-            controller.signal,
-          );
-          if (
-            controller.signal.aborted ||
-            scopeSnapshot !== latestScopeKeyRef.current
-          ) {
-            return;
-          }
+          const payload: unknown = JSON.parse(text);
+          validateTimeSavedJson(payload, report);
           download(
             `time-saved-${report?.window.startDay ?? "report"}-to-${report?.window.endDay ?? "now"}.json`,
             payload,

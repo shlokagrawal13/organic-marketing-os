@@ -1,3 +1,9 @@
+## TIME-SAVED-EXPORTS - 2026-12-23
+
+Time saved rejects mismatched workspaces before showing a report. Downloads check the media type, workspace and UTC window. CSV checks the requested scope, section order, column count and formula triggers. JSON checks report sections and forbidden fields.
+
+Production builds, 8 focused tests, 1 HTTP cases, 6 browser flows and a 29-migration upgrade passed locally. Both audits found zero vulnerabilities. See docs/qa/time-saved-exports-evidence.json. RESEARCH-71 at 13a8ac7 passed all 41 steps of #677 with a paired receipt. Check the time-saved-exports receipt for exact CI. Review pending AI Cost #72 against current main and check ownership before integration. Review other reporting downloads for mismatched workspace and date filters. Live providers, devices, deployment and full acceptance remain open.
+
 ## RESEARCH-71 - 2026-12-23
 
 Integrated #71 (a3478d7). Obsolete exports are cancelled and denied reports cleared. JSON, CSV and Markdown downloads require exact media types. CSV checks the shared 19-column header and every quoted field against the serializer, including formula neutralization.
@@ -1367,7 +1373,8 @@ EDITOR-01K covers narration trim/padding, scene boundaries, silence, music loopi
 | EDITOR-01AS | completed_published_exact_ci_verified_package_receipt_paired | Timed Japanese captions and mapped/default glyphs | 64eb603 passed #363, all 41 steps and three jobs | ZIP and receipt paired | docs/qa/editor01as-evidence.json |
 | INTEGRATION-01F | completed_published_exact_ci_verified_package_receipt_paired | ADMIN-01B, CONTENT-01B and EDITOR-01AT | 8332a2b passed #367, 41 steps across three jobs | Final ZIP and receipt paired | docs/qa/integration01f-evidence.json |
 | ADMIN-01C | completed_published_exact_ci_verified_package_receipt_paired | Read-only Platform operations dashboard | beaa9f6 passed #368 across three jobs and 41 steps | Source ZIP and receipt paired | docs/qa/admin01c-evidence.json |
-| RESEARCH-71 | awaiting_exact_ci | Research | Validate export type and CSV structure | Check exact CI | docs/qa/research-71-evidence.json |
+| TIME-SAVED-EXPORTS | awaiting_exact_ci | Reports | Protect Time saved downloads | Check exact CI | docs/qa/time-saved-exports-evidence.json |
+| RESEARCH-71 | completed_published_exact_ci_verified_package_receipt_paired | Research | Validate export type and CSV structure | Closed by #677 | docs/qa/research-71-evidence.json |
 | PUBLISHING-68-70 | completed_published_exact_ci_verified_package_receipt_paired | Publishing | Confirm policy writes and dispatch | Closed by #674 | docs/qa/publishing-68-70-evidence.json |
 | CALENDAR-RETRY | completed_published_exact_ci_verified_package_receipt_paired | Campaigns | Keep unsaved assignments across retry | Closed by #669 | docs/qa/calendar-retry-evidence.json |
 | CALENDAR-CAMPAIGNS | completed_published_exact_ci_verified_package_receipt_paired | Campaigns | Page calendar campaign choices | Closed by #666 | docs/qa/calendar-campaigns-evidence.json |

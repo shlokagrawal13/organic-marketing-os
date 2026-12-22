@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "taskId": "TIME-SAVED-EXPORTS",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "13a8ac7ce0a9ff6282ce64f0aacd556e719ee65f",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/web/app/time-saved-export.ts",
+    "apps/web/app/time-saved-workspace.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/time-saved-exports-evidence.json",
+    "docs/qa/verification-summary.json",
+    "tests/time-saved.test.ts",
+    "tests/ui/value.spec.ts"
+  ],
+  "evidence": "docs/qa/time-saved-exports-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-time-saved-exports-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/time-saved-exports-final-ci-receipt.json",
+  "title": "Check workspace, dates and format before downloading Time saved reports",
+  "scope": "Time saved rejects mismatched workspaces before showing a report. Downloads check the media type, workspace and UTC window. CSV checks the requested scope, section order, column count and formula triggers. JSON checks report sections and forbidden fields.",
+  "recordedLocalDate": "2026-12-23",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 8,
+    "httpPassed": 1,
+    "browserPassed": 6,
+    "flows": [
+      {
+        "spec": "value",
+        "http": 1,
+        "browser": 6
+      }
+    ],
+    "httpSpecs": [
+      "value.test.ts"
+    ],
+    "unit": [
+      "time-saved.test.ts",
+      "value-ui.test.ts"
+    ],
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the time-saved-exports receipt for exact CI. Review pending AI Cost #72 against current main and check ownership before integration. Review other reporting downloads for mismatched workspace and date filters.",
+  "prior": [
+    {
+      "taskId": "RESEARCH-71",
+      "commit": "13a8ac7ce0a9ff6282ce64f0aacd556e719ee65f",
+      "tree": "3462be053efd8544e21517a4295854d279fd8a29",
+      "runId": 51147519619,
+      "url": "https://github.com/avinash123shukla/organic-marketing-os/actions/runs/51147519619",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 775,
+        "http": 135,
+        "browser": 294,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/research-71-final-ci-receipt.json",
+      "sourcePackageSha256": "b758c1c18e3219b45ab072301c8433956d2c836cf5591cb97e85f3cebee57cee"
+    }
+  ]
+}
