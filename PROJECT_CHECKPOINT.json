@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "project": "Organic Marketing OS",
   "applicationVersion": "0.9.2",
-  "checkpointRevision": "activity-summary-20261223",
-  "savedAtUtc": "2026-12-22T22:19:00.648Z",
+  "checkpointRevision": "ai-cost-72-73-20261223",
+  "savedAtUtc": "2026-12-22T23:12:50.497Z",
   "currentMilestone": "Admin Overview shows the Stripe mode, local override indicator and separate signed test webhook status. The existing validation rules are shared without exposing credentials or constructing a Stripe client for the report.",
-  "activeTaskId": "ACTIVITY-SUMMARY",
+  "activeTaskId": "AI-COST-72-73",
   "workInProgress": true,
   "policy01bRecovery": {
     "baseCommit": "d1fe69b6b0ac4af3c36f3045e4df8434bd7d7938",
@@ -74,8 +74,8 @@
     "publicCommit": "da352cb78355ca98a985288d82ca84995018b382",
     "publicTree": "71563c7c27216d0ffc3ef32233998821881b157f"
   },
-  "nextTaskId": "ACTIVITY-SUMMARY",
-  "nextAction": "Check the activity-summary receipt for exact CI. Review AI Cost #72 and dependent #73 with current ownership before integration. Check platform activity export filters separately.",
+  "nextTaskId": "AI-COST-72-73",
+  "nextAction": "Check the ai-cost-72-73 receipt for exact CI. Review platform Activity export filters and access loss. Keep Workspace Command Center separate for Antigravity.",
   "userIntent": [
     "Build the full supplied V3 specification while preserving the existing architecture.",
     "Do routine implementation and verification independently; do not assign routine testing to the user.",
@@ -91,11 +91,13 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
-    "apps/api/src/organizations.ts",
-    "apps/web/app/workspace-activity.ts",
-    "apps/web/app/workspace.tsx",
+    "apps/api/src/ai-cost-baseline.ts",
+    "apps/web/app/ai-cost-baseline-helpers.ts",
+    "apps/web/app/ai-cost-baseline-panel.tsx",
+    "apps/web/app/ai-cost-baseline.module.css",
+    "apps/web/app/analytics-panel.tsx",
+    "apps/web/app/performance-ai-cost-section.tsx",
     "docs/ACTIVE_HANDOFF.md",
-    "docs/API.md",
     "docs/CHANGELOG.md",
     "docs/HANDOFF.md",
     "docs/PROJECT_STATUS.md",
@@ -104,11 +106,14 @@
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/activity-summary-evidence.json",
+    "docs/qa/ai-cost-72-73-evidence.json",
+    "docs/qa/ai-cost-analyst-performance-evidence.json",
+    "docs/qa/ai-cost-report-safety-evidence.json",
     "docs/qa/verification-summary.json",
-    "tests/integration/foundation.test.ts",
-    "tests/ui/value.spec.ts",
-    "tests/workspace-activity.test.ts"
+    "tests/ai-cost-baseline-helpers.test.ts",
+    "tests/ai-cost-baseline.test.ts",
+    "tests/ui/ai-cost-analyst-performance.spec.ts",
+    "tests/ui/ai-cost-report-safety.spec.ts"
   ],
   "sourceOfTruth": {
     "spec": "docs/MASTER_SPEC.md",
@@ -6833,8 +6838,8 @@
   "repository": {
     "remote": "https://github.com/shlokagrawal13/organic-marketing-os.git",
     "branch": "main",
-    "commit": "0d073f4818f7133d3353d4b2dfd9af2e25736af6",
-    "status": "ATTRIBUTION_SCOPE_VERIFIED_ACTIVITY_SUMMARY_AWAITING_EXACT_CI",
+    "commit": "99ef9ba63eeb6456c2cbb71effa16646881b8c60",
+    "status": "ACTIVITY_SUMMARY_VERIFIED_AI_COST_72_73_AWAITING_EXACT_CI",
     "excludedTarget": "https://github.com/shlokagrawal13/OrganicMarketing.git",
     "abandonedPreparation": {
       "localCommit": "3eb01d9d1588a5460e212014760873cffcb04863",
@@ -6849,9 +6854,9 @@
     "id": 1389748509,
     "sourceTree": "847140932924d68b17d83c8c2ad45d750913db3c",
     "independentRootCommit": "40e552455688260db0c878b162535e41bb39bfb6",
-    "commitMeaning": "Verified base for ACTIVITY-SUMMARY. See external receipt for published SHA.",
+    "commitMeaning": "Verified base for AI-COST-72-73. See external receipt for published SHA.",
     "latestHeadCommand": "git rev-parse origin/main",
-    "lastLocalCheckpointCommit": "0d073f4818f7133d3353d4b2dfd9af2e25736af6",
+    "lastLocalCheckpointCommit": "99ef9ba63eeb6456c2cbb71effa16646881b8c60",
     "beforeEditor01AS_uploadGate": {
       "taskId": "UX-01E",
       "status": "local_verified_own_exact_commit_ci_pending",
@@ -7158,7 +7163,7 @@
       "requiresAllThreeJobsOnOwnCommit": true,
       "finalReceipt": "External ux01e-final-ci-receipt.json paired with portable source ZIP"
     },
-    "lastLocalCheckpointCommitMeaning": "Verified base for ACTIVITY-SUMMARY. See external receipt for published SHA.",
+    "lastLocalCheckpointCommitMeaning": "Verified base for AI-COST-72-73. See external receipt for published SHA.",
     "editor01iUploadGate": {
       "slice": "EDITOR-01I CI portability follow-up",
       "initialRejected": false,
@@ -7876,56 +7881,56 @@
       },
       "receipt": "docs/qa/ux01j-final-ci-receipt.json"
     },
-    "latestApplicationSourceCommit": "0d073f4818f7133d3353d4b2dfd9af2e25736af6",
+    "latestApplicationSourceCommit": "99ef9ba63eeb6456c2cbb71effa16646881b8c60",
     "localBranch": "main",
     "publication": {
-      "taskId": "ATTRIBUTION-SCOPE",
-      "commit": "0d073f4818f7133d3353d4b2dfd9af2e25736af6",
-      "tree": "16101a10fb500c996572a31547cc1adece46c639",
-      "runId": 51173170539,
-      "url": "https://github.com/avinash123shukla/organic-marketing-os/actions/runs/51173170539",
+      "taskId": "ACTIVITY-SUMMARY",
+      "commit": "99ef9ba63eeb6456c2cbb71effa16646881b8c60",
+      "tree": "bd44144c94f05f955b802a22388cc3d73bc84dde",
+      "runId": 51184803886,
+      "url": "https://github.com/avinash123shukla/organic-marketing-os/actions/runs/51184803886",
       "status": "completed",
       "conclusion": "success",
       "attempt": 1,
       "allThreeJobsAndRequiredStepsPassed": true,
       "results": {
-        "unit": 775,
+        "unit": 778,
         "http": 135,
-        "browser": 295,
+        "browser": 296,
         "recovery": 5,
         "migrations": 29,
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/attribution-scope-final-ci-receipt.json",
-      "sourcePackageSha256": "5e1d3803617c9553bd76c6bbd23819e752395d66f9a58ccbba885f6596b74101"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/activity-summary-final-ci-receipt.json",
+      "sourcePackageSha256": "a77b83d1a7cb3102dc7a02794a30a47b69d52f94621a1800503f9b1a94a68a57"
     },
     "latestPublication": {
-      "taskId": "ATTRIBUTION-SCOPE",
-      "commit": "0d073f4818f7133d3353d4b2dfd9af2e25736af6",
-      "tree": "16101a10fb500c996572a31547cc1adece46c639",
-      "runId": 51173170539,
-      "url": "https://github.com/avinash123shukla/organic-marketing-os/actions/runs/51173170539",
+      "taskId": "ACTIVITY-SUMMARY",
+      "commit": "99ef9ba63eeb6456c2cbb71effa16646881b8c60",
+      "tree": "bd44144c94f05f955b802a22388cc3d73bc84dde",
+      "runId": 51184803886,
+      "url": "https://github.com/avinash123shukla/organic-marketing-os/actions/runs/51184803886",
       "status": "completed",
       "conclusion": "success",
       "attempt": 1,
       "allThreeJobsAndRequiredStepsPassed": true,
       "results": {
-        "unit": 775,
+        "unit": 778,
         "http": 135,
-        "browser": 295,
+        "browser": 296,
         "recovery": 5,
         "migrations": 29,
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/attribution-scope-final-ci-receipt.json",
-      "sourcePackageSha256": "5e1d3803617c9553bd76c6bbd23819e752395d66f9a58ccbba885f6596b74101"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/activity-summary-final-ci-receipt.json",
+      "sourcePackageSha256": "a77b83d1a7cb3102dc7a02794a30a47b69d52f94621a1800503f9b1a94a68a57"
     },
     "currentUploadGate": {
-      "taskId": "ACTIVITY-SUMMARY",
+      "taskId": "AI-COST-72-73",
       "status": "awaiting_exact_ci",
-      "baseCommit": "0d073f4818f7133d3353d4b2dfd9af2e25736af6",
+      "baseCommit": "99ef9ba63eeb6456c2cbb71effa16646881b8c60",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7934,11 +7939,13 @@
         "REQUIREMENTS_MATRIX.md",
         "RESUME_PROMPT.txt",
         "START_HERE.md",
-        "apps/api/src/organizations.ts",
-        "apps/web/app/workspace-activity.ts",
-        "apps/web/app/workspace.tsx",
+        "apps/api/src/ai-cost-baseline.ts",
+        "apps/web/app/ai-cost-baseline-helpers.ts",
+        "apps/web/app/ai-cost-baseline-panel.tsx",
+        "apps/web/app/ai-cost-baseline.module.css",
+        "apps/web/app/analytics-panel.tsx",
+        "apps/web/app/performance-ai-cost-section.tsx",
         "docs/ACTIVE_HANDOFF.md",
-        "docs/API.md",
         "docs/CHANGELOG.md",
         "docs/HANDOFF.md",
         "docs/PROJECT_STATUS.md",
@@ -7947,20 +7954,23 @@
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/activity-summary-evidence.json",
+        "docs/qa/ai-cost-72-73-evidence.json",
+        "docs/qa/ai-cost-analyst-performance-evidence.json",
+        "docs/qa/ai-cost-report-safety-evidence.json",
         "docs/qa/verification-summary.json",
-        "tests/integration/foundation.test.ts",
-        "tests/ui/value.spec.ts",
-        "tests/workspace-activity.test.ts"
+        "tests/ai-cost-baseline-helpers.test.ts",
+        "tests/ai-cost-baseline.test.ts",
+        "tests/ui/ai-cost-analyst-performance.spec.ts",
+        "tests/ui/ai-cost-report-safety.spec.ts"
       ],
-      "evidence": "docs/qa/activity-summary-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-activity-summary-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/activity-summary-final-ci-receipt.json"
+      "evidence": "docs/qa/ai-cost-72-73-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-ai-cost-72-73-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/ai-cost-72-73-final-ci-receipt.json"
     },
     "nextPublication": {
-      "taskId": "ACTIVITY-SUMMARY",
+      "taskId": "AI-COST-72-73",
       "status": "awaiting_exact_ci",
-      "baseCommit": "0d073f4818f7133d3353d4b2dfd9af2e25736af6",
+      "baseCommit": "99ef9ba63eeb6456c2cbb71effa16646881b8c60",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7969,11 +7979,13 @@
         "REQUIREMENTS_MATRIX.md",
         "RESUME_PROMPT.txt",
         "START_HERE.md",
-        "apps/api/src/organizations.ts",
-        "apps/web/app/workspace-activity.ts",
-        "apps/web/app/workspace.tsx",
+        "apps/api/src/ai-cost-baseline.ts",
+        "apps/web/app/ai-cost-baseline-helpers.ts",
+        "apps/web/app/ai-cost-baseline-panel.tsx",
+        "apps/web/app/ai-cost-baseline.module.css",
+        "apps/web/app/analytics-panel.tsx",
+        "apps/web/app/performance-ai-cost-section.tsx",
         "docs/ACTIVE_HANDOFF.md",
-        "docs/API.md",
         "docs/CHANGELOG.md",
         "docs/HANDOFF.md",
         "docs/PROJECT_STATUS.md",
@@ -7982,25 +7994,35 @@
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/activity-summary-evidence.json",
+        "docs/qa/ai-cost-72-73-evidence.json",
+        "docs/qa/ai-cost-analyst-performance-evidence.json",
+        "docs/qa/ai-cost-report-safety-evidence.json",
         "docs/qa/verification-summary.json",
-        "tests/integration/foundation.test.ts",
-        "tests/ui/value.spec.ts",
-        "tests/workspace-activity.test.ts"
+        "tests/ai-cost-baseline-helpers.test.ts",
+        "tests/ai-cost-baseline.test.ts",
+        "tests/ui/ai-cost-analyst-performance.spec.ts",
+        "tests/ui/ai-cost-report-safety.spec.ts"
       ],
-      "evidence": "docs/qa/activity-summary-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-activity-summary-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/activity-summary-final-ci-receipt.json"
+      "evidence": "docs/qa/ai-cost-72-73-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-ai-cost-72-73-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/ai-cost-72-73-final-ci-receipt.json"
     }
   },
   "credentialsIncluded": false,
   "runtimeDatabaseOrMediaIncluded": false,
   "remainingTasks": [
     {
-      "id": "ACTIVITY-SUMMARY",
+      "id": "AI-COST-72-73",
       "state": "awaiting_exact_ci",
+      "title": "Keep AI Cost reports consistent and give analysts read-only access",
+      "nextAction": "Check the ai-cost-72-73 receipt for exact CI. Review platform Activity export filters and access loss. Keep Workspace Command Center separate for Antigravity.",
+      "currentEvidence": "docs/qa/ai-cost-72-73-evidence.json"
+    },
+    {
+      "id": "ACTIVITY-SUMMARY",
+      "state": "completed_published_exact_ci_verified_package_receipt_paired",
       "title": "Limit member activity and JSON exports to workspace summaries",
-      "nextAction": "Check the activity-summary receipt for exact CI. Review AI Cost #72 and dependent #73 with current ownership before integration. Check platform activity export filters separately.",
+      "nextAction": "Closed with paired receipt",
       "currentEvidence": "docs/qa/activity-summary-evidence.json"
     },
     {
@@ -9418,6 +9440,7 @@
     }
   ],
   "lastChanges": [
+    "2026-12-23 AI-COST-72-73. PRs #72 and #73 validate AI Cost reports and exports and give analysts read-only access in Performance without billing requests. Each report uses one read-only repeatable-read transaction for bounded scans, totals, full-window aggregates and content details. A successful export writes its audit entry outside the snapshot.",
     "2026-12-23 ATTRIBUTION-SCOPE. Workspace Activity returns up to 100 recent summaries ordered by creation time and ID. Member responses and JSON downloads omit actor IDs, entity IDs and raw audit details except numeric revision. Dashboard and export reads reject malformed, duplicate and mixed-workspace rows. Stored audit history is unchanged.",
     "2026-12-23 TIME-SAVED-EXPORTS. Attribution overview and item pages return the authorized workspace ID. The panel checks workspace, campaign and date range on both reads, plus item readiness and page bounds. Mismatches block CSV and JSON downloads and cannot append rows.",
     "2026-12-23 RESEARCH-71. Time saved rejects mismatched workspaces before showing a report. Downloads check the media type, workspace and UTC window. CSV checks the requested scope, section order, column count and formula triggers. JSON checks report sections and forbidden fields.",
@@ -9735,10 +9758,47 @@
     "prisma/migrations/202610180002_research_insight/migration.sql": "d2a34db75ff259354558fb777a55801ca37ebfd8221c67ce65b5be59501c0b57",
     "prisma/migrations/202610310001_workspace_settings_revision/migration.sql": "138149c9a946a6580db74b53f0c04ee131fd2de6dade526cd2d31c0ae8ee36ae"
   },
-  "checkpointVerificationEvidence": "docs/qa/activity-summary-evidence.json",
+  "checkpointVerificationEvidence": "docs/qa/ai-cost-72-73-evidence.json",
   "latestStatus": {
-    "taskId": "ACTIVITY-SUMMARY",
+    "taskId": "AI-COST-72-73",
     "status": "awaiting_exact_ci",
+    "changedPaths": [
+      "AGENTS.md",
+      "CHECKPOINT_MANIFEST.json",
+      "PROJECT_CHECKPOINT.json",
+      "PROJECT_STATUS.md",
+      "REQUIREMENTS_MATRIX.md",
+      "RESUME_PROMPT.txt",
+      "START_HERE.md",
+      "apps/api/src/ai-cost-baseline.ts",
+      "apps/web/app/ai-cost-baseline-helpers.ts",
+      "apps/web/app/ai-cost-baseline-panel.tsx",
+      "apps/web/app/ai-cost-baseline.module.css",
+      "apps/web/app/analytics-panel.tsx",
+      "apps/web/app/performance-ai-cost-section.tsx",
+      "docs/ACTIVE_HANDOFF.md",
+      "docs/CHANGELOG.md",
+      "docs/HANDOFF.md",
+      "docs/PROJECT_STATUS.md",
+      "docs/REQUIREMENTS_MATRIX.md",
+      "docs/RESUME_CONTEXT.md",
+      "docs/SESSION_LOG.md",
+      "docs/TASK_BOARD.md",
+      "docs/VERIFICATION_REPORT.md",
+      "docs/qa/ai-cost-72-73-evidence.json",
+      "docs/qa/ai-cost-analyst-performance-evidence.json",
+      "docs/qa/ai-cost-report-safety-evidence.json",
+      "docs/qa/verification-summary.json",
+      "tests/ai-cost-baseline-helpers.test.ts",
+      "tests/ai-cost-baseline.test.ts",
+      "tests/ui/ai-cost-analyst-performance.spec.ts",
+      "tests/ui/ai-cost-report-safety.spec.ts"
+    ],
+    "nextAction": "Check the ai-cost-72-73 receipt for exact CI. Review platform Activity export filters and access loss. Keep Workspace Command Center separate for Antigravity."
+  },
+  "previousLatestStatus": {
+    "taskId": "ACTIVITY-SUMMARY",
+    "status": "completed_published_exact_ci_verified_package_receipt_paired",
     "changedPaths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -9766,58 +9826,29 @@
       "tests/ui/value.spec.ts",
       "tests/workspace-activity.test.ts"
     ],
-    "nextAction": "Check the activity-summary receipt for exact CI. Review AI Cost #72 and dependent #73 with current ownership before integration. Check platform activity export filters separately."
-  },
-  "previousLatestStatus": {
-    "taskId": "ATTRIBUTION-SCOPE",
-    "status": "completed_published_exact_ci_verified_package_receipt_paired",
-    "changedPaths": [
-      "AGENTS.md",
-      "CHECKPOINT_MANIFEST.json",
-      "PROJECT_CHECKPOINT.json",
-      "PROJECT_STATUS.md",
-      "REQUIREMENTS_MATRIX.md",
-      "RESUME_PROMPT.txt",
-      "START_HERE.md",
-      "apps/api/src/attribution.ts",
-      "apps/web/app/attribution-panel.tsx",
-      "docs/ACTIVE_HANDOFF.md",
-      "docs/CHANGELOG.md",
-      "docs/HANDOFF.md",
-      "docs/PROJECT_STATUS.md",
-      "docs/REQUIREMENTS_MATRIX.md",
-      "docs/RESUME_CONTEXT.md",
-      "docs/SESSION_LOG.md",
-      "docs/TASK_BOARD.md",
-      "docs/VERIFICATION_REPORT.md",
-      "docs/qa/attribution-scope-evidence.json",
-      "docs/qa/verification-summary.json",
-      "tests/integration/attribution.test.ts",
-      "tests/ui/attribution.spec.ts"
-    ],
-    "nextAction": "Closed by #679",
-    "commit": "0d073f4818f7133d3353d4b2dfd9af2e25736af6",
-    "tree": "16101a10fb500c996572a31547cc1adece46c639",
-    "runId": 51173170539,
-    "url": "https://github.com/avinash123shukla/organic-marketing-os/actions/runs/51173170539",
+    "nextAction": "Closed by #684",
+    "commit": "99ef9ba63eeb6456c2cbb71effa16646881b8c60",
+    "tree": "bd44144c94f05f955b802a22388cc3d73bc84dde",
+    "runId": 51184803886,
+    "url": "https://github.com/avinash123shukla/organic-marketing-os/actions/runs/51184803886",
     "conclusion": "success",
     "attempt": 1,
     "allThreeJobsAndRequiredStepsPassed": true,
     "results": {
-      "unit": 775,
+      "unit": 778,
       "http": 135,
-      "browser": 295,
+      "browser": 296,
       "recovery": 5,
       "migrations": 29,
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/attribution-scope-final-ci-receipt.json",
-    "sourcePackageSha256": "5e1d3803617c9553bd76c6bbd23819e752395d66f9a58ccbba885f6596b74101"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/activity-summary-final-ci-receipt.json",
+    "sourcePackageSha256": "a77b83d1a7cb3102dc7a02794a30a47b69d52f94621a1800503f9b1a94a68a57"
   },
   "activeTask": {
-    "id": "ACTIVITY-SUMMARY",
-    "title": "Limit member activity and JSON exports to workspace summaries",
+    "id": "AI-COST-72-73",
+    "title": "Keep AI Cost reports consistent and give analysts read-only access",
     "status": "awaiting_exact_ci"
   },
   "workspaceRecovery": {
@@ -9831,9 +9862,9 @@
     "evidence": "docs/qa/policy01b-evidence-source-evidence.json"
   },
   "pendingPublication": {
-    "taskId": "ACTIVITY-SUMMARY",
+    "taskId": "AI-COST-72-73",
     "status": "awaiting_exact_ci",
-    "baseCommit": "0d073f4818f7133d3353d4b2dfd9af2e25736af6",
+    "baseCommit": "99ef9ba63eeb6456c2cbb71effa16646881b8c60",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -9842,11 +9873,13 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
-      "apps/api/src/organizations.ts",
-      "apps/web/app/workspace-activity.ts",
-      "apps/web/app/workspace.tsx",
+      "apps/api/src/ai-cost-baseline.ts",
+      "apps/web/app/ai-cost-baseline-helpers.ts",
+      "apps/web/app/ai-cost-baseline-panel.tsx",
+      "apps/web/app/ai-cost-baseline.module.css",
+      "apps/web/app/analytics-panel.tsx",
+      "apps/web/app/performance-ai-cost-section.tsx",
       "docs/ACTIVE_HANDOFF.md",
-      "docs/API.md",
       "docs/CHANGELOG.md",
       "docs/HANDOFF.md",
       "docs/PROJECT_STATUS.md",
@@ -9855,15 +9888,18 @@
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/activity-summary-evidence.json",
+      "docs/qa/ai-cost-72-73-evidence.json",
+      "docs/qa/ai-cost-analyst-performance-evidence.json",
+      "docs/qa/ai-cost-report-safety-evidence.json",
       "docs/qa/verification-summary.json",
-      "tests/integration/foundation.test.ts",
-      "tests/ui/value.spec.ts",
-      "tests/workspace-activity.test.ts"
+      "tests/ai-cost-baseline-helpers.test.ts",
+      "tests/ai-cost-baseline.test.ts",
+      "tests/ui/ai-cost-analyst-performance.spec.ts",
+      "tests/ui/ai-cost-report-safety.spec.ts"
     ],
-    "evidence": "docs/qa/activity-summary-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-activity-summary-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/activity-summary-final-ci-receipt.json"
+    "evidence": "docs/qa/ai-cost-72-73-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-ai-cost-72-73-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/ai-cost-72-73-final-ci-receipt.json"
   },
   "previousNotificationPublication": {
     "taskId": "NOTIFY-01M",
@@ -10495,9 +10531,9 @@
   },
   "currentVerification": {
     "schemaVersion": 1,
-    "taskId": "ACTIVITY-SUMMARY",
+    "taskId": "AI-COST-72-73",
     "status": "awaiting_exact_ci",
-    "baseCommit": "0d073f4818f7133d3353d4b2dfd9af2e25736af6",
+    "baseCommit": "99ef9ba63eeb6456c2cbb71effa16646881b8c60",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -10506,11 +10542,13 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
-      "apps/api/src/organizations.ts",
-      "apps/web/app/workspace-activity.ts",
-      "apps/web/app/workspace.tsx",
+      "apps/api/src/ai-cost-baseline.ts",
+      "apps/web/app/ai-cost-baseline-helpers.ts",
+      "apps/web/app/ai-cost-baseline-panel.tsx",
+      "apps/web/app/ai-cost-baseline.module.css",
+      "apps/web/app/analytics-panel.tsx",
+      "apps/web/app/performance-ai-cost-section.tsx",
       "docs/ACTIVE_HANDOFF.md",
-      "docs/API.md",
       "docs/CHANGELOG.md",
       "docs/HANDOFF.md",
       "docs/PROJECT_STATUS.md",
@@ -10519,66 +10557,102 @@
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/activity-summary-evidence.json",
+      "docs/qa/ai-cost-72-73-evidence.json",
+      "docs/qa/ai-cost-analyst-performance-evidence.json",
+      "docs/qa/ai-cost-report-safety-evidence.json",
       "docs/qa/verification-summary.json",
-      "tests/integration/foundation.test.ts",
-      "tests/ui/value.spec.ts",
-      "tests/workspace-activity.test.ts"
+      "tests/ai-cost-baseline-helpers.test.ts",
+      "tests/ai-cost-baseline.test.ts",
+      "tests/ui/ai-cost-analyst-performance.spec.ts",
+      "tests/ui/ai-cost-report-safety.spec.ts"
     ],
-    "evidence": "docs/qa/activity-summary-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-activity-summary-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/activity-summary-final-ci-receipt.json",
-    "title": "Limit member activity and JSON exports to workspace summaries",
-    "scope": "Workspace Activity returns up to 100 recent summaries ordered by creation time and ID. Member responses and JSON downloads omit actor IDs, entity IDs and raw audit details except numeric revision. Dashboard and export reads reject malformed, duplicate and mixed-workspace rows. Stored audit history is unchanged.",
+    "evidence": "docs/qa/ai-cost-72-73-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-ai-cost-72-73-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/ai-cost-72-73-final-ci-receipt.json",
+    "title": "Keep AI Cost reports consistent and give analysts read-only access",
+    "scope": "PRs #72 and #73 validate AI Cost reports and exports and give analysts read-only access in Performance without billing requests. Each report uses one read-only repeatable-read transaction for bounded scans, totals, full-window aggregates and content details. A successful export writes its audit entry outside the snapshot.",
     "recordedLocalDate": "2026-12-23",
     "local": {
       "apiBuild": true,
       "webProductionBuild": true,
-      "unitPassed": 8,
+      "unitPassed": 7,
       "httpPassed": 1,
-      "browserPassed": 7,
+      "browserPassed": 16,
       "flows": [
         {
-          "spec": "value",
+          "spec": "ai-cost-baseline",
           "http": 1,
-          "browser": 7
+          "browser": 2
+        },
+        {
+          "spec": "ai-cost-report-safety",
+          "http": 0,
+          "browser": 3
+        },
+        {
+          "spec": "ai-cost-analyst-performance",
+          "http": 0,
+          "browser": 2
+        },
+        {
+          "spec": "analytics",
+          "http": 0,
+          "browser": 9
         }
       ],
       "httpSpecs": [
-        "foundation.test.ts"
+        "ai-cost-baseline.test.ts"
       ],
       "unit": [
-        "workspace-activity.test.ts",
-        "protected-snapshot.test.ts"
+        "ai-cost-baseline.test.ts",
+        "ai-cost-baseline-helpers.test.ts"
       ],
       "populatedUpgrade": true,
       "migrations": 29,
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "nextAction": "Check the activity-summary receipt for exact CI. Review AI Cost #72 and dependent #73 with current ownership before integration. Check platform activity export filters separately.",
+    "nextAction": "Check the ai-cost-72-73 receipt for exact CI. Review platform Activity export filters and access loss. Keep Workspace Command Center separate for Antigravity.",
     "prior": [
       {
-        "taskId": "ATTRIBUTION-SCOPE",
-        "commit": "0d073f4818f7133d3353d4b2dfd9af2e25736af6",
-        "tree": "16101a10fb500c996572a31547cc1adece46c639",
-        "runId": 51173170539,
-        "url": "https://github.com/avinash123shukla/organic-marketing-os/actions/runs/51173170539",
+        "taskId": "ACTIVITY-SUMMARY",
+        "commit": "99ef9ba63eeb6456c2cbb71effa16646881b8c60",
+        "tree": "bd44144c94f05f955b802a22388cc3d73bc84dde",
+        "runId": 51184803886,
+        "url": "https://github.com/avinash123shukla/organic-marketing-os/actions/runs/51184803886",
         "status": "completed",
         "conclusion": "success",
         "attempt": 1,
         "allThreeJobsAndRequiredStepsPassed": true,
         "results": {
-          "unit": 775,
+          "unit": 778,
           "http": 135,
-          "browser": 295,
+          "browser": 296,
           "recovery": 5,
           "migrations": 29,
           "productionAuditVulnerabilities": 0,
           "fullAuditVulnerabilities": 0
         },
-        "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/attribution-scope-final-ci-receipt.json",
-        "sourcePackageSha256": "5e1d3803617c9553bd76c6bbd23819e752395d66f9a58ccbba885f6596b74101"
+        "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/activity-summary-final-ci-receipt.json",
+        "sourcePackageSha256": "a77b83d1a7cb3102dc7a02794a30a47b69d52f94621a1800503f9b1a94a68a57"
+      }
+    ],
+    "integrated": [
+      {
+        "pr": 72,
+        "head": "d16edbf77dd839a4f028f04b66b7e57c2460ef81",
+        "runs": [
+          51173563405,
+          51173575687
+        ]
+      },
+      {
+        "pr": 73,
+        "head": "081a70699cd270ea9f010287662cdb37ed6192fe",
+        "runs": [
+          51176760567,
+          51176774690
+        ]
       }
     ]
   },
@@ -24012,11 +24086,13 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
-    "apps/api/src/organizations.ts",
-    "apps/web/app/workspace-activity.ts",
-    "apps/web/app/workspace.tsx",
+    "apps/api/src/ai-cost-baseline.ts",
+    "apps/web/app/ai-cost-baseline-helpers.ts",
+    "apps/web/app/ai-cost-baseline-panel.tsx",
+    "apps/web/app/ai-cost-baseline.module.css",
+    "apps/web/app/analytics-panel.tsx",
+    "apps/web/app/performance-ai-cost-section.tsx",
     "docs/ACTIVE_HANDOFF.md",
-    "docs/API.md",
     "docs/CHANGELOG.md",
     "docs/HANDOFF.md",
     "docs/PROJECT_STATUS.md",
@@ -24025,11 +24101,14 @@
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/activity-summary-evidence.json",
+    "docs/qa/ai-cost-72-73-evidence.json",
+    "docs/qa/ai-cost-analyst-performance-evidence.json",
+    "docs/qa/ai-cost-report-safety-evidence.json",
     "docs/qa/verification-summary.json",
-    "tests/integration/foundation.test.ts",
-    "tests/ui/value.spec.ts",
-    "tests/workspace-activity.test.ts"
+    "tests/ai-cost-baseline-helpers.test.ts",
+    "tests/ai-cost-baseline.test.ts",
+    "tests/ui/ai-cost-analyst-performance.spec.ts",
+    "tests/ui/ai-cost-report-safety.spec.ts"
   ],
   "secondUx01bPublication": {
     "taskId": "UX-01B",
@@ -28902,34 +28981,49 @@
     "artifactInspectionGap": "API digests recorded. Direct Compose ZIP API returned HTTP 401. Connector provided a file reference. Artifact bytes and reports uninspected."
   },
   "verification": {
-    "taskId": "ACTIVITY-SUMMARY",
+    "taskId": "AI-COST-72-73",
     "status": "awaiting_exact_ci",
     "local": {
       "apiBuild": true,
       "webProductionBuild": true,
-      "unitPassed": 8,
+      "unitPassed": 7,
       "httpPassed": 1,
-      "browserPassed": 7,
+      "browserPassed": 16,
       "flows": [
         {
-          "spec": "value",
+          "spec": "ai-cost-baseline",
           "http": 1,
-          "browser": 7
+          "browser": 2
+        },
+        {
+          "spec": "ai-cost-report-safety",
+          "http": 0,
+          "browser": 3
+        },
+        {
+          "spec": "ai-cost-analyst-performance",
+          "http": 0,
+          "browser": 2
+        },
+        {
+          "spec": "analytics",
+          "http": 0,
+          "browser": 9
         }
       ],
       "httpSpecs": [
-        "foundation.test.ts"
+        "ai-cost-baseline.test.ts"
       ],
       "unit": [
-        "workspace-activity.test.ts",
-        "protected-snapshot.test.ts"
+        "ai-cost-baseline.test.ts",
+        "ai-cost-baseline-helpers.test.ts"
       ],
       "populatedUpgrade": true,
       "migrations": 29,
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "evidence": "docs/qa/activity-summary-evidence.json"
+    "evidence": "docs/qa/ai-cost-72-73-evidence.json"
   },
   "lastVerifiedPublication": {
     "taskId": "ADMIN-01BE",

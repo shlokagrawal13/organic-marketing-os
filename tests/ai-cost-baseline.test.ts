@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { PGlite } from "@electric-sql/pglite";
 import { PGLiteSocketServer } from "@electric-sql/pglite-socket";
-import { PrismaClient } from "@prisma/client";
+import { PrismaClient, type Prisma } from "@prisma/client";
 import { applicationMigrations } from "../scripts/application-pitr-fixture.mjs";
 import {
   AI_COST_CSV_HEADERS,
@@ -543,6 +543,15 @@ describe("AI-COST-01A-C: Unit Contracts & PGlite Isolation", () => {
         );
       }
 
+      await assert.rejects(
+        service.exportReport(randomUUID(), user.id, { format: "csv" }),
+      );
+      assert.equal(
+        await prisma.auditLog.count({
+          where: { actorId: user.id, action: "ai_cost_baseline.exported" },
+        }),
+        0,
+      );
       const exported = await service.exportReport(orgAlpha.id, user.id, {
         format: "csv",
       });
@@ -811,10 +820,54 @@ describe("AI-COST-01A-C: Unit Contracts & PGlite Isolation", () => {
         });
       }
 
-      const capped = await service.getOverview(
+      // Deliberately expose no root read delegates. Every query, including
+      // full-window SQL and late content lookups, must use this transaction.
+      let snapshots = 0;
+      const checkedService = new AiCostBaselineService({
+        $transaction: (
+          read: (tx: Prisma.TransactionClient) => Promise<unknown>,
+          options: {
+            isolationLevel: Prisma.TransactionIsolationLevel;
+            timeout: number;
+          },
+        ) =>
+          prisma.$transaction(async (tx) => {
+            snapshots++;
+            await tx.$executeRaw`SET LOCAL TIME ZONE 'Asia/Kolkata'`;
+            const result = await read(tx);
+            const [mode] = await tx.$queryRaw<
+              Array<{ isolation: string; read_only: string }>
+            >`SELECT current_setting('transaction_isolation') AS isolation,current_setting('transaction_read_only') AS read_only`;
+            assert.deepEqual(mode, {
+              isolation: "repeatable read",
+              read_only: "on",
+            });
+            return result;
+          }, options),
+        auditLog: prisma.auditLog,
+      } as any);
+      const capped = await checkedService.getOverview(
         orgCap.id,
         {},
         { usageLimit: 2, mediaLimit: 2, renderLimit: 2 },
+      );
+      assert.equal(snapshots, 1);
+      const exported = await checkedService.exportReport(
+        orgCap.id,
+        u2.id,
+        { format: "json" },
+        { usageLimit: 2, mediaLimit: 2, renderLimit: 2 },
+      );
+      assert.equal(snapshots, 2);
+      assert.deepEqual(JSON.parse(exported.body).summary, capped.summary);
+      assert.equal(
+        await prisma.auditLog.count({
+          where: {
+            organizationId: orgCap.id,
+            action: "ai_cost_baseline.exported",
+          },
+        }),
+        1,
       );
       assert.equal(capped.coverage.complete, false);
       assert.equal(capped.coverage.evaluatedUsages, 2);

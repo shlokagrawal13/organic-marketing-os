@@ -1,0 +1,127 @@
+{
+  "schemaVersion": 1,
+  "taskId": "AI-COST-72-73",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "99ef9ba63eeb6456c2cbb71effa16646881b8c60",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/api/src/ai-cost-baseline.ts",
+    "apps/web/app/ai-cost-baseline-helpers.ts",
+    "apps/web/app/ai-cost-baseline-panel.tsx",
+    "apps/web/app/ai-cost-baseline.module.css",
+    "apps/web/app/analytics-panel.tsx",
+    "apps/web/app/performance-ai-cost-section.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/ai-cost-72-73-evidence.json",
+    "docs/qa/ai-cost-analyst-performance-evidence.json",
+    "docs/qa/ai-cost-report-safety-evidence.json",
+    "docs/qa/verification-summary.json",
+    "tests/ai-cost-baseline-helpers.test.ts",
+    "tests/ai-cost-baseline.test.ts",
+    "tests/ui/ai-cost-analyst-performance.spec.ts",
+    "tests/ui/ai-cost-report-safety.spec.ts"
+  ],
+  "evidence": "docs/qa/ai-cost-72-73-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-ai-cost-72-73-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/ai-cost-72-73-final-ci-receipt.json",
+  "title": "Keep AI Cost reports consistent and give analysts read-only access",
+  "scope": "PRs #72 and #73 validate AI Cost reports and exports and give analysts read-only access in Performance without billing requests. Each report uses one read-only repeatable-read transaction for bounded scans, totals, full-window aggregates and content details. A successful export writes its audit entry outside the snapshot.",
+  "recordedLocalDate": "2026-12-23",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 7,
+    "httpPassed": 1,
+    "browserPassed": 16,
+    "flows": [
+      {
+        "spec": "ai-cost-baseline",
+        "http": 1,
+        "browser": 2
+      },
+      {
+        "spec": "ai-cost-report-safety",
+        "http": 0,
+        "browser": 3
+      },
+      {
+        "spec": "ai-cost-analyst-performance",
+        "http": 0,
+        "browser": 2
+      },
+      {
+        "spec": "analytics",
+        "http": 0,
+        "browser": 9
+      }
+    ],
+    "httpSpecs": [
+      "ai-cost-baseline.test.ts"
+    ],
+    "unit": [
+      "ai-cost-baseline.test.ts",
+      "ai-cost-baseline-helpers.test.ts"
+    ],
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the ai-cost-72-73 receipt for exact CI. Review platform Activity export filters and access loss. Keep Workspace Command Center separate for Antigravity.",
+  "prior": [
+    {
+      "taskId": "ACTIVITY-SUMMARY",
+      "commit": "99ef9ba63eeb6456c2cbb71effa16646881b8c60",
+      "tree": "bd44144c94f05f955b802a22388cc3d73bc84dde",
+      "runId": 51184803886,
+      "url": "https://github.com/avinash123shukla/organic-marketing-os/actions/runs/51184803886",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 778,
+        "http": 135,
+        "browser": 296,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/activity-summary-final-ci-receipt.json",
+      "sourcePackageSha256": "a77b83d1a7cb3102dc7a02794a30a47b69d52f94621a1800503f9b1a94a68a57"
+    }
+  ],
+  "integrated": [
+    {
+      "pr": 72,
+      "head": "d16edbf77dd839a4f028f04b66b7e57c2460ef81",
+      "runs": [
+        51173563405,
+        51173575687
+      ]
+    },
+    {
+      "pr": 73,
+      "head": "081a70699cd270ea9f010287662cdb37ed6192fe",
+      "runs": [
+        51176760567,
+        51176774690
+      ]
+    }
+  ]
+}

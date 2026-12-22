@@ -64,6 +64,7 @@ export class AiCostBaselineService {
   }
 
   private async computeFullWindowSummaryOverrides(
+    tx: Prisma.TransactionClient,
     organizationId: string,
     window: { startDate?: string; endDate?: string },
     inrRate: number,
@@ -81,7 +82,7 @@ export class AiCostBaselineService {
       renderAggRows,
       creditAggRows,
     ] = await Promise.all([
-      this.db.$queryRaw<
+      tx.$queryRaw<
         Array<{
           totalAttempts: number;
           failedAttempts: number;
@@ -119,7 +120,7 @@ export class AiCostBaselineService {
         WHERE u."organizationId" = ${organizationId}
         ${uWin}
       `),
-      this.db.$queryRaw<
+      tx.$queryRaw<
         Array<{
           task: string;
           provider: string;
@@ -162,7 +163,7 @@ export class AiCostBaselineService {
         ${uWin}
         GROUP BY j.task, u.provider, u.model, u."qualityTier"
       `),
-      this.db.$queryRaw<
+      tx.$queryRaw<
         Array<{
           totalJobs: number;
           succeededJobs: number;
@@ -191,7 +192,7 @@ export class AiCostBaselineService {
         WHERE m."organizationId" = ${organizationId}
         ${mWin}
       `),
-      this.db.$queryRaw<
+      tx.$queryRaw<
         Array<{
           kind: string;
           provider: string;
@@ -223,7 +224,7 @@ export class AiCostBaselineService {
         ${mWin}
         GROUP BY 1, 2, 3, 4
       `),
-      this.db.$queryRaw<
+      tx.$queryRaw<
         Array<{
           succeededRenders: number;
           avgDurationSec: number | null;
@@ -239,7 +240,7 @@ export class AiCostBaselineService {
         WHERE r."organizationId" = ${organizationId}
         ${rWin}
       `),
-      this.db.$queryRaw<
+      tx.$queryRaw<
         Array<{
           totalReservations: number;
           reservedCredits: number;
@@ -405,6 +406,26 @@ export class AiCostBaselineService {
     window: { startDate?: string; endDate?: string },
     scanLimits?: AiCostScanLimits,
   ) {
+    // The bounded scan, exact totals and content labels must agree even if
+    // workers finish jobs during a report. Serialization and audit writes run later.
+    return this.db.$transaction(
+      async (tx) => {
+        await tx.$executeRaw`SET TRANSACTION READ ONLY`;
+        return this.readCostSnapshot(tx, organizationId, window, scanLimits);
+      },
+      {
+        isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead,
+        timeout: 30000,
+      },
+    );
+  }
+
+  private async readCostSnapshot(
+    tx: Prisma.TransactionClient,
+    organizationId: string,
+    window: { startDate?: string; endDate?: string },
+    scanLimits?: AiCostScanLimits,
+  ) {
     const createdAt = buildCreatedAtFilter(window);
     const createdFilter = createdAt ? { createdAt } : {};
     const usageLimit = Math.max(
@@ -435,11 +456,11 @@ export class AiCostBaselineService {
       reservationRows,
       totalReservations,
     ] = await Promise.all([
-      this.db.organization.findUnique({
+      tx.organization.findUnique({
         where: { id: organizationId },
         select: { id: true, name: true },
       }),
-      this.db.aIUsage.findMany({
+      tx.aIUsage.findMany({
         where: { organizationId, job: { organizationId }, ...createdFilter },
         select: {
           id: true,
@@ -460,10 +481,10 @@ export class AiCostBaselineService {
         orderBy: [{ createdAt: "desc" }, { id: "asc" }],
         take: usageLimit + 1,
       }),
-      this.db.aIUsage.count({
+      tx.aIUsage.count({
         where: { organizationId, job: { organizationId }, ...createdFilter },
       }),
-      this.db.mediaGeneration.findMany({
+      tx.mediaGeneration.findMany({
         where: { organizationId, ...createdFilter },
         select: {
           id: true,
@@ -480,10 +501,10 @@ export class AiCostBaselineService {
         orderBy: [{ createdAt: "desc" }, { id: "asc" }],
         take: mediaLimit + 1,
       }),
-      this.db.mediaGeneration.count({
+      tx.mediaGeneration.count({
         where: { organizationId, ...createdFilter },
       }),
-      this.db.renderJob.findMany({
+      tx.renderJob.findMany({
         where: {
           organizationId,
           content: { organizationId },
@@ -514,14 +535,14 @@ export class AiCostBaselineService {
         orderBy: [{ createdAt: "desc" }, { id: "asc" }],
         take: renderLimit + 1,
       }),
-      this.db.renderJob.count({
+      tx.renderJob.count({
         where: {
           organizationId,
           content: { organizationId },
           ...createdFilter,
         },
       }),
-      this.db.creditReservation.findMany({
+      tx.creditReservation.findMany({
         where: { organizationId, ...createdFilter },
         select: {
           id: true,
@@ -532,7 +553,7 @@ export class AiCostBaselineService {
         orderBy: [{ createdAt: "desc" }, { id: "asc" }],
         take: reservationLimit + 1,
       }),
-      this.db.creditReservation.count({
+      tx.creditReservation.count({
         where: { organizationId, ...createdFilter },
       }),
     ]);
@@ -562,6 +583,7 @@ export class AiCostBaselineService {
     const fullSummaryOverrides = complete
       ? undefined
       : await this.computeFullWindowSummaryOverrides(
+          tx,
           organizationId,
           window,
           fx.rate,
@@ -638,7 +660,7 @@ export class AiCostBaselineService {
     }> = [];
     for (let i = 0; i < orphanTargetIds.length; i += 500) {
       const chunk = orphanTargetIds.slice(i, i + 500);
-      const rows = await this.db.contentItem.findMany({
+      const rows = await tx.contentItem.findMany({
         where: { organizationId, id: { in: chunk } },
         select: { id: true, title: true, platform: true, format: true },
       });

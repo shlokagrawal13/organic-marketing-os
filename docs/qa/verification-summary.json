@@ -83,11 +83,11 @@
     "freshFullHarnessExecution": true
   },
   "latestIncrement": {
-    "taskId": "ACTIVITY-SUMMARY",
+    "taskId": "AI-COST-72-73",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/activity-summary-evidence.json",
-    "scope": "Workspace Activity returns up to 100 recent summaries ordered by creation time and ID. Member responses and JSON downloads omit actor IDs, entity IDs and raw audit details except numeric revision. Dashboard and export reads reject malformed, duplicate and mixed-workspace rows. Stored audit history is unchanged.",
-    "nextAction": "Check the activity-summary receipt for exact CI. Review AI Cost #72 and dependent #73 with current ownership before integration. Check platform activity export filters separately."
+    "evidence": "docs/qa/ai-cost-72-73-evidence.json",
+    "scope": "PRs #72 and #73 validate AI Cost reports and exports and give analysts read-only access in Performance without billing requests. Each report uses one read-only repeatable-read transaction for bounded scans, totals, full-window aggregates and content details. A successful export writes its audit entry outside the snapshot.",
+    "nextAction": "Check the ai-cost-72-73 receipt for exact CI. Review platform Activity export filters and access loss. Keep Workspace Command Center separate for Antigravity."
   },
   "policy01dPlatformPolicyProvenance": {
     "status": "source_public_native_ci_verified_closure_local",
@@ -841,31 +841,46 @@
     "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01be-final-ci-receipt.json"
   },
   "currentIncrementChecks": {
-    "taskId": "ACTIVITY-SUMMARY",
+    "taskId": "AI-COST-72-73",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 8,
+    "unitPassed": 7,
     "httpPassed": 1,
-    "browserPassed": 7,
+    "browserPassed": 16,
     "flows": [
       {
-        "spec": "value",
+        "spec": "ai-cost-baseline",
         "http": 1,
-        "browser": 7
+        "browser": 2
+      },
+      {
+        "spec": "ai-cost-report-safety",
+        "http": 0,
+        "browser": 3
+      },
+      {
+        "spec": "ai-cost-analyst-performance",
+        "http": 0,
+        "browser": 2
+      },
+      {
+        "spec": "analytics",
+        "http": 0,
+        "browser": 9
       }
     ],
     "httpSpecs": [
-      "foundation.test.ts"
+      "ai-cost-baseline.test.ts"
     ],
     "unit": [
-      "workspace-activity.test.ts",
-      "protected-snapshot.test.ts"
+      "ai-cost-baseline.test.ts",
+      "ai-cost-baseline-helpers.test.ts"
     ],
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/activity-summary-evidence.json"
+    "evidence": "docs/qa/ai-cost-72-73-evidence.json"
   },
   "editor01pEvidence": {
     "scope": "UI-only immutable saved-render review navigation",
@@ -7614,13 +7629,13 @@
     ],
     "closureRecordPublicWriteAttempted": false
   },
-  "latestLocalUiEvidence": "docs/qa/activity-summary-evidence.json",
+  "latestLocalUiEvidence": "docs/qa/ai-cost-72-73-evidence.json",
   "latestLocalIncrement": {
-    "taskId": "ACTIVITY-SUMMARY",
+    "taskId": "AI-COST-72-73",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/activity-summary-evidence.json",
-    "scope": "Workspace Activity returns up to 100 recent summaries ordered by creation time and ID. Member responses and JSON downloads omit actor IDs, entity IDs and raw audit details except numeric revision. Dashboard and export reads reject malformed, duplicate and mixed-workspace rows. Stored audit history is unchanged.",
-    "nextAction": "Check the activity-summary receipt for exact CI. Review AI Cost #72 and dependent #73 with current ownership before integration. Check platform activity export filters separately."
+    "evidence": "docs/qa/ai-cost-72-73-evidence.json",
+    "scope": "PRs #72 and #73 validate AI Cost reports and exports and give analysts read-only access in Performance without billing requests. Each report uses one read-only repeatable-read transaction for bounded scans, totals, full-window aggregates and content details. A successful export writes its audit entry outside the snapshot.",
+    "nextAction": "Check the ai-cost-72-73 receipt for exact CI. Review platform Activity export filters and access loss. Keep Workspace Command Center separate for Antigravity."
   },
   "social01PolicyMaintenance": {
     "localEvidence": "docs/qa/social01-policy-maintenance-evidence.json",
@@ -13319,13 +13334,13 @@
     "environment": "POLICY-01D exact public source and own successful native GitHub Actions run 39020625965"
   },
   "sourceCommit": "31540fa59097143ca6a55cd841a1ec59340654fb",
-  "taskId": "ACTIVITY-SUMMARY",
+  "taskId": "AI-COST-72-73",
   "currentWork": {
-    "taskId": "ACTIVITY-SUMMARY",
+    "taskId": "AI-COST-72-73",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/activity-summary-evidence.json",
-    "scope": "Workspace Activity returns up to 100 recent summaries ordered by creation time and ID. Member responses and JSON downloads omit actor IDs, entity IDs and raw audit details except numeric revision. Dashboard and export reads reject malformed, duplicate and mixed-workspace rows. Stored audit history is unchanged.",
-    "nextAction": "Check the activity-summary receipt for exact CI. Review AI Cost #72 and dependent #73 with current ownership before integration. Check platform activity export filters separately."
+    "evidence": "docs/qa/ai-cost-72-73-evidence.json",
+    "scope": "PRs #72 and #73 validate AI Cost reports and exports and give analysts read-only access in Performance without billing requests. Each report uses one read-only repeatable-read transaction for bounded scans, totals, full-window aggregates and content details. A successful export writes its audit entry outside the snapshot.",
+    "nextAction": "Check the ai-cost-72-73 receipt for exact CI. Review platform Activity export filters and access loss. Keep Workspace Command Center separate for Antigravity."
   },
   "nativeCi": {
     "taskId": "ADMIN-01BE",
@@ -13980,7 +13995,7 @@
     },
     "dependencyAuditDate": "2026-10-16"
   },
-  "passedMeaning": "Focused activity checks passed. See external receipt for exact three-job CI.",
+  "passedMeaning": "Focused AI Cost checks passed. See external receipt for exact three-job CI.",
   "reconciliationHistory01K": {
     "passed": {
       "unit": 307,
@@ -15278,38 +15293,53 @@
     }
   },
   "currentLocal": {
-    "taskId": "ACTIVITY-SUMMARY",
+    "taskId": "AI-COST-72-73",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 8,
+    "unitPassed": 7,
     "httpPassed": 1,
-    "browserPassed": 7,
+    "browserPassed": 16,
     "flows": [
       {
-        "spec": "value",
+        "spec": "ai-cost-baseline",
         "http": 1,
-        "browser": 7
+        "browser": 2
+      },
+      {
+        "spec": "ai-cost-report-safety",
+        "http": 0,
+        "browser": 3
+      },
+      {
+        "spec": "ai-cost-analyst-performance",
+        "http": 0,
+        "browser": 2
+      },
+      {
+        "spec": "analytics",
+        "http": 0,
+        "browser": 9
       }
     ],
     "httpSpecs": [
-      "foundation.test.ts"
+      "ai-cost-baseline.test.ts"
     ],
     "unit": [
-      "workspace-activity.test.ts",
-      "protected-snapshot.test.ts"
+      "ai-cost-baseline.test.ts",
+      "ai-cost-baseline-helpers.test.ts"
     ],
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/activity-summary-evidence.json"
+    "evidence": "docs/qa/ai-cost-72-73-evidence.json"
   },
   "currentLocalIncrement": {
-    "taskId": "ACTIVITY-SUMMARY",
+    "taskId": "AI-COST-72-73",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/activity-summary-evidence.json",
-    "scope": "Workspace Activity returns up to 100 recent summaries ordered by creation time and ID. Member responses and JSON downloads omit actor IDs, entity IDs and raw audit details except numeric revision. Dashboard and export reads reject malformed, duplicate and mixed-workspace rows. Stored audit history is unchanged.",
-    "nextAction": "Check the activity-summary receipt for exact CI. Review AI Cost #72 and dependent #73 with current ownership before integration. Check platform activity export filters separately."
+    "evidence": "docs/qa/ai-cost-72-73-evidence.json",
+    "scope": "PRs #72 and #73 validate AI Cost reports and exports and give analysts read-only access in Performance without billing requests. Each report uses one read-only repeatable-read transaction for bounded scans, totals, full-window aggregates and content details. A successful export writes its audit entry outside the snapshot.",
+    "nextAction": "Check the ai-cost-72-73 receipt for exact CI. Review platform Activity export filters and access loss. Keep Workspace Command Center separate for Antigravity."
   },
   "historicalBeforeAdmin01D": {
     "verifiedDate": "2026-11-18",
