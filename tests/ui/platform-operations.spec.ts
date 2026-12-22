@@ -471,7 +471,12 @@ suite(
     await button(page, "Apply dates").click();
     await expect(page.getByText(/Select 1 to 90 UTC/)).toBeVisible();
     await expect(button(page, "Previous period")).toBeDisabled();
+    await expect(button(page, "Export CSV")).toBeDisabled();
+    await expect(
+      page.getByText("Apply or discard date edits before exporting."),
+    ).toBeVisible();
     await button(page, "Discard date edits").click();
+    await expect(button(page, "Export CSV")).toBeEnabled();
     await expect(page.getByText(/Select 1 to 90 UTC/)).toHaveCount(0);
     await page.getByLabel("From (UTC)").fill("2019-04-02");
     await page.getByLabel("Through (UTC)").fill("2019-04-03");
@@ -1635,6 +1640,10 @@ suite(
       await page.setViewportSize({ width: 320, height: 800 });
       await page.getByLabel("Currency code").fill("inr");
       await expect(table.getByText("USD minor units")).toBeVisible();
+      await expect(button(page, "Export CSV")).toBeDisabled();
+      await expect(
+        page.getByText("Apply the currency or restore USD before exporting."),
+      ).toBeVisible();
       await button(page, "Apply currency").click();
       await expect(table.getByText("INR minor units")).toBeVisible();
       await expect(totals).toHaveText(["1", "100"]);
@@ -3280,6 +3289,37 @@ suite(
     await expect(exportButton).toBeVisible();
     const files: string[] = [];
     page.on("download", (file) => files.push(file.suggestedFilename()));
+    const pattern = "**/platform/overview/payment-activity?*";
+    let release!: () => void;
+    const hold = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route(
+      pattern,
+      async (route) => {
+        const response = await route.fetch();
+        await hold;
+        await route.fulfill({ response });
+      },
+      { times: 1 },
+    );
+    const started = page.waitForRequest(pattern);
+    await exportButton.click();
+    const downloadRead = await started;
+    const canceled = page.waitForEvent(
+      "requestfailed",
+      (req) => req === downloadRead,
+    );
+    try {
+      await page.getByLabel("Currency code").fill("EUR");
+      await expect(exportButton).toBeDisabled();
+    } finally {
+      release();
+    }
+    await canceled;
+    await page.getByLabel("Currency code").fill("usd");
+    await expect(exportButton).toBeEnabled();
+    expect(files).toEqual([]);
     await db.user.update({
       where: { id: platformId },
       data: { verifiedAt: null },

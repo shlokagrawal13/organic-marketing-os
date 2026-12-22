@@ -1,3 +1,9 @@
+## PLATFORM-EXPORT-FILTERS - 2026-12-23
+
+Platform Activity pauses CSV export for edited dates and unapplied payment currencies. Editing a filter cancels an in-flight verification. Applying or discarding edits restores export and the server access check. The displayed report keeps its applied filters.
+
+Production builds, 42 focused tests, 1 HTTP test, 38 browser flows and a 29-migration upgrade passed locally. Both audits found zero vulnerabilities. See docs/qa/platform-export-filters-evidence.json. AI-COST-72-73 at 00d59c3 passed all 41 steps of #685 with a paired receipt. Check the platform-export-filters receipt for exact CI. Review platform report comparison and detail access during filter changes. Keep Workspace Command Center separate for Antigravity. Live providers, devices, deployment and full acceptance remain open.
+
 ## AI-COST-72-73 - 2026-12-23
 
 PRs #72 and #73 validate AI Cost reports and exports and give analysts read-only access in Performance without billing requests. Each report uses one read-only repeatable-read transaction for bounded scans, totals, full-window aggregates and content details. A successful export writes its audit entry outside the snapshot.
@@ -1391,7 +1397,8 @@ EDITOR-01K covers narration trim/padding, scene boundaries, silence, music loopi
 | EDITOR-01AS | completed_published_exact_ci_verified_package_receipt_paired | Timed Japanese captions and mapped/default glyphs | 64eb603 passed #363, all 41 steps and three jobs | ZIP and receipt paired | docs/qa/editor01as-evidence.json |
 | INTEGRATION-01F | completed_published_exact_ci_verified_package_receipt_paired | ADMIN-01B, CONTENT-01B and EDITOR-01AT | 8332a2b passed #367, 41 steps across three jobs | Final ZIP and receipt paired | docs/qa/integration01f-evidence.json |
 | ADMIN-01C | completed_published_exact_ci_verified_package_receipt_paired | Read-only Platform operations dashboard | beaa9f6 passed #368 across three jobs and 41 steps | Source ZIP and receipt paired | docs/qa/admin01c-evidence.json |
-| AI-COST-72-73 | awaiting_exact_ci | Reports | Integrate AI Cost analyst access and consistent reads | Check exact CI | docs/qa/ai-cost-72-73-evidence.json |
+| PLATFORM-EXPORT-FILTERS | awaiting_exact_ci | Reports | Guard Activity exports during edits | Check exact CI | docs/qa/platform-export-filters-evidence.json |
+| AI-COST-72-73 | completed_published_exact_ci_verified_package_receipt_paired | Reports | Integrate AI Cost analyst access and consistent reads | Closed by #685 | docs/qa/ai-cost-72-73-evidence.json |
 | ACTIVITY-SUMMARY | completed_published_exact_ci_verified_package_receipt_paired | Reports | Protect activity summaries | Closed by #684 | docs/qa/activity-summary-evidence.json |
 | ATTRIBUTION-SCOPE | completed_published_exact_ci_verified_package_receipt_paired | Reports | Validate attribution scope | Closed by #679 | docs/qa/attribution-scope-evidence.json |
 | TIME-SAVED-EXPORTS | completed_published_exact_ci_verified_package_receipt_paired | Reports | Protect Time saved downloads | Closed by #678 | docs/qa/time-saved-exports-evidence.json |

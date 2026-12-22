@@ -1,0 +1,85 @@
+{
+  "schemaVersion": 1,
+  "taskId": "PLATFORM-EXPORT-FILTERS",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "00d59c32737a7380b6a51de2dd3b39ec0953e6cc",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/web/app/platform-activity.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/platform-export-filters-evidence.json",
+    "docs/qa/verification-summary.json",
+    "tests/ui/platform-operations.spec.ts"
+  ],
+  "evidence": "docs/qa/platform-export-filters-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-platform-export-filters-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/platform-export-filters-final-ci-receipt.json",
+  "title": "Prevent stale CSV downloads during platform filter edits",
+  "scope": "Platform Activity pauses CSV export for edited dates and unapplied payment currencies. Editing a filter cancels an in-flight verification. Applying or discarding edits restores export and the server access check. The displayed report keeps its applied filters.",
+  "recordedLocalDate": "2026-12-23",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 42,
+    "httpPassed": 1,
+    "browserPassed": 38,
+    "flows": [
+      {
+        "spec": "platform-operations",
+        "http": 1,
+        "browser": 38
+      }
+    ],
+    "httpSpecs": [
+      "platform-operations.test.ts"
+    ],
+    "unit": [
+      "platform-activity-ui.test.ts",
+      "platform-operations-ui.test.ts",
+      "platform-operations.test.ts"
+    ],
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the platform-export-filters receipt for exact CI. Review platform report comparison and detail access during filter changes. Keep Workspace Command Center separate for Antigravity.",
+  "prior": [
+    {
+      "taskId": "AI-COST-72-73",
+      "commit": "00d59c32737a7380b6a51de2dd3b39ec0953e6cc",
+      "tree": "12b11bce93a73927109df526c10fd9b3d704dd4b",
+      "runId": 51195109695,
+      "url": "https://github.com/avinash123shukla/organic-marketing-os/actions/runs/51195109695",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 781,
+        "http": 135,
+        "browser": 301,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/ai-cost-72-73-final-ci-receipt.json",
+      "sourcePackageSha256": "eb03ce37fd736767ef127f1799b9651d7be4ef1a636649e5940c477e1bcb0a75"
+    }
+  ]
+}

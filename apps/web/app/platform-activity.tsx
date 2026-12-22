@@ -641,6 +641,7 @@ export function PlatformActivity({
     "?" +
     new URLSearchParams(payments ? { ...range, currency } : range);
   const dirtyDates = draft.start !== range.start || draft.end !== range.end;
+  const dirtyCurrency = payments && code.toUpperCase() !== currency;
   const previous = adjacentActivityRange(range, -1);
   const nextPeriod = adjacentActivityRange(range, 1);
   function submit(next: typeof range) {
@@ -867,22 +868,38 @@ export function PlatformActivity({
         onDenied={onDenied}
       >
         {(result) => {
-          const exportButton = (
-            <VerifiedExport
-              key={reportName}
-              path={path}
-              filename={
-                reportName + "-" + range.start + "-" + range.end + ".csv"
-              }
-              displayed={
-                unresolvedView && result.pendingCsv
-                  ? result.pendingCsv
-                  : result.csv
-              }
-              serialize={serialize}
-              onDenied={onDenied}
-            />
-          );
+          // Unmount the verifier on the first edit so a pending download
+          // cannot finish under different visible filters.
+          const exportButton =
+            dirtyDates || dirtyCurrency ? (
+              <>
+                <button type="button" className="button" disabled>
+                  Export CSV
+                </button>
+                <p role="status">
+                  {dirtyDates
+                    ? "Apply or discard date edits before exporting."
+                    : "Apply the currency or restore " +
+                      currency +
+                      " before exporting."}
+                </p>
+              </>
+            ) : (
+              <VerifiedExport
+                key={reportName}
+                path={path}
+                filename={
+                  reportName + "-" + range.start + "-" + range.end + ".csv"
+                }
+                displayed={
+                  unresolvedView && result.pendingCsv
+                    ? result.pendingCsv
+                    : result.csv
+                }
+                serialize={serialize}
+                onDenied={onDenied}
+              />
+            );
           if (result.providers)
             return (
               <>

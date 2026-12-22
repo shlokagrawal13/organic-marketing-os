@@ -83,11 +83,11 @@
     "freshFullHarnessExecution": true
   },
   "latestIncrement": {
-    "taskId": "AI-COST-72-73",
+    "taskId": "PLATFORM-EXPORT-FILTERS",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/ai-cost-72-73-evidence.json",
-    "scope": "PRs #72 and #73 validate AI Cost reports and exports and give analysts read-only access in Performance without billing requests. Each report uses one read-only repeatable-read transaction for bounded scans, totals, full-window aggregates and content details. A successful export writes its audit entry outside the snapshot.",
-    "nextAction": "Check the ai-cost-72-73 receipt for exact CI. Review platform Activity export filters and access loss. Keep Workspace Command Center separate for Antigravity."
+    "evidence": "docs/qa/platform-export-filters-evidence.json",
+    "scope": "Platform Activity pauses CSV export for edited dates and unapplied payment currencies. Editing a filter cancels an in-flight verification. Applying or discarding edits restores export and the server access check. The displayed report keeps its applied filters.",
+    "nextAction": "Check the platform-export-filters receipt for exact CI. Review platform report comparison and detail access during filter changes. Keep Workspace Command Center separate for Antigravity."
   },
   "policy01dPlatformPolicyProvenance": {
     "status": "source_public_native_ci_verified_closure_local",
@@ -841,46 +841,32 @@
     "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01be-final-ci-receipt.json"
   },
   "currentIncrementChecks": {
-    "taskId": "AI-COST-72-73",
+    "taskId": "PLATFORM-EXPORT-FILTERS",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 7,
+    "unitPassed": 42,
     "httpPassed": 1,
-    "browserPassed": 16,
+    "browserPassed": 38,
     "flows": [
       {
-        "spec": "ai-cost-baseline",
+        "spec": "platform-operations",
         "http": 1,
-        "browser": 2
-      },
-      {
-        "spec": "ai-cost-report-safety",
-        "http": 0,
-        "browser": 3
-      },
-      {
-        "spec": "ai-cost-analyst-performance",
-        "http": 0,
-        "browser": 2
-      },
-      {
-        "spec": "analytics",
-        "http": 0,
-        "browser": 9
+        "browser": 38
       }
     ],
     "httpSpecs": [
-      "ai-cost-baseline.test.ts"
+      "platform-operations.test.ts"
     ],
     "unit": [
-      "ai-cost-baseline.test.ts",
-      "ai-cost-baseline-helpers.test.ts"
+      "platform-activity-ui.test.ts",
+      "platform-operations-ui.test.ts",
+      "platform-operations.test.ts"
     ],
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/ai-cost-72-73-evidence.json"
+    "evidence": "docs/qa/platform-export-filters-evidence.json"
   },
   "editor01pEvidence": {
     "scope": "UI-only immutable saved-render review navigation",
@@ -7629,13 +7615,13 @@
     ],
     "closureRecordPublicWriteAttempted": false
   },
-  "latestLocalUiEvidence": "docs/qa/ai-cost-72-73-evidence.json",
+  "latestLocalUiEvidence": "docs/qa/platform-export-filters-evidence.json",
   "latestLocalIncrement": {
-    "taskId": "AI-COST-72-73",
+    "taskId": "PLATFORM-EXPORT-FILTERS",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/ai-cost-72-73-evidence.json",
-    "scope": "PRs #72 and #73 validate AI Cost reports and exports and give analysts read-only access in Performance without billing requests. Each report uses one read-only repeatable-read transaction for bounded scans, totals, full-window aggregates and content details. A successful export writes its audit entry outside the snapshot.",
-    "nextAction": "Check the ai-cost-72-73 receipt for exact CI. Review platform Activity export filters and access loss. Keep Workspace Command Center separate for Antigravity."
+    "evidence": "docs/qa/platform-export-filters-evidence.json",
+    "scope": "Platform Activity pauses CSV export for edited dates and unapplied payment currencies. Editing a filter cancels an in-flight verification. Applying or discarding edits restores export and the server access check. The displayed report keeps its applied filters.",
+    "nextAction": "Check the platform-export-filters receipt for exact CI. Review platform report comparison and detail access during filter changes. Keep Workspace Command Center separate for Antigravity."
   },
   "social01PolicyMaintenance": {
     "localEvidence": "docs/qa/social01-policy-maintenance-evidence.json",
@@ -13334,13 +13320,13 @@
     "environment": "POLICY-01D exact public source and own successful native GitHub Actions run 39020625965"
   },
   "sourceCommit": "31540fa59097143ca6a55cd841a1ec59340654fb",
-  "taskId": "AI-COST-72-73",
+  "taskId": "PLATFORM-EXPORT-FILTERS",
   "currentWork": {
-    "taskId": "AI-COST-72-73",
+    "taskId": "PLATFORM-EXPORT-FILTERS",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/ai-cost-72-73-evidence.json",
-    "scope": "PRs #72 and #73 validate AI Cost reports and exports and give analysts read-only access in Performance without billing requests. Each report uses one read-only repeatable-read transaction for bounded scans, totals, full-window aggregates and content details. A successful export writes its audit entry outside the snapshot.",
-    "nextAction": "Check the ai-cost-72-73 receipt for exact CI. Review platform Activity export filters and access loss. Keep Workspace Command Center separate for Antigravity."
+    "evidence": "docs/qa/platform-export-filters-evidence.json",
+    "scope": "Platform Activity pauses CSV export for edited dates and unapplied payment currencies. Editing a filter cancels an in-flight verification. Applying or discarding edits restores export and the server access check. The displayed report keeps its applied filters.",
+    "nextAction": "Check the platform-export-filters receipt for exact CI. Review platform report comparison and detail access during filter changes. Keep Workspace Command Center separate for Antigravity."
   },
   "nativeCi": {
     "taskId": "ADMIN-01BE",
@@ -13995,7 +13981,7 @@
     },
     "dependencyAuditDate": "2026-10-16"
   },
-  "passedMeaning": "Focused AI Cost checks passed. See external receipt for exact three-job CI.",
+  "passedMeaning": "Focused Platform Activity checks passed. See external receipt for exact three-job CI.",
   "reconciliationHistory01K": {
     "passed": {
       "unit": 307,
@@ -15293,53 +15279,39 @@
     }
   },
   "currentLocal": {
-    "taskId": "AI-COST-72-73",
+    "taskId": "PLATFORM-EXPORT-FILTERS",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 7,
+    "unitPassed": 42,
     "httpPassed": 1,
-    "browserPassed": 16,
+    "browserPassed": 38,
     "flows": [
       {
-        "spec": "ai-cost-baseline",
+        "spec": "platform-operations",
         "http": 1,
-        "browser": 2
-      },
-      {
-        "spec": "ai-cost-report-safety",
-        "http": 0,
-        "browser": 3
-      },
-      {
-        "spec": "ai-cost-analyst-performance",
-        "http": 0,
-        "browser": 2
-      },
-      {
-        "spec": "analytics",
-        "http": 0,
-        "browser": 9
+        "browser": 38
       }
     ],
     "httpSpecs": [
-      "ai-cost-baseline.test.ts"
+      "platform-operations.test.ts"
     ],
     "unit": [
-      "ai-cost-baseline.test.ts",
-      "ai-cost-baseline-helpers.test.ts"
+      "platform-activity-ui.test.ts",
+      "platform-operations-ui.test.ts",
+      "platform-operations.test.ts"
     ],
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/ai-cost-72-73-evidence.json"
+    "evidence": "docs/qa/platform-export-filters-evidence.json"
   },
   "currentLocalIncrement": {
-    "taskId": "AI-COST-72-73",
+    "taskId": "PLATFORM-EXPORT-FILTERS",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/ai-cost-72-73-evidence.json",
-    "scope": "PRs #72 and #73 validate AI Cost reports and exports and give analysts read-only access in Performance without billing requests. Each report uses one read-only repeatable-read transaction for bounded scans, totals, full-window aggregates and content details. A successful export writes its audit entry outside the snapshot.",
-    "nextAction": "Check the ai-cost-72-73 receipt for exact CI. Review platform Activity export filters and access loss. Keep Workspace Command Center separate for Antigravity."
+    "evidence": "docs/qa/platform-export-filters-evidence.json",
+    "scope": "Platform Activity pauses CSV export for edited dates and unapplied payment currencies. Editing a filter cancels an in-flight verification. Applying or discarding edits restores export and the server access check. The displayed report keeps its applied filters.",
+    "nextAction": "Check the platform-export-filters receipt for exact CI. Review platform report comparison and detail access during filter changes. Keep Workspace Command Center separate for Antigravity."
   },
   "historicalBeforeAdmin01D": {
     "verifiedDate": "2026-11-18",
