@@ -524,6 +524,7 @@ test("Report access: Activity exports only fresh rows and a workspace 404 remove
   const fresh = [
     {
       id: randomUUID(),
+      organizationId: id,
       action: "fixture.fresh",
       createdAt: new Date().toISOString(),
     },
@@ -599,4 +600,60 @@ test("Time saved export rejects unexpected media types and other workspaces befo
       new RegExp("\\." + format.toLowerCase() + "$"),
     );
   }
+});
+
+test("Workspace activity blocks mixed tenants and exports only public summary fields", async ({
+  page,
+}) => {
+  const id = await openReport(page, "Activity");
+  const button = page.getByRole("button", { name: "Export", exact: true });
+  await expect(button).toBeEnabled();
+  const row = {
+    organizationId: id,
+    id: randomUUID(),
+    action: "fixture.safe",
+    createdAt: new Date().toISOString(),
+    detail: { revision: 3 },
+  };
+  const files: string[] = [];
+  page.on("download", (file) => files.push(file.suggestedFilename()));
+  let reads = 0;
+  await page.route("**/workspaces/" + id + "/activity", (route) =>
+    route.fulfill({
+      json:
+        ++reads === 1
+          ? [
+              row,
+              {
+                ...row,
+                id: randomUUID(),
+                organizationId: randomUUID(),
+                action: "fixture.foreign",
+              },
+            ]
+          : [
+              {
+                ...row,
+                actorId: "internal",
+                detail: { revision: 3, prompt: "private" },
+              },
+            ],
+    }),
+  );
+  await button.click();
+  await expect(
+    page.getByText("Could not refresh activity. Please try again."),
+  ).toBeVisible();
+  await expect(page.getByText("Fixture foreign")).toHaveCount(0);
+  expect(files).toEqual([]);
+  await page.getByRole("button", { name: "Retry activity" }).click();
+  await expect(page.getByText("Fixture safe")).toBeVisible();
+  expect(files).toEqual([]);
+  const downloaded = page.waitForEvent("download");
+  await button.click();
+  const { readFile } = await import("node:fs/promises");
+  expect(
+    JSON.parse(await readFile(await (await downloaded).path(), "utf8")),
+  ).toEqual([row]);
+  expect(reads).toBe(3);
 });

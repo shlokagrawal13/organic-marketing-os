@@ -185,7 +185,10 @@ export class WorkspaceController {
   ) {
     const query = parse(teamListQuerySchema, rawQuery ?? {});
     // Prisma contains uses PostgreSQL LIKE patterns. Match the local literal filter.
-    const search = (query.q ?? "").normalize("NFC").trim().replace(/[\\%_]/g, "\\$&");
+    const search = (query.q ?? "")
+      .normalize("NFC")
+      .trim()
+      .replace(/[\\%_]/g, "\\$&");
     const memberBaseWhere: Prisma.MembershipWhereInput = {
       organizationId: req.organizationId,
       ...(query.role ? { role: query.role } : {}),
@@ -418,10 +421,29 @@ export class WorkspaceController {
     return { ok: true };
   }
   @Get("activity") async activity(@Req() req: AuthedRequest) {
-    return this.db.auditLog.findMany({
+    const rows = await this.db.auditLog.findMany({
       where: { organizationId: req.organizationId },
-      orderBy: { createdAt: "desc" },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       take: 100,
+      select: {
+        id: true,
+        organizationId: true,
+        action: true,
+        createdAt: true,
+        detail: true,
+      },
+    });
+    // Activity is a member-facing summary. Keep raw audit details in the audit log.
+    return rows.map(({ detail, ...row }) => {
+      const revision =
+        detail && typeof detail === "object" && !Array.isArray(detail)
+          ? detail.revision
+          : undefined;
+      return typeof revision === "number" &&
+        Number.isSafeInteger(revision) &&
+        revision >= 0
+        ? { ...row, detail: { revision } }
+        : row;
     });
   }
 }

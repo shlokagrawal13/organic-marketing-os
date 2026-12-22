@@ -83,11 +83,11 @@
     "freshFullHarnessExecution": true
   },
   "latestIncrement": {
-    "taskId": "ATTRIBUTION-SCOPE",
+    "taskId": "ACTIVITY-SUMMARY",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/attribution-scope-evidence.json",
-    "scope": "Attribution overview and item pages return the authorized workspace ID. The panel checks workspace, campaign and date range on both reads, plus item readiness and page bounds. Mismatches block CSV and JSON downloads and cannot append rows.",
-    "nextAction": "Check the attribution-scope receipt for exact CI. Check ownership of AI Cost #72 before integration. Review activity exports and report access separately."
+    "evidence": "docs/qa/activity-summary-evidence.json",
+    "scope": "Workspace Activity returns up to 100 recent summaries ordered by creation time and ID. Member responses and JSON downloads omit actor IDs, entity IDs and raw audit details except numeric revision. Dashboard and export reads reject malformed, duplicate and mixed-workspace rows. Stored audit history is unchanged.",
+    "nextAction": "Check the activity-summary receipt for exact CI. Review AI Cost #72 and dependent #73 with current ownership before integration. Check platform activity export filters separately."
   },
   "policy01dPlatformPolicyProvenance": {
     "status": "source_public_native_ci_verified_closure_local",
@@ -841,31 +841,31 @@
     "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01be-final-ci-receipt.json"
   },
   "currentIncrementChecks": {
-    "taskId": "ATTRIBUTION-SCOPE",
+    "taskId": "ACTIVITY-SUMMARY",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 12,
-    "httpPassed": 2,
-    "browserPassed": 4,
+    "unitPassed": 8,
+    "httpPassed": 1,
+    "browserPassed": 7,
     "flows": [
       {
-        "spec": "attribution",
-        "http": 2,
-        "browser": 4
+        "spec": "value",
+        "http": 1,
+        "browser": 7
       }
     ],
     "httpSpecs": [
-      "attribution.test.ts"
+      "foundation.test.ts"
     ],
     "unit": [
-      "attribution.test.ts",
+      "workspace-activity.test.ts",
       "protected-snapshot.test.ts"
     ],
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/attribution-scope-evidence.json"
+    "evidence": "docs/qa/activity-summary-evidence.json"
   },
   "editor01pEvidence": {
     "scope": "UI-only immutable saved-render review navigation",
@@ -7614,13 +7614,13 @@
     ],
     "closureRecordPublicWriteAttempted": false
   },
-  "latestLocalUiEvidence": "docs/qa/attribution-scope-evidence.json",
+  "latestLocalUiEvidence": "docs/qa/activity-summary-evidence.json",
   "latestLocalIncrement": {
-    "taskId": "ATTRIBUTION-SCOPE",
+    "taskId": "ACTIVITY-SUMMARY",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/attribution-scope-evidence.json",
-    "scope": "Attribution overview and item pages return the authorized workspace ID. The panel checks workspace, campaign and date range on both reads, plus item readiness and page bounds. Mismatches block CSV and JSON downloads and cannot append rows.",
-    "nextAction": "Check the attribution-scope receipt for exact CI. Check ownership of AI Cost #72 before integration. Review activity exports and report access separately."
+    "evidence": "docs/qa/activity-summary-evidence.json",
+    "scope": "Workspace Activity returns up to 100 recent summaries ordered by creation time and ID. Member responses and JSON downloads omit actor IDs, entity IDs and raw audit details except numeric revision. Dashboard and export reads reject malformed, duplicate and mixed-workspace rows. Stored audit history is unchanged.",
+    "nextAction": "Check the activity-summary receipt for exact CI. Review AI Cost #72 and dependent #73 with current ownership before integration. Check platform activity export filters separately."
   },
   "social01PolicyMaintenance": {
     "localEvidence": "docs/qa/social01-policy-maintenance-evidence.json",
@@ -13319,13 +13319,13 @@
     "environment": "POLICY-01D exact public source and own successful native GitHub Actions run 39020625965"
   },
   "sourceCommit": "31540fa59097143ca6a55cd841a1ec59340654fb",
-  "taskId": "ATTRIBUTION-SCOPE",
+  "taskId": "ACTIVITY-SUMMARY",
   "currentWork": {
-    "taskId": "ATTRIBUTION-SCOPE",
+    "taskId": "ACTIVITY-SUMMARY",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/attribution-scope-evidence.json",
-    "scope": "Attribution overview and item pages return the authorized workspace ID. The panel checks workspace, campaign and date range on both reads, plus item readiness and page bounds. Mismatches block CSV and JSON downloads and cannot append rows.",
-    "nextAction": "Check the attribution-scope receipt for exact CI. Check ownership of AI Cost #72 before integration. Review activity exports and report access separately."
+    "evidence": "docs/qa/activity-summary-evidence.json",
+    "scope": "Workspace Activity returns up to 100 recent summaries ordered by creation time and ID. Member responses and JSON downloads omit actor IDs, entity IDs and raw audit details except numeric revision. Dashboard and export reads reject malformed, duplicate and mixed-workspace rows. Stored audit history is unchanged.",
+    "nextAction": "Check the activity-summary receipt for exact CI. Review AI Cost #72 and dependent #73 with current ownership before integration. Check platform activity export filters separately."
   },
   "nativeCi": {
     "taskId": "ADMIN-01BE",
@@ -13980,7 +13980,7 @@
     },
     "dependencyAuditDate": "2026-10-16"
   },
-  "passedMeaning": "Focused attribution checks passed. See external receipt for exact three-job CI.",
+  "passedMeaning": "Focused activity checks passed. See external receipt for exact three-job CI.",
   "reconciliationHistory01K": {
     "passed": {
       "unit": 307,
@@ -15278,38 +15278,38 @@
     }
   },
   "currentLocal": {
-    "taskId": "ATTRIBUTION-SCOPE",
+    "taskId": "ACTIVITY-SUMMARY",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 12,
-    "httpPassed": 2,
-    "browserPassed": 4,
+    "unitPassed": 8,
+    "httpPassed": 1,
+    "browserPassed": 7,
     "flows": [
       {
-        "spec": "attribution",
-        "http": 2,
-        "browser": 4
+        "spec": "value",
+        "http": 1,
+        "browser": 7
       }
     ],
     "httpSpecs": [
-      "attribution.test.ts"
+      "foundation.test.ts"
     ],
     "unit": [
-      "attribution.test.ts",
+      "workspace-activity.test.ts",
       "protected-snapshot.test.ts"
     ],
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/attribution-scope-evidence.json"
+    "evidence": "docs/qa/activity-summary-evidence.json"
   },
   "currentLocalIncrement": {
-    "taskId": "ATTRIBUTION-SCOPE",
+    "taskId": "ACTIVITY-SUMMARY",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/attribution-scope-evidence.json",
-    "scope": "Attribution overview and item pages return the authorized workspace ID. The panel checks workspace, campaign and date range on both reads, plus item readiness and page bounds. Mismatches block CSV and JSON downloads and cannot append rows.",
-    "nextAction": "Check the attribution-scope receipt for exact CI. Check ownership of AI Cost #72 before integration. Review activity exports and report access separately."
+    "evidence": "docs/qa/activity-summary-evidence.json",
+    "scope": "Workspace Activity returns up to 100 recent summaries ordered by creation time and ID. Member responses and JSON downloads omit actor IDs, entity IDs and raw audit details except numeric revision. Dashboard and export reads reject malformed, duplicate and mixed-workspace rows. Stored audit history is unchanged.",
+    "nextAction": "Check the activity-summary receipt for exact CI. Review AI Cost #72 and dependent #73 with current ownership before integration. Check platform activity export filters separately."
   },
   "historicalBeforeAdmin01D": {
     "verifiedDate": "2026-11-18",

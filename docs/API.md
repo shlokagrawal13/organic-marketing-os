@@ -17,7 +17,7 @@ Prefix: `/api`. JSON mutations use `X-Requested-With: MarketingOS`. Session cook
 | Organizations | GET/POST /organizations; POST /organizations/accept-invitation |
 | Workspace | GET/PATCH /workspaces/:organizationId |
 | Team | GET /workspaces/:id/team; POST /team/invite; DELETE /team/:userId |
-| Activity | GET /workspaces/:id/activity (latest 100) |
+| Activity | GET /workspaces/:id/activity (latest 100 by creation time then ID, descending). Returns id, organizationId, action, createdAt and optional detail.revision. Actor IDs, entity IDs and other audit details are omitted. |
 | Brand | GET/PUT /workspaces/:id/brand; GET /brand/versions; POST /brand/restore/:revision |
 | Content | GET/POST /workspaces/:id/content; GET/PUT /content/:contentId |
 | Review | POST /content/:id/review, /approve, /reject, /archive, /comments, /restore/:version |

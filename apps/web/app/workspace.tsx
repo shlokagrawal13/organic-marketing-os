@@ -45,6 +45,7 @@ import {
   FlaskConical,
 } from "lucide-react";
 import { accessDenied, readProtectedSnapshot } from "./protected-snapshot";
+import { parseWorkspaceActivity, type ActivityRow } from "./workspace-activity";
 import { api, download } from "./api-client";
 import { BrandMark } from "./auth-ui";
 import ContentWorkspace from "./content-workspace";
@@ -302,7 +303,7 @@ export default function Workspace({
   }, [navOpen, closeNav]);
   const [brain, setBrain] = useState<Any | null>(null),
     [progress, setProgress] = useState<Any>({ percent: 0, steps: [] }),
-    [activity, setActivity] = useState<Any[]>([]),
+    [activity, setActivity] = useState<ActivityRow[]>([]),
     [versions, setVersions] = useState<Any[]>([]),
     [loading, setLoading] = useState(true),
     [error, setError] = useState(""),
@@ -541,7 +542,12 @@ export default function Workspace({
           undefined,
           AbortSignal.timeout(20000),
         ),
-        api(base + "/activity", "GET", undefined, AbortSignal.timeout(20000)),
+        api(
+          base + "/activity",
+          "GET",
+          undefined,
+          AbortSignal.timeout(20000),
+        ).then((rows) => parseWorkspaceActivity(rows, base)),
       ])
         .then(([v, a]) => {
           if (
@@ -591,7 +597,12 @@ export default function Workspace({
     try {
       const [b, a, v] = await readProtectedSnapshot([
         api(base + "/brand", "GET", undefined, AbortSignal.timeout(20000)),
-        api(base + "/activity", "GET", undefined, AbortSignal.timeout(20000)),
+        api(
+          base + "/activity",
+          "GET",
+          undefined,
+          AbortSignal.timeout(20000),
+        ).then((rows) => parseWorkspaceActivity(rows, base)),
         api(
           base + "/brand/versions",
           "GET",
@@ -2357,7 +2368,7 @@ function ActivityPanel({
   name: string;
   onDenied: () => void;
 }) {
-  const [rows, setRows] = useState<Any[] | null>(null);
+  const [rows, setRows] = useState<ActivityRow[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const pending = useRef<AbortController | null>(null);
@@ -2371,15 +2382,14 @@ function ActivityPanel({
       setBusy(true);
       setError("");
       try {
-        const latest = await api(
+        const response = await api(
           base + "/activity",
           "GET",
           undefined,
           AbortSignal.any([controller.signal, AbortSignal.timeout(20000)]),
         );
         if (controller.signal.aborted) return;
-        if (!Array.isArray(latest))
-          throw new Error("Invalid activity response");
+        const latest = parseWorkspaceActivity(response, base);
         setRows(latest);
         if (exporting) download("workspace-activity.json", latest);
       } catch (err) {
@@ -2445,7 +2455,7 @@ function ActivityPanel({
   );
 }
 
-function ActivityList({ rows }: { rows: Any[] }) {
+function ActivityList({ rows }: { rows: ActivityRow[] }) {
   return rows.length ? (
     <div className="activity-list">
       {rows.map((row) => (
@@ -2461,7 +2471,7 @@ function ActivityList({ rows }: { rows: Any[] }) {
             </b>
             <small>{new Date(row.createdAt).toLocaleString()}</small>
           </div>
-          {row.detail?.revision && (
+          {row.detail?.revision !== undefined && (
             <span className="pill">v{row.detail.revision}</span>
           )}
         </div>

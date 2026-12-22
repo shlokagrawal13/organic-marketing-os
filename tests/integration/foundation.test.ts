@@ -79,6 +79,31 @@ test("real HTTP authentication, tenant isolation, roles, session rotation and pa
   });
   assert.equal(ob.status, 201);
   orgs.push(ob.body.id);
+  const audit = await db.auditLog.create({
+    data: {
+      organizationId: oa.body.id,
+      actorId: ra.body.user.id,
+      action: "fixture.summary",
+      entityId: "internal",
+      detail: { revision: 7, prompt: "private fixture" },
+    },
+  });
+  const history = await a.call("/workspaces/" + oa.body.id + "/activity");
+  assert.equal(history.status, 200);
+  assert.deepEqual(
+    history.body.find((r: { id: string }) => r.id === audit.id),
+    {
+      id: audit.id,
+      organizationId: oa.body.id,
+      action: audit.action,
+      createdAt: audit.createdAt.toISOString(),
+      detail: { revision: 7 },
+    },
+  );
+  assert.deepEqual(
+    (await db.auditLog.findUniqueOrThrow({ where: { id: audit.id } })).detail,
+    audit.detail,
+  );
   assert.equal((await a.call(`/workspaces/${ob.body.id}`)).status, 404);
   assert.equal(
     (await b.call(`/workspaces/${oa.body.id}/activity`)).status,
