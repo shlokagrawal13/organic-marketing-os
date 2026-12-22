@@ -1,3 +1,9 @@
+## PUBLISHING-68-70 - 2026-12-23
+
+Integrated #68 (e58753c), its dependent #69 (2ddbd7e), then #70 (664883a). Publishing review checks action confirmations and locks pending dispatch. Connections hide revoked rows. BullMQ 6.3.5 brings cron-parser 5.10.1 to resolve the two moderate audit findings. Policy saves check revision and normalized rules and offer a read-only check after ambiguous responses.
+
+Production builds, 31 focused tests, 4 HTTP cases, 12 browser flows and a 29-migration upgrade passed locally. Credits HTTP passed separately. Windows recovery passed 2/5. Two renders lacked the configured font and media restart timed out before UNKNOWN. Verify Linux CI. Both audits found zero vulnerabilities. See docs/qa/publishing-68-70-evidence.json. CALENDAR-RETRY at cc1c944 passed all 41 steps of #669 with a paired receipt. Check the publishing-68-70 receipt for exact CI. Review #71 separately for research export MIME, headers and record boundaries. Keep AI cost work separate. Live providers, devices, deployment and full acceptance remain open.
+
 ## CALENDAR-RETRY - 2026-12-22
 
 Reloading calendar options checks the active filter and pending campaign assignment against their workspace and IDs. The date and assignment survive a stale cursor. A mismatched response blocks saving. Retry only reads and later pages remove duplicates.
@@ -1355,7 +1361,8 @@ EDITOR-01K covers narration trim/padding, scene boundaries, silence, music loopi
 | EDITOR-01AS | completed_published_exact_ci_verified_package_receipt_paired | Timed Japanese captions and mapped/default glyphs | 64eb603 passed #363, all 41 steps and three jobs | ZIP and receipt paired | docs/qa/editor01as-evidence.json |
 | INTEGRATION-01F | completed_published_exact_ci_verified_package_receipt_paired | ADMIN-01B, CONTENT-01B and EDITOR-01AT | 8332a2b passed #367, 41 steps across three jobs | Final ZIP and receipt paired | docs/qa/integration01f-evidence.json |
 | ADMIN-01C | completed_published_exact_ci_verified_package_receipt_paired | Read-only Platform operations dashboard | beaa9f6 passed #368 across three jobs and 41 steps | Source ZIP and receipt paired | docs/qa/admin01c-evidence.json |
-| CALENDAR-RETRY | awaiting_exact_ci | Campaigns | Keep unsaved assignments across retry | Check exact CI | docs/qa/calendar-retry-evidence.json |
+| PUBLISHING-68-70 | awaiting_exact_ci | Publishing | Confirm policy writes and dispatch | Check exact CI | docs/qa/publishing-68-70-evidence.json |
+| CALENDAR-RETRY | completed_published_exact_ci_verified_package_receipt_paired | Campaigns | Keep unsaved assignments across retry | Closed by #669 | docs/qa/calendar-retry-evidence.json |
 | CALENDAR-CAMPAIGNS | completed_published_exact_ci_verified_package_receipt_paired | Campaigns | Page calendar campaign choices | Closed by #666 | docs/qa/calendar-campaigns-evidence.json |
 | CAMPAIGN-SELECTOR | completed_published_exact_ci_verified_package_receipt_paired | Campaigns | Select older campaigns | Closed by #659 | docs/qa/campaign-selector-evidence.json |
 | CAMPAIGN-DIRECTORY | completed_published_exact_ci_verified_package_receipt_paired | Campaigns | Page beyond 100 campaigns | Closed by #655 | docs/qa/campaign-directory-evidence.json |

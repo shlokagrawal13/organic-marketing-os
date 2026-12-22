@@ -1,6 +1,6 @@
 {
   "release": "0.9.2",
-  "verifiedDate": "2026-12-22",
+  "verifiedDate": "2026-12-23",
   "builds": [
     "Prisma Client generation",
     "NestJS API production build",
@@ -83,11 +83,11 @@
     "freshFullHarnessExecution": true
   },
   "latestIncrement": {
-    "taskId": "CALENDAR-RETRY",
+    "taskId": "PUBLISHING-68-70",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/calendar-retry-evidence.json",
-    "scope": "Reloading calendar options checks the active filter and pending campaign assignment against their workspace and IDs. The date and assignment survive a stale cursor. A mismatched response blocks saving. Retry only reads and later pages remove duplicates.",
-    "nextAction": "Check the calendar-retry receipt for exact CI. Review pending publishing changes on #69 and #70 against Antigravity feedback before integration. Preserve #68 as the parent of #69 and keep research export work separate."
+    "evidence": "docs/qa/publishing-68-70-evidence.json",
+    "scope": "Integrated #68 (e58753c), its dependent #69 (2ddbd7e), then #70 (664883a). Publishing review checks action confirmations and locks pending dispatch. Connections hide revoked rows. BullMQ 6.3.5 brings cron-parser 5.10.1 to resolve the two moderate audit findings. Policy saves check revision and normalized rules and offer a read-only check after ambiguous responses.",
+    "nextAction": "Check the publishing-68-70 receipt for exact CI. Review #71 separately for research export MIME, headers and record boundaries. Keep AI cost work separate."
   },
   "policy01dPlatformPolicyProvenance": {
     "status": "source_public_native_ci_verified_closure_local",
@@ -841,39 +841,55 @@
     "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01be-final-ci-receipt.json"
   },
   "currentIncrementChecks": {
-    "taskId": "CALENDAR-RETRY",
+    "taskId": "PUBLISHING-68-70",
+    "creditsHttpPassed": 1,
+    "windowsRecovery": {
+      "passed": 2,
+      "failed": 3,
+      "details": "Two render cases failed with unreadable font and media restart timed out before UNKNOWN. Check Linux CI."
+    },
     "apiBuild": true,
     "webProductionBuild": true,
     "unitPassed": 31,
-    "httpPassed": 12,
-    "browserPassed": 35,
+    "httpPassed": 4,
+    "browserPassed": 12,
     "flows": [
       {
-        "spec": "workspace-search",
-        "http": 10,
-        "browser": 16
+        "spec": "youtube-policy-review-safety",
+        "http": 1,
+        "browser": 3
       },
       {
-        "spec": "content-calendar",
+        "spec": "youtube-policy-dispatch-safety",
+        "http": 1,
+        "browser": 4
+      },
+      {
+        "spec": "publishing-connections-policy",
         "http": 2,
-        "browser": 19
+        "browser": 5
       }
     ],
     "httpSpecs": [
-      "workspace-search.test.ts",
-      "content-calendar.test.ts"
+      "publications.test.ts",
+      "social-dispatch.test.ts",
+      "workspace-policy.test.ts"
     ],
     "unit": [
-      "content-calendar-ui.test.ts",
-      "content-calendar.test.ts",
-      "content-calendar-scale.test.ts",
-      "protected-snapshot.test.ts"
+      "tests/publishing-settings-helpers.test.ts",
+      "tests/workspace-youtube-policy-save-confirmation.test.ts",
+      "tests/youtube-dispatch-controls.test.ts",
+      "tests/youtube-policy-action-confirmations.test.ts",
+      "tests/youtube-policy-dispatch-safety.test.ts",
+      "tests/youtube-policy-maintenance.test.ts",
+      "tests/youtube-policy-review-helpers.test.ts",
+      "tests/youtube-policy.test.ts"
     ],
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/calendar-retry-evidence.json"
+    "evidence": "docs/qa/publishing-68-70-evidence.json"
   },
   "editor01pEvidence": {
     "scope": "UI-only immutable saved-render review navigation",
@@ -7622,13 +7638,13 @@
     ],
     "closureRecordPublicWriteAttempted": false
   },
-  "latestLocalUiEvidence": "docs/qa/calendar-retry-evidence.json",
+  "latestLocalUiEvidence": "docs/qa/publishing-68-70-evidence.json",
   "latestLocalIncrement": {
-    "taskId": "CALENDAR-RETRY",
+    "taskId": "PUBLISHING-68-70",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/calendar-retry-evidence.json",
-    "scope": "Reloading calendar options checks the active filter and pending campaign assignment against their workspace and IDs. The date and assignment survive a stale cursor. A mismatched response blocks saving. Retry only reads and later pages remove duplicates.",
-    "nextAction": "Check the calendar-retry receipt for exact CI. Review pending publishing changes on #69 and #70 against Antigravity feedback before integration. Preserve #68 as the parent of #69 and keep research export work separate."
+    "evidence": "docs/qa/publishing-68-70-evidence.json",
+    "scope": "Integrated #68 (e58753c), its dependent #69 (2ddbd7e), then #70 (664883a). Publishing review checks action confirmations and locks pending dispatch. Connections hide revoked rows. BullMQ 6.3.5 brings cron-parser 5.10.1 to resolve the two moderate audit findings. Policy saves check revision and normalized rules and offer a read-only check after ambiguous responses.",
+    "nextAction": "Check the publishing-68-70 receipt for exact CI. Review #71 separately for research export MIME, headers and record boundaries. Keep AI cost work separate."
   },
   "social01PolicyMaintenance": {
     "localEvidence": "docs/qa/social01-policy-maintenance-evidence.json",
@@ -13327,13 +13343,13 @@
     "environment": "POLICY-01D exact public source and own successful native GitHub Actions run 39020625965"
   },
   "sourceCommit": "31540fa59097143ca6a55cd841a1ec59340654fb",
-  "taskId": "CALENDAR-RETRY",
+  "taskId": "PUBLISHING-68-70",
   "currentWork": {
-    "taskId": "CALENDAR-RETRY",
+    "taskId": "PUBLISHING-68-70",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/calendar-retry-evidence.json",
-    "scope": "Reloading calendar options checks the active filter and pending campaign assignment against their workspace and IDs. The date and assignment survive a stale cursor. A mismatched response blocks saving. Retry only reads and later pages remove duplicates.",
-    "nextAction": "Check the calendar-retry receipt for exact CI. Review pending publishing changes on #69 and #70 against Antigravity feedback before integration. Preserve #68 as the parent of #69 and keep research export work separate."
+    "evidence": "docs/qa/publishing-68-70-evidence.json",
+    "scope": "Integrated #68 (e58753c), its dependent #69 (2ddbd7e), then #70 (664883a). Publishing review checks action confirmations and locks pending dispatch. Connections hide revoked rows. BullMQ 6.3.5 brings cron-parser 5.10.1 to resolve the two moderate audit findings. Policy saves check revision and normalized rules and offer a read-only check after ambiguous responses.",
+    "nextAction": "Check the publishing-68-70 receipt for exact CI. Review #71 separately for research export MIME, headers and record boundaries. Keep AI cost work separate."
   },
   "nativeCi": {
     "taskId": "ADMIN-01BE",
@@ -13988,7 +14004,7 @@
     },
     "dependencyAuditDate": "2026-10-16"
   },
-  "passedMeaning": "Focused campaign read checks passed. See external receipt for exact three-job CI.",
+  "passedMeaning": "Focused publishing checks passed. See external receipt for exact three-job CI.",
   "reconciliationHistory01K": {
     "passed": {
       "unit": 307,
@@ -15286,46 +15302,62 @@
     }
   },
   "currentLocal": {
-    "taskId": "CALENDAR-RETRY",
+    "taskId": "PUBLISHING-68-70",
+    "creditsHttpPassed": 1,
+    "windowsRecovery": {
+      "passed": 2,
+      "failed": 3,
+      "details": "Two render cases failed with unreadable font and media restart timed out before UNKNOWN. Check Linux CI."
+    },
     "apiBuild": true,
     "webProductionBuild": true,
     "unitPassed": 31,
-    "httpPassed": 12,
-    "browserPassed": 35,
+    "httpPassed": 4,
+    "browserPassed": 12,
     "flows": [
       {
-        "spec": "workspace-search",
-        "http": 10,
-        "browser": 16
+        "spec": "youtube-policy-review-safety",
+        "http": 1,
+        "browser": 3
       },
       {
-        "spec": "content-calendar",
+        "spec": "youtube-policy-dispatch-safety",
+        "http": 1,
+        "browser": 4
+      },
+      {
+        "spec": "publishing-connections-policy",
         "http": 2,
-        "browser": 19
+        "browser": 5
       }
     ],
     "httpSpecs": [
-      "workspace-search.test.ts",
-      "content-calendar.test.ts"
+      "publications.test.ts",
+      "social-dispatch.test.ts",
+      "workspace-policy.test.ts"
     ],
     "unit": [
-      "content-calendar-ui.test.ts",
-      "content-calendar.test.ts",
-      "content-calendar-scale.test.ts",
-      "protected-snapshot.test.ts"
+      "tests/publishing-settings-helpers.test.ts",
+      "tests/workspace-youtube-policy-save-confirmation.test.ts",
+      "tests/youtube-dispatch-controls.test.ts",
+      "tests/youtube-policy-action-confirmations.test.ts",
+      "tests/youtube-policy-dispatch-safety.test.ts",
+      "tests/youtube-policy-maintenance.test.ts",
+      "tests/youtube-policy-review-helpers.test.ts",
+      "tests/youtube-policy.test.ts"
     ],
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/calendar-retry-evidence.json"
+    "evidence": "docs/qa/publishing-68-70-evidence.json"
   },
   "currentLocalIncrement": {
-    "taskId": "CALENDAR-RETRY",
+    "taskId": "PUBLISHING-68-70",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/calendar-retry-evidence.json",
-    "scope": "Reloading calendar options checks the active filter and pending campaign assignment against their workspace and IDs. The date and assignment survive a stale cursor. A mismatched response blocks saving. Retry only reads and later pages remove duplicates.",
-    "nextAction": "Check the calendar-retry receipt for exact CI. Review pending publishing changes on #69 and #70 against Antigravity feedback before integration. Preserve #68 as the parent of #69 and keep research export work separate."
+    "evidence": "docs/qa/publishing-68-70-evidence.json",
+    "scope": "Integrated #68 (e58753c), its dependent #69 (2ddbd7e), then #70 (664883a). Publishing review checks action confirmations and locks pending dispatch. Connections hide revoked rows. BullMQ 6.3.5 brings cron-parser 5.10.1 to resolve the two moderate audit findings. Policy saves check revision and normalized rules and offer a read-only check after ambiguous responses.",
+    "nextAction": "Check the publishing-68-70 receipt for exact CI. Review #71 separately for research export MIME, headers and record boundaries. Keep AI cost work separate."
   },
   "historicalBeforeAdmin01D": {
     "verifiedDate": "2026-11-18",

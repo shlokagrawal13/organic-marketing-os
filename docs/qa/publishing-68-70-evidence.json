@@ -1,0 +1,132 @@
+{
+  "fixtureNote": "Initial run overlapped the web build and missed preview-props.json. System Redis 3 also logged worker errors. Repeated all three suites after build using isolated Redis 5.",
+  "schemaVersion": 1,
+  "taskId": "PUBLISHING-68-70",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "cc1c9441d45a41977d164e558feb7eee47838ba4",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/web/app/publishing-settings-helpers.ts",
+    "apps/web/app/social-connections-panel.module.css",
+    "apps/web/app/social-connections-panel.tsx",
+    "apps/web/app/workspace-youtube-policy-panel.module.css",
+    "apps/web/app/workspace-youtube-policy-panel.tsx",
+    "apps/web/app/youtube-policy-review-helpers.ts",
+    "apps/web/app/youtube-policy-review.module.css",
+    "apps/web/app/youtube-policy-review.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/POLICY_01G_MANAGEMENT_UI.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/PUBLISHING.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/publishing-68-70-evidence.json",
+    "docs/qa/publishing-connections-policy-evidence.json",
+    "docs/qa/publishing-connections-policy-followup-evidence.json",
+    "docs/qa/publishing-dispatch-safety-evidence.json",
+    "docs/qa/publishing-dispatch-safety-followup-evidence.json",
+    "docs/qa/publishing-review-safety-evidence.json",
+    "docs/qa/verification-summary.json",
+    "package-lock.json",
+    "package.json",
+    "tests/publishing-settings-helpers.test.ts",
+    "tests/ui/publishing-connections-policy.spec.ts",
+    "tests/ui/youtube-policy-dispatch-safety.spec.ts",
+    "tests/ui/youtube-policy-review-safety.spec.ts",
+    "tests/workspace-youtube-policy-save-confirmation.test.ts",
+    "tests/youtube-policy-action-confirmations.test.ts",
+    "tests/youtube-policy-dispatch-safety.test.ts",
+    "tests/youtube-policy-review-helpers.test.ts"
+  ],
+  "evidence": "docs/qa/publishing-68-70-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-publishing-68-70-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/publishing-68-70-final-ci-receipt.json",
+  "title": "Integrate YouTube review, dispatch and policy confirmations",
+  "scope": "Integrated #68 (e58753c), its dependent #69 (2ddbd7e), then #70 (664883a). Publishing review checks action confirmations and locks pending dispatch. Connections hide revoked rows. BullMQ 6.3.5 brings cron-parser 5.10.1 to resolve the two moderate audit findings. Policy saves check revision and normalized rules and offer a read-only check after ambiguous responses.",
+  "recordedLocalDate": "2026-12-23",
+  "local": {
+    "creditsHttpPassed": 1,
+    "windowsRecovery": {
+      "passed": 2,
+      "failed": 3,
+      "details": "Two render cases failed with unreadable font and media restart timed out before UNKNOWN. Check Linux CI."
+    },
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 31,
+    "httpPassed": 4,
+    "browserPassed": 12,
+    "flows": [
+      {
+        "spec": "youtube-policy-review-safety",
+        "http": 1,
+        "browser": 3
+      },
+      {
+        "spec": "youtube-policy-dispatch-safety",
+        "http": 1,
+        "browser": 4
+      },
+      {
+        "spec": "publishing-connections-policy",
+        "http": 2,
+        "browser": 5
+      }
+    ],
+    "httpSpecs": [
+      "publications.test.ts",
+      "social-dispatch.test.ts",
+      "workspace-policy.test.ts"
+    ],
+    "unit": [
+      "tests/publishing-settings-helpers.test.ts",
+      "tests/workspace-youtube-policy-save-confirmation.test.ts",
+      "tests/youtube-dispatch-controls.test.ts",
+      "tests/youtube-policy-action-confirmations.test.ts",
+      "tests/youtube-policy-dispatch-safety.test.ts",
+      "tests/youtube-policy-maintenance.test.ts",
+      "tests/youtube-policy-review-helpers.test.ts",
+      "tests/youtube-policy.test.ts"
+    ],
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the publishing-68-70 receipt for exact CI. Review #71 separately for research export MIME, headers and record boundaries. Keep AI cost work separate.",
+  "prior": [
+    {
+      "taskId": "CALENDAR-RETRY",
+      "commit": "cc1c9441d45a41977d164e558feb7eee47838ba4",
+      "tree": "cd4b4c332bfa18afecde9d47265759ab31edea5a",
+      "runId": 50918185434,
+      "url": "https://github.com/avinash123shukla/organic-marketing-os/actions/runs/50918185434",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 752,
+        "http": 135,
+        "browser": 280,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/calendar-retry-final-ci-receipt.json",
+      "sourcePackageSha256": "4f27c8e4ee1d1860bb23a454ebb9d2c2041239fe6ee41e813a9bad035fbb5fb1"
+    }
+  ]
+}
