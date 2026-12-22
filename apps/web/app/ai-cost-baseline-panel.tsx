@@ -2,13 +2,23 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Download, RefreshCw } from "lucide-react";
-import { api, download } from "./api-client";
+import { api } from "./api-client";
 import styles from "./ai-cost-baseline.module.css";
 import {
   AI_COST_TIERS,
   type AiCostBaselineReport,
   type AiCostTier,
 } from "../../../packages/core/ai-cost-baseline";
+import {
+  extractWorkspaceIdFromBase,
+  getAiCostAccessLossMessage,
+  isAiCostAccessLossError,
+  parseAndValidateAiCostCsv,
+  parseAndValidateAiCostJsonExport,
+  parseAndValidateAiCostReport,
+  sanitizeAiCostError,
+  type AiCostAccessLossStatus,
+} from "./ai-cost-baseline-helpers";
 
 const PAGE_TAKE = 10;
 
@@ -46,6 +56,20 @@ export function formatInrOrUnknown(inr: number | null | undefined): string {
   return `₹${inr.toFixed(2)}`;
 }
 
+function triggerValidatedBlobDownload(
+  filename: string,
+  bytes: ArrayBuffer,
+  mimeType: string,
+) {
+  const blob = new Blob([bytes], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
 export default function AiCostBaselinePanel({
   base,
   refreshNonce,
@@ -56,6 +80,7 @@ export default function AiCostBaselinePanel({
   const headingId = useId();
   const windowSelectId = useId();
   const tierSelectId = useId();
+  const expectedOrgId = extractWorkspaceIdFromBase(base);
 
   const [windowPreset, setWindowPreset] = useState<"all" | "30d">("all");
   const [frozenWindow, setFrozenWindow] = useState<{
@@ -69,19 +94,23 @@ export default function AiCostBaselinePanel({
   const [report, setReport] = useState<AiCostBaselineReport | null>(null);
   const [reportScopeKey, setReportScopeKey] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [denied, setDenied] = useState(false);
+  const [deniedStatus, setDeniedStatus] =
+    useState<AiCostAccessLossStatus | null>(null);
   const [error, setError] = useState("");
   const [exportError, setExportError] = useState("");
   const [exportNotice, setExportNotice] = useState("");
   const [exporting, setExporting] = useState(false);
 
   const mountedRef = useRef(true);
-  const deniedRef = useRef(denied);
-  deniedRef.current = denied;
+  const headingRef = useRef<HTMLHeadingElement | null>(null);
+  const deniedRef = useRef(deniedStatus !== null);
+  deniedRef.current = deniedStatus !== null;
   const abortRef = useRef<AbortController | null>(null);
   const seqRef = useRef(0);
   const exportAbortRef = useRef<AbortController | null>(null);
   const exportSeqRef = useRef(0);
+  const exportLockRef = useRef(false);
+
   const windowDates =
     windowPreset === "30d"
       ? frozenWindow
@@ -90,24 +119,48 @@ export default function AiCostBaselinePanel({
   const latestScopeRef = useRef(activeScopeKey);
   latestScopeRef.current = activeScopeKey;
 
+  const abortExport = useCallback(() => {
+    exportSeqRef.current += 1;
+    exportAbortRef.current?.abort();
+    exportAbortRef.current = null;
+    exportLockRef.current = false;
+  }, []);
+
+  const enterDeniedState = useCallback(
+    (status: AiCostAccessLossStatus) => {
+      seqRef.current += 1;
+      abortRef.current?.abort();
+      abortRef.current = null;
+      abortExport();
+      setDeniedStatus(status);
+      setReport(null);
+      setReportScopeKey(null);
+      setError("");
+      setExportError("");
+      setExportNotice("");
+      setExporting(false);
+      setLoading(false);
+      headingRef.current?.focus();
+    },
+    [abortExport],
+  );
+
   useEffect(() => {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
       seqRef.current += 1;
-      exportSeqRef.current += 1;
       abortRef.current?.abort();
-      exportAbortRef.current?.abort();
+      abortExport();
     };
-  }, []);
+  }, [abortExport]);
 
   useEffect(() => {
     setFrozenWindow(computeUtcLast30DaysWindow());
   }, [base, refreshNonce]);
 
   useEffect(() => {
-    exportSeqRef.current += 1;
-    exportAbortRef.current?.abort();
+    abortExport();
     setExporting(false);
 
     abortRef.current?.abort();
@@ -118,7 +171,7 @@ export default function AiCostBaselinePanel({
 
     setReport(null);
     setReportScopeKey(null);
-    setDenied(false);
+    setDeniedStatus(null);
     setExportError("");
     setExportNotice("");
     setLoading(true);
@@ -137,7 +190,7 @@ export default function AiCostBaselinePanel({
       undefined,
       controller.signal,
     )
-      .then((data: AiCostBaselineReport) => {
+      .then((data: unknown) => {
         if (
           !mountedRef.current ||
           controller.signal.aborted ||
@@ -145,7 +198,17 @@ export default function AiCostBaselinePanel({
           scopeAtStart !== latestScopeRef.current
         )
           return;
-        setReport(data);
+        const validated = parseAndValidateAiCostReport(data, {
+          organizationId: expectedOrgId,
+          windowPreset,
+          startDate: windowDates.startDate,
+          endDate: windowDates.endDate,
+          tier: selectedTier,
+          skip,
+          take: PAGE_TAKE,
+          mode: "overview",
+        });
+        setReport(validated);
         setReportScopeKey(scopeAtStart);
         setLoading(false);
       })
@@ -153,25 +216,19 @@ export default function AiCostBaselinePanel({
         if (
           !mountedRef.current ||
           controller.signal.aborted ||
-          seq !== seqRef.current
+          seq !== seqRef.current ||
+          scopeAtStart !== latestScopeRef.current
         )
           return;
         if (err instanceof DOMException && err.name === "AbortError") return;
         const status = (err as Error & { status?: number })?.status;
-        if (status === 403) {
-          setDenied(true);
-          setReport(null);
-          setReportScopeKey(null);
-          setLoading(false);
+        if (isAiCostAccessLossError(status, (err as Error)?.message)) {
+          enterDeniedState(status);
           return;
         }
         setReport(null);
         setReportScopeKey(null);
-        setError(
-          err instanceof Error
-            ? err.message
-            : "Could not load AI cost baseline.",
-        );
+        setError(sanitizeAiCostError(err, "Could not load AI cost baseline."));
         setLoading(false);
       });
 
@@ -181,6 +238,7 @@ export default function AiCostBaselinePanel({
   }, [
     activeScopeKey,
     base,
+    expectedOrgId,
     skip,
     selectedTier,
     windowPreset,
@@ -188,8 +246,11 @@ export default function AiCostBaselinePanel({
     windowDates.endDate,
     refreshNonce,
     reloadNonce,
+    abortExport,
+    enterDeniedState,
   ]);
 
+  const denied = deniedStatus !== null;
   const canExport =
     !denied &&
     !loading &&
@@ -200,7 +261,8 @@ export default function AiCostBaselinePanel({
 
   const handleExport = useCallback(
     async (format: "csv" | "json") => {
-      if (!canExport) return;
+      if (!canExport || exportLockRef.current) return;
+      exportLockRef.current = true;
       exportAbortRef.current?.abort();
       const controller = new AbortController();
       exportAbortRef.current = controller;
@@ -209,6 +271,14 @@ export default function AiCostBaselinePanel({
       setExporting(true);
       setExportError("");
       setExportNotice("");
+
+      const isCurrent = () =>
+        mountedRef.current &&
+        !deniedRef.current &&
+        !controller.signal.aborted &&
+        seq === exportSeqRef.current &&
+        scopeSnapshot === latestScopeRef.current;
+
       try {
         const params = new URLSearchParams();
         params.set("format", format);
@@ -218,103 +288,103 @@ export default function AiCostBaselinePanel({
           params.set("startDate", windowDates.startDate);
         if (windowDates.endDate) params.set("endDate", windowDates.endDate);
 
-        if (format === "csv") {
-          const res = await fetch(
-            `/api${base}/ai-cost-baseline/export?${params.toString()}`,
-            {
-              method: "GET",
-              credentials: "include",
-              headers: { "X-Requested-With": "MarketingOS" },
-              signal: controller.signal,
-            },
-          );
-          if (res.status === 403) {
-            if (mountedRef.current) {
-              setDenied(true);
-              setReport(null);
-              setReportScopeKey(null);
-            }
+        const res = await fetch(
+          `/api${base}/ai-cost-baseline/export?${params.toString()}`,
+          {
+            method: "GET",
+            credentials: "include",
+            headers: { "X-Requested-With": "MarketingOS" },
+            signal: controller.signal,
+          },
+        );
+        if (!isCurrent()) return;
+
+        if (!res.ok) {
+          const errPayload = (await res.json().catch(() => ({}))) as {
+            error?: { message?: string };
+          };
+          if (!isCurrent()) return;
+          const message = errPayload?.error?.message;
+          if (isAiCostAccessLossError(res.status, message)) {
+            enterDeniedState(res.status);
             return;
           }
-          if (!res.ok) {
-            const payload = await res.json().catch(() => ({}));
-            throw new Error(
-              payload?.error?.message || "AI cost baseline CSV export failed.",
-            );
-          }
-          const rawBytes = await res.arrayBuffer();
-          if (
-            !mountedRef.current ||
-            deniedRef.current ||
-            controller.signal.aborted ||
-            seq !== exportSeqRef.current ||
-            scopeSnapshot !== latestScopeRef.current
-          )
-            return;
-          const blob = new Blob([rawBytes], {
-            type: "text/csv;charset=utf-8;",
-          });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement("a");
-          a.href = url;
-          a.download = `ai-cost-baseline-${new Date().toISOString().slice(0, 10)}.csv`;
-          a.click();
-          URL.revokeObjectURL(url);
-        } else {
-          const payload = await api(
-            `${base}/ai-cost-baseline/export?${params.toString()}`,
-            "GET",
-            undefined,
-            controller.signal,
-          );
-          if (
-            !mountedRef.current ||
-            deniedRef.current ||
-            controller.signal.aborted ||
-            seq !== exportSeqRef.current ||
-            scopeSnapshot !== latestScopeRef.current
-          )
-            return;
-          download(
-            `ai-cost-baseline-${new Date().toISOString().slice(0, 10)}.json`,
-            payload,
+          throw new Error(
+            sanitizeAiCostError(
+              message,
+              format === "csv"
+                ? "AI cost baseline CSV export failed."
+                : "AI cost baseline JSON export failed.",
+            ),
           );
         }
-        if (
-          !mountedRef.current ||
-          deniedRef.current ||
-          controller.signal.aborted ||
-          seq !== exportSeqRef.current ||
-          scopeSnapshot !== latestScopeRef.current
-        )
-          return;
-        setExportNotice(
-          `Downloaded ${format.toUpperCase()} AI cost baseline report.`,
-        );
+
+        const contentType = res.headers.get("content-type");
+        const rawBytes = await res.arrayBuffer();
+        if (!isCurrent()) return;
+
+        const dateStamp = new Date().toISOString().slice(0, 10);
+        if (format === "csv") {
+          const parsedCsv = parseAndValidateAiCostCsv(rawBytes, contentType, {
+            organizationId: expectedOrgId,
+            tier: selectedTier,
+          });
+          if (!isCurrent()) return;
+          triggerValidatedBlobDownload(
+            `ai-cost-baseline-${dateStamp}.csv`,
+            rawBytes,
+            "text/csv;charset=utf-8;",
+          );
+          setExportNotice(
+            parsedCsv.truncated
+              ? `Downloaded CSV AI cost baseline report (${parsedCsv.productionItemCount} production items; export truncated or partial scan).`
+              : `Downloaded CSV AI cost baseline report (${parsedCsv.productionItemCount} production items).`,
+          );
+        } else {
+          const parsedReport = parseAndValidateAiCostJsonExport(
+            rawBytes,
+            contentType,
+            {
+              organizationId: expectedOrgId,
+              windowPreset,
+              startDate: windowDates.startDate,
+              endDate: windowDates.endDate,
+              tier: selectedTier,
+            },
+          );
+          if (!isCurrent()) return;
+          const encoded = new TextEncoder().encode(
+            JSON.stringify(parsedReport, null, 2),
+          );
+          triggerValidatedBlobDownload(
+            `ai-cost-baseline-${dateStamp}.json`,
+            encoded.buffer,
+            "application/json;charset=utf-8",
+          );
+          setExportNotice(
+            parsedReport.pagination.truncated || !parsedReport.coverage.complete
+              ? `Downloaded JSON AI cost baseline report (${parsedReport.items.length} of ${parsedReport.pagination.totalCount} production items; export truncated or partial scan).`
+              : `Downloaded JSON AI cost baseline report (${parsedReport.items.length} of ${parsedReport.pagination.totalCount} production items).`,
+          );
+        }
       } catch (err: unknown) {
-        if (
-          !mountedRef.current ||
-          controller.signal.aborted ||
-          seq !== exportSeqRef.current ||
-          scopeSnapshot !== latestScopeRef.current
-        )
-          return;
+        if (!isCurrent()) return;
         if (err instanceof DOMException && err.name === "AbortError") return;
         const status = (err as Error & { status?: number })?.status;
-        if (status === 403) {
-          setDenied(true);
-          setReport(null);
-          setReportScopeKey(null);
+        if (isAiCostAccessLossError(status, (err as Error)?.message)) {
+          enterDeniedState(status);
           return;
         }
         setExportError(
-          err instanceof Error
-            ? err.message
-            : "Could not export AI cost baseline.",
+          sanitizeAiCostError(err, "Could not export AI cost baseline."),
         );
       } finally {
-        if (mountedRef.current && seq === exportSeqRef.current) {
-          setExporting(false);
+        if (exportAbortRef.current === controller) {
+          exportAbortRef.current = null;
+          exportLockRef.current = false;
+          if (mountedRef.current) {
+            setExporting(false);
+          }
         }
       }
     },
@@ -322,21 +392,32 @@ export default function AiCostBaselinePanel({
       canExport,
       activeScopeKey,
       selectedTier,
+      windowPreset,
       windowDates.startDate,
       windowDates.endDate,
       base,
+      expectedOrgId,
+      enterDeniedState,
     ],
   );
+
+  const handleRefresh = () => {
+    setFrozenWindow(computeUtcLast30DaysWindow());
+    setReloadNonce((n) => n + 1);
+  };
 
   return (
     <section
       className={`panel ${styles.panelSection}`}
       aria-labelledby={headingId}
+      aria-busy={loading || exporting}
     >
       <div className="section-top">
         <div>
           <span className="eyebrow muted">53 · AI COST BASELINE</span>
-          <h2 id={headingId}>AI cost baseline &amp; unit economics</h2>
+          <h2 id={headingId} ref={headingRef} tabIndex={-1}>
+            AI cost baseline &amp; unit economics
+          </h2>
           <p className="muted">
             Track estimated text AI spend, settled media generation charges, and
             per-video unit costs (including failed and uncertain jobs) against
@@ -348,10 +429,7 @@ export default function AiCostBaselinePanel({
             type="button"
             className="button"
             disabled={loading}
-            onClick={() => {
-              setFrozenWindow(computeUtcLast30DaysWindow());
-              setReloadNonce((n) => n + 1);
-            }}
+            onClick={handleRefresh}
           >
             <RefreshCw size={15} aria-hidden="true" />
             Refresh baseline
@@ -424,23 +502,22 @@ export default function AiCostBaselinePanel({
           {exportError}
         </div>
       )}
-      {denied && (
+      {denied && deniedStatus !== null && (
         <div className="alert error" role="alert">
-          AI cost baseline telemetry is restricted to workspace OWNER, ADMIN,
-          and ANALYST roles.
+          {getAiCostAccessLossMessage(deniedStatus)}
         </div>
       )}
 
       {error && (
-        <div className="alert error" role="alert">
-          <span>{error}</span>{" "}
+        <div className={styles.alertRow}>
+          <div className="alert error" role="alert">
+            {error}
+          </div>
           <button
             type="button"
-            className="text-button"
-            onClick={() => {
-              setFrozenWindow(computeUtcLast30DaysWindow());
-              setReloadNonce((n) => n + 1);
-            }}
+            className="button"
+            disabled={loading}
+            onClick={handleRefresh}
           >
             Retry
           </button>

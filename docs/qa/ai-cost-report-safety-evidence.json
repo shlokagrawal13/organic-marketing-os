@@ -1,0 +1,87 @@
+{
+  "schemaVersion": 1,
+  "taskId": "AI-COST-REPORT-SAFETY",
+  "branch": "ai-cost-report-safety",
+  "baseMainSha": "cc1c9441d45a41977d164e558feb7eee47838ba4",
+  "scope": [
+    "A: Unified 401, 403, and workspace 404 access-loss handling across overview, CSV export, and JSON export; clears protected report/errors/notices, cancels pending requests, prevents stale 403/401/404 denials from overriding newer scopes, sanitizes all user-facing errors against raw secrets/HTML/stack traces, adds read-only Retry and restored-access recovery.",
+    "B: Added strict parseAndValidateAiCostReport and parseAndValidateAiCostJsonExport matching apps/api/src/ai-cost-baseline.ts and packages/core/ai-cost-baseline.ts; enforces readOnly, exact organizationId, analysisBasis, fxBenchmark, window instant bounds, tier filter, non-negative finite integers/numbers, unknown(null)-vs-zero semantics, optimization/band contradictions, pagination invariants (take=10 overview vs take=100 export), and recursive forbidden private-field rejection with depth cap.",
+    "C: Added strict parseAndValidateAiCostCsv rejecting non-exact MIME types/prefix tricks, HTML/JSON bodies, invalid UTF-8, header mismatches/private columns, unclosed/invalid quotes, trailing chars, stray CR, uneven row widths, wrong metadata orgId, wrong tier rows, un-neutralized formula triggers, and raw secret signatures while preserving UTF-8 BOM, quoted commas/newlines, Unicode, and formula escaping. Added synchronous exportLockRef duplicate-download lock and zero-Blob-on-failure guarantees.",
+    "D: Moved Retry outside role='alert', added aria-busy, headingRef focus on access loss, honest role='status' export notices disclosing truncation/counts, 320px unbroken-string wrapping in light/dark mode, and verified allowed/denied roles across shell and API."
+  ],
+  "changedFiles": [
+    "apps/web/app/ai-cost-baseline-helpers.ts",
+    "apps/web/app/ai-cost-baseline-panel.tsx",
+    "apps/web/app/ai-cost-baseline.module.css",
+    "docs/qa/ai-cost-report-safety-evidence.json",
+    "tests/ai-cost-baseline-helpers.test.ts",
+    "tests/ui/ai-cost-report-safety.spec.ts"
+  ],
+  "tddRedBeforeFix": {
+    "testFile": "tests/ai-cost-baseline-helpers.test.ts",
+    "result": "0/1 module failed (MODULE_NOT_FOUND for apps/web/app/ai-cost-baseline-helpers before implementation)"
+  },
+  "localVerification": {
+    "prettier": "passed",
+    "gitDiffCheck": "passed",
+    "buildApi": "passed",
+    "buildWeb": "passed",
+    "unitAndPgliteTests": {
+      "passed": 7,
+      "failed": 0,
+      "skipped": 0,
+      "files": [
+        "tests/ai-cost-baseline-helpers.test.ts",
+        "tests/ai-cost-baseline.test.ts"
+      ]
+    },
+    "httpIntegrationTests": {
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "files": ["tests/integration/ai-cost-baseline.test.ts"],
+      "notes": "First startup timed out waiting for /api/health after Nest logged startup; clean rerun on port offset 65 passed in 36s."
+    },
+    "playwrightTests": {
+      "passed": 5,
+      "failed": 0,
+      "skipped": 0,
+      "durationSeconds": 20.5,
+      "files": [
+        "tests/ui/ai-cost-baseline.spec.ts",
+        "tests/ui/ai-cost-report-safety.spec.ts"
+      ],
+      "initialTestNotes": [
+        "First run revealed shell gap: workspace.tsx hides Credits & usage for ANALYST despite backend 200 access; updated test to exercise ADMIN in-panel and verify shell+API matrix across ANALYST/EDITOR/CREATOR/CLIENT.",
+        "Second run hit strict-mode match on $0.0100 (stat card + table cell); narrowed to { exact: true }.",
+        "Third run matched legitimate Media quoted: $0.0000 in the failed/unknown ops card; scoped unpriced assertions to Text AI estimated spend, Media billed actual spend, and strong stat values."
+      ]
+    },
+    "populatedUpgrade": {
+      "passed": true,
+      "engine": "PGlite WASM PostgreSQL",
+      "migrations": 29,
+      "archiveBytes": 5069497,
+      "sha256": "262063f8b2bc49e94a58854a45bb13aa0a064a247c7dc9d2db694ed17a43f2d4",
+      "nativePostgresRestoreVerified": false
+    },
+    "auditProd": {
+      "exitCode": 1,
+      "vulnerabilities": "2 moderate (upstream GHSA-r9w7-75q6-r884: cron-parser <= 5.10.0 via bullmq 1.0.1 - 6.3.4; fix requires breaking bullmq@6.9.0)"
+    },
+    "auditAll": {
+      "exitCode": 1,
+      "vulnerabilities": "2 moderate (same upstream GHSA-r9w7-75q6-r884)"
+    }
+  },
+  "backendAndShellGapsReportedSeparately": [
+    "ANALYST shell gap: apps/web/app/workspace.tsx lines 1132-1137 only render the 'Credits & usage' nav item for OWNER/ADMIN, even though apps/api/src/ai-cost-baseline.ts grants ANALYST read/export access (verified 200).",
+    "Export truncation: GET /ai-cost-baseline/export caps take at 100 items and underlying scans cap at 2000/2000/1000/2000 rows rather than streaming whole-report exports.",
+    "Non-atomic snapshot: fetchTenantCostRecords runs findMany and count outside a repeatable-read transaction, so concurrent writes can drift evaluated* vs total* counts.",
+    "Upstream dependency advisory GHSA-r9w7-75q6-r884 (cron-parser <= 5.10.0 via bullmq 1.0.1 - 6.3.4) newly fails npm audit; lockfiles/package.json left untouched per strict task ownership."
+  ],
+  "limitations": [
+    "All local checks ran serially on an 8 GB laptop against disposable synthetic PGlite and local Redis fixtures.",
+    "No live AI/media providers, real credentials, physical mobile devices, screen readers, native PostgreSQL restore, or deployed environments were verified."
+  ]
+}
