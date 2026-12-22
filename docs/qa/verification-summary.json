@@ -83,11 +83,11 @@
     "freshFullHarnessExecution": true
   },
   "latestIncrement": {
-    "taskId": "PUBLISHING-68-70",
+    "taskId": "RESEARCH-71",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/publishing-68-70-evidence.json",
-    "scope": "Integrated #68 (e58753c), its dependent #69 (2ddbd7e), then #70 (664883a). Publishing review checks action confirmations and locks pending dispatch. Connections hide revoked rows. BullMQ 6.3.5 brings cron-parser 5.10.1 to resolve the two moderate audit findings. Policy saves check revision and normalized rules and offer a read-only check after ambiguous responses.",
-    "nextAction": "Check the publishing-68-70 receipt for exact CI. Review #71 separately for research export MIME, headers and record boundaries. Keep AI cost work separate."
+    "evidence": "docs/qa/research-71-evidence.json",
+    "scope": "Integrated #71 (a3478d7). Obsolete exports are cancelled and denied reports cleared. JSON, CSV and Markdown downloads require exact media types. CSV checks the shared 19-column header and every quoted field against the serializer, including formula neutralization.",
+    "nextAction": "Check the research-71 receipt for exact CI. Review workspace report access and export coverage against the current task board and active PR ownership."
   },
   "policy01dPlatformPolicyProvenance": {
     "status": "source_public_native_ci_verified_closure_local",
@@ -841,55 +841,35 @@
     "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01be-final-ci-receipt.json"
   },
   "currentIncrementChecks": {
-    "taskId": "PUBLISHING-68-70",
-    "creditsHttpPassed": 1,
-    "windowsRecovery": {
-      "passed": 2,
-      "failed": 3,
-      "details": "Two render cases failed with unreadable font and media restart timed out before UNKNOWN. Check Linux CI."
-    },
+    "taskId": "RESEARCH-71",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 31,
-    "httpPassed": 4,
-    "browserPassed": 12,
+    "unitPassed": 3,
+    "httpPassed": 1,
+    "browserPassed": 3,
     "flows": [
       {
-        "spec": "youtube-policy-review-safety",
+        "spec": "research-report-export-review",
         "http": 1,
-        "browser": 3
+        "browser": 2
       },
       {
-        "spec": "youtube-policy-dispatch-safety",
-        "http": 1,
-        "browser": 4
-      },
-      {
-        "spec": "publishing-connections-policy",
-        "http": 2,
-        "browser": 5
+        "spec": "research-reporting",
+        "http": 0,
+        "browser": 1
       }
     ],
     "httpSpecs": [
-      "publications.test.ts",
-      "social-dispatch.test.ts",
-      "workspace-policy.test.ts"
+      "research-report-export.test.ts"
     ],
     "unit": [
-      "tests/publishing-settings-helpers.test.ts",
-      "tests/workspace-youtube-policy-save-confirmation.test.ts",
-      "tests/youtube-dispatch-controls.test.ts",
-      "tests/youtube-policy-action-confirmations.test.ts",
-      "tests/youtube-policy-dispatch-safety.test.ts",
-      "tests/youtube-policy-maintenance.test.ts",
-      "tests/youtube-policy-review-helpers.test.ts",
-      "tests/youtube-policy.test.ts"
+      "research-report-export.test.ts"
     ],
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/publishing-68-70-evidence.json"
+    "evidence": "docs/qa/research-71-evidence.json"
   },
   "editor01pEvidence": {
     "scope": "UI-only immutable saved-render review navigation",
@@ -7638,13 +7618,13 @@
     ],
     "closureRecordPublicWriteAttempted": false
   },
-  "latestLocalUiEvidence": "docs/qa/publishing-68-70-evidence.json",
+  "latestLocalUiEvidence": "docs/qa/research-71-evidence.json",
   "latestLocalIncrement": {
-    "taskId": "PUBLISHING-68-70",
+    "taskId": "RESEARCH-71",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/publishing-68-70-evidence.json",
-    "scope": "Integrated #68 (e58753c), its dependent #69 (2ddbd7e), then #70 (664883a). Publishing review checks action confirmations and locks pending dispatch. Connections hide revoked rows. BullMQ 6.3.5 brings cron-parser 5.10.1 to resolve the two moderate audit findings. Policy saves check revision and normalized rules and offer a read-only check after ambiguous responses.",
-    "nextAction": "Check the publishing-68-70 receipt for exact CI. Review #71 separately for research export MIME, headers and record boundaries. Keep AI cost work separate."
+    "evidence": "docs/qa/research-71-evidence.json",
+    "scope": "Integrated #71 (a3478d7). Obsolete exports are cancelled and denied reports cleared. JSON, CSV and Markdown downloads require exact media types. CSV checks the shared 19-column header and every quoted field against the serializer, including formula neutralization.",
+    "nextAction": "Check the research-71 receipt for exact CI. Review workspace report access and export coverage against the current task board and active PR ownership."
   },
   "social01PolicyMaintenance": {
     "localEvidence": "docs/qa/social01-policy-maintenance-evidence.json",
@@ -13343,13 +13323,13 @@
     "environment": "POLICY-01D exact public source and own successful native GitHub Actions run 39020625965"
   },
   "sourceCommit": "31540fa59097143ca6a55cd841a1ec59340654fb",
-  "taskId": "PUBLISHING-68-70",
+  "taskId": "RESEARCH-71",
   "currentWork": {
-    "taskId": "PUBLISHING-68-70",
+    "taskId": "RESEARCH-71",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/publishing-68-70-evidence.json",
-    "scope": "Integrated #68 (e58753c), its dependent #69 (2ddbd7e), then #70 (664883a). Publishing review checks action confirmations and locks pending dispatch. Connections hide revoked rows. BullMQ 6.3.5 brings cron-parser 5.10.1 to resolve the two moderate audit findings. Policy saves check revision and normalized rules and offer a read-only check after ambiguous responses.",
-    "nextAction": "Check the publishing-68-70 receipt for exact CI. Review #71 separately for research export MIME, headers and record boundaries. Keep AI cost work separate."
+    "evidence": "docs/qa/research-71-evidence.json",
+    "scope": "Integrated #71 (a3478d7). Obsolete exports are cancelled and denied reports cleared. JSON, CSV and Markdown downloads require exact media types. CSV checks the shared 19-column header and every quoted field against the serializer, including formula neutralization.",
+    "nextAction": "Check the research-71 receipt for exact CI. Review workspace report access and export coverage against the current task board and active PR ownership."
   },
   "nativeCi": {
     "taskId": "ADMIN-01BE",
@@ -14004,7 +13984,7 @@
     },
     "dependencyAuditDate": "2026-10-16"
   },
-  "passedMeaning": "Focused publishing checks passed. See external receipt for exact three-job CI.",
+  "passedMeaning": "Focused research checks passed. See external receipt for exact three-job CI.",
   "reconciliationHistory01K": {
     "passed": {
       "unit": 307,
@@ -15302,62 +15282,42 @@
     }
   },
   "currentLocal": {
-    "taskId": "PUBLISHING-68-70",
-    "creditsHttpPassed": 1,
-    "windowsRecovery": {
-      "passed": 2,
-      "failed": 3,
-      "details": "Two render cases failed with unreadable font and media restart timed out before UNKNOWN. Check Linux CI."
-    },
+    "taskId": "RESEARCH-71",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 31,
-    "httpPassed": 4,
-    "browserPassed": 12,
+    "unitPassed": 3,
+    "httpPassed": 1,
+    "browserPassed": 3,
     "flows": [
       {
-        "spec": "youtube-policy-review-safety",
+        "spec": "research-report-export-review",
         "http": 1,
-        "browser": 3
+        "browser": 2
       },
       {
-        "spec": "youtube-policy-dispatch-safety",
-        "http": 1,
-        "browser": 4
-      },
-      {
-        "spec": "publishing-connections-policy",
-        "http": 2,
-        "browser": 5
+        "spec": "research-reporting",
+        "http": 0,
+        "browser": 1
       }
     ],
     "httpSpecs": [
-      "publications.test.ts",
-      "social-dispatch.test.ts",
-      "workspace-policy.test.ts"
+      "research-report-export.test.ts"
     ],
     "unit": [
-      "tests/publishing-settings-helpers.test.ts",
-      "tests/workspace-youtube-policy-save-confirmation.test.ts",
-      "tests/youtube-dispatch-controls.test.ts",
-      "tests/youtube-policy-action-confirmations.test.ts",
-      "tests/youtube-policy-dispatch-safety.test.ts",
-      "tests/youtube-policy-maintenance.test.ts",
-      "tests/youtube-policy-review-helpers.test.ts",
-      "tests/youtube-policy.test.ts"
+      "research-report-export.test.ts"
     ],
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/publishing-68-70-evidence.json"
+    "evidence": "docs/qa/research-71-evidence.json"
   },
   "currentLocalIncrement": {
-    "taskId": "PUBLISHING-68-70",
+    "taskId": "RESEARCH-71",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/publishing-68-70-evidence.json",
-    "scope": "Integrated #68 (e58753c), its dependent #69 (2ddbd7e), then #70 (664883a). Publishing review checks action confirmations and locks pending dispatch. Connections hide revoked rows. BullMQ 6.3.5 brings cron-parser 5.10.1 to resolve the two moderate audit findings. Policy saves check revision and normalized rules and offer a read-only check after ambiguous responses.",
-    "nextAction": "Check the publishing-68-70 receipt for exact CI. Review #71 separately for research export MIME, headers and record boundaries. Keep AI cost work separate."
+    "evidence": "docs/qa/research-71-evidence.json",
+    "scope": "Integrated #71 (a3478d7). Obsolete exports are cancelled and denied reports cleared. JSON, CSV and Markdown downloads require exact media types. CSV checks the shared 19-column header and every quoted field against the serializer, including formula neutralization.",
+    "nextAction": "Check the research-71 receipt for exact CI. Review workspace report access and export coverage against the current task board and active PR ownership."
   },
   "historicalBeforeAdmin01D": {
     "verifiedDate": "2026-11-18",

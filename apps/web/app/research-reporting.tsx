@@ -13,6 +13,7 @@ import {
 import {
   EMPTY_RESEARCH_REPORT_FILTERS,
   buildResearchReportQueryString,
+  countResearchCsvRows,
   type PrivacySafeResearchReportResponse,
   type ResearchExportFormat,
   type ResearchReportFilters,
@@ -43,7 +44,6 @@ const FORBIDDEN_EXPORT_KEYS = new Set([
 const RAW_SECRET_OR_STACK =
   /\bBearer\s+\S+|\bsk-[A-Za-z0-9_-]{6,}|\bAIza[A-Za-z0-9_-]{10,}|\bya29\.[A-Za-z0-9_-]{10,}|\bX-Amz-(?:Signature|Credential|Security-Token)=|\breq_[A-Za-z0-9]{6,}|\b(?:access_token|refresh_token|client_secret|oauth_token|api_key)\s*[=:]|https?:\/\/\S+[?&](?:token|sig|signature|key|code|state|access_token|refresh_token)=|\n\s+at\s+\S+\s*\(/i;
 
-const EXPECTED_CSV_HEADER = '"id","revision","title","category",';
 const EXPECTED_MD_HEADER = "# Workspace Research Report (Privacy-Safe Export)";
 
 function hasForbiddenExportKeys(value: unknown, depth = 0): boolean {
@@ -100,12 +100,12 @@ function validateAndCountExportPayload(
   contentType: string,
   text: string,
 ): number {
-  const mime = contentType.toLowerCase();
+  const mime = contentType.split(";", 1)[0].trim().toLowerCase();
   if (!text.trim()) {
     throw new Error("Export response was empty or invalid.");
   }
   if (format === "json") {
-    if (!mime.includes("application/json")) {
+    if (mime !== "application/json") {
       throw new Error("Export response format did not match JSON.");
     }
     let parsed: unknown;
@@ -128,17 +128,12 @@ function validateAndCountExportPayload(
     return parsed.records.length;
   }
   if (format === "csv") {
-    if (!mime.includes("text/csv")) {
+    if (mime !== "text/csv") {
       throw new Error("Export response format did not match CSV.");
     }
-    const normalized = text.replace(/^\uFEFF/, "");
-    if (!normalized.startsWith(EXPECTED_CSV_HEADER)) {
-      throw new Error("Export response was not a valid research CSV report.");
-    }
-    const lines = normalized.split(/\r\n|\r|\n/).filter(Boolean);
-    return Math.max(0, lines.length - 1);
+    return countResearchCsvRows(text);
   }
-  if (!mime.includes("text/markdown")) {
+  if (mime !== "text/markdown") {
     throw new Error("Export response format did not match Markdown.");
   }
   if (!text.startsWith(EXPECTED_MD_HEADER)) {

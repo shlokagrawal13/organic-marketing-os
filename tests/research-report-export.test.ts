@@ -7,6 +7,7 @@ import {
   researchReportExportQuerySchema,
   researchReportQuerySchema,
   serializeResearchReportCsv,
+  countResearchCsvRows,
   serializeResearchReportMarkdown,
 } from "../packages/core/research-report-export";
 
@@ -112,6 +113,28 @@ test("buildPrivacySafeResearchReport and serializers strip PII, actor IDs, sensi
   assert.ok(!jsonStr.includes("filter@example.org"));
   assert.ok(!jsonStr.includes("@filter_user"));
   const csvStr = serializeResearchReportCsv(report);
+
+  assert.equal(countResearchCsvRows(csvStr), report.records.length);
+  const [header, row] = csvStr.split("\r\n");
+  assert.equal(countResearchCsvRows(header), 0);
+  const quoted = row.replace(
+    /^"[^"]*"/,
+    neutralizeCsvCell('नमस्ते, "team"\nnext'),
+  );
+  assert.equal(
+    countResearchCsvRows("\uFEFF" + header + "\r\n" + quoted + "\r\n"),
+    1,
+  );
+  for (const bad of [
+    header + ',"actorId"',
+    header.replace('"sourceUrl"', '"passwordHash"'),
+    header + "\r\n" + row + ',"extra"',
+    header + "\r\n" + row.slice(0, -1),
+    header + "\r\n" + row.replace(/^"[^"]*"/, '"=1+1"'),
+    header + "\r\n" + row.replace(/^"[^"]*"/, '"a\nb"'),
+    header + "\r\n" + '"too","short"',
+  ])
+    assert.throws(() => countResearchCsvRows(bad), /valid research CSV/);
   const mdStr = serializeResearchReportMarkdown(report);
 
   for (const serialized of [jsonStr, csvStr, mdStr]) {

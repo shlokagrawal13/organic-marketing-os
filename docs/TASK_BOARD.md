@@ -1,3 +1,9 @@
+## RESEARCH-71 - 2026-12-23
+
+Integrated #71 (a3478d7). Obsolete exports are cancelled and denied reports cleared. JSON, CSV and Markdown downloads require exact media types. CSV checks the shared 19-column header and every quoted field against the serializer, including formula neutralization.
+
+Production builds, 3 focused tests, 1 HTTP cases, 3 browser flows and a 29-migration upgrade passed locally. Both audits found zero vulnerabilities. See docs/qa/research-71-evidence.json. PUBLISHING-68-70 at ca3ef10 passed all 41 steps of #674 with a paired receipt. Check the research-71 receipt for exact CI. Review workspace report access and export coverage against the current task board and active PR ownership. Live providers, devices, deployment and full acceptance remain open.
+
 ## PUBLISHING-68-70 - 2026-12-23
 
 Integrated #68 (e58753c), its dependent #69 (2ddbd7e), then #70 (664883a). Publishing review checks action confirmations and locks pending dispatch. Connections hide revoked rows. BullMQ 6.3.5 brings cron-parser 5.10.1 to resolve the two moderate audit findings. Policy saves check revision and normalized rules and offer a read-only check after ambiguous responses.
@@ -1361,7 +1367,8 @@ EDITOR-01K covers narration trim/padding, scene boundaries, silence, music loopi
 | EDITOR-01AS | completed_published_exact_ci_verified_package_receipt_paired | Timed Japanese captions and mapped/default glyphs | 64eb603 passed #363, all 41 steps and three jobs | ZIP and receipt paired | docs/qa/editor01as-evidence.json |
 | INTEGRATION-01F | completed_published_exact_ci_verified_package_receipt_paired | ADMIN-01B, CONTENT-01B and EDITOR-01AT | 8332a2b passed #367, 41 steps across three jobs | Final ZIP and receipt paired | docs/qa/integration01f-evidence.json |
 | ADMIN-01C | completed_published_exact_ci_verified_package_receipt_paired | Read-only Platform operations dashboard | beaa9f6 passed #368 across three jobs and 41 steps | Source ZIP and receipt paired | docs/qa/admin01c-evidence.json |
-| PUBLISHING-68-70 | awaiting_exact_ci | Publishing | Confirm policy writes and dispatch | Check exact CI | docs/qa/publishing-68-70-evidence.json |
+| RESEARCH-71 | awaiting_exact_ci | Research | Validate export type and CSV structure | Check exact CI | docs/qa/research-71-evidence.json |
+| PUBLISHING-68-70 | completed_published_exact_ci_verified_package_receipt_paired | Publishing | Confirm policy writes and dispatch | Closed by #674 | docs/qa/publishing-68-70-evidence.json |
 | CALENDAR-RETRY | completed_published_exact_ci_verified_package_receipt_paired | Campaigns | Keep unsaved assignments across retry | Closed by #669 | docs/qa/calendar-retry-evidence.json |
 | CALENDAR-CAMPAIGNS | completed_published_exact_ci_verified_package_receipt_paired | Campaigns | Page calendar campaign choices | Closed by #666 | docs/qa/calendar-campaigns-evidence.json |
 | CAMPAIGN-SELECTOR | completed_published_exact_ci_verified_package_receipt_paired | Campaigns | Select older campaigns | Closed by #659 | docs/qa/campaign-selector-evidence.json |

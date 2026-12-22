@@ -1,0 +1,91 @@
+{
+  "schemaVersion": 1,
+  "taskId": "RESEARCH-71",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "ca3ef10f542b0c3245c2bb23c6498dfe908c3e5c",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/web/app/research-reporting.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/research-71-evidence.json",
+    "docs/qa/research-report-export-review-evidence.json",
+    "docs/qa/verification-summary.json",
+    "packages/core/research-report-export.ts",
+    "tests/research-report-export.test.ts",
+    "tests/ui/research-report-export-review.spec.ts"
+  ],
+  "evidence": "docs/qa/research-71-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-research-71-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/research-71-final-ci-receipt.json",
+  "title": "Validate research exports against the shared serializer",
+  "scope": "Integrated #71 (a3478d7). Obsolete exports are cancelled and denied reports cleared. JSON, CSV and Markdown downloads require exact media types. CSV checks the shared 19-column header and every quoted field against the serializer, including formula neutralization.",
+  "recordedLocalDate": "2026-12-23",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 3,
+    "httpPassed": 1,
+    "browserPassed": 3,
+    "flows": [
+      {
+        "spec": "research-report-export-review",
+        "http": 1,
+        "browser": 2
+      },
+      {
+        "spec": "research-reporting",
+        "http": 0,
+        "browser": 1
+      }
+    ],
+    "httpSpecs": [
+      "research-report-export.test.ts"
+    ],
+    "unit": [
+      "research-report-export.test.ts"
+    ],
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the research-71 receipt for exact CI. Review workspace report access and export coverage against the current task board and active PR ownership.",
+  "prior": [
+    {
+      "taskId": "PUBLISHING-68-70",
+      "commit": "ca3ef10f542b0c3245c2bb23c6498dfe908c3e5c",
+      "tree": "fad0daf7f9402ac90ee7c5f903bcd2126c45f4b3",
+      "runId": 51142162856,
+      "url": "https://github.com/avinash123shukla/organic-marketing-os/actions/runs/51142162856",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 775,
+        "http": 135,
+        "browser": 292,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/publishing-68-70-final-ci-receipt.json",
+      "sourcePackageSha256": "f59aa6065be811627274330b72103f1ece351f74d7719de2e965ddf953bd872c"
+    }
+  ]
+}

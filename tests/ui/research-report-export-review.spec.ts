@@ -315,6 +315,31 @@ test("Batch C: rejects malformed/unsafe export 2xx, separates transient retry ou
 
   await section.getByRole("button", { name: "Export CSV" }).click();
   await expect(section.getByRole("alert")).toContainText(/did not match CSV/i);
+
+  await page.route(
+    "**/research/report/export?*",
+    (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "text/csv-extra",
+        body: '"id","revision","title","category","actorId"',
+      }),
+    { times: 1 },
+  );
+  await section.getByRole("button", { name: "Export CSV" }).click();
+  await expect(section.getByRole("alert")).toContainText(/did not match CSV/i);
+  await page.route(
+    "**/research/report/export?*",
+    (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "text/csv",
+        body: '"id","revision","title","category","actorId"',
+      }),
+    { times: 1 },
+  );
+  await section.getByRole("button", { name: "Export CSV" }).click();
+  await expect(section.getByRole("alert")).toContainText(/valid research CSV/i);
   exportMode = "unsafe-json";
   await section.getByRole("button", { name: "Export JSON" }).click();
   await expect(section.getByRole("alert")).toContainText(/invalid or unsafe/i);
