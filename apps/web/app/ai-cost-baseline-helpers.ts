@@ -1,4 +1,5 @@
 import {
+  AI_COST_BASELINE_ROLES,
   AI_COST_CSV_HEADERS,
   AI_COST_TIERS,
   AI_COST_TIER_BENCHMARKS,
@@ -83,8 +84,17 @@ const CSV_RECORD_TYPES = new Set([
 ]);
 
 const VALID_TIERS = new Set<string>(AI_COST_TIERS);
+const ALLOWED_ROLES = new Set<string>(AI_COST_BASELINE_ROLES);
 const MAX_INSPECTION_DEPTH = 8;
 const FLOAT_EPSILON = 1e-4;
+
+export function canReadAiCostBaseline(role: string | undefined): boolean {
+  return typeof role === "string" && ALLOWED_ROLES.has(role);
+}
+
+export function formatCoverageDisclosure(disclosure: string): string {
+  return disclosure.replace(/^Partial attribution notice:\s*/i, "").trim();
+}
 
 export function extractWorkspaceIdFromBase(base: string): string | null {
   const match = base.match(/^\/workspaces\/([^/?#]+)$/);
@@ -813,6 +823,7 @@ export function parseAndValidateAiCostCsv(
   metadataRow: string[];
   modelRouteCount: number;
   productionItemCount: number;
+  totalProductionCount: number | null;
   truncated: boolean;
 } {
   if (!isExactMediaType(contentType, "text/csv")) {
@@ -891,12 +902,29 @@ export function parseAndValidateAiCostCsv(
   }
 
   const metadataRow = rows[1]!;
-  const truncated = /\btruncated=true\b/i.test(metadataRow[10] ?? "");
+  const metadataNotes = metadataRow[10] ?? "";
+  let totalProductionCount: number | null = null;
+  const showingMatch = metadataNotes.match(/\bshowing=(\d+)\/(\d+)\b/i);
+  if (showingMatch) {
+    const shown = Number(showingMatch[1]);
+    const total = Number(showingMatch[2]);
+    if (
+      !Number.isSafeInteger(shown) ||
+      !Number.isSafeInteger(total) ||
+      shown !== productionItemCount ||
+      total < shown
+    ) {
+      throw new Error("Invalid AI cost baseline CSV export response.");
+    }
+    totalProductionCount = total;
+  }
+  const truncated = /\btruncated=true\b/i.test(metadataNotes);
   return {
     rows,
     metadataRow,
     modelRouteCount,
     productionItemCount,
+    totalProductionCount,
     truncated,
   };
 }

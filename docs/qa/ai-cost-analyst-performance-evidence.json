@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 1,
+  "taskId": "AI-COST-ANALYST-PERFORMANCE",
+  "branch": "ai-cost-analyst-performance",
+  "baseBranch": "ai-cost-report-safety",
+  "baseCommitSha": "d16edbf77dd839a4f028f04b66b7e57c2460ef81",
+  "scope": [
+    "Batch 2: Added PerformanceAiCostSection (on-demand collapsed disclosure) mounted inside AnalyticsPanel for OWNER, ADMIN, and ANALYST; Credits & usage stays strictly admin-only, zero /ai-cost-baseline/* requests fire while collapsed, zero billing/credits/invoices/checkout/adjustments/reservations/settlement requests occur for ANALYST, and EDITOR/CREATOR/CLIENT see no control and make zero cost requests.",
+    "Batch 3: Added role fail-closed guard on AiCostBaselinePanel, stale out-of-range page recovery (no 'Showing 11-10 of 10' display), paging focus restoration to the production heading, 30d refresh skip reset, 100-item export cap note, CSV metadata showing=X/Y validation and X-of-Y download notice parity, and deduplicated partial-attribution notice with structured scan counts.",
+    "Batch 4 (read-only analysis in external handoff): Documented fetchTenantCostRecords query waves, concurrent-update skew risks, RepeatableRead snapshot recommendation, and export auditLog ordering without editing backend code."
+  ],
+  "changedFiles": [
+    "apps/web/app/ai-cost-baseline-helpers.ts",
+    "apps/web/app/ai-cost-baseline-panel.tsx",
+    "apps/web/app/ai-cost-baseline.module.css",
+    "apps/web/app/analytics-panel.tsx",
+    "apps/web/app/performance-ai-cost-section.tsx",
+    "docs/qa/ai-cost-analyst-performance-evidence.json",
+    "tests/ai-cost-baseline-helpers.test.ts",
+    "tests/ui/ai-cost-analyst-performance.spec.ts"
+  ],
+  "localVerification": {
+    "prettier": "passed (project Prettier 3.9.8)",
+    "gitDiffCheck": "passed",
+    "auditProd": "passed (0 vulnerabilities; bullmq 6.3.5 / cron-parser 5.10.1)",
+    "auditAll": "passed (0 vulnerabilities)",
+    "prismaGenerate": "passed",
+    "buildApi": "passed",
+    "buildWeb": "passed",
+    "unitAndPgliteTests": {
+      "passed": 7,
+      "failed": 0,
+      "skipped": 0,
+      "files": [
+        "tests/ai-cost-baseline-helpers.test.ts",
+        "tests/ai-cost-baseline.test.ts"
+      ]
+    },
+    "httpIntegrationTests": {
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "files": ["tests/integration/ai-cost-baseline.test.ts"]
+    },
+    "playwrightTests": {
+      "passed": 16,
+      "failed": 0,
+      "skipped": 0,
+      "breakdown": [
+        {
+          "files": [
+            "tests/ui/ai-cost-baseline.spec.ts",
+            "tests/ui/ai-cost-report-safety.spec.ts",
+            "tests/ui/analytics.spec.ts"
+          ],
+          "passed": 14,
+          "failed": 0
+        },
+        {
+          "files": ["tests/ui/ai-cost-analyst-performance.spec.ts"],
+          "passed": 2,
+          "failed": 0,
+          "notes": "Initial test runs caught nested region strict-mode selector, hidden pagination row when total<=10 on skip=0, retry preserving skip=10, and Prisma composite key userId_organizationId; all fixed without changing app assertions."
+        }
+      ]
+    },
+    "populatedUpgrade": {
+      "passed": true,
+      "engine": "PGlite WASM PostgreSQL",
+      "migrations": 29,
+      "archiveBytes": 5069729,
+      "sha256": "3788492a09be74d0db4855bd6302cafa453f05bfb97ee566b3ae56de86d29b38",
+      "nativePostgresRestoreVerified": false
+    }
+  },
+  "limitations": [
+    "All local runs ran serially on an 8 GB Windows host against synthetic PGlite/Redis/S3 fixtures.",
+    "Backend fetchTenantCostRecords remains non-atomic outside a RepeatableRead snapshot; read-only recommendation recorded in external handoff (no backend edits in scope).",
+    "Export API retains its 100-item take cap and backend scan limits (2000/2000/1000/2000).",
+    "No live AI/media providers, real credentials, physical devices, screen readers, or deployed environments were verified."
+  ]
+}
