@@ -289,6 +289,7 @@ test("RESEARCH-01J HTTP: tenant/role isolation, strict query validation, live st
 
     const detailRes = await member.call(`${endpoint}/${strategyJob.id}`);
     assert.equal(detailRes.status, 200);
+    assert.equal(detailRes.body.organizationId, org.id);
     assert.equal(detailRes.body.staleSummary.currentSourceCount, 2);
     assert.equal(
       detailRes.body.recommendations[0].liveLineageStatus,

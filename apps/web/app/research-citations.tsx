@@ -1,19 +1,20 @@
 "use client";
 
-import { FormEvent, useEffect, useId, useState } from "react";
-import { researchCategories } from "../../../packages/core/research";
 import {
-  scrubHttpsUrlDetailed,
-  scrubPersonalDetails,
-} from "../../../packages/core/research-audience-community";
+  FormEvent,
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
+import { researchCategories } from "../../../packages/core/research";
 import {
   CITATION_STATUSES,
   EMPTY_RESEARCH_CITATIONS_FILTERS,
   buildResearchCitationsQueryString,
   type CitationHealthStatus,
   type ResearchCitationsFilters,
-  type ResearchCitationsReportResponse,
-  type StrategyLineageDetailView,
 } from "../../../packages/core/research-citations";
 import {
   validateExplorerDateRange,
@@ -22,9 +23,17 @@ import {
 import {
   ResearchSourceReference,
   formatEnumLabel,
-  useWorkspaceReport,
 } from "./research-intelligence-shared";
+import {
+  extractWorkspaceIdFromBase,
+  normalizeCitationsFilters,
+  parseAndValidateCitationsReport,
+  parseAndValidateLineageDetail,
+  type ReportAccessLossStatus,
+} from "./research-report-safety-helpers";
+import { useValidatedResearchReport } from "./use-research-report-safety";
 import styles from "./research-intelligence.module.css";
+import safetyStyles from "./research-report-safety.module.css";
 
 export function ResearchCitations({
   base,
@@ -35,13 +44,24 @@ export function ResearchCitations({
   dirty: boolean;
   onOpenRecord: (id: string, listedRevision?: number) => void;
 }) {
+  const expectedOrgId = extractWorkspaceIdFromBase(base);
   const [draftFilters, setDraftFilters] = useState<ResearchCitationsFilters>(
     EMPTY_RESEARCH_CITATIONS_FILTERS,
   );
   const [appliedFilters, setAppliedFilters] =
     useState<ResearchCitationsFilters>(EMPTY_RESEARCH_CITATIONS_FILTERS);
   const [dateError, setDateError] = useState("");
-  const [selectedJobId, setSelectedJobId] = useState<string | null>(null);
+  const [selectedJob, setSelectedJob] = useState<{
+    reportScopeKey: string;
+    jobId: string;
+  } | null>(null);
+
+  const headingRef = useRef<HTMLHeadingElement | null>(null);
+  const retryBtnRef = useRef<HTMLButtonElement | null>(null);
+  const lineageHeadingRef = useRef<HTMLHeadingElement | null>(null);
+  const lineageRetryBtnRef = useRef<HTMLButtonElement | null>(null);
+  const lineageTriggerRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
+  const lastBaseRef = useRef(base);
 
   const categoryId = useId();
   const statusId = useId();
@@ -52,36 +72,114 @@ export function ResearchCitations({
   const toId = useId();
   const errorId = useId();
 
+  useEffect(() => {
+    if (lastBaseRef.current !== base) {
+      lastBaseRef.current = base;
+      setDateError("");
+      setDraftFilters(EMPTY_RESEARCH_CITATIONS_FILTERS);
+      setAppliedFilters(EMPTY_RESEARCH_CITATIONS_FILTERS);
+      setSelectedJob(null);
+    }
+  }, [base]);
+
   const requestUrl = `${base}/research/citations${buildResearchCitationsQueryString(
     appliedFilters,
   )}`;
+
+  const parseReport = useCallback(
+    (raw: unknown) =>
+      parseAndValidateCitationsReport(raw, expectedOrgId, appliedFilters),
+    [appliedFilters, expectedOrgId],
+  );
+
+  const handleReportRetrySettled = useCallback(
+    (outcome: "success" | "transient_error") => {
+      requestAnimationFrame(() => {
+        if (outcome === "success") {
+          headingRef.current?.focus();
+        } else {
+          retryBtnRef.current?.focus();
+        }
+      });
+    },
+    [],
+  );
+
   const {
     data: report,
+    version: reportVersion,
     loading,
     error,
+    accessLossStatus,
     refresh,
-  } = useWorkspaceReport<ResearchCitationsReportResponse>(requestUrl);
+    clearForAccessLoss,
+  } = useValidatedResearchReport({
+    url: requestUrl,
+    kind: "citations",
+    parse: parseReport,
+    treat404AsAccessLoss: true,
+    onManualRetrySettled: handleReportRetrySettled,
+  });
+
+  // Bind selected job strictly to the active URL + report version so switching
+  // workspaces, applying filters, refreshing, or losing access clears stale
+  // selection and detail immediately before render (even if the same job returns).
+  const reportScopeKey = report
+    ? `${requestUrl}|${reportVersion}`
+    : `${requestUrl}|none`;
+  const selectedJobId =
+    report &&
+    selectedJob &&
+    selectedJob.reportScopeKey === reportScopeKey &&
+    report.lineageJobs.some((job) => job.jobId === selectedJob.jobId)
+      ? selectedJob.jobId
+      : null;
 
   const lineageDetailUrl = selectedJobId
     ? `${base}/research/strategy-lineage/${encodeURIComponent(selectedJobId)}`
     : null;
+
+  const parseLineage = useCallback(
+    (raw: unknown) =>
+      parseAndValidateLineageDetail(raw, expectedOrgId, selectedJobId ?? ""),
+    [expectedOrgId, selectedJobId],
+  );
+
+  const handleLineageAccessLoss = useCallback(
+    (status: ReportAccessLossStatus) => {
+      setSelectedJob(null);
+      clearForAccessLoss(status);
+    },
+    [clearForAccessLoss],
+  );
+
+  const handleLineageRetrySettled = useCallback(
+    (outcome: "success" | "transient_error") => {
+      requestAnimationFrame(() => {
+        if (outcome === "success") {
+          lineageHeadingRef.current?.focus();
+        } else {
+          lineageRetryBtnRef.current?.focus();
+        }
+      });
+    },
+    [],
+  );
+
   const {
     data: lineageDetail,
     loading: lineageLoading,
     error: lineageError,
+    accessLossStatus: lineageAccessLossStatus,
     refresh: refreshLineage,
-  } = useWorkspaceReport<StrategyLineageDetailView>(lineageDetailUrl);
-
-  // Clear selected job if workspace / report changes and the job is no longer listed.
-  useEffect(() => {
-    if (!selectedJobId || !report) return;
-    const exists = report.lineageJobs.some(
-      (job) => job.jobId === selectedJobId,
-    );
-    if (!exists) {
-      setSelectedJobId(null);
-    }
-  }, [report, selectedJobId]);
+  } = useValidatedResearchReport({
+    url: lineageDetailUrl,
+    kind: "lineage",
+    parse: parseLineage,
+    treat404AsAccessLoss: false,
+    onAccessLoss: handleLineageAccessLoss,
+    onManualRetrySettled: handleLineageRetrySettled,
+  });
 
   function applyFilters(event: FormEvent) {
     event.preventDefault();
@@ -94,18 +192,11 @@ export function ResearchCitations({
       return;
     }
     setDateError("");
-    const normalized: ResearchCitationsFilters = {
-      category: draftFilters.category,
-      status: draftFilters.status,
-      domain: draftFilters.domain.trim(),
-      market: draftFilters.market.trim(),
-      language: draftFilters.language.trim(),
-      observedFrom: draftFilters.observedFrom.trim(),
-      observedTo: draftFilters.observedTo.trim(),
-    };
+    const normalized = normalizeCitationsFilters(draftFilters);
     const nextUrl = `${base}/research/citations${buildResearchCitationsQueryString(
       normalized,
     )}`;
+    setSelectedJob(null);
     if (nextUrl === requestUrl) {
       refresh();
       return;
@@ -116,6 +207,7 @@ export function ResearchCitations({
   function resetFilters() {
     setDateError("");
     setDraftFilters(EMPTY_RESEARCH_CITATIONS_FILTERS);
+    setSelectedJob(null);
     const resetUrl = `${base}/research/citations`;
     if (resetUrl === requestUrl) {
       refresh();
@@ -124,15 +216,37 @@ export function ResearchCitations({
     setAppliedFilters(EMPTY_RESEARCH_CITATIONS_FILTERS);
   }
 
+  function handleRefreshReport(fromRetryButton = false) {
+    setSelectedJob(null);
+    refresh({ fromRetryButton });
+  }
+
+  function toggleLineageJob(jobId: string, isSelected: boolean) {
+    if (isSelected) {
+      setSelectedJob(null);
+      requestAnimationFrame(() => {
+        lineageTriggerRefs.current.get(jobId)?.focus();
+      });
+      return;
+    }
+    setSelectedJob({ reportScopeKey, jobId });
+  }
+
   return (
     <section
-      className={`panel ${styles.panelStack}`}
+      className={`panel ${styles.panelStack} ${safetyStyles.wrapSafe}`}
       aria-label="Research citations and source traceability"
       aria-busy={loading}
     >
       <div className={styles.sectionHeading}>
         <div>
-          <h2>Citations &amp; source traceability</h2>
+          <h2
+            ref={headingRef}
+            tabIndex={-1}
+            className={safetyStyles.focusHeading}
+          >
+            Citations &amp; source traceability
+          </h2>
           <p className={styles.metaText}>
             Audit privacy-safe source URLs, domain diversity, uncited eligible
             evidence, and point-in-time strategy lineage drift.{" "}
@@ -141,7 +255,11 @@ export function ResearchCitations({
               : "Open any citation or lineage item to inspect the exact source revision."}
           </p>
         </div>
-        <button type="button" className="button" onClick={refresh}>
+        <button
+          type="button"
+          className="button"
+          onClick={() => handleRefreshReport(false)}
+        >
           Refresh citations view
         </button>
       </div>
@@ -293,11 +411,20 @@ export function ResearchCitations({
       )}
 
       {error && (
-        <div className="alert error" role="alert">
-          <p>{error}</p>
-          <button type="button" className="button" onClick={refresh}>
-            Retry citations view
-          </button>
+        <div className={safetyStyles.errorRow}>
+          <p className="alert error" role="alert">
+            {error}
+          </p>
+          {accessLossStatus === null && (
+            <button
+              ref={retryBtnRef}
+              type="button"
+              className="button"
+              onClick={() => handleRefreshReport(true)}
+            >
+              Retry citations view
+            </button>
+          )}
         </div>
       )}
 
@@ -532,11 +659,18 @@ export function ResearchCitations({
 
                       <div className={styles.filterActions}>
                         <button
+                          ref={(el) => {
+                            if (el) {
+                              lineageTriggerRefs.current.set(job.jobId, el);
+                            } else {
+                              lineageTriggerRefs.current.delete(job.jobId);
+                            }
+                          }}
                           type="button"
                           className="button"
                           aria-expanded={isSelected}
                           onClick={() =>
-                            setSelectedJobId(isSelected ? null : job.jobId)
+                            toggleLineageJob(job.jobId, isSelected)
                           }
                         >
                           {isSelected
@@ -553,15 +687,22 @@ export function ResearchCitations({
                             </p>
                           )}
                           {lineageError && (
-                            <div className="alert error" role="alert">
-                              <p>{lineageError}</p>
-                              <button
-                                type="button"
-                                className="button"
-                                onClick={refreshLineage}
-                              >
-                                Retry lineage details
-                              </button>
+                            <div className={safetyStyles.errorRow}>
+                              <p className="alert error" role="alert">
+                                {lineageError}
+                              </p>
+                              {lineageAccessLossStatus === null && (
+                                <button
+                                  ref={lineageRetryBtnRef}
+                                  type="button"
+                                  className="button"
+                                  onClick={() =>
+                                    refreshLineage({ fromRetryButton: true })
+                                  }
+                                >
+                                  Retry lineage details
+                                </button>
+                              )}
                             </div>
                           )}
                           {lineageDetail && (
@@ -570,7 +711,11 @@ export function ResearchCitations({
                                 {lineageDetail.notice}
                               </p>
                               <div>
-                                <h4>
+                                <h4
+                                  ref={lineageHeadingRef}
+                                  tabIndex={-1}
+                                  className={safetyStyles.focusHeading}
+                                >
                                   Captured evidence snapshots (
                                   {lineageDetail.capturedSources.length})
                                 </h4>
@@ -582,62 +727,47 @@ export function ResearchCitations({
                                 ) : (
                                   <ul className={styles.checklist}>
                                     {lineageDetail.capturedSources.map(
-                                      (source) => {
-                                        const safeUrl = scrubHttpsUrlDetailed(
-                                          source.sourceUrl,
-                                        ).url;
-                                        const safeLabel = source.sourceLabel
-                                          ? scrubPersonalDetails(
-                                              source.sourceLabel,
-                                            ).cleaned
-                                          : null;
-                                        const safeTitle = scrubPersonalDetails(
-                                          source.title,
-                                        ).cleaned;
-                                        return (
-                                          <li
-                                            key={`${lineageDetail.jobId}:${source.sourceId}`}
+                                      (source) => (
+                                        <li
+                                          key={`${lineageDetail.jobId}:${source.sourceId}`}
+                                        >
+                                          <div>
+                                            <strong>{source.title}</strong> ·
+                                            captured r{source.capturedRevision}{" "}
+                                            ·{" "}
+                                            {formatEnumLabel(source.liveStatus)}
+                                            {source.liveRevision !== null
+                                              ? ` (live r${source.liveRevision})`
+                                              : ""}
+                                          </div>
+                                          <div className={styles.metaText}>
+                                            {source.liveReason} ·{" "}
+                                            <ResearchSourceReference
+                                              sourceUrl={source.sourceUrl}
+                                              sourceLabel={source.sourceLabel}
+                                              fallback="No source URL"
+                                            />
+                                          </div>
+                                          <div
+                                            className={styles.filterActions}
+                                            style={{ marginTop: "0.4rem" }}
                                           >
-                                            <div>
-                                              <strong>{safeTitle}</strong> ·
-                                              captured r
-                                              {source.capturedRevision} ·{" "}
-                                              {formatEnumLabel(
-                                                source.liveStatus,
-                                              )}
-                                              {source.liveRevision !== null
-                                                ? ` (live r${source.liveRevision})`
-                                                : ""}
-                                            </div>
-                                            <div className={styles.metaText}>
-                                              {source.liveReason} ·{" "}
-                                              <ResearchSourceReference
-                                                sourceUrl={safeUrl}
-                                                sourceLabel={safeLabel}
-                                                fallback="No source URL"
-                                              />
-                                            </div>
-                                            <div
-                                              className={styles.filterActions}
-                                              style={{ marginTop: "0.4rem" }}
+                                            <button
+                                              type="button"
+                                              className="button"
+                                              onClick={() =>
+                                                onOpenRecord(
+                                                  source.sourceId,
+                                                  source.liveRevision ??
+                                                    source.capturedRevision,
+                                                )
+                                              }
                                             >
-                                              <button
-                                                type="button"
-                                                className="button"
-                                                onClick={() =>
-                                                  onOpenRecord(
-                                                    source.sourceId,
-                                                    source.liveRevision ??
-                                                      source.capturedRevision,
-                                                  )
-                                                }
-                                              >
-                                                Open source &amp; revision
-                                              </button>
-                                            </div>
-                                          </li>
-                                        );
-                                      },
+                                              Open source &amp; revision
+                                            </button>
+                                          </div>
+                                        </li>
+                                      ),
                                     )}
                                   </ul>
                                 )}
@@ -660,9 +790,8 @@ export function ResearchCitations({
                                         <li key={rec.id}>
                                           <div>
                                             <strong>
-                                              {scrubPersonalDetails(
-                                                rec.recommendationSummary,
-                                              ).cleaned || rec.id}
+                                              {rec.recommendationSummary ||
+                                                rec.id}
                                             </strong>{" "}
                                             · {formatEnumLabel(rec.basis)} ·{" "}
                                             {formatEnumLabel(
@@ -679,18 +808,8 @@ export function ResearchCitations({
                                               {formatEnumLabel(ref.liveStatus)}{" "}
                                               ·{" "}
                                               <ResearchSourceReference
-                                                sourceUrl={
-                                                  scrubHttpsUrlDetailed(
-                                                    ref.sourceUrl,
-                                                  ).url
-                                                }
-                                                sourceLabel={
-                                                  ref.sourceLabel
-                                                    ? scrubPersonalDetails(
-                                                        ref.sourceLabel,
-                                                      ).cleaned
-                                                    : null
-                                                }
+                                                sourceUrl={ref.sourceUrl}
+                                                sourceLabel={ref.sourceLabel}
                                                 fallback="Source unlinked"
                                               />
                                             </div>

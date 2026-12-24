@@ -203,9 +203,12 @@ test("RESEARCH-01P browser: renders quality tiers, multi-source clusters, score 
     },
   );
   await section.getByRole("button", { name: "Apply quality filters" }).click();
-  await expect(
-    section.getByText("Simulated quality fetch error"),
-  ).toBeVisible();
+  const alert = section.getByRole("alert");
+  await expect(alert).toHaveText(
+    "Could not load quality assessment right now. Please try again.",
+  );
+  await expect(page.getByText("Simulated quality fetch error")).toHaveCount(0);
+  await expect(alert.getByRole("button")).toHaveCount(0);
   await section.getByRole("button", { name: "Retry quality view" }).click();
   await expect(
     section.getByText("Evaluated evidence records (2)"),

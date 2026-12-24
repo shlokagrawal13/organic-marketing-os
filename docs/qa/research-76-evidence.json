@@ -1,0 +1,128 @@
+{
+  "schemaVersion": 1,
+  "taskId": "RESEARCH-76",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "463d4eb443f79c1e9692c0706dfa562f18be7c47",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/api/src/research-citations.ts",
+    "apps/api/src/research-lineage.ts",
+    "apps/api/src/research-quality.ts",
+    "apps/web/app/research-citations.tsx",
+    "apps/web/app/research-quality.tsx",
+    "apps/web/app/research-report-safety-helpers.ts",
+    "apps/web/app/research-report-safety.module.css",
+    "apps/web/app/use-research-report-safety.ts",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/research-76-evidence.json",
+    "docs/qa/research-report-safety-evidence.json",
+    "docs/qa/verification-summary.json",
+    "tests/integration/research-lineage.test.ts",
+    "tests/integration/research-report-safety.test.ts",
+    "tests/research-report-safety.test.ts",
+    "tests/ui/research-quality.spec.ts",
+    "tests/ui/research-report-safety.spec.ts"
+  ],
+  "evidence": "docs/qa/research-76-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-research-76-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/research-76-final-ci-receipt.json",
+  "title": "Integrate citation and quality reports with workspace checks",
+  "scope": "PR #76 validates citation and quality results against workspace and filters. Strategy lineage details require both the authorized workspace ID and requested job ID. The quality test checks a safe alert, absence of server text and successful retry outside the alert. This resolves both follow-ups in research-report-safety-evidence.json. Branch runs #698 and #699 failed the old raw error assertion.",
+  "recordedLocalDate": "2026-12-24",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 12,
+    "httpPassed": 4,
+    "browserPassed": 19,
+    "flows": [
+      {
+        "spec": "research-quality",
+        "http": 1,
+        "browser": 1
+      },
+      {
+        "spec": "research-citations",
+        "http": 1,
+        "browser": 1
+      },
+      {
+        "spec": "research-report-safety",
+        "http": 1,
+        "browser": 2
+      },
+      {
+        "spec": "research",
+        "http": 1,
+        "browser": 15
+      }
+    ],
+    "httpSpecs": [
+      "research-quality.test.ts",
+      "research-citations.test.ts",
+      "research-report-safety.test.ts",
+      "research-lineage.test.ts"
+    ],
+    "unit": [
+      "research-quality.test.ts",
+      "research-citations.test.ts",
+      "research-report-safety.test.ts",
+      "research-lineage.test.ts"
+    ],
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the research-76 receipt for exact CI. Review server-side duplicate prevention for campaign creation. Reserve Briefs and Strategy Insights for Antigravity.",
+  "prior": [
+    {
+      "taskId": "STRATEGY-75",
+      "commit": "463d4eb443f79c1e9692c0706dfa562f18be7c47",
+      "tree": "43ee93cb5f94a001ec5b0e87fe1807a860cb241d",
+      "runId": 51617919581,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/51617919581",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 788,
+        "http": 135,
+        "browser": 306,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/strategy-75-final-ci-receipt.json",
+      "sourcePackageSha256": "b31f5a736eeec4f7784dc88fc28677f8845b9a79e06cf5cf68136e3fe9d8c7be"
+    }
+  ],
+  "integrated": [
+    {
+      "pr": 76,
+      "branchConclusion": "failure",
+      "failedAssertion": "research-quality.spec.ts:208",
+      "head": "9ea41f3719ceb2364682507f32fc35b8ef065bbf",
+      "runs": [
+        51630100321,
+        51630105834
+      ]
+    }
+  ]
+}

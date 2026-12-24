@@ -83,11 +83,11 @@
     "freshFullHarnessExecution": true
   },
   "latestIncrement": {
-    "taskId": "STRATEGY-75",
+    "taskId": "RESEARCH-76",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/strategy-75-evidence.json",
-    "scope": "PR #75 checks strategy evidence and recommendation references, rejects stale reads and protects keyboard retry. The panel reads only selected frozen research fields through a workspace and strategy job scoped endpoint. Coverage distinguishes captured records from sources still usable at generation. Explicit Agent trace downloads retain their original contract.",
-    "nextAction": "Check the strategy-75 receipt for exact CI. Review server-side duplicate prevention for campaign creation. Reserve Citations and Quality reports for Antigravity."
+    "evidence": "docs/qa/research-76-evidence.json",
+    "scope": "PR #76 validates citation and quality results against workspace and filters. Strategy lineage details require both the authorized workspace ID and requested job ID. The quality test checks a safe alert, absence of server text and successful retry outside the alert. This resolves both follow-ups in research-report-safety-evidence.json. Branch runs #698 and #699 failed the old raw error assertion.",
+    "nextAction": "Check the research-76 receipt for exact CI. Review server-side duplicate prevention for campaign creation. Reserve Briefs and Strategy Insights for Antigravity."
   },
   "policy01dPlatformPolicyProvenance": {
     "status": "source_public_native_ci_verified_closure_local",
@@ -841,38 +841,51 @@
     "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01be-final-ci-receipt.json"
   },
   "currentIncrementChecks": {
-    "taskId": "STRATEGY-75",
+    "taskId": "RESEARCH-76",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 26,
-    "httpPassed": 12,
-    "browserPassed": 17,
+    "unitPassed": 12,
+    "httpPassed": 4,
+    "browserPassed": 19,
     "flows": [
       {
-        "spec": "strategy-review-safety",
-        "http": 4,
+        "spec": "research-quality",
+        "http": 1,
+        "browser": 1
+      },
+      {
+        "spec": "research-citations",
+        "http": 1,
+        "browser": 1
+      },
+      {
+        "spec": "research-report-safety",
+        "http": 1,
         "browser": 2
       },
       {
         "spec": "research",
-        "http": 8,
+        "http": 1,
         "browser": 15
       }
     ],
     "httpSpecs": [
-      "strategy-references.test.ts",
-      "research-context.test.ts"
+      "research-quality.test.ts",
+      "research-citations.test.ts",
+      "research-report-safety.test.ts",
+      "research-lineage.test.ts"
     ],
     "unit": [
-      "research-context.test.ts",
-      "strategy-review-safety.test.ts",
-      "strategy-references.test.ts"
+      "research-quality.test.ts",
+      "research-citations.test.ts",
+      "research-report-safety.test.ts",
+      "research-lineage.test.ts"
     ],
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/strategy-75-evidence.json"
+    "evidence": "docs/qa/research-76-evidence.json"
   },
   "editor01pEvidence": {
     "scope": "UI-only immutable saved-render review navigation",
@@ -7621,13 +7634,13 @@
     ],
     "closureRecordPublicWriteAttempted": false
   },
-  "latestLocalUiEvidence": "docs/qa/strategy-75-evidence.json",
+  "latestLocalUiEvidence": "docs/qa/research-76-evidence.json",
   "latestLocalIncrement": {
-    "taskId": "STRATEGY-75",
+    "taskId": "RESEARCH-76",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/strategy-75-evidence.json",
-    "scope": "PR #75 checks strategy evidence and recommendation references, rejects stale reads and protects keyboard retry. The panel reads only selected frozen research fields through a workspace and strategy job scoped endpoint. Coverage distinguishes captured records from sources still usable at generation. Explicit Agent trace downloads retain their original contract.",
-    "nextAction": "Check the strategy-75 receipt for exact CI. Review server-side duplicate prevention for campaign creation. Reserve Citations and Quality reports for Antigravity."
+    "evidence": "docs/qa/research-76-evidence.json",
+    "scope": "PR #76 validates citation and quality results against workspace and filters. Strategy lineage details require both the authorized workspace ID and requested job ID. The quality test checks a safe alert, absence of server text and successful retry outside the alert. This resolves both follow-ups in research-report-safety-evidence.json. Branch runs #698 and #699 failed the old raw error assertion.",
+    "nextAction": "Check the research-76 receipt for exact CI. Review server-side duplicate prevention for campaign creation. Reserve Briefs and Strategy Insights for Antigravity."
   },
   "social01PolicyMaintenance": {
     "localEvidence": "docs/qa/social01-policy-maintenance-evidence.json",
@@ -13326,13 +13339,13 @@
     "environment": "POLICY-01D exact public source and own successful native GitHub Actions run 39020625965"
   },
   "sourceCommit": "31540fa59097143ca6a55cd841a1ec59340654fb",
-  "taskId": "STRATEGY-75",
+  "taskId": "RESEARCH-76",
   "currentWork": {
-    "taskId": "STRATEGY-75",
+    "taskId": "RESEARCH-76",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/strategy-75-evidence.json",
-    "scope": "PR #75 checks strategy evidence and recommendation references, rejects stale reads and protects keyboard retry. The panel reads only selected frozen research fields through a workspace and strategy job scoped endpoint. Coverage distinguishes captured records from sources still usable at generation. Explicit Agent trace downloads retain their original contract.",
-    "nextAction": "Check the strategy-75 receipt for exact CI. Review server-side duplicate prevention for campaign creation. Reserve Citations and Quality reports for Antigravity."
+    "evidence": "docs/qa/research-76-evidence.json",
+    "scope": "PR #76 validates citation and quality results against workspace and filters. Strategy lineage details require both the authorized workspace ID and requested job ID. The quality test checks a safe alert, absence of server text and successful retry outside the alert. This resolves both follow-ups in research-report-safety-evidence.json. Branch runs #698 and #699 failed the old raw error assertion.",
+    "nextAction": "Check the research-76 receipt for exact CI. Review server-side duplicate prevention for campaign creation. Reserve Briefs and Strategy Insights for Antigravity."
   },
   "nativeCi": {
     "taskId": "ADMIN-01BE",
@@ -13987,7 +14000,7 @@
     },
     "dependencyAuditDate": "2026-10-16"
   },
-  "passedMeaning": "Focused strategy checks passed. See external receipt for exact three-job CI.",
+  "passedMeaning": "Focused research checks passed. See external receipt for exact three-job CI.",
   "reconciliationHistory01K": {
     "passed": {
       "unit": 307,
@@ -15285,45 +15298,58 @@
     }
   },
   "currentLocal": {
-    "taskId": "STRATEGY-75",
+    "taskId": "RESEARCH-76",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 26,
-    "httpPassed": 12,
-    "browserPassed": 17,
+    "unitPassed": 12,
+    "httpPassed": 4,
+    "browserPassed": 19,
     "flows": [
       {
-        "spec": "strategy-review-safety",
-        "http": 4,
+        "spec": "research-quality",
+        "http": 1,
+        "browser": 1
+      },
+      {
+        "spec": "research-citations",
+        "http": 1,
+        "browser": 1
+      },
+      {
+        "spec": "research-report-safety",
+        "http": 1,
         "browser": 2
       },
       {
         "spec": "research",
-        "http": 8,
+        "http": 1,
         "browser": 15
       }
     ],
     "httpSpecs": [
-      "strategy-references.test.ts",
-      "research-context.test.ts"
+      "research-quality.test.ts",
+      "research-citations.test.ts",
+      "research-report-safety.test.ts",
+      "research-lineage.test.ts"
     ],
     "unit": [
-      "research-context.test.ts",
-      "strategy-review-safety.test.ts",
-      "strategy-references.test.ts"
+      "research-quality.test.ts",
+      "research-citations.test.ts",
+      "research-report-safety.test.ts",
+      "research-lineage.test.ts"
     ],
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/strategy-75-evidence.json"
+    "evidence": "docs/qa/research-76-evidence.json"
   },
   "currentLocalIncrement": {
-    "taskId": "STRATEGY-75",
+    "taskId": "RESEARCH-76",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/strategy-75-evidence.json",
-    "scope": "PR #75 checks strategy evidence and recommendation references, rejects stale reads and protects keyboard retry. The panel reads only selected frozen research fields through a workspace and strategy job scoped endpoint. Coverage distinguishes captured records from sources still usable at generation. Explicit Agent trace downloads retain their original contract.",
-    "nextAction": "Check the strategy-75 receipt for exact CI. Review server-side duplicate prevention for campaign creation. Reserve Citations and Quality reports for Antigravity."
+    "evidence": "docs/qa/research-76-evidence.json",
+    "scope": "PR #76 validates citation and quality results against workspace and filters. Strategy lineage details require both the authorized workspace ID and requested job ID. The quality test checks a safe alert, absence of server text and successful retry outside the alert. This resolves both follow-ups in research-report-safety-evidence.json. Branch runs #698 and #699 failed the old raw error assertion.",
+    "nextAction": "Check the research-76 receipt for exact CI. Review server-side duplicate prevention for campaign creation. Reserve Briefs and Strategy Insights for Antigravity."
   },
   "historicalBeforeAdmin01D": {
     "verifiedDate": "2026-11-18",

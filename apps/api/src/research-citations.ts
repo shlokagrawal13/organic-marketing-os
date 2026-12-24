@@ -151,11 +151,13 @@ export async function queryWorkspaceResearchCitations(
     lineageJobs: lineageContext.lineageJobs,
   });
 
-  if (findForbiddenStrategyLineageFields(response).length > 0) {
+  const scopedResponse = { organizationId, ...response };
+
+  if (findForbiddenStrategyLineageFields(scopedResponse).length > 0) {
     throw new Error(
       "Research citation report unexpectedly included restricted fields.",
     );
   }
 
-  return response;
+  return scopedResponse;
 }

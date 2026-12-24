@@ -60,11 +60,13 @@ export async function queryWorkspaceResearchQuality(
     rows,
   });
 
-  if (findForbiddenStrategyLineageFields(response).length > 0) {
+  const scopedResponse = { organizationId, ...response };
+
+  if (findForbiddenStrategyLineageFields(scopedResponse).length > 0) {
     throw new Error(
       "Research quality report unexpectedly included restricted fields.",
     );
   }
 
-  return response;
+  return scopedResponse;
 }

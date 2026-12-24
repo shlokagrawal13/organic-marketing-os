@@ -302,6 +302,7 @@ export async function getWorkspaceStrategyJobLineage(
     readOnly: true as const,
     notice: strategyLineageNotice,
     ...detail,
+    organizationId,
   };
 
   if (findForbiddenStrategyLineageFields(response).length > 0) {
