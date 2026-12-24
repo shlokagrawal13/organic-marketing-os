@@ -57,11 +57,13 @@ export async function queryWorkspaceStrategyInsights(
     rows,
   });
 
-  if (findForbiddenStrategyLineageFields(response).length > 0) {
+  const scopedResponse = { organizationId, ...response };
+
+  if (findForbiddenStrategyLineageFields(scopedResponse).length > 0) {
     throw new Error(
       "Strategy insights response unexpectedly included restricted fields.",
     );
   }
 
-  return response;
+  return scopedResponse;
 }

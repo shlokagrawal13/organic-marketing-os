@@ -1,0 +1,108 @@
+.errorRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.errorRow :global(.alert) {
+  flex: 1 1 200px;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.wrapSafe {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.wrapSafe :global(.pill),
+.wrapSafe li,
+.wrapSafe p,
+.wrapSafe label,
+.wrapSafe strong,
+.wrapSafe td,
+.wrapSafe th {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.wrapSafe a {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.preWrap {
+  margin: 0;
+  padding: 0.75rem;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  font-size: 0.8rem;
+  max-width: 100%;
+}
+
+.checkboxRow {
+  display: flex;
+  gap: 0.55rem;
+  align-items: flex-start;
+  font-weight: 600;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.checkboxRow span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.appliedFilters {
+  margin: 0.35rem 0 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.tableContainer {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.focusHeading:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+@media (max-width: 480px) {
+  .errorRow :global(.button),
+  .wrapSafe :global(.button) {
+    max-width: 100%;
+    white-space: normal;
+    text-align: left;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .errorRow *,
+  .wrapSafe * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+@media (forced-colors: active) {
+  .errorRow :global(.alert) {
+    border: 1px solid CanvasText;
+  }
+}

@@ -1,19 +1,32 @@
 "use client";
 
-import { FormEvent, useId, useState } from "react";
+import {
+  FormEvent,
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import { validateExplorerDateRange } from "../../../packages/core/research-explorer";
 import {
   EMPTY_STRATEGY_INSIGHTS_FILTERS,
   buildStrategyInsightsQueryString,
   type ResearchStrategyInsightsFilters,
-  type ResearchStrategyInsightsResponse,
 } from "../../../packages/core/research-strategy-insights";
+import {
+  extractWorkspaceIdFromBase,
+  formatAppliedFiltersSummary,
+  normalizeStrategyInsightsFilters,
+  parseAndValidateStrategyInsights,
+} from "./research-briefs-insights-helpers";
 import {
   ResearchSourceReference,
   formatEnumLabel,
-  useWorkspaceReport,
 } from "./research-intelligence-shared";
+import { useValidatedBriefInsightsReport } from "./use-research-briefs-insights";
 import styles from "./research-intelligence.module.css";
+import biStyles from "./research-briefs-insights.module.css";
 
 export function ResearchStrategyInsights({
   base,
@@ -24,11 +37,16 @@ export function ResearchStrategyInsights({
   dirty: boolean;
   onOpenRecord: (id: string, listedRevision?: number) => void;
 }) {
+  const expectedOrgId = extractWorkspaceIdFromBase(base);
   const [draftFilters, setDraftFilters] =
     useState<ResearchStrategyInsightsFilters>(EMPTY_STRATEGY_INSIGHTS_FILTERS);
   const [appliedFilters, setAppliedFilters] =
     useState<ResearchStrategyInsightsFilters>(EMPTY_STRATEGY_INSIGHTS_FILTERS);
   const [dateError, setDateError] = useState("");
+
+  const headingRef = useRef<HTMLHeadingElement | null>(null);
+  const retryBtnRef = useRef<HTMLButtonElement | null>(null);
+  const lastBaseRef = useRef(base);
 
   const marketId = useId();
   const languageId = useId();
@@ -36,15 +54,50 @@ export function ResearchStrategyInsights({
   const toId = useId();
   const errorId = useId();
 
+  useEffect(() => {
+    if (lastBaseRef.current !== base) {
+      lastBaseRef.current = base;
+      setDateError("");
+      setDraftFilters(EMPTY_STRATEGY_INSIGHTS_FILTERS);
+      setAppliedFilters(EMPTY_STRATEGY_INSIGHTS_FILTERS);
+    }
+  }, [base]);
+
   const requestUrl = `${base}/research/strategy-insights${buildStrategyInsightsQueryString(
     appliedFilters,
   )}`;
+
+  const parseReport = useCallback(
+    (raw: unknown) =>
+      parseAndValidateStrategyInsights(raw, expectedOrgId, appliedFilters),
+    [appliedFilters, expectedOrgId],
+  );
+
+  const handleRetrySettled = useCallback(
+    (outcome: "success" | "transient_error") => {
+      requestAnimationFrame(() => {
+        if (outcome === "success") {
+          headingRef.current?.focus();
+        } else {
+          retryBtnRef.current?.focus();
+        }
+      });
+    },
+    [],
+  );
+
   const {
     data: report,
     loading,
     error,
+    accessLossStatus,
     refresh,
-  } = useWorkspaceReport<ResearchStrategyInsightsResponse>(requestUrl);
+  } = useValidatedBriefInsightsReport({
+    url: requestUrl,
+    kind: "strategy_insights",
+    parse: parseReport,
+    onManualRetrySettled: handleRetrySettled,
+  });
 
   function applyFilters(event: FormEvent) {
     event.preventDefault();
@@ -57,17 +110,12 @@ export function ResearchStrategyInsights({
       return;
     }
     setDateError("");
-    const normalized: ResearchStrategyInsightsFilters = {
-      market: draftFilters.market.trim(),
-      language: draftFilters.language.trim(),
-      observedFrom: draftFilters.observedFrom.trim(),
-      observedTo: draftFilters.observedTo.trim(),
-    };
+    const normalized = normalizeStrategyInsightsFilters(draftFilters);
     const nextUrl = `${base}/research/strategy-insights${buildStrategyInsightsQueryString(
       normalized,
     )}`;
     if (nextUrl === requestUrl) {
-      refresh();
+      refresh({ fromRetryButton: false });
       return;
     }
     setAppliedFilters(normalized);
@@ -78,21 +126,26 @@ export function ResearchStrategyInsights({
     setDraftFilters(EMPTY_STRATEGY_INSIGHTS_FILTERS);
     const resetUrl = `${base}/research/strategy-insights`;
     if (resetUrl === requestUrl) {
-      refresh();
+      refresh({ fromRetryButton: false });
       return;
     }
     setAppliedFilters(EMPTY_STRATEGY_INSIGHTS_FILTERS);
   }
 
+  const appliedSummary = formatAppliedFiltersSummary(appliedFilters);
+  const canRetry = Boolean(error) && accessLossStatus === null;
+
   return (
     <section
-      className={`panel ${styles.panelStack}`}
+      className={`panel ${styles.panelStack} ${biStyles.wrapSafe}`}
       aria-label="Research comparison and actionable strategy insights"
       aria-busy={loading}
     >
       <div className={styles.sectionHeading}>
         <div>
-          <h2>Comparison &amp; actionable strategy insights</h2>
+          <h2 ref={headingRef} tabIndex={-1} className={biStyles.focusHeading}>
+            Comparison &amp; actionable strategy insights
+          </h2>
           <p className={styles.metaText}>
             Compare active research coverage across categories and markets,
             prioritize corroborated strategy directions, and keep
@@ -102,7 +155,11 @@ export function ResearchStrategyInsights({
               : "Open any supporting record to verify exact source text and revision."}
           </p>
         </div>
-        <button type="button" className="button" onClick={refresh}>
+        <button
+          type="button"
+          className="button"
+          onClick={() => refresh({ fromRetryButton: false })}
+        >
           Refresh insights view
         </button>
       </div>
@@ -183,6 +240,10 @@ export function ResearchStrategyInsights({
           </div>
         )}
 
+        <p className={`${styles.metaText} ${biStyles.appliedFilters}`}>
+          <strong>Applied filters:</strong> {appliedSummary}
+        </p>
+
         <div className={styles.filterActions}>
           <button type="submit" className="button primary">
             Apply insights filters
@@ -200,11 +261,20 @@ export function ResearchStrategyInsights({
       )}
 
       {error && (
-        <div className="alert error" role="alert">
-          <p>{error}</p>
-          <button type="button" className="button" onClick={refresh}>
-            Retry insights view
-          </button>
+        <div className={biStyles.errorRow}>
+          <div className="alert error" role="alert">
+            {error}
+          </div>
+          {canRetry && (
+            <button
+              ref={retryBtnRef}
+              type="button"
+              className="button"
+              onClick={() => refresh({ fromRetryButton: true })}
+            >
+              Retry insights view
+            </button>
+          )}
         </div>
       )}
 
@@ -266,7 +336,7 @@ export function ResearchStrategyInsights({
             <div className={styles.sectionHeading}>
               <h3>Cross-category readiness comparison</h3>
             </div>
-            <div className={styles.tableWrap}>
+            <div className={`${styles.tableWrap} ${biStyles.tableContainer}`}>
               <table className={styles.dataTable}>
                 <thead>
                   <tr>
@@ -313,7 +383,7 @@ export function ResearchStrategyInsights({
               <div className={styles.sectionHeading}>
                 <h3>Market coverage matrix</h3>
               </div>
-              <div className={styles.tableWrap}>
+              <div className={`${styles.tableWrap} ${biStyles.tableContainer}`}>
                 <table className={styles.dataTable}>
                   <thead>
                     <tr>

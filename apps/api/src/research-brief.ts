@@ -66,13 +66,15 @@ export async function queryWorkspaceResearchBriefCandidates(
     rows,
   });
 
-  if (findForbiddenStrategyLineageFields(response).length > 0) {
+  const scopedResponse = { organizationId, ...response };
+
+  if (findForbiddenStrategyLineageFields(scopedResponse).length > 0) {
     throw new Error(
       "Brief candidates response unexpectedly included restricted fields.",
     );
   }
 
-  return response;
+  return scopedResponse;
 }
 
 export async function assembleWorkspaceContentBrief(
@@ -126,11 +128,13 @@ export async function assembleWorkspaceContentBrief(
     now,
   });
 
-  if (findForbiddenStrategyLineageFields(response).length > 0) {
+  const scopedResponse = { organizationId, ...response };
+
+  if (findForbiddenStrategyLineageFields(scopedResponse).length > 0) {
     throw new Error(
       "Assembled content brief unexpectedly included restricted fields.",
     );
   }
 
-  return response;
+  return scopedResponse;
 }

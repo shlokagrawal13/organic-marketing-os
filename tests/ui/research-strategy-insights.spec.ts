@@ -203,9 +203,14 @@ test("RESEARCH-01S browser: renders category/market matrix, paired counter-signa
   );
   await section.getByLabel("Insights market").fill("UK");
   await section.getByRole("button", { name: "Apply insights filters" }).click();
-  await expect(
-    section.getByText("Simulated insights fetch error"),
-  ).toBeVisible();
+  const fetchAlert = section.getByRole("alert");
+  await expect(fetchAlert).toContainText(
+    "Could not load strategy insights right now. Please try again.",
+  );
+  expect(await section.innerText()).not.toContain(
+    "Simulated insights fetch error",
+  );
+  expect(await fetchAlert.getByRole("button").count()).toBe(0);
   await section.getByRole("button", { name: "Retry insights view" }).click();
   await expect(section.getByText("1 active records")).toBeVisible();
   await page.unroute("**/research/strategy-insights*market=UK*");
