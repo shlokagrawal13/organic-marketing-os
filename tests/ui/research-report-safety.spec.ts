@@ -494,6 +494,8 @@ test("Citations safety: rejects wrong workspace, mismatched applied filter, malf
   await section.getByRole("button", { name: "Reset citation filters" }).click();
   staleGate.release();
   await staleGate.completed;
+  await expect(section).toHaveAttribute("aria-busy", "false");
+  await expect(section.getByText(longMultilingualTitle)).toBeVisible();
   await expect(section.getByText("STALE_FILTER_LINEAGE_DETAIL")).toHaveCount(0);
 
   // 9. Active 403/404/401 on report clears cached data and hides retry
@@ -508,9 +510,15 @@ test("Citations safety: rejects wrong workspace, mismatched applied filter, malf
         }),
       { times: 1 },
     );
+    const denialResponse = page.waitForResponse(
+      (res) =>
+        res.url().includes(`/workspaces/${orgA.id}/research/citations`) &&
+        res.status() === status,
+    );
     await section
       .getByRole("button", { name: "Refresh citations view" })
       .click();
+    await denialResponse;
     await expect(section.getByText(longMultilingualTitle)).toHaveCount(0);
     await expect(section.getByRole("alert")).not.toContainText(
       `PRIVATE_${status}`,
@@ -708,7 +716,15 @@ test("Quality safety: rejects wrong workspace, mismatched applied filter, malfor
         }),
       { times: 1 },
     );
+    const denialResponse = page.waitForResponse(
+      (res) =>
+        res
+          .url()
+          .includes(`/workspaces/${orgA.id}/research/quality-assessment`) &&
+        res.status() === status,
+    );
     await section.getByRole("button", { name: "Refresh quality view" }).click();
+    await denialResponse;
     await expect(section.getByText(longMultilingualTitle)).toHaveCount(0);
     await expect(section.getByRole("alert")).not.toContainText(
       `PRIVATE_${status}`,
