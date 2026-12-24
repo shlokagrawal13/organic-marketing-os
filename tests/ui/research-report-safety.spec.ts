@@ -261,7 +261,13 @@ test("Citations safety: rejects wrong workspace, mismatched applied filter, malf
       }),
     { times: 1 },
   );
-  await section.getByRole("button", { name: "Refresh citations view" }).click();
+  await Promise.all([
+    page.waitForResponse((res) =>
+      res.url().includes(`/workspaces/${orgA.id}/research/citations`),
+    ),
+    section.getByRole("button", { name: "Refresh citations view" }).click(),
+  ]);
+  await expect(section).toHaveAttribute("aria-busy", "false");
   await expect(section.getByText("FOREIGN_CITATIONS_ORG_LEAK")).toHaveCount(0);
   await expect(section.getByRole("alert")).toBeVisible();
 
@@ -287,7 +293,13 @@ test("Citations safety: rejects wrong workspace, mismatched applied filter, malf
       }),
     { times: 1 },
   );
-  await section.getByRole("button", { name: "Apply citation filters" }).click();
+  await Promise.all([
+    page.waitForResponse((res) =>
+      res.url().includes(`/workspaces/${orgA.id}/research/citations`),
+    ),
+    section.getByRole("button", { name: "Apply citation filters" }).click(),
+  ]);
+  await expect(section).toHaveAttribute("aria-busy", "false");
   await expect(
     section.getByText("MISMATCHED_FILTER_CITATION_LEAK"),
   ).toHaveCount(0);
@@ -309,7 +321,13 @@ test("Citations safety: rejects wrong workspace, mismatched applied filter, malf
       }),
     { times: 1 },
   );
-  await section.getByRole("button", { name: "Refresh citations view" }).click();
+  await Promise.all([
+    page.waitForResponse((res) =>
+      res.url().includes(`/workspaces/${orgA.id}/research/citations`),
+    ),
+    section.getByRole("button", { name: "Refresh citations view" }).click(),
+  ]);
+  await expect(section).toHaveAttribute("aria-busy", "false");
   await expect(section.getByRole("alert")).toBeVisible();
 
   // 4. Error with private marker, HTML markup, and stack trace must NOT render raw text; retry sits outside alert
@@ -328,7 +346,15 @@ test("Citations safety: rejects wrong workspace, mismatched applied filter, malf
       }),
     { times: 1 },
   );
-  await section.getByRole("button", { name: "Refresh citations view" }).click();
+  await Promise.all([
+    page.waitForResponse(
+      (res) =>
+        res.url().includes(`/workspaces/${orgA.id}/research/citations`) &&
+        res.status() === 503,
+    ),
+    section.getByRole("button", { name: "Refresh citations view" }).click(),
+  ]);
+  await expect(section).toHaveAttribute("aria-busy", "false");
   await expect(section.getByRole("alert")).toBeVisible();
   const errText = await section.innerText();
   expect(errText).not.toContain("PRIVATE_CITATIONS_TOKEN_sk-999");
@@ -405,9 +431,14 @@ test("Citations safety: rejects wrong workspace, mismatched applied filter, malf
       }),
     { times: 1 },
   );
-  await section
-    .getByRole("button", { name: "Inspect lineage & drift" })
-    .click();
+  await Promise.all([
+    page.waitForResponse((res) =>
+      res
+        .url()
+        .includes(`/workspaces/${orgA.id}/research/strategy-lineage/${jobId}`),
+    ),
+    section.getByRole("button", { name: "Inspect lineage & drift" }).click(),
+  ]);
   await expect(section.getByText("WRONG_LINEAGE_JOB_LEAK")).toHaveCount(0);
   await expect(section.getByRole("alert")).toBeVisible();
 
@@ -422,7 +453,17 @@ test("Citations safety: rejects wrong workspace, mismatched applied filter, malf
       }),
     { times: 1 },
   );
-  await section.getByRole("button", { name: "Retry lineage details" }).click();
+  await Promise.all([
+    page.waitForResponse(
+      (res) =>
+        res
+          .url()
+          .includes(
+            `/workspaces/${orgA.id}/research/strategy-lineage/${jobId}`,
+          ) && res.status() === 404,
+    ),
+    section.getByRole("button", { name: "Retry lineage details" }).click(),
+  ]);
   await expect(section.getByText(longMultilingualTitle)).toBeVisible();
   await expect(section.getByRole("alert")).not.toContainText(
     "PRIVATE_404_LINEAGE",
@@ -623,7 +664,13 @@ test("Quality safety: rejects wrong workspace, mismatched applied filter, malfor
       }),
     { times: 1 },
   );
-  await section.getByRole("button", { name: "Refresh quality view" }).click();
+  await Promise.all([
+    page.waitForResponse((res) =>
+      res.url().includes(`/workspaces/${orgA.id}/research/quality-assessment`),
+    ),
+    section.getByRole("button", { name: "Refresh quality view" }).click(),
+  ]);
+  await expect(section).toHaveAttribute("aria-busy", "false");
   await expect(section.getByText("FOREIGN_QUALITY_ORG_LEAK")).toHaveCount(0);
   await expect(section.getByRole("alert")).toBeVisible();
 
@@ -644,7 +691,13 @@ test("Quality safety: rejects wrong workspace, mismatched applied filter, malfor
       }),
     { times: 1 },
   );
-  await section.getByRole("button", { name: "Apply quality filters" }).click();
+  await Promise.all([
+    page.waitForResponse((res) =>
+      res.url().includes(`/workspaces/${orgA.id}/research/quality-assessment`),
+    ),
+    section.getByRole("button", { name: "Apply quality filters" }).click(),
+  ]);
+  await expect(section).toHaveAttribute("aria-busy", "false");
   await expect(section.getByText("MISMATCHED_TIER_LEAK")).toHaveCount(0);
   await expect(section.getByRole("alert")).toBeVisible();
 
@@ -664,7 +717,13 @@ test("Quality safety: rejects wrong workspace, mismatched applied filter, malfor
       }),
     { times: 1 },
   );
-  await section.getByRole("button", { name: "Refresh quality view" }).click();
+  await Promise.all([
+    page.waitForResponse((res) =>
+      res.url().includes(`/workspaces/${orgA.id}/research/quality-assessment`),
+    ),
+    section.getByRole("button", { name: "Refresh quality view" }).click(),
+  ]);
+  await expect(section).toHaveAttribute("aria-busy", "false");
   await expect(section.getByRole("alert")).toBeVisible();
 
   // 4. Error with private marker, HTML markup, and stack trace must NOT appear; retry outside alert
@@ -683,7 +742,17 @@ test("Quality safety: rejects wrong workspace, mismatched applied filter, malfor
       }),
     { times: 1 },
   );
-  await section.getByRole("button", { name: "Refresh quality view" }).click();
+  await Promise.all([
+    page.waitForResponse(
+      (res) =>
+        res
+          .url()
+          .includes(`/workspaces/${orgA.id}/research/quality-assessment`) &&
+        res.status() === 503,
+    ),
+    section.getByRole("button", { name: "Refresh quality view" }).click(),
+  ]);
+  await expect(section).toHaveAttribute("aria-busy", "false");
   await expect(section.getByRole("alert")).toBeVisible();
   const errText = await section.innerText();
   expect(errText).not.toContain("PRIVATE_QUALITY_TOKEN_sk-888");
