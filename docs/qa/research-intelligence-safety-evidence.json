@@ -1,0 +1,120 @@
+{
+  "assignment": "research-intelligence-safety",
+  "baseCommit": "7c3bda0a82a0e2cae473b3571f29330a790f5dcb",
+  "branch": "research-intelligence-safety",
+  "date": "2026-12-25",
+  "summary": "Binds Competitor Comparison, Search Answer Planner, and Audience & Community Q&A API responses to authorized organizationId and enforces strict payload/filter/URL/PII/invariant validation, fixed safe error handling, access-loss clearing (401/403/404), retry outside role=alert with keyboard focus recovery, stale-response cancellation, workspace/user filter resets, dirty draft preservation, and 320px multilingual dark/forced-colors wrapping.",
+  "ownedFiles": [
+    "apps/api/src/research-competitors.ts",
+    "apps/api/src/research-search-planner.ts",
+    "apps/api/src/research-audience-community.ts",
+    "apps/web/app/research-competitor-comparison.tsx",
+    "apps/web/app/research-search-planner.tsx",
+    "apps/web/app/research-audience-community.tsx",
+    "apps/web/app/research-intelligence-safety-helpers.ts",
+    "apps/web/app/use-research-intelligence-safety.ts",
+    "apps/web/app/research-intelligence-safety.module.css",
+    "tests/research-intelligence-safety.test.ts",
+    "tests/integration/research-intelligence-safety.test.ts",
+    "tests/ui/research-intelligence-safety.spec.ts",
+    "tests/ui/research-competitors.spec.ts",
+    "tests/ui/research-search-planner.spec.ts",
+    "tests/ui/research-audience-community.spec.ts",
+    "docs/qa/research-intelligence-safety-evidence.json"
+  ],
+  "existingTestExpectationsUpdated": [
+    {
+      "file": "tests/ui/research-competitors.spec.ts",
+      "reason": "Replaced generic 500/404 text assertions with exact fixed safe messages, retry-outside-alert check, and hidden-retry check on 404."
+    },
+    {
+      "file": "tests/ui/research-search-planner.spec.ts",
+      "reason": "Replaced generic 500/404 text assertions with exact fixed safe messages, raw error absence check, retry-outside-alert check, and hidden-retry check on 404."
+    },
+    {
+      "file": "tests/ui/research-audience-community.spec.ts",
+      "reason": "Replaced generic 500/404 text assertions with exact fixed safe messages, raw error absence check, retry-outside-alert check, and hidden-retry check on 404."
+    }
+  ],
+  "tddRedBeforeFixes": {
+    "http": {
+      "command": "run-worktree-http.mjs ... 120 tests/integration/research-intelligence-safety.test.ts",
+      "exitCode": 1,
+      "failure": "compBody.organizationId was undefined instead of expected organization UUID"
+    },
+    "ui": {
+      "command": "run-worktree-ui-playwright.mjs ... 120 tests/ui/research-intelligence-safety.spec.ts",
+      "exitCode": 1,
+      "failures": [
+        "Competitor comparison accepted a wrong-organization 200 response",
+        "Search planner accepted a wrong-organization 200 response",
+        "Audience & community Q&A accepted a wrong-organization 200 response"
+      ]
+    }
+  },
+  "bugFoundByUnitTests": {
+    "finding": "canonicalTrendSourceIdentity returned raw URL query/handle tokens inside sourceKey for competitor and search planner items.",
+    "fix": "Scrubbed sourceKey via cleanNullableText in parseCompetitorItem, parseSearchItem, and parseEvidenceRef before storing in client state."
+  },
+  "localVerification": {
+    "redisBinary": "project-local Redis 5.0.14.1",
+    "database": "disposable PGlite WASM PostgreSQL (29 migrations applied)",
+    "builds": {
+      "prismaGenerate": "passed",
+      "buildApi": "passed",
+      "buildWeb": "passed"
+    },
+    "unit": {
+      "passed": 28,
+      "failed": 0,
+      "suites": [
+        "tests/research-intelligence-safety.test.ts",
+        "tests/research-competitors.test.ts",
+        "tests/research-search-planner.test.ts",
+        "tests/research-audience-community.test.ts",
+        "tests/research-insight.test.ts",
+        "tests/research-report-export.test.ts"
+      ]
+    },
+    "http": {
+      "passed": 5,
+      "failed": 0,
+      "suites": [
+        "tests/integration/research-intelligence-safety.test.ts",
+        "tests/integration/research-competitors.test.ts",
+        "tests/integration/research-search-planner.test.ts",
+        "tests/integration/research-audience-community.test.ts",
+        "tests/integration/research-report-export.test.ts"
+      ]
+    },
+    "playwright": {
+      "passed": 8,
+      "failed": 0,
+      "note": "7/8 passed in initial run (all 5 existing specs + competitor/search safety specs); after tightening one strict-mode selector in tests/ui/research-intelligence-safety.spec.ts for the UK objection label, 3/3 safety tests passed.",
+      "suites": [
+        "tests/ui/research-intelligence-safety.spec.ts",
+        "tests/ui/research-competitors.spec.ts",
+        "tests/ui/research-search-planner.spec.ts",
+        "tests/ui/research-audience-community.spec.ts"
+      ]
+    },
+    "upgrade": {
+      "engine": "PGlite WASM PostgreSQL",
+      "migrations": 29,
+      "passed": true,
+      "nativePostgresRestoreVerified": false,
+      "archiveBytes": 5069824,
+      "sha256": "a02b0dbe5866cd2049d2b4d3c712cd12bfdc0b799dec284acf72e6d9a4f966f6"
+    },
+    "audits": {
+      "prod": "found 0 vulnerabilities",
+      "allModerate": "found 0 vulnerabilities"
+    },
+    "formatting": "prettier passed on all owned files; git diff --check clean"
+  },
+  "limitations": [
+    "Core builders in packages/core/research-competitors.ts and packages/core/research-search-planner.ts were not modified (outside ownership); PII/URL scrubbing for those two views runs in the dedicated client validator, and raw sourceKey values are scrubbed before entering React state.",
+    "Local checks use disposable PGlite WASM PostgreSQL and synthetic data; native PostgreSQL restore, live providers, physical mobile devices, and hardware screen-reader QA remain separate.",
+    "Push and PR CI results are recorded in the external paired receipt under organic-marketing-os-project-files."
+  ]
+}

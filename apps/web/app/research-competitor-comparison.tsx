@@ -1,20 +1,33 @@
 "use client";
 
-import { FormEvent, useId, useState } from "react";
+import {
+  FormEvent,
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import { validateExplorerDateRange } from "../../../packages/core/research-explorer";
 import {
   EMPTY_COMPETITOR_FILTERS,
   buildCompetitorComparisonQueryString,
   type CompetitorObservationItem,
-  type ResearchCompetitorComparisonResponse,
   type ResearchCompetitorFilters,
 } from "../../../packages/core/research-competitors";
 import {
+  extractWorkspaceIdFromBase,
+  formatAppliedFiltersSummary,
+  normalizeCompetitorFilters,
+  parseAndValidateCompetitorComparison,
+} from "./research-intelligence-safety-helpers";
+import {
   ResearchSourceReference,
   formatEnumLabel,
-  useWorkspaceReport,
 } from "./research-intelligence-shared";
+import { useValidatedResearchIntelligenceReport } from "./use-research-intelligence-safety";
 import styles from "./research-intelligence.module.css";
+import safetyStyles from "./research-intelligence-safety.module.css";
 
 function IsolatedCompetitorList({
   items,
@@ -83,12 +96,17 @@ export function ResearchCompetitorComparison({
   dirty: boolean;
   onOpenRecord: (id: string, listedRevision?: number) => void;
 }) {
+  const expectedOrgId = extractWorkspaceIdFromBase(base);
   const [draftFilters, setDraftFilters] = useState<ResearchCompetitorFilters>(
     EMPTY_COMPETITOR_FILTERS,
   );
   const [appliedFilters, setAppliedFilters] =
     useState<ResearchCompetitorFilters>(EMPTY_COMPETITOR_FILTERS);
   const [dateError, setDateError] = useState("");
+
+  const headingRef = useRef<HTMLHeadingElement | null>(null);
+  const retryBtnRef = useRef<HTMLButtonElement | null>(null);
+  const lastBaseRef = useRef(base);
 
   const subjectId = useId();
   const themeId = useId();
@@ -98,15 +116,50 @@ export function ResearchCompetitorComparison({
   const toId = useId();
   const errorId = useId();
 
+  useEffect(() => {
+    if (lastBaseRef.current !== base) {
+      lastBaseRef.current = base;
+      setDateError("");
+      setDraftFilters(EMPTY_COMPETITOR_FILTERS);
+      setAppliedFilters(EMPTY_COMPETITOR_FILTERS);
+    }
+  }, [base]);
+
   const requestUrl = `${base}/research/competitor-comparison${buildCompetitorComparisonQueryString(
     appliedFilters,
   )}`;
+
+  const parseReport = useCallback(
+    (raw: unknown) =>
+      parseAndValidateCompetitorComparison(raw, expectedOrgId, appliedFilters),
+    [appliedFilters, expectedOrgId],
+  );
+
+  const handleRetrySettled = useCallback(
+    (outcome: "success" | "transient_error") => {
+      requestAnimationFrame(() => {
+        if (outcome === "success") {
+          headingRef.current?.focus();
+        } else {
+          retryBtnRef.current?.focus();
+        }
+      });
+    },
+    [],
+  );
+
   const {
     data: report,
     loading,
     error,
+    accessLossStatus,
     refresh,
-  } = useWorkspaceReport<ResearchCompetitorComparisonResponse>(requestUrl);
+  } = useValidatedResearchIntelligenceReport({
+    url: requestUrl,
+    kind: "competitors",
+    parse: parseReport,
+    onManualRetrySettled: handleRetrySettled,
+  });
 
   function applyFilters(event: FormEvent) {
     event.preventDefault();
@@ -119,19 +172,12 @@ export function ResearchCompetitorComparison({
       return;
     }
     setDateError("");
-    const normalized: ResearchCompetitorFilters = {
-      subject: draftFilters.subject.trim(),
-      theme: draftFilters.theme.trim(),
-      market: draftFilters.market.trim(),
-      language: draftFilters.language.trim(),
-      observedFrom: draftFilters.observedFrom.trim(),
-      observedTo: draftFilters.observedTo.trim(),
-    };
+    const normalized = normalizeCompetitorFilters(draftFilters);
     const nextUrl = `${base}/research/competitor-comparison${buildCompetitorComparisonQueryString(
       normalized,
     )}`;
     if (nextUrl === requestUrl) {
-      refresh();
+      refresh({ fromRetryButton: false });
       return;
     }
     setAppliedFilters(normalized);
@@ -142,21 +188,30 @@ export function ResearchCompetitorComparison({
     setDraftFilters(EMPTY_COMPETITOR_FILTERS);
     const resetUrl = `${base}/research/competitor-comparison`;
     if (resetUrl === requestUrl) {
-      refresh();
+      refresh({ fromRetryButton: false });
       return;
     }
     setAppliedFilters(EMPTY_COMPETITOR_FILTERS);
   }
 
+  const appliedSummary = formatAppliedFiltersSummary(appliedFilters);
+  const canRetry = Boolean(error) && accessLossStatus === null;
+
   return (
     <section
-      className={`panel ${styles.panelStack}`}
+      className={`panel ${styles.panelStack} ${safetyStyles.wrapSafe}`}
       aria-label="Competitor comparison"
       aria-busy={loading}
     >
       <div className={styles.sectionHeading}>
         <div>
-          <h2>Competitor comparison</h2>
+          <h2
+            ref={headingRef}
+            tabIndex={-1}
+            className={safetyStyles.focusHeading}
+          >
+            Competitor comparison
+          </h2>
           <p className={styles.metaText}>
             Side-by-side comparison of authorized, reviewed competitor
             observations by subject and theme.{" "}
@@ -165,7 +220,11 @@ export function ResearchCompetitorComparison({
               : "Open any entry to review its live source and revision."}
           </p>
         </div>
-        <button type="button" className="button" onClick={refresh}>
+        <button
+          type="button"
+          className="button"
+          onClick={() => refresh({ fromRetryButton: false })}
+        >
           Refresh competitor comparison
         </button>
       </div>
@@ -272,6 +331,10 @@ export function ResearchCompetitorComparison({
           </div>
         )}
 
+        <p className={`${styles.metaText} ${safetyStyles.appliedFilters}`}>
+          <strong>Applied filters:</strong> {appliedSummary}
+        </p>
+
         <div className={styles.filterActions}>
           <button type="submit" className="button primary">
             Apply competitor filters
@@ -285,11 +348,20 @@ export function ResearchCompetitorComparison({
       {loading && <p role="status">Loading competitor comparison…</p>}
 
       {error && (
-        <div className="alert error" role="alert">
-          <p>{error}</p>
-          <button type="button" className="button" onClick={refresh}>
-            Retry competitor comparison
-          </button>
+        <div className={safetyStyles.errorRow}>
+          <div className="alert error" role="alert">
+            {error}
+          </div>
+          {canRetry && (
+            <button
+              ref={retryBtnRef}
+              type="button"
+              className="button"
+              onClick={() => refresh({ fromRetryButton: true })}
+            >
+              Retry competitor comparison
+            </button>
+          )}
         </div>
       )}
 
@@ -352,7 +424,9 @@ export function ResearchCompetitorComparison({
                 these filters.
               </p>
             ) : (
-              <div className={styles.tableWrap}>
+              <div
+                className={`${styles.tableWrap} ${safetyStyles.tableContainer}`}
+              >
                 <table className={styles.dataTable}>
                   <thead>
                     <tr>

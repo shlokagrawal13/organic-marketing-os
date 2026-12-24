@@ -243,8 +243,14 @@ test("RESEARCH-01N browser: query/intent/FAQ planning from stored fields, worksp
     .getByRole("button", { name: "Refresh search planner" })
     .click();
   await expect(plannerRegion.getByRole("alert")).toContainText(
-    "Cannot connect. Please try again.",
+    "Could not load search planner right now. Please try again.",
   );
+  expect(await plannerRegion.innerText()).not.toContain(
+    "Simulated planner error",
+  );
+  expect(
+    await plannerRegion.getByRole("alert").getByRole("button").count(),
+  ).toBe(0);
   await plannerRegion
     .getByRole("button", { name: "Retry search planner" })
     .click();
@@ -272,8 +278,11 @@ test("RESEARCH-01N browser: query/intent/FAQ planning from stored fields, worksp
     .getByRole("button", { name: "Refresh search planner" })
     .click();
   await expect(plannerRegion.getByRole("alert")).toContainText(
-    "Workspace not found.",
+    "This workspace search planner is no longer available.",
   );
+  await expect(
+    plannerRegion.getByRole("button", { name: "Retry search planner" }),
+  ).toHaveCount(0);
 });
 
 test("RESEARCH-01N regression: same-workspace different-user isolation, signout/login, in-tab account switch, legacy v1 non-assignment, and revoked draft purge", async ({
@@ -492,8 +501,11 @@ test("RESEARCH-01N regression: same-workspace different-user isolation, signout/
     .getByRole("button", { name: "Refresh search planner" })
     .click();
   await expect(plannerRegion.getByRole("alert")).toContainText(
-    "Workspace not found.",
+    "This workspace search planner is no longer available.",
   );
+  await expect(
+    plannerRegion.getByRole("button", { name: "Retry search planner" }),
+  ).toHaveCount(0);
   const remainingEditorDraft = await page.evaluate(
     ({ orgId, userId }) =>
       window.localStorage.getItem(

@@ -1,13 +1,19 @@
 "use client";
 
-import { FormEvent, useEffect, useId, useRef, useState } from "react";
+import {
+  FormEvent,
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import { validateExplorerDateRange } from "../../../packages/core/research-explorer";
 import {
   EMPTY_SEARCH_PLANNER_FILTERS,
   SEARCH_INTENTS,
   buildSearchPlannerQueryString,
   type ResearchSearchPlannerFilters,
-  type ResearchSearchPlannerResponse,
   type SearchIntentType,
   type SearchObservationItem,
   type SearchQueryPlanGroup,
@@ -27,11 +33,19 @@ import {
   type StoredPlannerDraftV2,
 } from "../../../packages/core/research-planner-storage";
 import {
+  extractWorkspaceIdFromBase as extractSafeWorkspaceId,
+  formatAppliedFiltersSummary,
+  normalizeSearchPlannerFilters,
+  parseAndValidateSearchPlanner,
+  type AccessLossStatus,
+} from "./research-intelligence-safety-helpers";
+import {
   ResearchSourceReference,
   formatEnumLabel,
-  useWorkspaceReport,
 } from "./research-intelligence-shared";
+import { useValidatedResearchIntelligenceReport } from "./use-research-intelligence-safety";
 import styles from "./research-intelligence.module.css";
+import safetyStyles from "./research-intelligence-safety.module.css";
 
 export {
   EMPTY_SEARCH_PLANNER_DRAFT,
@@ -122,12 +136,22 @@ export function ResearchSearchPlanner({
   onScopeUnauthorized: (status: number) => void;
   onOpenRecord: (id: string, listedRevision?: number) => void;
 }) {
+  const expectedOrgId = extractSafeWorkspaceId(base);
   const [draftFilters, setDraftFilters] =
     useState<ResearchSearchPlannerFilters>(EMPTY_SEARCH_PLANNER_FILTERS);
   const [appliedFilters, setAppliedFilters] =
     useState<ResearchSearchPlannerFilters>(EMPTY_SEARCH_PLANNER_FILTERS);
   const [dateError, setDateError] = useState("");
   const [draftNotice, setDraftNotice] = useState("");
+
+  const headingRef = useRef<HTMLHeadingElement | null>(null);
+  const retryBtnRef = useRef<HTMLButtonElement | null>(null);
+  const lastBaseRef = useRef(base);
+  const lastUserRef = useRef(viewerUserId);
+  const onVerifiedScopeRef = useRef(onVerifiedScope);
+  onVerifiedScopeRef.current = onVerifiedScope;
+  const onScopeUnauthorizedRef = useRef(onScopeUnauthorized);
+  onScopeUnauthorizedRef.current = onScopeUnauthorized;
 
   const intentId = useId();
   const queryId = useId();
@@ -141,47 +165,76 @@ export function ResearchSearchPlanner({
   const metaDescInputId = useId();
   const outlineInputId = useId();
 
+  useEffect(() => {
+    if (lastBaseRef.current !== base || lastUserRef.current !== viewerUserId) {
+      lastBaseRef.current = base;
+      lastUserRef.current = viewerUserId;
+      setDraftFilters(EMPTY_SEARCH_PLANNER_FILTERS);
+      setAppliedFilters(EMPTY_SEARCH_PLANNER_FILTERS);
+      setDateError("");
+      setDraftNotice("");
+    }
+  }, [base, viewerUserId]);
+
   const requestUrl = `${base}/research/search-planner${buildSearchPlannerQueryString(
     appliedFilters,
   )}`;
+
+  const parseReport = useCallback(
+    (raw: unknown) =>
+      parseAndValidateSearchPlanner(raw, expectedOrgId, appliedFilters),
+    [appliedFilters, expectedOrgId],
+  );
+
+  const handleAccessLoss = useCallback((status: AccessLossStatus) => {
+    setDraftNotice("");
+    onScopeUnauthorizedRef.current(status);
+  }, []);
+
+  const handleRetrySettled = useCallback(
+    (outcome: "success" | "transient_error") => {
+      requestAnimationFrame(() => {
+        if (outcome === "success") {
+          headingRef.current?.focus();
+        } else {
+          retryBtnRef.current?.focus();
+        }
+      });
+    },
+    [],
+  );
+
   const {
     data: report,
     loading,
     error,
-    errorStatus,
+    accessLossStatus,
     refresh,
-  } = useWorkspaceReport<ResearchSearchPlannerResponse>(requestUrl);
-
-  const onVerifiedScopeRef = useRef(onVerifiedScope);
-  onVerifiedScopeRef.current = onVerifiedScope;
-  const onScopeUnauthorizedRef = useRef(onScopeUnauthorized);
-  onScopeUnauthorizedRef.current = onScopeUnauthorized;
+  } = useValidatedResearchIntelligenceReport({
+    url: requestUrl,
+    kind: "search_planner",
+    parse: parseReport,
+    onAccessLoss: handleAccessLoss,
+    onManualRetrySettled: handleRetrySettled,
+  });
 
   useEffect(() => {
-    if (errorStatus === 401 || errorStatus === 403 || errorStatus === 404) {
-      onScopeUnauthorizedRef.current(errorStatus);
-      return;
-    }
     if (!loading && !error && report?.viewerUserId) {
       onVerifiedScopeRef.current(report.viewerUserId);
     }
-  }, [loading, error, errorStatus, report]);
+  }, [loading, error, report]);
 
   const scopeVerified = Boolean(
     viewerUserId &&
     report &&
     report.viewerUserId === viewerUserId &&
     !error &&
-    errorStatus === null,
+    accessLossStatus === null,
   );
   const visiblePlannerState = scopeVerified
     ? plannerState
     : createInitialPlannerState();
   const plannerDirty = isPlannerDraftDirty(visiblePlannerState);
-
-  useEffect(() => {
-    setDraftNotice("");
-  }, [base, viewerUserId]);
 
   function updateDraft(patch: Partial<SearchPlannerDraftFields>) {
     if (!scopeVerified) return;
@@ -270,19 +323,12 @@ export function ResearchSearchPlanner({
       return;
     }
     setDateError("");
-    const normalized: ResearchSearchPlannerFilters = {
-      intent: draftFilters.intent,
-      query: draftFilters.query.trim(),
-      market: draftFilters.market.trim(),
-      language: draftFilters.language.trim(),
-      observedFrom: draftFilters.observedFrom.trim(),
-      observedTo: draftFilters.observedTo.trim(),
-    };
+    const normalized = normalizeSearchPlannerFilters(draftFilters);
     const nextUrl = `${base}/research/search-planner${buildSearchPlannerQueryString(
       normalized,
     )}`;
     if (nextUrl === requestUrl) {
-      refresh();
+      refresh({ fromRetryButton: false });
       return;
     }
     setAppliedFilters(normalized);
@@ -293,7 +339,7 @@ export function ResearchSearchPlanner({
     setDraftFilters(EMPTY_SEARCH_PLANNER_FILTERS);
     const resetUrl = `${base}/research/search-planner`;
     if (resetUrl === requestUrl) {
-      refresh();
+      refresh({ fromRetryButton: false });
       return;
     }
     setAppliedFilters(EMPTY_SEARCH_PLANNER_FILTERS);
@@ -301,16 +347,24 @@ export function ResearchSearchPlanner({
 
   const titleLen = visiblePlannerState.draft.seoTitle.trim().length;
   const descLen = visiblePlannerState.draft.metaDescription.trim().length;
+  const appliedSummary = formatAppliedFiltersSummary(appliedFilters);
+  const canRetry = Boolean(error) && accessLossStatus === null;
 
   return (
     <section
-      className={`panel ${styles.panelStack}`}
+      className={`panel ${styles.panelStack} ${safetyStyles.wrapSafe}`}
       aria-label="Search and answer planning"
       aria-busy={loading}
     >
       <div className={styles.sectionHeading}>
         <div>
-          <h2>Search &amp; answer planning</h2>
+          <h2
+            ref={headingRef}
+            tabIndex={-1}
+            className={safetyStyles.focusHeading}
+          >
+            Search &amp; answer planning
+          </h2>
           <p className={styles.metaText}>
             Organize reviewed SEARCH evidence into queries, intents,
             evidence-linked FAQs, answer outlines, and workspace-isolated SEO
@@ -320,7 +374,11 @@ export function ResearchSearchPlanner({
               : "Open any source observation to inspect its live revision."}
           </p>
         </div>
-        <button type="button" className="button" onClick={refresh}>
+        <button
+          type="button"
+          className="button"
+          onClick={() => refresh({ fromRetryButton: false })}
+        >
           Refresh search planner
         </button>
       </div>
@@ -431,6 +489,10 @@ export function ResearchSearchPlanner({
           </div>
         )}
 
+        <p className={`${styles.metaText} ${safetyStyles.appliedFilters}`}>
+          <strong>Applied filters:</strong> {appliedSummary}
+        </p>
+
         <div className={styles.filterActions}>
           <button type="submit" className="button primary">
             Apply search filters
@@ -444,11 +506,20 @@ export function ResearchSearchPlanner({
       {loading && <p role="status">Loading search &amp; answer planner…</p>}
 
       {error && (
-        <div className="alert error" role="alert">
-          <p>{error}</p>
-          <button type="button" className="button" onClick={refresh}>
-            Retry search planner
-          </button>
+        <div className={safetyStyles.errorRow}>
+          <div className="alert error" role="alert">
+            {error}
+          </div>
+          {canRetry && (
+            <button
+              ref={retryBtnRef}
+              type="button"
+              className="button"
+              onClick={() => refresh({ fromRetryButton: true })}
+            >
+              Retry search planner
+            </button>
+          )}
         </div>
       )}
 

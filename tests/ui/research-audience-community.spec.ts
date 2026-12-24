@@ -217,8 +217,10 @@ test("RESEARCH-01O browser: groups questions/objections/needs, links FAQ ideas, 
   });
   await qaRegion.getByRole("button", { name: "Refresh Q&A view" }).click();
   await expect(qaRegion.getByRole("alert")).toContainText(
-    "Cannot connect. Please try again.",
+    "Could not load audience & community Q&A right now. Please try again.",
   );
+  expect(await qaRegion.innerText()).not.toContain("Simulated Q&A failure");
+  expect(await qaRegion.getByRole("alert").getByRole("button").count()).toBe(0);
   await qaRegion.getByRole("button", { name: "Retry Q&A view" }).click();
   await expect(qaRegion).toContainText("Community Workflow Question");
   await page.unroute("**/research/audience-community-qa**");
@@ -254,8 +256,11 @@ test("RESEARCH-01O browser: groups questions/objections/needs, links FAQ ideas, 
   });
   await qaRegion.getByRole("button", { name: "Refresh Q&A view" }).click();
   await expect(qaRegion.getByRole("alert")).toContainText(
-    "Workspace not found.",
+    "This workspace audience & community Q&A view is no longer available.",
   );
+  await expect(
+    qaRegion.getByRole("button", { name: "Retry Q&A view" }),
+  ).toHaveCount(0);
 });
 
 test("RESEARCH-01O regression: URL path handles, sensitive params, encoded PII, and credentials never reach Q&A UI while safe references and source counts persist", async ({

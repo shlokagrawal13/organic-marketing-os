@@ -5,6 +5,7 @@ import {
   buildCompetitorComparisonReport,
   researchCompetitorQuerySchema,
 } from "../../../packages/core/research-competitors";
+import { findForbiddenStrategyLineageFields } from "../../../packages/core/research-lineage";
 import { Db, parse } from "./common";
 import {
   buildMarketLanguageWhere,
@@ -50,7 +51,7 @@ export async function queryWorkspaceCompetitorComparison(
     ? rowsRaw.slice(0, scanLimit)
     : rowsRaw) as unknown as EvaluableResearchRow[];
 
-  return buildCompetitorComparisonReport({
+  const response = buildCompetitorComparisonReport({
     filters: {
       subject: query.subject ?? null,
       theme: query.theme ?? null,
@@ -67,4 +68,14 @@ export async function queryWorkspaceCompetitorComparison(
     scanWindowTruncated,
     rows,
   });
+
+  const scopedResponse = { organizationId, ...response };
+
+  if (findForbiddenStrategyLineageFields(scopedResponse).length > 0) {
+    throw new Error(
+      "Competitor comparison response unexpectedly included restricted fields.",
+    );
+  }
+
+  return scopedResponse;
 }
