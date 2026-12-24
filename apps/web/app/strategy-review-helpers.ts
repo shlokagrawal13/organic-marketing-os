@@ -227,6 +227,7 @@ function parseCoverage(
   raw: unknown,
   evidence: ProjectedResearchEvidenceItem[],
   selection: ProjectedResearchSelection | null,
+  excludedCount: number,
 ): ProjectedResearchCoverage | null {
   if (raw === null || raw === undefined) return null;
   if (!isRecord(raw) || !isRecord(raw.capture)) {
@@ -275,7 +276,7 @@ function parseCoverage(
     cap.eligible > cap.examined ||
     cap.examined !== cap.eligible + rejectedSum ||
     cap.eligible !== cap.captured + sourceLimit + byteBudget ||
-    cap.captured !== evidence.length ||
+    cap.captured !== evidence.length + excludedCount ||
     (cap.candidateWindowTruncated && cap.examined !== 100)
   ) {
     throw new Error(STRATEGY_TRACE_INVALID_MESSAGE);
@@ -311,7 +312,9 @@ function parseCoverage(
     const actualCatCount = evidence.filter(
       (item) => item.category === row.category,
     ).length;
-    if (row.captured !== actualCatCount) {
+    // Capture precedes the generation check. Exclusions have no category,
+    // so only the total is exact until availableByCategory is checked below.
+    if (row.captured < actualCatCount) {
       throw new Error(STRATEGY_TRACE_INVALID_MESSAGE);
     }
   }
@@ -431,7 +434,8 @@ export function parseAndProjectStrategyTrace(
     !isValidIsoDatetime(research.checkedAt) ||
     !Array.isArray(research.evidence) ||
     research.evidence.length > RESEARCH_CONTEXT_LIMIT ||
-    !Array.isArray(research.excluded)
+    !Array.isArray(research.excluded) ||
+    research.excluded.length + research.evidence.length > RESEARCH_CONTEXT_LIMIT
   ) {
     throw new Error(STRATEGY_TRACE_INVALID_MESSAGE);
   }
@@ -460,6 +464,7 @@ export function parseAndProjectStrategyTrace(
       !isRecord(item) ||
       typeof item.id !== "string" ||
       !UUID_RE.test(item.id) ||
+      seenExcluded.has(item.id) ||
       seenIds.has(item.id) ||
       !isPositiveInt(item.revision) ||
       !isNonEmptyString(item.title, 160) ||
@@ -516,7 +521,18 @@ export function parseAndProjectStrategyTrace(
     throw new Error(STRATEGY_TRACE_INVALID_MESSAGE);
   }
 
-  const coverage = parseCoverage(research.coverage, evidence, selection);
+  if (
+    selection?.categories.length &&
+    evidence.some((item) => !selection.categories.includes(item.category))
+  ) {
+    throw new Error(STRATEGY_TRACE_INVALID_MESSAGE);
+  }
+  const coverage = parseCoverage(
+    research.coverage,
+    evidence,
+    selection,
+    seenExcluded.size,
+  );
 
   if (
     research.reason === "LEGACY_NOT_CAPTURED" &&

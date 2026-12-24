@@ -32,6 +32,21 @@ const reviewPath = (w: Awaited<ReturnType<typeof workspace>>, id: string) => w.r
 
 test("actual strategy provider references reach trace, canonical citations and tenant/role-bound approval", async () => {
   const w = await workspace(), foreign = await workspace(false);const otherJob = await generate(foreign);const { job, trace } = await generate(w);
+  const path = w.root + `/ai/jobs/${job.id}/research`;
+  const panel = await w.owner.call(path);
+  assert.equal(panel.status, 200);
+  assert.deepEqual(Object.keys(panel.body).sort(), ["frozenContext", "jobId", "organizationId"]);
+  assert.equal(panel.body.organizationId, w.org.id);
+  assert.equal(panel.body.jobId, job.id);
+  assert.deepEqual(Object.keys(panel.body.frozenContext), ["brand"]);
+  assert.deepEqual(Object.keys(panel.body.frozenContext.brand), ["research"]);
+  const research = panel.body.frozenContext.brand.research;
+  assert.equal(research.evidence[0].id, w.source.id);
+  assert.equal("summary" in research.evidence[0], false);
+  assert.equal("fingerprint" in research.evidence[0], false);
+  assert.equal("policy" in research, false);
+  assert.equal((await foreign.owner.call(path)).status, 404);
+  assert.equal((await w.owner.call(w.root + `/ai/jobs/${otherJob.job.id}/research`)).status, 404);
   const citations = trace.finalReview.citationReview;
   assert.equal(citations.passed, true);assert.equal(citations.recommendations[0].references[0].sourceId, w.source.id);
   assert.equal(citations.recommendations[0].references[0].sourceUrl, w.source.sourceUrl);

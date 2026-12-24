@@ -34,6 +34,35 @@ const coverageSchema = z.object({
     eligible: count, captured: count.max(researchContextLimit) }).strict()).min(1).max(6),
 }).strict();
 export type ResearchCoverage = z.infer<typeof coverageSchema>;
+
+// Only the fields needed to validate and display the frozen research panel.
+// Keep the original trace and the provider's evidence unchanged.
+export const strategyResearchPanelSchema = z.object({
+  brand: z.object({
+    research: z.object({
+      version: z.literal(researchContextVersion),
+      capturedAt: iso.nullable(),
+      checkedAt: iso,
+      status: z.enum(["AVAILABLE", "MISSING"]),
+      reason: z.enum(["CAPTURED", "NO_ELIGIBLE_EVIDENCE", "LEGACY_NOT_CAPTURED", "INVALID_SNAPSHOT"]),
+      selection: researchSelectionSchema.nullish(),
+      coverage: z.object({
+        capture: coverageSchema,
+        availableByCategory: z.array(z.object({
+          category: z.enum(researchCategories), sources: count.max(researchContextLimit),
+        })).max(6),
+      }).nullish(),
+      evidence: z.array(sourceSchema.pick({
+        id: true, revision: true, title: true, category: true, temporalScope: true,
+        summaryTruncated: true, sourceUrl: true, sourceLabel: true, observedAt: true,
+        collectedAt: true, reviewedAt: true, expiresAt: true, provenance: true, insight: true,
+      }).strip()).max(researchContextLimit),
+      excluded: z.array(z.object({
+        id: z.string().uuid(), reason: z.enum(["STALE", "CHANGED_OR_UNAVAILABLE"]),
+      })).max(researchContextLimit),
+    }).nullish(),
+  }).nullish(),
+});
 const snapshotSchema = z.object({
   version: z.literal(researchContextVersion), organizationId: z.string().uuid(),
   capturedAt: iso, selection: researchSelectionSchema.optional(), coverage: coverageSchema.optional(), evidence: z.array(evidenceSchema).max(researchContextLimit),

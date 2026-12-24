@@ -274,7 +274,7 @@ test("Batch A, B, C & E: rejects wrong-org and wrong-job 200 traces, redacts raw
   let traceCalls = 0;
 
   await page.route(
-    `**/api/workspaces/${org.id}/ai/jobs/${job.id}/trace`,
+    `**/api/workspaces/${org.id}/ai/jobs/${job.id}/research`,
     async (route) => {
       traceCalls += 1;
       if (mode === "wrongOrg") {

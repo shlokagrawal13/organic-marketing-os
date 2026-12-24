@@ -1,0 +1,109 @@
+{
+  "schemaVersion": 1,
+  "taskId": "STRATEGY-75",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "f74bf228e7cda5620ebaddc433da0f72c773abfd",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/api/src/ai.ts",
+    "apps/web/app/strategy-recommendations.tsx",
+    "apps/web/app/strategy-research.tsx",
+    "apps/web/app/strategy-review-helpers.ts",
+    "apps/web/app/strategy-review.module.css",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/strategy-75-evidence.json",
+    "docs/qa/strategy-review-safety-evidence.json",
+    "docs/qa/verification-summary.json",
+    "packages/core/research-context.ts",
+    "tests/integration/strategy-references.test.ts",
+    "tests/strategy-review-safety.test.ts",
+    "tests/ui/strategy-review-safety.spec.ts"
+  ],
+  "evidence": "docs/qa/strategy-75-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-strategy-75-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/strategy-75-final-ci-receipt.json",
+  "title": "Integrate strategy review and limit research panel data",
+  "scope": "PR #75 checks strategy evidence and recommendation references, rejects stale reads and protects keyboard retry. The panel reads only selected frozen research fields through a workspace and strategy job scoped endpoint. Coverage distinguishes captured records from sources still usable at generation. Explicit Agent trace downloads retain their original contract.",
+  "recordedLocalDate": "2026-12-24",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 26,
+    "httpPassed": 12,
+    "browserPassed": 17,
+    "flows": [
+      {
+        "spec": "strategy-review-safety",
+        "http": 4,
+        "browser": 2
+      },
+      {
+        "spec": "research",
+        "http": 8,
+        "browser": 15
+      }
+    ],
+    "httpSpecs": [
+      "strategy-references.test.ts",
+      "research-context.test.ts"
+    ],
+    "unit": [
+      "research-context.test.ts",
+      "strategy-review-safety.test.ts",
+      "strategy-references.test.ts"
+    ],
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the strategy-75 receipt for exact CI. Review server-side duplicate prevention for campaign creation. Reserve Citations and Quality reports for Antigravity.",
+  "prior": [
+    {
+      "taskId": "COMMAND-CENTER-74",
+      "commit": "f74bf228e7cda5620ebaddc433da0f72c773abfd",
+      "tree": "0259d2b2b70aa9ca903e41381a574a2c58c23d5a",
+      "runId": 51580061431,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/51580061431",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 784,
+        "http": 135,
+        "browser": 304,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/command-center-74-final-ci-receipt.json",
+      "sourcePackageSha256": "5a7b80cf40d4883edd83fdddd569b67851625a1e65d6870eba3103678cc0bcbc"
+    }
+  ],
+  "integrated": [
+    {
+      "pr": 75,
+      "head": "7b103a48eafcd28e47cd330c7ccf57ddd14eed8c",
+      "runs": [
+        51581833824,
+        51581862232
+      ]
+    }
+  ]
+}

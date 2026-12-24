@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import {
   captureResearchSnapshot,
   resolveResearchContext,
+  strategyResearchPanelSchema,
   type ResearchCandidate,
 } from "../packages/core/research-context";
 import { reviewStrategyReferences } from "../packages/core/strategy-references";
@@ -71,6 +72,34 @@ function makeTrace(overrides?: Record<string, unknown>) {
     },
   };
 }
+
+test("capture counts include excluded sources while availability uses only surviving evidence", () => {
+  const { row, now, trace } = makeTrace();
+  const snapshot = captureResearchSnapshot(ORG_ID, [row], now);
+  const research = resolveResearchContext(snapshot, ORG_ID, [], now);
+  const frozenContext = strategyResearchPanelSchema.parse({
+    brand: { research, profile: "PRIVATE" },
+    input: { prompt: "PRIVATE" },
+  });
+  assert.ok(!JSON.stringify(frozenContext).includes("PRIVATE"));
+  const scope = { organizationId: ORG_ID, jobId: JOB_ID };
+  const result = parseAndProjectStrategyTrace(
+    { ...trace, frozenContext },
+    scope,
+  );
+  assert.equal(result.excludedCount, 1);
+  assert.equal(result.coverage?.capture.captured, 1);
+  assert.equal(result.evidence.length, 0);
+  assert.throws(() =>
+    parseAndProjectStrategyTrace(
+      {
+        ...trace,
+        frozenContext: { brand: { research: { ...research, excluded: [] } } },
+      },
+      scope,
+    ),
+  );
+});
 
 test("error mapping, workspace extraction, and URL checks fail closed", () => {
   assert.equal(extractWorkspaceIdFromBase(`/workspaces/${ORG_ID}`), ORG_ID);

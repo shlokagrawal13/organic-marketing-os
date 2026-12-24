@@ -30,7 +30,7 @@ import { providersFromEnv, sceneSchema } from "../../../packages/core/ai";
 import { stableJson } from "../../../packages/core/requests";
 import { randomUUID } from "node:crypto";
 import { researchSelectionSchema, researchSelectionWhere } from "../../../packages/core/research-selection";
-import { captureResearchSnapshot } from "../../../packages/core/research-context";
+import { captureResearchSnapshot, strategyResearchPanelSchema } from "../../../packages/core/research-context";
 import { ResearchContextChangedError } from "../../../packages/core/research-context";
 import { reviewStrategyReferences } from "../../../packages/core/strategy-references";
 import { checkStrategyResearchBoundary } from "./research-context";
@@ -145,6 +145,29 @@ export class AIController {
     });
     if (!job) throw new NotFoundException("AI job not found.");
     return publicJob(job);
+  }
+  @Get("jobs/:id/research") async strategyResearch(
+    @Req() req: AuthedRequest,
+    @Param("id") id: string,
+  ) {
+    idSchema.parse(id);
+    const run = await this.db.aIAgentRun.findFirst({
+      where: {
+        jobId: id,
+        organizationId: req.organizationId,
+        task: "strategy",
+        job: { organizationId: req.organizationId, task: "strategy" },
+      },
+      select: { jobId: true, organizationId: true, frozenContext: true },
+    });
+    if (!run) throw new NotFoundException("Strategy research not found.");
+    const panel = strategyResearchPanelSchema.safeParse(run.frozenContext);
+    if (!panel.success) throw new ConflictException("Invalid stored research.");
+    return {
+      organizationId: run.organizationId,
+      jobId: run.jobId,
+      frozenContext: panel.data,
+    };
   }
   @Get("jobs/:id/trace") async trace(
     @Req() req: AuthedRequest,

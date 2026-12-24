@@ -83,11 +83,11 @@
     "freshFullHarnessExecution": true
   },
   "latestIncrement": {
-    "taskId": "COMMAND-CENTER-74",
+    "taskId": "STRATEGY-75",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/command-center-74-evidence.json",
-    "scope": "PR #74 adds workspace and role checks, safe errors and keyboard retry to Command Center cards. Integration rejects mixed workspace IDs and oversized previews. All dashboard reads including time saved share one read-only repeatable-read transaction and cutoff. Only owners and admins receive credit balance alerts.",
-    "nextAction": "Check the command-center-74 receipt for exact CI. Review campaign creation retries for server-side duplicate prevention. Reserve strategy review for Antigravity."
+    "evidence": "docs/qa/strategy-75-evidence.json",
+    "scope": "PR #75 checks strategy evidence and recommendation references, rejects stale reads and protects keyboard retry. The panel reads only selected frozen research fields through a workspace and strategy job scoped endpoint. Coverage distinguishes captured records from sources still usable at generation. Explicit Agent trace downloads retain their original contract.",
+    "nextAction": "Check the strategy-75 receipt for exact CI. Review server-side duplicate prevention for campaign creation. Reserve Citations and Quality reports for Antigravity."
   },
   "policy01dPlatformPolicyProvenance": {
     "status": "source_public_native_ci_verified_closure_local",
@@ -841,37 +841,38 @@
     "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01be-final-ci-receipt.json"
   },
   "currentIncrementChecks": {
-    "taskId": "COMMAND-CENTER-74",
+    "taskId": "STRATEGY-75",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 11,
-    "httpPassed": 1,
-    "browserPassed": 9,
+    "unitPassed": 26,
+    "httpPassed": 12,
+    "browserPassed": 17,
     "flows": [
       {
-        "spec": "value",
-        "http": 1,
-        "browser": 7
+        "spec": "strategy-review-safety",
+        "http": 4,
+        "browser": 2
       },
       {
-        "spec": "command-center-safety",
-        "http": 0,
-        "browser": 2
+        "spec": "research",
+        "http": 8,
+        "browser": 15
       }
     ],
     "httpSpecs": [
-      "value.test.ts"
+      "strategy-references.test.ts",
+      "research-context.test.ts"
     ],
     "unit": [
-      "time-saved.test.ts",
-      "command-center-safety.test.ts",
-      "value-ui.test.ts"
+      "research-context.test.ts",
+      "strategy-review-safety.test.ts",
+      "strategy-references.test.ts"
     ],
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/command-center-74-evidence.json"
+    "evidence": "docs/qa/strategy-75-evidence.json"
   },
   "editor01pEvidence": {
     "scope": "UI-only immutable saved-render review navigation",
@@ -7620,13 +7621,13 @@
     ],
     "closureRecordPublicWriteAttempted": false
   },
-  "latestLocalUiEvidence": "docs/qa/command-center-74-evidence.json",
+  "latestLocalUiEvidence": "docs/qa/strategy-75-evidence.json",
   "latestLocalIncrement": {
-    "taskId": "COMMAND-CENTER-74",
+    "taskId": "STRATEGY-75",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/command-center-74-evidence.json",
-    "scope": "PR #74 adds workspace and role checks, safe errors and keyboard retry to Command Center cards. Integration rejects mixed workspace IDs and oversized previews. All dashboard reads including time saved share one read-only repeatable-read transaction and cutoff. Only owners and admins receive credit balance alerts.",
-    "nextAction": "Check the command-center-74 receipt for exact CI. Review campaign creation retries for server-side duplicate prevention. Reserve strategy review for Antigravity."
+    "evidence": "docs/qa/strategy-75-evidence.json",
+    "scope": "PR #75 checks strategy evidence and recommendation references, rejects stale reads and protects keyboard retry. The panel reads only selected frozen research fields through a workspace and strategy job scoped endpoint. Coverage distinguishes captured records from sources still usable at generation. Explicit Agent trace downloads retain their original contract.",
+    "nextAction": "Check the strategy-75 receipt for exact CI. Review server-side duplicate prevention for campaign creation. Reserve Citations and Quality reports for Antigravity."
   },
   "social01PolicyMaintenance": {
     "localEvidence": "docs/qa/social01-policy-maintenance-evidence.json",
@@ -13325,13 +13326,13 @@
     "environment": "POLICY-01D exact public source and own successful native GitHub Actions run 39020625965"
   },
   "sourceCommit": "31540fa59097143ca6a55cd841a1ec59340654fb",
-  "taskId": "COMMAND-CENTER-74",
+  "taskId": "STRATEGY-75",
   "currentWork": {
-    "taskId": "COMMAND-CENTER-74",
+    "taskId": "STRATEGY-75",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/command-center-74-evidence.json",
-    "scope": "PR #74 adds workspace and role checks, safe errors and keyboard retry to Command Center cards. Integration rejects mixed workspace IDs and oversized previews. All dashboard reads including time saved share one read-only repeatable-read transaction and cutoff. Only owners and admins receive credit balance alerts.",
-    "nextAction": "Check the command-center-74 receipt for exact CI. Review campaign creation retries for server-side duplicate prevention. Reserve strategy review for Antigravity."
+    "evidence": "docs/qa/strategy-75-evidence.json",
+    "scope": "PR #75 checks strategy evidence and recommendation references, rejects stale reads and protects keyboard retry. The panel reads only selected frozen research fields through a workspace and strategy job scoped endpoint. Coverage distinguishes captured records from sources still usable at generation. Explicit Agent trace downloads retain their original contract.",
+    "nextAction": "Check the strategy-75 receipt for exact CI. Review server-side duplicate prevention for campaign creation. Reserve Citations and Quality reports for Antigravity."
   },
   "nativeCi": {
     "taskId": "ADMIN-01BE",
@@ -13986,7 +13987,7 @@
     },
     "dependencyAuditDate": "2026-10-16"
   },
-  "passedMeaning": "Focused Command Center checks passed. See external receipt for exact three-job CI.",
+  "passedMeaning": "Focused strategy checks passed. See external receipt for exact three-job CI.",
   "reconciliationHistory01K": {
     "passed": {
       "unit": 307,
@@ -15284,44 +15285,45 @@
     }
   },
   "currentLocal": {
-    "taskId": "COMMAND-CENTER-74",
+    "taskId": "STRATEGY-75",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 11,
-    "httpPassed": 1,
-    "browserPassed": 9,
+    "unitPassed": 26,
+    "httpPassed": 12,
+    "browserPassed": 17,
     "flows": [
       {
-        "spec": "value",
-        "http": 1,
-        "browser": 7
+        "spec": "strategy-review-safety",
+        "http": 4,
+        "browser": 2
       },
       {
-        "spec": "command-center-safety",
-        "http": 0,
-        "browser": 2
+        "spec": "research",
+        "http": 8,
+        "browser": 15
       }
     ],
     "httpSpecs": [
-      "value.test.ts"
+      "strategy-references.test.ts",
+      "research-context.test.ts"
     ],
     "unit": [
-      "time-saved.test.ts",
-      "command-center-safety.test.ts",
-      "value-ui.test.ts"
+      "research-context.test.ts",
+      "strategy-review-safety.test.ts",
+      "strategy-references.test.ts"
     ],
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/command-center-74-evidence.json"
+    "evidence": "docs/qa/strategy-75-evidence.json"
   },
   "currentLocalIncrement": {
-    "taskId": "COMMAND-CENTER-74",
+    "taskId": "STRATEGY-75",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/command-center-74-evidence.json",
-    "scope": "PR #74 adds workspace and role checks, safe errors and keyboard retry to Command Center cards. Integration rejects mixed workspace IDs and oversized previews. All dashboard reads including time saved share one read-only repeatable-read transaction and cutoff. Only owners and admins receive credit balance alerts.",
-    "nextAction": "Check the command-center-74 receipt for exact CI. Review campaign creation retries for server-side duplicate prevention. Reserve strategy review for Antigravity."
+    "evidence": "docs/qa/strategy-75-evidence.json",
+    "scope": "PR #75 checks strategy evidence and recommendation references, rejects stale reads and protects keyboard retry. The panel reads only selected frozen research fields through a workspace and strategy job scoped endpoint. Coverage distinguishes captured records from sources still usable at generation. Explicit Agent trace downloads retain their original contract.",
+    "nextAction": "Check the strategy-75 receipt for exact CI. Review server-side duplicate prevention for campaign creation. Reserve Citations and Quality reports for Antigravity."
   },
   "historicalBeforeAdmin01D": {
     "verifiedDate": "2026-11-18",

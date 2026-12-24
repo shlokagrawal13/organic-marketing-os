@@ -186,7 +186,7 @@ export default function StrategyResearch({
 
     try {
       const raw = await api(
-        `${base}/ai/jobs/${encodeURIComponent(jobId)}/trace`,
+        `${base}/ai/jobs/${encodeURIComponent(jobId)}/research`,
         "GET",
         undefined,
         controller.signal,

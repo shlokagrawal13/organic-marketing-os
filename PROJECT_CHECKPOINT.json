@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "project": "Organic Marketing OS",
   "applicationVersion": "0.9.2",
-  "checkpointRevision": "command-center-74-20261224",
-  "savedAtUtc": "2026-12-24T11:56:54.623Z",
+  "checkpointRevision": "strategy-75-20261224",
+  "savedAtUtc": "2026-12-24T15:45:42.661Z",
   "currentMilestone": "Admin Overview shows the Stripe mode, local override indicator and separate signed test webhook status. The existing validation rules are shared without exposing credentials or constructing a Stripe client for the report.",
-  "activeTaskId": "COMMAND-CENTER-74",
+  "activeTaskId": "STRATEGY-75",
   "workInProgress": true,
   "policy01bRecovery": {
     "baseCommit": "d1fe69b6b0ac4af3c36f3045e4df8434bd7d7938",
@@ -74,8 +74,8 @@
     "publicCommit": "da352cb78355ca98a985288d82ca84995018b382",
     "publicTree": "71563c7c27216d0ffc3ef32233998821881b157f"
   },
-  "nextTaskId": "COMMAND-CENTER-74",
-  "nextAction": "Check the command-center-74 receipt for exact CI. Review campaign creation retries for server-side duplicate prevention. Reserve strategy review for Antigravity.",
+  "nextTaskId": "STRATEGY-75",
+  "nextAction": "Check the strategy-75 receipt for exact CI. Review server-side duplicate prevention for campaign creation. Reserve Citations and Quality reports for Antigravity.",
   "userIntent": [
     "Build the full supplied V3 specification while preserving the existing architecture.",
     "Do routine implementation and verification independently; do not assign routine testing to the user.",
@@ -91,10 +91,11 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
-    "apps/api/src/value.ts",
-    "apps/web/app/command-center-cards.module.css",
-    "apps/web/app/command-center-cards.tsx",
-    "apps/web/app/command-center-helpers.ts",
+    "apps/api/src/ai.ts",
+    "apps/web/app/strategy-recommendations.tsx",
+    "apps/web/app/strategy-research.tsx",
+    "apps/web/app/strategy-review-helpers.ts",
+    "apps/web/app/strategy-review.module.css",
     "docs/ACTIVE_HANDOFF.md",
     "docs/CHANGELOG.md",
     "docs/HANDOFF.md",
@@ -104,14 +105,13 @@
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/command-center-74-evidence.json",
-    "docs/qa/command-center-safety-evidence.json",
+    "docs/qa/strategy-75-evidence.json",
+    "docs/qa/strategy-review-safety-evidence.json",
     "docs/qa/verification-summary.json",
-    "packages/core/onboarding.ts",
-    "tests/command-center-safety.test.ts",
-    "tests/integration/value.test.ts",
-    "tests/time-saved.test.ts",
-    "tests/ui/command-center-safety.spec.ts"
+    "packages/core/research-context.ts",
+    "tests/integration/strategy-references.test.ts",
+    "tests/strategy-review-safety.test.ts",
+    "tests/ui/strategy-review-safety.spec.ts"
   ],
   "sourceOfTruth": {
     "spec": "docs/MASTER_SPEC.md",
@@ -6836,8 +6836,8 @@
   "repository": {
     "remote": "https://github.com/shlokagrawal13/organic-marketing-os.git",
     "branch": "main",
-    "commit": "2e7c3abc3b55c75c2577eb4c3fbab36e06c1d474",
-    "status": "PLATFORM_DETAIL_FILTERS_VERIFIED_COMMAND_CENTER_74_AWAITING_EXACT_CI",
+    "commit": "f74bf228e7cda5620ebaddc433da0f72c773abfd",
+    "status": "COMMAND_CENTER_74_VERIFIED_STRATEGY_75_AWAITING_EXACT_CI",
     "excludedTarget": "https://github.com/shlokagrawal13/OrganicMarketing.git",
     "abandonedPreparation": {
       "localCommit": "3eb01d9d1588a5460e212014760873cffcb04863",
@@ -6852,9 +6852,9 @@
     "id": 1389748509,
     "sourceTree": "847140932924d68b17d83c8c2ad45d750913db3c",
     "independentRootCommit": "40e552455688260db0c878b162535e41bb39bfb6",
-    "commitMeaning": "Verified base for COMMAND-CENTER-74. See external receipt for published SHA.",
+    "commitMeaning": "Verified base for STRATEGY-75. See external receipt for published SHA.",
     "latestHeadCommand": "git rev-parse origin/main",
-    "lastLocalCheckpointCommit": "2e7c3abc3b55c75c2577eb4c3fbab36e06c1d474",
+    "lastLocalCheckpointCommit": "f74bf228e7cda5620ebaddc433da0f72c773abfd",
     "beforeEditor01AS_uploadGate": {
       "taskId": "UX-01E",
       "status": "local_verified_own_exact_commit_ci_pending",
@@ -7161,7 +7161,7 @@
       "requiresAllThreeJobsOnOwnCommit": true,
       "finalReceipt": "External ux01e-final-ci-receipt.json paired with portable source ZIP"
     },
-    "lastLocalCheckpointCommitMeaning": "Verified base for COMMAND-CENTER-74. See external receipt for published SHA.",
+    "lastLocalCheckpointCommitMeaning": "Verified base for STRATEGY-75. See external receipt for published SHA.",
     "editor01iUploadGate": {
       "slice": "EDITOR-01I CI portability follow-up",
       "initialRejected": false,
@@ -7879,56 +7879,56 @@
       },
       "receipt": "docs/qa/ux01j-final-ci-receipt.json"
     },
-    "latestApplicationSourceCommit": "2e7c3abc3b55c75c2577eb4c3fbab36e06c1d474",
+    "latestApplicationSourceCommit": "f74bf228e7cda5620ebaddc433da0f72c773abfd",
     "localBranch": "main",
     "publication": {
-      "taskId": "PLATFORM-DETAIL-FILTERS",
-      "commit": "2e7c3abc3b55c75c2577eb4c3fbab36e06c1d474",
-      "tree": "6db56e508b3587716193bd854d693588ae7b3bc9",
-      "runId": 51561230412,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/51561230412",
+      "taskId": "COMMAND-CENTER-74",
+      "commit": "f74bf228e7cda5620ebaddc433da0f72c773abfd",
+      "tree": "0259d2b2b70aa9ca903e41381a574a2c58c23d5a",
+      "runId": 51580061431,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/51580061431",
       "status": "completed",
       "conclusion": "success",
       "attempt": 1,
       "allThreeJobsAndRequiredStepsPassed": true,
       "results": {
-        "unit": 781,
+        "unit": 784,
         "http": 135,
-        "browser": 302,
+        "browser": 304,
         "recovery": 5,
         "migrations": 29,
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/platform-detail-filters-final-ci-receipt.json",
-      "sourcePackageSha256": "3cd23166cc2adfa7c59132fbf791e62d3abe4f6410d8d248301668cc4054089b"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/command-center-74-final-ci-receipt.json",
+      "sourcePackageSha256": "5a7b80cf40d4883edd83fdddd569b67851625a1e65d6870eba3103678cc0bcbc"
     },
     "latestPublication": {
-      "taskId": "PLATFORM-DETAIL-FILTERS",
-      "commit": "2e7c3abc3b55c75c2577eb4c3fbab36e06c1d474",
-      "tree": "6db56e508b3587716193bd854d693588ae7b3bc9",
-      "runId": 51561230412,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/51561230412",
+      "taskId": "COMMAND-CENTER-74",
+      "commit": "f74bf228e7cda5620ebaddc433da0f72c773abfd",
+      "tree": "0259d2b2b70aa9ca903e41381a574a2c58c23d5a",
+      "runId": 51580061431,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/51580061431",
       "status": "completed",
       "conclusion": "success",
       "attempt": 1,
       "allThreeJobsAndRequiredStepsPassed": true,
       "results": {
-        "unit": 781,
+        "unit": 784,
         "http": 135,
-        "browser": 302,
+        "browser": 304,
         "recovery": 5,
         "migrations": 29,
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/platform-detail-filters-final-ci-receipt.json",
-      "sourcePackageSha256": "3cd23166cc2adfa7c59132fbf791e62d3abe4f6410d8d248301668cc4054089b"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/command-center-74-final-ci-receipt.json",
+      "sourcePackageSha256": "5a7b80cf40d4883edd83fdddd569b67851625a1e65d6870eba3103678cc0bcbc"
     },
     "currentUploadGate": {
-      "taskId": "COMMAND-CENTER-74",
+      "taskId": "STRATEGY-75",
       "status": "awaiting_exact_ci",
-      "baseCommit": "2e7c3abc3b55c75c2577eb4c3fbab36e06c1d474",
+      "baseCommit": "f74bf228e7cda5620ebaddc433da0f72c773abfd",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7937,10 +7937,11 @@
         "REQUIREMENTS_MATRIX.md",
         "RESUME_PROMPT.txt",
         "START_HERE.md",
-        "apps/api/src/value.ts",
-        "apps/web/app/command-center-cards.module.css",
-        "apps/web/app/command-center-cards.tsx",
-        "apps/web/app/command-center-helpers.ts",
+        "apps/api/src/ai.ts",
+        "apps/web/app/strategy-recommendations.tsx",
+        "apps/web/app/strategy-research.tsx",
+        "apps/web/app/strategy-review-helpers.ts",
+        "apps/web/app/strategy-review.module.css",
         "docs/ACTIVE_HANDOFF.md",
         "docs/CHANGELOG.md",
         "docs/HANDOFF.md",
@@ -7950,23 +7951,22 @@
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/command-center-74-evidence.json",
-        "docs/qa/command-center-safety-evidence.json",
+        "docs/qa/strategy-75-evidence.json",
+        "docs/qa/strategy-review-safety-evidence.json",
         "docs/qa/verification-summary.json",
-        "packages/core/onboarding.ts",
-        "tests/command-center-safety.test.ts",
-        "tests/integration/value.test.ts",
-        "tests/time-saved.test.ts",
-        "tests/ui/command-center-safety.spec.ts"
+        "packages/core/research-context.ts",
+        "tests/integration/strategy-references.test.ts",
+        "tests/strategy-review-safety.test.ts",
+        "tests/ui/strategy-review-safety.spec.ts"
       ],
-      "evidence": "docs/qa/command-center-74-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-command-center-74-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/command-center-74-final-ci-receipt.json"
+      "evidence": "docs/qa/strategy-75-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-strategy-75-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/strategy-75-final-ci-receipt.json"
     },
     "nextPublication": {
-      "taskId": "COMMAND-CENTER-74",
+      "taskId": "STRATEGY-75",
       "status": "awaiting_exact_ci",
-      "baseCommit": "2e7c3abc3b55c75c2577eb4c3fbab36e06c1d474",
+      "baseCommit": "f74bf228e7cda5620ebaddc433da0f72c773abfd",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7975,10 +7975,11 @@
         "REQUIREMENTS_MATRIX.md",
         "RESUME_PROMPT.txt",
         "START_HERE.md",
-        "apps/api/src/value.ts",
-        "apps/web/app/command-center-cards.module.css",
-        "apps/web/app/command-center-cards.tsx",
-        "apps/web/app/command-center-helpers.ts",
+        "apps/api/src/ai.ts",
+        "apps/web/app/strategy-recommendations.tsx",
+        "apps/web/app/strategy-research.tsx",
+        "apps/web/app/strategy-review-helpers.ts",
+        "apps/web/app/strategy-review.module.css",
         "docs/ACTIVE_HANDOFF.md",
         "docs/CHANGELOG.md",
         "docs/HANDOFF.md",
@@ -7988,28 +7989,34 @@
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/command-center-74-evidence.json",
-        "docs/qa/command-center-safety-evidence.json",
+        "docs/qa/strategy-75-evidence.json",
+        "docs/qa/strategy-review-safety-evidence.json",
         "docs/qa/verification-summary.json",
-        "packages/core/onboarding.ts",
-        "tests/command-center-safety.test.ts",
-        "tests/integration/value.test.ts",
-        "tests/time-saved.test.ts",
-        "tests/ui/command-center-safety.spec.ts"
+        "packages/core/research-context.ts",
+        "tests/integration/strategy-references.test.ts",
+        "tests/strategy-review-safety.test.ts",
+        "tests/ui/strategy-review-safety.spec.ts"
       ],
-      "evidence": "docs/qa/command-center-74-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-command-center-74-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/command-center-74-final-ci-receipt.json"
+      "evidence": "docs/qa/strategy-75-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-strategy-75-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/strategy-75-final-ci-receipt.json"
     }
   },
   "credentialsIncluded": false,
   "runtimeDatabaseOrMediaIncluded": false,
   "remainingTasks": [
     {
-      "id": "COMMAND-CENTER-74",
+      "id": "STRATEGY-75",
       "state": "awaiting_exact_ci",
+      "title": "Integrate strategy review and limit research panel data",
+      "nextAction": "Check the strategy-75 receipt for exact CI. Review server-side duplicate prevention for campaign creation. Reserve Citations and Quality reports for Antigravity.",
+      "currentEvidence": "docs/qa/strategy-75-evidence.json"
+    },
+    {
+      "id": "COMMAND-CENTER-74",
+      "state": "completed_published_exact_ci_verified_package_receipt_paired",
       "title": "Integrate Command Center safety and consistent workspace reporting",
-      "nextAction": "Check the command-center-74 receipt for exact CI. Review campaign creation retries for server-side duplicate prevention. Reserve strategy review for Antigravity.",
+      "nextAction": "Closed with paired receipt",
       "currentEvidence": "docs/qa/command-center-74-evidence.json"
     },
     {
@@ -9455,6 +9462,7 @@
     }
   ],
   "lastChanges": [
+    "2026-12-24 STRATEGY-75. PR #75 checks strategy evidence and recommendation references, rejects stale reads and protects keyboard retry. The panel reads only selected frozen research fields through a workspace and strategy job scoped endpoint. Coverage distinguishes captured records from sources still usable at generation. Explicit Agent trace downloads retain their original contract.",
     "2026-12-24 COMMAND-CENTER-74. PR #74 adds workspace and role checks, safe errors and keyboard retry to Command Center cards. Integration rejects mixed workspace IDs and oversized previews. All dashboard reads including time saved share one read-only repeatable-read transaction and cutoff. Only owners and admins receive credit balance alerts.",
     "2026-12-24 PLATFORM-DETAIL-FILTERS. Editing dates or the payment currency closes comparisons and currency details and cancels pending reads. The main report keeps its applied filters. Discarding currency edits restores the applied code and keyboard focus. Secondary panels stay closed until reopened.",
     "2026-12-23 PLATFORM-EXPORT-FILTERS. Platform Activity pauses CSV export for edited dates and unapplied payment currencies. Editing a filter cancels an in-flight verification. Applying or discarding edits restores export and the server access check. The displayed report keeps its applied filters.",
@@ -9776,10 +9784,45 @@
     "prisma/migrations/202610180002_research_insight/migration.sql": "d2a34db75ff259354558fb777a55801ca37ebfd8221c67ce65b5be59501c0b57",
     "prisma/migrations/202610310001_workspace_settings_revision/migration.sql": "138149c9a946a6580db74b53f0c04ee131fd2de6dade526cd2d31c0ae8ee36ae"
   },
-  "checkpointVerificationEvidence": "docs/qa/command-center-74-evidence.json",
+  "checkpointVerificationEvidence": "docs/qa/strategy-75-evidence.json",
   "latestStatus": {
-    "taskId": "COMMAND-CENTER-74",
+    "taskId": "STRATEGY-75",
     "status": "awaiting_exact_ci",
+    "changedPaths": [
+      "AGENTS.md",
+      "CHECKPOINT_MANIFEST.json",
+      "PROJECT_CHECKPOINT.json",
+      "PROJECT_STATUS.md",
+      "REQUIREMENTS_MATRIX.md",
+      "RESUME_PROMPT.txt",
+      "START_HERE.md",
+      "apps/api/src/ai.ts",
+      "apps/web/app/strategy-recommendations.tsx",
+      "apps/web/app/strategy-research.tsx",
+      "apps/web/app/strategy-review-helpers.ts",
+      "apps/web/app/strategy-review.module.css",
+      "docs/ACTIVE_HANDOFF.md",
+      "docs/CHANGELOG.md",
+      "docs/HANDOFF.md",
+      "docs/PROJECT_STATUS.md",
+      "docs/REQUIREMENTS_MATRIX.md",
+      "docs/RESUME_CONTEXT.md",
+      "docs/SESSION_LOG.md",
+      "docs/TASK_BOARD.md",
+      "docs/VERIFICATION_REPORT.md",
+      "docs/qa/strategy-75-evidence.json",
+      "docs/qa/strategy-review-safety-evidence.json",
+      "docs/qa/verification-summary.json",
+      "packages/core/research-context.ts",
+      "tests/integration/strategy-references.test.ts",
+      "tests/strategy-review-safety.test.ts",
+      "tests/ui/strategy-review-safety.spec.ts"
+    ],
+    "nextAction": "Check the strategy-75 receipt for exact CI. Review server-side duplicate prevention for campaign creation. Reserve Citations and Quality reports for Antigravity."
+  },
+  "previousLatestStatus": {
+    "taskId": "COMMAND-CENTER-74",
+    "status": "completed_published_exact_ci_verified_package_receipt_paired",
     "changedPaths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -9810,56 +9853,29 @@
       "tests/time-saved.test.ts",
       "tests/ui/command-center-safety.spec.ts"
     ],
-    "nextAction": "Check the command-center-74 receipt for exact CI. Review campaign creation retries for server-side duplicate prevention. Reserve strategy review for Antigravity."
-  },
-  "previousLatestStatus": {
-    "taskId": "PLATFORM-DETAIL-FILTERS",
-    "status": "completed_published_exact_ci_verified_package_receipt_paired",
-    "changedPaths": [
-      "AGENTS.md",
-      "CHECKPOINT_MANIFEST.json",
-      "PROJECT_CHECKPOINT.json",
-      "PROJECT_STATUS.md",
-      "REQUIREMENTS_MATRIX.md",
-      "RESUME_PROMPT.txt",
-      "START_HERE.md",
-      "apps/web/app/platform-activity.tsx",
-      "docs/ACTIVE_HANDOFF.md",
-      "docs/CHANGELOG.md",
-      "docs/HANDOFF.md",
-      "docs/PROJECT_STATUS.md",
-      "docs/REQUIREMENTS_MATRIX.md",
-      "docs/RESUME_CONTEXT.md",
-      "docs/SESSION_LOG.md",
-      "docs/TASK_BOARD.md",
-      "docs/VERIFICATION_REPORT.md",
-      "docs/qa/platform-detail-filters-evidence.json",
-      "docs/qa/verification-summary.json",
-      "tests/ui/platform-operations.spec.ts"
-    ],
-    "nextAction": "Closed by #689",
-    "commit": "2e7c3abc3b55c75c2577eb4c3fbab36e06c1d474",
-    "tree": "6db56e508b3587716193bd854d693588ae7b3bc9",
-    "runId": 51561230412,
-    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/51561230412",
+    "nextAction": "Closed by #690",
+    "commit": "f74bf228e7cda5620ebaddc433da0f72c773abfd",
+    "tree": "0259d2b2b70aa9ca903e41381a574a2c58c23d5a",
+    "runId": 51580061431,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/51580061431",
     "conclusion": "success",
     "attempt": 1,
     "allThreeJobsAndRequiredStepsPassed": true,
     "results": {
-      "unit": 781,
+      "unit": 784,
       "http": 135,
-      "browser": 302,
+      "browser": 304,
       "recovery": 5,
       "migrations": 29,
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/platform-detail-filters-final-ci-receipt.json",
-    "sourcePackageSha256": "3cd23166cc2adfa7c59132fbf791e62d3abe4f6410d8d248301668cc4054089b"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/command-center-74-final-ci-receipt.json",
+    "sourcePackageSha256": "5a7b80cf40d4883edd83fdddd569b67851625a1e65d6870eba3103678cc0bcbc"
   },
   "activeTask": {
-    "id": "COMMAND-CENTER-74",
-    "title": "Integrate Command Center safety and consistent workspace reporting",
+    "id": "STRATEGY-75",
+    "title": "Integrate strategy review and limit research panel data",
     "status": "awaiting_exact_ci"
   },
   "workspaceRecovery": {
@@ -9873,9 +9889,9 @@
     "evidence": "docs/qa/policy01b-evidence-source-evidence.json"
   },
   "pendingPublication": {
-    "taskId": "COMMAND-CENTER-74",
+    "taskId": "STRATEGY-75",
     "status": "awaiting_exact_ci",
-    "baseCommit": "2e7c3abc3b55c75c2577eb4c3fbab36e06c1d474",
+    "baseCommit": "f74bf228e7cda5620ebaddc433da0f72c773abfd",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -9884,10 +9900,11 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
-      "apps/api/src/value.ts",
-      "apps/web/app/command-center-cards.module.css",
-      "apps/web/app/command-center-cards.tsx",
-      "apps/web/app/command-center-helpers.ts",
+      "apps/api/src/ai.ts",
+      "apps/web/app/strategy-recommendations.tsx",
+      "apps/web/app/strategy-research.tsx",
+      "apps/web/app/strategy-review-helpers.ts",
+      "apps/web/app/strategy-review.module.css",
       "docs/ACTIVE_HANDOFF.md",
       "docs/CHANGELOG.md",
       "docs/HANDOFF.md",
@@ -9897,18 +9914,17 @@
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/command-center-74-evidence.json",
-      "docs/qa/command-center-safety-evidence.json",
+      "docs/qa/strategy-75-evidence.json",
+      "docs/qa/strategy-review-safety-evidence.json",
       "docs/qa/verification-summary.json",
-      "packages/core/onboarding.ts",
-      "tests/command-center-safety.test.ts",
-      "tests/integration/value.test.ts",
-      "tests/time-saved.test.ts",
-      "tests/ui/command-center-safety.spec.ts"
+      "packages/core/research-context.ts",
+      "tests/integration/strategy-references.test.ts",
+      "tests/strategy-review-safety.test.ts",
+      "tests/ui/strategy-review-safety.spec.ts"
     ],
-    "evidence": "docs/qa/command-center-74-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-command-center-74-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/command-center-74-final-ci-receipt.json"
+    "evidence": "docs/qa/strategy-75-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-strategy-75-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/strategy-75-final-ci-receipt.json"
   },
   "previousNotificationPublication": {
     "taskId": "NOTIFY-01M",
@@ -10540,9 +10556,9 @@
   },
   "currentVerification": {
     "schemaVersion": 1,
-    "taskId": "COMMAND-CENTER-74",
+    "taskId": "STRATEGY-75",
     "status": "awaiting_exact_ci",
-    "baseCommit": "2e7c3abc3b55c75c2577eb4c3fbab36e06c1d474",
+    "baseCommit": "f74bf228e7cda5620ebaddc433da0f72c773abfd",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -10551,10 +10567,11 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
-      "apps/api/src/value.ts",
-      "apps/web/app/command-center-cards.module.css",
-      "apps/web/app/command-center-cards.tsx",
-      "apps/web/app/command-center-helpers.ts",
+      "apps/api/src/ai.ts",
+      "apps/web/app/strategy-recommendations.tsx",
+      "apps/web/app/strategy-research.tsx",
+      "apps/web/app/strategy-review-helpers.ts",
+      "apps/web/app/strategy-review.module.css",
       "docs/ACTIVE_HANDOFF.md",
       "docs/CHANGELOG.md",
       "docs/HANDOFF.md",
@@ -10564,84 +10581,84 @@
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/command-center-74-evidence.json",
-      "docs/qa/command-center-safety-evidence.json",
+      "docs/qa/strategy-75-evidence.json",
+      "docs/qa/strategy-review-safety-evidence.json",
       "docs/qa/verification-summary.json",
-      "packages/core/onboarding.ts",
-      "tests/command-center-safety.test.ts",
-      "tests/integration/value.test.ts",
-      "tests/time-saved.test.ts",
-      "tests/ui/command-center-safety.spec.ts"
+      "packages/core/research-context.ts",
+      "tests/integration/strategy-references.test.ts",
+      "tests/strategy-review-safety.test.ts",
+      "tests/ui/strategy-review-safety.spec.ts"
     ],
-    "evidence": "docs/qa/command-center-74-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-command-center-74-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/command-center-74-final-ci-receipt.json",
-    "title": "Integrate Command Center safety and consistent workspace reporting",
-    "scope": "PR #74 adds workspace and role checks, safe errors and keyboard retry to Command Center cards. Integration rejects mixed workspace IDs and oversized previews. All dashboard reads including time saved share one read-only repeatable-read transaction and cutoff. Only owners and admins receive credit balance alerts.",
+    "evidence": "docs/qa/strategy-75-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-strategy-75-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/strategy-75-final-ci-receipt.json",
+    "title": "Integrate strategy review and limit research panel data",
+    "scope": "PR #75 checks strategy evidence and recommendation references, rejects stale reads and protects keyboard retry. The panel reads only selected frozen research fields through a workspace and strategy job scoped endpoint. Coverage distinguishes captured records from sources still usable at generation. Explicit Agent trace downloads retain their original contract.",
     "recordedLocalDate": "2026-12-24",
     "local": {
       "apiBuild": true,
       "webProductionBuild": true,
-      "unitPassed": 11,
-      "httpPassed": 1,
-      "browserPassed": 9,
+      "unitPassed": 26,
+      "httpPassed": 12,
+      "browserPassed": 17,
       "flows": [
         {
-          "spec": "value",
-          "http": 1,
-          "browser": 7
+          "spec": "strategy-review-safety",
+          "http": 4,
+          "browser": 2
         },
         {
-          "spec": "command-center-safety",
-          "http": 0,
-          "browser": 2
+          "spec": "research",
+          "http": 8,
+          "browser": 15
         }
       ],
       "httpSpecs": [
-        "value.test.ts"
+        "strategy-references.test.ts",
+        "research-context.test.ts"
       ],
       "unit": [
-        "time-saved.test.ts",
-        "command-center-safety.test.ts",
-        "value-ui.test.ts"
+        "research-context.test.ts",
+        "strategy-review-safety.test.ts",
+        "strategy-references.test.ts"
       ],
       "populatedUpgrade": true,
       "migrations": 29,
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "nextAction": "Check the command-center-74 receipt for exact CI. Review campaign creation retries for server-side duplicate prevention. Reserve strategy review for Antigravity.",
+    "nextAction": "Check the strategy-75 receipt for exact CI. Review server-side duplicate prevention for campaign creation. Reserve Citations and Quality reports for Antigravity.",
     "prior": [
       {
-        "taskId": "PLATFORM-DETAIL-FILTERS",
-        "commit": "2e7c3abc3b55c75c2577eb4c3fbab36e06c1d474",
-        "tree": "6db56e508b3587716193bd854d693588ae7b3bc9",
-        "runId": 51561230412,
-        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/51561230412",
+        "taskId": "COMMAND-CENTER-74",
+        "commit": "f74bf228e7cda5620ebaddc433da0f72c773abfd",
+        "tree": "0259d2b2b70aa9ca903e41381a574a2c58c23d5a",
+        "runId": 51580061431,
+        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/51580061431",
         "status": "completed",
         "conclusion": "success",
         "attempt": 1,
         "allThreeJobsAndRequiredStepsPassed": true,
         "results": {
-          "unit": 781,
+          "unit": 784,
           "http": 135,
-          "browser": 302,
+          "browser": 304,
           "recovery": 5,
           "migrations": 29,
           "productionAuditVulnerabilities": 0,
           "fullAuditVulnerabilities": 0
         },
-        "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/platform-detail-filters-final-ci-receipt.json",
-        "sourcePackageSha256": "3cd23166cc2adfa7c59132fbf791e62d3abe4f6410d8d248301668cc4054089b"
+        "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/command-center-74-final-ci-receipt.json",
+        "sourcePackageSha256": "5a7b80cf40d4883edd83fdddd569b67851625a1e65d6870eba3103678cc0bcbc"
       }
     ],
     "integrated": [
       {
-        "pr": 74,
-        "head": "81d3abcb7dabfc5364dd091a03654095f3999e73",
+        "pr": 75,
+        "head": "7b103a48eafcd28e47cd330c7ccf57ddd14eed8c",
         "runs": [
-          51195809634,
-          51195822306
+          51581833824,
+          51581862232
         ]
       }
     ]
@@ -24076,10 +24093,11 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
-    "apps/api/src/value.ts",
-    "apps/web/app/command-center-cards.module.css",
-    "apps/web/app/command-center-cards.tsx",
-    "apps/web/app/command-center-helpers.ts",
+    "apps/api/src/ai.ts",
+    "apps/web/app/strategy-recommendations.tsx",
+    "apps/web/app/strategy-research.tsx",
+    "apps/web/app/strategy-review-helpers.ts",
+    "apps/web/app/strategy-review.module.css",
     "docs/ACTIVE_HANDOFF.md",
     "docs/CHANGELOG.md",
     "docs/HANDOFF.md",
@@ -24089,14 +24107,13 @@
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/command-center-74-evidence.json",
-    "docs/qa/command-center-safety-evidence.json",
+    "docs/qa/strategy-75-evidence.json",
+    "docs/qa/strategy-review-safety-evidence.json",
     "docs/qa/verification-summary.json",
-    "packages/core/onboarding.ts",
-    "tests/command-center-safety.test.ts",
-    "tests/integration/value.test.ts",
-    "tests/time-saved.test.ts",
-    "tests/ui/command-center-safety.spec.ts"
+    "packages/core/research-context.ts",
+    "tests/integration/strategy-references.test.ts",
+    "tests/strategy-review-safety.test.ts",
+    "tests/ui/strategy-review-safety.spec.ts"
   ],
   "secondUx01bPublication": {
     "taskId": "UX-01B",
@@ -28969,40 +28986,41 @@
     "artifactInspectionGap": "API digests recorded. Direct Compose ZIP API returned HTTP 401. Connector provided a file reference. Artifact bytes and reports uninspected."
   },
   "verification": {
-    "taskId": "COMMAND-CENTER-74",
+    "taskId": "STRATEGY-75",
     "status": "awaiting_exact_ci",
     "local": {
       "apiBuild": true,
       "webProductionBuild": true,
-      "unitPassed": 11,
-      "httpPassed": 1,
-      "browserPassed": 9,
+      "unitPassed": 26,
+      "httpPassed": 12,
+      "browserPassed": 17,
       "flows": [
         {
-          "spec": "value",
-          "http": 1,
-          "browser": 7
+          "spec": "strategy-review-safety",
+          "http": 4,
+          "browser": 2
         },
         {
-          "spec": "command-center-safety",
-          "http": 0,
-          "browser": 2
+          "spec": "research",
+          "http": 8,
+          "browser": 15
         }
       ],
       "httpSpecs": [
-        "value.test.ts"
+        "strategy-references.test.ts",
+        "research-context.test.ts"
       ],
       "unit": [
-        "time-saved.test.ts",
-        "command-center-safety.test.ts",
-        "value-ui.test.ts"
+        "research-context.test.ts",
+        "strategy-review-safety.test.ts",
+        "strategy-references.test.ts"
       ],
       "populatedUpgrade": true,
       "migrations": 29,
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "evidence": "docs/qa/command-center-74-evidence.json"
+    "evidence": "docs/qa/strategy-75-evidence.json"
   },
   "lastVerifiedPublication": {
     "taskId": "ADMIN-01BE",
