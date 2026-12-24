@@ -1,0 +1,102 @@
+{
+  "task": "Research Citations and Quality reports (Batches A-H)",
+  "branch": "research-reports-safety",
+  "baseCommit": "f74bf228e7cda5620ebaddc433da0f72c773abfd",
+  "changedFiles": [
+    "apps/api/src/research-citations.ts",
+    "apps/api/src/research-quality.ts",
+    "apps/web/app/research-citations.tsx",
+    "apps/web/app/research-quality.tsx",
+    "apps/web/app/research-report-safety-helpers.ts",
+    "apps/web/app/use-research-report-safety.ts",
+    "apps/web/app/research-report-safety.module.css",
+    "tests/research-report-safety.test.ts",
+    "tests/integration/research-report-safety.test.ts",
+    "tests/ui/research-report-safety.spec.ts",
+    "docs/qa/research-report-safety-evidence.json"
+  ],
+  "tddRedBeforeEdits": {
+    "http": "tests/integration/research-report-safety.test.ts:77 — GET /research/citations returned organizationId=undefined (expected 25521492-4e01-4ba1-bbc9-4fde684d3ccc)",
+    "playwrightCitations": "tests/ui/research-report-safety.spec.ts:265 — ResearchCitations rendered FOREIGN_CITATIONS_ORG_LEAK (expected 0, received 1) on a 200 response with wrong organizationId",
+    "playwrightQuality": "tests/ui/research-report-safety.spec.ts:619 — ResearchQualityAssessment rendered FOREIGN_QUALITY_ORG_LEAK (expected 0, received 1) on a 200 response with wrong organizationId"
+  },
+  "localVerification": {
+    "redisBinary": "project-local Redis 5.0.14.1 (.local/test-tools/redis5/redis-server.exe)",
+    "prettier": "passed on all changed files",
+    "gitDiffCheck": "passed",
+    "npmAuditOmitDev": "found 0 vulnerabilities",
+    "npmAuditModerate": "found 0 vulnerabilities",
+    "prismaGenerate": "passed (v6.19.3)",
+    "buildApi": "passed",
+    "buildWeb": "passed (Next.js 16.4.6 Turbopack)",
+    "unitTests": {
+      "filesCount": 10,
+      "pass": 29,
+      "fail": 0,
+      "skipped": 0,
+      "includes": [
+        "tests/research-report-safety.test.ts",
+        "tests/research-citations.test.ts",
+        "tests/research-quality.test.ts",
+        "tests/research-report-export.test.ts",
+        "tests/research-lineage.test.ts",
+        "tests/research-audience-community.test.ts",
+        "tests/research-brief.test.ts",
+        "tests/research-strategy-insights.test.ts",
+        "tests/research-explorer.test.ts",
+        "tests/research-trends.test.ts"
+      ]
+    },
+    "httpIntegration": {
+      "specs": [
+        "tests/integration/research-report-safety.test.ts",
+        "tests/integration/research-citations.test.ts",
+        "tests/integration/research-quality.test.ts",
+        "tests/integration/research-report-export.test.ts"
+      ],
+      "pass": 4,
+      "fail": 0,
+      "skipped": 0
+    },
+    "playwrightUi": {
+      "passed": [
+        "tests/ui/research-citations.spec.ts (1/1)",
+        "tests/ui/research-reporting.spec.ts (1/1)",
+        "tests/ui/research-report-export-review.spec.ts (2/2)",
+        "tests/ui/research-report-safety.spec.ts (2/2, rerun after removing embedded URL token redacted by scrubPersonalDetails)"
+      ],
+      "failedKnownUpstreamConflict": [
+        {
+          "spec": "tests/ui/research-quality.spec.ts",
+          "line": 208,
+          "reason": "Asserts raw 500 JSON error text 'Simulated quality fetch error' instead of a sanitized error alert. Existing tests are outside this PR's ownership and raw server errors must not be rendered or special-cased."
+        }
+      ]
+    },
+    "verifyUpgrade": {
+      "passed": true,
+      "engine": "PGlite WASM PostgreSQL",
+      "migrations": 29,
+      "archiveBytes": 5070119,
+      "sha256": "02fc8aeffbbbc56f5c857612253ba98eab2207603ae5cce3c12827bd5ea05977",
+      "nativePostgresRestoreVerified": false
+    }
+  },
+  "requiredCodexFollowUps": [
+    {
+      "path": "tests/ui/research-quality.spec.ts",
+      "lines": "206-208",
+      "summary": "Update assertion from raw server error text 'Simulated quality fetch error' to the sanitized error alert ('Could not load quality assessment right now. Please try again.') plus Retry button outside role=alert. Left unmodified because existing tests are outside this PR's ownership."
+    },
+    {
+      "path": "apps/api/src/research-lineage.ts",
+      "lines": "297-302",
+      "summary": "getWorkspaceStrategyJobLineage omits organizationId from the interactive GET /workspaces/:organizationId/research/strategy-lineage/:jobId response. Client validator enforces organizationId === expectedOrgId whenever present, and validates jobId, readOnly, URLs, counts, and dates; server-attested workspace identity requires a Codex update to research-lineage.ts."
+    }
+  ],
+  "limitations": [
+    "All local checks ran on disposable synthetic fixtures with isolated PGlite and project-local Redis 5.0.14.1 (never system Redis 3 or populated services).",
+    "Local verify:upgrade used PGlite WASM PostgreSQL (nativePostgresRestoreVerified: false).",
+    "Shared hooks (research-intelligence-shared.tsx), research-workspace.tsx, strategy lineage API, packages/core schemas/exports, migrations, lockfiles, CI workflows, existing tests, global docs, PR #75, and PR #69 were left unchanged."
+  ]
+}

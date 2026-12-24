@@ -1,6 +1,13 @@
 "use client";
 
-import { FormEvent, useId, useState } from "react";
+import {
+  FormEvent,
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import { researchCategories } from "../../../packages/core/research";
 import {
   validateExplorerDateRange,
@@ -12,14 +19,19 @@ import {
   buildResearchQualityQueryString,
   type ConfidenceTier,
   type ResearchQualityFilters,
-  type ResearchQualityReportResponse,
 } from "../../../packages/core/research-quality";
 import {
   ResearchSourceReference,
   formatEnumLabel,
-  useWorkspaceReport,
 } from "./research-intelligence-shared";
+import {
+  extractWorkspaceIdFromBase,
+  normalizeQualityFilters,
+  parseAndValidateQualityReport,
+} from "./research-report-safety-helpers";
+import { useValidatedResearchReport } from "./use-research-report-safety";
 import styles from "./research-intelligence.module.css";
+import safetyStyles from "./research-report-safety.module.css";
 
 export function ResearchQualityAssessment({
   base,
@@ -30,6 +42,7 @@ export function ResearchQualityAssessment({
   dirty: boolean;
   onOpenRecord: (id: string, listedRevision?: number) => void;
 }) {
+  const expectedOrgId = extractWorkspaceIdFromBase(base);
   const [draftFilters, setDraftFilters] = useState<ResearchQualityFilters>(
     EMPTY_RESEARCH_QUALITY_FILTERS,
   );
@@ -37,6 +50,10 @@ export function ResearchQualityAssessment({
     EMPTY_RESEARCH_QUALITY_FILTERS,
   );
   const [dateError, setDateError] = useState("");
+
+  const headingRef = useRef<HTMLHeadingElement | null>(null);
+  const retryBtnRef = useRef<HTMLButtonElement | null>(null);
+  const lastBaseRef = useRef(base);
 
   const categoryId = useId();
   const tierId = useId();
@@ -46,15 +63,51 @@ export function ResearchQualityAssessment({
   const toId = useId();
   const errorId = useId();
 
+  useEffect(() => {
+    if (lastBaseRef.current !== base) {
+      lastBaseRef.current = base;
+      setDateError("");
+      setDraftFilters(EMPTY_RESEARCH_QUALITY_FILTERS);
+      setAppliedFilters(EMPTY_RESEARCH_QUALITY_FILTERS);
+    }
+  }, [base]);
+
   const requestUrl = `${base}/research/quality-assessment${buildResearchQualityQueryString(
     appliedFilters,
   )}`;
+
+  const parseReport = useCallback(
+    (raw: unknown) =>
+      parseAndValidateQualityReport(raw, expectedOrgId, appliedFilters),
+    [appliedFilters, expectedOrgId],
+  );
+
+  const handleRetrySettled = useCallback(
+    (outcome: "success" | "transient_error") => {
+      requestAnimationFrame(() => {
+        if (outcome === "success") {
+          headingRef.current?.focus();
+        } else {
+          retryBtnRef.current?.focus();
+        }
+      });
+    },
+    [],
+  );
+
   const {
     data: report,
     loading,
     error,
+    accessLossStatus,
     refresh,
-  } = useWorkspaceReport<ResearchQualityReportResponse>(requestUrl);
+  } = useValidatedResearchReport({
+    url: requestUrl,
+    kind: "quality",
+    parse: parseReport,
+    treat404AsAccessLoss: true,
+    onManualRetrySettled: handleRetrySettled,
+  });
 
   function applyFilters(event: FormEvent) {
     event.preventDefault();
@@ -67,14 +120,7 @@ export function ResearchQualityAssessment({
       return;
     }
     setDateError("");
-    const normalized: ResearchQualityFilters = {
-      category: draftFilters.category,
-      confidenceTier: draftFilters.confidenceTier,
-      market: draftFilters.market.trim(),
-      language: draftFilters.language.trim(),
-      observedFrom: draftFilters.observedFrom.trim(),
-      observedTo: draftFilters.observedTo.trim(),
-    };
+    const normalized = normalizeQualityFilters(draftFilters);
     const nextUrl = `${base}/research/quality-assessment${buildResearchQualityQueryString(
       normalized,
     )}`;
@@ -98,13 +144,19 @@ export function ResearchQualityAssessment({
 
   return (
     <section
-      className={`panel ${styles.panelStack}`}
+      className={`panel ${styles.panelStack} ${safetyStyles.wrapSafe}`}
       aria-label="Research quality and confidence assessment"
       aria-busy={loading}
     >
       <div className={styles.sectionHeading}>
         <div>
-          <h2>Quality &amp; confidence assessment</h2>
+          <h2
+            ref={headingRef}
+            tabIndex={-1}
+            className={safetyStyles.focusHeading}
+          >
+            Quality &amp; confidence assessment
+          </h2>
           <p className={styles.metaText}>
             Deterministic scoring of source provenance, review status,
             observation recency, structured insights, and multi-source
@@ -114,7 +166,11 @@ export function ResearchQualityAssessment({
               : "Open any item to inspect or revise the underlying record."}
           </p>
         </div>
-        <button type="button" className="button" onClick={refresh}>
+        <button
+          type="button"
+          className="button"
+          onClick={() => refresh({ fromRetryButton: false })}
+        >
           Refresh quality view
         </button>
       </div>
@@ -252,11 +308,20 @@ export function ResearchQualityAssessment({
       )}
 
       {error && (
-        <div className="alert error" role="alert">
-          <p>{error}</p>
-          <button type="button" className="button" onClick={refresh}>
-            Retry quality view
-          </button>
+        <div className={safetyStyles.errorRow}>
+          <p className="alert error" role="alert">
+            {error}
+          </p>
+          {accessLossStatus === null && (
+            <button
+              ref={retryBtnRef}
+              type="button"
+              className="button"
+              onClick={() => refresh({ fromRetryButton: true })}
+            >
+              Retry quality view
+            </button>
+          )}
         </div>
       )}
 
