@@ -642,6 +642,9 @@ export function PlatformActivity({
     new URLSearchParams(payments ? { ...range, currency } : range);
   const dirtyDates = draft.start !== range.start || draft.end !== range.end;
   const dirtyCurrency = payments && code.toUpperCase() !== currency;
+  // Unmount secondary reads on the first edit. Restoring the applied
+  // filters must not silently replay a comparison or a currency lookup.
+  const filtersApplied = !dirtyDates && !dirtyCurrency;
   const previous = adjacentActivityRange(range, -1);
   const nextPeriod = adjacentActivityRange(range, 1);
   function submit(next: typeof range) {
@@ -740,6 +743,18 @@ export function PlatformActivity({
             <button className="button" type="submit">
               Apply currency
             </button>
+            {dirtyCurrency && (
+              <button
+                type="button"
+                className={styles.link}
+                onClick={() => {
+                  setCode(currency);
+                  currencyInput.current?.focus();
+                }}
+              >
+                Discard currency edits
+              </button>
+            )}
           </form>
         </>
       ) : metric === "published-activity" ? (
@@ -870,36 +885,35 @@ export function PlatformActivity({
         {(result) => {
           // Unmount the verifier on the first edit so a pending download
           // cannot finish under different visible filters.
-          const exportButton =
-            dirtyDates || dirtyCurrency ? (
-              <>
-                <button type="button" className="button" disabled>
-                  Export CSV
-                </button>
-                <p role="status">
-                  {dirtyDates
-                    ? "Apply or discard date edits before exporting."
-                    : "Apply the currency or restore " +
-                      currency +
-                      " before exporting."}
-                </p>
-              </>
-            ) : (
-              <VerifiedExport
-                key={reportName}
-                path={path}
-                filename={
-                  reportName + "-" + range.start + "-" + range.end + ".csv"
-                }
-                displayed={
-                  unresolvedView && result.pendingCsv
-                    ? result.pendingCsv
-                    : result.csv
-                }
-                serialize={serialize}
-                onDenied={onDenied}
-              />
-            );
+          const exportButton = !filtersApplied ? (
+            <>
+              <button type="button" className="button" disabled>
+                Export CSV
+              </button>
+              <p role="status">
+                {dirtyDates
+                  ? "Apply or discard date edits before exporting."
+                  : "Apply the currency or restore " +
+                    currency +
+                    " before exporting."}
+              </p>
+            </>
+          ) : (
+            <VerifiedExport
+              key={reportName}
+              path={path}
+              filename={
+                reportName + "-" + range.start + "-" + range.end + ".csv"
+              }
+              displayed={
+                unresolvedView && result.pendingCsv
+                  ? result.pendingCsv
+                  : result.csv
+              }
+              serialize={serialize}
+              onDenied={onDenied}
+            />
+          );
           if (result.providers)
             return (
               <>
@@ -907,7 +921,7 @@ export function PlatformActivity({
                   Provider activity from {range.start} to {range.end} (UTC)
                 </h3>
                 {result.providers.length > 0 && exportButton}
-                {previous && (
+                {filtersApplied && previous && (
                   <PeriodComparison
                     report={{
                       kind: "provider-activity",
@@ -1040,7 +1054,7 @@ export function PlatformActivity({
                   currency or amount.
                 </p>
               )}
-              {result.paymentDays && (
+              {filtersApplied && result.paymentDays && (
                 <CurrencyBreakdown
                   range={range}
                   current={result.paymentDays}
@@ -1053,7 +1067,7 @@ export function PlatformActivity({
                   }}
                 />
               )}
-              {result.paymentDays && previous && (
+              {filtersApplied && result.paymentDays && previous && (
                 <PeriodComparison
                   report={{
                     kind: "payments",
@@ -1073,6 +1087,7 @@ export function PlatformActivity({
                 metric === "user-activity" ||
                 metric === "failure-activity" ||
                 metric === "published-activity") &&
+                filtersApplied &&
                 previous && (
                   <PeriodComparison
                     key={"comparison-" + reportName}

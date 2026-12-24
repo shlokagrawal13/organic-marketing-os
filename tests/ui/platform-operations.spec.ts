@@ -471,11 +471,16 @@ suite(
     await button(page, "Apply dates").click();
     await expect(page.getByText(/Select 1 to 90 UTC/)).toBeVisible();
     await expect(button(page, "Previous period")).toBeDisabled();
+    await expect(button(page, "Compare previous period")).toHaveCount(0);
     await expect(button(page, "Export CSV")).toBeDisabled();
     await expect(
       page.getByText("Apply or discard date edits before exporting."),
     ).toBeVisible();
     await button(page, "Discard date edits").click();
+    await expect(button(page, "Compare previous period")).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
     await expect(button(page, "Export CSV")).toBeEnabled();
     await expect(page.getByText(/Select 1 to 90 UTC/)).toHaveCount(0);
     await page.getByLabel("From (UTC)").fill("2019-04-02");
@@ -1638,6 +1643,17 @@ suite(
       await compare.click();
       await expect(comparison.getByRole("table")).toBeVisible();
       await page.setViewportSize({ width: 320, height: 800 });
+      await showCurrencies.click();
+      await expect(button(page, "Show daily payments in INR")).toBeVisible();
+      await page.getByLabel("Currency code").fill("EUR");
+      await expect(breakdown).toHaveCount(0);
+      await expect(comparison).toHaveCount(0);
+      await expect(page.getByLabel("Currency code")).toHaveValue("EUR");
+      await button(page, "Discard currency edits").press("Enter");
+      await expect(page.getByLabel("Currency code")).toBeFocused();
+      await expect(page.getByLabel("Currency code")).toHaveValue("USD");
+      await expect(showCurrencies).toHaveAttribute("aria-expanded", "false");
+      await expect(compare).toHaveAttribute("aria-expanded", "false");
       await page.getByLabel("Currency code").fill("inr");
       await expect(table.getByText("USD minor units")).toBeVisible();
       await expect(button(page, "Export CSV")).toBeDisabled();
@@ -3398,6 +3414,60 @@ suite(
       page.getByText(/Platform access is unavailable/),
     ).toBeVisible();
     await expect(comparison).toHaveCount(0);
+  },
+);
+
+suite(
+  "date edits cancel payment details and comparisons without replaying reads",
+  async ({ page, fixture }) => {
+    await signIn(page, fixture.session);
+    await button(page, navName).click();
+    await button(page, "Activity").click();
+    await button(page, "Payments").click();
+    const currencies = button(page, "Show all currencies");
+    const compare = button(page, "Compare previous period");
+    await expect(currencies).toBeVisible();
+    const paths = [
+      "**/platform/overview/payment-currencies?*",
+      "**/platform/overview/payment-activity?*",
+    ];
+    let release!: () => void;
+    const hold = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    for (const path of paths) {
+      await page.route(
+        path,
+        async (route) => {
+          await hold;
+          await route.continue();
+        },
+        { times: 1 },
+      );
+    }
+    const requests = paths.map((path) => page.waitForRequest(path));
+    try {
+      await currencies.click();
+      await compare.click();
+      const pending = await Promise.all(requests);
+      const aborted = pending.map((request) =>
+        page.waitForEvent("requestfailed", (req) => req === request),
+      );
+      await page.getByLabel("Through (UTC)").fill("");
+      await expect(
+        page.getByRole("region", { name: "Payments by currency" }),
+      ).toHaveCount(0);
+      await expect(
+        page.getByRole("region", { name: "Payment comparison" }),
+      ).toHaveCount(0);
+      release();
+      await Promise.all(aborted);
+    } finally {
+      release();
+    }
+    await button(page, "Discard date edits").click();
+    await expect(currencies).toHaveAttribute("aria-expanded", "false");
+    await expect(compare).toHaveAttribute("aria-expanded", "false");
   },
 );
 

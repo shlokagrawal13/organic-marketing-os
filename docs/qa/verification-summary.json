@@ -1,6 +1,6 @@
 {
   "release": "0.9.2",
-  "verifiedDate": "2026-12-23",
+  "verifiedDate": "2026-12-24",
   "builds": [
     "Prisma Client generation",
     "NestJS API production build",
@@ -83,11 +83,11 @@
     "freshFullHarnessExecution": true
   },
   "latestIncrement": {
-    "taskId": "PLATFORM-EXPORT-FILTERS",
+    "taskId": "PLATFORM-DETAIL-FILTERS",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/platform-export-filters-evidence.json",
-    "scope": "Platform Activity pauses CSV export for edited dates and unapplied payment currencies. Editing a filter cancels an in-flight verification. Applying or discarding edits restores export and the server access check. The displayed report keeps its applied filters.",
-    "nextAction": "Check the platform-export-filters receipt for exact CI. Review platform report comparison and detail access during filter changes. Keep Workspace Command Center separate for Antigravity."
+    "evidence": "docs/qa/platform-detail-filters-evidence.json",
+    "scope": "Editing dates or the payment currency closes comparisons and currency details and cancels pending reads. The main report keeps its applied filters. Discarding currency edits restores the applied code and keyboard focus. Secondary panels stay closed until reopened.",
+    "nextAction": "Check the platform-detail-filters receipt for exact CI. Review the status and ownership of Command Center PR #74 before integration. Review campaign creation retries for server-side duplicate prevention."
   },
   "policy01dPlatformPolicyProvenance": {
     "status": "source_public_native_ci_verified_closure_local",
@@ -841,17 +841,17 @@
     "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01be-final-ci-receipt.json"
   },
   "currentIncrementChecks": {
-    "taskId": "PLATFORM-EXPORT-FILTERS",
+    "taskId": "PLATFORM-DETAIL-FILTERS",
     "apiBuild": true,
     "webProductionBuild": true,
     "unitPassed": 42,
     "httpPassed": 1,
-    "browserPassed": 38,
+    "browserPassed": 39,
     "flows": [
       {
         "spec": "platform-operations",
         "http": 1,
-        "browser": 38
+        "browser": 39
       }
     ],
     "httpSpecs": [
@@ -866,7 +866,7 @@
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/platform-export-filters-evidence.json"
+    "evidence": "docs/qa/platform-detail-filters-evidence.json"
   },
   "editor01pEvidence": {
     "scope": "UI-only immutable saved-render review navigation",
@@ -7615,13 +7615,13 @@
     ],
     "closureRecordPublicWriteAttempted": false
   },
-  "latestLocalUiEvidence": "docs/qa/platform-export-filters-evidence.json",
+  "latestLocalUiEvidence": "docs/qa/platform-detail-filters-evidence.json",
   "latestLocalIncrement": {
-    "taskId": "PLATFORM-EXPORT-FILTERS",
+    "taskId": "PLATFORM-DETAIL-FILTERS",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/platform-export-filters-evidence.json",
-    "scope": "Platform Activity pauses CSV export for edited dates and unapplied payment currencies. Editing a filter cancels an in-flight verification. Applying or discarding edits restores export and the server access check. The displayed report keeps its applied filters.",
-    "nextAction": "Check the platform-export-filters receipt for exact CI. Review platform report comparison and detail access during filter changes. Keep Workspace Command Center separate for Antigravity."
+    "evidence": "docs/qa/platform-detail-filters-evidence.json",
+    "scope": "Editing dates or the payment currency closes comparisons and currency details and cancels pending reads. The main report keeps its applied filters. Discarding currency edits restores the applied code and keyboard focus. Secondary panels stay closed until reopened.",
+    "nextAction": "Check the platform-detail-filters receipt for exact CI. Review the status and ownership of Command Center PR #74 before integration. Review campaign creation retries for server-side duplicate prevention."
   },
   "social01PolicyMaintenance": {
     "localEvidence": "docs/qa/social01-policy-maintenance-evidence.json",
@@ -13320,13 +13320,13 @@
     "environment": "POLICY-01D exact public source and own successful native GitHub Actions run 39020625965"
   },
   "sourceCommit": "31540fa59097143ca6a55cd841a1ec59340654fb",
-  "taskId": "PLATFORM-EXPORT-FILTERS",
+  "taskId": "PLATFORM-DETAIL-FILTERS",
   "currentWork": {
-    "taskId": "PLATFORM-EXPORT-FILTERS",
+    "taskId": "PLATFORM-DETAIL-FILTERS",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/platform-export-filters-evidence.json",
-    "scope": "Platform Activity pauses CSV export for edited dates and unapplied payment currencies. Editing a filter cancels an in-flight verification. Applying or discarding edits restores export and the server access check. The displayed report keeps its applied filters.",
-    "nextAction": "Check the platform-export-filters receipt for exact CI. Review platform report comparison and detail access during filter changes. Keep Workspace Command Center separate for Antigravity."
+    "evidence": "docs/qa/platform-detail-filters-evidence.json",
+    "scope": "Editing dates or the payment currency closes comparisons and currency details and cancels pending reads. The main report keeps its applied filters. Discarding currency edits restores the applied code and keyboard focus. Secondary panels stay closed until reopened.",
+    "nextAction": "Check the platform-detail-filters receipt for exact CI. Review the status and ownership of Command Center PR #74 before integration. Review campaign creation retries for server-side duplicate prevention."
   },
   "nativeCi": {
     "taskId": "ADMIN-01BE",
@@ -15279,17 +15279,17 @@
     }
   },
   "currentLocal": {
-    "taskId": "PLATFORM-EXPORT-FILTERS",
+    "taskId": "PLATFORM-DETAIL-FILTERS",
     "apiBuild": true,
     "webProductionBuild": true,
     "unitPassed": 42,
     "httpPassed": 1,
-    "browserPassed": 38,
+    "browserPassed": 39,
     "flows": [
       {
         "spec": "platform-operations",
         "http": 1,
-        "browser": 38
+        "browser": 39
       }
     ],
     "httpSpecs": [
@@ -15304,14 +15304,14 @@
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/platform-export-filters-evidence.json"
+    "evidence": "docs/qa/platform-detail-filters-evidence.json"
   },
   "currentLocalIncrement": {
-    "taskId": "PLATFORM-EXPORT-FILTERS",
+    "taskId": "PLATFORM-DETAIL-FILTERS",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/platform-export-filters-evidence.json",
-    "scope": "Platform Activity pauses CSV export for edited dates and unapplied payment currencies. Editing a filter cancels an in-flight verification. Applying or discarding edits restores export and the server access check. The displayed report keeps its applied filters.",
-    "nextAction": "Check the platform-export-filters receipt for exact CI. Review platform report comparison and detail access during filter changes. Keep Workspace Command Center separate for Antigravity."
+    "evidence": "docs/qa/platform-detail-filters-evidence.json",
+    "scope": "Editing dates or the payment currency closes comparisons and currency details and cancels pending reads. The main report keeps its applied filters. Discarding currency edits restores the applied code and keyboard focus. Secondary panels stay closed until reopened.",
+    "nextAction": "Check the platform-detail-filters receipt for exact CI. Review the status and ownership of Command Center PR #74 before integration. Review campaign creation retries for server-side duplicate prevention."
   },
   "historicalBeforeAdmin01D": {
     "verifiedDate": "2026-11-18",

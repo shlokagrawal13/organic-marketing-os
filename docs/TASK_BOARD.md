@@ -1,3 +1,9 @@
+## PLATFORM-DETAIL-FILTERS - 2026-12-24
+
+Editing dates or the payment currency closes comparisons and currency details and cancels pending reads. The main report keeps its applied filters. Discarding currency edits restores the applied code and keyboard focus. Secondary panels stay closed until reopened.
+
+Production builds, 42 focused tests, 1 HTTP test, 39 browser flows and a 29-migration upgrade passed locally. Both audits found zero vulnerabilities. See docs/qa/platform-detail-filters-evidence.json. PLATFORM-EXPORT-FILTERS at 4436667 passed all 41 steps of #688 with a paired receipt. Check the platform-detail-filters receipt for exact CI. Review the status and ownership of Command Center PR #74 before integration. Review campaign creation retries for server-side duplicate prevention. Live providers, devices, deployment and full acceptance remain open.
+
 ## PLATFORM-EXPORT-FILTERS - 2026-12-23
 
 Platform Activity pauses CSV export for edited dates and unapplied payment currencies. Editing a filter cancels an in-flight verification. Applying or discarding edits restores export and the server access check. The displayed report keeps its applied filters.
@@ -1397,7 +1403,8 @@ EDITOR-01K covers narration trim/padding, scene boundaries, silence, music loopi
 | EDITOR-01AS | completed_published_exact_ci_verified_package_receipt_paired | Timed Japanese captions and mapped/default glyphs | 64eb603 passed #363, all 41 steps and three jobs | ZIP and receipt paired | docs/qa/editor01as-evidence.json |
 | INTEGRATION-01F | completed_published_exact_ci_verified_package_receipt_paired | ADMIN-01B, CONTENT-01B and EDITOR-01AT | 8332a2b passed #367, 41 steps across three jobs | Final ZIP and receipt paired | docs/qa/integration01f-evidence.json |
 | ADMIN-01C | completed_published_exact_ci_verified_package_receipt_paired | Read-only Platform operations dashboard | beaa9f6 passed #368 across three jobs and 41 steps | Source ZIP and receipt paired | docs/qa/admin01c-evidence.json |
-| PLATFORM-EXPORT-FILTERS | awaiting_exact_ci | Reports | Guard Activity exports during edits | Check exact CI | docs/qa/platform-export-filters-evidence.json |
+| PLATFORM-DETAIL-FILTERS | awaiting_exact_ci | Reports | Protect comparisons and payment details | Check exact CI | docs/qa/platform-detail-filters-evidence.json |
+| PLATFORM-EXPORT-FILTERS | completed_published_exact_ci_verified_package_receipt_paired | Reports | Guard Activity exports during edits | Closed by #688 | docs/qa/platform-export-filters-evidence.json |
 | AI-COST-72-73 | completed_published_exact_ci_verified_package_receipt_paired | Reports | Integrate AI Cost analyst access and consistent reads | Closed by #685 | docs/qa/ai-cost-72-73-evidence.json |
 | ACTIVITY-SUMMARY | completed_published_exact_ci_verified_package_receipt_paired | Reports | Protect activity summaries | Closed by #684 | docs/qa/activity-summary-evidence.json |
 | ATTRIBUTION-SCOPE | completed_published_exact_ci_verified_package_receipt_paired | Reports | Validate attribution scope | Closed by #679 | docs/qa/attribution-scope-evidence.json |

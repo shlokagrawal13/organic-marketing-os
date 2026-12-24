@@ -1,0 +1,85 @@
+{
+  "schemaVersion": 1,
+  "taskId": "PLATFORM-DETAIL-FILTERS",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "443666735fa43babfeba3e3ec23a84666bb953fd",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/web/app/platform-activity.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/platform-detail-filters-evidence.json",
+    "docs/qa/verification-summary.json",
+    "tests/ui/platform-operations.spec.ts"
+  ],
+  "evidence": "docs/qa/platform-detail-filters-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-platform-detail-filters-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/platform-detail-filters-final-ci-receipt.json",
+  "title": "Cancel Platform Activity comparisons and currency details during filter edits",
+  "scope": "Editing dates or the payment currency closes comparisons and currency details and cancels pending reads. The main report keeps its applied filters. Discarding currency edits restores the applied code and keyboard focus. Secondary panels stay closed until reopened.",
+  "recordedLocalDate": "2026-12-24",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 42,
+    "httpPassed": 1,
+    "browserPassed": 39,
+    "flows": [
+      {
+        "spec": "platform-operations",
+        "http": 1,
+        "browser": 39
+      }
+    ],
+    "httpSpecs": [
+      "platform-operations.test.ts"
+    ],
+    "unit": [
+      "platform-activity-ui.test.ts",
+      "platform-operations-ui.test.ts",
+      "platform-operations.test.ts"
+    ],
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the platform-detail-filters receipt for exact CI. Review the status and ownership of Command Center PR #74 before integration. Review campaign creation retries for server-side duplicate prevention.",
+  "prior": [
+    {
+      "taskId": "PLATFORM-EXPORT-FILTERS",
+      "commit": "443666735fa43babfeba3e3ec23a84666bb953fd",
+      "tree": "cdd8570a904d85e3fb755db705025d84867a25bb",
+      "runId": 51199747847,
+      "url": "https://github.com/avinash123shukla/organic-marketing-os/actions/runs/51199747847",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 781,
+        "http": 135,
+        "browser": 301,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/platform-export-filters-final-ci-receipt.json",
+      "sourcePackageSha256": "a8ab76198ce10c88ff00d561f809807d15b6718a1f346eca7c0daca402a24aa7"
+    }
+  ]
+}
