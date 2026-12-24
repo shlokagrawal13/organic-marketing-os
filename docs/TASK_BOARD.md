@@ -1,3 +1,9 @@
+## BRIEFS-77 - 2026-12-25
+
+PR #77 binds brief and insight results to workspace and filters and protects private drafts and retry flows. Assembly checks the submitted fields, source IDs and revisions. The browser rebuilds Markdown from validated fields using the server formatter and reports unavailable clipboard access.
+
+Production builds, 28 focused tests, 5 HTTP tests, 8 browser flows and a 29-migration upgrade passed locally. Both audits found zero vulnerabilities. See docs/qa/briefs-77-evidence.json. RESEARCH-76 at 7c3bda0 passed all 41 steps of #700 with a paired receipt. Check the briefs-77 receipt for exact CI. Review duplicate prevention for campaign creation. Keep competitor comparison, search planner and audience research separate for Antigravity. Live providers, devices, deployment and full acceptance remain open.
+
 ## RESEARCH-76 - 2026-12-24
 
 PR #76 validates citation and quality results against workspace and filters. Strategy lineage details require both the authorized workspace ID and requested job ID. The quality test checks a safe alert, absence of server text and successful retry outside the alert. This resolves both follow-ups in research-report-safety-evidence.json. Branch runs #698 and #699 failed the old raw error assertion.
@@ -1421,7 +1427,8 @@ EDITOR-01K covers narration trim/padding, scene boundaries, silence, music loopi
 | EDITOR-01AS | completed_published_exact_ci_verified_package_receipt_paired | Timed Japanese captions and mapped/default glyphs | 64eb603 passed #363, all 41 steps and three jobs | ZIP and receipt paired | docs/qa/editor01as-evidence.json |
 | INTEGRATION-01F | completed_published_exact_ci_verified_package_receipt_paired | ADMIN-01B, CONTENT-01B and EDITOR-01AT | 8332a2b passed #367, 41 steps across three jobs | Final ZIP and receipt paired | docs/qa/integration01f-evidence.json |
 | ADMIN-01C | completed_published_exact_ci_verified_package_receipt_paired | Read-only Platform operations dashboard | beaa9f6 passed #368 across three jobs and 41 steps | Source ZIP and receipt paired | docs/qa/admin01c-evidence.json |
-| RESEARCH-76 | awaiting_exact_ci | Research | Protect research reports and lineage | Check exact CI | docs/qa/research-76-evidence.json |
+| BRIEFS-77 | awaiting_exact_ci | Research | Verify briefs and strategy insights | Check exact CI | docs/qa/briefs-77-evidence.json |
+| RESEARCH-76 | completed_published_exact_ci_verified_package_receipt_paired | Research | Protect research reports and lineage | Closed by #700 | docs/qa/research-76-evidence.json |
 | STRATEGY-75 | completed_published_exact_ci_verified_package_receipt_paired | Research | Protect strategy review | Closed by #693 | docs/qa/strategy-75-evidence.json |
 | COMMAND-CENTER-74 | completed_published_exact_ci_verified_package_receipt_paired | Dashboard | Verify Command Center integration | Closed by #690 | docs/qa/command-center-74-evidence.json |
 | PLATFORM-DETAIL-FILTERS | completed_published_exact_ci_verified_package_receipt_paired | Reports | Protect comparisons and payment details | Closed by #689 | docs/qa/platform-detail-filters-evidence.json |

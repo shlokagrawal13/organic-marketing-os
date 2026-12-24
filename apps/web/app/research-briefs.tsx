@@ -1,20 +1,24 @@
 "use client";
 
-import { FormEvent, useEffect, useId, useRef, useState } from "react";
+import {
+  FormEvent,
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import { api } from "./api-client";
 import { researchCategories } from "../../../packages/core/research";
 import {
   EMPTY_BRIEF_CANDIDATE_FILTERS,
   MAX_BRIEF_SELECTED_SOURCES,
   buildBriefCandidatesQueryString,
-  type AssembledContentBriefResponse,
   type ResearchBriefCandidateFilters,
-  type ResearchBriefCandidatesResponse,
 } from "../../../packages/core/research-brief";
 import {
   BRIEF_DRAFT_FORMATS,
   briefDraftScopeKey,
-  briefDraftStorageKeyForScope,
   createInitialBriefDraftState,
   deleteBriefDraftFromStorage,
   isBriefDraftDirty,
@@ -28,12 +32,26 @@ import {
   type ResearchCategory,
 } from "../../../packages/core/research-explorer";
 import {
+  briefDraftFingerprint,
+  extractWorkspaceIdFromBase,
+  formatAppliedFiltersSummary,
+  getBriefInsightsErrorMessage,
+  getBriefInsightsInvalidMessage,
+  isAccessLossStatus,
+  normalizeBriefCandidateFilters,
+  parseAndValidateAssembledBrief,
+  parseAndValidateBriefCandidates,
+  type AccessLossStatus,
+  type ScopedAssembledBriefResponse,
+} from "./research-briefs-insights-helpers";
+import {
   ResearchSourceReference,
   formatEnumLabel,
   isAbortError,
-  useWorkspaceReport,
 } from "./research-intelligence-shared";
+import { useValidatedBriefInsightsReport } from "./use-research-briefs-insights";
 import styles from "./research-intelligence.module.css";
+import biStyles from "./research-briefs-insights.module.css";
 
 export function loadSavedBriefDraftFromStorage(
   base: string,
@@ -81,6 +99,10 @@ export function ResearchContentBriefs({
   onScopeUnauthorized: (status: number) => void;
   onOpenRecord: (id: string, listedRevision?: number) => void;
 }) {
+  const expectedOrgId = extractWorkspaceIdFromBase(base);
+  const activeScope = `${base}|${viewerUserId ?? ""}`;
+  const currentDraftFingerprint = briefDraftFingerprint(briefDraft);
+
   const [draftFilters, setDraftFilters] =
     useState<ResearchBriefCandidateFilters>(EMPTY_BRIEF_CANDIDATE_FILTERS);
   const [appliedFilters, setAppliedFilters] =
@@ -88,11 +110,27 @@ export function ResearchContentBriefs({
   const [dateError, setDateError] = useState("");
   const [assembleBusy, setAssembleBusy] = useState(false);
   const [assembleError, setAssembleError] = useState("");
-  const [assembledBrief, setAssembledBrief] =
-    useState<AssembledContentBriefResponse | null>(null);
+  const [assembleNotice, setAssembleNotice] = useState("");
+  const [assembledState, setAssembledState] = useState<{
+    scope: string;
+    fingerprint: string;
+    brief: ScopedAssembledBriefResponse;
+  } | null>(null);
   const [copyNotice, setCopyNotice] = useState("");
+
+  const mountedRef = useRef(true);
   const assembleControllerRef = useRef<AbortController | null>(null);
   const assembleSeqRef = useRef(0);
+  const assembleLockRef = useRef(false);
+  const copySeqRef = useRef(0);
+  const latestScopeRef = useRef(activeScope);
+  latestScopeRef.current = activeScope;
+  const latestDraftFingerprintRef = useRef(currentDraftFingerprint);
+  latestDraftFingerprintRef.current = currentDraftFingerprint;
+  const lastBaseRef = useRef(base);
+  const lastUserRef = useRef(viewerUserId);
+  const headingRef = useRef<HTMLHeadingElement | null>(null);
+  const retryBtnRef = useRef<HTMLButtonElement | null>(null);
 
   const catId = useId();
   const marketFilterId = useId();
@@ -111,16 +149,100 @@ export function ResearchContentBriefs({
   const angleId = useId();
   const ctaId = useId();
 
+  const abortAssemble = useCallback(() => {
+    assembleSeqRef.current += 1;
+    copySeqRef.current += 1;
+    assembleControllerRef.current?.abort();
+    assembleControllerRef.current = null;
+    assembleLockRef.current = false;
+  }, []);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      abortAssemble();
+    };
+  }, [abortAssemble]);
+
   const requestUrl = `${base}/research/brief-candidates${buildBriefCandidatesQueryString(
     appliedFilters,
   )}`;
+
+  const parseCandidates = useCallback(
+    (raw: unknown) =>
+      parseAndValidateBriefCandidates(raw, expectedOrgId, appliedFilters),
+    [appliedFilters, expectedOrgId],
+  );
+
+  const handleCandidatesAccessLoss = useCallback(
+    (status: AccessLossStatus) => {
+      abortAssemble();
+      setAssembleBusy(false);
+      setAssembledState(null);
+      setAssembleError("");
+      setAssembleNotice("");
+      setCopyNotice("");
+      onScopeUnauthorized(status);
+    },
+    [abortAssemble, onScopeUnauthorized],
+  );
+
+  const handleRetrySettled = useCallback(
+    (outcome: "success" | "transient_error") => {
+      requestAnimationFrame(() => {
+        if (outcome === "success") {
+          headingRef.current?.focus();
+        } else {
+          retryBtnRef.current?.focus();
+        }
+      });
+    },
+    [],
+  );
+
   const {
-    data: report,
+    data: validatedReport,
     loading,
     error,
-    errorStatus,
+    accessLossStatus,
     refresh,
-  } = useWorkspaceReport<ResearchBriefCandidatesResponse>(requestUrl);
+    clearForAccessLoss,
+  } = useValidatedBriefInsightsReport({
+    url: requestUrl,
+    kind: "brief_candidates",
+    parse: parseCandidates,
+    onAccessLoss: handleCandidatesAccessLoss,
+    onManualRetrySettled: handleRetrySettled,
+  });
+
+  // Reset filters and stale assembled state cleanly on workspace or user switch
+  useEffect(() => {
+    if (lastBaseRef.current !== base || lastUserRef.current !== viewerUserId) {
+      lastBaseRef.current = base;
+      lastUserRef.current = viewerUserId;
+      setDraftFilters(EMPTY_BRIEF_CANDIDATE_FILTERS);
+      setAppliedFilters(EMPTY_BRIEF_CANDIDATE_FILTERS);
+      setDateError("");
+    }
+    abortAssemble();
+    setAssembleBusy(false);
+    setAssembledState(null);
+    setAssembleError("");
+    setAssembleNotice("");
+    setCopyNotice("");
+    return () => {
+      abortAssemble();
+    };
+  }, [abortAssemble, base, viewerUserId]);
+
+  const userMismatch = Boolean(
+    validatedReport &&
+    validatedReport.viewerUserId &&
+    viewerUserId &&
+    validatedReport.viewerUserId !== viewerUserId,
+  );
+  const report = validatedReport && !userMismatch ? validatedReport : null;
 
   const serverVerifiedUserId =
     report && report.viewerUserId && report.viewerUserId === viewerUserId
@@ -128,30 +250,32 @@ export function ResearchContentBriefs({
       : null;
 
   useEffect(() => {
-    if (errorStatus === 401 || errorStatus === 403 || errorStatus === 404) {
-      assembleControllerRef.current?.abort();
-      setAssembledBrief(null);
-      setAssembleError("");
-      onScopeUnauthorized(errorStatus);
+    if (validatedReport?.viewerUserId) {
+      onVerifiedScope(validatedReport.viewerUserId);
     }
-  }, [errorStatus, onScopeUnauthorized]);
+  }, [onVerifiedScope, validatedReport?.viewerUserId]);
+
+  // Clear copy notice whenever draft edits invalidate the previously assembled output
+  const activeAssembledBrief =
+    assembledState &&
+    assembledState.scope === activeScope &&
+    assembledState.fingerprint === currentDraftFingerprint &&
+    accessLossStatus === null &&
+    !userMismatch
+      ? assembledState.brief
+      : null;
 
   useEffect(() => {
-    if (report?.viewerUserId) {
-      onVerifiedScope(report.viewerUserId);
+    if (
+      assembledState &&
+      (assembledState.scope !== activeScope ||
+        assembledState.fingerprint !== currentDraftFingerprint)
+    ) {
+      copySeqRef.current += 1;
+      setAssembledState(null);
+      setCopyNotice("");
     }
-  }, [report?.viewerUserId, onVerifiedScope]);
-
-  // Clear stale assembled output on workspace/user switch or unmount
-  useEffect(() => {
-    assembleControllerRef.current?.abort();
-    setAssembledBrief(null);
-    setAssembleError("");
-    setCopyNotice("");
-    return () => {
-      assembleControllerRef.current?.abort();
-    };
-  }, [base, viewerUserId]);
+  }, [activeScope, assembledState, currentDraftFingerprint]);
 
   function persistDraft(next: ResearchBriefDraftState) {
     onBriefDraftChange(next);
@@ -172,6 +296,7 @@ export function ResearchContentBriefs({
       return;
     }
     setAssembleError("");
+    setAssembleNotice("");
     const nextIds = exists
       ? briefDraft.selectedSourceIds.filter((item) => item !== id)
       : [...briefDraft.selectedSourceIds, id];
@@ -189,19 +314,12 @@ export function ResearchContentBriefs({
       return;
     }
     setDateError("");
-    const normalized: ResearchBriefCandidateFilters = {
-      category: draftFilters.category,
-      market: draftFilters.market.trim(),
-      language: draftFilters.language.trim(),
-      observedFrom: draftFilters.observedFrom.trim(),
-      observedTo: draftFilters.observedTo.trim(),
-      q: draftFilters.q.trim(),
-    };
+    const normalized = normalizeBriefCandidateFilters(draftFilters);
     const nextUrl = `${base}/research/brief-candidates${buildBriefCandidatesQueryString(
       normalized,
     )}`;
     if (nextUrl === requestUrl) {
-      refresh();
+      refresh({ fromRetryButton: false });
       return;
     }
     setAppliedFilters(normalized);
@@ -212,7 +330,7 @@ export function ResearchContentBriefs({
     setDraftFilters(EMPTY_BRIEF_CANDIDATE_FILTERS);
     const resetUrl = `${base}/research/brief-candidates`;
     if (resetUrl === requestUrl) {
-      refresh();
+      refresh({ fromRetryButton: false });
       return;
     }
     setAppliedFilters(EMPTY_BRIEF_CANDIDATE_FILTERS);
@@ -220,7 +338,16 @@ export function ResearchContentBriefs({
 
   async function handleAssemble(event: FormEvent) {
     event.preventDefault();
+    if (
+      assembleLockRef.current ||
+      !canAssemble ||
+      accessLossStatus !== null ||
+      userMismatch
+    ) {
+      return;
+    }
     setAssembleError("");
+    setAssembleNotice("");
     setCopyNotice("");
     if (!briefDraft.topic.trim()) {
       setAssembleError("Enter a brief topic before assembling.");
@@ -242,73 +369,143 @@ export function ResearchContentBriefs({
       }
     }
 
+    const submittedScope = activeScope;
+    const submittedFingerprint = currentDraftFingerprint;
+    const submittedFormat = briefDraft.format;
+    const submittedSourceIds = [...briefDraft.selectedSourceIds];
+
     assembleControllerRef.current?.abort();
     const controller = new AbortController();
     assembleControllerRef.current = controller;
+    assembleLockRef.current = true;
     const seq = ++assembleSeqRef.current;
     setAssembleBusy(true);
-    setAssembledBrief(null);
+    setAssembledState(null);
 
     try {
-      const response = (await api(
+      const raw = await api(
         `${base}/research/brief-assemble`,
         "POST",
         {
           topic: briefDraft.topic,
-          format: briefDraft.format,
+          format: submittedFormat,
           targetAudience: briefDraft.targetAudience,
           goal: briefDraft.goal,
           market: briefDraft.market,
           language: briefDraft.language,
           keyAngle: briefDraft.keyAngle,
           callToAction: briefDraft.callToAction,
-          selectedSourceIds: briefDraft.selectedSourceIds,
+          selectedSourceIds: submittedSourceIds,
           ...(Object.keys(expectedRevisions).length > 0
             ? { expectedRevisions }
             : {}),
         },
         controller.signal,
-      )) as AssembledContentBriefResponse;
-      if (controller.signal.aborted || seq !== assembleSeqRef.current) return;
-      setAssembledBrief(response);
-    } catch (err) {
-      if (isAbortError(err) || controller.signal.aborted) return;
-      if (seq !== assembleSeqRef.current) return;
-      const failure = err as Error & { status?: number };
+      );
       if (
-        failure.status === 401 ||
-        failure.status === 403 ||
-        failure.status === 404
+        !mountedRef.current ||
+        controller.signal.aborted ||
+        seq !== assembleSeqRef.current ||
+        latestScopeRef.current !== submittedScope
       ) {
-        onScopeUnauthorized(failure.status);
+        return;
       }
-      setAssembleError(failure.message || "Could not assemble content brief.");
+      if (latestDraftFingerprintRef.current !== submittedFingerprint) {
+        setAssembleNotice(
+          "Brief draft changed while assembling. Review your edits and assemble again.",
+        );
+        return;
+      }
+      let validated: ScopedAssembledBriefResponse;
+      try {
+        validated = parseAndValidateAssembledBrief(raw, expectedOrgId, {
+          ...briefDraft,
+          format: submittedFormat,
+          selectedSourceIds: submittedSourceIds,
+          expectedRevisions,
+        });
+      } catch {
+        setAssembleError(getBriefInsightsInvalidMessage("brief_assemble"));
+        return;
+      }
+      setAssembledState({
+        scope: submittedScope,
+        fingerprint: submittedFingerprint,
+        brief: validated,
+      });
+    } catch (err) {
+      if (
+        !mountedRef.current ||
+        isAbortError(err) ||
+        controller.signal.aborted ||
+        seq !== assembleSeqRef.current ||
+        latestScopeRef.current !== submittedScope
+      ) {
+        return;
+      }
+      const status = (err as { status?: unknown })?.status;
+      if (isAccessLossStatus(status)) {
+        setAssembledState(null);
+        setCopyNotice("");
+        clearForAccessLoss(status);
+        onScopeUnauthorized(status);
+        setAssembleError(
+          getBriefInsightsErrorMessage("brief_assemble", status),
+        );
+        return;
+      }
+      setAssembleError(getBriefInsightsErrorMessage("brief_assemble", status));
     } finally {
       if (assembleControllerRef.current === controller) {
         assembleControllerRef.current = null;
-        setAssembleBusy(false);
+        assembleLockRef.current = false;
+        if (mountedRef.current) {
+          setAssembleBusy(false);
+        }
       }
     }
   }
 
   function clearDraft() {
-    assembleControllerRef.current?.abort();
+    abortAssemble();
+    setAssembleBusy(false);
     const empty = createInitialBriefDraftState();
     onBriefDraftChange(empty);
     if (serverVerifiedUserId) {
       removeBriefDraftFromStorage(base, serverVerifiedUserId);
     }
-    setAssembledBrief(null);
+    setAssembledState(null);
     setAssembleError("");
+    setAssembleNotice("");
     setCopyNotice("");
   }
 
   async function copyMarkdown() {
-    if (!assembledBrief) return;
+    if (!activeAssembledBrief) return;
+    const expectedScope = activeScope;
+    const expectedFingerprint = currentDraftFingerprint;
+    const copySeq = ++copySeqRef.current;
+    const markdown = activeAssembledBrief.markdown;
     try {
-      await navigator.clipboard?.writeText(assembledBrief.markdown);
+      await navigator.clipboard.writeText(markdown);
+      if (
+        !mountedRef.current ||
+        copySeq !== copySeqRef.current ||
+        latestScopeRef.current !== expectedScope ||
+        latestDraftFingerprintRef.current !== expectedFingerprint
+      ) {
+        return;
+      }
       setCopyNotice("Copied citation-backed brief Markdown to clipboard.");
     } catch {
+      if (
+        !mountedRef.current ||
+        copySeq !== copySeqRef.current ||
+        latestScopeRef.current !== expectedScope ||
+        latestDraftFingerprintRef.current !== expectedFingerprint
+      ) {
+        return;
+      }
       setCopyNotice(
         "Clipboard access unavailable; copy the Markdown block directly below.",
       );
@@ -319,15 +516,20 @@ export function ResearchContentBriefs({
     ? `Draft isolated locally to ${briefDraftScopeKey(base, serverVerifiedUserId)}`
     : "Verifying user session before enabling local brief draft storage";
 
+  const appliedSummary = formatAppliedFiltersSummary(appliedFilters);
+  const canRetryCandidates = Boolean(error) && accessLossStatus === null;
+
   return (
     <section
-      className={`panel ${styles.panelStack}`}
+      className={`panel ${styles.panelStack} ${biStyles.wrapSafe}`}
       aria-label="Research-to-content brief preparation"
       aria-busy={loading || assembleBusy}
     >
       <div className={styles.sectionHeading}>
         <div>
-          <h2>Content brief preparation</h2>
+          <h2 ref={headingRef} tabIndex={-1} className={biStyles.focusHeading}>
+            Content brief preparation
+          </h2>
           <p className={styles.metaText}>
             Select verified, current observations and assemble a citation-pinned
             content brief with counter-signals and coverage gaps intact.{" "}
@@ -336,7 +538,11 @@ export function ResearchContentBriefs({
               : "Open any candidate to inspect its exact source and revision."}
           </p>
         </div>
-        <button type="button" className="button" onClick={refresh}>
+        <button
+          type="button"
+          className="button"
+          onClick={() => refresh({ fromRetryButton: false })}
+        >
           Refresh brief candidates
         </button>
       </div>
@@ -452,6 +658,10 @@ export function ResearchContentBriefs({
           </div>
         )}
 
+        <p className={`${styles.metaText} ${biStyles.appliedFilters}`}>
+          <strong>Applied filters:</strong> {appliedSummary}
+        </p>
+
         <div className={styles.filterActions}>
           <button type="submit" className="button primary">
             Apply brief filters
@@ -467,11 +677,20 @@ export function ResearchContentBriefs({
       )}
 
       {error && (
-        <div className="alert error" role="alert">
-          <p>{error}</p>
-          <button type="button" className="button" onClick={refresh}>
-            Retry brief candidates
-          </button>
+        <div className={biStyles.errorRow}>
+          <div className="alert error" role="alert">
+            {error}
+          </div>
+          {canRetryCandidates && (
+            <button
+              ref={retryBtnRef}
+              type="button"
+              className="button"
+              onClick={() => refresh({ fromRetryButton: true })}
+            >
+              Retry brief candidates
+            </button>
+          )}
         </div>
       )}
 
@@ -536,14 +755,7 @@ export function ResearchContentBriefs({
                         )}
                       </div>
 
-                      <label
-                        style={{
-                          display: "flex",
-                          gap: "0.55rem",
-                          alignItems: "center",
-                          fontWeight: 600,
-                        }}
-                      >
+                      <label className={biStyles.checkboxRow}>
                         <input
                           type="checkbox"
                           checked={checked}
@@ -637,9 +849,10 @@ export function ResearchContentBriefs({
               maxLength={160}
               placeholder="e.g. Zero-click search citation guide"
               value={briefDraft.topic}
-              onChange={(event) =>
-                persistDraft({ ...briefDraft, topic: event.target.value })
-              }
+              onChange={(event) => {
+                setAssembleNotice("");
+                persistDraft({ ...briefDraft, topic: event.target.value });
+              }}
             />
           </label>
 
@@ -648,12 +861,13 @@ export function ResearchContentBriefs({
             <select
               id={formatId}
               value={briefDraft.format}
-              onChange={(event) =>
+              onChange={(event) => {
+                setAssembleNotice("");
                 persistDraft({
                   ...briefDraft,
                   format: event.target.value as ResearchBriefFormat,
-                })
-              }
+                });
+              }}
             >
               {BRIEF_DRAFT_FORMATS.map((fmt) => (
                 <option key={fmt} value={fmt}>
@@ -671,12 +885,13 @@ export function ResearchContentBriefs({
               maxLength={200}
               placeholder="e.g. Content leads and reviewers"
               value={briefDraft.targetAudience}
-              onChange={(event) =>
+              onChange={(event) => {
+                setAssembleNotice("");
                 persistDraft({
                   ...briefDraft,
                   targetAudience: event.target.value,
-                })
-              }
+                });
+              }}
             />
           </label>
 
@@ -688,9 +903,10 @@ export function ResearchContentBriefs({
               maxLength={300}
               placeholder="What decision or action this piece enables"
               value={briefDraft.goal}
-              onChange={(event) =>
-                persistDraft({ ...briefDraft, goal: event.target.value })
-              }
+              onChange={(event) => {
+                setAssembleNotice("");
+                persistDraft({ ...briefDraft, goal: event.target.value });
+              }}
             />
           </label>
 
@@ -702,9 +918,10 @@ export function ResearchContentBriefs({
               maxLength={100}
               placeholder="e.g. US"
               value={briefDraft.market}
-              onChange={(event) =>
-                persistDraft({ ...briefDraft, market: event.target.value })
-              }
+              onChange={(event) => {
+                setAssembleNotice("");
+                persistDraft({ ...briefDraft, market: event.target.value });
+              }}
             />
           </label>
 
@@ -716,9 +933,10 @@ export function ResearchContentBriefs({
               maxLength={80}
               placeholder="e.g. English"
               value={briefDraft.language}
-              onChange={(event) =>
-                persistDraft({ ...briefDraft, language: event.target.value })
-              }
+              onChange={(event) => {
+                setAssembleNotice("");
+                persistDraft({ ...briefDraft, language: event.target.value });
+              }}
             />
           </label>
         </div>
@@ -731,9 +949,10 @@ export function ResearchContentBriefs({
             maxLength={500}
             placeholder="Summarize the central evidence-backed thesis"
             value={briefDraft.keyAngle}
-            onChange={(event) =>
-              persistDraft({ ...briefDraft, keyAngle: event.target.value })
-            }
+            onChange={(event) => {
+              setAssembleNotice("");
+              persistDraft({ ...briefDraft, keyAngle: event.target.value });
+            }}
           />
         </label>
 
@@ -745,11 +964,18 @@ export function ResearchContentBriefs({
             maxLength={200}
             placeholder="e.g. Review the citation audit checklist"
             value={briefDraft.callToAction}
-            onChange={(event) =>
-              persistDraft({ ...briefDraft, callToAction: event.target.value })
-            }
+            onChange={(event) => {
+              setAssembleNotice("");
+              persistDraft({ ...briefDraft, callToAction: event.target.value });
+            }}
           />
         </label>
+
+        {assembleNotice && (
+          <p className={styles.metaText} role="status">
+            {assembleNotice}
+          </p>
+        )}
 
         {assembleError && (
           <div className="alert error" role="alert">
@@ -761,7 +987,12 @@ export function ResearchContentBriefs({
           <button
             type="submit"
             className="button primary"
-            disabled={assembleBusy || !canAssemble}
+            disabled={
+              assembleBusy ||
+              !canAssemble ||
+              accessLossStatus !== null ||
+              userMismatch
+            }
           >
             {assembleBusy ? "Assembling brief…" : "Assemble verified brief"}
           </button>
@@ -771,15 +1002,15 @@ export function ResearchContentBriefs({
         </div>
       </form>
 
-      {assembledBrief && (
+      {activeAssembledBrief && (
         <section
           className={styles.bucketBox}
           aria-label="Assembled brief output"
         >
           <div className={styles.sectionHeading}>
             <h3>
-              Assembled brief: {assembledBrief.topic} (
-              {formatEnumLabel(assembledBrief.format)})
+              Assembled brief: {activeAssembledBrief.topic} (
+              {formatEnumLabel(activeAssembledBrief.format)})
             </h3>
             <button
               type="button"
@@ -789,16 +1020,21 @@ export function ResearchContentBriefs({
               Copy brief Markdown
             </button>
           </div>
-          {copyNotice && <p className={styles.metaText}>{copyNotice}</p>}
+          {copyNotice && (
+            <p className={styles.metaText} role="status">
+              {copyNotice}
+            </p>
+          )}
           <p className={styles.metaText}>
-            {assembledBrief.briefBoundaryNotice}
+            {activeAssembledBrief.briefBoundaryNotice}
           </p>
 
           <h4>
-            Grounded talking points ({assembledBrief.talkingPoints.length})
+            Grounded talking points ({activeAssembledBrief.talkingPoints.length}
+            )
           </h4>
           <ul className={styles.checklist}>
-            {assembledBrief.talkingPoints.map((tp) => (
+            {activeAssembledBrief.talkingPoints.map((tp) => (
               <li key={`${tp.sourceId}:r${tp.revision}`}>
                 <strong>
                   [{formatEnumLabel(tp.category)} · r{tp.revision}]
@@ -808,13 +1044,13 @@ export function ResearchContentBriefs({
             ))}
           </ul>
 
-          {assembledBrief.counterSignalsAndAssumptions.length > 0 && (
+          {activeAssembledBrief.counterSignalsAndAssumptions.length > 0 && (
             <>
               <h4 style={{ marginTop: "0.85rem" }}>
                 Counter-signals &amp; assumptions
               </h4>
               <ul className={styles.checklist}>
-                {assembledBrief.counterSignalsAndAssumptions.map(
+                {activeAssembledBrief.counterSignalsAndAssumptions.map(
                   (note, idx) => (
                     <li key={idx}>{note}</li>
                   ),
@@ -823,29 +1059,18 @@ export function ResearchContentBriefs({
             </>
           )}
 
-          {assembledBrief.missingCoverageCategories.length > 0 && (
+          {activeAssembledBrief.missingCoverageCategories.length > 0 && (
             <p className={styles.metaText} style={{ marginTop: "0.65rem" }}>
               <strong>Categories not covered in this brief:</strong>{" "}
-              {assembledBrief.missingCoverageCategories
+              {activeAssembledBrief.missingCoverageCategories
                 .map((cat) => formatEnumLabel(cat))
                 .join(", ")}
             </p>
           )}
 
           <h4 style={{ marginTop: "0.85rem" }}>Exportable Markdown brief</h4>
-          <pre
-            style={{
-              margin: 0,
-              padding: "0.75rem",
-              borderRadius: "6px",
-              border: "1px solid var(--line)",
-              background: "var(--surface)",
-              whiteSpace: "pre-wrap",
-              overflowWrap: "anywhere",
-              fontSize: "0.8rem",
-            }}
-          >
-            {assembledBrief.markdown}
+          <pre className={biStyles.preWrap}>
+            {activeAssembledBrief.markdown}
           </pre>
         </section>
       )}

@@ -1,0 +1,135 @@
+{
+  "schemaVersion": 1,
+  "taskId": "BRIEFS-77",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "7c3bda0a82a0e2cae473b3571f29330a790f5dcb",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/api/src/research-brief.ts",
+    "apps/api/src/research-strategy-insights.ts",
+    "apps/web/app/research-briefs-insights-helpers.ts",
+    "apps/web/app/research-briefs-insights.module.css",
+    "apps/web/app/research-briefs.tsx",
+    "apps/web/app/research-strategy-insights.tsx",
+    "apps/web/app/use-research-briefs-insights.ts",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/briefs-77-evidence.json",
+    "docs/qa/research-briefs-insights-safety-evidence.json",
+    "docs/qa/verification-summary.json",
+    "packages/core/research-brief.ts",
+    "tests/integration/research-briefs-insights-safety.test.ts",
+    "tests/research-briefs-insights-safety.test.ts",
+    "tests/ui/research-briefs-insights-safety.spec.ts",
+    "tests/ui/research-briefs.spec.ts",
+    "tests/ui/research-strategy-insights.spec.ts"
+  ],
+  "evidence": "docs/qa/briefs-77-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-briefs-77-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/briefs-77-final-ci-receipt.json",
+  "title": "Integrate Briefs and Strategy Insights and verify copied Markdown",
+  "scope": "PR #77 binds brief and insight results to workspace and filters and protects private drafts and retry flows. Assembly checks the submitted fields, source IDs and revisions. The browser rebuilds Markdown from validated fields using the server formatter and reports unavailable clipboard access.",
+  "recordedLocalDate": "2026-12-25",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 28,
+    "httpPassed": 5,
+    "browserPassed": 8,
+    "flows": [
+      {
+        "spec": "research-briefs",
+        "http": 1,
+        "browser": 1
+      },
+      {
+        "spec": "research-strategy-insights",
+        "http": 1,
+        "browser": 1
+      },
+      {
+        "spec": "research-briefs-insights-safety",
+        "http": 1,
+        "browser": 3
+      },
+      {
+        "spec": "research-reporting",
+        "http": 1,
+        "browser": 1
+      },
+      {
+        "spec": "research-report-export-review",
+        "http": 1,
+        "browser": 2
+      }
+    ],
+    "httpSpecs": [
+      "research-brief.test.ts",
+      "research-strategy-insights.test.ts",
+      "research-briefs-insights-safety.test.ts",
+      "research-report-export.test.ts",
+      "research-report-safety.test.ts"
+    ],
+    "unit": [
+      "research-brief.test.ts",
+      "research-strategy-insights.test.ts",
+      "research-briefs-insights-safety.test.ts",
+      "research-report-export.test.ts",
+      "research-report-safety.test.ts",
+      "research-insight.test.ts"
+    ],
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the briefs-77 receipt for exact CI. Review duplicate prevention for campaign creation. Keep competitor comparison, search planner and audience research separate for Antigravity.",
+  "prior": [
+    {
+      "taskId": "RESEARCH-76",
+      "commit": "7c3bda0a82a0e2cae473b3571f29330a790f5dcb",
+      "tree": "a4802b34df1d49d5fdd7b13b114beb5129b0bd09",
+      "runId": 51641676745,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/51641676745",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 792,
+        "http": 136,
+        "browser": 308,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/research-76-final-ci-receipt.json",
+      "sourcePackageSha256": "e979261701b42595068bb75f9b7cad350e2ba860553ba68657040880fce00988"
+    }
+  ],
+  "integrated": [
+    {
+      "pr": 77,
+      "branchConclusion": "success",
+      "head": "3e819e0dec0eea3310bc3531e5150e57f9acb945",
+      "runs": [
+        51646148274,
+        51646159933
+      ]
+    }
+  ]
+}

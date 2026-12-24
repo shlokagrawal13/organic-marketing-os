@@ -164,6 +164,39 @@ test("RESEARCH-01R browser: assembles verified cited brief, isolates v2 drafts p
   await expect(output).toContainText("Short social clips need compact labels");
   await expect(output).toContainText("## Verified Citations");
 
+  const copy = output.getByRole("button", { name: "Copy brief Markdown" });
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: undefined,
+    });
+  });
+  await copy.click();
+  await expect(output.getByRole("status")).toHaveText(
+    "Clipboard access unavailable; copy the Markdown block directly below.",
+  );
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: {
+        async writeText(text: string) {
+          if (
+            text !==
+            document.querySelector('[aria-label="Assembled brief output"] pre')
+              ?.textContent
+          ) {
+            throw new Error("Unexpected clipboard text");
+          }
+        },
+      },
+    });
+  });
+  await copy.click();
+  await expect(output.getByRole("status")).toHaveText(
+    "Copied citation-backed brief Markdown to clipboard.",
+  );
+  await page.evaluate(() => Reflect.deleteProperty(navigator, "clipboard"));
+
   // Verify v2 localStorage isolation across real UI Sign out -> Sign in as Editor B
   const keys = await page.evaluate(() => Object.keys(window.localStorage));
   expect(

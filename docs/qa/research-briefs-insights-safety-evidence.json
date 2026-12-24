@@ -1,0 +1,103 @@
+{
+  "assignment": "research-briefs-insights-safety",
+  "baseCommit": "7c3bda0a82a0e2cae473b3571f29330a790f5dcb",
+  "branch": "research-briefs-insights-safety",
+  "date": "2026-12-24",
+  "summary": "Binds interactive Content Briefs and Strategy Insights API responses to authorized organizationId, strictly validates payloads and filters before display, replaces raw read and assembly errors with fixed safe messages, locks duplicate brief submissions synchronously, discards stale reads/writes and clipboard updates, clears protected state on 401/403/404 without accidental rereads, places retry controls outside role=alert with keyboard focus recovery, displays applied filters explicitly, and hardens 320px multilingual wrapping.",
+  "ownedFiles": [
+    "apps/api/src/research-brief.ts",
+    "apps/api/src/research-strategy-insights.ts",
+    "apps/web/app/research-briefs.tsx",
+    "apps/web/app/research-strategy-insights.tsx",
+    "apps/web/app/research-briefs-insights-helpers.ts",
+    "apps/web/app/use-research-briefs-insights.ts",
+    "apps/web/app/research-briefs-insights.module.css",
+    "tests/research-briefs-insights-safety.test.ts",
+    "tests/integration/research-briefs-insights-safety.test.ts",
+    "tests/ui/research-briefs-insights-safety.spec.ts",
+    "tests/ui/research-strategy-insights.spec.ts",
+    "docs/qa/research-briefs-insights-safety-evidence.json"
+  ],
+  "existingTestExpectationUpdated": {
+    "file": "tests/ui/research-strategy-insights.spec.ts",
+    "reason": "Replaced raw server error assertion ('Simulated insights fetch error') with fixed safe message, raw marker absence check, retry-outside-alert assertion, and recovery check."
+  },
+  "tddRedBeforeFixes": {
+    "http": {
+      "command": "run-worktree-http.mjs ... 100 tests/integration/research-briefs-insights-safety.test.ts",
+      "exitCode": 1,
+      "failure": "candBody.organizationId was undefined instead of expected organization UUID"
+    },
+    "ui": {
+      "command": "run-worktree-ui-playwright.mjs ... 100 tests/ui/research-briefs-insights-safety.spec.ts",
+      "exitCode": 1,
+      "failures": [
+        "Content brief prep accepted a wrong-organization 200 response instead of displaying the invalid-response alert",
+        "Content brief prep did not display Applied filters summary",
+        "Strategy insights accepted a wrong-organization 200 response instead of displaying the invalid-response alert"
+      ]
+    }
+  },
+  "localVerification": {
+    "redisBinary": "project-local Redis 5.0.14.1",
+    "database": "disposable PGlite WASM PostgreSQL (29 migrations applied)",
+    "builds": {
+      "prismaGenerate": "passed",
+      "buildApi": "passed",
+      "buildWeb": "passed"
+    },
+    "unit": {
+      "passed": 28,
+      "failed": 0,
+      "suites": [
+        "tests/research-briefs-insights-safety.test.ts",
+        "tests/research-brief.test.ts",
+        "tests/research-strategy-insights.test.ts",
+        "tests/research-report-export.test.ts",
+        "tests/research-report-safety.test.ts",
+        "tests/research-insight.test.ts"
+      ]
+    },
+    "http": {
+      "passed": 5,
+      "failed": 0,
+      "suites": [
+        "tests/integration/research-briefs-insights-safety.test.ts",
+        "tests/integration/research-brief.test.ts",
+        "tests/integration/research-strategy-insights.test.ts",
+        "tests/integration/research-report-export.test.ts",
+        "tests/integration/research-report-safety.test.ts"
+      ]
+    },
+    "playwright": {
+      "passed": 8,
+      "failed": 0,
+      "note": "5 existing/safety tests passed in initial 8-test run (research-briefs, research-strategy-insights, research-reporting, research-report-export-review, plus test 1 of research-briefs-insights-safety); after updating test selectors in research-briefs-insights-safety.spec.ts ('Command center' banner and exact insight title matching), all 3/3 tests in research-briefs-insights-safety.spec.ts passed.",
+      "suites": [
+        "tests/ui/research-briefs-insights-safety.spec.ts",
+        "tests/ui/research-briefs.spec.ts",
+        "tests/ui/research-strategy-insights.spec.ts",
+        "tests/ui/research-reporting.spec.ts",
+        "tests/ui/research-report-export-review.spec.ts"
+      ]
+    },
+    "upgrade": {
+      "engine": "PGlite WASM PostgreSQL",
+      "migrations": 29,
+      "passed": true,
+      "nativePostgresRestoreVerified": false,
+      "archiveBytes": 5069892,
+      "sha256": "78d66044f9749a5dc2f0582a9e997236b56ad7ead73f3b9f871faab9f30feefb"
+    },
+    "audits": {
+      "prod": "found 0 vulnerabilities",
+      "allModerate": "found 0 vulnerabilities"
+    },
+    "formatting": "prettier passed on all owned files; git diff --check clean"
+  },
+  "limitations": [
+    "Local checks use disposable PGlite WASM PostgreSQL and synthetic data; native PostgreSQL restore, live providers, physical mobile devices, and hardware screen-reader QA remain separate.",
+    "Exported report formats (JSON, CSV, Markdown) intentionally omit organizationId and retain their existing contracts.",
+    "PR CI and Push CI results are recorded in the external paired receipt under organic-marketing-os-project-files."
+  ]
+}

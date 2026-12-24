@@ -1,6 +1,6 @@
 {
   "release": "0.9.2",
-  "verifiedDate": "2026-12-24",
+  "verifiedDate": "2026-12-25",
   "builds": [
     "Prisma Client generation",
     "NestJS API production build",
@@ -83,11 +83,11 @@
     "freshFullHarnessExecution": true
   },
   "latestIncrement": {
-    "taskId": "RESEARCH-76",
+    "taskId": "BRIEFS-77",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/research-76-evidence.json",
-    "scope": "PR #76 validates citation and quality results against workspace and filters. Strategy lineage details require both the authorized workspace ID and requested job ID. The quality test checks a safe alert, absence of server text and successful retry outside the alert. This resolves both follow-ups in research-report-safety-evidence.json. Branch runs #698 and #699 failed the old raw error assertion.",
-    "nextAction": "Check the research-76 receipt for exact CI. Review server-side duplicate prevention for campaign creation. Reserve Briefs and Strategy Insights for Antigravity."
+    "evidence": "docs/qa/briefs-77-evidence.json",
+    "scope": "PR #77 binds brief and insight results to workspace and filters and protects private drafts and retry flows. Assembly checks the submitted fields, source IDs and revisions. The browser rebuilds Markdown from validated fields using the server formatter and reports unavailable clipboard access.",
+    "nextAction": "Check the briefs-77 receipt for exact CI. Review duplicate prevention for campaign creation. Keep competitor comparison, search planner and audience research separate for Antigravity."
   },
   "policy01dPlatformPolicyProvenance": {
     "status": "source_public_native_ci_verified_closure_local",
@@ -841,51 +841,59 @@
     "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01be-final-ci-receipt.json"
   },
   "currentIncrementChecks": {
-    "taskId": "RESEARCH-76",
+    "taskId": "BRIEFS-77",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 12,
-    "httpPassed": 4,
-    "browserPassed": 19,
+    "unitPassed": 28,
+    "httpPassed": 5,
+    "browserPassed": 8,
     "flows": [
       {
-        "spec": "research-quality",
+        "spec": "research-briefs",
         "http": 1,
         "browser": 1
       },
       {
-        "spec": "research-citations",
+        "spec": "research-strategy-insights",
         "http": 1,
         "browser": 1
       },
       {
-        "spec": "research-report-safety",
+        "spec": "research-briefs-insights-safety",
+        "http": 1,
+        "browser": 3
+      },
+      {
+        "spec": "research-reporting",
+        "http": 1,
+        "browser": 1
+      },
+      {
+        "spec": "research-report-export-review",
         "http": 1,
         "browser": 2
-      },
-      {
-        "spec": "research",
-        "http": 1,
-        "browser": 15
       }
     ],
     "httpSpecs": [
-      "research-quality.test.ts",
-      "research-citations.test.ts",
-      "research-report-safety.test.ts",
-      "research-lineage.test.ts"
+      "research-brief.test.ts",
+      "research-strategy-insights.test.ts",
+      "research-briefs-insights-safety.test.ts",
+      "research-report-export.test.ts",
+      "research-report-safety.test.ts"
     ],
     "unit": [
-      "research-quality.test.ts",
-      "research-citations.test.ts",
+      "research-brief.test.ts",
+      "research-strategy-insights.test.ts",
+      "research-briefs-insights-safety.test.ts",
+      "research-report-export.test.ts",
       "research-report-safety.test.ts",
-      "research-lineage.test.ts"
+      "research-insight.test.ts"
     ],
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/research-76-evidence.json"
+    "evidence": "docs/qa/briefs-77-evidence.json"
   },
   "editor01pEvidence": {
     "scope": "UI-only immutable saved-render review navigation",
@@ -7634,13 +7642,13 @@
     ],
     "closureRecordPublicWriteAttempted": false
   },
-  "latestLocalUiEvidence": "docs/qa/research-76-evidence.json",
+  "latestLocalUiEvidence": "docs/qa/briefs-77-evidence.json",
   "latestLocalIncrement": {
-    "taskId": "RESEARCH-76",
+    "taskId": "BRIEFS-77",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/research-76-evidence.json",
-    "scope": "PR #76 validates citation and quality results against workspace and filters. Strategy lineage details require both the authorized workspace ID and requested job ID. The quality test checks a safe alert, absence of server text and successful retry outside the alert. This resolves both follow-ups in research-report-safety-evidence.json. Branch runs #698 and #699 failed the old raw error assertion.",
-    "nextAction": "Check the research-76 receipt for exact CI. Review server-side duplicate prevention for campaign creation. Reserve Briefs and Strategy Insights for Antigravity."
+    "evidence": "docs/qa/briefs-77-evidence.json",
+    "scope": "PR #77 binds brief and insight results to workspace and filters and protects private drafts and retry flows. Assembly checks the submitted fields, source IDs and revisions. The browser rebuilds Markdown from validated fields using the server formatter and reports unavailable clipboard access.",
+    "nextAction": "Check the briefs-77 receipt for exact CI. Review duplicate prevention for campaign creation. Keep competitor comparison, search planner and audience research separate for Antigravity."
   },
   "social01PolicyMaintenance": {
     "localEvidence": "docs/qa/social01-policy-maintenance-evidence.json",
@@ -13339,13 +13347,13 @@
     "environment": "POLICY-01D exact public source and own successful native GitHub Actions run 39020625965"
   },
   "sourceCommit": "31540fa59097143ca6a55cd841a1ec59340654fb",
-  "taskId": "RESEARCH-76",
+  "taskId": "BRIEFS-77",
   "currentWork": {
-    "taskId": "RESEARCH-76",
+    "taskId": "BRIEFS-77",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/research-76-evidence.json",
-    "scope": "PR #76 validates citation and quality results against workspace and filters. Strategy lineage details require both the authorized workspace ID and requested job ID. The quality test checks a safe alert, absence of server text and successful retry outside the alert. This resolves both follow-ups in research-report-safety-evidence.json. Branch runs #698 and #699 failed the old raw error assertion.",
-    "nextAction": "Check the research-76 receipt for exact CI. Review server-side duplicate prevention for campaign creation. Reserve Briefs and Strategy Insights for Antigravity."
+    "evidence": "docs/qa/briefs-77-evidence.json",
+    "scope": "PR #77 binds brief and insight results to workspace and filters and protects private drafts and retry flows. Assembly checks the submitted fields, source IDs and revisions. The browser rebuilds Markdown from validated fields using the server formatter and reports unavailable clipboard access.",
+    "nextAction": "Check the briefs-77 receipt for exact CI. Review duplicate prevention for campaign creation. Keep competitor comparison, search planner and audience research separate for Antigravity."
   },
   "nativeCi": {
     "taskId": "ADMIN-01BE",
@@ -15298,58 +15306,66 @@
     }
   },
   "currentLocal": {
-    "taskId": "RESEARCH-76",
+    "taskId": "BRIEFS-77",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 12,
-    "httpPassed": 4,
-    "browserPassed": 19,
+    "unitPassed": 28,
+    "httpPassed": 5,
+    "browserPassed": 8,
     "flows": [
       {
-        "spec": "research-quality",
+        "spec": "research-briefs",
         "http": 1,
         "browser": 1
       },
       {
-        "spec": "research-citations",
+        "spec": "research-strategy-insights",
         "http": 1,
         "browser": 1
       },
       {
-        "spec": "research-report-safety",
+        "spec": "research-briefs-insights-safety",
+        "http": 1,
+        "browser": 3
+      },
+      {
+        "spec": "research-reporting",
+        "http": 1,
+        "browser": 1
+      },
+      {
+        "spec": "research-report-export-review",
         "http": 1,
         "browser": 2
-      },
-      {
-        "spec": "research",
-        "http": 1,
-        "browser": 15
       }
     ],
     "httpSpecs": [
-      "research-quality.test.ts",
-      "research-citations.test.ts",
-      "research-report-safety.test.ts",
-      "research-lineage.test.ts"
+      "research-brief.test.ts",
+      "research-strategy-insights.test.ts",
+      "research-briefs-insights-safety.test.ts",
+      "research-report-export.test.ts",
+      "research-report-safety.test.ts"
     ],
     "unit": [
-      "research-quality.test.ts",
-      "research-citations.test.ts",
+      "research-brief.test.ts",
+      "research-strategy-insights.test.ts",
+      "research-briefs-insights-safety.test.ts",
+      "research-report-export.test.ts",
       "research-report-safety.test.ts",
-      "research-lineage.test.ts"
+      "research-insight.test.ts"
     ],
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/research-76-evidence.json"
+    "evidence": "docs/qa/briefs-77-evidence.json"
   },
   "currentLocalIncrement": {
-    "taskId": "RESEARCH-76",
+    "taskId": "BRIEFS-77",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/research-76-evidence.json",
-    "scope": "PR #76 validates citation and quality results against workspace and filters. Strategy lineage details require both the authorized workspace ID and requested job ID. The quality test checks a safe alert, absence of server text and successful retry outside the alert. This resolves both follow-ups in research-report-safety-evidence.json. Branch runs #698 and #699 failed the old raw error assertion.",
-    "nextAction": "Check the research-76 receipt for exact CI. Review server-side duplicate prevention for campaign creation. Reserve Briefs and Strategy Insights for Antigravity."
+    "evidence": "docs/qa/briefs-77-evidence.json",
+    "scope": "PR #77 binds brief and insight results to workspace and filters and protects private drafts and retry flows. Assembly checks the submitted fields, source IDs and revisions. The browser rebuilds Markdown from validated fields using the server formatter and reports unavailable clipboard access.",
+    "nextAction": "Check the briefs-77 receipt for exact CI. Review duplicate prevention for campaign creation. Keep competitor comparison, search planner and audience research separate for Antigravity."
   },
   "historicalBeforeAdmin01D": {
     "verifiedDate": "2026-11-18",

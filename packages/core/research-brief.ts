@@ -585,36 +585,81 @@ export function buildAssembledContentBrief(params: {
     (category) => !coveredCategories.has(category),
   );
 
-  const topic = scrubPersonalDetails(params.input.topic).cleaned;
-  const targetAudience = params.input.targetAudience
-    ? scrubPersonalDetails(params.input.targetAudience).cleaned
+  const brief: Omit<AssembledContentBriefResponse, "markdown"> = {
+    assembledAt: now.toISOString(),
+    readOnly: true,
+    ...briefDisplayFields(params.input, talkingPoints[0]?.point ?? ""),
+    format: params.input.format,
+    talkingPoints,
+    citations,
+    missingCoverageCategories,
+    counterSignalsAndAssumptions: [...counterSignalsAndAssumptions],
+    briefBoundaryNotice:
+      "Read-only research-backed brief package prepared for content editors. Creating or scheduling ContentItem records remains a separate editor workflow.",
+  };
+  return { ...brief, markdown: briefMarkdown(brief) };
+}
+
+export function briefDisplayFields(
+  input: ResearchBriefAssembleInput,
+  firstPoint: string,
+) {
+  const topic = scrubPersonalDetails(input.topic).cleaned;
+  const targetAudience = input.targetAudience
+    ? scrubPersonalDetails(input.targetAudience).cleaned
     : "Unspecified audience";
-  const goal = params.input.goal
-    ? scrubPersonalDetails(params.input.goal).cleaned
+  const goal = input.goal
+    ? scrubPersonalDetails(input.goal).cleaned
     : "Educate with verified cited evidence";
-  const market = params.input.market
-    ? scrubPersonalDetails(params.input.market).cleaned
+  const market = input.market
+    ? scrubPersonalDetails(input.market).cleaned
     : "Global";
-  const language = params.input.language
-    ? scrubPersonalDetails(params.input.language).cleaned
+  const language = input.language
+    ? scrubPersonalDetails(input.language).cleaned
     : "English";
-  const keyAngle = params.input.keyAngle
-    ? scrubPersonalDetails(params.input.keyAngle).cleaned
-    : (talkingPoints[0]?.point ?? "");
-  const callToAction = params.input.callToAction
-    ? scrubPersonalDetails(params.input.callToAction).cleaned
+  const keyAngle = input.keyAngle
+    ? scrubPersonalDetails(input.keyAngle).cleaned
+    : firstPoint;
+  const callToAction = input.callToAction
+    ? scrubPersonalDetails(input.callToAction).cleaned
     : "Invite readers to verify referenced workflow guides.";
 
+  return {
+    topic,
+    targetAudience,
+    goal,
+    market,
+    language,
+    keyAngle,
+    callToAction,
+  };
+}
+
+export function briefMarkdown({
+  topic,
+  targetAudience,
+  goal,
+  market,
+  language,
+  keyAngle,
+  callToAction,
+  format,
+  assembledAt,
+  talkingPoints,
+  citations,
+  missingCoverageCategories,
+  counterSignalsAndAssumptions,
+}: Omit<AssembledContentBriefResponse, "markdown">) {
   const mdLines = [
     `# Content Brief: ${topic}`,
     "",
-    `- **Format:** ${params.input.format}`,
+    `- **Format:** ${format}`,
     `- **Target audience:** ${targetAudience}`,
     `- **Goal:** ${goal}`,
     `- **Market / Language:** ${market} / ${language}`,
     `- **Key angle:** ${keyAngle}`,
     `- **Call to action:** ${callToAction}`,
-    `- **Assembled at:** ${now.toISOString().slice(0, 10)} (read-only citation package)`,
+    `- **Assembled at:** ${assembledAt.slice(0, 10)} (read-only citation package)`,
     "",
     "## Grounded Talking Points",
     ...talkingPoints.map(
@@ -630,7 +675,7 @@ export function buildAssembledContentBrief(params: {
   ];
 
   if (
-    counterSignalsAndAssumptions.size > 0 ||
+    counterSignalsAndAssumptions.length > 0 ||
     missingCoverageCategories.length > 0
   ) {
     mdLines.push("", "## Cautions, Counter-Signals & Missing Categories");
@@ -644,23 +689,5 @@ export function buildAssembledContentBrief(params: {
     }
   }
 
-  return {
-    assembledAt: now.toISOString(),
-    readOnly: true,
-    topic,
-    format: params.input.format,
-    targetAudience,
-    goal,
-    market,
-    language,
-    keyAngle,
-    callToAction,
-    talkingPoints,
-    citations,
-    missingCoverageCategories,
-    counterSignalsAndAssumptions: [...counterSignalsAndAssumptions],
-    markdown: mdLines.join("\n"),
-    briefBoundaryNotice:
-      "Read-only research-backed brief package prepared for content editors. Creating or scheduling ContentItem records remains a separate editor workflow.",
-  };
+  return mdLines.join("\n");
 }
