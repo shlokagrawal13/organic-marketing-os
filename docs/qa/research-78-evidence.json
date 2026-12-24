@@ -1,0 +1,140 @@
+{
+  "schemaVersion": 1,
+  "taskId": "RESEARCH-78",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "a391bf2a11c4b5bbda07f5a2435ce554d08de1cc",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/api/src/research-audience-community.ts",
+    "apps/api/src/research-competitors.ts",
+    "apps/api/src/research-search-planner.ts",
+    "apps/web/app/research-audience-community.tsx",
+    "apps/web/app/research-competitor-comparison.tsx",
+    "apps/web/app/research-intelligence-safety-helpers.ts",
+    "apps/web/app/research-intelligence-safety.module.css",
+    "apps/web/app/research-search-planner.tsx",
+    "apps/web/app/use-research-intelligence-safety.ts",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/research-78-evidence.json",
+    "docs/qa/research-intelligence-safety-evidence.json",
+    "docs/qa/verification-summary.json",
+    "packages/core/research-competitors.ts",
+    "packages/core/research-report-privacy.ts",
+    "packages/core/research-search-planner.ts",
+    "tests/integration/research-intelligence-safety.test.ts",
+    "tests/research-intelligence-safety.test.ts",
+    "tests/ui/research-audience-community.spec.ts",
+    "tests/ui/research-competitors.spec.ts",
+    "tests/ui/research-intelligence-safety.spec.ts",
+    "tests/ui/research-search-planner.spec.ts"
+  ],
+  "evidence": "docs/qa/research-78-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-research-78-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/research-78-final-ci-receipt.json",
+  "title": "Protect competitor, search and community research reports",
+  "scope": "Integrated PR #78. Competitor comparison, search planning and community Q&A verify workspace and applied filters, discard obsolete responses and clear denied results. The server scrubs competitor and search source fields before deriving identifiers and groups. The browser also checks older responses. Sources differing only in removed private fields may group together.",
+  "recordedLocalDate": "2026-12-25",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 28,
+    "httpPassed": 5,
+    "browserPassed": 9,
+    "flows": [
+      {
+        "spec": "research-intelligence-safety",
+        "http": 1,
+        "browser": 3
+      },
+      {
+        "spec": "research-competitors",
+        "http": 1,
+        "browser": 1
+      },
+      {
+        "spec": "research-search-planner",
+        "http": 1,
+        "browser": 2
+      },
+      {
+        "spec": "research-audience-community",
+        "http": 1,
+        "browser": 2
+      },
+      {
+        "spec": "research-reporting",
+        "http": 1,
+        "browser": 1
+      }
+    ],
+    "httpSpecs": [
+      "research-intelligence-safety.test.ts",
+      "research-competitors.test.ts",
+      "research-search-planner.test.ts",
+      "research-audience-community.test.ts",
+      "research-report-export.test.ts"
+    ],
+    "unit": [
+      "research-intelligence-safety.test.ts",
+      "research-competitors.test.ts",
+      "research-search-planner.test.ts",
+      "research-audience-community.test.ts",
+      "research-report-export.test.ts",
+      "research-insight.test.ts"
+    ],
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the research-78 receipt for exact CI. Review trend source identities and stale responses in research-trend-review.tsx. Keep Growth separate for Antigravity.",
+  "prior": [
+    {
+      "taskId": "CAMPAIGN-IDEMPOTENCY",
+      "commit": "a391bf2a11c4b5bbda07f5a2435ce554d08de1cc",
+      "tree": "bab04dbd11d4f525a5e455b6524d2b3f6d894029",
+      "runId": 51662291891,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/51662291891",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 796,
+        "http": 138,
+        "browser": 313,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/campaign-idempotency-final-ci-receipt.json",
+      "sourcePackageSha256": "82915bb63c866e0f1f209fe8c26ae687db0e34cc2d0c345da00f1ba62ee820b4"
+    }
+  ],
+  "integrated": [
+    {
+      "pr": 78,
+      "branchConclusion": "success",
+      "head": "e18de9b4e75a35f9f57562e1072bbc679c23fed9",
+      "runs": [
+        51655319640,
+        51655328427
+      ]
+    }
+  ]
+}

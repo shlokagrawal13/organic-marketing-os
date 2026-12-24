@@ -83,11 +83,11 @@
     "freshFullHarnessExecution": true
   },
   "latestIncrement": {
-    "taskId": "CAMPAIGN-IDEMPOTENCY",
+    "taskId": "RESEARCH-78",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/campaign-idempotency-evidence.json",
-    "scope": "Campaign creation accepts an optional UUID request key. The workspace, actor and key determine a stable campaign ID. Concurrent inserts share the database primary key and audit transaction. Same data returns the existing row and changed details return 409. Retry reuses the original payload only in the open dialog. Closing or reloading discards the key. Unkeyed clients keep previous behavior. The isolated verifier supports --web-port after another local site answered on port 3000. Checks ran on port 13589. Redis 5 lacked GETDEL and all five OAuth tests initially failed. One MULTI/EXEC now requires successful read and deletion before exchanging the code. Concurrent callbacks, replay and access controls passed.",
-    "nextAction": "Check the campaign-idempotency receipt for exact CI. Review Research Intelligence PR #78 against current main and confirm ownership before integration."
+    "evidence": "docs/qa/research-78-evidence.json",
+    "scope": "Integrated PR #78. Competitor comparison, search planning and community Q&A verify workspace and applied filters, discard obsolete responses and clear denied results. The server scrubs competitor and search source fields before deriving identifiers and groups. The browser also checks older responses. Sources differing only in removed private fields may group together.",
+    "nextAction": "Check the research-78 receipt for exact CI. Review trend source identities and stale responses in research-trend-review.tsx. Keep Growth separate for Antigravity."
   },
   "policy01dPlatformPolicyProvenance": {
     "status": "source_public_native_ci_verified_closure_local",
@@ -841,44 +841,59 @@
     "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01be-final-ci-receipt.json"
   },
   "currentIncrementChecks": {
-    "taskId": "CAMPAIGN-IDEMPOTENCY",
+    "taskId": "RESEARCH-78",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 16,
-    "httpPassed": 18,
-    "browserPassed": 27,
+    "unitPassed": 28,
+    "httpPassed": 5,
+    "browserPassed": 9,
     "flows": [
       {
-        "spec": "workspace-search",
-        "http": 11,
-        "browser": 18
+        "spec": "research-intelligence-safety",
+        "http": 1,
+        "browser": 3
       },
       {
-        "spec": "foundation",
-        "http": 2,
+        "spec": "research-competitors",
+        "http": 1,
+        "browser": 1
+      },
+      {
+        "spec": "research-search-planner",
+        "http": 1,
         "browser": 2
       },
       {
-        "spec": "notifications",
-        "http": 5,
-        "browser": 7
+        "spec": "research-audience-community",
+        "http": 1,
+        "browser": 2
+      },
+      {
+        "spec": "research-reporting",
+        "http": 1,
+        "browser": 1
       }
     ],
     "httpSpecs": [
-      "workspace-search.test.ts",
-      "content-calendar.test.ts",
-      "social-oauth.test.ts"
+      "research-intelligence-safety.test.ts",
+      "research-competitors.test.ts",
+      "research-search-planner.test.ts",
+      "research-audience-community.test.ts",
+      "research-report-export.test.ts"
     ],
     "unit": [
-      "workspace-search.test.ts",
-      "workspace-finder.test.ts",
-      "workspace-switch-guards.test.ts"
+      "research-intelligence-safety.test.ts",
+      "research-competitors.test.ts",
+      "research-search-planner.test.ts",
+      "research-audience-community.test.ts",
+      "research-report-export.test.ts",
+      "research-insight.test.ts"
     ],
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/campaign-idempotency-evidence.json"
+    "evidence": "docs/qa/research-78-evidence.json"
   },
   "editor01pEvidence": {
     "scope": "UI-only immutable saved-render review navigation",
@@ -7627,13 +7642,13 @@
     ],
     "closureRecordPublicWriteAttempted": false
   },
-  "latestLocalUiEvidence": "docs/qa/campaign-idempotency-evidence.json",
+  "latestLocalUiEvidence": "docs/qa/research-78-evidence.json",
   "latestLocalIncrement": {
-    "taskId": "CAMPAIGN-IDEMPOTENCY",
+    "taskId": "RESEARCH-78",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/campaign-idempotency-evidence.json",
-    "scope": "Campaign creation accepts an optional UUID request key. The workspace, actor and key determine a stable campaign ID. Concurrent inserts share the database primary key and audit transaction. Same data returns the existing row and changed details return 409. Retry reuses the original payload only in the open dialog. Closing or reloading discards the key. Unkeyed clients keep previous behavior. The isolated verifier supports --web-port after another local site answered on port 3000. Checks ran on port 13589. Redis 5 lacked GETDEL and all five OAuth tests initially failed. One MULTI/EXEC now requires successful read and deletion before exchanging the code. Concurrent callbacks, replay and access controls passed.",
-    "nextAction": "Check the campaign-idempotency receipt for exact CI. Review Research Intelligence PR #78 against current main and confirm ownership before integration."
+    "evidence": "docs/qa/research-78-evidence.json",
+    "scope": "Integrated PR #78. Competitor comparison, search planning and community Q&A verify workspace and applied filters, discard obsolete responses and clear denied results. The server scrubs competitor and search source fields before deriving identifiers and groups. The browser also checks older responses. Sources differing only in removed private fields may group together.",
+    "nextAction": "Check the research-78 receipt for exact CI. Review trend source identities and stale responses in research-trend-review.tsx. Keep Growth separate for Antigravity."
   },
   "social01PolicyMaintenance": {
     "localEvidence": "docs/qa/social01-policy-maintenance-evidence.json",
@@ -13332,13 +13347,13 @@
     "environment": "POLICY-01D exact public source and own successful native GitHub Actions run 39020625965"
   },
   "sourceCommit": "31540fa59097143ca6a55cd841a1ec59340654fb",
-  "taskId": "CAMPAIGN-IDEMPOTENCY",
+  "taskId": "RESEARCH-78",
   "currentWork": {
-    "taskId": "CAMPAIGN-IDEMPOTENCY",
+    "taskId": "RESEARCH-78",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/campaign-idempotency-evidence.json",
-    "scope": "Campaign creation accepts an optional UUID request key. The workspace, actor and key determine a stable campaign ID. Concurrent inserts share the database primary key and audit transaction. Same data returns the existing row and changed details return 409. Retry reuses the original payload only in the open dialog. Closing or reloading discards the key. Unkeyed clients keep previous behavior. The isolated verifier supports --web-port after another local site answered on port 3000. Checks ran on port 13589. Redis 5 lacked GETDEL and all five OAuth tests initially failed. One MULTI/EXEC now requires successful read and deletion before exchanging the code. Concurrent callbacks, replay and access controls passed.",
-    "nextAction": "Check the campaign-idempotency receipt for exact CI. Review Research Intelligence PR #78 against current main and confirm ownership before integration."
+    "evidence": "docs/qa/research-78-evidence.json",
+    "scope": "Integrated PR #78. Competitor comparison, search planning and community Q&A verify workspace and applied filters, discard obsolete responses and clear denied results. The server scrubs competitor and search source fields before deriving identifiers and groups. The browser also checks older responses. Sources differing only in removed private fields may group together.",
+    "nextAction": "Check the research-78 receipt for exact CI. Review trend source identities and stale responses in research-trend-review.tsx. Keep Growth separate for Antigravity."
   },
   "nativeCi": {
     "taskId": "ADMIN-01BE",
@@ -13993,7 +14008,7 @@
     },
     "dependencyAuditDate": "2026-10-16"
   },
-  "passedMeaning": "Focused campaign checks passed. See external receipt for exact three-job CI.",
+  "passedMeaning": "Focused research checks passed. See external receipt for exact three-job CI.",
   "reconciliationHistory01K": {
     "passed": {
       "unit": 307,
@@ -15291,51 +15306,66 @@
     }
   },
   "currentLocal": {
-    "taskId": "CAMPAIGN-IDEMPOTENCY",
+    "taskId": "RESEARCH-78",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 16,
-    "httpPassed": 18,
-    "browserPassed": 27,
+    "unitPassed": 28,
+    "httpPassed": 5,
+    "browserPassed": 9,
     "flows": [
       {
-        "spec": "workspace-search",
-        "http": 11,
-        "browser": 18
+        "spec": "research-intelligence-safety",
+        "http": 1,
+        "browser": 3
       },
       {
-        "spec": "foundation",
-        "http": 2,
+        "spec": "research-competitors",
+        "http": 1,
+        "browser": 1
+      },
+      {
+        "spec": "research-search-planner",
+        "http": 1,
         "browser": 2
       },
       {
-        "spec": "notifications",
-        "http": 5,
-        "browser": 7
+        "spec": "research-audience-community",
+        "http": 1,
+        "browser": 2
+      },
+      {
+        "spec": "research-reporting",
+        "http": 1,
+        "browser": 1
       }
     ],
     "httpSpecs": [
-      "workspace-search.test.ts",
-      "content-calendar.test.ts",
-      "social-oauth.test.ts"
+      "research-intelligence-safety.test.ts",
+      "research-competitors.test.ts",
+      "research-search-planner.test.ts",
+      "research-audience-community.test.ts",
+      "research-report-export.test.ts"
     ],
     "unit": [
-      "workspace-search.test.ts",
-      "workspace-finder.test.ts",
-      "workspace-switch-guards.test.ts"
+      "research-intelligence-safety.test.ts",
+      "research-competitors.test.ts",
+      "research-search-planner.test.ts",
+      "research-audience-community.test.ts",
+      "research-report-export.test.ts",
+      "research-insight.test.ts"
     ],
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/campaign-idempotency-evidence.json"
+    "evidence": "docs/qa/research-78-evidence.json"
   },
   "currentLocalIncrement": {
-    "taskId": "CAMPAIGN-IDEMPOTENCY",
+    "taskId": "RESEARCH-78",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/campaign-idempotency-evidence.json",
-    "scope": "Campaign creation accepts an optional UUID request key. The workspace, actor and key determine a stable campaign ID. Concurrent inserts share the database primary key and audit transaction. Same data returns the existing row and changed details return 409. Retry reuses the original payload only in the open dialog. Closing or reloading discards the key. Unkeyed clients keep previous behavior. The isolated verifier supports --web-port after another local site answered on port 3000. Checks ran on port 13589. Redis 5 lacked GETDEL and all five OAuth tests initially failed. One MULTI/EXEC now requires successful read and deletion before exchanging the code. Concurrent callbacks, replay and access controls passed.",
-    "nextAction": "Check the campaign-idempotency receipt for exact CI. Review Research Intelligence PR #78 against current main and confirm ownership before integration."
+    "evidence": "docs/qa/research-78-evidence.json",
+    "scope": "Integrated PR #78. Competitor comparison, search planning and community Q&A verify workspace and applied filters, discard obsolete responses and clear denied results. The server scrubs competitor and search source fields before deriving identifiers and groups. The browser also checks older responses. Sources differing only in removed private fields may group together.",
+    "nextAction": "Check the research-78 receipt for exact CI. Review trend source identities and stale responses in research-trend-review.tsx. Keep Growth separate for Antigravity."
   },
   "historicalBeforeAdmin01D": {
     "verifiedDate": "2026-11-18",

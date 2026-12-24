@@ -6,6 +6,7 @@ import {
   buildAudienceCommunityReport,
   researchAudienceCommunityQuerySchema,
 } from "../../../packages/core/research-audience-community";
+import { findForbiddenStrategyLineageFields } from "../../../packages/core/research-lineage";
 import { Db, parse } from "./common";
 import {
   buildMarketLanguageWhere,
@@ -58,7 +59,7 @@ export async function queryWorkspaceAudienceCommunityQa(
     ? rowsRaw.slice(0, scanLimit)
     : rowsRaw) as unknown as EvaluableResearchRow[];
 
-  return buildAudienceCommunityReport({
+  const response = buildAudienceCommunityReport({
     filters: {
       category: query.category ?? null,
       signal: query.signal ?? null,
@@ -76,4 +77,14 @@ export async function queryWorkspaceAudienceCommunityQa(
     scanWindowTruncated,
     rows,
   });
+
+  const scopedResponse = { organizationId, ...response };
+
+  if (findForbiddenStrategyLineageFields(scopedResponse).length > 0) {
+    throw new Error(
+      "Audience & community Q&A response unexpectedly included restricted fields.",
+    );
+  }
+
+  return scopedResponse;
 }

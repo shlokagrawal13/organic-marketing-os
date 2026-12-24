@@ -235,7 +235,10 @@ test("RESEARCH-01M browser: side-by-side subject/theme comparison, explicit miss
     .getByRole("button", { name: "Refresh competitor comparison" })
     .click();
   await expect(compRegion.getByRole("alert")).toContainText(
-    "Cannot connect. Please try again.",
+    "Could not load competitor comparison right now. Please try again.",
+  );
+  expect(await compRegion.getByRole("alert").getByRole("button").count()).toBe(
+    0,
   );
   await compRegion
     .getByRole("button", { name: "Retry competitor comparison" })
@@ -278,6 +281,9 @@ test("RESEARCH-01M browser: side-by-side subject/theme comparison, explicit miss
     .getByRole("button", { name: "Refresh competitor comparison" })
     .click();
   await expect(compRegion.getByRole("alert")).toContainText(
-    "Workspace not found.",
+    "This workspace competitor comparison is no longer available.",
   );
+  await expect(
+    compRegion.getByRole("button", { name: "Retry competitor comparison" }),
+  ).toHaveCount(0);
 });

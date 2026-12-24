@@ -5,6 +5,7 @@ import {
   buildSearchPlannerReport,
   researchSearchPlannerQuerySchema,
 } from "../../../packages/core/research-search-planner";
+import { findForbiddenStrategyLineageFields } from "../../../packages/core/research-lineage";
 import { Db, parse } from "./common";
 import {
   buildMarketLanguageWhere,
@@ -51,7 +52,7 @@ export async function queryWorkspaceSearchPlanner(
     ? rowsRaw.slice(0, scanLimit)
     : rowsRaw) as unknown as EvaluableResearchRow[];
 
-  return buildSearchPlannerReport({
+  const response = buildSearchPlannerReport({
     filters: {
       intent: query.intent ?? null,
       query: query.query ?? null,
@@ -69,4 +70,14 @@ export async function queryWorkspaceSearchPlanner(
     ...(viewerUserId !== undefined ? { viewerUserId } : {}),
     rows,
   });
+
+  const scopedResponse = { organizationId, ...response };
+
+  if (findForbiddenStrategyLineageFields(scopedResponse).length > 0) {
+    throw new Error(
+      "Search planner response unexpectedly included restricted fields.",
+    );
+  }
+
+  return scopedResponse;
 }

@@ -1,6 +1,13 @@
 "use client";
 
-import { FormEvent, useId, useState } from "react";
+import {
+  FormEvent,
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import { validateExplorerDateRange } from "../../../packages/core/research-explorer";
 import {
   AUDIENCE_COMMUNITY_CATEGORIES,
@@ -12,14 +19,20 @@ import {
   type PrivacySafeEvidenceRef,
   type RecurringQaGroup,
   type ResearchAudienceCommunityFilters,
-  type ResearchAudienceCommunityResponse,
 } from "../../../packages/core/research-audience-community";
+import {
+  extractWorkspaceIdFromBase,
+  formatAppliedFiltersSummary,
+  normalizeAudienceCommunityFilters,
+  parseAndValidateAudienceCommunity,
+} from "./research-intelligence-safety-helpers";
 import {
   ResearchSourceReference,
   formatEnumLabel,
-  useWorkspaceReport,
 } from "./research-intelligence-shared";
+import { useValidatedResearchIntelligenceReport } from "./use-research-intelligence-safety";
 import styles from "./research-intelligence.module.css";
+import safetyStyles from "./research-intelligence-safety.module.css";
 
 function QaGroupList({
   groups,
@@ -151,6 +164,7 @@ export function ResearchAudienceCommunityQa({
   dirty: boolean;
   onOpenRecord: (id: string, listedRevision?: number) => void;
 }) {
+  const expectedOrgId = extractWorkspaceIdFromBase(base);
   const [draftFilters, setDraftFilters] =
     useState<ResearchAudienceCommunityFilters>(
       EMPTY_AUDIENCE_COMMUNITY_FILTERS,
@@ -161,6 +175,10 @@ export function ResearchAudienceCommunityQa({
     );
   const [dateError, setDateError] = useState("");
 
+  const headingRef = useRef<HTMLHeadingElement | null>(null);
+  const retryBtnRef = useRef<HTMLButtonElement | null>(null);
+  const lastBaseRef = useRef(base);
+
   const categoryId = useId();
   const signalId = useId();
   const topicId = useId();
@@ -170,15 +188,50 @@ export function ResearchAudienceCommunityQa({
   const toId = useId();
   const errorId = useId();
 
+  useEffect(() => {
+    if (lastBaseRef.current !== base) {
+      lastBaseRef.current = base;
+      setDateError("");
+      setDraftFilters(EMPTY_AUDIENCE_COMMUNITY_FILTERS);
+      setAppliedFilters(EMPTY_AUDIENCE_COMMUNITY_FILTERS);
+    }
+  }, [base]);
+
   const requestUrl = `${base}/research/audience-community-qa${buildAudienceCommunityQueryString(
     appliedFilters,
   )}`;
+
+  const parseReport = useCallback(
+    (raw: unknown) =>
+      parseAndValidateAudienceCommunity(raw, expectedOrgId, appliedFilters),
+    [appliedFilters, expectedOrgId],
+  );
+
+  const handleRetrySettled = useCallback(
+    (outcome: "success" | "transient_error") => {
+      requestAnimationFrame(() => {
+        if (outcome === "success") {
+          headingRef.current?.focus();
+        } else {
+          retryBtnRef.current?.focus();
+        }
+      });
+    },
+    [],
+  );
+
   const {
     data: report,
     loading,
     error,
+    accessLossStatus,
     refresh,
-  } = useWorkspaceReport<ResearchAudienceCommunityResponse>(requestUrl);
+  } = useValidatedResearchIntelligenceReport({
+    url: requestUrl,
+    kind: "audience_community",
+    parse: parseReport,
+    onManualRetrySettled: handleRetrySettled,
+  });
 
   function applyFilters(event: FormEvent) {
     event.preventDefault();
@@ -191,20 +244,12 @@ export function ResearchAudienceCommunityQa({
       return;
     }
     setDateError("");
-    const normalized: ResearchAudienceCommunityFilters = {
-      category: draftFilters.category,
-      signal: draftFilters.signal,
-      topic: draftFilters.topic.trim(),
-      market: draftFilters.market.trim(),
-      language: draftFilters.language.trim(),
-      observedFrom: draftFilters.observedFrom.trim(),
-      observedTo: draftFilters.observedTo.trim(),
-    };
+    const normalized = normalizeAudienceCommunityFilters(draftFilters);
     const nextUrl = `${base}/research/audience-community-qa${buildAudienceCommunityQueryString(
       normalized,
     )}`;
     if (nextUrl === requestUrl) {
-      refresh();
+      refresh({ fromRetryButton: false });
       return;
     }
     setAppliedFilters(normalized);
@@ -215,21 +260,30 @@ export function ResearchAudienceCommunityQa({
     setDraftFilters(EMPTY_AUDIENCE_COMMUNITY_FILTERS);
     const resetUrl = `${base}/research/audience-community-qa`;
     if (resetUrl === requestUrl) {
-      refresh();
+      refresh({ fromRetryButton: false });
       return;
     }
     setAppliedFilters(EMPTY_AUDIENCE_COMMUNITY_FILTERS);
   }
 
+  const appliedSummary = formatAppliedFiltersSummary(appliedFilters);
+  const canRetry = Boolean(error) && accessLossStatus === null;
+
   return (
     <section
-      className={`panel ${styles.panelStack}`}
+      className={`panel ${styles.panelStack} ${safetyStyles.wrapSafe}`}
       aria-label="Audience and community Q&A"
       aria-busy={loading}
     >
       <div className={styles.sectionHeading}>
         <div>
-          <h2>Audience &amp; community Q&amp;A</h2>
+          <h2
+            ref={headingRef}
+            tabIndex={-1}
+            className={safetyStyles.focusHeading}
+          >
+            Audience &amp; community Q&amp;A
+          </h2>
           <p className={styles.metaText}>
             Group recurring questions, objections, and needs from reviewed
             Audience and Community observations with FAQ ideas and personal
@@ -239,7 +293,11 @@ export function ResearchAudienceCommunityQa({
               : "Open any cited record to verify its exact revision and source."}
           </p>
         </div>
-        <button type="button" className="button" onClick={refresh}>
+        <button
+          type="button"
+          className="button"
+          onClick={() => refresh({ fromRetryButton: false })}
+        >
           Refresh Q&amp;A view
         </button>
       </div>
@@ -371,6 +429,10 @@ export function ResearchAudienceCommunityQa({
           </div>
         )}
 
+        <p className={`${styles.metaText} ${safetyStyles.appliedFilters}`}>
+          <strong>Applied filters:</strong> {appliedSummary}
+        </p>
+
         <div className={styles.filterActions}>
           <button type="submit" className="button primary">
             Apply Q&amp;A filters
@@ -386,11 +448,20 @@ export function ResearchAudienceCommunityQa({
       )}
 
       {error && (
-        <div className="alert error" role="alert">
-          <p>{error}</p>
-          <button type="button" className="button" onClick={refresh}>
-            Retry Q&amp;A view
-          </button>
+        <div className={safetyStyles.errorRow}>
+          <div className="alert error" role="alert">
+            {error}
+          </div>
+          {canRetry && (
+            <button
+              ref={retryBtnRef}
+              type="button"
+              className="button"
+              onClick={() => refresh({ fromRetryButton: true })}
+            >
+              Retry Q&amp;A view
+            </button>
+          )}
         </div>
       )}
 

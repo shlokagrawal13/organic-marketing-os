@@ -6,7 +6,7 @@ import {
   type ResearchTemporalScope,
 } from "./research-explorer";
 import { searchIntents } from "./research-insight";
-import { canonicalTrendSourceIdentity } from "./research-trends";
+import { reportSource, reportText } from "./research-report-privacy";
 
 export const SEARCH_INTENTS = searchIntents;
 export type SearchIntentType = (typeof SEARCH_INTENTS)[number];
@@ -233,7 +233,7 @@ function cleanStringArray(value: unknown): string[] {
   const out: string[] = [];
   for (const entry of value) {
     if (typeof entry !== "string") continue;
-    const trimmed = entry.trim();
+    const trimmed = reportText(entry.trim());
     if (!trimmed) continue;
     const key = trimmed.toLowerCase();
     if (seen.has(key)) continue;
@@ -251,10 +251,7 @@ export function classifySearchRecord(
   const view = evaluateResearchRecordView(record, now);
   const observedIso = toIsoOrNull(view.observedAt);
   const observedDate = observedIso ? observedIso.slice(0, 10) : null;
-  const { sourceKey, sourceDisplay } = canonicalTrendSourceIdentity(
-    view.sourceUrl,
-    view.sourceLabel,
-  );
+  const source = reportSource(view.sourceUrl, view.sourceLabel);
 
   const insightObj =
     view.insight &&
@@ -265,7 +262,7 @@ export function classifySearchRecord(
 
   const query =
     typeof insightObj?.query === "string" && insightObj.query.trim()
-      ? insightObj.query.trim()
+      ? reportText(insightObj.query.trim())
       : null;
   const intent =
     typeof insightObj?.intent === "string" &&
@@ -276,15 +273,15 @@ export function classifySearchRecord(
   const questions = cleanStringArray(insightObj?.questions);
   const answerAngle =
     typeof insightObj?.answerAngle === "string" && insightObj.answerAngle.trim()
-      ? insightObj.answerAngle.trim()
+      ? reportText(insightObj.answerAngle.trim())
       : null;
   const assumptions =
     typeof insightObj?.assumptions === "string" && insightObj.assumptions.trim()
-      ? insightObj.assumptions.trim()
+      ? reportText(insightObj.assumptions.trim())
       : null;
 
   const missingFields: string[] = [];
-  if (!view.sourceUrl) missingFields.push("HTTPS source URL missing");
+  if (!source.sourceUrl) missingFields.push("HTTPS source URL missing");
   if (!view.sourceLabel) missingFields.push("Source label missing");
   if (!observedDate) missingFields.push("Observed date missing");
   if (!insightObj) {
@@ -352,7 +349,7 @@ export function classifySearchRecord(
   return {
     id: view.id,
     revision: view.revision,
-    title: view.title,
+    title: reportText(view.title),
     temporalScope: view.temporalScope,
     reviewStatus: view.reviewStatus,
     freshness: view.freshness,
@@ -360,13 +357,10 @@ export function classifySearchRecord(
     observedAt: observedIso,
     observedDate,
     updatedAt: toIsoOrNull(view.updatedAt) ?? now.toISOString(),
-    market: view.market,
-    language: view.language,
-    summary: view.summary,
-    sourceUrl: view.sourceUrl,
-    sourceLabel: view.sourceLabel,
-    sourceKey,
-    sourceDisplay,
+    market: reportText(view.market),
+    language: reportText(view.language),
+    summary: reportText(view.summary),
+    ...source,
     structuredInsightPresent: Boolean(insightObj),
     query,
     intent,

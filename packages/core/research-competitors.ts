@@ -5,7 +5,7 @@ import {
   type EvaluableResearchRow,
   type ResearchTemporalScope,
 } from "./research-explorer";
-import { canonicalTrendSourceIdentity } from "./research-trends";
+import { reportSource, reportText } from "./research-report-privacy";
 
 export const MAX_COMPETITOR_COMPARISON_SCAN = 1000;
 
@@ -212,7 +212,9 @@ function toIsoStringOrNull(
 }
 
 function cleanOptionalField(value: unknown): string | null {
-  return typeof value === "string" && value.trim() ? value.trim() : null;
+  return typeof value === "string" && value.trim()
+    ? reportText(value.trim())
+    : null;
 }
 
 export function classifyCompetitorRecord(
@@ -223,10 +225,7 @@ export function classifyCompetitorRecord(
   const view = evaluateResearchRecordView(record, now);
   const observedIso = toIsoStringOrNull(view.observedAt);
   const observedDate = observedIso ? observedIso.slice(0, 10) : null;
-  const { sourceKey, sourceDisplay } = canonicalTrendSourceIdentity(
-    view.sourceUrl,
-    view.sourceLabel,
-  );
+  const source = reportSource(view.sourceUrl, view.sourceLabel);
 
   const insightObj =
     view.insight &&
@@ -247,7 +246,7 @@ export function classifyCompetitorRecord(
   if (!view.authorizedSource) {
     missingFields.push("Source authorization acknowledgment missing");
   }
-  if (!view.sourceUrl) {
+  if (!source.sourceUrl) {
     missingFields.push("HTTPS source URL missing");
   }
   if (!view.sourceLabel) {
@@ -325,7 +324,7 @@ export function classifyCompetitorRecord(
   return {
     id: view.id,
     revision: view.revision,
-    title: view.title,
+    title: reportText(view.title),
     temporalScope: view.temporalScope,
     reviewStatus: view.reviewStatus,
     freshness: view.freshness,
@@ -333,15 +332,12 @@ export function classifyCompetitorRecord(
     observedAt: observedIso,
     observedDate,
     updatedAt: toIsoStringOrNull(view.updatedAt) ?? now.toISOString(),
-    market: view.market,
-    language: view.language,
+    market: reportText(view.market),
+    language: reportText(view.language),
     authorizedSource: view.authorizedSource,
     facts: {
-      summary: view.summary,
-      sourceUrl: view.sourceUrl,
-      sourceLabel: view.sourceLabel,
-      sourceKey,
-      sourceDisplay,
+      summary: reportText(view.summary),
+      ...source,
     },
     interpretation: {
       structuredInsightPresent: Boolean(insightObj),
