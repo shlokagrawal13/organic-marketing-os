@@ -216,6 +216,7 @@ function isValidTimeZone(value: unknown): value is string {
 
 function hasForbiddenPrivateField(
   value: unknown,
+  organizationId: string | null,
   depth = 0,
   ancestors: WeakSet<object> = new WeakSet(),
 ): boolean {
@@ -226,14 +227,16 @@ function hasForbiddenPrivateField(
   try {
     if (Array.isArray(value)) {
       return value.some((entry) =>
-        hasForbiddenPrivateField(entry, depth + 1, ancestors),
+        hasForbiddenPrivateField(entry, organizationId, depth + 1, ancestors),
       );
     }
     for (const [key, child] of Object.entries(
       value as Record<string, unknown>,
     )) {
       if (FORBIDDEN_PRIVATE_KEYS.has(key.toLowerCase())) return true;
-      if (hasForbiddenPrivateField(child, depth + 1, ancestors)) return true;
+      if (key === "organizationId" && child !== organizationId) return true;
+      if (hasForbiddenPrivateField(child, organizationId, depth + 1, ancestors))
+        return true;
     }
     return false;
   } finally {
@@ -292,7 +295,10 @@ export function parseAndValidateCommandCenterResponse(
   raw: unknown,
   expected: { organizationId: string | null; role: string },
 ): CommandCenterResponse {
-  if (!isRecord(raw) || hasForbiddenPrivateField(raw)) {
+  if (
+    !isRecord(raw) ||
+    hasForbiddenPrivateField(raw, expected.organizationId)
+  ) {
     throw new Error(COMMAND_CENTER_INVALID_RESPONSE_MESSAGE);
   }
   if (
@@ -349,6 +355,7 @@ export function parseAndValidateCommandCenterResponse(
     !isNonNegativeInt(todaysPlan.contentInReviewCount) ||
     !isNonNegativeInt(todaysPlan.aiAwaitingReviewCount) ||
     !Array.isArray(todaysPlan.schedules) ||
+    todaysPlan.schedules.length > 6 ||
     todaysPlan.schedules.length > todaysPlan.scheduledTodayCount
   ) {
     throw new Error(COMMAND_CENTER_INVALID_RESPONSE_MESSAGE);
@@ -377,6 +384,7 @@ export function parseAndValidateCommandCenterResponse(
     !isNonNegativeInt(contentReady.approvedRenderCount) ||
     !isNonNegativeInt(contentReady.preparedIntentsCount) ||
     !Array.isArray(contentReady.items) ||
+    contentReady.items.length > 5 ||
     contentReady.items.length > contentReady.approvedContentCount
   ) {
     throw new Error(COMMAND_CENTER_INVALID_RESPONSE_MESSAGE);

@@ -83,11 +83,11 @@
     "freshFullHarnessExecution": true
   },
   "latestIncrement": {
-    "taskId": "PLATFORM-DETAIL-FILTERS",
+    "taskId": "COMMAND-CENTER-74",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/platform-detail-filters-evidence.json",
-    "scope": "Editing dates or the payment currency closes comparisons and currency details and cancels pending reads. The main report keeps its applied filters. Discarding currency edits restores the applied code and keyboard focus. Secondary panels stay closed until reopened.",
-    "nextAction": "Check the platform-detail-filters receipt for exact CI. Review the status and ownership of Command Center PR #74 before integration. Review campaign creation retries for server-side duplicate prevention."
+    "evidence": "docs/qa/command-center-74-evidence.json",
+    "scope": "PR #74 adds workspace and role checks, safe errors and keyboard retry to Command Center cards. Integration rejects mixed workspace IDs and oversized previews. All dashboard reads including time saved share one read-only repeatable-read transaction and cutoff. Only owners and admins receive credit balance alerts.",
+    "nextAction": "Check the command-center-74 receipt for exact CI. Review campaign creation retries for server-side duplicate prevention. Reserve strategy review for Antigravity."
   },
   "policy01dPlatformPolicyProvenance": {
     "status": "source_public_native_ci_verified_closure_local",
@@ -841,32 +841,37 @@
     "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01be-final-ci-receipt.json"
   },
   "currentIncrementChecks": {
-    "taskId": "PLATFORM-DETAIL-FILTERS",
+    "taskId": "COMMAND-CENTER-74",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 42,
+    "unitPassed": 11,
     "httpPassed": 1,
-    "browserPassed": 39,
+    "browserPassed": 9,
     "flows": [
       {
-        "spec": "platform-operations",
+        "spec": "value",
         "http": 1,
-        "browser": 39
+        "browser": 7
+      },
+      {
+        "spec": "command-center-safety",
+        "http": 0,
+        "browser": 2
       }
     ],
     "httpSpecs": [
-      "platform-operations.test.ts"
+      "value.test.ts"
     ],
     "unit": [
-      "platform-activity-ui.test.ts",
-      "platform-operations-ui.test.ts",
-      "platform-operations.test.ts"
+      "time-saved.test.ts",
+      "command-center-safety.test.ts",
+      "value-ui.test.ts"
     ],
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/platform-detail-filters-evidence.json"
+    "evidence": "docs/qa/command-center-74-evidence.json"
   },
   "editor01pEvidence": {
     "scope": "UI-only immutable saved-render review navigation",
@@ -7615,13 +7620,13 @@
     ],
     "closureRecordPublicWriteAttempted": false
   },
-  "latestLocalUiEvidence": "docs/qa/platform-detail-filters-evidence.json",
+  "latestLocalUiEvidence": "docs/qa/command-center-74-evidence.json",
   "latestLocalIncrement": {
-    "taskId": "PLATFORM-DETAIL-FILTERS",
+    "taskId": "COMMAND-CENTER-74",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/platform-detail-filters-evidence.json",
-    "scope": "Editing dates or the payment currency closes comparisons and currency details and cancels pending reads. The main report keeps its applied filters. Discarding currency edits restores the applied code and keyboard focus. Secondary panels stay closed until reopened.",
-    "nextAction": "Check the platform-detail-filters receipt for exact CI. Review the status and ownership of Command Center PR #74 before integration. Review campaign creation retries for server-side duplicate prevention."
+    "evidence": "docs/qa/command-center-74-evidence.json",
+    "scope": "PR #74 adds workspace and role checks, safe errors and keyboard retry to Command Center cards. Integration rejects mixed workspace IDs and oversized previews. All dashboard reads including time saved share one read-only repeatable-read transaction and cutoff. Only owners and admins receive credit balance alerts.",
+    "nextAction": "Check the command-center-74 receipt for exact CI. Review campaign creation retries for server-side duplicate prevention. Reserve strategy review for Antigravity."
   },
   "social01PolicyMaintenance": {
     "localEvidence": "docs/qa/social01-policy-maintenance-evidence.json",
@@ -13320,13 +13325,13 @@
     "environment": "POLICY-01D exact public source and own successful native GitHub Actions run 39020625965"
   },
   "sourceCommit": "31540fa59097143ca6a55cd841a1ec59340654fb",
-  "taskId": "PLATFORM-DETAIL-FILTERS",
+  "taskId": "COMMAND-CENTER-74",
   "currentWork": {
-    "taskId": "PLATFORM-DETAIL-FILTERS",
+    "taskId": "COMMAND-CENTER-74",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/platform-detail-filters-evidence.json",
-    "scope": "Editing dates or the payment currency closes comparisons and currency details and cancels pending reads. The main report keeps its applied filters. Discarding currency edits restores the applied code and keyboard focus. Secondary panels stay closed until reopened.",
-    "nextAction": "Check the platform-detail-filters receipt for exact CI. Review the status and ownership of Command Center PR #74 before integration. Review campaign creation retries for server-side duplicate prevention."
+    "evidence": "docs/qa/command-center-74-evidence.json",
+    "scope": "PR #74 adds workspace and role checks, safe errors and keyboard retry to Command Center cards. Integration rejects mixed workspace IDs and oversized previews. All dashboard reads including time saved share one read-only repeatable-read transaction and cutoff. Only owners and admins receive credit balance alerts.",
+    "nextAction": "Check the command-center-74 receipt for exact CI. Review campaign creation retries for server-side duplicate prevention. Reserve strategy review for Antigravity."
   },
   "nativeCi": {
     "taskId": "ADMIN-01BE",
@@ -13981,7 +13986,7 @@
     },
     "dependencyAuditDate": "2026-10-16"
   },
-  "passedMeaning": "Focused Platform Activity checks passed. See external receipt for exact three-job CI.",
+  "passedMeaning": "Focused Command Center checks passed. See external receipt for exact three-job CI.",
   "reconciliationHistory01K": {
     "passed": {
       "unit": 307,
@@ -15279,39 +15284,44 @@
     }
   },
   "currentLocal": {
-    "taskId": "PLATFORM-DETAIL-FILTERS",
+    "taskId": "COMMAND-CENTER-74",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 42,
+    "unitPassed": 11,
     "httpPassed": 1,
-    "browserPassed": 39,
+    "browserPassed": 9,
     "flows": [
       {
-        "spec": "platform-operations",
+        "spec": "value",
         "http": 1,
-        "browser": 39
+        "browser": 7
+      },
+      {
+        "spec": "command-center-safety",
+        "http": 0,
+        "browser": 2
       }
     ],
     "httpSpecs": [
-      "platform-operations.test.ts"
+      "value.test.ts"
     ],
     "unit": [
-      "platform-activity-ui.test.ts",
-      "platform-operations-ui.test.ts",
-      "platform-operations.test.ts"
+      "time-saved.test.ts",
+      "command-center-safety.test.ts",
+      "value-ui.test.ts"
     ],
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/platform-detail-filters-evidence.json"
+    "evidence": "docs/qa/command-center-74-evidence.json"
   },
   "currentLocalIncrement": {
-    "taskId": "PLATFORM-DETAIL-FILTERS",
+    "taskId": "COMMAND-CENTER-74",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/platform-detail-filters-evidence.json",
-    "scope": "Editing dates or the payment currency closes comparisons and currency details and cancels pending reads. The main report keeps its applied filters. Discarding currency edits restores the applied code and keyboard focus. Secondary panels stay closed until reopened.",
-    "nextAction": "Check the platform-detail-filters receipt for exact CI. Review the status and ownership of Command Center PR #74 before integration. Review campaign creation retries for server-side duplicate prevention."
+    "evidence": "docs/qa/command-center-74-evidence.json",
+    "scope": "PR #74 adds workspace and role checks, safe errors and keyboard retry to Command Center cards. Integration rejects mixed workspace IDs and oversized previews. All dashboard reads including time saved share one read-only repeatable-read transaction and cutoff. Only owners and admins receive credit balance alerts.",
+    "nextAction": "Check the command-center-74 receipt for exact CI. Review campaign creation retries for server-side duplicate prevention. Reserve strategy review for Antigravity."
   },
   "historicalBeforeAdmin01D": {
     "verifiedDate": "2026-11-18",

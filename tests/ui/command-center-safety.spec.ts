@@ -98,7 +98,7 @@ function buildSyntheticCommandCenter(
     confirmedPublicationCount: 0,
   });
   const alerts = buildCommandCenterAlerts({
-    role,
+    role: options?.includeLowCredits && role === "ANALYST" ? "OWNER" : role,
     unknownAttemptCount: options?.includeUnknownPub ? 1 : 0,
     needsReviewScheduleCount: 0,
     failedAi7d: options?.includeFailedJob ? 1 : 0,
@@ -473,7 +473,7 @@ test("Batch C: suppresses restricted low-credits alert for ANALYST and operation
     },
   });
 
-  // ANALYST receives real backend low_credits alert -> UI MUST hide it (credits is admin-only in shell)
+  // Simulate an older server sending an ANALYST a low_credits alert -> UI MUST hide it (credits is admin-only in shell)
   await page.route(
     `**/api/workspaces/${org.id}/command-center`,
     async (route) => {

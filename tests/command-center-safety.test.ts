@@ -252,6 +252,49 @@ test("parseAndValidateCommandCenterResponse accepts valid responses (including z
       "OWNER",
     ],
     ["readOnly false", { ...base, readOnly: false }, "OWNER"],
+    [
+      "mixed workspace preview",
+      {
+        ...base,
+        contentReady: {
+          ...base.contentReady,
+          items: [
+            { ...base.contentReady.items[0], organizationId: OTHER_ORG_ID },
+          ],
+        },
+      },
+      "OWNER",
+    ],
+    [
+      "too many ready items",
+      {
+        ...base,
+        contentReady: {
+          ...base.contentReady,
+          approvedContentCount: 6,
+          items: Array.from({ length: 6 }, (_, i) => ({
+            ...base.contentReady.items[0],
+            id: "ready-" + i,
+          })),
+        },
+      },
+      "OWNER",
+    ],
+    [
+      "too many schedules",
+      {
+        ...base,
+        todaysPlan: {
+          ...base.todaysPlan,
+          scheduledTodayCount: 7,
+          schedules: Array.from({ length: 7 }, (_, i) => ({
+            ...base.todaysPlan.schedules[0],
+            id: "scheduled-" + i,
+          })),
+        },
+      },
+      "OWNER",
+    ],
     ["missing organizationName", { ...base, organizationName: "" }, "OWNER"],
     [
       "invalid timezone",

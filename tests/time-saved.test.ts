@@ -8,7 +8,7 @@ import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { PGlite } from "@electric-sql/pglite";
 import { PGLiteSocketServer } from "@electric-sql/pglite-socket";
-import { PrismaClient } from "@prisma/client";
+import { Prisma, PrismaClient } from "@prisma/client";
 import { applicationMigrations } from "../scripts/application-pitr-fixture.mjs";
 import {
   TIME_SAVED_BENCHMARKS,
@@ -416,6 +416,33 @@ describe("TIME-SAVED-01 / ONBOARDING-01 Unit Contracts", () => {
       false,
     );
 
+    for (const role of [
+      "OWNER",
+      "ADMIN",
+      "ANALYST",
+      "EDITOR",
+      "CREATOR",
+      "CLIENT",
+    ] as const) {
+      const alerts = buildCommandCenterAlerts({
+        role,
+        unknownAttemptCount: 0,
+        needsReviewScheduleCount: 0,
+        failedAi7d: 0,
+        failedMedia7d: 0,
+        failedRender7d: 0,
+        connectionAttentionCount: 0,
+        creditMode: "credits",
+        creditAvailable: 0,
+        creditLowThreshold: 20,
+        onboarding: progress,
+      });
+      assert.equal(
+        alerts.some((a) => a.code === "low_credits"),
+        role === "OWNER" || role === "ADMIN",
+        role,
+      );
+    }
     const ownerAlerts = buildCommandCenterAlerts({
       role: "OWNER",
       unknownAttemptCount: 2,
@@ -585,7 +612,41 @@ describe("TIME-SAVED-01 / ONBOARDING-01 PGlite ValueService Contracts", () => {
     });
     assert.ok(audit);
 
-    const ownerCmd = await service.getCommandCenter(orgA.id, "OWNER");
+    // A root read or nested transaction would fail with this restricted client.
+    let snapshots = 0;
+    const commandService = new ValueService({
+      $transaction: (
+        read: (tx: Prisma.TransactionClient) => Promise<unknown>,
+        options: {
+          isolationLevel: Prisma.TransactionIsolationLevel;
+          timeout: number;
+        },
+      ) =>
+        prisma.$transaction(async (tx) => {
+          snapshots++;
+          const result = await read(tx);
+          const [mode] = await tx.$queryRaw<
+            Array<{ isolation: string; read_only: string }>
+          >`SELECT current_setting('transaction_isolation') AS isolation, current_setting('transaction_read_only') AS read_only`;
+          assert.deepEqual(mode, {
+            isolation: "repeatable read",
+            read_only: "on",
+          });
+          return result;
+        }, options),
+    } as any);
+    const ownerCmd = await commandService.getCommandCenter(orgA.id, "OWNER");
+    assert.equal(snapshots, 1);
+    const analystCmd = await commandService.getCommandCenter(
+      orgA.id,
+      "ANALYST",
+    );
+    assert.equal(snapshots, 2);
+    assert.equal(analystCmd.timeSaved.availableForRole, true);
+    assert.equal(
+      analystCmd.alerts.some((a: any) => a.code === "low_credits"),
+      false,
+    );
     assert.equal(ownerCmd.timeSaved.availableForRole, true);
     assert.equal(ownerCmd.contentReady.approvedContentCount, 1);
     assert.equal(ownerCmd.contentReady.approvedRenderCount, 1);

@@ -1,3 +1,4 @@
+import { Prisma } from "@prisma/client";
 import {
   Controller,
   Get,
@@ -18,6 +19,7 @@ import {
 import {
   EXTERNAL_GROWTH_UNAVAILABLE_NOTICE,
   buildCommandCenterAlerts,
+  canViewCommandCenterCredits,
   canViewOperationalTelemetry,
   computeWorkspaceOnboardingProgress,
   resolveWorkspaceTodayBounds,
@@ -80,6 +82,7 @@ export class ValueService {
   constructor(private db: Db) {}
 
   private async aggregateHistoricalTotals(
+    db: Prisma.TransactionClient,
     organizationId: string,
     cutoff: Date,
   ): Promise<{
@@ -100,7 +103,7 @@ export class ValueService {
     };
 
     const cutoffIso = cutoff.toISOString();
-    const rows = await this.db.$queryRaw<HistAggRow[]>`
+    const rows = await db.$queryRaw<HistAggRow[]>`
       WITH all_events AS (
         SELECT
           CASE
@@ -276,6 +279,7 @@ export class ValueService {
   }
 
   private async fetchWorkspaceAutomationInputs(
+    db: Prisma.TransactionClient,
     organizationId: string,
     window: ResolvedTimeSavedWindow,
     now: Date,
@@ -303,11 +307,11 @@ export class ValueService {
       rawSchedules,
       historicalOverride,
     ] = await Promise.all([
-      this.db.organization.findUnique({
+      db.organization.findUnique({
         where: { id: organizationId },
         select: { id: true, name: true, timezone: true },
       }),
-      this.db.aIJob.findMany({
+      db.aIJob.findMany({
         where: {
           organizationId,
           status: "SUCCEEDED",
@@ -334,7 +338,7 @@ export class ValueService {
         ],
         take: sourceLimit + 1,
       }),
-      this.db.mediaGeneration.findMany({
+      db.mediaGeneration.findMany({
         where: {
           organizationId,
           state: "SUCCEEDED",
@@ -360,7 +364,7 @@ export class ValueService {
         ],
         take: sourceLimit + 1,
       }),
-      this.db.renderJob.findMany({
+      db.renderJob.findMany({
         where: {
           organizationId,
           status: "SUCCEEDED",
@@ -389,7 +393,7 @@ export class ValueService {
         ],
         take: sourceLimit + 1,
       }),
-      this.db.publicationSchedule.findMany({
+      db.publicationSchedule.findMany({
         where: {
           organizationId,
           status: "CONFIRMED",
@@ -415,7 +419,7 @@ export class ValueService {
         orderBy: [{ completedAt: "desc" }, { dueAt: "desc" }, { id: "desc" }],
         take: sourceLimit + 1,
       }),
-      this.aggregateHistoricalTotals(organizationId, now),
+      this.aggregateHistoricalTotals(db, organizationId, now),
     ]);
 
     if (!org) throw new NotFoundException("Workspace not found.");
@@ -474,7 +478,7 @@ export class ValueService {
 
     const contentRows =
       boundedContentIds.length > 0
-        ? await this.db.contentItem.findMany({
+        ? await db.contentItem.findMany({
             where: {
               organizationId,
               id: { in: boundedContentIds },
@@ -505,7 +509,7 @@ export class ValueService {
 
     const campaignRows =
       boundedCampaignIds.length > 0
-        ? await this.db.campaign.findMany({
+        ? await db.campaign.findMany({
             where: {
               organizationId,
               id: { in: boundedCampaignIds },
@@ -662,11 +666,27 @@ export class ValueService {
     rawQuery: unknown,
     limits?: { sourceLimit?: number; metadataLimit?: number },
   ) {
+    return this.readTimeSaved(
+      this.db,
+      new Date(),
+      organizationId,
+      rawQuery,
+      limits,
+    );
+  }
+
+  private async readTimeSaved(
+    db: Prisma.TransactionClient,
+    now: Date,
+    organizationId: string,
+    rawQuery: unknown,
+    limits?: { sourceLimit?: number; metadataLimit?: number },
+  ) {
     const query = parse(timeSavedQuerySchema, rawQuery);
-    const now = new Date();
     const window = resolveTimeSavedWindow(query, now);
     const { org, events, contents, campaigns, coverage, historicalOverride } =
       await this.fetchWorkspaceAutomationInputs(
+        db,
         organizationId,
         window,
         now,
@@ -705,6 +725,7 @@ export class ValueService {
     const window = resolveTimeSavedWindow(query, now);
     const { org, events, contents, campaigns, coverage, historicalOverride } =
       await this.fetchWorkspaceAutomationInputs(
+        this.db,
         organizationId,
         window,
         now,
@@ -762,11 +783,29 @@ export class ValueService {
   }
 
   async getCommandCenter(organizationId: string, role: AuthedRequest["role"]) {
-    const now = new Date();
+    // Counts, previews and historical time savings share one snapshot and cutoff.
+    return this.db.$transaction(
+      async (tx) => {
+        await tx.$executeRaw`SET TRANSACTION READ ONLY`;
+        return this.readCommandCenter(tx, organizationId, role, new Date());
+      },
+      {
+        isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead,
+        timeout: 30000,
+      },
+    );
+  }
+
+  private async readCommandCenter(
+    tx: Prisma.TransactionClient,
+    organizationId: string,
+    role: AuthedRequest["role"],
+    now: Date,
+  ) {
     const sevenDaysAgo = new Date(now.getTime() - 7 * DAY_MS);
     const expiringCutoff = new Date(now.getTime() + 48 * 60 * 60 * 1000);
 
-    const org = await this.db.organization.findUnique({
+    const org = await tx.organization.findUnique({
       where: { id: organizationId },
       select: { id: true, name: true, timezone: true },
     });
@@ -799,7 +838,7 @@ export class ValueService {
       readyContents,
       plannedTodayCount,
     ] = await Promise.all([
-      this.db.brandBrain.findUnique({
+      tx.brandBrain.findUnique({
         where: { organizationId },
         select: {
           profile: true,
@@ -808,10 +847,10 @@ export class ValueService {
           updatedAt: true,
         },
       }),
-      this.db.socialConnection.count({
+      tx.socialConnection.count({
         where: { organizationId, revokedAt: null },
       }),
-      this.db.socialConnection.count({
+      tx.socialConnection.count({
         where: {
           organizationId,
           revokedAt: null,
@@ -821,78 +860,80 @@ export class ValueService {
           ],
         },
       }),
-      this.db.aIJob.count({
+      tx.aIJob.count({
         where: { organizationId, task: "strategy", status: "SUCCEEDED" },
       }),
-      this.db.aIAgentRun.count({
+      tx.aIAgentRun.count({
         where: { organizationId, task: "strategy", state: "APPROVED" },
       }),
-      this.db.aIJob.count({
+      tx.aIJob.count({
         where: {
           organizationId,
           task: "strategy",
           status: { in: ["QUEUED", "RUNNING"] },
         },
       }),
-      this.db.contentItem.count({
+      tx.contentItem.count({
         where: { organizationId, status: { not: "ARCHIVED" } },
       }),
-      this.db.contentItem.count({
+      tx.contentItem.count({
         where: { organizationId, status: "APPROVED" },
       }),
-      this.db.contentItem.count({
+      tx.contentItem.count({
         where: { organizationId, status: "REVIEW" },
       }),
-      this.db.aIAgentRun.count({
+      tx.aIAgentRun.count({
         where: { organizationId, state: "AWAITING_REVIEW" },
       }),
-      this.db.renderJob.count({
+      tx.renderJob.count({
         where: {
           organizationId,
           status: "SUCCEEDED",
           approvedAt: { not: null },
         },
       }),
-      this.db.publicationIntent.count({
+      tx.publicationIntent.count({
         where: { organizationId, status: "PREPARED" },
       }),
-      this.db.publicationSchedule.count({
+      tx.publicationSchedule.count({
         where: { organizationId, status: { in: ["SCHEDULED", "CLAIMED"] } },
       }),
-      this.db.publicationAttempt.count({
+      tx.publicationAttempt.count({
         where: { organizationId, status: "CONFIRMED" },
       }),
-      this.db.publicationAttempt.count({
+      tx.publicationAttempt.count({
         where: { organizationId, status: "UNKNOWN" },
       }),
-      this.db.publicationSchedule.count({
+      tx.publicationSchedule.count({
         where: { organizationId, status: "NEEDS_REVIEW" },
       }),
-      this.db.aIJob.count({
+      tx.aIJob.count({
         where: {
           organizationId,
           status: "FAILED",
           createdAt: { gte: sevenDaysAgo },
         },
       }),
-      this.db.mediaGeneration.count({
+      tx.mediaGeneration.count({
         where: {
           organizationId,
           state: "FAILED",
           createdAt: { gte: sevenDaysAgo },
         },
       }),
-      this.db.renderJob.count({
+      tx.renderJob.count({
         where: {
           organizationId,
           status: "FAILED",
           createdAt: { gte: sevenDaysAgo },
         },
       }),
-      this.db.creditAccount.findUnique({
-        where: { organizationId },
-        select: { available: true },
-      }),
+      canViewCommandCenterCredits(role)
+        ? tx.creditAccount.findUnique({
+            where: { organizationId },
+            select: { available: true },
+          })
+        : null,
       (async () => {
         type QualifyingTodayScheduleRow = {
           id: string;
@@ -905,7 +946,7 @@ export class ValueService {
         const todayStartIso = today.todayStartUtc.toISOString();
         const todayEndIso = today.todayEndUtc.toISOString();
         const [countRows, previewRows] = await Promise.all([
-          this.db.$queryRaw<Array<{ total: number }>>`
+          tx.$queryRaw<Array<{ total: number }>>`
             SELECT COUNT(*)::int AS total
             FROM "PublicationSchedule" ps
             INNER JOIN "PublicationIntent" pi ON pi.id = ps."intentId"
@@ -918,7 +959,7 @@ export class ValueService {
               AND ci."organizationId" = ${organizationId}
               AND pi."contentRevision" = ci.revision
           `,
-          this.db.$queryRaw<QualifyingTodayScheduleRow[]>`
+          tx.$queryRaw<QualifyingTodayScheduleRow[]>`
             SELECT
               ps.id,
               ps."dueAt",
@@ -945,7 +986,7 @@ export class ValueService {
           preview: previewRows,
         };
       })(),
-      this.db.contentItem.findMany({
+      tx.contentItem.findMany({
         where: { organizationId, status: "APPROVED" },
         select: {
           id: true,
@@ -957,7 +998,7 @@ export class ValueService {
         orderBy: { updatedAt: "desc" },
         take: 5,
       }),
-      this.db.contentItem.count({
+      tx.contentItem.count({
         where: {
           organizationId,
           status: { not: "ARCHIVED" },
@@ -999,7 +1040,9 @@ export class ValueService {
 
     let timeSavedSnapshot: Record<string, unknown>;
     if (canViewOperationalTelemetry(role)) {
-      const timeReport = await this.getTimeSaved(organizationId, { days: 30 });
+      const timeReport = await this.readTimeSaved(tx, now, organizationId, {
+        days: 30,
+      });
       timeSavedSnapshot = {
         availableForRole: true,
         benchmarkVersion: timeReport.benchmarkVersion,

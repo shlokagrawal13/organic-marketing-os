@@ -335,6 +335,10 @@ export function canViewOperationalTelemetry(role: Role): boolean {
   return (TIME_SAVED_ROLES as readonly string[]).includes(role);
 }
 
+export function canViewCommandCenterCredits(role: Role): boolean {
+  return role === "OWNER" || role === "ADMIN";
+}
+
 export function buildCommandCenterAlerts(input: {
   role: Role;
   unknownAttemptCount: number;
@@ -350,7 +354,7 @@ export function buildCommandCenterAlerts(input: {
 }): CommandCenterAlert[] {
   const alerts: CommandCenterAlert[] = [];
   const operationalAllowed = canViewOperationalTelemetry(input.role);
-  const billingAllowed = ["OWNER", "ADMIN", "ANALYST"].includes(input.role);
+  const billingAllowed = canViewCommandCenterCredits(input.role);
   const connectionAllowed = ["OWNER", "ADMIN"].includes(input.role);
 
   if (operationalAllowed && input.unknownAttemptCount > 0) {

@@ -237,6 +237,16 @@ test("VALUE-01 HTTP: time-saved, export, and command-center enforce tenant isola
   );
   assert.equal(ownerCmd.body.externalMetrics.available, false);
 
+  const analystCmd = await analyst.call(
+    `/workspaces/${orgAlpha.id}/command-center`,
+  );
+  assert.equal(analystCmd.status, 200);
+  assert.equal(analystCmd.body.timeSaved.availableForRole, true);
+  assert.equal(
+    analystCmd.body.alerts.some((a: any) => a.targetView === "credits"),
+    false,
+  );
+
   // 7. Regression tests: cross-tenant foreign-key guards, claimedAt=null, and 7-item daily plan
   const campBeta = await db.campaign.create({
     data: {

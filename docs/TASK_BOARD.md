@@ -1,3 +1,9 @@
+## COMMAND-CENTER-74 - 2026-12-24
+
+PR #74 adds workspace and role checks, safe errors and keyboard retry to Command Center cards. Integration rejects mixed workspace IDs and oversized previews. All dashboard reads including time saved share one read-only repeatable-read transaction and cutoff. Only owners and admins receive credit balance alerts.
+
+Production builds, 11 focused tests, 1 HTTP test, 9 browser flows and a 29-migration upgrade passed locally. Both audits found zero vulnerabilities. See docs/qa/command-center-74-evidence.json. PLATFORM-DETAIL-FILTERS at 2e7c3ab passed all 41 steps of #689 with a paired receipt. Check the command-center-74 receipt for exact CI. Review campaign creation retries for server-side duplicate prevention. Reserve strategy review for Antigravity. Live providers, devices, deployment and full acceptance remain open.
+
 ## PLATFORM-DETAIL-FILTERS - 2026-12-24
 
 Editing dates or the payment currency closes comparisons and currency details and cancels pending reads. The main report keeps its applied filters. Discarding currency edits restores the applied code and keyboard focus. Secondary panels stay closed until reopened.
@@ -1403,7 +1409,8 @@ EDITOR-01K covers narration trim/padding, scene boundaries, silence, music loopi
 | EDITOR-01AS | completed_published_exact_ci_verified_package_receipt_paired | Timed Japanese captions and mapped/default glyphs | 64eb603 passed #363, all 41 steps and three jobs | ZIP and receipt paired | docs/qa/editor01as-evidence.json |
 | INTEGRATION-01F | completed_published_exact_ci_verified_package_receipt_paired | ADMIN-01B, CONTENT-01B and EDITOR-01AT | 8332a2b passed #367, 41 steps across three jobs | Final ZIP and receipt paired | docs/qa/integration01f-evidence.json |
 | ADMIN-01C | completed_published_exact_ci_verified_package_receipt_paired | Read-only Platform operations dashboard | beaa9f6 passed #368 across three jobs and 41 steps | Source ZIP and receipt paired | docs/qa/admin01c-evidence.json |
-| PLATFORM-DETAIL-FILTERS | awaiting_exact_ci | Reports | Protect comparisons and payment details | Check exact CI | docs/qa/platform-detail-filters-evidence.json |
+| COMMAND-CENTER-74 | awaiting_exact_ci | Dashboard | Verify Command Center integration | Check exact CI | docs/qa/command-center-74-evidence.json |
+| PLATFORM-DETAIL-FILTERS | completed_published_exact_ci_verified_package_receipt_paired | Reports | Protect comparisons and payment details | Closed by #689 | docs/qa/platform-detail-filters-evidence.json |
 | PLATFORM-EXPORT-FILTERS | completed_published_exact_ci_verified_package_receipt_paired | Reports | Guard Activity exports during edits | Closed by #688 | docs/qa/platform-export-filters-evidence.json |
 | AI-COST-72-73 | completed_published_exact_ci_verified_package_receipt_paired | Reports | Integrate AI Cost analyst access and consistent reads | Closed by #685 | docs/qa/ai-cost-72-73-evidence.json |
 | ACTIVITY-SUMMARY | completed_published_exact_ci_verified_package_receipt_paired | Reports | Protect activity summaries | Closed by #684 | docs/qa/activity-summary-evidence.json |

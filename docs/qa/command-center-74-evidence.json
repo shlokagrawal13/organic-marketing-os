@@ -1,0 +1,108 @@
+{
+  "schemaVersion": 1,
+  "taskId": "COMMAND-CENTER-74",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "2e7c3abc3b55c75c2577eb4c3fbab36e06c1d474",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/api/src/value.ts",
+    "apps/web/app/command-center-cards.module.css",
+    "apps/web/app/command-center-cards.tsx",
+    "apps/web/app/command-center-helpers.ts",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/command-center-74-evidence.json",
+    "docs/qa/command-center-safety-evidence.json",
+    "docs/qa/verification-summary.json",
+    "packages/core/onboarding.ts",
+    "tests/command-center-safety.test.ts",
+    "tests/integration/value.test.ts",
+    "tests/time-saved.test.ts",
+    "tests/ui/command-center-safety.spec.ts"
+  ],
+  "evidence": "docs/qa/command-center-74-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-command-center-74-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/command-center-74-final-ci-receipt.json",
+  "title": "Integrate Command Center safety and consistent workspace reporting",
+  "scope": "PR #74 adds workspace and role checks, safe errors and keyboard retry to Command Center cards. Integration rejects mixed workspace IDs and oversized previews. All dashboard reads including time saved share one read-only repeatable-read transaction and cutoff. Only owners and admins receive credit balance alerts.",
+  "recordedLocalDate": "2026-12-24",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 11,
+    "httpPassed": 1,
+    "browserPassed": 9,
+    "flows": [
+      {
+        "spec": "value",
+        "http": 1,
+        "browser": 7
+      },
+      {
+        "spec": "command-center-safety",
+        "http": 0,
+        "browser": 2
+      }
+    ],
+    "httpSpecs": [
+      "value.test.ts"
+    ],
+    "unit": [
+      "time-saved.test.ts",
+      "command-center-safety.test.ts",
+      "value-ui.test.ts"
+    ],
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the command-center-74 receipt for exact CI. Review campaign creation retries for server-side duplicate prevention. Reserve strategy review for Antigravity.",
+  "prior": [
+    {
+      "taskId": "PLATFORM-DETAIL-FILTERS",
+      "commit": "2e7c3abc3b55c75c2577eb4c3fbab36e06c1d474",
+      "tree": "6db56e508b3587716193bd854d693588ae7b3bc9",
+      "runId": 51561230412,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/51561230412",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 781,
+        "http": 135,
+        "browser": 302,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/platform-detail-filters-final-ci-receipt.json",
+      "sourcePackageSha256": "3cd23166cc2adfa7c59132fbf791e62d3abe4f6410d8d248301668cc4054089b"
+    }
+  ],
+  "integrated": [
+    {
+      "pr": 74,
+      "head": "81d3abcb7dabfc5364dd091a03654095f3999e73",
+      "runs": [
+        51195809634,
+        51195822306
+      ]
+    }
+  ]
+}
