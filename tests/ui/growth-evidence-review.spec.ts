@@ -654,3 +654,345 @@ test("GROWTH M2 UI: audit history paginates past 30 without raw JSON or private 
   );
   expect(fits).toBe(true);
 });
+
+test("GROWTH M3 UI integrated journey: older source -> observation -> multilingual recommendation -> evidence review with missing/changed notices -> audit history, dark/forced-colors/320px, and stale switch guard", async ({
+  page,
+}) => {
+  const { org, user, openGrowth } = await setup(page, "OWNER");
+  const baseTime = new Date("2026-12-05T10:00:00.000Z");
+
+  // Seed 26 content items + confirmed pub on oldest so source picker must paginate past 25
+  const oldestContent = await db.contentItem.create({
+    data: {
+      organizationId: org.id,
+      title: "Journey Oldest हिंदी Clip",
+      platform: "YouTube",
+      format: "Short",
+      createdBy: user.id,
+      updatedAt: new Date(baseTime.getTime() - 100_000),
+    },
+  });
+  for (let i = 0; i < 25; i += 1) {
+    await db.contentItem.create({
+      data: {
+        organizationId: org.id,
+        title: `Journey Filler ${i}`,
+        platform: "YouTube",
+        format: "Short",
+        createdBy: user.id,
+        updatedAt: new Date(baseTime.getTime() + i * 1000),
+      },
+    });
+  }
+  const conn = await db.socialConnection.create({
+    data: {
+      organizationId: org.id,
+      provider: "YOUTUBE",
+      externalAccountId: `yt-ui-m3-${randomUUID().slice(0, 8)}`,
+      accountLabel: "UI M3 YT",
+      scopes: ["youtube.upload"],
+      accessTokenCiphertext: "fixture-only",
+    },
+  });
+  const intent = await db.publicationIntent.create({
+    data: {
+      organizationId: org.id,
+      contentId: oldestContent.id,
+      contentRevision: 1,
+      platform: "YouTube",
+      snapshot: {},
+      requestKey: randomUUID(),
+      requestHash: "ui-m3-oldest-intent",
+      createdBy: user.id,
+    },
+  });
+  const oldestPub = await db.publicationAttempt.create({
+    data: {
+      organizationId: org.id,
+      intentId: intent.id,
+      connectionId: conn.id,
+      contentId: oldestContent.id,
+      contentRevision: 1,
+      requestKey: randomUUID(),
+      requestHash: "ui-m3-oldest-pub",
+      status: "CONFIRMED",
+      completedAt: new Date(baseTime.getTime() - 100_000),
+    },
+  });
+
+  const expA = await user.call(
+    `/workspaces/${org.id}/growth/experiments`,
+    "POST",
+    {
+      title: "M3 Integrated Journey Alpha",
+      type: "HOOK_AB",
+      hypothesis: "Question hooks improve hold rate.",
+      objective: "Complete end-to-end evidence review journey.",
+      primaryMetric: "hookHoldRate",
+      metricKind: "RATIO",
+      secondaryMetrics: [],
+      platform: "YouTube",
+      campaignId: null,
+      windowStart: "2026-12-01T00:00:00.000Z",
+      windowEnd: "2026-12-15T00:00:00.000Z",
+      minimumSamplePerVariant: 100,
+      confidenceLevel: 0.95,
+      minimumLiftAbsolute: 0.02,
+      notes: "",
+      variants: [
+        {
+          key: "ctrl",
+          label: "Control A",
+          isControl: true,
+          summary: "",
+          configuration: {},
+          contentId: null,
+        },
+        {
+          key: "chall",
+          label: "Challenger B",
+          isControl: false,
+          summary: "",
+          configuration: {},
+          contentId: null,
+        },
+      ],
+    },
+  );
+  await user.call(
+    `/workspaces/${org.id}/growth/experiments/${expA.body.id}/transition`,
+    "POST",
+    { expectedRevision: 1, nextStatus: "ACTIVE", note: "Start journey A" },
+  );
+
+  const expB = await user.call(
+    `/workspaces/${org.id}/growth/experiments`,
+    "POST",
+    {
+      title: "M3 Switch Target Beta",
+      type: "CTA",
+      hypothesis: "CTA test.",
+      objective:
+        "Verify delayed evidence response cannot leak across experiments.",
+      primaryMetric: "ctaClickRate",
+      metricKind: "RATIO",
+      secondaryMetrics: [],
+      platform: "YouTube",
+      campaignId: null,
+      windowStart: "2026-12-01T00:00:00.000Z",
+      windowEnd: "2026-12-15T00:00:00.000Z",
+      minimumSamplePerVariant: 100,
+      confidenceLevel: 0.95,
+      minimumLiftAbsolute: 0.02,
+      notes: "",
+      variants: [
+        {
+          key: "ctrl",
+          label: "CTA A",
+          isControl: true,
+          summary: "",
+          configuration: {},
+          contentId: null,
+        },
+        {
+          key: "chall",
+          label: "CTA B",
+          isControl: false,
+          summary: "",
+          configuration: {},
+          contentId: null,
+        },
+      ],
+    },
+  );
+  await user.call(
+    `/workspaces/${org.id}/growth/experiments/${expB.body.id}/transition`,
+    "POST",
+    { expectedRevision: 1, nextStatus: "ACTIVE", note: "Start journey B" },
+  );
+
+  await openGrowth();
+  await page
+    .getByRole("button", { name: /M3 Integrated Journey Alpha/ })
+    .click();
+
+  // 1) Observations: link the older confirmed publication
+  await page.getByRole("tab", { name: /Results & evidence/ }).click();
+  await page
+    .getByLabel("Source identity / label")
+    .fill("Journey verified source link");
+  await page.getByLabel("Numerator count (events / holds / clicks)").fill("30");
+  await page
+    .getByLabel("Denominator count (sample impressions / views)")
+    .fill("60");
+  await page
+    .getByRole("group", { name: "Record observation evidence" })
+    .getByLabel("Provenance")
+    .selectOption("VERIFIED_INTERNAL");
+  const picker = page.getByRole("region", {
+    name: "Verified internal source picker",
+  });
+  await expect(picker).toHaveAttribute("aria-busy", "false");
+  await picker.getByRole("radio").first().check();
+  await Promise.all([
+    page.waitForResponse(
+      (r) =>
+        r.request().method() === "POST" &&
+        r.url().includes(`/growth/experiments/${expA.body.id}/observations`) &&
+        r.status() === 201,
+    ),
+    page
+      .getByRole("button", { name: "Record observation", exact: true })
+      .click(),
+  ]);
+  await expect(
+    page
+      .getByRole("table")
+      .getByText(`publication_attempt:${oldestPub.id}`, { exact: true }),
+  ).toBeVisible();
+
+  // 2) Recommendations: propose multilingual learning & review with explicit approval
+  await page.getByRole("tab", { name: /Recommendations/ }).click();
+  await page
+    .getByLabel("Recommendation title")
+    .fill("हिंदी / 日本語 — Hook परीक्षण guidance");
+  await page.getByLabel("Governance target").selectOption("BRAND_BRAIN_CHANGE");
+  await page
+    .getByLabel("Recommendation summary")
+    .fill(
+      "Unverified small-sample observation linked to confirmed publication.",
+    );
+  await page
+    .getByLabel(/Proposed learning \/ rule/)
+    .fill("Keep Brand Brain unchanged; test question hooks manually.");
+  await page
+    .getByLabel("Evidence rationale")
+    .fill("Linked 30/60 source-linked observation (counts unverified).");
+  await page
+    .getByRole("checkbox", { name: /Journey verified source link/ })
+    .check();
+  await Promise.all([
+    page.waitForResponse(
+      (r) =>
+        r.request().method() === "POST" &&
+        r
+          .url()
+          .includes(`/growth/experiments/${expA.body.id}/recommendations`) &&
+        r.status() === 201,
+    ),
+    page
+      .getByRole("button", { name: "Propose recommendation", exact: true })
+      .click(),
+  ]);
+
+  await page
+    .getByLabel("Review decision rationale")
+    .fill("Approved for separate review queue only.");
+  await page
+    .getByRole("checkbox", {
+      name: /Explicitly approve this significant brand change proposal/,
+    })
+    .check();
+  await Promise.all([
+    page.waitForResponse(
+      (r) =>
+        r.request().method() === "POST" &&
+        r.url().includes("/review") &&
+        r.status() === 201,
+    ),
+    page.getByRole("button", { name: "Accept learning", exact: true }).click(),
+  ]);
+
+  // 3) Inspect supporting evidence drawer -> verify snapshot notice, no-auto-apply, and focus return
+  const inspectBtn = page.getByRole("button", {
+    name: "Inspect supporting evidence",
+    exact: true,
+  });
+  await Promise.all([
+    page.waitForResponse(
+      (r) => r.url().includes("/evidence") && r.status() === 200,
+    ),
+    inspectBtn.click(),
+  ]);
+  const evidenceRegion = page.getByRole("region", {
+    name: "Supporting evidence & decision review",
+  });
+  await expect(evidenceRegion).toBeVisible();
+  await expect(
+    evidenceRegion.getByText(/NOT a frozen historical snapshot/i),
+  ).toBeVisible();
+  await expect(
+    evidenceRegion.getByText(/appliedToBrandBrain:\s*false/i),
+  ).toBeVisible();
+  await expect(
+    evidenceRegion.getByText(/appliedToPromptsOrPublishing:\s*false/i),
+  ).toBeVisible();
+
+  // Check Dark mode, forced-colors, and 320px narrow reflow with evidence panel open
+  const themeBtn = page.getByRole("button", { name: /Dark mode|Light mode/ });
+  if ((await themeBtn.count()) > 0) {
+    await themeBtn.first().click();
+    await expect(evidenceRegion).toBeVisible();
+    await themeBtn.first().click();
+  }
+  await page.emulateMedia({ forcedColors: "active" });
+  await expect(evidenceRegion).toBeVisible();
+  await page.emulateMedia({ forcedColors: "none" });
+  await page.setViewportSize({ width: 320, height: 720 });
+  const fits = await page.evaluate(
+    () => document.documentElement.scrollWidth <= window.innerWidth,
+  );
+  expect(fits).toBe(true);
+  await page.setViewportSize({ width: 1280, height: 800 });
+
+  // Closing evidence returns focus cleanly to Inspect button
+  await evidenceRegion
+    .getByRole("button", { name: "Close evidence", exact: true })
+    .click();
+  await expect(inspectBtn).toBeFocused();
+
+  // 4) Switch to Setup tab & inspect sanitized Audit history reflecting full journey
+  await page
+    .getByRole("tab", { name: "Setup & variants", exact: true })
+    .click();
+  const auditSection = page.getByRole("region", {
+    name: "Audit history",
+    exact: true,
+  });
+  await expect(auditSection).toHaveAttribute("aria-busy", "false");
+  await expect(
+    auditSection
+      .getByRole("list")
+      .getByText("Recommendation reviewed", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    auditSection
+      .getByRole("list")
+      .getByText("Observation recorded", { exact: true }),
+  ).toBeVisible();
+
+  // 5) Delayed evidence response on Alpha must NOT appear after switching to Beta
+  let releaseDelayed!: () => void;
+  const delayGate = new Promise<void>((r) => {
+    releaseDelayed = r;
+  });
+  await page.route(
+    `**/growth/experiments/${expA.body.id}/recommendations/*/evidence`,
+    async (route) => {
+      await delayGate;
+      await route.continue();
+    },
+  );
+  await page.getByRole("tab", { name: /Recommendations/ }).click();
+  await inspectBtn.click();
+  await page.getByRole("button", { name: /M3 Switch Target Beta/ }).click();
+  await expect(
+    page
+      .getByRole("region", { name: "Growth experiment detail" })
+      .getByRole("heading", { name: "M3 Switch Target Beta", exact: true }),
+  ).toBeVisible();
+  releaseDelayed();
+  await expect(
+    page.getByText(/Supporting evidence & decision review/),
+  ).toHaveCount(0);
+});

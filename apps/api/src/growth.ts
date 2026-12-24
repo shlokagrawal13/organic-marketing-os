@@ -40,7 +40,9 @@ import {
   GROWTH_OBSERVATION_ROLES,
   GROWTH_READ_ROLES,
   GROWTH_RECOMMENDATION_SEPARATION_NOTICE,
+  GROWTH_RECOMMENDATION_SNAPSHOT_NOTICE,
   GROWTH_WRITER_ROLES,
+  buildInsufficientDataExplanation,
   canTransitionExperimentStatus,
   computeGrowthComparison,
   escapeSqlLikePattern,
@@ -1993,6 +1995,252 @@ export class GrowthService {
     );
     return this.assertSafeOutput(serialized, "recommendation-review");
   }
+
+  async getRecommendationEvidence(
+    organizationId: string,
+    rawExperimentId: string,
+    rawRecId: string,
+  ) {
+    const experimentId = parse(idSchema, rawExperimentId);
+    const recId = parse(idSchema, rawRecId);
+
+    const experiment = await this.db.growthExperiment.findFirst({
+      where: { id: experimentId, organizationId },
+      include: {
+        variants: {
+          orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+          select: {
+            id: true,
+            key: true,
+            label: true,
+            isControl: true,
+            sortOrder: true,
+          },
+        },
+      },
+    });
+    if (!experiment) {
+      throw new NotFoundException("Growth experiment not found.");
+    }
+
+    const rec = await this.db.growthRecommendation.findFirst({
+      where: { id: recId, experimentId, organizationId },
+    });
+    if (!rec) {
+      throw new NotFoundException("Growth recommendation not found.");
+    }
+
+    const linkedIds = Array.isArray(rec.linkedObservationIds)
+      ? Array.from(
+          new Set(
+            rec.linkedObservationIds.filter(
+              (id): id is string => typeof id === "string",
+            ),
+          ),
+        )
+      : [];
+
+    const [
+      linkedRows,
+      primaryMetricObs,
+      addedAfterProposalCount,
+      addedAfterDecisionCount,
+    ] = await Promise.all([
+      linkedIds.length > 0
+        ? this.db.growthObservation.findMany({
+            where: {
+              organizationId,
+              experimentId,
+              id: { in: linkedIds },
+            },
+            include: {
+              variant: {
+                select: { id: true, key: true, label: true, isControl: true },
+              },
+            },
+            orderBy: [{ observedAt: "desc" }, { id: "desc" }],
+          })
+        : Promise.resolve([]),
+      this.db.growthObservation.findMany({
+        where: {
+          organizationId,
+          experimentId,
+          metricKey: experiment.primaryMetric,
+        },
+        select: {
+          variantId: true,
+          metricKey: true,
+          provenance: true,
+          verified: true,
+          numerator: true,
+          denominator: true,
+          value: true,
+          sampleSize: true,
+          windowStart: true,
+          windowEnd: true,
+          observedAt: true,
+          sourceRef: true,
+          isPartial: true,
+        },
+      }),
+      this.db.growthObservation.count({
+        where: {
+          organizationId,
+          experimentId,
+          createdAt: { gt: rec.createdAt },
+        },
+      }),
+      rec.decidedAt
+        ? this.db.growthObservation.count({
+            where: {
+              organizationId,
+              experimentId,
+              createdAt: { gt: rec.decidedAt },
+            },
+          })
+        : Promise.resolve(null),
+    ]);
+
+    const foundById = new Map(linkedRows.map((obs) => [obs.id, obs]));
+    const missingObservationIds = linkedIds.filter((id) => !foundById.has(id));
+    const secondaryMetrics = Array.isArray(experiment.secondaryMetrics)
+      ? experiment.secondaryMetrics.filter(
+          (m): m is string => typeof m === "string",
+        )
+      : [];
+
+    const comparison = computeGrowthComparison(
+      {
+        id: experiment.id,
+        primaryMetric: experiment.primaryMetric,
+        metricKind: experiment.metricKind,
+        secondaryMetrics,
+        windowStart: experiment.windowStart,
+        windowEnd: experiment.windowEnd,
+        minimumSamplePerVariant: experiment.minimumSamplePerVariant,
+        confidenceLevel: experiment.confidenceLevel,
+        minimumLiftAbsolute: experiment.minimumLiftAbsolute,
+        variants: experiment.variants,
+      },
+      primaryMetricObs.map((obs) => ({ ...obs, verified: false })),
+      experiment.primaryMetric,
+    );
+
+    const linkedObservations = linkedIds
+      .map((id) => foundById.get(id))
+      .filter((obs): obs is NonNullable<typeof obs> => Boolean(obs))
+      .map((obs) => {
+        const quality = evaluateObservationDataQuality(
+          {
+            provenance: obs.provenance,
+            verified: false,
+            sampleSize: obs.sampleSize,
+            isPartial: obs.isPartial,
+            windowStart: obs.windowStart,
+            windowEnd: obs.windowEnd,
+            observedAt: obs.observedAt,
+          },
+          {
+            minimumSamplePerVariant: experiment.minimumSamplePerVariant,
+            windowStart: experiment.windowStart,
+            windowEnd: experiment.windowEnd,
+          },
+        );
+        return {
+          id: obs.id,
+          variantId: obs.variantId,
+          variantKey: obs.variant.key,
+          variantLabel: obs.variant.label,
+          variantIsControl: obs.variant.isControl,
+          metricKey: obs.metricKey,
+          provenance: obs.provenance,
+          verified: false as const,
+          sourceIdentityVerified:
+            obs.provenance === "VERIFIED_INTERNAL" && Boolean(obs.sourceRef),
+          numerator: obs.numerator,
+          denominator: obs.denominator,
+          value: obs.value,
+          sampleSize: obs.sampleSize,
+          windowStart: obs.windowStart.toISOString(),
+          windowEnd: obs.windowEnd.toISOString(),
+          observedAt: obs.observedAt.toISOString(),
+          createdAt: obs.createdAt.toISOString(),
+          sourceLabel: obs.sourceLabel,
+          sourceRef: obs.sourceRef,
+          isPartial: obs.isPartial,
+          quality,
+          addedAfterDecision: rec.decidedAt
+            ? obs.createdAt.getTime() > rec.decidedAt.getTime()
+            : false,
+        };
+      });
+
+    const dataChangedSinceReview =
+      missingObservationIds.length > 0 || (addedAfterDecisionCount ?? 0) > 0;
+
+    const insufficientDataExplanation = buildInsufficientDataExplanation({
+      conclusionStatus: comparison.conclusionStatus,
+      minimumSamplePerVariant: experiment.minimumSamplePerVariant,
+      requiredSamplePerVariant: comparison.requiredSamplePerVariant,
+      missingObservationCount: missingObservationIds.length,
+      unverifiedCount: linkedObservations.filter((o) => !o.verified).length,
+      linkedObservationCount: linkedObservations.length,
+      variants: comparison.variants,
+    });
+
+    return this.assertSafeOutput(
+      {
+        organizationId,
+        experimentId,
+        recommendationId: rec.id,
+        relationshipType: "EXPERIMENT_AND_OBSERVATION_ID_LINKS" as const,
+        snapshotNotice: GROWTH_RECOMMENDATION_SNAPSHOT_NOTICE,
+        externalAnalyticsNotice: EXTERNAL_GROWTH_METRICS_UNAVAILABLE_NOTICE,
+        experiment: {
+          id: experiment.id,
+          title: experiment.title,
+          type: experiment.type,
+          status: experiment.status,
+          primaryMetric: experiment.primaryMetric,
+          metricKind: experiment.metricKind,
+          windowStart: experiment.windowStart.toISOString(),
+          windowEnd: experiment.windowEnd.toISOString(),
+          minimumSamplePerVariant: experiment.minimumSamplePerVariant,
+          revision: experiment.revision,
+        },
+        recommendation: {
+          id: rec.id,
+          title: rec.title,
+          target: rec.target,
+          status: rec.status,
+          revision: rec.revision,
+          createdAt: rec.createdAt.toISOString(),
+          updatedAt: rec.updatedAt.toISOString(),
+        },
+        decision: {
+          status: rec.status,
+          revision: rec.revision,
+          requiresBrandApproval: rec.requiresBrandApproval,
+          brandChangeApproved: rec.brandChangeApproved,
+          decidedAt: rec.decidedAt?.toISOString() ?? null,
+          decisionNote: rec.decisionNote,
+          overrideValue: rec.overrideValue,
+          appliedToBrandBrain: false as const,
+          appliedToPromptsOrPublishing: false as const,
+          separationNotice: GROWTH_RECOMMENDATION_SEPARATION_NOTICE,
+        },
+        linkedObservationIds: linkedIds,
+        missingObservationIds,
+        linkedObservations,
+        observationsAddedAfterProposalCount: addedAfterProposalCount,
+        observationsAddedAfterDecisionCount: addedAfterDecisionCount,
+        dataChangedSinceReview,
+        insufficientDataExplanation,
+        comparison,
+      },
+      "recommendation-evidence",
+    );
+  }
 }
 
 @Controller("workspaces/:organizationId/growth")
@@ -2118,6 +2366,19 @@ export class GrowthController {
     @Body() body: unknown,
   ) {
     return this.service.reviewRecommendation(req, id, recId, body);
+  }
+
+  @Get("experiments/:id/recommendations/:recId/evidence")
+  getRecommendationEvidence(
+    @Req() req: AuthedRequest,
+    @Param("id") id: string,
+    @Param("recId") recId: string,
+  ) {
+    return this.service.getRecommendationEvidence(
+      req.organizationId,
+      id,
+      recId,
+    );
   }
 }
 

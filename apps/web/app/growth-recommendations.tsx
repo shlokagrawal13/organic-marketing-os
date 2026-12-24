@@ -11,6 +11,7 @@ import {
 import type { api as request } from "./api-client";
 import { createWriteTracker } from "./workspace-switch-guards";
 import styles from "./growth-workspace.module.css";
+import GrowthRecommendationEvidence from "./growth-recommendation-evidence";
 import {
   DEFAULT_GROWTH_TAKE,
   GROWTH_RECOMMENDATION_SEPARATION_NOTICE,
@@ -64,6 +65,7 @@ export default function GrowthRecommendationsPanel({
     GrowthRecommendationView[]
   >([]);
   const [observations, setObservations] = useState<GrowthObservationView[]>([]);
+  const [observationsHasMore, setObservationsHasMore] = useState(false);
   const [hasMore, setHasMore] = useState(false);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -72,6 +74,10 @@ export default function GrowthRecommendationsPanel({
   const [separationNotice, setSeparationNotice] = useState(
     GROWTH_RECOMMENDATION_SEPARATION_NOTICE,
   );
+  const [openEvidenceRecId, setOpenEvidenceRecId] = useState<string | null>(
+    null,
+  );
+  const [evidenceRefreshKey, setEvidenceRefreshKey] = useState(0);
 
   const [draft, setDraft] = useState<GrowthRecommendationDraft>(
     createInitialRecommendationDraft,
@@ -93,6 +99,11 @@ export default function GrowthRecommendationsPanel({
   const abortRef = useRef<AbortController | null>(null);
   const genRef = useRef(0);
   const scopeRef = useRef("");
+  const submitLockRef = useRef(false);
+  const loadingMoreRef = useRef(false);
+  const evidenceToggleRefs = useRef<Record<string, HTMLButtonElement | null>>(
+    {},
+  );
   const writePendingCbRef = useRef(onWritePendingChange);
   writePendingCbRef.current = onWritePendingChange;
   const writeTrackerRef = useRef<ReturnType<typeof createWriteTracker> | null>(
@@ -145,15 +156,18 @@ export default function GrowthRecommendationsPanel({
             setSeparationNotice(recRes.separationNotice);
           }
           setObservations(obsRes.items);
+          setObservationsHasMore(Boolean(obsRes.hasMore));
         } catch (err) {
           if (isAbortError(err)) return;
-          if (gen !== genRef.current) return;
+          if (gen !== genRef.current || scopeRef.current !== scope) return;
           setError((err as Error).message);
           setRecommendations([]);
         } finally {
           if (gen === genRef.current) setLoading(false);
         }
       } else {
+        if (loadingMoreRef.current) return;
+        loadingMoreRef.current = true;
         setLoadingMore(true);
         setError("");
         try {
@@ -172,8 +186,10 @@ export default function GrowthRecommendationsPanel({
           setNextCursor(recRes.nextCursor ?? null);
         } catch (err) {
           if (isAbortError(err)) return;
+          if (gen !== genRef.current || scopeRef.current !== scope) return;
           setError((err as Error).message);
         } finally {
+          loadingMoreRef.current = false;
           if (gen === genRef.current) setLoadingMore(false);
         }
       }
@@ -182,19 +198,26 @@ export default function GrowthRecommendationsPanel({
   );
 
   useEffect(() => {
+    submitLockRef.current = false;
+    loadingMoreRef.current = false;
     setRecommendations([]);
     setObservations([]);
+    setObservationsHasMore(false);
     setHasMore(false);
     setNextCursor(null);
     setError("");
     setDraft(createInitialRecommendationDraft());
+    setReviewNotes({});
+    setOverrideValues({});
+    setBrandConfirmations({});
+    setOpenEvidenceRecId(null);
     setActionError("");
     setActionNotice("");
     void loadData();
     return () => {
       abortRef.current?.abort();
     };
-  }, [experiment.id, loadData]);
+  }, [base, experiment.id, loadData]);
 
   function toggleObservationLink(obsId: string) {
     setDraft((prev) => {
@@ -211,13 +234,22 @@ export default function GrowthRecommendationsPanel({
 
   async function handlePropose(e: FormEvent) {
     e.preventDefault();
-    if (!canPropose || !canProposeForStatus || submitting) return;
+    if (
+      !canPropose ||
+      !canProposeForStatus ||
+      submitting ||
+      submitLockRef.current
+    ) {
+      return;
+    }
     const validationErr = validateRecommendationDraft(draft);
     if (validationErr) {
       setActionError(validationErr);
       return;
     }
 
+    const expectedScope = `${base}|${experiment.id}`;
+    submitLockRef.current = true;
     const releaseWrite = writeTrackerRef.current!.begin();
     setSubmitting(true);
     setActionError("");
@@ -241,13 +273,16 @@ export default function GrowthRecommendationsPanel({
         AbortSignal.timeout(15000),
       )) as GrowthRecommendationView;
       releaseWrite();
+      if (scopeRef.current !== expectedScope) return;
       setDraft(createInitialRecommendationDraft());
       setActionNotice(
         `Proposed learning "${created.title}" kept separate from active Brand Brain rules.`,
       );
+      setEvidenceRefreshKey((n) => n + 1);
       await loadData();
       await onRecommendationChanged();
     } catch (err) {
+      if (scopeRef.current !== expectedScope) return;
       if ((err as any)?.status === 409) {
         setActionError(
           "Recommendation changed elsewhere. Latest revision has been reloaded.",
@@ -257,6 +292,7 @@ export default function GrowthRecommendationsPanel({
         setActionError((err as Error).message);
       }
     } finally {
+      submitLockRef.current = false;
       releaseWrite();
       setSubmitting(false);
     }
@@ -267,7 +303,7 @@ export default function GrowthRecommendationsPanel({
     decision:
       "UNDER_REVIEW" | "ACCEPTED" | "REJECTED" | "OVERRIDDEN" | "SUPERSEDED",
   ) {
-    if (!canApprove || submitting) return;
+    if (!canApprove || submitting || submitLockRef.current) return;
     const note = (reviewNotes[rec.id] ?? "").trim();
     const overrideText = (overrideValues[rec.id] ?? "").trim();
     const confirmBrandChange = Boolean(brandConfirmations[rec.id]);
@@ -295,6 +331,8 @@ export default function GrowthRecommendationsPanel({
       return;
     }
 
+    const expectedScope = `${base}|${experiment.id}`;
+    submitLockRef.current = true;
     const releaseReviewWrite = writeTrackerRef.current!.begin();
     setSubmitting(true);
     setActionError("");
@@ -313,15 +351,18 @@ export default function GrowthRecommendationsPanel({
         AbortSignal.timeout(15000),
       )) as GrowthRecommendationView;
       releaseReviewWrite();
+      if (scopeRef.current !== expectedScope) return;
       setActionNotice(
         `Recommendation "${updated.title}" updated to ${formatRecommendationStatusLabel(updated.status)} (rev ${updated.revision}). Brand Brain and AI prompts remain unchanged.`,
       );
       setReviewNotes((prev) => ({ ...prev, [rec.id]: "" }));
       setOverrideValues((prev) => ({ ...prev, [rec.id]: "" }));
       setBrandConfirmations((prev) => ({ ...prev, [rec.id]: false }));
+      setEvidenceRefreshKey((n) => n + 1);
       await loadData();
       await onRecommendationChanged();
     } catch (err) {
+      if (scopeRef.current !== expectedScope) return;
       if ((err as any)?.status === 409) {
         setActionError(
           "Recommendation changed elsewhere. Latest revision has been reloaded.",
@@ -331,6 +372,7 @@ export default function GrowthRecommendationsPanel({
         setActionError((err as Error).message);
       }
     } finally {
+      submitLockRef.current = false;
       releaseReviewWrite();
       setSubmitting(false);
     }
@@ -459,6 +501,11 @@ export default function GrowthRecommendationsPanel({
 
             <div className={`${styles.fieldLabel} ${styles.fullSpan}`}>
               <span>Link supporting observations (required)</span>
+              {observationsHasMore && (
+                <span className={styles.fieldHint}>
+                  Showing newest 50 observations for proposal linking.
+                </span>
+              )}
               <div className={styles.historyList}>
                 {observations.map((obs) => (
                   <label key={obs.id} className={styles.inlineControl}>
@@ -514,15 +561,19 @@ export default function GrowthRecommendationsPanel({
       </fieldset>
 
       {error && (
-        <div className="alert error" role="alert">
-          <span>{error}</span>
-          <button
-            type="button"
-            className="button secondary"
-            onClick={() => void loadData()}
-          >
-            Retry
-          </button>
+        <div className={styles.alertRow}>
+          <div className="alert error" role="alert">
+            <span>{error}</span>
+          </div>
+          <div className={styles.actionsGroup}>
+            <button
+              type="button"
+              className="button secondary"
+              onClick={() => void loadData()}
+            >
+              Retry
+            </button>
+          </div>
         </div>
       )}
 
@@ -606,6 +657,43 @@ export default function GrowthRecommendationsPanel({
                       {formatGrowthTimestamp(rec.decidedAt)}):{" "}
                       {rec.decisionNote}
                     </div>
+                  )}
+
+                  <div className={styles.actionsGroup}>
+                    <button
+                      ref={(el) => {
+                        evidenceToggleRefs.current[rec.id] = el;
+                      }}
+                      type="button"
+                      className="button secondary"
+                      aria-expanded={openEvidenceRecId === rec.id}
+                      aria-controls={`evidence-panel-${rec.id}`}
+                      onClick={() =>
+                        setOpenEvidenceRecId((prev) =>
+                          prev === rec.id ? null : rec.id,
+                        )
+                      }
+                    >
+                      {openEvidenceRecId === rec.id
+                        ? "Hide supporting evidence"
+                        : "Inspect supporting evidence"}
+                    </button>
+                  </div>
+
+                  {openEvidenceRecId === rec.id && (
+                    <GrowthRecommendationEvidence
+                      api={api}
+                      base={base}
+                      experimentId={experiment.id}
+                      recommendationId={rec.id}
+                      refreshKey={evidenceRefreshKey}
+                      onClose={() => {
+                        setOpenEvidenceRecId(null);
+                        requestAnimationFrame(() => {
+                          evidenceToggleRefs.current[rec.id]?.focus();
+                        });
+                      }}
+                    />
                   )}
 
                   {canApprove && actions.length > 0 ? (

@@ -501,3 +501,145 @@ test("GROWTH M2 HTTP: experiment audit history pages >100 events deterministical
     400,
   );
 });
+
+test("GROWTH M3 HTTP: recommendation evidence review enforces roles/isolation, discloses missing IDs and post-decision changes, keeps BrandBrain/AuditLog immutable, and handles 409 review conflicts", async () => {
+  await resetFixtureRateBudget();
+
+  const orgA = await db.organization.create({
+    data: { name: "Growth M3 HTTP Alpha" },
+  });
+  const orgB = await db.organization.create({
+    data: { name: "Growth M3 HTTP Beta" },
+  });
+  createdOrgIds.push(orgA.id, orgB.id);
+
+  const owner = await actor(orgA.id, "OWNER");
+  const admin = await actor(orgA.id, "ADMIN");
+  const analyst = await actor(orgA.id, "ANALYST");
+  const client = await actor(orgA.id, "CLIENT");
+  const outsider = await actor(orgB.id, "OWNER");
+  createdUserIds.push(owner.id, admin.id, analyst.id, client.id, outsider.id);
+
+  const exp = await owner.call(
+    `/workspaces/${orgA.id}/growth/experiments`,
+    "POST",
+    {
+      title: "M3 HTTP Evidence Exp",
+      type: "FORMAT",
+      hypothesis: "Story beats baseline.",
+      objective: "Verify read-only recommendation evidence trace.",
+      primaryMetric: "saveRate",
+      metricKind: "RATIO",
+      secondaryMetrics: [],
+      platform: "YouTube",
+      campaignId: null,
+      windowStart: "2026-12-01T00:00:00.000Z",
+      windowEnd: "2026-12-15T00:00:00.000Z",
+      minimumSamplePerVariant: 100,
+      confidenceLevel: 0.95,
+      minimumLiftAbsolute: 0.02,
+      notes: "",
+      variants: [
+        {
+          key: "story",
+          label: "Story",
+          isControl: true,
+          summary: "",
+          configuration: {},
+          contentId: null,
+        },
+        {
+          key: "edu",
+          label: "Education",
+          isControl: false,
+          summary: "",
+          configuration: {},
+          contentId: null,
+        },
+      ],
+    },
+  );
+  const expPath = `/workspaces/${orgA.id}/growth/experiments/${exp.body.id}`;
+  await owner.call(`${expPath}/transition`, "POST", {
+    expectedRevision: 1,
+    nextStatus: "ACTIVE",
+    note: "Start M3 HTTP test",
+  });
+
+  const obs1 = await analyst.call(`${expPath}/observations`, "POST", {
+    variantId: exp.body.variants[0].id,
+    metricKey: "saveRate",
+    provenance: "MANUAL",
+    numerator: 15,
+    denominator: 40,
+    windowStart: "2026-12-01T00:00:00.000Z",
+    windowEnd: "2026-12-15T00:00:00.000Z",
+    observedAt: "2026-12-15T00:00:00.000Z",
+    sourceLabel: "Manual Story snapshot",
+  });
+  const rec = await analyst.call(`${expPath}/recommendations`, "POST", {
+    title: "Test story format playbook",
+    summary: "Small manual sample only.",
+    target: "BRAND_BRAIN_CHANGE",
+    proposedRule: "Hold Brand Brain unchanged pending larger sample.",
+    evidenceSummary: "Linked manual 15/40 observation.",
+    linkedObservationIds: [obs1.body.id],
+  });
+  assert.equal(rec.status, 201);
+
+  // Concurrent review race -> exactly one succeeds (201) and one conflicts (409)
+  const [r1, r2] = await Promise.all([
+    owner.call(`${expPath}/recommendations/${rec.body.id}/review`, "POST", {
+      expectedRevision: 1,
+      decision: "ACCEPTED",
+      decisionNote: "Owner review approval for separate queue.",
+      confirmBrandChange: true,
+    }),
+    admin.call(`${expPath}/recommendations/${rec.body.id}/review`, "POST", {
+      expectedRevision: 1,
+      decision: "REJECTED",
+      decisionNote: "Admin competing review.",
+      confirmBrandChange: false,
+    }),
+  ]);
+  assert.deepEqual([r1.status, r2.status].sort(), [201, 409]);
+
+  // Add another observation after decision so dataChangedSinceReview becomes true
+  await new Promise((r) => setTimeout(r, 20));
+  await analyst.call(`${expPath}/observations`, "POST", {
+    variantId: exp.body.variants[1].id,
+    metricKey: "saveRate",
+    provenance: "MANUAL",
+    numerator: 22,
+    denominator: 50,
+    windowStart: "2026-12-01T00:00:00.000Z",
+    windowEnd: "2026-12-15T00:00:00.000Z",
+    observedAt: "2026-12-15T00:00:00.000Z",
+    sourceLabel: "Post-decision challenger entry",
+  });
+
+  const evidencePath = `${expPath}/recommendations/${rec.body.id}/evidence`;
+  assert.equal((await fetch(`${base}${evidencePath}`)).status, 401);
+  assert.equal((await client.call(evidencePath)).status, 403);
+  assert.equal((await outsider.call(evidencePath)).status, 404);
+
+  const auditBefore = await db.auditLog.count({
+    where: { organizationId: orgA.id, entityId: exp.body.id },
+  });
+  const ev = await analyst.call(evidencePath);
+  assert.equal(ev.status, 200);
+  assert.equal(ev.body.relationshipType, "EXPERIMENT_AND_OBSERVATION_ID_LINKS");
+  assert.equal(ev.body.dataChangedSinceReview, true);
+  assert.equal(ev.body.observationsAddedAfterDecisionCount, 1);
+  assert.equal(ev.body.decision.appliedToBrandBrain, false);
+  assert.equal(ev.body.decision.appliedToPromptsOrPublishing, false);
+  assert.equal(ev.body.comparison.winnerVariantId, null);
+  assert.equal("decidedBy" in ev.body.decision, false);
+  assert.deepEqual(findForbiddenGrowthFields(ev.body), []);
+  assert.equal(
+    await db.auditLog.count({
+      where: { organizationId: orgA.id, entityId: exp.body.id },
+    }),
+    auditBefore,
+  );
+});

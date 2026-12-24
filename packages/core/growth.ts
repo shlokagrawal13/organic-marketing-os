@@ -1723,6 +1723,61 @@ export function computeGrowthComparison(
 export const GROWTH_RECOMMENDATION_SEPARATION_NOTICE =
   "Proposed learnings are stored separately from active Brand Brain rules, Creative DNA, AI prompts, and publishing queues. Reviewing, accepting, or overriding a recommendation records governance approval only and never automatically updates Brand Brain, AI prompts, or publishing.";
 
+export const GROWTH_RECOMMENDATION_SNAPSHOT_NOTICE =
+  "Links connect to current persisted experiment and observation records by ID — not a frozen historical snapshot. Records added or removed after a review decision may differ from what the reviewer inspected.";
+
+export function buildInsufficientDataExplanation(input: {
+  conclusionStatus: GrowthComparisonConclusionStatus;
+  minimumSamplePerVariant: number;
+  requiredSamplePerVariant: number;
+  missingObservationCount: number;
+  unverifiedCount: number;
+  linkedObservationCount: number;
+  variants: Array<{
+    label: string;
+    sampleSize: number;
+    observationCount: number;
+  }>;
+}): string {
+  const parts: string[] = [];
+  if (input.missingObservationCount > 0) {
+    parts.push(
+      `${input.missingObservationCount} linked observation ID(s) can no longer be found in this experiment.`,
+    );
+  }
+  if (input.linkedObservationCount === 0) {
+    parts.push(
+      "No supporting observation records are currently available to back this recommendation.",
+    );
+  }
+  if (input.unverifiedCount > 0) {
+    parts.push(
+      `${input.unverifiedCount} linked observation(s) remain measurement-unverified (manual or operator-entered counts). Comparisons stay descriptive only.`,
+    );
+  }
+  const lowArms = input.variants.filter(
+    (v) =>
+      v.observationCount > 0 && v.sampleSize < input.requiredSamplePerVariant,
+  );
+  if (lowArms.length > 0) {
+    parts.push(
+      `Sample size is below the required minimum (${input.requiredSamplePerVariant} per variant, configured minimum ${input.minimumSamplePerVariant}) on ${lowArms.map((v) => `${v.label} (n=${v.sampleSize})`).join(", ")}.`,
+    );
+  }
+  const emptyArms = input.variants.filter((v) => v.observationCount === 0);
+  if (emptyArms.length > 0) {
+    parts.push(
+      `No primary-metric observations are recorded yet for ${emptyArms.map((v) => v.label).join(", ")}.`,
+    );
+  }
+  if (parts.length === 0) {
+    return input.conclusionStatus === "STATISTICALLY_SUPPORTED"
+      ? "Current persisted records meet internal sample and completeness thresholds; live external platform metrics remain unavailable."
+      : `Current comparison status is ${input.conclusionStatus}. Treat these figures as descriptive context only without assuming statistical significance or external performance.`;
+  }
+  return parts.join(" ");
+}
+
 export const GROWTH_RECOMMENDATION_TARGET_LABELS: Record<
   GrowthRecommendationTarget,
   string

@@ -1204,6 +1204,156 @@ export function parseGrowthHistoryResponse(
   };
 }
 
+export type GrowthRecommendationEvidenceObservation = {
+  id: string;
+  variantId: string;
+  variantKey: string;
+  variantLabel: string;
+  variantIsControl: boolean;
+  metricKey: string;
+  provenance: GrowthObservationProvenance;
+  verified: boolean;
+  sourceIdentityVerified: boolean;
+  numerator: number | null;
+  denominator: number | null;
+  value: number;
+  sampleSize: number;
+  windowStart: string;
+  windowEnd: string;
+  observedAt: string;
+  createdAt: string;
+  sourceLabel: string;
+  sourceRef: string | null;
+  isPartial: boolean;
+  quality: GrowthObservationQualityView;
+  addedAfterDecision: boolean;
+};
+
+export type GrowthRecommendationEvidenceResponse = {
+  organizationId: string;
+  experimentId: string;
+  recommendationId: string;
+  relationshipType: "EXPERIMENT_AND_OBSERVATION_ID_LINKS";
+  snapshotNotice: string;
+  externalAnalyticsNotice: string;
+  experiment: {
+    id: string;
+    title: string;
+    type: GrowthExperimentType;
+    status: GrowthExperimentStatus;
+    primaryMetric: string;
+    metricKind: GrowthMetricKind;
+    windowStart: string;
+    windowEnd: string;
+    minimumSamplePerVariant: number;
+    revision: number;
+  };
+  recommendation: {
+    id: string;
+    title: string;
+    target: GrowthRecommendationTarget;
+    status: GrowthRecommendationStatus;
+    revision: number;
+    createdAt: string;
+    updatedAt: string;
+  };
+  decision: {
+    status: GrowthRecommendationStatus;
+    revision: number;
+    requiresBrandApproval: boolean;
+    brandChangeApproved: boolean;
+    decidedAt: string | null;
+    decisionNote: string | null;
+    overrideValue: string | null;
+    appliedToBrandBrain: false;
+    appliedToPromptsOrPublishing: false;
+    separationNotice: string;
+  };
+  linkedObservationIds: string[];
+  missingObservationIds: string[];
+  linkedObservations: GrowthRecommendationEvidenceObservation[];
+  observationsAddedAfterProposalCount: number;
+  observationsAddedAfterDecisionCount: number | null;
+  dataChangedSinceReview: boolean;
+  insufficientDataExplanation: string;
+  comparison: GrowthComparisonReport;
+};
+
+export function parseGrowthRecommendationEvidenceResponse(
+  raw: unknown,
+  expected: {
+    organizationId: string | null;
+    experimentId: string;
+    recommendationId: string;
+  },
+): GrowthRecommendationEvidenceResponse {
+  if (!raw || typeof raw !== "object") {
+    throw new Error("Unexpected recommendation evidence response format.");
+  }
+  if (findForbiddenGrowthFields(raw).length > 0) {
+    throw new Error(
+      "Recommendation evidence response was blocked because it contained restricted fields.",
+    );
+  }
+  const obj = raw as Record<string, unknown>;
+  if (
+    expected.organizationId &&
+    (typeof obj.organizationId !== "string" ||
+      obj.organizationId.toLowerCase() !==
+        expected.organizationId.toLowerCase())
+  ) {
+    throw new Error(
+      "Recommendation evidence response did not match this workspace.",
+    );
+  }
+  if (
+    typeof obj.experimentId !== "string" ||
+    obj.experimentId.toLowerCase() !== expected.experimentId.toLowerCase()
+  ) {
+    throw new Error(
+      "Recommendation evidence response did not match this experiment.",
+    );
+  }
+  if (
+    typeof obj.recommendationId !== "string" ||
+    obj.recommendationId.toLowerCase() !==
+      expected.recommendationId.toLowerCase()
+  ) {
+    throw new Error(
+      "Recommendation evidence response did not match this recommendation.",
+    );
+  }
+  if (obj.relationshipType !== "EXPERIMENT_AND_OBSERVATION_ID_LINKS") {
+    throw new Error(
+      "Recommendation evidence relationship descriptor was invalid.",
+    );
+  }
+  const decision = obj.decision as Record<string, unknown> | undefined;
+  if (
+    !decision ||
+    typeof decision !== "object" ||
+    decision.appliedToBrandBrain !== false ||
+    decision.appliedToPromptsOrPublishing !== false
+  ) {
+    throw new Error(
+      "Recommendation governance boundary flags failed validation.",
+    );
+  }
+  if (
+    !Array.isArray(obj.linkedObservationIds) ||
+    !Array.isArray(obj.missingObservationIds) ||
+    !Array.isArray(obj.linkedObservations) ||
+    typeof obj.insufficientDataExplanation !== "string" ||
+    !obj.comparison ||
+    typeof obj.comparison !== "object"
+  ) {
+    throw new Error(
+      "Recommendation evidence payload was missing required sections.",
+    );
+  }
+  return obj as unknown as GrowthRecommendationEvidenceResponse;
+}
+
 export type GrowthRecommendationLinkedObs = {
   id: string;
   metricKey: string;

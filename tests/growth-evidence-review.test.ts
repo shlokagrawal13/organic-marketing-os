@@ -13,6 +13,7 @@ import {
   extractOrganizationIdFromBase,
   parseGrowthHistoryResponse,
   parseGrowthInternalSourceSearchResponse,
+  parseGrowthRecommendationEvidenceResponse,
 } from "../apps/web/app/growth-helpers";
 import {
   escapeSqlLikePattern,
@@ -851,6 +852,215 @@ describe("Growth Evidence Review — Milestone 1 TDD (Internal Sources Cap, Pagi
           },
         ),
       /actor or detail/,
+    );
+  });
+
+  test("Milestone 3: recommendation evidence maps linked observations, missing IDs, changed data since review, and preserves records unchanged", async () => {
+    const ownerReq = {
+      userId: ownerA,
+      organizationId: orgA,
+      role: "OWNER",
+    } as any;
+    const analystReq = {
+      userId: ownerA,
+      organizationId: orgA,
+      role: "OWNER",
+    } as any;
+    const now = new Date("2026-12-15T12:00:00.000Z");
+
+    const exp = await service.createExperiment(ownerReq, {
+      title: "M3 Evidence Trace Experiment",
+      type: "HOOK_AB",
+      hypothesis: "Direct questions hold attention.",
+      objective: "Inspect recommendation-to-evidence links safely.",
+      primaryMetric: "hookHoldRate",
+      metricKind: "RATIO",
+      secondaryMetrics: [],
+      platform: "YouTube",
+      campaignId: null,
+      windowStart: "2026-12-01T00:00:00.000Z",
+      windowEnd: "2026-12-15T00:00:00.000Z",
+      minimumSamplePerVariant: 100,
+      confidenceLevel: 0.95,
+      minimumLiftAbsolute: 0.02,
+      notes: "",
+      variants: [
+        {
+          key: "ctrl",
+          label: "Control A",
+          isControl: true,
+          summary: "",
+          configuration: {},
+          contentId: null,
+        },
+        {
+          key: "chall",
+          label: "Challenger B",
+          isControl: false,
+          summary: "",
+          configuration: {},
+          contentId: null,
+        },
+      ],
+    });
+    await service.transitionStatus(ownerReq, exp.id, {
+      expectedRevision: 1,
+      nextStatus: "ACTIVE",
+      note: "Activate M3 test",
+    });
+
+    const obs1 = await service.recordObservation(analystReq, exp.id, {
+      variantId: exp.variants[0].id,
+      metricKey: "hookHoldRate",
+      provenance: "MANUAL",
+      numerator: 20,
+      denominator: 50,
+      windowStart: "2026-12-01T00:00:00.000Z",
+      windowEnd: "2026-12-07T00:00:00.000Z",
+      observedAt: now.toISOString(),
+      sourceLabel: "Manual Week 1",
+    });
+    const obsDeletedLater = await service.recordObservation(
+      analystReq,
+      exp.id,
+      {
+        variantId: exp.variants[0].id,
+        metricKey: "hookHoldRate",
+        provenance: "MANUAL",
+        numerator: 12,
+        denominator: 30,
+        windowStart: "2026-12-07T00:00:00.000Z",
+        windowEnd: "2026-12-10T00:00:00.000Z",
+        observedAt: now.toISOString(),
+        sourceLabel: "Removed later observation",
+      },
+    );
+
+    const rec = await service.proposeRecommendation(analystReq, exp.id, {
+      title: "Separate question hook playbook note",
+      summary: "Early manual evidence suggests testing question framing.",
+      target: "BRAND_BRAIN_CHANGE",
+      proposedRule: "Test question opening lines on Shorts only.",
+      evidenceSummary: "Linked manual week 1 observations.",
+      linkedObservationIds: [obs1.id, obsDeletedLater.id],
+    });
+    const reviewed = await service.reviewRecommendation(
+      ownerReq,
+      exp.id,
+      rec.id,
+      {
+        expectedRevision: 1,
+        decision: "OVERRIDDEN",
+        decisionNote: "Limit trial to Shorts only pending verified sample.",
+        overrideValue: "Shorts only; do not modify Brand Brain yet.",
+        confirmBrandChange: true,
+      },
+    );
+
+    // Simulate missing linked observation & new observation arriving after review decision
+    await prisma.growthObservation.delete({
+      where: { id: obsDeletedLater.id },
+    });
+    await new Promise((r) => setTimeout(r, 20));
+    const laterObs = await service.recordObservation(analystReq, exp.id, {
+      variantId: exp.variants[1].id,
+      metricKey: "hookHoldRate",
+      provenance: "MANUAL",
+      numerator: 40,
+      denominator: 60,
+      windowStart: "2026-12-01T00:00:00.000Z",
+      windowEnd: "2026-12-15T00:00:00.000Z",
+      observedAt: now.toISOString(),
+      sourceLabel: "Later challenger entry",
+    });
+
+    const brandBefore = await prisma.brandBrain.findUnique({
+      where: { organizationId: orgA },
+    });
+    const auditBefore = await prisma.auditLog.count();
+    const recBefore = await prisma.growthRecommendation.findUnique({
+      where: { id: rec.id },
+    });
+
+    const evidence = await service.getRecommendationEvidence(
+      orgA,
+      exp.id,
+      reviewed.id,
+    );
+    assert.equal(evidence.organizationId, orgA);
+    assert.equal(evidence.experimentId, exp.id);
+    assert.equal(evidence.recommendationId, rec.id);
+    assert.equal(
+      evidence.relationshipType,
+      "EXPERIMENT_AND_OBSERVATION_ID_LINKS",
+    );
+    assert.match(evidence.snapshotNotice, /NOT a frozen historical snapshot/i);
+    assert.deepEqual(evidence.missingObservationIds, [obsDeletedLater.id]);
+    assert.equal(evidence.linkedObservations.length, 1);
+    assert.equal(evidence.linkedObservations[0].verified, false);
+    assert.equal(evidence.observationsAddedAfterDecisionCount, 1);
+    assert.equal(evidence.dataChangedSinceReview, true);
+    assert.equal(evidence.decision.appliedToBrandBrain, false);
+    assert.equal(evidence.decision.appliedToPromptsOrPublishing, false);
+    assert.equal("decidedBy" in evidence.decision, false);
+    assert.equal(
+      evidence.decision.overrideValue,
+      "Shorts only; do not modify Brand Brain yet.",
+    );
+    assert.equal(evidence.comparison.winnerVariantId, null);
+    assert.match(
+      evidence.insufficientDataExplanation,
+      /missing|no longer be found/i,
+    );
+    assert.match(evidence.insufficientDataExplanation, /unverified/i);
+    assert.match(
+      evidence.insufficientDataExplanation,
+      /below the required minimum/i,
+    );
+    assert.deepEqual(findForbiddenGrowthFields(evidence), []);
+
+    // Confirm inspection did NOT mutate BrandBrain, AuditLog, or GrowthRecommendation
+    assert.deepEqual(
+      await prisma.brandBrain.findUnique({ where: { organizationId: orgA } }),
+      brandBefore,
+    );
+    assert.equal(await prisma.auditLog.count(), auditBefore);
+    assert.deepEqual(
+      await prisma.growthRecommendation.findUnique({ where: { id: rec.id } }),
+      recBefore,
+    );
+
+    // Cross-tenant / foreign experiment check fails closed with 404
+    await assert.rejects(
+      () => service.getRecommendationEvidence(orgB, exp.id, rec.id),
+      { name: "NotFoundException" },
+    );
+    assert.ok(laterObs.id);
+
+    // Client parser rejects mismatched workspace, experiment, rec, or mutated governance flag
+    assert.throws(
+      () =>
+        parseGrowthRecommendationEvidenceResponse(evidence, {
+          organizationId: orgB,
+          experimentId: exp.id,
+          recommendationId: rec.id,
+        }),
+      /workspace/,
+    );
+    assert.throws(
+      () =>
+        parseGrowthRecommendationEvidenceResponse(
+          {
+            ...evidence,
+            decision: { ...evidence.decision, appliedToBrandBrain: true },
+          },
+          {
+            organizationId: orgA,
+            experimentId: exp.id,
+            recommendationId: rec.id,
+          },
+        ),
+      /governance boundary/,
     );
   });
 });
