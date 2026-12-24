@@ -1,0 +1,116 @@
+{
+  "task": "Strategy research and citation review (Batches A-F)",
+  "branch": "strategy-review-safety",
+  "baseCommit": "2e7c3abc3b55c75c2577eb4c3fbab36e06c1d474",
+  "latestObservedOriginMain": "f74bf228e7cda5620ebaddc433da0f72c773abfd",
+  "originMainFileOverlap": [],
+  "changedFiles": [
+    "apps/web/app/strategy-research.tsx",
+    "apps/web/app/strategy-recommendations.tsx",
+    "apps/web/app/strategy-review-helpers.ts",
+    "apps/web/app/strategy-review.module.css",
+    "tests/strategy-review-safety.test.ts",
+    "tests/ui/strategy-review-safety.spec.ts",
+    "docs/qa/strategy-review-safety-evidence.json"
+  ],
+  "tddRedBeforeEdits": {
+    "command": "node run-worktree-ui-playwright.mjs strategy-review-safety 80 tests/ui/strategy-review-safety.spec.ts",
+    "failures": [
+      "StrategyResearch rendered FOREIGN_ORG_LEAK_SOURCE (expected count 0, received 1) when a 200 trace returned a different organizationId",
+      "StrategyRecommendations rendered 'Source excerpt matched — review its relevance' 2 times (expected count 0, received 2) for duplicate/unsafe-URL/mismatched-index citation rows"
+    ]
+  },
+  "localVerification": {
+    "prettier": "passed on all changed files",
+    "gitDiffCheck": "passed",
+    "npmAuditOmitDev": "found 0 vulnerabilities",
+    "npmAuditModerate": "found 0 vulnerabilities",
+    "prismaGenerate": "passed (v6.19.3)",
+    "buildApi": "passed",
+    "buildWeb": "passed (Next.js 16.4.6 Turbopack)",
+    "unitTests": {
+      "filesCount": 18,
+      "pass": 85,
+      "fail": 0,
+      "skipped": 0,
+      "includes": [
+        "tests/strategy-review-safety.test.ts",
+        "tests/strategy-references.test.ts",
+        "tests/research-context.test.ts",
+        "tests/research-insight.test.ts",
+        "tests/research-citations.test.ts",
+        "tests/research.test.ts",
+        "tests/research-strategy-insights.test.ts",
+        "tests/research-lineage.test.ts",
+        "tests/research-explorer.test.ts",
+        "tests/research-trends.test.ts",
+        "tests/research-competitors.test.ts",
+        "tests/research-search-planner.test.ts",
+        "tests/research-audience-community.test.ts",
+        "tests/research-industry.test.ts",
+        "tests/research-seasonal.test.ts",
+        "tests/research-brief.test.ts",
+        "tests/research-quality.test.ts",
+        "tests/research-report-export.test.ts"
+      ]
+    },
+    "httpIntegration": {
+      "spec": "tests/integration/strategy-references.test.ts",
+      "pass": 4,
+      "fail": 0,
+      "skipped": 0,
+      "redisNote": "Initial run with system Redis 3.0.504 timed out in QUEUED state because BullMQ requires Redis >= 5.0.0; rerun with local Redis 5.0.14.1 and isolated AI fixture worker passed 4/4."
+    },
+    "playwrightUi": {
+      "specs": [
+        "tests/ui/research.spec.ts",
+        "tests/ui/strategy-review-safety.spec.ts"
+      ],
+      "existingResearchPass": 15,
+      "newStrategyReviewSafetyPass": 2,
+      "totalPass": 17,
+      "fail": 0,
+      "coverage": [
+        "Wrong organizationId and wrong jobId 200 traces rejected with zero leak",
+        "Raw error markers, HTML markup, and stack traces never rendered",
+        "Malformed 200 trace with unsafe javascript: URL rejected without rendering a link",
+        "Explicit Try again button outside role=alert, keyboard Enter, heading focus recovery, zero non-GET writes",
+        "Synchronous rapid duplicate clicks emit only 1 GET while in flight",
+        "Active 403/404/401 clear previously rendered sources and omit Try again",
+        "Delayed request aborted on workspace switch with zero stale render",
+        "Legacy job without captured research preserves honest legacy copy",
+        "320px viewport reflow with long URL and multilingual title (scrollWidth <= innerWidth)",
+        "Adversarial duplicate review rows, unsafe reference URL, and mismatched index never show matched or render links"
+      ]
+    },
+    "verifyUpgrade": {
+      "passed": true,
+      "engine": "PGlite WASM PostgreSQL",
+      "migrations": 29,
+      "archiveBytes": 5069671,
+      "sha256": "60d52e788b697871a205a27f6e989ef21057de10a144921e94644cb940237965",
+      "nativePostgresRestoreVerified": false,
+      "strategyRecommendationsAndCitationReviewRestored": true
+    }
+  },
+  "separateBackendFindings": [
+    {
+      "path": "apps/api/src/ai.ts",
+      "lines": "149-162",
+      "summary": "GET /workspaces/:organizationId/ai/jobs/:id/trace returns the full AIAgentRun record including steps (with usage), finalReview, reviewedBy, reviewNote, and full frozenContext.brand profile/DNA instead of a minimal read-only research projection. Not modified because backend files are outside this PR's ownership; client helper parseAndProjectStrategyTrace strips all unrendered fields before React state."
+    },
+    {
+      "path": "packages/core/research-context.ts",
+      "summary": "Imports node:crypto, so browser-safe strategy-review-helpers.ts only imports evidence-source.ts and research-insight.ts."
+    },
+    {
+      "path": "packages/core/ai.ts",
+      "summary": "strategySchema keeps recommendations optional for legacy strategy output; UI displays an explicit unchecked/missing notice rather than inventing checks."
+    }
+  ],
+  "limitations": [
+    "All verification used synthetic disposable fixtures, isolated PGlite, local Redis 5.0.14.1, and a stub AI fixture server — no live AI provider, real customer data, or paid API calls were performed.",
+    "verify:upgrade verified archive restore on PGlite WASM PostgreSQL; native PostgreSQL restore verification was not run locally.",
+    "Shell, backend, approval-gate logic, global CSS, research-insight.tsx, packages, migrations, lockfiles, existing tests, and shared continuity files were intentionally left unchanged."
+  ]
+}
