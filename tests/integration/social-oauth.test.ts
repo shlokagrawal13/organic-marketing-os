@@ -167,7 +167,11 @@ test("OAuth callback binds owner session, consumes state once and saves encrypte
   const first = await callback(state, owner);
   assert.equal(first.status, 303);
   const destination = new URL(first.headers.get("location")!);
-  assert.equal(destination.origin, "http://localhost:3000");
+  assert.match(destination.origin, /^http:\/\/localhost:\d+$/);
+  assert.equal(
+    destination.origin,
+    process.env.WEB_ORIGIN ?? "http://localhost:3000",
+  );
   assert.equal(destination.searchParams.get("youtube"), "connected");
   assert.equal(destination.searchParams.has("code"), false);
   assert.equal(destination.searchParams.has("state"), false);

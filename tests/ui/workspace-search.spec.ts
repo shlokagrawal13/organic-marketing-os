@@ -1062,3 +1062,113 @@ test("Editor campaign: denial clears names, retry verifies the saved link withou
       .revision,
   ).toBe(w.content.revision);
 });
+
+test("Campaign retry after a lost response creates one campaign and one audit entry", async ({
+  page,
+}) => {
+  const w = await setup(page);
+  await page.goto("/");
+  await page
+    .getByRole("navigation")
+    .getByRole("button", { name: "Campaigns", exact: true })
+    .click();
+  await page.getByRole("button", { name: "New campaign", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Create a campaign" });
+  const name = dialog.getByLabel("Campaign name");
+  await name.fill("Retry delivery");
+  await dialog
+    .getByLabel("Goal", { exact: true })
+    .fill("Recover one submission");
+  const bodies: string[] = [];
+  await page.route(`**/api/workspaces/${w.org.id}/campaigns`, async (route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    bodies.push(route.request().postData()!);
+    if (bodies.length !== 1) return route.continue();
+    const saved = await route.fetch();
+    expect(saved.status()).toBe(201);
+    await route.fulfill({
+      status: 503,
+      json: { error: { message: "Private server detail" } },
+    });
+  });
+  await dialog
+    .getByRole("button", { name: "Create campaign", exact: true })
+    .click();
+  await expect(dialog.getByRole("alert")).toContainText(
+    "Could not confirm creation",
+  );
+  await expect(name).toBeDisabled();
+  await expect(dialog.getByText("Private server detail")).toHaveCount(0);
+  expect(bodies).toHaveLength(1);
+  await dialog.getByRole("button", { name: "Retry same request" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(
+    page.getByText("Retry delivery", { exact: true }).first(),
+  ).toBeVisible();
+  expect(bodies).toHaveLength(2);
+  expect(bodies[1]).toBe(bodies[0]);
+  expect(JSON.parse(bodies[0]!).requestKey).toBeTruthy();
+  const rows = await db.campaign.findMany({
+    where: { organizationId: w.org.id, name: "Retry delivery" },
+  });
+  expect(rows).toHaveLength(1);
+  expect(
+    await db.auditLog.count({
+      where: {
+        organizationId: w.org.id,
+        entityId: rows[0]!.id,
+        action: "campaign.created",
+      },
+    }),
+  ).toBe(1);
+});
+
+test("Campaign retry blocks conflicting and mismatched confirmations", async ({
+  page,
+}) => {
+  const w = await setup(page);
+  await page.goto("/");
+  await page
+    .getByRole("navigation")
+    .getByRole("button", { name: "Campaigns", exact: true })
+    .click();
+  await page.getByRole("button", { name: "New campaign", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Create a campaign" });
+  await dialog.getByLabel("Campaign name").fill("Conflicting campaign");
+  await dialog.getByLabel("Goal", { exact: true }).fill("Check response");
+  let posts = 0;
+  await page.route(`**/api/workspaces/${w.org.id}/campaigns`, async (route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    posts++;
+    if (posts === 1)
+      return route.fulfill({
+        status: 201,
+        json: {
+          ...route.request().postDataJSON(),
+          id: randomUUID(),
+          organizationId: randomUUID(),
+        },
+      });
+    await route.fulfill({
+      status: 409,
+      json: { error: { message: "Private conflict" } },
+    });
+  });
+  await dialog
+    .getByRole("button", { name: "Create campaign", exact: true })
+    .click();
+  await expect(dialog.getByRole("alert")).toContainText(
+    "Could not confirm creation",
+  );
+  const retry = dialog.getByRole("button", { name: "Retry same request" });
+  await retry.click();
+  await expect(dialog.getByRole("alert")).toContainText(
+    "Check the campaign list before starting again",
+  );
+  await expect(retry).toHaveCount(0);
+  await expect(
+    dialog.getByRole("button", { name: "Check campaign list" }),
+  ).toBeEnabled();
+  await expect(dialog.getByText("Private conflict")).toHaveCount(0);
+  expect(posts).toBe(2);
+});

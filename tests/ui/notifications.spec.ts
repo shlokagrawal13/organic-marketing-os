@@ -558,7 +558,7 @@ test("notification deep links stay open when acknowledgement fails", async ({
   await expect(
     page.getByRole("heading", { name: "Notifications" }),
   ).toBeVisible();
-  await expect(page).toHaveURL(/localhost:3000\/$/);
+  await expect(page).toHaveURL("/");
   await expect(
     page.getByRole("button", { name: "Mark notification as read" }),
   ).toBeVisible();

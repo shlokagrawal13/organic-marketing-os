@@ -505,10 +505,18 @@ export class YoutubeOAuthCallbackController {
     try {
       if (typeof state !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(state))
         throw new Error("Invalid OAuth state.");
-      const raw = await this.cache.client.getdel(
-        oauthStateKey(state, req.sessionId),
-      );
-      if (!raw) throw new Error("OAuth state expired or was used.");
+      // MULTI/EXEC consumes the state atomically even on Redis without GETDEL.
+      // Never exchange a code unless both the read and deletion succeeded.
+      const key = oauthStateKey(state, req.sessionId);
+      const consumed = await this.cache.client.multi().get(key).del(key).exec();
+      const raw = consumed?.[0]?.[1];
+      if (
+        typeof raw !== "string" ||
+        consumed?.[0]?.[0] ||
+        consumed?.[1]?.[0] ||
+        consumed?.[1]?.[1] !== 1
+      )
+        throw new Error("OAuth state expired or was used.");
       const pending = stateSchema.parse(JSON.parse(raw));
       if (
         pending.sessionId !== req.sessionId ||

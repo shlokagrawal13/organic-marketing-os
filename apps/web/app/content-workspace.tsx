@@ -193,6 +193,18 @@ export default function ContentWorkspace({
   const campaignDialog = useRef<HTMLDialogElement>(null);
   const campaignFormRef = useRef<HTMLFormElement>(null);
   const campaignSubmitting = useRef(false);
+  const campaignAttempt = useRef<{
+    base: string;
+    body: {
+      name: string;
+      goal: string;
+      audience: string;
+      description: string;
+      startsAt: string | null;
+      endsAt: string | null;
+      requestKey: string;
+    };
+  } | null>(null);
   const [campaignCursor, setCampaignCursor] = useState<string | null>(null);
   const [moreError, setMoreError] = useState("");
   const [campaignSaveError, setCampaignSaveError] = useState("");
@@ -2289,6 +2301,7 @@ export default function ContentWorkspace({
                   }
                   onClick={() => {
                     setCampaignSaveError("");
+                    campaignAttempt.current = null;
                     setCreationUncertain(false);
                     campaignDialog.current?.showModal();
                   }}
@@ -2388,6 +2401,7 @@ export default function ContentWorkspace({
                 }}
                 onClose={() => {
                   if (campaignDialog.current?.open) return;
+                  campaignAttempt.current = null;
                   setCampaignSaveError("");
                   campaignFormRef.current?.reset();
                   requestAnimationFrame(() => {
@@ -2420,31 +2434,62 @@ export default function ContentWorkspace({
                     e.preventDefault();
                     if (
                       campaignSubmitting.current ||
-                      creationUncertain ||
+                      (creationUncertain &&
+                        ((e.nativeEvent as SubmitEvent).submitter?.id !==
+                          "retry-campaign" ||
+                          campaignAttempt.current?.base !== base)) ||
                       busy ||
                       !editable ||
                       campaignError ||
                       !campaignDialog.current?.open
                     )
                       return;
-                    const values = Object.fromEntries(
-                      new FormData(e.currentTarget),
-                    );
                     campaignSubmitting.current = true;
                     const release = writeTrackerRef.current!.begin();
                     setBusy(true);
                     setNotice("");
                     setCampaignSaveError("");
                     try {
-                      await api(base + "/campaigns", "POST", {
-                        ...values,
-                        startsAt: values.startsAt
-                          ? new Date(values.startsAt as string).toISOString()
-                          : null,
-                        endsAt: values.endsAt
-                          ? new Date(values.endsAt as string).toISOString()
-                          : null,
-                      });
+                      if (!creationUncertain) {
+                        const form = new FormData(e.currentTarget);
+                        const value = (key: string) =>
+                          String(form.get(key) ?? "");
+                        const date = (key: string) =>
+                          value(key)
+                            ? new Date(value(key)).toISOString()
+                            : null;
+                        campaignAttempt.current = {
+                          base,
+                          body: {
+                            name: value("name").trim(),
+                            goal: value("goal").trim(),
+                            audience: value("audience"),
+                            description: value("description"),
+                            startsAt: date("startsAt"),
+                            endsAt: date("endsAt"),
+                            requestKey: crypto.randomUUID(),
+                          },
+                        };
+                      }
+                      const body = campaignAttempt.current!.body;
+                      const saved = await api(
+                        base + "/campaigns",
+                        "POST",
+                        body,
+                      );
+                      if (
+                        !saved?.id ||
+                        typeof saved.id !== "string" ||
+                        "/workspaces/" + saved.organizationId !== base ||
+                        saved.name !== body.name ||
+                        saved.goal !== body.goal ||
+                        saved.description !== body.description ||
+                        saved.audience !== body.audience ||
+                        saved.startsAt !== body.startsAt ||
+                        saved.endsAt !== body.endsAt
+                      )
+                        throw new Error("Unconfirmed campaign");
+                      campaignAttempt.current = null;
                       if (!campaignDialog.current?.isConnected) return;
                       campaignFormRef.current?.reset();
                       campaignDialog.current.close();
@@ -2460,13 +2505,17 @@ export default function ContentWorkspace({
                         setCampaigns([]);
                         setCampaignError("Campaign access is unavailable.");
                       } else {
-                        const uncertain =
-                          (err as { status?: number })?.status !== 400;
+                        const status = (err as { status?: number })?.status;
+                        const uncertain = creationUncertain || status !== 400;
+                        if (!uncertain || status === 409)
+                          campaignAttempt.current = null;
                         setCreationUncertain(uncertain);
                         setCampaignSaveError(
                           !uncertain
                             ? "Check the campaign details and date order, then try again."
-                            : "Could not confirm creation. Check the campaign list before submitting again.",
+                            : campaignAttempt.current
+                              ? "Could not confirm creation. Retry the same request or check the campaign list."
+                              : "Could not confirm creation. Check the campaign list before starting again.",
                         );
                       }
                     } finally {
@@ -2479,7 +2528,7 @@ export default function ContentWorkspace({
                   <label>
                     Campaign name
                     <input
-                      disabled={busy}
+                      disabled={busy || creationUncertain}
                       name="name"
                       required
                       minLength={2}
@@ -2490,7 +2539,7 @@ export default function ContentWorkspace({
                     Goal
                     <textarea
                       name="goal"
-                      disabled={busy}
+                      disabled={busy || creationUncertain}
                       required
                       minLength={3}
                       maxLength={4000}
@@ -2498,12 +2547,16 @@ export default function ContentWorkspace({
                   </label>
                   <label>
                     Audience
-                    <input disabled={busy} name="audience" maxLength={4000} />
+                    <input
+                      disabled={busy || creationUncertain}
+                      name="audience"
+                      maxLength={4000}
+                    />
                   </label>
                   <label>
                     Campaign brief
                     <textarea
-                      disabled={busy}
+                      disabled={busy || creationUncertain}
                       name="description"
                       maxLength={4000}
                     />
@@ -2511,11 +2564,19 @@ export default function ContentWorkspace({
                   <div className="form-grid">
                     <label>
                       Start date
-                      <input disabled={busy} type="date" name="startsAt" />
+                      <input
+                        disabled={busy || creationUncertain}
+                        type="date"
+                        name="startsAt"
+                      />
                     </label>
                     <label>
                       End date
-                      <input disabled={busy} type="date" name="endsAt" />
+                      <input
+                        disabled={busy || creationUncertain}
+                        type="date"
+                        name="endsAt"
+                      />
                     </label>
                   </div>
                   {campaignSaveError && (
@@ -2524,16 +2585,29 @@ export default function ContentWorkspace({
                     </div>
                   )}
                   {creationUncertain ? (
-                    <button
-                      className="button"
-                      type="button"
-                      onClick={() => {
-                        campaignDialog.current?.close();
-                        onNavigate("campaigns");
-                      }}
-                    >
-                      Check campaign list
-                    </button>
+                    <>
+                      {campaignAttempt.current && (
+                        <button
+                          id="retry-campaign"
+                          className="button primary"
+                          type="submit"
+                          disabled={busy}
+                        >
+                          Retry same request
+                        </button>
+                      )}
+                      <button
+                        disabled={busy}
+                        className="button"
+                        type="button"
+                        onClick={() => {
+                          campaignDialog.current?.close();
+                          onNavigate("campaigns");
+                        }}
+                      >
+                        Check campaign list
+                      </button>
+                    </>
                   ) : (
                     <button
                       type="submit"

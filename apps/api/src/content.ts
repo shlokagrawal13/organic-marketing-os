@@ -15,6 +15,7 @@ import {
   ConflictException,
   ForbiddenException,
 } from "@nestjs/common";
+import { createHash } from "node:crypto";
 import { z } from "zod";
 import {
   Db,
@@ -581,8 +582,39 @@ export class ContentController {
     });
   }
 }
+// Stable UUIDv8 for a single logical create. The campaign primary key
+// serializes concurrent inserts without storing or exporting request keys.
+function campaignRequestId(
+  organizationId: string,
+  userId: string,
+  key: string,
+) {
+  const bytes = createHash("sha256")
+    .update(
+      JSON.stringify([
+        "campaign.create.v1",
+        organizationId,
+        userId,
+        key.toLowerCase(),
+      ]),
+    )
+    .digest();
+  bytes[6] = (bytes[6]! & 15) | 128;
+  bytes[8] = (bytes[8]! & 63) | 128;
+  return [
+    bytes.subarray(0, 4),
+    bytes.subarray(4, 6),
+    bytes.subarray(6, 8),
+    bytes.subarray(8, 10),
+    bytes.subarray(10, 16),
+  ]
+    .map((part) => part.toString("hex"))
+    .join("-");
+}
+
 const campaignSchema = z
   .object({
+    requestKey: idSchema.optional(),
     name: z.string().trim().min(2).max(160),
     goal: z.string().trim().min(3).max(4000),
     audience: z.string().max(4000).default(""),
@@ -657,11 +689,38 @@ export class CampaignsController {
     @Req() req: AuthedRequest,
     @Body() body: unknown,
   ) {
-    const data = parse(campaignSchema, body);
+    const { requestKey, ...data } = parse(campaignSchema, body);
+    const organizationId = req.organizationId;
+    const id = requestKey
+      ? campaignRequestId(organizationId, req.userId, requestKey)
+      : undefined;
     return this.db.$transaction(async (tx) => {
-      const row = await tx.campaign.create({
-        data: { ...data, organizationId: req.organizationId },
-      });
+      const input = { ...data, organizationId };
+      const inserted = id
+        ? await tx.campaign.createMany({
+            data: [{ ...input, id }],
+            skipDuplicates: true,
+          })
+        : null;
+      const row = id
+        ? await tx.campaign.findFirstOrThrow({ where: { id, organizationId } })
+        : await tx.campaign.create({ data: input });
+      if (inserted?.count === 0) {
+        if (
+          row.name !== data.name ||
+          row.goal !== data.goal ||
+          row.description !== data.description ||
+          row.audience !== data.audience ||
+          row.startsAt?.getTime() !==
+            (data.startsAt ? Date.parse(data.startsAt) : undefined) ||
+          row.endsAt?.getTime() !==
+            (data.endsAt ? Date.parse(data.endsAt) : undefined)
+        )
+          throw new ConflictException(
+            "This campaign request was already used with different details.",
+          );
+        return row;
+      }
       await tx.auditLog.create({
         data: {
           organizationId: req.organizationId,

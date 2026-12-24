@@ -23,7 +23,14 @@ process.env.NODE_ENV = "development";
 // The disposable verifier must never post to a real YouTube channel.
 process.env.YOUTUBE_LIVE_DISPATCH_ENABLED = "false";
 process.env.YOUTUBE_SCHEDULED_DISPATCH_ENABLED = "false";
-process.env.WEB_ORIGIN = "http://localhost:3000";
+const webPort = Number(
+  process.argv
+    .find((arg) => arg.startsWith("--web-port="))
+    ?.slice("--web-port=".length) ?? 3000,
+);
+if (!Number.isInteger(webPort) || webPort < 1024 || webPort > 65535)
+  throw new Error("Select a web port between 1024 and 65535.");
+process.env.WEB_ORIGIN = `http://localhost:${webPort}`;
 process.env.COOKIE_SECURE = "false";
 process.env.SMTP_SECURE = "false";
 process.env.BILLING_MODE = "self_hosted";
@@ -182,7 +189,7 @@ if (native && process.env.MOS_ALLOW_NATIVE_TESTS !== "isolated-test-services")
 // existing Redis, API, web, mail or object-storage service after a bind fails.
 for (const port of [
   smtpPort,
-  3000,
+  webPort,
   4000,
   4569,
   4998,
@@ -602,6 +609,8 @@ try {
       "node_modules/next/dist/bin/next",
       process.argv.includes("--production-web") ? "start" : "dev",
       "apps/web",
+      "-p",
+      String(webPort),
       "-H",
       "127.0.0.1",
     ],
@@ -624,7 +633,7 @@ try {
     throw new Error(`Not ready: ${url}`);
   }
   await ready("http://127.0.0.1:4000/api/health");
-  await ready("http://localhost:3000");
+  await ready(`http://127.0.0.1:${webPort}`);
   if (!uiOnly)
     await run("node", [
       "--import",

@@ -83,11 +83,11 @@
     "freshFullHarnessExecution": true
   },
   "latestIncrement": {
-    "taskId": "BRIEFS-77",
+    "taskId": "CAMPAIGN-IDEMPOTENCY",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/briefs-77-evidence.json",
-    "scope": "PR #77 binds brief and insight results to workspace and filters and protects private drafts and retry flows. Assembly checks the submitted fields, source IDs and revisions. The browser rebuilds Markdown from validated fields using the server formatter and reports unavailable clipboard access.",
-    "nextAction": "Check the briefs-77 receipt for exact CI. Review duplicate prevention for campaign creation. Keep competitor comparison, search planner and audience research separate for Antigravity."
+    "evidence": "docs/qa/campaign-idempotency-evidence.json",
+    "scope": "Campaign creation accepts an optional UUID request key. The workspace, actor and key determine a stable campaign ID. Concurrent inserts share the database primary key and audit transaction. Same data returns the existing row and changed details return 409. Retry reuses the original payload only in the open dialog. Closing or reloading discards the key. Unkeyed clients keep previous behavior. The isolated verifier supports --web-port after another local site answered on port 3000. Checks ran on port 13589. Redis 5 lacked GETDEL and all five OAuth tests initially failed. One MULTI/EXEC now requires successful read and deletion before exchanging the code. Concurrent callbacks, replay and access controls passed.",
+    "nextAction": "Check the campaign-idempotency receipt for exact CI. Review Research Intelligence PR #78 against current main and confirm ownership before integration."
   },
   "policy01dPlatformPolicyProvenance": {
     "status": "source_public_native_ci_verified_closure_local",
@@ -841,59 +841,44 @@
     "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01be-final-ci-receipt.json"
   },
   "currentIncrementChecks": {
-    "taskId": "BRIEFS-77",
+    "taskId": "CAMPAIGN-IDEMPOTENCY",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 28,
-    "httpPassed": 5,
-    "browserPassed": 8,
+    "unitPassed": 16,
+    "httpPassed": 18,
+    "browserPassed": 27,
     "flows": [
       {
-        "spec": "research-briefs",
-        "http": 1,
-        "browser": 1
+        "spec": "workspace-search",
+        "http": 11,
+        "browser": 18
       },
       {
-        "spec": "research-strategy-insights",
-        "http": 1,
-        "browser": 1
-      },
-      {
-        "spec": "research-briefs-insights-safety",
-        "http": 1,
-        "browser": 3
-      },
-      {
-        "spec": "research-reporting",
-        "http": 1,
-        "browser": 1
-      },
-      {
-        "spec": "research-report-export-review",
-        "http": 1,
+        "spec": "foundation",
+        "http": 2,
         "browser": 2
+      },
+      {
+        "spec": "notifications",
+        "http": 5,
+        "browser": 7
       }
     ],
     "httpSpecs": [
-      "research-brief.test.ts",
-      "research-strategy-insights.test.ts",
-      "research-briefs-insights-safety.test.ts",
-      "research-report-export.test.ts",
-      "research-report-safety.test.ts"
+      "workspace-search.test.ts",
+      "content-calendar.test.ts",
+      "social-oauth.test.ts"
     ],
     "unit": [
-      "research-brief.test.ts",
-      "research-strategy-insights.test.ts",
-      "research-briefs-insights-safety.test.ts",
-      "research-report-export.test.ts",
-      "research-report-safety.test.ts",
-      "research-insight.test.ts"
+      "workspace-search.test.ts",
+      "workspace-finder.test.ts",
+      "workspace-switch-guards.test.ts"
     ],
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/briefs-77-evidence.json"
+    "evidence": "docs/qa/campaign-idempotency-evidence.json"
   },
   "editor01pEvidence": {
     "scope": "UI-only immutable saved-render review navigation",
@@ -7642,13 +7627,13 @@
     ],
     "closureRecordPublicWriteAttempted": false
   },
-  "latestLocalUiEvidence": "docs/qa/briefs-77-evidence.json",
+  "latestLocalUiEvidence": "docs/qa/campaign-idempotency-evidence.json",
   "latestLocalIncrement": {
-    "taskId": "BRIEFS-77",
+    "taskId": "CAMPAIGN-IDEMPOTENCY",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/briefs-77-evidence.json",
-    "scope": "PR #77 binds brief and insight results to workspace and filters and protects private drafts and retry flows. Assembly checks the submitted fields, source IDs and revisions. The browser rebuilds Markdown from validated fields using the server formatter and reports unavailable clipboard access.",
-    "nextAction": "Check the briefs-77 receipt for exact CI. Review duplicate prevention for campaign creation. Keep competitor comparison, search planner and audience research separate for Antigravity."
+    "evidence": "docs/qa/campaign-idempotency-evidence.json",
+    "scope": "Campaign creation accepts an optional UUID request key. The workspace, actor and key determine a stable campaign ID. Concurrent inserts share the database primary key and audit transaction. Same data returns the existing row and changed details return 409. Retry reuses the original payload only in the open dialog. Closing or reloading discards the key. Unkeyed clients keep previous behavior. The isolated verifier supports --web-port after another local site answered on port 3000. Checks ran on port 13589. Redis 5 lacked GETDEL and all five OAuth tests initially failed. One MULTI/EXEC now requires successful read and deletion before exchanging the code. Concurrent callbacks, replay and access controls passed.",
+    "nextAction": "Check the campaign-idempotency receipt for exact CI. Review Research Intelligence PR #78 against current main and confirm ownership before integration."
   },
   "social01PolicyMaintenance": {
     "localEvidence": "docs/qa/social01-policy-maintenance-evidence.json",
@@ -13347,13 +13332,13 @@
     "environment": "POLICY-01D exact public source and own successful native GitHub Actions run 39020625965"
   },
   "sourceCommit": "31540fa59097143ca6a55cd841a1ec59340654fb",
-  "taskId": "BRIEFS-77",
+  "taskId": "CAMPAIGN-IDEMPOTENCY",
   "currentWork": {
-    "taskId": "BRIEFS-77",
+    "taskId": "CAMPAIGN-IDEMPOTENCY",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/briefs-77-evidence.json",
-    "scope": "PR #77 binds brief and insight results to workspace and filters and protects private drafts and retry flows. Assembly checks the submitted fields, source IDs and revisions. The browser rebuilds Markdown from validated fields using the server formatter and reports unavailable clipboard access.",
-    "nextAction": "Check the briefs-77 receipt for exact CI. Review duplicate prevention for campaign creation. Keep competitor comparison, search planner and audience research separate for Antigravity."
+    "evidence": "docs/qa/campaign-idempotency-evidence.json",
+    "scope": "Campaign creation accepts an optional UUID request key. The workspace, actor and key determine a stable campaign ID. Concurrent inserts share the database primary key and audit transaction. Same data returns the existing row and changed details return 409. Retry reuses the original payload only in the open dialog. Closing or reloading discards the key. Unkeyed clients keep previous behavior. The isolated verifier supports --web-port after another local site answered on port 3000. Checks ran on port 13589. Redis 5 lacked GETDEL and all five OAuth tests initially failed. One MULTI/EXEC now requires successful read and deletion before exchanging the code. Concurrent callbacks, replay and access controls passed.",
+    "nextAction": "Check the campaign-idempotency receipt for exact CI. Review Research Intelligence PR #78 against current main and confirm ownership before integration."
   },
   "nativeCi": {
     "taskId": "ADMIN-01BE",
@@ -14008,7 +13993,7 @@
     },
     "dependencyAuditDate": "2026-10-16"
   },
-  "passedMeaning": "Focused research checks passed. See external receipt for exact three-job CI.",
+  "passedMeaning": "Focused campaign checks passed. See external receipt for exact three-job CI.",
   "reconciliationHistory01K": {
     "passed": {
       "unit": 307,
@@ -15306,66 +15291,51 @@
     }
   },
   "currentLocal": {
-    "taskId": "BRIEFS-77",
+    "taskId": "CAMPAIGN-IDEMPOTENCY",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 28,
-    "httpPassed": 5,
-    "browserPassed": 8,
+    "unitPassed": 16,
+    "httpPassed": 18,
+    "browserPassed": 27,
     "flows": [
       {
-        "spec": "research-briefs",
-        "http": 1,
-        "browser": 1
+        "spec": "workspace-search",
+        "http": 11,
+        "browser": 18
       },
       {
-        "spec": "research-strategy-insights",
-        "http": 1,
-        "browser": 1
-      },
-      {
-        "spec": "research-briefs-insights-safety",
-        "http": 1,
-        "browser": 3
-      },
-      {
-        "spec": "research-reporting",
-        "http": 1,
-        "browser": 1
-      },
-      {
-        "spec": "research-report-export-review",
-        "http": 1,
+        "spec": "foundation",
+        "http": 2,
         "browser": 2
+      },
+      {
+        "spec": "notifications",
+        "http": 5,
+        "browser": 7
       }
     ],
     "httpSpecs": [
-      "research-brief.test.ts",
-      "research-strategy-insights.test.ts",
-      "research-briefs-insights-safety.test.ts",
-      "research-report-export.test.ts",
-      "research-report-safety.test.ts"
+      "workspace-search.test.ts",
+      "content-calendar.test.ts",
+      "social-oauth.test.ts"
     ],
     "unit": [
-      "research-brief.test.ts",
-      "research-strategy-insights.test.ts",
-      "research-briefs-insights-safety.test.ts",
-      "research-report-export.test.ts",
-      "research-report-safety.test.ts",
-      "research-insight.test.ts"
+      "workspace-search.test.ts",
+      "workspace-finder.test.ts",
+      "workspace-switch-guards.test.ts"
     ],
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/briefs-77-evidence.json"
+    "evidence": "docs/qa/campaign-idempotency-evidence.json"
   },
   "currentLocalIncrement": {
-    "taskId": "BRIEFS-77",
+    "taskId": "CAMPAIGN-IDEMPOTENCY",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/briefs-77-evidence.json",
-    "scope": "PR #77 binds brief and insight results to workspace and filters and protects private drafts and retry flows. Assembly checks the submitted fields, source IDs and revisions. The browser rebuilds Markdown from validated fields using the server formatter and reports unavailable clipboard access.",
-    "nextAction": "Check the briefs-77 receipt for exact CI. Review duplicate prevention for campaign creation. Keep competitor comparison, search planner and audience research separate for Antigravity."
+    "evidence": "docs/qa/campaign-idempotency-evidence.json",
+    "scope": "Campaign creation accepts an optional UUID request key. The workspace, actor and key determine a stable campaign ID. Concurrent inserts share the database primary key and audit transaction. Same data returns the existing row and changed details return 409. Retry reuses the original payload only in the open dialog. Closing or reloading discards the key. Unkeyed clients keep previous behavior. The isolated verifier supports --web-port after another local site answered on port 3000. Checks ran on port 13589. Redis 5 lacked GETDEL and all five OAuth tests initially failed. One MULTI/EXEC now requires successful read and deletion before exchanging the code. Concurrent callbacks, replay and access controls passed.",
+    "nextAction": "Check the campaign-idempotency receipt for exact CI. Review Research Intelligence PR #78 against current main and confirm ownership before integration."
   },
   "historicalBeforeAdmin01D": {
     "verifiedDate": "2026-11-18",

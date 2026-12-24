@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "project": "Organic Marketing OS",
   "applicationVersion": "0.9.2",
-  "checkpointRevision": "briefs-77-20261225",
-  "savedAtUtc": "2026-12-24T19:42:08.218Z",
+  "checkpointRevision": "campaign-idempotency-20261225",
+  "savedAtUtc": "2026-12-24T20:32:22.277Z",
   "currentMilestone": "Admin Overview shows the Stripe mode, local override indicator and separate signed test webhook status. The existing validation rules are shared without exposing credentials or constructing a Stripe client for the report.",
-  "activeTaskId": "BRIEFS-77",
+  "activeTaskId": "CAMPAIGN-IDEMPOTENCY",
   "workInProgress": true,
   "policy01bRecovery": {
     "baseCommit": "d1fe69b6b0ac4af3c36f3045e4df8434bd7d7938",
@@ -74,8 +74,8 @@
     "publicCommit": "da352cb78355ca98a985288d82ca84995018b382",
     "publicTree": "71563c7c27216d0ffc3ef32233998821881b157f"
   },
-  "nextTaskId": "BRIEFS-77",
-  "nextAction": "Check the briefs-77 receipt for exact CI. Review duplicate prevention for campaign creation. Keep competitor comparison, search planner and audience research separate for Antigravity.",
+  "nextTaskId": "CAMPAIGN-IDEMPOTENCY",
+  "nextAction": "Check the campaign-idempotency receipt for exact CI. Review Research Intelligence PR #78 against current main and confirm ownership before integration.",
   "userIntent": [
     "Build the full supplied V3 specification while preserving the existing architecture.",
     "Do routine implementation and verification independently; do not assign routine testing to the user.",
@@ -91,13 +91,9 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
-    "apps/api/src/research-brief.ts",
-    "apps/api/src/research-strategy-insights.ts",
-    "apps/web/app/research-briefs-insights-helpers.ts",
-    "apps/web/app/research-briefs-insights.module.css",
-    "apps/web/app/research-briefs.tsx",
-    "apps/web/app/research-strategy-insights.tsx",
-    "apps/web/app/use-research-briefs-insights.ts",
+    "apps/api/src/content.ts",
+    "apps/api/src/social-connections.ts",
+    "apps/web/app/content-workspace.tsx",
     "docs/ACTIVE_HANDOFF.md",
     "docs/CHANGELOG.md",
     "docs/HANDOFF.md",
@@ -107,15 +103,14 @@
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/briefs-77-evidence.json",
-    "docs/qa/research-briefs-insights-safety-evidence.json",
+    "docs/qa/campaign-idempotency-evidence.json",
     "docs/qa/verification-summary.json",
-    "packages/core/research-brief.ts",
-    "tests/integration/research-briefs-insights-safety.test.ts",
-    "tests/research-briefs-insights-safety.test.ts",
-    "tests/ui/research-briefs-insights-safety.spec.ts",
-    "tests/ui/research-briefs.spec.ts",
-    "tests/ui/research-strategy-insights.spec.ts"
+    "playwright.config.ts",
+    "scripts/verify-local.mjs",
+    "tests/integration/social-oauth.test.ts",
+    "tests/integration/workspace-search.test.ts",
+    "tests/ui/notifications.spec.ts",
+    "tests/ui/workspace-search.spec.ts"
   ],
   "sourceOfTruth": {
     "spec": "docs/MASTER_SPEC.md",
@@ -6840,8 +6835,8 @@
   "repository": {
     "remote": "https://github.com/shlokagrawal13/organic-marketing-os.git",
     "branch": "main",
-    "commit": "7c3bda0a82a0e2cae473b3571f29330a790f5dcb",
-    "status": "RESEARCH_76_VERIFIED_BRIEFS_77_AWAITING_EXACT_CI",
+    "commit": "1894b16abc9f355cddc6ceea96abb5cdaef5c035",
+    "status": "BRIEFS_77_VERIFIED_CAMPAIGN_IDEMPOTENCY_AWAITING_EXACT_CI",
     "excludedTarget": "https://github.com/shlokagrawal13/OrganicMarketing.git",
     "abandonedPreparation": {
       "localCommit": "3eb01d9d1588a5460e212014760873cffcb04863",
@@ -6856,9 +6851,9 @@
     "id": 1389748509,
     "sourceTree": "847140932924d68b17d83c8c2ad45d750913db3c",
     "independentRootCommit": "40e552455688260db0c878b162535e41bb39bfb6",
-    "commitMeaning": "Verified base for BRIEFS-77. See external receipt for published SHA.",
+    "commitMeaning": "Verified base for CAMPAIGN-IDEMPOTENCY. See external receipt for published SHA.",
     "latestHeadCommand": "git rev-parse origin/main",
-    "lastLocalCheckpointCommit": "7c3bda0a82a0e2cae473b3571f29330a790f5dcb",
+    "lastLocalCheckpointCommit": "1894b16abc9f355cddc6ceea96abb5cdaef5c035",
     "beforeEditor01AS_uploadGate": {
       "taskId": "UX-01E",
       "status": "local_verified_own_exact_commit_ci_pending",
@@ -7165,7 +7160,7 @@
       "requiresAllThreeJobsOnOwnCommit": true,
       "finalReceipt": "External ux01e-final-ci-receipt.json paired with portable source ZIP"
     },
-    "lastLocalCheckpointCommitMeaning": "Verified base for BRIEFS-77. See external receipt for published SHA.",
+    "lastLocalCheckpointCommitMeaning": "Verified base for CAMPAIGN-IDEMPOTENCY. See external receipt for published SHA.",
     "editor01iUploadGate": {
       "slice": "EDITOR-01I CI portability follow-up",
       "initialRejected": false,
@@ -7883,56 +7878,56 @@
       },
       "receipt": "docs/qa/ux01j-final-ci-receipt.json"
     },
-    "latestApplicationSourceCommit": "7c3bda0a82a0e2cae473b3571f29330a790f5dcb",
+    "latestApplicationSourceCommit": "1894b16abc9f355cddc6ceea96abb5cdaef5c035",
     "localBranch": "main",
     "publication": {
-      "taskId": "RESEARCH-76",
-      "commit": "7c3bda0a82a0e2cae473b3571f29330a790f5dcb",
-      "tree": "a4802b34df1d49d5fdd7b13b114beb5129b0bd09",
-      "runId": 51641676745,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/51641676745",
+      "taskId": "BRIEFS-77",
+      "commit": "1894b16abc9f355cddc6ceea96abb5cdaef5c035",
+      "tree": "92c4247360de15b45abcd2a14d13355a406014df",
+      "runId": 51655029447,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/51655029447",
       "status": "completed",
       "conclusion": "success",
       "attempt": 1,
       "allThreeJobsAndRequiredStepsPassed": true,
       "results": {
-        "unit": 792,
-        "http": 136,
-        "browser": 308,
+        "unit": 796,
+        "http": 137,
+        "browser": 311,
         "recovery": 5,
         "migrations": 29,
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/research-76-final-ci-receipt.json",
-      "sourcePackageSha256": "e979261701b42595068bb75f9b7cad350e2ba860553ba68657040880fce00988"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/briefs-77-final-ci-receipt.json",
+      "sourcePackageSha256": "fc500f1a0a2d11ac568d30529f7f5260bfbbe89554efff7449f30aeb1af2e80f"
     },
     "latestPublication": {
-      "taskId": "RESEARCH-76",
-      "commit": "7c3bda0a82a0e2cae473b3571f29330a790f5dcb",
-      "tree": "a4802b34df1d49d5fdd7b13b114beb5129b0bd09",
-      "runId": 51641676745,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/51641676745",
+      "taskId": "BRIEFS-77",
+      "commit": "1894b16abc9f355cddc6ceea96abb5cdaef5c035",
+      "tree": "92c4247360de15b45abcd2a14d13355a406014df",
+      "runId": 51655029447,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/51655029447",
       "status": "completed",
       "conclusion": "success",
       "attempt": 1,
       "allThreeJobsAndRequiredStepsPassed": true,
       "results": {
-        "unit": 792,
-        "http": 136,
-        "browser": 308,
+        "unit": 796,
+        "http": 137,
+        "browser": 311,
         "recovery": 5,
         "migrations": 29,
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/research-76-final-ci-receipt.json",
-      "sourcePackageSha256": "e979261701b42595068bb75f9b7cad350e2ba860553ba68657040880fce00988"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/briefs-77-final-ci-receipt.json",
+      "sourcePackageSha256": "fc500f1a0a2d11ac568d30529f7f5260bfbbe89554efff7449f30aeb1af2e80f"
     },
     "currentUploadGate": {
-      "taskId": "BRIEFS-77",
+      "taskId": "CAMPAIGN-IDEMPOTENCY",
       "status": "awaiting_exact_ci",
-      "baseCommit": "7c3bda0a82a0e2cae473b3571f29330a790f5dcb",
+      "baseCommit": "1894b16abc9f355cddc6ceea96abb5cdaef5c035",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7941,13 +7936,9 @@
         "REQUIREMENTS_MATRIX.md",
         "RESUME_PROMPT.txt",
         "START_HERE.md",
-        "apps/api/src/research-brief.ts",
-        "apps/api/src/research-strategy-insights.ts",
-        "apps/web/app/research-briefs-insights-helpers.ts",
-        "apps/web/app/research-briefs-insights.module.css",
-        "apps/web/app/research-briefs.tsx",
-        "apps/web/app/research-strategy-insights.tsx",
-        "apps/web/app/use-research-briefs-insights.ts",
+        "apps/api/src/content.ts",
+        "apps/api/src/social-connections.ts",
+        "apps/web/app/content-workspace.tsx",
         "docs/ACTIVE_HANDOFF.md",
         "docs/CHANGELOG.md",
         "docs/HANDOFF.md",
@@ -7957,24 +7948,23 @@
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/briefs-77-evidence.json",
-        "docs/qa/research-briefs-insights-safety-evidence.json",
+        "docs/qa/campaign-idempotency-evidence.json",
         "docs/qa/verification-summary.json",
-        "packages/core/research-brief.ts",
-        "tests/integration/research-briefs-insights-safety.test.ts",
-        "tests/research-briefs-insights-safety.test.ts",
-        "tests/ui/research-briefs-insights-safety.spec.ts",
-        "tests/ui/research-briefs.spec.ts",
-        "tests/ui/research-strategy-insights.spec.ts"
+        "playwright.config.ts",
+        "scripts/verify-local.mjs",
+        "tests/integration/social-oauth.test.ts",
+        "tests/integration/workspace-search.test.ts",
+        "tests/ui/notifications.spec.ts",
+        "tests/ui/workspace-search.spec.ts"
       ],
-      "evidence": "docs/qa/briefs-77-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-briefs-77-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/briefs-77-final-ci-receipt.json"
+      "evidence": "docs/qa/campaign-idempotency-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-campaign-idempotency-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/campaign-idempotency-final-ci-receipt.json"
     },
     "nextPublication": {
-      "taskId": "BRIEFS-77",
+      "taskId": "CAMPAIGN-IDEMPOTENCY",
       "status": "awaiting_exact_ci",
-      "baseCommit": "7c3bda0a82a0e2cae473b3571f29330a790f5dcb",
+      "baseCommit": "1894b16abc9f355cddc6ceea96abb5cdaef5c035",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7983,13 +7973,9 @@
         "REQUIREMENTS_MATRIX.md",
         "RESUME_PROMPT.txt",
         "START_HERE.md",
-        "apps/api/src/research-brief.ts",
-        "apps/api/src/research-strategy-insights.ts",
-        "apps/web/app/research-briefs-insights-helpers.ts",
-        "apps/web/app/research-briefs-insights.module.css",
-        "apps/web/app/research-briefs.tsx",
-        "apps/web/app/research-strategy-insights.tsx",
-        "apps/web/app/use-research-briefs-insights.ts",
+        "apps/api/src/content.ts",
+        "apps/api/src/social-connections.ts",
+        "apps/web/app/content-workspace.tsx",
         "docs/ACTIVE_HANDOFF.md",
         "docs/CHANGELOG.md",
         "docs/HANDOFF.md",
@@ -7999,29 +7985,35 @@
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/briefs-77-evidence.json",
-        "docs/qa/research-briefs-insights-safety-evidence.json",
+        "docs/qa/campaign-idempotency-evidence.json",
         "docs/qa/verification-summary.json",
-        "packages/core/research-brief.ts",
-        "tests/integration/research-briefs-insights-safety.test.ts",
-        "tests/research-briefs-insights-safety.test.ts",
-        "tests/ui/research-briefs-insights-safety.spec.ts",
-        "tests/ui/research-briefs.spec.ts",
-        "tests/ui/research-strategy-insights.spec.ts"
+        "playwright.config.ts",
+        "scripts/verify-local.mjs",
+        "tests/integration/social-oauth.test.ts",
+        "tests/integration/workspace-search.test.ts",
+        "tests/ui/notifications.spec.ts",
+        "tests/ui/workspace-search.spec.ts"
       ],
-      "evidence": "docs/qa/briefs-77-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-briefs-77-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/briefs-77-final-ci-receipt.json"
+      "evidence": "docs/qa/campaign-idempotency-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-campaign-idempotency-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/campaign-idempotency-final-ci-receipt.json"
     }
   },
   "credentialsIncluded": false,
   "runtimeDatabaseOrMediaIncluded": false,
   "remainingTasks": [
     {
-      "id": "BRIEFS-77",
+      "id": "CAMPAIGN-IDEMPOTENCY",
       "state": "awaiting_exact_ci",
+      "title": "Prevent duplicate campaign creation after lost responses",
+      "nextAction": "Check the campaign-idempotency receipt for exact CI. Review Research Intelligence PR #78 against current main and confirm ownership before integration.",
+      "currentEvidence": "docs/qa/campaign-idempotency-evidence.json"
+    },
+    {
+      "id": "BRIEFS-77",
+      "state": "completed_published_exact_ci_verified_package_receipt_paired",
       "title": "Integrate Briefs and Strategy Insights and verify copied Markdown",
-      "nextAction": "Check the briefs-77 receipt for exact CI. Review duplicate prevention for campaign creation. Keep competitor comparison, search planner and audience research separate for Antigravity.",
+      "nextAction": "Closed with paired receipt",
       "currentEvidence": "docs/qa/briefs-77-evidence.json"
     },
     {
@@ -9488,6 +9480,7 @@
     }
   ],
   "lastChanges": [
+    "2026-12-25 CAMPAIGN-IDEMPOTENCY. Campaign creation accepts an optional UUID request key. The workspace, actor and key determine a stable campaign ID. Concurrent inserts share the database primary key and audit transaction. Same data returns the existing row and changed details return 409. Retry reuses the original payload only in the open dialog. Closing or reloading discards the key. Unkeyed clients keep previous behavior. The isolated verifier supports --web-port after another local site answered on port 3000. Checks ran on port 13589. Redis 5 lacked GETDEL and all five OAuth tests initially failed. One MULTI/EXEC now requires successful read and deletion before exchanging the code. Concurrent callbacks, replay and access controls passed.",
     "2026-12-25 BRIEFS-77. PR #77 binds brief and insight results to workspace and filters and protects private drafts and retry flows. Assembly checks the submitted fields, source IDs and revisions. The browser rebuilds Markdown from validated fields using the server formatter and reports unavailable clipboard access.",
     "2026-12-24 RESEARCH-76. PR #76 validates citation and quality results against workspace and filters. Strategy lineage details require both the authorized workspace ID and requested job ID. The quality test checks a safe alert, absence of server text and successful retry outside the alert. This resolves both follow-ups in research-report-safety-evidence.json. Branch runs #698 and #699 failed the old raw error assertion.",
     "2026-12-24 STRATEGY-75. PR #75 checks strategy evidence and recommendation references, rejects stale reads and protects keyboard retry. The panel reads only selected frozen research fields through a workspace and strategy job scoped endpoint. Coverage distinguishes captured records from sources still usable at generation. Explicit Agent trace downloads retain their original contract.",
@@ -9812,10 +9805,44 @@
     "prisma/migrations/202610180002_research_insight/migration.sql": "d2a34db75ff259354558fb777a55801ca37ebfd8221c67ce65b5be59501c0b57",
     "prisma/migrations/202610310001_workspace_settings_revision/migration.sql": "138149c9a946a6580db74b53f0c04ee131fd2de6dade526cd2d31c0ae8ee36ae"
   },
-  "checkpointVerificationEvidence": "docs/qa/briefs-77-evidence.json",
+  "checkpointVerificationEvidence": "docs/qa/campaign-idempotency-evidence.json",
   "latestStatus": {
-    "taskId": "BRIEFS-77",
+    "taskId": "CAMPAIGN-IDEMPOTENCY",
     "status": "awaiting_exact_ci",
+    "changedPaths": [
+      "AGENTS.md",
+      "CHECKPOINT_MANIFEST.json",
+      "PROJECT_CHECKPOINT.json",
+      "PROJECT_STATUS.md",
+      "REQUIREMENTS_MATRIX.md",
+      "RESUME_PROMPT.txt",
+      "START_HERE.md",
+      "apps/api/src/content.ts",
+      "apps/api/src/social-connections.ts",
+      "apps/web/app/content-workspace.tsx",
+      "docs/ACTIVE_HANDOFF.md",
+      "docs/CHANGELOG.md",
+      "docs/HANDOFF.md",
+      "docs/PROJECT_STATUS.md",
+      "docs/REQUIREMENTS_MATRIX.md",
+      "docs/RESUME_CONTEXT.md",
+      "docs/SESSION_LOG.md",
+      "docs/TASK_BOARD.md",
+      "docs/VERIFICATION_REPORT.md",
+      "docs/qa/campaign-idempotency-evidence.json",
+      "docs/qa/verification-summary.json",
+      "playwright.config.ts",
+      "scripts/verify-local.mjs",
+      "tests/integration/social-oauth.test.ts",
+      "tests/integration/workspace-search.test.ts",
+      "tests/ui/notifications.spec.ts",
+      "tests/ui/workspace-search.spec.ts"
+    ],
+    "nextAction": "Check the campaign-idempotency receipt for exact CI. Review Research Intelligence PR #78 against current main and confirm ownership before integration."
+  },
+  "previousLatestStatus": {
+    "taskId": "BRIEFS-77",
+    "status": "completed_published_exact_ci_verified_package_receipt_paired",
     "changedPaths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -9850,68 +9877,29 @@
       "tests/ui/research-briefs.spec.ts",
       "tests/ui/research-strategy-insights.spec.ts"
     ],
-    "nextAction": "Check the briefs-77 receipt for exact CI. Review duplicate prevention for campaign creation. Keep competitor comparison, search planner and audience research separate for Antigravity."
-  },
-  "previousLatestStatus": {
-    "taskId": "RESEARCH-76",
-    "status": "completed_published_exact_ci_verified_package_receipt_paired",
-    "changedPaths": [
-      "AGENTS.md",
-      "CHECKPOINT_MANIFEST.json",
-      "PROJECT_CHECKPOINT.json",
-      "PROJECT_STATUS.md",
-      "REQUIREMENTS_MATRIX.md",
-      "RESUME_PROMPT.txt",
-      "START_HERE.md",
-      "apps/api/src/research-citations.ts",
-      "apps/api/src/research-lineage.ts",
-      "apps/api/src/research-quality.ts",
-      "apps/web/app/research-citations.tsx",
-      "apps/web/app/research-quality.tsx",
-      "apps/web/app/research-report-safety-helpers.ts",
-      "apps/web/app/research-report-safety.module.css",
-      "apps/web/app/use-research-report-safety.ts",
-      "docs/ACTIVE_HANDOFF.md",
-      "docs/CHANGELOG.md",
-      "docs/HANDOFF.md",
-      "docs/PROJECT_STATUS.md",
-      "docs/REQUIREMENTS_MATRIX.md",
-      "docs/RESUME_CONTEXT.md",
-      "docs/SESSION_LOG.md",
-      "docs/TASK_BOARD.md",
-      "docs/VERIFICATION_REPORT.md",
-      "docs/qa/research-76-evidence.json",
-      "docs/qa/research-report-safety-evidence.json",
-      "docs/qa/verification-summary.json",
-      "tests/integration/research-lineage.test.ts",
-      "tests/integration/research-report-safety.test.ts",
-      "tests/research-report-safety.test.ts",
-      "tests/ui/research-quality.spec.ts",
-      "tests/ui/research-report-safety.spec.ts"
-    ],
-    "nextAction": "Closed by #700",
-    "commit": "7c3bda0a82a0e2cae473b3571f29330a790f5dcb",
-    "tree": "a4802b34df1d49d5fdd7b13b114beb5129b0bd09",
-    "runId": 51641676745,
-    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/51641676745",
+    "nextAction": "Closed by #703",
+    "commit": "1894b16abc9f355cddc6ceea96abb5cdaef5c035",
+    "tree": "92c4247360de15b45abcd2a14d13355a406014df",
+    "runId": 51655029447,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/51655029447",
     "conclusion": "success",
     "attempt": 1,
     "allThreeJobsAndRequiredStepsPassed": true,
     "results": {
-      "unit": 792,
-      "http": 136,
-      "browser": 308,
+      "unit": 796,
+      "http": 137,
+      "browser": 311,
       "recovery": 5,
       "migrations": 29,
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/research-76-final-ci-receipt.json",
-    "sourcePackageSha256": "e979261701b42595068bb75f9b7cad350e2ba860553ba68657040880fce00988"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/briefs-77-final-ci-receipt.json",
+    "sourcePackageSha256": "fc500f1a0a2d11ac568d30529f7f5260bfbbe89554efff7449f30aeb1af2e80f"
   },
   "activeTask": {
-    "id": "BRIEFS-77",
-    "title": "Integrate Briefs and Strategy Insights and verify copied Markdown",
+    "id": "CAMPAIGN-IDEMPOTENCY",
+    "title": "Prevent duplicate campaign creation after lost responses",
     "status": "awaiting_exact_ci"
   },
   "workspaceRecovery": {
@@ -9925,9 +9913,9 @@
     "evidence": "docs/qa/policy01b-evidence-source-evidence.json"
   },
   "pendingPublication": {
-    "taskId": "BRIEFS-77",
+    "taskId": "CAMPAIGN-IDEMPOTENCY",
     "status": "awaiting_exact_ci",
-    "baseCommit": "7c3bda0a82a0e2cae473b3571f29330a790f5dcb",
+    "baseCommit": "1894b16abc9f355cddc6ceea96abb5cdaef5c035",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -9936,13 +9924,9 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
-      "apps/api/src/research-brief.ts",
-      "apps/api/src/research-strategy-insights.ts",
-      "apps/web/app/research-briefs-insights-helpers.ts",
-      "apps/web/app/research-briefs-insights.module.css",
-      "apps/web/app/research-briefs.tsx",
-      "apps/web/app/research-strategy-insights.tsx",
-      "apps/web/app/use-research-briefs-insights.ts",
+      "apps/api/src/content.ts",
+      "apps/api/src/social-connections.ts",
+      "apps/web/app/content-workspace.tsx",
       "docs/ACTIVE_HANDOFF.md",
       "docs/CHANGELOG.md",
       "docs/HANDOFF.md",
@@ -9952,19 +9936,18 @@
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/briefs-77-evidence.json",
-      "docs/qa/research-briefs-insights-safety-evidence.json",
+      "docs/qa/campaign-idempotency-evidence.json",
       "docs/qa/verification-summary.json",
-      "packages/core/research-brief.ts",
-      "tests/integration/research-briefs-insights-safety.test.ts",
-      "tests/research-briefs-insights-safety.test.ts",
-      "tests/ui/research-briefs-insights-safety.spec.ts",
-      "tests/ui/research-briefs.spec.ts",
-      "tests/ui/research-strategy-insights.spec.ts"
+      "playwright.config.ts",
+      "scripts/verify-local.mjs",
+      "tests/integration/social-oauth.test.ts",
+      "tests/integration/workspace-search.test.ts",
+      "tests/ui/notifications.spec.ts",
+      "tests/ui/workspace-search.spec.ts"
     ],
-    "evidence": "docs/qa/briefs-77-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-briefs-77-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/briefs-77-final-ci-receipt.json"
+    "evidence": "docs/qa/campaign-idempotency-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-campaign-idempotency-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/campaign-idempotency-final-ci-receipt.json"
   },
   "previousNotificationPublication": {
     "taskId": "NOTIFY-01M",
@@ -10596,9 +10579,9 @@
   },
   "currentVerification": {
     "schemaVersion": 1,
-    "taskId": "BRIEFS-77",
+    "taskId": "CAMPAIGN-IDEMPOTENCY",
     "status": "awaiting_exact_ci",
-    "baseCommit": "7c3bda0a82a0e2cae473b3571f29330a790f5dcb",
+    "baseCommit": "1894b16abc9f355cddc6ceea96abb5cdaef5c035",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -10607,13 +10590,9 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
-      "apps/api/src/research-brief.ts",
-      "apps/api/src/research-strategy-insights.ts",
-      "apps/web/app/research-briefs-insights-helpers.ts",
-      "apps/web/app/research-briefs-insights.module.css",
-      "apps/web/app/research-briefs.tsx",
-      "apps/web/app/research-strategy-insights.tsx",
-      "apps/web/app/use-research-briefs-insights.ts",
+      "apps/api/src/content.ts",
+      "apps/api/src/social-connections.ts",
+      "apps/web/app/content-workspace.tsx",
       "docs/ACTIVE_HANDOFF.md",
       "docs/CHANGELOG.md",
       "docs/HANDOFF.md",
@@ -10623,109 +10602,82 @@
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/briefs-77-evidence.json",
-      "docs/qa/research-briefs-insights-safety-evidence.json",
+      "docs/qa/campaign-idempotency-evidence.json",
       "docs/qa/verification-summary.json",
-      "packages/core/research-brief.ts",
-      "tests/integration/research-briefs-insights-safety.test.ts",
-      "tests/research-briefs-insights-safety.test.ts",
-      "tests/ui/research-briefs-insights-safety.spec.ts",
-      "tests/ui/research-briefs.spec.ts",
-      "tests/ui/research-strategy-insights.spec.ts"
+      "playwright.config.ts",
+      "scripts/verify-local.mjs",
+      "tests/integration/social-oauth.test.ts",
+      "tests/integration/workspace-search.test.ts",
+      "tests/ui/notifications.spec.ts",
+      "tests/ui/workspace-search.spec.ts"
     ],
-    "evidence": "docs/qa/briefs-77-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-briefs-77-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/briefs-77-final-ci-receipt.json",
-    "title": "Integrate Briefs and Strategy Insights and verify copied Markdown",
-    "scope": "PR #77 binds brief and insight results to workspace and filters and protects private drafts and retry flows. Assembly checks the submitted fields, source IDs and revisions. The browser rebuilds Markdown from validated fields using the server formatter and reports unavailable clipboard access.",
+    "evidence": "docs/qa/campaign-idempotency-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-campaign-idempotency-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/campaign-idempotency-final-ci-receipt.json",
+    "title": "Prevent duplicate campaign creation after lost responses",
+    "scope": "Campaign creation accepts an optional UUID request key. The workspace, actor and key determine a stable campaign ID. Concurrent inserts share the database primary key and audit transaction. Same data returns the existing row and changed details return 409. Retry reuses the original payload only in the open dialog. Closing or reloading discards the key. Unkeyed clients keep previous behavior. The isolated verifier supports --web-port after another local site answered on port 3000. Checks ran on port 13589. Redis 5 lacked GETDEL and all five OAuth tests initially failed. One MULTI/EXEC now requires successful read and deletion before exchanging the code. Concurrent callbacks, replay and access controls passed.",
     "recordedLocalDate": "2026-12-25",
     "local": {
       "apiBuild": true,
       "webProductionBuild": true,
-      "unitPassed": 28,
-      "httpPassed": 5,
-      "browserPassed": 8,
+      "unitPassed": 16,
+      "httpPassed": 18,
+      "browserPassed": 27,
       "flows": [
         {
-          "spec": "research-briefs",
-          "http": 1,
-          "browser": 1
+          "spec": "workspace-search",
+          "http": 11,
+          "browser": 18
         },
         {
-          "spec": "research-strategy-insights",
-          "http": 1,
-          "browser": 1
-        },
-        {
-          "spec": "research-briefs-insights-safety",
-          "http": 1,
-          "browser": 3
-        },
-        {
-          "spec": "research-reporting",
-          "http": 1,
-          "browser": 1
-        },
-        {
-          "spec": "research-report-export-review",
-          "http": 1,
+          "spec": "foundation",
+          "http": 2,
           "browser": 2
+        },
+        {
+          "spec": "notifications",
+          "http": 5,
+          "browser": 7
         }
       ],
       "httpSpecs": [
-        "research-brief.test.ts",
-        "research-strategy-insights.test.ts",
-        "research-briefs-insights-safety.test.ts",
-        "research-report-export.test.ts",
-        "research-report-safety.test.ts"
+        "workspace-search.test.ts",
+        "content-calendar.test.ts",
+        "social-oauth.test.ts"
       ],
       "unit": [
-        "research-brief.test.ts",
-        "research-strategy-insights.test.ts",
-        "research-briefs-insights-safety.test.ts",
-        "research-report-export.test.ts",
-        "research-report-safety.test.ts",
-        "research-insight.test.ts"
+        "workspace-search.test.ts",
+        "workspace-finder.test.ts",
+        "workspace-switch-guards.test.ts"
       ],
       "populatedUpgrade": true,
       "migrations": 29,
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "nextAction": "Check the briefs-77 receipt for exact CI. Review duplicate prevention for campaign creation. Keep competitor comparison, search planner and audience research separate for Antigravity.",
+    "nextAction": "Check the campaign-idempotency receipt for exact CI. Review Research Intelligence PR #78 against current main and confirm ownership before integration.",
     "prior": [
       {
-        "taskId": "RESEARCH-76",
-        "commit": "7c3bda0a82a0e2cae473b3571f29330a790f5dcb",
-        "tree": "a4802b34df1d49d5fdd7b13b114beb5129b0bd09",
-        "runId": 51641676745,
-        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/51641676745",
+        "taskId": "BRIEFS-77",
+        "commit": "1894b16abc9f355cddc6ceea96abb5cdaef5c035",
+        "tree": "92c4247360de15b45abcd2a14d13355a406014df",
+        "runId": 51655029447,
+        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/51655029447",
         "status": "completed",
         "conclusion": "success",
         "attempt": 1,
         "allThreeJobsAndRequiredStepsPassed": true,
         "results": {
-          "unit": 792,
-          "http": 136,
-          "browser": 308,
+          "unit": 796,
+          "http": 137,
+          "browser": 311,
           "recovery": 5,
           "migrations": 29,
           "productionAuditVulnerabilities": 0,
           "fullAuditVulnerabilities": 0
         },
-        "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/research-76-final-ci-receipt.json",
-        "sourcePackageSha256": "e979261701b42595068bb75f9b7cad350e2ba860553ba68657040880fce00988"
-      }
-    ],
-    "integrated": [
-      {
-        "pr": 77,
-        "branchConclusion": "success",
-        "head": "3e819e0dec0eea3310bc3531e5150e57f9acb945",
-        "runs": [
-          51646148274,
-          51646159933
-        ]
+        "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/briefs-77-final-ci-receipt.json",
+        "sourcePackageSha256": "fc500f1a0a2d11ac568d30529f7f5260bfbbe89554efff7449f30aeb1af2e80f"
       }
     ]
   },
@@ -24159,13 +24111,9 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
-    "apps/api/src/research-brief.ts",
-    "apps/api/src/research-strategy-insights.ts",
-    "apps/web/app/research-briefs-insights-helpers.ts",
-    "apps/web/app/research-briefs-insights.module.css",
-    "apps/web/app/research-briefs.tsx",
-    "apps/web/app/research-strategy-insights.tsx",
-    "apps/web/app/use-research-briefs-insights.ts",
+    "apps/api/src/content.ts",
+    "apps/api/src/social-connections.ts",
+    "apps/web/app/content-workspace.tsx",
     "docs/ACTIVE_HANDOFF.md",
     "docs/CHANGELOG.md",
     "docs/HANDOFF.md",
@@ -24175,15 +24123,14 @@
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/briefs-77-evidence.json",
-    "docs/qa/research-briefs-insights-safety-evidence.json",
+    "docs/qa/campaign-idempotency-evidence.json",
     "docs/qa/verification-summary.json",
-    "packages/core/research-brief.ts",
-    "tests/integration/research-briefs-insights-safety.test.ts",
-    "tests/research-briefs-insights-safety.test.ts",
-    "tests/ui/research-briefs-insights-safety.spec.ts",
-    "tests/ui/research-briefs.spec.ts",
-    "tests/ui/research-strategy-insights.spec.ts"
+    "playwright.config.ts",
+    "scripts/verify-local.mjs",
+    "tests/integration/social-oauth.test.ts",
+    "tests/integration/workspace-search.test.ts",
+    "tests/ui/notifications.spec.ts",
+    "tests/ui/workspace-search.spec.ts"
   ],
   "secondUx01bPublication": {
     "taskId": "UX-01B",
@@ -29056,62 +29003,47 @@
     "artifactInspectionGap": "API digests recorded. Direct Compose ZIP API returned HTTP 401. Connector provided a file reference. Artifact bytes and reports uninspected."
   },
   "verification": {
-    "taskId": "BRIEFS-77",
+    "taskId": "CAMPAIGN-IDEMPOTENCY",
     "status": "awaiting_exact_ci",
     "local": {
       "apiBuild": true,
       "webProductionBuild": true,
-      "unitPassed": 28,
-      "httpPassed": 5,
-      "browserPassed": 8,
+      "unitPassed": 16,
+      "httpPassed": 18,
+      "browserPassed": 27,
       "flows": [
         {
-          "spec": "research-briefs",
-          "http": 1,
-          "browser": 1
+          "spec": "workspace-search",
+          "http": 11,
+          "browser": 18
         },
         {
-          "spec": "research-strategy-insights",
-          "http": 1,
-          "browser": 1
-        },
-        {
-          "spec": "research-briefs-insights-safety",
-          "http": 1,
-          "browser": 3
-        },
-        {
-          "spec": "research-reporting",
-          "http": 1,
-          "browser": 1
-        },
-        {
-          "spec": "research-report-export-review",
-          "http": 1,
+          "spec": "foundation",
+          "http": 2,
           "browser": 2
+        },
+        {
+          "spec": "notifications",
+          "http": 5,
+          "browser": 7
         }
       ],
       "httpSpecs": [
-        "research-brief.test.ts",
-        "research-strategy-insights.test.ts",
-        "research-briefs-insights-safety.test.ts",
-        "research-report-export.test.ts",
-        "research-report-safety.test.ts"
+        "workspace-search.test.ts",
+        "content-calendar.test.ts",
+        "social-oauth.test.ts"
       ],
       "unit": [
-        "research-brief.test.ts",
-        "research-strategy-insights.test.ts",
-        "research-briefs-insights-safety.test.ts",
-        "research-report-export.test.ts",
-        "research-report-safety.test.ts",
-        "research-insight.test.ts"
+        "workspace-search.test.ts",
+        "workspace-finder.test.ts",
+        "workspace-switch-guards.test.ts"
       ],
       "populatedUpgrade": true,
       "migrations": 29,
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "evidence": "docs/qa/briefs-77-evidence.json"
+    "evidence": "docs/qa/campaign-idempotency-evidence.json"
   },
   "lastVerifiedPublication": {
     "taskId": "ADMIN-01BE",

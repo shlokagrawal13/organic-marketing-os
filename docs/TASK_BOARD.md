@@ -1,3 +1,9 @@
+## CAMPAIGN-IDEMPOTENCY - 2026-12-25
+
+Campaign creation accepts an optional UUID request key. The workspace, actor and key determine a stable campaign ID. Concurrent inserts share the database primary key and audit transaction. Same data returns the existing row and changed details return 409. Retry reuses the original payload only in the open dialog. Closing or reloading discards the key. Unkeyed clients keep previous behavior. The isolated verifier supports --web-port after another local site answered on port 3000. Checks ran on port 13589. Redis 5 lacked GETDEL and all five OAuth tests initially failed. One MULTI/EXEC now requires successful read and deletion before exchanging the code. Concurrent callbacks, replay and access controls passed.
+
+Production builds, 16 focused tests, 18 HTTP tests, 27 browser flows and a 29-migration upgrade passed locally. Both audits found zero vulnerabilities. See docs/qa/campaign-idempotency-evidence.json. BRIEFS-77 at 1894b16 passed all 41 steps of #703 with a paired receipt. Check the campaign-idempotency receipt for exact CI. Review Research Intelligence PR #78 against current main and confirm ownership before integration. Live providers, devices, deployment and full acceptance remain open.
+
 ## BRIEFS-77 - 2026-12-25
 
 PR #77 binds brief and insight results to workspace and filters and protects private drafts and retry flows. Assembly checks the submitted fields, source IDs and revisions. The browser rebuilds Markdown from validated fields using the server formatter and reports unavailable clipboard access.
@@ -1427,7 +1433,8 @@ EDITOR-01K covers narration trim/padding, scene boundaries, silence, music loopi
 | EDITOR-01AS | completed_published_exact_ci_verified_package_receipt_paired | Timed Japanese captions and mapped/default glyphs | 64eb603 passed #363, all 41 steps and three jobs | ZIP and receipt paired | docs/qa/editor01as-evidence.json |
 | INTEGRATION-01F | completed_published_exact_ci_verified_package_receipt_paired | ADMIN-01B, CONTENT-01B and EDITOR-01AT | 8332a2b passed #367, 41 steps across three jobs | Final ZIP and receipt paired | docs/qa/integration01f-evidence.json |
 | ADMIN-01C | completed_published_exact_ci_verified_package_receipt_paired | Read-only Platform operations dashboard | beaa9f6 passed #368 across three jobs and 41 steps | Source ZIP and receipt paired | docs/qa/admin01c-evidence.json |
-| BRIEFS-77 | awaiting_exact_ci | Research | Verify briefs and strategy insights | Check exact CI | docs/qa/briefs-77-evidence.json |
+| CAMPAIGN-IDEMPOTENCY | awaiting_exact_ci | Campaigns | Prevent duplicate campaign retries | Check exact CI | docs/qa/campaign-idempotency-evidence.json |
+| BRIEFS-77 | completed_published_exact_ci_verified_package_receipt_paired | Research | Verify briefs and strategy insights | Closed by #703 | docs/qa/briefs-77-evidence.json |
 | RESEARCH-76 | completed_published_exact_ci_verified_package_receipt_paired | Research | Protect research reports and lineage | Closed by #700 | docs/qa/research-76-evidence.json |
 | STRATEGY-75 | completed_published_exact_ci_verified_package_receipt_paired | Research | Protect strategy review | Closed by #693 | docs/qa/strategy-75-evidence.json |
 | COMMAND-CENTER-74 | completed_published_exact_ci_verified_package_receipt_paired | Dashboard | Verify Command Center integration | Closed by #690 | docs/qa/command-center-74-evidence.json |

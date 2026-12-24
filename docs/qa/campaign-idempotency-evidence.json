@@ -1,0 +1,104 @@
+{
+  "schemaVersion": 1,
+  "taskId": "CAMPAIGN-IDEMPOTENCY",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "1894b16abc9f355cddc6ceea96abb5cdaef5c035",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/api/src/content.ts",
+    "apps/api/src/social-connections.ts",
+    "apps/web/app/content-workspace.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/campaign-idempotency-evidence.json",
+    "docs/qa/verification-summary.json",
+    "playwright.config.ts",
+    "scripts/verify-local.mjs",
+    "tests/integration/social-oauth.test.ts",
+    "tests/integration/workspace-search.test.ts",
+    "tests/ui/notifications.spec.ts",
+    "tests/ui/workspace-search.spec.ts"
+  ],
+  "evidence": "docs/qa/campaign-idempotency-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-campaign-idempotency-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/campaign-idempotency-final-ci-receipt.json",
+  "title": "Prevent duplicate campaign creation after lost responses",
+  "scope": "Campaign creation accepts an optional UUID request key. The workspace, actor and key determine a stable campaign ID. Concurrent inserts share the database primary key and audit transaction. Same data returns the existing row and changed details return 409. Retry reuses the original payload only in the open dialog. Closing or reloading discards the key. Unkeyed clients keep previous behavior. The isolated verifier supports --web-port after another local site answered on port 3000. Checks ran on port 13589. Redis 5 lacked GETDEL and all five OAuth tests initially failed. One MULTI/EXEC now requires successful read and deletion before exchanging the code. Concurrent callbacks, replay and access controls passed.",
+  "recordedLocalDate": "2026-12-25",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 16,
+    "httpPassed": 18,
+    "browserPassed": 27,
+    "flows": [
+      {
+        "spec": "workspace-search",
+        "http": 11,
+        "browser": 18
+      },
+      {
+        "spec": "foundation",
+        "http": 2,
+        "browser": 2
+      },
+      {
+        "spec": "notifications",
+        "http": 5,
+        "browser": 7
+      }
+    ],
+    "httpSpecs": [
+      "workspace-search.test.ts",
+      "content-calendar.test.ts",
+      "social-oauth.test.ts"
+    ],
+    "unit": [
+      "workspace-search.test.ts",
+      "workspace-finder.test.ts",
+      "workspace-switch-guards.test.ts"
+    ],
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the campaign-idempotency receipt for exact CI. Review Research Intelligence PR #78 against current main and confirm ownership before integration.",
+  "prior": [
+    {
+      "taskId": "BRIEFS-77",
+      "commit": "1894b16abc9f355cddc6ceea96abb5cdaef5c035",
+      "tree": "92c4247360de15b45abcd2a14d13355a406014df",
+      "runId": 51655029447,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/51655029447",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 796,
+        "http": 137,
+        "browser": 311,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/briefs-77-final-ci-receipt.json",
+      "sourcePackageSha256": "fc500f1a0a2d11ac568d30529f7f5260bfbbe89554efff7449f30aeb1af2e80f"
+    }
+  ]
+}

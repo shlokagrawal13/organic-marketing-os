@@ -695,3 +695,67 @@ test("campaign directory traverses tied timestamps past 100 and rejects foreign 
   await db.campaign.delete({ where: { id: ids[23] } });
   assert.equal((await w.user.call(path + "?after=" + ids[23])).status, 400);
 });
+
+test("Campaign creation serializes keyed retries and preserves authorization and audit history", async () => {
+  const w = await setup(),
+    other = await setup();
+  const path = w.path + "/campaigns";
+  const input = {
+    requestKey: randomUUID(),
+    name: "  Retry campaign  ",
+    goal: "Test retry",
+    startsAt: "2026-01-01T00:00:00Z",
+  };
+  const send = (changes: Record<string, unknown> = {}) =>
+    w.user.call(path, "POST", { ...input, ...changes });
+  assert.equal((await send({ requestKey: "bad" })).status, 400);
+  const [first, second] = await Promise.all([send(), send()]);
+  assert.equal(first.status, 201);
+  assert.equal(second.status, 201);
+  assert.ok(first.body.id);
+  assert.deepEqual(first.body, second.body);
+  assert.equal(first.body.requestKey, undefined);
+  const replay = await send({
+    name: "Retry campaign",
+    startsAt: "2026-01-01T00:00:00.000Z",
+  });
+  assert.equal(replay.body.id, first.body.id);
+  for (const change of [
+    { name: "Another campaign" },
+    { goal: "Other goal" },
+    { audience: "Different" },
+    { description: "Different" },
+    { startsAt: null },
+    { endsAt: "2027-01-01T00:00:00Z" },
+  ]) {
+    assert.equal((await send(change)).status, 409);
+  }
+  assert.equal(
+    await db.campaign.count({
+      where: { organizationId: w.org.id, name: "Retry campaign" },
+    }),
+    1,
+  );
+  assert.equal(
+    await db.auditLog.count({
+      where: {
+        organizationId: w.org.id,
+        actorId: w.user.id,
+        action: "campaign.created",
+        entityId: first.body.id,
+      },
+    }),
+    1,
+  );
+  assert.equal((await other.user.call(path, "POST", input)).status, 404);
+  const reader = await actor(w.org.id, "ANALYST"),
+    writer = await actor(w.org.id, "EDITOR");
+  users.push(reader.id, writer.id);
+  assert.equal((await reader.call(path, "POST", input)).status, 403);
+  const independent = await writer.call(path, "POST", input);
+  assert.equal(independent.status, 201);
+  assert.notEqual(independent.body.id, first.body.id);
+  const next = await send({ requestKey: randomUUID() });
+  assert.equal(next.status, 201);
+  assert.notEqual(next.body.id, first.body.id);
+});
