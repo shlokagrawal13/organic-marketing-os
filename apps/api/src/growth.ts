@@ -42,9 +42,11 @@ import {
   GROWTH_WRITER_ROLES,
   canTransitionExperimentStatus,
   computeGrowthComparison,
+  escapeSqlLikePattern,
   evaluateObservationDataQuality,
   findForbiddenGrowthFields,
   growthComparisonQuerySchema,
+  growthInternalSourceSearchQuerySchema,
   growthListQuerySchema,
   growthObservationsListQuerySchema,
   growthRecommendationReviewSchema,
@@ -55,8 +57,58 @@ import {
   parseGrowthObservationInput,
   parseGrowthRecommendationInput,
   parseGrowthRecommendationReview,
+  type InternalSourceKind,
   type ParsedInternalSourceRef,
 } from "../../../packages/core/growth";
+import { z } from "zod";
+
+const internalSourceCursorPayloadSchema = z
+  .object({
+    k: z.enum(["publication_attempt", "render_job", "content"]),
+    t: z.string().datetime({ offset: true }),
+    id: z.string().uuid(),
+    q: z.string().max(120),
+  })
+  .strict();
+
+function encodeInternalSourceCursor(payload: {
+  kind: InternalSourceKind;
+  timestamp: string;
+  id: string;
+  q: string;
+}): string {
+  return Buffer.from(
+    JSON.stringify({
+      k: payload.kind,
+      t: payload.timestamp,
+      id: payload.id,
+      q: payload.q,
+    }),
+    "utf8",
+  ).toString("base64url");
+}
+
+function decodeInternalSourceCursor(
+  raw: string,
+  expectedKind: InternalSourceKind,
+  expectedQ: string,
+): { timestamp: Date; id: string } | null {
+  try {
+    const json = Buffer.from(raw, "base64url").toString("utf8");
+    const parsed = internalSourceCursorPayloadSchema.safeParse(
+      JSON.parse(json),
+    );
+    if (!parsed.success) return null;
+    if (parsed.data.k !== expectedKind || parsed.data.q !== expectedQ) {
+      return null;
+    }
+    const ms = Date.parse(parsed.data.t);
+    if (!Number.isFinite(ms)) return null;
+    return { timestamp: new Date(ms), id: parsed.data.id };
+  } catch {
+    return null;
+  }
+}
 
 const experimentInclude = {
   variants: {
@@ -626,10 +678,23 @@ export class GrowthService {
     }
     if (ref.kind === "publication_attempt") {
       const attempt = await tx.publicationAttempt.findFirst({
-        where: { id: ref.entityId, organizationId },
-        select: { id: true, status: true, completedAt: true },
+        where: {
+          id: ref.entityId,
+          organizationId,
+          intent: {
+            organizationId,
+            content: { organizationId },
+          },
+        },
+        select: {
+          id: true,
+          contentId: true,
+          status: true,
+          completedAt: true,
+          intent: { select: { contentId: true } },
+        },
       });
-      if (!attempt) {
+      if (!attempt || attempt.contentId !== attempt.intent.contentId) {
         throw new NotFoundException(
           "Referenced internal publication attempt was not found in this workspace.",
         );
@@ -642,7 +707,11 @@ export class GrowthService {
       return;
     }
     const render = await tx.renderJob.findFirst({
-      where: { id: ref.entityId, organizationId },
+      where: {
+        id: ref.entityId,
+        organizationId,
+        content: { organizationId },
+      },
       select: { id: true, status: true, completedAt: true },
     });
     if (!render) {
@@ -665,6 +734,10 @@ export class GrowthService {
             organizationId,
             status: "CONFIRMED",
             completedAt: { not: null },
+            intent: {
+              organizationId,
+              content: { organizationId },
+            },
           },
           orderBy: [{ completedAt: "desc" }, { id: "desc" }],
           take: 25,
@@ -685,6 +758,7 @@ export class GrowthService {
             organizationId,
             status: "SUCCEEDED",
             completedAt: { not: null },
+            content: { organizationId },
           },
           orderBy: [{ completedAt: "desc" }, { id: "desc" }],
           take: 25,
@@ -704,30 +778,212 @@ export class GrowthService {
 
     return this.assertSafeOutput(
       {
-        confirmedPublications: confirmedPublications
-          .filter(
-            (p) =>
-              p.intent.organizationId === organizationId &&
-              p.intent.content.organizationId === organizationId,
-          )
-          .map((p) => ({
-            ref: `publication_attempt:${p.id}`,
-            label: `${p.intent.content.title} (${p.intent.platform})`,
-            completedAt: p.completedAt?.toISOString() ?? null,
-          })),
-        succeededRenders: succeededRenders
-          .filter((r) => r.content.organizationId === organizationId)
-          .map((r) => ({
-            ref: `render_job:${r.id}`,
-            label: `Render: ${r.content.title}`,
-            completedAt: r.completedAt?.toISOString() ?? null,
-          })),
+        confirmedPublications: confirmedPublications.map((p) => ({
+          ref: `publication_attempt:${p.id}`,
+          label: `${p.intent.content.title} (${p.intent.platform})`,
+          completedAt: p.completedAt?.toISOString() ?? null,
+        })),
+        succeededRenders: succeededRenders.map((r) => ({
+          ref: `render_job:${r.id}`,
+          label: `Render: ${r.content.title}`,
+          completedAt: r.completedAt?.toISOString() ?? null,
+        })),
         contentItems: contentItems.map((c) => ({
           ref: `content:${c.id}`,
           label: `${c.title} (${c.platform}, ${c.status})`,
         })),
       },
       "internal-sources",
+    );
+  }
+
+  async searchInternalSources(organizationId: string, rawQuery: unknown) {
+    const query = parse(growthInternalSourceSearchQuerySchema, rawQuery ?? {});
+    const normalizedQ = query.q.trim();
+    const likePattern = normalizedQ
+      ? `%${escapeSqlLikePattern(normalizedQ)}%`
+      : null;
+    const limit = query.take + 1;
+
+    let cursor: { timestamp: Date; id: string } | null = null;
+    if (query.cursor) {
+      cursor = decodeInternalSourceCursor(
+        query.cursor,
+        query.kind,
+        normalizedQ,
+      );
+      if (!cursor) {
+        throw new BadRequestException(
+          "Internal source pagination cursor is invalid or expired. Reload from the first page.",
+        );
+      }
+      if (query.kind === "publication_attempt") {
+        const owned = await this.db.publicationAttempt.findFirst({
+          where: {
+            id: cursor.id,
+            organizationId,
+            status: "CONFIRMED",
+            completedAt: { not: null },
+            intent: { organizationId, content: { organizationId } },
+          },
+          select: {
+            id: true,
+            contentId: true,
+            intent: { select: { contentId: true } },
+          },
+        });
+        if (!owned || owned.contentId !== owned.intent.contentId) {
+          throw new BadRequestException(
+            "Internal source pagination cursor is invalid or expired. Reload from the first page.",
+          );
+        }
+      } else if (query.kind === "render_job") {
+        const owned = await this.db.renderJob.findFirst({
+          where: {
+            id: cursor.id,
+            organizationId,
+            status: "SUCCEEDED",
+            completedAt: { not: null },
+            content: { organizationId },
+          },
+          select: { id: true },
+        });
+        if (!owned) {
+          throw new BadRequestException(
+            "Internal source pagination cursor is invalid or expired. Reload from the first page.",
+          );
+        }
+      } else {
+        const owned = await this.db.contentItem.findFirst({
+          where: { id: cursor.id, organizationId },
+          select: { id: true },
+        });
+        if (!owned) {
+          throw new BadRequestException(
+            "Internal source pagination cursor is invalid or expired. Reload from the first page.",
+          );
+        }
+      }
+    }
+
+    type SourceRow = {
+      id: string;
+      title: string;
+      platform: string | null;
+      status: string;
+      ts: Date;
+    };
+
+    let rows: SourceRow[] = [];
+    const cursorIso = cursor ? cursor.timestamp.toISOString() : null;
+    if (query.kind === "publication_attempt") {
+      const searchClause = likePattern
+        ? Prisma.sql`AND (c.title ILIKE ${likePattern} ESCAPE '\\' OR i.platform ILIKE ${likePattern} ESCAPE '\\')`
+        : Prisma.empty;
+      const cursorClause =
+        cursor && cursorIso
+          ? Prisma.sql`AND (p."completedAt" < (${cursorIso}::timestamptz AT TIME ZONE 'UTC') OR (p."completedAt" = (${cursorIso}::timestamptz AT TIME ZONE 'UTC') AND p.id < ${cursor.id}))`
+          : Prisma.empty;
+      rows = await this.db.$queryRaw<SourceRow[]>`
+        SELECT p.id, c.title, i.platform, p.status::text AS status, (p."completedAt" AT TIME ZONE 'UTC') AS ts
+        FROM "PublicationAttempt" p
+        INNER JOIN "PublicationIntent" i ON i.id = p."intentId"
+        INNER JOIN "ContentItem" c ON c.id = i."contentId"
+        WHERE p."organizationId" = ${organizationId}
+          AND i."organizationId" = ${organizationId}
+          AND c."organizationId" = ${organizationId}
+          AND p."contentId" = i."contentId"
+          AND p.status = 'CONFIRMED'
+          AND p."completedAt" IS NOT NULL
+          ${searchClause}
+          ${cursorClause}
+        ORDER BY p."completedAt" DESC, p.id DESC
+        LIMIT ${limit}
+      `;
+    } else if (query.kind === "render_job") {
+      const searchClause = likePattern
+        ? Prisma.sql`AND c.title ILIKE ${likePattern} ESCAPE '\\'`
+        : Prisma.empty;
+      const cursorClause =
+        cursor && cursorIso
+          ? Prisma.sql`AND (r."completedAt" < (${cursorIso}::timestamptz AT TIME ZONE 'UTC') OR (r."completedAt" = (${cursorIso}::timestamptz AT TIME ZONE 'UTC') AND r.id < ${cursor.id}))`
+          : Prisma.empty;
+      rows = await this.db.$queryRaw<SourceRow[]>`
+        SELECT r.id, c.title, c.platform, r.status::text AS status, (r."completedAt" AT TIME ZONE 'UTC') AS ts
+        FROM "RenderJob" r
+        INNER JOIN "ContentItem" c ON c.id = r."contentId"
+        WHERE r."organizationId" = ${organizationId}
+          AND c."organizationId" = ${organizationId}
+          AND r.status = 'SUCCEEDED'
+          AND r."completedAt" IS NOT NULL
+          ${searchClause}
+          ${cursorClause}
+        ORDER BY r."completedAt" DESC, r.id DESC
+        LIMIT ${limit}
+      `;
+    } else {
+      const searchClause = likePattern
+        ? Prisma.sql`AND (c.title ILIKE ${likePattern} ESCAPE '\\' OR c.platform ILIKE ${likePattern} ESCAPE '\\' OR c.status::text ILIKE ${likePattern} ESCAPE '\\')`
+        : Prisma.empty;
+      const cursorClause =
+        cursor && cursorIso
+          ? Prisma.sql`AND (c."updatedAt" < (${cursorIso}::timestamptz AT TIME ZONE 'UTC') OR (c."updatedAt" = (${cursorIso}::timestamptz AT TIME ZONE 'UTC') AND c.id < ${cursor.id}))`
+          : Prisma.empty;
+      rows = await this.db.$queryRaw<SourceRow[]>`
+        SELECT c.id, c.title, c.platform, c.status::text AS status, (c."updatedAt" AT TIME ZONE 'UTC') AS ts
+        FROM "ContentItem" c
+        WHERE c."organizationId" = ${organizationId}
+          ${searchClause}
+          ${cursorClause}
+        ORDER BY c."updatedAt" DESC, c.id DESC
+        LIMIT ${limit}
+      `;
+    }
+
+    const hasMore = rows.length > query.take;
+    const pageRows = hasMore ? rows.slice(0, query.take) : rows;
+    const items = pageRows.map((row) => {
+      const tsIso = new Date(row.ts).toISOString();
+      const label =
+        query.kind === "publication_attempt"
+          ? `${row.title} (${row.platform ?? "Unknown platform"})`
+          : query.kind === "render_job"
+            ? `Render: ${row.title}`
+            : `${row.title} (${row.platform ?? "Unknown platform"}, ${row.status})`;
+      return {
+        ref: `${query.kind}:${row.id}`,
+        kind: query.kind,
+        entityId: row.id,
+        label,
+        timestamp: tsIso,
+        completedAt: query.kind === "content" ? null : tsIso,
+        updatedAt: query.kind === "content" ? tsIso : null,
+        platform: row.platform,
+        status: row.status,
+      };
+    });
+    const last = items[items.length - 1];
+    const nextCursor =
+      hasMore && last
+        ? encodeInternalSourceCursor({
+            kind: query.kind,
+            timestamp: last.timestamp,
+            id: last.entityId,
+            q: normalizedQ,
+          })
+        : null;
+
+    return this.assertSafeOutput(
+      {
+        organizationId,
+        kind: query.kind,
+        q: normalizedQ,
+        take: query.take,
+        items,
+        hasMore,
+        nextCursor,
+      },
+      "internal-sources-search",
     );
   }
 
@@ -1593,6 +1849,14 @@ export class GrowthController {
   @Get("internal-sources")
   listInternalSources(@Req() req: AuthedRequest) {
     return this.service.listInternalSources(req.organizationId);
+  }
+
+  @Get("internal-sources/search")
+  searchInternalSources(
+    @Req() req: AuthedRequest,
+    @Query() query: Record<string, unknown>,
+  ) {
+    return this.service.searchInternalSources(req.organizationId, query);
   }
 
   @Get("experiments/:id/observations")

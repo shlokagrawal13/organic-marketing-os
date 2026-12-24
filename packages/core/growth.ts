@@ -554,8 +554,40 @@ export function parseGrowthListQuery(raw: unknown) {
 
 export const OBSERVATION_FUTURE_SKEW_MS = 5 * 60_000;
 
-export type InternalSourceKind =
-  "content" | "publication_attempt" | "render_job";
+export const INTERNAL_SOURCE_KINDS = [
+  "publication_attempt",
+  "render_job",
+  "content",
+] as const;
+
+export type InternalSourceKind = (typeof INTERNAL_SOURCE_KINDS)[number];
+
+export function escapeSqlLikePattern(value: string): string {
+  return value.replace(/[\\%_]/g, "\\$&");
+}
+
+export const growthInternalSourceSearchQuerySchema = z
+  .object({
+    kind: z.enum(INTERNAL_SOURCE_KINDS),
+    q: z
+      .string()
+      .trim()
+      .max(120, "Search query must be 120 characters or fewer.")
+      .refine(
+        (v) => !UNSAFE_CONTROL_CHARS.test(v),
+        "Search query cannot contain control characters.",
+      )
+      .optional()
+      .default(""),
+    take: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(MAX_GROWTH_TAKE)
+      .default(DEFAULT_GROWTH_TAKE),
+    cursor: z.string().trim().min(1).max(600).optional(),
+  })
+  .strict();
 
 export type ParsedInternalSourceRef = {
   kind: InternalSourceKind;

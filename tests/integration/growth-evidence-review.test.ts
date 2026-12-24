@@ -1,0 +1,352 @@
+import "../support/isolated";
+import { test, after } from "node:test";
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { actor, base, db } from "../support/http";
+import { resetFixtureRateBudget } from "../support/fixture-rate-budget";
+import { findForbiddenGrowthFields } from "../../packages/core/growth";
+
+const createdOrgIds: string[] = [];
+const createdUserIds: string[] = [];
+
+after(async () => {
+  if (createdOrgIds.length > 0) {
+    await db.organization.deleteMany({
+      where: { id: { in: createdOrgIds } },
+    });
+  }
+  if (createdUserIds.length > 0) {
+    await db.user.deleteMany({
+      where: { id: { in: createdUserIds } },
+    });
+  }
+  await db.$disconnect();
+});
+
+test("GROWTH M1 HTTP: internal-sources/search enforces tenant isolation, literal wildcard matching, keyset pagination beyond 25/100, and nested mismatch rejection", async () => {
+  await resetFixtureRateBudget();
+
+  const orgA = await db.organization.create({
+    data: { name: "Growth M1 HTTP Alpha" },
+  });
+  const orgB = await db.organization.create({
+    data: { name: "Growth M1 HTTP Beta" },
+  });
+  createdOrgIds.push(orgA.id, orgB.id);
+
+  const owner = await actor(orgA.id, "OWNER");
+  const analyst = await actor(orgA.id, "ANALYST");
+  const client = await actor(orgA.id, "CLIENT");
+  const outsider = await actor(orgB.id, "OWNER");
+  createdUserIds.push(owner.id, analyst.id, client.id, outsider.id);
+
+  const searchPath = `/workspaces/${orgA.id}/growth/internal-sources/search`;
+  assert.equal((await fetch(`${base}${searchPath}?kind=content`)).status, 401);
+  assert.equal((await client.call(`${searchPath}?kind=content`)).status, 403);
+  assert.equal((await outsider.call(`${searchPath}?kind=content`)).status, 404);
+  assert.equal((await analyst.call(`${searchPath}?kind=invalid`)).status, 400);
+  assert.equal(
+    (await analyst.call(`${searchPath}?kind=content&take=101`)).status,
+    400,
+  );
+
+  const tiedTime = new Date("2026-12-05T10:00:00.000Z");
+  const oldestTarget = await db.contentItem.create({
+    data: {
+      organizationId: orgA.id,
+      title: "Older Archive 100%_Literal\\Clip",
+      platform: "YouTube",
+      format: "Short",
+      createdBy: owner.id,
+      updatedAt: new Date(tiedTime.getTime() - 100_000),
+    },
+  });
+  await db.contentItem.create({
+    data: {
+      organizationId: orgA.id,
+      title: "Older Archive 100XXLiteralYClip",
+      platform: "YouTube",
+      format: "Short",
+      createdBy: owner.id,
+      updatedAt: new Date(tiedTime.getTime() - 90_000),
+    },
+  });
+  const foreignContent = await db.contentItem.create({
+    data: {
+      organizationId: orgB.id,
+      title: "Foreign Beta 100%_Literal\\Clip",
+      platform: "YouTube",
+      format: "Short",
+      createdBy: outsider.id,
+      updatedAt: new Date(tiedTime.getTime() + 900_000),
+    },
+  });
+
+  // Seed 28 newer content items (total 30 in orgA) and 25 confirmed publications + 1 nested mismatch
+  const newerIds: string[] = [];
+  for (let i = 0; i < 28; i += 1) {
+    const item = await db.contentItem.create({
+      data: {
+        organizationId: orgA.id,
+        title: `Newer Alpha Clip ${String(i).padStart(2, "0")}`,
+        platform: "Instagram",
+        format: "Reel",
+        createdBy: owner.id,
+        updatedAt: new Date(tiedTime.getTime() + (i < 5 ? 0 : i * 1000)),
+      },
+    });
+    newerIds.push(item.id);
+  }
+
+  const connA = await db.socialConnection.create({
+    data: {
+      organizationId: orgA.id,
+      provider: "YOUTUBE",
+      externalAccountId: `yt-m1-http-${randomUUID().slice(0, 8)}`,
+      accountLabel: "M1 HTTP YT",
+      scopes: ["youtube.upload"],
+      accessTokenCiphertext: "fixture-only",
+    },
+  });
+
+  const foreignIntent = await db.publicationIntent.create({
+    data: {
+      organizationId: orgB.id,
+      contentId: foreignContent.id,
+      contentRevision: 1,
+      platform: "YouTube",
+      snapshot: {},
+      requestKey: randomUUID(),
+      requestHash: "m1-http-mismatch-intent",
+      createdBy: outsider.id,
+    },
+  });
+  const mismatchedAttempt = await db.publicationAttempt.create({
+    data: {
+      organizationId: orgA.id,
+      intentId: foreignIntent.id,
+      connectionId: connA.id,
+      contentId: foreignContent.id,
+      contentRevision: 1,
+      requestKey: randomUUID(),
+      requestHash: "m1-http-mismatch-attempt",
+      status: "CONFIRMED",
+      completedAt: new Date(tiedTime.getTime() + 900_000),
+    },
+  });
+
+  const oldestIntent = await db.publicationIntent.create({
+    data: {
+      organizationId: orgA.id,
+      contentId: oldestTarget.id,
+      contentRevision: 1,
+      platform: "YouTube",
+      snapshot: {},
+      requestKey: randomUUID(),
+      requestHash: "m1-http-oldest-intent",
+      createdBy: owner.id,
+    },
+  });
+  const oldestAttempt = await db.publicationAttempt.create({
+    data: {
+      organizationId: orgA.id,
+      intentId: oldestIntent.id,
+      connectionId: connA.id,
+      contentId: oldestTarget.id,
+      contentRevision: 1,
+      requestKey: randomUUID(),
+      requestHash: "m1-http-oldest-attempt",
+      status: "CONFIRMED",
+      completedAt: new Date(tiedTime.getTime() - 100_000),
+    },
+  });
+
+  for (let i = 0; i < 25; i += 1) {
+    const intent = await db.publicationIntent.create({
+      data: {
+        organizationId: orgA.id,
+        contentId: newerIds[i],
+        contentRevision: 1,
+        platform: "YouTube",
+        snapshot: {},
+        requestKey: randomUUID(),
+        requestHash: `m1-http-ok-intent-${i}`,
+        createdBy: owner.id,
+      },
+    });
+    await db.publicationAttempt.create({
+      data: {
+        organizationId: orgA.id,
+        intentId: intent.id,
+        connectionId: connA.id,
+        contentId: newerIds[i],
+        contentRevision: 1,
+        requestKey: randomUUID(),
+        requestHash: `m1-http-ok-att-${i}`,
+        status: "CONFIRMED",
+        completedAt: new Date(tiedTime.getTime() + i * 1000),
+      },
+    });
+  }
+
+  // Initial legacy endpoint still returns 25 eligible records without nested mismatch eating a slot
+  const legacyRes = await analyst.call(
+    `/workspaces/${orgA.id}/growth/internal-sources`,
+  );
+  assert.equal(legacyRes.status, 200);
+  assert.equal(legacyRes.body.confirmedPublications.length, 25);
+  assert.equal(
+    legacyRes.body.confirmedPublications.some(
+      (p: any) => p.ref === `publication_attempt:${mismatchedAttempt.id}`,
+    ),
+    false,
+  );
+
+  // Search endpoint reaches past 25 to find oldestAttempt on page 2
+  const p1 = await analyst.call(
+    `${searchPath}?kind=publication_attempt&take=25`,
+  );
+  assert.equal(p1.status, 200);
+  assert.equal(p1.body.items.length, 25);
+  assert.equal(p1.body.hasMore, true);
+  assert.ok(p1.body.nextCursor);
+  assert.deepEqual(findForbiddenGrowthFields(p1.body), []);
+
+  const p2 = await analyst.call(
+    `${searchPath}?kind=publication_attempt&take=25&cursor=${encodeURIComponent(p1.body.nextCursor)}`,
+  );
+  assert.equal(p2.status, 200);
+  assert.equal(p2.body.items.length, 1);
+  assert.equal(p2.body.hasMore, false);
+  assert.equal(p2.body.items[0].ref, `publication_attempt:${oldestAttempt.id}`);
+
+  // Literal wildcard search matches only the exact literal item, never wildcard sibling or foreign org
+  const lit = await analyst.call(
+    `${searchPath}?kind=content&q=${encodeURIComponent("100%_Literal\\Clip")}`,
+  );
+  assert.equal(lit.status, 200);
+  assert.equal(lit.body.items.length, 1);
+  assert.equal(lit.body.items[0].ref, `content:${oldestTarget.id}`);
+
+  // Invalid / cross-kind / foreign cursor returns 400
+  assert.equal(
+    (
+      await analyst.call(
+        `${searchPath}?kind=render_job&cursor=${encodeURIComponent(p1.body.nextCursor)}`,
+      )
+    ).status,
+    400,
+  );
+  assert.equal(
+    (
+      await outsider.call(
+        `/workspaces/${orgB.id}/growth/internal-sources/search?kind=publication_attempt&cursor=${encodeURIComponent(p1.body.nextCursor)}`,
+      )
+    ).status,
+    400,
+  );
+
+  // Create experiment, link older source (>25), verify persisted link and reject nested mismatch + cross-arm reuse
+  const exp = await owner.call(
+    `/workspaces/${orgA.id}/growth/experiments`,
+    "POST",
+    {
+      title: "M1 Older Source Linkage Test",
+      type: "HOOK_AB",
+      hypothesis: "Older verified source links cleanly.",
+      objective: "Verify observation persistence beyond 25 sources.",
+      primaryMetric: "hookHoldRate",
+      metricKind: "RATIO",
+      secondaryMetrics: [],
+      platform: "YouTube",
+      campaignId: null,
+      windowStart: "2026-12-01T00:00:00.000Z",
+      windowEnd: "2026-12-15T00:00:00.000Z",
+      minimumSamplePerVariant: 100,
+      confidenceLevel: 0.95,
+      minimumLiftAbsolute: 0.02,
+      notes: "",
+      variants: [
+        {
+          key: "ctrl",
+          label: "Control",
+          isControl: true,
+          summary: "",
+          configuration: {},
+          contentId: null,
+        },
+        {
+          key: "chall",
+          label: "Challenger",
+          isControl: false,
+          summary: "",
+          configuration: {},
+          contentId: null,
+        },
+      ],
+    },
+  );
+  assert.equal(exp.status, 201);
+  const expPath = `/workspaces/${orgA.id}/growth/experiments/${exp.body.id}`;
+  await owner.call(`${expPath}/transition`, "POST", {
+    expectedRevision: 1,
+    nextStatus: "ACTIVE",
+    note: "Activate M1 HTTP test",
+  });
+
+  // Nested mismatch rejected (404)
+  assert.equal(
+    (
+      await analyst.call(`${expPath}/observations`, "POST", {
+        variantId: exp.body.variants[0].id,
+        metricKey: "hookHoldRate",
+        provenance: "VERIFIED_INTERNAL",
+        numerator: 50,
+        denominator: 100,
+        windowStart: "2026-12-01T00:00:00.000Z",
+        windowEnd: "2026-12-15T00:00:00.000Z",
+        observedAt: "2026-12-15T00:00:00.000Z",
+        sourceLabel: "Nested mismatch",
+        sourceRef: `publication_attempt:${mismatchedAttempt.id}`,
+      })
+    ).status,
+    404,
+  );
+
+  // Valid older >25 confirmed publication accepted; verified stays false while sourceIdentityVerified is true
+  const obs = await analyst.call(`${expPath}/observations`, "POST", {
+    variantId: exp.body.variants[0].id,
+    metricKey: "hookHoldRate",
+    provenance: "VERIFIED_INTERNAL",
+    numerator: 45,
+    denominator: 100,
+    windowStart: "2026-12-01T00:00:00.000Z",
+    windowEnd: "2026-12-15T00:00:00.000Z",
+    observedAt: "2026-12-15T00:00:00.000Z",
+    sourceLabel: "Older confirmed publication",
+    sourceRef: `publication_attempt:${oldestAttempt.id}`,
+  });
+  assert.equal(obs.status, 201);
+  assert.equal(obs.body.sourceIdentityVerified, true);
+  assert.equal(obs.body.verified, false);
+  assert.equal(obs.body.sourceRef, `publication_attempt:${oldestAttempt.id}`);
+
+  // Cross-arm reuse rejected (409)
+  assert.equal(
+    (
+      await analyst.call(`${expPath}/observations`, "POST", {
+        variantId: exp.body.variants[1].id,
+        metricKey: "hookHoldRate",
+        provenance: "VERIFIED_INTERNAL",
+        numerator: 60,
+        denominator: 100,
+        windowStart: "2026-12-01T00:00:00.000Z",
+        windowEnd: "2026-12-15T00:00:00.000Z",
+        observedAt: "2026-12-15T00:00:00.000Z",
+        sourceLabel: "Cross-arm attempt",
+        sourceRef: `publication_attempt:${oldestAttempt.id}`,
+      })
+    ).status,
+    409,
+  );
+});

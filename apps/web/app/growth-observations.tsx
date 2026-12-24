@@ -11,6 +11,7 @@ import {
 import type { api as request } from "./api-client";
 import { createWriteTracker } from "./workspace-switch-guards";
 import styles from "./growth-workspace.module.css";
+import GrowthSourcePicker from "./growth-source-picker";
 import {
   DEFAULT_GROWTH_TAKE,
   buildGrowthObservationsQueryString,
@@ -23,11 +24,11 @@ import {
   isAbortError,
   validateObservationDraft,
   type GrowthExperimentView,
-  type GrowthInternalSourcesResponse,
   type GrowthObservationDraft,
   type GrowthObservationListResponse,
   type GrowthObservationView,
   type GrowthObservationsSummary,
+  type InternalSourceKind,
 } from "./growth-helpers";
 
 export default function GrowthObservationsPanel({
@@ -63,8 +64,9 @@ export default function GrowthObservationsPanel({
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState("");
 
-  const [internalSources, setInternalSources] =
-    useState<GrowthInternalSourcesResponse | null>(null);
+  const [selectedSourceKind, setSelectedSourceKind] =
+    useState<InternalSourceKind>("publication_attempt");
+  const [selectedSourceLabel, setSelectedSourceLabel] = useState("");
   const [draft, setDraft] = useState<GrowthObservationDraft>(() =>
     createInitialObservationDraft(experiment),
   );
@@ -77,6 +79,8 @@ export default function GrowthObservationsPanel({
   const abortRef = useRef<AbortController | null>(null);
   const genRef = useRef(0);
   const scopeRef = useRef("");
+  const submitLockRef = useRef(false);
+  const loadingMoreRef = useRef(false);
   const writePendingCbRef = useRef(onWritePendingChange);
   writePendingCbRef.current = onWritePendingChange;
   const writeTrackerRef = useRef<ReturnType<typeof createWriteTracker> | null>(
@@ -135,6 +139,8 @@ export default function GrowthObservationsPanel({
           if (gen === genRef.current) setLoading(false);
         }
       } else {
+        if (loadingMoreRef.current) return;
+        loadingMoreRef.current = true;
         setLoadingMore(true);
         setError("");
         try {
@@ -160,8 +166,10 @@ export default function GrowthObservationsPanel({
           setNextCursor(res.nextCursor ?? null);
         } catch (err) {
           if (isAbortError(err)) return;
+          if (gen !== genRef.current || scopeRef.current !== scope) return;
           setError((err as Error).message);
         } finally {
+          loadingMoreRef.current = false;
           if (gen === genRef.current) setLoadingMore(false);
         }
       }
@@ -170,15 +178,19 @@ export default function GrowthObservationsPanel({
   );
 
   useEffect(() => {
+    loadingMoreRef.current = false;
+    submitLockRef.current = false;
     setItems([]);
     setSummary(null);
     setHasMore(false);
     setNextCursor(null);
     setError("");
+    setSelectedSourceKind("publication_attempt");
+    setSelectedSourceLabel("");
     setDraft(createInitialObservationDraft(experiment));
     setSubmitError("");
     setSubmitNotice("");
-  }, [experiment.id]);
+  }, [base, experiment.id]);
 
   useEffect(() => {
     void loadObservations();
@@ -187,34 +199,34 @@ export default function GrowthObservationsPanel({
     };
   }, [loadObservations]);
 
-  useEffect(() => {
-    let cancelled = false;
-    api(
-      `${base}/growth/internal-sources`,
-      "GET",
-      undefined,
-      AbortSignal.timeout(10000),
-    )
-      .then((res) => {
-        if (!cancelled) setInternalSources(res);
-      })
-      .catch(() => {
-        // Optional internal source options degrade gracefully.
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [api, base]);
-
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    if (!canRecord || !recordableStatus || submitting) return;
+    if (
+      !canRecord ||
+      !recordableStatus ||
+      submitting ||
+      submitLockRef.current
+    ) {
+      return;
+    }
+    if (
+      draft.provenance === "VERIFIED_INTERNAL" &&
+      draft.sourceRef &&
+      !draft.sourceRef.startsWith(`${selectedSourceKind}:`)
+    ) {
+      setSubmitError(
+        "Selected internal source does not match the active source type. Select a valid source from the picker.",
+      );
+      return;
+    }
     const validationError = validateObservationDraft(draft, experiment);
     if (validationError) {
       setSubmitError(validationError);
       return;
     }
 
+    const expectedScope = `${base}|${experiment.id}`;
+    submitLockRef.current = true;
     const releaseWrite = writeTrackerRef.current!.begin();
     setSubmitting(true);
     setSubmitError("");
@@ -228,6 +240,7 @@ export default function GrowthObservationsPanel({
         AbortSignal.timeout(15000),
       );
       releaseWrite();
+      if (`${base}|${experiment.id}` !== expectedScope) return;
       setSubmitNotice(
         `Recorded ${
           draft.provenance === "VERIFIED_INTERNAL"
@@ -246,8 +259,11 @@ export default function GrowthObservationsPanel({
       await loadObservations();
       await onObservationRecorded();
     } catch (err) {
-      setSubmitError((err as Error).message);
+      if (`${base}|${experiment.id}` === expectedScope) {
+        setSubmitError((err as Error).message);
+      }
     } finally {
+      submitLockRef.current = false;
       releaseWrite();
       setSubmitting(false);
     }
@@ -262,12 +278,6 @@ export default function GrowthObservationsPanel({
       experiment.metricKind === "RATIO") ||
     Boolean(draft.numerator.trim()) ||
     Boolean(draft.denominator.trim());
-
-  const allInternalCandidates = [
-    ...(internalSources?.confirmedPublications ?? []),
-    ...(internalSources?.succeededRenders ?? []),
-    ...(internalSources?.contentItems ?? []),
-  ];
 
   return (
     <div className={styles.growthRoot}>
@@ -375,14 +385,15 @@ export default function GrowthObservationsPanel({
               <span>Provenance</span>
               <select
                 value={draft.provenance}
-                onChange={(e) =>
+                onChange={(e) => {
+                  const next = e.target.value as "MANUAL" | "VERIFIED_INTERNAL";
                   setDraft((p) => ({
                     ...p,
-                    provenance: e.target.value as
-                      "MANUAL" | "VERIFIED_INTERNAL",
-                    sourceRef: e.target.value === "MANUAL" ? "" : p.sourceRef,
-                  }))
-                }
+                    provenance: next,
+                    sourceRef: next === "MANUAL" ? "" : p.sourceRef,
+                  }));
+                  if (next === "MANUAL") setSelectedSourceLabel("");
+                }}
               >
                 <option value="MANUAL">Manual observation (unverified)</option>
                 <option value="VERIFIED_INTERNAL">
@@ -405,28 +416,23 @@ export default function GrowthObservationsPanel({
             </label>
 
             {draft.provenance === "VERIFIED_INTERNAL" && (
-              <label className={`${styles.fieldLabel} ${styles.fullSpan}`}>
-                <span>Verified internal reference</span>
-                <select
-                  value={draft.sourceRef}
-                  onChange={(e) =>
-                    setDraft((p) => ({ ...p, sourceRef: e.target.value }))
-                  }
-                >
-                  <option value="">Select verified workspace entity…</option>
-                  {allInternalCandidates.map((cand) => (
-                    <option key={cand.ref} value={cand.ref}>
-                      {cand.label} [{cand.ref}]
-                    </option>
-                  ))}
-                </select>
-                {allInternalCandidates.length === 0 && (
-                  <span className={styles.fieldHint}>
-                    No confirmed publications, succeeded renders, or content
-                    records exist yet in this workspace.
-                  </span>
-                )}
-              </label>
+              <GrowthSourcePicker
+                api={api}
+                base={base}
+                experimentId={experiment.id}
+                sourceKind={selectedSourceKind}
+                selectedRef={draft.sourceRef}
+                selectedLabel={selectedSourceLabel}
+                disabled={submitting}
+                onSourceKindChange={(nextKind) => {
+                  setSelectedSourceKind(nextKind);
+                }}
+                onSelectSource={(ref, label, kind) => {
+                  setSelectedSourceKind(kind);
+                  setSelectedSourceLabel(label);
+                  setDraft((p) => ({ ...p, sourceRef: ref }));
+                }}
+              />
             )}
 
             {usingRatioInputs ? (
@@ -599,15 +605,19 @@ export default function GrowthObservationsPanel({
       </div>
 
       {error && (
-        <div className="alert error" role="alert">
-          <span>{error}</span>
-          <button
-            type="button"
-            className="button secondary"
-            onClick={() => void loadObservations()}
-          >
-            Retry
-          </button>
+        <div className={styles.alertRow}>
+          <div className="alert error" role="alert">
+            <span>{error}</span>
+          </div>
+          <div className={styles.actionsGroup}>
+            <button
+              type="button"
+              className="button secondary"
+              onClick={() => void loadObservations()}
+            >
+              Retry
+            </button>
+          </div>
         </div>
       )}
 

@@ -12,6 +12,7 @@ import {
   GROWTH_OBSERVATION_ROLES,
   GROWTH_READ_ROLES,
   GROWTH_WRITER_ROLES,
+  INTERNAL_SOURCE_KINDS,
   findForbiddenGrowthFields,
   type GrowthExperimentStatus,
   type GrowthExperimentType,
@@ -22,6 +23,7 @@ import {
   type GrowthComparisonReport,
   type GrowthRecommendationStatus,
   type GrowthRecommendationTarget,
+  type InternalSourceKind,
   ALLOWED_RECOMMENDATION_TRANSITIONS,
   GROWTH_RECOMMENDATION_SEPARATION_NOTICE,
   GROWTH_RECOMMENDATION_TARGETS,
@@ -43,6 +45,7 @@ export {
   GROWTH_RECOMMENDATION_SEPARATION_NOTICE,
   GROWTH_RECOMMENDATION_TARGETS,
   GROWTH_RECOMMENDATION_TARGET_LABELS,
+  INTERNAL_SOURCE_KINDS,
   targetRequiresBrandApproval,
 };
 
@@ -56,6 +59,7 @@ export type {
   GrowthComparisonReport,
   GrowthRecommendationStatus,
   GrowthRecommendationTarget,
+  InternalSourceKind,
 };
 
 export type GrowthVariantView = {
@@ -550,6 +554,186 @@ export type GrowthInternalSourcesResponse = {
     label: string;
   }>;
 };
+
+export type GrowthInternalSourceItem = {
+  ref: string;
+  kind: InternalSourceKind;
+  entityId: string;
+  label: string;
+  timestamp: string;
+  completedAt: string | null;
+  updatedAt: string | null;
+  platform: string | null;
+  status: string;
+};
+
+export type GrowthInternalSourceSearchResponse = {
+  organizationId: string;
+  kind: InternalSourceKind;
+  q: string;
+  take: number;
+  items: GrowthInternalSourceItem[];
+  hasMore: boolean;
+  nextCursor: string | null;
+};
+
+const GROWTH_UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function extractOrganizationIdFromBase(base: string): string | null {
+  const match = /\/workspaces\/([0-9a-f-]{36})(?:\/|$)/i.exec(base);
+  if (!match || !GROWTH_UUID_RE.test(match[1])) return null;
+  return match[1].toLowerCase();
+}
+
+export function formatInternalSourceKindLabel(
+  kind: InternalSourceKind,
+): string {
+  switch (kind) {
+    case "publication_attempt":
+      return "Confirmed publications";
+    case "render_job":
+      return "Succeeded renders";
+    case "content":
+      return "Content items";
+  }
+}
+
+export function buildInternalSourceSearchQueryString(options: {
+  kind: InternalSourceKind;
+  q?: string;
+  take?: number;
+  cursor?: string | null;
+}): string {
+  const params = new URLSearchParams();
+  params.set("kind", options.kind);
+  const trimmedQ = (options.q ?? "").trim();
+  if (trimmedQ) params.set("q", trimmedQ);
+  if (options.take) params.set("take", String(options.take));
+  if (options.cursor) params.set("cursor", options.cursor);
+  return `?${params.toString()}`;
+}
+
+export function isExpiredCursorError(error: unknown): boolean {
+  const status = (error as { status?: number })?.status;
+  const msg = error instanceof Error ? error.message : String(error ?? "");
+  return status === 400 && /cursor/i.test(msg);
+}
+
+export function parseGrowthInternalSourceSearchResponse(
+  raw: unknown,
+  expected: {
+    organizationId: string | null;
+    kind: InternalSourceKind;
+    q: string;
+  },
+): GrowthInternalSourceSearchResponse {
+  if (!raw || typeof raw !== "object") {
+    throw new Error("Unexpected internal source response format.");
+  }
+  if (findForbiddenGrowthFields(raw).length > 0) {
+    throw new Error(
+      "Internal source response was blocked because it contained restricted fields.",
+    );
+  }
+  const obj = raw as Record<string, unknown>;
+  if (
+    expected.organizationId &&
+    (typeof obj.organizationId !== "string" ||
+      obj.organizationId.toLowerCase() !==
+        expected.organizationId.toLowerCase())
+  ) {
+    throw new Error("Internal source response did not match this workspace.");
+  }
+  if (obj.kind !== expected.kind) {
+    throw new Error(
+      "Internal source response did not match the selected source type.",
+    );
+  }
+  const expectedNormalizedQ = expected.q.trim();
+  if (typeof obj.q !== "string" || obj.q !== expectedNormalizedQ) {
+    throw new Error(
+      "Internal source response did not match the applied search filter.",
+    );
+  }
+  if (!Array.isArray(obj.items)) {
+    throw new Error("Internal source list was missing from the response.");
+  }
+  const items: GrowthInternalSourceItem[] = [];
+  const seenRefs = new Set<string>();
+  for (const entry of obj.items) {
+    if (!entry || typeof entry !== "object") {
+      throw new Error("Internal source entry was malformed.");
+    }
+    const row = entry as Record<string, unknown>;
+    if (
+      row.kind !== expected.kind ||
+      typeof row.entityId !== "string" ||
+      !GROWTH_UUID_RE.test(row.entityId) ||
+      typeof row.ref !== "string" ||
+      row.ref.toLowerCase() !==
+        `${expected.kind}:${row.entityId.toLowerCase()}` ||
+      typeof row.label !== "string" ||
+      !row.label.trim() ||
+      typeof row.timestamp !== "string" ||
+      !Number.isFinite(Date.parse(row.timestamp)) ||
+      typeof row.status !== "string" ||
+      !row.status.trim()
+    ) {
+      throw new Error("Internal source entry failed contract validation.");
+    }
+    if (
+      row.completedAt !== null &&
+      row.completedAt !== undefined &&
+      (typeof row.completedAt !== "string" ||
+        !Number.isFinite(Date.parse(row.completedAt)))
+    ) {
+      throw new Error("Internal source completion timestamp was invalid.");
+    }
+    if (
+      row.updatedAt !== null &&
+      row.updatedAt !== undefined &&
+      (typeof row.updatedAt !== "string" ||
+        !Number.isFinite(Date.parse(row.updatedAt)))
+    ) {
+      throw new Error("Internal source update timestamp was invalid.");
+    }
+    const canonicalRef = `${expected.kind}:${row.entityId.toLowerCase()}`;
+    if (seenRefs.has(canonicalRef)) continue;
+    seenRefs.add(canonicalRef);
+    items.push({
+      ref: canonicalRef,
+      kind: expected.kind,
+      entityId: row.entityId.toLowerCase(),
+      label: row.label,
+      timestamp: row.timestamp,
+      completedAt: typeof row.completedAt === "string" ? row.completedAt : null,
+      updatedAt: typeof row.updatedAt === "string" ? row.updatedAt : null,
+      platform: typeof row.platform === "string" ? row.platform : null,
+      status: row.status,
+    });
+  }
+  const hasMore = Boolean(obj.hasMore);
+  const nextCursor =
+    hasMore && typeof obj.nextCursor === "string" && obj.nextCursor.trim()
+      ? obj.nextCursor
+      : null;
+  if (hasMore && !nextCursor) {
+    throw new Error("Internal source pagination cursor was missing.");
+  }
+  return {
+    organizationId:
+      typeof obj.organizationId === "string"
+        ? obj.organizationId.toLowerCase()
+        : (expected.organizationId ?? ""),
+    kind: expected.kind,
+    q: expectedNormalizedQ,
+    take: typeof obj.take === "number" ? obj.take : DEFAULT_GROWTH_TAKE,
+    items,
+    hasMore: hasMore && Boolean(nextCursor),
+    nextCursor,
+  };
+}
 
 export type GrowthObservationDraft = {
   variantId: string;
