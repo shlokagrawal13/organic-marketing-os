@@ -408,7 +408,7 @@ export default function GrowthAuditHistory({
                   <span className={styles.typeBadge}>{entry.action}</span>
                   {entry.metadata.revision !== undefined && (
                     <span className={styles.statusBadge}>
-                      rev {entry.metadata.revision}
+                      Revision {entry.metadata.revision}
                     </span>
                   )}
                   {entry.metadata.fromStatus && entry.metadata.toStatus && (
