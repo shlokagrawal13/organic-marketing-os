@@ -1,0 +1,79 @@
+{
+  "schemaVersion": 1,
+  "taskId": "COMMAND-CENTER-SAFETY",
+  "branch": "command-center-safety",
+  "baseMainSha": "99ef9ba63eeb6456c2cbb71effa16646881b8c60",
+  "scope": [
+    "A: Added parseAndValidateCommandCenterResponse requiring readOnly=true, exact active organizationId, valid IANA timezone, valid calendar localDate, onboarding milestone bounds/uniqueness/status parity, schedule/contentReady IDs and counts, alert code/severity/targetView allowlists, role-aware timeSaved validation (including timing-count parity and partial coverage), externalMetrics shape, and DFS-safe forbidden private-key rejection.",
+    "B: Hardened CommandCenterCards with scope-keyed snapshots and errors, AbortController + sequence + mount guards, zero prior-workspace display during switches, distinct fixed messages for 401/403/404/transient/invalid responses (zero raw err.message/markup/stack leakage), active access-loss clearing with Retry hidden, and explicit duplicate-locked read-only Retry.",
+    "C: Enforced role-appropriate navigation via canAccessCommandCenterTarget and filterAuthorizedCommandCenterAlerts (suppressing low_credits and connection_attention alerts for non-admin roles including ANALYST where workspace.tsx restricts Credits & usage to OWNER/ADMIN, and hiding operational telemetry/alerts for CLIENT). Preserved legitimate zero counts, nulls, partial time-saved coverage, unavailable external analytics, and keyboard activation.",
+    "D: Moved Retry outside role=alert, added aria-busy, moved focus to onboarding heading or Retry button only after explicit manual retry (never on background load), added unique aria-labels for Open/Inspect item buttons, and added command-center-cards.module.css for 320/375/768/desktop reflow, multilingual/long-token wrapping, dark/light mode, forced-colors, and reduced motion."
+  ],
+  "changedFiles": [
+    "apps/web/app/command-center-cards.module.css",
+    "apps/web/app/command-center-cards.tsx",
+    "apps/web/app/command-center-helpers.ts",
+    "docs/qa/command-center-safety-evidence.json",
+    "tests/command-center-safety.test.ts",
+    "tests/ui/command-center-safety.spec.ts"
+  ],
+  "tddRedBeforeFix": {
+    "testFile": "tests/command-center-safety.test.ts",
+    "result": "0/1 module failed (MODULE_NOT_FOUND for ../apps/web/app/command-center-helpers before implementation)"
+  },
+  "localVerification": {
+    "prettier": "passed (project Prettier 3.9.8)",
+    "gitDiffCheck": "passed",
+    "auditProd": "passed (0 vulnerabilities)",
+    "auditAll": "passed (0 vulnerabilities)",
+    "prismaGenerate": "passed",
+    "buildApi": "passed",
+    "buildWeb": "passed",
+    "unitTests": {
+      "passed": 6,
+      "failed": 0,
+      "skipped": 0,
+      "files": ["tests/command-center-safety.test.ts", "tests/value-ui.test.ts"]
+    },
+    "httpIntegrationTests": {
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "files": ["tests/integration/value.test.ts"]
+    },
+    "playwrightTests": {
+      "passed": 9,
+      "failed": 0,
+      "skipped": 0,
+      "files": [
+        "tests/ui/command-center-safety.spec.ts",
+        "tests/ui/value.spec.ts"
+      ],
+      "breakdown": [
+        {
+          "file": "tests/ui/command-center-safety.spec.ts",
+          "passed": 2,
+          "failed": 0
+        },
+        { "file": "tests/ui/value.spec.ts", "passed": 7, "failed": 0 }
+      ]
+    },
+    "populatedUpgrade": {
+      "passed": true,
+      "engine": "PGlite WASM PostgreSQL",
+      "migrations": 29,
+      "archiveBytes": 5069366,
+      "sha256": "a52054a39f8f6e9aa1bbe2e50d0c46dd9f4d082639b9e06f95845101875bc1dd",
+      "nativePostgresRestoreVerified": false
+    }
+  },
+  "backendAndShellGapsReportedSeparately": [
+    "packages/core/onboarding.ts buildCommandCenterAlerts includes ANALYST in billingAllowed for low_credits alerts pointing to targetView='credits', whereas apps/web/app/workspace.tsx restricts Credits & usage to OWNER/ADMIN (UI suppresses the unreachable alert for ANALYST).",
+    "apps/api/src/value.ts getCommandCenter executes 24 concurrent reads without a repeatable-read snapshot transaction, so concurrent updates can skew scheduled/approved counts against preview arrays.",
+    "apps/api/src/value.ts getCommandCenter filters schedules by todayStartUtc/todayEndUtc via AT TIME ZONE 'UTC' and omits role-based restriction on the social_connections onboarding milestone CTA (Connections page itself loads safely for workspace members; token attention alert remains admin-only)."
+  ],
+  "limitations": [
+    "All local runs ran serially on an 8 GB Windows host against synthetic disposable PGlite, Redis, and S3 fixtures.",
+    "No live AI/media/social providers, real credentials, physical mobile devices, screen readers, native PostgreSQL restore, or deployed environments were verified."
+  ]
+}
