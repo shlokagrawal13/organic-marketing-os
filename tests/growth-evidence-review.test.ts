@@ -8,8 +8,10 @@ import { fileURLToPath } from "node:url";
 import { applicationMigrations } from "../scripts/application-pitr-fixture.mjs";
 import { GrowthService } from "../dist/apps/api/src/growth";
 import {
+  buildGrowthHistoryQueryString,
   buildInternalSourceSearchQueryString,
   extractOrganizationIdFromBase,
+  parseGrowthHistoryResponse,
   parseGrowthInternalSourceSearchResponse,
 } from "../apps/web/app/growth-helpers";
 import {
@@ -530,6 +532,325 @@ describe("Growth Evidence Review — Milestone 1 TDD (Internal Sources Cap, Pagi
           { organizationId: orgA, kind: "content", q: "" },
         ),
       /restricted fields/,
+    );
+  });
+
+  test("Milestone 2 TDD: reproduces 30-entry getExperiment cap and verifies full 105-event history privacy & pagination", async () => {
+    const ownerReq = {
+      userId: ownerA,
+      organizationId: orgA,
+      role: "OWNER",
+    } as any;
+    const exp = await service.createExperiment(ownerReq, {
+      title: "M2 Audit History 105 Events",
+      type: "HOOK_AB",
+      hypothesis: "History pagination reaches all events.",
+      objective: "Verify >100 audit events with UTC filtering.",
+      primaryMetric: "hookHoldRate",
+      metricKind: "RATIO",
+      secondaryMetrics: [],
+      platform: "YouTube",
+      campaignId: null,
+      windowStart: "2026-12-01T00:00:00.000Z",
+      windowEnd: "2026-12-15T00:00:00.000Z",
+      minimumSamplePerVariant: 100,
+      confidenceLevel: 0.95,
+      minimumLiftAbsolute: 0.02,
+      notes: "",
+      variants: [
+        {
+          key: "ctrl",
+          label: "Control",
+          isControl: true,
+          summary: "",
+          configuration: {},
+          contentId: null,
+        },
+        {
+          key: "chall",
+          label: "Challenger",
+          isControl: false,
+          summary: "",
+          configuration: {},
+          contentId: null,
+        },
+      ],
+    });
+    const otherExp = await service.createExperiment(ownerReq, {
+      title: "M2 Other Experiment",
+      type: "CTA",
+      hypothesis: "Isolation check",
+      objective: "Ensure events do not bleed across experiments.",
+      primaryMetric: "ctaClickRate",
+      metricKind: "RATIO",
+      secondaryMetrics: [],
+      platform: "YouTube",
+      campaignId: null,
+      windowStart: "2026-12-01T00:00:00.000Z",
+      windowEnd: "2026-12-15T00:00:00.000Z",
+      minimumSamplePerVariant: 100,
+      confidenceLevel: 0.95,
+      minimumLiftAbsolute: 0.02,
+      notes: "",
+      variants: [
+        {
+          key: "ctrl",
+          label: "Control",
+          isControl: true,
+          summary: "",
+          configuration: {},
+          contentId: null,
+        },
+        {
+          key: "chall",
+          label: "Challenger",
+          isControl: false,
+          summary: "",
+          configuration: {},
+          contentId: null,
+        },
+      ],
+    });
+
+    // Clear initial created audit row timestamps or keep it (1 existing + 104 added = 105 growth.* events!)
+    const baseTime = new Date("2026-12-10T12:00:00.000Z");
+    const extraEvents = Array.from({ length: 104 }, (_, i) => ({
+      organizationId: orgA,
+      actorId: ownerA,
+      entityId: exp.id,
+      action:
+        i % 3 === 0
+          ? "growth.experiment.status_changed"
+          : i % 3 === 1
+            ? "growth.observation.recorded"
+            : "growth.experiment.updated",
+      detail: {
+        revision: i + 2,
+        fromStatus: "DRAFT",
+        toStatus: "ACTIVE",
+        status: "ACTIVE",
+        type: "HOOK_AB",
+        provenance: "MANUAL",
+        verified: false,
+        sampleSize: 100 + i,
+        note: "PRIVATE_FREE_TEXT_MARKER_DO_NOT_EXPOSE",
+        email: "private@example.invalid",
+        observationId: randomUUID(),
+      },
+      createdAt: i < 10 ? baseTime : new Date(baseTime.getTime() + i * 60_000),
+    }));
+    await prisma.auditLog.createMany({ data: extraEvents });
+    // Noise events that MUST be excluded
+    await prisma.auditLog.createMany({
+      data: [
+        {
+          organizationId: orgA,
+          actorId: ownerA,
+          entityId: exp.id,
+          action: "content.updated",
+          detail: { secret: "non-growth" },
+          createdAt: new Date(baseTime.getTime() + 999_000),
+        },
+        {
+          organizationId: orgB,
+          actorId: ownerB,
+          entityId: exp.id,
+          action: "growth.experiment.updated",
+          detail: { revision: 999 },
+          createdAt: new Date(baseTime.getTime() + 999_000),
+        },
+        {
+          organizationId: orgA,
+          actorId: ownerA,
+          entityId: otherExp.id,
+          action: "growth.experiment.updated",
+          detail: { revision: 888 },
+          createdAt: new Date(baseTime.getTime() + 999_000),
+        },
+      ],
+    });
+
+    // Existing getExperiment stays capped at 30 for backward compatibility
+    const detail = await service.getExperiment(orgA, exp.id);
+    assert.equal(detail.history.length, 30);
+
+    // Proof that full 105-event history is NOT available via getExperiment alone
+    const totalGrowthLogs = await prisma.auditLog.count({
+      where: {
+        organizationId: orgA,
+        entityId: exp.id,
+        action: { startsWith: "growth." },
+      },
+    });
+    assert.equal(totalGrowthLogs, 105);
+
+    // Now verify new paginated, filtered, sanitized listExperimentHistory reaches all 105 events!
+    const totalBeforeRead = await prisma.auditLog.count();
+    const seenIds = new Set<string>();
+    let hCursor: string | undefined;
+    let hPages = 0;
+    let injectedMidPage = false;
+    let midPageNewId = "";
+    do {
+      const page = await service.listExperimentHistory(orgA, exp.id, {
+        take: 25,
+        ...(hCursor ? { cursor: hCursor } : {}),
+      });
+      assert.equal(page.organizationId, orgA);
+      assert.equal(page.experimentId, exp.id);
+      assert.deepEqual(findForbiddenGrowthFields(page), []);
+      const rawJson = JSON.stringify(page);
+      assert.equal(
+        rawJson.includes("PRIVATE_FREE_TEXT_MARKER_DO_NOT_EXPOSE"),
+        false,
+      );
+      assert.equal(rawJson.includes("private@example.invalid"), false);
+      assert.equal(rawJson.includes("non-growth"), false);
+      for (const item of page.items) {
+        assert.equal("actorId" in item, false);
+        assert.equal("detail" in item, false);
+        assert.equal(item.action.startsWith("growth."), true);
+        assert.equal(seenIds.has(item.id), false, "Duplicate audit event id");
+        seenIds.add(item.id);
+      }
+      if (!injectedMidPage && page.nextCursor) {
+        injectedMidPage = true;
+        const created = await prisma.auditLog.create({
+          data: {
+            organizationId: orgA,
+            actorId: ownerA,
+            entityId: exp.id,
+            action: "growth.experiment.updated",
+            detail: { revision: 500, status: "ACTIVE" },
+            createdAt: new Date(baseTime.getTime() + 999_999_000),
+          },
+        });
+        midPageNewId = created.id;
+      }
+      hCursor = page.nextCursor ?? undefined;
+      hPages += 1;
+      assert.ok(hPages <= 10);
+    } while (hCursor);
+    assert.equal(seenIds.size, 105);
+    assert.equal(seenIds.has(midPageNewId), false);
+    assert.equal(await prisma.auditLog.count(), totalBeforeRead + 1);
+
+    // Filter by action + explicit UTC boundaries
+    const filtered = await service.listExperimentHistory(orgA, exp.id, {
+      action: "growth.experiment.status_changed",
+      from: new Date(baseTime.getTime() + 10 * 60_000).toISOString(),
+      to: new Date(baseTime.getTime() + 30 * 60_000).toISOString(),
+      take: 50,
+    });
+    assert.ok(filtered.items.length > 0);
+    assert.equal(
+      filtered.items.every(
+        (item) =>
+          item.action === "growth.experiment.status_changed" &&
+          Date.parse(item.createdAt) >= baseTime.getTime() + 10 * 60_000 &&
+          Date.parse(item.createdAt) <= baseTime.getTime() + 30 * 60_000,
+      ),
+      true,
+    );
+
+    // Invalid filter, to < from, cross-action cursor, foreign experiment, and bad cursor
+    await assert.rejects(
+      () =>
+        service.listExperimentHistory(orgA, exp.id, {
+          from: "2026-12-12T00:00:00.000Z",
+          to: "2026-12-11T00:00:00.000Z",
+        }),
+      { name: "BadRequestException" },
+    );
+    await assert.rejects(
+      () =>
+        service.listExperimentHistory(orgA, exp.id, {
+          action: "content.updated",
+        }),
+      { name: "ZodError" },
+    );
+    await assert.rejects(
+      () => service.listExperimentHistory(orgB, exp.id, {}),
+      { name: "NotFoundException" },
+    );
+    const firstHistPage = await service.listExperimentHistory(orgA, exp.id, {
+      take: 1,
+    });
+    assert.ok(firstHistPage.nextCursor);
+    await assert.rejects(
+      () =>
+        service.listExperimentHistory(orgA, exp.id, {
+          action: "growth.observation.recorded",
+          cursor: firstHistPage.nextCursor,
+        }),
+      { name: "BadRequestException" },
+    );
+    await assert.rejects(
+      () =>
+        service.listExperimentHistory(orgA, otherExp.id, {
+          cursor: firstHistPage.nextCursor,
+        }),
+      { name: "BadRequestException" },
+    );
+
+    // Client parser checks
+    assert.equal(
+      buildGrowthHistoryQueryString({
+        action: "growth.experiment.updated",
+        from: "2026-12-10T00:00:00.000Z",
+        take: 25,
+      }),
+      "?action=growth.experiment.updated&from=2026-12-10T00%3A00%3A00.000Z&take=25",
+    );
+    assert.throws(
+      () =>
+        parseGrowthHistoryResponse(firstHistPage, {
+          organizationId: orgB,
+          experimentId: exp.id,
+          action: null,
+          from: null,
+          to: null,
+        }),
+      /workspace/,
+    );
+    assert.throws(
+      () =>
+        parseGrowthHistoryResponse(firstHistPage, {
+          organizationId: orgA,
+          experimentId: otherExp.id,
+          action: null,
+          from: null,
+          to: null,
+        }),
+      /experiment/,
+    );
+    assert.throws(
+      () =>
+        parseGrowthHistoryResponse(firstHistPage, {
+          organizationId: orgA,
+          experimentId: exp.id,
+          action: "growth.observation.recorded",
+          from: null,
+          to: null,
+        }),
+      /filters/,
+    );
+    assert.throws(
+      () =>
+        parseGrowthHistoryResponse(
+          {
+            ...firstHistPage,
+            items: [{ ...firstHistPage.items[0], actorId: ownerA }],
+          },
+          {
+            organizationId: orgA,
+            experimentId: exp.id,
+            action: null,
+            from: null,
+            to: null,
+          },
+        ),
+      /actor or detail/,
     );
   });
 });

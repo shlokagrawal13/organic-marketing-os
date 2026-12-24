@@ -4,6 +4,7 @@ import {
   DEFAULT_MINIMUM_SAMPLE_PER_VARIANT,
   EXTERNAL_GROWTH_METRICS_UNAVAILABLE_NOTICE,
   GROWTH_APPROVER_ROLES,
+  GROWTH_AUDIT_ACTIONS,
   GROWTH_CONFIDENCE_LEVELS,
   GROWTH_EXPERIMENT_STATUSES,
   GROWTH_EXPERIMENT_TYPES,
@@ -14,6 +15,7 @@ import {
   GROWTH_WRITER_ROLES,
   INTERNAL_SOURCE_KINDS,
   findForbiddenGrowthFields,
+  type GrowthAuditAction,
   type GrowthExperimentStatus,
   type GrowthExperimentType,
   type GrowthMetricKind,
@@ -24,6 +26,8 @@ import {
   type GrowthRecommendationStatus,
   type GrowthRecommendationTarget,
   type InternalSourceKind,
+  type SafeGrowthAuditEntry,
+  type SafeGrowthAuditMetadata,
   ALLOWED_RECOMMENDATION_TRANSITIONS,
   GROWTH_RECOMMENDATION_SEPARATION_NOTICE,
   GROWTH_RECOMMENDATION_TARGETS,
@@ -37,6 +41,7 @@ export {
   DEFAULT_GROWTH_TAKE,
   DEFAULT_MINIMUM_SAMPLE_PER_VARIANT,
   EXTERNAL_GROWTH_METRICS_UNAVAILABLE_NOTICE,
+  GROWTH_AUDIT_ACTIONS,
   GROWTH_CONFIDENCE_LEVELS,
   GROWTH_EXPERIMENT_STATUSES,
   GROWTH_EXPERIMENT_TYPES,
@@ -50,6 +55,7 @@ export {
 };
 
 export type {
+  GrowthAuditAction,
   GrowthExperimentStatus,
   GrowthExperimentType,
   GrowthMetricKind,
@@ -60,6 +66,8 @@ export type {
   GrowthRecommendationStatus,
   GrowthRecommendationTarget,
   InternalSourceKind,
+  SafeGrowthAuditEntry,
+  SafeGrowthAuditMetadata,
 };
 
 export type GrowthVariantView = {
@@ -1029,6 +1037,171 @@ export function computeChartBarPercent(
     100,
     Math.max(4, Math.round((value / maxPositiveValue) * 100)),
   );
+}
+
+export type GrowthHistoryResponse = {
+  organizationId: string;
+  experimentId: string;
+  take: number;
+  appliedFilters: {
+    action: string | null;
+    from: string | null;
+    to: string | null;
+  };
+  availableActions: string[];
+  items: SafeGrowthAuditEntry[];
+  hasMore: boolean;
+  nextCursor: string | null;
+};
+
+export function formatGrowthAuditActionLabel(action: string): string {
+  switch (action) {
+    case "growth.experiment.created":
+      return "Experiment created";
+    case "growth.experiment.updated":
+      return "Experiment updated";
+    case "growth.experiment.status_changed":
+      return "Status changed";
+    case "growth.observation.recorded":
+      return "Observation recorded";
+    case "growth.recommendation.proposed":
+      return "Recommendation proposed";
+    case "growth.recommendation.reviewed":
+      return "Recommendation reviewed";
+    default:
+      return action;
+  }
+}
+
+export function buildGrowthHistoryQueryString(options: {
+  action?: string;
+  from?: string;
+  to?: string;
+  take?: number;
+  cursor?: string | null;
+}): string {
+  const params = new URLSearchParams();
+  if (options.action) params.set("action", options.action);
+  if (options.from) params.set("from", options.from);
+  if (options.to) params.set("to", options.to);
+  if (options.take) params.set("take", String(options.take));
+  if (options.cursor) params.set("cursor", options.cursor);
+  const qs = params.toString();
+  return qs ? `?${qs}` : "";
+}
+
+export function parseGrowthHistoryResponse(
+  raw: unknown,
+  expected: {
+    organizationId: string | null;
+    experimentId: string;
+    action: string | null;
+    from: string | null;
+    to: string | null;
+  },
+): GrowthHistoryResponse {
+  if (!raw || typeof raw !== "object") {
+    throw new Error("Unexpected audit history response format.");
+  }
+  if (findForbiddenGrowthFields(raw).length > 0) {
+    throw new Error(
+      "Audit history response was blocked because it contained restricted fields.",
+    );
+  }
+  const obj = raw as Record<string, unknown>;
+  if (
+    expected.organizationId &&
+    (typeof obj.organizationId !== "string" ||
+      obj.organizationId.toLowerCase() !==
+        expected.organizationId.toLowerCase())
+  ) {
+    throw new Error("Audit history response did not match this workspace.");
+  }
+  if (
+    typeof obj.experimentId !== "string" ||
+    obj.experimentId.toLowerCase() !== expected.experimentId.toLowerCase()
+  ) {
+    throw new Error("Audit history response did not match this experiment.");
+  }
+  const af = obj.appliedFilters as Record<string, unknown> | undefined;
+  if (
+    !af ||
+    typeof af !== "object" ||
+    (af.action ?? null) !== expected.action ||
+    (af.from ?? null) !== expected.from ||
+    (af.to ?? null) !== expected.to
+  ) {
+    throw new Error(
+      "Audit history response did not match the applied filters.",
+    );
+  }
+  if (!Array.isArray(obj.items)) {
+    throw new Error("Audit history entries were missing from the response.");
+  }
+  const seen = new Set<string>();
+  const items: SafeGrowthAuditEntry[] = [];
+  for (const rawEntry of obj.items) {
+    if (!rawEntry || typeof rawEntry !== "object") {
+      throw new Error("Audit history entry was malformed.");
+    }
+    const row = rawEntry as Record<string, unknown>;
+    if ("actorId" in row || "detail" in row) {
+      throw new Error(
+        "Audit history entry unexpectedly exposed raw actor or detail fields.",
+      );
+    }
+    if (
+      typeof row.id !== "string" ||
+      !GROWTH_UUID_RE.test(row.id) ||
+      typeof row.action !== "string" ||
+      !row.action.startsWith("growth.") ||
+      typeof row.createdAt !== "string" ||
+      !Number.isFinite(Date.parse(row.createdAt)) ||
+      typeof row.summary !== "string" ||
+      !row.metadata ||
+      typeof row.metadata !== "object" ||
+      Array.isArray(row.metadata)
+    ) {
+      throw new Error("Audit history entry failed contract validation.");
+    }
+    const idLower = row.id.toLowerCase();
+    if (seen.has(idLower)) continue;
+    seen.add(idLower);
+    items.push({
+      id: idLower,
+      action: row.action,
+      createdAt: row.createdAt,
+      summary: row.summary,
+      metadata: row.metadata as SafeGrowthAuditMetadata,
+    });
+  }
+  const hasMore = Boolean(obj.hasMore);
+  const nextCursor =
+    hasMore && typeof obj.nextCursor === "string" && obj.nextCursor.trim()
+      ? obj.nextCursor
+      : null;
+  if (hasMore && !nextCursor) {
+    throw new Error("Audit history pagination cursor was missing.");
+  }
+  return {
+    organizationId:
+      typeof obj.organizationId === "string"
+        ? obj.organizationId.toLowerCase()
+        : (expected.organizationId ?? ""),
+    experimentId: expected.experimentId.toLowerCase(),
+    take: typeof obj.take === "number" ? obj.take : DEFAULT_GROWTH_TAKE,
+    appliedFilters: {
+      action: expected.action,
+      from: expected.from,
+      to: expected.to,
+    },
+    availableActions: Array.isArray(obj.availableActions)
+      ? obj.availableActions.filter((a): a is string => typeof a === "string")
+      : [...GROWTH_AUDIT_ACTIONS],
+    items,
+    hasMore: hasMore && Boolean(nextCursor),
+    nextCursor,
+  };
 }
 
 export type GrowthRecommendationLinkedObs = {

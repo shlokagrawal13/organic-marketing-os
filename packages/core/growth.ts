@@ -1883,3 +1883,205 @@ export const growthRecommendationsListQuerySchema = z
     cursor: z.string().uuid().optional(),
   })
   .strict();
+
+export const GROWTH_AUDIT_ACTIONS = [
+  "growth.experiment.created",
+  "growth.experiment.updated",
+  "growth.experiment.status_changed",
+  "growth.observation.recorded",
+  "growth.recommendation.proposed",
+  "growth.recommendation.reviewed",
+] as const;
+
+export type GrowthAuditAction = (typeof GROWTH_AUDIT_ACTIONS)[number];
+
+export const growthHistoryQuerySchema = z
+  .object({
+    action: z.enum(GROWTH_AUDIT_ACTIONS).optional(),
+    from: z.string().datetime({ offset: true }).optional(),
+    to: z.string().datetime({ offset: true }).optional(),
+    take: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(MAX_GROWTH_TAKE)
+      .default(DEFAULT_GROWTH_TAKE),
+    cursor: z.string().trim().min(1).max(700).optional(),
+  })
+  .strict();
+
+export function parseGrowthHistoryQuery(raw: unknown) {
+  const data = growthHistoryQuerySchema.parse(raw ?? {});
+  const fromIso = data.from
+    ? new Date(Date.parse(data.from)).toISOString()
+    : null;
+  const toIso = data.to ? new Date(Date.parse(data.to)).toISOString() : null;
+  if (fromIso && toIso && Date.parse(toIso) < Date.parse(fromIso)) {
+    throw new Error(
+      "Audit history 'to' timestamp cannot be earlier than 'from'.",
+    );
+  }
+  return {
+    action: data.action ?? null,
+    from: fromIso,
+    to: toIso,
+    take: data.take,
+    cursor: data.cursor ?? null,
+  };
+}
+
+export type SafeGrowthAuditMetadata = {
+  revision?: number;
+  type?: GrowthExperimentType;
+  status?: string;
+  fromStatus?: string;
+  toStatus?: string;
+  metricKey?: string;
+  provenance?: GrowthObservationProvenance;
+  verified?: boolean;
+  sourceIdentityVerified?: boolean;
+  isPartial?: boolean;
+  sampleSize?: number;
+  target?: GrowthRecommendationTarget;
+  requiresBrandApproval?: boolean;
+  brandChangeApproved?: boolean;
+  linkedObservationCount?: number;
+  variantCount?: number;
+};
+
+export type SafeGrowthAuditEntry = {
+  id: string;
+  action: string;
+  createdAt: string;
+  summary: string;
+  metadata: SafeGrowthAuditMetadata;
+};
+
+const ALL_SAFE_STATUS_VALUES = new Set<string>([
+  ...GROWTH_EXPERIMENT_STATUSES,
+  ...GROWTH_RECOMMENDATION_STATUSES,
+]);
+
+export function sanitizeGrowthAuditEntry(entry: {
+  id: string;
+  action: string;
+  detail: unknown;
+  createdAt: Date | string;
+}): SafeGrowthAuditEntry {
+  const d =
+    entry.detail &&
+    typeof entry.detail === "object" &&
+    !Array.isArray(entry.detail)
+      ? (entry.detail as Record<string, unknown>)
+      : {};
+  const metadata: SafeGrowthAuditMetadata = {};
+  if (
+    typeof d.revision === "number" &&
+    Number.isInteger(d.revision) &&
+    d.revision >= 0
+  ) {
+    metadata.revision = d.revision;
+  }
+  if (
+    typeof d.type === "string" &&
+    (GROWTH_EXPERIMENT_TYPES as readonly string[]).includes(d.type)
+  ) {
+    metadata.type = d.type as GrowthExperimentType;
+  }
+  if (typeof d.status === "string" && ALL_SAFE_STATUS_VALUES.has(d.status)) {
+    metadata.status = d.status;
+  }
+  if (
+    typeof d.fromStatus === "string" &&
+    ALL_SAFE_STATUS_VALUES.has(d.fromStatus)
+  ) {
+    metadata.fromStatus = d.fromStatus;
+  }
+  if (
+    typeof d.toStatus === "string" &&
+    ALL_SAFE_STATUS_VALUES.has(d.toStatus)
+  ) {
+    metadata.toStatus = d.toStatus;
+  }
+  if (
+    typeof d.metricKey === "string" &&
+    /^[a-zA-Z0-9][a-zA-Z0-9 _./%-]{0,119}$/.test(d.metricKey)
+  ) {
+    metadata.metricKey = d.metricKey;
+  }
+  if (
+    typeof d.provenance === "string" &&
+    (GROWTH_OBSERVATION_PROVENANCES as readonly string[]).includes(d.provenance)
+  ) {
+    metadata.provenance = d.provenance as GrowthObservationProvenance;
+  }
+  if (typeof d.verified === "boolean") metadata.verified = d.verified;
+  if (typeof d.sourceIdentityVerified === "boolean") {
+    metadata.sourceIdentityVerified = d.sourceIdentityVerified;
+  }
+  if (typeof d.isPartial === "boolean") metadata.isPartial = d.isPartial;
+  if (
+    typeof d.sampleSize === "number" &&
+    Number.isInteger(d.sampleSize) &&
+    d.sampleSize >= 0
+  ) {
+    metadata.sampleSize = d.sampleSize;
+  }
+  if (
+    typeof d.target === "string" &&
+    (GROWTH_RECOMMENDATION_TARGETS as readonly string[]).includes(d.target)
+  ) {
+    metadata.target = d.target as GrowthRecommendationTarget;
+  }
+  if (typeof d.requiresBrandApproval === "boolean") {
+    metadata.requiresBrandApproval = d.requiresBrandApproval;
+  }
+  if (typeof d.brandChangeApproved === "boolean") {
+    metadata.brandChangeApproved = d.brandChangeApproved;
+  }
+  if (
+    typeof d.linkedObservationCount === "number" &&
+    Number.isInteger(d.linkedObservationCount) &&
+    d.linkedObservationCount >= 0
+  ) {
+    metadata.linkedObservationCount = d.linkedObservationCount;
+  }
+  if (Array.isArray(d.variantKeys)) {
+    metadata.variantCount = d.variantKeys.length;
+  }
+
+  let summary: string;
+  switch (entry.action) {
+    case "growth.experiment.created":
+      summary = `Experiment created${metadata.type ? ` (${metadata.type})` : ""}${metadata.revision ? ` at rev ${metadata.revision}` : ""}${metadata.variantCount !== undefined ? ` with ${metadata.variantCount} variants` : ""}.`;
+      break;
+    case "growth.experiment.updated":
+      summary = `Experiment definition updated${metadata.status ? ` (${metadata.status})` : ""}${metadata.revision ? ` to rev ${metadata.revision}` : ""}.`;
+      break;
+    case "growth.experiment.status_changed":
+      summary = `Experiment status changed${metadata.fromStatus && metadata.toStatus ? ` from ${metadata.fromStatus} to ${metadata.toStatus}` : ""}${metadata.revision ? ` (rev ${metadata.revision})` : ""}.`;
+      break;
+    case "growth.observation.recorded":
+      summary = `Observation recorded${metadata.metricKey ? ` for ${metadata.metricKey}` : ""}${metadata.provenance ? ` (${metadata.provenance}${metadata.verified === false ? ", unverified counts" : ""})` : ""}${metadata.sampleSize !== undefined ? `, n=${metadata.sampleSize}` : ""}.`;
+      break;
+    case "growth.recommendation.proposed":
+      summary = `Recommendation proposed${metadata.target ? ` for ${metadata.target}` : ""}${metadata.linkedObservationCount !== undefined ? ` (${metadata.linkedObservationCount} linked observation(s))` : ""}.`;
+      break;
+    case "growth.recommendation.reviewed":
+      summary = `Recommendation reviewed${metadata.fromStatus && metadata.toStatus ? ` from ${metadata.fromStatus} to ${metadata.toStatus}` : ""}${metadata.revision ? ` (rev ${metadata.revision})` : ""}${metadata.brandChangeApproved ? " with explicit brand-change approval" : ""}.`;
+      break;
+    default:
+      summary = `Recorded growth audit event (${entry.action}).`;
+  }
+
+  return {
+    id: entry.id,
+    action: entry.action,
+    createdAt:
+      entry.createdAt instanceof Date
+        ? entry.createdAt.toISOString()
+        : new Date(entry.createdAt).toISOString(),
+    summary,
+    metadata,
+  };
+}

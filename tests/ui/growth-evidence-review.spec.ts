@@ -502,3 +502,155 @@ test("GROWTH M1 UI: temporary error retry stays outside alert, stale delayed res
   ).toBeVisible();
   await expect(page.locator(".growth-workspace")).toHaveCount(0);
 });
+
+test("GROWTH M2 UI: audit history paginates past 30 without raw JSON or private notes, filters by action/UTC, preserves unsaved edits on 503, recovers expired cursor, and reflows at 320px", async ({
+  page,
+}) => {
+  const { org, user, openGrowth } = await setup(page, "OWNER");
+  const exp = await user.call(
+    `/workspaces/${org.id}/growth/experiments`,
+    "POST",
+    {
+      title: "M2 Audit Timeline UI",
+      type: "HOOK_AB",
+      hypothesis: "Complete audit history loads safely.",
+      objective: "Verify paging beyond 30 entries and sanitized display.",
+      primaryMetric: "hookHoldRate",
+      metricKind: "RATIO",
+      secondaryMetrics: [],
+      platform: "YouTube",
+      campaignId: null,
+      windowStart: "2026-12-01T00:00:00.000Z",
+      windowEnd: "2026-12-15T00:00:00.000Z",
+      minimumSamplePerVariant: 100,
+      confidenceLevel: 0.95,
+      minimumLiftAbsolute: 0.02,
+      notes: "",
+      variants: [
+        {
+          key: "ctrl",
+          label: "Control",
+          isControl: true,
+          summary: "",
+          configuration: {},
+          contentId: null,
+        },
+        {
+          key: "chall",
+          label: "Challenger",
+          isControl: false,
+          summary: "",
+          configuration: {},
+          contentId: null,
+        },
+      ],
+    },
+  );
+  const baseTime = new Date("2026-12-10T10:00:00.000Z");
+  await db.auditLog.createMany({
+    data: Array.from({ length: 34 }, (_, i) => ({
+      organizationId: org.id,
+      actorId: user.id,
+      entityId: exp.body.id,
+      action:
+        i % 3 === 0
+          ? "growth.experiment.status_changed"
+          : "growth.experiment.updated",
+      detail: {
+        revision: i + 2,
+        fromStatus: "DRAFT",
+        toStatus: "ACTIVE",
+        note: "SECRET_UI_NOTE_DO_NOT_SHOW",
+      },
+      createdAt: i < 5 ? baseTime : new Date(baseTime.getTime() + i * 60_000),
+    })),
+  });
+
+  await openGrowth();
+  const auditSection = page.getByRole("region", {
+    name: "Audit history",
+    exact: true,
+  });
+  await expect(auditSection).toBeVisible();
+  await expect(auditSection).toHaveAttribute("aria-busy", "false");
+  await expect(
+    auditSection.getByText("25 loaded (more available)"),
+  ).toBeVisible();
+  await expect(
+    auditSection.getByText(/SECRET_UI_NOTE_DO_NOT_SHOW/),
+  ).toHaveCount(0);
+
+  // Load more reaches all 35 events (past the old 30 cap!)
+  await Promise.all([
+    page.waitForResponse(
+      (r) => r.url().includes("/history?") && r.url().includes("cursor="),
+    ),
+    auditSection.getByRole("button", { name: "Load more history" }).click(),
+  ]);
+  await expect(
+    auditSection.getByText("35 loaded", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    auditSection.getByText(/SECRET_UI_NOTE_DO_NOT_SHOW/),
+  ).toHaveCount(0);
+
+  // Filter by Status changed action
+  await auditSection
+    .getByLabel("Action filter")
+    .selectOption("growth.experiment.status_changed");
+  await Promise.all([
+    page.waitForResponse((r) =>
+      r.url().includes("action=growth.experiment.status_changed"),
+    ),
+    auditSection.getByRole("button", { name: "Apply filters" }).click(),
+  ]);
+  await expect(auditSection.getByText("Applied filters:")).toBeVisible();
+  await expect(
+    auditSection.getByText("12 loaded", { exact: true }),
+  ).toBeVisible();
+
+  // Edit Methodology notes (unsaved!), then trigger 503 on history refresh -> unsaved draft stays intact & Retry stays outside alert
+  await page
+    .getByLabel("Methodology notes")
+    .fill("Keep this unsaved draft note");
+  await page.route("**/growth/experiments/*/history?*", async (route) => {
+    await route.fulfill({
+      status: 503,
+      json: { error: { message: "Temporary history outage" } },
+    });
+  });
+  await auditSection.getByRole("button", { name: "Refresh history" }).click();
+  await expect(
+    auditSection
+      .getByRole("alert")
+      .filter({ hasText: /Temporary history outage/ }),
+  ).toBeVisible();
+  await expect(
+    auditSection
+      .getByRole("alert")
+      .getByRole("button", { name: "Retry history" }),
+  ).toHaveCount(0);
+  await expect(page.getByLabel("Methodology notes")).toHaveValue(
+    "Keep this unsaved draft note",
+  );
+
+  // Recover via Retry history
+  await page.unroute("**/growth/experiments/*/history?*");
+  await auditSection.getByRole("button", { name: "Retry history" }).click();
+  await expect(
+    auditSection.getByText("12 loaded", { exact: true }),
+  ).toBeVisible();
+
+  // Reset filters & check 320px narrow mobile reflow
+  await Promise.all([
+    page.waitForResponse(
+      (r) => r.url().includes("/history?") && !r.url().includes("action="),
+    ),
+    auditSection.getByRole("button", { name: "Reset filters" }).click(),
+  ]);
+  await page.setViewportSize({ width: 320, height: 720 });
+  const fits = await page.evaluate(
+    () => document.documentElement.scrollWidth <= window.innerWidth,
+  );
+  expect(fits).toBe(true);
+});

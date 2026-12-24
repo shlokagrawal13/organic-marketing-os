@@ -350,3 +350,154 @@ test("GROWTH M1 HTTP: internal-sources/search enforces tenant isolation, literal
     409,
   );
 });
+
+test("GROWTH M2 HTTP: experiment audit history pages >100 events deterministically in UTC, strips private detail/actorId, enforces filters/roles/isolation, and stays read-only", async () => {
+  await resetFixtureRateBudget();
+
+  const orgA = await db.organization.create({
+    data: { name: "Growth M2 HTTP Alpha" },
+  });
+  const orgB = await db.organization.create({
+    data: { name: "Growth M2 HTTP Beta" },
+  });
+  createdOrgIds.push(orgA.id, orgB.id);
+
+  const owner = await actor(orgA.id, "OWNER");
+  const analyst = await actor(orgA.id, "ANALYST");
+  const client = await actor(orgA.id, "CLIENT");
+  const outsider = await actor(orgB.id, "OWNER");
+  createdUserIds.push(owner.id, analyst.id, client.id, outsider.id);
+
+  const exp = await owner.call(
+    `/workspaces/${orgA.id}/growth/experiments`,
+    "POST",
+    {
+      title: "M2 History HTTP Exp",
+      type: "DURATION",
+      hypothesis: "Audit pagination returns every event safely.",
+      objective: "Verify UTC boundaries and privacy sanitization.",
+      primaryMetric: "completionRate",
+      metricKind: "RATIO",
+      secondaryMetrics: [],
+      platform: "YouTube",
+      campaignId: null,
+      windowStart: "2026-12-01T00:00:00.000Z",
+      windowEnd: "2026-12-15T00:00:00.000Z",
+      minimumSamplePerVariant: 100,
+      confidenceLevel: 0.95,
+      minimumLiftAbsolute: 0.02,
+      notes: "",
+      variants: [
+        {
+          key: "d30",
+          label: "30s",
+          isControl: true,
+          summary: "",
+          configuration: {},
+          contentId: null,
+        },
+        {
+          key: "d45",
+          label: "45s",
+          isControl: false,
+          summary: "",
+          configuration: {},
+          contentId: null,
+        },
+      ],
+    },
+  );
+  assert.equal(exp.status, 201);
+  const histPath = `/workspaces/${orgA.id}/growth/experiments/${exp.body.id}/history`;
+
+  assert.equal((await fetch(`${base}${histPath}`)).status, 401);
+  assert.equal((await client.call(histPath)).status, 403);
+  assert.equal((await outsider.call(histPath)).status, 404);
+  assert.equal(
+    (
+      await analyst.call(
+        `${histPath}?from=2026-12-15T00:00:00.000Z&to=2026-12-10T00:00:00.000Z`,
+      )
+    ).status,
+    400,
+  );
+
+  const baseTime = new Date("2026-12-10T10:00:00.000Z");
+  await db.auditLog.createMany({
+    data: Array.from({ length: 104 }, (_, i) => ({
+      organizationId: orgA.id,
+      actorId: owner.id,
+      entityId: exp.body.id,
+      action:
+        i % 2 === 0
+          ? "growth.experiment.status_changed"
+          : "growth.experiment.updated",
+      detail: {
+        revision: i + 2,
+        fromStatus: "DRAFT",
+        toStatus: "ACTIVE",
+        note: "PRIVATE_HTTP_AUDIT_NOTE",
+      },
+      createdAt: i < 8 ? baseTime : new Date(baseTime.getTime() + i * 60_000),
+    })),
+  });
+
+  const beforeCount = await db.auditLog.count({
+    where: { organizationId: orgA.id, entityId: exp.body.id },
+  });
+  assert.equal(beforeCount, 105);
+
+  const seen = new Set<string>();
+  let cursor: string | null = null;
+  let firstCursor: string | null = null;
+  do {
+    const qs = `?take=25${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`;
+    const res = await analyst.call(`${histPath}${qs}`);
+    assert.equal(res.status, 200);
+    assert.equal(
+      JSON.stringify(res.body).includes("PRIVATE_HTTP_AUDIT_NOTE"),
+      false,
+    );
+    assert.deepEqual(findForbiddenGrowthFields(res.body), []);
+    for (const item of res.body.items) {
+      assert.equal("actorId" in item, false);
+      assert.equal("detail" in item, false);
+      assert.equal(seen.has(item.id), false);
+      seen.add(item.id);
+    }
+    if (!firstCursor && res.body.nextCursor) firstCursor = res.body.nextCursor;
+    cursor = res.body.nextCursor;
+  } while (cursor);
+  assert.equal(seen.size, 105);
+  assert.equal(
+    await db.auditLog.count({
+      where: { organizationId: orgA.id, entityId: exp.body.id },
+    }),
+    beforeCount,
+  );
+
+  // Filter action + UTC range
+  const filtered = await analyst.call(
+    `${histPath}?action=growth.experiment.status_changed&from=${encodeURIComponent(
+      baseTime.toISOString(),
+    )}&to=${encodeURIComponent(new Date(baseTime.getTime() + 10 * 60_000).toISOString())}`,
+  );
+  assert.equal(filtered.status, 200);
+  assert.ok(filtered.body.items.length > 0);
+  assert.equal(
+    filtered.body.items.every(
+      (i: any) => i.action === "growth.experiment.status_changed",
+    ),
+    true,
+  );
+
+  // Wrong filter cursor returns 400
+  assert.equal(
+    (
+      await analyst.call(
+        `${histPath}?action=growth.experiment.status_changed&cursor=${encodeURIComponent(firstCursor!)}`,
+      )
+    ).status,
+    400,
+  );
+});

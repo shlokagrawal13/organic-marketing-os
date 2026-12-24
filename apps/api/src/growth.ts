@@ -35,6 +35,7 @@ import {
 import {
   EXTERNAL_GROWTH_METRICS_UNAVAILABLE_NOTICE,
   GROWTH_APPROVER_ROLES,
+  GROWTH_AUDIT_ACTIONS,
   GROWTH_EXPERIMENT_TYPE_METADATA,
   GROWTH_OBSERVATION_ROLES,
   GROWTH_READ_ROLES,
@@ -53,14 +54,77 @@ import {
   growthRecommendationsListQuerySchema,
   parseGrowthExperimentInput,
   parseGrowthExperimentUpdate,
+  parseGrowthHistoryQuery,
   parseGrowthLifecycleTransition,
   parseGrowthObservationInput,
   parseGrowthRecommendationInput,
   parseGrowthRecommendationReview,
+  sanitizeGrowthAuditEntry,
   type InternalSourceKind,
   type ParsedInternalSourceRef,
 } from "../../../packages/core/growth";
 import { z } from "zod";
+
+const growthHistoryCursorPayloadSchema = z
+  .object({
+    exp: z.string().uuid(),
+    t: z.string().datetime({ offset: true }),
+    id: z.string().uuid(),
+    a: z.string().max(120).nullable(),
+    f: z.string().datetime({ offset: true }).nullable(),
+    to: z.string().datetime({ offset: true }).nullable(),
+  })
+  .strict();
+
+function encodeGrowthHistoryCursor(payload: {
+  experimentId: string;
+  createdAt: string;
+  id: string;
+  action: string | null;
+  from: string | null;
+  to: string | null;
+}): string {
+  return Buffer.from(
+    JSON.stringify({
+      exp: payload.experimentId,
+      t: payload.createdAt,
+      id: payload.id,
+      a: payload.action,
+      f: payload.from,
+      to: payload.to,
+    }),
+    "utf8",
+  ).toString("base64url");
+}
+
+function decodeGrowthHistoryCursor(
+  raw: string,
+  expected: {
+    experimentId: string;
+    action: string | null;
+    from: string | null;
+    to: string | null;
+  },
+): { createdAt: Date; id: string } | null {
+  try {
+    const json = Buffer.from(raw, "base64url").toString("utf8");
+    const parsed = growthHistoryCursorPayloadSchema.safeParse(JSON.parse(json));
+    if (!parsed.success) return null;
+    if (
+      parsed.data.exp !== expected.experimentId ||
+      parsed.data.a !== expected.action ||
+      parsed.data.f !== expected.from ||
+      parsed.data.to !== expected.to
+    ) {
+      return null;
+    }
+    const ms = Date.parse(parsed.data.t);
+    if (!Number.isFinite(ms)) return null;
+    return { createdAt: new Date(ms), id: parsed.data.id };
+  } catch {
+    return null;
+  }
+}
 
 const internalSourceCursorPayloadSchema = z
   .object({
@@ -354,6 +418,136 @@ export class GrowthService {
         externalAnalyticsNotice: EXTERNAL_GROWTH_METRICS_UNAVAILABLE_NOTICE,
       },
       "detail",
+    );
+  }
+
+  async listExperimentHistory(
+    organizationId: string,
+    rawExperimentId: string,
+    rawQuery: unknown,
+  ) {
+    const experimentId = parse(idSchema, rawExperimentId);
+    let query;
+    try {
+      query = parseGrowthHistoryQuery(rawQuery);
+    } catch (error) {
+      if ((error as any)?.name === "ZodError") throw error;
+      throw new BadRequestException((error as Error).message);
+    }
+
+    const experiment = await this.db.growthExperiment.findFirst({
+      where: { id: experimentId, organizationId },
+      select: { id: true },
+    });
+    if (!experiment) {
+      throw new NotFoundException("Growth experiment not found.");
+    }
+
+    let cursor: { createdAt: Date; id: string } | null = null;
+    if (query.cursor) {
+      cursor = decodeGrowthHistoryCursor(query.cursor, {
+        experimentId,
+        action: query.action,
+        from: query.from,
+        to: query.to,
+      });
+      if (!cursor) {
+        throw new BadRequestException(
+          "Audit history pagination cursor is invalid or expired. Reload from the first page.",
+        );
+      }
+      const owned = await this.db.auditLog.findFirst({
+        where: {
+          id: cursor.id,
+          organizationId,
+          entityId: experimentId,
+          action: { startsWith: "growth." },
+        },
+        select: { id: true },
+      });
+      if (!owned) {
+        throw new BadRequestException(
+          "Audit history pagination cursor is invalid or expired. Reload from the first page.",
+        );
+      }
+    }
+
+    // Use explicit UTC timestamp casting so cursor and range boundaries remain
+    // identical regardless of PostgreSQL session timezone.
+    const actionClause = query.action
+      ? Prisma.sql`AND a.action = ${query.action}`
+      : Prisma.sql`AND a.action LIKE 'growth.%'`;
+    const fromClause = query.from
+      ? Prisma.sql`AND a."createdAt" >= (${query.from}::timestamptz AT TIME ZONE 'UTC')`
+      : Prisma.empty;
+    const toClause = query.to
+      ? Prisma.sql`AND a."createdAt" <= (${query.to}::timestamptz AT TIME ZONE 'UTC')`
+      : Prisma.empty;
+    const cursorIso = cursor ? cursor.createdAt.toISOString() : null;
+    const cursorClause =
+      cursor && cursorIso
+        ? Prisma.sql`AND (a."createdAt" < (${cursorIso}::timestamptz AT TIME ZONE 'UTC') OR (a."createdAt" = (${cursorIso}::timestamptz AT TIME ZONE 'UTC') AND a.id < ${cursor.id}))`
+        : Prisma.empty;
+
+    const rows = await this.db.$queryRaw<
+      Array<{
+        id: string;
+        action: string;
+        detail: Prisma.JsonValue;
+        ts: Date;
+      }>
+    >`
+      SELECT a.id, a.action, a.detail, (a."createdAt" AT TIME ZONE 'UTC') AS ts
+      FROM "AuditLog" a
+      WHERE a."organizationId" = ${organizationId}
+        AND a."entityId" = ${experimentId}
+        ${actionClause}
+        ${fromClause}
+        ${toClause}
+        ${cursorClause}
+      ORDER BY a."createdAt" DESC, a.id DESC
+      LIMIT ${query.take + 1}
+    `;
+
+    const hasMore = rows.length > query.take;
+    const pageRows = hasMore ? rows.slice(0, query.take) : rows;
+    const items = pageRows.map((row) =>
+      sanitizeGrowthAuditEntry({
+        id: row.id,
+        action: row.action,
+        detail: row.detail,
+        createdAt: row.ts,
+      }),
+    );
+    const last = items[items.length - 1];
+    const nextCursor =
+      hasMore && last
+        ? encodeGrowthHistoryCursor({
+            experimentId,
+            createdAt: last.createdAt,
+            id: last.id,
+            action: query.action,
+            from: query.from,
+            to: query.to,
+          })
+        : null;
+
+    return this.assertSafeOutput(
+      {
+        organizationId,
+        experimentId,
+        take: query.take,
+        appliedFilters: {
+          action: query.action,
+          from: query.from,
+          to: query.to,
+        },
+        availableActions: [...GROWTH_AUDIT_ACTIONS],
+        items,
+        hasMore,
+        nextCursor,
+      },
+      "history",
     );
   }
 
@@ -1818,6 +2012,15 @@ export class GrowthController {
   @Get("experiments/:id")
   getExperiment(@Req() req: AuthedRequest, @Param("id") id: string) {
     return this.service.getExperiment(req.organizationId, id);
+  }
+
+  @Get("experiments/:id/history")
+  listExperimentHistory(
+    @Req() req: AuthedRequest,
+    @Param("id") id: string,
+    @Query() query: Record<string, unknown>,
+  ) {
+    return this.service.listExperimentHistory(req.organizationId, id, query);
   }
 
   @Post("experiments")
