@@ -83,11 +83,11 @@
     "freshFullHarnessExecution": true
   },
   "latestIncrement": {
-    "taskId": "CAPTION-FOCUS",
+    "taskId": "ANALYTICS-82",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/caption-focus-evidence.json",
-    "scope": "Analytics PR run #721 failed at caption-editor-tools.spec.ts when the split preview stayed open after a duration edit. A new local regression detected missing focus when the preview appeared. Split and merge previews now focus during layout, before the next input. The browser test also verifies the duration changed and retained focus. The exact timing on the old runner is unknown.",
-    "nextAction": "Check the caption-focus receipt for exact CI. Recheck PR #82 head, handoff and updated test merge before integration. Continue Admin reporting gap assessment."
+    "evidence": "docs/qa/analytics-82-evidence.json",
+    "scope": "Integrated PR #82 at 8805072. Performance compares current workflow status for items created in each period by platform and format. Item details separate publication evidence by revision from renders. Downloads require exact media types, filter scope and a matching SHA-256 checksum. Server error details stay private.",
+    "nextAction": "Check the analytics-82 receipt for exact CI. Review item detail validation and platform historical subscription evidence. Check active ownership first."
   },
   "policy01dPlatformPolicyProvenance": {
     "status": "source_public_native_ci_verified_closure_local",
@@ -841,38 +841,40 @@
     "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01be-final-ci-receipt.json"
   },
   "currentIncrementChecks": {
-    "taskId": "CAPTION-FOCUS",
+    "taskId": "ANALYTICS-82",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 24,
-    "httpPassed": 2,
-    "browserPassed": 6,
+    "unitPassed": 31,
+    "httpPassed": 3,
+    "browserPassed": 11,
     "flows": [
       {
-        "spec": "caption-editor-tools",
-        "http": 2,
+        "spec": "analytics-content-outcomes",
+        "http": 1,
         "browser": 2
       },
       {
-        "spec": "accessibility",
-        "http": 0,
-        "browser": 4
+        "spec": "analytics",
+        "http": 2,
+        "browser": 9
       }
     ],
     "httpSpecs": [
-      "content-calendar.test.ts"
+      "analytics-content-outcomes.test.ts",
+      "analytics.test.ts"
     ],
     "unit": [
-      "caption-editor-tools.test.ts",
-      "render-review-navigation.test.ts",
-      "media.test.ts",
-      "render-text-warnings.test.ts"
+      "analytics-content-outcomes.test.ts",
+      "analytics.test.ts",
+      "analytics-content-drilldown.test.ts",
+      "analytics-content-perf.test.ts",
+      "analytics-ui.test.ts"
     ],
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/caption-focus-evidence.json"
+    "evidence": "docs/qa/analytics-82-evidence.json"
   },
   "editor01pEvidence": {
     "scope": "UI-only immutable saved-render review navigation",
@@ -7621,13 +7623,13 @@
     ],
     "closureRecordPublicWriteAttempted": false
   },
-  "latestLocalUiEvidence": "docs/qa/caption-focus-evidence.json",
+  "latestLocalUiEvidence": "docs/qa/analytics-82-evidence.json",
   "latestLocalIncrement": {
-    "taskId": "CAPTION-FOCUS",
+    "taskId": "ANALYTICS-82",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/caption-focus-evidence.json",
-    "scope": "Analytics PR run #721 failed at caption-editor-tools.spec.ts when the split preview stayed open after a duration edit. A new local regression detected missing focus when the preview appeared. Split and merge previews now focus during layout, before the next input. The browser test also verifies the duration changed and retained focus. The exact timing on the old runner is unknown.",
-    "nextAction": "Check the caption-focus receipt for exact CI. Recheck PR #82 head, handoff and updated test merge before integration. Continue Admin reporting gap assessment."
+    "evidence": "docs/qa/analytics-82-evidence.json",
+    "scope": "Integrated PR #82 at 8805072. Performance compares current workflow status for items created in each period by platform and format. Item details separate publication evidence by revision from renders. Downloads require exact media types, filter scope and a matching SHA-256 checksum. Server error details stay private.",
+    "nextAction": "Check the analytics-82 receipt for exact CI. Review item detail validation and platform historical subscription evidence. Check active ownership first."
   },
   "social01PolicyMaintenance": {
     "localEvidence": "docs/qa/social01-policy-maintenance-evidence.json",
@@ -13326,13 +13328,13 @@
     "environment": "POLICY-01D exact public source and own successful native GitHub Actions run 39020625965"
   },
   "sourceCommit": "31540fa59097143ca6a55cd841a1ec59340654fb",
-  "taskId": "CAPTION-FOCUS",
+  "taskId": "ANALYTICS-82",
   "currentWork": {
-    "taskId": "CAPTION-FOCUS",
+    "taskId": "ANALYTICS-82",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/caption-focus-evidence.json",
-    "scope": "Analytics PR run #721 failed at caption-editor-tools.spec.ts when the split preview stayed open after a duration edit. A new local regression detected missing focus when the preview appeared. Split and merge previews now focus during layout, before the next input. The browser test also verifies the duration changed and retained focus. The exact timing on the old runner is unknown.",
-    "nextAction": "Check the caption-focus receipt for exact CI. Recheck PR #82 head, handoff and updated test merge before integration. Continue Admin reporting gap assessment."
+    "evidence": "docs/qa/analytics-82-evidence.json",
+    "scope": "Integrated PR #82 at 8805072. Performance compares current workflow status for items created in each period by platform and format. Item details separate publication evidence by revision from renders. Downloads require exact media types, filter scope and a matching SHA-256 checksum. Server error details stay private.",
+    "nextAction": "Check the analytics-82 receipt for exact CI. Review item detail validation and platform historical subscription evidence. Check active ownership first."
   },
   "nativeCi": {
     "taskId": "ADMIN-01BE",
@@ -13987,7 +13989,7 @@
     },
     "dependencyAuditDate": "2026-10-16"
   },
-  "passedMeaning": "Focused Video Studio checks passed. See external receipt for exact three-job CI.",
+  "passedMeaning": "Focused content outcomes checks passed. See external receipt for exact three-job CI.",
   "reconciliationHistory01K": {
     "passed": {
       "unit": 307,
@@ -15285,45 +15287,47 @@
     }
   },
   "currentLocal": {
-    "taskId": "CAPTION-FOCUS",
+    "taskId": "ANALYTICS-82",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 24,
-    "httpPassed": 2,
-    "browserPassed": 6,
+    "unitPassed": 31,
+    "httpPassed": 3,
+    "browserPassed": 11,
     "flows": [
       {
-        "spec": "caption-editor-tools",
-        "http": 2,
+        "spec": "analytics-content-outcomes",
+        "http": 1,
         "browser": 2
       },
       {
-        "spec": "accessibility",
-        "http": 0,
-        "browser": 4
+        "spec": "analytics",
+        "http": 2,
+        "browser": 9
       }
     ],
     "httpSpecs": [
-      "content-calendar.test.ts"
+      "analytics-content-outcomes.test.ts",
+      "analytics.test.ts"
     ],
     "unit": [
-      "caption-editor-tools.test.ts",
-      "render-review-navigation.test.ts",
-      "media.test.ts",
-      "render-text-warnings.test.ts"
+      "analytics-content-outcomes.test.ts",
+      "analytics.test.ts",
+      "analytics-content-drilldown.test.ts",
+      "analytics-content-perf.test.ts",
+      "analytics-ui.test.ts"
     ],
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/caption-focus-evidence.json"
+    "evidence": "docs/qa/analytics-82-evidence.json"
   },
   "currentLocalIncrement": {
-    "taskId": "CAPTION-FOCUS",
+    "taskId": "ANALYTICS-82",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/caption-focus-evidence.json",
-    "scope": "Analytics PR run #721 failed at caption-editor-tools.spec.ts when the split preview stayed open after a duration edit. A new local regression detected missing focus when the preview appeared. Split and merge previews now focus during layout, before the next input. The browser test also verifies the duration changed and retained focus. The exact timing on the old runner is unknown.",
-    "nextAction": "Check the caption-focus receipt for exact CI. Recheck PR #82 head, handoff and updated test merge before integration. Continue Admin reporting gap assessment."
+    "evidence": "docs/qa/analytics-82-evidence.json",
+    "scope": "Integrated PR #82 at 8805072. Performance compares current workflow status for items created in each period by platform and format. Item details separate publication evidence by revision from renders. Downloads require exact media types, filter scope and a matching SHA-256 checksum. Server error details stay private.",
+    "nextAction": "Check the analytics-82 receipt for exact CI. Review item detail validation and platform historical subscription evidence. Check active ownership first."
   },
   "historicalBeforeAdmin01D": {
     "verifiedDate": "2026-11-18",

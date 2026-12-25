@@ -1,13 +1,17 @@
+import { createHash } from "node:crypto";
 import {
   Controller,
   Get,
   Injectable,
   Module,
   NotFoundException,
+  Param,
   Query,
   Req,
+  Res,
   UseGuards,
 } from "@nestjs/common";
+import type { Response } from "express";
 import {
   ContentStatus,
   JobStatus,
@@ -18,6 +22,7 @@ import {
   PublicationScheduleStatus,
 } from "@prisma/client";
 import { AuthedRequest, Db, Roles, TenantGuard, parse } from "./common";
+import { AnalyticsContentService } from "./analytics-content";
 import { AttributionController, AttributionService } from "./attribution";
 import {
   ANALYTICS_AI_USAGE_DEFINITIONS,
@@ -2375,7 +2380,66 @@ export class AnalyticsService {
 @UseGuards(TenantGuard)
 @Roles(...ANALYTICS_ROLES)
 export class AnalyticsController {
-  constructor(private service: AnalyticsService) {}
+  constructor(
+    private service: AnalyticsService,
+    private contentService: AnalyticsContentService,
+  ) {}
+
+  @Get("content-outcomes")
+  contentOutcomes(
+    @Req() req: AuthedRequest,
+    @Query() query: Record<string, unknown>,
+  ) {
+    return this.contentService.getOutcomes(req.organizationId, query);
+  }
+
+  @Get("content-outcomes/items")
+  contentOutcomeItems(
+    @Req() req: AuthedRequest,
+    @Query() query: Record<string, unknown>,
+  ) {
+    return this.contentService.listGroupItems(req.organizationId, query);
+  }
+
+  @Get("content-outcomes/items/:contentId")
+  contentOutcomeItemDetail(
+    @Req() req: AuthedRequest,
+    @Param("contentId") contentId: string,
+    @Query() query: Record<string, unknown>,
+  ) {
+    return this.contentService.getItemOutcomes(
+      req.organizationId,
+      contentId,
+      query,
+    );
+  }
+
+  @Get("content-outcomes/export")
+  async contentOutcomesExport(
+    @Req() req: AuthedRequest,
+    @Query() query: Record<string, unknown>,
+    @Res({ passthrough: false }) res: Response,
+  ) {
+    const result = await this.contentService.exportOutcomes(
+      req.organizationId,
+      req.role,
+      query,
+    );
+    res.setHeader(
+      "Content-Disposition",
+      `attachment; filename="${result.filename}"`,
+    );
+    res.setHeader("Content-Type", result.contentType);
+    res.setHeader("Cache-Control", "private, no-store");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("X-Analytics-Content-Complete", result.completeness);
+    res.setHeader("X-Analytics-Content-Scope", result.scopeHash);
+    res.setHeader(
+      "X-Analytics-Content-SHA256",
+      createHash("sha256").update(result.body).digest("hex"),
+    );
+    res.status(200).send(result.body);
+  }
 
   @Get("overview")
   overview(@Req() req: AuthedRequest, @Query() query: Record<string, unknown>) {
@@ -2429,6 +2493,11 @@ export class AnalyticsController {
 
 @Module({
   controllers: [AnalyticsController, AttributionController],
-  providers: [AnalyticsService, AttributionService, TenantGuard],
+  providers: [
+    AnalyticsService,
+    AnalyticsContentService,
+    AttributionService,
+    TenantGuard,
+  ],
 })
 export class AnalyticsModule {}

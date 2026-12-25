@@ -1,0 +1,104 @@
+{
+  "increment": "analytics-content-outcomes",
+  "title": "Content outcomes by platform and format (Milestones A–C)",
+  "branch": "analytics-content-outcomes",
+  "baseCommit": "25652ef92211a2235958b12fb3642608207155ab",
+  "latestObservedOriginMain": "340c72d88ea53393ef08306677c53d13a1fbe071",
+  "originMainFileOverlap": "none",
+  "openPrOverlap": "none (PR #69 untouched)",
+  "readOnly": true,
+  "externalAnalyticsAvailable": false,
+  "liveExternalMetricsClaimed": false,
+  "productionAcceptanceClaimed": false,
+  "schemaOrMigrationChanges": false,
+  "sharedContinuityFilesModified": false,
+  "milestoneCommits": {
+    "milestoneA": "a2492d41be848dc2ef15f21957ab1cc2d36147bc",
+    "milestoneB": "6bc37a8993e378d4b25c203318118df984eaaa51",
+    "milestoneC": "committed with this evidence file"
+  },
+  "ownedPaths": [
+    "packages/core/analytics-content.ts",
+    "apps/api/src/analytics-content.ts",
+    "apps/api/src/analytics.ts",
+    "apps/web/app/analytics-panel.tsx",
+    "apps/web/app/analytics-content-helpers.ts",
+    "apps/web/app/analytics-content-outcomes.tsx",
+    "apps/web/app/analytics-content-drilldown.tsx",
+    "apps/web/app/analytics-content.module.css",
+    "tests/analytics-content-outcomes.test.ts",
+    "tests/analytics-content-drilldown.test.ts",
+    "tests/analytics-content-perf.test.ts",
+    "tests/integration/analytics-content-outcomes.test.ts",
+    "tests/ui/analytics-content-outcomes.spec.ts",
+    "docs/ANALYTICS.md",
+    "docs/qa/analytics-content-outcomes.json"
+  ],
+  "tddAndFixes": [
+    "Milestone A Red confirmed (MODULE_NOT_FOUND on packages/core/analytics-content); caught and fixed Zod v4 optionality on limit/take query params during PGlite verification.",
+    "Milestone B Red confirmed (ContentOutcomeCursorCodec constructor and listGroupItems method missing); prevented period=previous double-shift by separating applied current bounds from displayStartDate/displayEndDate.",
+    "Milestone C caught fetch().text() stripping leading UTF-8 BOM (0xEF 0xBB 0xBF); switched client export decoding to arrayBuffer() + TextDecoder('utf-8', { ignoreBOM: true }) and asserted raw wire BOM bytes in HTTP integration tests.",
+    "Strengthened tests/ui/analytics-content-outcomes.spec.ts with a deterministic delayed-response gate verifying rapid Last 7 days -> Last 30 days switching ignores late STALE_DELAYED_SENTINEL payloads."
+  ],
+  "benchmarkPglite": {
+    "fixture": "600 ContentItem rows across 60 (platform x format) groups (300 current, 300 prior), 30 SUCCEEDED RenderJob rows, 20 PublicationIntent rows; plus 501-group overflow org",
+    "getOutcomes": { "queries": 8, "ms": 241.5 },
+    "listGroupItems": { "queries": 6, "ms": 182.8 },
+    "getItemOutcomes": { "queries": 7, "ms": 49.8 },
+    "exportCsv": { "queries": 8, "ms": 126.0, "bytes": 21039 },
+    "exportJson": { "queries": 8, "ms": 118.3, "bytes": 65344 },
+    "export501GroupOverflow": "explicit 400 BadRequestException (Export limit exceeded (501 groups; maximum 500)); zero silent truncation"
+  },
+  "localVerification": {
+    "environment": "Windows PowerShell, Node >= 22.13, PGlite WASM PostgreSQL, disposable Redis 5.0.14.1, S3Proxy 4.1.1, Chrome, RENDER_FONT_PATH=arial.ttf",
+    "unitAndPgliteTests": {
+      "files": [
+        "tests/analytics-content-outcomes.test.ts",
+        "tests/analytics-content-drilldown.test.ts",
+        "tests/analytics-content-perf.test.ts",
+        "tests/analytics.test.ts",
+        "tests/analytics-ui.test.ts"
+      ],
+      "passed": 31,
+      "failed": 0,
+      "skipped": 0
+    },
+    "buildApi": "passed",
+    "buildWeb": "passed (Next.js 16.4.6 Turbopack + TypeScript)",
+    "verifyUpgrade": {
+      "status": "passed",
+      "migrations": 29,
+      "archiveBytes": 5069834,
+      "archiveSha256": "6bbcfc4848509b29e486f044d51b7d878a2498bdd3e5f286b5176a26411ebeb6"
+    },
+    "npmAuditProduction": "0 vulnerabilities (--omit=dev --audit-level=moderate)",
+    "npmAuditFull": "0 vulnerabilities (--audit-level=moderate)",
+    "httpIntegrationTests": {
+      "files": [
+        "tests/integration/analytics-content-outcomes.test.ts",
+        "tests/integration/analytics.test.ts"
+      ],
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0
+    },
+    "playwrightBrowserTests": {
+      "files": [
+        "tests/ui/analytics-content-outcomes.spec.ts (2/2)",
+        "tests/ui/analytics.spec.ts",
+        "tests/ui/campaign-search-analytics.spec.ts",
+        "tests/ui/media-analytics-access.spec.ts"
+      ],
+      "passed": 20,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "remainingLimitationsAndOpenGates": [
+    "Counts and approval share reflect CURRENT workflow status of content items created in each UTC period — not historical status as of that date, approval events, or external engagement.",
+    "Each interactive read uses its own REPEATABLE READ snapshot, so separate page loads or summary refreshes can reflect concurrent workflow changes.",
+    "External reach, impressions, clicks, engagement, conversions, and revenue remain unavailable.",
+    "Real screen readers, physical mobile devices, native OS High Contrast, live external analytics providers, and deployment acceptance remain open.",
+    "GitHub Actions Linux CI (native PostgreSQL, Compose/restore, populated upgrade/PITR, full repository suite) is authoritative for published verification; external ZIP and CI receipt JSON live outside Git."
+  ]
+}

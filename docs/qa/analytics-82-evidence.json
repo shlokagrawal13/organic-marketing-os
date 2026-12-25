@@ -1,0 +1,106 @@
+{
+  "schemaVersion": 1,
+  "taskId": "ANALYTICS-82",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "462ad72205c28dfa975030e5e130f04b64a9ffae",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/api/src/analytics-content.ts",
+    "apps/api/src/analytics.ts",
+    "apps/web/app/analytics-content-drilldown.tsx",
+    "apps/web/app/analytics-content-helpers.ts",
+    "apps/web/app/analytics-content-outcomes.tsx",
+    "apps/web/app/analytics-content.module.css",
+    "apps/web/app/analytics-panel.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/ANALYTICS.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/analytics-82-evidence.json",
+    "docs/qa/analytics-content-outcomes.json",
+    "docs/qa/verification-summary.json",
+    "packages/core/analytics-content.ts",
+    "tests/analytics-content-drilldown.test.ts",
+    "tests/analytics-content-outcomes.test.ts",
+    "tests/analytics-content-perf.test.ts",
+    "tests/integration/analytics-content-outcomes.test.ts",
+    "tests/ui/analytics-content-outcomes.spec.ts"
+  ],
+  "evidence": "docs/qa/analytics-82-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-analytics-82-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/analytics-82-final-ci-receipt.json",
+  "title": "Compare content outcomes and inspect publication evidence",
+  "scope": "Integrated PR #82 at 8805072. Performance compares current workflow status for items created in each period by platform and format. Item details separate publication evidence by revision from renders. Downloads require exact media types, filter scope and a matching SHA-256 checksum. Server error details stay private.",
+  "recordedLocalDate": "2026-12-25",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 31,
+    "httpPassed": 3,
+    "browserPassed": 11,
+    "flows": [
+      {
+        "spec": "analytics-content-outcomes",
+        "http": 1,
+        "browser": 2
+      },
+      {
+        "spec": "analytics",
+        "http": 2,
+        "browser": 9
+      }
+    ],
+    "httpSpecs": [
+      "analytics-content-outcomes.test.ts",
+      "analytics.test.ts"
+    ],
+    "unit": [
+      "analytics-content-outcomes.test.ts",
+      "analytics.test.ts",
+      "analytics-content-drilldown.test.ts",
+      "analytics-content-perf.test.ts",
+      "analytics-ui.test.ts"
+    ],
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the analytics-82 receipt for exact CI. Review item detail validation and platform historical subscription evidence. Check active ownership first.",
+  "prior": [
+    {
+      "taskId": "CAPTION-FOCUS",
+      "commit": "462ad72205c28dfa975030e5e130f04b64a9ffae",
+      "tree": "3f79bc87fe8f2b5c13c5eb5ca322035df148005d",
+      "runId": 51724164041,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/51724164041",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 815,
+        "http": 142,
+        "browser": 324,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/caption-focus-final-ci-receipt.json",
+      "sourcePackageSha256": "2f57bb7abe28b86a129245b4c3ba799c7bf983150cc243c885a45ec69a460518"
+    }
+  ]
+}

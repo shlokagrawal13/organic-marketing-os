@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "project": "Organic Marketing OS",
   "applicationVersion": "0.9.2",
-  "checkpointRevision": "caption-focus-20261225",
-  "savedAtUtc": "2026-12-25T04:24:43.503Z",
+  "checkpointRevision": "analytics-82-20261225",
+  "savedAtUtc": "2026-12-25T04:56:43.393Z",
   "currentMilestone": "Admin Overview shows the Stripe mode, local override indicator and separate signed test webhook status. The existing validation rules are shared without exposing credentials or constructing a Stripe client for the report.",
-  "activeTaskId": "CAPTION-FOCUS",
+  "activeTaskId": "ANALYTICS-82",
   "workInProgress": true,
   "policy01bRecovery": {
     "baseCommit": "d1fe69b6b0ac4af3c36f3045e4df8434bd7d7938",
@@ -74,8 +74,8 @@
     "publicCommit": "da352cb78355ca98a985288d82ca84995018b382",
     "publicTree": "71563c7c27216d0ffc3ef32233998821881b157f"
   },
-  "nextTaskId": "CAPTION-FOCUS",
-  "nextAction": "Check the caption-focus receipt for exact CI. Recheck PR #82 head, handoff and updated test merge before integration. Continue Admin reporting gap assessment.",
+  "nextTaskId": "ANALYTICS-82",
+  "nextAction": "Check the analytics-82 receipt for exact CI. Review item detail validation and platform historical subscription evidence. Check active ownership first.",
   "userIntent": [
     "Build the full supplied V3 specification while preserving the existing architecture.",
     "Do routine implementation and verification independently; do not assign routine testing to the user.",
@@ -91,8 +91,15 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
-    "apps/web/app/caption-editor.tsx",
+    "apps/api/src/analytics-content.ts",
+    "apps/api/src/analytics.ts",
+    "apps/web/app/analytics-content-drilldown.tsx",
+    "apps/web/app/analytics-content-helpers.ts",
+    "apps/web/app/analytics-content-outcomes.tsx",
+    "apps/web/app/analytics-content.module.css",
+    "apps/web/app/analytics-panel.tsx",
     "docs/ACTIVE_HANDOFF.md",
+    "docs/ANALYTICS.md",
     "docs/CHANGELOG.md",
     "docs/HANDOFF.md",
     "docs/PROJECT_STATUS.md",
@@ -101,9 +108,15 @@
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/caption-focus-evidence.json",
+    "docs/qa/analytics-82-evidence.json",
+    "docs/qa/analytics-content-outcomes.json",
     "docs/qa/verification-summary.json",
-    "tests/ui/caption-editor-tools.spec.ts"
+    "packages/core/analytics-content.ts",
+    "tests/analytics-content-drilldown.test.ts",
+    "tests/analytics-content-outcomes.test.ts",
+    "tests/analytics-content-perf.test.ts",
+    "tests/integration/analytics-content-outcomes.test.ts",
+    "tests/ui/analytics-content-outcomes.spec.ts"
   ],
   "sourceOfTruth": {
     "spec": "docs/MASTER_SPEC.md",
@@ -6828,8 +6841,8 @@
   "repository": {
     "remote": "https://github.com/shlokagrawal13/organic-marketing-os.git",
     "branch": "main",
-    "commit": "1eba4050761aaa6c58c0caea9986b3b37520e1f2",
-    "status": "ADMIN_MONTHLY_VERIFIED_CAPTION_FOCUS_AWAITING_EXACT_CI",
+    "commit": "462ad72205c28dfa975030e5e130f04b64a9ffae",
+    "status": "CAPTION_FOCUS_VERIFIED_ANALYTICS_82_AWAITING_EXACT_CI",
     "excludedTarget": "https://github.com/shlokagrawal13/OrganicMarketing.git",
     "abandonedPreparation": {
       "localCommit": "3eb01d9d1588a5460e212014760873cffcb04863",
@@ -6844,9 +6857,9 @@
     "id": 1389748509,
     "sourceTree": "847140932924d68b17d83c8c2ad45d750913db3c",
     "independentRootCommit": "40e552455688260db0c878b162535e41bb39bfb6",
-    "commitMeaning": "Verified base for CAPTION-FOCUS. See external receipt for published SHA.",
+    "commitMeaning": "Verified base for ANALYTICS-82. See external receipt for published SHA.",
     "latestHeadCommand": "git rev-parse origin/main",
-    "lastLocalCheckpointCommit": "1eba4050761aaa6c58c0caea9986b3b37520e1f2",
+    "lastLocalCheckpointCommit": "462ad72205c28dfa975030e5e130f04b64a9ffae",
     "beforeEditor01AS_uploadGate": {
       "taskId": "UX-01E",
       "status": "local_verified_own_exact_commit_ci_pending",
@@ -7153,7 +7166,7 @@
       "requiresAllThreeJobsOnOwnCommit": true,
       "finalReceipt": "External ux01e-final-ci-receipt.json paired with portable source ZIP"
     },
-    "lastLocalCheckpointCommitMeaning": "Verified base for CAPTION-FOCUS. See external receipt for published SHA.",
+    "lastLocalCheckpointCommitMeaning": "Verified base for ANALYTICS-82. See external receipt for published SHA.",
     "editor01iUploadGate": {
       "slice": "EDITOR-01I CI portability follow-up",
       "initialRejected": false,
@@ -7871,14 +7884,14 @@
       },
       "receipt": "docs/qa/ux01j-final-ci-receipt.json"
     },
-    "latestApplicationSourceCommit": "1eba4050761aaa6c58c0caea9986b3b37520e1f2",
+    "latestApplicationSourceCommit": "462ad72205c28dfa975030e5e130f04b64a9ffae",
     "localBranch": "main",
     "publication": {
-      "taskId": "ADMIN-MONTHLY",
-      "commit": "1eba4050761aaa6c58c0caea9986b3b37520e1f2",
-      "tree": "513b607144d766a8a1a1a3273449963def833eff",
-      "runId": 51720993735,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/51720993735",
+      "taskId": "CAPTION-FOCUS",
+      "commit": "462ad72205c28dfa975030e5e130f04b64a9ffae",
+      "tree": "3f79bc87fe8f2b5c13c5eb5ca322035df148005d",
+      "runId": 51724164041,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/51724164041",
       "status": "completed",
       "conclusion": "success",
       "attempt": 1,
@@ -7892,15 +7905,15 @@
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-monthly-final-ci-receipt.json",
-      "sourcePackageSha256": "03ac72fb6ef74f0c9899f55df32bb25caf0460384bb25b5b9da9e3fd8ba77408"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/caption-focus-final-ci-receipt.json",
+      "sourcePackageSha256": "2f57bb7abe28b86a129245b4c3ba799c7bf983150cc243c885a45ec69a460518"
     },
     "latestPublication": {
-      "taskId": "ADMIN-MONTHLY",
-      "commit": "1eba4050761aaa6c58c0caea9986b3b37520e1f2",
-      "tree": "513b607144d766a8a1a1a3273449963def833eff",
-      "runId": 51720993735,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/51720993735",
+      "taskId": "CAPTION-FOCUS",
+      "commit": "462ad72205c28dfa975030e5e130f04b64a9ffae",
+      "tree": "3f79bc87fe8f2b5c13c5eb5ca322035df148005d",
+      "runId": 51724164041,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/51724164041",
       "status": "completed",
       "conclusion": "success",
       "attempt": 1,
@@ -7914,13 +7927,13 @@
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-monthly-final-ci-receipt.json",
-      "sourcePackageSha256": "03ac72fb6ef74f0c9899f55df32bb25caf0460384bb25b5b9da9e3fd8ba77408"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/caption-focus-final-ci-receipt.json",
+      "sourcePackageSha256": "2f57bb7abe28b86a129245b4c3ba799c7bf983150cc243c885a45ec69a460518"
     },
     "currentUploadGate": {
-      "taskId": "CAPTION-FOCUS",
+      "taskId": "ANALYTICS-82",
       "status": "awaiting_exact_ci",
-      "baseCommit": "1eba4050761aaa6c58c0caea9986b3b37520e1f2",
+      "baseCommit": "462ad72205c28dfa975030e5e130f04b64a9ffae",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7929,8 +7942,15 @@
         "REQUIREMENTS_MATRIX.md",
         "RESUME_PROMPT.txt",
         "START_HERE.md",
-        "apps/web/app/caption-editor.tsx",
+        "apps/api/src/analytics-content.ts",
+        "apps/api/src/analytics.ts",
+        "apps/web/app/analytics-content-drilldown.tsx",
+        "apps/web/app/analytics-content-helpers.ts",
+        "apps/web/app/analytics-content-outcomes.tsx",
+        "apps/web/app/analytics-content.module.css",
+        "apps/web/app/analytics-panel.tsx",
         "docs/ACTIVE_HANDOFF.md",
+        "docs/ANALYTICS.md",
         "docs/CHANGELOG.md",
         "docs/HANDOFF.md",
         "docs/PROJECT_STATUS.md",
@@ -7939,18 +7959,24 @@
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/caption-focus-evidence.json",
+        "docs/qa/analytics-82-evidence.json",
+        "docs/qa/analytics-content-outcomes.json",
         "docs/qa/verification-summary.json",
-        "tests/ui/caption-editor-tools.spec.ts"
+        "packages/core/analytics-content.ts",
+        "tests/analytics-content-drilldown.test.ts",
+        "tests/analytics-content-outcomes.test.ts",
+        "tests/analytics-content-perf.test.ts",
+        "tests/integration/analytics-content-outcomes.test.ts",
+        "tests/ui/analytics-content-outcomes.spec.ts"
       ],
-      "evidence": "docs/qa/caption-focus-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-caption-focus-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/caption-focus-final-ci-receipt.json"
+      "evidence": "docs/qa/analytics-82-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-analytics-82-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/analytics-82-final-ci-receipt.json"
     },
     "nextPublication": {
-      "taskId": "CAPTION-FOCUS",
+      "taskId": "ANALYTICS-82",
       "status": "awaiting_exact_ci",
-      "baseCommit": "1eba4050761aaa6c58c0caea9986b3b37520e1f2",
+      "baseCommit": "462ad72205c28dfa975030e5e130f04b64a9ffae",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7959,8 +7985,15 @@
         "REQUIREMENTS_MATRIX.md",
         "RESUME_PROMPT.txt",
         "START_HERE.md",
-        "apps/web/app/caption-editor.tsx",
+        "apps/api/src/analytics-content.ts",
+        "apps/api/src/analytics.ts",
+        "apps/web/app/analytics-content-drilldown.tsx",
+        "apps/web/app/analytics-content-helpers.ts",
+        "apps/web/app/analytics-content-outcomes.tsx",
+        "apps/web/app/analytics-content.module.css",
+        "apps/web/app/analytics-panel.tsx",
         "docs/ACTIVE_HANDOFF.md",
+        "docs/ANALYTICS.md",
         "docs/CHANGELOG.md",
         "docs/HANDOFF.md",
         "docs/PROJECT_STATUS.md",
@@ -7969,23 +8002,36 @@
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/caption-focus-evidence.json",
+        "docs/qa/analytics-82-evidence.json",
+        "docs/qa/analytics-content-outcomes.json",
         "docs/qa/verification-summary.json",
-        "tests/ui/caption-editor-tools.spec.ts"
+        "packages/core/analytics-content.ts",
+        "tests/analytics-content-drilldown.test.ts",
+        "tests/analytics-content-outcomes.test.ts",
+        "tests/analytics-content-perf.test.ts",
+        "tests/integration/analytics-content-outcomes.test.ts",
+        "tests/ui/analytics-content-outcomes.spec.ts"
       ],
-      "evidence": "docs/qa/caption-focus-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-caption-focus-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/caption-focus-final-ci-receipt.json"
+      "evidence": "docs/qa/analytics-82-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-analytics-82-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/analytics-82-final-ci-receipt.json"
     }
   },
   "credentialsIncluded": false,
   "runtimeDatabaseOrMediaIncluded": false,
   "remainingTasks": [
     {
-      "id": "CAPTION-FOCUS",
+      "id": "ANALYTICS-82",
       "state": "awaiting_exact_ci",
+      "title": "Compare content outcomes and inspect publication evidence",
+      "nextAction": "Check the analytics-82 receipt for exact CI. Review item detail validation and platform historical subscription evidence. Check active ownership first.",
+      "currentEvidence": "docs/qa/analytics-82-evidence.json"
+    },
+    {
+      "id": "CAPTION-FOCUS",
+      "state": "completed_published_exact_ci_verified_package_receipt_paired",
       "title": "Focus caption previews before the next edit",
-      "nextAction": "Check the caption-focus receipt for exact CI. Recheck PR #82 head, handoff and updated test merge before integration. Continue Admin reporting gap assessment.",
+      "nextAction": "Closed with paired receipt",
       "currentEvidence": "docs/qa/caption-focus-evidence.json"
     },
     {
@@ -9501,6 +9547,7 @@
     }
   ],
   "lastChanges": [
+    "2026-12-25 ANALYTICS-82. Integrated PR #82 at 8805072. Performance compares current workflow status for items created in each period by platform and format. Item details separate publication evidence by revision from renders. Downloads require exact media types, filter scope and a matching SHA-256 checksum. Server error details stay private.",
     "2026-12-25 CAPTION-FOCUS. Analytics PR run #721 failed at caption-editor-tools.spec.ts when the split preview stayed open after a duration edit. A new local regression detected missing focus when the preview appeared. Split and merge previews now focus during layout, before the next input. The browser test also verifies the duration changed and retained focus. The exact timing on the old runner is unknown.",
     "2026-12-25 ADMIN-MONTHLY. Platform Activity offers up to twelve UTC months of recorded paid invoices through the applied end date. Amounts stay in one currency and in minor units. Other currencies and incomplete rows have separate counts. This does not establish net revenue or recurring revenue churn.",
     "2026-12-25 TREND-SCOPE. Trend Review removes private URL parameters and personal details in source labels before grouping records. The interactive response includes authorized workspace identity. The panel verifies workspace, filters and both date windows, clears denied reports and offers manual retry outside alerts for temporary failures.",
@@ -9832,10 +9879,50 @@
     "prisma/migrations/202610180002_research_insight/migration.sql": "d2a34db75ff259354558fb777a55801ca37ebfd8221c67ce65b5be59501c0b57",
     "prisma/migrations/202610310001_workspace_settings_revision/migration.sql": "138149c9a946a6580db74b53f0c04ee131fd2de6dade526cd2d31c0ae8ee36ae"
   },
-  "checkpointVerificationEvidence": "docs/qa/caption-focus-evidence.json",
+  "checkpointVerificationEvidence": "docs/qa/analytics-82-evidence.json",
   "latestStatus": {
-    "taskId": "CAPTION-FOCUS",
+    "taskId": "ANALYTICS-82",
     "status": "awaiting_exact_ci",
+    "changedPaths": [
+      "AGENTS.md",
+      "CHECKPOINT_MANIFEST.json",
+      "PROJECT_CHECKPOINT.json",
+      "PROJECT_STATUS.md",
+      "REQUIREMENTS_MATRIX.md",
+      "RESUME_PROMPT.txt",
+      "START_HERE.md",
+      "apps/api/src/analytics-content.ts",
+      "apps/api/src/analytics.ts",
+      "apps/web/app/analytics-content-drilldown.tsx",
+      "apps/web/app/analytics-content-helpers.ts",
+      "apps/web/app/analytics-content-outcomes.tsx",
+      "apps/web/app/analytics-content.module.css",
+      "apps/web/app/analytics-panel.tsx",
+      "docs/ACTIVE_HANDOFF.md",
+      "docs/ANALYTICS.md",
+      "docs/CHANGELOG.md",
+      "docs/HANDOFF.md",
+      "docs/PROJECT_STATUS.md",
+      "docs/REQUIREMENTS_MATRIX.md",
+      "docs/RESUME_CONTEXT.md",
+      "docs/SESSION_LOG.md",
+      "docs/TASK_BOARD.md",
+      "docs/VERIFICATION_REPORT.md",
+      "docs/qa/analytics-82-evidence.json",
+      "docs/qa/analytics-content-outcomes.json",
+      "docs/qa/verification-summary.json",
+      "packages/core/analytics-content.ts",
+      "tests/analytics-content-drilldown.test.ts",
+      "tests/analytics-content-outcomes.test.ts",
+      "tests/analytics-content-perf.test.ts",
+      "tests/integration/analytics-content-outcomes.test.ts",
+      "tests/ui/analytics-content-outcomes.spec.ts"
+    ],
+    "nextAction": "Check the analytics-82 receipt for exact CI. Review item detail validation and platform historical subscription evidence. Check active ownership first."
+  },
+  "previousLatestStatus": {
+    "taskId": "CAPTION-FOCUS",
+    "status": "completed_published_exact_ci_verified_package_receipt_paired",
     "changedPaths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -9858,43 +9945,11 @@
       "docs/qa/verification-summary.json",
       "tests/ui/caption-editor-tools.spec.ts"
     ],
-    "nextAction": "Check the caption-focus receipt for exact CI. Recheck PR #82 head, handoff and updated test merge before integration. Continue Admin reporting gap assessment."
-  },
-  "previousLatestStatus": {
-    "taskId": "ADMIN-MONTHLY",
-    "status": "completed_published_exact_ci_verified_package_receipt_paired",
-    "changedPaths": [
-      "AGENTS.md",
-      "CHECKPOINT_MANIFEST.json",
-      "PROJECT_CHECKPOINT.json",
-      "PROJECT_STATUS.md",
-      "REQUIREMENTS_MATRIX.md",
-      "RESUME_PROMPT.txt",
-      "START_HERE.md",
-      "apps/api/src/platform-admin.ts",
-      "apps/web/app/platform-activity.tsx",
-      "docs/ACTIVE_HANDOFF.md",
-      "docs/CHANGELOG.md",
-      "docs/HANDOFF.md",
-      "docs/PLATFORM_ADMIN.md",
-      "docs/PROJECT_STATUS.md",
-      "docs/REQUIREMENTS_MATRIX.md",
-      "docs/RESUME_CONTEXT.md",
-      "docs/SESSION_LOG.md",
-      "docs/TASK_BOARD.md",
-      "docs/VERIFICATION_REPORT.md",
-      "docs/qa/admin-monthly-evidence.json",
-      "docs/qa/verification-summary.json",
-      "packages/core/platform-activity.ts",
-      "tests/integration/platform-admin.test.ts",
-      "tests/platform-activity-ui.test.ts",
-      "tests/ui/platform-operations.spec.ts"
-    ],
-    "nextAction": "Closed by #723",
-    "commit": "1eba4050761aaa6c58c0caea9986b3b37520e1f2",
-    "tree": "513b607144d766a8a1a1a3273449963def833eff",
-    "runId": 51720993735,
-    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/51720993735",
+    "nextAction": "Closed by #724",
+    "commit": "462ad72205c28dfa975030e5e130f04b64a9ffae",
+    "tree": "3f79bc87fe8f2b5c13c5eb5ca322035df148005d",
+    "runId": 51724164041,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/51724164041",
     "conclusion": "success",
     "attempt": 1,
     "allThreeJobsAndRequiredStepsPassed": true,
@@ -9907,12 +9962,12 @@
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-monthly-final-ci-receipt.json",
-    "sourcePackageSha256": "03ac72fb6ef74f0c9899f55df32bb25caf0460384bb25b5b9da9e3fd8ba77408"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/caption-focus-final-ci-receipt.json",
+    "sourcePackageSha256": "2f57bb7abe28b86a129245b4c3ba799c7bf983150cc243c885a45ec69a460518"
   },
   "activeTask": {
-    "id": "CAPTION-FOCUS",
-    "title": "Focus caption previews before the next edit",
+    "id": "ANALYTICS-82",
+    "title": "Compare content outcomes and inspect publication evidence",
     "status": "awaiting_exact_ci"
   },
   "workspaceRecovery": {
@@ -9926,9 +9981,9 @@
     "evidence": "docs/qa/policy01b-evidence-source-evidence.json"
   },
   "pendingPublication": {
-    "taskId": "CAPTION-FOCUS",
+    "taskId": "ANALYTICS-82",
     "status": "awaiting_exact_ci",
-    "baseCommit": "1eba4050761aaa6c58c0caea9986b3b37520e1f2",
+    "baseCommit": "462ad72205c28dfa975030e5e130f04b64a9ffae",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -9937,8 +9992,15 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
-      "apps/web/app/caption-editor.tsx",
+      "apps/api/src/analytics-content.ts",
+      "apps/api/src/analytics.ts",
+      "apps/web/app/analytics-content-drilldown.tsx",
+      "apps/web/app/analytics-content-helpers.ts",
+      "apps/web/app/analytics-content-outcomes.tsx",
+      "apps/web/app/analytics-content.module.css",
+      "apps/web/app/analytics-panel.tsx",
       "docs/ACTIVE_HANDOFF.md",
+      "docs/ANALYTICS.md",
       "docs/CHANGELOG.md",
       "docs/HANDOFF.md",
       "docs/PROJECT_STATUS.md",
@@ -9947,13 +10009,19 @@
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/caption-focus-evidence.json",
+      "docs/qa/analytics-82-evidence.json",
+      "docs/qa/analytics-content-outcomes.json",
       "docs/qa/verification-summary.json",
-      "tests/ui/caption-editor-tools.spec.ts"
+      "packages/core/analytics-content.ts",
+      "tests/analytics-content-drilldown.test.ts",
+      "tests/analytics-content-outcomes.test.ts",
+      "tests/analytics-content-perf.test.ts",
+      "tests/integration/analytics-content-outcomes.test.ts",
+      "tests/ui/analytics-content-outcomes.spec.ts"
     ],
-    "evidence": "docs/qa/caption-focus-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-caption-focus-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/caption-focus-final-ci-receipt.json"
+    "evidence": "docs/qa/analytics-82-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-analytics-82-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/analytics-82-final-ci-receipt.json"
   },
   "previousNotificationPublication": {
     "taskId": "NOTIFY-01M",
@@ -10585,9 +10653,9 @@
   },
   "currentVerification": {
     "schemaVersion": 1,
-    "taskId": "CAPTION-FOCUS",
+    "taskId": "ANALYTICS-82",
     "status": "awaiting_exact_ci",
-    "baseCommit": "1eba4050761aaa6c58c0caea9986b3b37520e1f2",
+    "baseCommit": "462ad72205c28dfa975030e5e130f04b64a9ffae",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -10596,8 +10664,15 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
-      "apps/web/app/caption-editor.tsx",
+      "apps/api/src/analytics-content.ts",
+      "apps/api/src/analytics.ts",
+      "apps/web/app/analytics-content-drilldown.tsx",
+      "apps/web/app/analytics-content-helpers.ts",
+      "apps/web/app/analytics-content-outcomes.tsx",
+      "apps/web/app/analytics-content.module.css",
+      "apps/web/app/analytics-panel.tsx",
       "docs/ACTIVE_HANDOFF.md",
+      "docs/ANALYTICS.md",
       "docs/CHANGELOG.md",
       "docs/HANDOFF.md",
       "docs/PROJECT_STATUS.md",
@@ -10606,56 +10681,64 @@
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/caption-focus-evidence.json",
+      "docs/qa/analytics-82-evidence.json",
+      "docs/qa/analytics-content-outcomes.json",
       "docs/qa/verification-summary.json",
-      "tests/ui/caption-editor-tools.spec.ts"
+      "packages/core/analytics-content.ts",
+      "tests/analytics-content-drilldown.test.ts",
+      "tests/analytics-content-outcomes.test.ts",
+      "tests/analytics-content-perf.test.ts",
+      "tests/integration/analytics-content-outcomes.test.ts",
+      "tests/ui/analytics-content-outcomes.spec.ts"
     ],
-    "evidence": "docs/qa/caption-focus-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-caption-focus-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/caption-focus-final-ci-receipt.json",
-    "title": "Focus caption previews before the next edit",
-    "scope": "Analytics PR run #721 failed at caption-editor-tools.spec.ts when the split preview stayed open after a duration edit. A new local regression detected missing focus when the preview appeared. Split and merge previews now focus during layout, before the next input. The browser test also verifies the duration changed and retained focus. The exact timing on the old runner is unknown.",
+    "evidence": "docs/qa/analytics-82-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-analytics-82-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/analytics-82-final-ci-receipt.json",
+    "title": "Compare content outcomes and inspect publication evidence",
+    "scope": "Integrated PR #82 at 8805072. Performance compares current workflow status for items created in each period by platform and format. Item details separate publication evidence by revision from renders. Downloads require exact media types, filter scope and a matching SHA-256 checksum. Server error details stay private.",
     "recordedLocalDate": "2026-12-25",
     "local": {
       "apiBuild": true,
       "webProductionBuild": true,
-      "unitPassed": 24,
-      "httpPassed": 2,
-      "browserPassed": 6,
+      "unitPassed": 31,
+      "httpPassed": 3,
+      "browserPassed": 11,
       "flows": [
         {
-          "spec": "caption-editor-tools",
-          "http": 2,
+          "spec": "analytics-content-outcomes",
+          "http": 1,
           "browser": 2
         },
         {
-          "spec": "accessibility",
-          "http": 0,
-          "browser": 4
+          "spec": "analytics",
+          "http": 2,
+          "browser": 9
         }
       ],
       "httpSpecs": [
-        "content-calendar.test.ts"
+        "analytics-content-outcomes.test.ts",
+        "analytics.test.ts"
       ],
       "unit": [
-        "caption-editor-tools.test.ts",
-        "render-review-navigation.test.ts",
-        "media.test.ts",
-        "render-text-warnings.test.ts"
+        "analytics-content-outcomes.test.ts",
+        "analytics.test.ts",
+        "analytics-content-drilldown.test.ts",
+        "analytics-content-perf.test.ts",
+        "analytics-ui.test.ts"
       ],
       "populatedUpgrade": true,
       "migrations": 29,
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "nextAction": "Check the caption-focus receipt for exact CI. Recheck PR #82 head, handoff and updated test merge before integration. Continue Admin reporting gap assessment.",
+    "nextAction": "Check the analytics-82 receipt for exact CI. Review item detail validation and platform historical subscription evidence. Check active ownership first.",
     "prior": [
       {
-        "taskId": "ADMIN-MONTHLY",
-        "commit": "1eba4050761aaa6c58c0caea9986b3b37520e1f2",
-        "tree": "513b607144d766a8a1a1a3273449963def833eff",
-        "runId": 51720993735,
-        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/51720993735",
+        "taskId": "CAPTION-FOCUS",
+        "commit": "462ad72205c28dfa975030e5e130f04b64a9ffae",
+        "tree": "3f79bc87fe8f2b5c13c5eb5ca322035df148005d",
+        "runId": 51724164041,
+        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/51724164041",
         "status": "completed",
         "conclusion": "success",
         "attempt": 1,
@@ -10669,8 +10752,8 @@
           "productionAuditVulnerabilities": 0,
           "fullAuditVulnerabilities": 0
         },
-        "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-monthly-final-ci-receipt.json",
-        "sourcePackageSha256": "03ac72fb6ef74f0c9899f55df32bb25caf0460384bb25b5b9da9e3fd8ba77408"
+        "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/caption-focus-final-ci-receipt.json",
+        "sourcePackageSha256": "2f57bb7abe28b86a129245b4c3ba799c7bf983150cc243c885a45ec69a460518"
       }
     ]
   },
@@ -24104,8 +24187,15 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
-    "apps/web/app/caption-editor.tsx",
+    "apps/api/src/analytics-content.ts",
+    "apps/api/src/analytics.ts",
+    "apps/web/app/analytics-content-drilldown.tsx",
+    "apps/web/app/analytics-content-helpers.ts",
+    "apps/web/app/analytics-content-outcomes.tsx",
+    "apps/web/app/analytics-content.module.css",
+    "apps/web/app/analytics-panel.tsx",
     "docs/ACTIVE_HANDOFF.md",
+    "docs/ANALYTICS.md",
     "docs/CHANGELOG.md",
     "docs/HANDOFF.md",
     "docs/PROJECT_STATUS.md",
@@ -24114,9 +24204,15 @@
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/caption-focus-evidence.json",
+    "docs/qa/analytics-82-evidence.json",
+    "docs/qa/analytics-content-outcomes.json",
     "docs/qa/verification-summary.json",
-    "tests/ui/caption-editor-tools.spec.ts"
+    "packages/core/analytics-content.ts",
+    "tests/analytics-content-drilldown.test.ts",
+    "tests/analytics-content-outcomes.test.ts",
+    "tests/analytics-content-perf.test.ts",
+    "tests/integration/analytics-content-outcomes.test.ts",
+    "tests/ui/analytics-content-outcomes.spec.ts"
   ],
   "secondUx01bPublication": {
     "taskId": "UX-01B",
@@ -28989,41 +29085,43 @@
     "artifactInspectionGap": "API digests recorded. Direct Compose ZIP API returned HTTP 401. Connector provided a file reference. Artifact bytes and reports uninspected."
   },
   "verification": {
-    "taskId": "CAPTION-FOCUS",
+    "taskId": "ANALYTICS-82",
     "status": "awaiting_exact_ci",
     "local": {
       "apiBuild": true,
       "webProductionBuild": true,
-      "unitPassed": 24,
-      "httpPassed": 2,
-      "browserPassed": 6,
+      "unitPassed": 31,
+      "httpPassed": 3,
+      "browserPassed": 11,
       "flows": [
         {
-          "spec": "caption-editor-tools",
-          "http": 2,
+          "spec": "analytics-content-outcomes",
+          "http": 1,
           "browser": 2
         },
         {
-          "spec": "accessibility",
-          "http": 0,
-          "browser": 4
+          "spec": "analytics",
+          "http": 2,
+          "browser": 9
         }
       ],
       "httpSpecs": [
-        "content-calendar.test.ts"
+        "analytics-content-outcomes.test.ts",
+        "analytics.test.ts"
       ],
       "unit": [
-        "caption-editor-tools.test.ts",
-        "render-review-navigation.test.ts",
-        "media.test.ts",
-        "render-text-warnings.test.ts"
+        "analytics-content-outcomes.test.ts",
+        "analytics.test.ts",
+        "analytics-content-drilldown.test.ts",
+        "analytics-content-perf.test.ts",
+        "analytics-ui.test.ts"
       ],
       "populatedUpgrade": true,
       "migrations": 29,
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "evidence": "docs/qa/caption-focus-evidence.json"
+    "evidence": "docs/qa/analytics-82-evidence.json"
   },
   "lastVerifiedPublication": {
     "taskId": "ADMIN-01BE",
