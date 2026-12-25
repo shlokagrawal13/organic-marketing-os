@@ -52,6 +52,9 @@ export function RenderReview({
   const [retrying, setRetrying] = useState(false);
   const [retryCount, setRetryCount] = useState(0);
   const [position, setPosition] = useState(0);
+  const [focusAfterRetry, setFocusAfterRetry] = useState<
+    "scene" | "retry" | "limit" | null
+  >(null);
 
   const [query, setQuery] = useState("");
   const [activeMatchIndex, setActiveMatchIndex] = useState(-1);
@@ -80,9 +83,36 @@ export function RenderReview({
     setRetrying(false);
     setRetryCount(0);
     setPosition(0);
+    setFocusAfterRetry(null);
     setQuery("");
     setActiveMatchIndex(-1);
   }, [scope]);
+
+  useEffect(() => {
+    if (!focusAfterRetry) return;
+    if (focusAfterRetry === "scene" && ready && !failed && !invalidDuration) {
+      setFocusAfterRetry(null);
+      if (firstSceneRef.current && !firstSceneRef.current.disabled) {
+        firstSceneRef.current.focus();
+      } else {
+        headingRef.current?.focus();
+      }
+    } else if (
+      focusAfterRetry === "retry" &&
+      (failed || invalidDuration) &&
+      !retrying
+    ) {
+      setFocusAfterRetry(null);
+      if (retryButtonRef.current && !retryButtonRef.current.disabled) {
+        retryButtonRef.current.focus();
+      } else {
+        retryLimitNoticeRef.current?.focus();
+      }
+    } else if (focusAfterRetry === "limit" && (failed || invalidDuration)) {
+      setFocusAfterRetry(null);
+      retryLimitNoticeRef.current?.focus();
+    }
+  }, [focusAfterRetry, ready, failed, invalidDuration, retrying]);
 
   const timeline = useMemo(() => sceneTimeline(scenes), [scenes]);
   const trimmedQuery = query.trim();
@@ -140,6 +170,7 @@ export function RenderReview({
     const nextGen = attemptGenRef.current + 1;
     attemptGenRef.current = nextGen;
     pendingFocusAfterRetryRef.current = true;
+    setFocusAfterRetry(null);
     setAttempt(nextGen);
     setRetryCount((count) => count + 1);
     setRetrying(true);
@@ -158,9 +189,7 @@ export function RenderReview({
   function handleClearSearch() {
     setQuery("");
     setActiveMatchIndex(-1);
-    requestAnimationFrame(() => {
-      searchInputRef.current?.focus();
-    });
+    searchInputRef.current?.focus();
   }
 
   function handleStepMatch(direction: 1 | -1) {
@@ -200,13 +229,7 @@ export function RenderReview({
             setInvalidDuration(true);
             if (pendingFocusAfterRetryRef.current) {
               pendingFocusAfterRetryRef.current = false;
-              requestAnimationFrame(() => {
-                if (retriesExhausted) {
-                  retryLimitNoticeRef.current?.focus();
-                } else {
-                  retryButtonRef.current?.focus();
-                }
-              });
+              setFocusAfterRetry(retriesExhausted ? "limit" : "retry");
             }
             return;
           }
@@ -217,13 +240,7 @@ export function RenderReview({
           readPosition(video);
           if (pendingFocusAfterRetryRef.current) {
             pendingFocusAfterRetryRef.current = false;
-            requestAnimationFrame(() => {
-              if (firstSceneRef.current && !firstSceneRef.current.disabled) {
-                firstSceneRef.current.focus();
-              } else {
-                headingRef.current?.focus();
-              }
-            });
+            setFocusAfterRetry("scene");
           }
         }}
         onTimeUpdate={(event) => {
@@ -251,13 +268,9 @@ export function RenderReview({
           setInvalidDuration(false);
           if (pendingFocusAfterRetryRef.current) {
             pendingFocusAfterRetryRef.current = false;
-            requestAnimationFrame(() => {
-              if (retryCount >= MAX_PREVIEW_RETRIES) {
-                retryLimitNoticeRef.current?.focus();
-              } else {
-                retryButtonRef.current?.focus();
-              }
-            });
+            setFocusAfterRetry(
+              retryCount >= MAX_PREVIEW_RETRIES ? "limit" : "retry",
+            );
           }
         }}
       />
