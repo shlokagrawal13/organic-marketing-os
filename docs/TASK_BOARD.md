@@ -1,3 +1,9 @@
+## OUTCOME-DETAILS - 2026-12-25
+
+Content outcomes checks each page against platform, format, period, status and selected campaign. Details reconcile publication evidence with current and earlier revisions and validate separate render counts. Invalid responses stay hidden and readers can retry. The regression first reproduced acceptance of a different platform.
+
+Production builds, 31 focused tests, 3 HTTP tests, 11 browser flows and a 29-migration upgrade passed locally. Both audits found zero vulnerabilities. See docs/qa/outcome-details-evidence.json. ANALYTICS-82 at f48165f passed all 41 steps of #725 with a paired receipt. Check the outcome-details receipt for exact CI. Assess recording historical subscription prices from verified events without inferring them from invoices. Check PR ownership first. Live providers, devices, deployment and full acceptance remain open.
+
 ## ANALYTICS-82 - 2026-12-25
 
 Integrated PR #82 at 8805072. Performance compares current workflow status for items created in each period by platform and format. Item details separate publication evidence by revision from renders. Downloads require exact media types, filter scope and a matching SHA-256 checksum. Server error details stay private.
@@ -1475,7 +1481,8 @@ EDITOR-01K covers narration trim/padding, scene boundaries, silence, music loopi
 | EDITOR-01AS | completed_published_exact_ci_verified_package_receipt_paired | Timed Japanese captions and mapped/default glyphs | 64eb603 passed #363, all 41 steps and three jobs | ZIP and receipt paired | docs/qa/editor01as-evidence.json |
 | INTEGRATION-01F | completed_published_exact_ci_verified_package_receipt_paired | ADMIN-01B, CONTENT-01B and EDITOR-01AT | 8332a2b passed #367, 41 steps across three jobs | Final ZIP and receipt paired | docs/qa/integration01f-evidence.json |
 | ADMIN-01C | completed_published_exact_ci_verified_package_receipt_paired | Read-only Platform operations dashboard | beaa9f6 passed #368 across three jobs and 41 steps | Source ZIP and receipt paired | docs/qa/admin01c-evidence.json |
-| ANALYTICS-82 | awaiting_exact_ci | Analytics | Compare content outcomes and inspect evidence | Check exact CI | docs/qa/analytics-82-evidence.json |
+| OUTCOME-DETAILS | awaiting_exact_ci | Analytics | Check group rows and revision counts | Check exact CI | docs/qa/outcome-details-evidence.json |
+| ANALYTICS-82 | completed_published_exact_ci_verified_package_receipt_paired | Analytics | Compare content outcomes and inspect evidence | Closed by #725 | docs/qa/analytics-82-evidence.json |
 | CAPTION-FOCUS | completed_published_exact_ci_verified_package_receipt_paired | Video Studio | Focus split and merge previews during layout | Closed by #724 | docs/qa/caption-focus-evidence.json |
 | ADMIN-MONTHLY | completed_published_exact_ci_verified_package_receipt_paired | Admin | Monthly payment history by currency | Closed by #723 | docs/qa/admin-monthly-evidence.json |
 | TREND-SCOPE | completed_published_exact_ci_verified_package_receipt_paired | Research | Verify trend sources and applied windows | Closed by #722 | docs/qa/trend-scope-evidence.json |

@@ -83,11 +83,11 @@
     "freshFullHarnessExecution": true
   },
   "latestIncrement": {
-    "taskId": "ANALYTICS-82",
+    "taskId": "OUTCOME-DETAILS",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/analytics-82-evidence.json",
-    "scope": "Integrated PR #82 at 8805072. Performance compares current workflow status for items created in each period by platform and format. Item details separate publication evidence by revision from renders. Downloads require exact media types, filter scope and a matching SHA-256 checksum. Server error details stay private.",
-    "nextAction": "Check the analytics-82 receipt for exact CI. Review item detail validation and platform historical subscription evidence. Check active ownership first."
+    "evidence": "docs/qa/outcome-details-evidence.json",
+    "scope": "Content outcomes checks each page against platform, format, period, status and selected campaign. Details reconcile publication evidence with current and earlier revisions and validate separate render counts. Invalid responses stay hidden and readers can retry. The regression first reproduced acceptance of a different platform.",
+    "nextAction": "Check the outcome-details receipt for exact CI. Assess recording historical subscription prices from verified events without inferring them from invoices. Check PR ownership first."
   },
   "policy01dPlatformPolicyProvenance": {
     "status": "source_public_native_ci_verified_closure_local",
@@ -841,7 +841,7 @@
     "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01be-final-ci-receipt.json"
   },
   "currentIncrementChecks": {
-    "taskId": "ANALYTICS-82",
+    "taskId": "OUTCOME-DETAILS",
     "apiBuild": true,
     "webProductionBuild": true,
     "unitPassed": 31,
@@ -874,7 +874,7 @@
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/analytics-82-evidence.json"
+    "evidence": "docs/qa/outcome-details-evidence.json"
   },
   "editor01pEvidence": {
     "scope": "UI-only immutable saved-render review navigation",
@@ -7623,13 +7623,13 @@
     ],
     "closureRecordPublicWriteAttempted": false
   },
-  "latestLocalUiEvidence": "docs/qa/analytics-82-evidence.json",
+  "latestLocalUiEvidence": "docs/qa/outcome-details-evidence.json",
   "latestLocalIncrement": {
-    "taskId": "ANALYTICS-82",
+    "taskId": "OUTCOME-DETAILS",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/analytics-82-evidence.json",
-    "scope": "Integrated PR #82 at 8805072. Performance compares current workflow status for items created in each period by platform and format. Item details separate publication evidence by revision from renders. Downloads require exact media types, filter scope and a matching SHA-256 checksum. Server error details stay private.",
-    "nextAction": "Check the analytics-82 receipt for exact CI. Review item detail validation and platform historical subscription evidence. Check active ownership first."
+    "evidence": "docs/qa/outcome-details-evidence.json",
+    "scope": "Content outcomes checks each page against platform, format, period, status and selected campaign. Details reconcile publication evidence with current and earlier revisions and validate separate render counts. Invalid responses stay hidden and readers can retry. The regression first reproduced acceptance of a different platform.",
+    "nextAction": "Check the outcome-details receipt for exact CI. Assess recording historical subscription prices from verified events without inferring them from invoices. Check PR ownership first."
   },
   "social01PolicyMaintenance": {
     "localEvidence": "docs/qa/social01-policy-maintenance-evidence.json",
@@ -13328,13 +13328,13 @@
     "environment": "POLICY-01D exact public source and own successful native GitHub Actions run 39020625965"
   },
   "sourceCommit": "31540fa59097143ca6a55cd841a1ec59340654fb",
-  "taskId": "ANALYTICS-82",
+  "taskId": "OUTCOME-DETAILS",
   "currentWork": {
-    "taskId": "ANALYTICS-82",
+    "taskId": "OUTCOME-DETAILS",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/analytics-82-evidence.json",
-    "scope": "Integrated PR #82 at 8805072. Performance compares current workflow status for items created in each period by platform and format. Item details separate publication evidence by revision from renders. Downloads require exact media types, filter scope and a matching SHA-256 checksum. Server error details stay private.",
-    "nextAction": "Check the analytics-82 receipt for exact CI. Review item detail validation and platform historical subscription evidence. Check active ownership first."
+    "evidence": "docs/qa/outcome-details-evidence.json",
+    "scope": "Content outcomes checks each page against platform, format, period, status and selected campaign. Details reconcile publication evidence with current and earlier revisions and validate separate render counts. Invalid responses stay hidden and readers can retry. The regression first reproduced acceptance of a different platform.",
+    "nextAction": "Check the outcome-details receipt for exact CI. Assess recording historical subscription prices from verified events without inferring them from invoices. Check PR ownership first."
   },
   "nativeCi": {
     "taskId": "ADMIN-01BE",
@@ -15287,7 +15287,7 @@
     }
   },
   "currentLocal": {
-    "taskId": "ANALYTICS-82",
+    "taskId": "OUTCOME-DETAILS",
     "apiBuild": true,
     "webProductionBuild": true,
     "unitPassed": 31,
@@ -15320,14 +15320,14 @@
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/analytics-82-evidence.json"
+    "evidence": "docs/qa/outcome-details-evidence.json"
   },
   "currentLocalIncrement": {
-    "taskId": "ANALYTICS-82",
+    "taskId": "OUTCOME-DETAILS",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/analytics-82-evidence.json",
-    "scope": "Integrated PR #82 at 8805072. Performance compares current workflow status for items created in each period by platform and format. Item details separate publication evidence by revision from renders. Downloads require exact media types, filter scope and a matching SHA-256 checksum. Server error details stay private.",
-    "nextAction": "Check the analytics-82 receipt for exact CI. Review item detail validation and platform historical subscription evidence. Check active ownership first."
+    "evidence": "docs/qa/outcome-details-evidence.json",
+    "scope": "Content outcomes checks each page against platform, format, period, status and selected campaign. Details reconcile publication evidence with current and earlier revisions and validate separate render counts. Invalid responses stay hidden and readers can retry. The regression first reproduced acceptance of a different platform.",
+    "nextAction": "Check the outcome-details receipt for exact CI. Assess recording historical subscription prices from verified events without inferring them from invoices. Check PR ownership first."
   },
   "historicalBeforeAdmin01D": {
     "verifiedDate": "2026-11-18",

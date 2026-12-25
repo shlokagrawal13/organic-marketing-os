@@ -78,17 +78,17 @@ export default function AnalyticsContentDrilldown({
   const statusSelectId = useId();
   const detailHeadingId = useId();
 
-  const groupScopeKey = [
+  const groupScopeKey = JSON.stringify([
     base,
     role,
     group.period,
     group.startDate ?? "",
     group.endDate ?? "",
     group.campaignId,
-    group.isUnknownPlatform ? "UNK" : group.platform,
-    group.isUnknownFormat ? "UNK" : group.format,
+    group.isUnknownPlatform ? null : group.platform,
+    group.isUnknownFormat ? null : group.format,
     statusFilter,
-  ].join("|");
+  ]);
 
   const detailScopeKey = selectedItemId
     ? `${groupScopeKey}|item:${selectedItemId}`
@@ -165,6 +165,7 @@ export default function AnalyticsContentDrilldown({
         organizationId,
         group,
         status: statusFilter || null,
+        take: ITEMS_PAGE_TAKE,
       });
       if (!validated.ok) {
         setListSnapshot(null);
@@ -232,6 +233,7 @@ export default function AnalyticsContentDrilldown({
         organizationId,
         group,
         status: statusFilter || null,
+        take: ITEMS_PAGE_TAKE,
       });
       if (!validated.ok) {
         setMoreError("Next page could not be validated. Retry loading more.");
@@ -312,6 +314,7 @@ export default function AnalyticsContentDrilldown({
         const validated = validateContentItemOutcomesDetailResponse(raw, {
           organizationId,
           contentId: itemId,
+          group,
         });
         if (!validated.ok) {
           setDetailSnapshot(null);
@@ -349,7 +352,7 @@ export default function AnalyticsContentDrilldown({
         }
       }
     },
-    [base, group.campaignId, groupScopeKey, onAccessRevoked, organizationId],
+    [base, group, groupScopeKey, onAccessRevoked, organizationId],
   );
 
   useEffect(() => {

@@ -1,3 +1,8 @@
+import { z } from "zod";
+import {
+  CONTENT_WORKFLOW_STATUSES,
+  ANALYTICS_CONTENT_MAX_DETAIL_INTENTS,
+} from "../../../packages/core/analytics-content";
 import {
   buildAnalyticsQueryString,
   toIsoWindowBoundary,
@@ -168,12 +173,210 @@ export function buildContentOutcomeItemsQuery(params: {
   return `?${sp.toString()}`;
 }
 
+const count = z.number().int().nonnegative().safe();
+const iso = z.string().datetime();
+const itemFields = z
+  .object({
+    id: z.string().uuid(),
+    title: z.string(),
+    platform: z.string(),
+    format: z.string(),
+    status: z.enum(CONTENT_WORKFLOW_STATUSES),
+    revision: count,
+    campaignId: z.string().uuid().nullable(),
+    campaignName: z.string().nullable(),
+    plannedAt: iso.nullable(),
+    approvedAt: iso.nullable(),
+    createdAt: iso,
+    updatedAt: iso,
+  })
+  .strict();
+
+function belongsToGroup(
+  item: z.infer<typeof itemFields>,
+  group: SelectedOutcomeGroup,
+) {
+  const created = Date.parse(item.createdAt);
+  return (
+    item.platform.trim() === (group.isUnknownPlatform ? "" : group.platform) &&
+    item.format.trim() === (group.isUnknownFormat ? "" : group.format) &&
+    (!group.campaignId || item.campaignId === group.campaignId) &&
+    (!group.displayStartDate ||
+      created >= Date.parse(group.displayStartDate)) &&
+    (!group.displayEndDate || created <= Date.parse(group.displayEndDate))
+  );
+}
+
+const pageRow = itemFields
+  .extend({
+    intentCount: count,
+    confirmedAttemptCount: count,
+    failedAttemptCount: count,
+    uncertainAttemptCount: count,
+    noAttemptIntentCount: count,
+    renderSucceededCount: count,
+  })
+  .refine(
+    (r) =>
+      r.intentCount ===
+      r.confirmedAttemptCount +
+        r.failedAttemptCount +
+        r.uncertainAttemptCount +
+        r.noAttemptIntentCount,
+  );
+
+const bucket = z
+  .object({
+    total: count,
+    confirmed: count,
+    failed: count,
+    uncertain: count,
+    absent: count,
+  })
+  .strict()
+  .refine((b) => b.total === b.confirmed + b.failed + b.uncertain + b.absent);
+const attemptCategory = {
+  CONFIRMED: "confirmed",
+  REJECTED: "failed",
+  BLOCKED: "failed",
+  UNKNOWN: "uncertain",
+  SUBMITTING: "uncertain",
+  RESERVED: "uncertain",
+} as const;
+const intent = z
+  .object({
+    id: z.string().uuid(),
+    contentRevision: count,
+    revisionScope: z.enum(["CURRENT", "EARLIER"]),
+    platform: z.string(),
+    intentStatus: z.enum(["PREPARED", "INVALIDATED", "CANCELED"]),
+    scheduleStatus: z
+      .enum([
+        "SCHEDULED",
+        "CLAIMED",
+        "CANCELED",
+        "NEEDS_REVIEW",
+        "CONFIRMED",
+        "REJECTED",
+      ])
+      .nullable(),
+    scheduleDueAt: iso.nullable(),
+    attemptStatus: z
+      .enum([
+        "CONFIRMED",
+        "REJECTED",
+        "BLOCKED",
+        "UNKNOWN",
+        "SUBMITTING",
+        "RESERVED",
+      ])
+      .nullable(),
+    evidenceCategory: z.enum(["CONFIRMED", "FAILED", "UNCERTAIN", "ABSENT"]),
+    attemptOutcomeCode: z
+      .string()
+      .regex(/^[A-Z][A-Z0-9_]{0,63}$/)
+      .nullable(),
+    attemptCompletedAt: iso.nullable(),
+    createdAt: iso,
+  })
+  .strict();
+const detailSchema = z
+  .object({
+    item: itemFields,
+    publicationSummary: z
+      .object({
+        currentRevision: bucket,
+        earlierRevisions: bucket,
+        allRevisions: bucket,
+        totalIntentCount: count,
+        returnedIntentCount: count,
+        intentsTruncated: z.boolean(),
+      })
+      .strict(),
+    renderSummary: z
+      .object({
+        total: count,
+        succeeded: count,
+        failed: count,
+        approved: count,
+        currentRevisionSucceeded: count,
+        note: z.string(),
+      })
+      .strict(),
+    intents: z.array(intent).max(ANALYTICS_CONTENT_MAX_DETAIL_INTENTS),
+    dataQuality: z
+      .object({
+        inconsistentAttemptLinksExcluded: count,
+        inconsistentScheduleLinksExcluded: count,
+        anomalousRevisionCount: count,
+      })
+      .strict(),
+    snapshotReadAt: iso,
+    snapshotLimitation: z.string(),
+    organizationId: z.string(),
+    readOnly: z.literal(true),
+    externalAnalyticsAvailable: z.literal(false),
+  })
+  .strict();
+
+function reconciles({
+  item,
+  intents,
+  publicationSummary: p,
+  renderSummary: r,
+}: z.infer<typeof detailSchema>) {
+  if (
+    p.totalIntentCount !== p.allRevisions.total ||
+    p.returnedIntentCount !== intents.length ||
+    intents.length !==
+      Math.min(p.totalIntentCount, ANALYTICS_CONTENT_MAX_DETAIL_INTENTS) ||
+    p.intentsTruncated !== p.totalIntentCount > intents.length ||
+    r.failed + r.succeeded > r.total ||
+    r.approved > r.total ||
+    r.currentRevisionSucceeded > r.succeeded
+  )
+    return false;
+  for (const key of ["confirmed", "failed", "absent", "uncertain"] as const) {
+    if (
+      p.currentRevision[key] + p.earlierRevisions[key] !==
+      p.allRevisions[key]
+    )
+      return false;
+  }
+  // Each returned intent consumes one count. Truncated reports can have counts left over.
+  const remaining = {
+    CURRENT: { ...p.currentRevision },
+    EARLIER: { ...p.earlierRevisions },
+  };
+  const ids = new Set<string>();
+  for (const row of intents) {
+    if (
+      ids.has(row.id) ||
+      row.contentRevision > item.revision ||
+      row.revisionScope !==
+        (row.contentRevision === item.revision ? "CURRENT" : "EARLIER")
+    )
+      return false;
+    ids.add(row.id);
+    const category = row.attemptStatus
+      ? attemptCategory[row.attemptStatus]
+      : "absent";
+    if (
+      row.evidenceCategory !== category.toUpperCase() ||
+      --remaining[row.revisionScope][category] < 0
+    )
+      return false;
+  }
+  return true;
+}
+
 export function validateContentOutcomeItemsResponse(
   raw: unknown,
   expected: {
     organizationId: string;
     group: SelectedOutcomeGroup;
     status: string | null;
+    take: number;
   },
 ):
   | { ok: true; data: ContentOutcomeItemsResponse }
@@ -189,7 +392,8 @@ export function validateContentOutcomeItemsResponse(
     obj.organizationId !== expected.organizationId ||
     obj.readOnly !== true ||
     obj.externalAnalyticsAvailable !== false ||
-    typeof obj.totalCount !== "number" ||
+    !count.safeParse(obj.totalCount).success ||
+    obj.take !== expected.take ||
     !Array.isArray(obj.items)
   ) {
     return { ok: false, error: "Items response scope mismatch." };
@@ -200,8 +404,8 @@ export function validateContentOutcomeItemsResponse(
     fc.period !== expected.group.period ||
     (fc.startDate ?? null) !== (expected.group.displayStartDate ?? null) ||
     (fc.endDate ?? null) !== (expected.group.displayEndDate ?? null) ||
-    Boolean(fc.unknownPlatform) !== expected.group.isUnknownPlatform ||
-    Boolean(fc.unknownFormat) !== expected.group.isUnknownFormat ||
+    fc.unknownPlatform !== expected.group.isUnknownPlatform ||
+    fc.unknownFormat !== expected.group.isUnknownFormat ||
     (fc.campaignId ?? null) !== (expected.group.campaignId || null) ||
     (fc.status ?? null) !== (expected.status || null)
   ) {
@@ -216,12 +420,35 @@ export function validateContentOutcomeItemsResponse(
   if (!expected.group.isUnknownFormat && fc.format !== expected.group.format) {
     return { ok: false, error: "Items format mismatch." };
   }
+  const rows = z.array(pageRow).max(expected.take).safeParse(obj.items);
+  if (
+    !rows.success ||
+    rows.data.length > Number(obj.totalCount) ||
+    new Set(rows.data.map((r) => r.id)).size !== rows.data.length ||
+    rows.data.some(
+      (r) =>
+        !belongsToGroup(r, expected.group) ||
+        (expected.status && r.status !== expected.status),
+    ) ||
+    (obj.nextCursor !== null &&
+      (typeof obj.nextCursor !== "string" ||
+        !obj.nextCursor ||
+        rows.data.length !== expected.take)) ||
+    !iso.safeParse(obj.snapshotReadAt).success ||
+    typeof obj.snapshotLimitation !== "string"
+  ) {
+    return { ok: false, error: "Items did not match the requested group." };
+  }
   return { ok: true, data: raw as ContentOutcomeItemsResponse };
 }
 
 export function validateContentItemOutcomesDetailResponse(
   raw: unknown,
-  expected: { organizationId: string; contentId: string },
+  expected: {
+    organizationId: string;
+    contentId: string;
+    group: SelectedOutcomeGroup;
+  },
 ):
   | { ok: true; data: ContentItemOutcomesDetailResponse }
   | { ok: false; error: string } {
@@ -231,21 +458,17 @@ export function validateContentItemOutcomesDetailResponse(
   if (findForbiddenContentOutcomeFields(raw).length > 0) {
     return { ok: false, error: "Detail response contained disallowed fields." };
   }
-  const obj = raw as Record<string, unknown>;
-  const item = obj.item as Record<string, unknown> | undefined;
+  const parsed = detailSchema.safeParse(raw);
   if (
-    obj.organizationId !== expected.organizationId ||
-    obj.readOnly !== true ||
-    obj.externalAnalyticsAvailable !== false ||
-    !item ||
-    item.id !== expected.contentId ||
-    !Array.isArray(obj.intents) ||
-    !obj.publicationSummary ||
-    !obj.renderSummary
+    !parsed.success ||
+    parsed.data.organizationId !== expected.organizationId ||
+    parsed.data.item.id !== expected.contentId ||
+    !belongsToGroup(parsed.data.item, expected.group) ||
+    !reconciles(parsed.data)
   ) {
-    return { ok: false, error: "Detail response scope mismatch." };
+    return { ok: false, error: "Detail response scope or counts mismatch." };
   }
-  return { ok: true, data: raw as ContentItemOutcomesDetailResponse };
+  return { ok: true, data: parsed.data };
 }
 
 export const CONTENT_PRESENCE_LABELS: Record<ContentOutcomePresence, string> = {

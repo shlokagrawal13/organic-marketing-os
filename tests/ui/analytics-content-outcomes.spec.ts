@@ -108,23 +108,54 @@ test("Content outcomes A–C: renders platform/format report, drills down with f
   const inspectYtBtn = section
     .locator("tr", { hasText: "YouTube" })
     .getByRole("button", { name: "Inspect current", exact: true });
+  const listRoute = "**/analytics/content-outcomes/items?*";
+  await page.route(
+    listRoute,
+    async (route) => {
+      const response = await route.fetch();
+      const json = await response.json();
+      Object.assign(json.items[0], {
+        platform: "Different",
+        title: "WRONG_ITEM",
+      });
+      await route.fulfill({ response, json });
+    },
+    { times: 1 },
+  );
   await inspectYtBtn.click();
 
   const drillBox = section.getByRole("region", {
     name: /Items: YouTube · Video/,
   });
   await expect(drillBox).toBeVisible();
+  await expect(drillBox).toContainText("Item list could not be validated");
+  await expect(drillBox).not.toContainText("WRONG_ITEM");
+  await drillBox.getByRole("button", { name: "Retry item list" }).click();
   await expect(drillBox).toContainText(longTitle);
 
   const inspectItemBtn = drillBox
     .getByRole("button", { name: "Inspect outcomes", exact: true })
     .first();
+  await page.route(
+    "**/analytics/content-outcomes/items/*",
+    async (route) => {
+      const response = await route.fetch();
+      const json = await response.json();
+      json.item.title = "WRONG_DETAIL";
+      json.publicationSummary.currentRevision = null;
+      await route.fulfill({ response, json });
+    },
+    { times: 1 },
+  );
   await inspectItemBtn.click();
 
   const detailBox = drillBox.getByRole("region", {
     name: /Recorded publication outcomes/,
   });
   await expect(detailBox).toBeVisible();
+  await expect(detailBox).toContainText("Item outcomes could not be validated");
+  await expect(detailBox).not.toContainText("WRONG_DETAIL");
+  await detailBox.getByRole("button", { name: "Retry item outcomes" }).click();
   await expect(detailBox).toContainText("Render records (not publishes)");
   await expect(detailBox).toContainText("No publication intents are recorded");
   await expect(detailBox).not.toContainText("PRIVATE_HOOK_UI");

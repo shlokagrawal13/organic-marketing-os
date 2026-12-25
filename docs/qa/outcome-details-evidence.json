@@ -1,0 +1,95 @@
+{
+  "schemaVersion": 1,
+  "taskId": "OUTCOME-DETAILS",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "f48165f850fca1491d3c253f5770c1a2651368c4",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/web/app/analytics-content-drilldown.tsx",
+    "apps/web/app/analytics-content-helpers.ts",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/outcome-details-evidence.json",
+    "docs/qa/verification-summary.json",
+    "tests/analytics-content-drilldown.test.ts",
+    "tests/ui/analytics-content-outcomes.spec.ts"
+  ],
+  "evidence": "docs/qa/outcome-details-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-outcome-details-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/outcome-details-final-ci-receipt.json",
+  "title": "Check content rows and reconcile revision evidence",
+  "scope": "Content outcomes checks each page against platform, format, period, status and selected campaign. Details reconcile publication evidence with current and earlier revisions and validate separate render counts. Invalid responses stay hidden and readers can retry. The regression first reproduced acceptance of a different platform.",
+  "recordedLocalDate": "2026-12-25",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 31,
+    "httpPassed": 3,
+    "browserPassed": 11,
+    "flows": [
+      {
+        "spec": "analytics-content-outcomes",
+        "http": 1,
+        "browser": 2
+      },
+      {
+        "spec": "analytics",
+        "http": 2,
+        "browser": 9
+      }
+    ],
+    "httpSpecs": [
+      "analytics-content-outcomes.test.ts",
+      "analytics.test.ts"
+    ],
+    "unit": [
+      "analytics-content-outcomes.test.ts",
+      "analytics.test.ts",
+      "analytics-content-drilldown.test.ts",
+      "analytics-content-perf.test.ts",
+      "analytics-ui.test.ts"
+    ],
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the outcome-details receipt for exact CI. Assess recording historical subscription prices from verified events without inferring them from invoices. Check PR ownership first.",
+  "prior": [
+    {
+      "taskId": "ANALYTICS-82",
+      "commit": "f48165f850fca1491d3c253f5770c1a2651368c4",
+      "tree": "c5e89118aca0f7ccff70677728f3eb5e8ad59833",
+      "runId": 51728106955,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/51728106955",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 825,
+        "http": 143,
+        "browser": 326,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/analytics-82-final-ci-receipt.json",
+      "sourcePackageSha256": "86b0cd9da02b52569decc5acead7d412c046b342e23c4df8a7a520953c7c59e9"
+    }
+  ]
+}

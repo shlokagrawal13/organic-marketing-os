@@ -1,3 +1,8 @@
+import {
+  validateContentOutcomeItemsResponse,
+  validateContentItemOutcomesDetailResponse,
+  type SelectedOutcomeGroup,
+} from "../apps/web/app/analytics-content-helpers";
 import { test, describe, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -183,6 +188,22 @@ describe("Milestone B — Group Items Pagination & Item Outcomes Detail (PGlite)
     );
     assert.equal(ytGroup?.current.total, 115);
 
+    const group: SelectedOutcomeGroup = {
+      platform: "YouTube",
+      format: "Video",
+      platformLabel: "YouTube",
+      formatLabel: "Video",
+      isUnknownPlatform: false,
+      isUnknownFormat: false,
+      period: "current",
+      periodLabel: "Current",
+      campaignId: "",
+      campaignName: null,
+      startDate,
+      endDate,
+      displayStartDate: startDate,
+      displayEndDate: endDate,
+    };
     const seen = new Set<string>();
     let cursor: string | undefined;
     let pages = 0;
@@ -196,6 +217,44 @@ describe("Milestone B — Group Items Pagination & Item Outcomes Detail (PGlite)
         take: "50",
         ...(cursor ? { cursor } : {}),
       });
+      const validPage = (data: unknown) =>
+        validateContentOutcomeItemsResponse(data, {
+          organizationId: orgA.id,
+          group,
+          status: null,
+          take: 50,
+        }).ok;
+      assert.equal(validPage(page), true);
+      for (const change of [
+        { platform: "Other" },
+        { createdAt: "2025-01-01T00:00:00.000Z" },
+        { intentCount: 99 },
+        { id: page.items[1].id },
+        { title: {} },
+      ]) {
+        assert.equal(
+          validPage({
+            ...page,
+            items: [{ ...page.items[0], ...change }, ...page.items.slice(1)],
+          }),
+          false,
+        );
+      }
+      assert.equal(
+        validateContentOutcomeItemsResponse(
+          {
+            ...page,
+            filterContext: { ...page.filterContext, campaignId: orgB.id },
+          },
+          {
+            organizationId: orgA.id,
+            group: { ...group, campaignId: orgB.id },
+            status: null,
+            take: 50,
+          },
+        ).ok,
+        false,
+      );
       assert.equal(page.totalCount, 115);
       assert.equal(page.organizationId, orgA.id);
       assert.deepEqual(findForbiddenContentOutcomeFields(page), []);
@@ -419,6 +478,47 @@ describe("Milestone B — Group Items Pagination & Item Outcomes Detail (PGlite)
     });
 
     const detail = await service.getItemOutcomes(orgA.id, targetId, {});
+    const validDetail = (data: unknown) =>
+      validateContentItemOutcomesDetailResponse(data, {
+        organizationId: orgA.id,
+        contentId: targetId,
+        group,
+      }).ok;
+    assert.equal(validDetail(detail), true);
+    for (const change of [
+      { contentRevision: 3 },
+      { id: detail.intents[1].id },
+      { attemptOutcomeCode: "raw error" },
+      { evidenceCategory: "INVALID" },
+    ]) {
+      assert.equal(
+        validDetail({
+          ...detail,
+          intents: [
+            { ...detail.intents[0], ...change },
+            ...detail.intents.slice(1),
+          ],
+        }),
+        false,
+      );
+    }
+    assert.equal(
+      validDetail({
+        ...detail,
+        publicationSummary: {
+          ...detail.publicationSummary,
+          currentRevision: null,
+        },
+      }),
+      false,
+    );
+    assert.equal(
+      validDetail({
+        ...detail,
+        renderSummary: { ...detail.renderSummary, succeeded: 999 },
+      }),
+      false,
+    );
     assert.equal(detail.organizationId, orgA.id);
     assert.equal(detail.item.id, targetId);
     assert.equal(detail.item.revision, 2);
