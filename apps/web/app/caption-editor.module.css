@@ -1,0 +1,141 @@
+.cueActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+}
+
+.fieldGroup {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+  min-width: 0;
+}
+
+.fieldError {
+  margin: 4px 0 0;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #9d1b30;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+:global(:root[data-theme="dark"]) .fieldError {
+  color: #ffd9de;
+}
+
+.operationPanel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-alt);
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.operationPanel h4 {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--ink);
+}
+
+.operationGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  min-width: 0;
+}
+
+.operationGrid label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--ink);
+  min-width: 0;
+}
+
+.operationGrid input,
+.operationGrid select {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 36px;
+  padding: 6px 8px;
+  border: 1px solid var(--control-line);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  box-sizing: border-box;
+}
+
+.operationGrid input:focus-visible,
+.operationGrid select:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.previewBox {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  padding: 8px;
+  border: 1px dashed var(--control-line);
+  border-radius: 6px;
+  background: var(--surface);
+  min-width: 0;
+}
+
+.previewItem {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  white-space: pre-wrap;
+}
+
+.previewMeta {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.notice {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+@media (forced-colors: active) {
+  .operationPanel,
+  .previewBox,
+  .operationGrid input,
+  .operationGrid select {
+    forced-color-adjust: auto;
+    border-color: CanvasText;
+  }
+
+  .fieldError {
+    color: CanvasText;
+    text-decoration: underline;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .operationPanel,
+  .previewBox {
+    transition: none;
+    animation: none;
+  }
+}
