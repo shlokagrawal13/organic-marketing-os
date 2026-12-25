@@ -1,0 +1,104 @@
+{
+  "increment": "analytics-outcomes-explorer",
+  "title": "Content Outcomes strict CSV/JSON export validators and interactive local group explorer",
+  "branch": "analytics-outcomes-explorer",
+  "baseCommit": "6696b5c8b7ce0e73e3d6735aa2facd0192fb9661",
+  "includesMergedPr82": "88050724cda5573eb3cc999eaf7d7153e897a093 via f48165f850fca1491d3c253f5770c1a2651368c4",
+  "includesOutcomeDetails": "6696b5c8b7ce0e73e3d6735aa2facd0192fb9661",
+  "openPrOverlap": "none (PR #69 untouched)",
+  "apiCoreSchemaMigrationsWorkflowsDepsModified": false,
+  "itemAndDetailValidatorsModified": false,
+  "sharedContinuityFilesModified": false,
+  "ownedPaths": [
+    "apps/web/app/analytics-content-export-validators.ts",
+    "apps/web/app/analytics-content-explorer.ts",
+    "apps/web/app/analytics-content-helpers.ts",
+    "apps/web/app/analytics-content-outcomes.tsx",
+    "apps/web/app/analytics-content.module.css",
+    "tests/analytics-content-explorer.test.ts",
+    "tests/ui/analytics-content-explorer.spec.ts",
+    "docs/qa/analytics-outcomes-explorer.json"
+  ],
+  "redBaselineReproduction": {
+    "unit": "tests/analytics-content-explorer.test.ts initially failed 0/2: existing validateExportedContentCsv accepted truncated row width (group,Bad,Row) and existing validateExportedContentJson accepted inconsistent status sums (byStatus.DRAFT=99).",
+    "browser": "tests/ui/analytics-content-explorer.spec.ts initially failed 0/1: with x-analytics-content-sha256 recomputed over altered CSV bytes appending a truncated row, the browser did not show an alert and exercised no rejection."
+  },
+  "exportValidatorGuaranteesAndDocumentedFormatLimits": {
+    "csv": {
+      "parser": "Bounded linear RFC-4180 parser (max 4,000,000 chars, max 503 total rows: 1 header + 1 metadata + 1 definition + up to 500 groups).",
+      "enforced": "UTF-8 BOM required, exact 22-column header order from CONTENT_OUTCOMES_CSV_HEADERS, CRLF record separators, strict quoting (rejects unclosed quotes, mid-field quotes, trailing characters, bare CR/LF), control-char rejection, CWE-1236 formula-trigger rejection on text cells while allowing strict signed numeric negative deltas/percent changes, exact metadata/definition/group row ordering, COMPLETE_ALL_GROUPS, declared vs actual group counts, omitted_groups=0, valid ISO generatedAt and ANALYTICS_ROLES role, exact current status/activeDenominator/approvalRatePercent reconciliation, previous-window bounds, group sum reconciliation, presence derivation, unknown label checks, and UUID absence checks.",
+      "documentedLimits": [
+        "Exports intentionally omit campaignId UUIDs, so when a campaign is selected the CSV cannot disambiguate two campaigns sharing the same display name or a campaign literally named 'all-campaigns' or 'selected-campaign'. When no campaign is selected, campaign_scope must equal 'all-campaigns'.",
+        "CSV omits previous_draft, previous_review, previous_archived, and previous_active_denominator, so exact previous_active_denominator cannot be proven from CSV alone; validator checks mathematically tight bounds (previous_total_items=0 requires empty rate; previous_approved=0 allows empty or '0'; previous_approved>0 enforces rate >= computeContentApprovalRate(previous_approved, previous_total_items)).",
+        "CSV applies formula neutralization and control-char stripping, so distinct raw values such as '=Foo' and \"'=Foo\" serialize to identical display text \"'=Foo\"; validator preserves formula-neutralized label collisions (prefix \"'\") while strictly rejecting duplicate plain display-key tuples.",
+        "Blank/null platform or format values stay distinct from literal 'Unknown (unspecified)' via unknownPlatform/unknownFormat flags in group notes."
+      ]
+    },
+    "json": {
+      "enforced": "Bounded size (max 6,000,000 chars), strict Zod schemas with zero extra keys, forbidden-field scan, workspace/campaign UUID absence checks, independent 500-group export cap (101 and 500 accepted, 501 rejected), exact schemaVersion/report/readOnly/externalAnalyticsAvailable/completeness/definition/window/previousWindow/comparisonAvailable/totals/groups/dataQuality/reconciliation/provenance invariants, exact null vs 0 approval and baseline checks, zero duplicate raw tuples, full group-sum reconciliation, and independence from prior on-screen snapshots.",
+      "documentedLimits": [
+        "JSON intentionally omits campaignId UUIDs, so when a campaign is selected the file format cannot disambiguate same-name campaigns or a campaign literally named 'all-campaigns' or 'selected-campaign'.",
+        "Fresh exports execute a new REPEATABLE READ snapshot and may legitimately differ from earlier interactive screen totals."
+      ]
+    }
+  },
+  "groupExplorer": {
+    "controls": "Local NFKC case-insensitive trimmed search ('Find group') on loaded platformLabel/formatLabel, Presence filter (enabled only when comparisonAvailable), deterministic Sort groups (server default, current high/low, approval share high/low with nulls last distinct from 0%, change and percent change high/low when comparisonAvailable with ZERO_BASELINE nulls last), Reset explorer focusing Find group.",
+    "singleDerivedCollection": "Both stacked bar chart (previewing first 12 visible groups) and breakdown table render the same derived visibleGroups array using collision-safe JSON tuple keys.",
+    "disclosures": "Visible vs loaded vs total/omitted counts clearly distinguish loaded-row-only search from omitted groups; KPI summary cards reflect full period; exports clearly note all matching groups up to 500 regardless of local controls.",
+    "networkAndFocus": "Zero additional network requests for explorer controls; state preserved across inspect/return with focus restoration to exact trigger button; state cleared on workspace/role/applied filter changes and access denial."
+  },
+  "localVerification": {
+    "environment": "Windows PowerShell, Node >= 22.13, PGlite WASM PostgreSQL, disposable Redis 5.0.14.1, S3Proxy 4.1.1, Chrome, RENDER_FONT_PATH=arial.ttf",
+    "unitPglitePerfTests": {
+      "files": [
+        "tests/analytics-content-explorer.test.ts (8/8)",
+        "tests/analytics-content-outcomes.test.ts",
+        "tests/analytics-content-drilldown.test.ts",
+        "tests/analytics-content-perf.test.ts",
+        "tests/analytics.test.ts",
+        "tests/analytics-ui.test.ts"
+      ],
+      "passed": 39,
+      "failed": 0,
+      "skipped": 0
+    },
+    "buildApi": "passed",
+    "buildWeb": "passed (Next.js 16.4.6 Turbopack + TypeScript)",
+    "verifyUpgrade": {
+      "status": "passed",
+      "migrations": 29,
+      "archiveBytes": 5070018,
+      "archiveSha256": "cde41e5f0f335fff1cf0c6c0c33aa1d17196f936b10566b7a3d5dd630ba03e25"
+    },
+    "npmAuditProduction": "0 vulnerabilities (--omit=dev --audit-level=moderate)",
+    "npmAuditFull": "0 vulnerabilities (--audit-level=moderate)",
+    "httpIntegrationTests": {
+      "files": [
+        "tests/integration/analytics-content-outcomes.test.ts",
+        "tests/integration/analytics.test.ts"
+      ],
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0
+    },
+    "playwrightBrowserTests": {
+      "files": [
+        "tests/ui/analytics-content-explorer.spec.ts (2/2)",
+        "tests/ui/analytics-content-outcomes.spec.ts (2/2)",
+        "tests/ui/analytics.spec.ts",
+        "tests/ui/campaign-search-analytics.spec.ts",
+        "tests/ui/media-analytics-access.spec.ts"
+      ],
+      "passed": 22,
+      "failed": 0,
+      "skipped": 0
+    },
+    "noteOnPlaywrightRerun": "Initial 22-test batch passed 21/22; Test 2 route glob '**/analytics/content-outcomes*' did not match '/export' so it hit the empty real DB (0 groups). Updated route matcher to /\\/analytics\\/content-outcomes(?:\\/|\\?|$)/ and re-ran analytics-content-explorer.spec.ts (2/2 passed)."
+  },
+  "remainingLimitationsAndOpenGates": [
+    "External reach, impressions, clicks, engagement, conversions, and revenue remain unavailable.",
+    "Real screen readers, physical mobile devices, native OS High Contrast, live providers, and deployment acceptance remain open.",
+    "GitHub Actions Linux CI (native PostgreSQL, Compose/restore, populated upgrade/PITR, full repository suite) is authoritative for published verification."
+  ]
+}
