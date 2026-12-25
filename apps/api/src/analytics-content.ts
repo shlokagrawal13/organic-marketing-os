@@ -20,12 +20,15 @@ import {
   ANALYTICS_CONTENT_UNKNOWN_LABEL,
   CONTENT_OUTCOME_DEFINITION,
   analyticsContentDetailQuerySchema,
+  analyticsContentExportQuerySchema,
   analyticsContentItemsQuerySchema,
   analyticsContentOutcomesQuerySchema,
   buildContentOutcomeBucket,
+  buildContentOutcomesExportJson,
   compareContentOutcomeMetric,
   findForbiddenContentOutcomeFields,
   resolveContentOutcomeWindow,
+  serializeContentOutcomesCsv,
   type ContentItemOutcomesDetailResponse,
   type ContentOutcomeEvidenceCounts,
   type ContentOutcomeGroup,
@@ -1130,5 +1133,86 @@ export class AnalyticsContentService {
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
     );
+  }
+
+  async exportOutcomes(
+    organizationId: string,
+    role: string,
+    rawQuery: unknown,
+  ): Promise<{
+    format: "csv" | "json";
+    filename: string;
+    contentType: string;
+    completeness: "COMPLETE_ALL_GROUPS";
+    scopeHash: string;
+    body: string;
+  }> {
+    const query = parse(analyticsContentExportQuerySchema, rawQuery);
+    const payload = await this.db.$transaction(
+      async (tx) => {
+        await tx.$executeRaw`SET TRANSACTION READ ONLY`;
+        return this.queryOutcomesInTx(
+          tx,
+          organizationId,
+          query,
+          ANALYTICS_CONTENT_MAX_EXPORT_GROUPS + 1,
+        );
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
+    );
+
+    if (
+      payload.dataQuality.totalGroupCount > ANALYTICS_CONTENT_MAX_EXPORT_GROUPS
+    ) {
+      throw new BadRequestException(
+        `Export limit exceeded (${payload.dataQuality.totalGroupCount} groups; maximum ${ANALYTICS_CONTENT_MAX_EXPORT_GROUPS}). Narrow the date range or campaign filter before exporting.`,
+      );
+    }
+
+    const generatedAt = new Date().toISOString();
+    const scopeHash = createHash("sha256")
+      .update(
+        JSON.stringify({
+          organizationId,
+          startDate: query.startDate ?? null,
+          endDate: query.endDate ?? null,
+          campaignId: query.campaignId ?? null,
+          comparePrevious: payload.comparisonAvailable,
+        }),
+      )
+      .digest("hex")
+      .slice(0, 24);
+
+    if (query.format === "csv") {
+      const body = serializeContentOutcomesCsv({ payload, generatedAt, role });
+      return {
+        format: "csv",
+        filename: "content-outcomes-report.csv",
+        contentType: "text/csv; charset=utf-8",
+        completeness: "COMPLETE_ALL_GROUPS",
+        scopeHash,
+        body,
+      };
+    }
+
+    const jsonDoc = buildContentOutcomesExportJson({
+      payload,
+      generatedAt,
+      role,
+    });
+    const leaked = findForbiddenContentOutcomeFields(jsonDoc);
+    if (leaked.length > 0) {
+      throw new BadRequestException(
+        "Content outcomes export contained disallowed fields.",
+      );
+    }
+    return {
+      format: "json",
+      filename: "content-outcomes-report.json",
+      contentType: "application/json; charset=utf-8",
+      completeness: "COMPLETE_ALL_GROUPS",
+      scopeHash,
+      body: JSON.stringify(jsonDoc, null, 2),
+    };
   }
 }

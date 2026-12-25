@@ -8,11 +8,14 @@ import {
   CONTENT_PRESENCE_LABELS,
   buildContentOutcomesQuery,
   buildContentOutcomesScopeKey,
+  computeExportScopeHash,
   extractOrganizationIdFromBase,
   formatOutcomeApprovalRate,
   formatOutcomeDeltaLabel,
   formatOutcomeWindowRange,
   validateContentOutcomesResponse,
+  validateExportedContentCsv,
+  validateExportedContentJson,
   type ContentOutcomeGroup,
   type ContentOutcomesResponse,
   type SelectedOutcomeGroup,
@@ -51,10 +54,15 @@ export default function AnalyticsContentOutcomesPanel({
   } | null>(null);
   const [loading, setLoading] = useState(canRead);
   const [error, setError] = useState("");
+  const [exporting, setExporting] = useState<"csv" | "json" | null>(null);
+  const [exportError, setExportError] = useState("");
+  const [exportNotice, setExportNotice] = useState("");
 
   const headingId = useId();
   const genRef = useRef(0);
   const controllerRef = useRef<AbortController | null>(null);
+  const exportControllerRef = useRef<AbortController | null>(null);
+  const exportLockRef = useRef(false);
   const prevBaseRef = useRef(base);
   const lastGroupTriggerRef = useRef<HTMLButtonElement | null>(null);
   const lastTriggerKeyRef = useRef<string>("");
@@ -81,6 +89,12 @@ export default function AnalyticsContentOutcomesPanel({
     canRead && snapshot?.scopeKey === scopeKey ? snapshot.data : null;
 
   useEffect(() => {
+    exportControllerRef.current?.abort();
+    exportControllerRef.current = null;
+    exportLockRef.current = false;
+    setExporting(null);
+    setExportError("");
+    setExportNotice("");
     if (prevBaseRef.current !== base) {
       prevBaseRef.current = base;
       setComparePrevious(true);
@@ -93,10 +107,32 @@ export default function AnalyticsContentOutcomesPanel({
   }, [base, role]);
 
   useEffect(() => {
+    exportControllerRef.current?.abort();
+    exportControllerRef.current = null;
+    exportLockRef.current = false;
+    setExporting(null);
+    setExportError("");
+    setExportNotice("");
     setSelectedGroup(null);
     lastGroupTriggerRef.current = null;
     lastTriggerKeyRef.current = "";
   }, [appliedStartDate, appliedEndDate, campaignId, comparePrevious]);
+
+  useEffect(() => {
+    if (draftDirty || accessRevoked) {
+      exportControllerRef.current?.abort();
+      exportControllerRef.current = null;
+      exportLockRef.current = false;
+      setExporting(null);
+    }
+  }, [draftDirty, accessRevoked]);
+
+  useEffect(() => {
+    return () => {
+      exportControllerRef.current?.abort();
+      exportControllerRef.current = null;
+    };
+  }, []);
 
   const loadOutcomes = useCallback(async () => {
     controllerRef.current?.abort();
@@ -185,6 +221,128 @@ export default function AnalyticsContentOutcomesPanel({
     };
   }, [loadOutcomes]);
 
+  const canExport =
+    canRead && !draftDirty && !loading && !error && Boolean(data) && !exporting;
+
+  async function handleExport(format: "csv" | "json") {
+    if (!canExport || exportLockRef.current || !data || !organizationId) return;
+    exportLockRef.current = true;
+    exportControllerRef.current?.abort();
+    const controller = new AbortController();
+    exportControllerRef.current = controller;
+    const expectedScope = scopeKey;
+    const effectiveCompare = bounded && comparePrevious;
+
+    setExporting(format);
+    setExportError("");
+    setExportNotice("");
+
+    try {
+      const sp = new URLSearchParams();
+      sp.set("format", format);
+      if (isoStartDate) sp.set("startDate", isoStartDate);
+      if (isoEndDate) sp.set("endDate", isoEndDate);
+      if (campaignId) sp.set("campaignId", campaignId);
+      if (bounded) sp.set("comparePrevious", String(effectiveCompare));
+
+      const res = await fetch(
+        `/api${base}/analytics/content-outcomes/export?${sp.toString()}`,
+        {
+          method: "GET",
+          credentials: "include",
+          signal: controller.signal,
+          headers: { "X-Requested-With": "MarketingOS" },
+        },
+      );
+      if (controller.signal.aborted || expectedScope !== scopeKey) return;
+
+      if (!res.ok) {
+        if (res.status === 401 || res.status === 403 || res.status === 404) {
+          setSnapshot(null);
+          setSelectedGroup(null);
+          setExportError("");
+          onAccessRevoked(res.status === 401 ? "session" : "access");
+          return;
+        }
+        const errPayload = await res.json().catch(() => ({}));
+        setExportError(
+          errPayload?.error?.message ||
+            "Could not export content outcomes. Please try again.",
+        );
+        return;
+      }
+
+      const contentType = (res.headers.get("content-type") || "").toLowerCase();
+      const expectedPrefix = format === "csv" ? "text/csv" : "application/json";
+      if (!contentType.startsWith(expectedPrefix)) {
+        setExportError("Export returned an unexpected content type.");
+        return;
+      }
+      if (
+        res.headers.get("x-analytics-content-complete") !==
+        "COMPLETE_ALL_GROUPS"
+      ) {
+        setExportError("Export completeness header could not be verified.");
+        return;
+      }
+      const expectedHash = await computeExportScopeHash({
+        organizationId,
+        startDate: isoStartDate,
+        endDate: isoEndDate,
+        campaignId: campaignId || null,
+        comparePrevious: effectiveCompare,
+      });
+      if (controller.signal.aborted) return;
+      const serverHash = res.headers.get("x-analytics-content-scope");
+      if (expectedHash && serverHash !== expectedHash) {
+        setExportError("Export scope did not match the applied filters.");
+        return;
+      }
+
+      const rawBytes = await res.arrayBuffer();
+      if (controller.signal.aborted) return;
+      const text = new TextDecoder("utf-8", { ignoreBOM: true }).decode(
+        rawBytes,
+      );
+
+      const check =
+        format === "csv"
+          ? validateExportedContentCsv(text, organizationId)
+          : validateExportedContentJson(text, organizationId);
+      if (!check.ok) {
+        setExportError(check.error);
+        return;
+      }
+
+      const filename =
+        format === "csv"
+          ? "content-outcomes-report.csv"
+          : "content-outcomes-report.json";
+      const blob = new Blob([text], {
+        type:
+          format === "csv"
+            ? "text/csv;charset=utf-8"
+            : "application/json;charset=utf-8",
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+      setExportNotice(`Downloaded ${filename} (all matching groups).`);
+    } catch (e) {
+      if (controller.signal.aborted) return;
+      setExportError("Export failed. No file was downloaded.");
+    } finally {
+      if (exportControllerRef.current === controller) {
+        exportControllerRef.current = null;
+        exportLockRef.current = false;
+        setExporting(null);
+      }
+    }
+  }
+
   if (!canRead) return null;
 
   const maxGroupTotal = data
@@ -226,9 +384,35 @@ export default function AnalyticsContentOutcomesPanel({
             />
             Compare with prior UTC window
           </label>
+          <button
+            type="button"
+            className="button secondary"
+            disabled={!canExport}
+            onClick={() => void handleExport("csv")}
+          >
+            {exporting === "csv" ? "Exporting CSV…" : "Export outcomes CSV"}
+          </button>
+          <button
+            type="button"
+            className="button secondary"
+            disabled={!canExport}
+            onClick={() => void handleExport("json")}
+          >
+            {exporting === "json" ? "Exporting JSON…" : "Export outcomes JSON"}
+          </button>
         </div>
       </div>
 
+      {exportError && (
+        <p className="alert error" role="alert">
+          {exportError}
+        </p>
+      )}
+      {exportNotice && (
+        <p className={styles.metaNote} role="status" aria-live="polite">
+          {exportNotice}
+        </p>
+      )}
       {!bounded && (
         <p className={styles.metaNote}>
           Prior-period comparison requires both a start date and end date.
@@ -241,7 +425,7 @@ export default function AnalyticsContentOutcomesPanel({
       {draftDirty && (
         <p className={styles.metaNote} role="status">
           Date filter edits are unapplied. Displaying results for the last
-          applied window.
+          applied window; apply or reset filters before exporting.
         </p>
       )}
 

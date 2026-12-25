@@ -3,6 +3,7 @@ import {
   toIsoWindowBoundary,
 } from "./analytics-helpers";
 import {
+  CONTENT_OUTCOMES_CSV_HEADERS,
   findForbiddenContentOutcomeFields,
   validateContentOutcomesResponse,
   type ContentItemOutcomesDetailResponse,
@@ -12,6 +13,104 @@ import {
   type ContentOutcomePresence,
   type ContentOutcomesResponse,
 } from "../../../packages/core/analytics-content";
+
+export async function computeExportScopeHash(params: {
+  organizationId: string;
+  startDate: string | null;
+  endDate: string | null;
+  campaignId: string | null;
+  comparePrevious: boolean;
+}): Promise<string | null> {
+  if (typeof crypto === "undefined" || !crypto.subtle) return null;
+  const canonical = JSON.stringify({
+    organizationId: params.organizationId,
+    startDate: params.startDate,
+    endDate: params.endDate,
+    campaignId: params.campaignId,
+    comparePrevious: params.comparePrevious,
+  });
+  const buf = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(canonical),
+  );
+  return Array.from(new Uint8Array(buf))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("")
+    .slice(0, 24);
+}
+
+export function validateExportedContentCsv(
+  text: string,
+  organizationId: string,
+): { ok: true } | { ok: false; error: string } {
+  const stripped = text.startsWith("\uFEFF") ? text.slice(1) : text;
+  if (
+    !stripped ||
+    stripped.trimStart().startsWith("<") ||
+    stripped.trimStart().startsWith("{")
+  ) {
+    return { ok: false, error: "Export response was not a valid CSV report." };
+  }
+  const firstLine = stripped.split(/\r?\n/, 1)[0];
+  if (firstLine !== CONTENT_OUTCOMES_CSV_HEADERS.join(",")) {
+    return {
+      ok: false,
+      error: "Export CSV header did not match expected schema.",
+    };
+  }
+  if (
+    !stripped.includes("COMPLETE_ALL_GROUPS") ||
+    !stripped.includes("metadata,")
+  ) {
+    return {
+      ok: false,
+      error: "Export CSV completeness metadata was missing.",
+    };
+  }
+  if (organizationId && stripped.includes(organizationId)) {
+    return {
+      ok: false,
+      error: "Export CSV unexpectedly exposed workspace ID.",
+    };
+  }
+  return { ok: true };
+}
+
+export function validateExportedContentJson(
+  text: string,
+  organizationId: string,
+): { ok: true; data: Record<string, unknown> } | { ok: false; error: string } {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    return { ok: false, error: "Export response was not valid JSON." };
+  }
+  if (!parsed || typeof parsed !== "object") {
+    return { ok: false, error: "Invalid JSON export structure." };
+  }
+  const obj = parsed as Record<string, unknown>;
+  if (
+    obj.schemaVersion !== 1 ||
+    obj.report !== "content_outcomes_by_platform_and_format" ||
+    obj.readOnly !== true ||
+    obj.externalAnalyticsAvailable !== false ||
+    obj.completeness !== "COMPLETE_ALL_GROUPS" ||
+    !Array.isArray(obj.groups)
+  ) {
+    return { ok: false, error: "Export JSON did not match expected contract." };
+  }
+  if (findForbiddenContentOutcomeFields(obj).length > 0) {
+    return { ok: false, error: "Export JSON contained disallowed fields." };
+  }
+  if (organizationId && text.includes(organizationId)) {
+    return {
+      ok: false,
+      error: "Export JSON unexpectedly exposed workspace ID.",
+    };
+  }
+  return { ok: true, data: obj };
+}
 
 export {
   validateContentOutcomesResponse,

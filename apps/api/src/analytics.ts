@@ -7,8 +7,10 @@ import {
   Param,
   Query,
   Req,
+  Res,
   UseGuards,
 } from "@nestjs/common";
+import type { Response } from "express";
 import {
   ContentStatus,
   JobStatus,
@@ -2409,6 +2411,29 @@ export class AnalyticsController {
       contentId,
       query,
     );
+  }
+
+  @Get("content-outcomes/export")
+  async contentOutcomesExport(
+    @Req() req: AuthedRequest,
+    @Query() query: Record<string, unknown>,
+    @Res({ passthrough: false }) res: Response,
+  ) {
+    const result = await this.contentService.exportOutcomes(
+      req.organizationId,
+      req.role,
+      query,
+    );
+    res.setHeader(
+      "Content-Disposition",
+      `attachment; filename="${result.filename}"`,
+    );
+    res.setHeader("Content-Type", result.contentType);
+    res.setHeader("Cache-Control", "private, no-store");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("X-Analytics-Content-Complete", result.completeness);
+    res.setHeader("X-Analytics-Content-Scope", result.scopeHash);
+    res.status(200).send(result.body);
   }
 
   @Get("overview")
