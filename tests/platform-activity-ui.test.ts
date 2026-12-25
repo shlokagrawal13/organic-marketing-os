@@ -1,3 +1,5 @@
+import { monthlyListPrice } from "../packages/core/billing";
+import { parseOpeningPrices } from "../packages/core/platform-activity";
 import {
   compareProviderCosts,
   compareProviderFailures,
@@ -741,4 +743,68 @@ test("monthly payments bind all twelve UTC months, totals and currency", () => {
   ]) {
     assert.throws(() => parseMonthlyPayments({ ...raw, ...patch }, query));
   }
+});
+
+test("monthly list evidence requires a single flat monthly unit and retains zero", () => {
+  const recurring = {
+    interval: "month",
+    interval_count: 1,
+    usage_type: "licensed",
+  };
+  const price = {
+    billing_scheme: "per_unit",
+    currency: "inr",
+    recurring,
+    unit_amount: 0,
+    unit_amount_decimal: "0.00",
+  };
+  assert.deepEqual(monthlyListPrice({ price, quantity: 1 }), {
+    currency: "INR",
+    minor: 0,
+  });
+  for (const patch of [
+    { unit_amount_decimal: "0.001" },
+    { unit_amount: -1 },
+    { billing_scheme: "tiered" },
+    { recurring: { ...recurring, interval: "year" } },
+    { recurring: { ...recurring, usage_type: "metered" } },
+    { transform_quantity: {} },
+  ])
+    assert.equal(
+      monthlyListPrice({ price: { ...price, ...patch }, quantity: 1 }),
+      undefined,
+    );
+  assert.equal(monthlyListPrice({ price, quantity: 2 }), undefined);
+});
+test("opening price report isolates currencies, missing prices and date ranges", () => {
+  const range = { start: "2001-02-01", end: "2001-02-03" };
+  const row = {
+    currency: "INR",
+    workspaces: 2,
+    canceled: 1,
+    openingMinor: 100,
+    canceledMinor: 50,
+  };
+  const report = {
+    range,
+    readOnly: true,
+    items: [row, { ...row, currency: "USD" }],
+  };
+  assert.equal(parseOpeningPrices(report, range).length, 2);
+  assert.throws(() =>
+    parseOpeningPrices(report, { ...range, end: "2001-02-04" }),
+  );
+  for (const patch of [
+    { currency: "USD" },
+    { currency: null },
+    { canceledMinor: 101 },
+    { canceled: 3 },
+    { actorId: "private" },
+  ])
+    assert.throws(() =>
+      parseOpeningPrices(
+        { ...report, items: [{ ...row, ...patch }, report.items[1]] },
+        range,
+      ),
+    );
 });

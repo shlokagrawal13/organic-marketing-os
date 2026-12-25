@@ -488,3 +488,44 @@ export function compareChurn(current: ChurnCohort, previous: ChurnCohort) {
     },
   ];
 }
+
+const openingPriceRow = z
+  .strictObject({
+    currency: z
+      .string()
+      .regex(/^[A-Z]{3}$/)
+      .nullable(),
+    workspaces: z.int().positive(),
+    canceled: z.int().nonnegative(),
+    openingMinor: z.int().nonnegative().nullable(),
+    canceledMinor: z.int().nonnegative().nullable(),
+  })
+  .refine(
+    (r) =>
+      r.canceled <= r.workspaces &&
+      (r.currency === null
+        ? r.openingMinor === null && r.canceledMinor === null
+        : r.openingMinor !== null &&
+          r.canceledMinor !== null &&
+          r.canceledMinor <= r.openingMinor &&
+          (r.canceled > 0 || r.canceledMinor === 0) &&
+          (r.canceled !== r.workspaces || r.canceledMinor === r.openingMinor)),
+  );
+
+export function parseOpeningPrices(raw: unknown, expected: ActivityRange) {
+  const report = z
+    .strictObject({
+      readOnly: z.literal(true),
+      range: activityRange,
+      items: z.array(openingPriceRow),
+    })
+    .parse(raw);
+  if (
+    report.range.start !== expected.start ||
+    report.range.end !== expected.end ||
+    new Set(report.items.map((row) => row.currency)).size !==
+      report.items.length
+  )
+    throw new Error("Invalid opening price report.");
+  return report.items;
+}

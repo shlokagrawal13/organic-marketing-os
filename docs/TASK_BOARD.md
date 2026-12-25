@@ -1,3 +1,9 @@
+## SUBSCRIPTION-PRICES - 2026-12-25
+
+Verified Stripe subscription updates retain eligible one-unit monthly list prices. Admin Activity shows opening amounts and canceled share by currency. Missing prices stay separate. No backfill, entitlement change or net revenue inference.
+
+Production builds, 32 focused tests, 2 HTTP tests, 39 browser flows and a 29-migration upgrade passed locally. Both audits found zero vulnerabilities. See docs/qa/subscription-prices-evidence.json. OUTCOME-DETAILS at 6696b5c passed all 41 steps of #726 with a paired receipt. Check the subscription-prices receipt for exact CI. Assess plan changes within active subscriptions and same-currency price movement. Keep Content Outcomes explorer with Antigravity. Live providers, devices, deployment and full acceptance remain open.
+
 ## OUTCOME-DETAILS - 2026-12-25
 
 Content outcomes checks each page against platform, format, period, status and selected campaign. Details reconcile publication evidence with current and earlier revisions and validate separate render counts. Invalid responses stay hidden and readers can retry. The regression first reproduced acceptance of a different platform.
@@ -1481,7 +1487,8 @@ EDITOR-01K covers narration trim/padding, scene boundaries, silence, music loopi
 | EDITOR-01AS | completed_published_exact_ci_verified_package_receipt_paired | Timed Japanese captions and mapped/default glyphs | 64eb603 passed #363, all 41 steps and three jobs | ZIP and receipt paired | docs/qa/editor01as-evidence.json |
 | INTEGRATION-01F | completed_published_exact_ci_verified_package_receipt_paired | ADMIN-01B, CONTENT-01B and EDITOR-01AT | 8332a2b passed #367, 41 steps across three jobs | Final ZIP and receipt paired | docs/qa/integration01f-evidence.json |
 | ADMIN-01C | completed_published_exact_ci_verified_package_receipt_paired | Read-only Platform operations dashboard | beaa9f6 passed #368 across three jobs and 41 steps | Source ZIP and receipt paired | docs/qa/admin01c-evidence.json |
-| OUTCOME-DETAILS | awaiting_exact_ci | Analytics | Check group rows and revision counts | Check exact CI | docs/qa/outcome-details-evidence.json |
+| SUBSCRIPTION-PRICES | awaiting_exact_ci | Admin | Show monthly price coverage for cancellations | Check exact CI | docs/qa/subscription-prices-evidence.json |
+| OUTCOME-DETAILS | completed_published_exact_ci_verified_package_receipt_paired | Analytics | Check group rows and revision counts | Closed by #726 | docs/qa/outcome-details-evidence.json |
 | ANALYTICS-82 | completed_published_exact_ci_verified_package_receipt_paired | Analytics | Compare content outcomes and inspect evidence | Closed by #725 | docs/qa/analytics-82-evidence.json |
 | CAPTION-FOCUS | completed_published_exact_ci_verified_package_receipt_paired | Video Studio | Focus split and merge previews during layout | Closed by #724 | docs/qa/caption-focus-evidence.json |
 | ADMIN-MONTHLY | completed_published_exact_ci_verified_package_receipt_paired | Admin | Monthly payment history by currency | Closed by #723 | docs/qa/admin-monthly-evidence.json |

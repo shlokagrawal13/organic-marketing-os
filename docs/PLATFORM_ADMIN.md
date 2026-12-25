@@ -501,3 +501,11 @@ The API shares the same limits with the submission path. Missing configuration u
 In Activity → Payments, apply the dates and currency and select **Show monthly history**. This separate table spans up to 12 calendar months ending on the selected UTC end date, newest first. The daily start date and the daily CSV do not change the monthly window. Editing either date or the currency closes the table. Reopen it after applying or discarding edits.
 
 The platform-only GET /api/platform/overview/monthly-payments accepts end (YYYY-MM-DD through today) and currency (three uppercase letters). The query includes the end day. A month ending mid-period includes only recordings through that day. Each row counts paid invoices by UTC creation date and sums valid nonnegative amounts for that currency in minor units. A zero payment counts as an invoice. Other currencies and incomplete rows are counted separately. No invoice, customer or provider identifiers are returned. These figures do not account for refunds, settlement dates or recurring revenue churn.
+
+## Opening subscription prices
+
+In Activity, choose Cancellations and apply a UTC range. Show opening prices reads GET /api/platform/overview/opening-prices using the same start and end dates and platform guard. Editing dates closes the panel. The report uses its own read of applied, processed events.
+
+The latest event before the start must show ACTIVE. The latest through the end must have a known status. For each currency the panel sums opening list prices for those workspaces, then shows the portion belonging to workspaces canceled at close. Reactivated workspaces are excluded from that portion. A zero denominator has no percentage.
+
+The Stripe mapper captures one flat licensed monthly unit in integer minor units. Earlier events are unchanged. Unpriced workspaces appear separately, including unsupported pricing and absent snapshots. The amounts exclude discounts, tax and later plan changes. Use this to inspect exposure at list prices. It does not establish realized revenue, full MRR or net revenue churn.

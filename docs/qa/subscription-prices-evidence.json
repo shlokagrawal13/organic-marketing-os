@@ -1,0 +1,98 @@
+{
+  "schemaVersion": 1,
+  "taskId": "SUBSCRIPTION-PRICES",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "6696b5c8b7ce0e73e3d6735aa2facd0192fb9661",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/api/src/platform-admin.ts",
+    "apps/web/app/platform-activity.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PLATFORM_ADMIN.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/subscription-prices-evidence.json",
+    "docs/qa/verification-summary.json",
+    "packages/core/billing.ts",
+    "packages/core/platform-activity.ts",
+    "tests/integration/billing.test.ts",
+    "tests/integration/platform-admin.test.ts",
+    "tests/platform-activity-ui.test.ts",
+    "tests/support/platform-billing.ts",
+    "tests/ui/platform-operations.spec.ts"
+  ],
+  "evidence": "docs/qa/subscription-prices-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-subscription-prices-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/subscription-prices-final-ci-receipt.json",
+  "title": "Compare opening monthly prices for canceled workspaces",
+  "scope": "Verified Stripe subscription updates retain eligible one-unit monthly list prices. Admin Activity shows opening amounts and canceled share by currency. Missing prices stay separate. No backfill, entitlement change or net revenue inference.",
+  "recordedLocalDate": "2026-12-25",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 32,
+    "httpPassed": 2,
+    "browserPassed": 39,
+    "flows": [
+      {
+        "spec": "billing",
+        "http": 1,
+        "browser": 0
+      },
+      {
+        "spec": "platform-operations",
+        "http": 1,
+        "browser": 39
+      }
+    ],
+    "httpSpecs": [
+      "billing.test.ts",
+      "platform-admin.test.ts"
+    ],
+    "unit": [
+      "platform-activity-ui.test.ts",
+      "platform-admin.test.ts"
+    ],
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the subscription-prices receipt for exact CI. Assess plan changes within active subscriptions and same-currency price movement. Keep Content Outcomes explorer with Antigravity.",
+  "prior": [
+    {
+      "taskId": "OUTCOME-DETAILS",
+      "commit": "6696b5c8b7ce0e73e3d6735aa2facd0192fb9661",
+      "tree": "1b6dc45504f9e69a4766fe1207886f3e21ad3f35",
+      "runId": 51809817043,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/51809817043",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 825,
+        "http": 143,
+        "browser": 326,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/outcome-details-final-ci-receipt.json",
+      "sourcePackageSha256": "9dd9a923de4504b51b246becbd5e84be67962420ec7ea2861d8fa397159d32b2"
+    }
+  ]
+}

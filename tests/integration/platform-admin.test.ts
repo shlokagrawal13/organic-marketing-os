@@ -264,6 +264,7 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
     "/platform/billing/payment-failures",
     "/platform/billing/webhook-failures",
     "/platform/billing/webhook-attempts",
+    "/platform/overview/opening-prices?start=2001-02-01&end=2001-02-03",
     "/platform/overview/cancellation-activity?start=2001-02-01&end=2001-02-03",
     "/platform/overview/monthly-payments?end=2015-01-03&currency=USD",
     "/platform/overview/payment-currencies?start=2015-01-01&end=2015-01-03",
@@ -1445,6 +1446,33 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
       "/platform/overview/cancellation-activity?" + query,
     );
   const feb = "start=2001-02-01&end=2001-02-03";
+  const prices = await httpCall(
+    apiRoot,
+    unverifiedAdmin.cookie,
+    "/platform/overview/opening-prices?" + feb,
+  );
+  assert.equal(prices.status, 200);
+  assert.equal(prices.cacheControl, "private, no-store");
+  assert.deepEqual(prices.json, {
+    readOnly: true,
+    range: { start: "2001-02-01", end: "2001-02-03" },
+    items: [
+      {
+        currency: "USD",
+        workspaces: 1,
+        canceled: 1,
+        openingMinor: 2500,
+        canceledMinor: 2500,
+      },
+      {
+        currency: null,
+        workspaces: 1,
+        canceled: 0,
+        openingMinor: null,
+        canceledMinor: null,
+      },
+    ],
+  });
   const report = await cancellations(feb);
   assert.equal(report.status, 200);
   assert.equal(report.cacheControl, "private, no-store");

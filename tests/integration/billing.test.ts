@@ -515,7 +515,19 @@ test(
                 id: "si_stripe_fixture",
                 current_period_start: stripeCreated,
                 current_period_end: stripeCreated + 30 * 86400,
-                price: { id: "price_starterfixture", object: "price" },
+                quantity: 1,
+                price: {
+                  id: "price_starterfixture",
+                  object: "price",
+                  currency: "usd",
+                  unit_amount: 2500,
+                  billing_scheme: "per_unit",
+                  recurring: {
+                    interval: "month",
+                    interval_count: 1,
+                    usage_type: "licensed",
+                  },
+                },
               },
             ],
           },
@@ -553,6 +565,22 @@ test(
       JSON.stringify(stripeAccepted.body),
     );
     assert.equal((await stripeWebhook(stripeSubscription)).status, 201);
+    const recorded = await db.billingEvent.findUniqueOrThrow({
+      where: {
+        provider_externalId: {
+          provider: "stripe",
+          externalId: stripeSubscription.id,
+        },
+      },
+    });
+    assert.deepEqual((recorded.payload as any).data.monthlyPrice, {
+      currency: "USD",
+      minor: 2500,
+    });
+    assert.equal(
+      JSON.stringify(recorded.payload).includes("price_starterfixture"),
+      false,
+    );
     const afterStripe = await stripeApiCall(
       owner,
       `/workspaces/${org.id}/billing`,

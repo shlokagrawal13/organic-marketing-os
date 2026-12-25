@@ -20,6 +20,39 @@ const status = z.enum([
   "UNPAID",
   "PAUSED",
 ]);
+const monthlyPrice = z.strictObject({
+  currency: z.string().regex(/^[A-Z]{3}$/),
+  minor: z.int().nonnegative(),
+});
+
+// Capture only a single flat licensed unit. A price ID alone cannot establish historical value.
+export function monthlyListPrice(item: unknown) {
+  const parsed = z
+    .object({
+      quantity: z.literal(1),
+      price: z.object({
+        currency: z.string().regex(/^[a-z]{3}$/),
+        billing_scheme: z.literal("per_unit"),
+        unit_amount: z.int().nonnegative(),
+        unit_amount_decimal: z.string().nullish(),
+        transform_quantity: z.null().optional(),
+        recurring: z.object({
+          interval: z.literal("month"),
+          interval_count: z.literal(1),
+          usage_type: z.literal("licensed"),
+        }),
+      }),
+    })
+    .safeParse(item);
+  if (!parsed.success) return undefined;
+  const { price } = parsed.data;
+  if (
+    price.unit_amount_decimal != null &&
+    price.unit_amount_decimal.replace(/\.0+$/, "") !== String(price.unit_amount)
+  )
+    return undefined;
+  return { currency: price.currency.toUpperCase(), minor: price.unit_amount };
+}
 const subscriptionData = z
   .object({
     organizationId: z.string().uuid(),
@@ -29,6 +62,7 @@ const subscriptionData = z
     status,
     currentPeriodStart: z.string().datetime({ offset: true }).optional(),
     currentPeriodEnd: z.string().datetime({ offset: true }).optional(),
+    monthlyPrice: monthlyPrice.optional(),
     cancelAtPeriodEnd: z.boolean().default(false),
   })
   .strict();
@@ -294,6 +328,9 @@ export function mapStripeBillingEvent(
       );
     const item = matching[0];
     const planId = configuration.plansByPrice.get(item.price.id)!;
+    const price = subscription.items.has_more
+      ? undefined
+      : monthlyListPrice(item);
     const status = stripeSubscriptionStatus(subscription.status);
     if (!status)
       throw new CreditError(409, "Stripe subscription status is unsupported.");
@@ -316,6 +353,7 @@ export function mapStripeBillingEvent(
         currentPeriodEnd: new Date(
           item.current_period_end * 1000,
         ).toISOString(),
+        ...(price ? { monthlyPrice: price } : {}),
         cancelAtPeriodEnd: subscription.cancel_at_period_end,
       },
     };

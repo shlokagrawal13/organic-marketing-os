@@ -1766,6 +1766,13 @@ suite(
       await expect(
         table.getByRole("row", { name: /Total/ }).getByRole("cell"),
       ).toHaveText(["2", "1", "1"]);
+      await button(page, "Show opening prices").click();
+      const prices = page.getByRole("region", {
+        name: "Subscription price history",
+      });
+      await expect(prices).toContainText("USD monthly list price");
+      await expect(prices).toContainText("Canceled at close (1): 2500");
+      await expect(prices).toContainText("100.00%");
       const comparison = page.getByRole("region", {
         name: "Cancellation comparison",
       });
@@ -1793,6 +1800,7 @@ suite(
       ).toBeVisible();
       await page.setViewportSize({ width: 320, height: 800 });
       await page.getByLabel("Through (UTC)").fill("2001-02-04");
+      await expect(prices).toHaveCount(0);
       await button(page, "Apply dates").click();
       await expect(page.getByText("Workspace churn 0 of 1 (0%)")).toBeVisible();
       await expect(

@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "project": "Organic Marketing OS",
   "applicationVersion": "0.9.2",
-  "checkpointRevision": "outcome-details-20261225",
-  "savedAtUtc": "2026-12-25T15:49:12.356Z",
+  "checkpointRevision": "subscription-prices-20261225",
+  "savedAtUtc": "2026-12-25T17:56:10.588Z",
   "currentMilestone": "Admin Overview shows the Stripe mode, local override indicator and separate signed test webhook status. The existing validation rules are shared without exposing credentials or constructing a Stripe client for the report.",
-  "activeTaskId": "OUTCOME-DETAILS",
+  "activeTaskId": "SUBSCRIPTION-PRICES",
   "workInProgress": true,
   "policy01bRecovery": {
     "baseCommit": "d1fe69b6b0ac4af3c36f3045e4df8434bd7d7938",
@@ -74,8 +74,8 @@
     "publicCommit": "da352cb78355ca98a985288d82ca84995018b382",
     "publicTree": "71563c7c27216d0ffc3ef32233998821881b157f"
   },
-  "nextTaskId": "OUTCOME-DETAILS",
-  "nextAction": "Check the outcome-details receipt for exact CI. Assess recording historical subscription prices from verified events without inferring them from invoices. Check PR ownership first.",
+  "nextTaskId": "SUBSCRIPTION-PRICES",
+  "nextAction": "Check the subscription-prices receipt for exact CI. Assess plan changes within active subscriptions and same-currency price movement. Keep Content Outcomes explorer with Antigravity.",
   "userIntent": [
     "Build the full supplied V3 specification while preserving the existing architecture.",
     "Do routine implementation and verification independently; do not assign routine testing to the user.",
@@ -91,21 +91,27 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
-    "apps/web/app/analytics-content-drilldown.tsx",
-    "apps/web/app/analytics-content-helpers.ts",
+    "apps/api/src/platform-admin.ts",
+    "apps/web/app/platform-activity.tsx",
     "docs/ACTIVE_HANDOFF.md",
     "docs/CHANGELOG.md",
     "docs/HANDOFF.md",
+    "docs/PLATFORM_ADMIN.md",
     "docs/PROJECT_STATUS.md",
     "docs/REQUIREMENTS_MATRIX.md",
     "docs/RESUME_CONTEXT.md",
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/outcome-details-evidence.json",
+    "docs/qa/subscription-prices-evidence.json",
     "docs/qa/verification-summary.json",
-    "tests/analytics-content-drilldown.test.ts",
-    "tests/ui/analytics-content-outcomes.spec.ts"
+    "packages/core/billing.ts",
+    "packages/core/platform-activity.ts",
+    "tests/integration/billing.test.ts",
+    "tests/integration/platform-admin.test.ts",
+    "tests/platform-activity-ui.test.ts",
+    "tests/support/platform-billing.ts",
+    "tests/ui/platform-operations.spec.ts"
   ],
   "sourceOfTruth": {
     "spec": "docs/MASTER_SPEC.md",
@@ -6830,8 +6836,8 @@
   "repository": {
     "remote": "https://github.com/shlokagrawal13/organic-marketing-os.git",
     "branch": "main",
-    "commit": "f48165f850fca1491d3c253f5770c1a2651368c4",
-    "status": "ANALYTICS_82_VERIFIED_OUTCOME_DETAILS_AWAITING_EXACT_CI",
+    "commit": "6696b5c8b7ce0e73e3d6735aa2facd0192fb9661",
+    "status": "OUTCOME_DETAILS_VERIFIED_SUBSCRIPTION_PRICES_AWAITING_EXACT_CI",
     "excludedTarget": "https://github.com/shlokagrawal13/OrganicMarketing.git",
     "abandonedPreparation": {
       "localCommit": "3eb01d9d1588a5460e212014760873cffcb04863",
@@ -6846,9 +6852,9 @@
     "id": 1389748509,
     "sourceTree": "847140932924d68b17d83c8c2ad45d750913db3c",
     "independentRootCommit": "40e552455688260db0c878b162535e41bb39bfb6",
-    "commitMeaning": "Verified base for OUTCOME-DETAILS. See external receipt for published SHA.",
+    "commitMeaning": "Verified base for SUBSCRIPTION-PRICES. See external receipt for published SHA.",
     "latestHeadCommand": "git rev-parse origin/main",
-    "lastLocalCheckpointCommit": "f48165f850fca1491d3c253f5770c1a2651368c4",
+    "lastLocalCheckpointCommit": "6696b5c8b7ce0e73e3d6735aa2facd0192fb9661",
     "beforeEditor01AS_uploadGate": {
       "taskId": "UX-01E",
       "status": "local_verified_own_exact_commit_ci_pending",
@@ -7155,7 +7161,7 @@
       "requiresAllThreeJobsOnOwnCommit": true,
       "finalReceipt": "External ux01e-final-ci-receipt.json paired with portable source ZIP"
     },
-    "lastLocalCheckpointCommitMeaning": "Verified base for OUTCOME-DETAILS. See external receipt for published SHA.",
+    "lastLocalCheckpointCommitMeaning": "Verified base for SUBSCRIPTION-PRICES. See external receipt for published SHA.",
     "editor01iUploadGate": {
       "slice": "EDITOR-01I CI portability follow-up",
       "initialRejected": false,
@@ -7873,14 +7879,14 @@
       },
       "receipt": "docs/qa/ux01j-final-ci-receipt.json"
     },
-    "latestApplicationSourceCommit": "f48165f850fca1491d3c253f5770c1a2651368c4",
+    "latestApplicationSourceCommit": "6696b5c8b7ce0e73e3d6735aa2facd0192fb9661",
     "localBranch": "main",
     "publication": {
-      "taskId": "ANALYTICS-82",
-      "commit": "f48165f850fca1491d3c253f5770c1a2651368c4",
-      "tree": "c5e89118aca0f7ccff70677728f3eb5e8ad59833",
-      "runId": 51728106955,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/51728106955",
+      "taskId": "OUTCOME-DETAILS",
+      "commit": "6696b5c8b7ce0e73e3d6735aa2facd0192fb9661",
+      "tree": "1b6dc45504f9e69a4766fe1207886f3e21ad3f35",
+      "runId": 51809817043,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/51809817043",
       "status": "completed",
       "conclusion": "success",
       "attempt": 1,
@@ -7894,15 +7900,15 @@
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/analytics-82-final-ci-receipt.json",
-      "sourcePackageSha256": "86b0cd9da02b52569decc5acead7d412c046b342e23c4df8a7a520953c7c59e9"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/outcome-details-final-ci-receipt.json",
+      "sourcePackageSha256": "9dd9a923de4504b51b246becbd5e84be67962420ec7ea2861d8fa397159d32b2"
     },
     "latestPublication": {
-      "taskId": "ANALYTICS-82",
-      "commit": "f48165f850fca1491d3c253f5770c1a2651368c4",
-      "tree": "c5e89118aca0f7ccff70677728f3eb5e8ad59833",
-      "runId": 51728106955,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/51728106955",
+      "taskId": "OUTCOME-DETAILS",
+      "commit": "6696b5c8b7ce0e73e3d6735aa2facd0192fb9661",
+      "tree": "1b6dc45504f9e69a4766fe1207886f3e21ad3f35",
+      "runId": 51809817043,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/51809817043",
       "status": "completed",
       "conclusion": "success",
       "attempt": 1,
@@ -7916,13 +7922,13 @@
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/analytics-82-final-ci-receipt.json",
-      "sourcePackageSha256": "86b0cd9da02b52569decc5acead7d412c046b342e23c4df8a7a520953c7c59e9"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/outcome-details-final-ci-receipt.json",
+      "sourcePackageSha256": "9dd9a923de4504b51b246becbd5e84be67962420ec7ea2861d8fa397159d32b2"
     },
     "currentUploadGate": {
-      "taskId": "OUTCOME-DETAILS",
+      "taskId": "SUBSCRIPTION-PRICES",
       "status": "awaiting_exact_ci",
-      "baseCommit": "f48165f850fca1491d3c253f5770c1a2651368c4",
+      "baseCommit": "6696b5c8b7ce0e73e3d6735aa2facd0192fb9661",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7931,30 +7937,36 @@
         "REQUIREMENTS_MATRIX.md",
         "RESUME_PROMPT.txt",
         "START_HERE.md",
-        "apps/web/app/analytics-content-drilldown.tsx",
-        "apps/web/app/analytics-content-helpers.ts",
+        "apps/api/src/platform-admin.ts",
+        "apps/web/app/platform-activity.tsx",
         "docs/ACTIVE_HANDOFF.md",
         "docs/CHANGELOG.md",
         "docs/HANDOFF.md",
+        "docs/PLATFORM_ADMIN.md",
         "docs/PROJECT_STATUS.md",
         "docs/REQUIREMENTS_MATRIX.md",
         "docs/RESUME_CONTEXT.md",
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/outcome-details-evidence.json",
+        "docs/qa/subscription-prices-evidence.json",
         "docs/qa/verification-summary.json",
-        "tests/analytics-content-drilldown.test.ts",
-        "tests/ui/analytics-content-outcomes.spec.ts"
+        "packages/core/billing.ts",
+        "packages/core/platform-activity.ts",
+        "tests/integration/billing.test.ts",
+        "tests/integration/platform-admin.test.ts",
+        "tests/platform-activity-ui.test.ts",
+        "tests/support/platform-billing.ts",
+        "tests/ui/platform-operations.spec.ts"
       ],
-      "evidence": "docs/qa/outcome-details-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-outcome-details-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/outcome-details-final-ci-receipt.json"
+      "evidence": "docs/qa/subscription-prices-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-subscription-prices-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/subscription-prices-final-ci-receipt.json"
     },
     "nextPublication": {
-      "taskId": "OUTCOME-DETAILS",
+      "taskId": "SUBSCRIPTION-PRICES",
       "status": "awaiting_exact_ci",
-      "baseCommit": "f48165f850fca1491d3c253f5770c1a2651368c4",
+      "baseCommit": "6696b5c8b7ce0e73e3d6735aa2facd0192fb9661",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7963,35 +7975,48 @@
         "REQUIREMENTS_MATRIX.md",
         "RESUME_PROMPT.txt",
         "START_HERE.md",
-        "apps/web/app/analytics-content-drilldown.tsx",
-        "apps/web/app/analytics-content-helpers.ts",
+        "apps/api/src/platform-admin.ts",
+        "apps/web/app/platform-activity.tsx",
         "docs/ACTIVE_HANDOFF.md",
         "docs/CHANGELOG.md",
         "docs/HANDOFF.md",
+        "docs/PLATFORM_ADMIN.md",
         "docs/PROJECT_STATUS.md",
         "docs/REQUIREMENTS_MATRIX.md",
         "docs/RESUME_CONTEXT.md",
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/outcome-details-evidence.json",
+        "docs/qa/subscription-prices-evidence.json",
         "docs/qa/verification-summary.json",
-        "tests/analytics-content-drilldown.test.ts",
-        "tests/ui/analytics-content-outcomes.spec.ts"
+        "packages/core/billing.ts",
+        "packages/core/platform-activity.ts",
+        "tests/integration/billing.test.ts",
+        "tests/integration/platform-admin.test.ts",
+        "tests/platform-activity-ui.test.ts",
+        "tests/support/platform-billing.ts",
+        "tests/ui/platform-operations.spec.ts"
       ],
-      "evidence": "docs/qa/outcome-details-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-outcome-details-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/outcome-details-final-ci-receipt.json"
+      "evidence": "docs/qa/subscription-prices-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-subscription-prices-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/subscription-prices-final-ci-receipt.json"
     }
   },
   "credentialsIncluded": false,
   "runtimeDatabaseOrMediaIncluded": false,
   "remainingTasks": [
     {
-      "id": "OUTCOME-DETAILS",
+      "id": "SUBSCRIPTION-PRICES",
       "state": "awaiting_exact_ci",
+      "title": "Compare opening monthly prices for canceled workspaces",
+      "nextAction": "Check the subscription-prices receipt for exact CI. Assess plan changes within active subscriptions and same-currency price movement. Keep Content Outcomes explorer with Antigravity.",
+      "currentEvidence": "docs/qa/subscription-prices-evidence.json"
+    },
+    {
+      "id": "OUTCOME-DETAILS",
+      "state": "completed_published_exact_ci_verified_package_receipt_paired",
       "title": "Check content rows and reconcile revision evidence",
-      "nextAction": "Check the outcome-details receipt for exact CI. Assess recording historical subscription prices from verified events without inferring them from invoices. Check PR ownership first.",
+      "nextAction": "Closed with paired receipt",
       "currentEvidence": "docs/qa/outcome-details-evidence.json"
     },
     {
@@ -9521,6 +9546,7 @@
     }
   ],
   "lastChanges": [
+    "2026-12-25 SUBSCRIPTION-PRICES. Verified Stripe subscription updates retain eligible one-unit monthly list prices. Admin Activity shows opening amounts and canceled share by currency. Missing prices stay separate. No backfill, entitlement change or net revenue inference.",
     "2026-12-25 OUTCOME-DETAILS. Content outcomes checks each page against platform, format, period, status and selected campaign. Details reconcile publication evidence with current and earlier revisions and validate separate render counts. Invalid responses stay hidden and readers can retry. The regression first reproduced acceptance of a different platform.",
     "2026-12-25 ANALYTICS-82. Integrated PR #82 at 8805072. Performance compares current workflow status for items created in each period by platform and format. Item details separate publication evidence by revision from renders. Downloads require exact media types, filter scope and a matching SHA-256 checksum. Server error details stay private.",
     "2026-12-25 CAPTION-FOCUS. Analytics PR run #721 failed at caption-editor-tools.spec.ts when the split preview stayed open after a duration edit. A new local regression detected missing focus when the preview appeared. Split and merge previews now focus during layout, before the next input. The browser test also verifies the duration changed and retained focus. The exact timing on the old runner is unknown.",
@@ -9854,10 +9880,45 @@
     "prisma/migrations/202610180002_research_insight/migration.sql": "d2a34db75ff259354558fb777a55801ca37ebfd8221c67ce65b5be59501c0b57",
     "prisma/migrations/202610310001_workspace_settings_revision/migration.sql": "138149c9a946a6580db74b53f0c04ee131fd2de6dade526cd2d31c0ae8ee36ae"
   },
-  "checkpointVerificationEvidence": "docs/qa/outcome-details-evidence.json",
+  "checkpointVerificationEvidence": "docs/qa/subscription-prices-evidence.json",
   "latestStatus": {
-    "taskId": "OUTCOME-DETAILS",
+    "taskId": "SUBSCRIPTION-PRICES",
     "status": "awaiting_exact_ci",
+    "changedPaths": [
+      "AGENTS.md",
+      "CHECKPOINT_MANIFEST.json",
+      "PROJECT_CHECKPOINT.json",
+      "PROJECT_STATUS.md",
+      "REQUIREMENTS_MATRIX.md",
+      "RESUME_PROMPT.txt",
+      "START_HERE.md",
+      "apps/api/src/platform-admin.ts",
+      "apps/web/app/platform-activity.tsx",
+      "docs/ACTIVE_HANDOFF.md",
+      "docs/CHANGELOG.md",
+      "docs/HANDOFF.md",
+      "docs/PLATFORM_ADMIN.md",
+      "docs/PROJECT_STATUS.md",
+      "docs/REQUIREMENTS_MATRIX.md",
+      "docs/RESUME_CONTEXT.md",
+      "docs/SESSION_LOG.md",
+      "docs/TASK_BOARD.md",
+      "docs/VERIFICATION_REPORT.md",
+      "docs/qa/subscription-prices-evidence.json",
+      "docs/qa/verification-summary.json",
+      "packages/core/billing.ts",
+      "packages/core/platform-activity.ts",
+      "tests/integration/billing.test.ts",
+      "tests/integration/platform-admin.test.ts",
+      "tests/platform-activity-ui.test.ts",
+      "tests/support/platform-billing.ts",
+      "tests/ui/platform-operations.spec.ts"
+    ],
+    "nextAction": "Check the subscription-prices receipt for exact CI. Assess plan changes within active subscriptions and same-currency price movement. Keep Content Outcomes explorer with Antigravity."
+  },
+  "previousLatestStatus": {
+    "taskId": "OUTCOME-DETAILS",
+    "status": "completed_published_exact_ci_verified_package_receipt_paired",
     "changedPaths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -9882,51 +9943,11 @@
       "tests/analytics-content-drilldown.test.ts",
       "tests/ui/analytics-content-outcomes.spec.ts"
     ],
-    "nextAction": "Check the outcome-details receipt for exact CI. Assess recording historical subscription prices from verified events without inferring them from invoices. Check PR ownership first."
-  },
-  "previousLatestStatus": {
-    "taskId": "ANALYTICS-82",
-    "status": "completed_published_exact_ci_verified_package_receipt_paired",
-    "changedPaths": [
-      "AGENTS.md",
-      "CHECKPOINT_MANIFEST.json",
-      "PROJECT_CHECKPOINT.json",
-      "PROJECT_STATUS.md",
-      "REQUIREMENTS_MATRIX.md",
-      "RESUME_PROMPT.txt",
-      "START_HERE.md",
-      "apps/api/src/analytics-content.ts",
-      "apps/api/src/analytics.ts",
-      "apps/web/app/analytics-content-drilldown.tsx",
-      "apps/web/app/analytics-content-helpers.ts",
-      "apps/web/app/analytics-content-outcomes.tsx",
-      "apps/web/app/analytics-content.module.css",
-      "apps/web/app/analytics-panel.tsx",
-      "docs/ACTIVE_HANDOFF.md",
-      "docs/ANALYTICS.md",
-      "docs/CHANGELOG.md",
-      "docs/HANDOFF.md",
-      "docs/PROJECT_STATUS.md",
-      "docs/REQUIREMENTS_MATRIX.md",
-      "docs/RESUME_CONTEXT.md",
-      "docs/SESSION_LOG.md",
-      "docs/TASK_BOARD.md",
-      "docs/VERIFICATION_REPORT.md",
-      "docs/qa/analytics-82-evidence.json",
-      "docs/qa/analytics-content-outcomes.json",
-      "docs/qa/verification-summary.json",
-      "packages/core/analytics-content.ts",
-      "tests/analytics-content-drilldown.test.ts",
-      "tests/analytics-content-outcomes.test.ts",
-      "tests/analytics-content-perf.test.ts",
-      "tests/integration/analytics-content-outcomes.test.ts",
-      "tests/ui/analytics-content-outcomes.spec.ts"
-    ],
-    "nextAction": "Closed by #725",
-    "commit": "f48165f850fca1491d3c253f5770c1a2651368c4",
-    "tree": "c5e89118aca0f7ccff70677728f3eb5e8ad59833",
-    "runId": 51728106955,
-    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/51728106955",
+    "nextAction": "Closed by #726",
+    "commit": "6696b5c8b7ce0e73e3d6735aa2facd0192fb9661",
+    "tree": "1b6dc45504f9e69a4766fe1207886f3e21ad3f35",
+    "runId": 51809817043,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/51809817043",
     "conclusion": "success",
     "attempt": 1,
     "allThreeJobsAndRequiredStepsPassed": true,
@@ -9939,12 +9960,12 @@
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/analytics-82-final-ci-receipt.json",
-    "sourcePackageSha256": "86b0cd9da02b52569decc5acead7d412c046b342e23c4df8a7a520953c7c59e9"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/outcome-details-final-ci-receipt.json",
+    "sourcePackageSha256": "9dd9a923de4504b51b246becbd5e84be67962420ec7ea2861d8fa397159d32b2"
   },
   "activeTask": {
-    "id": "OUTCOME-DETAILS",
-    "title": "Check content rows and reconcile revision evidence",
+    "id": "SUBSCRIPTION-PRICES",
+    "title": "Compare opening monthly prices for canceled workspaces",
     "status": "awaiting_exact_ci"
   },
   "workspaceRecovery": {
@@ -9958,9 +9979,9 @@
     "evidence": "docs/qa/policy01b-evidence-source-evidence.json"
   },
   "pendingPublication": {
-    "taskId": "OUTCOME-DETAILS",
+    "taskId": "SUBSCRIPTION-PRICES",
     "status": "awaiting_exact_ci",
-    "baseCommit": "f48165f850fca1491d3c253f5770c1a2651368c4",
+    "baseCommit": "6696b5c8b7ce0e73e3d6735aa2facd0192fb9661",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -9969,25 +9990,31 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
-      "apps/web/app/analytics-content-drilldown.tsx",
-      "apps/web/app/analytics-content-helpers.ts",
+      "apps/api/src/platform-admin.ts",
+      "apps/web/app/platform-activity.tsx",
       "docs/ACTIVE_HANDOFF.md",
       "docs/CHANGELOG.md",
       "docs/HANDOFF.md",
+      "docs/PLATFORM_ADMIN.md",
       "docs/PROJECT_STATUS.md",
       "docs/REQUIREMENTS_MATRIX.md",
       "docs/RESUME_CONTEXT.md",
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/outcome-details-evidence.json",
+      "docs/qa/subscription-prices-evidence.json",
       "docs/qa/verification-summary.json",
-      "tests/analytics-content-drilldown.test.ts",
-      "tests/ui/analytics-content-outcomes.spec.ts"
+      "packages/core/billing.ts",
+      "packages/core/platform-activity.ts",
+      "tests/integration/billing.test.ts",
+      "tests/integration/platform-admin.test.ts",
+      "tests/platform-activity-ui.test.ts",
+      "tests/support/platform-billing.ts",
+      "tests/ui/platform-operations.spec.ts"
     ],
-    "evidence": "docs/qa/outcome-details-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-outcome-details-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/outcome-details-final-ci-receipt.json"
+    "evidence": "docs/qa/subscription-prices-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-subscription-prices-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/subscription-prices-final-ci-receipt.json"
   },
   "previousNotificationPublication": {
     "taskId": "NOTIFY-01M",
@@ -10619,9 +10646,9 @@
   },
   "currentVerification": {
     "schemaVersion": 1,
-    "taskId": "OUTCOME-DETAILS",
+    "taskId": "SUBSCRIPTION-PRICES",
     "status": "awaiting_exact_ci",
-    "baseCommit": "f48165f850fca1491d3c253f5770c1a2651368c4",
+    "baseCommit": "6696b5c8b7ce0e73e3d6735aa2facd0192fb9661",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -10630,70 +10657,73 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
-      "apps/web/app/analytics-content-drilldown.tsx",
-      "apps/web/app/analytics-content-helpers.ts",
+      "apps/api/src/platform-admin.ts",
+      "apps/web/app/platform-activity.tsx",
       "docs/ACTIVE_HANDOFF.md",
       "docs/CHANGELOG.md",
       "docs/HANDOFF.md",
+      "docs/PLATFORM_ADMIN.md",
       "docs/PROJECT_STATUS.md",
       "docs/REQUIREMENTS_MATRIX.md",
       "docs/RESUME_CONTEXT.md",
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/outcome-details-evidence.json",
+      "docs/qa/subscription-prices-evidence.json",
       "docs/qa/verification-summary.json",
-      "tests/analytics-content-drilldown.test.ts",
-      "tests/ui/analytics-content-outcomes.spec.ts"
+      "packages/core/billing.ts",
+      "packages/core/platform-activity.ts",
+      "tests/integration/billing.test.ts",
+      "tests/integration/platform-admin.test.ts",
+      "tests/platform-activity-ui.test.ts",
+      "tests/support/platform-billing.ts",
+      "tests/ui/platform-operations.spec.ts"
     ],
-    "evidence": "docs/qa/outcome-details-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-outcome-details-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/outcome-details-final-ci-receipt.json",
-    "title": "Check content rows and reconcile revision evidence",
-    "scope": "Content outcomes checks each page against platform, format, period, status and selected campaign. Details reconcile publication evidence with current and earlier revisions and validate separate render counts. Invalid responses stay hidden and readers can retry. The regression first reproduced acceptance of a different platform.",
+    "evidence": "docs/qa/subscription-prices-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-subscription-prices-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/subscription-prices-final-ci-receipt.json",
+    "title": "Compare opening monthly prices for canceled workspaces",
+    "scope": "Verified Stripe subscription updates retain eligible one-unit monthly list prices. Admin Activity shows opening amounts and canceled share by currency. Missing prices stay separate. No backfill, entitlement change or net revenue inference.",
     "recordedLocalDate": "2026-12-25",
     "local": {
       "apiBuild": true,
       "webProductionBuild": true,
-      "unitPassed": 31,
-      "httpPassed": 3,
-      "browserPassed": 11,
+      "unitPassed": 32,
+      "httpPassed": 2,
+      "browserPassed": 39,
       "flows": [
         {
-          "spec": "analytics-content-outcomes",
+          "spec": "billing",
           "http": 1,
-          "browser": 2
+          "browser": 0
         },
         {
-          "spec": "analytics",
-          "http": 2,
-          "browser": 9
+          "spec": "platform-operations",
+          "http": 1,
+          "browser": 39
         }
       ],
       "httpSpecs": [
-        "analytics-content-outcomes.test.ts",
-        "analytics.test.ts"
+        "billing.test.ts",
+        "platform-admin.test.ts"
       ],
       "unit": [
-        "analytics-content-outcomes.test.ts",
-        "analytics.test.ts",
-        "analytics-content-drilldown.test.ts",
-        "analytics-content-perf.test.ts",
-        "analytics-ui.test.ts"
+        "platform-activity-ui.test.ts",
+        "platform-admin.test.ts"
       ],
       "populatedUpgrade": true,
       "migrations": 29,
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "nextAction": "Check the outcome-details receipt for exact CI. Assess recording historical subscription prices from verified events without inferring them from invoices. Check PR ownership first.",
+    "nextAction": "Check the subscription-prices receipt for exact CI. Assess plan changes within active subscriptions and same-currency price movement. Keep Content Outcomes explorer with Antigravity.",
     "prior": [
       {
-        "taskId": "ANALYTICS-82",
-        "commit": "f48165f850fca1491d3c253f5770c1a2651368c4",
-        "tree": "c5e89118aca0f7ccff70677728f3eb5e8ad59833",
-        "runId": 51728106955,
-        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/51728106955",
+        "taskId": "OUTCOME-DETAILS",
+        "commit": "6696b5c8b7ce0e73e3d6735aa2facd0192fb9661",
+        "tree": "1b6dc45504f9e69a4766fe1207886f3e21ad3f35",
+        "runId": 51809817043,
+        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/51809817043",
         "status": "completed",
         "conclusion": "success",
         "attempt": 1,
@@ -10707,8 +10737,8 @@
           "productionAuditVulnerabilities": 0,
           "fullAuditVulnerabilities": 0
         },
-        "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/analytics-82-final-ci-receipt.json",
-        "sourcePackageSha256": "86b0cd9da02b52569decc5acead7d412c046b342e23c4df8a7a520953c7c59e9"
+        "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/outcome-details-final-ci-receipt.json",
+        "sourcePackageSha256": "9dd9a923de4504b51b246becbd5e84be67962420ec7ea2861d8fa397159d32b2"
       }
     ]
   },
@@ -24142,21 +24172,27 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
-    "apps/web/app/analytics-content-drilldown.tsx",
-    "apps/web/app/analytics-content-helpers.ts",
+    "apps/api/src/platform-admin.ts",
+    "apps/web/app/platform-activity.tsx",
     "docs/ACTIVE_HANDOFF.md",
     "docs/CHANGELOG.md",
     "docs/HANDOFF.md",
+    "docs/PLATFORM_ADMIN.md",
     "docs/PROJECT_STATUS.md",
     "docs/REQUIREMENTS_MATRIX.md",
     "docs/RESUME_CONTEXT.md",
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/outcome-details-evidence.json",
+    "docs/qa/subscription-prices-evidence.json",
     "docs/qa/verification-summary.json",
-    "tests/analytics-content-drilldown.test.ts",
-    "tests/ui/analytics-content-outcomes.spec.ts"
+    "packages/core/billing.ts",
+    "packages/core/platform-activity.ts",
+    "tests/integration/billing.test.ts",
+    "tests/integration/platform-admin.test.ts",
+    "tests/platform-activity-ui.test.ts",
+    "tests/support/platform-billing.ts",
+    "tests/ui/platform-operations.spec.ts"
   ],
   "secondUx01bPublication": {
     "taskId": "UX-01B",
@@ -29029,43 +29065,40 @@
     "artifactInspectionGap": "API digests recorded. Direct Compose ZIP API returned HTTP 401. Connector provided a file reference. Artifact bytes and reports uninspected."
   },
   "verification": {
-    "taskId": "OUTCOME-DETAILS",
+    "taskId": "SUBSCRIPTION-PRICES",
     "status": "awaiting_exact_ci",
     "local": {
       "apiBuild": true,
       "webProductionBuild": true,
-      "unitPassed": 31,
-      "httpPassed": 3,
-      "browserPassed": 11,
+      "unitPassed": 32,
+      "httpPassed": 2,
+      "browserPassed": 39,
       "flows": [
         {
-          "spec": "analytics-content-outcomes",
+          "spec": "billing",
           "http": 1,
-          "browser": 2
+          "browser": 0
         },
         {
-          "spec": "analytics",
-          "http": 2,
-          "browser": 9
+          "spec": "platform-operations",
+          "http": 1,
+          "browser": 39
         }
       ],
       "httpSpecs": [
-        "analytics-content-outcomes.test.ts",
-        "analytics.test.ts"
+        "billing.test.ts",
+        "platform-admin.test.ts"
       ],
       "unit": [
-        "analytics-content-outcomes.test.ts",
-        "analytics.test.ts",
-        "analytics-content-drilldown.test.ts",
-        "analytics-content-perf.test.ts",
-        "analytics-ui.test.ts"
+        "platform-activity-ui.test.ts",
+        "platform-admin.test.ts"
       ],
       "populatedUpgrade": true,
       "migrations": 29,
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "evidence": "docs/qa/outcome-details-evidence.json"
+    "evidence": "docs/qa/subscription-prices-evidence.json"
   },
   "lastVerifiedPublication": {
     "taskId": "ADMIN-01BE",

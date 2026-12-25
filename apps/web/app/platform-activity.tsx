@@ -17,6 +17,7 @@ import {
   paymentCurrencies,
   parsePaymentActivity,
   parseMonthlyPayments,
+  parseOpeningPrices,
   comparePaymentPeriods,
   paymentSummary,
   comparePaymentAverages,
@@ -259,6 +260,75 @@ function VerifiedExport({
   );
 }
 
+function OpeningPrices({
+  range,
+  onDenied,
+}: {
+  range: ActivityRange;
+  onDenied: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <section aria-label="Subscription price history">
+      <button
+        type="button"
+        className="button"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
+        {open ? "Hide opening prices" : "Show opening prices"}
+      </button>
+      {open && (
+        <PlatformRead
+          path={
+            "/platform/overview/opening-prices?" + new URLSearchParams(range)
+          }
+          onDenied={onDenied}
+          parse={(raw) => parseOpeningPrices(raw, range)}
+        >
+          {(rows) => (
+            <>
+              <p>
+                Active workspaces at the start of {range.start} UTC with a known
+                status at the close of {range.end} UTC. Prices come from the
+                last applied subscription event before the start. Each currency
+                uses its own minor units. Discounts, tax, payments and changes
+                in plan value are excluded.
+              </p>
+              {rows.length === 0 && (
+                <p>No eligible workspaces for these dates.</p>
+              )}
+              {rows.map((r) => (
+                <p key={r.currency ?? "unknown"}>
+                  {r.currency === null ? (
+                    <>
+                      <strong>Price unavailable</strong> — {r.workspaces}{" "}
+                      workspaces, {r.canceled} canceled. Earlier records and
+                      unsupported pricing are excluded from amounts.
+                    </>
+                  ) : (
+                    <>
+                      <strong>{r.currency} monthly list price</strong> —{" "}
+                      {r.openingMinor} across {r.workspaces} workspaces.
+                      Canceled at close ({r.canceled}): {r.canceledMinor}. Share
+                      of opening price:{" "}
+                      {r.openingMinor && r.canceledMinor != null
+                        ? ((100 * r.canceledMinor) / r.openingMinor).toFixed(
+                            2,
+                          ) + "%"
+                        : "Unavailable"}
+                      .
+                    </>
+                  )}
+                </p>
+              ))}
+            </>
+          )}
+        </PlatformRead>
+      )}
+    </section>
+  );
+}
 function MonthlyHistory({
   end,
   currency,
@@ -1119,6 +1189,13 @@ export function PlatformActivity({
                     {result.cohort.unclassified}
                   </p>
                 </div>
+              )}
+              {filtersApplied && result.cohort && (
+                <OpeningPrices
+                  key={range.start + range.end}
+                  range={range}
+                  onDenied={onDenied}
+                />
               )}
               {exportButton}
               {result.payment && (
