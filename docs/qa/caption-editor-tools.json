@@ -1,0 +1,84 @@
+{
+  "task": "Batch B — Timed caption authoring safety, field-level feedback, Unicode-safe split, and adjacent merge",
+  "branch": "caption-editor-tools",
+  "baseCommit": "25652ef92211a2235958b12fb3642608207155ab",
+  "assignment": "Antigravity-Video-Studio-c021c69.md (Tasks 8-14)",
+  "ownedFiles": [
+    "apps/web/app/caption-editor.tsx",
+    "apps/web/app/caption-editor-helpers.ts",
+    "apps/web/app/caption-editor.module.css",
+    "tests/caption-editor-tools.test.ts",
+    "tests/ui/caption-editor-tools.spec.ts",
+    "docs/qa/caption-editor-tools.json"
+  ],
+  "tddBaseline": {
+    "command": "node --import tsx --test tests/caption-editor-tools.test.ts",
+    "result": "FAILED (0 passed, 2 failed before implementation)",
+    "reproducedGaps": [
+      "apps/web/app/caption-editor.tsx coerced empty numeric inputs via Number(event.target.value) to 0, allowing silent save of 0 instead of refusing blank drafts.",
+      "One global role=\"alert\" error was attached to every field of every cue without cue numbers, precise overlap/range/precision/missing-text diagnostics, or split/merge tools."
+    ]
+  },
+  "implementedBehavior": [
+    "Local string draft inputs preserve blank and invalid typed values without coercing '' to 0; unparseable/blank time inputs propagate Number.NaN to onChange so JSON serialization emits null and schema/API validation refuses save with HTTP 400 (keeping local edits and never silently saving 0 or a prior valid time).",
+    "Exact integer-millisecond parsing and arithmetic (parseTimeDraft, toMs, msToSeconds, parseDurationMs, formatSecondsFromMs) rejecting scientific notation, negative values, >60s, and >3 significant decimal digits while accepting exact trailing-zero decimals like 1.5000.",
+    "Per-cue, per-field accessible diagnostics placed as siblings outside <label> inside .fieldGroup (preserving exact accessible names 'Start (seconds)', 'End (seconds)', and 'Caption text') with aria-invalid and aria-describedby scoped strictly to affected fields; retains the single authoritative global role=\"alert\" string matching legacy schema/timing messages.",
+    "Explicit Unicode grapheme-safe Split cue preview using Intl.Segmenter (never splits surrogate pairs, combining marks, or ZWJ emoji sequences; preserves left + right === original verbatim and outer bounds; rejects empty halves, <0.002s cues, non-interior/sub-ms times, overlaps, and MAX_CAPTION_CUES=60 overflow).",
+    "Explicit adjacent Merge with next preview (omitted on the last cue) with selectable separator (' ', '\\n', ''), refusing gaps, overlaps, invalid cues, and raw >300-character overflow without silent truncation.",
+    "Cancel restores trigger focus leaving cues unchanged; confirm revalidates live against current duration/cues and emits onChange once. External duration/cue changes (scene/revision/workspace reuse) re-sync drafts via NaN-distinct serializeCueState and close any pending split/merge preview with an accessible status notice.",
+    "Fixed post-edit pendingOp notice side effect out of React state updater using pendingOpOpenRef. Preserves Add/Remove cue focus restoration, fallback full-scene Caption disabling, dirty/autosave contracts, 320px narrow reflow, dark mode, forced-colors: active, and prefers-reduced-motion: reduce."
+  ],
+  "localVerification": {
+    "unitTests": {
+      "command": "node --import tsx --test tests/caption-editor-tools.test.ts tests/media.test.ts tests/render-text-warnings.test.ts",
+      "passed": 19,
+      "failed": 0,
+      "breakdown": {
+        "caption-editor-tools.test.ts": 6,
+        "media.test.ts": 11,
+        "render-text-warnings.test.ts": 2
+      }
+    },
+    "apiBuild": {
+      "command": "npm run build:api",
+      "result": "PASS"
+    },
+    "webBuild": {
+      "command": "npm run build:web",
+      "result": "PASS"
+    },
+    "upgradeVerification": {
+      "command": "npm run verify:upgrade",
+      "migrations": 29,
+      "result": "PASS",
+      "archiveBytes": 5069894,
+      "archiveSha256": "9b0eb5d590c96a150e6f837d34b2e143f060aea30a6e540d1ba06044709676f0"
+    },
+    "audits": {
+      "production": "0 vulnerabilities (npm audit --omit=dev --audit-level=moderate)",
+      "full": "0 vulnerabilities (npm audit --audit-level=moderate)"
+    },
+    "playwrightIsolated": {
+      "harness": "isolated free-port runner (portOffset 20/22, Redis 5.0.14.1, S3Proxy 4.1.1, render-worker, RENDER_FONT_PATH=C:\\Windows\\Fonts\\arial.ttf)",
+      "results": [
+        "tests/ui/accessibility.spec.ts: 4/4 PASS (30.5s)",
+        "tests/ui/media.spec.ts: 1/1 PASS (40.0s)",
+        "tests/ui/caption-editor-tools.spec.ts: 2/2 PASS (20.3s; run after test-only selector/save-settle updates on unchanged app code)"
+      ],
+      "totalPassed": 7,
+      "totalFailed": 0
+    },
+    "windowsLocalLimitation": {
+      "spec": "tests/render-controls.test.ts",
+      "reason": "Requires Linux Noto fonts and FFmpeg with librsvg SVG decoder; Windows Gyan FFmpeg 9.0.1 lacks librsvg. Verified on Linux CI."
+    }
+  },
+  "parentIntegrationNotes": [
+    "No changes were required in content-workspace.tsx or packages/core/captions.ts. Blank/invalid time drafts propagate NaN (JSON null), which the existing API captionCueSchema rejects with HTTP 400 while useRevisionPersistence keeps local edits intact."
+  ],
+  "nonClaims": [
+    "Draft for Codex review and integration; do not merge automatically.",
+    "No live cloud provider calls, production deployment, speech transcription/auto-alignment, or device acceptance claimed.",
+    "Linux CI Push & PR verification pending."
+  ]
+}

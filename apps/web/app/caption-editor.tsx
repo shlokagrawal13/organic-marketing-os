@@ -1,11 +1,41 @@
 "use client";
-import { useId, useRef } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import {
-  captionCueSchema,
-  captionTimingError,
   MAX_CAPTION_CUES,
   type CaptionCue,
 } from "../../../packages/core/captions";
+import {
+  buildFieldDrafts,
+  formatSecondsFromMs,
+  getDefaultSplitOffset,
+  getDefaultSplitTimeDraft,
+  getSplitBoundaryOptions,
+  MAX_CUE_TEXT_LENGTH,
+  msToSeconds,
+  parseDurationMs,
+  parseTimeDraft,
+  serializeCueState,
+  toMs,
+  validateCaptionCues,
+  validateMergeWithNext,
+  validateSplitCue,
+  type FieldDraft,
+  type MergeSeparator,
+} from "./caption-editor-helpers";
+import styles from "./caption-editor.module.css";
+
+type PendingOp =
+  | {
+      kind: "split";
+      index: number;
+      timeDraft: string;
+      splitOffset: number | null;
+    }
+  | {
+      kind: "merge";
+      index: number;
+      separator: MergeSeparator;
+    };
 
 export function CaptionEditor({
   duration,
@@ -17,23 +47,214 @@ export function CaptionEditor({
   onChange: (cues: CaptionCue[]) => void;
 }) {
   const errorId = useId();
+  const opBaseId = useId();
+  const fieldBaseId = useId();
+
   const cueRemoveRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const cueTextRefs = useRef<(HTMLTextAreaElement | null)[]>([]);
+  const splitTriggerRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const mergeTriggerRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const addCueRef = useRef<HTMLButtonElement>(null);
-  const lastEnd = cues.at(-1)?.end || 0;
-  const shapeError = cues.some(
-    (cue) => !captionCueSchema.safeParse(cue).success,
+  const splitTimeInputRef = useRef<HTMLInputElement>(null);
+  const mergeSeparatorRef = useRef<HTMLSelectElement>(null);
+  const opCancelRef = useRef<HTMLButtonElement>(null);
+
+  const propSig = serializeCueState(duration, cues);
+  const lastEmittedRef = useRef<string | null>(null);
+  const prevPropSigRef = useRef<string>(propSig);
+  const pendingOpOpenRef = useRef(false);
+
+  const [drafts, setDrafts] = useState<FieldDraft[]>(() =>
+    buildFieldDrafts(cues),
   );
-  const error = shapeError
-    ? "Each cue needs text (1–300 characters) and valid times with up to three decimal places."
-    : captionTimingError({ duration, caption: "", captionCues: cues });
-  const change = (
+  const [pendingOp, setPendingOp] = useState<PendingOp | null>(null);
+  const [opNotice, setOpNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    pendingOpOpenRef.current = pendingOp !== null;
+  }, [pendingOp]);
+
+  // Synchronize string drafts on external changes (scene/revision/workspace switches)
+  // and cancel any pending split/merge preview whenever inputs or duration change.
+  useEffect(() => {
+    if (prevPropSigRef.current === propSig) return;
+    prevPropSigRef.current = propSig;
+
+    const isOwnEmission = lastEmittedRef.current === propSig;
+    lastEmittedRef.current = null;
+
+    if (!isOwnEmission) {
+      setDrafts(buildFieldDrafts(cues));
+    } else if (drafts.length !== cues.length) {
+      setDrafts(buildFieldDrafts(cues));
+    }
+
+    if (pendingOpOpenRef.current) {
+      pendingOpOpenRef.current = false;
+      setPendingOp(null);
+      setOpNotice(
+        "Pending split or merge was closed because caption inputs or scene duration changed.",
+      );
+    }
+  }, [propSig, cues, drafts.length]);
+
+  const effectiveDrafts =
+    drafts.length === cues.length ? drafts : buildFieldDrafts(cues);
+
+  const validation = useMemo(
+    () => validateCaptionCues(duration, cues, effectiveDrafts),
+    [duration, cues, effectiveDrafts],
+  );
+
+  const durationMs = parseDurationMs(duration);
+  const lastCue = cues.at(-1);
+  const lastEndMs = cues.length === 0 ? 0 : toMs(lastCue?.end);
+  const canAddCue =
+    cues.length < MAX_CAPTION_CUES &&
+    durationMs !== null &&
+    lastEndMs !== null &&
+    lastEndMs < durationMs;
+
+  function emitChange(nextCues: CaptionCue[]) {
+    lastEmittedRef.current = serializeCueState(duration, nextCues);
+    onChange(nextCues);
+  }
+
+  function handleTimeChange(
     index: number,
-    key: keyof CaptionCue,
-    value: string | number,
-  ) =>
-    onChange(
-      cues.map((cue, i) => (i === index ? { ...cue, [key]: value } : cue)),
+    key: "start" | "end",
+    raw: string,
+    badInput: boolean,
+  ) {
+    const parsed = parseTimeDraft(raw, badInput);
+    const nextDrafts = effectiveDrafts.map((entry, i) =>
+      i === index
+        ? {
+            ...entry,
+            ...(key === "start"
+              ? { startText: raw, startReason: parsed.reason }
+              : { endText: raw, endReason: parsed.reason }),
+          }
+        : entry,
     );
+    setDrafts(nextDrafts);
+    setOpNotice(null);
+    // Blank or unparseable inputs propagate NaN so JSON serialization sends null
+    // and schema validation refuses to save a coerced 0 or prior valid time.
+    const nextCues = cues.map((cue, i) =>
+      i === index ? { ...cue, [key]: parsed.value } : cue,
+    );
+    emitChange(nextCues);
+  }
+
+  function handleTextChange(index: number, value: string) {
+    setOpNotice(null);
+    const nextCues = cues.map((cue, i) =>
+      i === index ? { ...cue, text: value } : cue,
+    );
+    emitChange(nextCues);
+  }
+
+  function openSplit(index: number) {
+    const cue = cues[index];
+    if (!cue) return;
+    setOpNotice(null);
+    const defaultOffset =
+      typeof cue.text === "string" ? getDefaultSplitOffset(cue.text) : null;
+    const defaultTime = getDefaultSplitTimeDraft(cue);
+    setPendingOp({
+      kind: "split",
+      index,
+      timeDraft: defaultTime,
+      splitOffset: defaultOffset,
+    });
+    requestAnimationFrame(() => {
+      if (splitTimeInputRef.current && !splitTimeInputRef.current.disabled) {
+        splitTimeInputRef.current.focus();
+      } else {
+        opCancelRef.current?.focus();
+      }
+    });
+  }
+
+  function openMerge(index: number) {
+    setOpNotice(null);
+    setPendingOp({
+      kind: "merge",
+      index,
+      separator: " ",
+    });
+    requestAnimationFrame(() => {
+      if (mergeSeparatorRef.current && !mergeSeparatorRef.current.disabled) {
+        mergeSeparatorRef.current.focus();
+      } else {
+        opCancelRef.current?.focus();
+      }
+    });
+  }
+
+  function cancelPendingOp() {
+    const op = pendingOp;
+    setPendingOp(null);
+    requestAnimationFrame(() => {
+      if (!op) return;
+      if (op.kind === "split") {
+        splitTriggerRefs.current[op.index]?.focus();
+      } else {
+        mergeTriggerRefs.current[op.index]?.focus();
+      }
+    });
+  }
+
+  function confirmSplit() {
+    if (!pendingOp || pendingOp.kind !== "split") return;
+    const result = validateSplitCue({
+      cues,
+      index: pendingOp.index,
+      duration,
+      splitOffset: pendingOp.splitOffset,
+      splitTimeDraft: pendingOp.timeDraft,
+    });
+    if (!result.ok) {
+      setOpNotice(result.error);
+      return;
+    }
+    const targetIndex = pendingOp.index;
+    setPendingOp(null);
+    setOpNotice(
+      `Split cue ${targetIndex + 1} into cues ${targetIndex + 1} and ${targetIndex + 2}. Save to keep changes.`,
+    );
+    setDrafts(buildFieldDrafts(result.nextCues));
+    emitChange(result.nextCues);
+    requestAnimationFrame(() => {
+      cueTextRefs.current[targetIndex]?.focus();
+    });
+  }
+
+  function confirmMerge() {
+    if (!pendingOp || pendingOp.kind !== "merge") return;
+    const result = validateMergeWithNext({
+      cues,
+      index: pendingOp.index,
+      duration,
+      separator: pendingOp.separator,
+    });
+    if (!result.ok) {
+      setOpNotice(result.error);
+      return;
+    }
+    const targetIndex = pendingOp.index;
+    setPendingOp(null);
+    setOpNotice(
+      `Merged cues ${targetIndex + 1} and ${targetIndex + 2}. Save to keep changes.`,
+    );
+    setDrafts(buildFieldDrafts(result.nextCues));
+    emitChange(result.nextCues);
+    requestAnimationFrame(() => {
+      cueTextRefs.current[targetIndex]?.focus();
+    });
+  }
+
   return (
     <details className="caption-editor">
       <summary>Timed captions ({cues.length})</summary>
@@ -43,94 +264,402 @@ export function CaptionEditor({
         video. This does not transcribe or automatically align speech. Up to{" "}
         {MAX_CAPTION_CUES} ordered, non-overlapping cues.
       </p>
-      {cues.map((cue, index) => (
-        <fieldset className="caption-cue" key={index}>
-          <legend>Caption cue {index + 1}</legend>
-          <div className="form-grid">
-            <label>
-              Start (seconds)
-              <input
-                type="number"
-                min={0}
-                max={duration}
-                step="0.001"
-                value={cue.start}
-                aria-invalid={error ? true : undefined}
-                aria-describedby={error ? errorId : undefined}
-                onChange={(event) =>
-                  change(index, "start", Number(event.target.value))
+      {cues.map((cue, index) => {
+        const draft = effectiveDrafts[index];
+        const errs = validation.cueErrors[index] || {};
+        const startErrId = `${fieldBaseId}-start-${index}`;
+        const endErrId = `${fieldBaseId}-end-${index}`;
+        const textErrId = `${fieldBaseId}-text-${index}`;
+
+        const splitOpen =
+          pendingOp?.kind === "split" && pendingOp.index === index;
+        const mergeOpen =
+          pendingOp?.kind === "merge" && pendingOp.index === index;
+
+        const splitOptions =
+          splitOpen && typeof cue.text === "string"
+            ? getSplitBoundaryOptions(cue.text)
+            : [];
+        const splitValidation = splitOpen
+          ? validateSplitCue({
+              cues,
+              index,
+              duration,
+              splitOffset: pendingOp.splitOffset,
+              splitTimeDraft: pendingOp.timeDraft,
+            })
+          : null;
+        const mergeValidation = mergeOpen
+          ? validateMergeWithNext({
+              cues,
+              index,
+              duration,
+              separator: pendingOp.separator,
+            })
+          : null;
+
+        return (
+          <fieldset className="caption-cue" key={index}>
+            <legend>Caption cue {index + 1}</legend>
+            <div className="form-grid">
+              <div className={styles.fieldGroup}>
+                <label>
+                  Start (seconds)
+                  <input
+                    type="number"
+                    min={0}
+                    max={duration}
+                    step="0.001"
+                    value={draft.startText}
+                    aria-invalid={errs.start ? true : undefined}
+                    aria-describedby={errs.start ? startErrId : undefined}
+                    onChange={(event) =>
+                      handleTimeChange(
+                        index,
+                        "start",
+                        event.target.value,
+                        event.target.validity?.badInput ?? false,
+                      )
+                    }
+                  />
+                </label>
+                {errs.start && (
+                  <p id={startErrId} className={styles.fieldError}>
+                    {errs.start}
+                  </p>
+                )}
+              </div>
+              <div className={styles.fieldGroup}>
+                <label>
+                  End (seconds)
+                  <input
+                    type="number"
+                    min={0.001}
+                    max={duration}
+                    step="0.001"
+                    value={draft.endText}
+                    aria-invalid={errs.end ? true : undefined}
+                    aria-describedby={errs.end ? endErrId : undefined}
+                    onChange={(event) =>
+                      handleTimeChange(
+                        index,
+                        "end",
+                        event.target.value,
+                        event.target.validity?.badInput ?? false,
+                      )
+                    }
+                  />
+                </label>
+                {errs.end && (
+                  <p id={endErrId} className={styles.fieldError}>
+                    {errs.end}
+                  </p>
+                )}
+              </div>
+            </div>
+            <div className={styles.fieldGroup}>
+              <label>
+                Caption text
+                <textarea
+                  ref={(el) => {
+                    cueTextRefs.current[index] = el;
+                  }}
+                  maxLength={MAX_CUE_TEXT_LENGTH}
+                  value={typeof cue.text === "string" ? cue.text : ""}
+                  aria-invalid={errs.text ? true : undefined}
+                  aria-describedby={errs.text ? textErrId : undefined}
+                  onChange={(event) =>
+                    handleTextChange(index, event.target.value)
+                  }
+                />
+              </label>
+              {errs.text && (
+                <p id={textErrId} className={styles.fieldError}>
+                  {errs.text}
+                </p>
+              )}
+            </div>
+            <div className={styles.cueActions}>
+              <button
+                ref={(el) => {
+                  splitTriggerRefs.current[index] = el;
+                }}
+                type="button"
+                className="button secondary"
+                aria-expanded={splitOpen}
+                onClick={() =>
+                  splitOpen ? cancelPendingOp() : openSplit(index)
                 }
-              />
-            </label>
-            <label>
-              End (seconds)
-              <input
-                type="number"
-                min={0.001}
-                max={duration}
-                step="0.001"
-                value={cue.end}
-                aria-invalid={error ? true : undefined}
-                aria-describedby={error ? errorId : undefined}
-                onChange={(event) =>
-                  change(index, "end", Number(event.target.value))
-                }
-              />
-            </label>
-          </div>
-          <label>
-            Caption text
-            <textarea
-              maxLength={300}
-              value={cue.text}
-              aria-invalid={error ? true : undefined}
-              aria-describedby={error ? errorId : undefined}
-              onChange={(event) => change(index, "text", event.target.value)}
-            />
-          </label>
-          <button
-            ref={(el) => {
-              cueRemoveRefs.current[index] = el;
-            }}
-            type="button"
-            className="button"
-            onClick={() => {
-              const nextCues = cues.filter((_, i) => i !== index);
-              const nextFocusIndex = Math.min(index, nextCues.length - 1);
-              onChange(nextCues);
-              requestAnimationFrame(() => {
-                if (nextCues.length > 0 && nextFocusIndex >= 0) {
-                  cueRemoveRefs.current[nextFocusIndex]?.focus();
-                } else {
-                  addCueRef.current?.focus();
-                }
-              });
-            }}
-          >
-            Remove caption cue {index + 1}
-          </button>
-        </fieldset>
-      ))}
-      {error && (
+              >
+                Split cue {index + 1}
+              </button>
+              {index < cues.length - 1 && (
+                <button
+                  ref={(el) => {
+                    mergeTriggerRefs.current[index] = el;
+                  }}
+                  type="button"
+                  className="button secondary"
+                  aria-expanded={mergeOpen}
+                  onClick={() =>
+                    mergeOpen ? cancelPendingOp() : openMerge(index)
+                  }
+                >
+                  Merge cue {index + 1} with next
+                </button>
+              )}
+              <button
+                ref={(el) => {
+                  cueRemoveRefs.current[index] = el;
+                }}
+                type="button"
+                className="button"
+                onClick={() => {
+                  setPendingOp(null);
+                  setOpNotice(null);
+                  const nextCues = cues.filter((_, i) => i !== index);
+                  const nextFocusIndex = Math.min(index, nextCues.length - 1);
+                  setDrafts(effectiveDrafts.filter((_, i) => i !== index));
+                  emitChange(nextCues);
+                  requestAnimationFrame(() => {
+                    if (nextCues.length > 0 && nextFocusIndex >= 0) {
+                      cueRemoveRefs.current[nextFocusIndex]?.focus();
+                    } else {
+                      addCueRef.current?.focus();
+                    }
+                  });
+                }}
+              >
+                Remove caption cue {index + 1}
+              </button>
+            </div>
+
+            {splitOpen && (
+              <div
+                className={styles.operationPanel}
+                role="group"
+                aria-label={`Split preview for caption cue ${index + 1}`}
+              >
+                <h4>Split caption cue {index + 1}</h4>
+                <div className={styles.operationGrid}>
+                  <label htmlFor={`${opBaseId}-split-time-${index}`}>
+                    Split time (seconds)
+                    <input
+                      ref={splitTimeInputRef}
+                      id={`${opBaseId}-split-time-${index}`}
+                      type="number"
+                      step="0.001"
+                      min={
+                        toMs(cue.start) !== null
+                          ? msToSeconds(toMs(cue.start)! + 1)
+                          : undefined
+                      }
+                      max={
+                        toMs(cue.end) !== null
+                          ? msToSeconds(toMs(cue.end)! - 1)
+                          : undefined
+                      }
+                      value={pendingOp.timeDraft}
+                      onChange={(event) =>
+                        setPendingOp({
+                          ...pendingOp,
+                          timeDraft: event.target.value,
+                        })
+                      }
+                    />
+                  </label>
+                  <label htmlFor={`${opBaseId}-split-pos-${index}`}>
+                    Text split boundary
+                    <select
+                      id={`${opBaseId}-split-pos-${index}`}
+                      value={
+                        pendingOp.splitOffset !== null
+                          ? String(pendingOp.splitOffset)
+                          : ""
+                      }
+                      disabled={splitOptions.length === 0}
+                      onChange={(event) =>
+                        setPendingOp({
+                          ...pendingOp,
+                          splitOffset: event.target.value
+                            ? Number.parseInt(event.target.value, 10)
+                            : null,
+                        })
+                      }
+                    >
+                      {splitOptions.length === 0 ? (
+                        <option value="">
+                          No valid interior text boundary
+                        </option>
+                      ) : (
+                        splitOptions.map((opt) => (
+                          <option key={opt.offset} value={String(opt.offset)}>
+                            {opt.label}
+                          </option>
+                        ))
+                      )}
+                    </select>
+                  </label>
+                </div>
+                {splitValidation?.ok ? (
+                  <div className={styles.previewBox}>
+                    <p className={styles.previewMeta}>
+                      Proposed split (not applied until confirmed):
+                    </p>
+                    <p className={styles.previewItem}>
+                      <strong>Part 1:</strong>{" "}
+                      {formatSecondsFromMs(
+                        toMs(splitValidation.leftCue.start)!,
+                      )}
+                      s–
+                      {formatSecondsFromMs(toMs(splitValidation.leftCue.end)!)}s
+                      {" · "}
+                      {splitValidation.leftCue.text}
+                    </p>
+                    <p className={styles.previewItem}>
+                      <strong>Part 2:</strong>{" "}
+                      {formatSecondsFromMs(
+                        toMs(splitValidation.rightCue.start)!,
+                      )}
+                      s–
+                      {formatSecondsFromMs(toMs(splitValidation.rightCue.end)!)}
+                      s{" · "}
+                      {splitValidation.rightCue.text}
+                    </p>
+                  </div>
+                ) : (
+                  <p className={styles.fieldError}>
+                    {splitValidation?.error ||
+                      "Choose a valid split time and text boundary."}
+                  </p>
+                )}
+                <div className={styles.cueActions}>
+                  <button
+                    type="button"
+                    className="button"
+                    disabled={!splitValidation?.ok}
+                    onClick={confirmSplit}
+                  >
+                    Confirm split
+                  </button>
+                  <button
+                    ref={opCancelRef}
+                    type="button"
+                    className="button secondary"
+                    onClick={cancelPendingOp}
+                  >
+                    Cancel split
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {mergeOpen && (
+              <div
+                className={styles.operationPanel}
+                role="group"
+                aria-label={`Merge preview for caption cues ${index + 1} and ${index + 2}`}
+              >
+                <h4>
+                  Merge caption cue {index + 1} with cue {index + 2}
+                </h4>
+                <div className={styles.operationGrid}>
+                  <label htmlFor={`${opBaseId}-merge-sep-${index}`}>
+                    Join separator
+                    <select
+                      ref={mergeSeparatorRef}
+                      id={`${opBaseId}-merge-sep-${index}`}
+                      value={pendingOp.separator}
+                      onChange={(event) =>
+                        setPendingOp({
+                          ...pendingOp,
+                          separator: event.target.value as MergeSeparator,
+                        })
+                      }
+                    >
+                      <option value=" ">Single space</option>
+                      <option value={"\n"}>Line break</option>
+                      <option value="">No separator</option>
+                    </select>
+                  </label>
+                </div>
+                {mergeValidation?.ok ? (
+                  <div className={styles.previewBox}>
+                    <p className={styles.previewMeta}>
+                      Proposed merge ({mergeValidation.mergedCue.text.length}/
+                      {MAX_CUE_TEXT_LENGTH} characters, not applied until
+                      confirmed):
+                    </p>
+                    <p className={styles.previewItem}>
+                      <strong>Merged cue:</strong>{" "}
+                      {formatSecondsFromMs(
+                        toMs(mergeValidation.mergedCue.start)!,
+                      )}
+                      s–
+                      {formatSecondsFromMs(
+                        toMs(mergeValidation.mergedCue.end)!,
+                      )}
+                      s{" · "}
+                      {mergeValidation.mergedCue.text}
+                    </p>
+                  </div>
+                ) : (
+                  <p className={styles.fieldError}>
+                    {mergeValidation?.error ||
+                      "These cues cannot be merged safely."}
+                  </p>
+                )}
+                <div className={styles.cueActions}>
+                  <button
+                    type="button"
+                    className="button"
+                    disabled={!mergeValidation?.ok}
+                    onClick={confirmMerge}
+                  >
+                    Confirm merge
+                  </button>
+                  <button
+                    ref={opCancelRef}
+                    type="button"
+                    className="button secondary"
+                    onClick={cancelPendingOp}
+                  >
+                    Cancel merge
+                  </button>
+                </div>
+              </div>
+            )}
+          </fieldset>
+        );
+      })}
+      {opNotice && (
+        <p className={styles.notice} role="status" aria-live="polite">
+          {opNotice}
+        </p>
+      )}
+      {validation.globalError && (
         <p id={errorId} className="alert error" role="alert">
-          {error}
+          {validation.globalError}
         </p>
       )}
       <button
         ref={addCueRef}
         type="button"
         className="button"
-        disabled={cues.length >= MAX_CAPTION_CUES || lastEnd >= duration}
-        onClick={() =>
-          onChange([
-            ...cues,
-            {
-              start: lastEnd,
-              end: Math.min(duration, lastEnd + 1),
-              text: "",
-            },
-          ])
-        }
+        disabled={!canAddCue}
+        onClick={() => {
+          if (!canAddCue || durationMs === null || lastEndMs === null) return;
+          setPendingOp(null);
+          setOpNotice(null);
+          const nextCue: CaptionCue = {
+            start: msToSeconds(lastEndMs),
+            end: msToSeconds(Math.min(durationMs, lastEndMs + 1000)),
+            text: "",
+          };
+          const nextCues = [...cues, nextCue];
+          setDrafts([...effectiveDrafts, ...buildFieldDrafts([nextCue])]);
+          emitChange(nextCues);
+        }}
       >
         Add caption cue
       </button>

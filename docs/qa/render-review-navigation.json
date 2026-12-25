@@ -1,0 +1,74 @@
+{
+  "task": "Batch A — Saved video review navigation and bounded preview retry",
+  "branch": "render-review-navigation",
+  "baseCommit": "c021c69cfc7786e35782a5c75a55d0e55233627d",
+  "assignment": "Antigravity-Video-Studio-c021c69.md (Tasks 1-7)",
+  "ownedFiles": [
+    "apps/web/app/render-review.tsx",
+    "apps/web/app/render-review-helpers.ts",
+    "apps/web/app/render-review.module.css",
+    "tests/render-review-navigation.test.ts",
+    "tests/ui/render-review-navigation.spec.ts",
+    "docs/qa/render-review-navigation.json"
+  ],
+  "tddBaseline": {
+    "command": "node --import tsx --test tests/render-review-navigation.test.ts",
+    "result": "FAILED (3 passed, 1 failed before implementation)",
+    "reproducedGap": "apps/web/app/render-review.tsx lacked an explicit Retry preview control (alert told users to reload) and lacked local search/previous/next match controls."
+  },
+  "implementedBehavior": [
+    "Explicit keyboard-accessible Retry preview button outside role=\"alert\" that remounts the video element on the exact same authorized video/thumbnail routes with zero query params, zero auto-retry, zero autoplay, zero URL logging, and zero raw server errors.",
+    "Bounded retries (MAX_PREVIEW_RETRIES = 5) with synchronous retry lock, disabled state while retrying, exhausted-limit notice, and focus restoration to the first scene button (or heading) on success, retry button on failure, or limit notice on cap.",
+    "Stale player event guards via mountedRef, activeScopeRef, attemptGenRef, and player.current identity checks across retry, saved job switch, and unmount, plus defensive state reset on base/jobId changes.",
+    "Invalid or non-positive video durations fail closed into a safe alert with Retry preview and keep seek controls disabled.",
+    "Local Unicode NFC literal search across saved scene purposes and effective caption cues only (unused scene fallback captions excluded when captionCues exist; empty purpose does not match \"untitled\"). No server requests, no persistent storage, and no seeking while typing.",
+    "Explicit Previous match and Next match wrapping navigation preserving playing/paused state and clamping seeks to real video.duration bounds, with Clear search restoring full navigation and focus to the search input.",
+    "Original accessible names preserved (\"Rendered video preview\", \"Saved render navigation\", \"Playback position\", \"Jump to scene N\", \"Jump to scene N caption M\"); Playback position omits aria-live so ticks are not announced.",
+    "Scoped CSS module supporting 320px narrow reflow, long unbroken text wrapping, dark mode, forced-colors: active, and prefers-reduced-motion: reduce."
+  ],
+  "localVerification": {
+    "unitTests": {
+      "command": "node --import tsx --test tests/render-review-navigation.test.ts",
+      "passed": 4,
+      "failed": 0
+    },
+    "webBuild": {
+      "command": "npm run build:web",
+      "result": "PASS"
+    },
+    "apiBuild": {
+      "command": "npm run build:api",
+      "result": "PASS"
+    },
+    "upgradeVerification": {
+      "command": "npm run verify:upgrade",
+      "migrations": 29,
+      "result": "PASS",
+      "archiveBytes": 5070272,
+      "archiveSha256": "cd613fa5e8ca0ce2af360cd55f52d783a5597881034ddf9f5f91ce387c45cd31"
+    },
+    "audits": {
+      "production": "0 vulnerabilities (npm audit --omit=dev --audit-level=moderate)",
+      "full": "0 vulnerabilities (npm audit --audit-level=moderate)"
+    },
+    "realMediaPlaywright": {
+      "harness": "isolated free-port runner (5810/6710/4410/3410/4610/1410, Redis 5.0.14.1, S3Proxy 4.1.1 sha256 cd2e81919e7e1b8d8a23750c9792bb306a2f841a0222a80919b72e989eedd94b, render-worker, RENDER_FONT_PATH=C:\\Windows\\Fonts\\arial.ttf)",
+      "specs": [
+        "tests/ui/media.spec.ts",
+        "tests/ui/render-review-navigation.spec.ts (2 tests)"
+      ],
+      "passed": 3,
+      "failed": 0,
+      "writeRequestsDuringReview": 0,
+      "durationSeconds": 59.9
+    },
+    "windowsLocalLimitation": {
+      "spec": "tests/ui/render-review.spec.ts",
+      "reason": "Original test burns Japanese CJK outline text (cjkLanguage: \"ja\"), which requires FFmpeg with the librsvg SVG decoder. Windows Gyan FFmpeg 9.0.1 lacks librsvg (empty decoder list for svg/rsvg). Verified pending on Linux CI where librsvg is installed."
+    }
+  },
+  "nonClaims": [
+    "No live cloud provider calls, production deployment, or external user device acceptance claimed.",
+    "Original tests/ui/render-review.spec.ts CJK burned-in render must be confirmed on Linux CI."
+  ]
+}

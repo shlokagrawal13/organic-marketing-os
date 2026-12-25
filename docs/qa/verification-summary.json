@@ -83,11 +83,11 @@
     "freshFullHarnessExecution": true
   },
   "latestIncrement": {
-    "taskId": "GROWTH-79",
+    "taskId": "VIDEO-8081",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/growth-79-evidence.json",
-    "scope": "Integrated PR #79. Growth adds searchable internal sources, filtered experiment history and current recommendation evidence. The first 25 publications and paged search both exclude mismatched content before applying the limit. Pagination checks record timestamps and audit action. Evidence reflects current records, not a frozen decision snapshot.",
-    "nextAction": "Check the growth-79 receipt for exact CI. Review Trend Review source privacy and stale results. Keep Video Studio review and caption editing separate for Antigravity."
+    "evidence": "docs/qa/video-8081-evidence.json",
+    "scope": "Integrated PRs #80 and #81. Saved renders support bounded manual retries and local scene and caption search. Timed captions validate individual fields, split at grapheme boundaries and merge adjacent cues. Browsers without Intl.Segmenter only offer splits for printable ASCII. Other text stays editable. Windows preview tests passed with local font paths. The additional media HTTP test failed on Hindi rendering because Windows FFmpeg lacks librsvg. Verify this and Japanese render review in Linux CI.",
+    "nextAction": "Check the video-8081 receipt for exact CI. Review Trend Review privacy and stale results, then Admin historical reporting. Keep Analytics separate for Antigravity."
   },
   "policy01dPlatformPolicyProvenance": {
     "status": "source_public_native_ci_verified_closure_local",
@@ -841,38 +841,52 @@
     "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01be-final-ci-receipt.json"
   },
   "currentIncrementChecks": {
-    "taskId": "GROWTH-79",
+    "taskId": "VIDEO-8081",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 15,
-    "httpPassed": 4,
+    "unitPassed": 24,
+    "httpPassed": 2,
     "browserPassed": 9,
     "flows": [
       {
-        "spec": "growth-evidence-review",
-        "http": 3,
-        "browser": 4
+        "spec": "render-review-navigation",
+        "http": 0,
+        "browser": 2
       },
       {
-        "spec": "growth",
-        "http": 1,
-        "browser": 5
+        "spec": "caption-editor-tools",
+        "http": 0,
+        "browser": 2
+      },
+      {
+        "spec": "media",
+        "http": 2,
+        "browser": 1
+      },
+      {
+        "spec": "accessibility",
+        "http": 0,
+        "browser": 4
       }
     ],
     "httpSpecs": [
-      "growth-evidence-review.test.ts",
-      "growth.test.ts"
+      "content-calendar.test.ts"
     ],
+    "windowsMediaHttp": {
+      "passed": false,
+      "reason": "FFmpeg lacks librsvg for Hindi render at media.test.ts:623"
+    },
     "unit": [
-      "growth-evidence-review.test.ts",
-      "growth.test.ts",
-      "growth-ui.test.ts"
+      "caption-editor-tools.test.ts",
+      "render-review-navigation.test.ts",
+      "media.test.ts",
+      "render-text-warnings.test.ts"
     ],
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/growth-79-evidence.json"
+    "evidence": "docs/qa/video-8081-evidence.json"
   },
   "editor01pEvidence": {
     "scope": "UI-only immutable saved-render review navigation",
@@ -7621,13 +7635,13 @@
     ],
     "closureRecordPublicWriteAttempted": false
   },
-  "latestLocalUiEvidence": "docs/qa/growth-79-evidence.json",
+  "latestLocalUiEvidence": "docs/qa/video-8081-evidence.json",
   "latestLocalIncrement": {
-    "taskId": "GROWTH-79",
+    "taskId": "VIDEO-8081",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/growth-79-evidence.json",
-    "scope": "Integrated PR #79. Growth adds searchable internal sources, filtered experiment history and current recommendation evidence. The first 25 publications and paged search both exclude mismatched content before applying the limit. Pagination checks record timestamps and audit action. Evidence reflects current records, not a frozen decision snapshot.",
-    "nextAction": "Check the growth-79 receipt for exact CI. Review Trend Review source privacy and stale results. Keep Video Studio review and caption editing separate for Antigravity."
+    "evidence": "docs/qa/video-8081-evidence.json",
+    "scope": "Integrated PRs #80 and #81. Saved renders support bounded manual retries and local scene and caption search. Timed captions validate individual fields, split at grapheme boundaries and merge adjacent cues. Browsers without Intl.Segmenter only offer splits for printable ASCII. Other text stays editable. Windows preview tests passed with local font paths. The additional media HTTP test failed on Hindi rendering because Windows FFmpeg lacks librsvg. Verify this and Japanese render review in Linux CI.",
+    "nextAction": "Check the video-8081 receipt for exact CI. Review Trend Review privacy and stale results, then Admin historical reporting. Keep Analytics separate for Antigravity."
   },
   "social01PolicyMaintenance": {
     "localEvidence": "docs/qa/social01-policy-maintenance-evidence.json",
@@ -13326,13 +13340,13 @@
     "environment": "POLICY-01D exact public source and own successful native GitHub Actions run 39020625965"
   },
   "sourceCommit": "31540fa59097143ca6a55cd841a1ec59340654fb",
-  "taskId": "GROWTH-79",
+  "taskId": "VIDEO-8081",
   "currentWork": {
-    "taskId": "GROWTH-79",
+    "taskId": "VIDEO-8081",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/growth-79-evidence.json",
-    "scope": "Integrated PR #79. Growth adds searchable internal sources, filtered experiment history and current recommendation evidence. The first 25 publications and paged search both exclude mismatched content before applying the limit. Pagination checks record timestamps and audit action. Evidence reflects current records, not a frozen decision snapshot.",
-    "nextAction": "Check the growth-79 receipt for exact CI. Review Trend Review source privacy and stale results. Keep Video Studio review and caption editing separate for Antigravity."
+    "evidence": "docs/qa/video-8081-evidence.json",
+    "scope": "Integrated PRs #80 and #81. Saved renders support bounded manual retries and local scene and caption search. Timed captions validate individual fields, split at grapheme boundaries and merge adjacent cues. Browsers without Intl.Segmenter only offer splits for printable ASCII. Other text stays editable. Windows preview tests passed with local font paths. The additional media HTTP test failed on Hindi rendering because Windows FFmpeg lacks librsvg. Verify this and Japanese render review in Linux CI.",
+    "nextAction": "Check the video-8081 receipt for exact CI. Review Trend Review privacy and stale results, then Admin historical reporting. Keep Analytics separate for Antigravity."
   },
   "nativeCi": {
     "taskId": "ADMIN-01BE",
@@ -13987,7 +14001,7 @@
     },
     "dependencyAuditDate": "2026-10-16"
   },
-  "passedMeaning": "Focused Growth checks passed. See external receipt for exact three-job CI.",
+  "passedMeaning": "Focused Video Studio checks passed. See external receipt for exact three-job CI.",
   "reconciliationHistory01K": {
     "passed": {
       "unit": 307,
@@ -15285,45 +15299,59 @@
     }
   },
   "currentLocal": {
-    "taskId": "GROWTH-79",
+    "taskId": "VIDEO-8081",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 15,
-    "httpPassed": 4,
+    "unitPassed": 24,
+    "httpPassed": 2,
     "browserPassed": 9,
     "flows": [
       {
-        "spec": "growth-evidence-review",
-        "http": 3,
-        "browser": 4
+        "spec": "render-review-navigation",
+        "http": 0,
+        "browser": 2
       },
       {
-        "spec": "growth",
-        "http": 1,
-        "browser": 5
+        "spec": "caption-editor-tools",
+        "http": 0,
+        "browser": 2
+      },
+      {
+        "spec": "media",
+        "http": 2,
+        "browser": 1
+      },
+      {
+        "spec": "accessibility",
+        "http": 0,
+        "browser": 4
       }
     ],
     "httpSpecs": [
-      "growth-evidence-review.test.ts",
-      "growth.test.ts"
+      "content-calendar.test.ts"
     ],
+    "windowsMediaHttp": {
+      "passed": false,
+      "reason": "FFmpeg lacks librsvg for Hindi render at media.test.ts:623"
+    },
     "unit": [
-      "growth-evidence-review.test.ts",
-      "growth.test.ts",
-      "growth-ui.test.ts"
+      "caption-editor-tools.test.ts",
+      "render-review-navigation.test.ts",
+      "media.test.ts",
+      "render-text-warnings.test.ts"
     ],
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/growth-79-evidence.json"
+    "evidence": "docs/qa/video-8081-evidence.json"
   },
   "currentLocalIncrement": {
-    "taskId": "GROWTH-79",
+    "taskId": "VIDEO-8081",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/growth-79-evidence.json",
-    "scope": "Integrated PR #79. Growth adds searchable internal sources, filtered experiment history and current recommendation evidence. The first 25 publications and paged search both exclude mismatched content before applying the limit. Pagination checks record timestamps and audit action. Evidence reflects current records, not a frozen decision snapshot.",
-    "nextAction": "Check the growth-79 receipt for exact CI. Review Trend Review source privacy and stale results. Keep Video Studio review and caption editing separate for Antigravity."
+    "evidence": "docs/qa/video-8081-evidence.json",
+    "scope": "Integrated PRs #80 and #81. Saved renders support bounded manual retries and local scene and caption search. Timed captions validate individual fields, split at grapheme boundaries and merge adjacent cues. Browsers without Intl.Segmenter only offer splits for printable ASCII. Other text stays editable. Windows preview tests passed with local font paths. The additional media HTTP test failed on Hindi rendering because Windows FFmpeg lacks librsvg. Verify this and Japanese render review in Linux CI.",
+    "nextAction": "Check the video-8081 receipt for exact CI. Review Trend Review privacy and stale results, then Admin historical reporting. Keep Analytics separate for Antigravity."
   },
   "historicalBeforeAdmin01D": {
     "verifiedDate": "2026-11-18",

@@ -1,0 +1,135 @@
+{
+  "schemaVersion": 1,
+  "taskId": "VIDEO-8081",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "25652ef92211a2235958b12fb3642608207155ab",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/web/app/caption-editor-helpers.ts",
+    "apps/web/app/caption-editor.module.css",
+    "apps/web/app/caption-editor.tsx",
+    "apps/web/app/render-review-helpers.ts",
+    "apps/web/app/render-review.module.css",
+    "apps/web/app/render-review.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/caption-editor-tools.json",
+    "docs/qa/render-review-navigation.json",
+    "docs/qa/verification-summary.json",
+    "docs/qa/video-8081-evidence.json",
+    "tests/caption-editor-tools.test.ts",
+    "tests/render-review-navigation.test.ts",
+    "tests/ui/caption-editor-tools.spec.ts",
+    "tests/ui/render-review-navigation.spec.ts"
+  ],
+  "evidence": "docs/qa/video-8081-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-video-8081-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/video-8081-final-ci-receipt.json",
+  "title": "Search and retry saved previews and edit timed captions",
+  "scope": "Integrated PRs #80 and #81. Saved renders support bounded manual retries and local scene and caption search. Timed captions validate individual fields, split at grapheme boundaries and merge adjacent cues. Browsers without Intl.Segmenter only offer splits for printable ASCII. Other text stays editable. Windows preview tests passed with local font paths. The additional media HTTP test failed on Hindi rendering because Windows FFmpeg lacks librsvg. Verify this and Japanese render review in Linux CI.",
+  "recordedLocalDate": "2026-12-25",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 24,
+    "httpPassed": 2,
+    "browserPassed": 9,
+    "flows": [
+      {
+        "spec": "render-review-navigation",
+        "http": 0,
+        "browser": 2
+      },
+      {
+        "spec": "caption-editor-tools",
+        "http": 0,
+        "browser": 2
+      },
+      {
+        "spec": "media",
+        "http": 2,
+        "browser": 1
+      },
+      {
+        "spec": "accessibility",
+        "http": 0,
+        "browser": 4
+      }
+    ],
+    "httpSpecs": [
+      "content-calendar.test.ts"
+    ],
+    "windowsMediaHttp": {
+      "passed": false,
+      "reason": "FFmpeg lacks librsvg for Hindi render at media.test.ts:623"
+    },
+    "unit": [
+      "caption-editor-tools.test.ts",
+      "render-review-navigation.test.ts",
+      "media.test.ts",
+      "render-text-warnings.test.ts"
+    ],
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the video-8081 receipt for exact CI. Review Trend Review privacy and stale results, then Admin historical reporting. Keep Analytics separate for Antigravity.",
+  "prior": [
+    {
+      "taskId": "GROWTH-79",
+      "commit": "25652ef92211a2235958b12fb3642608207155ab",
+      "tree": "e23f080a1773cb4c0079c8d02daf02988b1c35a8",
+      "runId": 51695074239,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/51695074239",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 803,
+        "http": 142,
+        "browser": 320,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/growth-79-final-ci-receipt.json",
+      "sourcePackageSha256": "eb89434bd7894c213c4bf5cebd1d02d3494326ec8c5bab9e88b85ad006b2c185"
+    }
+  ],
+  "integrated": [
+    {
+      "pr": 80,
+      "branchConclusion": "success",
+      "head": "4e373c7ccb60b5ece719ea026d87389cb3c59254",
+      "runs": [
+        51700258957,
+        51700270580
+      ]
+    },
+    {
+      "pr": 81,
+      "branchConclusion": "success",
+      "head": "e2228b920880312b6ad4d317e70c737baaa49d94",
+      "runs": [
+        51702073340,
+        51702084130
+      ]
+    }
+  ]
+}
