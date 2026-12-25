@@ -1,5 +1,12 @@
 "use client";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   MAX_CAPTION_CUES,
   type CaptionCue,
@@ -155,6 +162,18 @@ export function CaptionEditor({
     emitChange(nextCues);
   }
 
+  // Focus the committed preview before the next input event. A queued frame
+  // can otherwise take focus back from the duration field during an edit.
+  useLayoutEffect(() => {
+    if (!pendingOp) return;
+    const target =
+      pendingOp.kind === "split"
+        ? splitTimeInputRef.current
+        : mergeSeparatorRef.current;
+    if (target && !target.disabled) target.focus();
+    else opCancelRef.current?.focus();
+  }, [pendingOp?.kind, pendingOp?.index]);
+
   function openSplit(index: number) {
     const cue = cues[index];
     if (!cue) return;
@@ -168,13 +187,6 @@ export function CaptionEditor({
       timeDraft: defaultTime,
       splitOffset: defaultOffset,
     });
-    requestAnimationFrame(() => {
-      if (splitTimeInputRef.current && !splitTimeInputRef.current.disabled) {
-        splitTimeInputRef.current.focus();
-      } else {
-        opCancelRef.current?.focus();
-      }
-    });
   }
 
   function openMerge(index: number) {
@@ -183,13 +195,6 @@ export function CaptionEditor({
       kind: "merge",
       index,
       separator: " ",
-    });
-    requestAnimationFrame(() => {
-      if (mergeSeparatorRef.current && !mergeSeparatorRef.current.disabled) {
-        mergeSeparatorRef.current.focus();
-      } else {
-        opCancelRef.current?.focus();
-      }
     });
   }
 

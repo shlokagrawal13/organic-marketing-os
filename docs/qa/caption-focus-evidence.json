@@ -1,0 +1,91 @@
+{
+  "schemaVersion": 1,
+  "taskId": "CAPTION-FOCUS",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "1eba4050761aaa6c58c0caea9986b3b37520e1f2",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/web/app/caption-editor.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/caption-focus-evidence.json",
+    "docs/qa/verification-summary.json",
+    "tests/ui/caption-editor-tools.spec.ts"
+  ],
+  "evidence": "docs/qa/caption-focus-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-caption-focus-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/caption-focus-final-ci-receipt.json",
+  "title": "Focus caption previews before the next edit",
+  "scope": "Analytics PR run #721 failed at caption-editor-tools.spec.ts when the split preview stayed open after a duration edit. A new local regression detected missing focus when the preview appeared. Split and merge previews now focus during layout, before the next input. The browser test also verifies the duration changed and retained focus. The exact timing on the old runner is unknown.",
+  "recordedLocalDate": "2026-12-25",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 24,
+    "httpPassed": 2,
+    "browserPassed": 6,
+    "flows": [
+      {
+        "spec": "caption-editor-tools",
+        "http": 2,
+        "browser": 2
+      },
+      {
+        "spec": "accessibility",
+        "http": 0,
+        "browser": 4
+      }
+    ],
+    "httpSpecs": [
+      "content-calendar.test.ts"
+    ],
+    "unit": [
+      "caption-editor-tools.test.ts",
+      "render-review-navigation.test.ts",
+      "media.test.ts",
+      "render-text-warnings.test.ts"
+    ],
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the caption-focus receipt for exact CI. Recheck PR #82 head, handoff and updated test merge before integration. Continue Admin reporting gap assessment.",
+  "prior": [
+    {
+      "taskId": "ADMIN-MONTHLY",
+      "commit": "1eba4050761aaa6c58c0caea9986b3b37520e1f2",
+      "tree": "513b607144d766a8a1a1a3273449963def833eff",
+      "runId": 51720993735,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/51720993735",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 815,
+        "http": 142,
+        "browser": 324,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-monthly-final-ci-receipt.json",
+      "sourcePackageSha256": "03ac72fb6ef74f0c9899f55df32bb25caf0460384bb25b5b9da9e3fd8ba77408"
+    }
+  ]
+}

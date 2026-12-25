@@ -162,11 +162,28 @@ test("Batch B: caption editor prevents blank-to-0 coercion, links cue-numbered f
     name: "Split cue 1",
     exact: true,
   });
+  // Observe the committed preview before a later animation frame can steal
+  // focus from a user moving straight to another field.
+  await sceneOne.evaluate((scene) => {
+    const observer = new MutationObserver(() => {
+      const input = scene.querySelector(
+        '[aria-label="Split preview for caption cue 1"] input',
+      );
+      if (!input) return;
+      observer.disconnect();
+      scene.setAttribute(
+        "data-split-focus-at-commit",
+        String(input === document.activeElement),
+      );
+    });
+    observer.observe(scene, { childList: true, subtree: true });
+  });
   await splitBtn.click();
   const splitPanel = cue1.getByRole("group", {
     name: "Split preview for caption cue 1",
   });
   await expect(splitPanel).toBeVisible();
+  await expect(sceneOne).toHaveAttribute("data-split-focus-at-commit", "true");
   await expect(splitPanel).toContainText("Proposed split");
   await splitPanel
     .getByRole("button", { name: "Cancel split", exact: true })
@@ -232,7 +249,13 @@ test("Batch B: caption editor prevents blank-to-0 coercion, links cue-numbered f
   await expect(
     cue1After.getByRole("group", { name: "Split preview for caption cue 1" }),
   ).toBeVisible();
-  await sceneOne.getByLabel("Duration (seconds)", { exact: true }).fill("4");
+  const durationInput = sceneOne.getByLabel("Duration (seconds)", {
+    exact: true,
+  });
+  await expect(durationInput).toHaveValue("5");
+  await durationInput.fill("4");
+  await expect(durationInput).toHaveValue("4");
+  await expect(durationInput).toBeFocused();
   await expect(
     cue1After.getByRole("group", { name: "Split preview for caption cue 1" }),
   ).toHaveCount(0);

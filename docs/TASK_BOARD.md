@@ -1,3 +1,9 @@
+## CAPTION-FOCUS - 2026-12-25
+
+Analytics PR run #721 failed at caption-editor-tools.spec.ts when the split preview stayed open after a duration edit. A new local regression detected missing focus when the preview appeared. Split and merge previews now focus during layout, before the next input. The browser test also verifies the duration changed and retained focus. The exact timing on the old runner is unknown.
+
+Production builds, 24 focused tests, 2 HTTP tests, 6 browser flows and a 29-migration upgrade passed locally. Both audits found zero vulnerabilities. See docs/qa/caption-focus-evidence.json. ADMIN-MONTHLY at 1eba405 passed all 41 steps of #723 with a paired receipt. Check the caption-focus receipt for exact CI. Recheck PR #82 head, handoff and updated test merge before integration. Continue Admin reporting gap assessment. Live providers, devices, deployment and full acceptance remain open.
+
 ## ADMIN-MONTHLY - 2026-12-25
 
 Platform Activity offers up to twelve UTC months of recorded paid invoices through the applied end date. Amounts stay in one currency and in minor units. Other currencies and incomplete rows have separate counts. This does not establish net revenue or recurring revenue churn.
@@ -1463,7 +1469,8 @@ EDITOR-01K covers narration trim/padding, scene boundaries, silence, music loopi
 | EDITOR-01AS | completed_published_exact_ci_verified_package_receipt_paired | Timed Japanese captions and mapped/default glyphs | 64eb603 passed #363, all 41 steps and three jobs | ZIP and receipt paired | docs/qa/editor01as-evidence.json |
 | INTEGRATION-01F | completed_published_exact_ci_verified_package_receipt_paired | ADMIN-01B, CONTENT-01B and EDITOR-01AT | 8332a2b passed #367, 41 steps across three jobs | Final ZIP and receipt paired | docs/qa/integration01f-evidence.json |
 | ADMIN-01C | completed_published_exact_ci_verified_package_receipt_paired | Read-only Platform operations dashboard | beaa9f6 passed #368 across three jobs and 41 steps | Source ZIP and receipt paired | docs/qa/admin01c-evidence.json |
-| ADMIN-MONTHLY | awaiting_exact_ci | Admin | Monthly payment history by currency | Check exact CI | docs/qa/admin-monthly-evidence.json |
+| CAPTION-FOCUS | awaiting_exact_ci | Video Studio | Focus split and merge previews during layout | Check exact CI | docs/qa/caption-focus-evidence.json |
+| ADMIN-MONTHLY | completed_published_exact_ci_verified_package_receipt_paired | Admin | Monthly payment history by currency | Closed by #723 | docs/qa/admin-monthly-evidence.json |
 | TREND-SCOPE | completed_published_exact_ci_verified_package_receipt_paired | Research | Verify trend sources and applied windows | Closed by #722 | docs/qa/trend-scope-evidence.json |
 | VIDEO-8081 | completed_published_exact_ci_verified_package_receipt_paired | Video Studio | Preview navigation and timed captions | Closed by #719 | docs/qa/video-8081-evidence.json |
 | GROWTH-79 | completed_published_exact_ci_verified_package_receipt_paired | Growth | Verify internal sources, audit history and recommendation evidence | Closed by #712 | docs/qa/growth-79-evidence.json |
