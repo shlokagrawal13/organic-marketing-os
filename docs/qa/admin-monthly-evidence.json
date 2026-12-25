@@ -1,0 +1,89 @@
+{
+  "schemaVersion": 1,
+  "taskId": "ADMIN-MONTHLY",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "83cd9b7caec7ae59f84527e762c1e7290e1ca8da",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/api/src/platform-admin.ts",
+    "apps/web/app/platform-activity.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PLATFORM_ADMIN.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/admin-monthly-evidence.json",
+    "docs/qa/verification-summary.json",
+    "packages/core/platform-activity.ts",
+    "tests/integration/platform-admin.test.ts",
+    "tests/platform-activity-ui.test.ts",
+    "tests/ui/platform-operations.spec.ts"
+  ],
+  "evidence": "docs/qa/admin-monthly-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-admin-monthly-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin-monthly-final-ci-receipt.json",
+  "title": "Review monthly recorded payments by currency",
+  "scope": "Platform Activity offers up to twelve UTC months of recorded paid invoices through the applied end date. Amounts stay in one currency and in minor units. Other currencies and incomplete rows have separate counts. This does not establish net revenue or recurring revenue churn.",
+  "recordedLocalDate": "2026-12-25",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 30,
+    "httpPassed": 1,
+    "browserPassed": 39,
+    "flows": [
+      {
+        "spec": "platform-operations",
+        "http": 1,
+        "browser": 39
+      }
+    ],
+    "httpSpecs": [
+      "platform-admin.test.ts"
+    ],
+    "unit": [
+      "platform-activity-ui.test.ts",
+      "platform-admin.test.ts"
+    ],
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the admin-monthly receipt for exact CI. Review Analytics PR #82 ownership before integration. Assess the source history needed to measure recurring revenue churn.",
+  "prior": [
+    {
+      "taskId": "TREND-SCOPE",
+      "commit": "83cd9b7caec7ae59f84527e762c1e7290e1ca8da",
+      "tree": "dbae73670dfdddf19823df39e56087ca265e030f",
+      "runId": 51717649075,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/51717649075",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 814,
+        "http": 142,
+        "browser": 324,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/trend-scope-final-ci-receipt.json",
+      "sourcePackageSha256": "8c5ebfb550fd842de9e53247dbbf0973e19b5042c58db7e565a114b145a2f569"
+    }
+  ]
+}

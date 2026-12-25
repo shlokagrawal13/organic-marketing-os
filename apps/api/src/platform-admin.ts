@@ -24,6 +24,9 @@ import {
 import {
   type CancellationDay,
   paymentRange,
+  monthlyPaymentQuery,
+  paymentMonthStarts,
+  parseMonthlyPayments,
   paymentCurrencies,
   parsePaymentActivity,
   type PaymentDay,
@@ -327,6 +330,38 @@ GROUP BY GROUPING SETS ((to_char(a."createdAt",'YYYY-MM-DD')),())`;
       range,
       items: rows.map((row) => ({ ...row, amount: Number(row.amount) })),
     });
+  }
+
+  async monthlyPayments(raw: Record<string, unknown>) {
+    const query = parse(monthlyPaymentQuery, raw);
+    const { currency, end } = query;
+    const dates = paymentMonthStarts(end);
+    const rows = await this.db.$queryRaw<
+      (Omit<PaymentDay, "amount"> & { amount: bigint })[]
+    >`
+      ${paidInvoices(dates[0], end)}
+      SELECT to_char(date_trunc('month',recorded::timestamp),'YYYY-MM-DD') AS day,
+        (count(*) FILTER (WHERE code=${currency}))::int AS invoices,
+        coalesce(sum(amount) FILTER (WHERE code=${currency}),0) AS amount,
+        (count(*) FILTER (WHERE code IS NULL))::int AS incomplete,
+        (count(*) FILTER (WHERE code<>${currency}))::int AS other
+      FROM paid GROUP BY 1`;
+    const byMonth = new Map(
+      rows.map((row) => [row.day, { ...row, amount: Number(row.amount) }]),
+    );
+    const months = dates.map(
+      (day) =>
+        byMonth.get(day) ?? {
+          day,
+          invoices: 0,
+          amount: 0,
+          incomplete: 0,
+          other: 0,
+        },
+    );
+    const response = { readOnly: true, ...query, months };
+    parseMonthlyPayments(response, query);
+    return response;
   }
 
   async paymentActivity(raw: Record<string, unknown>) {
@@ -1037,6 +1072,11 @@ export class PlatformAdminController {
   @Get("payment-currencies")
   paymentCurrencies(@Query() query: Record<string, unknown>) {
     return this.service.paymentCurrencies(query);
+  }
+
+  @Get("monthly-payments")
+  monthlyPayments(@Query() query: Record<string, unknown>) {
+    return this.service.monthlyPayments(query);
   }
 
   @Get("payment-activity")

@@ -1591,6 +1591,23 @@ suite(
         .getByRole("row", { name: /Total/ })
         .getByRole("cell");
       await expect(totals).toHaveText(["20", "20,900"]);
+      const history = page.getByRole("region", {
+        name: "Monthly payment history",
+      });
+      await history
+        .getByRole("button", { name: "Show monthly history" })
+        .press("Enter");
+      const monthly = history.getByRole("table");
+      await expect(monthly).toHaveAccessibleName(/USD.*2014-05-02/);
+      await expect(
+        monthly.getByRole("row", { name: /2014-05/ }).getByRole("cell"),
+      ).toHaveText(["20", "20,900", "1", "0"]);
+      await page.getByLabel("From (UTC)").fill("2014-04-30");
+      await expect(history).toHaveCount(0);
+      await page.getByLabel("From (UTC)").fill("2014-05-01");
+      await expect(
+        history.getByRole("button", { name: "Show monthly history" }),
+      ).toHaveAttribute("aria-expanded", "false");
       const breakdown = page.getByRole("region", {
         name: "Payments by currency",
       });

@@ -16,6 +16,7 @@ import {
   formatActivityRate,
   paymentCurrencies,
   parsePaymentActivity,
+  parseMonthlyPayments,
   comparePaymentPeriods,
   paymentSummary,
   comparePaymentAverages,
@@ -258,6 +259,89 @@ function VerifiedExport({
   );
 }
 
+function MonthlyHistory({
+  end,
+  currency,
+  onDenied,
+}: {
+  end: string;
+  currency: string;
+  onDenied: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const query = { end, currency };
+  return (
+    <section aria-label="Monthly payment history">
+      <button
+        className="button"
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
+        {open ? "Hide monthly history" : "Show monthly history"}
+      </button>
+      {open && (
+        <PlatformRead
+          path={
+            "/platform/overview/monthly-payments?" + new URLSearchParams(query)
+          }
+          onDenied={onDenied}
+          parse={(raw) => parseMonthlyPayments(raw, query)}
+        >
+          {(months) => (
+            <>
+              <p>
+                Up to 12 calendar months through the applied end date,
+                independent of the daily start date. Amounts use invoice
+                recording dates and exclude other currencies and incomplete
+                invoices. This history does not measure net revenue.
+              </p>
+              <div
+                style={{ overflowX: "auto" }}
+                tabIndex={0}
+                role="region"
+                aria-label="Monthly invoice table"
+              >
+                <table className={styles.activity}>
+                  <caption>
+                    Recorded payments in {currency} through {end} (UTC)
+                  </caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Month</th>
+                      <th scope="col">Invoices</th>
+                      <th scope="col">Minor units</th>
+                      <th scope="col">Other currencies</th>
+                      <th scope="col">Incomplete</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {months
+                      .slice()
+                      .reverse()
+                      .map((row) => (
+                        <tr key={row.day}>
+                          <th scope="row">{row.day.slice(0, 7)}</th>
+                          {[
+                            row.invoices,
+                            row.amount,
+                            row.other,
+                            row.incomplete,
+                          ].map((value, i) => (
+                            <td key={i}>{value.toLocaleString("en-US")}</td>
+                          ))}
+                        </tr>
+                      ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
+        </PlatformRead>
+      )}
+    </section>
+  );
+}
 function CurrencyBreakdown({
   range,
   current,
@@ -1065,6 +1149,14 @@ export function PlatformActivity({
                     setCurrency(value);
                     currencyInput.current?.focus();
                   }}
+                />
+              )}
+              {filtersApplied && result.paymentDays && (
+                <MonthlyHistory
+                  key={range.end + currency}
+                  end={range.end}
+                  currency={currency}
+                  onDenied={onDenied}
                 />
               )}
               {filtersApplied && result.paymentDays && previous && (

@@ -1,3 +1,9 @@
+## ADMIN-MONTHLY - 2026-12-25
+
+Platform Activity offers up to twelve UTC months of recorded paid invoices through the applied end date. Amounts stay in one currency and in minor units. Other currencies and incomplete rows have separate counts. This does not establish net revenue or recurring revenue churn.
+
+Production builds, 30 focused tests, 1 HTTP tests, 39 browser flows and a 29-migration upgrade passed locally. Both audits found zero vulnerabilities. See docs/qa/admin-monthly-evidence.json. TREND-SCOPE at 83cd9b7 passed all 41 steps of #722 with a paired receipt. Check the admin-monthly receipt for exact CI. Review Analytics PR #82 ownership before integration. Assess the source history needed to measure recurring revenue churn. Live providers, devices, deployment and full acceptance remain open.
+
 ## TREND-SCOPE - 2026-12-25
 
 Trend Review removes private URL parameters and personal details in source labels before grouping records. The interactive response includes authorized workspace identity. The panel verifies workspace, filters and both date windows, clears denied reports and offers manual retry outside alerts for temporary failures.
@@ -1457,7 +1463,8 @@ EDITOR-01K covers narration trim/padding, scene boundaries, silence, music loopi
 | EDITOR-01AS | completed_published_exact_ci_verified_package_receipt_paired | Timed Japanese captions and mapped/default glyphs | 64eb603 passed #363, all 41 steps and three jobs | ZIP and receipt paired | docs/qa/editor01as-evidence.json |
 | INTEGRATION-01F | completed_published_exact_ci_verified_package_receipt_paired | ADMIN-01B, CONTENT-01B and EDITOR-01AT | 8332a2b passed #367, 41 steps across three jobs | Final ZIP and receipt paired | docs/qa/integration01f-evidence.json |
 | ADMIN-01C | completed_published_exact_ci_verified_package_receipt_paired | Read-only Platform operations dashboard | beaa9f6 passed #368 across three jobs and 41 steps | Source ZIP and receipt paired | docs/qa/admin01c-evidence.json |
-| TREND-SCOPE | awaiting_exact_ci | Research | Verify trend sources and applied windows | Check exact CI | docs/qa/trend-scope-evidence.json |
+| ADMIN-MONTHLY | awaiting_exact_ci | Admin | Monthly payment history by currency | Check exact CI | docs/qa/admin-monthly-evidence.json |
+| TREND-SCOPE | completed_published_exact_ci_verified_package_receipt_paired | Research | Verify trend sources and applied windows | Closed by #722 | docs/qa/trend-scope-evidence.json |
 | VIDEO-8081 | completed_published_exact_ci_verified_package_receipt_paired | Video Studio | Preview navigation and timed captions | Closed by #719 | docs/qa/video-8081-evidence.json |
 | GROWTH-79 | completed_published_exact_ci_verified_package_receipt_paired | Growth | Verify internal sources, audit history and recommendation evidence | Closed by #712 | docs/qa/growth-79-evidence.json |
 | RESEARCH-78 | completed_published_exact_ci_verified_package_receipt_paired | Research | Protect competitor comparison, search and community reports | Closed by #707 | docs/qa/research-78-evidence.json |

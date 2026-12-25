@@ -495,3 +495,9 @@ A missing or foreign render content link yields a null content ID. The support r
 Platform Overview shows the effective daily cap and the combined queued and running cap per workspace. All text jobs created since midnight UTC count toward the daily cap, including failed jobs. Pending jobs also count across day boundaries. The panel reports configuration only. It cannot change policy or estimate remaining capacity.
 
 The API shares the same limits with the submission path. Missing configuration uses 50 per day. An explicit zero disables submissions. Invalid configuration shows zero and blocks new requests with HTTP 503 before reservation. Existing request keys can still replay. The workspace status reports the effective daily number without exposing raw settings.
+
+## Monthly payment history
+
+In Activity → Payments, apply the dates and currency and select **Show monthly history**. This separate table spans up to 12 calendar months ending on the selected UTC end date, newest first. The daily start date and the daily CSV do not change the monthly window. Editing either date or the currency closes the table. Reopen it after applying or discarding edits.
+
+The platform-only GET /api/platform/overview/monthly-payments accepts end (YYYY-MM-DD through today) and currency (three uppercase letters). The query includes the end day. A month ending mid-period includes only recordings through that day. Each row counts paid invoices by UTC creation date and sums valid nonnegative amounts for that currency in minor units. A zero payment counts as an invoice. Other currencies and incomplete rows are counted separately. No invoice, customer or provider identifiers are returned. These figures do not account for refunds, settlement dates or recurring revenue churn.

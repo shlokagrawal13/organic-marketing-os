@@ -12,6 +12,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   activityRange,
+  paymentMonthStarts,
+  parseMonthlyPayments,
   adjacentActivityRange,
   parseCreditActivity,
   parseFailureActivity,
@@ -704,4 +706,39 @@ test("provider failure comparisons separate unresolved outcomes, missing groups 
   assert.equal(compareProviderFailures([], current)[0].applied, "No records");
   assert.equal(compareProviderFailures(current, [])[0].change, "Unavailable");
   assert.deepEqual(compareProviderFailures([], []), []);
+});
+
+test("monthly payments bind all twelve UTC months, totals and currency", () => {
+  const query = { end: "2024-02-29", currency: "USD" };
+  const dates = paymentMonthStarts(query.end);
+  assert.deepEqual(
+    [dates.length, dates[0], dates[11]],
+    [12, "2023-03-01", "2024-02-01"],
+  );
+  assert.equal(paymentMonthStarts("0001-01-01").length, 1);
+  const months = dates.map((day) => ({
+    day,
+    invoices: 1,
+    amount: 0,
+    other: 0,
+    incomplete: 0,
+  }));
+  const raw = { ...query, months, readOnly: true };
+  assert.deepEqual(parseMonthlyPayments(raw, query), months);
+  for (const patch of [
+    { end: "2024-02-28" },
+    { currency: "EUR" },
+    { months: months.slice(1) },
+    { months: [months[1], ...months.slice(1)] },
+    {
+      months: months.map((row) => ({
+        ...row,
+        amount: Number.MAX_SAFE_INTEGER,
+      })),
+    },
+    { months: months.map((row) => ({ ...row, amount: 1, invoices: 0 })) },
+    { privateId: "hidden" },
+  ]) {
+    assert.throws(() => parseMonthlyPayments({ ...raw, ...patch }, query));
+  }
 });

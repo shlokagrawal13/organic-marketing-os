@@ -156,11 +156,52 @@ export function parsePaymentActivity(
   const { days, currency } = paymentResponse.parse(raw);
   if (currency !== query.currency) throw Error("Unexpected payment currency");
   validateDates(days, query);
+  validatePaymentTotals(days);
+  return days;
+}
+function validatePaymentTotals(days: PaymentDay[]) {
   for (const field of ["amount", "invoices", "incomplete", "other"] as const) {
     if (!Number.isSafeInteger(days.reduce((n, row) => n + row[field], 0)))
       throw Error("Payment total exceeds safe precision");
   }
-  return days;
+}
+
+export const monthlyPaymentQuery = z.strictObject({
+  end: day.refine((value) => value <= utcDay()),
+  currency: paymentRange.shape.currency,
+});
+type MonthlyQuery = z.infer<typeof monthlyPaymentQuery>;
+
+export function paymentMonthStarts(end: string) {
+  // Month indices avoid local time zones and Date.UTC's 1900 offset for years 1–99.
+  const last = (Number(end.slice(0, 4)) - 1) * 12 + Number(end.slice(5, 7)) - 1;
+  const starts: string[] = [];
+  for (let index = Math.max(0, last - 11); index <= last; index++) {
+    starts.push(
+      String(Math.floor(index / 12) + 1).padStart(4, "0") +
+        "-" +
+        String((index % 12) + 1).padStart(2, "0") +
+        "-01",
+    );
+  }
+  return starts;
+}
+const monthlyPayments = monthlyPaymentQuery.extend({
+  readOnly: z.literal(true),
+  months: z.array(paymentDay).min(1).max(12),
+});
+export function parseMonthlyPayments(raw: unknown, query: MonthlyQuery) {
+  const { currency, end, months } = monthlyPayments.parse(raw);
+  const dates = paymentMonthStarts(query.end);
+  if (
+    end !== query.end ||
+    currency !== query.currency ||
+    months.length !== dates.length ||
+    months.some((row, i) => row.day !== dates[i])
+  )
+    throw Error("Unexpected payment history");
+  validatePaymentTotals(months);
+  return months;
 }
 
 // Use the range sums, never the mean of daily averages. Cross products

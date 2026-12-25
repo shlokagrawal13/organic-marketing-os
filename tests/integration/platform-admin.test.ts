@@ -265,6 +265,7 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
     "/platform/billing/webhook-failures",
     "/platform/billing/webhook-attempts",
     "/platform/overview/cancellation-activity?start=2001-02-01&end=2001-02-03",
+    "/platform/overview/monthly-payments?end=2015-01-03&currency=USD",
     "/platform/overview/payment-currencies?start=2015-01-01&end=2015-01-03",
     "/platform/overview/payment-activity?start=2015-01-01&end=2015-01-03&currency=USD",
     "/platform/overview/publishing-activity?start=2016-01-01&end=2016-01-03",
@@ -1548,6 +1549,41 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
   assert.deepEqual(
     (await currenciesRead("start=2015-01-02&end=2015-01-02")).json.items,
     [],
+  );
+  const monthly = (query: string) =>
+    httpCall(
+      apiRoot,
+      unverifiedAdmin.cookie,
+      "/platform/overview/monthly-payments?" + query,
+    );
+  for (const invalid of [
+    "end=2015-02-29&currency=USD",
+    "end=2015-01-03&currency=usd",
+    dates + "&currency=USD",
+    "end=2015-01-03&currency=USD&currency=EUR",
+  ])
+    assert.equal((await monthly(invalid)).status, 400);
+  const monthlyHistory = await monthly("end=2015-01-03&currency=USD");
+  assert.equal(monthlyHistory.status, 200);
+  assert.equal(monthlyHistory.cacheControl, "private, no-store");
+  assert.equal(monthlyHistory.json.months.length, 12);
+  assert.deepEqual(monthlyHistory.json.months[0], {
+    day: "2014-02-01",
+    invoices: 0,
+    amount: 0,
+    incomplete: 0,
+    other: 0,
+  });
+  assert.deepEqual(monthlyHistory.json.months[11], {
+    day: "2015-01-01",
+    invoices: 3,
+    amount: 4200000000,
+    incomplete: 4,
+    other: 1,
+  });
+  assert.equal(
+    (await monthly("end=2015-01-02&currency=USD")).json.months[11].amount,
+    0,
   );
   const payments = await paymentRead(dates + "&currency=USD");
   assert.equal(payments.status, 200);
