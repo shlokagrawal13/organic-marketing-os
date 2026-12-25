@@ -3,23 +3,180 @@ import {
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
-import { Prisma } from "@prisma/client";
-import { Db, parse } from "./common";
 import {
+  createHash,
+  createHmac,
+  randomBytes,
+  timingSafeEqual,
+} from "node:crypto";
+import { Prisma } from "@prisma/client";
+import { Db, idSchema, parse } from "./common";
+import {
+  ANALYTICS_CONTENT_CURSOR_TTL_MS,
+  ANALYTICS_CONTENT_MAX_DETAIL_INTENTS,
   ANALYTICS_CONTENT_MAX_EXPORT_GROUPS,
   ANALYTICS_CONTENT_MAX_GROUPS,
   ANALYTICS_CONTENT_UNKNOWN_KEY,
   ANALYTICS_CONTENT_UNKNOWN_LABEL,
   CONTENT_OUTCOME_DEFINITION,
+  analyticsContentDetailQuerySchema,
+  analyticsContentItemsQuerySchema,
   analyticsContentOutcomesQuerySchema,
   buildContentOutcomeBucket,
   compareContentOutcomeMetric,
   findForbiddenContentOutcomeFields,
   resolveContentOutcomeWindow,
+  type ContentItemOutcomesDetailResponse,
+  type ContentOutcomeEvidenceCounts,
   type ContentOutcomeGroup,
+  type ContentOutcomeGroupItem,
+  type ContentOutcomeIntentRecord,
+  type ContentOutcomeItemsResponse,
   type ContentOutcomePresence,
   type ContentOutcomesResponse,
+  type PublicationEvidenceCategory,
 } from "../../../packages/core/analytics-content";
+import { sanitizePublicationOutcomeCode } from "../../../packages/core/analytics";
+
+const EPHEMERAL_CURSOR_SECRET = randomBytes(32).toString("hex");
+
+function defaultCursorSecret(): string {
+  return (
+    process.env.SESSION_SECRET ||
+    process.env.ENCRYPTION_KEY ||
+    EPHEMERAL_CURSOR_SECRET
+  );
+}
+
+type CursorPayload = {
+  v: 1;
+  org: string;
+  fh: string;
+  id: string;
+  exp: number;
+};
+
+export class ContentOutcomeCursorCodec {
+  constructor(private readonly secret: string = defaultCursorSecret()) {}
+
+  encode(
+    input: { organizationId: string; filterHash: string; id: string },
+    nowMs = Date.now(),
+    ttlMs = ANALYTICS_CONTENT_CURSOR_TTL_MS,
+  ): string {
+    const payload: CursorPayload = {
+      v: 1,
+      org: input.organizationId,
+      fh: input.filterHash,
+      id: input.id,
+      exp: nowMs + ttlMs,
+    };
+    const payloadB64 = Buffer.from(JSON.stringify(payload), "utf8").toString(
+      "base64url",
+    );
+    const sigB64 = createHmac("sha256", this.secret)
+      .update(payloadB64)
+      .digest("base64url");
+    return `${payloadB64}.${sigB64}`;
+  }
+
+  decode(
+    token: string,
+    expectedOrg: string,
+    expectedFilterHash: string,
+    nowMs = Date.now(),
+  ): { id: string } {
+    const invalid = () =>
+      new BadRequestException(
+        "Cursor is invalid or does not match the current filters.",
+      );
+    const dot = token.indexOf(".");
+    if (dot <= 0 || token.indexOf(".", dot + 1) !== -1) throw invalid();
+    const payloadB64 = token.slice(0, dot);
+    const sigB64 = token.slice(dot + 1);
+    if (!payloadB64 || !sigB64) throw invalid();
+
+    const expectedSig = createHmac("sha256", this.secret)
+      .update(payloadB64)
+      .digest();
+    let actualSig: Buffer;
+    try {
+      actualSig = Buffer.from(sigB64, "base64url");
+    } catch {
+      throw invalid();
+    }
+    if (
+      actualSig.length !== expectedSig.length ||
+      !timingSafeEqual(actualSig, expectedSig)
+    ) {
+      throw invalid();
+    }
+
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(
+        Buffer.from(payloadB64, "base64url").toString("utf8"),
+      );
+    } catch {
+      throw invalid();
+    }
+    if (!parsed || typeof parsed !== "object") throw invalid();
+    const obj = parsed as Partial<CursorPayload>;
+    if (
+      obj.v !== 1 ||
+      typeof obj.org !== "string" ||
+      typeof obj.fh !== "string" ||
+      typeof obj.id !== "string" ||
+      typeof obj.exp !== "number" ||
+      !Number.isFinite(obj.exp) ||
+      !idSchema.safeParse(obj.id).success
+    ) {
+      throw invalid();
+    }
+    if (obj.org !== expectedOrg || obj.fh !== expectedFilterHash) {
+      throw invalid();
+    }
+    if (obj.exp <= nowMs) {
+      throw new BadRequestException(
+        "Cursor has expired. Reload the list from the first page.",
+      );
+    }
+    return { id: obj.id };
+  }
+}
+
+function hashItemFilters(parts: Record<string, unknown>): string {
+  return createHash("sha256")
+    .update(JSON.stringify(parts))
+    .digest("hex")
+    .slice(0, 32);
+}
+
+function classifyEvidenceCategory(
+  attemptStatus: string | null,
+): PublicationEvidenceCategory {
+  if (!attemptStatus) return "ABSENT";
+  if (attemptStatus === "CONFIRMED") return "CONFIRMED";
+  if (attemptStatus === "REJECTED" || attemptStatus === "BLOCKED") {
+    return "FAILED";
+  }
+  return "UNCERTAIN";
+}
+
+function emptyEvidenceCounts(): ContentOutcomeEvidenceCounts {
+  return { total: 0, confirmed: 0, failed: 0, uncertain: 0, absent: 0 };
+}
+
+function incrementEvidenceCounts(
+  bucket: ContentOutcomeEvidenceCounts,
+  category: PublicationEvidenceCategory,
+) {
+  bucket.total += 1;
+  if (category === "CONFIRMED") bucket.confirmed += 1;
+  else if (category === "FAILED") bucket.failed += 1;
+  else if (category === "UNCERTAIN") bucket.uncertain += 1;
+  else bucket.absent += 1;
+}
 
 type RawGroupRow = {
   isUnknownPlatform: boolean;
@@ -442,6 +599,534 @@ export class AnalyticsContentService {
       async (tx) => {
         await tx.$executeRaw`SET TRANSACTION READ ONLY`;
         return this.queryOutcomesInTx(tx, organizationId, query, limit);
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
+    );
+  }
+
+  async listGroupItems(
+    organizationId: string,
+    rawQuery: unknown,
+    opts?: { nowMs?: number; cursorTtlMs?: number },
+  ): Promise<ContentOutcomeItemsResponse> {
+    const query = parse(analyticsContentItemsQuerySchema, rawQuery);
+    const nowMs = opts?.nowMs ?? Date.now();
+    const cursorTtlMs = opts?.cursorTtlMs ?? ANALYTICS_CONTENT_CURSOR_TTL_MS;
+    const codec = new ContentOutcomeCursorCodec();
+
+    const unknownPlatform = query.unknownPlatform === "true";
+    const unknownFormat = query.unknownFormat === "true";
+    const normPlatform = unknownPlatform ? null : query.platform!.trim();
+    const normFormat = unknownFormat ? null : query.format!.trim();
+
+    let rangeStart: Date | null = null;
+    let rangeEnd: Date | null = null;
+    if (query.period === "previous") {
+      const resolved = resolveContentOutcomeWindow({
+        startDate: query.startDate,
+        endDate: query.endDate,
+        comparePrevious: "true",
+      });
+      if (!resolved.previousWindow) {
+        throw new BadRequestException(
+          "period=previous requires a bounded UTC window.",
+        );
+      }
+      rangeStart = resolved.previousWindow.startAt;
+      rangeEnd = resolved.previousWindow.endAt;
+    } else if (query.period === "current") {
+      rangeStart = query.startDate ? new Date(query.startDate) : null;
+      rangeEnd = query.endDate ? new Date(query.endDate) : null;
+    }
+
+    const filterHash = hashItemFilters({
+      period: query.period,
+      startDate: rangeStart ? rangeStart.toISOString() : null,
+      endDate: rangeEnd ? rangeEnd.toISOString() : null,
+      campaignId: query.campaignId ?? null,
+      unknownPlatform,
+      platform: normPlatform,
+      unknownFormat,
+      format: normFormat,
+      status: query.status ?? null,
+    });
+
+    const decodedCursor = query.cursor
+      ? codec.decode(query.cursor, organizationId, filterHash, nowMs)
+      : null;
+
+    return this.db.$transaction(
+      async (tx) => {
+        await tx.$executeRaw`SET TRANSACTION READ ONLY`;
+
+        if (query.campaignId) {
+          const ownedCampaign = await tx.campaign.findFirst({
+            where: { id: query.campaignId, organizationId },
+            select: { id: true },
+          });
+          if (!ownedCampaign) {
+            throw new NotFoundException("Campaign not found.");
+          }
+        }
+
+        const dateSql = buildContentDateWhereSql(rangeStart, rangeEnd);
+        const campaignSql = query.campaignId
+          ? Prisma.sql`AND c."campaignId" = ${query.campaignId} AND cam.id IS NOT NULL AND cam."organizationId" = ${organizationId}`
+          : Prisma.sql`AND (c."campaignId" IS NULL OR (cam.id IS NOT NULL AND cam."organizationId" = ${organizationId}))`;
+        const platformSql = unknownPlatform
+          ? Prisma.sql`AND NULLIF(BTRIM(c.platform), '') IS NULL`
+          : Prisma.sql`AND NULLIF(BTRIM(c.platform), '') = ${normPlatform}`;
+        const formatSql = unknownFormat
+          ? Prisma.sql`AND NULLIF(BTRIM(c.format), '') IS NULL`
+          : Prisma.sql`AND NULLIF(BTRIM(c.format), '') = ${normFormat}`;
+        const statusSql = query.status
+          ? Prisma.sql`AND c.status::text = ${query.status}`
+          : Prisma.empty;
+
+        const baseWhere = Prisma.sql`
+          c."organizationId" = ${organizationId}
+          ${dateSql}
+          ${campaignSql}
+          ${platformSql}
+          ${formatSql}
+          ${statusSql}
+        `;
+
+        type RawItemRow = {
+          id: string;
+          title: string;
+          platform: string;
+          format: string;
+          status: ContentOutcomeGroupItem["status"];
+          revision: number;
+          campaignId: string | null;
+          campaignName: string | null;
+          plannedAt: Date | null;
+          approvedAt: Date | null;
+          createdAt: Date;
+          updatedAt: Date;
+          intentCount: number;
+          confirmedAttemptCount: number;
+          failedAttemptCount: number;
+          uncertainAttemptCount: number;
+          noAttemptIntentCount: number;
+          renderSucceededCount: number;
+        };
+
+        const validAttemptJoin = Prisma.sql`
+          a.id IS NOT NULL
+          AND a."organizationId" = ${organizationId}
+          AND a."intentId" = i.id
+          AND a."contentId" = i."contentId"
+          AND a."contentRevision" = i."contentRevision"
+        `;
+
+        const selectCols = Prisma.sql`
+          c.id AS id,
+          c.title AS title,
+          c.platform AS platform,
+          c.format AS format,
+          c.status::text AS status,
+          c.revision AS revision,
+          c."campaignId" AS "campaignId",
+          CASE WHEN cam.id IS NOT NULL AND cam."organizationId" = ${organizationId} THEN cam.name ELSE NULL END AS "campaignName",
+          c."plannedAt" AS "plannedAt",
+          c."approvedAt" AS "approvedAt",
+          c."createdAt" AS "createdAt",
+          c."updatedAt" AS "updatedAt",
+          COALESCE((
+            SELECT COUNT(*)::int FROM "PublicationIntent" i
+            WHERE i."organizationId" = ${organizationId} AND i."contentId" = c.id
+          ), 0)::int AS "intentCount",
+          COALESCE((
+            SELECT COUNT(*)::int FROM "PublicationIntent" i
+            LEFT JOIN "PublicationAttempt" a ON a."intentId" = i.id
+            WHERE i."organizationId" = ${organizationId} AND i."contentId" = c.id
+              AND (${validAttemptJoin}) AND a.status = 'CONFIRMED'
+          ), 0)::int AS "confirmedAttemptCount",
+          COALESCE((
+            SELECT COUNT(*)::int FROM "PublicationIntent" i
+            LEFT JOIN "PublicationAttempt" a ON a."intentId" = i.id
+            WHERE i."organizationId" = ${organizationId} AND i."contentId" = c.id
+              AND (${validAttemptJoin}) AND a.status IN ('REJECTED', 'BLOCKED')
+          ), 0)::int AS "failedAttemptCount",
+          COALESCE((
+            SELECT COUNT(*)::int FROM "PublicationIntent" i
+            LEFT JOIN "PublicationAttempt" a ON a."intentId" = i.id
+            WHERE i."organizationId" = ${organizationId} AND i."contentId" = c.id
+              AND (${validAttemptJoin}) AND a.status IN ('RESERVED', 'SUBMITTING', 'UNKNOWN')
+          ), 0)::int AS "uncertainAttemptCount",
+          COALESCE((
+            SELECT COUNT(*)::int FROM "PublicationIntent" i
+            LEFT JOIN "PublicationAttempt" a ON a."intentId" = i.id
+            WHERE i."organizationId" = ${organizationId} AND i."contentId" = c.id
+              AND NOT (${validAttemptJoin})
+          ), 0)::int AS "noAttemptIntentCount",
+          COALESCE((
+            SELECT COUNT(*)::int FROM "RenderJob" r
+            WHERE r."organizationId" = ${organizationId}
+              AND r."contentId" = c.id
+              AND r.status = 'SUCCEEDED'
+          ), 0)::int AS "renderSucceededCount"
+        `;
+
+        const countRows = await tx.$queryRaw<Array<{ count: number }>>`
+          SELECT COUNT(*)::int AS count
+          FROM "ContentItem" c
+          LEFT JOIN "Campaign" cam ON cam.id = c."campaignId"
+          WHERE ${baseWhere}
+        `;
+        const totalCount = Number(countRows[0]?.count ?? 0);
+
+        const rows: RawItemRow[] = decodedCursor
+          ? await tx.$queryRaw<RawItemRow[]>`
+              WITH cursor_row AS (
+                SELECT c2."createdAt" AS "createdAt", c2.id AS id
+                FROM "ContentItem" c2
+                WHERE c2.id = ${decodedCursor.id}
+                  AND c2."organizationId" = ${organizationId}
+                LIMIT 1
+              )
+              SELECT ${selectCols}
+              FROM "ContentItem" c
+              LEFT JOIN "Campaign" cam ON cam.id = c."campaignId"
+              CROSS JOIN cursor_row
+              WHERE ${baseWhere}
+                AND (
+                  c."createdAt" < cursor_row."createdAt"
+                  OR (c."createdAt" = cursor_row."createdAt" AND c.id < cursor_row.id)
+                )
+              ORDER BY c."createdAt" DESC, c.id DESC
+              LIMIT ${query.take + 1}
+            `
+          : await tx.$queryRaw<RawItemRow[]>`
+              SELECT ${selectCols}
+              FROM "ContentItem" c
+              LEFT JOIN "Campaign" cam ON cam.id = c."campaignId"
+              WHERE ${baseWhere}
+              ORDER BY c."createdAt" DESC, c.id DESC
+              LIMIT ${query.take + 1}
+            `;
+
+        const hasMore = rows.length > query.take;
+        const pageRows = hasMore ? rows.slice(0, query.take) : rows;
+        const items: ContentOutcomeGroupItem[] = pageRows.map((r) => ({
+          id: r.id,
+          title: r.title,
+          platform: r.platform,
+          format: r.format,
+          status: r.status,
+          revision: Number(r.revision),
+          campaignId: r.campaignId,
+          campaignName: r.campaignName ?? null,
+          plannedAt: r.plannedAt ? new Date(r.plannedAt).toISOString() : null,
+          approvedAt: r.approvedAt
+            ? new Date(r.approvedAt).toISOString()
+            : null,
+          createdAt: new Date(r.createdAt).toISOString(),
+          updatedAt: new Date(r.updatedAt).toISOString(),
+          intentCount: Number(r.intentCount),
+          confirmedAttemptCount: Number(r.confirmedAttemptCount),
+          failedAttemptCount: Number(r.failedAttemptCount),
+          uncertainAttemptCount: Number(r.uncertainAttemptCount),
+          noAttemptIntentCount: Number(r.noAttemptIntentCount),
+          renderSucceededCount: Number(r.renderSucceededCount),
+        }));
+
+        const nextCursor =
+          hasMore && items.length > 0
+            ? codec.encode(
+                {
+                  organizationId,
+                  filterHash,
+                  id: items[items.length - 1].id,
+                },
+                nowMs,
+                cursorTtlMs,
+              )
+            : null;
+
+        const response: ContentOutcomeItemsResponse = {
+          organizationId,
+          readOnly: true,
+          externalAnalyticsAvailable: false,
+          filterContext: {
+            period: query.period,
+            startDate: rangeStart ? rangeStart.toISOString() : null,
+            endDate: rangeEnd ? rangeEnd.toISOString() : null,
+            platform: normPlatform,
+            unknownPlatform,
+            format: normFormat,
+            unknownFormat,
+            status: query.status ?? null,
+            campaignId: query.campaignId ?? null,
+          },
+          totalCount,
+          take: query.take,
+          nextCursor,
+          items,
+          snapshotReadAt: new Date().toISOString(),
+          snapshotLimitation:
+            "Each page uses a read-only REPEATABLE READ snapshot. Separate page loads or group summary refreshes can reflect later workflow changes.",
+        };
+
+        const leaked = findForbiddenContentOutcomeFields(response);
+        if (leaked.length > 0) {
+          throw new BadRequestException(
+            "Content items response contained disallowed fields.",
+          );
+        }
+        return response;
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
+    );
+  }
+
+  async getItemOutcomes(
+    organizationId: string,
+    rawContentId: string,
+    rawQuery: unknown,
+  ): Promise<ContentItemOutcomesDetailResponse> {
+    const contentId = parse(idSchema, rawContentId);
+    const query = parse(analyticsContentDetailQuerySchema, rawQuery);
+
+    return this.db.$transaction(
+      async (tx) => {
+        await tx.$executeRaw`SET TRANSACTION READ ONLY`;
+
+        if (query.campaignId) {
+          const ownedCampaign = await tx.campaign.findFirst({
+            where: { id: query.campaignId, organizationId },
+            select: { id: true },
+          });
+          if (!ownedCampaign) {
+            throw new NotFoundException("Campaign not found.");
+          }
+        }
+
+        const item = await tx.contentItem.findFirst({
+          where: { id: contentId, organizationId },
+          select: {
+            id: true,
+            organizationId: true,
+            title: true,
+            platform: true,
+            format: true,
+            status: true,
+            revision: true,
+            campaignId: true,
+            plannedAt: true,
+            approvedAt: true,
+            createdAt: true,
+            updatedAt: true,
+            campaign: { select: { organizationId: true, name: true } },
+          },
+        });
+        if (!item || item.organizationId !== organizationId) {
+          throw new NotFoundException("Content item not found.");
+        }
+
+        const safeCampaignName =
+          item.campaign && item.campaign.organizationId === organizationId
+            ? item.campaign.name
+            : null;
+        const safeCampaignId = safeCampaignName ? item.campaignId : null;
+
+        type RawDetailIntent = {
+          id: string;
+          contentRevision: number;
+          platform: string;
+          intentStatus: string;
+          createdAt: Date;
+          attemptId: string | null;
+          attemptOrg: string | null;
+          attemptContentId: string | null;
+          attemptRevision: number | null;
+          attemptStatus: string | null;
+          attemptOutcomeCode: string | null;
+          attemptCompletedAt: Date | null;
+          scheduleId: string | null;
+          scheduleOrg: string | null;
+          scheduleStatus: string | null;
+          scheduleDueAt: Date | null;
+        };
+
+        const [intentRows, renderAggRows] = await Promise.all([
+          tx.$queryRaw<RawDetailIntent[]>`
+            SELECT
+              i.id AS id,
+              i."contentRevision" AS "contentRevision",
+              i.platform AS platform,
+              i.status::text AS "intentStatus",
+              i."createdAt" AS "createdAt",
+              a.id AS "attemptId",
+              a."organizationId" AS "attemptOrg",
+              a."contentId" AS "attemptContentId",
+              a."contentRevision" AS "attemptRevision",
+              a.status::text AS "attemptStatus",
+              a."outcomeCode" AS "attemptOutcomeCode",
+              a."completedAt" AS "attemptCompletedAt",
+              s.id AS "scheduleId",
+              s."organizationId" AS "scheduleOrg",
+              s.status::text AS "scheduleStatus",
+              s."dueAt" AS "scheduleDueAt"
+            FROM "PublicationIntent" i
+            LEFT JOIN "PublicationAttempt" a ON a."intentId" = i.id
+            LEFT JOIN "PublicationSchedule" s ON s."intentId" = i.id
+            WHERE i."organizationId" = ${organizationId}
+              AND i."contentId" = ${contentId}
+            ORDER BY i."createdAt" DESC, i.id DESC
+          `,
+          tx.$queryRaw<
+            Array<{
+              total: number;
+              succeeded: number;
+              failed: number;
+              approved: number;
+              currentRevisionSucceeded: number;
+            }>
+          >`
+            SELECT
+              COUNT(*)::int AS total,
+              COUNT(*) FILTER (WHERE r.status = 'SUCCEEDED')::int AS succeeded,
+              COUNT(*) FILTER (WHERE r.status = 'FAILED')::int AS failed,
+              COUNT(*) FILTER (WHERE r."approvedAt" IS NOT NULL)::int AS approved,
+              COUNT(*) FILTER (WHERE r.status = 'SUCCEEDED' AND r."contentRevision" = ${item.revision})::int AS "currentRevisionSucceeded"
+            FROM "RenderJob" r
+            WHERE r."organizationId" = ${organizationId}
+              AND r."contentId" = ${contentId}
+          `,
+        ]);
+
+        const seenIntentIds = new Set<string>();
+        const allRevisions = emptyEvidenceCounts();
+        const currentRevision = emptyEvidenceCounts();
+        const earlierRevisions = emptyEvidenceCounts();
+        let inconsistentAttemptLinksExcluded = 0;
+        let inconsistentScheduleLinksExcluded = 0;
+        let anomalousRevisionCount = 0;
+        const intents: ContentOutcomeIntentRecord[] = [];
+        let validTotalIntentCount = 0;
+
+        for (const row of intentRows) {
+          if (seenIntentIds.has(row.id)) continue;
+          seenIntentIds.add(row.id);
+
+          const rev = Number(row.contentRevision);
+          const attemptValid =
+            row.attemptId !== null &&
+            row.attemptOrg === organizationId &&
+            row.attemptContentId === contentId &&
+            Number(row.attemptRevision) === rev;
+          const scheduleValid =
+            row.scheduleId !== null && row.scheduleOrg === organizationId;
+
+          if (row.attemptId !== null && !attemptValid) {
+            inconsistentAttemptLinksExcluded += 1;
+          }
+          if (row.scheduleId !== null && !scheduleValid) {
+            inconsistentScheduleLinksExcluded += 1;
+          }
+
+          if (rev > item.revision) {
+            anomalousRevisionCount += 1;
+            continue;
+          }
+
+          validTotalIntentCount += 1;
+          const safeAttemptStatus = attemptValid ? row.attemptStatus : null;
+          const evidenceCategory = classifyEvidenceCategory(safeAttemptStatus);
+          const revisionScope: "CURRENT" | "EARLIER" =
+            rev === item.revision ? "CURRENT" : "EARLIER";
+
+          incrementEvidenceCounts(allRevisions, evidenceCategory);
+          if (revisionScope === "CURRENT") {
+            incrementEvidenceCounts(currentRevision, evidenceCategory);
+          } else {
+            incrementEvidenceCounts(earlierRevisions, evidenceCategory);
+          }
+
+          if (intents.length < ANALYTICS_CONTENT_MAX_DETAIL_INTENTS) {
+            intents.push({
+              id: row.id,
+              contentRevision: rev,
+              revisionScope,
+              platform: row.platform,
+              intentStatus: row.intentStatus,
+              scheduleStatus: scheduleValid ? row.scheduleStatus : null,
+              scheduleDueAt:
+                scheduleValid && row.scheduleDueAt
+                  ? new Date(row.scheduleDueAt).toISOString()
+                  : null,
+              attemptStatus: safeAttemptStatus,
+              evidenceCategory,
+              attemptOutcomeCode: attemptValid
+                ? sanitizePublicationOutcomeCode(row.attemptOutcomeCode)
+                : null,
+              attemptCompletedAt:
+                attemptValid && row.attemptCompletedAt
+                  ? new Date(row.attemptCompletedAt).toISOString()
+                  : null,
+              createdAt: new Date(row.createdAt).toISOString(),
+            });
+          }
+        }
+
+        const rAgg = renderAggRows[0];
+        const response: ContentItemOutcomesDetailResponse = {
+          organizationId,
+          readOnly: true,
+          externalAnalyticsAvailable: false,
+          item: {
+            id: item.id,
+            title: item.title,
+            platform: item.platform,
+            format: item.format,
+            status: item.status,
+            revision: item.revision,
+            campaignId: safeCampaignId,
+            campaignName: safeCampaignName,
+            plannedAt: item.plannedAt ? item.plannedAt.toISOString() : null,
+            approvedAt: item.approvedAt ? item.approvedAt.toISOString() : null,
+            createdAt: item.createdAt.toISOString(),
+            updatedAt: item.updatedAt.toISOString(),
+          },
+          publicationSummary: {
+            allRevisions,
+            currentRevision,
+            earlierRevisions,
+            totalIntentCount: validTotalIntentCount,
+            returnedIntentCount: intents.length,
+            intentsTruncated: validTotalIntentCount > intents.length,
+          },
+          renderSummary: {
+            total: Number(rAgg?.total ?? 0),
+            succeeded: Number(rAgg?.succeeded ?? 0),
+            failed: Number(rAgg?.failed ?? 0),
+            approved: Number(rAgg?.approved ?? 0),
+            currentRevisionSucceeded: Number(
+              rAgg?.currentRevisionSucceeded ?? 0,
+            ),
+            note: "Render records represent internal video exports only and are never counted as published outputs.",
+          },
+          intents,
+          dataQuality: {
+            inconsistentAttemptLinksExcluded,
+            inconsistentScheduleLinksExcluded,
+            anomalousRevisionCount,
+          },
+          snapshotReadAt: new Date().toISOString(),
+          snapshotLimitation:
+            "Detail outcomes are read from a separate REPEATABLE READ snapshot and reflect current linked attempt state; external analytics and live provider verification remain unavailable.",
+        };
+
+        const leaked = findForbiddenContentOutcomeFields(response);
+        if (leaked.length > 0) {
+          throw new BadRequestException(
+            "Content item outcomes unexpectedly contained disallowed fields.",
+          );
+        }
+        return response;
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
     );

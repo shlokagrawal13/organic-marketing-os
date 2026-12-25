@@ -266,6 +266,42 @@
   border: 0;
 }
 
+.drilldownBox,
+.detailBox {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-alt);
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.detailBox {
+  background: var(--surface);
+  border-style: dashed;
+}
+
+.drilldownBox h3,
+.detailBox h4 {
+  margin: 0;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.compactSelect {
+  min-height: 34px;
+  padding: 4px 8px;
+  border: 1px solid var(--control-line);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+
 @media (max-width: 520px) {
   .kpiGrid {
     grid-template-columns: minmax(0, 1fr);
@@ -280,7 +316,10 @@
   .chartWrap,
   .disclosure,
   .barTrack,
-  .badge {
+  .badge,
+  .drilldownBox,
+  .detailBox,
+  .compactSelect {
     forced-color-adjust: auto;
     border-color: CanvasText;
   }

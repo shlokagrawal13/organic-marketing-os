@@ -3,6 +3,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { api } from "./api-client";
 import { accessDenied, readProtectedSnapshot } from "./protected-snapshot";
 import { canReadInternalAnalytics } from "./analytics-helpers";
+import AnalyticsContentDrilldown from "./analytics-content-drilldown";
 import {
   CONTENT_PRESENCE_LABELS,
   buildContentOutcomesQuery,
@@ -12,7 +13,9 @@ import {
   formatOutcomeDeltaLabel,
   formatOutcomeWindowRange,
   validateContentOutcomesResponse,
+  type ContentOutcomeGroup,
   type ContentOutcomesResponse,
+  type SelectedOutcomeGroup,
 } from "./analytics-content-helpers";
 import styles from "./analytics-content.module.css";
 
@@ -40,6 +43,8 @@ export default function AnalyticsContentOutcomesPanel({
   const organizationId = extractOrganizationIdFromBase(base);
 
   const [comparePrevious, setComparePrevious] = useState(true);
+  const [selectedGroup, setSelectedGroup] =
+    useState<SelectedOutcomeGroup | null>(null);
   const [snapshot, setSnapshot] = useState<{
     scopeKey: string;
     data: ContentOutcomesResponse;
@@ -51,6 +56,9 @@ export default function AnalyticsContentOutcomesPanel({
   const genRef = useRef(0);
   const controllerRef = useRef<AbortController | null>(null);
   const prevBaseRef = useRef(base);
+  const lastGroupTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const lastTriggerKeyRef = useRef<string>("");
+  const triggerRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
   const { queryString, isoStartDate, isoEndDate, bounded } =
     buildContentOutcomesQuery({
@@ -78,8 +86,17 @@ export default function AnalyticsContentOutcomesPanel({
       setComparePrevious(true);
     }
     setSnapshot(null);
+    setSelectedGroup(null);
+    lastGroupTriggerRef.current = null;
+    lastTriggerKeyRef.current = "";
     setError("");
   }, [base, role]);
+
+  useEffect(() => {
+    setSelectedGroup(null);
+    lastGroupTriggerRef.current = null;
+    lastTriggerKeyRef.current = "";
+  }, [appliedStartDate, appliedEndDate, campaignId, comparePrevious]);
 
   const loadOutcomes = useCallback(async () => {
     controllerRef.current?.abort();
@@ -470,16 +487,59 @@ export default function AnalyticsContentOutcomesPanel({
                         {data.comparisonAvailable && (
                           <th scope="col">Prior period</th>
                         )}
+                        <th scope="col">Inspect</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {data.groups.map((group) => {
+                      {data.groups.map((group: ContentOutcomeGroup) => {
                         const c = group.current;
                         const p = group.previous;
+                        const groupKey = `${group.isUnknownPlatform}:${group.platform}|${group.isUnknownFormat}:${group.format}`;
+                        const currBtnKey = `${groupKey}:current`;
+                        const prevBtnKey = `${groupKey}:previous`;
+                        const openGroup = (period: "current" | "previous") => {
+                          const resolvedPeriod: "current" | "previous" | "all" =
+                            period === "previous"
+                              ? "previous"
+                              : bounded
+                                ? "current"
+                                : "all";
+                          lastTriggerKeyRef.current =
+                            period === "previous" ? prevBtnKey : currBtnKey;
+                          lastGroupTriggerRef.current =
+                            triggerRefs.current[lastTriggerKeyRef.current] ??
+                            null;
+                          setSelectedGroup({
+                            platform: group.platform,
+                            format: group.format,
+                            platformLabel: group.platformLabel,
+                            formatLabel: group.formatLabel,
+                            isUnknownPlatform: group.isUnknownPlatform,
+                            isUnknownFormat: group.isUnknownFormat,
+                            period: resolvedPeriod,
+                            periodLabel:
+                              resolvedPeriod === "previous"
+                                ? "Prior period"
+                                : resolvedPeriod === "current"
+                                  ? "Current period"
+                                  : "All time",
+                            campaignId,
+                            campaignName: data.filters.campaignName,
+                            // Always pass the applied current bounds; server derives previous window when period="previous".
+                            startDate: data.window.startDate,
+                            endDate: data.window.endDate,
+                            displayStartDate:
+                              period === "previous" && data.previousWindow
+                                ? data.previousWindow.startDate
+                                : data.window.startDate,
+                            displayEndDate:
+                              period === "previous" && data.previousWindow
+                                ? data.previousWindow.endDate
+                                : data.window.endDate,
+                          });
+                        };
                         return (
-                          <tr
-                            key={`row:${group.isUnknownPlatform}:${group.platform}|${group.isUnknownFormat}:${group.format}`}
-                          >
+                          <tr key={`row:${groupKey}`}>
                             <td className={styles.wrapCell}>
                               <b>{group.platformLabel}</b>
                               <small>{group.formatLabel}</small>
@@ -531,12 +591,60 @@ export default function AnalyticsContentOutcomesPanel({
                                 </small>
                               </td>
                             )}
+                            <td>
+                              <div className={styles.actionRow}>
+                                <button
+                                  ref={(el) => {
+                                    triggerRefs.current[currBtnKey] = el;
+                                  }}
+                                  type="button"
+                                  className="button secondary"
+                                  disabled={c.total === 0}
+                                  onClick={() => openGroup("current")}
+                                >
+                                  Inspect current
+                                </button>
+                                {data.comparisonAvailable && p && (
+                                  <button
+                                    ref={(el) => {
+                                      triggerRefs.current[prevBtnKey] = el;
+                                    }}
+                                    type="button"
+                                    className="button secondary"
+                                    disabled={p.total === 0}
+                                    onClick={() => openGroup("previous")}
+                                  >
+                                    Inspect prior
+                                  </button>
+                                )}
+                              </div>
+                            </td>
                           </tr>
                         );
                       })}
                     </tbody>
                   </table>
                 </div>
+
+                {selectedGroup && (
+                  <AnalyticsContentDrilldown
+                    base={base}
+                    role={role}
+                    organizationId={organizationId}
+                    group={selectedGroup}
+                    onBackToSummary={() => {
+                      const target =
+                        lastGroupTriggerRef.current ??
+                        triggerRefs.current[lastTriggerKeyRef.current] ??
+                        null;
+                      setSelectedGroup(null);
+                      requestAnimationFrame(() => {
+                        target?.focus();
+                      });
+                    }}
+                    onAccessRevoked={onAccessRevoked}
+                  />
+                )}
               </>
             )}
           </>

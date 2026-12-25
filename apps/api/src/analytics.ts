@@ -4,6 +4,7 @@ import {
   Injectable,
   Module,
   NotFoundException,
+  Param,
   Query,
   Req,
   UseGuards,
@@ -2387,6 +2388,27 @@ export class AnalyticsController {
     @Query() query: Record<string, unknown>,
   ) {
     return this.contentService.getOutcomes(req.organizationId, query);
+  }
+
+  @Get("content-outcomes/items")
+  contentOutcomeItems(
+    @Req() req: AuthedRequest,
+    @Query() query: Record<string, unknown>,
+  ) {
+    return this.contentService.listGroupItems(req.organizationId, query);
+  }
+
+  @Get("content-outcomes/items/:contentId")
+  contentOutcomeItemDetail(
+    @Req() req: AuthedRequest,
+    @Param("contentId") contentId: string,
+    @Query() query: Record<string, unknown>,
+  ) {
+    return this.contentService.getItemOutcomes(
+      req.organizationId,
+      contentId,
+      query,
+    );
   }
 
   @Get("overview")
