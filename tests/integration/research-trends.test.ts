@@ -103,8 +103,9 @@ test("RESEARCH-01L HTTP: validates params/tenant isolation, separates missing ba
           counterSignals: ["Limited to SMB plans."],
           assumptions: "Manual review note.",
         },
-        sourceUrl: "https://example.org/pricing-study#section-1",
-        sourceLabel: "Pricing Study",
+        sourceUrl:
+          "https://example.org/pricing-study?token=PRIVATE_TREND_TOKEN#section-1",
+        sourceLabel: "Pricing Study @private_editor",
         observedAt: recentObs1,
         market: "US",
         language: "English",
@@ -301,6 +302,12 @@ test("RESEARCH-01L HTTP: validates params/tenant isolation, separates missing ba
   const clientRes = await clientA.call(`${endpointA}?${usQs}`);
   assert.equal(clientRes.status, 200);
   const combined = clientRes.body as Record<string, any>;
+  assert.ok(
+    !JSON.stringify(combined).includes("PRIVATE_TREND_TOKEN"),
+    "Private URL parameters leaked into trend results",
+  );
+  assert.ok(!JSON.stringify(combined).includes("private_editor"));
+  assert.equal(combined.organizationId, orgA.id);
 
   assert.equal(combined.baseline.comparableCount, 1);
   assert.equal(combined.baseline.distinctSourceCount, 1);

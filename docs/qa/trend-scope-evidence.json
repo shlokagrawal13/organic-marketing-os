@@ -1,0 +1,94 @@
+{
+  "schemaVersion": 1,
+  "taskId": "TREND-SCOPE",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "340c72d88ea53393ef08306677c53d13a1fbe071",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/api/src/research-trends.ts",
+    "apps/web/app/research-intelligence-safety-helpers.ts",
+    "apps/web/app/research-trend-review.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/trend-scope-evidence.json",
+    "docs/qa/verification-summary.json",
+    "tests/integration/research-trends.test.ts",
+    "tests/ui/research-trends.spec.ts"
+  ],
+  "evidence": "docs/qa/trend-scope-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-trend-scope-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/trend-scope-final-ci-receipt.json",
+  "title": "Protect Trend Review sources and bind reports to applied windows",
+  "scope": "Trend Review removes private URL parameters and personal details in source labels before grouping records. The interactive response includes authorized workspace identity. The panel verifies workspace, filters and both date windows, clears denied reports and offers manual retry outside alerts for temporary failures.",
+  "recordedLocalDate": "2026-12-25",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 10,
+    "httpPassed": 2,
+    "browserPassed": 4,
+    "flows": [
+      {
+        "spec": "research-trends",
+        "http": 1,
+        "browser": 1
+      },
+      {
+        "spec": "research-intelligence-safety",
+        "http": 1,
+        "browser": 3
+      }
+    ],
+    "httpSpecs": [
+      "research-trends.test.ts",
+      "research-intelligence-safety.test.ts"
+    ],
+    "unit": [
+      "research-trends.test.ts",
+      "research-intelligence-safety.test.ts",
+      "research-audience-community.test.ts"
+    ],
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the trend-scope receipt for exact CI. Assess historical revenue reporting in Admin. Keep Analytics separate for Antigravity.",
+  "prior": [
+    {
+      "taskId": "VIDEO-8081",
+      "commit": "340c72d88ea53393ef08306677c53d13a1fbe071",
+      "tree": "e085b6a8a8004d4aa7c96e43a3fa7c6af757ff47",
+      "runId": 51713809366,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/51713809366",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 814,
+        "http": 142,
+        "browser": 324,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/video-8081-final-ci-receipt.json",
+      "sourcePackageSha256": "30e7fc16598651d68430d7f0e7dd6771d40f4f7ff92210bb3b973b5d53d5b5cd"
+    }
+  ]
+}

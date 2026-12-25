@@ -311,6 +311,32 @@ test("RESEARCH-01L browser: compares windows, distinguishes missing vs zero, iso
   await expect(trendRegion).toContainText("UI Comparable Industry Current 1");
   await page.unroute("**/research/trend-review**");
 
+  for (const mismatch of ["organization", "dates", "filters"]) {
+    await page.route("**/research/trend-review**", async (route) => {
+      const response = await route.fetch();
+      const body = await response.json();
+      if (mismatch === "organization")
+        body.organizationId = "another-workspace";
+      if (mismatch === "dates") body.windows.currentTo = "1999-01-01";
+      if (mismatch === "filters") body.filters.market = "unrequested";
+      await route.fulfill({ response, json: body });
+    });
+    await trendRegion
+      .getByRole("button", { name: "Refresh trend review" })
+      .click();
+    await expect(trendRegion.getByRole("alert")).toContainText(
+      "Trend results could not be verified",
+    );
+    await expect(trendRegion).not.toContainText(
+      "UI Comparable Industry Current 1",
+    );
+    await page.unroute("**/research/trend-review**");
+    await trendRegion
+      .getByRole("button", { name: "Retry trend review" })
+      .click();
+    await expect(trendRegion).toContainText("UI Comparable Industry Current 1");
+  }
+
   // 6. Clean drill-down opens record in Evidence explorer at live revision
   const cleanCard = trendRegion
     .locator("li")
@@ -345,5 +371,9 @@ test("RESEARCH-01L browser: compares windows, distinguishes missing vs zero, iso
     .click();
   await expect(trendRegion.getByRole("alert")).toContainText(
     "Workspace not found.",
+  );
+  await expect(trendRegion.getByRole("button")).toHaveCount(0);
+  await expect(trendRegion).not.toContainText(
+    "UI Comparable Industry Current 1",
   );
 });

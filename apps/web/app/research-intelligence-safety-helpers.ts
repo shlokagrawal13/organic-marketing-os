@@ -39,7 +39,7 @@ import {
 } from "../../../packages/core/research-search-planner";
 
 export type ResearchIntelligenceSurfaceKind =
-  "competitors" | "search_planner" | "audience_community";
+  "competitors" | "search_planner" | "audience_community" | "trends";
 
 export type AccessLossStatus = 401 | 403 | 404;
 
@@ -110,6 +110,12 @@ export function getResearchIntelligenceErrorMessage(
   if (status === 401) {
     return "Session expired. Please sign in again.";
   }
+  if (kind === "trends") {
+    if (status === 404) return "Workspace not found.";
+    if (status === 403)
+      return "Trend review is unavailable for this workspace.";
+    return "Cannot connect. Please try again.";
+  }
   if (status === 403) {
     return kind === "competitors"
       ? "You do not have access to this workspace competitor comparison."
@@ -134,6 +140,8 @@ export function getResearchIntelligenceErrorMessage(
 export function getResearchIntelligenceInvalidMessage(
   kind: ResearchIntelligenceSurfaceKind,
 ): string {
+  if (kind === "trends")
+    return "Trend results could not be verified. Please try again.";
   return kind === "competitors"
     ? "Competitor comparison response was invalid and was not displayed."
     : kind === "search_planner"

@@ -83,11 +83,11 @@
     "freshFullHarnessExecution": true
   },
   "latestIncrement": {
-    "taskId": "VIDEO-8081",
+    "taskId": "TREND-SCOPE",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/video-8081-evidence.json",
-    "scope": "Integrated PRs #80 and #81. Saved renders support bounded manual retries and local scene and caption search. Timed captions validate individual fields, split at grapheme boundaries and merge adjacent cues. Browsers without Intl.Segmenter only offer splits for printable ASCII. Other text stays editable. Windows preview tests passed with local font paths. The additional media HTTP test failed on Hindi rendering because Windows FFmpeg lacks librsvg. Verify this and Japanese render review in Linux CI.",
-    "nextAction": "Check the video-8081 receipt for exact CI. Review Trend Review privacy and stale results, then Admin historical reporting. Keep Analytics separate for Antigravity."
+    "evidence": "docs/qa/trend-scope-evidence.json",
+    "scope": "Trend Review removes private URL parameters and personal details in source labels before grouping records. The interactive response includes authorized workspace identity. The panel verifies workspace, filters and both date windows, clears denied reports and offers manual retry outside alerts for temporary failures.",
+    "nextAction": "Check the trend-scope receipt for exact CI. Assess historical revenue reporting in Admin. Keep Analytics separate for Antigravity."
   },
   "policy01dPlatformPolicyProvenance": {
     "status": "source_public_native_ci_verified_closure_local",
@@ -841,52 +841,38 @@
     "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01be-final-ci-receipt.json"
   },
   "currentIncrementChecks": {
-    "taskId": "VIDEO-8081",
+    "taskId": "TREND-SCOPE",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 24,
+    "unitPassed": 10,
     "httpPassed": 2,
-    "browserPassed": 9,
+    "browserPassed": 4,
     "flows": [
       {
-        "spec": "render-review-navigation",
-        "http": 0,
-        "browser": 2
-      },
-      {
-        "spec": "caption-editor-tools",
-        "http": 0,
-        "browser": 2
-      },
-      {
-        "spec": "media",
-        "http": 2,
+        "spec": "research-trends",
+        "http": 1,
         "browser": 1
       },
       {
-        "spec": "accessibility",
-        "http": 0,
-        "browser": 4
+        "spec": "research-intelligence-safety",
+        "http": 1,
+        "browser": 3
       }
     ],
     "httpSpecs": [
-      "content-calendar.test.ts"
+      "research-trends.test.ts",
+      "research-intelligence-safety.test.ts"
     ],
-    "windowsMediaHttp": {
-      "passed": false,
-      "reason": "FFmpeg lacks librsvg for Hindi render at media.test.ts:623"
-    },
     "unit": [
-      "caption-editor-tools.test.ts",
-      "render-review-navigation.test.ts",
-      "media.test.ts",
-      "render-text-warnings.test.ts"
+      "research-trends.test.ts",
+      "research-intelligence-safety.test.ts",
+      "research-audience-community.test.ts"
     ],
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/video-8081-evidence.json"
+    "evidence": "docs/qa/trend-scope-evidence.json"
   },
   "editor01pEvidence": {
     "scope": "UI-only immutable saved-render review navigation",
@@ -7635,13 +7621,13 @@
     ],
     "closureRecordPublicWriteAttempted": false
   },
-  "latestLocalUiEvidence": "docs/qa/video-8081-evidence.json",
+  "latestLocalUiEvidence": "docs/qa/trend-scope-evidence.json",
   "latestLocalIncrement": {
-    "taskId": "VIDEO-8081",
+    "taskId": "TREND-SCOPE",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/video-8081-evidence.json",
-    "scope": "Integrated PRs #80 and #81. Saved renders support bounded manual retries and local scene and caption search. Timed captions validate individual fields, split at grapheme boundaries and merge adjacent cues. Browsers without Intl.Segmenter only offer splits for printable ASCII. Other text stays editable. Windows preview tests passed with local font paths. The additional media HTTP test failed on Hindi rendering because Windows FFmpeg lacks librsvg. Verify this and Japanese render review in Linux CI.",
-    "nextAction": "Check the video-8081 receipt for exact CI. Review Trend Review privacy and stale results, then Admin historical reporting. Keep Analytics separate for Antigravity."
+    "evidence": "docs/qa/trend-scope-evidence.json",
+    "scope": "Trend Review removes private URL parameters and personal details in source labels before grouping records. The interactive response includes authorized workspace identity. The panel verifies workspace, filters and both date windows, clears denied reports and offers manual retry outside alerts for temporary failures.",
+    "nextAction": "Check the trend-scope receipt for exact CI. Assess historical revenue reporting in Admin. Keep Analytics separate for Antigravity."
   },
   "social01PolicyMaintenance": {
     "localEvidence": "docs/qa/social01-policy-maintenance-evidence.json",
@@ -13340,13 +13326,13 @@
     "environment": "POLICY-01D exact public source and own successful native GitHub Actions run 39020625965"
   },
   "sourceCommit": "31540fa59097143ca6a55cd841a1ec59340654fb",
-  "taskId": "VIDEO-8081",
+  "taskId": "TREND-SCOPE",
   "currentWork": {
-    "taskId": "VIDEO-8081",
+    "taskId": "TREND-SCOPE",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/video-8081-evidence.json",
-    "scope": "Integrated PRs #80 and #81. Saved renders support bounded manual retries and local scene and caption search. Timed captions validate individual fields, split at grapheme boundaries and merge adjacent cues. Browsers without Intl.Segmenter only offer splits for printable ASCII. Other text stays editable. Windows preview tests passed with local font paths. The additional media HTTP test failed on Hindi rendering because Windows FFmpeg lacks librsvg. Verify this and Japanese render review in Linux CI.",
-    "nextAction": "Check the video-8081 receipt for exact CI. Review Trend Review privacy and stale results, then Admin historical reporting. Keep Analytics separate for Antigravity."
+    "evidence": "docs/qa/trend-scope-evidence.json",
+    "scope": "Trend Review removes private URL parameters and personal details in source labels before grouping records. The interactive response includes authorized workspace identity. The panel verifies workspace, filters and both date windows, clears denied reports and offers manual retry outside alerts for temporary failures.",
+    "nextAction": "Check the trend-scope receipt for exact CI. Assess historical revenue reporting in Admin. Keep Analytics separate for Antigravity."
   },
   "nativeCi": {
     "taskId": "ADMIN-01BE",
@@ -14001,7 +13987,7 @@
     },
     "dependencyAuditDate": "2026-10-16"
   },
-  "passedMeaning": "Focused Video Studio checks passed. See external receipt for exact three-job CI.",
+  "passedMeaning": "Focused Trend Review checks passed. See external receipt for exact three-job CI.",
   "reconciliationHistory01K": {
     "passed": {
       "unit": 307,
@@ -15299,59 +15285,45 @@
     }
   },
   "currentLocal": {
-    "taskId": "VIDEO-8081",
+    "taskId": "TREND-SCOPE",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 24,
+    "unitPassed": 10,
     "httpPassed": 2,
-    "browserPassed": 9,
+    "browserPassed": 4,
     "flows": [
       {
-        "spec": "render-review-navigation",
-        "http": 0,
-        "browser": 2
-      },
-      {
-        "spec": "caption-editor-tools",
-        "http": 0,
-        "browser": 2
-      },
-      {
-        "spec": "media",
-        "http": 2,
+        "spec": "research-trends",
+        "http": 1,
         "browser": 1
       },
       {
-        "spec": "accessibility",
-        "http": 0,
-        "browser": 4
+        "spec": "research-intelligence-safety",
+        "http": 1,
+        "browser": 3
       }
     ],
     "httpSpecs": [
-      "content-calendar.test.ts"
+      "research-trends.test.ts",
+      "research-intelligence-safety.test.ts"
     ],
-    "windowsMediaHttp": {
-      "passed": false,
-      "reason": "FFmpeg lacks librsvg for Hindi render at media.test.ts:623"
-    },
     "unit": [
-      "caption-editor-tools.test.ts",
-      "render-review-navigation.test.ts",
-      "media.test.ts",
-      "render-text-warnings.test.ts"
+      "research-trends.test.ts",
+      "research-intelligence-safety.test.ts",
+      "research-audience-community.test.ts"
     ],
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/video-8081-evidence.json"
+    "evidence": "docs/qa/trend-scope-evidence.json"
   },
   "currentLocalIncrement": {
-    "taskId": "VIDEO-8081",
+    "taskId": "TREND-SCOPE",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/video-8081-evidence.json",
-    "scope": "Integrated PRs #80 and #81. Saved renders support bounded manual retries and local scene and caption search. Timed captions validate individual fields, split at grapheme boundaries and merge adjacent cues. Browsers without Intl.Segmenter only offer splits for printable ASCII. Other text stays editable. Windows preview tests passed with local font paths. The additional media HTTP test failed on Hindi rendering because Windows FFmpeg lacks librsvg. Verify this and Japanese render review in Linux CI.",
-    "nextAction": "Check the video-8081 receipt for exact CI. Review Trend Review privacy and stale results, then Admin historical reporting. Keep Analytics separate for Antigravity."
+    "evidence": "docs/qa/trend-scope-evidence.json",
+    "scope": "Trend Review removes private URL parameters and personal details in source labels before grouping records. The interactive response includes authorized workspace identity. The panel verifies workspace, filters and both date windows, clears denied reports and offers manual retry outside alerts for temporary failures.",
+    "nextAction": "Check the trend-scope receipt for exact CI. Assess historical revenue reporting in Admin. Keep Analytics separate for Antigravity."
   },
   "historicalBeforeAdmin01D": {
     "verifiedDate": "2026-11-18",

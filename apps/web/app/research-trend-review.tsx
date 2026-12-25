@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useId, useState } from "react";
+import { FormEvent, useId, useRef, useState } from "react";
 import {
   TREND_CATEGORIES,
   buildTrendReviewQueryString,
@@ -15,8 +15,9 @@ import {
 import {
   ResearchSourceReference,
   formatEnumLabel,
-  useWorkspaceReport,
 } from "./research-intelligence-shared";
+import { extractWorkspaceIdFromBase } from "./research-intelligence-safety-helpers";
+import { useValidatedResearchIntelligenceReport } from "./use-research-intelligence-safety";
 import styles from "./research-intelligence.module.css";
 
 function comparisonBadgeLabel(state: TrendComparisonState): string {
@@ -147,6 +148,7 @@ export function ResearchTrendReview({
   const marketId = useId();
   const languageId = useId();
   const validationId = useId();
+  const refreshButton = useRef<HTMLButtonElement>(null);
 
   const requestUrl = `${base}/research/trend-review${buildTrendReviewQueryString(
     appliedFilters,
@@ -156,7 +158,65 @@ export function ResearchTrendReview({
     loading,
     error,
     refresh,
-  } = useWorkspaceReport<ResearchTrendReviewResponse>(requestUrl);
+    accessLossStatus,
+  } = useValidatedResearchIntelligenceReport<ResearchTrendReviewResponse>({
+    url: requestUrl,
+    kind: "trends",
+    parse(raw) {
+      const org = extractWorkspaceIdFromBase(base);
+      const report = raw as ResearchTrendReviewResponse & {
+        organizationId: string;
+      };
+      const {
+        baselineFrom,
+        baselineTo,
+        currentFrom,
+        currentTo,
+        market,
+        language,
+        category,
+      } = appliedFilters;
+      if (
+        !org ||
+        report?.organizationId !== org ||
+        report.readOnly !== true ||
+        report.windows.baselineFrom !== baselineFrom ||
+        report.windows.baselineTo !== baselineTo ||
+        report.windows.currentFrom !== currentFrom ||
+        report.windows.currentTo !== currentTo ||
+        report.filters.market !== (market || null) ||
+        report.filters.language !== (language || null) ||
+        report.filters.category !== (category || null) ||
+        !report.coverage ||
+        !Array.isArray(report.comparison.byCategory) ||
+        !Array.isArray(report.comparison.themes) ||
+        !Array.isArray(report.missingObservedAtItems)
+      )
+        throw new Error("Invalid trend scope");
+      for (const window of [report.baseline, report.current]) {
+        const items = window.isolatedItems;
+        if (
+          !window.isolatedCounts ||
+          !window.comparableByCategory ||
+          ![
+            window.comparableItems,
+            items.unreviewedOrRejected,
+            items.historical,
+            items.expired,
+            items.stale,
+          ].every(Array.isArray)
+        )
+          throw new Error("Invalid trend window");
+      }
+      return report;
+    },
+  });
+  if (accessLossStatus)
+    return (
+      <section className="panel" aria-label="Trend review">
+        <p role="alert">{error}</p>
+      </section>
+    );
 
   function applyWindows(event: FormEvent) {
     event.preventDefault();
@@ -216,7 +276,12 @@ export function ResearchTrendReview({
               : "Open any underlying record to inspect its exact source and live revision."}
           </p>
         </div>
-        <button type="button" className="button" onClick={refresh}>
+        <button
+          ref={refreshButton}
+          type="button"
+          className="button"
+          onClick={() => refresh()}
+        >
           Refresh trend review
         </button>
       </div>
@@ -364,9 +429,16 @@ export function ResearchTrendReview({
       {loading && <p role="status">Loading trend comparison…</p>}
 
       {error && (
-        <div className="alert error" role="alert">
-          <p>{error}</p>
-          <button type="button" className="button" onClick={refresh}>
+        <div className="alert error">
+          <p role="alert">{error}</p>
+          <button
+            type="button"
+            className="button"
+            onClick={() => {
+              refreshButton.current?.focus();
+              refresh();
+            }}
+          >
             Retry trend review
           </button>
         </div>

@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "project": "Organic Marketing OS",
   "applicationVersion": "0.9.2",
-  "checkpointRevision": "video-8081-20261225",
-  "savedAtUtc": "2026-12-25T03:02:01.865Z",
+  "checkpointRevision": "trend-scope-20261225",
+  "savedAtUtc": "2026-12-25T03:31:56.103Z",
   "currentMilestone": "Admin Overview shows the Stripe mode, local override indicator and separate signed test webhook status. The existing validation rules are shared without exposing credentials or constructing a Stripe client for the report.",
-  "activeTaskId": "VIDEO-8081",
+  "activeTaskId": "TREND-SCOPE",
   "workInProgress": true,
   "policy01bRecovery": {
     "baseCommit": "d1fe69b6b0ac4af3c36f3045e4df8434bd7d7938",
@@ -74,8 +74,8 @@
     "publicCommit": "da352cb78355ca98a985288d82ca84995018b382",
     "publicTree": "71563c7c27216d0ffc3ef32233998821881b157f"
   },
-  "nextTaskId": "VIDEO-8081",
-  "nextAction": "Check the video-8081 receipt for exact CI. Review Trend Review privacy and stale results, then Admin historical reporting. Keep Analytics separate for Antigravity.",
+  "nextTaskId": "TREND-SCOPE",
+  "nextAction": "Check the trend-scope receipt for exact CI. Assess historical revenue reporting in Admin. Keep Analytics separate for Antigravity.",
   "userIntent": [
     "Build the full supplied V3 specification while preserving the existing architecture.",
     "Do routine implementation and verification independently; do not assign routine testing to the user.",
@@ -91,12 +91,9 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
-    "apps/web/app/caption-editor-helpers.ts",
-    "apps/web/app/caption-editor.module.css",
-    "apps/web/app/caption-editor.tsx",
-    "apps/web/app/render-review-helpers.ts",
-    "apps/web/app/render-review.module.css",
-    "apps/web/app/render-review.tsx",
+    "apps/api/src/research-trends.ts",
+    "apps/web/app/research-intelligence-safety-helpers.ts",
+    "apps/web/app/research-trend-review.tsx",
     "docs/ACTIVE_HANDOFF.md",
     "docs/CHANGELOG.md",
     "docs/HANDOFF.md",
@@ -106,14 +103,10 @@
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/caption-editor-tools.json",
-    "docs/qa/render-review-navigation.json",
+    "docs/qa/trend-scope-evidence.json",
     "docs/qa/verification-summary.json",
-    "docs/qa/video-8081-evidence.json",
-    "tests/caption-editor-tools.test.ts",
-    "tests/render-review-navigation.test.ts",
-    "tests/ui/caption-editor-tools.spec.ts",
-    "tests/ui/render-review-navigation.spec.ts"
+    "tests/integration/research-trends.test.ts",
+    "tests/ui/research-trends.spec.ts"
   ],
   "sourceOfTruth": {
     "spec": "docs/MASTER_SPEC.md",
@@ -6838,8 +6831,8 @@
   "repository": {
     "remote": "https://github.com/shlokagrawal13/organic-marketing-os.git",
     "branch": "main",
-    "commit": "25652ef92211a2235958b12fb3642608207155ab",
-    "status": "GROWTH_79_VERIFIED_VIDEO_8081_AWAITING_EXACT_CI",
+    "commit": "340c72d88ea53393ef08306677c53d13a1fbe071",
+    "status": "VIDEO_8081_VERIFIED_TREND_SCOPE_AWAITING_EXACT_CI",
     "excludedTarget": "https://github.com/shlokagrawal13/OrganicMarketing.git",
     "abandonedPreparation": {
       "localCommit": "3eb01d9d1588a5460e212014760873cffcb04863",
@@ -6854,9 +6847,9 @@
     "id": 1389748509,
     "sourceTree": "847140932924d68b17d83c8c2ad45d750913db3c",
     "independentRootCommit": "40e552455688260db0c878b162535e41bb39bfb6",
-    "commitMeaning": "Verified base for VIDEO-8081. See external receipt for published SHA.",
+    "commitMeaning": "Verified base for TREND-SCOPE. See external receipt for published SHA.",
     "latestHeadCommand": "git rev-parse origin/main",
-    "lastLocalCheckpointCommit": "25652ef92211a2235958b12fb3642608207155ab",
+    "lastLocalCheckpointCommit": "340c72d88ea53393ef08306677c53d13a1fbe071",
     "beforeEditor01AS_uploadGate": {
       "taskId": "UX-01E",
       "status": "local_verified_own_exact_commit_ci_pending",
@@ -7163,7 +7156,7 @@
       "requiresAllThreeJobsOnOwnCommit": true,
       "finalReceipt": "External ux01e-final-ci-receipt.json paired with portable source ZIP"
     },
-    "lastLocalCheckpointCommitMeaning": "Verified base for VIDEO-8081. See external receipt for published SHA.",
+    "lastLocalCheckpointCommitMeaning": "Verified base for TREND-SCOPE. See external receipt for published SHA.",
     "editor01iUploadGate": {
       "slice": "EDITOR-01I CI portability follow-up",
       "initialRejected": false,
@@ -7881,56 +7874,56 @@
       },
       "receipt": "docs/qa/ux01j-final-ci-receipt.json"
     },
-    "latestApplicationSourceCommit": "25652ef92211a2235958b12fb3642608207155ab",
+    "latestApplicationSourceCommit": "340c72d88ea53393ef08306677c53d13a1fbe071",
     "localBranch": "main",
     "publication": {
-      "taskId": "GROWTH-79",
-      "commit": "25652ef92211a2235958b12fb3642608207155ab",
-      "tree": "e23f080a1773cb4c0079c8d02daf02988b1c35a8",
-      "runId": 51695074239,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/51695074239",
+      "taskId": "VIDEO-8081",
+      "commit": "340c72d88ea53393ef08306677c53d13a1fbe071",
+      "tree": "e085b6a8a8004d4aa7c96e43a3fa7c6af757ff47",
+      "runId": 51713809366,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/51713809366",
       "status": "completed",
       "conclusion": "success",
       "attempt": 1,
       "allThreeJobsAndRequiredStepsPassed": true,
       "results": {
-        "unit": 803,
+        "unit": 814,
         "http": 142,
-        "browser": 320,
+        "browser": 324,
         "recovery": 5,
         "migrations": 29,
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/growth-79-final-ci-receipt.json",
-      "sourcePackageSha256": "eb89434bd7894c213c4bf5cebd1d02d3494326ec8c5bab9e88b85ad006b2c185"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/video-8081-final-ci-receipt.json",
+      "sourcePackageSha256": "30e7fc16598651d68430d7f0e7dd6771d40f4f7ff92210bb3b973b5d53d5b5cd"
     },
     "latestPublication": {
-      "taskId": "GROWTH-79",
-      "commit": "25652ef92211a2235958b12fb3642608207155ab",
-      "tree": "e23f080a1773cb4c0079c8d02daf02988b1c35a8",
-      "runId": 51695074239,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/51695074239",
+      "taskId": "VIDEO-8081",
+      "commit": "340c72d88ea53393ef08306677c53d13a1fbe071",
+      "tree": "e085b6a8a8004d4aa7c96e43a3fa7c6af757ff47",
+      "runId": 51713809366,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/51713809366",
       "status": "completed",
       "conclusion": "success",
       "attempt": 1,
       "allThreeJobsAndRequiredStepsPassed": true,
       "results": {
-        "unit": 803,
+        "unit": 814,
         "http": 142,
-        "browser": 320,
+        "browser": 324,
         "recovery": 5,
         "migrations": 29,
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/growth-79-final-ci-receipt.json",
-      "sourcePackageSha256": "eb89434bd7894c213c4bf5cebd1d02d3494326ec8c5bab9e88b85ad006b2c185"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/video-8081-final-ci-receipt.json",
+      "sourcePackageSha256": "30e7fc16598651d68430d7f0e7dd6771d40f4f7ff92210bb3b973b5d53d5b5cd"
     },
     "currentUploadGate": {
-      "taskId": "VIDEO-8081",
+      "taskId": "TREND-SCOPE",
       "status": "awaiting_exact_ci",
-      "baseCommit": "25652ef92211a2235958b12fb3642608207155ab",
+      "baseCommit": "340c72d88ea53393ef08306677c53d13a1fbe071",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7939,12 +7932,9 @@
         "REQUIREMENTS_MATRIX.md",
         "RESUME_PROMPT.txt",
         "START_HERE.md",
-        "apps/web/app/caption-editor-helpers.ts",
-        "apps/web/app/caption-editor.module.css",
-        "apps/web/app/caption-editor.tsx",
-        "apps/web/app/render-review-helpers.ts",
-        "apps/web/app/render-review.module.css",
-        "apps/web/app/render-review.tsx",
+        "apps/api/src/research-trends.ts",
+        "apps/web/app/research-intelligence-safety-helpers.ts",
+        "apps/web/app/research-trend-review.tsx",
         "docs/ACTIVE_HANDOFF.md",
         "docs/CHANGELOG.md",
         "docs/HANDOFF.md",
@@ -7954,23 +7944,19 @@
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/caption-editor-tools.json",
-        "docs/qa/render-review-navigation.json",
+        "docs/qa/trend-scope-evidence.json",
         "docs/qa/verification-summary.json",
-        "docs/qa/video-8081-evidence.json",
-        "tests/caption-editor-tools.test.ts",
-        "tests/render-review-navigation.test.ts",
-        "tests/ui/caption-editor-tools.spec.ts",
-        "tests/ui/render-review-navigation.spec.ts"
+        "tests/integration/research-trends.test.ts",
+        "tests/ui/research-trends.spec.ts"
       ],
-      "evidence": "docs/qa/video-8081-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-video-8081-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/video-8081-final-ci-receipt.json"
+      "evidence": "docs/qa/trend-scope-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-trend-scope-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/trend-scope-final-ci-receipt.json"
     },
     "nextPublication": {
-      "taskId": "VIDEO-8081",
+      "taskId": "TREND-SCOPE",
       "status": "awaiting_exact_ci",
-      "baseCommit": "25652ef92211a2235958b12fb3642608207155ab",
+      "baseCommit": "340c72d88ea53393ef08306677c53d13a1fbe071",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7979,12 +7965,9 @@
         "REQUIREMENTS_MATRIX.md",
         "RESUME_PROMPT.txt",
         "START_HERE.md",
-        "apps/web/app/caption-editor-helpers.ts",
-        "apps/web/app/caption-editor.module.css",
-        "apps/web/app/caption-editor.tsx",
-        "apps/web/app/render-review-helpers.ts",
-        "apps/web/app/render-review.module.css",
-        "apps/web/app/render-review.tsx",
+        "apps/api/src/research-trends.ts",
+        "apps/web/app/research-intelligence-safety-helpers.ts",
+        "apps/web/app/research-trend-review.tsx",
         "docs/ACTIVE_HANDOFF.md",
         "docs/CHANGELOG.md",
         "docs/HANDOFF.md",
@@ -7994,28 +7977,31 @@
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/caption-editor-tools.json",
-        "docs/qa/render-review-navigation.json",
+        "docs/qa/trend-scope-evidence.json",
         "docs/qa/verification-summary.json",
-        "docs/qa/video-8081-evidence.json",
-        "tests/caption-editor-tools.test.ts",
-        "tests/render-review-navigation.test.ts",
-        "tests/ui/caption-editor-tools.spec.ts",
-        "tests/ui/render-review-navigation.spec.ts"
+        "tests/integration/research-trends.test.ts",
+        "tests/ui/research-trends.spec.ts"
       ],
-      "evidence": "docs/qa/video-8081-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-video-8081-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/video-8081-final-ci-receipt.json"
+      "evidence": "docs/qa/trend-scope-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-trend-scope-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/trend-scope-final-ci-receipt.json"
     }
   },
   "credentialsIncluded": false,
   "runtimeDatabaseOrMediaIncluded": false,
   "remainingTasks": [
     {
-      "id": "VIDEO-8081",
+      "id": "TREND-SCOPE",
       "state": "awaiting_exact_ci",
+      "title": "Protect Trend Review sources and bind reports to applied windows",
+      "nextAction": "Check the trend-scope receipt for exact CI. Assess historical revenue reporting in Admin. Keep Analytics separate for Antigravity.",
+      "currentEvidence": "docs/qa/trend-scope-evidence.json"
+    },
+    {
+      "id": "VIDEO-8081",
+      "state": "completed_published_exact_ci_verified_package_receipt_paired",
       "title": "Search and retry saved previews and edit timed captions",
-      "nextAction": "Check the video-8081 receipt for exact CI. Review Trend Review privacy and stale results, then Admin historical reporting. Keep Analytics separate for Antigravity.",
+      "nextAction": "Closed with paired receipt",
       "currentEvidence": "docs/qa/video-8081-evidence.json"
     },
     {
@@ -9510,6 +9496,7 @@
     }
   ],
   "lastChanges": [
+    "2026-12-25 TREND-SCOPE. Trend Review removes private URL parameters and personal details in source labels before grouping records. The interactive response includes authorized workspace identity. The panel verifies workspace, filters and both date windows, clears denied reports and offers manual retry outside alerts for temporary failures.",
     "2026-12-25 VIDEO-8081. Integrated PRs #80 and #81. Saved renders support bounded manual retries and local scene and caption search. Timed captions validate individual fields, split at grapheme boundaries and merge adjacent cues. Browsers without Intl.Segmenter only offer splits for printable ASCII. Other text stays editable. Windows preview tests passed with local font paths. The additional media HTTP test failed on Hindi rendering because Windows FFmpeg lacks librsvg. Verify this and Japanese render review in Linux CI.",
     "2026-12-25 GROWTH-79. Integrated PR #79. Growth adds searchable internal sources, filtered experiment history and current recommendation evidence. The first 25 publications and paged search both exclude mismatched content before applying the limit. Pagination checks record timestamps and audit action. Evidence reflects current records, not a frozen decision snapshot.",
     "2026-12-25 RESEARCH-78. Integrated PR #78. Competitor comparison, search planning and community Q&A verify workspace and applied filters, discard obsolete responses and clear denied results. The server scrubs competitor and search source fields before deriving identifiers and groups. The browser also checks older responses. Sources differing only in removed private fields may group together.",
@@ -9838,10 +9825,40 @@
     "prisma/migrations/202610180002_research_insight/migration.sql": "d2a34db75ff259354558fb777a55801ca37ebfd8221c67ce65b5be59501c0b57",
     "prisma/migrations/202610310001_workspace_settings_revision/migration.sql": "138149c9a946a6580db74b53f0c04ee131fd2de6dade526cd2d31c0ae8ee36ae"
   },
-  "checkpointVerificationEvidence": "docs/qa/video-8081-evidence.json",
+  "checkpointVerificationEvidence": "docs/qa/trend-scope-evidence.json",
   "latestStatus": {
-    "taskId": "VIDEO-8081",
+    "taskId": "TREND-SCOPE",
     "status": "awaiting_exact_ci",
+    "changedPaths": [
+      "AGENTS.md",
+      "CHECKPOINT_MANIFEST.json",
+      "PROJECT_CHECKPOINT.json",
+      "PROJECT_STATUS.md",
+      "REQUIREMENTS_MATRIX.md",
+      "RESUME_PROMPT.txt",
+      "START_HERE.md",
+      "apps/api/src/research-trends.ts",
+      "apps/web/app/research-intelligence-safety-helpers.ts",
+      "apps/web/app/research-trend-review.tsx",
+      "docs/ACTIVE_HANDOFF.md",
+      "docs/CHANGELOG.md",
+      "docs/HANDOFF.md",
+      "docs/PROJECT_STATUS.md",
+      "docs/REQUIREMENTS_MATRIX.md",
+      "docs/RESUME_CONTEXT.md",
+      "docs/SESSION_LOG.md",
+      "docs/TASK_BOARD.md",
+      "docs/VERIFICATION_REPORT.md",
+      "docs/qa/trend-scope-evidence.json",
+      "docs/qa/verification-summary.json",
+      "tests/integration/research-trends.test.ts",
+      "tests/ui/research-trends.spec.ts"
+    ],
+    "nextAction": "Check the trend-scope receipt for exact CI. Assess historical revenue reporting in Admin. Keep Analytics separate for Antigravity."
+  },
+  "previousLatestStatus": {
+    "taskId": "VIDEO-8081",
+    "status": "completed_published_exact_ci_verified_package_receipt_paired",
     "changedPaths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -9874,69 +9891,29 @@
       "tests/ui/caption-editor-tools.spec.ts",
       "tests/ui/render-review-navigation.spec.ts"
     ],
-    "nextAction": "Check the video-8081 receipt for exact CI. Review Trend Review privacy and stale results, then Admin historical reporting. Keep Analytics separate for Antigravity."
-  },
-  "previousLatestStatus": {
-    "taskId": "GROWTH-79",
-    "status": "completed_published_exact_ci_verified_package_receipt_paired",
-    "changedPaths": [
-      "AGENTS.md",
-      "CHECKPOINT_MANIFEST.json",
-      "PROJECT_CHECKPOINT.json",
-      "PROJECT_STATUS.md",
-      "REQUIREMENTS_MATRIX.md",
-      "RESUME_PROMPT.txt",
-      "START_HERE.md",
-      "apps/api/src/growth.ts",
-      "apps/web/app/growth-audit-history.tsx",
-      "apps/web/app/growth-helpers.ts",
-      "apps/web/app/growth-observations.tsx",
-      "apps/web/app/growth-recommendation-evidence.tsx",
-      "apps/web/app/growth-recommendations.tsx",
-      "apps/web/app/growth-source-picker.tsx",
-      "apps/web/app/growth-workspace.module.css",
-      "apps/web/app/growth-workspace.tsx",
-      "docs/ACTIVE_HANDOFF.md",
-      "docs/CHANGELOG.md",
-      "docs/GROWTH_ENGINE.md",
-      "docs/HANDOFF.md",
-      "docs/PROJECT_STATUS.md",
-      "docs/REQUIREMENTS_MATRIX.md",
-      "docs/RESUME_CONTEXT.md",
-      "docs/SESSION_LOG.md",
-      "docs/TASK_BOARD.md",
-      "docs/VERIFICATION_REPORT.md",
-      "docs/qa/growth-79-evidence.json",
-      "docs/qa/growth-evidence-review.json",
-      "docs/qa/verification-summary.json",
-      "packages/core/growth.ts",
-      "tests/growth-evidence-review.test.ts",
-      "tests/integration/growth-evidence-review.test.ts",
-      "tests/ui/growth-evidence-review.spec.ts"
-    ],
-    "nextAction": "Closed by #712",
-    "commit": "25652ef92211a2235958b12fb3642608207155ab",
-    "tree": "e23f080a1773cb4c0079c8d02daf02988b1c35a8",
-    "runId": 51695074239,
-    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/51695074239",
+    "nextAction": "Closed by #719",
+    "commit": "340c72d88ea53393ef08306677c53d13a1fbe071",
+    "tree": "e085b6a8a8004d4aa7c96e43a3fa7c6af757ff47",
+    "runId": 51713809366,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/51713809366",
     "conclusion": "success",
     "attempt": 1,
     "allThreeJobsAndRequiredStepsPassed": true,
     "results": {
-      "unit": 803,
+      "unit": 814,
       "http": 142,
-      "browser": 320,
+      "browser": 324,
       "recovery": 5,
       "migrations": 29,
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/growth-79-final-ci-receipt.json",
-    "sourcePackageSha256": "eb89434bd7894c213c4bf5cebd1d02d3494326ec8c5bab9e88b85ad006b2c185"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/video-8081-final-ci-receipt.json",
+    "sourcePackageSha256": "30e7fc16598651d68430d7f0e7dd6771d40f4f7ff92210bb3b973b5d53d5b5cd"
   },
   "activeTask": {
-    "id": "VIDEO-8081",
-    "title": "Search and retry saved previews and edit timed captions",
+    "id": "TREND-SCOPE",
+    "title": "Protect Trend Review sources and bind reports to applied windows",
     "status": "awaiting_exact_ci"
   },
   "workspaceRecovery": {
@@ -9950,9 +9927,9 @@
     "evidence": "docs/qa/policy01b-evidence-source-evidence.json"
   },
   "pendingPublication": {
-    "taskId": "VIDEO-8081",
+    "taskId": "TREND-SCOPE",
     "status": "awaiting_exact_ci",
-    "baseCommit": "25652ef92211a2235958b12fb3642608207155ab",
+    "baseCommit": "340c72d88ea53393ef08306677c53d13a1fbe071",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -9961,12 +9938,9 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
-      "apps/web/app/caption-editor-helpers.ts",
-      "apps/web/app/caption-editor.module.css",
-      "apps/web/app/caption-editor.tsx",
-      "apps/web/app/render-review-helpers.ts",
-      "apps/web/app/render-review.module.css",
-      "apps/web/app/render-review.tsx",
+      "apps/api/src/research-trends.ts",
+      "apps/web/app/research-intelligence-safety-helpers.ts",
+      "apps/web/app/research-trend-review.tsx",
       "docs/ACTIVE_HANDOFF.md",
       "docs/CHANGELOG.md",
       "docs/HANDOFF.md",
@@ -9976,18 +9950,14 @@
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/caption-editor-tools.json",
-      "docs/qa/render-review-navigation.json",
+      "docs/qa/trend-scope-evidence.json",
       "docs/qa/verification-summary.json",
-      "docs/qa/video-8081-evidence.json",
-      "tests/caption-editor-tools.test.ts",
-      "tests/render-review-navigation.test.ts",
-      "tests/ui/caption-editor-tools.spec.ts",
-      "tests/ui/render-review-navigation.spec.ts"
+      "tests/integration/research-trends.test.ts",
+      "tests/ui/research-trends.spec.ts"
     ],
-    "evidence": "docs/qa/video-8081-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-video-8081-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/video-8081-final-ci-receipt.json"
+    "evidence": "docs/qa/trend-scope-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-trend-scope-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/trend-scope-final-ci-receipt.json"
   },
   "previousNotificationPublication": {
     "taskId": "NOTIFY-01M",
@@ -10619,9 +10589,9 @@
   },
   "currentVerification": {
     "schemaVersion": 1,
-    "taskId": "VIDEO-8081",
+    "taskId": "TREND-SCOPE",
     "status": "awaiting_exact_ci",
-    "baseCommit": "25652ef92211a2235958b12fb3642608207155ab",
+    "baseCommit": "340c72d88ea53393ef08306677c53d13a1fbe071",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -10630,12 +10600,9 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
-      "apps/web/app/caption-editor-helpers.ts",
-      "apps/web/app/caption-editor.module.css",
-      "apps/web/app/caption-editor.tsx",
-      "apps/web/app/render-review-helpers.ts",
-      "apps/web/app/render-review.module.css",
-      "apps/web/app/render-review.tsx",
+      "apps/api/src/research-trends.ts",
+      "apps/web/app/research-intelligence-safety-helpers.ts",
+      "apps/web/app/research-trend-review.tsx",
       "docs/ACTIVE_HANDOFF.md",
       "docs/CHANGELOG.md",
       "docs/HANDOFF.md",
@@ -10645,110 +10612,72 @@
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/caption-editor-tools.json",
-      "docs/qa/render-review-navigation.json",
+      "docs/qa/trend-scope-evidence.json",
       "docs/qa/verification-summary.json",
-      "docs/qa/video-8081-evidence.json",
-      "tests/caption-editor-tools.test.ts",
-      "tests/render-review-navigation.test.ts",
-      "tests/ui/caption-editor-tools.spec.ts",
-      "tests/ui/render-review-navigation.spec.ts"
+      "tests/integration/research-trends.test.ts",
+      "tests/ui/research-trends.spec.ts"
     ],
-    "evidence": "docs/qa/video-8081-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-video-8081-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/video-8081-final-ci-receipt.json",
-    "title": "Search and retry saved previews and edit timed captions",
-    "scope": "Integrated PRs #80 and #81. Saved renders support bounded manual retries and local scene and caption search. Timed captions validate individual fields, split at grapheme boundaries and merge adjacent cues. Browsers without Intl.Segmenter only offer splits for printable ASCII. Other text stays editable. Windows preview tests passed with local font paths. The additional media HTTP test failed on Hindi rendering because Windows FFmpeg lacks librsvg. Verify this and Japanese render review in Linux CI.",
+    "evidence": "docs/qa/trend-scope-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-trend-scope-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/trend-scope-final-ci-receipt.json",
+    "title": "Protect Trend Review sources and bind reports to applied windows",
+    "scope": "Trend Review removes private URL parameters and personal details in source labels before grouping records. The interactive response includes authorized workspace identity. The panel verifies workspace, filters and both date windows, clears denied reports and offers manual retry outside alerts for temporary failures.",
     "recordedLocalDate": "2026-12-25",
     "local": {
       "apiBuild": true,
       "webProductionBuild": true,
-      "unitPassed": 24,
+      "unitPassed": 10,
       "httpPassed": 2,
-      "browserPassed": 9,
+      "browserPassed": 4,
       "flows": [
         {
-          "spec": "render-review-navigation",
-          "http": 0,
-          "browser": 2
-        },
-        {
-          "spec": "caption-editor-tools",
-          "http": 0,
-          "browser": 2
-        },
-        {
-          "spec": "media",
-          "http": 2,
+          "spec": "research-trends",
+          "http": 1,
           "browser": 1
         },
         {
-          "spec": "accessibility",
-          "http": 0,
-          "browser": 4
+          "spec": "research-intelligence-safety",
+          "http": 1,
+          "browser": 3
         }
       ],
       "httpSpecs": [
-        "content-calendar.test.ts"
+        "research-trends.test.ts",
+        "research-intelligence-safety.test.ts"
       ],
-      "windowsMediaHttp": {
-        "passed": false,
-        "reason": "FFmpeg lacks librsvg for Hindi render at media.test.ts:623"
-      },
       "unit": [
-        "caption-editor-tools.test.ts",
-        "render-review-navigation.test.ts",
-        "media.test.ts",
-        "render-text-warnings.test.ts"
+        "research-trends.test.ts",
+        "research-intelligence-safety.test.ts",
+        "research-audience-community.test.ts"
       ],
       "populatedUpgrade": true,
       "migrations": 29,
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "nextAction": "Check the video-8081 receipt for exact CI. Review Trend Review privacy and stale results, then Admin historical reporting. Keep Analytics separate for Antigravity.",
+    "nextAction": "Check the trend-scope receipt for exact CI. Assess historical revenue reporting in Admin. Keep Analytics separate for Antigravity.",
     "prior": [
       {
-        "taskId": "GROWTH-79",
-        "commit": "25652ef92211a2235958b12fb3642608207155ab",
-        "tree": "e23f080a1773cb4c0079c8d02daf02988b1c35a8",
-        "runId": 51695074239,
-        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/51695074239",
+        "taskId": "VIDEO-8081",
+        "commit": "340c72d88ea53393ef08306677c53d13a1fbe071",
+        "tree": "e085b6a8a8004d4aa7c96e43a3fa7c6af757ff47",
+        "runId": 51713809366,
+        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/51713809366",
         "status": "completed",
         "conclusion": "success",
         "attempt": 1,
         "allThreeJobsAndRequiredStepsPassed": true,
         "results": {
-          "unit": 803,
+          "unit": 814,
           "http": 142,
-          "browser": 320,
+          "browser": 324,
           "recovery": 5,
           "migrations": 29,
           "productionAuditVulnerabilities": 0,
           "fullAuditVulnerabilities": 0
         },
-        "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/growth-79-final-ci-receipt.json",
-        "sourcePackageSha256": "eb89434bd7894c213c4bf5cebd1d02d3494326ec8c5bab9e88b85ad006b2c185"
-      }
-    ],
-    "integrated": [
-      {
-        "pr": 80,
-        "branchConclusion": "success",
-        "head": "4e373c7ccb60b5ece719ea026d87389cb3c59254",
-        "runs": [
-          51700258957,
-          51700270580
-        ]
-      },
-      {
-        "pr": 81,
-        "branchConclusion": "success",
-        "head": "e2228b920880312b6ad4d317e70c737baaa49d94",
-        "runs": [
-          51702073340,
-          51702084130
-        ]
+        "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/video-8081-final-ci-receipt.json",
+        "sourcePackageSha256": "30e7fc16598651d68430d7f0e7dd6771d40f4f7ff92210bb3b973b5d53d5b5cd"
       }
     ]
   },
@@ -24182,12 +24111,9 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
-    "apps/web/app/caption-editor-helpers.ts",
-    "apps/web/app/caption-editor.module.css",
-    "apps/web/app/caption-editor.tsx",
-    "apps/web/app/render-review-helpers.ts",
-    "apps/web/app/render-review.module.css",
-    "apps/web/app/render-review.tsx",
+    "apps/api/src/research-trends.ts",
+    "apps/web/app/research-intelligence-safety-helpers.ts",
+    "apps/web/app/research-trend-review.tsx",
     "docs/ACTIVE_HANDOFF.md",
     "docs/CHANGELOG.md",
     "docs/HANDOFF.md",
@@ -24197,14 +24123,10 @@
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/caption-editor-tools.json",
-    "docs/qa/render-review-navigation.json",
+    "docs/qa/trend-scope-evidence.json",
     "docs/qa/verification-summary.json",
-    "docs/qa/video-8081-evidence.json",
-    "tests/caption-editor-tools.test.ts",
-    "tests/render-review-navigation.test.ts",
-    "tests/ui/caption-editor-tools.spec.ts",
-    "tests/ui/render-review-navigation.spec.ts"
+    "tests/integration/research-trends.test.ts",
+    "tests/ui/research-trends.spec.ts"
   ],
   "secondUx01bPublication": {
     "taskId": "UX-01B",
@@ -29077,55 +28999,41 @@
     "artifactInspectionGap": "API digests recorded. Direct Compose ZIP API returned HTTP 401. Connector provided a file reference. Artifact bytes and reports uninspected."
   },
   "verification": {
-    "taskId": "VIDEO-8081",
+    "taskId": "TREND-SCOPE",
     "status": "awaiting_exact_ci",
     "local": {
       "apiBuild": true,
       "webProductionBuild": true,
-      "unitPassed": 24,
+      "unitPassed": 10,
       "httpPassed": 2,
-      "browserPassed": 9,
+      "browserPassed": 4,
       "flows": [
         {
-          "spec": "render-review-navigation",
-          "http": 0,
-          "browser": 2
-        },
-        {
-          "spec": "caption-editor-tools",
-          "http": 0,
-          "browser": 2
-        },
-        {
-          "spec": "media",
-          "http": 2,
+          "spec": "research-trends",
+          "http": 1,
           "browser": 1
         },
         {
-          "spec": "accessibility",
-          "http": 0,
-          "browser": 4
+          "spec": "research-intelligence-safety",
+          "http": 1,
+          "browser": 3
         }
       ],
       "httpSpecs": [
-        "content-calendar.test.ts"
+        "research-trends.test.ts",
+        "research-intelligence-safety.test.ts"
       ],
-      "windowsMediaHttp": {
-        "passed": false,
-        "reason": "FFmpeg lacks librsvg for Hindi render at media.test.ts:623"
-      },
       "unit": [
-        "caption-editor-tools.test.ts",
-        "render-review-navigation.test.ts",
-        "media.test.ts",
-        "render-text-warnings.test.ts"
+        "research-trends.test.ts",
+        "research-intelligence-safety.test.ts",
+        "research-audience-community.test.ts"
       ],
       "populatedUpgrade": true,
       "migrations": 29,
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "evidence": "docs/qa/video-8081-evidence.json"
+    "evidence": "docs/qa/trend-scope-evidence.json"
   },
   "lastVerifiedPublication": {
     "taskId": "ADMIN-01BE",

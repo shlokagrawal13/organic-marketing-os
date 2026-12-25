@@ -1,3 +1,7 @@
+import {
+  scrubHttpsUrl,
+  scrubPersonalDetails,
+} from "../../../packages/core/research-audience-community";
 import { Prisma } from "@prisma/client";
 import type { EvaluableResearchRow } from "../../../packages/core/research-explorer";
 import {
@@ -85,20 +89,33 @@ export async function queryWorkspaceResearchTrends(
     totalMatchingFilterRecords - missingObservedAtCount - totalInWindowsCount,
   );
 
-  return buildTrendReviewReport({
-    windows,
-    category: query.category ?? null,
-    market: query.market ?? null,
-    language: query.language ?? null,
-    now,
-    totalWorkspaceRecords,
-    totalMatchingFilterRecords,
-    totalInWindowsCount,
-    outsideWindowsCount,
-    missingObservedAtCount,
-    scanLimit,
-    scanWindowTruncated,
-    windowRows,
-    missingObservedAtRows,
-  });
+  // Source keys and distinct counts must use the same public identity as links.
+  function publicSource(row: EvaluableResearchRow): EvaluableResearchRow {
+    return {
+      ...row,
+      sourceUrl: scrubHttpsUrl(row.sourceUrl),
+      sourceLabel: row.sourceLabel
+        ? scrubPersonalDetails(row.sourceLabel).cleaned
+        : null,
+    };
+  }
+  return {
+    organizationId,
+    ...buildTrendReviewReport({
+      windows,
+      category: query.category ?? null,
+      market: query.market ?? null,
+      language: query.language ?? null,
+      now,
+      totalWorkspaceRecords,
+      totalMatchingFilterRecords,
+      totalInWindowsCount,
+      outsideWindowsCount,
+      missingObservedAtCount,
+      scanLimit,
+      scanWindowTruncated,
+      windowRows: windowRows.map(publicSource),
+      missingObservedAtRows: missingObservedAtRows.map(publicSource),
+    }),
+  };
 }
