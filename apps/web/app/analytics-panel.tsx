@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { api, download } from "./api-client";
 import AttributionPanel from "./attribution-panel";
+import AnalyticsContentOutcomesPanel from "./analytics-content-outcomes";
 import PerformanceAiCostSection from "./performance-ai-cost-section";
 import styles from "./analytics-panel.module.css";
 import {
@@ -3430,6 +3431,20 @@ export default function AnalyticsPanel({
             unavailableReason={trendsUnavailableReason}
             onRetry={() => void loadTrends()}
             onSwitchTo30Days={() => selectPreset("30d")}
+          />
+
+          <AnalyticsContentOutcomesPanel
+            base={base}
+            role={role}
+            appliedStartDate={appliedStartDate}
+            appliedEndDate={appliedEndDate}
+            draftDirty={
+              draftRange.startDate !== appliedRange.startDate ||
+              draftRange.endDate !== appliedRange.endDate
+            }
+            campaignId={trendCampaignId}
+            accessRevoked={accessRevoked}
+            onAccessRevoked={revokeAccessState}
           />
 
           <PublicationPlatformsSection

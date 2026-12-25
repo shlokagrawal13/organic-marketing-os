@@ -18,6 +18,7 @@ import {
   PublicationScheduleStatus,
 } from "@prisma/client";
 import { AuthedRequest, Db, Roles, TenantGuard, parse } from "./common";
+import { AnalyticsContentService } from "./analytics-content";
 import { AttributionController, AttributionService } from "./attribution";
 import {
   ANALYTICS_AI_USAGE_DEFINITIONS,
@@ -2375,7 +2376,18 @@ export class AnalyticsService {
 @UseGuards(TenantGuard)
 @Roles(...ANALYTICS_ROLES)
 export class AnalyticsController {
-  constructor(private service: AnalyticsService) {}
+  constructor(
+    private service: AnalyticsService,
+    private contentService: AnalyticsContentService,
+  ) {}
+
+  @Get("content-outcomes")
+  contentOutcomes(
+    @Req() req: AuthedRequest,
+    @Query() query: Record<string, unknown>,
+  ) {
+    return this.contentService.getOutcomes(req.organizationId, query);
+  }
 
   @Get("overview")
   overview(@Req() req: AuthedRequest, @Query() query: Record<string, unknown>) {
@@ -2429,6 +2441,11 @@ export class AnalyticsController {
 
 @Module({
   controllers: [AnalyticsController, AttributionController],
-  providers: [AnalyticsService, AttributionService, TenantGuard],
+  providers: [
+    AnalyticsService,
+    AnalyticsContentService,
+    AttributionService,
+    TenantGuard,
+  ],
 })
 export class AnalyticsModule {}
