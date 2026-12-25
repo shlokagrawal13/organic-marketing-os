@@ -94,6 +94,11 @@ export async function seedCancellationHistory(workspace: string) {
   Object.assign(pricedOpening.payload.data, {
     monthlyPrice: { currency: "USD", minor: 2500 },
   });
+  const reactivated = event(9, "2001-02-04T00:00:00", "ACTIVE");
+  reactivated.provider = "stripe";
+  Object.assign(reactivated.payload.data, {
+    monthlyPrice: { currency: "USD", minor: 3000 },
+  });
   const events = [
     pricedOpening,
     event(2, first, "ACTIVE", true),
@@ -104,7 +109,7 @@ export async function seedCancellationHistory(workspace: string) {
     { ...event(6, "2001-02-02T00:00:01", "deleted"), status: "FAILED" },
     event(7, last, "deleted"),
     event(8, last, "CANCELED", true),
-    event(9, "2001-02-04T00:00:00", "ACTIVE"),
+    reactivated,
   ];
   await db.billingEvent.createMany({ data: events });
   return {

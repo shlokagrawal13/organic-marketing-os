@@ -138,3 +138,7 @@ Read-only Performance report grouping saved `ContentItem` records by normalized 
 - **Limitations & benchmark**: Measured on a disposable 600-item / 60-group / 30-render / 20-intent PGlite fixture (`getOutcomes`: `8` queries / `241.5 ms`; `listGroupItems`: `6` queries / `182.8 ms`; `getItemOutcomes`: `7` queries / `49.8 ms`; `exportOutcomes` CSV: `8` queries / `126.0 ms` / `21039` B; JSON: `8` queries / `118.3 ms` / `65344` B). Each interactive read uses its own `REPEATABLE READ` snapshot, so separate page loads or summary refreshes can reflect later workflow changes. External reach, impressions, clicks, engagement, conversions, and revenue remain unavailable. Scoped QA evidence is in `docs/qa/analytics-content-outcomes.json`.
 
 Content outcomes downloads require Web Crypto, exact media types and matching filter and SHA-256 response headers. The browser checks the original UTF-8 bytes including the CSV BOM before saving. The checksum detects incomplete transfers. Authorization remains with the tenant guard.
+
+### Content outcomes explorer
+
+Search, presence and sorting operate locally on up to 100 loaded groups. The table and chart use the same visible groups. Totals retain the applied report scope. CSV and JSON downloads cover a fresh report of up to 500 groups and validate structure and totals before saving. CSV lacks a full prior status breakdown and neither format includes campaign UUIDs. Matching labels alone cannot prove campaign identity.

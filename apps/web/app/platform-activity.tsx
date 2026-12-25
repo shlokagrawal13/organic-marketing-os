@@ -292,36 +292,61 @@ function OpeningPrices({
                 Active workspaces at the start of {range.start} UTC with a known
                 status at the close of {range.end} UTC. Prices come from the
                 last applied subscription event before the start. Each currency
-                uses its own minor units. Discounts, tax, payments and changes
-                in plan value are excluded.
+                uses its own minor units. Discounts, tax and payments are
+                excluded. Price changes compare the two endpoints, including
+                reactivations.
               </p>
               {rows.length === 0 && (
                 <p>No eligible workspaces for these dates.</p>
               )}
-              {rows.map((r) => (
-                <p key={r.currency ?? "unknown"}>
-                  {r.currency === null ? (
-                    <>
-                      <strong>Price unavailable</strong> — {r.workspaces}{" "}
-                      workspaces, {r.canceled} canceled. Earlier records and
-                      unsupported pricing are excluded from amounts.
-                    </>
-                  ) : (
-                    <>
-                      <strong>{r.currency} monthly list price</strong> —{" "}
-                      {r.openingMinor} across {r.workspaces} workspaces.
-                      Canceled at close ({r.canceled}): {r.canceledMinor}. Share
-                      of opening price:{" "}
-                      {r.openingMinor && r.canceledMinor != null
-                        ? ((100 * r.canceledMinor) / r.openingMinor).toFixed(
-                            2,
-                          ) + "%"
-                        : "Unavailable"}
-                      .
-                    </>
-                  )}
-                </p>
-              ))}
+              {rows.map((r) => {
+                const m = r.movement;
+                const compared = m.increases + m.decreases + m.unchanged;
+                return (
+                  <div key={r.currency ?? "unknown"}>
+                    <p>
+                      {r.currency === null ? (
+                        <>
+                          <strong>Price unavailable</strong> — {r.workspaces}{" "}
+                          workspaces, {r.canceled} canceled. Earlier records and
+                          unsupported pricing are excluded from amounts.
+                        </>
+                      ) : (
+                        <>
+                          <strong>{r.currency} monthly list price</strong> —{" "}
+                          {r.openingMinor} across {r.workspaces} workspaces.
+                          Canceled at close ({r.canceled}): {r.canceledMinor}.
+                          Share of opening price:{" "}
+                          {r.openingMinor && r.canceledMinor != null
+                            ? (
+                                (100 * r.canceledMinor) /
+                                r.openingMinor
+                              ).toFixed(2) + "%"
+                            : "Unavailable"}
+                          .
+                        </>
+                      )}
+                    </p>
+                    {m.retained > 0 && (
+                      <p>
+                        <strong>Active at both dates</strong> — {compared} of{" "}
+                        {m.retained} comparable. {m.retained - compared}{" "}
+                        excluded for missing prices or different currencies.
+                        {compared > 0 && (
+                          <>
+                            {" "}
+                            Higher ({m.increases}): +{m.increaseMinor}. Lower (
+                            {m.decreases}): −{m.decreaseMinor}. Unchanged:{" "}
+                            {m.unchanged}. Net list price change:{" "}
+                            {m.increaseMinor - m.decreaseMinor} {r.currency}{" "}
+                            minor units.
+                          </>
+                        )}
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
             </>
           )}
         </PlatformRead>

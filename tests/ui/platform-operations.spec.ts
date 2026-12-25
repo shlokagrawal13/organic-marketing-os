@@ -1803,6 +1803,11 @@ suite(
       await expect(prices).toHaveCount(0);
       await button(page, "Apply dates").click();
       await expect(page.getByText("Workspace churn 0 of 1 (0%)")).toBeVisible();
+      await button(page, "Show opening prices").click();
+      await expect(prices).toContainText("Higher (1): +500");
+      await expect(prices).toContainText(
+        "Net list price change: 500 USD minor units",
+      );
       await expect(
         page.locator("p").filter({ hasText: "Opening cohort outcomes" }),
       ).toContainText("Active at close: 1. Canceled: 0");

@@ -241,41 +241,86 @@ GROUP BY GROUPING SETS ((to_char(a."createdAt",'YYYY-MM-DD')),())`;
         canceled: number;
         opening: string | null;
         lost: string | null;
+        retained: number;
+        increases: number;
+        decreases: number;
+        unchanged: number;
+        raised: string;
+        reduced: string;
       }[]
     >`
- WITH events AS (
- SELECT "organizationId" org, "providerCreatedAt" ts, "externalId" COLLATE "C" eid,
- CASE WHEN type='subscription.canceled' THEN 'CANCELED' WHEN jsonb_typeof(payload #> '{data,cancelAtPeriodEnd}')='boolean' OR payload #> '{data,cancelAtPeriodEnd}' IS NULL THEN payload #>> '{data,status}' END state,
- CASE WHEN provider='stripe' AND payload #>> '{data,organizationId}'="organizationId" THEN payload #> '{data,monthlyPrice}' END price
- FROM "BillingEvent" WHERE status='PROCESSED' AND applied AND "organizationId" IS NOT NULL
- AND type IN ('subscription.upserted','subscription.canceled') AND "providerCreatedAt"<${range.end}::date+1
- ), opening AS (
- SELECT DISTINCT ON (org) org,state,price FROM events WHERE ts<${range.start}::date ORDER BY org,ts DESC,eid DESC
- ), closing AS (
- SELECT DISTINCT ON (org) org,state FROM events ORDER BY org,ts DESC,eid DESC
- ), cohort AS (
- SELECT c.state='CANCELED' ended,
- CASE WHEN jsonb_typeof(o.price->'currency')='string' AND o.price->>'currency' ~ '^[A-Z]{3}$'
- AND jsonb_typeof(o.price->'minor')='number' AND o.price->>'minor' ~ '^[0-9]{1,16}$'
- THEN o.price END checked
- FROM opening o JOIN closing c USING(org) WHERE o.state='ACTIVE'
- AND c.state IN ('ACTIVE','TRIALING','PAST_DUE','UNPAID','PAUSED','CANCELED')
- ), amounts AS (
- SELECT ended,checked->>'currency' currency,(checked->>'minor')::numeric amount FROM cohort
- )
- SELECT currency,count(*)::int workspaces,(count(*) FILTER (WHERE ended))::int canceled,
- sum(amount)::text opening, sum(CASE WHEN ended THEN amount ELSE 0 END)::text lost
- FROM amounts GROUP BY currency ORDER BY currency`;
+      WITH history AS (
+        SELECT "organizationId" org, "providerCreatedAt" ts, "externalId" COLLATE "C" eid,
+          CASE WHEN type='subscription.canceled' THEN 'CANCELED'
+            WHEN jsonb_typeof(payload #> '{data,cancelAtPeriodEnd}')='boolean'
+              OR payload #> '{data,cancelAtPeriodEnd}' IS NULL THEN payload #>> '{data,status}'
+          END state,
+          CASE WHEN provider='stripe' AND payload #>> '{data,organizationId}'="organizationId"
+            THEN payload #> '{data,monthlyPrice}' END price
+        FROM "BillingEvent"
+        WHERE status='PROCESSED' AND applied AND "organizationId" IS NOT NULL
+          AND type IN ('subscription.upserted','subscription.canceled')
+          AND "providerCreatedAt"<${range.end}::date+1
+      ), events AS (
+        SELECT org,ts,eid,state,
+          CASE WHEN jsonb_typeof(price->'currency')='string' AND price->>'currency' ~ '^[A-Z]{3}$'
+            AND jsonb_typeof(price->'minor')='number' AND price->>'minor' ~ '^[0-9]{1,16}$'
+            THEN price END checked
+        FROM history
+      ), opening AS (
+        SELECT DISTINCT ON (org) org,state,checked FROM events WHERE ts<${range.start}::date
+        ORDER BY org,ts DESC,eid DESC
+      ), closing AS (
+        SELECT DISTINCT ON (org) org,state,checked FROM events ORDER BY org,ts DESC,eid DESC
+      ), cohort AS (
+        SELECT c.state='CANCELED' ended, c.state='ACTIVE' active,
+          o.checked->>'currency' currency, (o.checked->>'minor')::numeric amount,
+          CASE WHEN c.state='ACTIVE' AND c.checked->>'currency'=o.checked->>'currency'
+            THEN (c.checked->>'minor')::numeric - (o.checked->>'minor')::numeric END delta
+        FROM opening o JOIN closing c USING(org) WHERE o.state='ACTIVE'
+          AND c.state IN ('ACTIVE','TRIALING','PAST_DUE','UNPAID','PAUSED','CANCELED')
+      )
+      SELECT currency,count(*)::int workspaces,(count(*) FILTER (WHERE ended))::int canceled,
+        sum(amount)::text opening, sum(CASE WHEN ended THEN amount ELSE 0 END)::text lost,
+        (count(*) FILTER (WHERE active))::int retained,
+        (count(*) FILTER (WHERE delta>0))::int increases,
+        (count(*) FILTER (WHERE delta<0))::int decreases,
+        (count(*) FILTER (WHERE delta=0))::int unchanged,
+        coalesce(sum(delta) FILTER (WHERE delta>0),0)::text raised,
+        coalesce(sum(-delta) FILTER (WHERE delta<0),0)::text reduced
+      FROM cohort GROUP BY currency ORDER BY currency`;
     const report = {
       readOnly: true,
       range,
-      items: rows.map(({ currency, workspaces, canceled, opening, lost }) => ({
-        currency,
-        workspaces,
-        canceled,
-        openingMinor: currency ? Number(opening) : null,
-        canceledMinor: currency ? Number(lost) : null,
-      })),
+      items: rows.map(
+        ({
+          currency,
+          workspaces,
+          canceled,
+          opening,
+          lost,
+          retained,
+          increases,
+          decreases,
+          unchanged,
+          raised,
+          reduced,
+        }) => ({
+          currency,
+          workspaces,
+          canceled,
+          openingMinor: currency ? Number(opening) : null,
+          canceledMinor: currency ? Number(lost) : null,
+          movement: {
+            retained,
+            increases,
+            decreases,
+            unchanged,
+            increaseMinor: Number(raised),
+            decreaseMinor: Number(reduced),
+          },
+        }),
+      ),
     };
     parseOpeningPrices(report, range);
     return report;

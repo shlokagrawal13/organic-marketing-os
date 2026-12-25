@@ -489,6 +489,25 @@ export function compareChurn(current: ChurnCohort, previous: ChurnCohort) {
   ];
 }
 
+const priceMovement = z
+  .strictObject({
+    retained: z.int().nonnegative(),
+    increases: z.int().nonnegative(),
+    decreases: z.int().nonnegative(),
+    unchanged: z.int().nonnegative(),
+    increaseMinor: z.int().nonnegative(),
+    decreaseMinor: z.int().nonnegative(),
+  })
+  .refine(
+    (m) =>
+      m.increases + m.decreases + m.unchanged <= m.retained &&
+      (m.increases === 0
+        ? m.increaseMinor === 0
+        : m.increaseMinor >= m.increases) &&
+      (m.decreases === 0
+        ? m.decreaseMinor === 0
+        : m.decreaseMinor >= m.decreases),
+  );
 const openingPriceRow = z
   .strictObject({
     currency: z
@@ -499,15 +518,19 @@ const openingPriceRow = z
     canceled: z.int().nonnegative(),
     openingMinor: z.int().nonnegative().nullable(),
     canceledMinor: z.int().nonnegative().nullable(),
+    movement: priceMovement,
   })
   .refine(
     (r) =>
-      r.canceled <= r.workspaces &&
+      r.canceled + r.movement.retained <= r.workspaces &&
       (r.currency === null
-        ? r.openingMinor === null && r.canceledMinor === null
+        ? r.openingMinor === null &&
+          r.canceledMinor === null &&
+          r.movement.increases + r.movement.decreases + r.movement.unchanged ===
+            0
         : r.openingMinor !== null &&
           r.canceledMinor !== null &&
-          r.canceledMinor <= r.openingMinor &&
+          r.canceledMinor + r.movement.decreaseMinor <= r.openingMinor &&
           (r.canceled > 0 || r.canceledMinor === 0) &&
           (r.canceled !== r.workspaces || r.canceledMinor === r.openingMinor)),
   );

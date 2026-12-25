@@ -8,7 +8,6 @@ import {
   toIsoWindowBoundary,
 } from "./analytics-helpers";
 import {
-  CONTENT_OUTCOMES_CSV_HEADERS,
   findForbiddenContentOutcomeFields,
   validateContentOutcomesResponse,
   type ContentItemOutcomesDetailResponse,
@@ -18,6 +17,13 @@ import {
   type ContentOutcomePresence,
   type ContentOutcomesResponse,
 } from "../../../packages/core/analytics-content";
+import {
+  validateExportedContentCsvStrict,
+  validateExportedContentJsonStrict,
+  type ContentOutcomeExportExpectedScope,
+} from "./analytics-content-export-validators";
+
+export type { ContentOutcomeExportExpectedScope };
 
 export async function computeExportScopeHash(params: {
   organizationId: string;
@@ -48,75 +54,16 @@ export async function contentExportDigest(bytes: ArrayBuffer) {
 
 export function validateExportedContentCsv(
   text: string,
-  organizationId: string,
+  scopeOrOrgId: string | ContentOutcomeExportExpectedScope,
 ): { ok: true } | { ok: false; error: string } {
-  const stripped = text.startsWith("\uFEFF") ? text.slice(1) : text;
-  if (
-    !stripped ||
-    stripped.trimStart().startsWith("<") ||
-    stripped.trimStart().startsWith("{")
-  ) {
-    return { ok: false, error: "Export response was not a valid CSV report." };
-  }
-  const firstLine = stripped.split(/\r?\n/, 1)[0];
-  if (firstLine !== CONTENT_OUTCOMES_CSV_HEADERS.join(",")) {
-    return {
-      ok: false,
-      error: "Export CSV header did not match expected schema.",
-    };
-  }
-  if (
-    !stripped.includes("COMPLETE_ALL_GROUPS") ||
-    !stripped.includes("metadata,")
-  ) {
-    return {
-      ok: false,
-      error: "Export CSV completeness metadata was missing.",
-    };
-  }
-  if (organizationId && stripped.includes(organizationId)) {
-    return {
-      ok: false,
-      error: "Export CSV unexpectedly exposed workspace ID.",
-    };
-  }
-  return { ok: true };
+  return validateExportedContentCsvStrict(text, scopeOrOrgId);
 }
 
 export function validateExportedContentJson(
   text: string,
-  organizationId: string,
+  scopeOrOrgId: string | ContentOutcomeExportExpectedScope,
 ): { ok: true; data: Record<string, unknown> } | { ok: false; error: string } {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(text);
-  } catch {
-    return { ok: false, error: "Export response was not valid JSON." };
-  }
-  if (!parsed || typeof parsed !== "object") {
-    return { ok: false, error: "Invalid JSON export structure." };
-  }
-  const obj = parsed as Record<string, unknown>;
-  if (
-    obj.schemaVersion !== 1 ||
-    obj.report !== "content_outcomes_by_platform_and_format" ||
-    obj.readOnly !== true ||
-    obj.externalAnalyticsAvailable !== false ||
-    obj.completeness !== "COMPLETE_ALL_GROUPS" ||
-    !Array.isArray(obj.groups)
-  ) {
-    return { ok: false, error: "Export JSON did not match expected contract." };
-  }
-  if (findForbiddenContentOutcomeFields(obj).length > 0) {
-    return { ok: false, error: "Export JSON contained disallowed fields." };
-  }
-  if (organizationId && text.includes(organizationId)) {
-    return {
-      ok: false,
-      error: "Export JSON unexpectedly exposed workspace ID.",
-    };
-  }
-  return { ok: true, data: obj };
+  return validateExportedContentJsonStrict(text, scopeOrOrgId);
 }
 
 export {

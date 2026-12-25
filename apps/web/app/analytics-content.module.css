@@ -300,10 +300,81 @@
   background: var(--surface);
   color: var(--ink);
   font: inherit;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.explorerBar {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 10px 12px;
+  align-items: end;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-alt);
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.explorerField {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.explorerField label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.explorerInput {
+  min-height: 34px;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 4px 8px;
+  border: 1px solid var(--control-line);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+
+.explorerResetWrap {
+  display: flex;
+  align-items: flex-end;
+  min-width: 0;
+}
+
+.explorerStatus {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.emptyFilterBox {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+  background: var(--surface-alt);
+  min-width: 0;
+}
+
+.emptyFilterBox p {
+  margin: 0;
+  overflow-wrap: anywhere;
 }
 
 @media (max-width: 520px) {
-  .kpiGrid {
+  .kpiGrid,
+  .explorerBar {
     grid-template-columns: minmax(0, 1fr);
   }
   .wrapCell {
@@ -319,7 +390,10 @@
   .badge,
   .drilldownBox,
   .detailBox,
-  .compactSelect {
+  .compactSelect,
+  .explorerBar,
+  .explorerInput,
+  .emptyFilterBox {
     forced-color-adjust: auto;
     border-color: CanvasText;
   }

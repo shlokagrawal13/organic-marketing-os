@@ -1463,6 +1463,14 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
         canceled: 1,
         openingMinor: 2500,
         canceledMinor: 2500,
+        movement: {
+          retained: 0,
+          increases: 0,
+          decreases: 0,
+          unchanged: 0,
+          increaseMinor: 0,
+          decreaseMinor: 0,
+        },
       },
       {
         currency: null,
@@ -1470,6 +1478,14 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
         canceled: 0,
         openingMinor: null,
         canceledMinor: null,
+        movement: {
+          retained: 1,
+          increases: 0,
+          decreases: 0,
+          unchanged: 0,
+          increaseMinor: 0,
+          decreaseMinor: 0,
+        },
       },
     ],
   });
@@ -1493,6 +1509,48 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
     (await cancellations("start=2001-02-01&end=2001-02-04")).json.canceledAtEnd,
     0,
   );
+  const movement = async (day: string) => {
+    const result = await httpCall(
+      apiRoot,
+      unverifiedAdmin.cookie,
+      "/platform/overview/opening-prices?start=2001-02-01&end=2001-02-" + day,
+    );
+    assert.equal(result.status, 200);
+    return result.json.items.find(
+      (r: { currency: string | null }) => r.currency === "USD",
+    ).movement;
+  };
+  const unchanged = {
+    retained: 1,
+    increases: 0,
+    decreases: 0,
+    unchanged: 0,
+    increaseMinor: 0,
+    decreaseMinor: 0,
+  };
+  assert.deepEqual(await movement("04"), {
+    ...unchanged,
+    increases: 1,
+    increaseMinor: 500,
+  });
+  for (const [idx, minor, currency] of [
+    [10, 0, "USD"],
+    [11, 1200, "EUR"],
+    [12, 2500, "USD"],
+  ] as const) {
+    const change = history.event(idx, "2001-02-" + idx + "T00:00:00", "ACTIVE");
+    change.provider = "stripe";
+    Object.assign(change.payload.data, { monthlyPrice: { currency, minor } });
+    await db.billingEvent.create({ data: change });
+    extra.push(change);
+  }
+  assert.deepEqual(await movement("10"), {
+    ...unchanged,
+    decreases: 1,
+    decreaseMinor: 2500,
+  });
+  assert.deepEqual(await movement("11"), unchanged);
+  assert.deepEqual(await movement("12"), { ...unchanged, unchanged: 1 });
   const endings = [
     history.event(8, "2001-02-05T00:00:00", "PAST_DUE", false, orgPage2.id),
     history.event(9, "2001-02-06T00:00:00", "INVALID", false, orgPage2.id),

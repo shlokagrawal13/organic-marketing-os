@@ -1,0 +1,122 @@
+{
+  "schemaVersion": 1,
+  "taskId": "ANALYTICS-83",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "0b24fc3b2996a55b0145acbe8d59148c50650811",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/api/src/platform-admin.ts",
+    "apps/web/app/analytics-content-explorer.ts",
+    "apps/web/app/analytics-content-export-validators.ts",
+    "apps/web/app/analytics-content-helpers.ts",
+    "apps/web/app/analytics-content-outcomes.tsx",
+    "apps/web/app/analytics-content.module.css",
+    "apps/web/app/platform-activity.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/ANALYTICS.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PLATFORM_ADMIN.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/analytics-83-evidence.json",
+    "docs/qa/analytics-outcomes-explorer.json",
+    "docs/qa/verification-summary.json",
+    "packages/core/platform-activity.ts",
+    "tests/analytics-content-explorer.test.ts",
+    "tests/integration/platform-admin.test.ts",
+    "tests/platform-activity-ui.test.ts",
+    "tests/support/platform-billing.ts",
+    "tests/ui/analytics-content-explorer.spec.ts",
+    "tests/ui/platform-operations.spec.ts"
+  ],
+  "evidence": "docs/qa/analytics-83-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-analytics-83-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/analytics-83-final-ci-receipt.json",
+  "title": "Explore content outcomes and compare active subscription prices",
+  "scope": "Integrated PR #83 at 2d309b7. Performance searches and sorts loaded groups while exports check the complete response. Admin Cancellations compares monthly list prices for workspaces active at both endpoints, including reactivations. Missing and cross-currency prices are excluded from movement. This measures endpoint differences only.",
+  "recordedLocalDate": "2026-12-26",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 71,
+    "httpPassed": 4,
+    "browserPassed": 52,
+    "flows": [
+      {
+        "spec": "analytics-content-outcomes",
+        "http": 1,
+        "browser": 2
+      },
+      {
+        "spec": "analytics",
+        "http": 2,
+        "browser": 9
+      },
+      {
+        "spec": "analytics-content-explorer",
+        "http": 0,
+        "browser": 2
+      },
+      {
+        "spec": "platform-operations",
+        "http": 1,
+        "browser": 39
+      }
+    ],
+    "httpSpecs": [
+      "analytics-content-outcomes.test.ts",
+      "analytics.test.ts",
+      "platform-admin.test.ts"
+    ],
+    "unit": [
+      "analytics-content-outcomes.test.ts",
+      "analytics.test.ts",
+      "analytics-content-drilldown.test.ts",
+      "analytics-content-perf.test.ts",
+      "analytics-ui.test.ts",
+      "analytics-content-explorer.test.ts",
+      "platform-activity-ui.test.ts",
+      "platform-admin.test.ts"
+    ],
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the analytics-83 receipt for exact CI. Review billing price coverage for unavailable and changed currencies. Check ownership of the separate Review Queue before integration.",
+  "prior": [
+    {
+      "taskId": "SUBSCRIPTION-PRICES",
+      "commit": "0b24fc3b2996a55b0145acbe8d59148c50650811",
+      "tree": "ea27ad74c82e3716234a22e8fc8c1a3e76c41644",
+      "runId": 51825462937,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/51825462937",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 827,
+        "http": 143,
+        "browser": 326,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/subscription-prices-final-ci-receipt.json",
+      "sourcePackageSha256": "3bada7a7240b8b34506b0d134510cd73196a015ae2fc4d1d674457dda6e57015"
+    }
+  ]
+}

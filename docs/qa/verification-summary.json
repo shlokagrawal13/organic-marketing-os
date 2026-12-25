@@ -1,6 +1,6 @@
 {
   "release": "0.9.2",
-  "verifiedDate": "2026-12-25",
+  "verifiedDate": "2026-12-26",
   "builds": [
     "Prisma Client generation",
     "NestJS API production build",
@@ -83,11 +83,11 @@
     "freshFullHarnessExecution": true
   },
   "latestIncrement": {
-    "taskId": "SUBSCRIPTION-PRICES",
+    "taskId": "ANALYTICS-83",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/subscription-prices-evidence.json",
-    "scope": "Verified Stripe subscription updates retain eligible one-unit monthly list prices. Admin Activity shows opening amounts and canceled share by currency. Missing prices stay separate. No backfill, entitlement change or net revenue inference.",
-    "nextAction": "Check the subscription-prices receipt for exact CI. Assess plan changes within active subscriptions and same-currency price movement. Keep Content Outcomes explorer with Antigravity."
+    "evidence": "docs/qa/analytics-83-evidence.json",
+    "scope": "Integrated PR #83 at 2d309b7. Performance searches and sorts loaded groups while exports check the complete response. Admin Cancellations compares monthly list prices for workspaces active at both endpoints, including reactivations. Missing and cross-currency prices are excluded from movement. This measures endpoint differences only.",
+    "nextAction": "Check the analytics-83 receipt for exact CI. Review billing price coverage for unavailable and changed currencies. Check ownership of the separate Review Queue before integration."
   },
   "policy01dPlatformPolicyProvenance": {
     "status": "source_public_native_ci_verified_closure_local",
@@ -841,17 +841,27 @@
     "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01be-final-ci-receipt.json"
   },
   "currentIncrementChecks": {
-    "taskId": "SUBSCRIPTION-PRICES",
+    "taskId": "ANALYTICS-83",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 32,
-    "httpPassed": 2,
-    "browserPassed": 39,
+    "unitPassed": 71,
+    "httpPassed": 4,
+    "browserPassed": 52,
     "flows": [
       {
-        "spec": "billing",
+        "spec": "analytics-content-outcomes",
         "http": 1,
-        "browser": 0
+        "browser": 2
+      },
+      {
+        "spec": "analytics",
+        "http": 2,
+        "browser": 9
+      },
+      {
+        "spec": "analytics-content-explorer",
+        "http": 0,
+        "browser": 2
       },
       {
         "spec": "platform-operations",
@@ -860,10 +870,17 @@
       }
     ],
     "httpSpecs": [
-      "billing.test.ts",
+      "analytics-content-outcomes.test.ts",
+      "analytics.test.ts",
       "platform-admin.test.ts"
     ],
     "unit": [
+      "analytics-content-outcomes.test.ts",
+      "analytics.test.ts",
+      "analytics-content-drilldown.test.ts",
+      "analytics-content-perf.test.ts",
+      "analytics-ui.test.ts",
+      "analytics-content-explorer.test.ts",
       "platform-activity-ui.test.ts",
       "platform-admin.test.ts"
     ],
@@ -871,7 +888,7 @@
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/subscription-prices-evidence.json"
+    "evidence": "docs/qa/analytics-83-evidence.json"
   },
   "editor01pEvidence": {
     "scope": "UI-only immutable saved-render review navigation",
@@ -7620,13 +7637,13 @@
     ],
     "closureRecordPublicWriteAttempted": false
   },
-  "latestLocalUiEvidence": "docs/qa/subscription-prices-evidence.json",
+  "latestLocalUiEvidence": "docs/qa/analytics-83-evidence.json",
   "latestLocalIncrement": {
-    "taskId": "SUBSCRIPTION-PRICES",
+    "taskId": "ANALYTICS-83",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/subscription-prices-evidence.json",
-    "scope": "Verified Stripe subscription updates retain eligible one-unit monthly list prices. Admin Activity shows opening amounts and canceled share by currency. Missing prices stay separate. No backfill, entitlement change or net revenue inference.",
-    "nextAction": "Check the subscription-prices receipt for exact CI. Assess plan changes within active subscriptions and same-currency price movement. Keep Content Outcomes explorer with Antigravity."
+    "evidence": "docs/qa/analytics-83-evidence.json",
+    "scope": "Integrated PR #83 at 2d309b7. Performance searches and sorts loaded groups while exports check the complete response. Admin Cancellations compares monthly list prices for workspaces active at both endpoints, including reactivations. Missing and cross-currency prices are excluded from movement. This measures endpoint differences only.",
+    "nextAction": "Check the analytics-83 receipt for exact CI. Review billing price coverage for unavailable and changed currencies. Check ownership of the separate Review Queue before integration."
   },
   "social01PolicyMaintenance": {
     "localEvidence": "docs/qa/social01-policy-maintenance-evidence.json",
@@ -13325,13 +13342,13 @@
     "environment": "POLICY-01D exact public source and own successful native GitHub Actions run 39020625965"
   },
   "sourceCommit": "31540fa59097143ca6a55cd841a1ec59340654fb",
-  "taskId": "SUBSCRIPTION-PRICES",
+  "taskId": "ANALYTICS-83",
   "currentWork": {
-    "taskId": "SUBSCRIPTION-PRICES",
+    "taskId": "ANALYTICS-83",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/subscription-prices-evidence.json",
-    "scope": "Verified Stripe subscription updates retain eligible one-unit monthly list prices. Admin Activity shows opening amounts and canceled share by currency. Missing prices stay separate. No backfill, entitlement change or net revenue inference.",
-    "nextAction": "Check the subscription-prices receipt for exact CI. Assess plan changes within active subscriptions and same-currency price movement. Keep Content Outcomes explorer with Antigravity."
+    "evidence": "docs/qa/analytics-83-evidence.json",
+    "scope": "Integrated PR #83 at 2d309b7. Performance searches and sorts loaded groups while exports check the complete response. Admin Cancellations compares monthly list prices for workspaces active at both endpoints, including reactivations. Missing and cross-currency prices are excluded from movement. This measures endpoint differences only.",
+    "nextAction": "Check the analytics-83 receipt for exact CI. Review billing price coverage for unavailable and changed currencies. Check ownership of the separate Review Queue before integration."
   },
   "nativeCi": {
     "taskId": "ADMIN-01BE",
@@ -13986,7 +14003,7 @@
     },
     "dependencyAuditDate": "2026-10-16"
   },
-  "passedMeaning": "Focused Stripe and platform activity checks passed. See external receipt for exact three-job CI.",
+  "passedMeaning": "Focused content outcomes and price movement checks passed. See external receipt for exact three-job CI.",
   "reconciliationHistory01K": {
     "passed": {
       "unit": 307,
@@ -15284,17 +15301,27 @@
     }
   },
   "currentLocal": {
-    "taskId": "SUBSCRIPTION-PRICES",
+    "taskId": "ANALYTICS-83",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 32,
-    "httpPassed": 2,
-    "browserPassed": 39,
+    "unitPassed": 71,
+    "httpPassed": 4,
+    "browserPassed": 52,
     "flows": [
       {
-        "spec": "billing",
+        "spec": "analytics-content-outcomes",
         "http": 1,
-        "browser": 0
+        "browser": 2
+      },
+      {
+        "spec": "analytics",
+        "http": 2,
+        "browser": 9
+      },
+      {
+        "spec": "analytics-content-explorer",
+        "http": 0,
+        "browser": 2
       },
       {
         "spec": "platform-operations",
@@ -15303,10 +15330,17 @@
       }
     ],
     "httpSpecs": [
-      "billing.test.ts",
+      "analytics-content-outcomes.test.ts",
+      "analytics.test.ts",
       "platform-admin.test.ts"
     ],
     "unit": [
+      "analytics-content-outcomes.test.ts",
+      "analytics.test.ts",
+      "analytics-content-drilldown.test.ts",
+      "analytics-content-perf.test.ts",
+      "analytics-ui.test.ts",
+      "analytics-content-explorer.test.ts",
       "platform-activity-ui.test.ts",
       "platform-admin.test.ts"
     ],
@@ -15314,14 +15348,14 @@
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/subscription-prices-evidence.json"
+    "evidence": "docs/qa/analytics-83-evidence.json"
   },
   "currentLocalIncrement": {
-    "taskId": "SUBSCRIPTION-PRICES",
+    "taskId": "ANALYTICS-83",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/subscription-prices-evidence.json",
-    "scope": "Verified Stripe subscription updates retain eligible one-unit monthly list prices. Admin Activity shows opening amounts and canceled share by currency. Missing prices stay separate. No backfill, entitlement change or net revenue inference.",
-    "nextAction": "Check the subscription-prices receipt for exact CI. Assess plan changes within active subscriptions and same-currency price movement. Keep Content Outcomes explorer with Antigravity."
+    "evidence": "docs/qa/analytics-83-evidence.json",
+    "scope": "Integrated PR #83 at 2d309b7. Performance searches and sorts loaded groups while exports check the complete response. Admin Cancellations compares monthly list prices for workspaces active at both endpoints, including reactivations. Missing and cross-currency prices are excluded from movement. This measures endpoint differences only.",
+    "nextAction": "Check the analytics-83 receipt for exact CI. Review billing price coverage for unavailable and changed currencies. Check ownership of the separate Review Queue before integration."
   },
   "historicalBeforeAdmin01D": {
     "verifiedDate": "2026-11-18",

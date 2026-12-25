@@ -509,3 +509,7 @@ In Activity, choose Cancellations and apply a UTC range. Show opening prices rea
 The latest event before the start must show ACTIVE. The latest through the end must have a known status. For each currency the panel sums opening list prices for those workspaces, then shows the portion belonging to workspaces canceled at close. Reactivated workspaces are excluded from that portion. A zero denominator has no percentage.
 
 The Stripe mapper captures one flat licensed monthly unit in integer minor units. Earlier events are unchanged. Unpriced workspaces appear separately, including unsupported pricing and absent snapshots. The amounts exclude discounts, tax and later plan changes. Use this to inspect exposure at list prices. It does not establish realized revenue, full MRR or net revenue churn.
+
+### Price changes for active workspaces
+
+The same opening-prices response includes movement by opening currency. The report compares the last applied price before the start with the last applied price through the end. A workspace must be active on both dates. A reactivation in between still qualifies. Counts and gross increases and decreases include only pairs with two recorded prices in the same currency. The displayed net change subtracts decreases from increases in minor units. Cancellations are accounted for separately. A price difference alone cannot establish a change in plan tier or collected revenue.
