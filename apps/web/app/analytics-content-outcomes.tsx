@@ -1,9 +1,25 @@
 "use client";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { api } from "./api-client";
 import { accessDenied, readProtectedSnapshot } from "./protected-snapshot";
 import { canReadInternalAnalytics } from "./analytics-helpers";
 import AnalyticsContentDrilldown from "./analytics-content-drilldown";
+import {
+  DEFAULT_CONTENT_OUTCOME_EXPLORER_STATE,
+  buildExplorerCountSummary,
+  deriveExplorerGroups,
+  getContentOutcomeGroupKey,
+  type ContentOutcomeExplorerState,
+  type ContentOutcomePresenceFilter,
+  type ContentOutcomeSortOrder,
+} from "./analytics-content-explorer";
 import {
   CONTENT_PRESENCE_LABELS,
   buildContentOutcomesQuery,
@@ -58,8 +74,17 @@ export default function AnalyticsContentOutcomesPanel({
   const [exporting, setExporting] = useState<"csv" | "json" | null>(null);
   const [exportError, setExportError] = useState("");
   const [exportNotice, setExportNotice] = useState("");
+  const [explorerState, setExplorerState] =
+    useState<ContentOutcomeExplorerState>(
+      DEFAULT_CONTENT_OUTCOME_EXPLORER_STATE,
+    );
 
   const headingId = useId();
+  const exportNoteId = useId();
+  const explorerSearchId = useId();
+  const explorerPresenceId = useId();
+  const explorerSortId = useId();
+  const explorerSearchRef = useRef<HTMLInputElement | null>(null);
   const genRef = useRef(0);
   const controllerRef = useRef<AbortController | null>(null);
   const exportControllerRef = useRef<AbortController | null>(null);
@@ -102,6 +127,7 @@ export default function AnalyticsContentOutcomesPanel({
     }
     setSnapshot(null);
     setSelectedGroup(null);
+    setExplorerState(DEFAULT_CONTENT_OUTCOME_EXPLORER_STATE);
     lastGroupTriggerRef.current = null;
     lastTriggerKeyRef.current = "";
     setError("");
@@ -115,6 +141,7 @@ export default function AnalyticsContentOutcomesPanel({
     setExportError("");
     setExportNotice("");
     setSelectedGroup(null);
+    setExplorerState(DEFAULT_CONTENT_OUTCOME_EXPLORER_STATE);
     lastGroupTriggerRef.current = null;
     lastTriggerKeyRef.current = "";
   }, [appliedStartDate, appliedEndDate, campaignId, comparePrevious]);
@@ -125,6 +152,11 @@ export default function AnalyticsContentOutcomesPanel({
       exportControllerRef.current = null;
       exportLockRef.current = false;
       setExporting(null);
+    }
+    if (accessRevoked) {
+      setExplorerState(DEFAULT_CONTENT_OUTCOME_EXPLORER_STATE);
+      setExportError("");
+      setExportNotice("");
     }
   }, [draftDirty, accessRevoked]);
 
@@ -261,7 +293,9 @@ export default function AnalyticsContentOutcomesPanel({
         if (res.status === 401 || res.status === 403 || res.status === 404) {
           setSnapshot(null);
           setSelectedGroup(null);
+          setExplorerState(DEFAULT_CONTENT_OUTCOME_EXPLORER_STATE);
           setExportError("");
+          setExportNotice("");
           onAccessRevoked(res.status === 401 ? "session" : "access");
           return;
         }
@@ -313,10 +347,17 @@ export default function AnalyticsContentOutcomesPanel({
         fatal: true,
       }).decode(rawBytes);
 
+      const expectedScopePayload = {
+        organizationId,
+        startDate: isoStartDate,
+        endDate: isoEndDate,
+        campaignId: campaignId || null,
+        comparePrevious: effectiveCompare,
+      };
       const check =
         format === "csv"
-          ? validateExportedContentCsv(text, organizationId)
-          : validateExportedContentJson(text, organizationId);
+          ? validateExportedContentCsv(text, expectedScopePayload)
+          : validateExportedContentJson(text, expectedScopePayload);
       if (!check.ok) {
         setExportError(check.error);
         return;
@@ -351,11 +392,29 @@ export default function AnalyticsContentOutcomesPanel({
     }
   }
 
+  const explorer = useMemo(
+    () =>
+      deriveExplorerGroups(
+        data?.groups ?? [],
+        explorerState,
+        Boolean(data?.comparisonAvailable),
+      ),
+    [data?.comparisonAvailable, data?.groups, explorerState],
+  );
+
+  const resetExplorer = useCallback(() => {
+    setExplorerState(DEFAULT_CONTENT_OUTCOME_EXPLORER_STATE);
+    requestAnimationFrame(() => {
+      explorerSearchRef.current?.focus();
+    });
+  }, []);
+
   if (!canRead) return null;
 
-  const maxGroupTotal = data
-    ? Math.max(1, ...data.groups.map((g) => g.current.total))
-    : 1;
+  const maxGroupTotal =
+    explorer.visibleGroups.length > 0
+      ? Math.max(1, ...explorer.visibleGroups.map((g) => g.current.total))
+      : 1;
 
   return (
     <section
@@ -396,6 +455,7 @@ export default function AnalyticsContentOutcomesPanel({
             type="button"
             className="button secondary"
             disabled={!canExport}
+            aria-describedby={exportNoteId}
             onClick={() => void handleExport("csv")}
           >
             {exporting === "csv" ? "Exporting CSV…" : "Export outcomes CSV"}
@@ -404,12 +464,18 @@ export default function AnalyticsContentOutcomesPanel({
             type="button"
             className="button secondary"
             disabled={!canExport}
+            aria-describedby={exportNoteId}
             onClick={() => void handleExport("json")}
           >
             {exporting === "json" ? "Exporting JSON…" : "Export outcomes JSON"}
           </button>
         </div>
       </div>
+
+      <p id={exportNoteId} className={styles.metaNote}>
+        Exports include all matching groups (up to 500), regardless of local
+        search, presence, or sort controls.
+      </p>
 
       {exportError && (
         <p className="alert error" role="alert">
@@ -563,260 +629,434 @@ export default function AnalyticsContentOutcomesPanel({
             ) : (
               <>
                 <div
-                  className={styles.chartWrap}
-                  role="region"
-                  aria-label="Content outcomes status distribution chart"
+                  className={styles.explorerBar}
+                  role="group"
+                  aria-label="Explore loaded content outcome groups"
                 >
-                  <div className={styles.chartLegend} aria-hidden="true">
-                    <span className={styles.legendItem}>
-                      <span
-                        className={`${styles.swatch} ${styles.swatchApproved}`}
-                      />
-                      Approved
-                    </span>
-                    <span className={styles.legendItem}>
-                      <span
-                        className={`${styles.swatch} ${styles.swatchReview}`}
-                      />
-                      Review
-                    </span>
-                    <span className={styles.legendItem}>
-                      <span
-                        className={`${styles.swatch} ${styles.swatchDraft}`}
-                      />
-                      Draft
-                    </span>
-                    <span className={styles.legendItem}>
-                      <span
-                        className={`${styles.swatch} ${styles.swatchArchived}`}
-                      />
-                      Archived
-                    </span>
+                  <div className={styles.explorerField}>
+                    <label htmlFor={explorerSearchId}>Find group</label>
+                    <input
+                      ref={explorerSearchRef}
+                      id={explorerSearchId}
+                      type="search"
+                      className={styles.explorerInput}
+                      value={explorerState.query}
+                      placeholder="Platform or format"
+                      autoComplete="off"
+                      spellCheck={false}
+                      maxLength={120}
+                      onChange={(e) =>
+                        setExplorerState((prev) => ({
+                          ...prev,
+                          query: e.target.value,
+                        }))
+                      }
+                    />
                   </div>
-                  {data.groups.slice(0, 12).map((group) => {
-                    const c = group.current;
-                    const scalePct = (count: number) =>
-                      count > 0 ? `${(count / maxGroupTotal) * 100}%` : "0%";
-                    return (
-                      <div
-                        className={styles.barRow}
-                        key={`${group.isUnknownPlatform}:${group.platform}|${group.isUnknownFormat}:${group.format}`}
-                      >
-                        <div className={styles.barLabel}>
-                          <span>
-                            <strong>{group.platformLabel}</strong> ·{" "}
-                            {group.formatLabel}
-                          </span>
-                          <span>
-                            {c.total} created ·{" "}
-                            {formatOutcomeApprovalRate(c.approvalRatePercent)}{" "}
-                            approved
-                          </span>
-                        </div>
-                        <div className={styles.barTrack} aria-hidden="true">
-                          {c.byStatus.APPROVED > 0 && (
-                            <span
-                              className={styles.segApproved}
-                              style={{
-                                width: scalePct(c.byStatus.APPROVED),
-                                minWidth: "2px",
-                              }}
-                            />
-                          )}
-                          {c.byStatus.REVIEW > 0 && (
-                            <span
-                              className={styles.segReview}
-                              style={{
-                                width: scalePct(c.byStatus.REVIEW),
-                                minWidth: "2px",
-                              }}
-                            />
-                          )}
-                          {c.byStatus.DRAFT > 0 && (
-                            <span
-                              className={styles.segDraft}
-                              style={{
-                                width: scalePct(c.byStatus.DRAFT),
-                                minWidth: "2px",
-                              }}
-                            />
-                          )}
-                          {c.byStatus.ARCHIVED > 0 && (
-                            <span
-                              className={styles.segArchived}
-                              style={{
-                                width: scalePct(c.byStatus.ARCHIVED),
-                                minWidth: "2px",
-                              }}
-                            />
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
-                  {data.groups.length > 12 && (
-                    <p className={styles.metaNote}>
-                      Chart previews top 12 groups; the full table below lists
-                      all {data.groups.length} returned groups.
-                    </p>
-                  )}
+                  <div className={styles.explorerField}>
+                    <label htmlFor={explorerPresenceId}>Presence</label>
+                    <select
+                      id={explorerPresenceId}
+                      className={styles.compactSelect}
+                      value={explorer.effectivePresence}
+                      disabled={!data.comparisonAvailable}
+                      onChange={(e) =>
+                        setExplorerState((prev) => ({
+                          ...prev,
+                          presence: e.target
+                            .value as ContentOutcomePresenceFilter,
+                        }))
+                      }
+                    >
+                      {data.comparisonAvailable ? (
+                        <>
+                          <option value="ALL">All loaded groups</option>
+                          <option value="CURRENT_ONLY">
+                            Current period only
+                          </option>
+                          <option value="PREVIOUS_ONLY">
+                            Prior period only
+                          </option>
+                          <option value="BOTH">Both periods</option>
+                        </>
+                      ) : (
+                        <option value="ALL">
+                          Unavailable without comparison
+                        </option>
+                      )}
+                    </select>
+                  </div>
+                  <div className={styles.explorerField}>
+                    <label htmlFor={explorerSortId}>Sort groups</label>
+                    <select
+                      id={explorerSortId}
+                      className={styles.compactSelect}
+                      value={explorer.effectiveSort}
+                      onChange={(e) =>
+                        setExplorerState((prev) => ({
+                          ...prev,
+                          sort: e.target.value as ContentOutcomeSortOrder,
+                        }))
+                      }
+                    >
+                      <option value="server">Server order (default)</option>
+                      <option value="current_desc">
+                        Current items (high to low)
+                      </option>
+                      <option value="current_asc">
+                        Current items (low to high)
+                      </option>
+                      <option value="approval_desc">
+                        Approval share (high to low)
+                      </option>
+                      <option value="approval_asc">
+                        Approval share (low to high)
+                      </option>
+                      {data.comparisonAvailable && (
+                        <>
+                          <option value="delta_desc">
+                            Change vs prior (high to low)
+                          </option>
+                          <option value="delta_asc">
+                            Change vs prior (low to high)
+                          </option>
+                          <option value="pct_desc">
+                            Percent change vs prior (high to low)
+                          </option>
+                          <option value="pct_asc">
+                            Percent change vs prior (low to high)
+                          </option>
+                        </>
+                      )}
+                    </select>
+                  </div>
+                  <div className={styles.explorerResetWrap}>
+                    <button
+                      type="button"
+                      className="button secondary"
+                      disabled={explorer.isDefault}
+                      onClick={resetExplorer}
+                    >
+                      Reset explorer
+                    </button>
+                  </div>
                 </div>
 
-                <div className="content-table-wrap">
-                  <table
-                    className="content-table"
-                    aria-label="Content outcomes by platform and format breakdown"
-                  >
-                    <thead>
-                      <tr>
-                        <th scope="col">Platform &amp; format</th>
-                        {data.comparisonAvailable && (
-                          <th scope="col">Presence</th>
-                        )}
-                        <th scope="col">Created</th>
-                        <th scope="col">Status breakdown</th>
-                        <th scope="col">Approval share</th>
-                        {data.comparisonAvailable && (
-                          <th scope="col">Prior period</th>
-                        )}
-                        <th scope="col">Inspect</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {data.groups.map((group: ContentOutcomeGroup) => {
+                <p
+                  className={styles.explorerStatus}
+                  role="status"
+                  aria-live="polite"
+                >
+                  {buildExplorerCountSummary({
+                    visibleCount: explorer.visibleGroups.length,
+                    loadedCount: data.groups.length,
+                    totalGroupCount: data.dataQuality.totalGroupCount,
+                    omittedGroupCount: data.dataQuality.omittedGroupCount,
+                  })}{" "}
+                  Summary cards reflect all matching items in the period.
+                </p>
+
+                {explorer.visibleGroups.length === 0 ? (
+                  <div className={styles.emptyFilterBox}>
+                    <p className="muted">
+                      No loaded groups match the current local search or
+                      presence filter.
+                      {data.dataQuality.omittedGroupCount > 0
+                        ? " Omitted groups were not searched."
+                        : ""}
+                    </p>
+                    <div className={styles.actionRow}>
+                      <button
+                        type="button"
+                        className="button secondary"
+                        onClick={resetExplorer}
+                      >
+                        Reset explorer
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <div
+                      className={styles.chartWrap}
+                      role="region"
+                      aria-label="Content outcomes status distribution chart"
+                    >
+                      <div className={styles.chartLegend} aria-hidden="true">
+                        <span className={styles.legendItem}>
+                          <span
+                            className={`${styles.swatch} ${styles.swatchApproved}`}
+                          />
+                          Approved
+                        </span>
+                        <span className={styles.legendItem}>
+                          <span
+                            className={`${styles.swatch} ${styles.swatchReview}`}
+                          />
+                          Review
+                        </span>
+                        <span className={styles.legendItem}>
+                          <span
+                            className={`${styles.swatch} ${styles.swatchDraft}`}
+                          />
+                          Draft
+                        </span>
+                        <span className={styles.legendItem}>
+                          <span
+                            className={`${styles.swatch} ${styles.swatchArchived}`}
+                          />
+                          Archived
+                        </span>
+                      </div>
+                      {explorer.visibleGroups.slice(0, 12).map((group) => {
                         const c = group.current;
-                        const p = group.previous;
-                        const groupKey = `${group.isUnknownPlatform}:${group.platform}|${group.isUnknownFormat}:${group.format}`;
-                        const currBtnKey = `${groupKey}:current`;
-                        const prevBtnKey = `${groupKey}:previous`;
-                        const openGroup = (period: "current" | "previous") => {
-                          const resolvedPeriod: "current" | "previous" | "all" =
-                            period === "previous"
-                              ? "previous"
-                              : bounded
-                                ? "current"
-                                : "all";
-                          lastTriggerKeyRef.current =
-                            period === "previous" ? prevBtnKey : currBtnKey;
-                          lastGroupTriggerRef.current =
-                            triggerRefs.current[lastTriggerKeyRef.current] ??
-                            null;
-                          setSelectedGroup({
-                            platform: group.platform,
-                            format: group.format,
-                            platformLabel: group.platformLabel,
-                            formatLabel: group.formatLabel,
-                            isUnknownPlatform: group.isUnknownPlatform,
-                            isUnknownFormat: group.isUnknownFormat,
-                            period: resolvedPeriod,
-                            periodLabel:
-                              resolvedPeriod === "previous"
-                                ? "Prior period"
-                                : resolvedPeriod === "current"
-                                  ? "Current period"
-                                  : "All time",
-                            campaignId,
-                            campaignName: data.filters.campaignName,
-                            // Always pass the applied current bounds; server derives previous window when period="previous".
-                            startDate: data.window.startDate,
-                            endDate: data.window.endDate,
-                            displayStartDate:
-                              period === "previous" && data.previousWindow
-                                ? data.previousWindow.startDate
-                                : data.window.startDate,
-                            displayEndDate:
-                              period === "previous" && data.previousWindow
-                                ? data.previousWindow.endDate
-                                : data.window.endDate,
-                          });
-                        };
+                        const scalePct = (count: number) =>
+                          count > 0
+                            ? `${(count / maxGroupTotal) * 100}%`
+                            : "0%";
                         return (
-                          <tr key={`row:${groupKey}`}>
-                            <td className={styles.wrapCell}>
-                              <b>{group.platformLabel}</b>
-                              <small>{group.formatLabel}</small>
-                            </td>
-                            {data.comparisonAvailable && (
-                              <td>
-                                <span className={styles.badge}>
-                                  {CONTENT_PRESENCE_LABELS[group.presence]}
-                                </span>
-                              </td>
-                            )}
-                            <td>
-                              {c.total}
-                              {data.comparisonAvailable && group.comparison && (
-                                <small>
-                                  {formatOutcomeDeltaLabel(
-                                    group.comparison.total.delta,
-                                    group.comparison.total.baselineStatus,
-                                    group.comparison.total.percentChange,
-                                  )}
-                                </small>
-                              )}
-                            </td>
-                            <td className={styles.wrapCell}>
-                              {c.byStatus.APPROVED} approved ·{" "}
-                              {c.byStatus.REVIEW} review
-                              <small>
-                                {c.byStatus.DRAFT} draft · {c.byStatus.ARCHIVED}{" "}
-                                archived
-                              </small>
-                            </td>
-                            <td>
-                              {formatOutcomeApprovalRate(c.approvalRatePercent)}
-                              <small>
-                                {c.activeDenominator > 0
-                                  ? `${c.byStatus.APPROVED}/${c.activeDenominator} active`
-                                  : "No active items"}
-                              </small>
-                            </td>
-                            {data.comparisonAvailable && p && (
-                              <td>
-                                {p.total} created
-                                <small>
-                                  {p.byStatus.APPROVED} approved (
-                                  {formatOutcomeApprovalRate(
-                                    p.approvalRatePercent,
-                                  )}
-                                  )
-                                </small>
-                              </td>
-                            )}
-                            <td>
-                              <div className={styles.actionRow}>
-                                <button
-                                  ref={(el) => {
-                                    triggerRefs.current[currBtnKey] = el;
+                          <div
+                            className={styles.barRow}
+                            key={getContentOutcomeGroupKey(group)}
+                          >
+                            <div className={styles.barLabel}>
+                              <span>
+                                <strong>{group.platformLabel}</strong> ·{" "}
+                                {group.formatLabel}
+                              </span>
+                              <span>
+                                {c.total} created ·{" "}
+                                {formatOutcomeApprovalRate(
+                                  c.approvalRatePercent,
+                                )}{" "}
+                                approved
+                              </span>
+                            </div>
+                            <div className={styles.barTrack} aria-hidden="true">
+                              {c.byStatus.APPROVED > 0 && (
+                                <span
+                                  className={styles.segApproved}
+                                  style={{
+                                    width: scalePct(c.byStatus.APPROVED),
+                                    minWidth: "2px",
                                   }}
-                                  type="button"
-                                  className="button secondary"
-                                  disabled={c.total === 0}
-                                  onClick={() => openGroup("current")}
-                                >
-                                  Inspect current
-                                </button>
-                                {data.comparisonAvailable && p && (
-                                  <button
-                                    ref={(el) => {
-                                      triggerRefs.current[prevBtnKey] = el;
-                                    }}
-                                    type="button"
-                                    className="button secondary"
-                                    disabled={p.total === 0}
-                                    onClick={() => openGroup("previous")}
-                                  >
-                                    Inspect prior
-                                  </button>
-                                )}
-                              </div>
-                            </td>
-                          </tr>
+                                />
+                              )}
+                              {c.byStatus.REVIEW > 0 && (
+                                <span
+                                  className={styles.segReview}
+                                  style={{
+                                    width: scalePct(c.byStatus.REVIEW),
+                                    minWidth: "2px",
+                                  }}
+                                />
+                              )}
+                              {c.byStatus.DRAFT > 0 && (
+                                <span
+                                  className={styles.segDraft}
+                                  style={{
+                                    width: scalePct(c.byStatus.DRAFT),
+                                    minWidth: "2px",
+                                  }}
+                                />
+                              )}
+                              {c.byStatus.ARCHIVED > 0 && (
+                                <span
+                                  className={styles.segArchived}
+                                  style={{
+                                    width: scalePct(c.byStatus.ARCHIVED),
+                                    minWidth: "2px",
+                                  }}
+                                />
+                              )}
+                            </div>
+                          </div>
                         );
                       })}
-                    </tbody>
-                  </table>
-                </div>
+                      {explorer.visibleGroups.length > 12 && (
+                        <p className={styles.metaNote}>
+                          Chart previews first 12 visible groups; the table
+                          below lists all {explorer.visibleGroups.length}{" "}
+                          visible groups.
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="content-table-wrap">
+                      <table
+                        className="content-table"
+                        aria-label="Content outcomes by platform and format breakdown"
+                      >
+                        <thead>
+                          <tr>
+                            <th scope="col">Platform &amp; format</th>
+                            {data.comparisonAvailable && (
+                              <th scope="col">Presence</th>
+                            )}
+                            <th scope="col">Created</th>
+                            <th scope="col">Status breakdown</th>
+                            <th scope="col">Approval share</th>
+                            {data.comparisonAvailable && (
+                              <th scope="col">Prior period</th>
+                            )}
+                            <th scope="col">Inspect</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {explorer.visibleGroups.map(
+                            (group: ContentOutcomeGroup) => {
+                              const c = group.current;
+                              const p = group.previous;
+                              const groupKey = getContentOutcomeGroupKey(group);
+                              const currBtnKey = `${groupKey}:current`;
+                              const prevBtnKey = `${groupKey}:previous`;
+                              const openGroup = (
+                                period: "current" | "previous",
+                              ) => {
+                                const resolvedPeriod:
+                                  "current" | "previous" | "all" =
+                                  period === "previous"
+                                    ? "previous"
+                                    : bounded
+                                      ? "current"
+                                      : "all";
+                                lastTriggerKeyRef.current =
+                                  period === "previous"
+                                    ? prevBtnKey
+                                    : currBtnKey;
+                                lastGroupTriggerRef.current =
+                                  triggerRefs.current[
+                                    lastTriggerKeyRef.current
+                                  ] ?? null;
+                                setSelectedGroup({
+                                  platform: group.platform,
+                                  format: group.format,
+                                  platformLabel: group.platformLabel,
+                                  formatLabel: group.formatLabel,
+                                  isUnknownPlatform: group.isUnknownPlatform,
+                                  isUnknownFormat: group.isUnknownFormat,
+                                  period: resolvedPeriod,
+                                  periodLabel:
+                                    resolvedPeriod === "previous"
+                                      ? "Prior period"
+                                      : resolvedPeriod === "current"
+                                        ? "Current period"
+                                        : "All time",
+                                  campaignId,
+                                  campaignName: data.filters.campaignName,
+                                  // Always pass the applied current bounds; server derives previous window when period="previous".
+                                  startDate: data.window.startDate,
+                                  endDate: data.window.endDate,
+                                  displayStartDate:
+                                    period === "previous" && data.previousWindow
+                                      ? data.previousWindow.startDate
+                                      : data.window.startDate,
+                                  displayEndDate:
+                                    period === "previous" && data.previousWindow
+                                      ? data.previousWindow.endDate
+                                      : data.window.endDate,
+                                });
+                              };
+                              return (
+                                <tr key={`row:${groupKey}`}>
+                                  <td className={styles.wrapCell}>
+                                    <b>{group.platformLabel}</b>
+                                    <small>{group.formatLabel}</small>
+                                  </td>
+                                  {data.comparisonAvailable && (
+                                    <td>
+                                      <span className={styles.badge}>
+                                        {
+                                          CONTENT_PRESENCE_LABELS[
+                                            group.presence
+                                          ]
+                                        }
+                                      </span>
+                                    </td>
+                                  )}
+                                  <td>
+                                    {c.total}
+                                    {data.comparisonAvailable &&
+                                      group.comparison && (
+                                        <small>
+                                          {formatOutcomeDeltaLabel(
+                                            group.comparison.total.delta,
+                                            group.comparison.total
+                                              .baselineStatus,
+                                            group.comparison.total
+                                              .percentChange,
+                                          )}
+                                        </small>
+                                      )}
+                                  </td>
+                                  <td className={styles.wrapCell}>
+                                    {c.byStatus.APPROVED} approved ·{" "}
+                                    {c.byStatus.REVIEW} review
+                                    <small>
+                                      {c.byStatus.DRAFT} draft ·{" "}
+                                      {c.byStatus.ARCHIVED} archived
+                                    </small>
+                                  </td>
+                                  <td>
+                                    {formatOutcomeApprovalRate(
+                                      c.approvalRatePercent,
+                                    )}
+                                    <small>
+                                      {c.activeDenominator > 0
+                                        ? `${c.byStatus.APPROVED}/${c.activeDenominator} active`
+                                        : "No active items"}
+                                    </small>
+                                  </td>
+                                  {data.comparisonAvailable && p && (
+                                    <td>
+                                      {p.total} created
+                                      <small>
+                                        {p.byStatus.APPROVED} approved (
+                                        {formatOutcomeApprovalRate(
+                                          p.approvalRatePercent,
+                                        )}
+                                        )
+                                      </small>
+                                    </td>
+                                  )}
+                                  <td>
+                                    <div className={styles.actionRow}>
+                                      <button
+                                        ref={(el) => {
+                                          triggerRefs.current[currBtnKey] = el;
+                                        }}
+                                        type="button"
+                                        className="button secondary"
+                                        disabled={c.total === 0}
+                                        onClick={() => openGroup("current")}
+                                      >
+                                        Inspect current
+                                      </button>
+                                      {data.comparisonAvailable && p && (
+                                        <button
+                                          ref={(el) => {
+                                            triggerRefs.current[prevBtnKey] =
+                                              el;
+                                          }}
+                                          type="button"
+                                          className="button secondary"
+                                          disabled={p.total === 0}
+                                          onClick={() => openGroup("previous")}
+                                        >
+                                          Inspect prior
+                                        </button>
+                                      )}
+                                    </div>
+                                  </td>
+                                </tr>
+                              );
+                            },
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
+                  </>
+                )}
 
                 {selectedGroup && (
                   <AnalyticsContentDrilldown
