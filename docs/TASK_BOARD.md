@@ -1,3 +1,9 @@
+## GROWTH-79 - 2026-12-25
+
+Integrated PR #79. Growth adds searchable internal sources, filtered experiment history and current recommendation evidence. The first 25 publications and paged search both exclude mismatched content before applying the limit. Pagination checks record timestamps and audit action. Evidence reflects current records, not a frozen decision snapshot.
+
+Production builds, 15 focused tests, 4 HTTP tests, 9 browser flows and a 29-migration upgrade passed locally. Both audits found zero vulnerabilities. See docs/qa/growth-79-evidence.json. RESEARCH-78 at c021c69 passed all 41 steps of #707 with a paired receipt. Check the growth-79 receipt for exact CI. Review Trend Review source privacy and stale results. Keep Video Studio review and caption editing separate for Antigravity. Live providers, devices, deployment and full acceptance remain open.
+
 ## RESEARCH-78 - 2026-12-25
 
 Integrated PR #78. Competitor comparison, search planning and community Q&A verify workspace and applied filters, discard obsolete responses and clear denied results. The server scrubs competitor and search source fields before deriving identifiers and groups. The browser also checks older responses. Sources differing only in removed private fields may group together.
@@ -1439,7 +1445,8 @@ EDITOR-01K covers narration trim/padding, scene boundaries, silence, music loopi
 | EDITOR-01AS | completed_published_exact_ci_verified_package_receipt_paired | Timed Japanese captions and mapped/default glyphs | 64eb603 passed #363, all 41 steps and three jobs | ZIP and receipt paired | docs/qa/editor01as-evidence.json |
 | INTEGRATION-01F | completed_published_exact_ci_verified_package_receipt_paired | ADMIN-01B, CONTENT-01B and EDITOR-01AT | 8332a2b passed #367, 41 steps across three jobs | Final ZIP and receipt paired | docs/qa/integration01f-evidence.json |
 | ADMIN-01C | completed_published_exact_ci_verified_package_receipt_paired | Read-only Platform operations dashboard | beaa9f6 passed #368 across three jobs and 41 steps | Source ZIP and receipt paired | docs/qa/admin01c-evidence.json |
-| RESEARCH-78 | awaiting_exact_ci | Research | Protect competitor comparison, search and community reports | Check exact CI | docs/qa/research-78-evidence.json |
+| GROWTH-79 | awaiting_exact_ci | Growth | Verify internal sources, audit history and recommendation evidence | Check exact CI | docs/qa/growth-79-evidence.json |
+| RESEARCH-78 | completed_published_exact_ci_verified_package_receipt_paired | Research | Protect competitor comparison, search and community reports | Closed by #707 | docs/qa/research-78-evidence.json |
 | CAMPAIGN-IDEMPOTENCY | completed_published_exact_ci_verified_package_receipt_paired | Campaigns | Prevent duplicate campaign retries | Closed by #706 | docs/qa/campaign-idempotency-evidence.json |
 | BRIEFS-77 | completed_published_exact_ci_verified_package_receipt_paired | Research | Verify briefs and strategy insights | Closed by #703 | docs/qa/briefs-77-evidence.json |
 | RESEARCH-76 | completed_published_exact_ci_verified_package_receipt_paired | Research | Protect research reports and lineage | Closed by #700 | docs/qa/research-76-evidence.json |

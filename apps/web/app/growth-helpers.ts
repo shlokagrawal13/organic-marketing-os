@@ -4,6 +4,7 @@ import {
   DEFAULT_MINIMUM_SAMPLE_PER_VARIANT,
   EXTERNAL_GROWTH_METRICS_UNAVAILABLE_NOTICE,
   GROWTH_APPROVER_ROLES,
+  GROWTH_AUDIT_ACTIONS,
   GROWTH_CONFIDENCE_LEVELS,
   GROWTH_EXPERIMENT_STATUSES,
   GROWTH_EXPERIMENT_TYPES,
@@ -12,7 +13,9 @@ import {
   GROWTH_OBSERVATION_ROLES,
   GROWTH_READ_ROLES,
   GROWTH_WRITER_ROLES,
+  INTERNAL_SOURCE_KINDS,
   findForbiddenGrowthFields,
+  type GrowthAuditAction,
   type GrowthExperimentStatus,
   type GrowthExperimentType,
   type GrowthMetricKind,
@@ -22,6 +25,9 @@ import {
   type GrowthComparisonReport,
   type GrowthRecommendationStatus,
   type GrowthRecommendationTarget,
+  type InternalSourceKind,
+  type SafeGrowthAuditEntry,
+  type SafeGrowthAuditMetadata,
   ALLOWED_RECOMMENDATION_TRANSITIONS,
   GROWTH_RECOMMENDATION_SEPARATION_NOTICE,
   GROWTH_RECOMMENDATION_TARGETS,
@@ -35,6 +41,7 @@ export {
   DEFAULT_GROWTH_TAKE,
   DEFAULT_MINIMUM_SAMPLE_PER_VARIANT,
   EXTERNAL_GROWTH_METRICS_UNAVAILABLE_NOTICE,
+  GROWTH_AUDIT_ACTIONS,
   GROWTH_CONFIDENCE_LEVELS,
   GROWTH_EXPERIMENT_STATUSES,
   GROWTH_EXPERIMENT_TYPES,
@@ -43,10 +50,12 @@ export {
   GROWTH_RECOMMENDATION_SEPARATION_NOTICE,
   GROWTH_RECOMMENDATION_TARGETS,
   GROWTH_RECOMMENDATION_TARGET_LABELS,
+  INTERNAL_SOURCE_KINDS,
   targetRequiresBrandApproval,
 };
 
 export type {
+  GrowthAuditAction,
   GrowthExperimentStatus,
   GrowthExperimentType,
   GrowthMetricKind,
@@ -56,6 +65,9 @@ export type {
   GrowthComparisonReport,
   GrowthRecommendationStatus,
   GrowthRecommendationTarget,
+  InternalSourceKind,
+  SafeGrowthAuditEntry,
+  SafeGrowthAuditMetadata,
 };
 
 export type GrowthVariantView = {
@@ -551,6 +563,186 @@ export type GrowthInternalSourcesResponse = {
   }>;
 };
 
+export type GrowthInternalSourceItem = {
+  ref: string;
+  kind: InternalSourceKind;
+  entityId: string;
+  label: string;
+  timestamp: string;
+  completedAt: string | null;
+  updatedAt: string | null;
+  platform: string | null;
+  status: string;
+};
+
+export type GrowthInternalSourceSearchResponse = {
+  organizationId: string;
+  kind: InternalSourceKind;
+  q: string;
+  take: number;
+  items: GrowthInternalSourceItem[];
+  hasMore: boolean;
+  nextCursor: string | null;
+};
+
+const GROWTH_UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function extractOrganizationIdFromBase(base: string): string | null {
+  const match = /\/workspaces\/([0-9a-f-]{36})(?:\/|$)/i.exec(base);
+  if (!match || !GROWTH_UUID_RE.test(match[1])) return null;
+  return match[1].toLowerCase();
+}
+
+export function formatInternalSourceKindLabel(
+  kind: InternalSourceKind,
+): string {
+  switch (kind) {
+    case "publication_attempt":
+      return "Confirmed publications";
+    case "render_job":
+      return "Succeeded renders";
+    case "content":
+      return "Content items";
+  }
+}
+
+export function buildInternalSourceSearchQueryString(options: {
+  kind: InternalSourceKind;
+  q?: string;
+  take?: number;
+  cursor?: string | null;
+}): string {
+  const params = new URLSearchParams();
+  params.set("kind", options.kind);
+  const trimmedQ = (options.q ?? "").trim();
+  if (trimmedQ) params.set("q", trimmedQ);
+  if (options.take) params.set("take", String(options.take));
+  if (options.cursor) params.set("cursor", options.cursor);
+  return `?${params.toString()}`;
+}
+
+export function isExpiredCursorError(error: unknown): boolean {
+  const status = (error as { status?: number })?.status;
+  const msg = error instanceof Error ? error.message : String(error ?? "");
+  return status === 400 && /cursor/i.test(msg);
+}
+
+export function parseGrowthInternalSourceSearchResponse(
+  raw: unknown,
+  expected: {
+    organizationId: string | null;
+    kind: InternalSourceKind;
+    q: string;
+  },
+): GrowthInternalSourceSearchResponse {
+  if (!raw || typeof raw !== "object") {
+    throw new Error("Unexpected internal source response format.");
+  }
+  if (findForbiddenGrowthFields(raw).length > 0) {
+    throw new Error(
+      "Internal source response was blocked because it contained restricted fields.",
+    );
+  }
+  const obj = raw as Record<string, unknown>;
+  if (
+    expected.organizationId &&
+    (typeof obj.organizationId !== "string" ||
+      obj.organizationId.toLowerCase() !==
+        expected.organizationId.toLowerCase())
+  ) {
+    throw new Error("Internal source response did not match this workspace.");
+  }
+  if (obj.kind !== expected.kind) {
+    throw new Error(
+      "Internal source response did not match the selected source type.",
+    );
+  }
+  const expectedNormalizedQ = expected.q.trim();
+  if (typeof obj.q !== "string" || obj.q !== expectedNormalizedQ) {
+    throw new Error(
+      "Internal source response did not match the applied search filter.",
+    );
+  }
+  if (!Array.isArray(obj.items)) {
+    throw new Error("Internal source list was missing from the response.");
+  }
+  const items: GrowthInternalSourceItem[] = [];
+  const seenRefs = new Set<string>();
+  for (const entry of obj.items) {
+    if (!entry || typeof entry !== "object") {
+      throw new Error("Internal source entry was malformed.");
+    }
+    const row = entry as Record<string, unknown>;
+    if (
+      row.kind !== expected.kind ||
+      typeof row.entityId !== "string" ||
+      !GROWTH_UUID_RE.test(row.entityId) ||
+      typeof row.ref !== "string" ||
+      row.ref.toLowerCase() !==
+        `${expected.kind}:${row.entityId.toLowerCase()}` ||
+      typeof row.label !== "string" ||
+      !row.label.trim() ||
+      typeof row.timestamp !== "string" ||
+      !Number.isFinite(Date.parse(row.timestamp)) ||
+      typeof row.status !== "string" ||
+      !row.status.trim()
+    ) {
+      throw new Error("Internal source entry failed contract validation.");
+    }
+    if (
+      row.completedAt !== null &&
+      row.completedAt !== undefined &&
+      (typeof row.completedAt !== "string" ||
+        !Number.isFinite(Date.parse(row.completedAt)))
+    ) {
+      throw new Error("Internal source completion timestamp was invalid.");
+    }
+    if (
+      row.updatedAt !== null &&
+      row.updatedAt !== undefined &&
+      (typeof row.updatedAt !== "string" ||
+        !Number.isFinite(Date.parse(row.updatedAt)))
+    ) {
+      throw new Error("Internal source update timestamp was invalid.");
+    }
+    const canonicalRef = `${expected.kind}:${row.entityId.toLowerCase()}`;
+    if (seenRefs.has(canonicalRef)) continue;
+    seenRefs.add(canonicalRef);
+    items.push({
+      ref: canonicalRef,
+      kind: expected.kind,
+      entityId: row.entityId.toLowerCase(),
+      label: row.label,
+      timestamp: row.timestamp,
+      completedAt: typeof row.completedAt === "string" ? row.completedAt : null,
+      updatedAt: typeof row.updatedAt === "string" ? row.updatedAt : null,
+      platform: typeof row.platform === "string" ? row.platform : null,
+      status: row.status,
+    });
+  }
+  const hasMore = Boolean(obj.hasMore);
+  const nextCursor =
+    hasMore && typeof obj.nextCursor === "string" && obj.nextCursor.trim()
+      ? obj.nextCursor
+      : null;
+  if (hasMore && !nextCursor) {
+    throw new Error("Internal source pagination cursor was missing.");
+  }
+  return {
+    organizationId:
+      typeof obj.organizationId === "string"
+        ? obj.organizationId.toLowerCase()
+        : (expected.organizationId ?? ""),
+    kind: expected.kind,
+    q: expectedNormalizedQ,
+    take: typeof obj.take === "number" ? obj.take : DEFAULT_GROWTH_TAKE,
+    items,
+    hasMore: hasMore && Boolean(nextCursor),
+    nextCursor,
+  };
+}
+
 export type GrowthObservationDraft = {
   variantId: string;
   metricKey: string;
@@ -845,6 +1037,321 @@ export function computeChartBarPercent(
     100,
     Math.max(4, Math.round((value / maxPositiveValue) * 100)),
   );
+}
+
+export type GrowthHistoryResponse = {
+  organizationId: string;
+  experimentId: string;
+  take: number;
+  appliedFilters: {
+    action: string | null;
+    from: string | null;
+    to: string | null;
+  };
+  availableActions: string[];
+  items: SafeGrowthAuditEntry[];
+  hasMore: boolean;
+  nextCursor: string | null;
+};
+
+export function formatGrowthAuditActionLabel(action: string): string {
+  switch (action) {
+    case "growth.experiment.created":
+      return "Experiment created";
+    case "growth.experiment.updated":
+      return "Experiment updated";
+    case "growth.experiment.status_changed":
+      return "Status changed";
+    case "growth.observation.recorded":
+      return "Observation recorded";
+    case "growth.recommendation.proposed":
+      return "Recommendation proposed";
+    case "growth.recommendation.reviewed":
+      return "Recommendation reviewed";
+    default:
+      return action;
+  }
+}
+
+export function buildGrowthHistoryQueryString(options: {
+  action?: string;
+  from?: string;
+  to?: string;
+  take?: number;
+  cursor?: string | null;
+}): string {
+  const params = new URLSearchParams();
+  if (options.action) params.set("action", options.action);
+  if (options.from) params.set("from", options.from);
+  if (options.to) params.set("to", options.to);
+  if (options.take) params.set("take", String(options.take));
+  if (options.cursor) params.set("cursor", options.cursor);
+  const qs = params.toString();
+  return qs ? `?${qs}` : "";
+}
+
+export function parseGrowthHistoryResponse(
+  raw: unknown,
+  expected: {
+    organizationId: string | null;
+    experimentId: string;
+    action: string | null;
+    from: string | null;
+    to: string | null;
+  },
+): GrowthHistoryResponse {
+  if (!raw || typeof raw !== "object") {
+    throw new Error("Unexpected audit history response format.");
+  }
+  if (findForbiddenGrowthFields(raw).length > 0) {
+    throw new Error(
+      "Audit history response was blocked because it contained restricted fields.",
+    );
+  }
+  const obj = raw as Record<string, unknown>;
+  if (
+    expected.organizationId &&
+    (typeof obj.organizationId !== "string" ||
+      obj.organizationId.toLowerCase() !==
+        expected.organizationId.toLowerCase())
+  ) {
+    throw new Error("Audit history response did not match this workspace.");
+  }
+  if (
+    typeof obj.experimentId !== "string" ||
+    obj.experimentId.toLowerCase() !== expected.experimentId.toLowerCase()
+  ) {
+    throw new Error("Audit history response did not match this experiment.");
+  }
+  const af = obj.appliedFilters as Record<string, unknown> | undefined;
+  if (
+    !af ||
+    typeof af !== "object" ||
+    (af.action ?? null) !== expected.action ||
+    (af.from ?? null) !== expected.from ||
+    (af.to ?? null) !== expected.to
+  ) {
+    throw new Error(
+      "Audit history response did not match the applied filters.",
+    );
+  }
+  if (!Array.isArray(obj.items)) {
+    throw new Error("Audit history entries were missing from the response.");
+  }
+  const seen = new Set<string>();
+  const items: SafeGrowthAuditEntry[] = [];
+  for (const rawEntry of obj.items) {
+    if (!rawEntry || typeof rawEntry !== "object") {
+      throw new Error("Audit history entry was malformed.");
+    }
+    const row = rawEntry as Record<string, unknown>;
+    if ("actorId" in row || "detail" in row) {
+      throw new Error(
+        "Audit history entry unexpectedly exposed raw actor or detail fields.",
+      );
+    }
+    if (
+      typeof row.id !== "string" ||
+      !GROWTH_UUID_RE.test(row.id) ||
+      typeof row.action !== "string" ||
+      !row.action.startsWith("growth.") ||
+      typeof row.createdAt !== "string" ||
+      !Number.isFinite(Date.parse(row.createdAt)) ||
+      typeof row.summary !== "string" ||
+      !row.metadata ||
+      typeof row.metadata !== "object" ||
+      Array.isArray(row.metadata)
+    ) {
+      throw new Error("Audit history entry failed contract validation.");
+    }
+    const idLower = row.id.toLowerCase();
+    if (seen.has(idLower)) continue;
+    seen.add(idLower);
+    items.push({
+      id: idLower,
+      action: row.action,
+      createdAt: row.createdAt,
+      summary: row.summary,
+      metadata: row.metadata as SafeGrowthAuditMetadata,
+    });
+  }
+  const hasMore = Boolean(obj.hasMore);
+  const nextCursor =
+    hasMore && typeof obj.nextCursor === "string" && obj.nextCursor.trim()
+      ? obj.nextCursor
+      : null;
+  if (hasMore && !nextCursor) {
+    throw new Error("Audit history pagination cursor was missing.");
+  }
+  return {
+    organizationId:
+      typeof obj.organizationId === "string"
+        ? obj.organizationId.toLowerCase()
+        : (expected.organizationId ?? ""),
+    experimentId: expected.experimentId.toLowerCase(),
+    take: typeof obj.take === "number" ? obj.take : DEFAULT_GROWTH_TAKE,
+    appliedFilters: {
+      action: expected.action,
+      from: expected.from,
+      to: expected.to,
+    },
+    availableActions: Array.isArray(obj.availableActions)
+      ? obj.availableActions.filter((a): a is string => typeof a === "string")
+      : [...GROWTH_AUDIT_ACTIONS],
+    items,
+    hasMore: hasMore && Boolean(nextCursor),
+    nextCursor,
+  };
+}
+
+export type GrowthRecommendationEvidenceObservation = {
+  id: string;
+  variantId: string;
+  variantKey: string;
+  variantLabel: string;
+  variantIsControl: boolean;
+  metricKey: string;
+  provenance: GrowthObservationProvenance;
+  verified: boolean;
+  sourceIdentityVerified: boolean;
+  numerator: number | null;
+  denominator: number | null;
+  value: number;
+  sampleSize: number;
+  windowStart: string;
+  windowEnd: string;
+  observedAt: string;
+  createdAt: string;
+  sourceLabel: string;
+  sourceRef: string | null;
+  isPartial: boolean;
+  quality: GrowthObservationQualityView;
+  addedAfterDecision: boolean;
+};
+
+export type GrowthRecommendationEvidenceResponse = {
+  organizationId: string;
+  experimentId: string;
+  recommendationId: string;
+  relationshipType: "EXPERIMENT_AND_OBSERVATION_ID_LINKS";
+  snapshotNotice: string;
+  externalAnalyticsNotice: string;
+  experiment: {
+    id: string;
+    title: string;
+    type: GrowthExperimentType;
+    status: GrowthExperimentStatus;
+    primaryMetric: string;
+    metricKind: GrowthMetricKind;
+    windowStart: string;
+    windowEnd: string;
+    minimumSamplePerVariant: number;
+    revision: number;
+  };
+  recommendation: {
+    id: string;
+    title: string;
+    target: GrowthRecommendationTarget;
+    status: GrowthRecommendationStatus;
+    revision: number;
+    createdAt: string;
+    updatedAt: string;
+  };
+  decision: {
+    status: GrowthRecommendationStatus;
+    revision: number;
+    requiresBrandApproval: boolean;
+    brandChangeApproved: boolean;
+    decidedAt: string | null;
+    decisionNote: string | null;
+    overrideValue: string | null;
+    appliedToBrandBrain: false;
+    appliedToPromptsOrPublishing: false;
+    separationNotice: string;
+  };
+  linkedObservationIds: string[];
+  missingObservationIds: string[];
+  linkedObservations: GrowthRecommendationEvidenceObservation[];
+  observationsAddedAfterProposalCount: number;
+  observationsAddedAfterDecisionCount: number | null;
+  dataChangedSinceReview: boolean;
+  insufficientDataExplanation: string;
+  comparison: GrowthComparisonReport;
+};
+
+export function parseGrowthRecommendationEvidenceResponse(
+  raw: unknown,
+  expected: {
+    organizationId: string | null;
+    experimentId: string;
+    recommendationId: string;
+  },
+): GrowthRecommendationEvidenceResponse {
+  if (!raw || typeof raw !== "object") {
+    throw new Error("Unexpected recommendation evidence response format.");
+  }
+  if (findForbiddenGrowthFields(raw).length > 0) {
+    throw new Error(
+      "Recommendation evidence response was blocked because it contained restricted fields.",
+    );
+  }
+  const obj = raw as Record<string, unknown>;
+  if (
+    expected.organizationId &&
+    (typeof obj.organizationId !== "string" ||
+      obj.organizationId.toLowerCase() !==
+        expected.organizationId.toLowerCase())
+  ) {
+    throw new Error(
+      "Recommendation evidence response did not match this workspace.",
+    );
+  }
+  if (
+    typeof obj.experimentId !== "string" ||
+    obj.experimentId.toLowerCase() !== expected.experimentId.toLowerCase()
+  ) {
+    throw new Error(
+      "Recommendation evidence response did not match this experiment.",
+    );
+  }
+  if (
+    typeof obj.recommendationId !== "string" ||
+    obj.recommendationId.toLowerCase() !==
+      expected.recommendationId.toLowerCase()
+  ) {
+    throw new Error(
+      "Recommendation evidence response did not match this recommendation.",
+    );
+  }
+  if (obj.relationshipType !== "EXPERIMENT_AND_OBSERVATION_ID_LINKS") {
+    throw new Error(
+      "Recommendation evidence relationship descriptor was invalid.",
+    );
+  }
+  const decision = obj.decision as Record<string, unknown> | undefined;
+  if (
+    !decision ||
+    typeof decision !== "object" ||
+    decision.appliedToBrandBrain !== false ||
+    decision.appliedToPromptsOrPublishing !== false
+  ) {
+    throw new Error(
+      "Recommendation governance boundary flags failed validation.",
+    );
+  }
+  if (
+    !Array.isArray(obj.linkedObservationIds) ||
+    !Array.isArray(obj.missingObservationIds) ||
+    !Array.isArray(obj.linkedObservations) ||
+    typeof obj.insufficientDataExplanation !== "string" ||
+    !obj.comparison ||
+    typeof obj.comparison !== "object"
+  ) {
+    throw new Error(
+      "Recommendation evidence payload was missing required sections.",
+    );
+  }
+  return obj as unknown as GrowthRecommendationEvidenceResponse;
 }
 
 export type GrowthRecommendationLinkedObs = {

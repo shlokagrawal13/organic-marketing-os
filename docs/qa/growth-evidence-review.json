@@ -1,0 +1,98 @@
+{
+  "suite": "growth-evidence-review",
+  "date": "2026-12-25",
+  "branch": "growth-evidence-review",
+  "baseCommit": "a391bf2a11c4b5bbda07f5a2435ce554d08de1cc",
+  "observedLatestMainBeforePush": "c021c69cfc7786e35782a5c75a55d0e55233627d",
+  "overlapWithLatestMain": [],
+  "overlapWithOpenPr69": [],
+  "milestoneCommits": [
+    {
+      "milestone": 1,
+      "commit": "a58bc2f",
+      "summary": "feat(growth): paginate and search verified internal sources"
+    },
+    {
+      "milestone": 2,
+      "commit": "800e787",
+      "summary": "feat(growth): add paginated and filtered experiment audit history"
+    },
+    {
+      "milestone": 3,
+      "commit": "8d1d581",
+      "summary": "feat(growth): add read-only recommendation evidence and decision review"
+    }
+  ],
+  "baselineReproduction": {
+    "growthUnitTestsPassed": 12,
+    "growthUnitTestsFailed": 0,
+    "m1NestedMismatchSlotLoss": "listInternalSources returned 24/25 confirmed publications when a nested org mismatch occupied slot 1 of take:25",
+    "m2AuditHistoryCap": "getExperiment returned 30/105 growth.* AuditLog entries"
+  },
+  "realBugsCaughtDuringVerification": [
+    {
+      "milestone": 1,
+      "issue": "JS template literal ESCAPE '\\' produced invalid SQL escape sequence in searchInternalSources, causing literal 100%_Match\\Item search to return 0 rows.",
+      "fix": "Changed to ESCAPE '\\\\' across all three raw SQL ILIKE queries and verified literal %, _, and \\ matching in PGlite and HTTP."
+    },
+    {
+      "milestone": 1,
+      "issue": "Raw SQL keyset cursor comparison against timestamp without time zone shifted by Windows IST (+05:30) PostgreSQL session timezone, causing page 2 to repeat page 1 rows.",
+      "fix": "Applied explicit UTC conversion (AT TIME ZONE 'UTC') for both selected timestamps and cursor/range boundaries across internal-sources/search and experiments/:id/history."
+    }
+  ],
+  "localVerification": {
+    "prismaGenerate": "passed",
+    "buildApi": "passed",
+    "buildWeb": "passed",
+    "growthUnitAndPgliteTests": {
+      "passed": 15,
+      "failed": 0,
+      "files": [
+        "tests/growth-evidence-review.test.ts",
+        "tests/growth.test.ts",
+        "tests/growth-ui.test.ts"
+      ]
+    },
+    "growthHttpIntegrationTests": {
+      "passed": 4,
+      "failed": 0,
+      "redisBinary": "project-local Redis 5.0.14.1",
+      "files": [
+        "tests/integration/growth-evidence-review.test.ts",
+        "tests/integration/growth.test.ts"
+      ]
+    },
+    "growthPlaywrightBrowserTests": {
+      "passed": 9,
+      "failed": 0,
+      "files": [
+        "tests/ui/growth-evidence-review.spec.ts",
+        "tests/ui/growth.spec.ts"
+      ]
+    },
+    "accessAndExportRegressions": {
+      "protectedSnapshotAndSwitchGuards": "10/10 passed",
+      "dataExportHttpIntegration": "21/21 passed (including archived Growth history export)",
+      "growthExportContractUnchanged": true
+    },
+    "verifyUpgrade": {
+      "passed": true,
+      "engine": "PGlite WASM PostgreSQL",
+      "migrations": 29
+    },
+    "npmAuditProduction": "0 vulnerabilities",
+    "npmAuditAll": "0 vulnerabilities",
+    "prettierCheck": "passed",
+    "gitDiffCheck": "passed"
+  },
+  "scopeAndNonClaims": {
+    "schemaOrMigrationsChanged": false,
+    "sharedShellOrGlobalCssChanged": false,
+    "growthExportFormatsChanged": false,
+    "liveExternalAnalyticsAvailable": false,
+    "frozenHistoricalRecommendationSnapshot": false,
+    "physicalDevicesAndScreenReadersVerified": false,
+    "fullLinuxCiStatus": "pending push and Draft PR runs"
+  }
+}

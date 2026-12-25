@@ -1,0 +1,115 @@
+{
+  "schemaVersion": 1,
+  "taskId": "GROWTH-79",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "c021c69cfc7786e35782a5c75a55d0e55233627d",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/api/src/growth.ts",
+    "apps/web/app/growth-audit-history.tsx",
+    "apps/web/app/growth-helpers.ts",
+    "apps/web/app/growth-observations.tsx",
+    "apps/web/app/growth-recommendation-evidence.tsx",
+    "apps/web/app/growth-recommendations.tsx",
+    "apps/web/app/growth-source-picker.tsx",
+    "apps/web/app/growth-workspace.module.css",
+    "apps/web/app/growth-workspace.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/GROWTH_ENGINE.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/growth-79-evidence.json",
+    "docs/qa/growth-evidence-review.json",
+    "docs/qa/verification-summary.json",
+    "packages/core/growth.ts",
+    "tests/growth-evidence-review.test.ts",
+    "tests/integration/growth-evidence-review.test.ts",
+    "tests/ui/growth-evidence-review.spec.ts"
+  ],
+  "evidence": "docs/qa/growth-79-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-growth-79-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/growth-79-final-ci-receipt.json",
+  "title": "Review Growth sources, experiment history and recommendation evidence",
+  "scope": "Integrated PR #79. Growth adds searchable internal sources, filtered experiment history and current recommendation evidence. The first 25 publications and paged search both exclude mismatched content before applying the limit. Pagination checks record timestamps and audit action. Evidence reflects current records, not a frozen decision snapshot.",
+  "recordedLocalDate": "2026-12-25",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 15,
+    "httpPassed": 4,
+    "browserPassed": 9,
+    "flows": [
+      {
+        "spec": "growth-evidence-review",
+        "http": 3,
+        "browser": 4
+      },
+      {
+        "spec": "growth",
+        "http": 1,
+        "browser": 5
+      }
+    ],
+    "httpSpecs": [
+      "growth-evidence-review.test.ts",
+      "growth.test.ts"
+    ],
+    "unit": [
+      "growth-evidence-review.test.ts",
+      "growth.test.ts",
+      "growth-ui.test.ts"
+    ],
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the growth-79 receipt for exact CI. Review Trend Review source privacy and stale results. Keep Video Studio review and caption editing separate for Antigravity.",
+  "prior": [
+    {
+      "taskId": "RESEARCH-78",
+      "commit": "c021c69cfc7786e35782a5c75a55d0e55233627d",
+      "tree": "a172c740f8e13f8f7db7027b7f5acb1ea6cb11c9",
+      "runId": 51671842207,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/51671842207",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 800,
+        "http": 139,
+        "browser": 316,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/research-78-final-ci-receipt.json",
+      "sourcePackageSha256": "647d436360eb905642eb3408115a2e0493ffe2a91e009a5e6ae1fd8c905b00ab"
+    }
+  ],
+  "integrated": [
+    {
+      "pr": 79,
+      "branchConclusion": "success",
+      "head": "4406e11471f2b3dc3b755079e4a2d47066c04dab",
+      "runs": [
+        51678848216,
+        51678852886
+      ]
+    }
+  ]
+}

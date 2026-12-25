@@ -52,3 +52,20 @@ The Growth Engine enables tenants to define structured creative/distribution hyp
 ## Access loss
 
 An active 401, 403 or 404 from the experiment, options, observation, comparison or recommendation requests closes the private view. Reopen Growth to fetch fresh data. Temporary reference failures still allow creation.
+
+## Evidence Review Extensions (`growth-evidence-review`)
+
+1. **Paginated & Searchable Verified Internal Sources (`GET internal-sources/search`)**:
+   - `listInternalSources` keeps its original initial `{ confirmedPublications, succeededRenders, contentItems }` response contract (capped at 25 per kind) while moving nested tenant ownership filters (`intent.organizationId`, `intent.content.organizationId`, `content.organizationId`) directly into Prisma `where` clauses before `take` so mismatched rows never consume page slots. `assertVerifiedInternalSource` also enforces nested ownership and `attempt.contentId === intent.contentId`.
+   - `GET /workspaces/:organizationId/growth/internal-sources/search` provides additive keyset-paginated (`take` 1–100, default 25), literal case-insensitive search (`ILIKE ... ESCAPE '\\'` with `escapeSqlLikePattern`), explicit UTC cursor casting (`AT TIME ZONE 'UTC'`), and scope-bound base64url cursors (`kind`, `q`, `timestamp`, `id`). Invalid or expired cursors return `400 BadRequestException` (avoiding false workspace denial in `accessDenied`), keeping foreign and expired cursors indistinguishable.
+   - `apps/web/app/growth-source-picker.tsx` wires the picker into `growth-observations.tsx`, preserving unsaved observation fields and same-kind selections while paging/searching, clearing incompatible cross-kind selections, locking duplicate submits/loads, ignoring stale replies, and exposing retry outside `role="alert"`.
+2. **Complete Sanitized Experiment Audit History (`GET experiments/:id/history`)**:
+   - `getExperiment` retains its original 30-entry initial `history` contract for existing consumers.
+   - `GET /workspaces/:organizationId/growth/experiments/:id/history` pages all `growth.*` `AuditLog` events for the exact workspace and experiment with allowlisted `action` filtering, explicit UTC `from`/`to` boundaries, deterministic `(createdAt DESC, id DESC)` keyset cursors unaffected by newly arriving events, and `sanitizeGrowthAuditEntry` stripping `actorId`, raw `detail`, free-text `note`, and arbitrary JSON.
+   - `apps/web/app/growth-audit-history.tsx` replaces raw `JSON.stringify(entry.detail)` rendering inside `growth-workspace.tsx` with applied filter chips, reset, read-only refresh, focus recovery, expired-cursor reload, retry outside `role="alert"`, and preservation of unrelated unsaved experiment edits on temporary failures.
+3. **Read-Only Recommendation Evidence & Decision Review (`GET experiments/:id/recommendations/:recId/evidence`)**:
+   - Maps only provable persisted relationships (`EXPERIMENT_AND_OBSERVATION_ID_LINKS`): recommendation -> experiment -> resolved linked `GrowthObservation` rows (explicitly disclosing `missingObservationIds`, `observationsAddedAfterProposalCount`, `observationsAddedAfterDecisionCount`, `dataChangedSinceReview`, and that links are **not** a frozen historical snapshot).
+   - Includes `insufficientDataExplanation`, descriptive `comparison` context (keeping entered counts unverified with `winnerVariantId: null`), recorded decision rationale/override guidance without leaking `decidedBy`, and explicit no-auto-apply flags (`appliedToBrandBrain: false`, `appliedToPromptsOrPublishing: false`).
+   - `apps/web/app/growth-recommendation-evidence.tsx` renders on demand inside `growth-recommendations.tsx` with focus restoration on close, synchronous submit locks, cross-experiment draft clearing, and late-response cancellation.
+
+- **Verification Receipt**: See `docs/qa/growth-evidence-review.json`.

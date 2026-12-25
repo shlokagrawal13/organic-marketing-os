@@ -35,28 +35,146 @@ import {
 import {
   EXTERNAL_GROWTH_METRICS_UNAVAILABLE_NOTICE,
   GROWTH_APPROVER_ROLES,
+  GROWTH_AUDIT_ACTIONS,
   GROWTH_EXPERIMENT_TYPE_METADATA,
   GROWTH_OBSERVATION_ROLES,
   GROWTH_READ_ROLES,
   GROWTH_RECOMMENDATION_SEPARATION_NOTICE,
+  GROWTH_RECOMMENDATION_SNAPSHOT_NOTICE,
   GROWTH_WRITER_ROLES,
+  buildInsufficientDataExplanation,
   canTransitionExperimentStatus,
   computeGrowthComparison,
+  escapeSqlLikePattern,
   evaluateObservationDataQuality,
   findForbiddenGrowthFields,
   growthComparisonQuerySchema,
+  growthInternalSourceSearchQuerySchema,
   growthListQuerySchema,
   growthObservationsListQuerySchema,
   growthRecommendationReviewSchema,
   growthRecommendationsListQuerySchema,
   parseGrowthExperimentInput,
   parseGrowthExperimentUpdate,
+  parseGrowthHistoryQuery,
   parseGrowthLifecycleTransition,
   parseGrowthObservationInput,
   parseGrowthRecommendationInput,
   parseGrowthRecommendationReview,
+  sanitizeGrowthAuditEntry,
+  type InternalSourceKind,
   type ParsedInternalSourceRef,
 } from "../../../packages/core/growth";
+import { z } from "zod";
+
+const growthHistoryCursorPayloadSchema = z
+  .object({
+    exp: z.string().uuid(),
+    t: z.string().datetime({ offset: true }),
+    id: z.string().uuid(),
+    a: z.string().max(120).nullable(),
+    f: z.string().datetime({ offset: true }).nullable(),
+    to: z.string().datetime({ offset: true }).nullable(),
+  })
+  .strict();
+
+function encodeGrowthHistoryCursor(payload: {
+  experimentId: string;
+  createdAt: string;
+  id: string;
+  action: string | null;
+  from: string | null;
+  to: string | null;
+}): string {
+  return Buffer.from(
+    JSON.stringify({
+      exp: payload.experimentId,
+      t: payload.createdAt,
+      id: payload.id,
+      a: payload.action,
+      f: payload.from,
+      to: payload.to,
+    }),
+    "utf8",
+  ).toString("base64url");
+}
+
+function decodeGrowthHistoryCursor(
+  raw: string,
+  expected: {
+    experimentId: string;
+    action: string | null;
+    from: string | null;
+    to: string | null;
+  },
+): { createdAt: Date; id: string } | null {
+  try {
+    const json = Buffer.from(raw, "base64url").toString("utf8");
+    const parsed = growthHistoryCursorPayloadSchema.safeParse(JSON.parse(json));
+    if (!parsed.success) return null;
+    if (
+      parsed.data.exp !== expected.experimentId ||
+      parsed.data.a !== expected.action ||
+      parsed.data.f !== expected.from ||
+      parsed.data.to !== expected.to
+    ) {
+      return null;
+    }
+    const ms = Date.parse(parsed.data.t);
+    if (!Number.isFinite(ms)) return null;
+    return { createdAt: new Date(ms), id: parsed.data.id };
+  } catch {
+    return null;
+  }
+}
+
+const internalSourceCursorPayloadSchema = z
+  .object({
+    k: z.enum(["publication_attempt", "render_job", "content"]),
+    t: z.string().datetime({ offset: true }),
+    id: z.string().uuid(),
+    q: z.string().max(120),
+  })
+  .strict();
+
+function encodeInternalSourceCursor(payload: {
+  kind: InternalSourceKind;
+  timestamp: string;
+  id: string;
+  q: string;
+}): string {
+  return Buffer.from(
+    JSON.stringify({
+      k: payload.kind,
+      t: payload.timestamp,
+      id: payload.id,
+      q: payload.q,
+    }),
+    "utf8",
+  ).toString("base64url");
+}
+
+function decodeInternalSourceCursor(
+  raw: string,
+  expectedKind: InternalSourceKind,
+  expectedQ: string,
+): { timestamp: Date; id: string } | null {
+  try {
+    const json = Buffer.from(raw, "base64url").toString("utf8");
+    const parsed = internalSourceCursorPayloadSchema.safeParse(
+      JSON.parse(json),
+    );
+    if (!parsed.success) return null;
+    if (parsed.data.k !== expectedKind || parsed.data.q !== expectedQ) {
+      return null;
+    }
+    const ms = Date.parse(parsed.data.t);
+    if (!Number.isFinite(ms)) return null;
+    return { timestamp: new Date(ms), id: parsed.data.id };
+  } catch {
+    return null;
+  }
+}
 
 const experimentInclude = {
   variants: {
@@ -302,6 +420,137 @@ export class GrowthService {
         externalAnalyticsNotice: EXTERNAL_GROWTH_METRICS_UNAVAILABLE_NOTICE,
       },
       "detail",
+    );
+  }
+
+  async listExperimentHistory(
+    organizationId: string,
+    rawExperimentId: string,
+    rawQuery: unknown,
+  ) {
+    const experimentId = parse(idSchema, rawExperimentId);
+    let query;
+    try {
+      query = parseGrowthHistoryQuery(rawQuery);
+    } catch (error) {
+      if ((error as any)?.name === "ZodError") throw error;
+      throw new BadRequestException((error as Error).message);
+    }
+
+    const experiment = await this.db.growthExperiment.findFirst({
+      where: { id: experimentId, organizationId },
+      select: { id: true },
+    });
+    if (!experiment) {
+      throw new NotFoundException("Growth experiment not found.");
+    }
+
+    let cursor: { createdAt: Date; id: string } | null = null;
+    if (query.cursor) {
+      cursor = decodeGrowthHistoryCursor(query.cursor, {
+        experimentId,
+        action: query.action,
+        from: query.from,
+        to: query.to,
+      });
+      if (!cursor) {
+        throw new BadRequestException(
+          "Audit history pagination cursor is invalid or expired. Reload from the first page.",
+        );
+      }
+      const owned = await this.db.auditLog.findFirst({
+        where: {
+          id: cursor.id,
+          organizationId,
+          entityId: experimentId,
+          createdAt: cursor.createdAt,
+          action: query.action ?? { startsWith: "growth." },
+        },
+        select: { id: true },
+      });
+      if (!owned) {
+        throw new BadRequestException(
+          "Audit history pagination cursor is invalid or expired. Reload from the first page.",
+        );
+      }
+    }
+
+    // Use explicit UTC timestamp casting so cursor and range boundaries remain
+    // identical regardless of PostgreSQL session timezone.
+    const actionClause = query.action
+      ? Prisma.sql`AND a.action = ${query.action}`
+      : Prisma.sql`AND a.action LIKE 'growth.%'`;
+    const fromClause = query.from
+      ? Prisma.sql`AND a."createdAt" >= (${query.from}::timestamptz AT TIME ZONE 'UTC')`
+      : Prisma.empty;
+    const toClause = query.to
+      ? Prisma.sql`AND a."createdAt" <= (${query.to}::timestamptz AT TIME ZONE 'UTC')`
+      : Prisma.empty;
+    const cursorIso = cursor ? cursor.createdAt.toISOString() : null;
+    const cursorClause =
+      cursor && cursorIso
+        ? Prisma.sql`AND (a."createdAt" < (${cursorIso}::timestamptz AT TIME ZONE 'UTC') OR (a."createdAt" = (${cursorIso}::timestamptz AT TIME ZONE 'UTC') AND a.id < ${cursor.id}))`
+        : Prisma.empty;
+
+    const rows = await this.db.$queryRaw<
+      Array<{
+        id: string;
+        action: string;
+        detail: Prisma.JsonValue;
+        ts: Date;
+      }>
+    >`
+      SELECT a.id, a.action, a.detail, (a."createdAt" AT TIME ZONE 'UTC') AS ts
+      FROM "AuditLog" a
+      WHERE a."organizationId" = ${organizationId}
+        AND a."entityId" = ${experimentId}
+        ${actionClause}
+        ${fromClause}
+        ${toClause}
+        ${cursorClause}
+      ORDER BY a."createdAt" DESC, a.id DESC
+      LIMIT ${query.take + 1}
+    `;
+
+    const hasMore = rows.length > query.take;
+    const pageRows = hasMore ? rows.slice(0, query.take) : rows;
+    const items = pageRows.map((row) =>
+      sanitizeGrowthAuditEntry({
+        id: row.id,
+        action: row.action,
+        detail: row.detail,
+        createdAt: row.ts,
+      }),
+    );
+    const last = items[items.length - 1];
+    const nextCursor =
+      hasMore && last
+        ? encodeGrowthHistoryCursor({
+            experimentId,
+            createdAt: last.createdAt,
+            id: last.id,
+            action: query.action,
+            from: query.from,
+            to: query.to,
+          })
+        : null;
+
+    return this.assertSafeOutput(
+      {
+        organizationId,
+        experimentId,
+        take: query.take,
+        appliedFilters: {
+          action: query.action,
+          from: query.from,
+          to: query.to,
+        },
+        availableActions: [...GROWTH_AUDIT_ACTIONS],
+        items,
+        hasMore,
+        nextCursor,
+      },
+      "history",
     );
   }
 
@@ -626,10 +875,23 @@ export class GrowthService {
     }
     if (ref.kind === "publication_attempt") {
       const attempt = await tx.publicationAttempt.findFirst({
-        where: { id: ref.entityId, organizationId },
-        select: { id: true, status: true, completedAt: true },
+        where: {
+          id: ref.entityId,
+          organizationId,
+          intent: {
+            organizationId,
+            content: { organizationId },
+          },
+        },
+        select: {
+          id: true,
+          contentId: true,
+          status: true,
+          completedAt: true,
+          intent: { select: { contentId: true } },
+        },
       });
-      if (!attempt) {
+      if (!attempt || attempt.contentId !== attempt.intent.contentId) {
         throw new NotFoundException(
           "Referenced internal publication attempt was not found in this workspace.",
         );
@@ -642,7 +904,11 @@ export class GrowthService {
       return;
     }
     const render = await tx.renderJob.findFirst({
-      where: { id: ref.entityId, organizationId },
+      where: {
+        id: ref.entityId,
+        organizationId,
+        content: { organizationId },
+      },
       select: { id: true, status: true, completedAt: true },
     });
     if (!render) {
@@ -660,31 +926,17 @@ export class GrowthService {
   async listInternalSources(organizationId: string) {
     const [confirmedPublications, succeededRenders, contentItems] =
       await Promise.all([
-        this.db.publicationAttempt.findMany({
-          where: {
-            organizationId,
-            status: "CONFIRMED",
-            completedAt: { not: null },
-          },
-          orderBy: [{ completedAt: "desc" }, { id: "desc" }],
+        // Apply the same intent/content checks before LIMIT as the paged picker.
+        this.searchInternalSources(organizationId, {
+          kind: "publication_attempt",
           take: 25,
-          select: {
-            id: true,
-            completedAt: true,
-            intent: {
-              select: {
-                organizationId: true,
-                platform: true,
-                content: { select: { organizationId: true, title: true } },
-              },
-            },
-          },
         }),
         this.db.renderJob.findMany({
           where: {
             organizationId,
             status: "SUCCEEDED",
             completedAt: { not: null },
+            content: { organizationId },
           },
           orderBy: [{ completedAt: "desc" }, { id: "desc" }],
           take: 25,
@@ -704,30 +956,210 @@ export class GrowthService {
 
     return this.assertSafeOutput(
       {
-        confirmedPublications: confirmedPublications
-          .filter(
-            (p) =>
-              p.intent.organizationId === organizationId &&
-              p.intent.content.organizationId === organizationId,
-          )
-          .map((p) => ({
-            ref: `publication_attempt:${p.id}`,
-            label: `${p.intent.content.title} (${p.intent.platform})`,
-            completedAt: p.completedAt?.toISOString() ?? null,
-          })),
-        succeededRenders: succeededRenders
-          .filter((r) => r.content.organizationId === organizationId)
-          .map((r) => ({
-            ref: `render_job:${r.id}`,
-            label: `Render: ${r.content.title}`,
-            completedAt: r.completedAt?.toISOString() ?? null,
-          })),
+        confirmedPublications: confirmedPublications.items.map(
+          ({ ref, label, completedAt }) => ({ ref, label, completedAt }),
+        ),
+        succeededRenders: succeededRenders.map((r) => ({
+          ref: `render_job:${r.id}`,
+          label: `Render: ${r.content.title}`,
+          completedAt: r.completedAt?.toISOString() ?? null,
+        })),
         contentItems: contentItems.map((c) => ({
           ref: `content:${c.id}`,
           label: `${c.title} (${c.platform}, ${c.status})`,
         })),
       },
       "internal-sources",
+    );
+  }
+
+  async searchInternalSources(organizationId: string, rawQuery: unknown) {
+    const query = parse(growthInternalSourceSearchQuerySchema, rawQuery ?? {});
+    const normalizedQ = query.q.trim();
+    const likePattern = normalizedQ
+      ? `%${escapeSqlLikePattern(normalizedQ)}%`
+      : null;
+    const limit = query.take + 1;
+
+    let cursor: { timestamp: Date; id: string } | null = null;
+    if (query.cursor) {
+      cursor = decodeInternalSourceCursor(
+        query.cursor,
+        query.kind,
+        normalizedQ,
+      );
+      if (!cursor) {
+        throw new BadRequestException(
+          "Internal source pagination cursor is invalid or expired. Reload from the first page.",
+        );
+      }
+      if (query.kind === "publication_attempt") {
+        const owned = await this.db.publicationAttempt.findFirst({
+          where: {
+            id: cursor.id,
+            organizationId,
+            status: "CONFIRMED",
+            completedAt: cursor.timestamp,
+            intent: { organizationId, content: { organizationId } },
+          },
+          select: {
+            id: true,
+            contentId: true,
+            intent: { select: { contentId: true } },
+          },
+        });
+        if (!owned || owned.contentId !== owned.intent.contentId) {
+          throw new BadRequestException(
+            "Internal source pagination cursor is invalid or expired. Reload from the first page.",
+          );
+        }
+      } else if (query.kind === "render_job") {
+        const owned = await this.db.renderJob.findFirst({
+          where: {
+            id: cursor.id,
+            organizationId,
+            status: "SUCCEEDED",
+            completedAt: cursor.timestamp,
+            content: { organizationId },
+          },
+          select: { id: true },
+        });
+        if (!owned) {
+          throw new BadRequestException(
+            "Internal source pagination cursor is invalid or expired. Reload from the first page.",
+          );
+        }
+      } else {
+        const owned = await this.db.contentItem.findFirst({
+          where: { id: cursor.id, organizationId, updatedAt: cursor.timestamp },
+          select: { id: true },
+        });
+        if (!owned) {
+          throw new BadRequestException(
+            "Internal source pagination cursor is invalid or expired. Reload from the first page.",
+          );
+        }
+      }
+    }
+
+    type SourceRow = {
+      id: string;
+      title: string;
+      platform: string | null;
+      status: string;
+      ts: Date;
+    };
+
+    let rows: SourceRow[] = [];
+    const cursorIso = cursor ? cursor.timestamp.toISOString() : null;
+    if (query.kind === "publication_attempt") {
+      const searchClause = likePattern
+        ? Prisma.sql`AND (c.title ILIKE ${likePattern} ESCAPE '\\' OR i.platform ILIKE ${likePattern} ESCAPE '\\')`
+        : Prisma.empty;
+      const cursorClause =
+        cursor && cursorIso
+          ? Prisma.sql`AND (p."completedAt" < (${cursorIso}::timestamptz AT TIME ZONE 'UTC') OR (p."completedAt" = (${cursorIso}::timestamptz AT TIME ZONE 'UTC') AND p.id < ${cursor.id}))`
+          : Prisma.empty;
+      rows = await this.db.$queryRaw<SourceRow[]>`
+        SELECT p.id, c.title, i.platform, p.status::text AS status, (p."completedAt" AT TIME ZONE 'UTC') AS ts
+        FROM "PublicationAttempt" p
+        INNER JOIN "PublicationIntent" i ON i.id = p."intentId"
+        INNER JOIN "ContentItem" c ON c.id = i."contentId"
+        WHERE p."organizationId" = ${organizationId}
+          AND i."organizationId" = ${organizationId}
+          AND c."organizationId" = ${organizationId}
+          AND p."contentId" = i."contentId"
+          AND p.status = 'CONFIRMED'
+          AND p."completedAt" IS NOT NULL
+          ${searchClause}
+          ${cursorClause}
+        ORDER BY p."completedAt" DESC, p.id DESC
+        LIMIT ${limit}
+      `;
+    } else if (query.kind === "render_job") {
+      const searchClause = likePattern
+        ? Prisma.sql`AND c.title ILIKE ${likePattern} ESCAPE '\\'`
+        : Prisma.empty;
+      const cursorClause =
+        cursor && cursorIso
+          ? Prisma.sql`AND (r."completedAt" < (${cursorIso}::timestamptz AT TIME ZONE 'UTC') OR (r."completedAt" = (${cursorIso}::timestamptz AT TIME ZONE 'UTC') AND r.id < ${cursor.id}))`
+          : Prisma.empty;
+      rows = await this.db.$queryRaw<SourceRow[]>`
+        SELECT r.id, c.title, c.platform, r.status::text AS status, (r."completedAt" AT TIME ZONE 'UTC') AS ts
+        FROM "RenderJob" r
+        INNER JOIN "ContentItem" c ON c.id = r."contentId"
+        WHERE r."organizationId" = ${organizationId}
+          AND c."organizationId" = ${organizationId}
+          AND r.status = 'SUCCEEDED'
+          AND r."completedAt" IS NOT NULL
+          ${searchClause}
+          ${cursorClause}
+        ORDER BY r."completedAt" DESC, r.id DESC
+        LIMIT ${limit}
+      `;
+    } else {
+      const searchClause = likePattern
+        ? Prisma.sql`AND (c.title ILIKE ${likePattern} ESCAPE '\\' OR c.platform ILIKE ${likePattern} ESCAPE '\\' OR c.status::text ILIKE ${likePattern} ESCAPE '\\')`
+        : Prisma.empty;
+      const cursorClause =
+        cursor && cursorIso
+          ? Prisma.sql`AND (c."updatedAt" < (${cursorIso}::timestamptz AT TIME ZONE 'UTC') OR (c."updatedAt" = (${cursorIso}::timestamptz AT TIME ZONE 'UTC') AND c.id < ${cursor.id}))`
+          : Prisma.empty;
+      rows = await this.db.$queryRaw<SourceRow[]>`
+        SELECT c.id, c.title, c.platform, c.status::text AS status, (c."updatedAt" AT TIME ZONE 'UTC') AS ts
+        FROM "ContentItem" c
+        WHERE c."organizationId" = ${organizationId}
+          ${searchClause}
+          ${cursorClause}
+        ORDER BY c."updatedAt" DESC, c.id DESC
+        LIMIT ${limit}
+      `;
+    }
+
+    const hasMore = rows.length > query.take;
+    const pageRows = hasMore ? rows.slice(0, query.take) : rows;
+    const items = pageRows.map((row) => {
+      const tsIso = new Date(row.ts).toISOString();
+      const label =
+        query.kind === "publication_attempt"
+          ? `${row.title} (${row.platform ?? "Unknown platform"})`
+          : query.kind === "render_job"
+            ? `Render: ${row.title}`
+            : `${row.title} (${row.platform ?? "Unknown platform"}, ${row.status})`;
+      return {
+        ref: `${query.kind}:${row.id}`,
+        kind: query.kind,
+        entityId: row.id,
+        label,
+        timestamp: tsIso,
+        completedAt: query.kind === "content" ? null : tsIso,
+        updatedAt: query.kind === "content" ? tsIso : null,
+        platform: row.platform,
+        status: row.status,
+      };
+    });
+    const last = items[items.length - 1];
+    const nextCursor =
+      hasMore && last
+        ? encodeInternalSourceCursor({
+            kind: query.kind,
+            timestamp: last.timestamp,
+            id: last.entityId,
+            q: normalizedQ,
+          })
+        : null;
+
+    return this.assertSafeOutput(
+      {
+        organizationId,
+        kind: query.kind,
+        q: normalizedQ,
+        take: query.take,
+        items,
+        hasMore,
+        nextCursor,
+      },
+      "internal-sources-search",
     );
   }
 
@@ -1543,6 +1975,252 @@ export class GrowthService {
     );
     return this.assertSafeOutput(serialized, "recommendation-review");
   }
+
+  async getRecommendationEvidence(
+    organizationId: string,
+    rawExperimentId: string,
+    rawRecId: string,
+  ) {
+    const experimentId = parse(idSchema, rawExperimentId);
+    const recId = parse(idSchema, rawRecId);
+
+    const experiment = await this.db.growthExperiment.findFirst({
+      where: { id: experimentId, organizationId },
+      include: {
+        variants: {
+          orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+          select: {
+            id: true,
+            key: true,
+            label: true,
+            isControl: true,
+            sortOrder: true,
+          },
+        },
+      },
+    });
+    if (!experiment) {
+      throw new NotFoundException("Growth experiment not found.");
+    }
+
+    const rec = await this.db.growthRecommendation.findFirst({
+      where: { id: recId, experimentId, organizationId },
+    });
+    if (!rec) {
+      throw new NotFoundException("Growth recommendation not found.");
+    }
+
+    const linkedIds = Array.isArray(rec.linkedObservationIds)
+      ? Array.from(
+          new Set(
+            rec.linkedObservationIds.filter(
+              (id): id is string => typeof id === "string",
+            ),
+          ),
+        )
+      : [];
+
+    const [
+      linkedRows,
+      primaryMetricObs,
+      addedAfterProposalCount,
+      addedAfterDecisionCount,
+    ] = await Promise.all([
+      linkedIds.length > 0
+        ? this.db.growthObservation.findMany({
+            where: {
+              organizationId,
+              experimentId,
+              id: { in: linkedIds },
+            },
+            include: {
+              variant: {
+                select: { id: true, key: true, label: true, isControl: true },
+              },
+            },
+            orderBy: [{ observedAt: "desc" }, { id: "desc" }],
+          })
+        : Promise.resolve([]),
+      this.db.growthObservation.findMany({
+        where: {
+          organizationId,
+          experimentId,
+          metricKey: experiment.primaryMetric,
+        },
+        select: {
+          variantId: true,
+          metricKey: true,
+          provenance: true,
+          verified: true,
+          numerator: true,
+          denominator: true,
+          value: true,
+          sampleSize: true,
+          windowStart: true,
+          windowEnd: true,
+          observedAt: true,
+          sourceRef: true,
+          isPartial: true,
+        },
+      }),
+      this.db.growthObservation.count({
+        where: {
+          organizationId,
+          experimentId,
+          createdAt: { gt: rec.createdAt },
+        },
+      }),
+      rec.decidedAt
+        ? this.db.growthObservation.count({
+            where: {
+              organizationId,
+              experimentId,
+              createdAt: { gt: rec.decidedAt },
+            },
+          })
+        : Promise.resolve(null),
+    ]);
+
+    const foundById = new Map(linkedRows.map((obs) => [obs.id, obs]));
+    const missingObservationIds = linkedIds.filter((id) => !foundById.has(id));
+    const secondaryMetrics = Array.isArray(experiment.secondaryMetrics)
+      ? experiment.secondaryMetrics.filter(
+          (m): m is string => typeof m === "string",
+        )
+      : [];
+
+    const comparison = computeGrowthComparison(
+      {
+        id: experiment.id,
+        primaryMetric: experiment.primaryMetric,
+        metricKind: experiment.metricKind,
+        secondaryMetrics,
+        windowStart: experiment.windowStart,
+        windowEnd: experiment.windowEnd,
+        minimumSamplePerVariant: experiment.minimumSamplePerVariant,
+        confidenceLevel: experiment.confidenceLevel,
+        minimumLiftAbsolute: experiment.minimumLiftAbsolute,
+        variants: experiment.variants,
+      },
+      primaryMetricObs.map((obs) => ({ ...obs, verified: false })),
+      experiment.primaryMetric,
+    );
+
+    const linkedObservations = linkedIds
+      .map((id) => foundById.get(id))
+      .filter((obs): obs is NonNullable<typeof obs> => Boolean(obs))
+      .map((obs) => {
+        const quality = evaluateObservationDataQuality(
+          {
+            provenance: obs.provenance,
+            verified: false,
+            sampleSize: obs.sampleSize,
+            isPartial: obs.isPartial,
+            windowStart: obs.windowStart,
+            windowEnd: obs.windowEnd,
+            observedAt: obs.observedAt,
+          },
+          {
+            minimumSamplePerVariant: experiment.minimumSamplePerVariant,
+            windowStart: experiment.windowStart,
+            windowEnd: experiment.windowEnd,
+          },
+        );
+        return {
+          id: obs.id,
+          variantId: obs.variantId,
+          variantKey: obs.variant.key,
+          variantLabel: obs.variant.label,
+          variantIsControl: obs.variant.isControl,
+          metricKey: obs.metricKey,
+          provenance: obs.provenance,
+          verified: false as const,
+          sourceIdentityVerified:
+            obs.provenance === "VERIFIED_INTERNAL" && Boolean(obs.sourceRef),
+          numerator: obs.numerator,
+          denominator: obs.denominator,
+          value: obs.value,
+          sampleSize: obs.sampleSize,
+          windowStart: obs.windowStart.toISOString(),
+          windowEnd: obs.windowEnd.toISOString(),
+          observedAt: obs.observedAt.toISOString(),
+          createdAt: obs.createdAt.toISOString(),
+          sourceLabel: obs.sourceLabel,
+          sourceRef: obs.sourceRef,
+          isPartial: obs.isPartial,
+          quality,
+          addedAfterDecision: rec.decidedAt
+            ? obs.createdAt.getTime() > rec.decidedAt.getTime()
+            : false,
+        };
+      });
+
+    const dataChangedSinceReview =
+      missingObservationIds.length > 0 || (addedAfterDecisionCount ?? 0) > 0;
+
+    const insufficientDataExplanation = buildInsufficientDataExplanation({
+      conclusionStatus: comparison.conclusionStatus,
+      minimumSamplePerVariant: experiment.minimumSamplePerVariant,
+      requiredSamplePerVariant: comparison.requiredSamplePerVariant,
+      missingObservationCount: missingObservationIds.length,
+      unverifiedCount: linkedObservations.filter((o) => !o.verified).length,
+      linkedObservationCount: linkedObservations.length,
+      variants: comparison.variants,
+    });
+
+    return this.assertSafeOutput(
+      {
+        organizationId,
+        experimentId,
+        recommendationId: rec.id,
+        relationshipType: "EXPERIMENT_AND_OBSERVATION_ID_LINKS" as const,
+        snapshotNotice: GROWTH_RECOMMENDATION_SNAPSHOT_NOTICE,
+        externalAnalyticsNotice: EXTERNAL_GROWTH_METRICS_UNAVAILABLE_NOTICE,
+        experiment: {
+          id: experiment.id,
+          title: experiment.title,
+          type: experiment.type,
+          status: experiment.status,
+          primaryMetric: experiment.primaryMetric,
+          metricKind: experiment.metricKind,
+          windowStart: experiment.windowStart.toISOString(),
+          windowEnd: experiment.windowEnd.toISOString(),
+          minimumSamplePerVariant: experiment.minimumSamplePerVariant,
+          revision: experiment.revision,
+        },
+        recommendation: {
+          id: rec.id,
+          title: rec.title,
+          target: rec.target,
+          status: rec.status,
+          revision: rec.revision,
+          createdAt: rec.createdAt.toISOString(),
+          updatedAt: rec.updatedAt.toISOString(),
+        },
+        decision: {
+          status: rec.status,
+          revision: rec.revision,
+          requiresBrandApproval: rec.requiresBrandApproval,
+          brandChangeApproved: rec.brandChangeApproved,
+          decidedAt: rec.decidedAt?.toISOString() ?? null,
+          decisionNote: rec.decisionNote,
+          overrideValue: rec.overrideValue,
+          appliedToBrandBrain: false as const,
+          appliedToPromptsOrPublishing: false as const,
+          separationNotice: GROWTH_RECOMMENDATION_SEPARATION_NOTICE,
+        },
+        linkedObservationIds: linkedIds,
+        missingObservationIds,
+        linkedObservations,
+        observationsAddedAfterProposalCount: addedAfterProposalCount,
+        observationsAddedAfterDecisionCount: addedAfterDecisionCount,
+        dataChangedSinceReview,
+        insufficientDataExplanation,
+        comparison,
+      },
+      "recommendation-evidence",
+    );
+  }
 }
 
 @Controller("workspaces/:organizationId/growth")
@@ -1562,6 +2240,15 @@ export class GrowthController {
   @Get("experiments/:id")
   getExperiment(@Req() req: AuthedRequest, @Param("id") id: string) {
     return this.service.getExperiment(req.organizationId, id);
+  }
+
+  @Get("experiments/:id/history")
+  listExperimentHistory(
+    @Req() req: AuthedRequest,
+    @Param("id") id: string,
+    @Query() query: Record<string, unknown>,
+  ) {
+    return this.service.listExperimentHistory(req.organizationId, id, query);
   }
 
   @Post("experiments")
@@ -1593,6 +2280,14 @@ export class GrowthController {
   @Get("internal-sources")
   listInternalSources(@Req() req: AuthedRequest) {
     return this.service.listInternalSources(req.organizationId);
+  }
+
+  @Get("internal-sources/search")
+  searchInternalSources(
+    @Req() req: AuthedRequest,
+    @Query() query: Record<string, unknown>,
+  ) {
+    return this.service.searchInternalSources(req.organizationId, query);
   }
 
   @Get("experiments/:id/observations")
@@ -1651,6 +2346,19 @@ export class GrowthController {
     @Body() body: unknown,
   ) {
     return this.service.reviewRecommendation(req, id, recId, body);
+  }
+
+  @Get("experiments/:id/recommendations/:recId/evidence")
+  getRecommendationEvidence(
+    @Req() req: AuthedRequest,
+    @Param("id") id: string,
+    @Param("recId") recId: string,
+  ) {
+    return this.service.getRecommendationEvidence(
+      req.organizationId,
+      id,
+      recId,
+    );
   }
 }
 

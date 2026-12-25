@@ -83,11 +83,11 @@
     "freshFullHarnessExecution": true
   },
   "latestIncrement": {
-    "taskId": "RESEARCH-78",
+    "taskId": "GROWTH-79",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/research-78-evidence.json",
-    "scope": "Integrated PR #78. Competitor comparison, search planning and community Q&A verify workspace and applied filters, discard obsolete responses and clear denied results. The server scrubs competitor and search source fields before deriving identifiers and groups. The browser also checks older responses. Sources differing only in removed private fields may group together.",
-    "nextAction": "Check the research-78 receipt for exact CI. Review trend source identities and stale responses in research-trend-review.tsx. Keep Growth separate for Antigravity."
+    "evidence": "docs/qa/growth-79-evidence.json",
+    "scope": "Integrated PR #79. Growth adds searchable internal sources, filtered experiment history and current recommendation evidence. The first 25 publications and paged search both exclude mismatched content before applying the limit. Pagination checks record timestamps and audit action. Evidence reflects current records, not a frozen decision snapshot.",
+    "nextAction": "Check the growth-79 receipt for exact CI. Review Trend Review source privacy and stale results. Keep Video Studio review and caption editing separate for Antigravity."
   },
   "policy01dPlatformPolicyProvenance": {
     "status": "source_public_native_ci_verified_closure_local",
@@ -841,59 +841,38 @@
     "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01be-final-ci-receipt.json"
   },
   "currentIncrementChecks": {
-    "taskId": "RESEARCH-78",
+    "taskId": "GROWTH-79",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 28,
-    "httpPassed": 5,
+    "unitPassed": 15,
+    "httpPassed": 4,
     "browserPassed": 9,
     "flows": [
       {
-        "spec": "research-intelligence-safety",
-        "http": 1,
-        "browser": 3
+        "spec": "growth-evidence-review",
+        "http": 3,
+        "browser": 4
       },
       {
-        "spec": "research-competitors",
+        "spec": "growth",
         "http": 1,
-        "browser": 1
-      },
-      {
-        "spec": "research-search-planner",
-        "http": 1,
-        "browser": 2
-      },
-      {
-        "spec": "research-audience-community",
-        "http": 1,
-        "browser": 2
-      },
-      {
-        "spec": "research-reporting",
-        "http": 1,
-        "browser": 1
+        "browser": 5
       }
     ],
     "httpSpecs": [
-      "research-intelligence-safety.test.ts",
-      "research-competitors.test.ts",
-      "research-search-planner.test.ts",
-      "research-audience-community.test.ts",
-      "research-report-export.test.ts"
+      "growth-evidence-review.test.ts",
+      "growth.test.ts"
     ],
     "unit": [
-      "research-intelligence-safety.test.ts",
-      "research-competitors.test.ts",
-      "research-search-planner.test.ts",
-      "research-audience-community.test.ts",
-      "research-report-export.test.ts",
-      "research-insight.test.ts"
+      "growth-evidence-review.test.ts",
+      "growth.test.ts",
+      "growth-ui.test.ts"
     ],
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/research-78-evidence.json"
+    "evidence": "docs/qa/growth-79-evidence.json"
   },
   "editor01pEvidence": {
     "scope": "UI-only immutable saved-render review navigation",
@@ -7642,13 +7621,13 @@
     ],
     "closureRecordPublicWriteAttempted": false
   },
-  "latestLocalUiEvidence": "docs/qa/research-78-evidence.json",
+  "latestLocalUiEvidence": "docs/qa/growth-79-evidence.json",
   "latestLocalIncrement": {
-    "taskId": "RESEARCH-78",
+    "taskId": "GROWTH-79",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/research-78-evidence.json",
-    "scope": "Integrated PR #78. Competitor comparison, search planning and community Q&A verify workspace and applied filters, discard obsolete responses and clear denied results. The server scrubs competitor and search source fields before deriving identifiers and groups. The browser also checks older responses. Sources differing only in removed private fields may group together.",
-    "nextAction": "Check the research-78 receipt for exact CI. Review trend source identities and stale responses in research-trend-review.tsx. Keep Growth separate for Antigravity."
+    "evidence": "docs/qa/growth-79-evidence.json",
+    "scope": "Integrated PR #79. Growth adds searchable internal sources, filtered experiment history and current recommendation evidence. The first 25 publications and paged search both exclude mismatched content before applying the limit. Pagination checks record timestamps and audit action. Evidence reflects current records, not a frozen decision snapshot.",
+    "nextAction": "Check the growth-79 receipt for exact CI. Review Trend Review source privacy and stale results. Keep Video Studio review and caption editing separate for Antigravity."
   },
   "social01PolicyMaintenance": {
     "localEvidence": "docs/qa/social01-policy-maintenance-evidence.json",
@@ -13347,13 +13326,13 @@
     "environment": "POLICY-01D exact public source and own successful native GitHub Actions run 39020625965"
   },
   "sourceCommit": "31540fa59097143ca6a55cd841a1ec59340654fb",
-  "taskId": "RESEARCH-78",
+  "taskId": "GROWTH-79",
   "currentWork": {
-    "taskId": "RESEARCH-78",
+    "taskId": "GROWTH-79",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/research-78-evidence.json",
-    "scope": "Integrated PR #78. Competitor comparison, search planning and community Q&A verify workspace and applied filters, discard obsolete responses and clear denied results. The server scrubs competitor and search source fields before deriving identifiers and groups. The browser also checks older responses. Sources differing only in removed private fields may group together.",
-    "nextAction": "Check the research-78 receipt for exact CI. Review trend source identities and stale responses in research-trend-review.tsx. Keep Growth separate for Antigravity."
+    "evidence": "docs/qa/growth-79-evidence.json",
+    "scope": "Integrated PR #79. Growth adds searchable internal sources, filtered experiment history and current recommendation evidence. The first 25 publications and paged search both exclude mismatched content before applying the limit. Pagination checks record timestamps and audit action. Evidence reflects current records, not a frozen decision snapshot.",
+    "nextAction": "Check the growth-79 receipt for exact CI. Review Trend Review source privacy and stale results. Keep Video Studio review and caption editing separate for Antigravity."
   },
   "nativeCi": {
     "taskId": "ADMIN-01BE",
@@ -14008,7 +13987,7 @@
     },
     "dependencyAuditDate": "2026-10-16"
   },
-  "passedMeaning": "Focused research checks passed. See external receipt for exact three-job CI.",
+  "passedMeaning": "Focused Growth checks passed. See external receipt for exact three-job CI.",
   "reconciliationHistory01K": {
     "passed": {
       "unit": 307,
@@ -15306,66 +15285,45 @@
     }
   },
   "currentLocal": {
-    "taskId": "RESEARCH-78",
+    "taskId": "GROWTH-79",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 28,
-    "httpPassed": 5,
+    "unitPassed": 15,
+    "httpPassed": 4,
     "browserPassed": 9,
     "flows": [
       {
-        "spec": "research-intelligence-safety",
-        "http": 1,
-        "browser": 3
+        "spec": "growth-evidence-review",
+        "http": 3,
+        "browser": 4
       },
       {
-        "spec": "research-competitors",
+        "spec": "growth",
         "http": 1,
-        "browser": 1
-      },
-      {
-        "spec": "research-search-planner",
-        "http": 1,
-        "browser": 2
-      },
-      {
-        "spec": "research-audience-community",
-        "http": 1,
-        "browser": 2
-      },
-      {
-        "spec": "research-reporting",
-        "http": 1,
-        "browser": 1
+        "browser": 5
       }
     ],
     "httpSpecs": [
-      "research-intelligence-safety.test.ts",
-      "research-competitors.test.ts",
-      "research-search-planner.test.ts",
-      "research-audience-community.test.ts",
-      "research-report-export.test.ts"
+      "growth-evidence-review.test.ts",
+      "growth.test.ts"
     ],
     "unit": [
-      "research-intelligence-safety.test.ts",
-      "research-competitors.test.ts",
-      "research-search-planner.test.ts",
-      "research-audience-community.test.ts",
-      "research-report-export.test.ts",
-      "research-insight.test.ts"
+      "growth-evidence-review.test.ts",
+      "growth.test.ts",
+      "growth-ui.test.ts"
     ],
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/research-78-evidence.json"
+    "evidence": "docs/qa/growth-79-evidence.json"
   },
   "currentLocalIncrement": {
-    "taskId": "RESEARCH-78",
+    "taskId": "GROWTH-79",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/research-78-evidence.json",
-    "scope": "Integrated PR #78. Competitor comparison, search planning and community Q&A verify workspace and applied filters, discard obsolete responses and clear denied results. The server scrubs competitor and search source fields before deriving identifiers and groups. The browser also checks older responses. Sources differing only in removed private fields may group together.",
-    "nextAction": "Check the research-78 receipt for exact CI. Review trend source identities and stale responses in research-trend-review.tsx. Keep Growth separate for Antigravity."
+    "evidence": "docs/qa/growth-79-evidence.json",
+    "scope": "Integrated PR #79. Growth adds searchable internal sources, filtered experiment history and current recommendation evidence. The first 25 publications and paged search both exclude mismatched content before applying the limit. Pagination checks record timestamps and audit action. Evidence reflects current records, not a frozen decision snapshot.",
+    "nextAction": "Check the growth-79 receipt for exact CI. Review Trend Review source privacy and stale results. Keep Video Studio review and caption editing separate for Antigravity."
   },
   "historicalBeforeAdmin01D": {
     "verifiedDate": "2026-11-18",

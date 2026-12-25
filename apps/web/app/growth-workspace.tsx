@@ -17,6 +17,7 @@ import styles from "./growth-workspace.module.css";
 import GrowthObservationsPanel from "./growth-observations";
 import GrowthComparisonPanel from "./growth-comparison";
 import GrowthRecommendationsPanel from "./growth-recommendations";
+import GrowthAuditHistory from "./growth-audit-history";
 import {
   DEFAULT_GROWTH_TAKE,
   EXTERNAL_GROWTH_METRICS_UNAVAILABLE_NOTICE,
@@ -34,13 +35,11 @@ import {
   createInitialExperimentDraft,
   experimentToDraft,
   formatGrowthStatusLabel,
-  formatGrowthTimestamp,
   formatGrowthTypeLabel,
   getLifecycleActions,
   isAbortError,
   primaryConfigLabelForType,
   validateExperimentDraft,
-  type GrowthAuditEntry,
   type GrowthExperimentDraft,
   type GrowthExperimentListResponse,
   type GrowthExperimentStatus,
@@ -130,7 +129,7 @@ function GrowthView({
   >("SETUP");
   const [selectedExperiment, setSelectedExperiment] =
     useState<GrowthExperimentView | null>(null);
-  const [history, setHistory] = useState<GrowthAuditEntry[]>([]);
+  const [historyRefreshKey, setHistoryRefreshKey] = useState(0);
   const [loadingDetail, setLoadingDetail] = useState(false);
   const [detailError, setDetailError] = useState("");
 
@@ -371,7 +370,7 @@ function GrowthView({
         );
         if (generation !== detailGenRef.current) return;
         setSelectedExperiment(res.experiment);
-        setHistory(Array.isArray(res.history) ? res.history : []);
+        setHistoryRefreshKey((n) => n + 1);
         setDraft(experimentToDraft(res.experiment));
         setDirty(false);
         if (res.externalAnalyticsNotice) {
@@ -415,7 +414,6 @@ function GrowthView({
     if (!readable || mode === "CREATE") return;
     if (!selectedId) {
       setSelectedExperiment(null);
-      setHistory([]);
       return;
     }
     void loadExperimentDetail(selectedId);
@@ -450,7 +448,6 @@ function GrowthView({
     if (dirty && !confirm("Discard unsaved experiment edits?")) return;
     setMode("CREATE");
     setSelectedExperiment(null);
-    setHistory([]);
     setTransitionNote("");
     setActionError("");
     setActionNotice("");
@@ -1564,26 +1561,12 @@ function GrowthView({
                   )}
 
                   {mode === "VIEW_OR_EDIT" && selectedExperiment && (
-                    <section aria-label="Experiment audit history">
-                      <h3 className={styles.sectionTitle}>Audit history</h3>
-                      {history.length === 0 ? (
-                        <p className={styles.mutedText}>
-                          No audit entries recorded yet.
-                        </p>
-                      ) : (
-                        <ul className={styles.historyList}>
-                          {history.map((entry) => (
-                            <li key={entry.id} className={styles.historyRow}>
-                              <strong>{entry.action}</strong>
-                              <span className={styles.mutedText}>
-                                {formatGrowthTimestamp(entry.createdAt)} ·{" "}
-                                {JSON.stringify(entry.detail)}
-                              </span>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </section>
+                    <GrowthAuditHistory
+                      api={api}
+                      base={base}
+                      experimentId={selectedExperiment.id}
+                      refreshKey={historyRefreshKey}
+                    />
                   )}
                 </>
               )}
