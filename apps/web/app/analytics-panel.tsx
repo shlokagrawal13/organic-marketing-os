@@ -11,6 +11,7 @@ import {
 import { api, download } from "./api-client";
 import AttributionPanel from "./attribution-panel";
 import AnalyticsContentOutcomesPanel from "./analytics-content-outcomes";
+import AnalyticsReviewQueuePanel from "./analytics-review-queue";
 import PerformanceAiCostSection from "./performance-ai-cost-section";
 import styles from "./analytics-panel.module.css";
 import {
@@ -3434,6 +3435,20 @@ export default function AnalyticsPanel({
           />
 
           <AnalyticsContentOutcomesPanel
+            base={base}
+            role={role}
+            appliedStartDate={appliedStartDate}
+            appliedEndDate={appliedEndDate}
+            draftDirty={
+              draftRange.startDate !== appliedRange.startDate ||
+              draftRange.endDate !== appliedRange.endDate
+            }
+            campaignId={trendCampaignId}
+            accessRevoked={accessRevoked}
+            onAccessRevoked={revokeAccessState}
+          />
+
+          <AnalyticsReviewQueuePanel
             base={base}
             role={role}
             appliedStartDate={appliedStartDate}

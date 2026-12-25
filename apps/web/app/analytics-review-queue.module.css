@@ -1,0 +1,186 @@
+.section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.toggleRow {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px 14px;
+  min-width: 0;
+}
+
+.collapseButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  font-weight: 700;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  min-width: 0;
+}
+
+.disclosure {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  border-radius: 8px;
+  background: var(--surface-alt);
+  color: var(--ink);
+  font-size: 0.85rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.metaNote {
+  margin: 0;
+  font-size: 0.83rem;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.bucketGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  gap: 10px;
+  min-width: 0;
+}
+
+.bucketBtn {
+  display: grid;
+  gap: 4px;
+  text-align: left;
+  padding: 10px 12px;
+  border: 1px solid var(--control-line);
+  border-radius: 10px;
+  background: var(--surface-alt);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.bucketBtn[aria-pressed="true"] {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  background: var(--surface);
+}
+
+.bucketBtn span {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.bucketBtn strong {
+  font-size: 1.2rem;
+  color: var(--ink);
+}
+
+.bucketBtn small {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.controlsRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  min-width: 0;
+}
+
+.errorBox {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.wrapCell {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  max-width: 260px;
+}
+
+.badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  font-size: 0.74rem;
+  color: var(--muted);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.badgeOverdue {
+  color: var(--ink);
+  border-color: #b45309;
+  font-weight: 600;
+}
+
+.badgeToday {
+  color: var(--ink);
+  border-color: var(--accent);
+  font-weight: 600;
+}
+
+@media (max-width: 520px) {
+  .bucketGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .wrapCell {
+    max-width: 170px;
+  }
+}
+
+@media (forced-colors: active) {
+  .disclosure,
+  .bucketBtn,
+  .badge,
+  .badgeOverdue,
+  .badgeToday {
+    forced-color-adjust: auto;
+    border-color: CanvasText;
+  }
+  .bucketBtn[aria-pressed="true"] {
+    border-color: Highlight;
+    box-shadow: inset 0 0 0 2px Highlight;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .section,
+  .bucketBtn {
+    transition: none;
+    animation: none;
+  }
+}
