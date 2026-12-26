@@ -2,6 +2,10 @@ import {
   COMMON_SAFE_UI_ERRORS,
   sanitizeUserFacingError,
 } from "./workspace-switch-guards";
+import {
+  isValidAssetReuseCoverage,
+  isValidRecommendationItems,
+} from "./asset-reuse-helpers";
 import type {
   AssetIntelligenceOverview,
   AssetRecommendationResult,
@@ -14,6 +18,9 @@ export const ASSET_INTEL_SAFE_ERRORS: ReadonlySet<string> = new Set([
   "Asset not found.",
   "Could not load asset intelligence metrics.",
   "Could not search reusable assets.",
+  "Could not search older assets.",
+  "Search cursor is invalid or does not match the current reuse filters.",
+  "Search cursor has expired. Start a fresh asset reuse search.",
   "Could not load asset usage lineage.",
   "Could not export asset intelligence report.",
   "Asset inventory CSV export failed.",
@@ -85,6 +92,7 @@ const FORBIDDEN_FIELDS = new Set([
   "signedUrl",
   "downloadUrl",
   "presignedUrl",
+  "rightsNote",
 ]);
 
 export function hasForbiddenPrivateAssetField(
@@ -158,8 +166,18 @@ export function isValidAssetRecommendations(
   if (
     typeof value.shouldReuseExisting !== "boolean" ||
     typeof value.guidance !== "string" ||
-    !records(value.recommendations) ||
-    !value.recommendations.every((rec) => stringList(rec.matchReasons))
+    !isValidRecommendationItems(value.recommendations)
+  ) {
+    return false;
+  }
+  if (value.coverage !== undefined) {
+    if (!isValidAssetReuseCoverage(value.coverage, value.nextCursor)) {
+      return false;
+    }
+  } else if (
+    value.nextCursor !== undefined &&
+    value.nextCursor !== null &&
+    typeof value.nextCursor !== "string"
   ) {
     return false;
   }
