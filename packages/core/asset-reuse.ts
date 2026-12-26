@@ -122,10 +122,10 @@ export function buildAssetReuseDisclosure(input: {
     const changedNote = input.inventoryChanged
       ? ` Workspace library changed since this search started (${input.newerAssetsSinceStart} newer asset(s); total ${input.totalAtStart} to ${input.totalTenantAssets}).`
       : "";
-    return `Partial reuse search evaluated newest ${input.evaluatedAssets} of ${input.totalTenantAssets} workspace assets (${input.activeInspectedAssets} active inspected, ${input.archivedSkippedAssets} archived skipped). Older matching assets beyond the searched window are not included yet.${changedNote} Results are bounded pages, not a single frozen cross-request snapshot.`;
+    return `Partial reuse search evaluated newest ${input.evaluatedAssets} of ${input.totalTenantAssets} workspace assets (${input.activeInspectedAssets} active inspected, ${input.archivedSkippedAssets} archived skipped). Older matching assets beyond the searched window are not included yet.${changedNote} Each page uses a read-only snapshot, but across pages counts and boundary checks cannot detect every edit, rename, tag change, rights-note change, or archive.`;
   }
   if (input.inventoryChanged) {
-    return `Reached the oldest boundary from when this search started (${input.evaluatedAssets} asset rows inspected), but the workspace library changed (${input.newerAssetsSinceStart} newer asset(s); total ${input.totalAtStart} to ${input.totalTenantAssets}). Start a fresh search before assuming completeness.`;
+    return `Reached the oldest boundary from when this search started (${input.evaluatedAssets} asset rows inspected), but the workspace library changed (${input.newerAssetsSinceStart} newer asset(s); total ${input.totalAtStart} to ${input.totalTenantAssets}). Counts and boundary checks cannot detect every edit or archive; start a fresh search before assuming completeness.`;
   }
   return null;
 }

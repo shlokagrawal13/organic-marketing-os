@@ -1,9 +1,24 @@
 import {
+  ASSET_CATEGORIES,
+  type AssetRecommendationResult,
+} from "../../../packages/core/asset-intelligence";
+import {
   ASSET_REUSE_MAX_CURSOR_LENGTH,
   ASSET_REUSE_SNAPSHOT_MODE,
   type AssetReuseCoverage,
 } from "../../../packages/core/asset-reuse";
-import type { AssetRecommendationResult } from "../../../packages/core/asset-intelligence";
+
+const VALID_KINDS = new Set(["IMAGE", "VIDEO", "AUDIO"]);
+const VALID_CATEGORIES = new Set<string>(ASSET_CATEGORIES);
+const VALID_ASPECT_PROFILES = new Set([
+  "PORTRAIT_9_16",
+  "LANDSCAPE_16_9",
+  "SQUARE_1_1",
+  "CUSTOM",
+  "AUDIO",
+]);
+const VALID_PRESETS = new Set(["9:16", "16:9", "1:1"]);
+const VALID_PROVENANCES = new Set(["AI_GENERATED", "UPLOADED"]);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -60,31 +75,79 @@ export function isValidAssetReuseCoverage(
   }
   if (exhausted === false && nextCursor === null) return false;
 
+  const pageEvaluatedAssets = coverage.pageEvaluatedAssets;
+  const activeInspectedAssets = coverage.activeInspectedAssets;
+  const archivedSkippedAssets = coverage.archivedSkippedAssets;
+  const filterEligibleAssets = coverage.filterEligibleAssets;
+  const matchedAssets = coverage.matchedAssets;
+  const totalActiveAssets = coverage.totalActiveAssets;
+  const totalAtStart = coverage.totalAtStart;
+  const newerAssetsSinceStart = coverage.newerAssetsSinceStart;
+  const evaluatedAssets = coverage.evaluatedAssets;
+  const totalTenantAssets = coverage.totalTenantAssets;
+
   if (
-    !isValidOptionalInt(coverage.pageEvaluatedAssets) ||
-    !isValidOptionalInt(coverage.activeInspectedAssets) ||
-    !isValidOptionalInt(coverage.archivedSkippedAssets) ||
-    !isValidOptionalInt(coverage.filterEligibleAssets) ||
-    !isValidOptionalInt(coverage.matchedAssets) ||
-    !isValidOptionalInt(coverage.totalActiveAssets) ||
-    !isValidOptionalInt(coverage.totalAtStart) ||
-    !isValidOptionalInt(coverage.newerAssetsSinceStart)
+    !isValidOptionalInt(pageEvaluatedAssets) ||
+    !isValidOptionalInt(activeInspectedAssets) ||
+    !isValidOptionalInt(archivedSkippedAssets) ||
+    !isValidOptionalInt(filterEligibleAssets) ||
+    !isValidOptionalInt(matchedAssets) ||
+    !isValidOptionalInt(totalActiveAssets) ||
+    !isValidOptionalInt(totalAtStart) ||
+    !isValidOptionalInt(newerAssetsSinceStart)
   ) {
     return false;
   }
   if (
-    coverage.activeInspectedAssets !== undefined &&
-    coverage.archivedSkippedAssets !== undefined &&
-    (coverage.activeInspectedAssets as number) +
-      (coverage.archivedSkippedAssets as number) !==
-      coverage.evaluatedAssets
+    typeof activeInspectedAssets === "number" &&
+    typeof archivedSkippedAssets === "number" &&
+    activeInspectedAssets + archivedSkippedAssets !== evaluatedAssets
+  ) {
+    return false;
+  }
+  if (
+    typeof pageEvaluatedAssets === "number" &&
+    pageEvaluatedAssets > evaluatedAssets
+  ) {
+    return false;
+  }
+  if (
+    typeof activeInspectedAssets === "number" &&
+    activeInspectedAssets > evaluatedAssets
+  ) {
+    return false;
+  }
+  if (
+    typeof archivedSkippedAssets === "number" &&
+    archivedSkippedAssets > evaluatedAssets
+  ) {
+    return false;
+  }
+  if (
+    typeof filterEligibleAssets === "number" &&
+    typeof activeInspectedAssets === "number" &&
+    filterEligibleAssets > activeInspectedAssets
+  ) {
+    return false;
+  }
+  if (
+    typeof matchedAssets === "number" &&
+    typeof filterEligibleAssets === "number" &&
+    matchedAssets > filterEligibleAssets
+  ) {
+    return false;
+  }
+  if (
+    typeof totalActiveAssets === "number" &&
+    totalActiveAssets > totalTenantAssets
   ) {
     return false;
   }
   if (
     coverage.boundaryCreatedAt !== undefined &&
     coverage.boundaryCreatedAt !== null &&
-    typeof coverage.boundaryCreatedAt !== "string"
+    (typeof coverage.boundaryCreatedAt !== "string" ||
+      !Number.isFinite(Date.parse(coverage.boundaryCreatedAt)))
   ) {
     return false;
   }
@@ -93,6 +156,23 @@ export function isValidAssetReuseCoverage(
     typeof coverage.inventoryChanged !== "boolean"
   ) {
     return false;
+  }
+  if (coverage.inventoryChanged === false) {
+    if (
+      typeof newerAssetsSinceStart === "number" &&
+      newerAssetsSinceStart > 0
+    ) {
+      return false;
+    }
+    if (
+      typeof totalAtStart === "number" &&
+      totalAtStart !== totalTenantAssets
+    ) {
+      return false;
+    }
+    if (evaluatedAssets > totalTenantAssets) {
+      return false;
+    }
   }
   if (
     coverage.snapshotMode !== undefined &&
@@ -105,33 +185,58 @@ export function isValidAssetReuseCoverage(
 
 export function isValidRecommendationItems(items: unknown): boolean {
   if (!Array.isArray(items)) return false;
+  const seenAssetIds = new Set<string>();
   return items.every((item) => {
     if (!isRecord(item)) return false;
-    if (!isStringList(item.matchReasons)) return false;
     // Raw rights notes must never appear on recommendation payloads.
     if ("rightsNote" in item) return false;
-    if (item.assetId !== undefined && typeof item.assetId !== "string") {
+    if (typeof item.assetId !== "string" || item.assetId.trim().length === 0) {
       return false;
     }
-    if (item.name !== undefined && typeof item.name !== "string") return false;
+    if (seenAssetIds.has(item.assetId)) return false;
+    seenAssetIds.add(item.assetId);
+    if (typeof item.name !== "string") return false;
+    if (typeof item.kind !== "string" || !VALID_KINDS.has(item.kind)) {
+      return false;
+    }
     if (
-      item.score !== undefined &&
-      (typeof item.score !== "number" || !Number.isFinite(item.score))
+      typeof item.primaryCategory !== "string" ||
+      !VALID_CATEGORIES.has(item.primaryCategory)
     ) {
       return false;
     }
     if (
-      item.renderUsageCount !== undefined &&
-      !isNonNegativeInt(item.renderUsageCount)
+      typeof item.aspectProfile !== "string" ||
+      !VALID_ASPECT_PROFILES.has(item.aspectProfile)
     ) {
       return false;
     }
     if (
-      item.rightsNotePresent !== undefined &&
-      typeof item.rightsNotePresent !== "boolean"
+      !Array.isArray(item.compatiblePresets) ||
+      !item.compatiblePresets.every(
+        (preset) => typeof preset === "string" && VALID_PRESETS.has(preset),
+      )
     ) {
       return false;
     }
+    if (
+      typeof item.provenance !== "string" ||
+      !VALID_PROVENANCES.has(item.provenance)
+    ) {
+      return false;
+    }
+    if (!isStringList(item.tags)) return false;
+    if (
+      typeof item.score !== "number" ||
+      !Number.isFinite(item.score) ||
+      item.score < 0 ||
+      item.score > 100
+    ) {
+      return false;
+    }
+    if (!isStringList(item.matchReasons)) return false;
+    if (!isNonNegativeInt(item.renderUsageCount)) return false;
+    if (typeof item.rightsNotePresent !== "boolean") return false;
     return true;
   });
 }

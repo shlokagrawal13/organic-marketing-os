@@ -266,12 +266,6 @@ export async function queryAssetReuseRecommendations(
     ? codec.decode(query.cursor, organizationId, filterHash, nowMs)
     : null;
 
-  const org = await db.organization.findUnique({
-    where: { id: organizationId },
-    select: { id: true },
-  });
-  if (!org) throw new NotFoundException("Workspace not found.");
-
   // Keyset predicate matches ORDER BY "createdAt" DESC, "id" ASC strictly.
   // Asset.createdAt is TIMESTAMP(3) without timezone (UTC).
   const keysetWhere = decoded
@@ -282,102 +276,137 @@ export async function queryAssetReuseRecommendations(
     ? Prisma.sql`COUNT(*) FILTER (WHERE a."createdAt" > (${decoded.boundaryCreatedAt.toISOString()}::timestamptz AT TIME ZONE 'UTC') OR (a."createdAt" = (${decoded.boundaryCreatedAt.toISOString()}::timestamptz AT TIME ZONE 'UTC') AND a."id" < ${decoded.boundaryId}))::int`
     : Prisma.sql`0::int`;
 
-  const [assetRows, countRows] = await Promise.all([
-    db.$queryRaw<
-      Array<{
-        id: string;
-        name: string;
-        kind: "IMAGE" | "VIDEO" | "AUDIO";
-        mimeType: string;
-        bytes: number;
-        width: number | null;
-        height: number | null;
-        duration: number | null;
-        tags: string[];
-        rightsNote: string;
-        createdAt: Date;
-        archivedAt: Date | null;
-      }>
-    >(Prisma.sql`
-      SELECT
-        a.id,
-        a.name,
-        a.kind::text AS "kind",
-        a."mimeType",
-        a.bytes,
-        a.width,
-        a.height,
-        a.duration,
-        a.tags,
-        a."rightsNote",
-        a."createdAt",
-        a."archivedAt"
-      FROM "Asset" a
-      WHERE a."organizationId" = ${organizationId}
-      ${keysetWhere}
-      ORDER BY a."createdAt" DESC, a.id ASC
-      LIMIT ${effectivePageSize + 1}
-    `),
-    db.$queryRaw<
-      Array<{
-        totalTenantAssets: number;
-        totalActiveAssets: number;
-        newerAssetsSinceStart: number;
-      }>
-    >(Prisma.sql`
-      SELECT
-        COUNT(*)::int AS "totalTenantAssets",
-        COUNT(*) FILTER (WHERE a."archivedAt" IS NULL)::int AS "totalActiveAssets",
-        ${newerExpr} AS "newerAssetsSinceStart"
-      FROM "Asset" a
-      WHERE a."organizationId" = ${organizationId}
-    `),
-  ]);
+  // Keep org check, bounded asset page, live totals, and usage counts in one
+  // read-only REPEATABLE READ snapshot so concurrent inserts/archives cannot
+  // split a single page. Across separate HTTP pages, continuation remains
+  // BOUNDED_NON_SNAPSHOT.
+  const { org, assetRows, counts, generationCountByAsset, renderCountByAsset } =
+    await db.$transaction(
+      async (tx) => {
+        await tx.$executeRaw`SET TRANSACTION READ ONLY`;
+
+        const txOrg = await tx.organization.findUnique({
+          where: { id: organizationId },
+          select: { id: true },
+        });
+        if (!txOrg) throw new NotFoundException("Workspace not found.");
+
+        const txAssetRows = await tx.$queryRaw<
+          Array<{
+            id: string;
+            name: string;
+            kind: "IMAGE" | "VIDEO" | "AUDIO";
+            mimeType: string;
+            bytes: number;
+            width: number | null;
+            height: number | null;
+            duration: number | null;
+            tags: string[];
+            rightsNote: string;
+            createdAt: Date;
+            archivedAt: Date | null;
+          }>
+        >(Prisma.sql`
+          SELECT
+            a.id,
+            a.name,
+            a.kind::text AS "kind",
+            a."mimeType",
+            a.bytes,
+            a.width,
+            a.height,
+            a.duration,
+            a.tags,
+            a."rightsNote",
+            a."createdAt",
+            a."archivedAt"
+          FROM "Asset" a
+          WHERE a."organizationId" = ${organizationId}
+          ${keysetWhere}
+          ORDER BY a."createdAt" DESC, a.id ASC
+          LIMIT ${effectivePageSize + 1}
+        `);
+
+        const txCountRows = await tx.$queryRaw<
+          Array<{
+            totalTenantAssets: number;
+            totalActiveAssets: number;
+            newerAssetsSinceStart: number;
+          }>
+        >(Prisma.sql`
+          SELECT
+            COUNT(*)::int AS "totalTenantAssets",
+            COUNT(*) FILTER (WHERE a."archivedAt" IS NULL)::int AS "totalActiveAssets",
+            ${newerExpr} AS "newerAssetsSinceStart"
+          FROM "Asset" a
+          WHERE a."organizationId" = ${organizationId}
+        `);
+
+        const txPageRows =
+          txAssetRows.length > effectivePageSize
+            ? txAssetRows.slice(0, effectivePageSize)
+            : txAssetRows;
+        const txActiveIds = txPageRows
+          .filter((row) => row.archivedAt === null)
+          .map((row) => row.id);
+        const txGenMap = new Map<string, number>();
+        const txRenderMap = new Map<string, number>();
+
+        if (txActiveIds.length > 0) {
+          const txGenCounts = await tx.$queryRaw<
+            Array<{ assetId: string; count: number }>
+          >(Prisma.sql`
+            SELECT "assetId", COUNT(*)::int AS "count"
+            FROM "MediaGeneration"
+            WHERE "organizationId" = ${organizationId}
+              AND "assetId" IN (${Prisma.join(txActiveIds)})
+            GROUP BY "assetId"
+          `);
+          const txRenderCounts = await tx.$queryRaw<
+            Array<{ assetId: string; count: number }>
+          >(Prisma.sql`
+            SELECT ri."assetId", COUNT(*)::int AS "count"
+            FROM "RenderInput" ri
+            INNER JOIN "RenderJob" r
+              ON r.id = ri."renderId"
+             AND r."organizationId" = ${organizationId}
+            INNER JOIN "ContentItem" rc
+              ON rc.id = r."contentId"
+             AND rc."organizationId" = ${organizationId}
+            WHERE ri."assetId" IN (${Prisma.join(txActiveIds)})
+            GROUP BY ri."assetId"
+          `);
+          for (const row of txGenCounts) {
+            txGenMap.set(row.assetId, row.count);
+          }
+          for (const row of txRenderCounts) {
+            txRenderMap.set(row.assetId, row.count);
+          }
+        }
+
+        return {
+          org: txOrg,
+          assetRows: txAssetRows,
+          counts: txCountRows[0] ?? {
+            totalTenantAssets: 0,
+            totalActiveAssets: 0,
+            newerAssetsSinceStart: 0,
+          },
+          generationCountByAsset: txGenMap,
+          renderCountByAsset: txRenderMap,
+        };
+      },
+      {
+        isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead,
+        timeout: 30000,
+      },
+    );
 
   const hasMore = assetRows.length > effectivePageSize;
   const pageRows = hasMore ? assetRows.slice(0, effectivePageSize) : assetRows;
-  const counts = countRows[0] ?? {
-    totalTenantAssets: 0,
-    totalActiveAssets: 0,
-    newerAssetsSinceStart: 0,
-  };
-
-  // Only inspect tenant-scoped generation and render usage for active rows on this page.
   const activeAssetIds = pageRows
     .filter((row) => row.archivedAt === null)
     .map((row) => row.id);
-  const generationCountByAsset = new Map<string, number>();
-  const renderCountByAsset = new Map<string, number>();
-
-  if (activeAssetIds.length > 0) {
-    const [genCounts, renderCounts] = await Promise.all([
-      db.$queryRaw<Array<{ assetId: string; count: number }>>(Prisma.sql`
-        SELECT "assetId", COUNT(*)::int AS "count"
-        FROM "MediaGeneration"
-        WHERE "organizationId" = ${organizationId}
-          AND "assetId" IN (${Prisma.join(activeAssetIds)})
-        GROUP BY "assetId"
-      `),
-      db.$queryRaw<Array<{ assetId: string; count: number }>>(Prisma.sql`
-        SELECT ri."assetId", COUNT(*)::int AS "count"
-        FROM "RenderInput" ri
-        INNER JOIN "RenderJob" r
-          ON r.id = ri."renderId"
-         AND r."organizationId" = ${organizationId}
-        INNER JOIN "ContentItem" rc
-          ON rc.id = r."contentId"
-         AND rc."organizationId" = ${organizationId}
-        WHERE ri."assetId" IN (${Prisma.join(activeAssetIds)})
-        GROUP BY ri."assetId"
-      `),
-    ]);
-    for (const row of genCounts) {
-      generationCountByAsset.set(row.assetId, row.count);
-    }
-    for (const row of renderCounts) {
-      renderCountByAsset.set(row.assetId, row.count);
-    }
-  }
 
   const pageAssets: AssetIntelSourceRecord[] = pageRows.map((a) => ({
     id: a.id,

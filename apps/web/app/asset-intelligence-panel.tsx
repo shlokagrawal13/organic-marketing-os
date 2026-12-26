@@ -1496,8 +1496,9 @@ export default function AssetIntelligencePanel({
                           </span>
                         )}
                         <span className={styles.reuseCaveat}>
-                          Bounded pages reflect live records per request, not a
-                          single frozen snapshot.
+                          Each page uses a read-only snapshot; across pages,
+                          counts and boundary checks cannot detect every edit,
+                          rename, tag change, rights-note change, or archive.
                         </span>
                       </div>
                       <div className={styles.reuseCoverageActions}>
