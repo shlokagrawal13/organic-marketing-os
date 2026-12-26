@@ -1,3 +1,9 @@
+## PRICE-COVERAGE - 2026-12-26
+
+Admin Cancellations separates missing or invalid monthly prices from changes of currency. Comparable pairs and both exclusions must account for every workspace active at both endpoints. No comparison means no net amount.
+
+Production builds, 76 focused tests, 5 HTTP tests, 52 browser flows and a 29-migration upgrade passed locally. Both audits found zero vulnerabilities. See docs/qa/price-coverage-evidence.json. ANALYTICS-84 at 5228f46 passed all 41 steps of #733 with a paired receipt. Check the price-coverage receipt for exact CI. Review #85 with Asset Library ownership confirmed. Check consistency of asset counts and results during concurrent edits. Live providers, devices, deployment and full acceptance remain open.
+
 ## ANALYTICS-84 - 2026-12-26
 
 Integrated PR #84 at 016a64a. Performance groups content in review by planned date. Page cursors also check page size. Admin Cancellations counts Starter and Growth changes separately from price differences for the same active Stripe subscription at both endpoints. Unknown plans and replaced subscriptions remain unclassified.
@@ -1499,7 +1505,8 @@ EDITOR-01K covers narration trim/padding, scene boundaries, silence, music loopi
 | EDITOR-01AS | completed_published_exact_ci_verified_package_receipt_paired | Timed Japanese captions and mapped/default glyphs | 64eb603 passed #363, all 41 steps and three jobs | ZIP and receipt paired | docs/qa/editor01as-evidence.json |
 | INTEGRATION-01F | completed_published_exact_ci_verified_package_receipt_paired | ADMIN-01B, CONTENT-01B and EDITOR-01AT | 8332a2b passed #367, 41 steps across three jobs | Final ZIP and receipt paired | docs/qa/integration01f-evidence.json |
 | ADMIN-01C | completed_published_exact_ci_verified_package_receipt_paired | Read-only Platform operations dashboard | beaa9f6 passed #368 across three jobs and 41 steps | Source ZIP and receipt paired | docs/qa/admin01c-evidence.json |
-| ANALYTICS-84 | awaiting_exact_ci | Analytics and Admin | Review pending content and plan changes | Check exact CI | docs/qa/analytics-84-evidence.json |
+| PRICE-COVERAGE | awaiting_exact_ci | Admin | Explain price exclusions | Check exact CI | docs/qa/price-coverage-evidence.json |
+| ANALYTICS-84 | completed_published_exact_ci_verified_package_receipt_paired | Analytics and Admin | Review pending content and plan changes | Closed by #733 | docs/qa/analytics-84-evidence.json |
 | ANALYTICS-83 | completed_published_exact_ci_verified_package_receipt_paired | Analytics and Admin | Explore groups and compare active prices | Closed by #730 | docs/qa/analytics-83-evidence.json |
 | SUBSCRIPTION-PRICES | completed_published_exact_ci_verified_package_receipt_paired | Admin | Show monthly price coverage for cancellations | Closed by #727 | docs/qa/subscription-prices-evidence.json |
 | OUTCOME-DETAILS | completed_published_exact_ci_verified_package_receipt_paired | Analytics | Check group rows and revision counts | Closed by #726 | docs/qa/outcome-details-evidence.json |

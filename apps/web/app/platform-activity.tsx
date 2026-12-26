@@ -339,8 +339,8 @@ function OpeningPrices({
                         and end only. Changes in between are not counted.
                         <br />
                         List prices — {compared} of {m.retained} comparable.{" "}
-                        {m.retained - compared} excluded for missing prices or
-                        different currencies.
+                        Missing or invalid prices: {m.missingPrices}. Different
+                        currencies: {m.changedCurrency}.
                         {compared > 0 && (
                           <>
                             {" "}

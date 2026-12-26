@@ -83,11 +83,11 @@
     "freshFullHarnessExecution": true
   },
   "latestIncrement": {
-    "taskId": "ANALYTICS-84",
+    "taskId": "PRICE-COVERAGE",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/analytics-84-evidence.json",
-    "scope": "Integrated PR #84 at 016a64a. Performance groups content in review by planned date. Page cursors also check page size. Admin Cancellations counts Starter and Growth changes separately from price differences for the same active Stripe subscription at both endpoints. Unknown plans and replaced subscriptions remain unclassified.",
-    "nextAction": "Check the analytics-84 receipt for exact CI. Review billing price coverage for unavailable and changed currencies. Check Asset Library ownership before integration."
+    "evidence": "docs/qa/price-coverage-evidence.json",
+    "scope": "Admin Cancellations separates missing or invalid monthly prices from changes of currency. Comparable pairs and both exclusions must account for every workspace active at both endpoints. No comparison means no net amount.",
+    "nextAction": "Check the price-coverage receipt for exact CI. Review #85 with Asset Library ownership confirmed. Check consistency of asset counts and results during concurrent edits."
   },
   "policy01dPlatformPolicyProvenance": {
     "status": "source_public_native_ci_verified_closure_local",
@@ -841,7 +841,7 @@
     "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01be-final-ci-receipt.json"
   },
   "currentIncrementChecks": {
-    "taskId": "ANALYTICS-84",
+    "taskId": "PRICE-COVERAGE",
     "apiBuild": true,
     "webProductionBuild": true,
     "unitPassed": 76,
@@ -890,7 +890,7 @@
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/analytics-84-evidence.json"
+    "evidence": "docs/qa/price-coverage-evidence.json"
   },
   "editor01pEvidence": {
     "scope": "UI-only immutable saved-render review navigation",
@@ -7639,13 +7639,13 @@
     ],
     "closureRecordPublicWriteAttempted": false
   },
-  "latestLocalUiEvidence": "docs/qa/analytics-84-evidence.json",
+  "latestLocalUiEvidence": "docs/qa/price-coverage-evidence.json",
   "latestLocalIncrement": {
-    "taskId": "ANALYTICS-84",
+    "taskId": "PRICE-COVERAGE",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/analytics-84-evidence.json",
-    "scope": "Integrated PR #84 at 016a64a. Performance groups content in review by planned date. Page cursors also check page size. Admin Cancellations counts Starter and Growth changes separately from price differences for the same active Stripe subscription at both endpoints. Unknown plans and replaced subscriptions remain unclassified.",
-    "nextAction": "Check the analytics-84 receipt for exact CI. Review billing price coverage for unavailable and changed currencies. Check Asset Library ownership before integration."
+    "evidence": "docs/qa/price-coverage-evidence.json",
+    "scope": "Admin Cancellations separates missing or invalid monthly prices from changes of currency. Comparable pairs and both exclusions must account for every workspace active at both endpoints. No comparison means no net amount.",
+    "nextAction": "Check the price-coverage receipt for exact CI. Review #85 with Asset Library ownership confirmed. Check consistency of asset counts and results during concurrent edits."
   },
   "social01PolicyMaintenance": {
     "localEvidence": "docs/qa/social01-policy-maintenance-evidence.json",
@@ -13344,13 +13344,13 @@
     "environment": "POLICY-01D exact public source and own successful native GitHub Actions run 39020625965"
   },
   "sourceCommit": "31540fa59097143ca6a55cd841a1ec59340654fb",
-  "taskId": "ANALYTICS-84",
+  "taskId": "PRICE-COVERAGE",
   "currentWork": {
-    "taskId": "ANALYTICS-84",
+    "taskId": "PRICE-COVERAGE",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/analytics-84-evidence.json",
-    "scope": "Integrated PR #84 at 016a64a. Performance groups content in review by planned date. Page cursors also check page size. Admin Cancellations counts Starter and Growth changes separately from price differences for the same active Stripe subscription at both endpoints. Unknown plans and replaced subscriptions remain unclassified.",
-    "nextAction": "Check the analytics-84 receipt for exact CI. Review billing price coverage for unavailable and changed currencies. Check Asset Library ownership before integration."
+    "evidence": "docs/qa/price-coverage-evidence.json",
+    "scope": "Admin Cancellations separates missing or invalid monthly prices from changes of currency. Comparable pairs and both exclusions must account for every workspace active at both endpoints. No comparison means no net amount.",
+    "nextAction": "Check the price-coverage receipt for exact CI. Review #85 with Asset Library ownership confirmed. Check consistency of asset counts and results during concurrent edits."
   },
   "nativeCi": {
     "taskId": "ADMIN-01BE",
@@ -14005,7 +14005,7 @@
     },
     "dependencyAuditDate": "2026-10-16"
   },
-  "passedMeaning": "Focused review queue and plan change checks passed. See external receipt for exact three-job CI.",
+  "passedMeaning": "Focused subscription price coverage checks passed. See external receipt for exact three-job CI.",
   "reconciliationHistory01K": {
     "passed": {
       "unit": 307,
@@ -15303,7 +15303,7 @@
     }
   },
   "currentLocal": {
-    "taskId": "ANALYTICS-84",
+    "taskId": "PRICE-COVERAGE",
     "apiBuild": true,
     "webProductionBuild": true,
     "unitPassed": 76,
@@ -15352,14 +15352,14 @@
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/analytics-84-evidence.json"
+    "evidence": "docs/qa/price-coverage-evidence.json"
   },
   "currentLocalIncrement": {
-    "taskId": "ANALYTICS-84",
+    "taskId": "PRICE-COVERAGE",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/analytics-84-evidence.json",
-    "scope": "Integrated PR #84 at 016a64a. Performance groups content in review by planned date. Page cursors also check page size. Admin Cancellations counts Starter and Growth changes separately from price differences for the same active Stripe subscription at both endpoints. Unknown plans and replaced subscriptions remain unclassified.",
-    "nextAction": "Check the analytics-84 receipt for exact CI. Review billing price coverage for unavailable and changed currencies. Check Asset Library ownership before integration."
+    "evidence": "docs/qa/price-coverage-evidence.json",
+    "scope": "Admin Cancellations separates missing or invalid monthly prices from changes of currency. Comparable pairs and both exclusions must account for every workspace active at both endpoints. No comparison means no net amount.",
+    "nextAction": "Check the price-coverage receipt for exact CI. Review #85 with Asset Library ownership confirmed. Check consistency of asset counts and results during concurrent edits."
   },
   "historicalBeforeAdmin01D": {
     "verifiedDate": "2026-11-18",

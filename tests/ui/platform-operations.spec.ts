@@ -1806,6 +1806,9 @@ suite(
       await button(page, "Show opening prices").click();
       await expect(prices).toContainText("Higher (1): +500");
       await expect(prices).toContainText(
+        "Missing or invalid prices: 0. Different currencies: 0.",
+      );
+      await expect(prices).toContainText(
         "Starter to Growth: 1. Growth to Starter: 0. Same plan: 0. Unclassified: 0.",
       );
       await expect(prices).toContainText(
@@ -1820,6 +1823,17 @@ suite(
       await expect(compare).toHaveAttribute("aria-expanded", "false");
       await compare.click();
       await expect(rate).toHaveText(["Unavailable", "0%", "Unavailable"]);
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBeLessThanOrEqual(320);
+      await page.getByLabel("Through (UTC)").fill("2001-02-02");
+      await button(page, "Apply dates").click();
+      await button(page, "Show opening prices").click();
+      await expect(prices).toContainText(
+        "Missing or invalid prices: 1. Different currencies: 0.",
+      );
+      await expect(prices).not.toContainText("Net list price change");
+
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth),
       ).toBeLessThanOrEqual(320);

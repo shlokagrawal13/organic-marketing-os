@@ -498,13 +498,20 @@ const priceMovement = z
     upgrades: z.int().nonnegative(),
     downgrades: z.int().nonnegative(),
     sameTier: z.int().nonnegative(),
+    missingPrices: z.int().nonnegative(),
+    changedCurrency: z.int().nonnegative(),
     increaseMinor: z.int().nonnegative(),
     decreaseMinor: z.int().nonnegative(),
   })
   .refine(
     (m) =>
       m.upgrades + m.downgrades + m.sameTier <= m.retained &&
-      m.increases + m.decreases + m.unchanged <= m.retained &&
+      m.increases +
+        m.decreases +
+        m.unchanged +
+        m.missingPrices +
+        m.changedCurrency ===
+        m.retained &&
       (m.increases === 0
         ? m.increaseMinor === 0
         : m.increaseMinor >= m.increases) &&
@@ -530,6 +537,7 @@ const openingPriceRow = z
       (r.currency === null
         ? r.openingMinor === null &&
           r.canceledMinor === null &&
+          r.movement.missingPrices === r.movement.retained &&
           r.movement.increases + r.movement.decreases + r.movement.unchanged ===
             0
         : r.openingMinor !== null &&

@@ -519,3 +519,5 @@ The same opening-prices response includes movement by opening currency. The repo
 In Activity, open Cancellations and show opening prices. Each opening currency group compares workspaces active just before the first UTC day and at the end of the last day. A reactivated workspace can qualify. Only matching Stripe subscription IDs with a known Starter or Growth plan at both endpoints contribute to the plan comparison. Other active pairs appear as unclassified. The API returns aggregate counts only.
 
 A plan change can occur at the same price. A price change can occur on the same plan. These endpoint comparisons do not measure collected revenue or count intervening changes.
+
+For workspaces active at both dates, each price pair counts once. A missing or invalid price at either date excludes the pair. Two valid prices in different currencies count separately, without conversion. Only same-currency pairs contribute to the net change, including valid zero prices. The report hides net change when no prices can be compared.

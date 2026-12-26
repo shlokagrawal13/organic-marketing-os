@@ -248,6 +248,8 @@ GROUP BY GROUPING SETS ((to_char(a."createdAt",'YYYY-MM-DD')),())`;
         upgrades: number;
         downgrades: number;
         sameTier: number;
+        missingPrices: number;
+        changedCurrency: number;
         raised: string;
         reduced: string;
       }[]
@@ -288,6 +290,8 @@ GROUP BY GROUPING SETS ((to_char(a."createdAt",'YYYY-MM-DD')),())`;
             AND o.tier IS NOT NULL AND c.tier IS NOT NULL
             THEN CASE WHEN o.tier=c.tier THEN 'same' WHEN o.tier='starter' THEN 'up' ELSE 'down' END
           END tier_change,
+          o.checked IS NULL OR c.checked IS NULL AS missing_price,
+          (o.checked->>'currency')<>(c.checked->>'currency') AS changed_currency,
           o.checked->>'currency' currency, (o.checked->>'minor')::numeric amount,
           CASE WHEN c.state='ACTIVE' AND c.checked->>'currency'=o.checked->>'currency'
             THEN (c.checked->>'minor')::numeric - (o.checked->>'minor')::numeric END delta
@@ -303,6 +307,8 @@ GROUP BY GROUPING SETS ((to_char(a."createdAt",'YYYY-MM-DD')),())`;
         (count(*) FILTER (WHERE tier_change='up'))::int upgrades,
         (count(*) FILTER (WHERE tier_change='down'))::int downgrades,
         (count(*) FILTER (WHERE tier_change='same'))::int "sameTier",
+        (count(*) FILTER (WHERE active AND missing_price))::int "missingPrices",
+        (count(*) FILTER (WHERE active AND changed_currency))::int "changedCurrency",
         coalesce(sum(delta) FILTER (WHERE delta>0),0)::text raised,
         coalesce(sum(-delta) FILTER (WHERE delta<0),0)::text reduced
       FROM cohort GROUP BY currency ORDER BY currency`;
@@ -323,6 +329,8 @@ GROUP BY GROUPING SETS ((to_char(a."createdAt",'YYYY-MM-DD')),())`;
           upgrades,
           downgrades,
           sameTier,
+          missingPrices,
+          changedCurrency,
           raised,
           reduced,
         }) => ({
@@ -339,6 +347,8 @@ GROUP BY GROUPING SETS ((to_char(a."createdAt",'YYYY-MM-DD')),())`;
             upgrades,
             downgrades,
             sameTier,
+            missingPrices,
+            changedCurrency,
             increaseMinor: Number(raised),
             decreaseMinor: Number(reduced),
           },

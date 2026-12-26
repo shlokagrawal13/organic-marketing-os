@@ -1471,6 +1471,8 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
           upgrades: 0,
           downgrades: 0,
           sameTier: 0,
+          missingPrices: 0,
+          changedCurrency: 0,
           increaseMinor: 0,
           decreaseMinor: 0,
         },
@@ -1489,6 +1491,8 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
           upgrades: 0,
           downgrades: 0,
           sameTier: 0,
+          missingPrices: 1,
+          changedCurrency: 0,
           increaseMinor: 0,
           decreaseMinor: 0,
         },
@@ -1537,6 +1541,8 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
     upgrades: 0,
     downgrades: 0,
     sameTier: 0,
+    missingPrices: 0,
+    changedCurrency: 0,
     increaseMinor: 0,
     decreaseMinor: 0,
   };
@@ -1550,6 +1556,7 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
     [10, 0, "USD"],
     [11, 1200, "EUR"],
     [12, 2500, "USD"],
+    [13, 2000, "bad"],
   ] as const) {
     const change = history.event(idx, "2001-02-" + idx + "T00:00:00", "ACTIVE");
     change.provider = "stripe";
@@ -1567,7 +1574,7 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
     decreases: 1,
     decreaseMinor: 2500,
   });
-  assert.deepEqual(await movement("11"), unchanged);
+  assert.deepEqual(await movement("11"), { ...unchanged, changedCurrency: 1 });
   assert.deepEqual(await movement("12"), {
     ...unchanged,
     upgrades: 1,
@@ -1578,6 +1585,11 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
     downgrades: 1,
     decreases: 1,
     decreaseMinor: 3000,
+  });
+  assert.deepEqual(await movement("13"), {
+    ...unchanged,
+    upgrades: 1,
+    missingPrices: 1,
   });
   const endings = [
     history.event(8, "2001-02-05T00:00:00", "PAST_DUE", false, orgPage2.id),
