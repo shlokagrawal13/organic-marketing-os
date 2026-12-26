@@ -144,4 +144,102 @@ test("Review Queue HTTP API enforces RBAC, tenant isolation, campaign check, no 
     where: { organizationId: orgA.id },
   });
   assert.equal(auditAfter, auditBefore);
+
+  // Real lifecycle: create -> review (T1) -> reject -> re-review (T2, same revision 1)
+  const createdRes = await owner.call(
+    `/workspaces/${orgA.id}/content`,
+    "POST",
+    {
+      title: "HTTP Lifecycle Re-Request",
+      platform: "YouTube",
+      format: "Text",
+      hook: "Hook for HTTP review aging test.",
+      body: "Detailed body content passing structural checks for HTTP review aging verification.",
+      cta: "Follow for updates.",
+      scenes: [],
+    },
+  );
+  assert.equal(createdRes.status, 201);
+  const cid = createdRes.body.id;
+  assert.equal(
+    (
+      await owner.call(`/workspaces/${orgA.id}/content/${cid}/review`, "POST", {
+        revision: 1,
+      })
+    ).status,
+    201,
+  );
+  await new Promise((r) => setTimeout(r, 25));
+  assert.equal(
+    (
+      await owner.call(`/workspaces/${orgA.id}/content/${cid}/reject`, "POST", {
+        revision: 1,
+        feedback: "HTTP_PRIVATE_FEEDBACK_9911",
+      })
+    ).status,
+    201,
+  );
+  await new Promise((r) => setTimeout(r, 25));
+  assert.equal(
+    (
+      await owner.call(`/workspaces/${orgA.id}/content/${cid}/review`, "POST", {
+        revision: 1,
+      })
+    ).status,
+    201,
+  );
+  const reqAudits = await db.auditLog.findMany({
+    where: {
+      organizationId: orgA.id,
+      entityId: cid,
+      action: "content.review_requested",
+    },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+  });
+  assert.equal(reqAudits.length, 2);
+  const expectedLatestIso = reqAudits[0]!.createdAt.toISOString();
+
+  // Filter ageBucket=TODAY + sort=REQUESTED_ASC finds exact latest request timestamp and hides feedback/actorId
+  const todayPage = await analyst.call(
+    `${ep}?ageBucket=TODAY&sort=REQUESTED_ASC&take=25`,
+  );
+  assert.equal(todayPage.status, 200);
+  assert.equal(todayPage.body.ageCounts.all, 106);
+  assert.equal(todayPage.body.ageCounts.today, 1);
+  assert.equal(todayPage.body.ageCounts.unknown, 105);
+  assert.equal(todayPage.body.selectedAgeTotal, 1);
+  assert.equal(todayPage.body.items[0]?.id, cid);
+  assert.equal(todayPage.body.items[0]?.reviewRequestedAt, expectedLatestIso);
+  assert.equal(todayPage.body.items[0]?.waitDaysUtc, 0);
+  assert.equal(todayPage.body.items[0]?.ageBucket, "TODAY");
+  assert.equal(
+    JSON.stringify(todayPage.body).includes("HTTP_PRIVATE_FEEDBACK_9911"),
+    false,
+  );
+  assert.equal(JSON.stringify(todayPage.body).includes(owner.id), false);
+
+  // Cursor mismatch across ageBucket and sort -> 400
+  const reqPage1 = await analyst.call(`${ep}?sort=REQUESTED_ASC&take=25`);
+  assert.equal(reqPage1.status, 200);
+  assert.ok(reqPage1.body.nextCursor);
+  const encCur = encodeURIComponent(reqPage1.body.nextCursor);
+  assert.equal(
+    (await analyst.call(`${ep}?sort=PLANNED_ASC&take=25&cursor=${encCur}`))
+      .status,
+    400,
+  );
+  assert.equal(
+    (
+      await analyst.call(
+        `${ep}?sort=REQUESTED_ASC&ageBucket=UNKNOWN&take=25&cursor=${encCur}`,
+      )
+    ).status,
+    400,
+  );
+  assert.equal((await analyst.call(`${ep}?ageBucket=BAD`)).status, 400);
+  assert.equal((await analyst.call(`${ep}?sort=BAD`)).status, 400);
+  const auditCountAfterReads = await db.auditLog.count({
+    where: { organizationId: orgA.id },
+  });
+  assert.equal(auditCountAfterReads, auditBefore + 4); // create, review, reject, re-review only (0 from reads)
 });

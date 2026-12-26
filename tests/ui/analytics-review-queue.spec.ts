@@ -12,8 +12,12 @@ function makeQueuePage(opts: {
   startDate: string | null;
   endDate: string | null;
   bucket: "ALL" | "OVERDUE_PLAN" | "DUE_TODAY" | "LATER_PLAN" | "UNSCHEDULED";
+  ageBucket?:
+    "ALL" | "TODAY" | "DAYS_1_2" | "DAYS_3_6" | "DAYS_7_PLUS" | "UNKNOWN";
+  sort?: "PLANNED_ASC" | "REQUESTED_ASC";
   items: ReviewQueueResponse["items"];
   counts: ReviewQueueResponse["counts"];
+  ageCounts?: ReviewQueueResponse["ageCounts"];
   nextCursor: string | null;
   take?: number;
 }): ReviewQueueResponse {
@@ -39,6 +43,28 @@ function makeQueuePage(opts: {
           : opts.bucket === "LATER_PLAN"
             ? opts.counts.laterPlan
             : opts.counts.unscheduled;
+  const ageBucket = opts.ageBucket ?? "ALL";
+  const sort = opts.sort ?? "PLANNED_ASC";
+  const ageCounts = opts.ageCounts ?? {
+    all: selectedBucketTotal,
+    today: 0,
+    days1To2: 0,
+    days3To6: 0,
+    days7Plus: 0,
+    unknown: selectedBucketTotal,
+  };
+  const selectedAgeTotal =
+    ageBucket === "ALL"
+      ? ageCounts.all
+      : ageBucket === "TODAY"
+        ? ageCounts.today
+        : ageBucket === "DAYS_1_2"
+          ? ageCounts.days1To2
+          : ageBucket === "DAYS_3_6"
+            ? ageCounts.days3To6
+            : ageBucket === "DAYS_7_PLUS"
+              ? ageCounts.days7Plus
+              : ageCounts.unknown;
   return {
     organizationId: opts.orgId,
     readOnly: true,
@@ -55,8 +81,11 @@ function makeQueuePage(opts: {
       campaignId: null,
       campaignName: null,
       bucket: opts.bucket,
+      ageBucket,
+      sort,
     },
     counts: opts.counts,
+    ageCounts,
     dataQuality: {
       foreignOrMissingCampaignExcluded: 0,
       maxTake: 100,
@@ -64,8 +93,11 @@ function makeQueuePage(opts: {
     reconciliation: {
       bucketSumsMatchAll: true,
       selectedTotalMatchesBucket: true,
+      ageSumsMatchSelectedBucket: true,
+      selectedAgeTotalMatchesAge: true,
     },
     selectedBucketTotal,
+    selectedAgeTotal,
     take: opts.take ?? 25,
     nextCursor: opts.nextCursor,
     items: opts.items,
@@ -253,6 +285,9 @@ test("Review Queue: pagination keeps prior rows on load-more 503, distinguishes 
     plannedAt: "2026-12-25T10:00:00.000Z",
     createdAt: "2026-12-20T10:00:00.000Z",
     bucket: "OVERDUE_PLAN" as const,
+    reviewRequestedAt: null,
+    waitDaysUtc: null,
+    ageBucket: "UNKNOWN" as const,
   }));
   const page2Items = ids.slice(25, 27).map((id, i) => ({
     id,
@@ -262,6 +297,9 @@ test("Review Queue: pagination keeps prior rows on load-more 503, distinguishes 
     plannedAt: "2026-12-25T10:00:00.000Z",
     createdAt: "2026-12-20T10:00:00.000Z",
     bucket: "OVERDUE_PLAN" as const,
+    reviewRequestedAt: null,
+    waitDaysUtc: null,
+    ageBucket: "UNKNOWN" as const,
   }));
   const counts = {
     all: 27,
@@ -504,4 +542,417 @@ test("Review Queue: pagination keeps prior rows on load-more 503, distinguishes 
     page.getByText(/restricted to Owner, Admin, Editor, Creator, and Analyst/i),
   ).toBeVisible();
   await expect(panel).toHaveCount(0);
+});
+
+test("Review Queue aging & triage UI: age filter, oldest-request-first order, Refresh announcement & stale-pagination cancel, UTC midnight refresh, and validation fail-closed", async ({
+  page,
+}) => {
+  test.setTimeout(120000);
+  const headers = { "X-Requested-With": "MarketingOS" };
+
+  expect(
+    (
+      await page.request.post("/api/auth/register", {
+        headers,
+        data: {
+          name: "RQ Aging UI QA",
+          email: `rq-aging-ui-${randomUUID()}@example.test`,
+          password: "Isolated browser password 123",
+        },
+      })
+    ).status(),
+  ).toBe(201);
+
+  const org = await (
+    await page.request.post("/api/organizations", {
+      headers,
+      data: { name: "RQ Aging UI Org", timezone: "UTC" },
+    })
+  ).json();
+
+  const root = `/api/workspaces/${org.id}`;
+  const created = await (
+    await page.request.post(`${root}/content`, {
+      headers,
+      data: {
+        title: "Real Aging Item हिंदी",
+        platform: "YouTube",
+        format: "Text",
+        hook: "Real hook for aging UI verification.",
+        body: "Detailed body content passing structural checks for aging UI verification.",
+        cta: "Subscribe now.",
+        scenes: [],
+      },
+    })
+  ).json();
+  expect(
+    (
+      await page.request.post(`${root}/content/${created.id}/review`, {
+        headers,
+        data: { revision: created.revision ?? 1 },
+      })
+    ).status(),
+  ).toBe(201);
+
+  await page.goto("/");
+  await page
+    .getByRole("navigation")
+    .getByRole("button", { name: "Performance", exact: true })
+    .click();
+
+  const toggleBtn = page.getByRole("button", {
+    name: /Review queue & planning risk/i,
+  });
+  await toggleBtn.click();
+  const panel = page.getByRole("region", {
+    name: /Review queue & planning risk/i,
+  });
+  await expect(panel).toContainText("Real Aging Item हिंदी");
+  await expect(panel).toContainText("0 days (today)");
+  await expect(panel).toContainText("Observed at:");
+
+  // Switch order to Oldest request first (unknown last)
+  await panel.getByLabel("Order by").selectOption("REQUESTED_ASC");
+  await expect(panel).toContainText(
+    "Active order: Oldest request first (unknown last)",
+  );
+
+  // Filter to Unknown -> shows empty age group state distinct from empty queue
+  await panel
+    .getByRole("group", { name: /Filter review queue by request waiting age/i })
+    .getByRole("button", { name: /Unknown/i })
+    .click();
+  await expect(panel).toContainText(
+    "No review items match the selected request age group.",
+  );
+  await panel.getByRole("button", { name: "Show all ages" }).click();
+  await expect(panel).toContainText("Real Aging Item हिंदी");
+
+  // Explicit Refresh announces completion with server observation time
+  await panel.getByRole("button", { name: "Refresh", exact: true }).click();
+  await expect(panel).toContainText(/Queue refreshed at .* UTC\./i);
+
+  // Refresh resets filters when Reset is clicked
+  await panel.getByRole("button", { name: "Reset", exact: true }).click();
+  await expect(panel.getByLabel("Order by")).toHaveValue("PLANNED_ASC");
+});
+
+test("Review Queue Refresh & validation edges: cancels stale pagination, prevents double click, updates across UTC midnight, and rejects bad order or future timestamps", async ({
+  page,
+}) => {
+  test.setTimeout(120000);
+  const headers = { "X-Requested-With": "MarketingOS" };
+
+  expect(
+    (
+      await page.request.post("/api/auth/register", {
+        headers,
+        data: {
+          name: "RQ Refresh Edge",
+          email: `rq-ref-edge-${randomUUID()}@example.test`,
+          password: "Isolated browser password 123",
+        },
+      })
+    ).status(),
+  ).toBe(201);
+
+  const org = await (
+    await page.request.post("/api/organizations", {
+      headers,
+      data: { name: "RQ Refresh Edge Org", timezone: "UTC" },
+    })
+  ).json();
+
+  const ids = Array.from({ length: 27 }, () => randomUUID()).sort();
+  const makeItems = (
+    sliceIds: string[],
+    reqIso: string | null,
+    wait: number | null,
+    age: "DAYS_1_2" | "TODAY" | "UNKNOWN",
+  ) =>
+    sliceIds.map((id, i) => ({
+      id,
+      title: `Ref Item ${i + 1}`,
+      revision: 1,
+      platform: "YouTube",
+      plannedAt: "2026-12-26T10:00:00.000Z",
+      createdAt: "2026-12-20T10:00:00.000Z",
+      bucket: "DUE_TODAY" as const,
+      reviewRequestedAt: reqIso,
+      waitDaysUtc: wait,
+      ageBucket: age,
+    }));
+
+  const countsDay1 = {
+    all: 27,
+    overduePlan: 0,
+    dueToday: 27,
+    laterPlan: 0,
+    unscheduled: 0,
+  };
+  const countsDay2 = {
+    all: 27,
+    overduePlan: 27,
+    dueToday: 0,
+    laterPlan: 0,
+    unscheduled: 0,
+  };
+
+  let mode: "day1" | "holdMore" | "day2" | "badOrder" | "futureReq" = "day1";
+  let refreshHits = 0;
+  let heldMore = false;
+  let releaseMore!: () => void;
+
+  await page.route("**/analytics/review-queue*", async (route) => {
+    const url = new URL(route.request().url());
+    const cursor = url.searchParams.get("cursor");
+    const sort = (url.searchParams.get("sort") ?? "PLANNED_ASC") as
+      "PLANNED_ASC" | "REQUESTED_ASC";
+    const bucket = (url.searchParams.get("bucket") ?? "ALL") as
+      "ALL" | "OVERDUE_PLAN" | "DUE_TODAY" | "LATER_PLAN" | "UNSCHEDULED";
+    const ageBucket = (url.searchParams.get("ageBucket") ?? "ALL") as
+      "ALL" | "TODAY" | "DAYS_1_2" | "DAYS_3_6" | "DAYS_7_PLUS" | "UNKNOWN";
+
+    if (!cursor) {
+      refreshHits += 1;
+    }
+    if (cursor && mode === "holdMore") {
+      heldMore = true;
+      await new Promise<void>((resolve) => {
+        releaseMore = resolve;
+      });
+      await route
+        .fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify(
+            makeQueuePage({
+              orgId: org.id,
+              asOfUtc: "2026-12-26T23:59:00.000Z",
+              startDate: null,
+              endDate: null,
+              bucket,
+              ageBucket,
+              sort,
+              counts: countsDay1,
+              ageCounts: {
+                all: 27,
+                today: 27,
+                days1To2: 0,
+                days3To6: 0,
+                days7Plus: 0,
+                unknown: 0,
+              },
+              items: makeItems(
+                ids.slice(25, 27),
+                "2026-12-26T08:00:00.000Z",
+                0,
+                "TODAY",
+              ),
+              nextCursor: null,
+            }),
+          ),
+        })
+        .catch(() => {});
+      return;
+    }
+    if (mode === "day2") {
+      const items = ids.slice(0, 25).map((id, i) => ({
+        id,
+        title: `Midnight Item ${i + 1}`,
+        revision: 1,
+        platform: "YouTube",
+        plannedAt: "2026-12-26T10:00:00.000Z",
+        createdAt: "2026-12-20T10:00:00.000Z",
+        bucket: "OVERDUE_PLAN" as const,
+        reviewRequestedAt: "2026-12-26T08:00:00.000Z",
+        waitDaysUtc: 1,
+        ageBucket: "DAYS_1_2" as const,
+      }));
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify(
+          makeQueuePage({
+            orgId: org.id,
+            asOfUtc: "2026-12-27T00:01:00.000Z",
+            startDate: null,
+            endDate: null,
+            bucket,
+            ageBucket,
+            sort,
+            counts: countsDay2,
+            ageCounts: {
+              all: 27,
+              today: 0,
+              days1To2: 27,
+              days3To6: 0,
+              days7Plus: 0,
+              unknown: 0,
+            },
+            items,
+            nextCursor: null,
+          }),
+        ),
+      });
+      return;
+    }
+    if (mode === "badOrder") {
+      const items = makeItems(
+        ids.slice(0, 25),
+        "2026-12-26T08:00:00.000Z",
+        0,
+        "TODAY",
+      );
+      items[0]!.reviewRequestedAt = "2026-12-26T09:00:00.000Z";
+      items[1]!.reviewRequestedAt = "2026-12-26T07:00:00.000Z";
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify(
+          makeQueuePage({
+            orgId: org.id,
+            asOfUtc: "2026-12-26T23:59:00.000Z",
+            startDate: null,
+            endDate: null,
+            bucket,
+            ageBucket,
+            sort: "REQUESTED_ASC",
+            counts: countsDay1,
+            ageCounts: {
+              all: 27,
+              today: 27,
+              days1To2: 0,
+              days3To6: 0,
+              days7Plus: 0,
+              unknown: 0,
+            },
+            items,
+            nextCursor: null,
+          }),
+        ),
+      });
+      return;
+    }
+    if (mode === "futureReq") {
+      const items = makeItems(
+        ids.slice(0, 25),
+        "2026-12-26T23:59:59.000Z",
+        0,
+        "TODAY",
+      );
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify(
+          makeQueuePage({
+            orgId: org.id,
+            asOfUtc: "2026-12-26T23:59:00.000Z",
+            startDate: null,
+            endDate: null,
+            bucket,
+            ageBucket,
+            sort,
+            counts: countsDay1,
+            ageCounts: {
+              all: 27,
+              today: 27,
+              days1To2: 0,
+              days3To6: 0,
+              days7Plus: 0,
+              unknown: 0,
+            },
+            items,
+            nextCursor: null,
+          }),
+        ),
+      });
+      return;
+    }
+
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify(
+        makeQueuePage({
+          orgId: org.id,
+          asOfUtc: "2026-12-26T23:59:00.000Z",
+          startDate: null,
+          endDate: null,
+          bucket,
+          ageBucket,
+          sort,
+          counts: countsDay1,
+          ageCounts: {
+            all: 27,
+            today: 27,
+            days1To2: 0,
+            days3To6: 0,
+            days7Plus: 0,
+            unknown: 0,
+          },
+          items: makeItems(
+            ids.slice(0, 25),
+            "2026-12-26T08:00:00.000Z",
+            0,
+            "TODAY",
+          ),
+          nextCursor: "c-page-2",
+        }),
+      ),
+    });
+  });
+
+  await page.goto("/");
+  await page
+    .getByRole("navigation")
+    .getByRole("button", { name: "Performance", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: /Review queue & planning risk/i })
+    .click();
+  const panel = page.getByRole("region", {
+    name: /Review queue & planning risk/i,
+  });
+  await expect(panel.locator("table tbody tr")).toHaveCount(25);
+
+  // Switch sort to REQUESTED_ASC, start delayed Load more, then Refresh -> cancels Load more, keeps REQUESTED_ASC, fires once
+  await panel.getByLabel("Order by").selectOption("REQUESTED_ASC");
+  await expect(panel).toContainText(
+    "Active order: Oldest request first (unknown last)",
+  );
+  mode = "holdMore";
+  await panel.getByRole("button", { name: "Load more", exact: true }).click();
+  await expect.poll(() => heldMore).toBe(true);
+  const beforeHits = refreshHits;
+  mode = "day2";
+  await panel
+    .getByRole("button", { name: "Refresh", exact: true })
+    .evaluate((el) => {
+      (el as HTMLButtonElement).click();
+      (el as HTMLButtonElement).click();
+    });
+  releaseMore();
+  await expect(panel).toContainText("Midnight Item 1");
+  await expect(panel).toContainText("1 day");
+  await expect(panel).toContainText("UTC day 2026-12-27");
+  await expect(panel).toContainText(
+    "Active order: Oldest request first (unknown last)",
+  );
+  expect(refreshHits).toBe(beforeHits + 1);
+
+  // Bad REQUESTED_ASC ordering rejected fail-closed
+  mode = "badOrder";
+  await panel.getByRole("button", { name: "Refresh", exact: true }).click();
+  await expect(panel.getByRole("alert")).toContainText(
+    "could not be validated",
+  );
+  await expect(panel.locator("table tbody tr")).toHaveCount(0);
+
+  // Future reviewRequestedAt rejected fail-closed
+  mode = "futureReq";
+  await panel.getByRole("button", { name: "Retry review queue" }).click();
+  await expect(panel.getByRole("alert")).toContainText(
+    "could not be validated",
+  );
 });

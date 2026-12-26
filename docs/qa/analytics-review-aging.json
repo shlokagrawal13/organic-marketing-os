@@ -1,0 +1,121 @@
+{
+  "task": "analytics-review-aging",
+  "baseCommit": "ba3b8702197201f8424ef0eefdbad3d9ae4e4ad2",
+  "branch": "analytics-review-aging",
+  "date": "2026-12-27",
+  "scope": "Review Queue waiting time reporting (whole elapsed UTC calendar days from exact matching content.review_requested audit rows), age-group triage counts and filters, oldest-request-first server ordering, v2 cursor binding, and read-only Refresh completion/observation handling.",
+  "redBaseline": {
+    "command": "npx tsx --test tests/analytics-review-aging.test.ts (on unmodified ba3b870)",
+    "total": 1,
+    "passed": 0,
+    "failed": 1,
+    "summary": "analyticsReviewQueueQuerySchema rejected sort=REQUESTED_ASC and no reviewRequestedAt, waitDaysUtc, ageBucket, or ageCounts existed."
+  },
+  "ownedFiles": [
+    "packages/core/analytics-review-queue.ts",
+    "apps/api/src/analytics-review-queue.ts",
+    "apps/web/app/analytics-review-queue-helpers.ts",
+    "apps/web/app/analytics-review-queue.tsx",
+    "apps/web/app/analytics-review-queue.module.css",
+    "tests/analytics-review-aging.test.ts",
+    "tests/analytics-review-queue.test.ts",
+    "tests/integration/analytics-review-queue.test.ts",
+    "tests/ui/analytics-review-queue.spec.ts",
+    "docs/qa/analytics-review-aging.json"
+  ],
+  "localVerification": {
+    "prismaGenerate": "passed",
+    "buildApi": "passed",
+    "buildWeb": "passed",
+    "unitTests": {
+      "command": "npx tsx --test tests/analytics-review-aging.test.ts tests/analytics-review-queue.test.ts",
+      "initialRun": {
+        "pass": 8,
+        "fail": 1,
+        "note": "itemUnknown's future 2026-12-27T12:00:00.001Z audit row became valid when clock advanced to 2026-12-28T00:00:00.000Z (days1To2=3); switched correlated subquery to single-pass DISTINCT ON CTE and added a zero-audit item to verify UNKNOWN after rollover."
+      },
+      "finalRun": {
+        "pass": 9,
+        "fail": 0
+      }
+    },
+    "httpIntegration": {
+      "portOffset": 53,
+      "redis": "5.0.14.1",
+      "specs": [
+        "tests/integration/analytics-review-queue.test.ts",
+        "tests/integration/analytics-content-outcomes.test.ts",
+        "tests/integration/analytics.test.ts"
+      ],
+      "initialRun": {
+        "pass": 3,
+        "fail": 1,
+        "note": "New lifecycle test called owner.call(path, {method, body}) instead of positional owner.call(path, method, body); second run caught auditBefore + 4 (content.created + review + reject + re-review, zero from reads)."
+      },
+      "finalRun": {
+        "pass": 4,
+        "fail": 0
+      }
+    },
+    "playwrightUi": {
+      "portOffset": 54,
+      "redis": "5.0.14.1",
+      "s3Proxy": "4.1.1",
+      "specs": [
+        "tests/ui/analytics-review-queue.spec.ts",
+        "tests/ui/analytics-content-outcomes.spec.ts",
+        "tests/ui/analytics.spec.ts"
+      ],
+      "pass": 15,
+      "fail": 0
+    },
+    "verifyUpgrade": {
+      "passed": true,
+      "engine": "PGlite WASM PostgreSQL",
+      "migrations": 29,
+      "archiveBytes": 5069508,
+      "sha256": "c37907687bc0edc31e542c65e41908a25de2a65ae5a5cebf769a5cbe0fe37df0"
+    },
+    "audits": {
+      "production": "0 vulnerabilities",
+      "full": "0 vulnerabilities"
+    }
+  },
+  "benchmarks": {
+    "pglite120TiedWith280Audits": {
+      "items": 120,
+      "auditRows": 280,
+      "beforeDistinctOnCorrelatedSubquery": {
+        "PLANNED_ASC": { "pages": 5, "totalMs": 2855.7 },
+        "REQUESTED_ASC": { "pages": 5, "totalMs": 3642.8 }
+      },
+      "afterDistinctOnSinglePass": {
+        "PLANNED_ASC": {
+          "pages": 5,
+          "totalMs": 462.3,
+          "avgRawQueriesPerPage": 2
+        },
+        "REQUESTED_ASC": {
+          "pages": 5,
+          "totalMs": 378.4,
+          "avgRawQueriesPerPage": 2
+        }
+      },
+      "writes": 0,
+      "perItemQueries": 0
+    },
+    "pglite120TiedNoAuditsBaseline": {
+      "pages": 5,
+      "queriesPerPageIncludingTxControl": 6,
+      "pageMs": [35.6, 42.4, 31.4, 33.1, 28.6]
+    },
+    "indexConcern": "AuditLog currently defines only @@index([organizationId, createdAt]) with no composite index on (organizationId, action, entityId, createdAt DESC, id DESC). Single-pass DISTINCT ON avoids N+1 nested scans (6.2x-9.6x speedup on 120 items / 280 audit rows in PGlite), but very large workspace audit histories will still scan/filter matching AuditLog rows per request until an additive index migration is planned separately by Codex."
+  },
+  "limitations": [
+    "Age groups (Today=0, 1–2, 3–6, 7+ whole elapsed UTC calendar days, Unknown) are internal triage waiting-age buckets only, never SLA breaches, missed provider publishes, or historical workflow status.",
+    "Waiting timestamps match only AuditLog action='content.review_requested' with exact organizationId, entityId=ContentItem.id, numeric detail.revision matching current ContentItem.revision, and createdAt <= asOfUtc (latest by createdAt DESC, id DESC). Missing or invalid evidence stays Unknown without substituting createdAt, plannedAt, approvedAt, or updatedAt.",
+    "Each HTTP page executes inside one read-only REPEATABLE READ PostgreSQL transaction (SET TRANSACTION READ ONLY); across separate pages, rows and counts can shift as reviewers act (not a frozen cross-page snapshot).",
+    "AuditLog index recommendation (no schema/migration change made here): consider an additive index on (organizationId, action, entityId, createdAt DESC, id DESC) if large workspaces grow heavy AuditLog histories.",
+    "Live providers, physical devices, real browser pinch/zoom, and production deployment remain outside fixture verification."
+  ]
+}
