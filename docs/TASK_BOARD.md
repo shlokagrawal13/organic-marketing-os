@@ -1,3 +1,9 @@
+## PRICE-TOTALS - 2026-12-26
+
+Admin Cancellations shows opening and closing totals for the same set of active workspaces with comparable prices. Totals must reconcile with increases and decreases. A zero baseline suppresses percentage change. No comparable pairs means both totals are unavailable.
+
+Production builds, 76 focused tests, 5 HTTP tests, 52 browser flows and a 29-migration upgrade passed locally. Both audits found zero vulnerabilities. See docs/qa/price-totals-evidence.json. PRICE-COVERAGE at 3fdcaed passed all 41 steps of #736 with a paired receipt. Check the price-totals receipt for exact CI. Check Antigravity handoff for #85 and verify malformed recommendation handling before integration. Review export coverage for subscription comparisons. Live providers, devices, deployment and full acceptance remain open.
+
 ## PRICE-COVERAGE - 2026-12-26
 
 Admin Cancellations separates missing or invalid monthly prices from changes of currency. Comparable pairs and both exclusions must account for every workspace active at both endpoints. No comparison means no net amount.
@@ -1505,7 +1511,8 @@ EDITOR-01K covers narration trim/padding, scene boundaries, silence, music loopi
 | EDITOR-01AS | completed_published_exact_ci_verified_package_receipt_paired | Timed Japanese captions and mapped/default glyphs | 64eb603 passed #363, all 41 steps and three jobs | ZIP and receipt paired | docs/qa/editor01as-evidence.json |
 | INTEGRATION-01F | completed_published_exact_ci_verified_package_receipt_paired | ADMIN-01B, CONTENT-01B and EDITOR-01AT | 8332a2b passed #367, 41 steps across three jobs | Final ZIP and receipt paired | docs/qa/integration01f-evidence.json |
 | ADMIN-01C | completed_published_exact_ci_verified_package_receipt_paired | Read-only Platform operations dashboard | beaa9f6 passed #368 across three jobs and 41 steps | Source ZIP and receipt paired | docs/qa/admin01c-evidence.json |
-| PRICE-COVERAGE | awaiting_exact_ci | Admin | Explain price exclusions | Check exact CI | docs/qa/price-coverage-evidence.json |
+| PRICE-TOTALS | awaiting_exact_ci | Admin | Compare monthly list price totals | Check exact CI | docs/qa/price-totals-evidence.json |
+| PRICE-COVERAGE | completed_published_exact_ci_verified_package_receipt_paired | Admin | Explain price exclusions | Closed by #736 | docs/qa/price-coverage-evidence.json |
 | ANALYTICS-84 | completed_published_exact_ci_verified_package_receipt_paired | Analytics and Admin | Review pending content and plan changes | Closed by #733 | docs/qa/analytics-84-evidence.json |
 | ANALYTICS-83 | completed_published_exact_ci_verified_package_receipt_paired | Analytics and Admin | Explore groups and compare active prices | Closed by #730 | docs/qa/analytics-83-evidence.json |
 | SUBSCRIPTION-PRICES | completed_published_exact_ci_verified_package_receipt_paired | Admin | Show monthly price coverage for cancellations | Closed by #727 | docs/qa/subscription-prices-evidence.json |

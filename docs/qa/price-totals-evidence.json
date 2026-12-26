@@ -1,0 +1,114 @@
+{
+  "schemaVersion": 1,
+  "taskId": "PRICE-TOTALS",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "3fdcaed16db1545b91bd516206b2fe57e1279f99",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/api/src/platform-admin.ts",
+    "apps/web/app/platform-activity.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PLATFORM_ADMIN.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/price-totals-evidence.json",
+    "docs/qa/verification-summary.json",
+    "packages/core/platform-activity.ts",
+    "tests/integration/platform-admin.test.ts",
+    "tests/platform-activity-ui.test.ts",
+    "tests/ui/platform-operations.spec.ts"
+  ],
+  "evidence": "docs/qa/price-totals-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-price-totals-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/price-totals-final-ci-receipt.json",
+  "title": "Compare opening and closing monthly list price totals",
+  "scope": "Admin Cancellations shows opening and closing totals for the same set of active workspaces with comparable prices. Totals must reconcile with increases and decreases. A zero baseline suppresses percentage change. No comparable pairs means both totals are unavailable.",
+  "recordedLocalDate": "2026-12-26",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 76,
+    "httpPassed": 5,
+    "browserPassed": 52,
+    "flows": [
+      {
+        "spec": "analytics-content-outcomes",
+        "http": 1,
+        "browser": 2
+      },
+      {
+        "spec": "analytics",
+        "http": 2,
+        "browser": 9
+      },
+      {
+        "spec": "analytics-review-queue",
+        "http": 1,
+        "browser": 2
+      },
+      {
+        "spec": "platform-operations",
+        "http": 1,
+        "browser": 39
+      }
+    ],
+    "httpSpecs": [
+      "analytics-content-outcomes.test.ts",
+      "analytics.test.ts",
+      "platform-admin.test.ts",
+      "analytics-review-queue.test.ts"
+    ],
+    "unit": [
+      "analytics-review-queue.test.ts",
+      "analytics-content-outcomes.test.ts",
+      "analytics.test.ts",
+      "analytics-content-drilldown.test.ts",
+      "analytics-content-perf.test.ts",
+      "analytics-ui.test.ts",
+      "analytics-content-explorer.test.ts",
+      "platform-activity-ui.test.ts",
+      "platform-admin.test.ts"
+    ],
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the price-totals receipt for exact CI. Check Antigravity handoff for #85 and verify malformed recommendation handling before integration. Review export coverage for subscription comparisons.",
+  "prior": [
+    {
+      "taskId": "PRICE-COVERAGE",
+      "commit": "3fdcaed16db1545b91bd516206b2fe57e1279f99",
+      "tree": "39e5f277b9030678deaa2edd526582b360c8624b",
+      "runId": 51942592787,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/51942592787",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 840,
+        "http": 144,
+        "browser": 330,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/price-coverage-final-ci-receipt.json",
+      "sourcePackageSha256": "3f946b6cc1cd544be256fa400b182d2ad0a43c56a978b35336a6849f8ed5a65c"
+    }
+  ]
+}

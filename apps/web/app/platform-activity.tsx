@@ -341,16 +341,32 @@ function OpeningPrices({
                         List prices — {compared} of {m.retained} comparable.{" "}
                         Missing or invalid prices: {m.missingPrices}. Different
                         currencies: {m.changedCurrency}.
-                        {compared > 0 && (
-                          <>
-                            {" "}
-                            Higher ({m.increases}): +{m.increaseMinor}. Lower (
-                            {m.decreases}): −{m.decreaseMinor}. Unchanged:{" "}
-                            {m.unchanged}. Net list price change:{" "}
-                            {m.increaseMinor - m.decreaseMinor} {r.currency}{" "}
-                            minor units.
-                          </>
-                        )}
+                        {compared > 0 &&
+                          m.comparableOpeningMinor !== null &&
+                          m.comparableClosingMinor !== null && (
+                            <>
+                              {" "}
+                              Comparable monthly totals:{" "}
+                              {m.comparableOpeningMinor} to{" "}
+                              {m.comparableClosingMinor} {r.currency} minor
+                              units. Change:{" "}
+                              {m.comparableOpeningMinor === 0
+                                ? "Unavailable (zero opening price)"
+                                : (
+                                    ((m.comparableClosingMinor -
+                                      m.comparableOpeningMinor) *
+                                      100) /
+                                    m.comparableOpeningMinor
+                                  ).toFixed(2) + "%"}
+                              .
+                              <br />
+                              Higher ({m.increases}): +{m.increaseMinor}. Lower
+                              ({m.decreases}): −{m.decreaseMinor}. Unchanged:{" "}
+                              {m.unchanged}. Net list price change:{" "}
+                              {m.increaseMinor - m.decreaseMinor} {r.currency}{" "}
+                              minor units.
+                            </>
+                          )}
                       </p>
                     )}
                   </div>

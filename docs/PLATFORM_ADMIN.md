@@ -521,3 +521,7 @@ In Activity, open Cancellations and show opening prices. Each opening currency g
 A plan change can occur at the same price. A price change can occur on the same plan. These endpoint comparisons do not measure collected revenue or count intervening changes.
 
 For workspaces active at both dates, each price pair counts once. A missing or invalid price at either date excludes the pair. Two valid prices in different currencies count separately, without conversion. Only same-currency pairs contribute to the net change, including valid zero prices. The report hides net change when no prices can be compared.
+
+### Comparable monthly totals
+
+The two totals cover exactly the same active workspaces with valid prices in the same currency at both endpoints. The report subtracts the opening total from the closing total and divides by the comparable opening total for percentage change. Cancellations and unmatched prices do not enter this denominator. If the opening total is zero, the amounts remain visible and the percentage is unavailable. With no comparable pairs, both totals are null. These are recorded monthly list prices in minor units, independent of payments collected.

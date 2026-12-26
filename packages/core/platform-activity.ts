@@ -500,11 +500,21 @@ const priceMovement = z
     sameTier: z.int().nonnegative(),
     missingPrices: z.int().nonnegative(),
     changedCurrency: z.int().nonnegative(),
+    comparableOpeningMinor: z.int().nonnegative().nullable(),
+    comparableClosingMinor: z.int().nonnegative().nullable(),
     increaseMinor: z.int().nonnegative(),
     decreaseMinor: z.int().nonnegative(),
   })
   .refine(
     (m) =>
+      (m.increases + m.decreases + m.unchanged === 0
+        ? m.comparableOpeningMinor === null && m.comparableClosingMinor === null
+        : m.comparableOpeningMinor !== null &&
+          m.comparableClosingMinor !== null &&
+          m.comparableOpeningMinor >= m.decreaseMinor &&
+          m.comparableClosingMinor >= m.increaseMinor &&
+          m.comparableOpeningMinor - m.decreaseMinor ===
+            m.comparableClosingMinor - m.increaseMinor) &&
       m.upgrades + m.downgrades + m.sameTier <= m.retained &&
       m.increases +
         m.decreases +
@@ -543,6 +553,15 @@ const openingPriceRow = z
         : r.openingMinor !== null &&
           r.canceledMinor !== null &&
           r.canceledMinor + r.movement.decreaseMinor <= r.openingMinor &&
+          (r.movement.comparableOpeningMinor ?? 0) <=
+            r.openingMinor - r.canceledMinor &&
+          (r.canceled +
+            r.movement.increases +
+            r.movement.decreases +
+            r.movement.unchanged !==
+            r.workspaces ||
+            (r.movement.comparableOpeningMinor ?? 0) ===
+              r.openingMinor - r.canceledMinor) &&
           (r.canceled > 0 || r.canceledMinor === 0) &&
           (r.canceled !== r.workspaces || r.canceledMinor === r.openingMinor)),
   );

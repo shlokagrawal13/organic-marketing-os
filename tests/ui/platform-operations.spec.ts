@@ -1806,6 +1806,9 @@ suite(
       await button(page, "Show opening prices").click();
       await expect(prices).toContainText("Higher (1): +500");
       await expect(prices).toContainText(
+        "Comparable monthly totals: 2500 to 3000 USD minor units. Change: 20.00%.",
+      );
+      await expect(prices).toContainText(
         "Missing or invalid prices: 0. Different currencies: 0.",
       );
       await expect(prices).toContainText(
@@ -1833,6 +1836,7 @@ suite(
         "Missing or invalid prices: 1. Different currencies: 0.",
       );
       await expect(prices).not.toContainText("Net list price change");
+      await expect(prices).not.toContainText("Comparable monthly totals");
 
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth),

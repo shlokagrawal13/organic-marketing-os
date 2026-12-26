@@ -83,11 +83,11 @@
     "freshFullHarnessExecution": true
   },
   "latestIncrement": {
-    "taskId": "PRICE-COVERAGE",
+    "taskId": "PRICE-TOTALS",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/price-coverage-evidence.json",
-    "scope": "Admin Cancellations separates missing or invalid monthly prices from changes of currency. Comparable pairs and both exclusions must account for every workspace active at both endpoints. No comparison means no net amount.",
-    "nextAction": "Check the price-coverage receipt for exact CI. Review #85 with Asset Library ownership confirmed. Check consistency of asset counts and results during concurrent edits."
+    "evidence": "docs/qa/price-totals-evidence.json",
+    "scope": "Admin Cancellations shows opening and closing totals for the same set of active workspaces with comparable prices. Totals must reconcile with increases and decreases. A zero baseline suppresses percentage change. No comparable pairs means both totals are unavailable.",
+    "nextAction": "Check the price-totals receipt for exact CI. Check Antigravity handoff for #85 and verify malformed recommendation handling before integration. Review export coverage for subscription comparisons."
   },
   "policy01dPlatformPolicyProvenance": {
     "status": "source_public_native_ci_verified_closure_local",
@@ -841,7 +841,7 @@
     "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01be-final-ci-receipt.json"
   },
   "currentIncrementChecks": {
-    "taskId": "PRICE-COVERAGE",
+    "taskId": "PRICE-TOTALS",
     "apiBuild": true,
     "webProductionBuild": true,
     "unitPassed": 76,
@@ -890,7 +890,7 @@
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/price-coverage-evidence.json"
+    "evidence": "docs/qa/price-totals-evidence.json"
   },
   "editor01pEvidence": {
     "scope": "UI-only immutable saved-render review navigation",
@@ -7639,13 +7639,13 @@
     ],
     "closureRecordPublicWriteAttempted": false
   },
-  "latestLocalUiEvidence": "docs/qa/price-coverage-evidence.json",
+  "latestLocalUiEvidence": "docs/qa/price-totals-evidence.json",
   "latestLocalIncrement": {
-    "taskId": "PRICE-COVERAGE",
+    "taskId": "PRICE-TOTALS",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/price-coverage-evidence.json",
-    "scope": "Admin Cancellations separates missing or invalid monthly prices from changes of currency. Comparable pairs and both exclusions must account for every workspace active at both endpoints. No comparison means no net amount.",
-    "nextAction": "Check the price-coverage receipt for exact CI. Review #85 with Asset Library ownership confirmed. Check consistency of asset counts and results during concurrent edits."
+    "evidence": "docs/qa/price-totals-evidence.json",
+    "scope": "Admin Cancellations shows opening and closing totals for the same set of active workspaces with comparable prices. Totals must reconcile with increases and decreases. A zero baseline suppresses percentage change. No comparable pairs means both totals are unavailable.",
+    "nextAction": "Check the price-totals receipt for exact CI. Check Antigravity handoff for #85 and verify malformed recommendation handling before integration. Review export coverage for subscription comparisons."
   },
   "social01PolicyMaintenance": {
     "localEvidence": "docs/qa/social01-policy-maintenance-evidence.json",
@@ -13344,13 +13344,13 @@
     "environment": "POLICY-01D exact public source and own successful native GitHub Actions run 39020625965"
   },
   "sourceCommit": "31540fa59097143ca6a55cd841a1ec59340654fb",
-  "taskId": "PRICE-COVERAGE",
+  "taskId": "PRICE-TOTALS",
   "currentWork": {
-    "taskId": "PRICE-COVERAGE",
+    "taskId": "PRICE-TOTALS",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/price-coverage-evidence.json",
-    "scope": "Admin Cancellations separates missing or invalid monthly prices from changes of currency. Comparable pairs and both exclusions must account for every workspace active at both endpoints. No comparison means no net amount.",
-    "nextAction": "Check the price-coverage receipt for exact CI. Review #85 with Asset Library ownership confirmed. Check consistency of asset counts and results during concurrent edits."
+    "evidence": "docs/qa/price-totals-evidence.json",
+    "scope": "Admin Cancellations shows opening and closing totals for the same set of active workspaces with comparable prices. Totals must reconcile with increases and decreases. A zero baseline suppresses percentage change. No comparable pairs means both totals are unavailable.",
+    "nextAction": "Check the price-totals receipt for exact CI. Check Antigravity handoff for #85 and verify malformed recommendation handling before integration. Review export coverage for subscription comparisons."
   },
   "nativeCi": {
     "taskId": "ADMIN-01BE",
@@ -14005,7 +14005,7 @@
     },
     "dependencyAuditDate": "2026-10-16"
   },
-  "passedMeaning": "Focused subscription price coverage checks passed. See external receipt for exact three-job CI.",
+  "passedMeaning": "Focused subscription total checks passed. See external receipt for exact three-job CI.",
   "reconciliationHistory01K": {
     "passed": {
       "unit": 307,
@@ -15303,7 +15303,7 @@
     }
   },
   "currentLocal": {
-    "taskId": "PRICE-COVERAGE",
+    "taskId": "PRICE-TOTALS",
     "apiBuild": true,
     "webProductionBuild": true,
     "unitPassed": 76,
@@ -15352,14 +15352,14 @@
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/price-coverage-evidence.json"
+    "evidence": "docs/qa/price-totals-evidence.json"
   },
   "currentLocalIncrement": {
-    "taskId": "PRICE-COVERAGE",
+    "taskId": "PRICE-TOTALS",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/price-coverage-evidence.json",
-    "scope": "Admin Cancellations separates missing or invalid monthly prices from changes of currency. Comparable pairs and both exclusions must account for every workspace active at both endpoints. No comparison means no net amount.",
-    "nextAction": "Check the price-coverage receipt for exact CI. Review #85 with Asset Library ownership confirmed. Check consistency of asset counts and results during concurrent edits."
+    "evidence": "docs/qa/price-totals-evidence.json",
+    "scope": "Admin Cancellations shows opening and closing totals for the same set of active workspaces with comparable prices. Totals must reconcile with increases and decreases. A zero baseline suppresses percentage change. No comparable pairs means both totals are unavailable.",
+    "nextAction": "Check the price-totals receipt for exact CI. Check Antigravity handoff for #85 and verify malformed recommendation handling before integration. Review export coverage for subscription comparisons."
   },
   "historicalBeforeAdmin01D": {
     "verifiedDate": "2026-11-18",

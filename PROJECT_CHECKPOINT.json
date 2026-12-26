@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "project": "Organic Marketing OS",
   "applicationVersion": "0.9.2",
-  "checkpointRevision": "price-coverage-20261226",
-  "savedAtUtc": "2026-12-26T11:40:57.917Z",
+  "checkpointRevision": "price-totals-20261226",
+  "savedAtUtc": "2026-12-26T12:19:13.399Z",
   "currentMilestone": "Admin Overview shows the Stripe mode, local override indicator and separate signed test webhook status. The existing validation rules are shared without exposing credentials or constructing a Stripe client for the report.",
-  "activeTaskId": "PRICE-COVERAGE",
+  "activeTaskId": "PRICE-TOTALS",
   "workInProgress": true,
   "policy01bRecovery": {
     "baseCommit": "d1fe69b6b0ac4af3c36f3045e4df8434bd7d7938",
@@ -74,8 +74,8 @@
     "publicCommit": "da352cb78355ca98a985288d82ca84995018b382",
     "publicTree": "71563c7c27216d0ffc3ef32233998821881b157f"
   },
-  "nextTaskId": "PRICE-COVERAGE",
-  "nextAction": "Check the price-coverage receipt for exact CI. Review #85 with Asset Library ownership confirmed. Check consistency of asset counts and results during concurrent edits.",
+  "nextTaskId": "PRICE-TOTALS",
+  "nextAction": "Check the price-totals receipt for exact CI. Check Antigravity handoff for #85 and verify malformed recommendation handling before integration. Review export coverage for subscription comparisons.",
   "userIntent": [
     "Build the full supplied V3 specification while preserving the existing architecture.",
     "Do routine implementation and verification independently; do not assign routine testing to the user.",
@@ -103,7 +103,7 @@
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/price-coverage-evidence.json",
+    "docs/qa/price-totals-evidence.json",
     "docs/qa/verification-summary.json",
     "packages/core/platform-activity.ts",
     "tests/integration/platform-admin.test.ts",
@@ -6833,8 +6833,8 @@
   "repository": {
     "remote": "https://github.com/shlokagrawal13/organic-marketing-os.git",
     "branch": "main",
-    "commit": "5228f46a5447f47b4a96b7bd8818db8946b2f34f",
-    "status": "ANALYTICS_84_VERIFIED_PRICE_COVERAGE_AWAITING_EXACT_CI",
+    "commit": "3fdcaed16db1545b91bd516206b2fe57e1279f99",
+    "status": "PRICE_COVERAGE_VERIFIED_PRICE_TOTALS_AWAITING_EXACT_CI",
     "excludedTarget": "https://github.com/shlokagrawal13/OrganicMarketing.git",
     "abandonedPreparation": {
       "localCommit": "3eb01d9d1588a5460e212014760873cffcb04863",
@@ -6849,9 +6849,9 @@
     "id": 1389748509,
     "sourceTree": "847140932924d68b17d83c8c2ad45d750913db3c",
     "independentRootCommit": "40e552455688260db0c878b162535e41bb39bfb6",
-    "commitMeaning": "Verified base for PRICE-COVERAGE. See external receipt for published SHA.",
+    "commitMeaning": "Verified base for PRICE-TOTALS. See external receipt for published SHA.",
     "latestHeadCommand": "git rev-parse origin/main",
-    "lastLocalCheckpointCommit": "5228f46a5447f47b4a96b7bd8818db8946b2f34f",
+    "lastLocalCheckpointCommit": "3fdcaed16db1545b91bd516206b2fe57e1279f99",
     "beforeEditor01AS_uploadGate": {
       "taskId": "UX-01E",
       "status": "local_verified_own_exact_commit_ci_pending",
@@ -7158,7 +7158,7 @@
       "requiresAllThreeJobsOnOwnCommit": true,
       "finalReceipt": "External ux01e-final-ci-receipt.json paired with portable source ZIP"
     },
-    "lastLocalCheckpointCommitMeaning": "Verified base for PRICE-COVERAGE. See external receipt for published SHA.",
+    "lastLocalCheckpointCommitMeaning": "Verified base for PRICE-TOTALS. See external receipt for published SHA.",
     "editor01iUploadGate": {
       "slice": "EDITOR-01I CI portability follow-up",
       "initialRejected": false,
@@ -7876,14 +7876,14 @@
       },
       "receipt": "docs/qa/ux01j-final-ci-receipt.json"
     },
-    "latestApplicationSourceCommit": "5228f46a5447f47b4a96b7bd8818db8946b2f34f",
+    "latestApplicationSourceCommit": "3fdcaed16db1545b91bd516206b2fe57e1279f99",
     "localBranch": "main",
     "publication": {
-      "taskId": "ANALYTICS-84",
-      "commit": "5228f46a5447f47b4a96b7bd8818db8946b2f34f",
-      "tree": "65add7a335ef024bc82ad6537cf4194a845bf33c",
-      "runId": 51938806046,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/51938806046",
+      "taskId": "PRICE-COVERAGE",
+      "commit": "3fdcaed16db1545b91bd516206b2fe57e1279f99",
+      "tree": "39e5f277b9030678deaa2edd526582b360c8624b",
+      "runId": 51942592787,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/51942592787",
       "status": "completed",
       "conclusion": "success",
       "attempt": 1,
@@ -7897,15 +7897,15 @@
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/analytics-84-final-ci-receipt.json",
-      "sourcePackageSha256": "3a7477a882bbaceddc25d1badc69bb229814799f107a86467b850a9efd439847"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/price-coverage-final-ci-receipt.json",
+      "sourcePackageSha256": "3f946b6cc1cd544be256fa400b182d2ad0a43c56a978b35336a6849f8ed5a65c"
     },
     "latestPublication": {
-      "taskId": "ANALYTICS-84",
-      "commit": "5228f46a5447f47b4a96b7bd8818db8946b2f34f",
-      "tree": "65add7a335ef024bc82ad6537cf4194a845bf33c",
-      "runId": 51938806046,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/51938806046",
+      "taskId": "PRICE-COVERAGE",
+      "commit": "3fdcaed16db1545b91bd516206b2fe57e1279f99",
+      "tree": "39e5f277b9030678deaa2edd526582b360c8624b",
+      "runId": 51942592787,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/51942592787",
       "status": "completed",
       "conclusion": "success",
       "attempt": 1,
@@ -7919,13 +7919,13 @@
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/analytics-84-final-ci-receipt.json",
-      "sourcePackageSha256": "3a7477a882bbaceddc25d1badc69bb229814799f107a86467b850a9efd439847"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/price-coverage-final-ci-receipt.json",
+      "sourcePackageSha256": "3f946b6cc1cd544be256fa400b182d2ad0a43c56a978b35336a6849f8ed5a65c"
     },
     "currentUploadGate": {
-      "taskId": "PRICE-COVERAGE",
+      "taskId": "PRICE-TOTALS",
       "status": "awaiting_exact_ci",
-      "baseCommit": "5228f46a5447f47b4a96b7bd8818db8946b2f34f",
+      "baseCommit": "3fdcaed16db1545b91bd516206b2fe57e1279f99",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7946,21 +7946,21 @@
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/price-coverage-evidence.json",
+        "docs/qa/price-totals-evidence.json",
         "docs/qa/verification-summary.json",
         "packages/core/platform-activity.ts",
         "tests/integration/platform-admin.test.ts",
         "tests/platform-activity-ui.test.ts",
         "tests/ui/platform-operations.spec.ts"
       ],
-      "evidence": "docs/qa/price-coverage-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-price-coverage-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/price-coverage-final-ci-receipt.json"
+      "evidence": "docs/qa/price-totals-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-price-totals-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/price-totals-final-ci-receipt.json"
     },
     "nextPublication": {
-      "taskId": "PRICE-COVERAGE",
+      "taskId": "PRICE-TOTALS",
       "status": "awaiting_exact_ci",
-      "baseCommit": "5228f46a5447f47b4a96b7bd8818db8946b2f34f",
+      "baseCommit": "3fdcaed16db1545b91bd516206b2fe57e1279f99",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7981,26 +7981,33 @@
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/price-coverage-evidence.json",
+        "docs/qa/price-totals-evidence.json",
         "docs/qa/verification-summary.json",
         "packages/core/platform-activity.ts",
         "tests/integration/platform-admin.test.ts",
         "tests/platform-activity-ui.test.ts",
         "tests/ui/platform-operations.spec.ts"
       ],
-      "evidence": "docs/qa/price-coverage-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-price-coverage-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/price-coverage-final-ci-receipt.json"
+      "evidence": "docs/qa/price-totals-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-price-totals-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/price-totals-final-ci-receipt.json"
     }
   },
   "credentialsIncluded": false,
   "runtimeDatabaseOrMediaIncluded": false,
   "remainingTasks": [
     {
-      "id": "PRICE-COVERAGE",
+      "id": "PRICE-TOTALS",
       "state": "awaiting_exact_ci",
+      "title": "Compare opening and closing monthly list price totals",
+      "nextAction": "Check the price-totals receipt for exact CI. Check Antigravity handoff for #85 and verify malformed recommendation handling before integration. Review export coverage for subscription comparisons.",
+      "currentEvidence": "docs/qa/price-totals-evidence.json"
+    },
+    {
+      "id": "PRICE-COVERAGE",
+      "state": "completed_published_exact_ci_verified_package_receipt_paired",
       "title": "Explain exclusions from subscription price comparisons",
-      "nextAction": "Check the price-coverage receipt for exact CI. Review #85 with Asset Library ownership confirmed. Check consistency of asset counts and results during concurrent edits.",
+      "nextAction": "Closed with paired receipt",
       "currentEvidence": "docs/qa/price-coverage-evidence.json"
     },
     {
@@ -9558,6 +9565,7 @@
     }
   ],
   "lastChanges": [
+    "2026-12-26 PRICE-TOTALS. Admin Cancellations shows opening and closing totals for the same set of active workspaces with comparable prices. Totals must reconcile with increases and decreases. A zero baseline suppresses percentage change. No comparable pairs means both totals are unavailable.",
     "2026-12-26 PRICE-COVERAGE. Admin Cancellations separates missing or invalid monthly prices from changes of currency. Comparable pairs and both exclusions must account for every workspace active at both endpoints. No comparison means no net amount.",
     "2026-12-26 ANALYTICS-84. Integrated PR #84 at 016a64a. Performance groups content in review by planned date. Page cursors also check page size. Admin Cancellations counts Starter and Growth changes separately from price differences for the same active Stripe subscription at both endpoints. Unknown plans and replaced subscriptions remain unclassified.",
     "2026-12-26 ANALYTICS-83. Integrated PR #83 at 2d309b7. Performance searches and sorts loaded groups while exports check the complete response. Admin Cancellations compares monthly list prices for workspaces active at both endpoints, including reactivations. Missing and cross-currency prices are excluded from movement. This measures endpoint differences only.",
@@ -9895,10 +9903,42 @@
     "prisma/migrations/202610180002_research_insight/migration.sql": "d2a34db75ff259354558fb777a55801ca37ebfd8221c67ce65b5be59501c0b57",
     "prisma/migrations/202610310001_workspace_settings_revision/migration.sql": "138149c9a946a6580db74b53f0c04ee131fd2de6dade526cd2d31c0ae8ee36ae"
   },
-  "checkpointVerificationEvidence": "docs/qa/price-coverage-evidence.json",
+  "checkpointVerificationEvidence": "docs/qa/price-totals-evidence.json",
   "latestStatus": {
-    "taskId": "PRICE-COVERAGE",
+    "taskId": "PRICE-TOTALS",
     "status": "awaiting_exact_ci",
+    "changedPaths": [
+      "AGENTS.md",
+      "CHECKPOINT_MANIFEST.json",
+      "PROJECT_CHECKPOINT.json",
+      "PROJECT_STATUS.md",
+      "REQUIREMENTS_MATRIX.md",
+      "RESUME_PROMPT.txt",
+      "START_HERE.md",
+      "apps/api/src/platform-admin.ts",
+      "apps/web/app/platform-activity.tsx",
+      "docs/ACTIVE_HANDOFF.md",
+      "docs/CHANGELOG.md",
+      "docs/HANDOFF.md",
+      "docs/PLATFORM_ADMIN.md",
+      "docs/PROJECT_STATUS.md",
+      "docs/REQUIREMENTS_MATRIX.md",
+      "docs/RESUME_CONTEXT.md",
+      "docs/SESSION_LOG.md",
+      "docs/TASK_BOARD.md",
+      "docs/VERIFICATION_REPORT.md",
+      "docs/qa/price-totals-evidence.json",
+      "docs/qa/verification-summary.json",
+      "packages/core/platform-activity.ts",
+      "tests/integration/platform-admin.test.ts",
+      "tests/platform-activity-ui.test.ts",
+      "tests/ui/platform-operations.spec.ts"
+    ],
+    "nextAction": "Check the price-totals receipt for exact CI. Check Antigravity handoff for #85 and verify malformed recommendation handling before integration. Review export coverage for subscription comparisons."
+  },
+  "previousLatestStatus": {
+    "taskId": "PRICE-COVERAGE",
+    "status": "completed_published_exact_ci_verified_package_receipt_paired",
     "changedPaths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -9926,56 +9966,11 @@
       "tests/platform-activity-ui.test.ts",
       "tests/ui/platform-operations.spec.ts"
     ],
-    "nextAction": "Check the price-coverage receipt for exact CI. Review #85 with Asset Library ownership confirmed. Check consistency of asset counts and results during concurrent edits."
-  },
-  "previousLatestStatus": {
-    "taskId": "ANALYTICS-84",
-    "status": "completed_published_exact_ci_verified_package_receipt_paired",
-    "changedPaths": [
-      "AGENTS.md",
-      "CHECKPOINT_MANIFEST.json",
-      "PROJECT_CHECKPOINT.json",
-      "PROJECT_STATUS.md",
-      "REQUIREMENTS_MATRIX.md",
-      "RESUME_PROMPT.txt",
-      "START_HERE.md",
-      "apps/api/src/analytics-review-queue.ts",
-      "apps/api/src/analytics.ts",
-      "apps/api/src/platform-admin.ts",
-      "apps/web/app/analytics-panel.tsx",
-      "apps/web/app/analytics-review-queue-helpers.ts",
-      "apps/web/app/analytics-review-queue.module.css",
-      "apps/web/app/analytics-review-queue.tsx",
-      "apps/web/app/platform-activity.tsx",
-      "docs/ACTIVE_HANDOFF.md",
-      "docs/ANALYTICS.md",
-      "docs/CHANGELOG.md",
-      "docs/HANDOFF.md",
-      "docs/PLATFORM_ADMIN.md",
-      "docs/PROJECT_STATUS.md",
-      "docs/REQUIREMENTS_MATRIX.md",
-      "docs/RESUME_CONTEXT.md",
-      "docs/SESSION_LOG.md",
-      "docs/TASK_BOARD.md",
-      "docs/VERIFICATION_REPORT.md",
-      "docs/qa/analytics-84-evidence.json",
-      "docs/qa/analytics-review-queue.json",
-      "docs/qa/verification-summary.json",
-      "packages/core/analytics-review-queue.ts",
-      "packages/core/platform-activity.ts",
-      "tests/analytics-review-queue.test.ts",
-      "tests/integration/analytics-review-queue.test.ts",
-      "tests/integration/platform-admin.test.ts",
-      "tests/platform-activity-ui.test.ts",
-      "tests/support/platform-billing.ts",
-      "tests/ui/analytics-review-queue.spec.ts",
-      "tests/ui/platform-operations.spec.ts"
-    ],
-    "nextAction": "Closed by #733",
-    "commit": "5228f46a5447f47b4a96b7bd8818db8946b2f34f",
-    "tree": "65add7a335ef024bc82ad6537cf4194a845bf33c",
-    "runId": 51938806046,
-    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/51938806046",
+    "nextAction": "Closed by #736",
+    "commit": "3fdcaed16db1545b91bd516206b2fe57e1279f99",
+    "tree": "39e5f277b9030678deaa2edd526582b360c8624b",
+    "runId": 51942592787,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/51942592787",
     "conclusion": "success",
     "attempt": 1,
     "allThreeJobsAndRequiredStepsPassed": true,
@@ -9988,12 +9983,12 @@
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/analytics-84-final-ci-receipt.json",
-    "sourcePackageSha256": "3a7477a882bbaceddc25d1badc69bb229814799f107a86467b850a9efd439847"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/price-coverage-final-ci-receipt.json",
+    "sourcePackageSha256": "3f946b6cc1cd544be256fa400b182d2ad0a43c56a978b35336a6849f8ed5a65c"
   },
   "activeTask": {
-    "id": "PRICE-COVERAGE",
-    "title": "Explain exclusions from subscription price comparisons",
+    "id": "PRICE-TOTALS",
+    "title": "Compare opening and closing monthly list price totals",
     "status": "awaiting_exact_ci"
   },
   "workspaceRecovery": {
@@ -10007,9 +10002,9 @@
     "evidence": "docs/qa/policy01b-evidence-source-evidence.json"
   },
   "pendingPublication": {
-    "taskId": "PRICE-COVERAGE",
+    "taskId": "PRICE-TOTALS",
     "status": "awaiting_exact_ci",
-    "baseCommit": "5228f46a5447f47b4a96b7bd8818db8946b2f34f",
+    "baseCommit": "3fdcaed16db1545b91bd516206b2fe57e1279f99",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -10030,16 +10025,16 @@
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/price-coverage-evidence.json",
+      "docs/qa/price-totals-evidence.json",
       "docs/qa/verification-summary.json",
       "packages/core/platform-activity.ts",
       "tests/integration/platform-admin.test.ts",
       "tests/platform-activity-ui.test.ts",
       "tests/ui/platform-operations.spec.ts"
     ],
-    "evidence": "docs/qa/price-coverage-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-price-coverage-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/price-coverage-final-ci-receipt.json"
+    "evidence": "docs/qa/price-totals-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-price-totals-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/price-totals-final-ci-receipt.json"
   },
   "previousNotificationPublication": {
     "taskId": "NOTIFY-01M",
@@ -10671,9 +10666,9 @@
   },
   "currentVerification": {
     "schemaVersion": 1,
-    "taskId": "PRICE-COVERAGE",
+    "taskId": "PRICE-TOTALS",
     "status": "awaiting_exact_ci",
-    "baseCommit": "5228f46a5447f47b4a96b7bd8818db8946b2f34f",
+    "baseCommit": "3fdcaed16db1545b91bd516206b2fe57e1279f99",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -10694,18 +10689,18 @@
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/price-coverage-evidence.json",
+      "docs/qa/price-totals-evidence.json",
       "docs/qa/verification-summary.json",
       "packages/core/platform-activity.ts",
       "tests/integration/platform-admin.test.ts",
       "tests/platform-activity-ui.test.ts",
       "tests/ui/platform-operations.spec.ts"
     ],
-    "evidence": "docs/qa/price-coverage-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-price-coverage-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/price-coverage-final-ci-receipt.json",
-    "title": "Explain exclusions from subscription price comparisons",
-    "scope": "Admin Cancellations separates missing or invalid monthly prices from changes of currency. Comparable pairs and both exclusions must account for every workspace active at both endpoints. No comparison means no net amount.",
+    "evidence": "docs/qa/price-totals-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-price-totals-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/price-totals-final-ci-receipt.json",
+    "title": "Compare opening and closing monthly list price totals",
+    "scope": "Admin Cancellations shows opening and closing totals for the same set of active workspaces with comparable prices. Totals must reconcile with increases and decreases. A zero baseline suppresses percentage change. No comparable pairs means both totals are unavailable.",
     "recordedLocalDate": "2026-12-26",
     "local": {
       "apiBuild": true,
@@ -10757,14 +10752,14 @@
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "nextAction": "Check the price-coverage receipt for exact CI. Review #85 with Asset Library ownership confirmed. Check consistency of asset counts and results during concurrent edits.",
+    "nextAction": "Check the price-totals receipt for exact CI. Check Antigravity handoff for #85 and verify malformed recommendation handling before integration. Review export coverage for subscription comparisons.",
     "prior": [
       {
-        "taskId": "ANALYTICS-84",
-        "commit": "5228f46a5447f47b4a96b7bd8818db8946b2f34f",
-        "tree": "65add7a335ef024bc82ad6537cf4194a845bf33c",
-        "runId": 51938806046,
-        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/51938806046",
+        "taskId": "PRICE-COVERAGE",
+        "commit": "3fdcaed16db1545b91bd516206b2fe57e1279f99",
+        "tree": "39e5f277b9030678deaa2edd526582b360c8624b",
+        "runId": 51942592787,
+        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/51942592787",
         "status": "completed",
         "conclusion": "success",
         "attempt": 1,
@@ -10778,8 +10773,8 @@
           "productionAuditVulnerabilities": 0,
           "fullAuditVulnerabilities": 0
         },
-        "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/analytics-84-final-ci-receipt.json",
-        "sourcePackageSha256": "3a7477a882bbaceddc25d1badc69bb229814799f107a86467b850a9efd439847"
+        "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/price-coverage-final-ci-receipt.json",
+        "sourcePackageSha256": "3f946b6cc1cd544be256fa400b182d2ad0a43c56a978b35336a6849f8ed5a65c"
       }
     ]
   },
@@ -24225,7 +24220,7 @@
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/price-coverage-evidence.json",
+    "docs/qa/price-totals-evidence.json",
     "docs/qa/verification-summary.json",
     "packages/core/platform-activity.ts",
     "tests/integration/platform-admin.test.ts",
@@ -29103,7 +29098,7 @@
     "artifactInspectionGap": "API digests recorded. Direct Compose ZIP API returned HTTP 401. Connector provided a file reference. Artifact bytes and reports uninspected."
   },
   "verification": {
-    "taskId": "PRICE-COVERAGE",
+    "taskId": "PRICE-TOTALS",
     "status": "awaiting_exact_ci",
     "local": {
       "apiBuild": true,
@@ -29155,7 +29150,7 @@
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "evidence": "docs/qa/price-coverage-evidence.json"
+    "evidence": "docs/qa/price-totals-evidence.json"
   },
   "lastVerifiedPublication": {
     "taskId": "ADMIN-01BE",

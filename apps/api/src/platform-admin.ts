@@ -250,6 +250,8 @@ GROUP BY GROUPING SETS ((to_char(a."createdAt",'YYYY-MM-DD')),())`;
         sameTier: number;
         missingPrices: number;
         changedCurrency: number;
+        baseline: string | null;
+        closingTotal: string | null;
         raised: string;
         reduced: string;
       }[]
@@ -309,6 +311,8 @@ GROUP BY GROUPING SETS ((to_char(a."createdAt",'YYYY-MM-DD')),())`;
         (count(*) FILTER (WHERE tier_change='same'))::int "sameTier",
         (count(*) FILTER (WHERE active AND missing_price))::int "missingPrices",
         (count(*) FILTER (WHERE active AND changed_currency))::int "changedCurrency",
+        (sum(amount) FILTER (WHERE delta IS NOT NULL))::text baseline,
+        sum(amount+delta)::text AS "closingTotal",
         coalesce(sum(delta) FILTER (WHERE delta>0),0)::text raised,
         coalesce(sum(-delta) FILTER (WHERE delta<0),0)::text reduced
       FROM cohort GROUP BY currency ORDER BY currency`;
@@ -331,6 +335,8 @@ GROUP BY GROUPING SETS ((to_char(a."createdAt",'YYYY-MM-DD')),())`;
           sameTier,
           missingPrices,
           changedCurrency,
+          baseline,
+          closingTotal,
           raised,
           reduced,
         }) => ({
@@ -349,6 +355,9 @@ GROUP BY GROUPING SETS ((to_char(a."createdAt",'YYYY-MM-DD')),())`;
             sameTier,
             missingPrices,
             changedCurrency,
+            comparableOpeningMinor: baseline === null ? null : Number(baseline),
+            comparableClosingMinor:
+              closingTotal === null ? null : Number(closingTotal),
             increaseMinor: Number(raised),
             decreaseMinor: Number(reduced),
           },

@@ -1473,6 +1473,8 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
           sameTier: 0,
           missingPrices: 0,
           changedCurrency: 0,
+          comparableOpeningMinor: null,
+          comparableClosingMinor: null,
           increaseMinor: 0,
           decreaseMinor: 0,
         },
@@ -1493,6 +1495,8 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
           sameTier: 0,
           missingPrices: 1,
           changedCurrency: 0,
+          comparableOpeningMinor: null,
+          comparableClosingMinor: null,
           increaseMinor: 0,
           decreaseMinor: 0,
         },
@@ -1543,6 +1547,8 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
     sameTier: 0,
     missingPrices: 0,
     changedCurrency: 0,
+    comparableOpeningMinor: null,
+    comparableClosingMinor: null,
     increaseMinor: 0,
     decreaseMinor: 0,
   };
@@ -1551,6 +1557,8 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
     upgrades: 1,
     increases: 1,
     increaseMinor: 500,
+    comparableOpeningMinor: 2500,
+    comparableClosingMinor: 3000,
   });
   for (const [idx, minor, currency] of [
     [10, 0, "USD"],
@@ -1573,18 +1581,32 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
     sameTier: 1,
     decreases: 1,
     decreaseMinor: 2500,
+    comparableOpeningMinor: 2500,
+    comparableClosingMinor: 0,
   });
   assert.deepEqual(await movement("11"), { ...unchanged, changedCurrency: 1 });
   assert.deepEqual(await movement("12"), {
     ...unchanged,
     upgrades: 1,
     unchanged: 1,
+    comparableOpeningMinor: 2500,
+    comparableClosingMinor: 2500,
+  });
+  assert.deepEqual(await movement("12", "11"), {
+    ...unchanged,
+    upgrades: 1,
+    increases: 1,
+    increaseMinor: 2500,
+    comparableOpeningMinor: 0,
+    comparableClosingMinor: 2500,
   });
   assert.deepEqual(await movement("10", "05"), {
     ...unchanged,
     downgrades: 1,
     decreases: 1,
     decreaseMinor: 3000,
+    comparableOpeningMinor: 3000,
+    comparableClosingMinor: 0,
   });
   assert.deepEqual(await movement("13"), {
     ...unchanged,
