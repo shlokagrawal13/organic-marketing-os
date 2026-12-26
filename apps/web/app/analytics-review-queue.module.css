@@ -118,6 +118,34 @@
   min-width: 0;
 }
 
+.sortControl {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.83rem;
+  color: var(--muted);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.sortControl select {
+  min-height: 38px;
+  max-width: 100%;
+  padding: 4px 10px;
+  font: inherit;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--control-line);
+  border-radius: 8px;
+}
+
+.ageSection {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
 .errorBox {
   display: grid;
   gap: 8px;

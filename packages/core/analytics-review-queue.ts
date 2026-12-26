@@ -17,6 +17,30 @@ export type ReviewQueueSpecificBucket =
   (typeof REVIEW_QUEUE_SPECIFIC_BUCKETS)[number];
 export type ReviewQueueBucket = (typeof REVIEW_QUEUE_BUCKETS)[number];
 
+export const REVIEW_QUEUE_AGE_SPECIFIC_BUCKETS = [
+  "TODAY",
+  "DAYS_1_2",
+  "DAYS_3_6",
+  "DAYS_7_PLUS",
+  "UNKNOWN",
+] as const;
+
+export const REVIEW_QUEUE_AGE_BUCKETS = [
+  "ALL",
+  ...REVIEW_QUEUE_AGE_SPECIFIC_BUCKETS,
+] as const;
+
+export type ReviewQueueAgeSpecificBucket =
+  (typeof REVIEW_QUEUE_AGE_SPECIFIC_BUCKETS)[number];
+export type ReviewQueueAgeBucket = (typeof REVIEW_QUEUE_AGE_BUCKETS)[number];
+
+export const REVIEW_QUEUE_SORT_ORDERS = [
+  "PLANNED_ASC",
+  "REQUESTED_ASC",
+] as const;
+
+export type ReviewQueueSortOrder = (typeof REVIEW_QUEUE_SORT_ORDERS)[number];
+
 export type ReviewQueueWindowSource =
   "ALL_TIME" | "START_ONLY" | "END_ONLY" | "EXPLICIT_BOUNDED";
 
@@ -29,12 +53,16 @@ export const ANALYTICS_REVIEW_QUEUE_DEFINITION = {
   statusScope: "CURRENT_REVIEW_ONLY",
   cohortTimestampField: "ContentItem.createdAt (UTC)",
   planningTimestampField: "ContentItem.plannedAt (UTC)",
+  reviewRequestTimestampField:
+    "AuditLog.createdAt for action='content.review_requested' matching organizationId, entityId=ContentItem.id, and exact current numeric detail.revision at or before asOfUtc (UTC).",
   dayBoundaryRule:
     "UTC calendar day [00:00:00.000Z, next 00:00:00.000Z). Earlier hours on the current UTC day count as Planned today, not Past planned date.",
+  ageGroupRule:
+    "Age groups (Today=0, 1–2, 3–6, 7+ whole elapsed UTC calendar days, Unknown=no matching evidence) reflect triage waiting age only, not SLA breaches.",
   scopeNotice:
     "The applied date range filters ContentItem.createdAt (UTC), not planned dates. All-time and one-sided bounds remain exact with no 30-day fallback.",
   honestyNotice:
-    "These are internal content planned dates only — never missed provider publishes, elapsed review duration, or historical workflow status.",
+    "Internal planned dates and matched review-request timestamps only — never missed provider publishes, SLA breaches, or historical workflow status.",
 } as const;
 
 export const EXTRA_FORBIDDEN_REVIEW_QUEUE_FIELDS = new Set<string>([
@@ -44,6 +72,10 @@ export const EXTRA_FORBIDDEN_REVIEW_QUEUE_FIELDS = new Set<string>([
   "scenes",
   "comments",
   "comment",
+  "feedback",
+  "detail",
+  "auditDetail",
+  "rawDetail",
   "prompt",
   "prompts",
   "snapshot",
@@ -132,6 +164,8 @@ export const analyticsReviewQueueQuerySchema = z
     endDate: isoDatetimeOptional,
     campaignId: z.string().uuid().optional(),
     bucket: z.enum(REVIEW_QUEUE_BUCKETS).default("ALL"),
+    ageBucket: z.enum(REVIEW_QUEUE_AGE_BUCKETS).default("ALL"),
+    sort: z.enum(REVIEW_QUEUE_SORT_ORDERS).default("PLANNED_ASC"),
     cursor: z.string().min(1).max(1024).optional(),
     take: positiveIntParam(REVIEW_QUEUE_MAX_TAKE, REVIEW_QUEUE_DEFAULT_TAKE),
   })
@@ -162,6 +196,15 @@ export interface ReviewQueueCounts {
   unscheduled: number;
 }
 
+export interface ReviewQueueAgeCounts {
+  all: number;
+  today: number;
+  days1To2: number;
+  days3To6: number;
+  days7Plus: number;
+  unknown: number;
+}
+
 export interface ReviewQueueItem {
   id: string;
   title: string;
@@ -170,6 +213,9 @@ export interface ReviewQueueItem {
   plannedAt: string | null;
   createdAt: string;
   bucket: ReviewQueueSpecificBucket;
+  reviewRequestedAt: string | null;
+  waitDaysUtc: number | null;
+  ageBucket: ReviewQueueAgeSpecificBucket;
 }
 
 export interface ReviewQueueResponse {
@@ -188,8 +234,11 @@ export interface ReviewQueueResponse {
     campaignId: string | null;
     campaignName: string | null;
     bucket: ReviewQueueBucket;
+    ageBucket: ReviewQueueAgeBucket;
+    sort: ReviewQueueSortOrder;
   };
   counts: ReviewQueueCounts;
+  ageCounts: ReviewQueueAgeCounts;
   dataQuality: {
     foreignOrMissingCampaignExcluded: number;
     maxTake: number;
@@ -197,8 +246,11 @@ export interface ReviewQueueResponse {
   reconciliation: {
     bucketSumsMatchAll: boolean;
     selectedTotalMatchesBucket: boolean;
+    ageSumsMatchSelectedBucket: boolean;
+    selectedAgeTotalMatchesAge: boolean;
   };
   selectedBucketTotal: number;
+  selectedAgeTotal: number;
   take: number;
   nextCursor: string | null;
   items: ReviewQueueItem[];
@@ -262,6 +314,54 @@ export function getCountForReviewQueueBucket(
   }
 }
 
+export function getElapsedUtcCalendarDays(
+  requestedAt: Date | string,
+  asOf: Date,
+): number {
+  const reqDate =
+    requestedAt instanceof Date ? requestedAt : new Date(requestedAt);
+  const reqStartMs = getUtcDayBounds(reqDate).dayStart.getTime();
+  const asOfStartMs = getUtcDayBounds(asOf).dayStart.getTime();
+  return Math.floor((asOfStartMs - reqStartMs) / 86_400_000);
+}
+
+export function classifyReviewQueueAgeBucket(
+  requestedAt: Date | string | null,
+  asOf: Date,
+): ReviewQueueAgeSpecificBucket {
+  if (requestedAt === null) return "UNKNOWN";
+  const reqDate =
+    requestedAt instanceof Date ? requestedAt : new Date(requestedAt);
+  if (Number.isNaN(reqDate.getTime()) || reqDate.getTime() > asOf.getTime()) {
+    return "UNKNOWN";
+  }
+  const days = getElapsedUtcCalendarDays(reqDate, asOf);
+  if (days <= 0) return "TODAY";
+  if (days <= 2) return "DAYS_1_2";
+  if (days <= 6) return "DAYS_3_6";
+  return "DAYS_7_PLUS";
+}
+
+export function getCountForReviewQueueAgeBucket(
+  ageCounts: ReviewQueueAgeCounts,
+  ageBucket: ReviewQueueAgeBucket,
+): number {
+  switch (ageBucket) {
+    case "TODAY":
+      return ageCounts.today;
+    case "DAYS_1_2":
+      return ageCounts.days1To2;
+    case "DAYS_3_6":
+      return ageCounts.days3To6;
+    case "DAYS_7_PLUS":
+      return ageCounts.days7Plus;
+    case "UNKNOWN":
+      return ageCounts.unknown;
+    case "ALL":
+      return ageCounts.all;
+  }
+}
+
 const ISO_OFFSET_RE =
   /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\d{2})$/;
 
@@ -286,6 +386,9 @@ const reviewQueueItemSchema = z
     plannedAt: isoString.nullable(),
     createdAt: isoString,
     bucket: z.enum(REVIEW_QUEUE_SPECIFIC_BUCKETS),
+    reviewRequestedAt: isoString.nullable(),
+    waitDaysUtc: nonNegInt.nullable(),
+    ageBucket: z.enum(REVIEW_QUEUE_AGE_SPECIFIC_BUCKETS),
   })
   .strict();
 
@@ -304,9 +407,13 @@ const reviewQueueResponseSchema = z
         planningTimestampField: z.literal(
           ANALYTICS_REVIEW_QUEUE_DEFINITION.planningTimestampField,
         ),
+        reviewRequestTimestampField: z.literal(
+          ANALYTICS_REVIEW_QUEUE_DEFINITION.reviewRequestTimestampField,
+        ),
         dayBoundaryRule: z.literal(
           ANALYTICS_REVIEW_QUEUE_DEFINITION.dayBoundaryRule,
         ),
+        ageGroupRule: z.literal(ANALYTICS_REVIEW_QUEUE_DEFINITION.ageGroupRule),
         scopeNotice: z.literal(ANALYTICS_REVIEW_QUEUE_DEFINITION.scopeNotice),
         honestyNotice: z.literal(
           ANALYTICS_REVIEW_QUEUE_DEFINITION.honestyNotice,
@@ -330,6 +437,8 @@ const reviewQueueResponseSchema = z
         campaignId: z.string().uuid().nullable(),
         campaignName: z.string().nullable(),
         bucket: z.enum(REVIEW_QUEUE_BUCKETS),
+        ageBucket: z.enum(REVIEW_QUEUE_AGE_BUCKETS),
+        sort: z.enum(REVIEW_QUEUE_SORT_ORDERS),
       })
       .strict(),
     counts: z
@@ -339,6 +448,16 @@ const reviewQueueResponseSchema = z
         dueToday: nonNegInt,
         laterPlan: nonNegInt,
         unscheduled: nonNegInt,
+      })
+      .strict(),
+    ageCounts: z
+      .object({
+        all: nonNegInt,
+        today: nonNegInt,
+        days1To2: nonNegInt,
+        days3To6: nonNegInt,
+        days7Plus: nonNegInt,
+        unknown: nonNegInt,
       })
       .strict(),
     dataQuality: z
@@ -351,9 +470,12 @@ const reviewQueueResponseSchema = z
       .object({
         bucketSumsMatchAll: z.literal(true),
         selectedTotalMatchesBucket: z.literal(true),
+        ageSumsMatchSelectedBucket: z.literal(true),
+        selectedAgeTotalMatchesAge: z.literal(true),
       })
       .strict(),
     selectedBucketTotal: nonNegInt,
+    selectedAgeTotal: nonNegInt,
     take: z.number().int().min(1).max(REVIEW_QUEUE_MAX_TAKE),
     nextCursor: z.string().min(1).max(1024).nullable(),
     items: z.array(reviewQueueItemSchema).max(REVIEW_QUEUE_MAX_TAKE),
@@ -368,6 +490,8 @@ export function validateReviewQueueResponse(
     endDate: string | null;
     campaignId: string | null;
     bucket: ReviewQueueBucket;
+    ageBucket?: ReviewQueueAgeBucket;
+    sort?: ReviewQueueSortOrder;
     take: number;
     asOfUtcDay?: string | null;
   },
@@ -408,12 +532,16 @@ export function validateReviewQueueResponse(
     expected.startDate,
     expected.endDate,
   );
+  const expAgeBucket = expected.ageBucket ?? "ALL";
+  const expSort = expected.sort ?? "PLANNED_ASC";
   if (
     !sameInstant(doc.filters.startDate, expected.startDate) ||
     !sameInstant(doc.filters.endDate, expected.endDate) ||
     doc.filters.windowSource !== expWindowSource ||
     (doc.filters.campaignId ?? null) !== expected.campaignId ||
     doc.filters.bucket !== expected.bucket ||
+    doc.filters.ageBucket !== expAgeBucket ||
+    doc.filters.sort !== expSort ||
     doc.take !== expected.take
   ) {
     return {
@@ -467,9 +595,35 @@ export function validateReviewQueueResponse(
       error: "Review queue selected bucket count did not match.",
     };
   }
+  const ageSum =
+    doc.ageCounts.today +
+    doc.ageCounts.days1To2 +
+    doc.ageCounts.days3To6 +
+    doc.ageCounts.days7Plus +
+    doc.ageCounts.unknown;
+  if (
+    ageSum !== doc.ageCounts.all ||
+    doc.ageCounts.all !== doc.selectedBucketTotal
+  ) {
+    return {
+      ok: false,
+      code: "INVALID",
+      error: "Review queue age counts did not reconcile.",
+    };
+  }
+  if (
+    doc.selectedAgeTotal !==
+    getCountForReviewQueueAgeBucket(doc.ageCounts, doc.filters.ageBucket)
+  ) {
+    return {
+      ok: false,
+      code: "INVALID",
+      error: "Review queue selected age count did not match.",
+    };
+  }
   if (
     doc.items.length > doc.take ||
-    doc.items.length > doc.selectedBucketTotal ||
+    doc.items.length > doc.selectedAgeTotal ||
     (doc.nextCursor !== null && doc.items.length !== doc.take)
   ) {
     return {
@@ -482,7 +636,8 @@ export function validateReviewQueueResponse(
   const seenIds = new Set<string>();
   const startMs = expected.startDate ? Date.parse(expected.startDate) : null;
   const endMs = expected.endDate ? Date.parse(expected.endDate) : null;
-  let prevPlannedMs: number | null | undefined;
+  const asOfMs = asOfDate.getTime();
+  let prevSortMs: number | null | undefined;
   let prevId = "";
 
   for (const row of doc.items) {
@@ -516,21 +671,69 @@ export function validateReviewQueueResponse(
         error: "Review queue item bucket did not match planned date.",
       };
     }
-    const currPlannedMs =
-      row.plannedAt === null ? null : Date.parse(row.plannedAt);
-    if (prevPlannedMs !== undefined) {
-      if (prevPlannedMs === null && currPlannedMs !== null) {
+    if (row.reviewRequestedAt === null) {
+      if (row.waitDaysUtc !== null || row.ageBucket !== "UNKNOWN") {
+        return {
+          ok: false,
+          code: "INVALID",
+          error: "Review queue unknown wait state was inconsistent.",
+        };
+      }
+    } else {
+      const reqMs = Date.parse(row.reviewRequestedAt);
+      if (reqMs > asOfMs) {
+        return {
+          ok: false,
+          code: "INVALID",
+          error: "Review queue request timestamp was in the future.",
+        };
+      }
+      const expDays = getElapsedUtcCalendarDays(
+        row.reviewRequestedAt,
+        asOfDate,
+      );
+      const expAge = classifyReviewQueueAgeBucket(
+        row.reviewRequestedAt,
+        asOfDate,
+      );
+      if (row.waitDaysUtc !== expDays || row.ageBucket !== expAge) {
+        return {
+          ok: false,
+          code: "INVALID",
+          error: "Review queue wait days or age group did not match timestamp.",
+        };
+      }
+    }
+    if (expAgeBucket !== "ALL" && row.ageBucket !== expAgeBucket) {
+      return {
+        ok: false,
+        code: "INVALID",
+        error: "Review queue item age group did not match active age filter.",
+      };
+    }
+
+    const currSortMs =
+      expSort === "REQUESTED_ASC"
+        ? row.reviewRequestedAt === null
+          ? null
+          : Date.parse(row.reviewRequestedAt)
+        : row.plannedAt === null
+          ? null
+          : Date.parse(row.plannedAt);
+
+    if (prevSortMs !== undefined) {
+      if (prevSortMs === null && currSortMs !== null) {
         return {
           ok: false,
           code: "INVALID",
           error:
-            "Review queue order placed unscheduled items before dated ones.",
+            "Review queue order placed unknown/null items before dated ones.",
         };
       }
-      if (prevPlannedMs !== null && currPlannedMs !== null) {
+      if (prevSortMs !== null && currSortMs !== null) {
         if (
-          currPlannedMs < prevPlannedMs ||
-          (currPlannedMs === prevPlannedMs && row.id <= prevId)
+          currSortMs < prevSortMs ||
+          (currSortMs === prevSortMs && row.id <= prevId)
         ) {
           return {
             ok: false,
@@ -538,17 +741,17 @@ export function validateReviewQueueResponse(
             error: "Review queue item ordering was inconsistent.",
           };
         }
-      } else if (prevPlannedMs === null && currPlannedMs === null) {
+      } else if (prevSortMs === null && currSortMs === null) {
         if (row.id <= prevId) {
           return {
             ok: false,
             code: "INVALID",
-            error: "Review queue unscheduled ordering was inconsistent.",
+            error: "Review queue null ordering was inconsistent.",
           };
         }
       }
     }
-    prevPlannedMs = currPlannedMs;
+    prevSortMs = currSortMs;
     prevId = row.id;
   }
 
