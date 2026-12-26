@@ -1,4 +1,5 @@
 import {
+  parseOpeningPrices,
   parseActivity,
   parseCancellationActivity,
   parseCreditActivity,
@@ -217,4 +218,65 @@ export function dailyActivityCsv(
       );
     }
   }
+}
+
+export function openingPriceCsv(raw: unknown, range: ActivityRange) {
+  const items = parseOpeningPrices(raw, range);
+  return csv([
+    [
+      "start_utc",
+      "end_utc",
+      "opening_currency",
+      "opening_workspaces",
+      "opening_minor",
+      "canceled",
+      "canceled_opening_minor",
+      "active_at_both_dates",
+      "starter_to_growth",
+      "growth_to_starter",
+      "same_plan",
+      "unclassified_plan",
+      "missing_or_invalid_prices",
+      "different_currencies",
+      "higher",
+      "lower",
+      "unchanged",
+      "increase_minor",
+      "decrease_minor",
+      "comparable_opening_minor",
+      "comparable_closing_minor",
+    ],
+    ...items.map(
+      ({
+        currency,
+        workspaces,
+        openingMinor,
+        canceled,
+        canceledMinor,
+        movement: m,
+      }) => [
+        range.start,
+        range.end,
+        currency ?? "",
+        workspaces,
+        openingMinor ?? "",
+        canceled,
+        canceledMinor ?? "",
+        m.retained,
+        m.upgrades,
+        m.downgrades,
+        m.sameTier,
+        m.retained - m.upgrades - m.downgrades - m.sameTier,
+        m.missingPrices,
+        m.changedCurrency,
+        m.increases,
+        m.decreases,
+        m.unchanged,
+        m.increaseMinor,
+        m.decreaseMinor,
+        m.comparableOpeningMinor ?? "",
+        m.comparableClosingMinor ?? "",
+      ],
+    ),
+  ]);
 }

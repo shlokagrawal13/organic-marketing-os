@@ -525,3 +525,7 @@ For workspaces active at both dates, each price pair counts once. A missing or i
 ### Comparable monthly totals
 
 The two totals cover exactly the same active workspaces with valid prices in the same currency at both endpoints. The report subtracts the opening total from the closing total and divides by the comparable opening total for percentage change. Cancellations and unmatched prices do not enter this denominator. If the opening total is zero, the amounts remain visible and the percentage is unavailable. With no comparable pairs, both totals are null. These are recorded monthly list prices in minor units, independent of payments collected.
+
+### Export price CSV
+
+Under Activity → Cancellations, apply the dates and show opening prices. Export price CSV downloads one row per opening currency for that UTC range. Blank currency and amount cells indicate unavailable evidence. A recorded zero stays zero. Gross price increases and decreases are separate positive magnitudes in minor units. Subtract decreases from increases for the net change. The download rechecks platform access and requires the same displayed values. Refresh if the report changed. The daily cancellation CSV remains separate.

@@ -6,6 +6,7 @@ import {
   parseProviders,
 } from "../packages/core/platform-providers";
 import {
+  openingPriceCsv,
   dailyActivityCsv,
   paymentCsv,
   providerCsv,
@@ -806,6 +807,48 @@ test("opening price report isolates currencies, missing prices and date ranges",
     items: [row, { ...row, currency: "USD" }],
   };
   assert.equal(parseOpeningPrices(report, range).length, 2);
+  const lines = openingPriceCsv(report, range).split("\r\n");
+  assert.equal(lines.length, 4);
+  assert.equal(lines[0].split(",").length, 21);
+  assert.equal(
+    lines[1],
+    [
+      range.start,
+      range.end,
+      "INR",
+      2,
+      100,
+      1,
+      50,
+      1,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      20,
+      50,
+      30,
+    ].join(","),
+  );
+  assert.throws(() =>
+    openingPriceCsv(
+      { ...report, items: [{ ...row, currency: "=BAD" }] },
+      range,
+    ),
+  );
+  assert.throws(() =>
+    openingPriceCsv(
+      { ...report, items: [{ ...row, actorId: "private" }] },
+      range,
+    ),
+  );
+  assert.throws(() => openingPriceCsv(report, { ...range, end: "2001-02-04" }));
   assert.throws(() =>
     parseOpeningPrices(report, { ...range, end: "2001-02-04" }),
   );

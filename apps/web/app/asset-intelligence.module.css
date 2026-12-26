@@ -79,6 +79,70 @@
   }
 }
 
+.reuseHeader {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.65rem;
+  margin-bottom: 0.5rem;
+  min-width: 0;
+}
+
+.reuseHeader h3 {
+  margin: 0;
+}
+
+.reuseCoverageBar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  font-size: 0.85rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.reuseCoverageMeta {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+  flex: 1 1 220px;
+}
+
+.reuseCoverageActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  min-width: 0;
+}
+
+.reuseStatusBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid var(--control-line);
+  background: var(--surface-alt);
+  color: var(--ink);
+  font-size: 0.78rem;
+  font-weight: 700;
+  width: fit-content;
+}
+
+.reuseCaveat {
+  font-size: 0.82rem;
+  color: var(--muted);
+  margin-top: 0.2rem;
+  overflow-wrap: anywhere;
+}
+
 .reuseForm {
   display: flex;
   flex-wrap: wrap;
@@ -230,6 +294,8 @@
   .statCard,
   .chipButton,
   .reuseForm,
+  .reuseCoverageBar,
+  .reuseStatusBadge,
   .recommendationCard,
   .warningCard,
   .tableWrap,
@@ -243,5 +309,14 @@
     background: Highlight;
     color: HighlightText;
     border: 2px solid Highlight;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chipButton,
+  .reuseCoverageBar,
+  .recommendationCard {
+    transition: none;
+    animation: none;
   }
 }

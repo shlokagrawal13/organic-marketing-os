@@ -1,0 +1,120 @@
+{
+  "schemaVersion": 1,
+  "taskId": "ASSETS-85",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "ba3b8702197201f8424ef0eefdbad3d9ae4e4ad2",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/api/src/asset-intelligence.ts",
+    "apps/api/src/asset-reuse.ts",
+    "apps/web/app/asset-intelligence-panel-helpers.ts",
+    "apps/web/app/asset-intelligence-panel.tsx",
+    "apps/web/app/asset-intelligence.module.css",
+    "apps/web/app/asset-reuse-helpers.ts",
+    "apps/web/app/platform-activity.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/ASSETS.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PLATFORM_ADMIN.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/asset-reuse-history.json",
+    "docs/qa/assets-85-evidence.json",
+    "docs/qa/verification-summary.json",
+    "packages/core/asset-intelligence.ts",
+    "packages/core/asset-reuse.ts",
+    "packages/core/platform-report-csv.ts",
+    "tests/asset-reuse-history.test.ts",
+    "tests/integration/asset-reuse-history.test.ts",
+    "tests/platform-activity-ui.test.ts",
+    "tests/ui/asset-reuse-history.spec.ts",
+    "tests/ui/platform-operations.spec.ts"
+  ],
+  "evidence": "docs/qa/assets-85-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-assets-85-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/assets-85-final-ci-receipt.json",
+  "title": "Continue asset searches and export subscription price comparisons",
+  "scope": "Integrated PR #85 at b4d8fc9. Asset reuse can scan older pages with one read-only snapshot per page, strict row checks and bounded results. Admin exports price comparisons separately after a fresh access and data check. Unavailable prices remain blank.",
+  "recordedLocalDate": "2026-12-27",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 49,
+    "httpPassed": 3,
+    "browserPassed": 47,
+    "flows": [
+      {
+        "spec": "platform-operations",
+        "http": 1,
+        "browser": 39
+      },
+      {
+        "spec": "asset-reuse-history",
+        "http": 1,
+        "browser": 3
+      },
+      {
+        "spec": "asset-intelligence",
+        "http": 1,
+        "browser": 3
+      },
+      {
+        "spec": "asset-intelligence-access-review",
+        "http": 0,
+        "browser": 2
+      }
+    ],
+    "httpSpecs": [
+      "platform-admin.test.ts",
+      "asset-reuse-history.test.ts",
+      "asset-intelligence.test.ts"
+    ],
+    "unit": [
+      "asset-reuse-history.test.ts",
+      "asset-intelligence.test.ts",
+      "asset-intelligence-access.test.ts",
+      "platform-admin.test.ts",
+      "platform-activity-ui.test.ts"
+    ],
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the assets-85 receipt for exact CI. Check review queue aging ownership. Review monthly payment history CSV access separately.",
+  "prior": [
+    {
+      "taskId": "PRICE-TOTALS",
+      "commit": "ba3b8702197201f8424ef0eefdbad3d9ae4e4ad2",
+      "tree": "bf56873475342e875458647bc715ee04a5e500a5",
+      "runId": 51946769147,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/51946769147",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 840,
+        "http": 144,
+        "browser": 330,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/price-totals-final-ci-receipt.json",
+      "sourcePackageSha256": "98727de5e029180843a04d65b189d87e9563cdf1692868ac2ad42e94904baa18"
+    }
+  ]
+}

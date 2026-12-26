@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { api } from "./api-client";
 import {
+  openingPriceCsv,
   dailyActivityCsv,
   paymentCsv,
   providerCsv,
@@ -182,6 +183,7 @@ function chart(
   };
 }
 function VerifiedExport({
+  label = "Export CSV",
   path,
   filename,
   displayed,
@@ -190,6 +192,7 @@ function VerifiedExport({
 }: {
   path: string;
   filename: string;
+  label?: string;
   displayed: string;
   serialize: (raw: unknown) => string;
   onDenied: () => void;
@@ -253,7 +256,7 @@ function VerifiedExport({
         aria-disabled={busy}
         onClick={download}
       >
-        {busy ? "Verifying report…" : "Export CSV"}
+        {busy ? "Verifying report…" : label}
       </button>
       {error && <p role="alert">{error}</p>}
     </>
@@ -268,6 +271,9 @@ function OpeningPrices({
   onDenied: () => void;
 }) {
   const [open, setOpen] = useState(false);
+  const path =
+    "/platform/overview/opening-prices?" + new URLSearchParams(range);
+  const serialize = (raw: unknown) => openingPriceCsv(raw, range);
   return (
     <section aria-label="Subscription price history">
       <button
@@ -280,14 +286,31 @@ function OpeningPrices({
       </button>
       {open && (
         <PlatformRead
-          path={
-            "/platform/overview/opening-prices?" + new URLSearchParams(range)
-          }
+          path={path}
           onDenied={onDenied}
-          parse={(raw) => parseOpeningPrices(raw, range)}
+          parse={(raw) => ({
+            rows: parseOpeningPrices(raw, range),
+            displayed: serialize(raw),
+          })}
         >
-          {(rows) => (
+          {({ rows, displayed }) => (
             <>
+              {rows.length > 0 && (
+                <VerifiedExport
+                  label="Export price CSV"
+                  path={path}
+                  filename={
+                    "subscription-prices-" +
+                    range.start +
+                    "-" +
+                    range.end +
+                    ".csv"
+                  }
+                  displayed={displayed}
+                  serialize={serialize}
+                  onDenied={onDenied}
+                />
+              )}
               <p>
                 Active workspaces at the start of {range.start} UTC with a known
                 status at the close of {range.end} UTC. Prices come from the

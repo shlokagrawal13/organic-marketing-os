@@ -1,3 +1,9 @@
+## ASSETS-85 - 2026-12-27
+
+Integrated PR #85 at b4d8fc9. Asset reuse can scan older pages with one read-only snapshot per page, strict row checks and bounded results. Admin exports price comparisons separately after a fresh access and data check. Unavailable prices remain blank.
+
+Production builds, 49 focused tests, 3 HTTP tests, 47 browser flows and a 29-migration upgrade passed locally. Both audits found zero vulnerabilities. See docs/qa/assets-85-evidence.json. PRICE-TOTALS at ba3b870 passed all 41 steps of #737 with a paired receipt. Check the assets-85 receipt for exact CI. Check review queue aging ownership. Review monthly payment history CSV access separately. Live providers, devices, deployment and full acceptance remain open.
+
 ## PRICE-TOTALS - 2026-12-26
 
 Admin Cancellations shows opening and closing totals for the same set of active workspaces with comparable prices. Totals must reconcile with increases and decreases. A zero baseline suppresses percentage change. No comparable pairs means both totals are unavailable.
@@ -1511,7 +1517,8 @@ EDITOR-01K covers narration trim/padding, scene boundaries, silence, music loopi
 | EDITOR-01AS | completed_published_exact_ci_verified_package_receipt_paired | Timed Japanese captions and mapped/default glyphs | 64eb603 passed #363, all 41 steps and three jobs | ZIP and receipt paired | docs/qa/editor01as-evidence.json |
 | INTEGRATION-01F | completed_published_exact_ci_verified_package_receipt_paired | ADMIN-01B, CONTENT-01B and EDITOR-01AT | 8332a2b passed #367, 41 steps across three jobs | Final ZIP and receipt paired | docs/qa/integration01f-evidence.json |
 | ADMIN-01C | completed_published_exact_ci_verified_package_receipt_paired | Read-only Platform operations dashboard | beaa9f6 passed #368 across three jobs and 41 steps | Source ZIP and receipt paired | docs/qa/admin01c-evidence.json |
-| PRICE-TOTALS | awaiting_exact_ci | Admin | Compare monthly list price totals | Check exact CI | docs/qa/price-totals-evidence.json |
+| ASSETS-85 | awaiting_exact_ci | Assets and Admin | Older asset matches and price CSV | Check exact CI | docs/qa/assets-85-evidence.json |
+| PRICE-TOTALS | completed_published_exact_ci_verified_package_receipt_paired | Admin | Compare monthly list price totals | Closed by #737 | docs/qa/price-totals-evidence.json |
 | PRICE-COVERAGE | completed_published_exact_ci_verified_package_receipt_paired | Admin | Explain price exclusions | Closed by #736 | docs/qa/price-coverage-evidence.json |
 | ANALYTICS-84 | completed_published_exact_ci_verified_package_receipt_paired | Analytics and Admin | Review pending content and plan changes | Closed by #733 | docs/qa/analytics-84-evidence.json |
 | ANALYTICS-83 | completed_published_exact_ci_verified_package_receipt_paired | Analytics and Admin | Explore groups and compare active prices | Closed by #730 | docs/qa/analytics-83-evidence.json |

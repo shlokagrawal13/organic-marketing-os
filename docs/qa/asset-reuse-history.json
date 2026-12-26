@@ -1,0 +1,138 @@
+{
+  "task": "asset-reuse-history",
+  "baseCommit": "2522780e974b72f27f7a6941133d00bfe1e239f7",
+  "previousReviewedCommit": "4542c5293ffdcbc85764de314b5ac1fa7ac3b16a",
+  "branch": "asset-reuse-history",
+  "prNumber": 85,
+  "date": "2026-12-26",
+  "scope": "Bounded keyset continuation for Asset Intelligence reuse recommendations beyond the newest 2,000 workspace assets, with strict item/coverage validation and per-page read-only REPEATABLE READ transactions.",
+  "redBaseline": {
+    "command": "npx tsx --test tests/asset-reuse-history.test.ts (on unmodified 2522780)",
+    "total": 3,
+    "passed": 0,
+    "failed": 3,
+    "failures": [
+      "Narrow injected assetLimit=3 returned partial window (3 of 7) with nextCursor undefined.",
+      "Default 2,000-row scan on 2,011 rows returned partial window (2000 of 2011) with nextCursor undefined.",
+      "Identical score, renderUsageCount, and name failed deterministic assetId tie-break when input order reversed."
+    ]
+  },
+  "followupRedBaseline": {
+    "command": "npx tsx --test tests/asset-reuse-history-red.test.ts (on unmodified 4542c52)",
+    "total": 5,
+    "passed": 0,
+    "failed": 5,
+    "failures": [
+      "isValidRecommendationItems([{matchReasons:[]}]) returned true instead of false.",
+      "isValidRecommendationItems([{assetId:'a',matchReasons:[]},{assetId:'a',matchReasons:[]}]) returned true instead of false.",
+      "isValidRecommendationItems accepted duplicate assetId across two otherwise valid rows.",
+      "isValidRecommendationItems accepted missing/invalid mandatory AssetRecommendationItem fields (first failing assertion: empty assetId).",
+      "queryAssetReuseRecommendations ran separate autocommit reads without a single read-only RepeatableRead transaction."
+    ]
+  },
+  "ownedFiles": [
+    "packages/core/asset-reuse.ts",
+    "packages/core/asset-intelligence.ts",
+    "apps/api/src/asset-reuse.ts",
+    "apps/api/src/asset-intelligence.ts",
+    "apps/web/app/asset-reuse-helpers.ts",
+    "apps/web/app/asset-intelligence-panel-helpers.ts",
+    "apps/web/app/asset-intelligence-panel.tsx",
+    "apps/web/app/asset-intelligence.module.css",
+    "tests/asset-reuse-history.test.ts",
+    "tests/integration/asset-reuse-history.test.ts",
+    "tests/ui/asset-reuse-history.spec.ts",
+    "docs/qa/asset-reuse-history.json"
+  ],
+  "localVerification": {
+    "prismaGenerate": "passed",
+    "buildApi": "passed",
+    "buildWeb": "passed (after narrowing optional coverage fields inside isValidAssetReuseCoverage)",
+    "unitTests": {
+      "command": "npx tsx --test tests/asset-reuse-history.test.ts tests/asset-intelligence.test.ts tests/asset-intelligence-access.test.ts",
+      "initialFollowupCombinedPass": 16,
+      "initialFollowupCombinedFail": 1,
+      "initialFailureNote": "Disclosure assertion checked capitalized 'Start a fresh search' while text used lowercase 'start a fresh search'; switched assertion to /start a fresh search/i and reran 8/8 pass.",
+      "finalRerun": {
+        "command": "npx tsx --test tests/asset-reuse-history.test.ts",
+        "pass": 8,
+        "fail": 0
+      },
+      "existingUnchangedSuites": {
+        "assetIntelligence": "passed (6/6)",
+        "assetIntelligenceAccess": "passed (3/3)"
+      }
+    },
+    "httpIntegration": {
+      "portOffset": 51,
+      "redis": "5.0.14.1",
+      "specs": [
+        "tests/integration/asset-reuse-history.test.ts",
+        "tests/integration/asset-intelligence.test.ts",
+        "tests/integration/asset-library-pages.test.ts"
+      ],
+      "pass": 3,
+      "fail": 0
+    },
+    "playwrightUi": {
+      "portOffset": 52,
+      "redis": "5.0.14.1",
+      "s3Proxy": "4.1.1",
+      "specs": [
+        "tests/ui/asset-reuse-history.spec.ts",
+        "tests/ui/asset-intelligence.spec.ts",
+        "tests/ui/asset-intelligence-access-review.spec.ts",
+        "tests/ui/asset-library-pages.spec.ts",
+        "tests/ui/asset-search-lineage-review.spec.ts"
+      ],
+      "pass": 12,
+      "fail": 0
+    },
+    "verifyUpgrade": {
+      "passed": true,
+      "engine": "PGlite WASM PostgreSQL",
+      "migrations": 29,
+      "archiveBytes": 5069809,
+      "sha256": "5ddbb3112e7231a8802bd7d76abb5ab72026c53a8ad0f2576374ee0e196c2de9"
+    },
+    "audits": {
+      "production": "0 vulnerabilities",
+      "full": "0 vulnerabilities"
+    }
+  },
+  "benchmarks": {
+    "pglite2050Assets": {
+      "totalAssets": 2050,
+      "page1Evaluated": 2000,
+      "page1Transactions": 1,
+      "page1ReadOnlyRepeatableRead": true,
+      "page1RawSqlQueries": 4,
+      "page1ElapsedMs": 449.6,
+      "page2Evaluated": 50,
+      "page2Transactions": 1,
+      "page2ReadOnlyRepeatableRead": true,
+      "page2RawSqlQueries": 4,
+      "page2ElapsedMs": 65.1,
+      "contentScenesJsonScans": 0,
+      "writes": 0
+    },
+    "isolatedHttpPostgres2020Assets": {
+      "totalAssets": 2020,
+      "page1Evaluated": 2000,
+      "page1ElapsedMs": 257.4,
+      "page2Evaluated": 20,
+      "page2ElapsedMs": 75.4,
+      "writes": 0
+    }
+  },
+  "coverageAndConsistencyLimits": [
+    "Bounded keyset continuation uses ORDER BY createdAt DESC, id ASC with HMAC-SHA256 cursor bound to workspace, normalized query/filters, take, pageSize (<= 2000), start boundary, and TTL (15m).",
+    "Each individual HTTP page executes org lookup, asset metadata scan, total/active/newer aggregate, generation counts, and render counts inside one read-only REPEATABLE READ PostgreSQL transaction (SET TRANSACTION READ ONLY), preventing split reads within a single page.",
+    "Across separate HTTP pages, continuation remains BOUNDED_NON_SNAPSHOT. Counts and newest-boundary checks cannot detect every edit, rename, tag change, rights-note change, or archive (including in-place updates or balanced insert/delete pairs); start a fresh search when current completeness is required.",
+    "isValidRecommendationItems validates every mandatory AssetRecommendationItem field (assetId, name, kind, primaryCategory, aspectProfile, compatiblePresets, provenance, tags, score 0..100, matchReasons, renderUsageCount, rightsNotePresent), rejects duplicate assetIds within a single response page, and rejects forbidden private payload fields (including raw rightsNote). Valid same-ID observations across separate pages remain deduplicated by mergeAssetRecommendationPages.",
+    "Rights notes remain metadata text heuristics only and are never treated as verified legal clearance; raw rightsNote text is never returned in API responses or logs.",
+    "Visual computer-vision frame recognition and audio speech transcripts remain unavailable (METADATA_HEURISTIC).",
+    "200% browser pinch/zoom scaling was not run on a physical device; CSS reflow was tested at 320px viewport width with long multilingual filenames, dark mode, and forced-colors mode.",
+    "Live S3 storage, live AI providers, physical devices, and production deployment remain outside fixture verification."
+  ]
+}

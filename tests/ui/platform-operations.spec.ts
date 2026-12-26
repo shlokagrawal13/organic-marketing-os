@@ -81,9 +81,9 @@ const suite = test.extend<{
     }
   },
 });
-async function activityCsv(page: Page, filename: string) {
+async function activityCsv(page: Page, filename: string, label = "Export CSV") {
   const download = page.waitForEvent("download");
-  await button(page, "Export CSV").press("Enter");
+  await button(page, label).press("Enter");
   const file = await download;
   expect(file.suggestedFilename()).toBe(filename);
   const chunks: Buffer[] = [];
@@ -1805,6 +1805,33 @@ suite(
       await expect(page.getByText("Workspace churn 0 of 1 (0%)")).toBeVisible();
       await button(page, "Show opening prices").click();
       await expect(prices).toContainText("Higher (1): +500");
+      const exported = await activityCsv(
+        page,
+        "subscription-prices-2001-02-01-2001-02-04.csv",
+        "Export price CSV",
+      );
+      expect(exported.split("\r\n")[1]).toBe(
+        "2001-02-01,2001-02-04,USD,1,2500,0,0,1,1,0,0,0,0,0,1,0,0,500,0,2500,3000",
+      );
+      const lateDownloads: string[] = [];
+      page.on("download", (file) =>
+        lateDownloads.push(file.suggestedFilename()),
+      );
+      await page.route(
+        "**/platform/overview/opening-prices?*",
+        async (route) => {
+          const response = await route.fetch();
+          const body = await response.json();
+          body.items[0].movement.upgrades = 0;
+          await route.fulfill({ response, json: body });
+        },
+        { times: 1 },
+      );
+      await button(page, "Export price CSV").click();
+      await expect(prices.getByRole("alert")).toHaveText(
+        "Report changed. Refresh before exporting.",
+      );
+      expect(lateDownloads).toEqual([]);
       await expect(prices).toContainText(
         "Comparable monthly totals: 2500 to 3000 USD minor units. Change: 20.00%.",
       );
@@ -1837,6 +1864,15 @@ suite(
       );
       await expect(prices).not.toContainText("Net list price change");
       await expect(prices).not.toContainText("Comparable monthly totals");
+      const missingCsv = await activityCsv(
+        page,
+        "subscription-prices-2001-02-01-2001-02-02.csv",
+        "Export price CSV",
+      );
+      expect(missingCsv.split("\r\n")[1].split(",").slice(-2)).toEqual([
+        "",
+        "",
+      ]);
 
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth),

@@ -23,10 +23,8 @@ import {
   ASSET_INTELLIGENCE_ROLES,
   assetExportQuerySchema,
   assetOverviewQuerySchema,
-  assetRecommendQuerySchema,
   buildAssetIntelligenceOverview,
   classifyAssetMetadata,
-  recommendReusableAssets,
   serializeAssetIntelligenceCsv,
   type ArchivedAssetWarning,
   type AssetIntelSourceRecord,
@@ -35,6 +33,10 @@ import {
   type DraftSceneAssetLink,
   type DuplicateNameGroup,
 } from "../../../packages/core/asset-intelligence";
+import {
+  queryAssetReuseRecommendations,
+  type AssetReuseQueryOptions,
+} from "./asset-reuse";
 
 export const DEFAULT_ASSET_INTEL_SCAN_LIMIT = 2000;
 
@@ -490,24 +492,11 @@ export class AssetIntelligenceService {
     organizationId: string,
     rawQuery: unknown,
     scanLimits?: AssetIntelScanLimits,
+    reuseOptions?: Omit<AssetReuseQueryOptions, "assetLimit">,
   ) {
-    const query = parse(assetRecommendQuerySchema, rawQuery);
-    const { org, assets, coverage } = await this.fetchTenantAssetsAndContents(
-      organizationId,
-      scanLimits,
-    );
-    return recommendReusableAssets({
-      organizationId: org.id,
-      assets,
-      query,
-      coverage: {
-        complete: coverage.assetsComplete,
-        evaluatedAssets: coverage.evaluatedAssets,
-        totalTenantAssets: coverage.totalTenantAssets,
-        disclosure: coverage.assetsComplete
-          ? null
-          : `Reuse search evaluated newest ${coverage.evaluatedAssets} of ${coverage.totalTenantAssets} workspace assets; older matching assets beyond the scan limit are not included.`,
-      },
+    return queryAssetReuseRecommendations(this.db, organizationId, rawQuery, {
+      ...reuseOptions,
+      assetLimit: scanLimits?.assetLimit,
     });
   }
 

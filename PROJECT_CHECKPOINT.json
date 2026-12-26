@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "project": "Organic Marketing OS",
   "applicationVersion": "0.9.2",
-  "checkpointRevision": "price-totals-20261226",
-  "savedAtUtc": "2026-12-26T12:19:13.399Z",
+  "checkpointRevision": "assets-85-20261227",
+  "savedAtUtc": "2026-12-26T20:17:25.051Z",
   "currentMilestone": "Admin Overview shows the Stripe mode, local override indicator and separate signed test webhook status. The existing validation rules are shared without exposing credentials or constructing a Stripe client for the report.",
-  "activeTaskId": "PRICE-TOTALS",
+  "activeTaskId": "ASSETS-85",
   "workInProgress": true,
   "policy01bRecovery": {
     "baseCommit": "d1fe69b6b0ac4af3c36f3045e4df8434bd7d7938",
@@ -74,8 +74,8 @@
     "publicCommit": "da352cb78355ca98a985288d82ca84995018b382",
     "publicTree": "71563c7c27216d0ffc3ef32233998821881b157f"
   },
-  "nextTaskId": "PRICE-TOTALS",
-  "nextAction": "Check the price-totals receipt for exact CI. Check Antigravity handoff for #85 and verify malformed recommendation handling before integration. Review export coverage for subscription comparisons.",
+  "nextTaskId": "ASSETS-85",
+  "nextAction": "Check the assets-85 receipt for exact CI. Check review queue aging ownership. Review monthly payment history CSV access separately.",
   "userIntent": [
     "Build the full supplied V3 specification while preserving the existing architecture.",
     "Do routine implementation and verification independently; do not assign routine testing to the user.",
@@ -91,9 +91,15 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
-    "apps/api/src/platform-admin.ts",
+    "apps/api/src/asset-intelligence.ts",
+    "apps/api/src/asset-reuse.ts",
+    "apps/web/app/asset-intelligence-panel-helpers.ts",
+    "apps/web/app/asset-intelligence-panel.tsx",
+    "apps/web/app/asset-intelligence.module.css",
+    "apps/web/app/asset-reuse-helpers.ts",
     "apps/web/app/platform-activity.tsx",
     "docs/ACTIVE_HANDOFF.md",
+    "docs/ASSETS.md",
     "docs/CHANGELOG.md",
     "docs/HANDOFF.md",
     "docs/PLATFORM_ADMIN.md",
@@ -103,11 +109,16 @@
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/price-totals-evidence.json",
+    "docs/qa/asset-reuse-history.json",
+    "docs/qa/assets-85-evidence.json",
     "docs/qa/verification-summary.json",
-    "packages/core/platform-activity.ts",
-    "tests/integration/platform-admin.test.ts",
+    "packages/core/asset-intelligence.ts",
+    "packages/core/asset-reuse.ts",
+    "packages/core/platform-report-csv.ts",
+    "tests/asset-reuse-history.test.ts",
+    "tests/integration/asset-reuse-history.test.ts",
     "tests/platform-activity-ui.test.ts",
+    "tests/ui/asset-reuse-history.spec.ts",
     "tests/ui/platform-operations.spec.ts"
   ],
   "sourceOfTruth": {
@@ -6833,8 +6844,8 @@
   "repository": {
     "remote": "https://github.com/shlokagrawal13/organic-marketing-os.git",
     "branch": "main",
-    "commit": "3fdcaed16db1545b91bd516206b2fe57e1279f99",
-    "status": "PRICE_COVERAGE_VERIFIED_PRICE_TOTALS_AWAITING_EXACT_CI",
+    "commit": "ba3b8702197201f8424ef0eefdbad3d9ae4e4ad2",
+    "status": "PRICE_TOTALS_VERIFIED_ASSETS_85_AWAITING_EXACT_CI",
     "excludedTarget": "https://github.com/shlokagrawal13/OrganicMarketing.git",
     "abandonedPreparation": {
       "localCommit": "3eb01d9d1588a5460e212014760873cffcb04863",
@@ -6849,9 +6860,9 @@
     "id": 1389748509,
     "sourceTree": "847140932924d68b17d83c8c2ad45d750913db3c",
     "independentRootCommit": "40e552455688260db0c878b162535e41bb39bfb6",
-    "commitMeaning": "Verified base for PRICE-TOTALS. See external receipt for published SHA.",
+    "commitMeaning": "Verified base for ASSETS-85. See external receipt for published SHA.",
     "latestHeadCommand": "git rev-parse origin/main",
-    "lastLocalCheckpointCommit": "3fdcaed16db1545b91bd516206b2fe57e1279f99",
+    "lastLocalCheckpointCommit": "ba3b8702197201f8424ef0eefdbad3d9ae4e4ad2",
     "beforeEditor01AS_uploadGate": {
       "taskId": "UX-01E",
       "status": "local_verified_own_exact_commit_ci_pending",
@@ -7158,7 +7169,7 @@
       "requiresAllThreeJobsOnOwnCommit": true,
       "finalReceipt": "External ux01e-final-ci-receipt.json paired with portable source ZIP"
     },
-    "lastLocalCheckpointCommitMeaning": "Verified base for PRICE-TOTALS. See external receipt for published SHA.",
+    "lastLocalCheckpointCommitMeaning": "Verified base for ASSETS-85. See external receipt for published SHA.",
     "editor01iUploadGate": {
       "slice": "EDITOR-01I CI portability follow-up",
       "initialRejected": false,
@@ -7876,14 +7887,14 @@
       },
       "receipt": "docs/qa/ux01j-final-ci-receipt.json"
     },
-    "latestApplicationSourceCommit": "3fdcaed16db1545b91bd516206b2fe57e1279f99",
+    "latestApplicationSourceCommit": "ba3b8702197201f8424ef0eefdbad3d9ae4e4ad2",
     "localBranch": "main",
     "publication": {
-      "taskId": "PRICE-COVERAGE",
-      "commit": "3fdcaed16db1545b91bd516206b2fe57e1279f99",
-      "tree": "39e5f277b9030678deaa2edd526582b360c8624b",
-      "runId": 51942592787,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/51942592787",
+      "taskId": "PRICE-TOTALS",
+      "commit": "ba3b8702197201f8424ef0eefdbad3d9ae4e4ad2",
+      "tree": "bf56873475342e875458647bc715ee04a5e500a5",
+      "runId": 51946769147,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/51946769147",
       "status": "completed",
       "conclusion": "success",
       "attempt": 1,
@@ -7897,15 +7908,15 @@
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/price-coverage-final-ci-receipt.json",
-      "sourcePackageSha256": "3f946b6cc1cd544be256fa400b182d2ad0a43c56a978b35336a6849f8ed5a65c"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/price-totals-final-ci-receipt.json",
+      "sourcePackageSha256": "98727de5e029180843a04d65b189d87e9563cdf1692868ac2ad42e94904baa18"
     },
     "latestPublication": {
-      "taskId": "PRICE-COVERAGE",
-      "commit": "3fdcaed16db1545b91bd516206b2fe57e1279f99",
-      "tree": "39e5f277b9030678deaa2edd526582b360c8624b",
-      "runId": 51942592787,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/51942592787",
+      "taskId": "PRICE-TOTALS",
+      "commit": "ba3b8702197201f8424ef0eefdbad3d9ae4e4ad2",
+      "tree": "bf56873475342e875458647bc715ee04a5e500a5",
+      "runId": 51946769147,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/51946769147",
       "status": "completed",
       "conclusion": "success",
       "attempt": 1,
@@ -7919,13 +7930,13 @@
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/price-coverage-final-ci-receipt.json",
-      "sourcePackageSha256": "3f946b6cc1cd544be256fa400b182d2ad0a43c56a978b35336a6849f8ed5a65c"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/price-totals-final-ci-receipt.json",
+      "sourcePackageSha256": "98727de5e029180843a04d65b189d87e9563cdf1692868ac2ad42e94904baa18"
     },
     "currentUploadGate": {
-      "taskId": "PRICE-TOTALS",
+      "taskId": "ASSETS-85",
       "status": "awaiting_exact_ci",
-      "baseCommit": "3fdcaed16db1545b91bd516206b2fe57e1279f99",
+      "baseCommit": "ba3b8702197201f8424ef0eefdbad3d9ae4e4ad2",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7934,9 +7945,15 @@
         "REQUIREMENTS_MATRIX.md",
         "RESUME_PROMPT.txt",
         "START_HERE.md",
-        "apps/api/src/platform-admin.ts",
+        "apps/api/src/asset-intelligence.ts",
+        "apps/api/src/asset-reuse.ts",
+        "apps/web/app/asset-intelligence-panel-helpers.ts",
+        "apps/web/app/asset-intelligence-panel.tsx",
+        "apps/web/app/asset-intelligence.module.css",
+        "apps/web/app/asset-reuse-helpers.ts",
         "apps/web/app/platform-activity.tsx",
         "docs/ACTIVE_HANDOFF.md",
+        "docs/ASSETS.md",
         "docs/CHANGELOG.md",
         "docs/HANDOFF.md",
         "docs/PLATFORM_ADMIN.md",
@@ -7946,21 +7963,26 @@
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/price-totals-evidence.json",
+        "docs/qa/asset-reuse-history.json",
+        "docs/qa/assets-85-evidence.json",
         "docs/qa/verification-summary.json",
-        "packages/core/platform-activity.ts",
-        "tests/integration/platform-admin.test.ts",
+        "packages/core/asset-intelligence.ts",
+        "packages/core/asset-reuse.ts",
+        "packages/core/platform-report-csv.ts",
+        "tests/asset-reuse-history.test.ts",
+        "tests/integration/asset-reuse-history.test.ts",
         "tests/platform-activity-ui.test.ts",
+        "tests/ui/asset-reuse-history.spec.ts",
         "tests/ui/platform-operations.spec.ts"
       ],
-      "evidence": "docs/qa/price-totals-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-price-totals-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/price-totals-final-ci-receipt.json"
+      "evidence": "docs/qa/assets-85-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-assets-85-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/assets-85-final-ci-receipt.json"
     },
     "nextPublication": {
-      "taskId": "PRICE-TOTALS",
+      "taskId": "ASSETS-85",
       "status": "awaiting_exact_ci",
-      "baseCommit": "3fdcaed16db1545b91bd516206b2fe57e1279f99",
+      "baseCommit": "ba3b8702197201f8424ef0eefdbad3d9ae4e4ad2",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7969,9 +7991,15 @@
         "REQUIREMENTS_MATRIX.md",
         "RESUME_PROMPT.txt",
         "START_HERE.md",
-        "apps/api/src/platform-admin.ts",
+        "apps/api/src/asset-intelligence.ts",
+        "apps/api/src/asset-reuse.ts",
+        "apps/web/app/asset-intelligence-panel-helpers.ts",
+        "apps/web/app/asset-intelligence-panel.tsx",
+        "apps/web/app/asset-intelligence.module.css",
+        "apps/web/app/asset-reuse-helpers.ts",
         "apps/web/app/platform-activity.tsx",
         "docs/ACTIVE_HANDOFF.md",
+        "docs/ASSETS.md",
         "docs/CHANGELOG.md",
         "docs/HANDOFF.md",
         "docs/PLATFORM_ADMIN.md",
@@ -7981,26 +8009,38 @@
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/price-totals-evidence.json",
+        "docs/qa/asset-reuse-history.json",
+        "docs/qa/assets-85-evidence.json",
         "docs/qa/verification-summary.json",
-        "packages/core/platform-activity.ts",
-        "tests/integration/platform-admin.test.ts",
+        "packages/core/asset-intelligence.ts",
+        "packages/core/asset-reuse.ts",
+        "packages/core/platform-report-csv.ts",
+        "tests/asset-reuse-history.test.ts",
+        "tests/integration/asset-reuse-history.test.ts",
         "tests/platform-activity-ui.test.ts",
+        "tests/ui/asset-reuse-history.spec.ts",
         "tests/ui/platform-operations.spec.ts"
       ],
-      "evidence": "docs/qa/price-totals-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-price-totals-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/price-totals-final-ci-receipt.json"
+      "evidence": "docs/qa/assets-85-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-assets-85-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/assets-85-final-ci-receipt.json"
     }
   },
   "credentialsIncluded": false,
   "runtimeDatabaseOrMediaIncluded": false,
   "remainingTasks": [
     {
-      "id": "PRICE-TOTALS",
+      "id": "ASSETS-85",
       "state": "awaiting_exact_ci",
+      "title": "Continue asset searches and export subscription price comparisons",
+      "nextAction": "Check the assets-85 receipt for exact CI. Check review queue aging ownership. Review monthly payment history CSV access separately.",
+      "currentEvidence": "docs/qa/assets-85-evidence.json"
+    },
+    {
+      "id": "PRICE-TOTALS",
+      "state": "completed_published_exact_ci_verified_package_receipt_paired",
       "title": "Compare opening and closing monthly list price totals",
-      "nextAction": "Check the price-totals receipt for exact CI. Check Antigravity handoff for #85 and verify malformed recommendation handling before integration. Review export coverage for subscription comparisons.",
+      "nextAction": "Closed with paired receipt",
       "currentEvidence": "docs/qa/price-totals-evidence.json"
     },
     {
@@ -9565,6 +9605,7 @@
     }
   ],
   "lastChanges": [
+    "2026-12-27 ASSETS-85. Integrated PR #85 at b4d8fc9. Asset reuse can scan older pages with one read-only snapshot per page, strict row checks and bounded results. Admin exports price comparisons separately after a fresh access and data check. Unavailable prices remain blank.",
     "2026-12-26 PRICE-TOTALS. Admin Cancellations shows opening and closing totals for the same set of active workspaces with comparable prices. Totals must reconcile with increases and decreases. A zero baseline suppresses percentage change. No comparable pairs means both totals are unavailable.",
     "2026-12-26 PRICE-COVERAGE. Admin Cancellations separates missing or invalid monthly prices from changes of currency. Comparable pairs and both exclusions must account for every workspace active at both endpoints. No comparison means no net amount.",
     "2026-12-26 ANALYTICS-84. Integrated PR #84 at 016a64a. Performance groups content in review by planned date. Page cursors also check page size. Admin Cancellations counts Starter and Growth changes separately from price differences for the same active Stripe subscription at both endpoints. Unknown plans and replaced subscriptions remain unclassified.",
@@ -9903,9 +9944,9 @@
     "prisma/migrations/202610180002_research_insight/migration.sql": "d2a34db75ff259354558fb777a55801ca37ebfd8221c67ce65b5be59501c0b57",
     "prisma/migrations/202610310001_workspace_settings_revision/migration.sql": "138149c9a946a6580db74b53f0c04ee131fd2de6dade526cd2d31c0ae8ee36ae"
   },
-  "checkpointVerificationEvidence": "docs/qa/price-totals-evidence.json",
+  "checkpointVerificationEvidence": "docs/qa/assets-85-evidence.json",
   "latestStatus": {
-    "taskId": "PRICE-TOTALS",
+    "taskId": "ASSETS-85",
     "status": "awaiting_exact_ci",
     "changedPaths": [
       "AGENTS.md",
@@ -9915,9 +9956,15 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
-      "apps/api/src/platform-admin.ts",
+      "apps/api/src/asset-intelligence.ts",
+      "apps/api/src/asset-reuse.ts",
+      "apps/web/app/asset-intelligence-panel-helpers.ts",
+      "apps/web/app/asset-intelligence-panel.tsx",
+      "apps/web/app/asset-intelligence.module.css",
+      "apps/web/app/asset-reuse-helpers.ts",
       "apps/web/app/platform-activity.tsx",
       "docs/ACTIVE_HANDOFF.md",
+      "docs/ASSETS.md",
       "docs/CHANGELOG.md",
       "docs/HANDOFF.md",
       "docs/PLATFORM_ADMIN.md",
@@ -9927,17 +9974,22 @@
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/price-totals-evidence.json",
+      "docs/qa/asset-reuse-history.json",
+      "docs/qa/assets-85-evidence.json",
       "docs/qa/verification-summary.json",
-      "packages/core/platform-activity.ts",
-      "tests/integration/platform-admin.test.ts",
+      "packages/core/asset-intelligence.ts",
+      "packages/core/asset-reuse.ts",
+      "packages/core/platform-report-csv.ts",
+      "tests/asset-reuse-history.test.ts",
+      "tests/integration/asset-reuse-history.test.ts",
       "tests/platform-activity-ui.test.ts",
+      "tests/ui/asset-reuse-history.spec.ts",
       "tests/ui/platform-operations.spec.ts"
     ],
-    "nextAction": "Check the price-totals receipt for exact CI. Check Antigravity handoff for #85 and verify malformed recommendation handling before integration. Review export coverage for subscription comparisons."
+    "nextAction": "Check the assets-85 receipt for exact CI. Check review queue aging ownership. Review monthly payment history CSV access separately."
   },
   "previousLatestStatus": {
-    "taskId": "PRICE-COVERAGE",
+    "taskId": "PRICE-TOTALS",
     "status": "completed_published_exact_ci_verified_package_receipt_paired",
     "changedPaths": [
       "AGENTS.md",
@@ -9959,18 +10011,18 @@
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/price-coverage-evidence.json",
+      "docs/qa/price-totals-evidence.json",
       "docs/qa/verification-summary.json",
       "packages/core/platform-activity.ts",
       "tests/integration/platform-admin.test.ts",
       "tests/platform-activity-ui.test.ts",
       "tests/ui/platform-operations.spec.ts"
     ],
-    "nextAction": "Closed by #736",
-    "commit": "3fdcaed16db1545b91bd516206b2fe57e1279f99",
-    "tree": "39e5f277b9030678deaa2edd526582b360c8624b",
-    "runId": 51942592787,
-    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/51942592787",
+    "nextAction": "Closed by #737",
+    "commit": "ba3b8702197201f8424ef0eefdbad3d9ae4e4ad2",
+    "tree": "bf56873475342e875458647bc715ee04a5e500a5",
+    "runId": 51946769147,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/51946769147",
     "conclusion": "success",
     "attempt": 1,
     "allThreeJobsAndRequiredStepsPassed": true,
@@ -9983,12 +10035,12 @@
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/price-coverage-final-ci-receipt.json",
-    "sourcePackageSha256": "3f946b6cc1cd544be256fa400b182d2ad0a43c56a978b35336a6849f8ed5a65c"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/price-totals-final-ci-receipt.json",
+    "sourcePackageSha256": "98727de5e029180843a04d65b189d87e9563cdf1692868ac2ad42e94904baa18"
   },
   "activeTask": {
-    "id": "PRICE-TOTALS",
-    "title": "Compare opening and closing monthly list price totals",
+    "id": "ASSETS-85",
+    "title": "Continue asset searches and export subscription price comparisons",
     "status": "awaiting_exact_ci"
   },
   "workspaceRecovery": {
@@ -10002,9 +10054,9 @@
     "evidence": "docs/qa/policy01b-evidence-source-evidence.json"
   },
   "pendingPublication": {
-    "taskId": "PRICE-TOTALS",
+    "taskId": "ASSETS-85",
     "status": "awaiting_exact_ci",
-    "baseCommit": "3fdcaed16db1545b91bd516206b2fe57e1279f99",
+    "baseCommit": "ba3b8702197201f8424ef0eefdbad3d9ae4e4ad2",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -10013,9 +10065,15 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
-      "apps/api/src/platform-admin.ts",
+      "apps/api/src/asset-intelligence.ts",
+      "apps/api/src/asset-reuse.ts",
+      "apps/web/app/asset-intelligence-panel-helpers.ts",
+      "apps/web/app/asset-intelligence-panel.tsx",
+      "apps/web/app/asset-intelligence.module.css",
+      "apps/web/app/asset-reuse-helpers.ts",
       "apps/web/app/platform-activity.tsx",
       "docs/ACTIVE_HANDOFF.md",
+      "docs/ASSETS.md",
       "docs/CHANGELOG.md",
       "docs/HANDOFF.md",
       "docs/PLATFORM_ADMIN.md",
@@ -10025,16 +10083,21 @@
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/price-totals-evidence.json",
+      "docs/qa/asset-reuse-history.json",
+      "docs/qa/assets-85-evidence.json",
       "docs/qa/verification-summary.json",
-      "packages/core/platform-activity.ts",
-      "tests/integration/platform-admin.test.ts",
+      "packages/core/asset-intelligence.ts",
+      "packages/core/asset-reuse.ts",
+      "packages/core/platform-report-csv.ts",
+      "tests/asset-reuse-history.test.ts",
+      "tests/integration/asset-reuse-history.test.ts",
       "tests/platform-activity-ui.test.ts",
+      "tests/ui/asset-reuse-history.spec.ts",
       "tests/ui/platform-operations.spec.ts"
     ],
-    "evidence": "docs/qa/price-totals-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-price-totals-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/price-totals-final-ci-receipt.json"
+    "evidence": "docs/qa/assets-85-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-assets-85-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/assets-85-final-ci-receipt.json"
   },
   "previousNotificationPublication": {
     "taskId": "NOTIFY-01M",
@@ -10666,9 +10729,9 @@
   },
   "currentVerification": {
     "schemaVersion": 1,
-    "taskId": "PRICE-TOTALS",
+    "taskId": "ASSETS-85",
     "status": "awaiting_exact_ci",
-    "baseCommit": "3fdcaed16db1545b91bd516206b2fe57e1279f99",
+    "baseCommit": "ba3b8702197201f8424ef0eefdbad3d9ae4e4ad2",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -10677,9 +10740,15 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
-      "apps/api/src/platform-admin.ts",
+      "apps/api/src/asset-intelligence.ts",
+      "apps/api/src/asset-reuse.ts",
+      "apps/web/app/asset-intelligence-panel-helpers.ts",
+      "apps/web/app/asset-intelligence-panel.tsx",
+      "apps/web/app/asset-intelligence.module.css",
+      "apps/web/app/asset-reuse-helpers.ts",
       "apps/web/app/platform-activity.tsx",
       "docs/ACTIVE_HANDOFF.md",
+      "docs/ASSETS.md",
       "docs/CHANGELOG.md",
       "docs/HANDOFF.md",
       "docs/PLATFORM_ADMIN.md",
@@ -10689,77 +10758,77 @@
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/price-totals-evidence.json",
+      "docs/qa/asset-reuse-history.json",
+      "docs/qa/assets-85-evidence.json",
       "docs/qa/verification-summary.json",
-      "packages/core/platform-activity.ts",
-      "tests/integration/platform-admin.test.ts",
+      "packages/core/asset-intelligence.ts",
+      "packages/core/asset-reuse.ts",
+      "packages/core/platform-report-csv.ts",
+      "tests/asset-reuse-history.test.ts",
+      "tests/integration/asset-reuse-history.test.ts",
       "tests/platform-activity-ui.test.ts",
+      "tests/ui/asset-reuse-history.spec.ts",
       "tests/ui/platform-operations.spec.ts"
     ],
-    "evidence": "docs/qa/price-totals-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-price-totals-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/price-totals-final-ci-receipt.json",
-    "title": "Compare opening and closing monthly list price totals",
-    "scope": "Admin Cancellations shows opening and closing totals for the same set of active workspaces with comparable prices. Totals must reconcile with increases and decreases. A zero baseline suppresses percentage change. No comparable pairs means both totals are unavailable.",
-    "recordedLocalDate": "2026-12-26",
+    "evidence": "docs/qa/assets-85-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-assets-85-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/assets-85-final-ci-receipt.json",
+    "title": "Continue asset searches and export subscription price comparisons",
+    "scope": "Integrated PR #85 at b4d8fc9. Asset reuse can scan older pages with one read-only snapshot per page, strict row checks and bounded results. Admin exports price comparisons separately after a fresh access and data check. Unavailable prices remain blank.",
+    "recordedLocalDate": "2026-12-27",
     "local": {
       "apiBuild": true,
       "webProductionBuild": true,
-      "unitPassed": 76,
-      "httpPassed": 5,
-      "browserPassed": 52,
+      "unitPassed": 49,
+      "httpPassed": 3,
+      "browserPassed": 47,
       "flows": [
-        {
-          "spec": "analytics-content-outcomes",
-          "http": 1,
-          "browser": 2
-        },
-        {
-          "spec": "analytics",
-          "http": 2,
-          "browser": 9
-        },
-        {
-          "spec": "analytics-review-queue",
-          "http": 1,
-          "browser": 2
-        },
         {
           "spec": "platform-operations",
           "http": 1,
           "browser": 39
+        },
+        {
+          "spec": "asset-reuse-history",
+          "http": 1,
+          "browser": 3
+        },
+        {
+          "spec": "asset-intelligence",
+          "http": 1,
+          "browser": 3
+        },
+        {
+          "spec": "asset-intelligence-access-review",
+          "http": 0,
+          "browser": 2
         }
       ],
       "httpSpecs": [
-        "analytics-content-outcomes.test.ts",
-        "analytics.test.ts",
         "platform-admin.test.ts",
-        "analytics-review-queue.test.ts"
+        "asset-reuse-history.test.ts",
+        "asset-intelligence.test.ts"
       ],
       "unit": [
-        "analytics-review-queue.test.ts",
-        "analytics-content-outcomes.test.ts",
-        "analytics.test.ts",
-        "analytics-content-drilldown.test.ts",
-        "analytics-content-perf.test.ts",
-        "analytics-ui.test.ts",
-        "analytics-content-explorer.test.ts",
-        "platform-activity-ui.test.ts",
-        "platform-admin.test.ts"
+        "asset-reuse-history.test.ts",
+        "asset-intelligence.test.ts",
+        "asset-intelligence-access.test.ts",
+        "platform-admin.test.ts",
+        "platform-activity-ui.test.ts"
       ],
       "populatedUpgrade": true,
       "migrations": 29,
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "nextAction": "Check the price-totals receipt for exact CI. Check Antigravity handoff for #85 and verify malformed recommendation handling before integration. Review export coverage for subscription comparisons.",
+    "nextAction": "Check the assets-85 receipt for exact CI. Check review queue aging ownership. Review monthly payment history CSV access separately.",
     "prior": [
       {
-        "taskId": "PRICE-COVERAGE",
-        "commit": "3fdcaed16db1545b91bd516206b2fe57e1279f99",
-        "tree": "39e5f277b9030678deaa2edd526582b360c8624b",
-        "runId": 51942592787,
-        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/51942592787",
+        "taskId": "PRICE-TOTALS",
+        "commit": "ba3b8702197201f8424ef0eefdbad3d9ae4e4ad2",
+        "tree": "bf56873475342e875458647bc715ee04a5e500a5",
+        "runId": 51946769147,
+        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/51946769147",
         "status": "completed",
         "conclusion": "success",
         "attempt": 1,
@@ -10773,8 +10842,8 @@
           "productionAuditVulnerabilities": 0,
           "fullAuditVulnerabilities": 0
         },
-        "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/price-coverage-final-ci-receipt.json",
-        "sourcePackageSha256": "3f946b6cc1cd544be256fa400b182d2ad0a43c56a978b35336a6849f8ed5a65c"
+        "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/price-totals-final-ci-receipt.json",
+        "sourcePackageSha256": "98727de5e029180843a04d65b189d87e9563cdf1692868ac2ad42e94904baa18"
       }
     ]
   },
@@ -24208,9 +24277,15 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
-    "apps/api/src/platform-admin.ts",
+    "apps/api/src/asset-intelligence.ts",
+    "apps/api/src/asset-reuse.ts",
+    "apps/web/app/asset-intelligence-panel-helpers.ts",
+    "apps/web/app/asset-intelligence-panel.tsx",
+    "apps/web/app/asset-intelligence.module.css",
+    "apps/web/app/asset-reuse-helpers.ts",
     "apps/web/app/platform-activity.tsx",
     "docs/ACTIVE_HANDOFF.md",
+    "docs/ASSETS.md",
     "docs/CHANGELOG.md",
     "docs/HANDOFF.md",
     "docs/PLATFORM_ADMIN.md",
@@ -24220,11 +24295,16 @@
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/price-totals-evidence.json",
+    "docs/qa/asset-reuse-history.json",
+    "docs/qa/assets-85-evidence.json",
     "docs/qa/verification-summary.json",
-    "packages/core/platform-activity.ts",
-    "tests/integration/platform-admin.test.ts",
+    "packages/core/asset-intelligence.ts",
+    "packages/core/asset-reuse.ts",
+    "packages/core/platform-report-csv.ts",
+    "tests/asset-reuse-history.test.ts",
+    "tests/integration/asset-reuse-history.test.ts",
     "tests/platform-activity-ui.test.ts",
+    "tests/ui/asset-reuse-history.spec.ts",
     "tests/ui/platform-operations.spec.ts"
   ],
   "secondUx01bPublication": {
@@ -29098,59 +29178,54 @@
     "artifactInspectionGap": "API digests recorded. Direct Compose ZIP API returned HTTP 401. Connector provided a file reference. Artifact bytes and reports uninspected."
   },
   "verification": {
-    "taskId": "PRICE-TOTALS",
+    "taskId": "ASSETS-85",
     "status": "awaiting_exact_ci",
     "local": {
       "apiBuild": true,
       "webProductionBuild": true,
-      "unitPassed": 76,
-      "httpPassed": 5,
-      "browserPassed": 52,
+      "unitPassed": 49,
+      "httpPassed": 3,
+      "browserPassed": 47,
       "flows": [
-        {
-          "spec": "analytics-content-outcomes",
-          "http": 1,
-          "browser": 2
-        },
-        {
-          "spec": "analytics",
-          "http": 2,
-          "browser": 9
-        },
-        {
-          "spec": "analytics-review-queue",
-          "http": 1,
-          "browser": 2
-        },
         {
           "spec": "platform-operations",
           "http": 1,
           "browser": 39
+        },
+        {
+          "spec": "asset-reuse-history",
+          "http": 1,
+          "browser": 3
+        },
+        {
+          "spec": "asset-intelligence",
+          "http": 1,
+          "browser": 3
+        },
+        {
+          "spec": "asset-intelligence-access-review",
+          "http": 0,
+          "browser": 2
         }
       ],
       "httpSpecs": [
-        "analytics-content-outcomes.test.ts",
-        "analytics.test.ts",
         "platform-admin.test.ts",
-        "analytics-review-queue.test.ts"
+        "asset-reuse-history.test.ts",
+        "asset-intelligence.test.ts"
       ],
       "unit": [
-        "analytics-review-queue.test.ts",
-        "analytics-content-outcomes.test.ts",
-        "analytics.test.ts",
-        "analytics-content-drilldown.test.ts",
-        "analytics-content-perf.test.ts",
-        "analytics-ui.test.ts",
-        "analytics-content-explorer.test.ts",
-        "platform-activity-ui.test.ts",
-        "platform-admin.test.ts"
+        "asset-reuse-history.test.ts",
+        "asset-intelligence.test.ts",
+        "asset-intelligence-access.test.ts",
+        "platform-admin.test.ts",
+        "platform-activity-ui.test.ts"
       ],
       "populatedUpgrade": true,
       "migrations": 29,
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "evidence": "docs/qa/price-totals-evidence.json"
+    "evidence": "docs/qa/assets-85-evidence.json"
   },
   "lastVerifiedPublication": {
     "taskId": "ADMIN-01BE",

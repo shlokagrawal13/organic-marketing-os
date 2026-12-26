@@ -1,6 +1,6 @@
 {
   "release": "0.9.2",
-  "verifiedDate": "2026-12-26",
+  "verifiedDate": "2026-12-27",
   "builds": [
     "Prisma Client generation",
     "NestJS API production build",
@@ -83,11 +83,11 @@
     "freshFullHarnessExecution": true
   },
   "latestIncrement": {
-    "taskId": "PRICE-TOTALS",
+    "taskId": "ASSETS-85",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/price-totals-evidence.json",
-    "scope": "Admin Cancellations shows opening and closing totals for the same set of active workspaces with comparable prices. Totals must reconcile with increases and decreases. A zero baseline suppresses percentage change. No comparable pairs means both totals are unavailable.",
-    "nextAction": "Check the price-totals receipt for exact CI. Check Antigravity handoff for #85 and verify malformed recommendation handling before integration. Review export coverage for subscription comparisons."
+    "evidence": "docs/qa/assets-85-evidence.json",
+    "scope": "Integrated PR #85 at b4d8fc9. Asset reuse can scan older pages with one read-only snapshot per page, strict row checks and bounded results. Admin exports price comparisons separately after a fresh access and data check. Unavailable prices remain blank.",
+    "nextAction": "Check the assets-85 receipt for exact CI. Check review queue aging ownership. Review monthly payment history CSV access separately."
   },
   "policy01dPlatformPolicyProvenance": {
     "status": "source_public_native_ci_verified_closure_local",
@@ -841,56 +841,51 @@
     "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01be-final-ci-receipt.json"
   },
   "currentIncrementChecks": {
-    "taskId": "PRICE-TOTALS",
+    "taskId": "ASSETS-85",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 76,
-    "httpPassed": 5,
-    "browserPassed": 52,
+    "unitPassed": 49,
+    "httpPassed": 3,
+    "browserPassed": 47,
     "flows": [
-      {
-        "spec": "analytics-content-outcomes",
-        "http": 1,
-        "browser": 2
-      },
-      {
-        "spec": "analytics",
-        "http": 2,
-        "browser": 9
-      },
-      {
-        "spec": "analytics-review-queue",
-        "http": 1,
-        "browser": 2
-      },
       {
         "spec": "platform-operations",
         "http": 1,
         "browser": 39
+      },
+      {
+        "spec": "asset-reuse-history",
+        "http": 1,
+        "browser": 3
+      },
+      {
+        "spec": "asset-intelligence",
+        "http": 1,
+        "browser": 3
+      },
+      {
+        "spec": "asset-intelligence-access-review",
+        "http": 0,
+        "browser": 2
       }
     ],
     "httpSpecs": [
-      "analytics-content-outcomes.test.ts",
-      "analytics.test.ts",
       "platform-admin.test.ts",
-      "analytics-review-queue.test.ts"
+      "asset-reuse-history.test.ts",
+      "asset-intelligence.test.ts"
     ],
     "unit": [
-      "analytics-review-queue.test.ts",
-      "analytics-content-outcomes.test.ts",
-      "analytics.test.ts",
-      "analytics-content-drilldown.test.ts",
-      "analytics-content-perf.test.ts",
-      "analytics-ui.test.ts",
-      "analytics-content-explorer.test.ts",
-      "platform-activity-ui.test.ts",
-      "platform-admin.test.ts"
+      "asset-reuse-history.test.ts",
+      "asset-intelligence.test.ts",
+      "asset-intelligence-access.test.ts",
+      "platform-admin.test.ts",
+      "platform-activity-ui.test.ts"
     ],
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/price-totals-evidence.json"
+    "evidence": "docs/qa/assets-85-evidence.json"
   },
   "editor01pEvidence": {
     "scope": "UI-only immutable saved-render review navigation",
@@ -7639,13 +7634,13 @@
     ],
     "closureRecordPublicWriteAttempted": false
   },
-  "latestLocalUiEvidence": "docs/qa/price-totals-evidence.json",
+  "latestLocalUiEvidence": "docs/qa/assets-85-evidence.json",
   "latestLocalIncrement": {
-    "taskId": "PRICE-TOTALS",
+    "taskId": "ASSETS-85",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/price-totals-evidence.json",
-    "scope": "Admin Cancellations shows opening and closing totals for the same set of active workspaces with comparable prices. Totals must reconcile with increases and decreases. A zero baseline suppresses percentage change. No comparable pairs means both totals are unavailable.",
-    "nextAction": "Check the price-totals receipt for exact CI. Check Antigravity handoff for #85 and verify malformed recommendation handling before integration. Review export coverage for subscription comparisons."
+    "evidence": "docs/qa/assets-85-evidence.json",
+    "scope": "Integrated PR #85 at b4d8fc9. Asset reuse can scan older pages with one read-only snapshot per page, strict row checks and bounded results. Admin exports price comparisons separately after a fresh access and data check. Unavailable prices remain blank.",
+    "nextAction": "Check the assets-85 receipt for exact CI. Check review queue aging ownership. Review monthly payment history CSV access separately."
   },
   "social01PolicyMaintenance": {
     "localEvidence": "docs/qa/social01-policy-maintenance-evidence.json",
@@ -13344,13 +13339,13 @@
     "environment": "POLICY-01D exact public source and own successful native GitHub Actions run 39020625965"
   },
   "sourceCommit": "31540fa59097143ca6a55cd841a1ec59340654fb",
-  "taskId": "PRICE-TOTALS",
+  "taskId": "ASSETS-85",
   "currentWork": {
-    "taskId": "PRICE-TOTALS",
+    "taskId": "ASSETS-85",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/price-totals-evidence.json",
-    "scope": "Admin Cancellations shows opening and closing totals for the same set of active workspaces with comparable prices. Totals must reconcile with increases and decreases. A zero baseline suppresses percentage change. No comparable pairs means both totals are unavailable.",
-    "nextAction": "Check the price-totals receipt for exact CI. Check Antigravity handoff for #85 and verify malformed recommendation handling before integration. Review export coverage for subscription comparisons."
+    "evidence": "docs/qa/assets-85-evidence.json",
+    "scope": "Integrated PR #85 at b4d8fc9. Asset reuse can scan older pages with one read-only snapshot per page, strict row checks and bounded results. Admin exports price comparisons separately after a fresh access and data check. Unavailable prices remain blank.",
+    "nextAction": "Check the assets-85 receipt for exact CI. Check review queue aging ownership. Review monthly payment history CSV access separately."
   },
   "nativeCi": {
     "taskId": "ADMIN-01BE",
@@ -14005,7 +14000,7 @@
     },
     "dependencyAuditDate": "2026-10-16"
   },
-  "passedMeaning": "Focused subscription total checks passed. See external receipt for exact three-job CI.",
+  "passedMeaning": "Focused asset and price export checks passed. See external receipt for exact three-job CI.",
   "reconciliationHistory01K": {
     "passed": {
       "unit": 307,
@@ -15303,63 +15298,58 @@
     }
   },
   "currentLocal": {
-    "taskId": "PRICE-TOTALS",
+    "taskId": "ASSETS-85",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 76,
-    "httpPassed": 5,
-    "browserPassed": 52,
+    "unitPassed": 49,
+    "httpPassed": 3,
+    "browserPassed": 47,
     "flows": [
-      {
-        "spec": "analytics-content-outcomes",
-        "http": 1,
-        "browser": 2
-      },
-      {
-        "spec": "analytics",
-        "http": 2,
-        "browser": 9
-      },
-      {
-        "spec": "analytics-review-queue",
-        "http": 1,
-        "browser": 2
-      },
       {
         "spec": "platform-operations",
         "http": 1,
         "browser": 39
+      },
+      {
+        "spec": "asset-reuse-history",
+        "http": 1,
+        "browser": 3
+      },
+      {
+        "spec": "asset-intelligence",
+        "http": 1,
+        "browser": 3
+      },
+      {
+        "spec": "asset-intelligence-access-review",
+        "http": 0,
+        "browser": 2
       }
     ],
     "httpSpecs": [
-      "analytics-content-outcomes.test.ts",
-      "analytics.test.ts",
       "platform-admin.test.ts",
-      "analytics-review-queue.test.ts"
+      "asset-reuse-history.test.ts",
+      "asset-intelligence.test.ts"
     ],
     "unit": [
-      "analytics-review-queue.test.ts",
-      "analytics-content-outcomes.test.ts",
-      "analytics.test.ts",
-      "analytics-content-drilldown.test.ts",
-      "analytics-content-perf.test.ts",
-      "analytics-ui.test.ts",
-      "analytics-content-explorer.test.ts",
-      "platform-activity-ui.test.ts",
-      "platform-admin.test.ts"
+      "asset-reuse-history.test.ts",
+      "asset-intelligence.test.ts",
+      "asset-intelligence-access.test.ts",
+      "platform-admin.test.ts",
+      "platform-activity-ui.test.ts"
     ],
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/price-totals-evidence.json"
+    "evidence": "docs/qa/assets-85-evidence.json"
   },
   "currentLocalIncrement": {
-    "taskId": "PRICE-TOTALS",
+    "taskId": "ASSETS-85",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/price-totals-evidence.json",
-    "scope": "Admin Cancellations shows opening and closing totals for the same set of active workspaces with comparable prices. Totals must reconcile with increases and decreases. A zero baseline suppresses percentage change. No comparable pairs means both totals are unavailable.",
-    "nextAction": "Check the price-totals receipt for exact CI. Check Antigravity handoff for #85 and verify malformed recommendation handling before integration. Review export coverage for subscription comparisons."
+    "evidence": "docs/qa/assets-85-evidence.json",
+    "scope": "Integrated PR #85 at b4d8fc9. Asset reuse can scan older pages with one read-only snapshot per page, strict row checks and bounded results. Admin exports price comparisons separately after a fresh access and data check. Unavailable prices remain blank.",
+    "nextAction": "Check the assets-85 receipt for exact CI. Check review queue aging ownership. Review monthly payment history CSV access separately."
   },
   "historicalBeforeAdmin01D": {
     "verifiedDate": "2026-11-18",

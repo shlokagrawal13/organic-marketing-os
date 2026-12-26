@@ -23,6 +23,11 @@ import {
   isWorkspaceAccessLossError,
   type AssetIntelAccessLossStatus,
 } from "./asset-intelligence-panel-helpers";
+import {
+  formatReuseCoverageSummary,
+  formatReusePageAnnouncement,
+  formatReuseStatusLabel,
+} from "./asset-reuse-helpers";
 import styles from "./asset-intelligence.module.css";
 import {
   ASSET_CATEGORY_LABELS,
@@ -32,6 +37,7 @@ import {
   type AssetIntelligenceOverview,
   type AssetRecommendationResult,
 } from "../../../packages/core/asset-intelligence";
+import { mergeAssetRecommendationPages } from "../../../packages/core/asset-reuse";
 
 const PAGE_TAKE = 10;
 
@@ -120,6 +126,7 @@ export default function AssetIntelligencePanel({
   onFocusAsset: (assetId: string) => void;
 }) {
   const headingId = useId();
+  const reuseRegionId = useId();
   const reuseQueryId = useId();
   const reuseKindId = useId();
   const reuseAspectId = useId();
@@ -148,6 +155,7 @@ export default function AssetIntelligencePanel({
   const [exporting, setExporting] = useState(false);
   const [reloadNonce, setReloadNonce] = useState(0);
 
+  const [reuseExpanded, setReuseExpanded] = useState(true);
   const [reuseQuery, setReuseQuery] = useState("");
   const [reuseKind, setReuseKind] = useState<"" | "IMAGE" | "VIDEO" | "AUDIO">(
     "",
@@ -157,8 +165,17 @@ export default function AssetIntelligencePanel({
   );
   const [reuseResult, setReuseResult] =
     useState<AssetRecommendationResult | null>(null);
+  const [reuseResultScopeKey, setReuseResultScopeKey] = useState<string | null>(
+    null,
+  );
+  const [reuseCursor, setReuseCursor] = useState<string | null>(null);
   const [reuseLoading, setReuseLoading] = useState(false);
+  const [reuseLoadingMore, setReuseLoadingMore] = useState(false);
   const [reuseError, setReuseError] = useState("");
+  const [reuseContinuationError, setReuseContinuationError] = useState("");
+  const [reuseCursorExpired, setReuseCursorExpired] = useState(false);
+  const [reuseInvalidatedNotice, setReuseInvalidatedNotice] = useState("");
+  const [reuseAnnouncement, setReuseAnnouncement] = useState("");
 
   const [lineage, setLineage] = useState<AssetLineageResponse | null>(null);
   const [lineageAssetId, setLineageAssetId] = useState<string | null>(null);
@@ -173,9 +190,20 @@ export default function AssetIntelligencePanel({
   const prevBtnRef = useRef<HTMLButtonElement | null>(null);
   const nextBtnRef = useRef<HTMLButtonElement | null>(null);
   const refreshBtnRef = useRef<HTMLButtonElement | null>(null);
+  const searchOlderBtnRef = useRef<HTMLButtonElement | null>(null);
+  const freshSearchBtnRef = useRef<HTMLButtonElement | null>(null);
+  const retryOlderBtnRef = useRef<HTMLButtonElement | null>(null);
   const lineageTriggerRef = useRef<HTMLElement | null>(null);
   const pendingFocusRef = useRef<
-    "prev" | "next" | "refresh" | "denied" | "lineage-close" | null
+    | "prev"
+    | "next"
+    | "refresh"
+    | "denied"
+    | "lineage-close"
+    | "reuse-older"
+    | "reuse-fresh"
+    | "reuse-retry-older"
+    | null
   >(null);
 
   const mountedRef = useRef(true);
@@ -188,6 +216,9 @@ export default function AssetIntelligencePanel({
   const overviewAbort = useRef<AbortController | null>(null);
   const reuseSeq = useRef(0);
   const reuseAbort = useRef<AbortController | null>(null);
+  const reuseLoadingRef = useRef(false);
+  const reuseLoadingMoreRef = useRef(false);
+  const reuseHasStateRef = useRef(false);
   const lineageSeq = useRef(0);
   const lineageAbort = useRef<AbortController | null>(null);
   const exportSeq = useRef(0);
@@ -211,6 +242,8 @@ export default function AssetIntelligencePanel({
   const latestTenantRoleRef = useRef(tenantRoleKey);
   latestTenantRoleRef.current = tenantRoleKey;
   const prevTenantRoleRef = useRef(tenantRoleKey);
+  const inventoryNonceKey = `${refreshNonce}|${reloadNonce}`;
+  const prevInventoryNonceRef = useRef(inventoryNonceKey);
   const reuseContextKey = JSON.stringify([
     tenantRoleKey,
     reuseQuery,
@@ -219,15 +252,26 @@ export default function AssetIntelligencePanel({
   ]);
   const latestReuseContextRef = useRef(reuseContextKey);
   latestReuseContextRef.current = reuseContextKey;
+  reuseHasStateRef.current =
+    Boolean(reuseResult) || reuseLoading || reuseLoadingMore;
 
-  const invalidateReuse = useCallback(() => {
+  const invalidateReuse = useCallback((options?: { notice?: string }) => {
     reuseSeq.current += 1;
     reuseAbort.current?.abort();
     reuseAbort.current = null;
+    reuseLoadingRef.current = false;
+    reuseLoadingMoreRef.current = false;
     if (mountedRef.current) {
       setReuseLoading(false);
+      setReuseLoadingMore(false);
       setReuseResult(null);
+      setReuseResultScopeKey(null);
+      setReuseCursor(null);
       setReuseError("");
+      setReuseContinuationError("");
+      setReuseCursorExpired(false);
+      setReuseInvalidatedNotice(options?.notice ?? "");
+      setReuseAnnouncement("");
     }
   }, []);
 
@@ -261,6 +305,8 @@ export default function AssetIntelligencePanel({
       overviewAbort.current = null;
       reuseAbort.current?.abort();
       reuseAbort.current = null;
+      reuseLoadingRef.current = false;
+      reuseLoadingMoreRef.current = false;
       lineageAbort.current?.abort();
       lineageAbort.current = null;
       exportAbort.current?.abort();
@@ -289,8 +335,15 @@ export default function AssetIntelligencePanel({
       setReuseKind("");
       setReuseAspect("");
       setReuseResult(null);
+      setReuseResultScopeKey(null);
+      setReuseCursor(null);
       setReuseLoading(false);
+      setReuseLoadingMore(false);
       setReuseError("");
+      setReuseContinuationError("");
+      setReuseCursorExpired(false);
+      setReuseInvalidatedNotice("");
+      setReuseAnnouncement("");
       setLineage(null);
       setLineageAssetId(null);
       setLineageLoading(false);
@@ -312,6 +365,8 @@ export default function AssetIntelligencePanel({
       lineageSeq.current += 1;
       exportSeq.current += 1;
       exportLockRef.current = false;
+      reuseLoadingRef.current = false;
+      reuseLoadingMoreRef.current = false;
       overviewAbort.current?.abort();
       reuseAbort.current?.abort();
       lineageAbort.current?.abort();
@@ -321,6 +376,9 @@ export default function AssetIntelligencePanel({
 
   useEffect(() => {
     const scopeChanged = prevTenantRoleRef.current !== tenantRoleKey;
+    const inventoryChanged =
+      prevInventoryNonceRef.current !== inventoryNonceKey;
+    prevInventoryNonceRef.current = inventoryNonceKey;
     if (scopeChanged) {
       prevTenantRoleRef.current = tenantRoleKey;
       allowedRef.current = roleAllowed;
@@ -334,18 +392,28 @@ export default function AssetIntelligencePanel({
       setReuseAspect("");
       reuseSeq.current += 1;
       reuseAbort.current?.abort();
+      reuseAbort.current = null;
+      reuseLoadingRef.current = false;
+      reuseLoadingMoreRef.current = false;
       lineageSeq.current += 1;
       lineageAbort.current?.abort();
       exportSeq.current += 1;
       exportAbort.current?.abort();
       exportLockRef.current = false;
       setReuseLoading(false);
+      setReuseLoadingMore(false);
       setLineageLoading(false);
       setExporting(false);
       setOverview(null);
       setOverviewScopeKey(null);
       setReuseResult(null);
+      setReuseResultScopeKey(null);
+      setReuseCursor(null);
       setReuseError("");
+      setReuseContinuationError("");
+      setReuseCursorExpired(false);
+      setReuseInvalidatedNotice("");
+      setReuseAnnouncement("");
       setLineage(null);
       setLineageAssetId(null);
       setLineageError("");
@@ -355,6 +423,16 @@ export default function AssetIntelligencePanel({
       if (selectedCategory !== "" || selectedProvenance !== "" || skip !== 0) {
         return;
       }
+    } else if (inventoryChanged) {
+      const hadReuse = reuseHasStateRef.current;
+      invalidateReuse(
+        hadReuse
+          ? {
+              notice:
+                "Workspace inventory refreshed. Start a fresh search to check updated assets.",
+            }
+          : undefined,
+      );
     }
 
     exportSeq.current += 1;
@@ -376,11 +454,20 @@ export default function AssetIntelligencePanel({
       overviewAbort.current?.abort();
       reuseSeq.current += 1;
       reuseAbort.current?.abort();
+      reuseLoadingRef.current = false;
+      reuseLoadingMoreRef.current = false;
       setOverview(null);
       setOverviewScopeKey(null);
       setReuseResult(null);
+      setReuseResultScopeKey(null);
+      setReuseCursor(null);
       setReuseError("");
+      setReuseContinuationError("");
+      setReuseCursorExpired(false);
+      setReuseInvalidatedNotice("");
+      setReuseAnnouncement("");
       setReuseLoading(false);
+      setReuseLoadingMore(false);
       setLoading(false);
       return;
     }
@@ -464,10 +551,12 @@ export default function AssetIntelligencePanel({
     overviewQueryString,
     refreshNonce,
     reloadNonce,
+    inventoryNonceKey,
     selectedCategory,
     selectedProvenance,
     skip,
     enterAccessLost,
+    invalidateReuse,
   ]);
 
   useLayoutEffect(() => {
@@ -488,6 +577,35 @@ export default function AssetIntelligencePanel({
         trigger.focus();
       } else {
         headingRef.current?.focus();
+      }
+      return;
+    }
+    if (target === "reuse-older") {
+      if (reuseLoadingMore) return;
+      pendingFocusRef.current = null;
+      if (searchOlderBtnRef.current && !searchOlderBtnRef.current.disabled) {
+        searchOlderBtnRef.current.focus();
+      } else if (
+        freshSearchBtnRef.current &&
+        !freshSearchBtnRef.current.disabled
+      ) {
+        freshSearchBtnRef.current.focus();
+      }
+      return;
+    }
+    if (target === "reuse-fresh") {
+      if (reuseLoading) return;
+      pendingFocusRef.current = null;
+      if (freshSearchBtnRef.current && !freshSearchBtnRef.current.disabled) {
+        freshSearchBtnRef.current.focus();
+      }
+      return;
+    }
+    if (target === "reuse-retry-older") {
+      if (reuseLoadingMore) return;
+      pendingFocusRef.current = null;
+      if (retryOlderBtnRef.current && !retryOlderBtnRef.current.disabled) {
+        retryOlderBtnRef.current.focus();
       }
       return;
     }
@@ -520,12 +638,25 @@ export default function AssetIntelligencePanel({
         headingRef.current?.focus();
       }
     }
-  }, [accessLost, roleAllowed, loading, overview, error, lineage]);
+  }, [
+    accessLost,
+    roleAllowed,
+    loading,
+    overview,
+    error,
+    lineage,
+    reuseLoading,
+    reuseLoadingMore,
+    reuseResult,
+    reuseCursor,
+    reuseContinuationError,
+  ]);
 
   const findReusableAssets = useCallback(
-    async (e?: React.FormEvent) => {
+    async (e?: React.FormEvent, options?: { forceRestart?: boolean }) => {
       if (e) e.preventDefault();
       if (!allowedRef.current) return;
+      if (reuseLoadingRef.current && !options?.forceRestart) return;
       reuseAbort.current?.abort();
       const controller = new AbortController();
       reuseAbort.current = controller;
@@ -534,8 +665,18 @@ export default function AssetIntelligencePanel({
       const reuseContextAtStart = reuseContextKey;
       const expectedOrgId = extractWorkspaceIdFromBase(base);
 
+      reuseLoadingRef.current = true;
+      reuseLoadingMoreRef.current = false;
       setReuseLoading(true);
+      setReuseLoadingMore(false);
       setReuseError("");
+      setReuseContinuationError("");
+      setReuseCursorExpired(false);
+      setReuseInvalidatedNotice("");
+      setReuseCursor(null);
+      setReuseResult(null);
+      setReuseResultScopeKey(null);
+      setReuseAnnouncement("Searching newest workspace assets…");
       try {
         const params = new URLSearchParams();
         if (reuseQuery.trim()) params.set("q", reuseQuery.trim());
@@ -561,7 +702,17 @@ export default function AssetIntelligencePanel({
         if (!isValidAssetRecommendations(result, expectedOrgId)) {
           throw new Error("Invalid asset recommendation response.");
         }
+        reuseLoadingRef.current = false;
         setReuseResult(result);
+        setReuseResultScopeKey(reuseContextAtStart);
+        setReuseCursor(result.nextCursor ?? null);
+        setReuseAnnouncement(
+          formatReusePageAnnouncement({
+            isContinuation: false,
+            page: result,
+            mergedCount: result.recommendations.length,
+          }),
+        );
         setReuseLoading(false);
       } catch (err: unknown) {
         if (
@@ -572,6 +723,7 @@ export default function AssetIntelligencePanel({
         )
           return;
         if (err instanceof DOMException && err.name === "AbortError") return;
+        reuseLoadingRef.current = false;
         const status = (err as Error & { status?: number })?.status;
         if (
           isWorkspaceAccessLossError(
@@ -584,6 +736,9 @@ export default function AssetIntelligencePanel({
           return;
         }
         setReuseResult(null);
+        setReuseResultScopeKey(null);
+        setReuseCursor(null);
+        setReuseAnnouncement("");
         setReuseError(
           formatAssetIntelError(err, "Could not search reusable assets."),
         );
@@ -600,6 +755,132 @@ export default function AssetIntelligencePanel({
       enterAccessLost,
     ],
   );
+
+  const searchOlderAssets = useCallback(async () => {
+    if (
+      !allowedRef.current ||
+      !reuseCursor ||
+      !reuseResult ||
+      reuseResultScopeKey !== reuseContextKey ||
+      reuseLoadingRef.current ||
+      reuseLoadingMoreRef.current
+    ) {
+      return;
+    }
+    reuseAbort.current?.abort();
+    const controller = new AbortController();
+    reuseAbort.current = controller;
+    const seq = ++reuseSeq.current;
+    const tenantRoleAtStart = tenantRoleKey;
+    const reuseContextAtStart = reuseContextKey;
+    const expectedOrgId = extractWorkspaceIdFromBase(base);
+    const priorResult = reuseResult;
+    const cursorAtStart = reuseCursor;
+
+    reuseLoadingMoreRef.current = true;
+    setReuseLoadingMore(true);
+    setReuseContinuationError("");
+    setReuseCursorExpired(false);
+    setReuseAnnouncement("Searching older workspace assets…");
+    try {
+      const params = new URLSearchParams();
+      if (reuseQuery.trim()) params.set("q", reuseQuery.trim());
+      if (reuseKind) params.set("kind", reuseKind);
+      if (reuseAspect) params.set("aspect", reuseAspect);
+      params.set("take", "10");
+      params.set("cursor", cursorAtStart);
+
+      const page = await api(
+        `${base}/asset-intelligence/recommendations?${params.toString()}`,
+        "GET",
+        undefined,
+        controller.signal,
+      );
+      if (
+        !mountedRef.current ||
+        !allowedRef.current ||
+        controller.signal.aborted ||
+        seq !== reuseSeq.current ||
+        tenantRoleAtStart !== latestTenantRoleRef.current ||
+        reuseContextAtStart !== latestReuseContextRef.current
+      )
+        return;
+      if (!isValidAssetRecommendations(page, expectedOrgId)) {
+        throw new Error("Invalid asset recommendation response.");
+      }
+      const merged = mergeAssetRecommendationPages({
+        prior: priorResult,
+        page,
+        take: 10,
+      });
+      reuseLoadingMoreRef.current = false;
+      setReuseResult(merged);
+      setReuseResultScopeKey(reuseContextAtStart);
+      setReuseCursor(merged.nextCursor ?? null);
+      setReuseAnnouncement(
+        formatReusePageAnnouncement({
+          isContinuation: true,
+          page,
+          mergedCount: merged.recommendations.length,
+        }),
+      );
+      pendingFocusRef.current = merged.nextCursor
+        ? "reuse-older"
+        : "reuse-fresh";
+      setReuseLoadingMore(false);
+    } catch (err: unknown) {
+      if (
+        !mountedRef.current ||
+        controller.signal.aborted ||
+        seq !== reuseSeq.current ||
+        tenantRoleAtStart !== latestTenantRoleRef.current ||
+        reuseContextAtStart !== latestReuseContextRef.current
+      )
+        return;
+      if (err instanceof DOMException && err.name === "AbortError") return;
+      reuseLoadingMoreRef.current = false;
+      const status = (err as Error & { status?: number })?.status;
+      if (
+        isWorkspaceAccessLossError(
+          status,
+          err instanceof Error ? err.message : "",
+          "recommendations",
+        )
+      ) {
+        enterAccessLost(status, tenantRoleAtStart);
+        return;
+      }
+      if (status === 400) {
+        setReuseCursor(null);
+        setReuseCursorExpired(true);
+        setReuseContinuationError(
+          formatAssetIntelError(
+            err,
+            "Search cursor is invalid or does not match the current reuse filters.",
+          ),
+        );
+        pendingFocusRef.current = "reuse-fresh";
+      } else {
+        setReuseContinuationError(
+          formatAssetIntelError(err, "Could not search older assets."),
+        );
+        pendingFocusRef.current = "reuse-retry-older";
+      }
+      setReuseAnnouncement("");
+      setReuseLoadingMore(false);
+    }
+  }, [
+    base,
+    tenantRoleKey,
+    reuseContextKey,
+    reuseResultScopeKey,
+    reuseResult,
+    reuseCursor,
+    reuseQuery,
+    reuseKind,
+    reuseAspect,
+    enterAccessLost,
+  ]);
 
   const inspectAssetLineage = useCallback(
     async (assetId: string, trigger?: HTMLElement | null) => {
@@ -672,6 +953,10 @@ export default function AssetIntelligencePanel({
     !exporting &&
     Boolean(overview) &&
     overviewScopeKey === activeScopeKey;
+
+  const visibleReuseResult =
+    reuseResult && reuseResultScopeKey === reuseContextKey ? reuseResult : null;
+  const visibleReuseCursor = visibleReuseResult ? reuseCursor : null;
 
   const handleExport = useCallback(
     async (format: "csv" | "json") => {
@@ -1046,134 +1331,268 @@ export default function AssetIntelligencePanel({
 
           {/* Before-You-Generate Reuse Recommender */}
           <div>
-            <h3>Find existing assets before generating</h3>
-            <form className={styles.reuseForm} onSubmit={findReusableAssets}>
-              <div className={styles.reuseField}>
-                <label htmlFor={reuseQueryId}>
-                  Topic, tag, or scene description
-                </label>
-                <input
-                  id={reuseQueryId}
-                  type="search"
-                  value={reuseQuery}
-                  onChange={(e) => {
-                    setReuseQuery(e.target.value);
-                    invalidateReuse();
-                  }}
-                  placeholder="e.g. product bottle portrait background 9:16..."
-                  maxLength={300}
-                />
-              </div>
-              <div className={styles.reuseSelect}>
-                <label htmlFor={reuseKindId}>Kind</label>
-                <select
-                  id={reuseKindId}
-                  value={reuseKind}
-                  onChange={(e) => {
-                    setReuseKind(
-                      e.target.value as "" | "IMAGE" | "VIDEO" | "AUDIO",
-                    );
-                    invalidateReuse();
-                  }}
-                >
-                  <option value="">All kinds</option>
-                  <option value="IMAGE">Image</option>
-                  <option value="VIDEO">Video</option>
-                  <option value="AUDIO">Audio</option>
-                </select>
-              </div>
-              <div className={styles.reuseSelect}>
-                <label htmlFor={reuseAspectId}>Target aspect</label>
-                <select
-                  id={reuseAspectId}
-                  value={reuseAspect}
-                  onChange={(e) => {
-                    setReuseAspect(
-                      e.target.value as "" | "9:16" | "16:9" | "1:1",
-                    );
-                    invalidateReuse();
-                  }}
-                >
-                  <option value="">Any aspect</option>
-                  <option value="9:16">9:16 Reels/Shorts</option>
-                  <option value="16:9">16:9 Landscape</option>
-                  <option value="1:1">1:1 Square</option>
-                </select>
-              </div>
+            <div className={styles.reuseHeader}>
+              <h3>Find existing assets before generating</h3>
               <button
-                type="submit"
-                className="button primary"
-                disabled={reuseLoading}
+                type="button"
+                className="text-button"
+                aria-expanded={reuseExpanded}
+                aria-controls={reuseRegionId}
+                onClick={() => {
+                  setReuseExpanded((open) => {
+                    const next = !open;
+                    if (!next) {
+                      reuseSeq.current += 1;
+                      reuseAbort.current?.abort();
+                      reuseAbort.current = null;
+                      reuseLoadingRef.current = false;
+                      reuseLoadingMoreRef.current = false;
+                      setReuseLoading(false);
+                      setReuseLoadingMore(false);
+                    }
+                    return next;
+                  });
+                }}
               >
-                <Search size={15} aria-hidden="true" />
-                Recommend existing assets
+                {reuseExpanded ? "Hide reuse finder" : "Show reuse finder"}
               </button>
-            </form>
-
-            {reuseError && (
-              <div className="alert error">
-                <span role="alert">{reuseError}</span>{" "}
-                <button
-                  type="button"
-                  className="text-button"
-                  disabled={reuseLoading}
-                  onClick={() => void findReusableAssets()}
+            </div>
+            {reuseExpanded && (
+              <div id={reuseRegionId}>
+                <form
+                  className={styles.reuseForm}
+                  onSubmit={(e) => void findReusableAssets(e)}
                 >
-                  Retry search
-                </button>
-              </div>
-            )}
+                  <div className={styles.reuseField}>
+                    <label htmlFor={reuseQueryId}>
+                      Topic, tag, or scene description
+                    </label>
+                    <input
+                      id={reuseQueryId}
+                      type="search"
+                      value={reuseQuery}
+                      onChange={(e) => {
+                        setReuseQuery(e.target.value);
+                        invalidateReuse();
+                      }}
+                      placeholder="e.g. product bottle portrait background 9:16..."
+                      maxLength={300}
+                    />
+                  </div>
+                  <div className={styles.reuseSelect}>
+                    <label htmlFor={reuseKindId}>Kind</label>
+                    <select
+                      id={reuseKindId}
+                      value={reuseKind}
+                      onChange={(e) => {
+                        setReuseKind(
+                          e.target.value as "" | "IMAGE" | "VIDEO" | "AUDIO",
+                        );
+                        invalidateReuse();
+                      }}
+                    >
+                      <option value="">All kinds</option>
+                      <option value="IMAGE">Image</option>
+                      <option value="VIDEO">Video</option>
+                      <option value="AUDIO">Audio</option>
+                    </select>
+                  </div>
+                  <div className={styles.reuseSelect}>
+                    <label htmlFor={reuseAspectId}>Target aspect</label>
+                    <select
+                      id={reuseAspectId}
+                      value={reuseAspect}
+                      onChange={(e) => {
+                        setReuseAspect(
+                          e.target.value as "" | "9:16" | "16:9" | "1:1",
+                        );
+                        invalidateReuse();
+                      }}
+                    >
+                      <option value="">Any aspect</option>
+                      <option value="9:16">9:16 Reels/Shorts</option>
+                      <option value="16:9">16:9 Landscape</option>
+                      <option value="1:1">1:1 Square</option>
+                    </select>
+                  </div>
+                  <button
+                    type="submit"
+                    className="button primary"
+                    disabled={reuseLoading}
+                  >
+                    <Search size={15} aria-hidden="true" />
+                    Recommend existing assets
+                  </button>
+                </form>
 
-            {reuseResult && (
-              <div className={styles.recommendationList}>
-                <div className="inline-notice" role="status">
-                  <Sparkles size={15} aria-hidden="true" />{" "}
-                  <strong>
-                    {reuseResult.shouldReuseExisting
-                      ? "Reuse recommended:"
-                      : "Search guidance:"}
-                  </strong>{" "}
-                  {reuseResult.guidance}
-                </div>
-                {reuseResult.coverage?.disclosure && (
+                <p className="sr-only" role="status" aria-live="polite">
+                  {reuseAnnouncement}
+                </p>
+
+                {reuseInvalidatedNotice && (
                   <div className={styles.disclosureNote} role="status">
-                    {reuseResult.coverage.disclosure}
+                    {reuseInvalidatedNotice}{" "}
+                    <button
+                      type="button"
+                      className="text-button"
+                      disabled={reuseLoading}
+                      onClick={() =>
+                        void findReusableAssets(undefined, {
+                          forceRestart: true,
+                        })
+                      }
+                    >
+                      Start fresh search
+                    </button>
                   </div>
                 )}
-                {reuseResult.recommendations.map((rec) => (
-                  <div key={rec.assetId} className={styles.recommendationCard}>
-                    <div>
-                      <strong>{rec.name}</strong>{" "}
-                      <span className="pill">
-                        {ASSET_CATEGORY_LABELS[rec.primaryCategory]}
-                      </span>{" "}
-                      <span className="pill">{rec.provenance}</span>{" "}
-                      <span className="pill">Score {rec.score}</span>
-                      <div className="muted">
-                        {rec.matchReasons.join(" · ")} · Used in{" "}
-                        {rec.renderUsageCount} render(s)
+
+                {reuseError && (
+                  <div className="alert error">
+                    <span role="alert">{reuseError}</span>{" "}
+                    <button
+                      type="button"
+                      className="text-button"
+                      disabled={reuseLoading}
+                      onClick={() =>
+                        void findReusableAssets(undefined, {
+                          forceRestart: true,
+                        })
+                      }
+                    >
+                      Retry search
+                    </button>
+                  </div>
+                )}
+
+                {visibleReuseResult && (
+                  <div
+                    className={styles.recommendationList}
+                    aria-busy={reuseLoadingMore || undefined}
+                  >
+                    <div className="inline-notice" role="status">
+                      <Sparkles size={15} aria-hidden="true" />{" "}
+                      <strong>
+                        {visibleReuseResult.shouldReuseExisting
+                          ? "Reuse recommended:"
+                          : "Search guidance:"}
+                      </strong>{" "}
+                      {visibleReuseResult.guidance}
+                    </div>
+
+                    <div className={styles.reuseCoverageBar}>
+                      <div className={styles.reuseCoverageMeta}>
+                        <span className={styles.reuseStatusBadge}>
+                          {formatReuseStatusLabel(visibleReuseResult.coverage)}
+                        </span>
+                        <span>
+                          {formatReuseCoverageSummary(
+                            visibleReuseResult.coverage,
+                          )}
+                        </span>
+                        {visibleReuseResult.coverage?.disclosure && (
+                          <span className="muted">
+                            {visibleReuseResult.coverage.disclosure}
+                          </span>
+                        )}
+                        <span className={styles.reuseCaveat}>
+                          Each page uses a read-only snapshot; across pages,
+                          counts and boundary checks cannot detect every edit,
+                          rename, tag change, rights-note change, or archive.
+                        </span>
+                      </div>
+                      <div className={styles.reuseCoverageActions}>
+                        {visibleReuseCursor && (
+                          <button
+                            ref={searchOlderBtnRef}
+                            type="button"
+                            className="button"
+                            disabled={reuseLoadingMore || reuseLoading}
+                            onClick={() => void searchOlderAssets()}
+                          >
+                            {reuseLoadingMore
+                              ? "Searching older assets…"
+                              : "Search older assets"}
+                          </button>
+                        )}
+                        <button
+                          ref={freshSearchBtnRef}
+                          type="button"
+                          className="text-button"
+                          disabled={reuseLoading}
+                          onClick={() =>
+                            void findReusableAssets(undefined, {
+                              forceRestart: true,
+                            })
+                          }
+                        >
+                          Start fresh search
+                        </button>
                       </div>
                     </div>
-                    <div className={styles.chipRow}>
-                      <button
-                        type="button"
-                        className="button"
-                        onClick={() => onFocusAsset(rec.assetId)}
+
+                    {reuseContinuationError && (
+                      <div className="alert error">
+                        <span role="alert">{reuseContinuationError}</span>{" "}
+                        {!reuseCursorExpired && visibleReuseCursor && (
+                          <button
+                            ref={retryOlderBtnRef}
+                            type="button"
+                            className="text-button"
+                            disabled={reuseLoadingMore || reuseLoading}
+                            onClick={() => void searchOlderAssets()}
+                          >
+                            Retry older assets
+                          </button>
+                        )}
+                      </div>
+                    )}
+
+                    {visibleReuseResult.recommendations.map((rec) => (
+                      <div
+                        key={rec.assetId}
+                        className={styles.recommendationCard}
                       >
-                        Focus in library
-                      </button>
-                      <button
-                        type="button"
-                        className="text-button"
-                        onClick={(e) =>
-                          void inspectAssetLineage(rec.assetId, e.currentTarget)
-                        }
-                      >
-                        Inspect lineage
-                      </button>
-                    </div>
+                        <div>
+                          <strong>{rec.name}</strong>{" "}
+                          <span className="pill">
+                            {ASSET_CATEGORY_LABELS[rec.primaryCategory]}
+                          </span>{" "}
+                          <span className="pill">{rec.provenance}</span>{" "}
+                          <span className="pill">Score {rec.score}</span>
+                          <div className="muted">
+                            {rec.matchReasons.join(" · ")} · Used in{" "}
+                            {rec.renderUsageCount} render(s)
+                            {rec.rightsNotePresent
+                              ? " · Rights note on file (not verified clearance)"
+                              : ""}
+                          </div>
+                        </div>
+                        <div className={styles.chipRow}>
+                          <button
+                            type="button"
+                            className="button"
+                            onClick={() => onFocusAsset(rec.assetId)}
+                          >
+                            Focus in library
+                          </button>
+                          <button
+                            type="button"
+                            className="text-button"
+                            onClick={(e) =>
+                              void inspectAssetLineage(
+                                rec.assetId,
+                                e.currentTarget,
+                              )
+                            }
+                          >
+                            Inspect lineage
+                          </button>
+                        </div>
+                      </div>
+                    ))}
                   </div>
-                ))}
+                )}
               </div>
             )}
           </div>

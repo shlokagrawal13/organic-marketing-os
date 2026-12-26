@@ -1,5 +1,12 @@
 import { z } from "zod";
 import { ANALYTICS_ROLES, formatCsvRow } from "./analytics";
+import {
+  ASSET_REUSE_DEFAULT_SCAN_LIMIT,
+  ASSET_REUSE_MAX_CURSOR_LENGTH,
+  buildAssetReuseGuidance,
+  compareAssetRecommendations,
+  type AssetReuseCoverage,
+} from "./asset-reuse";
 
 export const ASSET_INTELLIGENCE_ROLES = ANALYTICS_ROLES;
 export const ASSET_INTELLIGENCE_BASIS = "METADATA_HEURISTIC" as const;
@@ -320,6 +327,13 @@ export const assetRecommendQuerySchema = z
     category: z.enum(ASSET_CATEGORIES).optional(),
     aspect: z.enum(["9:16", "16:9", "1:1"]).optional(),
     take: boundedInt(1, 20).default(10),
+    pageSize: boundedInt(1, ASSET_REUSE_DEFAULT_SCAN_LIMIT).optional(),
+    cursor: z
+      .string()
+      .trim()
+      .min(1)
+      .max(ASSET_REUSE_MAX_CURSOR_LENGTH)
+      .optional(),
   })
   .strict();
 
@@ -804,12 +818,8 @@ export interface AssetRecommendationResult {
   query: string;
   shouldReuseExisting: boolean;
   guidance: string;
-  coverage: {
-    complete: boolean;
-    evaluatedAssets: number;
-    totalTenantAssets: number;
-    disclosure: string | null;
-  };
+  coverage: AssetReuseCoverage;
+  nextCursor?: string | null;
   recommendations: AssetRecommendationItem[];
 }
 
@@ -817,18 +827,20 @@ export function recommendReusableAssets(input: {
   organizationId: string;
   assets: AssetIntelSourceRecord[];
   query: AssetRecommendQuery;
-  coverage?: {
-    complete: boolean;
-    evaluatedAssets: number;
-    totalTenantAssets: number;
-    disclosure: string | null;
-  };
+  coverage?: AssetReuseCoverage;
 }): AssetRecommendationResult {
   const queryTokens = tokenizeText(input.query.q);
   const scored: AssetRecommendationItem[] = [];
+  let activeInspectedAssets = 0;
+  let archivedSkippedAssets = 0;
+  let filterEligibleAssets = 0;
 
   for (const asset of input.assets) {
-    if (asset.archivedAt !== null) continue;
+    if (asset.archivedAt !== null) {
+      archivedSkippedAssets += 1;
+      continue;
+    }
+    activeInspectedAssets += 1;
     if (input.query.kind && asset.kind !== input.query.kind) continue;
 
     const meta = classifyAssetMetadata({
@@ -844,6 +856,7 @@ export function recommendReusableAssets(input: {
       !meta.detectedCategories.includes(input.query.category)
     )
       continue;
+    filterEligibleAssets += 1;
 
     const tagTokens = new Set(asset.tags.flatMap((t) => tokenizeText(t)));
     const nameTokens = new Set(tokenizeText(asset.name));
@@ -869,7 +882,7 @@ export function recommendReusableAssets(input: {
       }
       if (matchedRights.length > 0) {
         score += 10;
-        matchReasons.push("Rights note keyword match");
+        matchReasons.push("Rights note text match (not clearance)");
       }
     } else if (input.query.category || input.query.kind || input.query.aspect) {
       score += 20;
@@ -932,20 +945,21 @@ export function recommendReusableAssets(input: {
     }
   }
 
-  scored.sort(
-    (a, b) =>
-      b.score - a.score ||
-      b.renderUsageCount - a.renderUsageCount ||
-      a.name.localeCompare(b.name),
-  );
+  scored.sort(compareAssetRecommendations);
 
   const top = scored.slice(0, input.query.take);
   const shouldReuseExisting = top.some((r) => r.score >= 35);
-  const coverage = input.coverage ?? {
+  const coverage: AssetReuseCoverage = input.coverage ?? {
     complete: true,
     evaluatedAssets: input.assets.length,
     totalTenantAssets: input.assets.length,
     disclosure: null,
+    exhausted: true,
+    pageEvaluatedAssets: input.assets.length,
+    activeInspectedAssets,
+    archivedSkippedAssets,
+    filterEligibleAssets,
+    matchedAssets: scored.length,
   };
 
   return {
@@ -954,14 +968,17 @@ export function recommendReusableAssets(input: {
     analysisBasis: ASSET_INTELLIGENCE_BASIS,
     query: input.query.q,
     shouldReuseExisting,
-    guidance: shouldReuseExisting
-      ? "Existing active assets match your query. Reuse an existing asset to avoid duplicate AI generation cost and clutter."
-      : top.length > 0
-        ? "Partial matches found in your workspace library. Review before generating new media."
-        : coverage.complete
-          ? "No close active asset match found in workspace metadata. Uploading or generating a new asset may be appropriate."
-          : `Partial reuse scan checked only ${coverage.evaluatedAssets} of ${coverage.totalTenantAssets} workspace assets; absence of older matching assets cannot be confirmed.`,
+    guidance: buildAssetReuseGuidance({
+      shouldReuseExisting,
+      resultCount: top.length,
+      complete: coverage.complete,
+      exhausted: coverage.exhausted ?? coverage.complete,
+      inventoryChanged: coverage.inventoryChanged ?? false,
+      evaluatedAssets: coverage.evaluatedAssets,
+      totalTenantAssets: coverage.totalTenantAssets,
+    }),
     coverage,
+    nextCursor: null,
     recommendations: top,
   };
 }
