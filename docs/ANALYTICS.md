@@ -142,3 +142,7 @@ Content outcomes downloads require Web Crypto, exact media types and matching fi
 ### Content outcomes explorer
 
 Search, presence and sorting operate locally on up to 100 loaded groups. The table and chart use the same visible groups. Totals retain the applied report scope. CSV and JSON downloads cover a fresh report of up to 500 groups and validate structure and totals before saving. CSV lacks a full prior status breakdown and neither format includes campaign UUIDs. Matching labels alone cannot prove campaign identity.
+
+## Review queue
+
+In Performance, filter by creation date and campaign to see items currently in review. Planned dates are grouped into overdue, today (UTC), later and unscheduled. These counts can change as reviewers work. Restart from page one after a UTC date change. A cursor is specific to the workspace, filters, bucket and page size.

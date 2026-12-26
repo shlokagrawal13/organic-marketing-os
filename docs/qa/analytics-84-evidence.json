@@ -1,0 +1,127 @@
+{
+  "schemaVersion": 1,
+  "taskId": "ANALYTICS-84",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "2522780e974b72f27f7a6941133d00bfe1e239f7",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/api/src/analytics-review-queue.ts",
+    "apps/api/src/analytics.ts",
+    "apps/api/src/platform-admin.ts",
+    "apps/web/app/analytics-panel.tsx",
+    "apps/web/app/analytics-review-queue-helpers.ts",
+    "apps/web/app/analytics-review-queue.module.css",
+    "apps/web/app/analytics-review-queue.tsx",
+    "apps/web/app/platform-activity.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/ANALYTICS.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PLATFORM_ADMIN.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/analytics-84-evidence.json",
+    "docs/qa/analytics-review-queue.json",
+    "docs/qa/verification-summary.json",
+    "packages/core/analytics-review-queue.ts",
+    "packages/core/platform-activity.ts",
+    "tests/analytics-review-queue.test.ts",
+    "tests/integration/analytics-review-queue.test.ts",
+    "tests/integration/platform-admin.test.ts",
+    "tests/platform-activity-ui.test.ts",
+    "tests/support/platform-billing.ts",
+    "tests/ui/analytics-review-queue.spec.ts",
+    "tests/ui/platform-operations.spec.ts"
+  ],
+  "evidence": "docs/qa/analytics-84-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-analytics-84-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/analytics-84-final-ci-receipt.json",
+  "title": "Review pending content and compare subscription tiers",
+  "scope": "Integrated PR #84 at 016a64a. Performance groups content in review by planned date. Page cursors also check page size. Admin Cancellations counts Starter and Growth changes separately from price differences for the same active Stripe subscription at both endpoints. Unknown plans and replaced subscriptions remain unclassified.",
+  "recordedLocalDate": "2026-12-26",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 76,
+    "httpPassed": 5,
+    "browserPassed": 52,
+    "flows": [
+      {
+        "spec": "analytics-content-outcomes",
+        "http": 1,
+        "browser": 2
+      },
+      {
+        "spec": "analytics",
+        "http": 2,
+        "browser": 9
+      },
+      {
+        "spec": "analytics-review-queue",
+        "http": 1,
+        "browser": 2
+      },
+      {
+        "spec": "platform-operations",
+        "http": 1,
+        "browser": 39
+      }
+    ],
+    "httpSpecs": [
+      "analytics-content-outcomes.test.ts",
+      "analytics.test.ts",
+      "platform-admin.test.ts",
+      "analytics-review-queue.test.ts"
+    ],
+    "unit": [
+      "analytics-review-queue.test.ts",
+      "analytics-content-outcomes.test.ts",
+      "analytics.test.ts",
+      "analytics-content-drilldown.test.ts",
+      "analytics-content-perf.test.ts",
+      "analytics-ui.test.ts",
+      "analytics-content-explorer.test.ts",
+      "platform-activity-ui.test.ts",
+      "platform-admin.test.ts"
+    ],
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the analytics-84 receipt for exact CI. Review billing price coverage for unavailable and changed currencies. Check Asset Library ownership before integration.",
+  "prior": [
+    {
+      "taskId": "ANALYTICS-83",
+      "commit": "2522780e974b72f27f7a6941133d00bfe1e239f7",
+      "tree": "476334df6331d22a6e3e152ad0e5ab6a7456c236",
+      "runId": 51834061462,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/51834061462",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 835,
+        "http": 143,
+        "browser": 328,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/analytics-83-final-ci-receipt.json",
+      "sourcePackageSha256": "0b51c80aeecfa354b97960bb4e890736cb9fe8a06972790dcfebaf45c51e43ba"
+    }
+  ]
+}

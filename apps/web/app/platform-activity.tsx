@@ -329,9 +329,18 @@ function OpeningPrices({
                     </p>
                     {m.retained > 0 && (
                       <p>
-                        <strong>Active at both dates</strong> — {compared} of{" "}
-                        {m.retained} comparable. {m.retained - compared}{" "}
-                        excluded for missing prices or different currencies.
+                        <strong>Active at both dates</strong>
+                        <br />
+                        Starter to Growth: {m.upgrades}. Growth to Starter:{" "}
+                        {m.downgrades}. Same plan: {m.sameTier}. Unclassified:{" "}
+                        {m.retained - m.upgrades - m.downgrades - m.sameTier}.
+                        <br />
+                        Plans compare the same Stripe subscription at the start
+                        and end only. Changes in between are not counted.
+                        <br />
+                        List prices — {compared} of {m.retained} comparable.{" "}
+                        {m.retained - compared} excluded for missing prices or
+                        different currencies.
                         {compared > 0 && (
                           <>
                             {" "}

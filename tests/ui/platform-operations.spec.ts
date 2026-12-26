@@ -1806,6 +1806,9 @@ suite(
       await button(page, "Show opening prices").click();
       await expect(prices).toContainText("Higher (1): +500");
       await expect(prices).toContainText(
+        "Starter to Growth: 1. Growth to Starter: 0. Same plan: 0. Unclassified: 0.",
+      );
+      await expect(prices).toContainText(
         "Net list price change: 500 USD minor units",
       );
       await expect(

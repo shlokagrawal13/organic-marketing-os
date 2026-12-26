@@ -1468,6 +1468,9 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
           increases: 0,
           decreases: 0,
           unchanged: 0,
+          upgrades: 0,
+          downgrades: 0,
+          sameTier: 0,
           increaseMinor: 0,
           decreaseMinor: 0,
         },
@@ -1483,6 +1486,9 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
           increases: 0,
           decreases: 0,
           unchanged: 0,
+          upgrades: 0,
+          downgrades: 0,
+          sameTier: 0,
           increaseMinor: 0,
           decreaseMinor: 0,
         },
@@ -1509,11 +1515,14 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
     (await cancellations("start=2001-02-01&end=2001-02-04")).json.canceledAtEnd,
     0,
   );
-  const movement = async (day: string) => {
+  const movement = async (day: string, start = "01") => {
     const result = await httpCall(
       apiRoot,
       unverifiedAdmin.cookie,
-      "/platform/overview/opening-prices?start=2001-02-01&end=2001-02-" + day,
+      "/platform/overview/opening-prices?start=2001-02-" +
+        start +
+        "&end=2001-02-" +
+        day,
     );
     assert.equal(result.status, 200);
     return result.json.items.find(
@@ -1525,11 +1534,15 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
     increases: 0,
     decreases: 0,
     unchanged: 0,
+    upgrades: 0,
+    downgrades: 0,
+    sameTier: 0,
     increaseMinor: 0,
     decreaseMinor: 0,
   };
   assert.deepEqual(await movement("04"), {
     ...unchanged,
+    upgrades: 1,
     increases: 1,
     increaseMinor: 500,
   });
@@ -1540,17 +1553,32 @@ test("ADMIN-01A: platform overview enforces verified platform authority, multi-t
   ] as const) {
     const change = history.event(idx, "2001-02-" + idx + "T00:00:00", "ACTIVE");
     change.provider = "stripe";
-    Object.assign(change.payload.data, { monthlyPrice: { currency, minor } });
+    Object.assign(change.payload.data, {
+      planId: idx === 10 ? "starter" : "growth",
+      ...(idx === 11 ? { externalSubscriptionId: "replacement" } : {}),
+      monthlyPrice: { currency, minor },
+    });
     await db.billingEvent.create({ data: change });
     extra.push(change);
   }
   assert.deepEqual(await movement("10"), {
     ...unchanged,
+    sameTier: 1,
     decreases: 1,
     decreaseMinor: 2500,
   });
   assert.deepEqual(await movement("11"), unchanged);
-  assert.deepEqual(await movement("12"), { ...unchanged, unchanged: 1 });
+  assert.deepEqual(await movement("12"), {
+    ...unchanged,
+    upgrades: 1,
+    unchanged: 1,
+  });
+  assert.deepEqual(await movement("10", "05"), {
+    ...unchanged,
+    downgrades: 1,
+    decreases: 1,
+    decreaseMinor: 3000,
+  });
   const endings = [
     history.event(8, "2001-02-05T00:00:00", "PAST_DUE", false, orgPage2.id),
     history.event(9, "2001-02-06T00:00:00", "INVALID", false, orgPage2.id),

@@ -92,11 +92,13 @@ export async function seedCancellationHistory(workspace: string) {
   const pricedOpening = event(0, "2001-01-31T23:59:59", "ACTIVE");
   pricedOpening.provider = "stripe";
   Object.assign(pricedOpening.payload.data, {
+    planId: "starter",
     monthlyPrice: { currency: "USD", minor: 2500 },
   });
   const reactivated = event(9, "2001-02-04T00:00:00", "ACTIVE");
   reactivated.provider = "stripe";
   Object.assign(reactivated.payload.data, {
+    planId: "growth",
     monthlyPrice: { currency: "USD", minor: 3000 },
   });
   const events = [

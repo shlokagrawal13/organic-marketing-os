@@ -513,3 +513,9 @@ The Stripe mapper captures one flat licensed monthly unit in integer minor units
 ### Price changes for active workspaces
 
 The same opening-prices response includes movement by opening currency. The report compares the last applied price before the start with the last applied price through the end. A workspace must be active on both dates. A reactivation in between still qualifies. Counts and gross increases and decreases include only pairs with two recorded prices in the same currency. The displayed net change subtracts decreases from increases in minor units. Cancellations are accounted for separately. A price difference alone cannot establish a change in plan tier or collected revenue.
+
+## Comparing plans
+
+In Activity, open Cancellations and show opening prices. Each opening currency group compares workspaces active just before the first UTC day and at the end of the last day. A reactivated workspace can qualify. Only matching Stripe subscription IDs with a known Starter or Growth plan at both endpoints contribute to the plan comparison. Other active pairs appear as unclassified. The API returns aggregate counts only.
+
+A plan change can occur at the same price. A price change can occur on the same plan. These endpoint comparisons do not measure collected revenue or count intervening changes.

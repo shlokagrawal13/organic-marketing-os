@@ -83,11 +83,11 @@
     "freshFullHarnessExecution": true
   },
   "latestIncrement": {
-    "taskId": "ANALYTICS-83",
+    "taskId": "ANALYTICS-84",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/analytics-83-evidence.json",
-    "scope": "Integrated PR #83 at 2d309b7. Performance searches and sorts loaded groups while exports check the complete response. Admin Cancellations compares monthly list prices for workspaces active at both endpoints, including reactivations. Missing and cross-currency prices are excluded from movement. This measures endpoint differences only.",
-    "nextAction": "Check the analytics-83 receipt for exact CI. Review billing price coverage for unavailable and changed currencies. Check ownership of the separate Review Queue before integration."
+    "evidence": "docs/qa/analytics-84-evidence.json",
+    "scope": "Integrated PR #84 at 016a64a. Performance groups content in review by planned date. Page cursors also check page size. Admin Cancellations counts Starter and Growth changes separately from price differences for the same active Stripe subscription at both endpoints. Unknown plans and replaced subscriptions remain unclassified.",
+    "nextAction": "Check the analytics-84 receipt for exact CI. Review billing price coverage for unavailable and changed currencies. Check Asset Library ownership before integration."
   },
   "policy01dPlatformPolicyProvenance": {
     "status": "source_public_native_ci_verified_closure_local",
@@ -841,11 +841,11 @@
     "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01be-final-ci-receipt.json"
   },
   "currentIncrementChecks": {
-    "taskId": "ANALYTICS-83",
+    "taskId": "ANALYTICS-84",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 71,
-    "httpPassed": 4,
+    "unitPassed": 76,
+    "httpPassed": 5,
     "browserPassed": 52,
     "flows": [
       {
@@ -859,8 +859,8 @@
         "browser": 9
       },
       {
-        "spec": "analytics-content-explorer",
-        "http": 0,
+        "spec": "analytics-review-queue",
+        "http": 1,
         "browser": 2
       },
       {
@@ -872,9 +872,11 @@
     "httpSpecs": [
       "analytics-content-outcomes.test.ts",
       "analytics.test.ts",
-      "platform-admin.test.ts"
+      "platform-admin.test.ts",
+      "analytics-review-queue.test.ts"
     ],
     "unit": [
+      "analytics-review-queue.test.ts",
       "analytics-content-outcomes.test.ts",
       "analytics.test.ts",
       "analytics-content-drilldown.test.ts",
@@ -888,7 +890,7 @@
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/analytics-83-evidence.json"
+    "evidence": "docs/qa/analytics-84-evidence.json"
   },
   "editor01pEvidence": {
     "scope": "UI-only immutable saved-render review navigation",
@@ -7637,13 +7639,13 @@
     ],
     "closureRecordPublicWriteAttempted": false
   },
-  "latestLocalUiEvidence": "docs/qa/analytics-83-evidence.json",
+  "latestLocalUiEvidence": "docs/qa/analytics-84-evidence.json",
   "latestLocalIncrement": {
-    "taskId": "ANALYTICS-83",
+    "taskId": "ANALYTICS-84",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/analytics-83-evidence.json",
-    "scope": "Integrated PR #83 at 2d309b7. Performance searches and sorts loaded groups while exports check the complete response. Admin Cancellations compares monthly list prices for workspaces active at both endpoints, including reactivations. Missing and cross-currency prices are excluded from movement. This measures endpoint differences only.",
-    "nextAction": "Check the analytics-83 receipt for exact CI. Review billing price coverage for unavailable and changed currencies. Check ownership of the separate Review Queue before integration."
+    "evidence": "docs/qa/analytics-84-evidence.json",
+    "scope": "Integrated PR #84 at 016a64a. Performance groups content in review by planned date. Page cursors also check page size. Admin Cancellations counts Starter and Growth changes separately from price differences for the same active Stripe subscription at both endpoints. Unknown plans and replaced subscriptions remain unclassified.",
+    "nextAction": "Check the analytics-84 receipt for exact CI. Review billing price coverage for unavailable and changed currencies. Check Asset Library ownership before integration."
   },
   "social01PolicyMaintenance": {
     "localEvidence": "docs/qa/social01-policy-maintenance-evidence.json",
@@ -13342,13 +13344,13 @@
     "environment": "POLICY-01D exact public source and own successful native GitHub Actions run 39020625965"
   },
   "sourceCommit": "31540fa59097143ca6a55cd841a1ec59340654fb",
-  "taskId": "ANALYTICS-83",
+  "taskId": "ANALYTICS-84",
   "currentWork": {
-    "taskId": "ANALYTICS-83",
+    "taskId": "ANALYTICS-84",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/analytics-83-evidence.json",
-    "scope": "Integrated PR #83 at 2d309b7. Performance searches and sorts loaded groups while exports check the complete response. Admin Cancellations compares monthly list prices for workspaces active at both endpoints, including reactivations. Missing and cross-currency prices are excluded from movement. This measures endpoint differences only.",
-    "nextAction": "Check the analytics-83 receipt for exact CI. Review billing price coverage for unavailable and changed currencies. Check ownership of the separate Review Queue before integration."
+    "evidence": "docs/qa/analytics-84-evidence.json",
+    "scope": "Integrated PR #84 at 016a64a. Performance groups content in review by planned date. Page cursors also check page size. Admin Cancellations counts Starter and Growth changes separately from price differences for the same active Stripe subscription at both endpoints. Unknown plans and replaced subscriptions remain unclassified.",
+    "nextAction": "Check the analytics-84 receipt for exact CI. Review billing price coverage for unavailable and changed currencies. Check Asset Library ownership before integration."
   },
   "nativeCi": {
     "taskId": "ADMIN-01BE",
@@ -14003,7 +14005,7 @@
     },
     "dependencyAuditDate": "2026-10-16"
   },
-  "passedMeaning": "Focused content outcomes and price movement checks passed. See external receipt for exact three-job CI.",
+  "passedMeaning": "Focused review queue and plan change checks passed. See external receipt for exact three-job CI.",
   "reconciliationHistory01K": {
     "passed": {
       "unit": 307,
@@ -15301,11 +15303,11 @@
     }
   },
   "currentLocal": {
-    "taskId": "ANALYTICS-83",
+    "taskId": "ANALYTICS-84",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 71,
-    "httpPassed": 4,
+    "unitPassed": 76,
+    "httpPassed": 5,
     "browserPassed": 52,
     "flows": [
       {
@@ -15319,8 +15321,8 @@
         "browser": 9
       },
       {
-        "spec": "analytics-content-explorer",
-        "http": 0,
+        "spec": "analytics-review-queue",
+        "http": 1,
         "browser": 2
       },
       {
@@ -15332,9 +15334,11 @@
     "httpSpecs": [
       "analytics-content-outcomes.test.ts",
       "analytics.test.ts",
-      "platform-admin.test.ts"
+      "platform-admin.test.ts",
+      "analytics-review-queue.test.ts"
     ],
     "unit": [
+      "analytics-review-queue.test.ts",
       "analytics-content-outcomes.test.ts",
       "analytics.test.ts",
       "analytics-content-drilldown.test.ts",
@@ -15348,14 +15352,14 @@
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/analytics-83-evidence.json"
+    "evidence": "docs/qa/analytics-84-evidence.json"
   },
   "currentLocalIncrement": {
-    "taskId": "ANALYTICS-83",
+    "taskId": "ANALYTICS-84",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/analytics-83-evidence.json",
-    "scope": "Integrated PR #83 at 2d309b7. Performance searches and sorts loaded groups while exports check the complete response. Admin Cancellations compares monthly list prices for workspaces active at both endpoints, including reactivations. Missing and cross-currency prices are excluded from movement. This measures endpoint differences only.",
-    "nextAction": "Check the analytics-83 receipt for exact CI. Review billing price coverage for unavailable and changed currencies. Check ownership of the separate Review Queue before integration."
+    "evidence": "docs/qa/analytics-84-evidence.json",
+    "scope": "Integrated PR #84 at 016a64a. Performance groups content in review by planned date. Page cursors also check page size. Admin Cancellations counts Starter and Growth changes separately from price differences for the same active Stripe subscription at both endpoints. Unknown plans and replaced subscriptions remain unclassified.",
+    "nextAction": "Check the analytics-84 receipt for exact CI. Review billing price coverage for unavailable and changed currencies. Check Asset Library ownership before integration."
   },
   "historicalBeforeAdmin01D": {
     "verifiedDate": "2026-11-18",

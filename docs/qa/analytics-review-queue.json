@@ -1,0 +1,98 @@
+{
+  "increment": "analytics-review-queue",
+  "title": "Performance review queue and planning risk (read-only)",
+  "branch": "analytics-review-queue",
+  "baseCommit": "0b24fc3b2996a55b0145acbe8d59148c50650811",
+  "openPrOverlap": "none (PR #83 and PR #69 untouched)",
+  "analyticsContentFilesModified": false,
+  "schemaOrMigrationChanges": false,
+  "sharedContinuityFilesModified": false,
+  "ownedPaths": [
+    "packages/core/analytics-review-queue.ts",
+    "apps/api/src/analytics-review-queue.ts",
+    "apps/api/src/analytics.ts",
+    "apps/web/app/analytics-review-queue-helpers.ts",
+    "apps/web/app/analytics-review-queue.tsx",
+    "apps/web/app/analytics-review-queue.module.css",
+    "apps/web/app/analytics-panel.tsx",
+    "tests/analytics-review-queue.test.ts",
+    "tests/integration/analytics-review-queue.test.ts",
+    "tests/ui/analytics-review-queue.spec.ts",
+    "docs/qa/analytics-review-queue.json"
+  ],
+  "redBaseline": {
+    "unit": "tests/analytics-review-queue.test.ts initially failed (MODULE_NOT_FOUND on packages/core/analytics-review-queue) before implementation."
+  },
+  "contractsAndSafety": {
+    "authorization": "TenantGuard + ANALYTICS_ROLES (OWNER/ADMIN/EDITOR/CREATOR/ANALYST; CLIENT 403; cross-tenant 404; anonymous 401), separate from strict Zod query validation.",
+    "queryHardening": "Strict schema forbids organizationId in query string and unknown keys. No 30-day fallback: ALL_TIME, START_ONLY, END_ONLY, and EXPLICIT_BOUNDED filter ContentItem.createdAt (UTC).",
+    "bucketsAndClock": "Single server UTC timestamp per RepeatableRead read-only transaction. Earlier hours of the current UTC day stay in DUE_TODAY. Excludes DRAFT/APPROVED/ARCHIVED and foreign/missing campaign links (disclosed via foreignOrMissingCampaignExcluded).",
+    "cursor": "HMAC-SHA256 signed cursor bound to organizationId, filterHash, utcDay, bucket, plannedAt, id, and 15 min TTL. Rejects tampered, wrong-scope, expired, and UTC-day-rollover cursors with 400.",
+    "allowlist": "Rows return only id, title, revision, platform, plannedAt, createdAt, and bucket. Forbidden-field scanner blocks body, hook, cta, scenes, comments, prompts, provider IDs, actor IDs, raw errors, tokens, and media URLs.",
+    "ui": "Collapsible panel in Performance with zero network requests until opened, dirty-draft notice without relabeling applied data, stale-first-frame clearing, duplicate-ID and UTC-day-rollover rejection across pages, prior-row retention on load-more 503 with retry outside role=alert, distinct stale-400 cursor restart vs 403 revocation, and zero mutation buttons."
+  },
+  "benchmarkPglite": {
+    "fixture": "120 REVIEW items (80 tied non-null plannedAt + 40 null plannedAt), take=25 across 5 pages, zero duplicates",
+    "pages": [
+      { "page": 1, "queries": 6, "ms": 14.8 },
+      { "page": 2, "queries": 6, "ms": 18.9 },
+      { "page": 3, "queries": 6, "ms": 13.4 },
+      { "page": 4, "queries": 6, "ms": 14.1 },
+      { "page": 5, "queries": 6, "ms": 19.2 }
+    ]
+  },
+  "localVerification": {
+    "environment": "Windows PowerShell, Node >= 22.13, PGlite WASM PostgreSQL, disposable Redis 5.0.14.1, S3Proxy 4.1.1, Chrome, RENDER_FONT_PATH=arial.ttf",
+    "unitPglitePerfTests": {
+      "files": [
+        "tests/analytics-review-queue.test.ts (5/5)",
+        "tests/analytics-content-outcomes.test.ts",
+        "tests/analytics-content-drilldown.test.ts",
+        "tests/analytics-content-perf.test.ts",
+        "tests/analytics.test.ts",
+        "tests/analytics-ui.test.ts"
+      ],
+      "passed": 36,
+      "failed": 0,
+      "skipped": 0
+    },
+    "buildApi": "passed",
+    "buildWeb": "passed (Next.js 16.4.6 Turbopack + TypeScript)",
+    "verifyUpgrade": {
+      "status": "passed",
+      "migrations": 29,
+      "archiveBytes": 5069946,
+      "archiveSha256": "d7925ef1f3b993caaef2b4c5b9f650c33339dace65dab2aea1cfe8553925de4f"
+    },
+    "npmAuditProduction": "0 vulnerabilities (--omit=dev --audit-level=moderate)",
+    "npmAuditFull": "0 vulnerabilities (--audit-level=moderate)",
+    "httpIntegrationTests": {
+      "files": [
+        "tests/integration/analytics-review-queue.test.ts (1/1, 105 tied rows, 0 writes)",
+        "tests/integration/analytics-content-outcomes.test.ts",
+        "tests/integration/analytics.test.ts"
+      ],
+      "passed": 4,
+      "failed": 0,
+      "skipped": 0
+    },
+    "playwrightBrowserTests": {
+      "files": [
+        "tests/ui/analytics-review-queue.spec.ts (2/2)",
+        "tests/ui/analytics-content-outcomes.spec.ts (2/2)",
+        "tests/ui/analytics.spec.ts",
+        "tests/ui/campaign-search-analytics.spec.ts",
+        "tests/ui/media-analytics-access.spec.ts"
+      ],
+      "passed": 22,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "remainingLimitationsAndOpenGates": [
+    "Internal planned dates only — never missed provider publishes, elapsed review duration, or historical workflow status.",
+    "Each page executes in its own REPEATABLE READ snapshot, so concurrent workflow edits between pages can shift totals (disclosed in UI when counts shift).",
+    "Real screen readers, physical mobile devices, native OS High Contrast, live providers, and deployment acceptance remain open.",
+    "GitHub Actions Linux CI (native PostgreSQL, Compose/restore, populated upgrade/PITR, full repository suite) is authoritative for published verification."
+  ]
+}

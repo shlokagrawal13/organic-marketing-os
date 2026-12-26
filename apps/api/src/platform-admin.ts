@@ -245,6 +245,9 @@ GROUP BY GROUPING SETS ((to_char(a."createdAt",'YYYY-MM-DD')),())`;
         increases: number;
         decreases: number;
         unchanged: number;
+        upgrades: number;
+        downgrades: number;
+        sameTier: number;
         raised: string;
         reduced: string;
       }[]
@@ -255,6 +258,13 @@ GROUP BY GROUPING SETS ((to_char(a."createdAt",'YYYY-MM-DD')),())`;
             WHEN jsonb_typeof(payload #> '{data,cancelAtPeriodEnd}')='boolean'
               OR payload #> '{data,cancelAtPeriodEnd}' IS NULL THEN payload #>> '{data,status}'
           END state,
+          CASE WHEN provider='stripe' AND type='subscription.upserted'
+            AND payload #>> '{data,organizationId}'="organizationId"
+            AND payload #>> '{data,planId}' IN ('starter','growth')
+            AND jsonb_typeof(payload #> '{data,externalSubscriptionId}')='string'
+            AND payload #>> '{data,externalSubscriptionId}' ~ '^[^[:space:]]+$'
+            THEN payload #>> '{data,planId}' END tier,
+          payload #>> '{data,externalSubscriptionId}' subscription_key,
           CASE WHEN provider='stripe' AND payload #>> '{data,organizationId}'="organizationId"
             THEN payload #> '{data,monthlyPrice}' END price
         FROM "BillingEvent"
@@ -262,18 +272,22 @@ GROUP BY GROUPING SETS ((to_char(a."createdAt",'YYYY-MM-DD')),())`;
           AND type IN ('subscription.upserted','subscription.canceled')
           AND "providerCreatedAt"<${range.end}::date+1
       ), events AS (
-        SELECT org,ts,eid,state,
+        SELECT org,ts,eid,state,tier,subscription_key,
           CASE WHEN jsonb_typeof(price->'currency')='string' AND price->>'currency' ~ '^[A-Z]{3}$'
             AND jsonb_typeof(price->'minor')='number' AND price->>'minor' ~ '^[0-9]{1,16}$'
             THEN price END checked
         FROM history
       ), opening AS (
-        SELECT DISTINCT ON (org) org,state,checked FROM events WHERE ts<${range.start}::date
+        SELECT DISTINCT ON (org) org,state,checked,tier,subscription_key FROM events WHERE ts<${range.start}::date
         ORDER BY org,ts DESC,eid DESC
       ), closing AS (
-        SELECT DISTINCT ON (org) org,state,checked FROM events ORDER BY org,ts DESC,eid DESC
+        SELECT DISTINCT ON (org) org,state,checked,tier,subscription_key FROM events ORDER BY org,ts DESC,eid DESC
       ), cohort AS (
         SELECT c.state='CANCELED' ended, c.state='ACTIVE' active,
+          CASE WHEN c.state='ACTIVE' AND o.subscription_key=c.subscription_key
+            AND o.tier IS NOT NULL AND c.tier IS NOT NULL
+            THEN CASE WHEN o.tier=c.tier THEN 'same' WHEN o.tier='starter' THEN 'up' ELSE 'down' END
+          END tier_change,
           o.checked->>'currency' currency, (o.checked->>'minor')::numeric amount,
           CASE WHEN c.state='ACTIVE' AND c.checked->>'currency'=o.checked->>'currency'
             THEN (c.checked->>'minor')::numeric - (o.checked->>'minor')::numeric END delta
@@ -286,6 +300,9 @@ GROUP BY GROUPING SETS ((to_char(a."createdAt",'YYYY-MM-DD')),())`;
         (count(*) FILTER (WHERE delta>0))::int increases,
         (count(*) FILTER (WHERE delta<0))::int decreases,
         (count(*) FILTER (WHERE delta=0))::int unchanged,
+        (count(*) FILTER (WHERE tier_change='up'))::int upgrades,
+        (count(*) FILTER (WHERE tier_change='down'))::int downgrades,
+        (count(*) FILTER (WHERE tier_change='same'))::int "sameTier",
         coalesce(sum(delta) FILTER (WHERE delta>0),0)::text raised,
         coalesce(sum(-delta) FILTER (WHERE delta<0),0)::text reduced
       FROM cohort GROUP BY currency ORDER BY currency`;
@@ -303,6 +320,9 @@ GROUP BY GROUPING SETS ((to_char(a."createdAt",'YYYY-MM-DD')),())`;
           increases,
           decreases,
           unchanged,
+          upgrades,
+          downgrades,
+          sameTier,
           raised,
           reduced,
         }) => ({
@@ -316,6 +336,9 @@ GROUP BY GROUPING SETS ((to_char(a."createdAt",'YYYY-MM-DD')),())`;
             increases,
             decreases,
             unchanged,
+            upgrades,
+            downgrades,
+            sameTier,
             increaseMinor: Number(raised),
             decreaseMinor: Number(reduced),
           },

@@ -23,6 +23,7 @@ import {
 } from "@prisma/client";
 import { AuthedRequest, Db, Roles, TenantGuard, parse } from "./common";
 import { AnalyticsContentService } from "./analytics-content";
+import { AnalyticsReviewQueueService } from "./analytics-review-queue";
 import { AttributionController, AttributionService } from "./attribution";
 import {
   ANALYTICS_AI_USAGE_DEFINITIONS,
@@ -2383,7 +2384,16 @@ export class AnalyticsController {
   constructor(
     private service: AnalyticsService,
     private contentService: AnalyticsContentService,
+    private reviewQueueService: AnalyticsReviewQueueService,
   ) {}
+
+  @Get("review-queue")
+  reviewQueue(
+    @Req() req: AuthedRequest,
+    @Query() query: Record<string, unknown>,
+  ) {
+    return this.reviewQueueService.getReviewQueue(req.organizationId, query);
+  }
 
   @Get("content-outcomes")
   contentOutcomes(
@@ -2496,6 +2506,7 @@ export class AnalyticsController {
   providers: [
     AnalyticsService,
     AnalyticsContentService,
+    AnalyticsReviewQueueService,
     AttributionService,
     TenantGuard,
   ],

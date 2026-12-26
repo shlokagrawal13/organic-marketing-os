@@ -495,11 +495,15 @@ const priceMovement = z
     increases: z.int().nonnegative(),
     decreases: z.int().nonnegative(),
     unchanged: z.int().nonnegative(),
+    upgrades: z.int().nonnegative(),
+    downgrades: z.int().nonnegative(),
+    sameTier: z.int().nonnegative(),
     increaseMinor: z.int().nonnegative(),
     decreaseMinor: z.int().nonnegative(),
   })
   .refine(
     (m) =>
+      m.upgrades + m.downgrades + m.sameTier <= m.retained &&
       m.increases + m.decreases + m.unchanged <= m.retained &&
       (m.increases === 0
         ? m.increaseMinor === 0
