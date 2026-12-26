@@ -1,0 +1,119 @@
+{
+  "task": "asset-reuse-history",
+  "baseCommit": "2522780e974b72f27f7a6941133d00bfe1e239f7",
+  "branch": "asset-reuse-history",
+  "date": "2026-12-26",
+  "scope": "Bounded keyset continuation for Asset Intelligence reuse recommendations beyond the newest 2,000 workspace assets.",
+  "redBaseline": {
+    "command": "npx tsx --test tests/asset-reuse-history.test.ts (on unmodified 2522780)",
+    "total": 3,
+    "passed": 0,
+    "failed": 3,
+    "failures": [
+      "Narrow injected assetLimit=3 returned partial window (3 of 7) with nextCursor undefined.",
+      "Default 2,000-row scan on 2,011 rows returned partial window (2000 of 2011) with nextCursor undefined.",
+      "Identical score, renderUsageCount, and name failed deterministic assetId tie-break when input order reversed."
+    ]
+  },
+  "ownedFiles": [
+    "packages/core/asset-reuse.ts",
+    "packages/core/asset-intelligence.ts",
+    "apps/api/src/asset-reuse.ts",
+    "apps/api/src/asset-intelligence.ts",
+    "apps/web/app/asset-reuse-helpers.ts",
+    "apps/web/app/asset-intelligence-panel-helpers.ts",
+    "apps/web/app/asset-intelligence-panel.tsx",
+    "apps/web/app/asset-intelligence.module.css",
+    "tests/asset-reuse-history.test.ts",
+    "tests/integration/asset-reuse-history.test.ts",
+    "tests/ui/asset-reuse-history.spec.ts",
+    "docs/qa/asset-reuse-history.json"
+  ],
+  "localVerification": {
+    "prismaGenerate": "passed",
+    "buildApi": "passed",
+    "buildWeb": "passed",
+    "unitTests": {
+      "assetIntelligenceAndAccess": {
+        "command": "npx tsx --test tests/asset-reuse-history.test.ts tests/asset-intelligence.test.ts tests/asset-intelligence-access.test.ts",
+        "initialCombinedPass": 15,
+        "initialCombinedFail": 1,
+        "initialFailureNote": "Fixture filler assets had 1080x1920 dimensions and legitimately matched aspect=9:16; fixed filler fixture dimensions to 1920x1080 without changing scoring logic.",
+        "finalRerun": {
+          "command": "npx tsx --test tests/asset-reuse-history.test.ts",
+          "pass": 7,
+          "fail": 0
+        },
+        "existingUnchangedSuites": {
+          "assetIntelligence": "passed (6/6)",
+          "assetIntelligenceAccess": "passed (3/3)"
+        }
+      }
+    },
+    "httpIntegration": {
+      "portOffset": 49,
+      "redis": "5.0.14.1",
+      "specs": [
+        "tests/integration/asset-reuse-history.test.ts",
+        "tests/integration/asset-intelligence.test.ts",
+        "tests/integration/asset-library-pages.test.ts"
+      ],
+      "pass": 3,
+      "fail": 0
+    },
+    "playwrightUi": {
+      "portOffset": 50,
+      "redis": "5.0.14.1",
+      "s3Proxy": "4.1.1",
+      "specs": [
+        "tests/ui/asset-reuse-history.spec.ts",
+        "tests/ui/asset-intelligence.spec.ts",
+        "tests/ui/asset-intelligence-access-review.spec.ts",
+        "tests/ui/asset-library-pages.spec.ts",
+        "tests/ui/asset-search-lineage-review.spec.ts"
+      ],
+      "pass": 11,
+      "fail": 0
+    },
+    "verifyUpgrade": {
+      "passed": true,
+      "engine": "PGlite WASM PostgreSQL",
+      "migrations": 29,
+      "archiveBytes": 5069592,
+      "sha256": "b6510ab853a4d53561e08971d6ac04eaab9d33f62c081a5cf22989abb2f26eb8"
+    },
+    "audits": {
+      "production": "0 vulnerabilities",
+      "full": "0 vulnerabilities"
+    }
+  },
+  "benchmarks": {
+    "pglite2050Assets": {
+      "totalAssets": 2050,
+      "page1Evaluated": 2000,
+      "page1RawSqlQueries": 4,
+      "page1ElapsedMs": 145.3,
+      "page2Evaluated": 50,
+      "page2RawSqlQueries": 4,
+      "page2ElapsedMs": 32.9,
+      "contentScenesJsonScans": 0,
+      "writes": 0
+    },
+    "isolatedHttpPostgres2020Assets": {
+      "totalAssets": 2020,
+      "page1Evaluated": 2000,
+      "page1ElapsedMs": 184.5,
+      "page2Evaluated": 20,
+      "page2ElapsedMs": 47.7,
+      "writes": 0
+    }
+  },
+  "coverageAndConsistencyLimits": [
+    "Bounded keyset continuation uses ORDER BY createdAt DESC, id ASC with HMAC-SHA256 cursor bound to workspace, normalized query/filters, take, pageSize (<= 2000), start boundary, and TTL (15m).",
+    "Cross-request scans are BOUNDED_NON_SNAPSHOT, not a single frozen REPEATABLE READ database snapshot; concurrent insertions, edits, archives, or deletions between pages are disclosed via inventoryChanged and newerAssetsSinceStart with an explicit Start fresh search action.",
+    "Rights notes remain metadata text heuristics only and are never treated as verified legal clearance; raw rightsNote text is never returned in API responses or logs.",
+    "Visual computer-vision frame recognition and audio speech transcripts remain unavailable (METADATA_HEURISTIC).",
+    "200% browser pinch/zoom scaling was not run on a physical device; CSS reflow was tested at 320px viewport width with long multilingual filenames, dark mode, and forced-colors mode.",
+    "Live S3 storage, live AI providers, physical devices, and production deployment remain outside fixture verification."
+  ]
+}
