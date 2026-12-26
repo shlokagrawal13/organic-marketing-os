@@ -207,6 +207,9 @@ test("ASSET-REUSE-HISTORY HTTP: bounded keyset continuation past 2,000 rows, zer
   assert.equal(page1.body.coverage.snapshotMode, ASSET_REUSE_SNAPSHOT_MODE);
   assert.equal(typeof page1.body.nextCursor, "string");
   assert.ok(page1.body.guidance.includes("2000 of 2020"));
+  assert.ok(
+    page1.body.coverage.disclosure?.includes("cannot detect every edit"),
+  );
   assert.deepEqual(findForbiddenAssetIntelFields(page1.body), []);
 
   // 2. Security & cursor validation checks
@@ -325,6 +328,51 @@ test("ASSET-REUSE-HISTORY HTTP: bounded keyset continuation past 2,000 rows, zer
   assert.equal(typeof small1.body.nextCursor, "string");
   assert.equal(small1.body.coverage.pageEvaluatedAssets, 5);
   assert.equal(small1.body.coverage.evaluatedAssets, 5);
+
+  // 5. Same-millisecond tied timestamps across pageSize=1 boundary: zero skips, zero duplicates
+  const tieOrg = await db.organization.create({
+    data: { name: "Asset Reuse HTTP Tie Org" },
+  });
+  createdOrgIds.push(tieOrg.id);
+  const tieOwner = await actor(tieOrg.id, "OWNER");
+  createdUserIds.push(tieOwner.id);
+  const tieTs = new Date("2026-08-01T10:20:30.456Z");
+  const tieIds = [
+    "10000000-0000-4000-8000-000000000001",
+    "10000000-0000-4000-8000-000000000002",
+    "10000000-0000-4000-8000-000000000003",
+  ];
+  await db.asset.createMany({
+    data: tieIds.map((id) => ({
+      id,
+      organizationId: tieOrg.id,
+      name: "tied_http_match.png",
+      kind: "IMAGE" as const,
+      mimeType: "image/png",
+      bytes: 1000,
+      sha256: `http-tie-${id}`,
+      objectKey: `secret/http-tie-${id}`,
+      width: 1080,
+      height: 1920,
+      tags: ["tied"],
+      createdBy: tieOwner.id,
+      createdAt: tieTs,
+    })),
+  });
+  const seenTieIds: string[] = [];
+  let tieCursor: string | null = null;
+  for (let p = 0; p < 3; p += 1) {
+    const res = await tieOwner.call(
+      `/workspaces/${tieOrg.id}/asset-intelligence/recommendations?q=tied&pageSize=1${tieCursor ? `&cursor=${encodeURIComponent(tieCursor)}` : ""}`,
+    );
+    assert.equal(res.status, 200);
+    assert.equal(res.body.recommendations.length, 1);
+    seenTieIds.push(res.body.recommendations[0]!.assetId);
+    tieCursor = res.body.nextCursor;
+    if (p < 2) assert.equal(typeof tieCursor, "string");
+    else assert.equal(tieCursor, null);
+  }
+  assert.deepEqual(seenTieIds, tieIds);
 
   console.info(
     `[asset-reuse-http-benchmark] totalAssets=2020 page1Ms=${page1Ms} page2Ms=${page2Ms}`,

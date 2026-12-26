@@ -565,3 +565,304 @@ test("ASSET-REUSE-HISTORY UI: zero-match continuation, 503 retry preserving best
     panel.getByRole("heading", { name: "Asset intelligence & reuse finder" }),
   ).toBeVisible();
 });
+
+test("ASSET-REUSE-HISTORY UI: rejects malformed initial and continuation 200 responses, invalid nested values, and inconsistent coverage with safe recovery and access-loss clearing", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const { org, user } = await seedAndOpen(page, "Asset Reuse Malformed 200");
+
+  await db.asset.create({
+    data: {
+      organizationId: org.id,
+      name: "valid_seed.png",
+      kind: "IMAGE",
+      mimeType: "image/png",
+      bytes: 1024,
+      sha256: `e2e-mal-seed-${randomUUID()}`,
+      objectKey: `secret/e2e-mal-seed-${randomUUID()}`,
+      tags: ["bottle"],
+      createdBy: user.id,
+    },
+  });
+
+  const panel = await navigateToAssetsPanel(page);
+  const recRoutePattern = new RegExp(
+    `/api/workspaces/${org.id}/asset-intelligence/recommendations(?:\\?|$)`,
+  );
+
+  const validCoveragePartial = {
+    complete: false,
+    exhausted: false,
+    evaluatedAssets: 2,
+    totalTenantAssets: 4,
+    pageEvaluatedAssets: 2,
+    activeInspectedAssets: 2,
+    archivedSkippedAssets: 0,
+    filterEligibleAssets: 2,
+    matchedAssets: 1,
+    inventoryChanged: false,
+    snapshotMode: "BOUNDED_NON_SNAPSHOT",
+    disclosure:
+      "Partial reuse search evaluated newest 2 of 4 workspace assets.",
+  };
+  const validCoverageDone = {
+    complete: true,
+    exhausted: true,
+    evaluatedAssets: 4,
+    totalTenantAssets: 4,
+    pageEvaluatedAssets: 2,
+    activeInspectedAssets: 4,
+    archivedSkippedAssets: 0,
+    filterEligibleAssets: 4,
+    matchedAssets: 2,
+    inventoryChanged: false,
+    snapshotMode: "BOUNDED_NON_SNAPSHOT",
+    disclosure: null,
+  };
+  const validPage1Item = {
+    assetId: "00000000-0000-4000-8000-0000000000a1",
+    name: "valid_page1_bottle.png",
+    kind: "IMAGE",
+    primaryCategory: "PRODUCT",
+    aspectProfile: "PORTRAIT_9_16",
+    compatiblePresets: ["9:16"],
+    provenance: "UPLOADED",
+    tags: ["bottle"],
+    score: 50,
+    matchReasons: ["Tag match: bottle"],
+    renderUsageCount: 1,
+    rightsNotePresent: false,
+  };
+  const validPage2Item = {
+    assetId: "00000000-0000-4000-8000-0000000000a2",
+    name: "valid_page2_recovered.png",
+    kind: "IMAGE",
+    primaryCategory: "PRODUCT",
+    aspectProfile: "PORTRAIT_9_16",
+    compatiblePresets: ["9:16"],
+    provenance: "AI_GENERATED",
+    tags: ["bottle", "hero"],
+    score: 85,
+    matchReasons: ["Tag match: bottle"],
+    renderUsageCount: 2,
+    rightsNotePresent: true,
+  };
+
+  let nextPayload: { status: number; body: Record<string, unknown> } = {
+    status: 200,
+    body: {},
+  };
+  await page.route(recRoutePattern, async (route) => {
+    await route.fulfill({
+      status: nextPayload.status,
+      contentType: "application/json",
+      body: JSON.stringify(nextPayload.body),
+    });
+  });
+
+  await panel.getByLabel("Topic, tag, or scene description").fill("bottle");
+
+  // 1. Initial malformed 200 responses: stub, duplicate valid IDs, invalid nested value, inconsistent coverage.
+  const initialBadPayloads: Record<string, unknown>[] = [
+    {
+      readOnly: true,
+      organizationId: org.id,
+      analysisBasis: "METADATA_HEURISTIC",
+      query: "bottle",
+      shouldReuseExisting: false,
+      guidance: "Stub item should fail.",
+      coverage: validCoverageDone,
+      nextCursor: null,
+      recommendations: [{ matchReasons: [] }],
+    },
+    {
+      readOnly: true,
+      organizationId: org.id,
+      analysisBasis: "METADATA_HEURISTIC",
+      query: "bottle",
+      shouldReuseExisting: true,
+      guidance: "Duplicate valid IDs should fail.",
+      coverage: validCoverageDone,
+      nextCursor: null,
+      recommendations: [
+        validPage1Item,
+        { ...validPage1Item, name: "dup_copy.png" },
+      ],
+    },
+    {
+      readOnly: true,
+      organizationId: org.id,
+      analysisBasis: "METADATA_HEURISTIC",
+      query: "bottle",
+      shouldReuseExisting: true,
+      guidance: "Invalid nested preset should fail.",
+      coverage: validCoverageDone,
+      nextCursor: null,
+      recommendations: [
+        { ...validPage1Item, compatiblePresets: ["4:3"], score: 120 },
+      ],
+    },
+    {
+      readOnly: true,
+      organizationId: org.id,
+      analysisBasis: "METADATA_HEURISTIC",
+      query: "bottle",
+      shouldReuseExisting: false,
+      guidance: "Contradictory complete + nextCursor should fail.",
+      coverage: validCoverageDone,
+      nextCursor: "should-not-exist",
+      recommendations: [validPage1Item],
+    },
+  ];
+
+  for (const body of initialBadPayloads) {
+    nextPayload = { status: 200, body };
+    await panel
+      .getByRole("button", { name: "Recommend existing assets" })
+      .click();
+    const alert = panel.getByRole("alert");
+    await expect(alert).toHaveText("Invalid asset recommendation response.");
+    await expect(alert.getByRole("button")).toHaveCount(0);
+    await expect(panel.getByText("Older history exhausted")).toHaveCount(0);
+    await expect(panel.getByText("dup_copy.png")).toHaveCount(0);
+    await expect(panel.getByText("valid_page1_bottle.png")).toHaveCount(0);
+  }
+
+  // Successful initial recovery via Retry search.
+  nextPayload = {
+    status: 200,
+    body: {
+      readOnly: true,
+      organizationId: org.id,
+      analysisBasis: "METADATA_HEURISTIC",
+      query: "bottle",
+      shouldReuseExisting: true,
+      guidance: "Initial valid page loaded.",
+      coverage: validCoveragePartial,
+      nextCursor: "cursor-mal-2",
+      recommendations: [validPage1Item],
+    },
+  };
+  await panel.getByRole("button", { name: "Retry search" }).click();
+  await expect(panel.getByText("valid_page1_bottle.png")).toBeVisible();
+  await expect(panel.getByText("Partial scan", { exact: true })).toBeVisible();
+
+  // 2. Continuation malformed 200 responses preserve valid prior page 1 result with no false complete state.
+  const continuationBadPayloads: Record<string, unknown>[] = [
+    {
+      readOnly: true,
+      organizationId: org.id,
+      analysisBasis: "METADATA_HEURISTIC",
+      query: "bottle",
+      shouldReuseExisting: false,
+      guidance: "Stub continuation.",
+      coverage: validCoverageDone,
+      nextCursor: null,
+      recommendations: [{ matchReasons: [] }],
+    },
+    {
+      readOnly: true,
+      organizationId: org.id,
+      analysisBasis: "METADATA_HEURISTIC",
+      query: "bottle",
+      shouldReuseExisting: false,
+      guidance: "Inconsistent partial coverage.",
+      coverage: {
+        ...validCoveragePartial,
+        activeInspectedAssets: 1,
+        archivedSkippedAssets: 0,
+      },
+      nextCursor: "cursor-mal-3",
+      recommendations: [validPage2Item],
+    },
+    {
+      readOnly: true,
+      organizationId: org.id,
+      analysisBasis: "METADATA_HEURISTIC",
+      query: "bottle",
+      shouldReuseExisting: true,
+      guidance: "Private field leak.",
+      coverage: validCoverageDone,
+      nextCursor: null,
+      recommendations: [
+        { ...validPage2Item, rightsNote: "SECRET_RAW_RIGHTS_4490" },
+      ],
+    },
+    {
+      readOnly: true,
+      organizationId: org.id,
+      analysisBasis: "METADATA_HEURISTIC",
+      query: "bottle",
+      shouldReuseExisting: true,
+      guidance: "Contradictory exhausted=false without cursor.",
+      coverage: validCoveragePartial,
+      nextCursor: null,
+      recommendations: [validPage2Item],
+    },
+  ];
+
+  for (const body of continuationBadPayloads) {
+    nextPayload = { status: 200, body };
+    await panel.getByRole("button", { name: "Search older assets" }).click();
+    const alert = panel.getByRole("alert");
+    await expect(alert).toHaveText("Invalid asset recommendation response.");
+    await expect(alert.getByRole("button")).toHaveCount(0);
+    await expect(panel.getByText("valid_page1_bottle.png")).toBeVisible();
+    await expect(panel.getByText("valid_page2_recovered.png")).toHaveCount(0);
+    await expect(panel.getByText("Older history exhausted")).toHaveCount(0);
+    expect(await page.locator("body").innerText()).not.toContain(
+      "SECRET_RAW_RIGHTS_4490",
+    );
+  }
+
+  // Keyboard recovery on Retry older assets succeeds and merges valid page 2.
+  nextPayload = {
+    status: 200,
+    body: {
+      readOnly: true,
+      organizationId: org.id,
+      analysisBasis: "METADATA_HEURISTIC",
+      query: "bottle",
+      shouldReuseExisting: true,
+      guidance: "Recovered page 2 match.",
+      coverage: validCoverageDone,
+      nextCursor: null,
+      recommendations: [validPage2Item],
+    },
+  };
+  await panel.getByRole("button", { name: "Retry older assets" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(panel.getByText("valid_page2_recovered.png")).toBeVisible();
+  await expect(panel.getByText("valid_page1_bottle.png")).toBeVisible();
+  await expect(
+    panel.getByText("Older history exhausted", { exact: true }),
+  ).toBeVisible();
+
+  // 3. Access loss (401) clears all loaded results immediately.
+  nextPayload = {
+    status: 200,
+    body: {
+      readOnly: true,
+      organizationId: org.id,
+      analysisBasis: "METADATA_HEURISTIC",
+      query: "bottle",
+      shouldReuseExisting: true,
+      guidance: "Restart before 401.",
+      coverage: validCoveragePartial,
+      nextCursor: "cursor-401",
+      recommendations: [validPage1Item],
+    },
+  };
+  await panel.getByRole("button", { name: "Start fresh search" }).click();
+  await expect(panel.getByText("valid_page1_bottle.png")).toBeVisible();
+  nextPayload = {
+    status: 401,
+    body: { error: { message: "Please sign in." } },
+  };
+  await panel.getByRole("button", { name: "Search older assets" }).click();
+  await expect(
+    panel.getByText("Session expired. Please sign in again."),
+  ).toBeVisible();
+  await expect(panel.getByText("valid_page1_bottle.png")).toHaveCount(0);
+});

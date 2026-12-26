@@ -34,7 +34,167 @@ import {
   hashAssetReuseFilters,
 } from "../dist/apps/api/src/asset-reuse";
 
+function makeValidRecommendationItem(
+  overrides: Record<string, unknown> = {},
+): Record<string, unknown> {
+  return {
+    assetId: "00000000-0000-4000-8000-000000000001",
+    name: "serum_hero.png",
+    kind: "IMAGE",
+    primaryCategory: "PRODUCT",
+    aspectProfile: "PORTRAIT_9_16",
+    compatiblePresets: ["9:16"],
+    provenance: "UPLOADED",
+    tags: ["serum"],
+    score: 55,
+    matchReasons: ["Tag match: serum"],
+    renderUsageCount: 1,
+    rightsNotePresent: true,
+    ...overrides,
+  };
+}
+
 describe("ASSET-REUSE-HISTORY: core, helpers, cursor codec, and PGlite continuation", () => {
+  test("strictly validates mandatory AssetRecommendationItem fields, rejects intra-page duplicates and private fields, and allows empty lists", () => {
+    // Minimal stubs and duplicate stubs must fail.
+    assert.equal(isValidRecommendationItems([]), true);
+    assert.equal(isValidRecommendationItems([{ matchReasons: [] }]), false);
+    assert.equal(
+      isValidRecommendationItems([
+        { assetId: "a", matchReasons: [] },
+        { assetId: "a", matchReasons: [] },
+      ]),
+      false,
+    );
+    // Isolate duplicate assetId detection with two otherwise valid rows.
+    assert.equal(
+      isValidRecommendationItems([makeValidRecommendationItem()]),
+      true,
+    );
+    assert.equal(
+      isValidRecommendationItems([
+        makeValidRecommendationItem(),
+        makeValidRecommendationItem({ name: "different_name.png" }),
+      ]),
+      false,
+    );
+    assert.equal(
+      isValidRecommendationItems([
+        makeValidRecommendationItem({
+          assetId: "00000000-0000-4000-8000-000000000001",
+        }),
+        makeValidRecommendationItem({
+          assetId: "00000000-0000-4000-8000-000000000002",
+        }),
+      ]),
+      true,
+    );
+
+    const invalidItems: Array<[string, Record<string, unknown>]> = [
+      ["empty assetId", makeValidRecommendationItem({ assetId: "   " })],
+      ["non-string name", makeValidRecommendationItem({ name: 123 })],
+      ["bad kind", makeValidRecommendationItem({ kind: "GIF" })],
+      [
+        "bad primaryCategory",
+        makeValidRecommendationItem({ primaryCategory: "MEME" }),
+      ],
+      [
+        "bad aspectProfile",
+        makeValidRecommendationItem({ aspectProfile: "ULTRAWIDE" }),
+      ],
+      [
+        "bad compatiblePresets",
+        makeValidRecommendationItem({ compatiblePresets: ["4:3"] }),
+      ],
+      [
+        "non-array compatiblePresets",
+        makeValidRecommendationItem({ compatiblePresets: "9:16" }),
+      ],
+      [
+        "bad provenance",
+        makeValidRecommendationItem({ provenance: "SCRAPED" }),
+      ],
+      ["non-string tag", makeValidRecommendationItem({ tags: [42] })],
+      [
+        "missing tags",
+        (() => {
+          const copy = makeValidRecommendationItem();
+          delete copy.tags;
+          return copy;
+        })(),
+      ],
+      ["score > 100", makeValidRecommendationItem({ score: 101 })],
+      ["score < 0", makeValidRecommendationItem({ score: -1 })],
+      ["score NaN", makeValidRecommendationItem({ score: Number.NaN })],
+      [
+        "score Infinity",
+        makeValidRecommendationItem({ score: Number.POSITIVE_INFINITY }),
+      ],
+      [
+        "non-string matchReason",
+        makeValidRecommendationItem({ matchReasons: [1] }),
+      ],
+      [
+        "negative renderUsageCount",
+        makeValidRecommendationItem({ renderUsageCount: -1 }),
+      ],
+      [
+        "float renderUsageCount",
+        makeValidRecommendationItem({ renderUsageCount: 1.5 }),
+      ],
+      [
+        "missing rightsNotePresent",
+        (() => {
+          const copy = makeValidRecommendationItem();
+          delete copy.rightsNotePresent;
+          return copy;
+        })(),
+      ],
+      [
+        "raw rightsNote field",
+        makeValidRecommendationItem({ rightsNote: "leak" }),
+      ],
+    ];
+    for (const [label, item] of invalidItems) {
+      assert.equal(
+        isValidRecommendationItems([item]),
+        false,
+        `Expected invalid item to fail: ${label}`,
+      );
+      assert.equal(
+        isValidAssetRecommendations(
+          {
+            organizationId: "org-a",
+            shouldReuseExisting: false,
+            guidance: "ok",
+            recommendations: [item],
+          },
+          "org-a",
+        ),
+        false,
+        `Expected wrapper to fail: ${label}`,
+      );
+    }
+
+    // Nested forbidden private fields must also fail wrapper validation.
+    assert.equal(
+      isValidAssetRecommendations(
+        {
+          organizationId: "org-a",
+          shouldReuseExisting: false,
+          guidance: "ok",
+          recommendations: [
+            makeValidRecommendationItem({
+              extra: { signedUrl: "https://private.example.test" },
+            }),
+          ],
+        },
+        "org-a",
+      ),
+      false,
+    );
+  });
+
   test("breaks identical score, usage, and name ties deterministically by assetId regardless of input order", () => {
     const baseRec: Omit<AssetIntelSourceRecord, "id"> = {
       name: "identical_asset.png",
@@ -280,6 +440,46 @@ describe("ASSET-REUSE-HISTORY: core, helpers, cursor codec, and PGlite continuat
       isValidAssetReuseCoverage(
         { ...p2.coverage, snapshotMode: "FROZEN" },
         null,
+      ),
+      false,
+    );
+    assert.equal(
+      isValidAssetReuseCoverage(
+        { ...p1.coverage, pageEvaluatedAssets: 3 },
+        "cur-2",
+      ),
+      false,
+    );
+    assert.equal(
+      isValidAssetReuseCoverage(
+        { ...p1.coverage, filterEligibleAssets: 3 },
+        "cur-2",
+      ),
+      false,
+    );
+    assert.equal(
+      isValidAssetReuseCoverage({ ...p1.coverage, matchedAssets: 3 }, "cur-2"),
+      false,
+    );
+    assert.equal(
+      isValidAssetReuseCoverage({ ...p2.coverage, totalActiveAssets: 5 }, null),
+      false,
+    );
+    assert.equal(
+      isValidAssetReuseCoverage(
+        { ...p2.coverage, boundaryCreatedAt: "not-a-date" },
+        null,
+      ),
+      false,
+    );
+    assert.equal(
+      isValidAssetReuseCoverage(
+        {
+          ...p1.coverage,
+          inventoryChanged: false,
+          newerAssetsSinceStart: 1,
+        },
+        "cur-2",
       ),
       false,
     );
@@ -813,10 +1013,99 @@ describe("ASSET-REUSE-HISTORY: core, helpers, cursor codec, and PGlite continuat
       assert.equal(page2.coverage.complete, false);
       assert.equal(page2.coverage.newerAssetsSinceStart, 1);
       assert.equal(page2.coverage.archivedSkippedAssets, 1);
-      assert.ok(page2.coverage.disclosure?.includes("Start a fresh search"));
+      assert.match(page2.coverage.disclosure ?? "", /start a fresh search/i);
+      assert.ok(
+        page2.coverage.disclosure?.includes(
+          "cannot detect every edit or archive",
+        ),
+      );
       assert.deepEqual(
         page2.recommendations.map((r) => r.assetId),
         [oldest.id],
+      );
+
+      // Single-page read-only REPEATABLE READ transaction prevents split reads
+      // when concurrent archive/insert executes outside the snapshot.
+      const singleOrg = await prisma.organization.create({
+        data: { name: "Single Page Snapshot Org" },
+      });
+      const singleAsset = await prisma.asset.create({
+        data: {
+          organizationId: singleOrg.id,
+          name: "snapshot_hero.png",
+          kind: "IMAGE",
+          mimeType: "image/png",
+          bytes: 1000,
+          sha256: `snap-1-${randomUUID()}`,
+          objectKey: `secret/snap-1-${randomUUID()}`,
+          tags: ["snapshot"],
+          createdBy: user.id,
+        },
+      });
+      let txCount = 0;
+      let readOnlySeen = false;
+      let outerQueryCalls = 0;
+      const snapshotDb = {
+        organization: {
+          findUnique: () => {
+            outerQueryCalls += 1;
+            throw new Error("Expected organization read inside transaction");
+          },
+        },
+        $queryRaw: () => {
+          outerQueryCalls += 1;
+          throw new Error("Expected $queryRaw inside transaction");
+        },
+        $transaction: async (fn: any, opts: any) => {
+          txCount += 1;
+          assert.equal(opts?.isolationLevel, "RepeatableRead");
+          return prisma.$transaction(async (tx) => {
+            const txWrap = {
+              organization: tx.organization,
+              $executeRaw: async (...args: any[]) => {
+                const sqlText = Array.isArray(args[0]?.strings)
+                  ? args[0].strings.join("?")
+                  : String(args[0]);
+                if (/SET TRANSACTION READ ONLY/i.test(sqlText)) {
+                  readOnlySeen = true;
+                }
+                return (tx.$executeRaw as any)(...args);
+              },
+              $queryRaw: (...args: any[]) => (tx.$queryRaw as any)(...args),
+            };
+            return fn(txWrap);
+          }, opts);
+        },
+      };
+      const snapshotService = new AssetIntelligenceService(snapshotDb as any);
+      const snapPage = await snapshotService.getRecommendations(singleOrg.id, {
+        q: "snapshot",
+      });
+      assert.equal(txCount, 1);
+      assert.equal(readOnlySeen, true);
+      assert.equal(outerQueryCalls, 0);
+      assert.deepEqual(
+        snapPage.recommendations.map((r) => r.assetId),
+        [singleAsset.id],
+      );
+      assert.equal(snapPage.coverage.totalTenantAssets, 1);
+      assert.equal(snapPage.coverage.activeInspectedAssets, 1);
+      assert.equal(snapPage.coverage.totalActiveAssets, 1);
+
+      // Verify PostgreSQL enforces READ ONLY inside the transaction.
+      await assert.rejects(
+        () =>
+          prisma.$transaction(
+            async (tx) => {
+              await tx.$executeRaw`SET TRANSACTION READ ONLY`;
+              await tx.asset.update({
+                where: { id: singleAsset.id },
+                data: { archivedAt: new Date() },
+              });
+            },
+            { isolationLevel: "RepeatableRead" },
+          ),
+        /read-only/i,
       );
 
       // Delete remaining older row before page 2 on a second scan -> clean empty exhaustion.
@@ -885,17 +1174,37 @@ describe("ASSET-REUSE-HISTORY: core, helpers, cursor codec, and PGlite continuat
         })),
       });
 
+      let txCalls = 0;
+      let readOnlyCalls = 0;
       let queryCalls = 0;
       const sqlStatements: string[] = [];
       const countedDb = {
-        organization: prisma.organization,
-        $queryRaw: async (...args: any[]) => {
-          queryCalls += 1;
-          const sqlText = Array.isArray(args[0]?.strings)
-            ? args[0].strings.join("?")
-            : String(args[0]);
-          sqlStatements.push(sqlText);
-          return (prisma.$queryRaw as any)(...args);
+        $transaction: async (fn: any, opts: any) => {
+          txCalls += 1;
+          assert.equal(opts?.isolationLevel, "RepeatableRead");
+          return prisma.$transaction(async (tx) => {
+            const txWrap = {
+              organization: tx.organization,
+              $executeRaw: async (...args: any[]) => {
+                const sqlText = Array.isArray(args[0]?.strings)
+                  ? args[0].strings.join("?")
+                  : String(args[0]);
+                if (/SET TRANSACTION READ ONLY/i.test(sqlText)) {
+                  readOnlyCalls += 1;
+                }
+                return (tx.$executeRaw as any)(...args);
+              },
+              $queryRaw: async (...args: any[]) => {
+                queryCalls += 1;
+                const sqlText = Array.isArray(args[0]?.strings)
+                  ? args[0].strings.join("?")
+                  : String(args[0]);
+                sqlStatements.push(sqlText);
+                return (tx.$queryRaw as any)(...args);
+              },
+            };
+            return fn(txWrap);
+          }, opts);
         },
       };
       const countedService = new AssetIntelligenceService(countedDb as any);
@@ -913,6 +1222,8 @@ describe("ASSET-REUSE-HISTORY: core, helpers, cursor codec, and PGlite continuat
       assert.equal(p1.coverage.complete, false);
       assert.equal(p1.coverage.exhausted, false);
       assert.equal(typeof p1.nextCursor, "string");
+      assert.equal(txCalls, 1);
+      assert.equal(readOnlyCalls, 1);
       assert.equal(
         p1Queries,
         4,
@@ -935,6 +1246,8 @@ describe("ASSET-REUSE-HISTORY: core, helpers, cursor codec, and PGlite continuat
       assert.equal(p2.nextCursor, null);
       assert.equal(p2.shouldReuseExisting, true);
       assert.equal(p2.recommendations[0]?.assetId, idealOld.id);
+      assert.equal(txCalls, 2);
+      assert.equal(readOnlyCalls, 2);
       assert.equal(
         p2Queries,
         4,

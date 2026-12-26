@@ -1,9 +1,11 @@
 {
   "task": "asset-reuse-history",
   "baseCommit": "2522780e974b72f27f7a6941133d00bfe1e239f7",
+  "previousReviewedCommit": "4542c5293ffdcbc85764de314b5ac1fa7ac3b16a",
   "branch": "asset-reuse-history",
+  "prNumber": 85,
   "date": "2026-12-26",
-  "scope": "Bounded keyset continuation for Asset Intelligence reuse recommendations beyond the newest 2,000 workspace assets.",
+  "scope": "Bounded keyset continuation for Asset Intelligence reuse recommendations beyond the newest 2,000 workspace assets, with strict item/coverage validation and per-page read-only REPEATABLE READ transactions.",
   "redBaseline": {
     "command": "npx tsx --test tests/asset-reuse-history.test.ts (on unmodified 2522780)",
     "total": 3,
@@ -13,6 +15,19 @@
       "Narrow injected assetLimit=3 returned partial window (3 of 7) with nextCursor undefined.",
       "Default 2,000-row scan on 2,011 rows returned partial window (2000 of 2011) with nextCursor undefined.",
       "Identical score, renderUsageCount, and name failed deterministic assetId tie-break when input order reversed."
+    ]
+  },
+  "followupRedBaseline": {
+    "command": "npx tsx --test tests/asset-reuse-history-red.test.ts (on unmodified 4542c52)",
+    "total": 5,
+    "passed": 0,
+    "failed": 5,
+    "failures": [
+      "isValidRecommendationItems([{matchReasons:[]}]) returned true instead of false.",
+      "isValidRecommendationItems([{assetId:'a',matchReasons:[]},{assetId:'a',matchReasons:[]}]) returned true instead of false.",
+      "isValidRecommendationItems accepted duplicate assetId across two otherwise valid rows.",
+      "isValidRecommendationItems accepted missing/invalid mandatory AssetRecommendationItem fields (first failing assertion: empty assetId).",
+      "queryAssetReuseRecommendations ran separate autocommit reads without a single read-only RepeatableRead transaction."
     ]
   },
   "ownedFiles": [
@@ -32,26 +47,24 @@
   "localVerification": {
     "prismaGenerate": "passed",
     "buildApi": "passed",
-    "buildWeb": "passed",
+    "buildWeb": "passed (after narrowing optional coverage fields inside isValidAssetReuseCoverage)",
     "unitTests": {
-      "assetIntelligenceAndAccess": {
-        "command": "npx tsx --test tests/asset-reuse-history.test.ts tests/asset-intelligence.test.ts tests/asset-intelligence-access.test.ts",
-        "initialCombinedPass": 15,
-        "initialCombinedFail": 1,
-        "initialFailureNote": "Fixture filler assets had 1080x1920 dimensions and legitimately matched aspect=9:16; fixed filler fixture dimensions to 1920x1080 without changing scoring logic.",
-        "finalRerun": {
-          "command": "npx tsx --test tests/asset-reuse-history.test.ts",
-          "pass": 7,
-          "fail": 0
-        },
-        "existingUnchangedSuites": {
-          "assetIntelligence": "passed (6/6)",
-          "assetIntelligenceAccess": "passed (3/3)"
-        }
+      "command": "npx tsx --test tests/asset-reuse-history.test.ts tests/asset-intelligence.test.ts tests/asset-intelligence-access.test.ts",
+      "initialFollowupCombinedPass": 16,
+      "initialFollowupCombinedFail": 1,
+      "initialFailureNote": "Disclosure assertion checked capitalized 'Start a fresh search' while text used lowercase 'start a fresh search'; switched assertion to /start a fresh search/i and reran 8/8 pass.",
+      "finalRerun": {
+        "command": "npx tsx --test tests/asset-reuse-history.test.ts",
+        "pass": 8,
+        "fail": 0
+      },
+      "existingUnchangedSuites": {
+        "assetIntelligence": "passed (6/6)",
+        "assetIntelligenceAccess": "passed (3/3)"
       }
     },
     "httpIntegration": {
-      "portOffset": 49,
+      "portOffset": 51,
       "redis": "5.0.14.1",
       "specs": [
         "tests/integration/asset-reuse-history.test.ts",
@@ -62,7 +75,7 @@
       "fail": 0
     },
     "playwrightUi": {
-      "portOffset": 50,
+      "portOffset": 52,
       "redis": "5.0.14.1",
       "s3Proxy": "4.1.1",
       "specs": [
@@ -72,15 +85,15 @@
         "tests/ui/asset-library-pages.spec.ts",
         "tests/ui/asset-search-lineage-review.spec.ts"
       ],
-      "pass": 11,
+      "pass": 12,
       "fail": 0
     },
     "verifyUpgrade": {
       "passed": true,
       "engine": "PGlite WASM PostgreSQL",
       "migrations": 29,
-      "archiveBytes": 5069592,
-      "sha256": "b6510ab853a4d53561e08971d6ac04eaab9d33f62c081a5cf22989abb2f26eb8"
+      "archiveBytes": 5069809,
+      "sha256": "5ddbb3112e7231a8802bd7d76abb5ab72026c53a8ad0f2576374ee0e196c2de9"
     },
     "audits": {
       "production": "0 vulnerabilities",
@@ -91,26 +104,32 @@
     "pglite2050Assets": {
       "totalAssets": 2050,
       "page1Evaluated": 2000,
+      "page1Transactions": 1,
+      "page1ReadOnlyRepeatableRead": true,
       "page1RawSqlQueries": 4,
-      "page1ElapsedMs": 145.3,
+      "page1ElapsedMs": 449.6,
       "page2Evaluated": 50,
+      "page2Transactions": 1,
+      "page2ReadOnlyRepeatableRead": true,
       "page2RawSqlQueries": 4,
-      "page2ElapsedMs": 32.9,
+      "page2ElapsedMs": 65.1,
       "contentScenesJsonScans": 0,
       "writes": 0
     },
     "isolatedHttpPostgres2020Assets": {
       "totalAssets": 2020,
       "page1Evaluated": 2000,
-      "page1ElapsedMs": 184.5,
+      "page1ElapsedMs": 257.4,
       "page2Evaluated": 20,
-      "page2ElapsedMs": 47.7,
+      "page2ElapsedMs": 75.4,
       "writes": 0
     }
   },
   "coverageAndConsistencyLimits": [
     "Bounded keyset continuation uses ORDER BY createdAt DESC, id ASC with HMAC-SHA256 cursor bound to workspace, normalized query/filters, take, pageSize (<= 2000), start boundary, and TTL (15m).",
-    "Cross-request scans are BOUNDED_NON_SNAPSHOT, not a single frozen REPEATABLE READ database snapshot; concurrent insertions, edits, archives, or deletions between pages are disclosed via inventoryChanged and newerAssetsSinceStart with an explicit Start fresh search action.",
+    "Each individual HTTP page executes org lookup, asset metadata scan, total/active/newer aggregate, generation counts, and render counts inside one read-only REPEATABLE READ PostgreSQL transaction (SET TRANSACTION READ ONLY), preventing split reads within a single page.",
+    "Across separate HTTP pages, continuation remains BOUNDED_NON_SNAPSHOT. Counts and newest-boundary checks cannot detect every edit, rename, tag change, rights-note change, or archive (including in-place updates or balanced insert/delete pairs); start a fresh search when current completeness is required.",
+    "isValidRecommendationItems validates every mandatory AssetRecommendationItem field (assetId, name, kind, primaryCategory, aspectProfile, compatiblePresets, provenance, tags, score 0..100, matchReasons, renderUsageCount, rightsNotePresent), rejects duplicate assetIds within a single response page, and rejects forbidden private payload fields (including raw rightsNote). Valid same-ID observations across separate pages remain deduplicated by mergeAssetRecommendationPages.",
     "Rights notes remain metadata text heuristics only and are never treated as verified legal clearance; raw rightsNote text is never returned in API responses or logs.",
     "Visual computer-vision frame recognition and audio speech transcripts remain unavailable (METADATA_HEURISTIC).",
     "200% browser pinch/zoom scaling was not run on a physical device; CSS reflow was tested at 320px viewport width with long multilingual filenames, dark mode, and forced-colors mode.",
