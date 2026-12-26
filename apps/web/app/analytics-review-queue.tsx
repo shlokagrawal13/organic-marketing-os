@@ -4,18 +4,25 @@ import { api } from "./api-client";
 import { accessDenied, readProtectedSnapshot } from "./protected-snapshot";
 import { canReadInternalAnalytics } from "./analytics-helpers";
 import {
+  REVIEW_QUEUE_AGE_LABELS,
+  REVIEW_QUEUE_AGE_SPECIFIC_LABELS,
   REVIEW_QUEUE_BUCKET_LABELS,
   REVIEW_QUEUE_DEFAULT_TAKE,
+  REVIEW_QUEUE_SORT_LABELS,
   REVIEW_QUEUE_SPECIFIC_LABELS,
   buildReviewQueueQuery,
   buildReviewQueueScopeKey,
   extractReviewQueueOrgId,
+  formatReviewQueueRequestedAt,
   formatReviewQueueUtcTimestamp,
+  formatReviewQueueWaitDays,
   formatReviewQueueWindow,
   validateReviewQueueResponse,
+  type ReviewQueueAgeBucket,
   type ReviewQueueBucket,
   type ReviewQueueItem,
   type ReviewQueueResponse,
+  type ReviewQueueSortOrder,
 } from "./analytics-review-queue-helpers";
 import styles from "./analytics-review-queue.module.css";
 
@@ -52,18 +59,24 @@ export default function AnalyticsReviewQueuePanel({
 
   const [expanded, setExpanded] = useState(false);
   const [bucket, setBucket] = useState<ReviewQueueBucket>("ALL");
+  const [ageBucket, setAgeBucket] = useState<ReviewQueueAgeBucket>("ALL");
+  const [sortOrder, setSortOrder] =
+    useState<ReviewQueueSortOrder>("PLANNED_ASC");
   const [snapshot, setSnapshot] = useState<ReviewQueueSnapshot | null>(null);
   const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState("");
   const [moreError, setMoreError] = useState("");
   const [cursorStale, setCursorStale] = useState(false);
+  const [statusNotice, setStatusNotice] = useState("");
 
   const headingId = useId();
   const bodyId = useId();
+  const sortSelectId = useId();
   const genRef = useRef(0);
   const controllerRef = useRef<AbortController | null>(null);
   const moreControllerRef = useRef<AbortController | null>(null);
+  const refreshLockRef = useRef(false);
   const loadMoreBtnRef = useRef<HTMLButtonElement | null>(null);
 
   const scopeKey = buildReviewQueueScopeKey({
@@ -73,6 +86,8 @@ export default function AnalyticsReviewQueuePanel({
     endDate: appliedEndDate,
     campaignId,
     bucket,
+    ageBucket,
+    sort: sortOrder,
   });
 
   // Never render stale rows on the first new frame after scope/filter/bucket changes.
@@ -84,6 +99,7 @@ export default function AnalyticsReviewQueuePanel({
     controllerRef.current = null;
     moreControllerRef.current?.abort();
     moreControllerRef.current = null;
+    refreshLockRef.current = false;
     setLoading(false);
     setLoadingMore(false);
   }, []);
@@ -93,9 +109,12 @@ export default function AnalyticsReviewQueuePanel({
     cancelAll();
     setSnapshot(null);
     setBucket("ALL");
+    setAgeBucket("ALL");
+    setSortOrder("PLANNED_ASC");
     setError("");
     setMoreError("");
     setCursorStale(false);
+    setStatusNotice("");
   }, [base, role, cancelAll]);
 
   useEffect(() => {
@@ -105,7 +124,16 @@ export default function AnalyticsReviewQueuePanel({
     setError("");
     setMoreError("");
     setCursorStale(false);
-  }, [appliedStartDate, appliedEndDate, campaignId, bucket, cancelAll]);
+    setStatusNotice("");
+  }, [
+    appliedStartDate,
+    appliedEndDate,
+    campaignId,
+    bucket,
+    ageBucket,
+    sortOrder,
+    cancelAll,
+  ]);
 
   useEffect(() => {
     if (accessRevoked) {
@@ -115,6 +143,7 @@ export default function AnalyticsReviewQueuePanel({
       setError("");
       setMoreError("");
       setCursorStale(false);
+      setStatusNotice("");
     }
   }, [accessRevoked, cancelAll]);
 
@@ -123,98 +152,124 @@ export default function AnalyticsReviewQueuePanel({
       genRef.current += 1;
       controllerRef.current?.abort();
       moreControllerRef.current?.abort();
+      refreshLockRef.current = false;
     };
   }, []);
 
-  const loadFirstPage = useCallback(async () => {
-    cancelAll();
-    if (!canRead || !expanded || !organizationId) return;
+  const loadFirstPage = useCallback(
+    async (options?: { manualRefresh?: boolean }) => {
+      if (options?.manualRefresh && refreshLockRef.current) return;
+      cancelAll();
+      if (!canRead || !expanded || !organizationId) return;
 
-    const controller = new AbortController();
-    controllerRef.current = controller;
-    const generation = ++genRef.current;
-    const targetScope = scopeKey;
-    const { queryString, isoStartDate, isoEndDate, take } =
-      buildReviewQueueQuery({
-        startDate: appliedStartDate,
-        endDate: appliedEndDate,
-        campaignId,
-        bucket,
-        take: REVIEW_QUEUE_DEFAULT_TAKE,
-      });
+      const controller = new AbortController();
+      controllerRef.current = controller;
+      refreshLockRef.current = true;
+      const generation = ++genRef.current;
+      const targetScope = scopeKey;
+      const { queryString, isoStartDate, isoEndDate, take } =
+        buildReviewQueueQuery({
+          startDate: appliedStartDate,
+          endDate: appliedEndDate,
+          campaignId,
+          bucket,
+          ageBucket,
+          sort: sortOrder,
+          take: REVIEW_QUEUE_DEFAULT_TAKE,
+        });
 
-    setLoading(true);
-    setError("");
-    setMoreError("");
-    setCursorStale(false);
+      setLoading(true);
+      setError("");
+      setMoreError("");
+      setCursorStale(false);
+      if (options?.manualRefresh) {
+        setStatusNotice("Refreshing review queue…");
+      }
 
-    try {
-      const [raw] = await readProtectedSnapshot([
-        api(
-          `${base}/analytics/review-queue${queryString}`,
-          "GET",
-          undefined,
-          controller.signal,
-        ),
-      ]);
-      if (controller.signal.aborted || genRef.current !== generation) return;
+      try {
+        const [raw] = await readProtectedSnapshot([
+          api(
+            `${base}/analytics/review-queue${queryString}`,
+            "GET",
+            undefined,
+            controller.signal,
+          ),
+        ]);
+        if (controller.signal.aborted || genRef.current !== generation) return;
 
-      const validated = validateReviewQueueResponse(raw, {
-        organizationId,
-        startDate: isoStartDate,
-        endDate: isoEndDate,
-        campaignId: campaignId || null,
-        bucket,
-        take,
-      });
-      if (!validated.ok) {
+        const validated = validateReviewQueueResponse(raw, {
+          organizationId,
+          startDate: isoStartDate,
+          endDate: isoEndDate,
+          campaignId: campaignId || null,
+          bucket,
+          ageBucket,
+          sort: sortOrder,
+          take,
+        });
+        if (!validated.ok) {
+          setSnapshot(null);
+          setStatusNotice("");
+          setError(
+            "Review queue data could not be validated. Retry to reload.",
+          );
+          return;
+        }
+
+        setSnapshot({
+          scopeKey: targetScope,
+          meta: validated.data,
+          items: validated.data.items,
+          nextCursor: validated.data.nextCursor,
+          countsShifted: false,
+        });
+        if (options?.manualRefresh) {
+          setStatusNotice(
+            `Queue refreshed at ${formatReviewQueueUtcTimestamp(validated.data.asOfUtc)}.`,
+          );
+        }
+      } catch (e) {
+        if (controller.signal.aborted || genRef.current !== generation) return;
+        if (accessDenied(e)) {
+          const status = (e as { status?: number })?.status;
+          setSnapshot(null);
+          setError("");
+          setMoreError("");
+          setCursorStale(false);
+          setStatusNotice("");
+          onAccessRevoked(status === 401 ? "session" : "access");
+          return;
+        }
         setSnapshot(null);
-        setError("Review queue data could not be validated. Retry to reload.");
-        return;
+        setStatusNotice("");
+        setError("Could not load review queue. Please try again.");
+      } finally {
+        if (
+          controllerRef.current === controller &&
+          genRef.current === generation
+        ) {
+          controllerRef.current = null;
+          refreshLockRef.current = false;
+          setLoading(false);
+        }
       }
-
-      setSnapshot({
-        scopeKey: targetScope,
-        meta: validated.data,
-        items: validated.data.items,
-        nextCursor: validated.data.nextCursor,
-        countsShifted: false,
-      });
-    } catch (e) {
-      if (controller.signal.aborted || genRef.current !== generation) return;
-      if (accessDenied(e)) {
-        const status = (e as { status?: number })?.status;
-        setSnapshot(null);
-        setError("");
-        setMoreError("");
-        setCursorStale(false);
-        onAccessRevoked(status === 401 ? "session" : "access");
-        return;
-      }
-      setSnapshot(null);
-      setError("Could not load review queue. Please try again.");
-    } finally {
-      if (
-        controllerRef.current === controller &&
-        genRef.current === generation
-      ) {
-        controllerRef.current = null;
-        setLoading(false);
-      }
-    }
-  }, [
-    appliedEndDate,
-    appliedStartDate,
-    base,
-    bucket,
-    campaignId,
-    canRead,
-    cancelAll,
-    expanded,
-    onAccessRevoked,
-    organizationId,
-    scopeKey,
-  ]);
+    },
+    [
+      ageBucket,
+      appliedEndDate,
+      appliedStartDate,
+      base,
+      bucket,
+      campaignId,
+      canRead,
+      cancelAll,
+      expanded,
+      onAccessRevoked,
+      organizationId,
+      scopeKey,
+      sortOrder,
+    ],
+  );
 
   // Only fetch when explicitly expanded (zero requests while collapsed!).
   useEffect(() => {
@@ -250,6 +305,8 @@ export default function AnalyticsReviewQueuePanel({
         endDate: appliedEndDate,
         campaignId,
         bucket,
+        ageBucket,
+        sort: sortOrder,
         cursor: currentSnapshot.nextCursor,
         take: REVIEW_QUEUE_DEFAULT_TAKE,
       });
@@ -275,6 +332,8 @@ export default function AnalyticsReviewQueuePanel({
         endDate: isoEndDate,
         campaignId: campaignId || null,
         bucket,
+        ageBucket,
+        sort: sortOrder,
         take,
         asOfUtcDay: currentSnapshot.meta.asOfUtcDay,
       });
@@ -312,7 +371,9 @@ export default function AnalyticsReviewQueuePanel({
         const countsChanged =
           prev.countsShifted ||
           prev.meta.counts.all !== validated.data.counts.all ||
-          prev.meta.selectedBucketTotal !== validated.data.selectedBucketTotal;
+          prev.meta.selectedBucketTotal !==
+            validated.data.selectedBucketTotal ||
+          prev.meta.selectedAgeTotal !== validated.data.selectedAgeTotal;
         return {
           scopeKey: targetScope,
           meta: validated.data,
@@ -329,6 +390,7 @@ export default function AnalyticsReviewQueuePanel({
         setError("");
         setMoreError("");
         setCursorStale(false);
+        setStatusNotice("");
         onAccessRevoked(status === 401 ? "session" : "access");
         return;
       }
@@ -357,6 +419,8 @@ export default function AnalyticsReviewQueuePanel({
   if (!canRead) return null;
 
   const meta = activeSnapshot?.meta ?? null;
+  const filtersModified =
+    bucket !== "ALL" || ageBucket !== "ALL" || sortOrder !== "PLANNED_ASC";
 
   return (
     <section
@@ -387,11 +451,16 @@ export default function AnalyticsReviewQueuePanel({
         <div id={bodyId} className={styles.body}>
           <p className={styles.disclosure}>
             Current items in <strong>REVIEW</strong> grouped by internal planned
-            date against a single server UTC calendar day. Earlier hours of
-            today count as <strong>Planned today</strong>. The date range
-            filters <strong>ContentItem.createdAt (UTC)</strong>, not planned
-            dates, with no 30-day fallback. Internal plans only — never missed
-            provider publishes, elapsed review time, or historical status.
+            date and matched <strong>content.review_requested</strong> audit
+            waiting age (whole elapsed UTC calendar days for the exact current
+            revision). Earlier hours of today count as{" "}
+            <strong>Planned today</strong>. Age groups are triage signals, not
+            SLA breaches. Missing or invalid audit evidence appears as{" "}
+            <strong>Unknown</strong> — never item creation, planned, approval,
+            or update time. The date range filters{" "}
+            <strong>ContentItem.createdAt (UTC)</strong>, not planned dates,
+            with no 30-day fallback. Each page uses a read-only snapshot; across
+            pages, queue rows may change.
           </p>
 
           {draftDirty && (
@@ -405,20 +474,47 @@ export default function AnalyticsReviewQueuePanel({
             <button
               type="button"
               className="button secondary"
-              disabled={loading || loadingMore}
-              onClick={() => void loadFirstPage()}
+              disabled={loading}
+              onClick={() => void loadFirstPage({ manualRefresh: true })}
             >
               Refresh
             </button>
             <button
               type="button"
               className="button secondary"
-              disabled={bucket === "ALL"}
-              onClick={() => setBucket("ALL")}
+              disabled={!filtersModified}
+              onClick={() => {
+                setBucket("ALL");
+                setAgeBucket("ALL");
+                setSortOrder("PLANNED_ASC");
+              }}
             >
               Reset
             </button>
+            <label className={styles.sortControl} htmlFor={sortSelectId}>
+              <span>Order by</span>
+              <select
+                id={sortSelectId}
+                value={sortOrder}
+                onChange={(e) =>
+                  setSortOrder(e.target.value as ReviewQueueSortOrder)
+                }
+              >
+                <option value="PLANNED_ASC">
+                  {REVIEW_QUEUE_SORT_LABELS.PLANNED_ASC}
+                </option>
+                <option value="REQUESTED_ASC">
+                  {REVIEW_QUEUE_SORT_LABELS.REQUESTED_ASC}
+                </option>
+              </select>
+            </label>
           </div>
+
+          {statusNotice && (
+            <p className={styles.metaNote} role="status" aria-live="polite">
+              {statusNotice}
+            </p>
+          )}
 
           {error && (
             <div className={styles.errorBox}>
@@ -429,7 +525,7 @@ export default function AnalyticsReviewQueuePanel({
                 <button
                   type="button"
                   className="button secondary"
-                  onClick={() => void loadFirstPage()}
+                  onClick={() => void loadFirstPage({ manualRefresh: true })}
                 >
                   Retry review queue
                 </button>
@@ -445,7 +541,7 @@ export default function AnalyticsReviewQueuePanel({
             meta && (
               <>
                 <p className={styles.metaNote}>
-                  <strong>As of:</strong>{" "}
+                  <strong>Observed at:</strong>{" "}
                   {formatReviewQueueUtcTimestamp(meta.asOfUtc)} (UTC day{" "}
                   {meta.asOfUtcDay}) · <strong>Creation range:</strong>{" "}
                   {formatReviewQueueWindow(
@@ -454,7 +550,9 @@ export default function AnalyticsReviewQueuePanel({
                   )}
                   {meta.filters.campaignName
                     ? ` · Campaign: ${meta.filters.campaignName}`
-                    : " · All workspace campaigns"}
+                    : " · All workspace campaigns"}{" "}
+                  · <strong>Active order:</strong>{" "}
+                  {REVIEW_QUEUE_SORT_LABELS[meta.filters.sort]}
                 </p>
 
                 {meta.dataQuality.foreignOrMissingCampaignExcluded > 0 && (
@@ -512,11 +610,65 @@ export default function AnalyticsReviewQueuePanel({
                   ))}
                 </div>
 
+                <div className={styles.ageSection}>
+                  <p className={styles.metaNote}>
+                    <strong>Request age groups</strong> (triage waiting age, not
+                    SLA breaches) for{" "}
+                    <strong>{REVIEW_QUEUE_BUCKET_LABELS[bucket]}</strong> before
+                    applying the age filter:
+                  </p>
+                  <div
+                    className={styles.bucketGrid}
+                    role="group"
+                    aria-label="Filter review queue by request waiting age in UTC calendar days"
+                  >
+                    {(
+                      [
+                        ["ALL", meta.ageCounts.all, "All ages in bucket"],
+                        ["TODAY", meta.ageCounts.today, "0 UTC calendar days"],
+                        [
+                          "DAYS_1_2",
+                          meta.ageCounts.days1To2,
+                          "1–2 UTC calendar days",
+                        ],
+                        [
+                          "DAYS_3_6",
+                          meta.ageCounts.days3To6,
+                          "3–6 UTC calendar days",
+                        ],
+                        [
+                          "DAYS_7_PLUS",
+                          meta.ageCounts.days7Plus,
+                          "7+ UTC calendar days",
+                        ],
+                        [
+                          "UNKNOWN",
+                          meta.ageCounts.unknown,
+                          "No valid matching request",
+                        ],
+                      ] as const
+                    ).map(([key, value, hint]) => (
+                      <button
+                        key={key}
+                        type="button"
+                        className={styles.bucketBtn}
+                        aria-pressed={ageBucket === key}
+                        onClick={() => setAgeBucket(key)}
+                      >
+                        <span>{REVIEW_QUEUE_AGE_LABELS[key]}</span>
+                        <strong>{value}</strong>
+                        <small>{hint}</small>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
                 <p className={styles.metaNote} role="status" aria-live="polite">
                   Showing {activeSnapshot?.items.length ?? 0} loaded of{" "}
-                  {meta.selectedBucketTotal} matching item
-                  {meta.selectedBucketTotal === 1 ? "" : "s"} in{" "}
-                  {REVIEW_QUEUE_BUCKET_LABELS[bucket]}.
+                  {meta.selectedAgeTotal} matching item
+                  {meta.selectedAgeTotal === 1 ? "" : "s"} in{" "}
+                  {REVIEW_QUEUE_BUCKET_LABELS[bucket]} ·{" "}
+                  {REVIEW_QUEUE_AGE_LABELS[ageBucket]}.
                   {activeSnapshot?.countsShifted
                     ? " Counts reflect the latest page snapshot."
                     : ""}
@@ -542,11 +694,26 @@ export default function AnalyticsReviewQueuePanel({
                       </button>
                     </div>
                   </div>
+                ) : meta.selectedAgeTotal === 0 ? (
+                  <div className={styles.errorBox}>
+                    <p className="muted">
+                      No review items match the selected request age group.
+                    </p>
+                    <div className={styles.controlsRow}>
+                      <button
+                        type="button"
+                        className="button secondary"
+                        onClick={() => setAgeBucket("ALL")}
+                      >
+                        Show all ages
+                      </button>
+                    </div>
+                  </div>
                 ) : (
                   <div className="content-table-wrap">
                     <table
                       className="content-table"
-                      aria-label="Review queue items ordered by earliest planned UTC date"
+                      aria-label={`Review queue items ordered by ${REVIEW_QUEUE_SORT_LABELS[meta.filters.sort]}`}
                     >
                       <thead>
                         <tr>
@@ -555,6 +722,8 @@ export default function AnalyticsReviewQueuePanel({
                           <th scope="col">Platform</th>
                           <th scope="col">Planned date (UTC)</th>
                           <th scope="col">Planning bucket</th>
+                          <th scope="col">Requested (UTC)</th>
+                          <th scope="col">Wait (UTC days)</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -579,6 +748,30 @@ export default function AnalyticsReviewQueuePanel({
                                 {REVIEW_QUEUE_SPECIFIC_LABELS[item.bucket]}
                               </span>
                             </td>
+                            <td>
+                              {formatReviewQueueRequestedAt(
+                                item.reviewRequestedAt,
+                              )}
+                            </td>
+                            <td>
+                              <span
+                                className={`${styles.badge} ${
+                                  item.ageBucket === "DAYS_7_PLUS"
+                                    ? styles.badgeOverdue
+                                    : item.ageBucket === "DAYS_3_6"
+                                      ? styles.badgeToday
+                                      : ""
+                                }`}
+                              >
+                                {formatReviewQueueWaitDays(
+                                  item.waitDaysUtc,
+                                  item.ageBucket,
+                                )}
+                                {item.ageBucket !== "UNKNOWN"
+                                  ? ` (${REVIEW_QUEUE_AGE_SPECIFIC_LABELS[item.ageBucket]})`
+                                  : ""}
+                              </span>
+                            </td>
                           </tr>
                         ))}
                       </tbody>
@@ -596,7 +789,9 @@ export default function AnalyticsReviewQueuePanel({
                         <button
                           type="button"
                           className="button secondary"
-                          onClick={() => void loadFirstPage()}
+                          onClick={() =>
+                            void loadFirstPage({ manualRefresh: true })
+                          }
                         >
                           Restart from first page
                         </button>

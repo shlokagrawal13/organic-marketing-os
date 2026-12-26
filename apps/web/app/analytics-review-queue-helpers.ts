@@ -1,22 +1,57 @@
 import { toIsoWindowBoundary } from "./analytics-helpers";
 import {
   REVIEW_QUEUE_DEFAULT_TAKE,
+  getCountForReviewQueueAgeBucket,
   getCountForReviewQueueBucket,
   validateReviewQueueResponse,
+  type ReviewQueueAgeBucket,
+  type ReviewQueueAgeCounts,
+  type ReviewQueueAgeSpecificBucket,
   type ReviewQueueBucket,
   type ReviewQueueItem,
   type ReviewQueueResponse,
+  type ReviewQueueSortOrder,
   type ReviewQueueSpecificBucket,
 } from "../../../packages/core/analytics-review-queue";
 
 export {
   REVIEW_QUEUE_DEFAULT_TAKE,
+  getCountForReviewQueueAgeBucket,
   getCountForReviewQueueBucket,
   validateReviewQueueResponse,
+  type ReviewQueueAgeBucket,
+  type ReviewQueueAgeCounts,
+  type ReviewQueueAgeSpecificBucket,
   type ReviewQueueBucket,
   type ReviewQueueItem,
   type ReviewQueueResponse,
+  type ReviewQueueSortOrder,
   type ReviewQueueSpecificBucket,
+};
+
+export const REVIEW_QUEUE_AGE_LABELS: Record<ReviewQueueAgeBucket, string> = {
+  ALL: "All ages",
+  TODAY: "Today (0d)",
+  DAYS_1_2: "1–2 days",
+  DAYS_3_6: "3–6 days",
+  DAYS_7_PLUS: "7+ days",
+  UNKNOWN: "Unknown",
+};
+
+export const REVIEW_QUEUE_AGE_SPECIFIC_LABELS: Record<
+  ReviewQueueAgeSpecificBucket,
+  string
+> = {
+  TODAY: "Today (0d)",
+  DAYS_1_2: "1–2 days",
+  DAYS_3_6: "3–6 days",
+  DAYS_7_PLUS: "7+ days",
+  UNKNOWN: "Unknown",
+};
+
+export const REVIEW_QUEUE_SORT_LABELS: Record<ReviewQueueSortOrder, string> = {
+  PLANNED_ASC: "Earliest planned date (UTC)",
+  REQUESTED_ASC: "Oldest request first (unknown last)",
 };
 
 export const REVIEW_QUEUE_BUCKET_LABELS: Record<ReviewQueueBucket, string> = {
@@ -49,6 +84,8 @@ export function buildReviewQueueScopeKey(params: {
   endDate: string;
   campaignId: string;
   bucket: ReviewQueueBucket;
+  ageBucket: ReviewQueueAgeBucket;
+  sort: ReviewQueueSortOrder;
 }): string {
   const isoStart = params.startDate
     ? (toIsoWindowBoundary(params.startDate, "start") ?? "")
@@ -63,6 +100,8 @@ export function buildReviewQueueScopeKey(params: {
     isoEnd,
     params.campaignId,
     params.bucket,
+    params.ageBucket,
+    params.sort,
   ].join("|");
 }
 
@@ -71,6 +110,8 @@ export function buildReviewQueueQuery(params: {
   endDate: string;
   campaignId: string;
   bucket: ReviewQueueBucket;
+  ageBucket: ReviewQueueAgeBucket;
+  sort: ReviewQueueSortOrder;
   cursor?: string | null;
   take?: number;
 }): {
@@ -91,6 +132,8 @@ export function buildReviewQueueQuery(params: {
   if (isoEndDate) sp.set("endDate", isoEndDate);
   if (params.campaignId) sp.set("campaignId", params.campaignId);
   sp.set("bucket", params.bucket);
+  sp.set("ageBucket", params.ageBucket);
+  sp.set("sort", params.sort);
   sp.set("take", String(take));
   if (params.cursor) sp.set("cursor", params.cursor);
   return {
@@ -99,6 +142,24 @@ export function buildReviewQueueQuery(params: {
     isoEndDate,
     take,
   };
+}
+
+export function formatReviewQueueRequestedAt(iso: string | null): string {
+  if (!iso) return "Unavailable (no matching request)";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "Invalid date";
+  return `${d.toISOString().replace("T", " ").slice(0, 19)} UTC`;
+}
+
+export function formatReviewQueueWaitDays(
+  waitDaysUtc: number | null,
+  ageBucket: ReviewQueueAgeSpecificBucket,
+): string {
+  if (waitDaysUtc === null || ageBucket === "UNKNOWN") {
+    return "Unknown";
+  }
+  if (waitDaysUtc === 0) return "0 days (today)";
+  return waitDaysUtc === 1 ? "1 day" : `${waitDaysUtc} days`;
 }
 
 export function formatReviewQueueUtcTimestamp(iso: string | null): string {
