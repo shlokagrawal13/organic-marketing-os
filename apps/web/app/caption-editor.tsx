@@ -29,6 +29,10 @@ import {
   type FieldDraft,
   type MergeSeparator,
 } from "./caption-editor-helpers";
+import {
+  captionReadabilityHint,
+  shiftCaptionCues,
+} from "../../../packages/core/video-studio";
 import styles from "./caption-editor.module.css";
 
 type PendingOp =
@@ -76,6 +80,7 @@ export function CaptionEditor({
   );
   const [pendingOp, setPendingOp] = useState<PendingOp | null>(null);
   const [opNotice, setOpNotice] = useState<string | null>(null);
+  const [shiftDraft, setShiftDraft] = useState("0.5");
 
   useEffect(() => {
     pendingOpOpenRef.current = pendingOp !== null;
@@ -269,6 +274,43 @@ export function CaptionEditor({
         video. This does not transcribe or automatically align speech. Up to{" "}
         {MAX_CAPTION_CUES} ordered, non-overlapping cues.
       </p>
+      {cues.length > 0 && (
+        <div
+          className={styles.cueActions}
+          role="group"
+          aria-label="Shift all caption cues"
+        >
+          <label>
+            Shift all cues (seconds)
+            <input
+              type="number"
+              step="0.001"
+              value={shiftDraft}
+              onChange={(e) => setShiftDraft(e.target.value)}
+            />
+          </label>
+          <button
+            type="button"
+            className="button secondary"
+            onClick={() => {
+              const delta = Number(shiftDraft);
+              const res = shiftCaptionCues(cues, delta, duration);
+              if (!res.ok) {
+                setOpNotice(res.error);
+                return;
+              }
+              setPendingOp(null);
+              setDrafts(buildFieldDrafts(res.nextCues));
+              setOpNotice(
+                `Shifted ${res.nextCues.length} cue(s) by ${delta > 0 ? "+" : ""}${delta}s. Save to keep changes.`,
+              );
+              emitChange(res.nextCues);
+            }}
+          >
+            Apply shift
+          </button>
+        </div>
+      )}
       {cues.map((cue, index) => {
         const draft = effectiveDrafts[index];
         const errs = validation.cueErrors[index] || {};
@@ -383,6 +425,15 @@ export function CaptionEditor({
                   {errs.text}
                 </p>
               )}
+              {!errs.text &&
+                typeof cue.text === "string" &&
+                cue.text.trim() &&
+                (() => {
+                  const hint = captionReadabilityHint(cue);
+                  return hint.warning ? (
+                    <p className="field-help">{hint.warning}</p>
+                  ) : null;
+                })()}
             </div>
             <div className={styles.cueActions}>
               <button

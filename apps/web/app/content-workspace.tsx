@@ -28,7 +28,6 @@ import {
   CalendarDays,
   FolderOpen,
   Download,
-  RotateCcw,
   Archive,
   TriangleAlert,
   X,
@@ -54,6 +53,44 @@ import {
   timelineTime,
 } from "../../../packages/core/captions";
 import { moveSceneRelative } from "../../../packages/core/scene-order";
+import {
+  createBlankScene,
+  describeDurationImpact,
+  duplicateSceneDeep,
+  isSupportedTransitionValue,
+  MAX_RENDER_SCENES,
+  MAX_RENDER_TOTAL_SECONDS,
+  parseSceneDurationDraft,
+  totalScenesDuration,
+  type StudioScene,
+} from "../../../packages/core/video-studio";
+import {
+  canRedo,
+  canUndo,
+  createEditorHistory,
+  isHistoryDirty,
+  markHistorySaved,
+  recordHistoryEdit,
+  redoHistory,
+  undoHistory,
+  type EditorHistoryState,
+} from "../../../packages/core/editor-history";
+import {
+  evaluateVideoEditorChecks,
+  type EditorCheckAction,
+} from "../../../packages/core/video-editor-checks";
+import {
+  DEVICE_SAFE_TEXT_PLACEMENT,
+  type RenderTextPlacement,
+} from "../../../packages/core/render-text-placement";
+import { SceneTimeline } from "./scene-timeline";
+import { DraftPreviewPlayer } from "./draft-preview-player";
+import { EditorHistoryBar } from "./editor-history-bar";
+import { RevisionHistoryPanel } from "./revision-history-panel";
+import { VideoEditorChecksPanel } from "./video-editor-checks-panel";
+import { SceneAiPanel } from "./scene-ai-panel";
+import { SceneAssetPicker } from "./scene-asset-picker";
+import { AsrTranscriptPanel } from "./asr-transcript-panel";
 type Any = Record<string, any>;
 import {
   useCampaignOptions,
@@ -183,10 +220,59 @@ export default function ContentWorkspace({
     [rejection, setRejection] = useState("");
   const [prompt, setPrompt] = useState(""),
     [task, setTask] = useState("content"),
-    [scenePrompt, setScenePrompt] = useState(""),
+    [scenePrompts, setScenePrompts] = useState<Record<string, string>>({}),
+    [rejectedSceneJobIds, setRejectedSceneJobIds] = useState<
+      Record<string, boolean>
+    >({}),
+    [selectedSceneId, setSelectedSceneId] = useState<string | null>(null),
+    [playhead, setPlayhead] = useState(0),
+    [durationDrafts, setDurationDrafts] = useState<Record<string, string>>({}),
+    [durationErrors, setDurationErrors] = useState<Record<string, string>>({}),
+    [assetPickerTarget, setAssetPickerTarget] = useState<{
+      sceneId: string;
+      mode: "visual" | "audio";
+    } | null>(null),
+    [reconcileMessage, setReconcileMessage] = useState(""),
+    [previewRenderOptions, setPreviewRenderOptions] = useState<{
+      aspect: string;
+      resolution: string;
+      textPlacement?: RenderTextPlacement;
+      captions: boolean;
+      background: string;
+      musicAssetId: string | null;
+      musicVolume: number;
+    }>({
+      aspect: "9:16",
+      resolution: "720",
+      textPlacement: DEVICE_SAFE_TEXT_PLACEMENT,
+      captions: true,
+      background: "#183c2b",
+      musicAssetId: null,
+      musicVolume: 0.12,
+    }),
+    [historyState, setHistoryState] = useState<EditorHistoryState<Any>>(() =>
+      createEditorHistory({
+        scopeKey: "init",
+        initialDraft: emptyDraft,
+        isNewUnsaved: true,
+      }),
+    ),
     [month, setMonth] = useState(
       new Date(new Date().getFullYear(), new Date().getMonth(), 1),
     );
+  const editorFormRef = useRef<HTMLFormElement>(null);
+  const hookInputRef = useRef<HTMLTextAreaElement>(null);
+  const ctaInputRef = useRef<HTMLInputElement>(null);
+  const sceneJobScopeRef = useRef<
+    Record<string, { contentId: string | null; contentRevision: number }>
+  >({});
+  const resizeOriginDraftRef = useRef<Any | null>(null);
+  const draftRef = useRef<Any>(draft);
+  draftRef.current = draft;
+  const selectedSceneIdRef = useRef<string | null>(selectedSceneId);
+  selectedSceneIdRef.current = selectedSceneId;
+  const historyStateRef = useRef(historyState);
+  historyStateRef.current = historyState;
   const [researchSelection, setResearchSelection] = useState<ResearchSelection>(
     { categories: [], market: "", language: "" },
   );
@@ -314,10 +400,16 @@ export default function ContentWorkspace({
     pauseAutomatic: sceneDragActive,
     onSaved(data, unchanged) {
       setDetail(data);
+      const savedPicked = pick(data.item);
       if (unchanged) {
-        setDraft(pick(data.item));
+        draftRef.current = savedPicked;
+        setDraft(savedPicked);
         hydrateClaimResolutions(data);
+        setDurationDrafts({});
+        setDurationErrors({});
       }
+      setHistoryState((prev) => markHistorySaved(prev, savedPicked));
+      setReconcileMessage("");
       setDirty(!unchanged);
       setAck(false);
       setError("");
@@ -475,6 +567,23 @@ export default function ContentWorkspace({
   }, [base, initialCampaignId, view]);
   useEffect(() => {
     setResearchSelection({ categories: [], market: "", language: "" });
+    setScenePrompts({});
+    setRejectedSceneJobIds({});
+    setSelectedSceneId(null);
+    setPlayhead(0);
+    setDurationDrafts({});
+    setDurationErrors({});
+    setAssetPickerTarget(null);
+    setReconcileMessage("");
+    sceneJobScopeRef.current = {};
+    resizeOriginDraftRef.current = null;
+    setHistoryState(
+      createEditorHistory({
+        scopeKey: `${base}:reset`,
+        initialDraft: emptyDraft,
+        isNewUnsaved: true,
+      }),
+    );
   }, [base]);
   useEffect(() => {
     void load();
@@ -498,7 +607,20 @@ export default function ContentWorkspace({
       .then((data) => {
         if (!active || generation !== selectionGeneration.current) return;
         setDetail(data);
-        setDraft(pick(data.item));
+        const loadedDraft = pick(data.item);
+        setDraft(loadedDraft);
+        setSelectedSceneId(loadedDraft.scenes?.[0]?.id ?? null);
+        setPlayhead(0);
+        setDurationDrafts({});
+        setDurationErrors({});
+        setReconcileMessage("");
+        setHistoryState(
+          createEditorHistory({
+            scopeKey: `${base}:${data.item.id}:${generation}`,
+            initialDraft: loadedDraft,
+            selectedSceneId: loadedDraft.scenes?.[0]?.id ?? null,
+          }),
+        );
         hydrateClaimResolutions(data);
         setDirty(false);
       })
@@ -576,13 +698,193 @@ export default function ContentWorkspace({
       setBusy(false);
     }
   }
-  function edit(k: string, v: any) {
-    setDraft((d) => ({ ...d, [k]: v }));
-    dirtyRef.current = true;
-    setDirty(true);
-    onDirtyChange(true);
+  function edit(
+    k: string,
+    v: any,
+    options?: {
+      coalesceKey?: string | null;
+      label?: string;
+      forceNewEntry?: boolean;
+      selectedSceneId?: string | null;
+    },
+  ) {
+    const nextDraft = { ...draftRef.current, [k]: v };
+    draftRef.current = nextDraft;
+    setDraft(nextDraft);
+    const nextHistory = recordHistoryEdit(historyStateRef.current, nextDraft, {
+      coalesceKey: options?.coalesceKey ?? null,
+      label: options?.label ?? `Edit ${k}`,
+      forceNewEntry: options?.forceNewEntry,
+      selectedSceneId: options?.selectedSceneId,
+    });
+    historyStateRef.current = nextHistory;
+    setHistoryState(nextHistory);
+    const nextDirty = isHistoryDirty(nextHistory);
+    dirtyRef.current = nextDirty;
+    setDirty(nextDirty);
+    onDirtyChange(nextDirty || calendarPendingRef.current);
     setAck(false);
+    setReconcileMessage("");
   }
+  const applyUndo = useCallback(() => {
+    const next = undoHistory(historyStateRef.current);
+    if (next === historyStateRef.current) return;
+    historyStateRef.current = next;
+    setHistoryState(next);
+    draftRef.current = next.present.draft;
+    setDraft(next.present.draft);
+    setSelectedSceneId(next.present.selectedSceneId);
+    setDurationDrafts({});
+    setDurationErrors({});
+    const nextDirty = isHistoryDirty(next);
+    dirtyRef.current = nextDirty;
+    setDirty(nextDirty);
+    onDirtyChange(nextDirty || calendarPendingRef.current);
+    setAck(false);
+  }, [onDirtyChange]);
+  const applyRedo = useCallback(() => {
+    const next = redoHistory(historyStateRef.current);
+    if (next === historyStateRef.current) return;
+    historyStateRef.current = next;
+    setHistoryState(next);
+    draftRef.current = next.present.draft;
+    setDraft(next.present.draft);
+    setSelectedSceneId(next.present.selectedSceneId);
+    setDurationDrafts({});
+    setDurationErrors({});
+    const nextDirty = isHistoryDirty(next);
+    dirtyRef.current = nextDirty;
+    setDirty(nextDirty);
+    onDirtyChange(nextDirty || calendarPendingRef.current);
+    setAck(false);
+  }, [onDirtyChange]);
+  const focusSceneInInspector = useCallback((sceneId: string, focus = true) => {
+    setSelectedSceneId(sceneId);
+    if (!focus) return;
+    requestAnimationFrame(() => {
+      const card = document.getElementById(`scene-${sceneId}`);
+      if (!card) return;
+      card.scrollIntoView?.({ block: "nearest" });
+      const purposeInput = card.querySelector<HTMLInputElement>(
+        'input[data-scene-purpose="true"]',
+      );
+      if (purposeInput && !purposeInput.disabled) purposeInput.focus();
+    });
+  }, []);
+  const handleTimelineResize = useCallback(
+    (
+      sceneIndex: number,
+      nextDuration: number,
+      phase: "move" | "commit" | "cancel",
+      originalDuration: number,
+    ) => {
+      const currentScenes = draftRef.current.scenes as StudioScene[];
+      if (!currentScenes[sceneIndex]) return;
+      if (phase === "move") {
+        if (!resizeOriginDraftRef.current) {
+          resizeOriginDraftRef.current = draftRef.current;
+        }
+        const previewScenes = currentScenes.map((sc, i) =>
+          i === sceneIndex ? { ...sc, duration: nextDuration } : sc,
+        );
+        const previewDraft = { ...draftRef.current, scenes: previewScenes };
+        draftRef.current = previewDraft;
+        setDraft(previewDraft);
+        setDurationDrafts((prev) => ({
+          ...prev,
+          [currentScenes[sceneIndex]!.id]: String(nextDuration),
+        }));
+        return;
+      }
+      if (phase === "cancel") {
+        const origin = resizeOriginDraftRef.current;
+        resizeOriginDraftRef.current = null;
+        if (origin) {
+          draftRef.current = origin;
+          setDraft(origin);
+          setDurationDrafts((prev) => {
+            const copy = { ...prev };
+            delete copy[currentScenes[sceneIndex]!.id];
+            return copy;
+          });
+        }
+        return;
+      }
+      const origin = resizeOriginDraftRef.current;
+      resizeOriginDraftRef.current = null;
+      const targetScene = currentScenes[sceneIndex]!;
+      const finalScenes = (origin?.scenes ?? currentScenes).map(
+        (sc: StudioScene, i: number) =>
+          i === sceneIndex ? { ...sc, duration: nextDuration } : sc,
+      );
+      if (nextDuration === originalDuration && origin) {
+        draftRef.current = origin;
+        setDraft(origin);
+        return;
+      }
+      // Record a single atomic Undo step from origin -> final duration.
+      const baseHistory = origin
+        ? {
+            ...historyStateRef.current,
+            present: { ...historyStateRef.current.present, draft: origin },
+          }
+        : historyStateRef.current;
+      const finalDraft = {
+        ...(origin ?? draftRef.current),
+        scenes: finalScenes,
+      };
+      const nextHistory = recordHistoryEdit(baseHistory, finalDraft, {
+        label: `Resize scene ${sceneIndex + 1} duration`,
+        forceNewEntry: true,
+        selectedSceneId: targetScene.id,
+      });
+      historyStateRef.current = nextHistory;
+      setHistoryState(nextHistory);
+      draftRef.current = finalDraft;
+      setDraft(finalDraft);
+      setDurationDrafts((prev) => ({
+        ...prev,
+        [targetScene.id]: String(nextDuration),
+      }));
+      setDurationErrors((prev) => {
+        const copy = { ...prev };
+        delete copy[targetScene.id];
+        return copy;
+      });
+      const nextDirty = isHistoryDirty(nextHistory);
+      dirtyRef.current = nextDirty;
+      setDirty(nextDirty);
+      onDirtyChange(nextDirty || calendarPendingRef.current);
+      setAck(false);
+    },
+    [onDirtyChange],
+  );
+  useEffect(() => {
+    if (!detail || !editable || detail.item.status === "ARCHIVED") return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.isComposing || event.keyCode === 229) return;
+      if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+      const key = event.key.toLowerCase();
+      if (key !== "z" && key !== "y") return;
+      const target = event.target as HTMLElement | null;
+      const inEditorForm =
+        !target ||
+        target === document.body ||
+        Boolean(editorFormRef.current?.contains(target));
+      if (!inEditorForm) return;
+      if (key === "z" && !event.shiftKey) {
+        if (!canUndo(historyStateRef.current)) return;
+        event.preventDefault();
+        applyUndo();
+      } else {
+        if (!canRedo(historyStateRef.current)) return;
+        event.preventDefault();
+        applyRedo();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [detail, editable, applyUndo, applyRedo]);
   function reorderSceneAtDropTarget(
     targetId: string,
     position: "before" | "after",
@@ -750,14 +1052,45 @@ export default function ContentWorkspace({
     }
     setRejection("");
     setDetail(data);
-    setDraft(pick(data.item));
+    const loadedDraft = pick(data.item);
+    draftRef.current = loadedDraft;
+    setDraft(loadedDraft);
+    setSelectedSceneId(loadedDraft.scenes?.[0]?.id ?? null);
+    setPlayhead(0);
+    setDurationDrafts({});
+    setDurationErrors({});
+    setReconcileMessage("");
+    setAssetPickerTarget(null);
+    const nextHistory = createEditorHistory({
+      scopeKey: `${base}:${data.item.id}:${generation}`,
+      initialDraft: loadedDraft,
+      selectedSceneId: loadedDraft.scenes?.[0]?.id ?? null,
+    });
+    historyStateRef.current = nextHistory;
+    setHistoryState(nextHistory);
     hydrateClaimResolutions(data);
     setDirty(false);
     setAck(false);
   }
   function create(initial: Any = emptyDraft) {
-    selectionGeneration.current++;
-    setDraft(pick(initial));
+    const generation = ++selectionGeneration.current;
+    const picked = pick(initial);
+    draftRef.current = picked;
+    setDraft(picked);
+    setSelectedSceneId(picked.scenes?.[0]?.id ?? null);
+    setPlayhead(0);
+    setDurationDrafts({});
+    setDurationErrors({});
+    setReconcileMessage("");
+    setAssetPickerTarget(null);
+    const nextHistory = createEditorHistory({
+      scopeKey: `${base}:new:${generation}`,
+      initialDraft: picked,
+      selectedSceneId: picked.scenes?.[0]?.id ?? null,
+      isNewUnsaved: true,
+    });
+    historyStateRef.current = nextHistory;
+    setHistoryState(nextHistory);
     setDetail({
       item: { id: null, status: "DRAFT", revision: 0 },
       versions: [],
@@ -850,7 +1183,7 @@ export default function ContentWorkspace({
   }
   async function generate(kind: string, text: string, scene?: Any) {
     await run(async () => {
-      await api(base + "/ai/jobs", "POST", {
+      const created = await api(base + "/ai/jobs", "POST", {
         requestKey: crypto.randomUUID(),
         task: kind,
         prompt: text,
@@ -860,6 +1193,12 @@ export default function ContentWorkspace({
           ? { maxCredits: aiStatus.credits.prices[kind] }
           : {}),
       });
+      if (kind === "scene" && created?.id) {
+        sceneJobScopeRef.current[created.id] = {
+          contentId: detail?.item.id ?? null,
+          contentRevision: detail?.item.revision ?? 0,
+        };
+      }
       setJobs(await api(base + "/ai/jobs"));
     }, "Generation queued. You can keep working while it runs.");
   }
@@ -987,25 +1326,76 @@ export default function ContentWorkspace({
               </div>
             )}
             {persistence.failure && detail.item.id && (
-              <button
-                className="button"
-                disabled={busy}
-                onClick={() => {
-                  if (
-                    confirm(
-                      "Discard local edits and reload the latest saved revision? Export first if you need to keep them.",
-                    )
-                  ) {
-                    void run(() => open(detail.item.id));
-                  }
-                }}
-              >
-                Reload latest saved revision
-              </button>
+              <div className="button-row">
+                {persistence.failure.kind === "uncertain" && (
+                  <button
+                    type="button"
+                    className="button secondary"
+                    disabled={busy}
+                    onClick={async () => {
+                      try {
+                        const server = await api(
+                          base + `/content/${detail.item.id}`,
+                          "GET",
+                        );
+                        const serverDraft = pick(server.item);
+                        const matchesLocal =
+                          JSON.stringify(serverDraft) ===
+                          JSON.stringify(draftRef.current);
+                        setReconcileMessage(
+                          matchesLocal
+                            ? `Server revision ${server.item.revision} already matches your local draft.`
+                            : `Server is at revision ${server.item.revision} and differs from your local draft. Export local edits before reloading.`,
+                        );
+                      } catch {
+                        setReconcileMessage(
+                          "Could not reach the server to check saved state. Your local edits remain intact.",
+                        );
+                      }
+                    }}
+                  >
+                    Check saved state
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="button"
+                  disabled={busy}
+                  onClick={() => {
+                    if (
+                      confirm(
+                        "Discard local edits and reload the latest saved revision? Export first if you need to keep them.",
+                      )
+                    ) {
+                      void run(() => open(detail.item.id));
+                    }
+                  }}
+                >
+                  Reload latest saved revision
+                </button>
+              </div>
             )}
+            {reconcileMessage && (
+              <p role="status" className="field-help">
+                {reconcileMessage}
+              </p>
+            )}
+            <EditorHistoryBar
+              canUndo={canUndo(historyState)}
+              canRedo={canRedo(historyState)}
+              undoCount={historyState.past.length}
+              redoCount={historyState.future.length}
+              lastUndoLabel={
+                historyState.past[historyState.past.length - 1]?.label
+              }
+              lastRedoLabel={historyState.future[0]?.label}
+              disabled={!editable || busy || detail.item.status === "ARCHIVED"}
+              onUndo={applyUndo}
+              onRedo={applyRedo}
+            />
           </div>
           <div className="editor-layout">
-            <form className="editor-fields" onSubmit={save}>
+            <form ref={editorFormRef} className="editor-fields" onSubmit={save}>
               <fieldset
                 disabled={
                   !editable || actionBusy || detail.item.status === "ARCHIVED"
@@ -1016,7 +1406,12 @@ export default function ContentWorkspace({
                     Content title
                     <input
                       value={draft.title}
-                      onChange={(e) => edit("title", e.target.value)}
+                      onChange={(e) =>
+                        edit("title", e.target.value, {
+                          coalesceKey: "title",
+                          label: "Edit title",
+                        })
+                      }
                       maxLength={160}
                       required
                       placeholder="Give this idea a useful name"
@@ -1049,8 +1444,14 @@ export default function ContentWorkspace({
                   <label>
                     Hook
                     <textarea
+                      ref={hookInputRef}
                       value={draft.hook}
-                      onChange={(e) => edit("hook", e.target.value)}
+                      onChange={(e) =>
+                        edit("hook", e.target.value, {
+                          coalesceKey: "hook",
+                          label: "Edit hook",
+                        })
+                      }
                       maxLength={1000}
                       placeholder="The opening that earns attention"
                       rows={2}
@@ -1069,8 +1470,14 @@ export default function ContentWorkspace({
                   <label>
                     Call to action
                     <input
+                      ref={ctaInputRef}
                       value={draft.cta}
-                      onChange={(e) => edit("cta", e.target.value)}
+                      onChange={(e) =>
+                        edit("cta", e.target.value, {
+                          coalesceKey: "cta",
+                          label: "Edit call to action",
+                        })
+                      }
                       maxLength={1000}
                       placeholder="What should the reader do next?"
                     />
@@ -1159,17 +1566,20 @@ export default function ContentWorkspace({
                     <div className="section-top">
                       <h3>Storyboard</h3>
                       <span className="pill">
-                        {draft.scenes.reduce(
-                          (a: number, s: Any) => a + s.duration,
-                          0,
-                        )}{" "}
-                        seconds
+                        {totalScenesDuration(draft.scenes)} seconds
                       </span>
                     </div>
                     <p className="small-copy">
                       Edit one scene at a time. Select uploaded media, save the
                       storyboard, then render your video below.
                     </p>
+                    {draft.scenes.length > MAX_RENDER_SCENES && (
+                      <div className="alert error" role="alert">
+                        This draft has {draft.scenes.length} scenes; rendering
+                        supports up to {MAX_RENDER_SCENES} scenes and{" "}
+                        {MAX_RENDER_TOTAL_SECONDS} seconds.
+                      </div>
+                    )}
                     <p className="small-copy">
                       Drag scenes by their grip to reorder them. The Move
                       earlier and Move later buttons also work with a keyboard
@@ -1178,6 +1588,45 @@ export default function ContentWorkspace({
                     <p className="sr-only scene-reorder-status" role="status">
                       {sceneReorderAnnouncement}
                     </p>
+                    <DraftPreviewPlayer
+                      base={base}
+                      scenes={draft.scenes}
+                      assets={
+                        assets as Array<{
+                          id: string;
+                          kind: string;
+                          name?: string;
+                        }>
+                      }
+                      playhead={playhead}
+                      previewOptions={previewRenderOptions}
+                      onSeek={setPlayhead}
+                      onSelectScene={(sceneId, focus) =>
+                        focusSceneInInspector(sceneId, focus)
+                      }
+                    />
+                    <SceneTimeline
+                      scenes={draft.scenes}
+                      selectedSceneId={selectedSceneId}
+                      playhead={playhead}
+                      disabled={
+                        !editable || busy || detail.item.status === "ARCHIVED"
+                      }
+                      onSelectScene={(sceneId, focus) =>
+                        focusSceneInInspector(sceneId, focus)
+                      }
+                      onSeek={setPlayhead}
+                      onResizeDuration={handleTimelineResize}
+                      onAddFirstScene={() => {
+                        const created = createBlankScene(crypto.randomUUID());
+                        edit("scenes", [created], {
+                          label: "Add first scene",
+                          forceNewEntry: true,
+                          selectedSceneId: created.id,
+                        });
+                        focusSceneInInspector(created.id, true);
+                      }}
+                    />
                     <div className="scene-timeline">
                       {timeline<Any & { duration: number }>(draft.scenes).map(
                         ({ scene, index, start, end }) => (
@@ -1189,13 +1638,45 @@ export default function ContentWorkspace({
                       )}
                     </div>
                     {draft.scenes.map((s: Any, index: number) => {
-                      const change = (k: string, v: any) =>
+                      const change = (
+                        k: string,
+                        v: any,
+                        meta?: {
+                          coalesce?: boolean;
+                          label?: string;
+                          forceNewEntry?: boolean;
+                        },
+                      ) =>
                         edit(
                           "scenes",
-                          draft.scenes.map((s: Any, i: number) =>
-                            i === index ? { ...s, [k]: v } : s,
+                          draftRef.current.scenes.map((sc: Any, i: number) =>
+                            i === index ? { ...sc, [k]: v } : sc,
                           ),
+                          {
+                            coalesceKey: meta?.coalesce
+                              ? `scene:${s.id}:${k}`
+                              : null,
+                            label:
+                              meta?.label ?? `Edit scene ${index + 1} ${k}`,
+                            forceNewEntry: meta?.forceNewEntry,
+                            selectedSceneId: s.id,
+                          },
                         );
+                      const rawDurText =
+                        durationDrafts[s.id] ??
+                        (typeof s.duration === "number" &&
+                        Number.isFinite(s.duration)
+                          ? String(s.duration)
+                          : "");
+                      const audioMeta = s.audioAssetId
+                        ? assets.find((a) => a.id === s.audioAssetId)
+                        : undefined;
+                      const timingImpact = describeDurationImpact(
+                        draft.scenes,
+                        index,
+                        s.duration,
+                        audioMeta?.duration ?? null,
+                      );
                       return (
                         <div
                           className={`scene-card${
@@ -1205,7 +1686,11 @@ export default function ContentWorkspace({
                           }`}
                           id={`scene-${s.id}`}
                           data-scene-id={s.id}
+                          data-selected={
+                            selectedSceneId === s.id ? "true" : undefined
+                          }
                           key={s.id}
+                          onFocus={() => setSelectedSceneId(s.id)}
                           onDragOver={(event) => {
                             if (
                               !draggedSceneId.current ||
@@ -1389,17 +1874,41 @@ export default function ContentWorkspace({
                                 disabled={draft.scenes.length >= 12}
                                 onClick={() => {
                                   const scenes = [...draft.scenes];
-                                  scenes.splice(index + 1, 0, {
-                                    ...s,
-                                    id: crypto.randomUUID(),
-                                    purpose: s.purpose
-                                      ? `${s.purpose} copy`
-                                      : "Scene copy",
+                                  const clone = duplicateSceneDeep(
+                                    s as StudioScene,
+                                    crypto.randomUUID(),
+                                  );
+                                  scenes.splice(index + 1, 0, clone);
+                                  edit("scenes", scenes, {
+                                    label: `Duplicate scene ${index + 1}`,
+                                    forceNewEntry: true,
+                                    selectedSceneId: clone.id,
                                   });
-                                  edit("scenes", scenes);
+                                  focusSceneInInspector(clone.id, true);
                                 }}
                               >
                                 <Copy size={16} />
+                              </button>
+                              <button
+                                type="button"
+                                className="icon-button"
+                                aria-label={`Insert scene after ${index + 1}`}
+                                disabled={draft.scenes.length >= 12}
+                                onClick={() => {
+                                  const scenes = [...draft.scenes];
+                                  const inserted = createBlankScene(
+                                    crypto.randomUUID(),
+                                  );
+                                  scenes.splice(index + 1, 0, inserted);
+                                  edit("scenes", scenes, {
+                                    label: `Insert scene after ${index + 1}`,
+                                    forceNewEntry: true,
+                                    selectedSceneId: inserted.id,
+                                  });
+                                  focusSceneInInspector(inserted.id, true);
+                                }}
+                              >
+                                <Plus size={16} />
                               </button>
                               <button
                                 ref={(el) => {
@@ -1441,25 +1950,71 @@ export default function ContentWorkspace({
                             <label>
                               Scene purpose
                               <input
+                                data-scene-purpose="true"
                                 value={s.purpose}
                                 onChange={(e) =>
-                                  change("purpose", e.target.value)
+                                  change("purpose", e.target.value, {
+                                    coalesce: true,
+                                  })
                                 }
                               />
                             </label>
-                            <label>
-                              Duration (seconds)
-                              <input
-                                type="number"
-                                min={1}
-                                max={60}
-                                step="0.001"
-                                value={s.duration}
-                                onChange={(e) =>
-                                  change("duration", Number(e.target.value))
-                                }
-                              />
-                            </label>
+                            <div>
+                              <label>
+                                Duration (seconds)
+                                <input
+                                  type="number"
+                                  min={1}
+                                  max={60}
+                                  step="0.001"
+                                  value={rawDurText}
+                                  aria-invalid={
+                                    durationErrors[s.id] ? true : undefined
+                                  }
+                                  onChange={(e) => {
+                                    const raw = e.target.value;
+                                    setDurationDrafts((prev) => ({
+                                      ...prev,
+                                      [s.id]: raw,
+                                    }));
+                                    const parsed = parseSceneDurationDraft(
+                                      raw,
+                                      e.target.validity?.badInput ?? false,
+                                    );
+                                    if (parsed.ok) {
+                                      setDurationErrors((prev) => {
+                                        const copy = { ...prev };
+                                        delete copy[s.id];
+                                        return copy;
+                                      });
+                                      change("duration", parsed.value, {
+                                        coalesce: true,
+                                        label: `Change scene ${index + 1} duration`,
+                                      });
+                                    } else {
+                                      setDurationErrors((prev) => ({
+                                        ...prev,
+                                        [s.id]: parsed.message,
+                                      }));
+                                      change("duration", parsed.value, {
+                                        coalesce: true,
+                                        label: `Edit scene ${index + 1} duration`,
+                                      });
+                                    }
+                                  }}
+                                />
+                              </label>
+                              {durationErrors[s.id] && (
+                                <p className="alert error" role="alert">
+                                  {durationErrors[s.id]}
+                                </p>
+                              )}
+                              {!durationErrors[s.id] && (
+                                <p className="field-help">
+                                  {timingImpact.summary}
+                                </p>
+                              )}
+                            </div>
                           </div>
                           <label>
                             Voiceover
@@ -1529,6 +2084,93 @@ export default function ContentWorkspace({
                               </select>
                             </label>
                           </div>
+                          <div className="button-row">
+                            <button
+                              type="button"
+                              className="button secondary"
+                              onClick={() =>
+                                setAssetPickerTarget({
+                                  sceneId: s.id,
+                                  mode: "visual",
+                                })
+                              }
+                            >
+                              Browse / reuse visual
+                            </button>
+                            <button
+                              type="button"
+                              className="button secondary"
+                              onClick={() =>
+                                setAssetPickerTarget({
+                                  sceneId: s.id,
+                                  mode: "audio",
+                                })
+                              }
+                            >
+                              Browse / reuse audio
+                            </button>
+                          </div>
+                          {s.audioAssetId && (
+                            <div className="form-grid">
+                              <label>
+                                Narration volume ·{" "}
+                                {Math.round((s.audioVolume ?? 1) * 100)}%
+                                <input
+                                  type="range"
+                                  min="0"
+                                  max="1"
+                                  step="0.05"
+                                  value={s.audioVolume ?? 1}
+                                  disabled={Boolean(s.audioMuted)}
+                                  onChange={(e) => {
+                                    const v = Number(e.target.value);
+                                    change(
+                                      "audioVolume",
+                                      v === 1 ? undefined : v,
+                                      { coalesce: true },
+                                    );
+                                  }}
+                                />
+                              </label>
+                              <label className="check-label">
+                                <input
+                                  type="checkbox"
+                                  checked={Boolean(s.audioMuted)}
+                                  onChange={(e) =>
+                                    change(
+                                      "audioMuted",
+                                      e.target.checked ? true : undefined,
+                                      { forceNewEntry: true },
+                                    )
+                                  }
+                                />
+                                Mute narration audio
+                              </label>
+                              <label>
+                                Audio start offset (seconds)
+                                <input
+                                  type="number"
+                                  min={0}
+                                  max={180}
+                                  step="0.001"
+                                  value={s.audioStartOffset ?? 0}
+                                  onChange={(e) => {
+                                    const v = Number(e.target.value);
+                                    change(
+                                      "audioStartOffset",
+                                      Number.isFinite(v) && v > 0
+                                        ? Math.min(
+                                            180,
+                                            Math.round(v * 1000) / 1000,
+                                          )
+                                        : undefined,
+                                      { coalesce: true },
+                                    );
+                                  }}
+                                />
+                              </label>
+                            </div>
+                          )}
                           <label>
                             Visual framing
                             <select
@@ -1630,98 +2272,144 @@ export default function ContentWorkspace({
                             cues={s.captionCues || []}
                             onChange={(cues) => change("captionCues", cues)}
                           />
+                          <AsrTranscriptPanel
+                            audioAssetId={s.audioAssetId ?? null}
+                            sceneDuration={
+                              Number.isFinite(s.duration) && s.duration >= 1
+                                ? s.duration
+                                : 1
+                            }
+                            voiceoverScript={s.voiceover ?? ""}
+                            disabled={
+                              !editable ||
+                              busy ||
+                              detail.item.status === "ARCHIVED"
+                            }
+                            onApplyCues={(cues) =>
+                              change("captionCues", cues, {
+                                forceNewEntry: true,
+                                label: `Apply reviewed transcript cues to scene ${index + 1}`,
+                              })
+                            }
+                          />
                           <details>
                             <summary>Transitions, music and scene CTA</summary>
                             <div className="form-grid">
-                              {["transition", "music", "sfx", "cta"].map(
-                                (k) => (
-                                  <label key={k}>
-                                    {k === "sfx"
-                                      ? "Sound effects"
-                                      : k === "cta"
-                                        ? "Scene CTA"
-                                        : k[0].toUpperCase() + k.slice(1)}
-                                    <input
-                                      value={s[k]}
-                                      onChange={(e) =>
-                                        change(k, e.target.value)
-                                      }
-                                    />
-                                  </label>
-                                ),
-                              )}
-                            </div>
-                          </details>
-                          {aiStatus.configured && (
-                            <div className="scene-ai">
                               <label>
-                                Rewrite direction
-                                <input
-                                  value={scenePrompt}
+                                Transition
+                                <select
+                                  value={s.transition}
                                   onChange={(e) =>
-                                    setScenePrompt(e.target.value)
+                                    change("transition", e.target.value, {
+                                      forceNewEntry: true,
+                                    })
                                   }
-                                  placeholder="Make this scene more energetic"
-                                />
+                                >
+                                  <option value="Cut">Cut</option>
+                                  <option value="Fade">Fade</option>
+                                  {!isSupportedTransitionValue(
+                                    s.transition,
+                                  ) && (
+                                    <option value={s.transition}>
+                                      Unsupported: {s.transition}
+                                    </option>
+                                  )}
+                                </select>
                               </label>
-                              <button
-                                type="button"
-                                className="button"
-                                disabled={busy || scenePrompt.length < 10}
-                                onClick={() =>
-                                  generate("scene", scenePrompt, s)
-                                }
-                              >
-                                <Sparkles size={16} />
-                                Rewrite this scene
-                                {aiStatus.credits?.mode === "credits"
-                                  ? ` · ${aiStatus.credits.prices.scene} credits`
-                                  : ""}
-                              </button>
+                              {["music", "sfx", "cta"].map((k) => (
+                                <label key={k}>
+                                  {k === "sfx"
+                                    ? "Sound effects"
+                                    : k === "cta"
+                                      ? "Scene CTA"
+                                      : k[0].toUpperCase() + k.slice(1)}
+                                  <input
+                                    value={s[k]}
+                                    onChange={(e) =>
+                                      change(k, e.target.value, {
+                                        coalesce: true,
+                                      })
+                                    }
+                                  />
+                                </label>
+                              ))}
                             </div>
-                          )}
-                          {jobs
-                            .filter(
-                              (j) =>
-                                j.task === "scene" &&
-                                j.status === "SUCCEEDED" &&
-                                (!j.agentRun ||
-                                  j.agentRun.state === "APPROVED") &&
-                                j.input.scene?.id === s.id,
-                            )
-                            .slice(0, 1)
-                            .map((j) => (
-                              <button
-                                type="button"
-                                key={j.id}
-                                className="button"
-                                onClick={() =>
-                                  edit(
-                                    "scenes",
-                                    draft.scenes.map((old: Any) =>
-                                      old.id === s.id
-                                        ? {
-                                            ...j.output,
-                                            id: old.id,
-                                            visualAssetId:
-                                              old.visualAssetId || null,
-                                            audioAssetId:
-                                              old.audioAssetId || null,
-                                            captionCues: [],
-                                            visualFit:
-                                              old.visualFit || "contain",
-                                            cameraMotion:
-                                              old.cameraMotion || "static",
-                                          }
-                                        : old,
-                                    ),
-                                  )
-                                }
-                              >
-                                Apply latest scene rewrite (clears timed
-                                captions)
-                              </button>
-                            ))}
+                            {!isSupportedTransitionValue(s.transition) && (
+                              <p className="alert error" role="alert">
+                                Only Cut and Fade transitions are supported by
+                                the renderer. Select Cut or Fade before
+                                rendering.
+                              </p>
+                            )}
+                          </details>
+                          <SceneAiPanel
+                            scene={s as StudioScene}
+                            sceneNumber={index + 1}
+                            promptValue={scenePrompts[s.id] ?? ""}
+                            onPromptChange={(value) =>
+                              setScenePrompts((prev) => ({
+                                ...prev,
+                                [s.id]: value,
+                              }))
+                            }
+                            aiStatus={aiStatus}
+                            contentId={detail.item.id ?? null}
+                            contentRevision={detail.item.revision ?? 0}
+                            jobs={jobs.filter((j) => {
+                              const bound = sceneJobScopeRef.current[j.id];
+                              if (!bound) return true;
+                              return (
+                                bound.contentId === (detail.item.id ?? null) &&
+                                bound.contentRevision ===
+                                  (detail.item.revision ?? 0)
+                              );
+                            })}
+                            rejectedJobIds={rejectedSceneJobIds}
+                            busy={busy}
+                            editable={
+                              editable && detail.item.status !== "ARCHIVED"
+                            }
+                            onQueueRewrite={(text, targetScene) =>
+                              void generate("scene", text, targetScene)
+                            }
+                            onCancelJob={(jobId) =>
+                              void run(async () => {
+                                await api(
+                                  base + `/ai/jobs/${jobId}/cancel`,
+                                  "POST",
+                                );
+                                setJobs(await api(base + "/ai/jobs"));
+                              }, "Queued scene rewrite canceled.")
+                            }
+                            onRejectSuggestion={(jobId) =>
+                              setRejectedSceneJobIds((prev) => ({
+                                ...prev,
+                                [jobId]: true,
+                              }))
+                            }
+                            onAcceptSuggestion={(
+                              nextScene,
+                              _jobId,
+                              keepCues,
+                            ) => {
+                              edit(
+                                "scenes",
+                                draftRef.current.scenes.map((old: Any) =>
+                                  old.id === s.id ? nextScene : old,
+                                ),
+                                {
+                                  label: `Accept AI rewrite for scene ${index + 1}`,
+                                  forceNewEntry: true,
+                                  selectedSceneId: s.id,
+                                },
+                              );
+                              setNotice(
+                                keepCues
+                                  ? `Applied rewrite to scene ${index + 1} (timed captions preserved).`
+                                  : `Applied rewrite to scene ${index + 1} (timed captions cleared).`,
+                              );
+                            }}
+                          />
                         </div>
                       );
                     })}
@@ -1729,24 +2417,15 @@ export default function ContentWorkspace({
                       ref={addSceneBtnRef}
                       className="button"
                       type="button"
-                      onClick={() =>
-                        edit("scenes", [
-                          ...draft.scenes,
-                          {
-                            id: crypto.randomUUID(),
-                            purpose: "",
-                            duration: 5,
-                            voiceover: "",
-                            visual: "",
-                            onScreenText: "",
-                            caption: "",
-                            transition: "Cut",
-                            music: "",
-                            sfx: "",
-                            cta: "",
-                          },
-                        ])
-                      }
+                      onClick={() => {
+                        const created = createBlankScene(crypto.randomUUID());
+                        edit("scenes", [...draft.scenes, created], {
+                          label: "Add scene",
+                          forceNewEntry: true,
+                          selectedSceneId: created.id,
+                        });
+                        focusSceneInInspector(created.id, false);
+                      }}
                     >
                       <Plus size={17} />
                       Add scene
@@ -2028,42 +2707,75 @@ export default function ContentWorkspace({
                   </form>
                 </section>
               )}
-              {detail.versions.length > 0 && (
-                <section className="panel">
-                  <h3>History</h3>
-                  {detail.versions.slice(0, 6).map((v: Any) => (
-                    <div className="version-row" key={v.id}>
-                      <div>
-                        <b>Revision {v.revision}</b>
-                        <small>
-                          {new Date(v.createdAt).toLocaleDateString()}
-                        </small>
-                      </div>
-                      {editable && v.revision !== detail.item.revision && (
-                        <button
-                          className="icon-button"
-                          aria-label={`Restore content revision ${v.revision}`}
-                          disabled={busy || dirty}
-                          onClick={() =>
-                            run(async () => {
-                              await api(
-                                base +
-                                  `/content/${detail.item.id}/restore/${v.revision}`,
-                                "POST",
-                                { revision: detail.item.revision },
-                              );
-                              await open(detail.item.id);
-                              await load();
-                            }, "Earlier revision restored as a draft.")
-                          }
-                        >
-                          <RotateCcw size={16} />
-                        </button>
-                      )}
-                    </div>
-                  ))}
-                </section>
+              {draft.format === "Video" && (
+                <VideoEditorChecksPanel
+                  checks={evaluateVideoEditorChecks({
+                    hook: draft.hook ?? "",
+                    cta: draft.cta ?? "",
+                    scenes: draft.scenes ?? [],
+                    assetsById: new Map(
+                      assets.map((a) => [
+                        a.id,
+                        a as {
+                          id: string;
+                          kind: string;
+                          width?: number | null;
+                          height?: number | null;
+                          duration?: number | null;
+                          name?: string;
+                        },
+                      ]),
+                    ),
+                    renderOptions: previewRenderOptions,
+                  })}
+                  onAction={(action: EditorCheckAction) => {
+                    if (action.kind === "select-scene") {
+                      focusSceneInInspector(action.sceneId, true);
+                    } else if (action.kind === "open-captions") {
+                      focusSceneInInspector(action.sceneId, true);
+                      requestAnimationFrame(() => {
+                        const el = document.querySelector<HTMLDetailsElement>(
+                          `#scene-${action.sceneId} details.caption-editor`,
+                        );
+                        if (el) el.open = true;
+                      });
+                    } else if (action.kind === "open-assets") {
+                      setAssetPickerTarget({
+                        sceneId: action.sceneId,
+                        mode: "visual",
+                      });
+                    } else if (action.kind === "open-render") {
+                      document.querySelector(".video-studio")?.scrollIntoView({
+                        behavior: "smooth",
+                        block: "start",
+                      });
+                    } else if (action.kind === "focus-cta") {
+                      ctaInputRef.current?.focus();
+                    } else if (action.kind === "focus-hook") {
+                      hookInputRef.current?.focus();
+                    }
+                  }}
+                />
               )}
+              <RevisionHistoryPanel
+                versions={detail.versions}
+                currentItem={detail.item}
+                currentRevision={detail.item.revision}
+                editable={editable}
+                busy={busy}
+                dirty={dirty}
+                onRestore={(version) =>
+                  void run(async () => {
+                    await api(
+                      base + `/content/${detail.item.id}/restore/${version}`,
+                      "POST",
+                      { revision: detail.item.revision },
+                    );
+                    await open(detail.item.id);
+                    await load();
+                  }, "Earlier revision restored as a draft.")
+                }
+              />
               {detail.item.id &&
                 editable &&
                 detail.item.status !== "ARCHIVED" && (
@@ -2096,6 +2808,7 @@ export default function ContentWorkspace({
               base={base}
               role={role}
               onWritePendingChange={reportRenderWritePending}
+              onOptionsChange={setPreviewRenderOptions}
               content={
                 detail.item.id
                   ? { ...detail.item, scenes: draft.scenes }
@@ -2104,6 +2817,51 @@ export default function ContentWorkspace({
               dirty={dirty}
             />
           )}
+          <SceneAssetPicker
+            open={assetPickerTarget !== null}
+            base={base}
+            mode={assetPickerTarget?.mode ?? "visual"}
+            aspect={
+              (["9:16", "16:9", "1:1"] as const).includes(
+                previewRenderOptions.aspect as "9:16" | "16:9" | "1:1",
+              )
+                ? (previewRenderOptions.aspect as "9:16" | "16:9" | "1:1")
+                : undefined
+            }
+            title={
+              assetPickerTarget?.mode === "audio"
+                ? "Select or reuse scene audio"
+                : "Select or reuse scene visual"
+            }
+            onSelect={(asset) => {
+              if (!assetPickerTarget) return;
+              setAssets((prev) =>
+                prev.some((a) => a.id === asset.id) ? prev : [asset, ...prev],
+              );
+              const field =
+                assetPickerTarget.mode === "audio"
+                  ? "audioAssetId"
+                  : "visualAssetId";
+              edit(
+                "scenes",
+                draftRef.current.scenes.map((sc: Any) =>
+                  sc.id === assetPickerTarget.sceneId
+                    ? { ...sc, [field]: asset.id }
+                    : sc,
+                ),
+                {
+                  label: `Attach ${asset.name} to scene`,
+                  forceNewEntry: true,
+                  selectedSceneId: assetPickerTarget.sceneId,
+                },
+              );
+            }}
+            onClose={() => setAssetPickerTarget(null)}
+            onAccessLost={() => {
+              setAssets([]);
+              setError("Asset library access is unavailable.");
+            }}
+          />
         </>
       ) : (
         <>

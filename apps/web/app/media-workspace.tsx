@@ -39,6 +39,8 @@ import {
 } from "./workspace-switch-guards";
 import GeneratedMediaPanel from "./generated-media-panel";
 import AssetIntelligencePanel from "./asset-intelligence-panel";
+import { SceneAssetPicker } from "./scene-asset-picker";
+import { accessDenied } from "./protected-snapshot";
 import {
   RENDER_PRESETS,
   renderPreset,
@@ -1046,6 +1048,7 @@ export function RenderPanel({
   dirty = false,
   initialRenderId,
   onWritePendingChange,
+  onOptionsChange,
 }: {
   base: string;
   role: string;
@@ -1053,6 +1056,17 @@ export function RenderPanel({
   dirty?: boolean;
   initialRenderId?: string;
   onWritePendingChange?: (pending: boolean) => void;
+  onOptionsChange?: (options: {
+    aspect: string;
+    resolution: string;
+    textPlacement?: RenderTextPlacement;
+    captions: boolean;
+    background: string;
+    musicAssetId: string | null;
+    musicVolume: number;
+    musicFadeIn?: number;
+    musicFadeOut?: number;
+  }) => void;
 }) {
   const [items, setItems] = useState<Any[]>([]),
     [videos, setVideos] = useState<Any[]>([]),
@@ -1065,7 +1079,9 @@ export function RenderPanel({
     [error, setError] = useState(""),
     [notice, setNotice] = useState(""),
     [reviewed, setReviewed] = useState(false),
-    [targetRenderId, setTargetRenderId] = useState(initialRenderId || "");
+    [targetRenderId, setTargetRenderId] = useState(initialRenderId || ""),
+    [musicPickerOpen, setMusicPickerOpen] = useState(false),
+    [accessLost, setAccessLost] = useState(false);
   const [options, setOptions] = useState({
     preset: undefined as RenderPresetId | undefined,
     aspect: "9:16",
@@ -1076,8 +1092,33 @@ export function RenderPanel({
     cjkLanguage: undefined as CjkLanguage | undefined,
     musicAssetId: null as string | null,
     musicVolume: 0.12,
+    musicFadeIn: undefined as number | undefined,
+    musicFadeOut: undefined as number | undefined,
     background: "#183c2b",
   });
+  const pendingRenderAttemptRef = useRef<{
+    fingerprint: string;
+    requestKey: string;
+  } | null>(null);
+  const onOptionsChangeRef = useRef(onOptionsChange);
+  onOptionsChangeRef.current = onOptionsChange;
+  useEffect(() => {
+    onOptionsChangeRef.current?.({
+      aspect: options.aspect,
+      resolution: options.resolution,
+      textPlacement: options.textPlacement,
+      captions: options.captions,
+      background: options.background,
+      musicAssetId: options.musicAssetId,
+      musicVolume: options.musicVolume,
+      ...(options.musicFadeIn && options.musicFadeIn > 0
+        ? { musicFadeIn: options.musicFadeIn }
+        : {}),
+      ...(options.musicFadeOut && options.musicFadeOut > 0
+        ? { musicFadeOut: options.musicFadeOut }
+        : {}),
+    });
+  }, [options]);
   const current = content || videos.find((v) => v.id === selected),
     contentId = current?.id || "";
   const warningId = useId();
@@ -1105,6 +1146,7 @@ export function RenderPanel({
   useEffect(() => {
     scopeGenRef.current += 1;
     actionLockRef.current = false;
+    pendingRenderAttemptRef.current = null;
     setItems([]);
     setVideos([]);
     setAssets([]);
@@ -1115,6 +1157,8 @@ export function RenderPanel({
     setNotice("");
     setBusy(false);
     setReviewed(false);
+    setAccessLost(false);
+    setMusicPickerOpen(false);
     const tracker = writeTrackerRef.current;
     return () => {
       scopeGenRef.current += 1;
@@ -1122,6 +1166,18 @@ export function RenderPanel({
       tracker?.clear();
     };
   }, [base]);
+  const clearProtectedRenderState = useCallback(() => {
+    pendingRenderAttemptRef.current = null;
+    setAccessLost(true);
+    setMusicPickerOpen(false);
+    setItems([]);
+    setVideos([]);
+    setAssets([]);
+    setStatus(null);
+    setSelected("");
+    setActiveId("");
+    setReviewed(false);
+  }, []);
   const loadJobs = useCallback(async () => {
     const scopeGen = scopeGenRef.current;
     const reqGen = ++jobsGenRef.current;
@@ -1197,13 +1253,18 @@ export function RenderPanel({
           scopeGen === scopeGenRef.current &&
           reqBase === activeBaseRef.current
         ) {
-          setError(
-            sanitizeUserFacingError(
-              e.message,
-              "Could not load video tools. Please try again.",
-              RENDER_SAFE_ERRORS,
-            ),
-          );
+          if (accessDenied(e)) {
+            clearProtectedRenderState();
+            setError("Video studio access is unavailable in this workspace.");
+          } else {
+            setError(
+              sanitizeUserFacingError(
+                e.message,
+                "Could not load video tools. Please try again.",
+                RENDER_SAFE_ERRORS,
+              ),
+            );
+          }
         }
       })
       .finally(() => {
@@ -1220,18 +1281,30 @@ export function RenderPanel({
     };
   }, [base]);
   useEffect(() => {
-    loadJobs().catch((e) =>
-      setError(
-        sanitizeUserFacingError(
-          e.message,
-          "Could not load renders. Please try again.",
-          RENDER_SAFE_ERRORS,
-        ),
-      ),
-    );
+    if (accessLost) return;
+    loadJobs().catch((e) => {
+      if (accessDenied(e)) {
+        clearProtectedRenderState();
+        setError("Video studio access is unavailable in this workspace.");
+      } else {
+        setError(
+          sanitizeUserFacingError(
+            e.message,
+            "Could not load renders. Please try again.",
+            RENDER_SAFE_ERRORS,
+          ),
+        );
+      }
+    });
     setActiveId("");
     setReviewed(false);
-  }, [loadJobs, content?.revision, content?.status]);
+  }, [
+    loadJobs,
+    content?.revision,
+    content?.status,
+    accessLost,
+    clearProtectedRenderState,
+  ]);
   useEffect(() => {
     if (!targetRenderId || !items.some((job) => job.id === targetRenderId))
       return;
@@ -1242,19 +1315,24 @@ export function RenderPanel({
     if (!items.some((j) => ["QUEUED", "RUNNING"].includes(j.status))) return;
     const timer = setInterval(
       () =>
-        loadJobs().catch((e) =>
-          setError(
-            sanitizeUserFacingError(
-              e.message,
-              "Could not refresh renders. Please try again.",
-              RENDER_SAFE_ERRORS,
-            ),
-          ),
-        ),
+        loadJobs().catch((e) => {
+          if (accessDenied(e)) {
+            clearProtectedRenderState();
+            setError("Video studio access is unavailable in this workspace.");
+          } else {
+            setError(
+              sanitizeUserFacingError(
+                e.message,
+                "Could not refresh renders. Please try again.",
+                RENDER_SAFE_ERRORS,
+              ),
+            );
+          }
+        }),
       1500,
     );
     return () => clearInterval(timer);
-  }, [items, loadJobs]);
+  }, [items, loadJobs, clearProtectedRenderState]);
   const active = items.find((j) => j.id === activeId) || items[0];
   async function action(
     fn: () => Promise<any>,
@@ -1294,13 +1372,18 @@ export function RenderPanel({
         scopeGen === scopeGenRef.current &&
         reqBase === activeBaseRef.current
       ) {
-        setError(
-          sanitizeUserFacingError(
-            (e as Error).message,
-            "Could not update render. Please try again.",
-            RENDER_SAFE_ERRORS,
-          ),
-        );
+        if (accessDenied(e)) {
+          clearProtectedRenderState();
+          setError("Video studio access is unavailable in this workspace.");
+        } else {
+          setError(
+            sanitizeUserFacingError(
+              (e as Error).message,
+              "Could not update render. Please try again.",
+              RENDER_SAFE_ERRORS,
+            ),
+          );
+        }
       }
     } finally {
       releaseWrite();
@@ -1505,8 +1588,21 @@ export function RenderPanel({
                             {a.name}
                           </option>
                         ))}
+                      {options.musicAssetId &&
+                        !assets.some((a) => a.id === options.musicAssetId) && (
+                          <option value={options.musicAssetId}>
+                            Selected audio asset — unavailable or older page
+                          </option>
+                        )}
                     </select>
                   </label>
+                  <button
+                    type="button"
+                    className="button secondary"
+                    onClick={() => setMusicPickerOpen(true)}
+                  >
+                    Browse / reuse music
+                  </button>
                   <label>
                     Music volume · {Math.round(options.musicVolume * 100)}%
                     <input
@@ -1518,6 +1614,44 @@ export function RenderPanel({
                       onChange={(e) =>
                         option("musicVolume", Number(e.target.value))
                       }
+                    />
+                  </label>
+                  <label>
+                    Music fade in (s)
+                    <input
+                      type="number"
+                      min="0"
+                      max="10"
+                      step="0.1"
+                      value={options.musicFadeIn ?? 0}
+                      onChange={(e) => {
+                        const raw = Number(e.target.value);
+                        option(
+                          "musicFadeIn",
+                          Number.isFinite(raw) && raw > 0
+                            ? Math.min(10, raw)
+                            : undefined,
+                        );
+                      }}
+                    />
+                  </label>
+                  <label>
+                    Music fade out (s)
+                    <input
+                      type="number"
+                      min="0"
+                      max="10"
+                      step="0.1"
+                      value={options.musicFadeOut ?? 0}
+                      onChange={(e) => {
+                        const raw = Number(e.target.value);
+                        option(
+                          "musicFadeOut",
+                          Number.isFinite(raw) && raw > 0
+                            ? Math.min(10, raw)
+                            : undefined,
+                        );
+                      }}
                     />
                   </label>
                   <label className="check-label">
@@ -1603,13 +1737,47 @@ export function RenderPanel({
                     }
                     onClick={() =>
                       action(
-                        () =>
-                          api(base + "/renders", "POST", {
+                        async () => {
+                          const payloadOptions = {
+                            preset: options.preset,
+                            aspect: options.aspect,
+                            resolution: options.resolution,
+                            captions: options.captions,
+                            textPlacement: options.textPlacement,
+                            cjkLanguage: options.cjkLanguage,
+                            musicAssetId: options.musicAssetId,
+                            musicVolume: options.musicVolume,
+                            ...(options.musicFadeIn && options.musicFadeIn > 0
+                              ? { musicFadeIn: options.musicFadeIn }
+                              : {}),
+                            ...(options.musicFadeOut && options.musicFadeOut > 0
+                              ? { musicFadeOut: options.musicFadeOut }
+                              : {}),
+                            background: options.background,
+                          };
+                          const fingerprint = JSON.stringify({
                             contentId: current.id,
                             revision: current.revision,
-                            options,
-                            requestKey: crypto.randomUUID(),
-                          }),
+                            options: payloadOptions,
+                          });
+                          const requestKey =
+                            pendingRenderAttemptRef.current?.fingerprint ===
+                            fingerprint
+                              ? pendingRenderAttemptRef.current.requestKey
+                              : crypto.randomUUID();
+                          pendingRenderAttemptRef.current = {
+                            fingerprint,
+                            requestKey,
+                          };
+                          const created = await api(base + "/renders", "POST", {
+                            contentId: current.id,
+                            revision: current.revision,
+                            options: payloadOptions,
+                            requestKey,
+                          });
+                          pendingRenderAttemptRef.current = null;
+                          return created;
+                        },
                         "Video queued. You can keep working while it renders.",
                         true,
                       )
@@ -1828,7 +1996,24 @@ export function RenderPanel({
               <button
                 className="icon-button"
                 aria-label="Refresh renders"
-                onClick={() => loadJobs().catch((e) => setError(e.message))}
+                onClick={() =>
+                  loadJobs().catch((e) => {
+                    if (accessDenied(e)) {
+                      clearProtectedRenderState();
+                      setError(
+                        "Video studio access is unavailable in this workspace.",
+                      );
+                    } else {
+                      setError(
+                        sanitizeUserFacingError(
+                          (e as Error).message,
+                          "Could not refresh renders. Please try again.",
+                          RENDER_SAFE_ERRORS,
+                        ),
+                      );
+                    }
+                  })
+                }
               >
                 <RefreshCw size={16} />
               </button>
@@ -1866,6 +2051,23 @@ export function RenderPanel({
           </aside>
         </div>
       )}
+      <SceneAssetPicker
+        open={musicPickerOpen}
+        base={base}
+        mode="audio"
+        title="Choose background music"
+        onSelect={(asset) => {
+          setAssets((prev) =>
+            prev.some((a) => a.id === asset.id) ? prev : [asset, ...prev],
+          );
+          option("musicAssetId", asset.id);
+        }}
+        onClose={() => setMusicPickerOpen(false)}
+        onAccessLost={() => {
+          clearProtectedRenderState();
+          setError("Video studio access is unavailable in this workspace.");
+        }}
+      />
     </section>
   );
 }
