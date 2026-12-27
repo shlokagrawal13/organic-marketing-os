@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "taskId": "generated-media-history-pages",
+  "baseSha": "c5422597edb7601b6a6db72419fdb1ecc8178618",
+  "recordedAtUtc": "2026-12-27T23:54:00.000Z",
+  "scope": {
+    "summary": "Deterministic descending (createdAt, id) keyset pagination with HMAC-signed org- and filter-bound cursors, optional state and kind filters, and accessible Load older / recovery controls for Generated Media history beyond the latest 50 rows.",
+    "changedFiles": [
+      "packages/core/generated-media-history.ts",
+      "apps/api/src/generated-media-history.ts",
+      "apps/api/src/generated-media.ts",
+      "apps/web/app/generated-media-history-helpers.ts",
+      "apps/web/app/generated-media-history.module.css",
+      "apps/web/app/generated-media-panel.tsx",
+      "tests/generated-media-history.test.ts",
+      "tests/integration/generated-media-history.test.ts",
+      "tests/ui/generated-media-history.spec.ts",
+      "docs/qa/generated-media-history-evidence.json"
+    ],
+    "excludedBoundaries": [
+      "No media generation worker, provider, pricing, quota, credit, or mutation changes.",
+      "No Prisma schema, migration, lockfile, workflow, global CSS, or shared shell changes.",
+      "Existing publicGeneration projection preserved verbatim (providerJobId, providerRequestId, outputKey, runToken, heartbeatAt, requestHash, configuration excluded).",
+      "Legacy ?take=50 and ?skip=N query compatibility retained for existing callers and mocks."
+    ]
+  },
+  "redBaselineBeforeFix": {
+    "command": "tests/integration/generated-media-history.test.ts against c5422597",
+    "result": "0/1 passed (organizationId, nextCursor, hasMore, totalCount, and state/kind filters absent)"
+  },
+  "localVerification": {
+    "host": "Windows (Node v22.22.2, npm 10.9.7, PGlite, Redis 5, S3Proxy 4.1.1, Chrome)",
+    "unitTests": "17/17 passed (generated-media-history, generated-media, openai-media)",
+    "isolatedHttpTests": "2/2 passed (generated-media-history 55 tied-timestamp jobs + concurrent insert + filter/cursor tamper/cross-tenant + legacy skip; media-incident)",
+    "isolatedPlaywrightTests": [
+      "generated-media-history.spec.ts: 1/1 passed (55 jobs, Load older with 0 extra /assets or /content calls, transient retry, filters/reset, stale cursor 400 recovery, mixed-tenant rejection, 320px, access-loss clear)",
+      "media-analytics-access.spec.ts: 6/6 passed",
+      "notifications.spec.ts: 8/8 passed",
+      "notification-unread-view.spec.ts: 2/2 passed"
+    ],
+    "notRunLocally": [
+      "tests/ui/generated-media.spec.ts requires test-generation-provider.mjs + media-generation-worker.js, which are exercised in Linux GitHub Actions CI rather than run-worktree-render-ui.mjs."
+    ]
+  },
+  "knownDisclosures": [
+    "Items whose status changes while a filtered view is open may move between filtered pages on explicit refresh; the UI states this honestly.",
+    "Polling preserves active pagination error and stale-cursor recovery notices until explicit refresh or retry.",
+    "When a newly queued job does not match the active status or type filter, the UI displays a notice with a Show all generations reset button.",
+    "All tests use isolated synthetic fixtures; no live provider quality, pricing, or production billing is certified."
+  ]
+}

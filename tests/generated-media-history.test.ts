@@ -1,0 +1,182 @@
+import { describe, test } from "node:test";
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import {
+  MEDIA_HISTORY_DEFAULT_TAKE,
+  MEDIA_HISTORY_MAX_TAKE,
+  parseMediaHistoryQuery,
+} from "../packages/core/generated-media-history";
+import {
+  MediaHistoryCursorCodec,
+  hashMediaHistoryFilters,
+} from "../apps/api/src/generated-media-history";
+import {
+  EMPTY_MEDIA_HISTORY_FILTERS,
+  appendMediaOlderPage,
+  buildMediaHistoryQuery,
+  jobMatchesHistoryFilters,
+  mergeMediaHeadPage,
+  validateMediaHistoryPage,
+} from "../apps/web/app/generated-media-history-helpers";
+
+describe("generated media history core & cursor", () => {
+  test("validates query params strictly and rejects invalid enums or cursor+skip", () => {
+    const def = parseMediaHistoryQuery({});
+    assert.equal(def.skip, 0);
+    assert.equal(def.take, MEDIA_HISTORY_DEFAULT_TAKE);
+    assert.equal(def.state, undefined);
+    assert.equal(def.kind, undefined);
+
+    const valid = parseMediaHistoryQuery({
+      state: "UNKNOWN",
+      kind: "voice",
+      take: String(MEDIA_HISTORY_MAX_TAKE),
+      cursor: "abc.def",
+    });
+    assert.equal(valid.state, "UNKNOWN");
+    assert.equal(valid.kind, "voice");
+    assert.equal(valid.take, MEDIA_HISTORY_MAX_TAKE);
+
+    assert.throws(() => parseMediaHistoryQuery({ state: "BOGUS" }));
+    assert.throws(() => parseMediaHistoryQuery({ kind: "audio" }));
+    assert.throws(() => parseMediaHistoryQuery({ state: ["QUEUED"] }));
+    assert.throws(() => parseMediaHistoryQuery({ take: "101" }));
+    assert.throws(() => parseMediaHistoryQuery({ skip: "-1" }));
+    assert.throws(() =>
+      parseMediaHistoryQuery({ skip: "10", cursor: "abc.def" }),
+    );
+  });
+
+  test("HMAC cursor binds org, filters, timestamp, ID, and expiry", () => {
+    const codec = new MediaHistoryCursorCodec("unit-test-secret");
+    const orgA = randomUUID();
+    const orgB = randomUUID();
+    const rowId = randomUUID();
+    const fh1 = hashMediaHistoryFilters({});
+    const fh2 = hashMediaHistoryFilters({ state: "FAILED" });
+    const now = Date.parse("2026-12-28T00:00:00.000Z");
+    const token = codec.encode(
+      {
+        organizationId: orgA,
+        filterHash: fh1,
+        createdAt: new Date("2026-12-20T12:00:00.000Z"),
+        id: rowId,
+      },
+      now,
+    );
+    const decoded = codec.decode(token, orgA, fh1, now + 5000);
+    assert.equal(decoded.id, rowId);
+    assert.throws(() => codec.decode(token + "x", orgA, fh1, now));
+    assert.throws(() => codec.decode(token, orgB, fh1, now));
+    assert.throws(() => codec.decode(token, orgA, fh2, now));
+    assert.throws(() => codec.decode(token, orgA, fh1, now + 31 * 60_000));
+  });
+});
+
+describe("generated media history web helpers", () => {
+  const orgA = randomUUID();
+  const orgB = randomUUID();
+  const job1 = {
+    id: randomUUID(),
+    organizationId: orgA,
+    state: "SUCCEEDED",
+    createdAt: "2026-12-20T12:00:00.000Z",
+    request: { kind: "image", prompt: "Job 1" },
+  };
+  const job2 = {
+    id: randomUUID(),
+    organizationId: orgA,
+    state: "QUEUED",
+    createdAt: "2026-12-20T11:00:00.000Z",
+    request: { kind: "voice", prompt: "Job 2" },
+  };
+
+  test("preserves default ?take=50 query string and validates filters/tenant/dupes/private fields", () => {
+    assert.equal(
+      buildMediaHistoryQuery({ filters: EMPTY_MEDIA_HISTORY_FILTERS }),
+      "?take=50",
+    );
+    assert.equal(
+      buildMediaHistoryQuery({
+        filters: { state: "FAILED", kind: "video" },
+        cursor: "c.s",
+      }),
+      "?take=50&state=FAILED&kind=video&cursor=c.s",
+    );
+
+    // Valid legacy mock shape ({ items } only)
+    const legacy = validateMediaHistoryPage(
+      {
+        items: [
+          {
+            id: job1.id,
+            state: "QUEUED",
+            createdAt: "2026-12-20T00:00:00Z",
+            request: { kind: "image", prompt: "Legacy" },
+          },
+        ],
+      },
+      orgA,
+      EMPTY_MEDIA_HISTORY_FILTERS,
+    );
+    assert.equal(legacy.items.length, 1);
+    assert.equal(legacy.hasMore, false);
+
+    // Rejects wrong org, duplicate ID, forbidden field, and filter mismatch
+    assert.throws(() =>
+      validateMediaHistoryPage(
+        { organizationId: orgB, items: [job1] },
+        orgA,
+        EMPTY_MEDIA_HISTORY_FILTERS,
+      ),
+    );
+    assert.throws(() =>
+      validateMediaHistoryPage(
+        { items: [job1, job1] },
+        orgA,
+        EMPTY_MEDIA_HISTORY_FILTERS,
+      ),
+    );
+    assert.throws(() =>
+      validateMediaHistoryPage(
+        { items: [{ ...job1, providerJobId: "leak" }] },
+        orgA,
+        EMPTY_MEDIA_HISTORY_FILTERS,
+      ),
+    );
+    assert.throws(() =>
+      validateMediaHistoryPage({ items: [job2] }, orgA, {
+        state: "SUCCEEDED",
+        kind: "",
+      }),
+    );
+  });
+
+  test("merges head updates, deduplicates older pages, and detects filter-hidden newly queued jobs", () => {
+    const merged = mergeMediaHeadPage(
+      [job1, job2],
+      [{ ...job1, state: "FAILED" }],
+      EMPTY_MEDIA_HISTORY_FILTERS,
+    );
+    assert.equal(merged.length, 2);
+    assert.equal(merged[0]?.state, "FAILED");
+    assert.equal(
+      appendMediaOlderPage([job1], [job1, job2]).map((j) => j.id).length,
+      2,
+    );
+    assert.equal(
+      jobMatchesHistoryFilters(
+        { state: "QUEUED", kind: "image" },
+        { state: "SUCCEEDED", kind: "" },
+      ),
+      false,
+    );
+    assert.equal(
+      jobMatchesHistoryFilters(
+        { state: "QUEUED", kind: "image" },
+        { state: "QUEUED", kind: "image" },
+      ),
+      true,
+    );
+  });
+});

@@ -1,0 +1,285 @@
+import {
+  FORBIDDEN_GENERATION_KEYS,
+  MEDIA_HISTORY_DEFAULT_TAKE,
+  isMediaGenerationKind,
+  isMediaGenerationState,
+  isPlainObject,
+  type MediaGenerationKindFilter,
+  type MediaGenerationStateFilter,
+} from "../../../packages/core/generated-media-history";
+
+export interface MediaHistoryFilters {
+  state: MediaGenerationStateFilter | "";
+  kind: MediaGenerationKindFilter | "";
+}
+
+export interface ValidatedMediaHistoryPage<T extends Record<string, any>> {
+  organizationId: string;
+  items: T[];
+  nextCursor: string | null;
+  hasMore: boolean;
+  totalCount: number | null;
+  appliedFilters: {
+    state: MediaGenerationStateFilter | null;
+    kind: MediaGenerationKindFilter | null;
+  };
+}
+
+export const EMPTY_MEDIA_HISTORY_FILTERS: MediaHistoryFilters = {
+  state: "",
+  kind: "",
+};
+
+export function buildMediaHistoryScopeKey(
+  base: string,
+  filters: MediaHistoryFilters,
+): string {
+  return JSON.stringify([base, filters.state, filters.kind]);
+}
+
+export function buildMediaHistoryQuery(params: {
+  filters: MediaHistoryFilters;
+  cursor?: string | null;
+  take?: number;
+}): string {
+  const query = new URLSearchParams();
+  query.set("take", String(params.take ?? MEDIA_HISTORY_DEFAULT_TAKE));
+  if (params.filters.state) query.set("state", params.filters.state);
+  if (params.filters.kind) query.set("kind", params.filters.kind);
+  if (params.cursor) query.set("cursor", params.cursor);
+  return `?${query.toString()}`;
+}
+
+export function orgIdFromBase(base: string): string {
+  return base.startsWith("/workspaces/")
+    ? base.slice("/workspaces/".length)
+    : base;
+}
+
+function hasForbiddenGenerationKey(value: unknown): boolean {
+  if (Array.isArray(value)) return value.some(hasForbiddenGenerationKey);
+  if (!isPlainObject(value)) return false;
+  for (const [k, v] of Object.entries(value)) {
+    if (FORBIDDEN_GENERATION_KEYS.has(k)) return true;
+    if (hasForbiddenGenerationKey(v)) return true;
+  }
+  return false;
+}
+
+export class MediaHistoryClientError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "MediaHistoryClientError";
+  }
+}
+
+export function validateMediaHistoryPage<T extends Record<string, any>>(
+  raw: unknown,
+  expectedOrgId: string,
+  expectedFilters: MediaHistoryFilters,
+): ValidatedMediaHistoryPage<T> {
+  if (!isPlainObject(raw) || !Array.isArray(raw.items)) {
+    throw new MediaHistoryClientError(
+      "Could not load media generations. Please try again.",
+    );
+  }
+  if (
+    raw.organizationId !== undefined &&
+    raw.organizationId !== expectedOrgId
+  ) {
+    throw new MediaHistoryClientError(
+      "Unexpected workspace response. Refresh generations.",
+    );
+  }
+  if (
+    raw.appliedFilters !== undefined &&
+    (!isPlainObject(raw.appliedFilters) ||
+      (raw.appliedFilters.state ?? "") !== expectedFilters.state ||
+      (raw.appliedFilters.kind ?? "") !== expectedFilters.kind)
+  ) {
+    throw new MediaHistoryClientError(
+      "Generation history filters changed. Refresh generations.",
+    );
+  }
+  if (hasForbiddenGenerationKey(raw)) {
+    throw new MediaHistoryClientError(
+      "Unexpected private generation field. Refresh generations.",
+    );
+  }
+
+  const seen = new Set<string>();
+  for (const item of raw.items) {
+    if (!isPlainObject(item)) {
+      throw new MediaHistoryClientError(
+        "Malformed generation record received.",
+      );
+    }
+    if (typeof item.id !== "string" || !item.id.trim()) {
+      throw new MediaHistoryClientError(
+        "Malformed generation record received.",
+      );
+    }
+    if (seen.has(item.id)) {
+      throw new MediaHistoryClientError(
+        "Duplicate generation record received.",
+      );
+    }
+    seen.add(item.id);
+    if (
+      item.organizationId !== undefined &&
+      item.organizationId !== expectedOrgId
+    ) {
+      throw new MediaHistoryClientError(
+        "Unexpected workspace response. Refresh generations.",
+      );
+    }
+    if (!isMediaGenerationState(item.state)) {
+      throw new MediaHistoryClientError(
+        "Unsupported generation status received.",
+      );
+    }
+    if (
+      !isPlainObject(item.request) ||
+      !isMediaGenerationKind(item.request.kind) ||
+      typeof item.request.prompt !== "string"
+    ) {
+      throw new MediaHistoryClientError(
+        "Malformed generation request details received.",
+      );
+    }
+    if (
+      typeof item.createdAt !== "string" ||
+      !Number.isFinite(Date.parse(item.createdAt))
+    ) {
+      throw new MediaHistoryClientError(
+        "Malformed generation timestamp received.",
+      );
+    }
+    if (expectedFilters.state && item.state !== expectedFilters.state) {
+      throw new MediaHistoryClientError(
+        "Generation record does not match active status filter.",
+      );
+    }
+    if (expectedFilters.kind && item.request.kind !== expectedFilters.kind) {
+      throw new MediaHistoryClientError(
+        "Generation record does not match active type filter.",
+      );
+    }
+  }
+
+  const nextCursor =
+    raw.nextCursor === undefined || raw.nextCursor === null
+      ? null
+      : typeof raw.nextCursor === "string" && raw.nextCursor.trim().length > 0
+        ? raw.nextCursor
+        : (() => {
+            throw new MediaHistoryClientError(
+              "Invalid generation history cursor received.",
+            );
+          })();
+
+  const hasMore =
+    raw.hasMore === undefined
+      ? Boolean(nextCursor)
+      : typeof raw.hasMore === "boolean"
+        ? raw.hasMore
+        : (() => {
+            throw new MediaHistoryClientError(
+              "Invalid generation pagination metadata.",
+            );
+          })();
+
+  const totalCount =
+    raw.totalCount === undefined || raw.totalCount === null
+      ? null
+      : typeof raw.totalCount === "number" &&
+          Number.isInteger(raw.totalCount) &&
+          raw.totalCount >= 0
+        ? raw.totalCount
+        : (() => {
+            throw new MediaHistoryClientError(
+              "Invalid generation history total received.",
+            );
+          })();
+
+  return {
+    organizationId: expectedOrgId,
+    items: raw.items as T[],
+    nextCursor: hasMore ? nextCursor : null,
+    hasMore: hasMore && Boolean(nextCursor),
+    totalCount,
+    appliedFilters: {
+      state: expectedFilters.state || null,
+      kind: expectedFilters.kind || null,
+    },
+  };
+}
+
+export function mergeMediaHeadPage<T extends Record<string, any>>(
+  existing: T[],
+  headItems: T[],
+  filters: MediaHistoryFilters,
+): T[] {
+  const byId = new Map<string, T>();
+  const orderedIds: string[] = [];
+  for (const item of headItems) {
+    byId.set(item.id, item);
+    orderedIds.push(item.id);
+  }
+  for (const item of existing) {
+    if (byId.has(item.id)) continue;
+    // Drop existing rows only if they no longer match active filters isn't possible here since headItems only contains first page.
+    if (filters.state && item.state !== filters.state) continue;
+    if (filters.kind && item.request?.kind !== filters.kind) continue;
+    byId.set(item.id, item);
+    orderedIds.push(item.id);
+  }
+  return orderedIds.map((id) => byId.get(id)!);
+}
+
+export function appendMediaOlderPage<T extends Record<string, any>>(
+  existing: T[],
+  olderItems: T[],
+): T[] {
+  const seen = new Set(existing.map((item) => item.id));
+  const merged = [...existing];
+  for (const item of olderItems) {
+    if (!seen.has(item.id)) {
+      seen.add(item.id);
+      merged.push(item);
+    }
+  }
+  return merged;
+}
+
+export function jobMatchesHistoryFilters(
+  job: { state?: string; kind?: string },
+  filters: MediaHistoryFilters,
+): boolean {
+  if (filters.state && job.state !== filters.state) return false;
+  if (filters.kind && job.kind !== filters.kind) return false;
+  return true;
+}
+
+export function formatMediaStateLabel(state: string): string {
+  switch (state) {
+    case "QUEUED":
+      return "Queued";
+    case "SUBMITTING":
+      return "Sending to provider";
+    case "PENDING":
+      return "Generating";
+    case "OUTPUT_READY":
+      return "Checking media";
+    case "SUCCEEDED":
+      return "Ready";
+    case "CANCELED":
+      return "Canceled before submission";
+    case "FAILED":
+      return "Failed — check cost review";
+    case "UNKNOWN":
+      return "Outcome unknown — needs review";
+    default:
+      return state;
+  }
+}

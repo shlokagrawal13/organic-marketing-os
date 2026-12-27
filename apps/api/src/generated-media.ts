@@ -44,6 +44,7 @@ import {
 import { sceneSchema } from "../../../packages/core/ai";
 import { sha256 } from "../../../packages/core/media";
 import { stableJson } from "../../../packages/core/requests";
+import { listMediaGenerationsPage } from "./generated-media-history";
 
 const createSchema = z
   .object({
@@ -183,21 +184,9 @@ export class GeneratedMediaController {
     };
   }
   @Get() async list(@Req() req: AuthedRequest, @Query() query: unknown) {
-    const q = z
-      .object({
-        skip: z.coerce.number().int().min(0).default(0),
-        take: z.coerce.number().int().min(1).max(100).default(50),
-      })
-      .parse(query);
-    return {
-      items: (
-        await this.db.mediaGeneration.findMany({
-          where: { organizationId: req.organizationId },
-          orderBy: { createdAt: "desc" },
-          ...q,
-        })
-      ).map(publicGeneration),
-    };
+    return listMediaGenerationsPage(this.db, req.organizationId, query, {
+      project: publicGeneration,
+    });
   }
   private async owned(org: string, id: string) {
     const row = await this.db.mediaGeneration.findFirst({
