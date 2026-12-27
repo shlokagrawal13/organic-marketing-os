@@ -1,5 +1,11 @@
 # Generated media — 0.9.2
 
+## Uncertain generation outcomes
+
+A job entering UNKNOWN creates one AI notification in the same transaction. This covers interrupted submission, ambiguous completion and private output awaiting reconciliation. The requester and workspace administrators can see the notice under the existing rules. AI muting applies. The notification excludes prompts, storage paths, tokens, provider references and diagnostic text.
+
+Open the asset library and choose Generate with AI to review recent jobs. Check provider evidence and any credit reservation before starting a new request. A missing cost is not proof of a free request. Opening the notice does not retry the job or settle credits. Historical UNKNOWN rows are unchanged.
+
 ## MEDIA-01F provider identifiers
 
 Media generation responses explicitly select public fields. Workspace NDJSON also omits provider job and request identifiers. Internal worker records remain intact. HTTP fixtures verify list, detail, create, replay, cancellation and export responses. A synthetic completed record retains both identifiers after reads. No schema or worker changes.

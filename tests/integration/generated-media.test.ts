@@ -396,6 +396,17 @@ test(
         ).state,
         "REVIEW",
       );
+      const notices = await db.notification.findMany({
+        where: { organizationId: unknown.organizationId, entityId: unknown.id },
+        select: { type: true, userId: true, body: true },
+      });
+      assert.equal(notices.length, 1);
+      assert.equal(notices[0].type, "MEDIA_GENERATION_UNKNOWN");
+      assert.equal(notices[0].userId, unknown.actorId);
+      assert.doesNotMatch(
+        notices[0].body,
+        /DROP|ambiguous provider acceptance/,
+      );
       // Stop only the isolated media worker so the cancellation is definitely pre-submit.
       process.kill(Number(process.env.TEST_MEDIA_WORKER_PID), "SIGSTOP");
       stopped = true;

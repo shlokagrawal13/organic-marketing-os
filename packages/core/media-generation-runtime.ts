@@ -74,6 +74,32 @@ export async function loadGenerationSourceImages(
 async function lock(tx: Prisma.TransactionClient, org: string) {
   await tx.$queryRaw`SELECT id FROM "Organization" WHERE id=${org} FOR UPDATE`;
 }
+// UNKNOWN is a review state, not evidence of failure or zero provider cost.
+// All winning transitions use the same event key, inside the job transaction.
+async function notifyUnknownOutcome(
+  tx: Prisma.TransactionClient,
+  job: MediaGeneration,
+) {
+  const { organizationId, actorId, id } = job;
+  const eventKey = "ai:" + id + ":unknown";
+  await tx.notification.upsert({
+    where: { organizationId_eventKey: { organizationId, eventKey } },
+    create: {
+      organizationId,
+      userId: actorId,
+      eventKey,
+      category: "AI",
+      type: "MEDIA_GENERATION_UNKNOWN",
+      title: "Media generation needs review",
+      body: "The provider outcome is uncertain. Charges may apply. Open Generate with AI in the asset library and review credits before starting another request.",
+      link: "/workspaces/" + organizationId + "/media",
+      entityType: "MEDIA_GENERATION",
+      entityId: id,
+      data: { jobId: id, status: "UNKNOWN" },
+    },
+    update: {},
+  });
+}
 async function finish(
   db: PrismaClient,
   job: MediaGeneration,
@@ -124,7 +150,9 @@ async function finish(
         },
       },
     });
-    if (state === "FAILED") {
+    if (state === "UNKNOWN") {
+      await notifyUnknownOutcome(tx, job);
+    } else {
       const eventKey = `ai:${job.id}:failed`;
       await tx.notification.upsert({
         where: {
@@ -229,6 +257,7 @@ export async function retainPrivateMediaOutputForReview(
         },
       },
     });
+    await notifyUnknownOutcome(tx, current);
     return true;
   });
 }
@@ -250,6 +279,8 @@ export async function recoverMediaGenerations(db: PrismaClient) {
       const changed = await tx.mediaGeneration.updateMany({
         where: {
           id: job.id,
+          organizationId: job.organizationId,
+          actorId: job.actorId,
           state: "SUBMITTING",
           runToken: job.runToken,
           OR: [
@@ -265,17 +296,18 @@ export async function recoverMediaGenerations(db: PrismaClient) {
           completedAt: new Date(),
         },
       });
-      if (changed.count && job.creditReservationId)
+      if (!changed.count) return;
+      if (job.creditReservationId)
         await reviewCredits(tx, job.organizationId, job.creditReservationId);
-      if (changed.count)
-        await tx.auditLog.create({
-          data: {
-            organizationId: job.organizationId,
-            actorId: job.actorId,
-            action: "media_generation.interrupted",
-            entityId: job.id,
-          },
-        });
+      await notifyUnknownOutcome(tx, job);
+      await tx.auditLog.create({
+        data: {
+          organizationId: job.organizationId,
+          actorId: job.actorId,
+          action: "media_generation.interrupted",
+          entityId: job.id,
+        },
+      });
     });
   }
 }

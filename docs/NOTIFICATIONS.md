@@ -1,5 +1,11 @@
 # In-App Notifications
 
+## Uncertain generation outcomes
+
+A job entering UNKNOWN creates one AI notification in the same transaction. This covers interrupted submission, ambiguous completion and private output awaiting reconciliation. The requester and workspace administrators can see the notice under the existing rules. AI muting applies. The notification excludes prompts, storage paths, tokens, provider references and diagnostic text.
+
+Open the asset library and choose Generate with AI to review recent jobs. Check provider evidence and any credit reservation before starting a new request. A missing cost is not proof of a free request. Opening the notice does not retry the job or settle credits. Historical UNKNOWN rows are unchanged.
+
 ## Interrupted render jobs
 
 When recovery marks a running render failed after a stale heartbeat, the same transaction records the audit and one Render failed notification. It links to the affected render and uses fixed guidance. It omits content titles, worker diagnostics and run tokens. The requester and workspace administrators retain their existing access. Render mute settings apply.

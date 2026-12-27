@@ -415,6 +415,17 @@ test(
     assert.equal(unknown.assetId, null);
     assert.equal(unknown.actualCostUsd, null);
     assert.equal(
+      await db.notification.count({
+        where: {
+          organizationId: org.id,
+          userId: unknown.actorId,
+          entityId: unknown.id,
+          type: "MEDIA_GENERATION_UNKNOWN",
+        },
+      }),
+      1,
+    );
+    assert.equal(
       (
         await db.creditReservation.findUniqueOrThrow({
           where: { id: reservation.id },
@@ -611,6 +622,16 @@ test(
     });
     assert.equal(retained.state, "UNKNOWN");
     assert.equal(retained.outputKey, key);
+    const notice = await db.notification.findUniqueOrThrow({
+      where: {
+        organizationId_eventKey: {
+          organizationId: org.id,
+          eventKey: "ai:" + retained.id + ":unknown",
+        },
+      },
+    });
+    assert.equal(notice.userId, retained.actorId);
+    assert.ok(!JSON.stringify(notice).includes(key));
     assert.equal(retained.runToken, null);
     assert.match(retained.error!, /private storage/i);
     assert.equal(

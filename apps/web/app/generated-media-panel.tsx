@@ -759,14 +759,21 @@ export default function GeneratedMediaPanel({
                   ? "not reported"
                   : `$${job.actualCostUsd.toFixed(4)}`}
               </p>
-              {job.error && (
-                <p className="alert error" role="alert">
-                  {sanitizeUserFacingError(
-                    job.error,
-                    "Generation failed. Review status and credits before retrying.",
-                    GENERATED_MEDIA_SAFE_ERRORS,
-                  )}
+              {job.state === "UNKNOWN" ? (
+                <p className="alert error">
+                  Charges may apply. Check the provider outcome and credits
+                  before starting another request.
                 </p>
+              ) : (
+                job.error && (
+                  <p className="alert error" role="alert">
+                    {sanitizeUserFacingError(
+                      job.error,
+                      "Generation failed. Review status and credits before retrying.",
+                      GENERATED_MEDIA_SAFE_ERRORS,
+                    )}
+                  </p>
+                )
               )}
               {job.cancellationNotice && (
                 <p className="field-help">{job.cancellationNotice}</p>

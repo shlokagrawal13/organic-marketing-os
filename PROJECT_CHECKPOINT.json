@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "project": "Organic Marketing OS",
   "applicationVersion": "0.9.2",
-  "checkpointRevision": "render-incident-20261228",
-  "savedAtUtc": "2026-12-27T19:56:52.484Z",
+  "checkpointRevision": "media-incident-20261228",
+  "savedAtUtc": "2026-12-27T20:38:22.839Z",
   "currentMilestone": "Admin Overview shows the Stripe mode, local override indicator and separate signed test webhook status. The existing validation rules are shared without exposing credentials or constructing a Stripe client for the report.",
-  "activeTaskId": "RENDER-INCIDENT",
+  "activeTaskId": "MEDIA-INCIDENT",
   "workInProgress": true,
   "policy01bRecovery": {
     "baseCommit": "d1fe69b6b0ac4af3c36f3045e4df8434bd7d7938",
@@ -74,8 +74,8 @@
     "publicCommit": "da352cb78355ca98a985288d82ca84995018b382",
     "publicTree": "71563c7c27216d0ffc3ef32233998821881b157f"
   },
-  "nextTaskId": "RENDER-INCIDENT",
-  "nextAction": "Check the render-incident receipt for exact CI. Review interrupted media generation and uncertain provider outcomes before extending notifications. Check PR 87 ownership. Preserve Antigravity Video Studio ownership.",
+  "nextTaskId": "MEDIA-INCIDENT",
+  "nextAction": "Check the media-incident receipt for exact CI. Review PR 87 at its latest head and inspect remaining media worker health reports. Preserve Antigravity Video Studio ownership.",
   "userIntent": [
     "Build the full supplied V3 specification while preserving the existing architecture.",
     "Do routine implementation and verification independently; do not assign routine testing to the user.",
@@ -91,10 +91,10 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
-    "apps/api/src/worker-failure.ts",
-    "apps/web/app/notifications-panel.tsx",
+    "apps/web/app/generated-media-panel.tsx",
     "docs/ACTIVE_HANDOFF.md",
     "docs/CHANGELOG.md",
+    "docs/GENERATED_MEDIA.md",
     "docs/HANDOFF.md",
     "docs/NOTIFICATIONS.md",
     "docs/PROJECT_STATUS.md",
@@ -103,10 +103,13 @@
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/render-incident-evidence.json",
+    "docs/qa/media-incident-evidence.json",
     "docs/qa/verification-summary.json",
-    "tests/integration/worker-failure.test.ts",
-    "tests/ui/notification-unread-view.spec.ts"
+    "packages/core/media-generation-runtime.ts",
+    "tests/integration/generated-media.test.ts",
+    "tests/integration/media-incident.test.ts",
+    "tests/recovery/worker.test.ts",
+    "tests/ui/notifications.spec.ts"
   ],
   "sourceOfTruth": {
     "spec": "docs/MASTER_SPEC.md",
@@ -6831,8 +6834,8 @@
   "repository": {
     "remote": "https://github.com/shlokagrawal13/organic-marketing-os.git",
     "branch": "main",
-    "commit": "8957fbae48429953bd1191a975591ee03eb3017f",
-    "status": "WORKER_HEALTH_VERIFIED_RENDER_INCIDENT_AWAITING_EXACT_CI",
+    "commit": "b03a96ce415268788a8bd1f610c958817c2ccf25",
+    "status": "RENDER_INCIDENT_VERIFIED_MEDIA_INCIDENT_AWAITING_EXACT_CI",
     "excludedTarget": "https://github.com/shlokagrawal13/OrganicMarketing.git",
     "abandonedPreparation": {
       "localCommit": "3eb01d9d1588a5460e212014760873cffcb04863",
@@ -6847,9 +6850,9 @@
     "id": 1389748509,
     "sourceTree": "847140932924d68b17d83c8c2ad45d750913db3c",
     "independentRootCommit": "40e552455688260db0c878b162535e41bb39bfb6",
-    "commitMeaning": "Verified base for RENDER-INCIDENT. See external receipt for published SHA.",
+    "commitMeaning": "Verified base for MEDIA-INCIDENT. See external receipt for published SHA.",
     "latestHeadCommand": "git rev-parse origin/main",
-    "lastLocalCheckpointCommit": "8957fbae48429953bd1191a975591ee03eb3017f",
+    "lastLocalCheckpointCommit": "b03a96ce415268788a8bd1f610c958817c2ccf25",
     "beforeEditor01AS_uploadGate": {
       "taskId": "UX-01E",
       "status": "local_verified_own_exact_commit_ci_pending",
@@ -7156,7 +7159,7 @@
       "requiresAllThreeJobsOnOwnCommit": true,
       "finalReceipt": "External ux01e-final-ci-receipt.json paired with portable source ZIP"
     },
-    "lastLocalCheckpointCommitMeaning": "Verified base for RENDER-INCIDENT. See external receipt for published SHA.",
+    "lastLocalCheckpointCommitMeaning": "Verified base for MEDIA-INCIDENT. See external receipt for published SHA.",
     "editor01iUploadGate": {
       "slice": "EDITOR-01I CI portability follow-up",
       "initialRejected": false,
@@ -7874,56 +7877,56 @@
       },
       "receipt": "docs/qa/ux01j-final-ci-receipt.json"
     },
-    "latestApplicationSourceCommit": "8957fbae48429953bd1191a975591ee03eb3017f",
+    "latestApplicationSourceCommit": "b03a96ce415268788a8bd1f610c958817c2ccf25",
     "localBranch": "main",
     "publication": {
-      "taskId": "WORKER-HEALTH",
-      "commit": "8957fbae48429953bd1191a975591ee03eb3017f",
-      "tree": "7b7bd9df9cc695042dd6ca37d9e76ae592a01976",
-      "runId": 52156243814,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52156243814",
+      "taskId": "RENDER-INCIDENT",
+      "commit": "b03a96ce415268788a8bd1f610c958817c2ccf25",
+      "tree": "6b9cd0d3a0da6f4ee81013e5c26b4cfda997761d",
+      "runId": 52163243734,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52163243734",
       "status": "completed",
       "conclusion": "success",
       "attempt": 1,
       "allThreeJobsAndRequiredStepsPassed": true,
       "results": {
         "unit": 859,
-        "http": 145,
+        "http": 146,
         "browser": 335,
         "recovery": 5,
         "migrations": 29,
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/worker-health-final-ci-receipt.json",
-      "sourcePackageSha256": "839fe9137af1f3479163618b709ede2129c7b430de60f1c7d555eecc7c53281d"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/render-incident-final-ci-receipt.json",
+      "sourcePackageSha256": "060c60352cd26f4bb8ead808cc31fc82f6e4aed0a5161f0a7009cf31a49cb09e"
     },
     "latestPublication": {
-      "taskId": "WORKER-HEALTH",
-      "commit": "8957fbae48429953bd1191a975591ee03eb3017f",
-      "tree": "7b7bd9df9cc695042dd6ca37d9e76ae592a01976",
-      "runId": 52156243814,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52156243814",
+      "taskId": "RENDER-INCIDENT",
+      "commit": "b03a96ce415268788a8bd1f610c958817c2ccf25",
+      "tree": "6b9cd0d3a0da6f4ee81013e5c26b4cfda997761d",
+      "runId": 52163243734,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52163243734",
       "status": "completed",
       "conclusion": "success",
       "attempt": 1,
       "allThreeJobsAndRequiredStepsPassed": true,
       "results": {
         "unit": 859,
-        "http": 145,
+        "http": 146,
         "browser": 335,
         "recovery": 5,
         "migrations": 29,
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/worker-health-final-ci-receipt.json",
-      "sourcePackageSha256": "839fe9137af1f3479163618b709ede2129c7b430de60f1c7d555eecc7c53281d"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/render-incident-final-ci-receipt.json",
+      "sourcePackageSha256": "060c60352cd26f4bb8ead808cc31fc82f6e4aed0a5161f0a7009cf31a49cb09e"
     },
     "currentUploadGate": {
-      "taskId": "RENDER-INCIDENT",
+      "taskId": "MEDIA-INCIDENT",
       "status": "awaiting_exact_ci",
-      "baseCommit": "8957fbae48429953bd1191a975591ee03eb3017f",
+      "baseCommit": "b03a96ce415268788a8bd1f610c958817c2ccf25",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7932,10 +7935,10 @@
         "REQUIREMENTS_MATRIX.md",
         "RESUME_PROMPT.txt",
         "START_HERE.md",
-        "apps/api/src/worker-failure.ts",
-        "apps/web/app/notifications-panel.tsx",
+        "apps/web/app/generated-media-panel.tsx",
         "docs/ACTIVE_HANDOFF.md",
         "docs/CHANGELOG.md",
+        "docs/GENERATED_MEDIA.md",
         "docs/HANDOFF.md",
         "docs/NOTIFICATIONS.md",
         "docs/PROJECT_STATUS.md",
@@ -7944,19 +7947,22 @@
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/render-incident-evidence.json",
+        "docs/qa/media-incident-evidence.json",
         "docs/qa/verification-summary.json",
-        "tests/integration/worker-failure.test.ts",
-        "tests/ui/notification-unread-view.spec.ts"
+        "packages/core/media-generation-runtime.ts",
+        "tests/integration/generated-media.test.ts",
+        "tests/integration/media-incident.test.ts",
+        "tests/recovery/worker.test.ts",
+        "tests/ui/notifications.spec.ts"
       ],
-      "evidence": "docs/qa/render-incident-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-render-incident-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/render-incident-final-ci-receipt.json"
+      "evidence": "docs/qa/media-incident-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-media-incident-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media-incident-final-ci-receipt.json"
     },
     "nextPublication": {
-      "taskId": "RENDER-INCIDENT",
+      "taskId": "MEDIA-INCIDENT",
       "status": "awaiting_exact_ci",
-      "baseCommit": "8957fbae48429953bd1191a975591ee03eb3017f",
+      "baseCommit": "b03a96ce415268788a8bd1f610c958817c2ccf25",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7965,10 +7971,10 @@
         "REQUIREMENTS_MATRIX.md",
         "RESUME_PROMPT.txt",
         "START_HERE.md",
-        "apps/api/src/worker-failure.ts",
-        "apps/web/app/notifications-panel.tsx",
+        "apps/web/app/generated-media-panel.tsx",
         "docs/ACTIVE_HANDOFF.md",
         "docs/CHANGELOG.md",
+        "docs/GENERATED_MEDIA.md",
         "docs/HANDOFF.md",
         "docs/NOTIFICATIONS.md",
         "docs/PROJECT_STATUS.md",
@@ -7977,24 +7983,34 @@
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/render-incident-evidence.json",
+        "docs/qa/media-incident-evidence.json",
         "docs/qa/verification-summary.json",
-        "tests/integration/worker-failure.test.ts",
-        "tests/ui/notification-unread-view.spec.ts"
+        "packages/core/media-generation-runtime.ts",
+        "tests/integration/generated-media.test.ts",
+        "tests/integration/media-incident.test.ts",
+        "tests/recovery/worker.test.ts",
+        "tests/ui/notifications.spec.ts"
       ],
-      "evidence": "docs/qa/render-incident-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-render-incident-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/render-incident-final-ci-receipt.json"
+      "evidence": "docs/qa/media-incident-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-media-incident-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media-incident-final-ci-receipt.json"
     }
   },
   "credentialsIncluded": false,
   "runtimeDatabaseOrMediaIncluded": false,
   "remainingTasks": [
     {
-      "id": "RENDER-INCIDENT",
+      "id": "MEDIA-INCIDENT",
       "state": "awaiting_exact_ci",
+      "title": "Notify requesters about uncertain media outcomes without replaying provider work",
+      "nextAction": "Check the media-incident receipt for exact CI. Review PR 87 at its latest head and inspect remaining media worker health reports. Preserve Antigravity Video Studio ownership.",
+      "currentEvidence": "docs/qa/media-incident-evidence.json"
+    },
+    {
+      "id": "RENDER-INCIDENT",
+      "state": "completed_published_exact_ci_verified_package_receipt_paired",
       "title": "Notify requesters when recovery fails an interrupted render",
-      "nextAction": "Check the render-incident receipt for exact CI. Review interrupted media generation and uncertain provider outcomes before extending notifications. Check PR 87 ownership. Preserve Antigravity Video Studio ownership.",
+      "nextAction": "Closed with paired receipt",
       "currentEvidence": "docs/qa/render-incident-evidence.json"
     },
     {
@@ -9636,6 +9652,7 @@
     }
   ],
   "lastChanges": [
+    "2026-12-28 MEDIA-INCIDENT. Interrupted submission, retained output and uncertain provider completion each create one AI review notification for the requester in the same transaction. The initial regression found zero of three notices. The panel warns about possible charges without calling the outcome a failure. Opening the library never resubmits the request.",
     "2026-12-28 RENDER-INCIDENT. A stale render claim that changes a running job to failed writes one actor-scoped notification in the audit transaction. A fixed message and workspace render link exclude private errors and titles. The new regression found zero events before the fix and now checks rollback, duplicate recovery, peer and outsider isolation. A separate browser failure showed 20 of 40 after acknowledgement. Stream and timer refresh now request the loaded window up to 100 rows.",
     "2026-12-28 WORKER-HEALTH. Workspace Alerts, Operations and AI status use the platform heartbeat validator. Malformed timestamps and clock leads over 60 seconds cannot hide a backlog or mark workers active. Operations evaluates all workers at one instant.",
     "2026-12-27 GROWTH-NOTIFICATION. Growth recommendation acceptance records an Analytics alert for the author inside the review transaction. The panel supports filtering and muting. Canonical workspace links open Growth without exposing the recommendation text. Existing admin visibility applies. The Calendar browser test now waits for both held routes before releasing them.",
@@ -9985,10 +10002,43 @@
     "prisma/migrations/202610180002_research_insight/migration.sql": "d2a34db75ff259354558fb777a55801ca37ebfd8221c67ce65b5be59501c0b57",
     "prisma/migrations/202610310001_workspace_settings_revision/migration.sql": "138149c9a946a6580db74b53f0c04ee131fd2de6dade526cd2d31c0ae8ee36ae"
   },
-  "checkpointVerificationEvidence": "docs/qa/render-incident-evidence.json",
+  "checkpointVerificationEvidence": "docs/qa/media-incident-evidence.json",
   "latestStatus": {
-    "taskId": "RENDER-INCIDENT",
+    "taskId": "MEDIA-INCIDENT",
     "status": "awaiting_exact_ci",
+    "changedPaths": [
+      "AGENTS.md",
+      "CHECKPOINT_MANIFEST.json",
+      "PROJECT_CHECKPOINT.json",
+      "PROJECT_STATUS.md",
+      "REQUIREMENTS_MATRIX.md",
+      "RESUME_PROMPT.txt",
+      "START_HERE.md",
+      "apps/web/app/generated-media-panel.tsx",
+      "docs/ACTIVE_HANDOFF.md",
+      "docs/CHANGELOG.md",
+      "docs/GENERATED_MEDIA.md",
+      "docs/HANDOFF.md",
+      "docs/NOTIFICATIONS.md",
+      "docs/PROJECT_STATUS.md",
+      "docs/REQUIREMENTS_MATRIX.md",
+      "docs/RESUME_CONTEXT.md",
+      "docs/SESSION_LOG.md",
+      "docs/TASK_BOARD.md",
+      "docs/VERIFICATION_REPORT.md",
+      "docs/qa/media-incident-evidence.json",
+      "docs/qa/verification-summary.json",
+      "packages/core/media-generation-runtime.ts",
+      "tests/integration/generated-media.test.ts",
+      "tests/integration/media-incident.test.ts",
+      "tests/recovery/worker.test.ts",
+      "tests/ui/notifications.spec.ts"
+    ],
+    "nextAction": "Check the media-incident receipt for exact CI. Review PR 87 at its latest head and inspect remaining media worker health reports. Preserve Antigravity Video Studio ownership."
+  },
+  "previousLatestStatus": {
+    "taskId": "RENDER-INCIDENT",
+    "status": "completed_published_exact_ci_verified_package_receipt_paired",
     "changedPaths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -10014,61 +10064,29 @@
       "tests/integration/worker-failure.test.ts",
       "tests/ui/notification-unread-view.spec.ts"
     ],
-    "nextAction": "Check the render-incident receipt for exact CI. Review interrupted media generation and uncertain provider outcomes before extending notifications. Check PR 87 ownership. Preserve Antigravity Video Studio ownership."
-  },
-  "previousLatestStatus": {
-    "taskId": "WORKER-HEALTH",
-    "status": "completed_published_exact_ci_verified_package_receipt_paired",
-    "changedPaths": [
-      "AGENTS.md",
-      "CHECKPOINT_MANIFEST.json",
-      "PROJECT_CHECKPOINT.json",
-      "PROJECT_STATUS.md",
-      "REQUIREMENTS_MATRIX.md",
-      "RESUME_PROMPT.txt",
-      "START_HERE.md",
-      "apps/api/src/ai.ts",
-      "apps/api/src/alerts.ts",
-      "apps/api/src/operations.ts",
-      "docs/ACTIVE_HANDOFF.md",
-      "docs/ALERTS.md",
-      "docs/CHANGELOG.md",
-      "docs/HANDOFF.md",
-      "docs/PLATFORM_ADMIN.md",
-      "docs/PROJECT_STATUS.md",
-      "docs/REQUIREMENTS_MATRIX.md",
-      "docs/RESUME_CONTEXT.md",
-      "docs/SESSION_LOG.md",
-      "docs/TASK_BOARD.md",
-      "docs/VERIFICATION_REPORT.md",
-      "docs/qa/verification-summary.json",
-      "docs/qa/worker-health-evidence.json",
-      "tests/alerts.test.ts",
-      "tests/worker-heartbeat.test.ts"
-    ],
-    "nextAction": "Closed by #753",
-    "commit": "8957fbae48429953bd1191a975591ee03eb3017f",
-    "tree": "7b7bd9df9cc695042dd6ca37d9e76ae592a01976",
-    "runId": 52156243814,
-    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52156243814",
+    "nextAction": "Closed by #754",
+    "commit": "b03a96ce415268788a8bd1f610c958817c2ccf25",
+    "tree": "6b9cd0d3a0da6f4ee81013e5c26b4cfda997761d",
+    "runId": 52163243734,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52163243734",
     "conclusion": "success",
     "attempt": 1,
     "allThreeJobsAndRequiredStepsPassed": true,
     "results": {
       "unit": 859,
-      "http": 145,
+      "http": 146,
       "browser": 335,
       "recovery": 5,
       "migrations": 29,
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/worker-health-final-ci-receipt.json",
-    "sourcePackageSha256": "839fe9137af1f3479163618b709ede2129c7b430de60f1c7d555eecc7c53281d"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/render-incident-final-ci-receipt.json",
+    "sourcePackageSha256": "060c60352cd26f4bb8ead808cc31fc82f6e4aed0a5161f0a7009cf31a49cb09e"
   },
   "activeTask": {
-    "id": "RENDER-INCIDENT",
-    "title": "Notify requesters when recovery fails an interrupted render",
+    "id": "MEDIA-INCIDENT",
+    "title": "Notify requesters about uncertain media outcomes without replaying provider work",
     "status": "awaiting_exact_ci"
   },
   "workspaceRecovery": {
@@ -10082,9 +10100,9 @@
     "evidence": "docs/qa/policy01b-evidence-source-evidence.json"
   },
   "pendingPublication": {
-    "taskId": "RENDER-INCIDENT",
+    "taskId": "MEDIA-INCIDENT",
     "status": "awaiting_exact_ci",
-    "baseCommit": "8957fbae48429953bd1191a975591ee03eb3017f",
+    "baseCommit": "b03a96ce415268788a8bd1f610c958817c2ccf25",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -10093,10 +10111,10 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
-      "apps/api/src/worker-failure.ts",
-      "apps/web/app/notifications-panel.tsx",
+      "apps/web/app/generated-media-panel.tsx",
       "docs/ACTIVE_HANDOFF.md",
       "docs/CHANGELOG.md",
+      "docs/GENERATED_MEDIA.md",
       "docs/HANDOFF.md",
       "docs/NOTIFICATIONS.md",
       "docs/PROJECT_STATUS.md",
@@ -10105,14 +10123,17 @@
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/render-incident-evidence.json",
+      "docs/qa/media-incident-evidence.json",
       "docs/qa/verification-summary.json",
-      "tests/integration/worker-failure.test.ts",
-      "tests/ui/notification-unread-view.spec.ts"
+      "packages/core/media-generation-runtime.ts",
+      "tests/integration/generated-media.test.ts",
+      "tests/integration/media-incident.test.ts",
+      "tests/recovery/worker.test.ts",
+      "tests/ui/notifications.spec.ts"
     ],
-    "evidence": "docs/qa/render-incident-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-render-incident-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/render-incident-final-ci-receipt.json"
+    "evidence": "docs/qa/media-incident-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-media-incident-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media-incident-final-ci-receipt.json"
   },
   "previousNotificationPublication": {
     "taskId": "NOTIFY-01M",
@@ -10744,9 +10765,9 @@
   },
   "currentVerification": {
     "schemaVersion": 1,
-    "taskId": "RENDER-INCIDENT",
+    "taskId": "MEDIA-INCIDENT",
     "status": "awaiting_exact_ci",
-    "baseCommit": "8957fbae48429953bd1191a975591ee03eb3017f",
+    "baseCommit": "b03a96ce415268788a8bd1f610c958817c2ccf25",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -10755,10 +10776,10 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
-      "apps/api/src/worker-failure.ts",
-      "apps/web/app/notifications-panel.tsx",
+      "apps/web/app/generated-media-panel.tsx",
       "docs/ACTIVE_HANDOFF.md",
       "docs/CHANGELOG.md",
+      "docs/GENERATED_MEDIA.md",
       "docs/HANDOFF.md",
       "docs/NOTIFICATIONS.md",
       "docs/PROJECT_STATUS.md",
@@ -10767,28 +10788,31 @@
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/render-incident-evidence.json",
+      "docs/qa/media-incident-evidence.json",
       "docs/qa/verification-summary.json",
-      "tests/integration/worker-failure.test.ts",
-      "tests/ui/notification-unread-view.spec.ts"
+      "packages/core/media-generation-runtime.ts",
+      "tests/integration/generated-media.test.ts",
+      "tests/integration/media-incident.test.ts",
+      "tests/recovery/worker.test.ts",
+      "tests/ui/notifications.spec.ts"
     ],
-    "evidence": "docs/qa/render-incident-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-render-incident-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/render-incident-final-ci-receipt.json",
-    "title": "Notify requesters when recovery fails an interrupted render",
-    "scope": "A stale render claim that changes a running job to failed writes one actor-scoped notification in the audit transaction. A fixed message and workspace render link exclude private errors and titles. The new regression found zero events before the fix and now checks rollback, duplicate recovery, peer and outsider isolation. A separate browser failure showed 20 of 40 after acknowledgement. Stream and timer refresh now request the loaded window up to 100 rows.",
+    "evidence": "docs/qa/media-incident-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-media-incident-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media-incident-final-ci-receipt.json",
+    "title": "Notify requesters about uncertain media outcomes without replaying provider work",
+    "scope": "Interrupted submission, retained output and uncertain provider completion each create one AI review notification for the requester in the same transaction. The initial regression found zero of three notices. The panel warns about possible charges without calling the outcome a failure. Opening the library never resubmits the request.",
     "recordedLocalDate": "2026-12-28",
     "local": {
       "apiBuild": true,
       "webProductionBuild": true,
-      "unitPassed": 39,
-      "httpPassed": 15,
-      "browserPassed": 9,
+      "unitPassed": 49,
+      "httpPassed": 13,
+      "browserPassed": 10,
       "flows": [
         {
           "spec": "notifications",
-          "http": 3,
-          "browser": 7
+          "http": 1,
+          "browser": 8
         },
         {
           "spec": "notification-unread-view",
@@ -10797,11 +10821,12 @@
         }
       ],
       "httpSpecs": [
-        "worker-failure.test.ts",
+        "media-incident.test.ts",
         "notifications.test.ts"
       ],
       "unit": [
-        "render-worker-startup.test.ts",
+        "generated-media.test.ts",
+        "openai-media.test.ts",
         "notifications.test.ts",
         "notification-links.test.ts"
       ],
@@ -10810,29 +10835,29 @@
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "nextAction": "Check the render-incident receipt for exact CI. Review interrupted media generation and uncertain provider outcomes before extending notifications. Check PR 87 ownership. Preserve Antigravity Video Studio ownership.",
+    "nextAction": "Check the media-incident receipt for exact CI. Review PR 87 at its latest head and inspect remaining media worker health reports. Preserve Antigravity Video Studio ownership.",
     "prior": [
       {
-        "taskId": "WORKER-HEALTH",
-        "commit": "8957fbae48429953bd1191a975591ee03eb3017f",
-        "tree": "7b7bd9df9cc695042dd6ca37d9e76ae592a01976",
-        "runId": 52156243814,
-        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52156243814",
+        "taskId": "RENDER-INCIDENT",
+        "commit": "b03a96ce415268788a8bd1f610c958817c2ccf25",
+        "tree": "6b9cd0d3a0da6f4ee81013e5c26b4cfda997761d",
+        "runId": 52163243734,
+        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52163243734",
         "status": "completed",
         "conclusion": "success",
         "attempt": 1,
         "allThreeJobsAndRequiredStepsPassed": true,
         "results": {
           "unit": 859,
-          "http": 145,
+          "http": 146,
           "browser": 335,
           "recovery": 5,
           "migrations": 29,
           "productionAuditVulnerabilities": 0,
           "fullAuditVulnerabilities": 0
         },
-        "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/worker-health-final-ci-receipt.json",
-        "sourcePackageSha256": "839fe9137af1f3479163618b709ede2129c7b430de60f1c7d555eecc7c53281d"
+        "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/render-incident-final-ci-receipt.json",
+        "sourcePackageSha256": "060c60352cd26f4bb8ead808cc31fc82f6e4aed0a5161f0a7009cf31a49cb09e"
       }
     ]
   },
@@ -24266,10 +24291,10 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
-    "apps/api/src/worker-failure.ts",
-    "apps/web/app/notifications-panel.tsx",
+    "apps/web/app/generated-media-panel.tsx",
     "docs/ACTIVE_HANDOFF.md",
     "docs/CHANGELOG.md",
+    "docs/GENERATED_MEDIA.md",
     "docs/HANDOFF.md",
     "docs/NOTIFICATIONS.md",
     "docs/PROJECT_STATUS.md",
@@ -24278,10 +24303,13 @@
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/render-incident-evidence.json",
+    "docs/qa/media-incident-evidence.json",
     "docs/qa/verification-summary.json",
-    "tests/integration/worker-failure.test.ts",
-    "tests/ui/notification-unread-view.spec.ts"
+    "packages/core/media-generation-runtime.ts",
+    "tests/integration/generated-media.test.ts",
+    "tests/integration/media-incident.test.ts",
+    "tests/recovery/worker.test.ts",
+    "tests/ui/notifications.spec.ts"
   ],
   "secondUx01bPublication": {
     "taskId": "UX-01B",
@@ -29154,19 +29182,19 @@
     "artifactInspectionGap": "API digests recorded. Direct Compose ZIP API returned HTTP 401. Connector provided a file reference. Artifact bytes and reports uninspected."
   },
   "verification": {
-    "taskId": "RENDER-INCIDENT",
+    "taskId": "MEDIA-INCIDENT",
     "status": "awaiting_exact_ci",
     "local": {
       "apiBuild": true,
       "webProductionBuild": true,
-      "unitPassed": 39,
-      "httpPassed": 15,
-      "browserPassed": 9,
+      "unitPassed": 49,
+      "httpPassed": 13,
+      "browserPassed": 10,
       "flows": [
         {
           "spec": "notifications",
-          "http": 3,
-          "browser": 7
+          "http": 1,
+          "browser": 8
         },
         {
           "spec": "notification-unread-view",
@@ -29175,11 +29203,12 @@
         }
       ],
       "httpSpecs": [
-        "worker-failure.test.ts",
+        "media-incident.test.ts",
         "notifications.test.ts"
       ],
       "unit": [
-        "render-worker-startup.test.ts",
+        "generated-media.test.ts",
+        "openai-media.test.ts",
         "notifications.test.ts",
         "notification-links.test.ts"
       ],
@@ -29188,7 +29217,7 @@
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "evidence": "docs/qa/render-incident-evidence.json"
+    "evidence": "docs/qa/media-incident-evidence.json"
   },
   "lastVerifiedPublication": {
     "taskId": "ADMIN-01BE",

@@ -1,0 +1,98 @@
+{
+  "schemaVersion": 1,
+  "taskId": "MEDIA-INCIDENT",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "b03a96ce415268788a8bd1f610c958817c2ccf25",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/web/app/generated-media-panel.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/GENERATED_MEDIA.md",
+    "docs/HANDOFF.md",
+    "docs/NOTIFICATIONS.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/media-incident-evidence.json",
+    "docs/qa/verification-summary.json",
+    "packages/core/media-generation-runtime.ts",
+    "tests/integration/generated-media.test.ts",
+    "tests/integration/media-incident.test.ts",
+    "tests/recovery/worker.test.ts",
+    "tests/ui/notifications.spec.ts"
+  ],
+  "evidence": "docs/qa/media-incident-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-media-incident-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/media-incident-final-ci-receipt.json",
+  "title": "Notify requesters about uncertain media outcomes without replaying provider work",
+  "scope": "Interrupted submission, retained output and uncertain provider completion each create one AI review notification for the requester in the same transaction. The initial regression found zero of three notices. The panel warns about possible charges without calling the outcome a failure. Opening the library never resubmits the request.",
+  "recordedLocalDate": "2026-12-28",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 49,
+    "httpPassed": 13,
+    "browserPassed": 10,
+    "flows": [
+      {
+        "spec": "notifications",
+        "http": 1,
+        "browser": 8
+      },
+      {
+        "spec": "notification-unread-view",
+        "http": 12,
+        "browser": 2
+      }
+    ],
+    "httpSpecs": [
+      "media-incident.test.ts",
+      "notifications.test.ts"
+    ],
+    "unit": [
+      "generated-media.test.ts",
+      "openai-media.test.ts",
+      "notifications.test.ts",
+      "notification-links.test.ts"
+    ],
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the media-incident receipt for exact CI. Review PR 87 at its latest head and inspect remaining media worker health reports. Preserve Antigravity Video Studio ownership.",
+  "prior": [
+    {
+      "taskId": "RENDER-INCIDENT",
+      "commit": "b03a96ce415268788a8bd1f610c958817c2ccf25",
+      "tree": "6b9cd0d3a0da6f4ee81013e5c26b4cfda997761d",
+      "runId": 52163243734,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52163243734",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 859,
+        "http": 146,
+        "browser": 335,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/render-incident-final-ci-receipt.json",
+      "sourcePackageSha256": "060c60352cd26f4bb8ead808cc31fc82f6e4aed0a5161f0a7009cf31a49cb09e"
+    }
+  ]
+}

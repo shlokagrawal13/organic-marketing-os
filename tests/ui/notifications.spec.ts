@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { recoverMediaGenerations } from "../../packages/core/media-generation-runtime";
 import { randomUUID } from "node:crypto";
 import { actor, db } from "../support/http";
 import { resetFixtureRateBudget } from "../support/fixture-rate-budget";
@@ -590,4 +591,75 @@ test("notification deep links stay open when acknowledgement fails", async ({
   await expect(
     page.getByRole("heading", { name: "Asset library" }),
   ).toBeVisible();
+});
+
+test("uncertain media notification opens the library without replaying generation", async ({
+  page,
+}) => {
+  await resetFixtureRateBudget();
+  const org = await db.organization.create({
+    data: { name: "Media review browser" },
+  });
+  organizations.push(org.id);
+  const user = await actor(org.id, "OWNER");
+  users.push(user.id);
+  const job = await db.mediaGeneration.create({
+    data: {
+      organizationId: org.id,
+      actorId: user.id,
+      requestKey: randomUUID(),
+      requestHash: randomUUID(),
+      state: "SUBMITTING",
+      heartbeatAt: new Date(0),
+      runToken: randomUUID(),
+      configuration: {},
+      quotedCostUsd: 0.1,
+      quotedCredits: 2,
+      request: {
+        kind: "image",
+        model: "fixture-image",
+        prompt: "Private artwork fixture",
+        rightsConfirmed: true,
+        rightsNote: "Synthetic",
+        maxCostUsd: 0.1,
+        sourceAssetIds: [],
+      },
+    },
+  });
+  await recoverMediaGenerations(db);
+  await page.context().addCookies([
+    {
+      name: "mos_session",
+      value: user.headers.cookie.split("=")[1],
+      domain: "localhost",
+      path: "/",
+      httpOnly: true,
+      sameSite: "Lax",
+    },
+  ]);
+  await page.goto("/");
+  await page.getByRole("button", { name: /Notifications/ }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).not.toContainText("Private artwork fixture");
+  await dialog
+    .getByRole("button", { name: /Media generation needs review/ })
+    .press("Enter");
+  await page
+    .getByRole("button", { name: "Generate with AI", exact: true })
+    .click();
+  const card = page.getByRole("article", {
+    name: "Generation: Private artwork fixture",
+  });
+  await expect(card).toContainText("Outcome unknown");
+  await expect(card).toContainText("Charges may apply.");
+  await expect(card).not.toContainText("Generation failed");
+  await expect(card.getByRole("button")).toHaveCount(0);
+
+  expect(
+    await db.mediaGeneration.count({ where: { organizationId: org.id } }),
+  ).toBe(1);
+  expect(
+    (await db.mediaGeneration.findUniqueOrThrow({ where: { id: job.id } }))
+      .state,
+  ).toBe("UNKNOWN");
 });
