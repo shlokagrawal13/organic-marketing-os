@@ -1602,6 +1602,14 @@ suite(
       await expect(
         monthly.getByRole("row", { name: /2014-05/ }).getByRole("cell"),
       ).toHaveText(["20", "20,900", "1", "0"]);
+      await expect(history).toContainText("2014-05 is partial");
+      await expect(history).toContainText("2014-04 compared with 2014-03");
+      await expect(history).toContainText("0 USD minor units and 0 invoices");
+      await expect(
+        monthly
+          .getByRole("row", { name: /2014-05/ })
+          .locator("span[aria-hidden=true]"),
+      ).toHaveCSS("width", /^[1-9]\d*(?:\.\d+)?px$/);
       const monthlyFile = await activityCsv(
         page,
         "monthly-payments-USD-2014-05-02.csv",

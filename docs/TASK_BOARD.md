@@ -1,3 +1,9 @@
+## MONTHLY-TREND - 2026-12-27
+
+Admin monthly payment history charts recorded amounts for one applied currency and shows invoice count and amount changes between the last two complete UTC months. Partial months remain visible and are excluded from comparison. The report measures recorded invoices only.
+
+Production builds, 33 focused tests, 1 HTTP tests, 39 browser flows and a 29-migration upgrade passed locally. Both audits found zero vulnerabilities. See docs/qa/monthly-trend-evidence.json. CALENDAR-VALIDATION at ee24cdf passed all 41 steps of #744 with a paired receipt. Check the monthly-trend receipt for exact CI. Check Billing event history and provider status gaps. Large calendar scans still need work on query volume. Preserve Antigravity Video Studio ownership. Live providers, devices, deployment and full acceptance remain open.
+
 ## CALENDAR-VALIDATION - 2026-12-27
 
 Calendar scans reuse a validated draft for structural and claim checks. Malformed records stay blocked. All seven benchmark cases passed at both sizes. The 10k blocked filter median went from 10797 to 5758 ms on local PostgreSQL with five samples per build.
@@ -1529,7 +1535,8 @@ EDITOR-01K covers narration trim/padding, scene boundaries, silence, music loopi
 | EDITOR-01AS | completed_published_exact_ci_verified_package_receipt_paired | Timed Japanese captions and mapped/default glyphs | 64eb603 passed #363, all 41 steps and three jobs | ZIP and receipt paired | docs/qa/editor01as-evidence.json |
 | INTEGRATION-01F | completed_published_exact_ci_verified_package_receipt_paired | ADMIN-01B, CONTENT-01B and EDITOR-01AT | 8332a2b passed #367, 41 steps across three jobs | Final ZIP and receipt paired | docs/qa/integration01f-evidence.json |
 | ADMIN-01C | completed_published_exact_ci_verified_package_receipt_paired | Read-only Platform operations dashboard | beaa9f6 passed #368 across three jobs and 41 steps | Source ZIP and receipt paired | docs/qa/admin01c-evidence.json |
-| CALENDAR-VALIDATION | awaiting_exact_ci | Calendar | Reuse validated drafts for claim checks | Check exact CI | docs/qa/calendar-validation-evidence.json |
+| MONTHLY-TREND | awaiting_exact_ci | Admin | Completed month payment trend | Check exact CI | docs/qa/monthly-trend-evidence.json |
+| CALENDAR-VALIDATION | completed_published_exact_ci_verified_package_receipt_paired | Calendar | Reuse validated drafts for claim checks | Closed by #744 | docs/qa/calendar-validation-evidence.json |
 | REVIEW-86 | completed_published_exact_ci_verified_package_receipt_paired | Analytics and Admin | Review age and monthly payments CSV | Closed by #743 | docs/qa/review-86-evidence.json |
 | ASSETS-85 | completed_published_exact_ci_verified_package_receipt_paired | Assets and Admin | Older asset matches and price CSV | Closed by #740 | docs/qa/assets-85-evidence.json |
 | PRICE-TOTALS | completed_published_exact_ci_verified_package_receipt_paired | Admin | Compare monthly list price totals | Closed by #737 | docs/qa/price-totals-evidence.json |

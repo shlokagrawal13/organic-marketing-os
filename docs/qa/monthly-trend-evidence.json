@@ -1,0 +1,87 @@
+{
+  "schemaVersion": 1,
+  "taskId": "MONTHLY-TREND",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "ee24cdf9515a847ffa0fe2e1519b50ce3ae3af87",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/web/app/platform-activity.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PLATFORM_ADMIN.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/monthly-trend-evidence.json",
+    "docs/qa/verification-summary.json",
+    "packages/core/platform-activity.ts",
+    "tests/platform-activity-ui.test.ts",
+    "tests/ui/platform-operations.spec.ts"
+  ],
+  "evidence": "docs/qa/monthly-trend-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-monthly-trend-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/monthly-trend-final-ci-receipt.json",
+  "title": "Compare recorded payments across completed UTC months",
+  "scope": "Admin monthly payment history charts recorded amounts for one applied currency and shows invoice count and amount changes between the last two complete UTC months. Partial months remain visible and are excluded from comparison. The report measures recorded invoices only.",
+  "recordedLocalDate": "2026-12-27",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 33,
+    "httpPassed": 1,
+    "browserPassed": 39,
+    "flows": [
+      {
+        "spec": "platform-operations",
+        "http": 1,
+        "browser": 39
+      }
+    ],
+    "httpSpecs": [
+      "platform-admin.test.ts"
+    ],
+    "unit": [
+      "platform-admin.test.ts",
+      "platform-activity-ui.test.ts"
+    ],
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the monthly-trend receipt for exact CI. Check Billing event history and provider status gaps. Large calendar scans still need work on query volume. Preserve Antigravity Video Studio ownership.",
+  "prior": [
+    {
+      "taskId": "CALENDAR-VALIDATION",
+      "commit": "ee24cdf9515a847ffa0fe2e1519b50ce3ae3af87",
+      "tree": "41fff1a4b7c229dae2629b4f7d17983d6994af6b",
+      "runId": 52035094539,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52035094539",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 853,
+        "http": 145,
+        "browser": 335,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/calendar-validation-final-ci-receipt.json",
+      "sourcePackageSha256": "91870af8c84eb10e67e232cbd73673b6a4f9ff159fd08fc30adde04913f885a3"
+    }
+  ]
+}

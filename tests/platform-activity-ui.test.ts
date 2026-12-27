@@ -18,6 +18,7 @@ import {
   activityRange,
   paymentMonthStarts,
   parseMonthlyPayments,
+  monthlyPaymentTrend,
   adjacentActivityRange,
   parseCreditActivity,
   parseFailureActivity,
@@ -898,4 +899,46 @@ test("opening price report isolates currencies, missing prices and date ranges",
         range,
       ),
     );
+});
+
+test("monthly comparison skips an unfinished UTC month and never assumes missing history", () => {
+  const trend = (end: string, today: string) => {
+    const months = paymentMonthStarts(end).map((day, i) => ({
+      day,
+      amount: i === 11 ? 700 : i * 10,
+      invoices: i + 1,
+      other: 20,
+      incomplete: 1,
+    }));
+    const query = { end, currency: "USD" };
+    return monthlyPaymentTrend(
+      { ...query, months, readOnly: true },
+      query,
+      today,
+    );
+  };
+  const full = trend("2024-02-29", "2024-03-01");
+  assert.equal(full.partial, false);
+  assert.equal(full.peak, 700);
+  assert.deepEqual(full.comparison, {
+    previous: "2024-01",
+    current: "2024-02",
+    amount: 600,
+    invoices: 1,
+  });
+  for (const [end, today] of [
+    ["2024-02-29", "2024-02-29"],
+    ["2024-02-28", "2024-04-01"],
+  ]) {
+    const incomplete = trend(end, today);
+    assert.equal(incomplete.partial, true);
+    assert.deepEqual(incomplete.comparison, {
+      previous: "2023-12",
+      current: "2024-01",
+      amount: 10,
+      invoices: 1,
+    });
+  }
+  assert.equal(trend("0001-01-31", "2024-03-01").comparison, null);
+  assert.equal(trend("0001-02-04", "2024-03-01").comparison, null);
 });

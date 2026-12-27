@@ -533,3 +533,9 @@ Under Activity → Cancellations, apply the dates and show opening prices. Expor
 ### Export monthly CSV
 
 Open monthly history in Payments and select Export monthly CSV. The file lists up to twelve UTC months, newest first. Each row includes the applied report end date, currency, paid invoice count, amount in minor units, and counts excluded for other currencies and incomplete data. The last month may be partial. Editing dates or currency closes history and cancels pending verification. If the data changes, refresh before exporting. The daily export remains separate.
+
+## Recorded payment trends
+
+Open Activity, select Payments and show monthly history. The bars compare amounts within the applied currency against the largest amount shown, including a partial month. The text compares the two most recent complete UTC calendar months by invoice count and amount in minor units. A month ending today is still open until the next UTC day. If fewer than two complete months are available, the comparison is unavailable.
+
+The start date of the daily report does not limit this history. Other currencies and incomplete records stay in separate columns. These invoice movements do not establish recurring revenue, refunds or net revenue. The monthly CSV retains its original columns and includes partial rows through the applied end date.

@@ -204,6 +204,35 @@ export function parseMonthlyPayments(raw: unknown, query: MonthlyQuery) {
   return months;
 }
 
+// Today's UTC bucket can still receive invoices, even on the last day.
+export function monthlyPaymentTrend(
+  raw: unknown,
+  query: MonthlyQuery,
+  today = utcDay(),
+) {
+  const months = parseMonthlyPayments(raw, query);
+  const partial =
+    query.end >= today ||
+    new Date(Date.parse(query.end) + ms).getUTCDate() !== 1;
+  const index = months.length - (partial ? 2 : 1);
+  const current = months[index];
+  const previous = months[index - 1];
+  return {
+    months,
+    partial,
+    peak: Math.max(...months.map((row) => row.amount)),
+    comparison:
+      previous && current
+        ? {
+            previous: previous.day.slice(0, 7),
+            current: current.day.slice(0, 7),
+            amount: current.amount - previous.amount,
+            invoices: current.invoices - previous.invoices,
+          }
+        : null,
+  };
+}
+
 // Use the range sums, never the mean of daily averages. Cross products
 // for two valid periods can exceed safe numeric precision.
 function paidTotals(days: PaymentDay[]) {

@@ -18,7 +18,7 @@ import {
   formatActivityRate,
   paymentCurrencies,
   parsePaymentActivity,
-  parseMonthlyPayments,
+  monthlyPaymentTrend,
   parseOpeningPrices,
   comparePaymentPeriods,
   paymentSummary,
@@ -432,11 +432,11 @@ function MonthlyHistory({
           path={path}
           onDenied={onDenied}
           parse={(raw) => ({
-            months: parseMonthlyPayments(raw, query),
+            ...monthlyPaymentTrend(raw, query),
             displayed: serialize(raw),
           })}
         >
-          {({ months, displayed }) => (
+          {({ months, displayed, peak, partial, comparison }) => (
             <>
               <VerifiedExport
                 label="Export monthly CSV"
@@ -451,6 +451,37 @@ function MonthlyHistory({
                 independent of the daily start date. Amounts use invoice
                 recording dates and exclude other currencies and incomplete
                 invoices. This history does not measure net revenue.
+                {partial && (
+                  <strong>
+                    {" "}
+                    {end.slice(0, 7)} is partial and excluded from the
+                    comparison.
+                  </strong>
+                )}
+              </p>
+              <p>
+                {comparison ? (
+                  <>
+                    Change for {comparison.current} compared with{" "}
+                    {comparison.previous}:{" "}
+                    {comparison.amount.toLocaleString("en-US", {
+                      signDisplay: "exceptZero",
+                    })}{" "}
+                    {currency} minor units and{" "}
+                    {comparison.invoices.toLocaleString("en-US", {
+                      signDisplay: "exceptZero",
+                    })}{" "}
+                    {Math.abs(comparison.invoices) === 1
+                      ? "invoice"
+                      : "invoices"}
+                    .
+                  </>
+                ) : (
+                  "Two complete UTC months are needed to compare payments."
+                )}{" "}
+                {peak
+                  ? "Bars show amounts relative to the largest displayed amount."
+                  : "No positive amounts recorded in this currency."}
               </p>
               <div
                 style={{ overflowX: "auto" }}
@@ -484,7 +515,15 @@ function MonthlyHistory({
                             row.other,
                             row.incomplete,
                           ].map((value, i) => (
-                            <td key={i}>{value.toLocaleString("en-US")}</td>
+                            <td key={i}>
+                              {value.toLocaleString("en-US")}
+                              {i === 1 && peak > 0 && (
+                                <span
+                                  aria-hidden="true"
+                                  style={{ width: (100 * value) / peak + "%" }}
+                                />
+                              )}
+                            </td>
                           ))}
                         </tr>
                       ))}
