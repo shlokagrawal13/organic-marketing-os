@@ -3,6 +3,7 @@ import { parseOpeningPrices } from "../packages/core/platform-activity";
 import {
   compareProviderCosts,
   compareProviderFailures,
+  providerOutcomeTotals,
   parseProviders,
 } from "../packages/core/platform-providers";
 import {
@@ -941,4 +942,62 @@ test("monthly comparison skips an unfinished UTC month and never assumes missing
   }
   assert.equal(trend("0001-01-31", "2024-03-01").comparison, null);
   assert.equal(trend("0001-02-04", "2024-03-01").comparison, null);
+});
+
+test("provider charts weight recorded outcomes within each workload and keep unresolved states separate", () => {
+  const row = {
+    provider: "primary" as const,
+    total: 5,
+    succeeded: 2,
+    failed: 2,
+    unknown: 1,
+    inProgress: 0,
+    canceled: 0,
+    unpriced: 0,
+    costUsd: 0,
+  };
+  const media = {
+    ...row,
+    provider: "openai" as const,
+    succeeded: 0,
+    failed: 0,
+    inProgress: 3,
+    canceled: 1,
+  };
+  const other = {
+    ...row,
+    provider: "fallback" as const,
+    total: 1,
+    succeeded: 1,
+    failed: 0,
+    unknown: 0,
+  };
+  assert.deepEqual(providerOutcomeTotals([]), []);
+  assert.deepEqual(providerOutcomeTotals([media, row, other]), [
+    {
+      media: false,
+      label: "Text AI attempts",
+      total: 6,
+      resolved: 5,
+      failed: 2,
+      unknown: 1,
+      canceled: 0,
+      inProgress: 0,
+      failureRate: 0.4,
+      coverage: 5 / 6,
+    },
+    {
+      media: true,
+      label: "Media jobs",
+      total: 5,
+      resolved: 0,
+      failed: 0,
+      unknown: 1,
+      canceled: 1,
+      inProgress: 3,
+      failureRate: null,
+      coverage: 0,
+    },
+  ]);
+  assert.equal(providerOutcomeTotals([other])[0].failureRate, 0);
 });

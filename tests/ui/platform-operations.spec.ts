@@ -2027,6 +2027,16 @@ suite(
     await page.getByLabel("From (UTC)").fill("2011-02-01");
     await page.getByLabel("Through (UTC)").fill("2011-02-03");
     await button(page, "Apply dates").click();
+    const overview = page.getByRole("table", {
+      name: "Provider outcomes by workload",
+    });
+    await expect(
+      overview.getByRole("row", { name: /Text AI attempts/ }).getByRole("cell"),
+    ).toHaveText(["1 of 3 (33.33%)", "3 of 4 (75%)"]);
+    await expect(
+      overview.getByRole("row", { name: /Media jobs/ }).getByRole("cell"),
+    ).toHaveText(["1 of 2 (50%)", "2 of 6 (33.33%)"]);
+    await expect(overview.locator("span[aria-hidden=true]")).toHaveCount(4);
     const media = page.getByRole("region", { name: "Media jobs / OpenAI" });
     await expect(media).toContainText(
       "Failure rate: 50%. Success or failure recorded for 2 of 5.",

@@ -545,3 +545,9 @@ The start date of the daily report does not limit this history. Other currencies
 In Billing, open the organization's webhook history or the unassigned history. Select Failed, Applied or Ignored to limit the list across all dates. Changing the outcome returns to the first page and closes any open timeline. Open an event to review all its recorded attempts, including retries with other outcomes. A failed attempt can belong to an event that subsequently succeeded.
 
 The optional outcome filter on GET /api/platform/billing/webhook-attempts accepts FAILED, APPLIED or IGNORED. The API applies it to both the cursor and rows within the existing organization and event scope. Filtered pages echo the outcome even when empty. Unfiltered pages retain the existing response shape.
+
+## Provider outcomes by workload
+
+Open Activity and select Providers. Failure rate uses failed attempts or jobs divided by successful and failed records together. Resolution rate divides those successful and failed records by the entire workload. Both bars run from zero to 100 percent and include counts in text. No resolved records means the failure rate is unavailable.
+
+Text attempts include retries across routing slots. Media jobs use their current state. Each workload sums counts before computing rates so a small provider group cannot distort the result. Unknown outcomes, cancellations and jobs in progress stay visible outside the failure denominator. The chart uses the existing validated date range response without a live provider request.

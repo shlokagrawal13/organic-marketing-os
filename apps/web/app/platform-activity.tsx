@@ -36,6 +36,7 @@ import {
   parseProviders,
   compareProviderCosts,
   compareProviderFailures,
+  providerOutcomeTotals,
   providerFailureSummary,
   providerLabels,
   isMedia,
@@ -403,6 +404,75 @@ function OpeningPrices({
     </section>
   );
 }
+function ProviderOutcomes({
+  groups,
+}: {
+  groups: ReturnType<typeof parseProviders>;
+}) {
+  const rows = providerOutcomeTotals(groups);
+  if (!rows.length) return null;
+  return (
+    <>
+      <table className={styles.activity + " " + styles.outcomes}>
+        <caption>Provider outcomes by workload</caption>
+        <thead>
+          <tr>
+            <th scope="col">Workload</th>
+            <th scope="col">Failure rate</th>
+            <th scope="col">Resolution rate</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.label}>
+              <th scope="row">{row.label}</th>
+              {(
+                [
+                  [row.failed, row.resolved, row.failureRate],
+                  [row.resolved, row.total, row.coverage],
+                ] as const
+              ).map(([count, total, rate], index) => (
+                <td key={index}>
+                  {rate === null ? (
+                    "Unavailable"
+                  ) : (
+                    <>
+                      {count.toLocaleString("en-US")} of{" "}
+                      {total.toLocaleString("en-US")} (
+                      {formatActivityRate(rate)})
+                      <span
+                        aria-hidden="true"
+                        style={{ width: rate * 100 + "%" }}
+                      />
+                    </>
+                  )}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p>
+        Bars use a scale of 0 to 100%. Resolved means succeeded or failed. These
+        records do not measure live availability.
+      </p>
+      {rows.map((row) => (
+        <p key={row.label}>
+          {row.label} outside the failure rate —{" "}
+          {row.unknown.toLocaleString("en-US")} unknown
+          {row.media && (
+            <>
+              , {row.inProgress.toLocaleString("en-US")} in progress,{" "}
+              {row.canceled.toLocaleString("en-US")} canceled
+            </>
+          )}
+          .
+        </p>
+      ))}
+    </>
+  );
+}
+
 function MonthlyHistory({
   end,
   currency,
@@ -1216,6 +1286,7 @@ export function PlatformActivity({
                     No provider activity recorded for these dates.
                   </p>
                 )}
+                <ProviderOutcomes groups={result.providers} />
                 <div className={styles.providerGroups}>
                   {result.providers.map((row) => {
                     const media = isMedia(row.provider);

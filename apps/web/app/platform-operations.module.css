@@ -465,6 +465,8 @@
   }
 }
 
+.activity.outcomes th,
+.activity.outcomes td,
 .activity.storage th,
 .activity.storage td {
   overflow-wrap: anywhere;
