@@ -751,7 +751,8 @@ async function readCalendarSnapshot(
 
   // The filtered scan already visits every match. Version the ordered set
   // independently of page size and cursor without storing another copy.
-  const seenIds = new Set<string>();
+  // Repeatable Read fixes the ordering. A strict (updatedAt, id) boundary
+  // visits each row once without retaining every scanned ID.
   let scheduledInWindowCount = 0;
   let approvalReadyInWindowCount = 0;
   let publishReadyInWindowCount = 0;
@@ -761,12 +762,23 @@ async function readCalendarSnapshot(
   let afterCursor = !query.cursor;
   let hasMore = false;
   const pagedEntries: Awaited<ReturnType<typeof projectCalendarRows>> = [];
-  let scanCursor: string | undefined;
+  let boundary: Pick<CalendarDbRow, "updatedAt" | "id"> | undefined;
 
   while (true) {
-    const chunk = await db.contentItem.findMany({
-      where: coarseWhere,
-      ...(scanCursor ? { cursor: { id: scanCursor }, skip: 1 } : {}),
+    const chunk: CalendarDbRow[] = await db.contentItem.findMany({
+      where: boundary
+        ? {
+            AND: [
+              coarseWhere,
+              {
+                OR: [
+                  { updatedAt: { lt: boundary.updatedAt } },
+                  { updatedAt: boundary.updatedAt, id: { lt: boundary.id } },
+                ],
+              },
+            ],
+          }
+        : coarseWhere,
       take: FILTER_SCAN_CHUNK_SIZE,
       orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
       select: contentCalendarRowSelect,
@@ -786,8 +798,6 @@ async function readCalendarSnapshot(
     );
 
     for (const entry of projectedChunk) {
-      if (seenIds.has(entry.item.id)) continue;
-      seenIds.add(entry.item.id);
       if (matchesContentCalendarFilters(entry.item, query)) {
         const { id, revision, status, updatedAt } = entry.item;
         version.update(JSON.stringify([id, revision, status, updatedAt]));
@@ -807,7 +817,8 @@ async function readCalendarSnapshot(
     }
 
     if (chunk.length < FILTER_SCAN_CHUNK_SIZE) break;
-    scanCursor = chunk[chunk.length - 1]!.id;
+    const { id, updatedAt } = chunk[chunk.length - 1]!;
+    boundary = { id, updatedAt };
   }
 
   await Promise.all([

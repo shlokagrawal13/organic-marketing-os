@@ -1,0 +1,507 @@
+{
+  "schemaVersion": 1,
+  "taskId": "CALENDAR-SEEK",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "632a078dee323eb1214b719ae03d4372e0c3c8e4",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/api/src/content-calendar.ts",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/CONTENT_CALENDAR.md",
+    "docs/HANDOFF.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/calendar-seek-evidence.json",
+    "docs/qa/verification-summary.json",
+    "tests/content-calendar-scale.test.ts"
+  ],
+  "evidence": "docs/qa/calendar-seek-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-calendar-seek-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/calendar-seek-final-ci-receipt.json",
+  "title": "Bound calendar scan memory with a strict timestamp and ID boundary",
+  "scope": "Filtered Calendar scans continue from the prior timestamp and ID under Repeatable Read. The API no longer retains every visited ID. The 100-row limit, full ordered result version and workspace and campaign boundaries remain in force.",
+  "recordedLocalDate": "2026-12-27",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 29,
+    "httpPassed": 4,
+    "browserPassed": 20,
+    "flows": [
+      {
+        "spec": "content-calendar",
+        "http": 2,
+        "browser": 19
+      },
+      {
+        "spec": "claim-policy",
+        "http": 2,
+        "browser": 1
+      }
+    ],
+    "httpSpecs": [
+      "content-calendar.test.ts",
+      "claim-policy.test.ts"
+    ],
+    "unit": [
+      "claim-policy.test.ts",
+      "content-calendar.test.ts",
+      "content-calendar-scale.test.ts",
+      "content-calendar-ui.test.ts"
+    ],
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the calendar-seek receipt for exact CI. Review remaining master requirements and current ownership. Large Calendar scans still read all candidate rows. Preserve Antigravity Video Studio ownership.",
+  "prior": [
+    {
+      "taskId": "STORAGE-CSV",
+      "commit": "632a078dee323eb1214b719ae03d4372e0c3c8e4",
+      "tree": "eee7a0fdef574883b56f5c746b71775fbcd618c2",
+      "runId": 52048659865,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52048659865",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 856,
+        "http": 145,
+        "browser": 335,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/storage-csv-final-ci-receipt.json",
+      "sourcePackageSha256": "3880055822d5b1ec8a6981ef2ffe65f6cf069762fa13cf87da67f894f1e950c3"
+    }
+  ],
+  "benchmark": [
+    {
+      "build": "previous Calendar implementation at ee24cdf",
+      "engine": "Native PostgreSQL 15.19",
+      "profile": "1k",
+      "warmup": 1,
+      "samples": 5,
+      "poolSize": 4,
+      "oracle": {
+        "unfiltered_page1_take25": {
+          "mode": "full_paged",
+          "pages": 40,
+          "matched": 1000,
+          "uniqueCount": 1000,
+          "resultVersionStable": null,
+          "passed": true
+        },
+        "unfiltered_campaign_platform_page1": {
+          "mode": "full_paged",
+          "pages": 1,
+          "matched": 0,
+          "uniqueCount": 0,
+          "resultVersionStable": null,
+          "passed": true
+        },
+        "filtered_readiness_blocked_take25": {
+          "mode": "full_paged",
+          "pages": 37,
+          "matched": 904,
+          "uniqueCount": 904,
+          "resultVersionStable": true,
+          "passed": true
+        },
+        "filtered_readiness_publish_ready_take25": {
+          "mode": "full_paged",
+          "pages": 4,
+          "matched": 96,
+          "uniqueCount": 96,
+          "resultVersionStable": true,
+          "passed": true
+        },
+        "filtered_approval_awaiting_take25": {
+          "mode": "full_paged",
+          "pages": 22,
+          "matched": 547,
+          "uniqueCount": 547,
+          "resultVersionStable": true,
+          "passed": true
+        },
+        "filtered_combined_format_approval_blocked": {
+          "mode": "full_paged",
+          "pages": 6,
+          "matched": 126,
+          "uniqueCount": 126,
+          "resultVersionStable": true,
+          "passed": true
+        },
+        "empty_match_status_draft_approval_approved": {
+          "mode": "full_paged",
+          "pages": 1,
+          "matched": 0,
+          "uniqueCount": 0,
+          "resultVersionStable": true,
+          "passed": true
+        }
+      },
+      "concurrencyCasesPassed": 3,
+      "foreignCampaignRejected": true,
+      "bogusCursorEmpty": true,
+      "measurements": [
+        {
+          "case": "unfiltered_page1_take25",
+          "medianMs": 18.37,
+          "dataQueryCount": 8
+        },
+        {
+          "case": "unfiltered_campaign_platform_page1",
+          "medianMs": 9.671,
+          "dataQueryCount": 4
+        },
+        {
+          "case": "filtered_readiness_blocked_take25",
+          "medianMs": 225.038,
+          "dataQueryCount": 43
+        },
+        {
+          "case": "filtered_readiness_publish_ready_take25",
+          "medianMs": 62.923,
+          "dataQueryCount": 14
+        },
+        {
+          "case": "filtered_approval_awaiting_take25",
+          "medianMs": 142.392,
+          "dataQueryCount": 30
+        },
+        {
+          "case": "filtered_combined_format_approval_blocked",
+          "medianMs": 63.467,
+          "dataQueryCount": 14
+        },
+        {
+          "case": "empty_match_status_draft_approval_approved",
+          "medianMs": 1.1,
+          "dataQueryCount": 0
+        }
+      ]
+    },
+    {
+      "build": "current",
+      "engine": "Native PostgreSQL 15.19",
+      "profile": "1k",
+      "warmup": 1,
+      "samples": 5,
+      "poolSize": 4,
+      "oracle": {
+        "unfiltered_page1_take25": {
+          "mode": "full_paged",
+          "pages": 40,
+          "matched": 1000,
+          "uniqueCount": 1000,
+          "resultVersionStable": null,
+          "passed": true
+        },
+        "unfiltered_campaign_platform_page1": {
+          "mode": "full_paged",
+          "pages": 1,
+          "matched": 0,
+          "uniqueCount": 0,
+          "resultVersionStable": null,
+          "passed": true
+        },
+        "filtered_readiness_blocked_take25": {
+          "mode": "full_paged",
+          "pages": 37,
+          "matched": 904,
+          "uniqueCount": 904,
+          "resultVersionStable": true,
+          "passed": true
+        },
+        "filtered_readiness_publish_ready_take25": {
+          "mode": "full_paged",
+          "pages": 4,
+          "matched": 96,
+          "uniqueCount": 96,
+          "resultVersionStable": true,
+          "passed": true
+        },
+        "filtered_approval_awaiting_take25": {
+          "mode": "full_paged",
+          "pages": 22,
+          "matched": 547,
+          "uniqueCount": 547,
+          "resultVersionStable": true,
+          "passed": true
+        },
+        "filtered_combined_format_approval_blocked": {
+          "mode": "full_paged",
+          "pages": 6,
+          "matched": 126,
+          "uniqueCount": 126,
+          "resultVersionStable": true,
+          "passed": true
+        },
+        "empty_match_status_draft_approval_approved": {
+          "mode": "full_paged",
+          "pages": 1,
+          "matched": 0,
+          "uniqueCount": 0,
+          "resultVersionStable": true,
+          "passed": true
+        }
+      },
+      "concurrencyCasesPassed": 3,
+      "foreignCampaignRejected": true,
+      "bogusCursorEmpty": true,
+      "measurements": [
+        {
+          "case": "unfiltered_page1_take25",
+          "medianMs": 16.979,
+          "dataQueryCount": 8
+        },
+        {
+          "case": "unfiltered_campaign_platform_page1",
+          "medianMs": 8.439,
+          "dataQueryCount": 4
+        },
+        {
+          "case": "filtered_readiness_blocked_take25",
+          "medianMs": 208.035,
+          "dataQueryCount": 43
+        },
+        {
+          "case": "filtered_readiness_publish_ready_take25",
+          "medianMs": 57.632,
+          "dataQueryCount": 14
+        },
+        {
+          "case": "filtered_approval_awaiting_take25",
+          "medianMs": 140.826,
+          "dataQueryCount": 30
+        },
+        {
+          "case": "filtered_combined_format_approval_blocked",
+          "medianMs": 60.897,
+          "dataQueryCount": 14
+        },
+        {
+          "case": "empty_match_status_draft_approval_approved",
+          "medianMs": 1.856,
+          "dataQueryCount": 0
+        }
+      ]
+    },
+    {
+      "build": "previous Calendar implementation at ee24cdf",
+      "engine": "Native PostgreSQL 15.19",
+      "profile": "10k",
+      "warmup": 1,
+      "samples": 5,
+      "poolSize": 4,
+      "oracle": {
+        "unfiltered_page1_take25": {
+          "mode": "page1_plus_exact_summary",
+          "matched": 10000,
+          "page1Verified": 25,
+          "resultVersionMatched": null,
+          "passed": true
+        },
+        "unfiltered_campaign_platform_page1": {
+          "mode": "page1_plus_exact_summary",
+          "matched": 0,
+          "page1Verified": 0,
+          "resultVersionMatched": null,
+          "passed": true
+        },
+        "filtered_readiness_blocked_take25": {
+          "mode": "page1_plus_exact_summary",
+          "matched": 9025,
+          "page1Verified": 25,
+          "resultVersionMatched": true,
+          "passed": true
+        },
+        "filtered_readiness_publish_ready_take25": {
+          "mode": "page1_plus_exact_summary",
+          "matched": 975,
+          "page1Verified": 25,
+          "resultVersionMatched": true,
+          "passed": true
+        },
+        "filtered_approval_awaiting_take25": {
+          "mode": "page1_plus_exact_summary",
+          "matched": 5451,
+          "page1Verified": 25,
+          "resultVersionMatched": true,
+          "passed": true
+        },
+        "filtered_combined_format_approval_blocked": {
+          "mode": "page1_plus_exact_summary",
+          "matched": 1262,
+          "page1Verified": 25,
+          "resultVersionMatched": true,
+          "passed": true
+        },
+        "empty_match_status_draft_approval_approved": {
+          "mode": "full_paged",
+          "pages": 1,
+          "matched": 0,
+          "uniqueCount": 0,
+          "resultVersionStable": true,
+          "passed": true
+        }
+      },
+      "concurrencyCasesPassed": 3,
+      "foreignCampaignRejected": true,
+      "bogusCursorEmpty": true,
+      "measurements": [
+        {
+          "case": "unfiltered_page1_take25",
+          "medianMs": 65.707,
+          "dataQueryCount": 8
+        },
+        {
+          "case": "unfiltered_campaign_platform_page1",
+          "medianMs": 25.513,
+          "dataQueryCount": 4
+        },
+        {
+          "case": "filtered_readiness_blocked_take25",
+          "medianMs": 5757.624,
+          "dataQueryCount": 403
+        },
+        {
+          "case": "filtered_readiness_publish_ready_take25",
+          "medianMs": 1089.543,
+          "dataQueryCount": 103
+        },
+        {
+          "case": "filtered_approval_awaiting_take25",
+          "medianMs": 4162.025,
+          "dataQueryCount": 263
+        },
+        {
+          "case": "filtered_combined_format_approval_blocked",
+          "medianMs": 1956.552,
+          "dataQueryCount": 103
+        },
+        {
+          "case": "empty_match_status_draft_approval_approved",
+          "medianMs": 1.876,
+          "dataQueryCount": 0
+        }
+      ]
+    },
+    {
+      "build": "current",
+      "engine": "Native PostgreSQL 15.19",
+      "profile": "10k",
+      "warmup": 1,
+      "samples": 5,
+      "poolSize": 4,
+      "oracle": {
+        "unfiltered_page1_take25": {
+          "mode": "page1_plus_exact_summary",
+          "matched": 10000,
+          "page1Verified": 25,
+          "resultVersionMatched": null,
+          "passed": true
+        },
+        "unfiltered_campaign_platform_page1": {
+          "mode": "page1_plus_exact_summary",
+          "matched": 0,
+          "page1Verified": 0,
+          "resultVersionMatched": null,
+          "passed": true
+        },
+        "filtered_readiness_blocked_take25": {
+          "mode": "page1_plus_exact_summary",
+          "matched": 9025,
+          "page1Verified": 25,
+          "resultVersionMatched": true,
+          "passed": true
+        },
+        "filtered_readiness_publish_ready_take25": {
+          "mode": "page1_plus_exact_summary",
+          "matched": 975,
+          "page1Verified": 25,
+          "resultVersionMatched": true,
+          "passed": true
+        },
+        "filtered_approval_awaiting_take25": {
+          "mode": "page1_plus_exact_summary",
+          "matched": 5451,
+          "page1Verified": 25,
+          "resultVersionMatched": true,
+          "passed": true
+        },
+        "filtered_combined_format_approval_blocked": {
+          "mode": "page1_plus_exact_summary",
+          "matched": 1262,
+          "page1Verified": 25,
+          "resultVersionMatched": true,
+          "passed": true
+        },
+        "empty_match_status_draft_approval_approved": {
+          "mode": "full_paged",
+          "pages": 1,
+          "matched": 0,
+          "uniqueCount": 0,
+          "resultVersionStable": true,
+          "passed": true
+        }
+      },
+      "concurrencyCasesPassed": 3,
+      "foreignCampaignRejected": true,
+      "bogusCursorEmpty": true,
+      "measurements": [
+        {
+          "case": "unfiltered_page1_take25",
+          "medianMs": 62.435,
+          "dataQueryCount": 8
+        },
+        {
+          "case": "unfiltered_campaign_platform_page1",
+          "medianMs": 22.671,
+          "dataQueryCount": 4
+        },
+        {
+          "case": "filtered_readiness_blocked_take25",
+          "medianMs": 4061.457,
+          "dataQueryCount": 404
+        },
+        {
+          "case": "filtered_readiness_publish_ready_take25",
+          "medianMs": 883.82,
+          "dataQueryCount": 103
+        },
+        {
+          "case": "filtered_approval_awaiting_take25",
+          "medianMs": 2510.43,
+          "dataQueryCount": 263
+        },
+        {
+          "case": "filtered_combined_format_approval_blocked",
+          "medianMs": 972.049,
+          "dataQueryCount": 103
+        },
+        {
+          "case": "empty_match_status_draft_approval_approved",
+          "medianMs": 1.046,
+          "dataQueryCount": 0
+        }
+      ]
+    }
+  ]
+}

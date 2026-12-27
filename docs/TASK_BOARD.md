@@ -1,3 +1,9 @@
+## CALENDAR-SEEK - 2026-12-27
+
+Filtered Calendar scans continue from the prior timestamp and ID under Repeatable Read. The API no longer retains every visited ID. The 100-row limit, full ordered result version and workspace and campaign boundaries remain in force.
+
+Production builds, 29 focused tests, 4 HTTP tests, 20 browser flows and a 29-migration upgrade passed locally. Both audits found zero vulnerabilities. See docs/qa/calendar-seek-evidence.json. STORAGE-CSV at 632a078 passed all 41 steps of #750 with a paired receipt. Check the calendar-seek receipt for exact CI. Review remaining master requirements and current ownership. Large Calendar scans still read all candidate rows. Preserve Antigravity Video Studio ownership. Live providers, devices, deployment and full acceptance remain open.
+
 ## STORAGE-CSV - 2026-12-27
 
 Admin Storage exports aggregate references and exact known byte counts by type. Missing sizes are separate from measured zero. Storage and Activity share a download control that checks authorization and report equality immediately before saving.
@@ -1553,7 +1559,8 @@ EDITOR-01K covers narration trim/padding, scene boundaries, silence, music loopi
 | EDITOR-01AS | completed_published_exact_ci_verified_package_receipt_paired | Timed Japanese captions and mapped/default glyphs | 64eb603 passed #363, all 41 steps and three jobs | ZIP and receipt paired | docs/qa/editor01as-evidence.json |
 | INTEGRATION-01F | completed_published_exact_ci_verified_package_receipt_paired | ADMIN-01B, CONTENT-01B and EDITOR-01AT | 8332a2b passed #367, 41 steps across three jobs | Final ZIP and receipt paired | docs/qa/integration01f-evidence.json |
 | ADMIN-01C | completed_published_exact_ci_verified_package_receipt_paired | Read-only Platform operations dashboard | beaa9f6 passed #368 across three jobs and 41 steps | Source ZIP and receipt paired | docs/qa/admin01c-evidence.json |
-| STORAGE-CSV | awaiting_exact_ci | Admin | Verified storage CSV | Check exact CI | docs/qa/storage-csv-evidence.json |
+| CALENDAR-SEEK | awaiting_exact_ci | Calendar | Bound filtered scan memory | Check exact CI | docs/qa/calendar-seek-evidence.json |
+| STORAGE-CSV | completed_published_exact_ci_verified_package_receipt_paired | Admin | Verified storage CSV | Closed by #750 | docs/qa/storage-csv-evidence.json |
 | PROVIDER-OUTCOMES | completed_published_exact_ci_verified_package_receipt_paired | Admin | Chart provider outcomes | Closed by #749 | docs/qa/provider-outcomes-evidence.json |
 | WEBHOOK-OUTCOMES | completed_published_exact_ci_verified_package_receipt_paired | Admin | Filter webhook attempts by outcome | Closed by #748 | docs/qa/webhook-outcomes-evidence.json |
 | MONTHLY-TREND | completed_published_exact_ci_verified_package_receipt_paired | Admin | Completed month payment trend | Closed by #747 | docs/qa/monthly-trend-evidence.json |

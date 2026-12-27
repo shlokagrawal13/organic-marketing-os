@@ -83,11 +83,11 @@
     "freshFullHarnessExecution": true
   },
   "latestIncrement": {
-    "taskId": "STORAGE-CSV",
+    "taskId": "CALENDAR-SEEK",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/storage-csv-evidence.json",
-    "scope": "Admin Storage exports aggregate references and exact known byte counts by type. Missing sizes are separate from measured zero. Storage and Activity share a download control that checks authorization and report equality immediately before saving.",
-    "nextAction": "Check the storage-csv receipt for exact CI. Check large Calendar scans and review current task ownership. Large calendar scans still need work on query volume. Preserve Antigravity Video Studio ownership."
+    "evidence": "docs/qa/calendar-seek-evidence.json",
+    "scope": "Filtered Calendar scans continue from the prior timestamp and ID under Repeatable Read. The API no longer retains every visited ID. The 100-row limit, full ordered result version and workspace and campaign boundaries remain in force.",
+    "nextAction": "Check the calendar-seek receipt for exact CI. Review remaining master requirements and current ownership. Large Calendar scans still read all candidate rows. Preserve Antigravity Video Studio ownership."
   },
   "policy01dPlatformPolicyProvenance": {
     "status": "source_public_native_ci_verified_closure_local",
@@ -841,32 +841,39 @@
     "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01be-final-ci-receipt.json"
   },
   "currentIncrementChecks": {
-    "taskId": "STORAGE-CSV",
+    "taskId": "CALENDAR-SEEK",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 37,
-    "httpPassed": 1,
-    "browserPassed": 39,
+    "unitPassed": 29,
+    "httpPassed": 4,
+    "browserPassed": 20,
     "flows": [
       {
-        "spec": "platform-operations",
-        "http": 1,
-        "browser": 39
+        "spec": "content-calendar",
+        "http": 2,
+        "browser": 19
+      },
+      {
+        "spec": "claim-policy",
+        "http": 2,
+        "browser": 1
       }
     ],
     "httpSpecs": [
-      "platform-admin.test.ts"
+      "content-calendar.test.ts",
+      "claim-policy.test.ts"
     ],
     "unit": [
-      "platform-admin.test.ts",
-      "platform-activity-ui.test.ts",
-      "platform-storage.test.ts"
+      "claim-policy.test.ts",
+      "content-calendar.test.ts",
+      "content-calendar-scale.test.ts",
+      "content-calendar-ui.test.ts"
     ],
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/storage-csv-evidence.json"
+    "evidence": "docs/qa/calendar-seek-evidence.json"
   },
   "editor01pEvidence": {
     "scope": "UI-only immutable saved-render review navigation",
@@ -7615,13 +7622,13 @@
     ],
     "closureRecordPublicWriteAttempted": false
   },
-  "latestLocalUiEvidence": "docs/qa/storage-csv-evidence.json",
+  "latestLocalUiEvidence": "docs/qa/calendar-seek-evidence.json",
   "latestLocalIncrement": {
-    "taskId": "STORAGE-CSV",
+    "taskId": "CALENDAR-SEEK",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/storage-csv-evidence.json",
-    "scope": "Admin Storage exports aggregate references and exact known byte counts by type. Missing sizes are separate from measured zero. Storage and Activity share a download control that checks authorization and report equality immediately before saving.",
-    "nextAction": "Check the storage-csv receipt for exact CI. Check large Calendar scans and review current task ownership. Large calendar scans still need work on query volume. Preserve Antigravity Video Studio ownership."
+    "evidence": "docs/qa/calendar-seek-evidence.json",
+    "scope": "Filtered Calendar scans continue from the prior timestamp and ID under Repeatable Read. The API no longer retains every visited ID. The 100-row limit, full ordered result version and workspace and campaign boundaries remain in force.",
+    "nextAction": "Check the calendar-seek receipt for exact CI. Review remaining master requirements and current ownership. Large Calendar scans still read all candidate rows. Preserve Antigravity Video Studio ownership."
   },
   "social01PolicyMaintenance": {
     "localEvidence": "docs/qa/social01-policy-maintenance-evidence.json",
@@ -13320,13 +13327,13 @@
     "environment": "POLICY-01D exact public source and own successful native GitHub Actions run 39020625965"
   },
   "sourceCommit": "31540fa59097143ca6a55cd841a1ec59340654fb",
-  "taskId": "STORAGE-CSV",
+  "taskId": "CALENDAR-SEEK",
   "currentWork": {
-    "taskId": "STORAGE-CSV",
+    "taskId": "CALENDAR-SEEK",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/storage-csv-evidence.json",
-    "scope": "Admin Storage exports aggregate references and exact known byte counts by type. Missing sizes are separate from measured zero. Storage and Activity share a download control that checks authorization and report equality immediately before saving.",
-    "nextAction": "Check the storage-csv receipt for exact CI. Check large Calendar scans and review current task ownership. Large calendar scans still need work on query volume. Preserve Antigravity Video Studio ownership."
+    "evidence": "docs/qa/calendar-seek-evidence.json",
+    "scope": "Filtered Calendar scans continue from the prior timestamp and ID under Repeatable Read. The API no longer retains every visited ID. The 100-row limit, full ordered result version and workspace and campaign boundaries remain in force.",
+    "nextAction": "Check the calendar-seek receipt for exact CI. Review remaining master requirements and current ownership. Large Calendar scans still read all candidate rows. Preserve Antigravity Video Studio ownership."
   },
   "nativeCi": {
     "taskId": "ADMIN-01BE",
@@ -13981,7 +13988,7 @@
     },
     "dependencyAuditDate": "2026-10-16"
   },
-  "passedMeaning": "Focused platform and storage checks passed. See external receipt for exact three-job CI.",
+  "passedMeaning": "Focused calendar and claim checks passed. See external receipt for exact three-job CI.",
   "reconciliationHistory01K": {
     "passed": {
       "unit": 307,
@@ -15279,39 +15286,46 @@
     }
   },
   "currentLocal": {
-    "taskId": "STORAGE-CSV",
+    "taskId": "CALENDAR-SEEK",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 37,
-    "httpPassed": 1,
-    "browserPassed": 39,
+    "unitPassed": 29,
+    "httpPassed": 4,
+    "browserPassed": 20,
     "flows": [
       {
-        "spec": "platform-operations",
-        "http": 1,
-        "browser": 39
+        "spec": "content-calendar",
+        "http": 2,
+        "browser": 19
+      },
+      {
+        "spec": "claim-policy",
+        "http": 2,
+        "browser": 1
       }
     ],
     "httpSpecs": [
-      "platform-admin.test.ts"
+      "content-calendar.test.ts",
+      "claim-policy.test.ts"
     ],
     "unit": [
-      "platform-admin.test.ts",
-      "platform-activity-ui.test.ts",
-      "platform-storage.test.ts"
+      "claim-policy.test.ts",
+      "content-calendar.test.ts",
+      "content-calendar-scale.test.ts",
+      "content-calendar-ui.test.ts"
     ],
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/storage-csv-evidence.json"
+    "evidence": "docs/qa/calendar-seek-evidence.json"
   },
   "currentLocalIncrement": {
-    "taskId": "STORAGE-CSV",
+    "taskId": "CALENDAR-SEEK",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/storage-csv-evidence.json",
-    "scope": "Admin Storage exports aggregate references and exact known byte counts by type. Missing sizes are separate from measured zero. Storage and Activity share a download control that checks authorization and report equality immediately before saving.",
-    "nextAction": "Check the storage-csv receipt for exact CI. Check large Calendar scans and review current task ownership. Large calendar scans still need work on query volume. Preserve Antigravity Video Studio ownership."
+    "evidence": "docs/qa/calendar-seek-evidence.json",
+    "scope": "Filtered Calendar scans continue from the prior timestamp and ID under Repeatable Read. The API no longer retains every visited ID. The 100-row limit, full ordered result version and workspace and campaign boundaries remain in force.",
+    "nextAction": "Check the calendar-seek receipt for exact CI. Review remaining master requirements and current ownership. Large Calendar scans still read all candidate rows. Preserve Antigravity Video Studio ownership."
   },
   "historicalBeforeAdmin01D": {
     "verifiedDate": "2026-11-18",

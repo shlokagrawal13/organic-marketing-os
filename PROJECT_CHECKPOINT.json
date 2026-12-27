@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "project": "Organic Marketing OS",
   "applicationVersion": "0.9.2",
-  "checkpointRevision": "storage-csv-20261227",
-  "savedAtUtc": "2026-12-27T03:08:41.174Z",
+  "checkpointRevision": "calendar-seek-20261227",
+  "savedAtUtc": "2026-12-27T03:41:13.888Z",
   "currentMilestone": "Admin Overview shows the Stripe mode, local override indicator and separate signed test webhook status. The existing validation rules are shared without exposing credentials or constructing a Stripe client for the report.",
-  "activeTaskId": "STORAGE-CSV",
+  "activeTaskId": "CALENDAR-SEEK",
   "workInProgress": true,
   "policy01bRecovery": {
     "baseCommit": "d1fe69b6b0ac4af3c36f3045e4df8434bd7d7938",
@@ -74,8 +74,8 @@
     "publicCommit": "da352cb78355ca98a985288d82ca84995018b382",
     "publicTree": "71563c7c27216d0ffc3ef32233998821881b157f"
   },
-  "nextTaskId": "STORAGE-CSV",
-  "nextAction": "Check the storage-csv receipt for exact CI. Check large Calendar scans and review current task ownership. Large calendar scans still need work on query volume. Preserve Antigravity Video Studio ownership.",
+  "nextTaskId": "CALENDAR-SEEK",
+  "nextAction": "Check the calendar-seek receipt for exact CI. Review remaining master requirements and current ownership. Large Calendar scans still read all candidate rows. Preserve Antigravity Video Studio ownership.",
   "userIntent": [
     "Build the full supplied V3 specification while preserving the existing architecture.",
     "Do routine implementation and verification independently; do not assign routine testing to the user.",
@@ -91,24 +91,20 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
-    "apps/web/app/platform-activity.tsx",
-    "apps/web/app/platform-storage.tsx",
-    "apps/web/app/platform-verified-export.tsx",
+    "apps/api/src/content-calendar.ts",
     "docs/ACTIVE_HANDOFF.md",
     "docs/CHANGELOG.md",
+    "docs/CONTENT_CALENDAR.md",
     "docs/HANDOFF.md",
-    "docs/PLATFORM_ADMIN.md",
     "docs/PROJECT_STATUS.md",
     "docs/REQUIREMENTS_MATRIX.md",
     "docs/RESUME_CONTEXT.md",
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/storage-csv-evidence.json",
+    "docs/qa/calendar-seek-evidence.json",
     "docs/qa/verification-summary.json",
-    "packages/core/platform-storage.ts",
-    "tests/platform-storage.test.ts",
-    "tests/ui/platform-operations.spec.ts"
+    "tests/content-calendar-scale.test.ts"
   ],
   "sourceOfTruth": {
     "spec": "docs/MASTER_SPEC.md",
@@ -6833,8 +6829,8 @@
   "repository": {
     "remote": "https://github.com/shlokagrawal13/organic-marketing-os.git",
     "branch": "main",
-    "commit": "85776942251844a42bbf0f17b04235a6c689a02f",
-    "status": "PROVIDER_OUTCOMES_VERIFIED_STORAGE_CSV_AWAITING_EXACT_CI",
+    "commit": "632a078dee323eb1214b719ae03d4372e0c3c8e4",
+    "status": "STORAGE_CSV_VERIFIED_CALENDAR_SEEK_AWAITING_EXACT_CI",
     "excludedTarget": "https://github.com/shlokagrawal13/OrganicMarketing.git",
     "abandonedPreparation": {
       "localCommit": "3eb01d9d1588a5460e212014760873cffcb04863",
@@ -6849,9 +6845,9 @@
     "id": 1389748509,
     "sourceTree": "847140932924d68b17d83c8c2ad45d750913db3c",
     "independentRootCommit": "40e552455688260db0c878b162535e41bb39bfb6",
-    "commitMeaning": "Verified base for STORAGE-CSV. See external receipt for published SHA.",
+    "commitMeaning": "Verified base for CALENDAR-SEEK. See external receipt for published SHA.",
     "latestHeadCommand": "git rev-parse origin/main",
-    "lastLocalCheckpointCommit": "85776942251844a42bbf0f17b04235a6c689a02f",
+    "lastLocalCheckpointCommit": "632a078dee323eb1214b719ae03d4372e0c3c8e4",
     "beforeEditor01AS_uploadGate": {
       "taskId": "UX-01E",
       "status": "local_verified_own_exact_commit_ci_pending",
@@ -7158,7 +7154,7 @@
       "requiresAllThreeJobsOnOwnCommit": true,
       "finalReceipt": "External ux01e-final-ci-receipt.json paired with portable source ZIP"
     },
-    "lastLocalCheckpointCommitMeaning": "Verified base for STORAGE-CSV. See external receipt for published SHA.",
+    "lastLocalCheckpointCommitMeaning": "Verified base for CALENDAR-SEEK. See external receipt for published SHA.",
     "editor01iUploadGate": {
       "slice": "EDITOR-01I CI portability follow-up",
       "initialRejected": false,
@@ -7876,20 +7872,20 @@
       },
       "receipt": "docs/qa/ux01j-final-ci-receipt.json"
     },
-    "latestApplicationSourceCommit": "85776942251844a42bbf0f17b04235a6c689a02f",
+    "latestApplicationSourceCommit": "632a078dee323eb1214b719ae03d4372e0c3c8e4",
     "localBranch": "main",
     "publication": {
-      "taskId": "PROVIDER-OUTCOMES",
-      "commit": "85776942251844a42bbf0f17b04235a6c689a02f",
-      "tree": "1bb746603115988cf1e05996aeace47a47ed563d",
-      "runId": 52046023684,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52046023684",
+      "taskId": "STORAGE-CSV",
+      "commit": "632a078dee323eb1214b719ae03d4372e0c3c8e4",
+      "tree": "eee7a0fdef574883b56f5c746b71775fbcd618c2",
+      "runId": 52048659865,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52048659865",
       "status": "completed",
       "conclusion": "success",
       "attempt": 1,
       "allThreeJobsAndRequiredStepsPassed": true,
       "results": {
-        "unit": 855,
+        "unit": 856,
         "http": 145,
         "browser": 335,
         "recovery": 5,
@@ -7897,21 +7893,21 @@
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/provider-outcomes-final-ci-receipt.json",
-      "sourcePackageSha256": "7d4f16cb36642bf2943908294cdbffa4aa94f6cb7251e99baf50828c36af632c"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/storage-csv-final-ci-receipt.json",
+      "sourcePackageSha256": "3880055822d5b1ec8a6981ef2ffe65f6cf069762fa13cf87da67f894f1e950c3"
     },
     "latestPublication": {
-      "taskId": "PROVIDER-OUTCOMES",
-      "commit": "85776942251844a42bbf0f17b04235a6c689a02f",
-      "tree": "1bb746603115988cf1e05996aeace47a47ed563d",
-      "runId": 52046023684,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52046023684",
+      "taskId": "STORAGE-CSV",
+      "commit": "632a078dee323eb1214b719ae03d4372e0c3c8e4",
+      "tree": "eee7a0fdef574883b56f5c746b71775fbcd618c2",
+      "runId": 52048659865,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52048659865",
       "status": "completed",
       "conclusion": "success",
       "attempt": 1,
       "allThreeJobsAndRequiredStepsPassed": true,
       "results": {
-        "unit": 855,
+        "unit": 856,
         "http": 145,
         "browser": 335,
         "recovery": 5,
@@ -7919,13 +7915,13 @@
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/provider-outcomes-final-ci-receipt.json",
-      "sourcePackageSha256": "7d4f16cb36642bf2943908294cdbffa4aa94f6cb7251e99baf50828c36af632c"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/storage-csv-final-ci-receipt.json",
+      "sourcePackageSha256": "3880055822d5b1ec8a6981ef2ffe65f6cf069762fa13cf87da67f894f1e950c3"
     },
     "currentUploadGate": {
-      "taskId": "STORAGE-CSV",
+      "taskId": "CALENDAR-SEEK",
       "status": "awaiting_exact_ci",
-      "baseCommit": "85776942251844a42bbf0f17b04235a6c689a02f",
+      "baseCommit": "632a078dee323eb1214b719ae03d4372e0c3c8e4",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7934,33 +7930,29 @@
         "REQUIREMENTS_MATRIX.md",
         "RESUME_PROMPT.txt",
         "START_HERE.md",
-        "apps/web/app/platform-activity.tsx",
-        "apps/web/app/platform-storage.tsx",
-        "apps/web/app/platform-verified-export.tsx",
+        "apps/api/src/content-calendar.ts",
         "docs/ACTIVE_HANDOFF.md",
         "docs/CHANGELOG.md",
+        "docs/CONTENT_CALENDAR.md",
         "docs/HANDOFF.md",
-        "docs/PLATFORM_ADMIN.md",
         "docs/PROJECT_STATUS.md",
         "docs/REQUIREMENTS_MATRIX.md",
         "docs/RESUME_CONTEXT.md",
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/storage-csv-evidence.json",
+        "docs/qa/calendar-seek-evidence.json",
         "docs/qa/verification-summary.json",
-        "packages/core/platform-storage.ts",
-        "tests/platform-storage.test.ts",
-        "tests/ui/platform-operations.spec.ts"
+        "tests/content-calendar-scale.test.ts"
       ],
-      "evidence": "docs/qa/storage-csv-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-storage-csv-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/storage-csv-final-ci-receipt.json"
+      "evidence": "docs/qa/calendar-seek-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-calendar-seek-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/calendar-seek-final-ci-receipt.json"
     },
     "nextPublication": {
-      "taskId": "STORAGE-CSV",
+      "taskId": "CALENDAR-SEEK",
       "status": "awaiting_exact_ci",
-      "baseCommit": "85776942251844a42bbf0f17b04235a6c689a02f",
+      "baseCommit": "632a078dee323eb1214b719ae03d4372e0c3c8e4",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7969,38 +7961,41 @@
         "REQUIREMENTS_MATRIX.md",
         "RESUME_PROMPT.txt",
         "START_HERE.md",
-        "apps/web/app/platform-activity.tsx",
-        "apps/web/app/platform-storage.tsx",
-        "apps/web/app/platform-verified-export.tsx",
+        "apps/api/src/content-calendar.ts",
         "docs/ACTIVE_HANDOFF.md",
         "docs/CHANGELOG.md",
+        "docs/CONTENT_CALENDAR.md",
         "docs/HANDOFF.md",
-        "docs/PLATFORM_ADMIN.md",
         "docs/PROJECT_STATUS.md",
         "docs/REQUIREMENTS_MATRIX.md",
         "docs/RESUME_CONTEXT.md",
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/storage-csv-evidence.json",
+        "docs/qa/calendar-seek-evidence.json",
         "docs/qa/verification-summary.json",
-        "packages/core/platform-storage.ts",
-        "tests/platform-storage.test.ts",
-        "tests/ui/platform-operations.spec.ts"
+        "tests/content-calendar-scale.test.ts"
       ],
-      "evidence": "docs/qa/storage-csv-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-storage-csv-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/storage-csv-final-ci-receipt.json"
+      "evidence": "docs/qa/calendar-seek-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-calendar-seek-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/calendar-seek-final-ci-receipt.json"
     }
   },
   "credentialsIncluded": false,
   "runtimeDatabaseOrMediaIncluded": false,
   "remainingTasks": [
     {
-      "id": "STORAGE-CSV",
+      "id": "CALENDAR-SEEK",
       "state": "awaiting_exact_ci",
+      "title": "Bound calendar scan memory with a strict timestamp and ID boundary",
+      "nextAction": "Check the calendar-seek receipt for exact CI. Review remaining master requirements and current ownership. Large Calendar scans still read all candidate rows. Preserve Antigravity Video Studio ownership.",
+      "currentEvidence": "docs/qa/calendar-seek-evidence.json"
+    },
+    {
+      "id": "STORAGE-CSV",
+      "state": "completed_published_exact_ci_verified_package_receipt_paired",
       "title": "Verify platform storage snapshots before CSV download",
-      "nextAction": "Check the storage-csv receipt for exact CI. Check large Calendar scans and review current task ownership. Large calendar scans still need work on query volume. Preserve Antigravity Video Studio ownership.",
+      "nextAction": "Closed with paired receipt",
       "currentEvidence": "docs/qa/storage-csv-evidence.json"
     },
     {
@@ -9614,6 +9609,7 @@
     }
   ],
   "lastChanges": [
+    "2026-12-27 CALENDAR-SEEK. Filtered Calendar scans continue from the prior timestamp and ID under Repeatable Read. The API no longer retains every visited ID. The 100-row limit, full ordered result version and workspace and campaign boundaries remain in force.",
     "2026-12-27 STORAGE-CSV. Admin Storage exports aggregate references and exact known byte counts by type. Missing sizes are separate from measured zero. Storage and Activity share a download control that checks authorization and report equality immediately before saving.",
     "2026-12-27 PROVIDER-OUTCOMES. Provider charts separate text attempts from media jobs. Failure and resolution rates use counts across providers. Unknown outcomes, cancellations and pending jobs remain outside the failure denominator. No live availability inference is made.",
     "2026-12-27 WEBHOOK-OUTCOMES. Admin Billing filters processing attempts by Failed, Applied or Ignored. Cursor and row queries use the same scope. The browser checks the selected outcome and clears pagination and open timelines on changes. Individual event timelines still include all outcomes.",
@@ -9959,10 +9955,38 @@
     "prisma/migrations/202610180002_research_insight/migration.sql": "d2a34db75ff259354558fb777a55801ca37ebfd8221c67ce65b5be59501c0b57",
     "prisma/migrations/202610310001_workspace_settings_revision/migration.sql": "138149c9a946a6580db74b53f0c04ee131fd2de6dade526cd2d31c0ae8ee36ae"
   },
-  "checkpointVerificationEvidence": "docs/qa/storage-csv-evidence.json",
+  "checkpointVerificationEvidence": "docs/qa/calendar-seek-evidence.json",
   "latestStatus": {
-    "taskId": "STORAGE-CSV",
+    "taskId": "CALENDAR-SEEK",
     "status": "awaiting_exact_ci",
+    "changedPaths": [
+      "AGENTS.md",
+      "CHECKPOINT_MANIFEST.json",
+      "PROJECT_CHECKPOINT.json",
+      "PROJECT_STATUS.md",
+      "REQUIREMENTS_MATRIX.md",
+      "RESUME_PROMPT.txt",
+      "START_HERE.md",
+      "apps/api/src/content-calendar.ts",
+      "docs/ACTIVE_HANDOFF.md",
+      "docs/CHANGELOG.md",
+      "docs/CONTENT_CALENDAR.md",
+      "docs/HANDOFF.md",
+      "docs/PROJECT_STATUS.md",
+      "docs/REQUIREMENTS_MATRIX.md",
+      "docs/RESUME_CONTEXT.md",
+      "docs/SESSION_LOG.md",
+      "docs/TASK_BOARD.md",
+      "docs/VERIFICATION_REPORT.md",
+      "docs/qa/calendar-seek-evidence.json",
+      "docs/qa/verification-summary.json",
+      "tests/content-calendar-scale.test.ts"
+    ],
+    "nextAction": "Check the calendar-seek receipt for exact CI. Review remaining master requirements and current ownership. Large Calendar scans still read all candidate rows. Preserve Antigravity Video Studio ownership."
+  },
+  "previousLatestStatus": {
+    "taskId": "STORAGE-CSV",
+    "status": "completed_published_exact_ci_verified_package_receipt_paired",
     "changedPaths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -9990,47 +10014,16 @@
       "tests/platform-storage.test.ts",
       "tests/ui/platform-operations.spec.ts"
     ],
-    "nextAction": "Check the storage-csv receipt for exact CI. Check large Calendar scans and review current task ownership. Large calendar scans still need work on query volume. Preserve Antigravity Video Studio ownership."
-  },
-  "previousLatestStatus": {
-    "taskId": "PROVIDER-OUTCOMES",
-    "status": "completed_published_exact_ci_verified_package_receipt_paired",
-    "changedPaths": [
-      "AGENTS.md",
-      "CHECKPOINT_MANIFEST.json",
-      "PROJECT_CHECKPOINT.json",
-      "PROJECT_STATUS.md",
-      "REQUIREMENTS_MATRIX.md",
-      "RESUME_PROMPT.txt",
-      "START_HERE.md",
-      "apps/web/app/platform-activity.tsx",
-      "apps/web/app/platform-operations.module.css",
-      "docs/ACTIVE_HANDOFF.md",
-      "docs/CHANGELOG.md",
-      "docs/HANDOFF.md",
-      "docs/PLATFORM_ADMIN.md",
-      "docs/PROJECT_STATUS.md",
-      "docs/REQUIREMENTS_MATRIX.md",
-      "docs/RESUME_CONTEXT.md",
-      "docs/SESSION_LOG.md",
-      "docs/TASK_BOARD.md",
-      "docs/VERIFICATION_REPORT.md",
-      "docs/qa/provider-outcomes-evidence.json",
-      "docs/qa/verification-summary.json",
-      "packages/core/platform-providers.ts",
-      "tests/platform-activity-ui.test.ts",
-      "tests/ui/platform-operations.spec.ts"
-    ],
-    "nextAction": "Closed by #749",
-    "commit": "85776942251844a42bbf0f17b04235a6c689a02f",
-    "tree": "1bb746603115988cf1e05996aeace47a47ed563d",
-    "runId": 52046023684,
-    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52046023684",
+    "nextAction": "Closed by #750",
+    "commit": "632a078dee323eb1214b719ae03d4372e0c3c8e4",
+    "tree": "eee7a0fdef574883b56f5c746b71775fbcd618c2",
+    "runId": 52048659865,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52048659865",
     "conclusion": "success",
     "attempt": 1,
     "allThreeJobsAndRequiredStepsPassed": true,
     "results": {
-      "unit": 855,
+      "unit": 856,
       "http": 145,
       "browser": 335,
       "recovery": 5,
@@ -10038,12 +10031,12 @@
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/provider-outcomes-final-ci-receipt.json",
-    "sourcePackageSha256": "7d4f16cb36642bf2943908294cdbffa4aa94f6cb7251e99baf50828c36af632c"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/storage-csv-final-ci-receipt.json",
+    "sourcePackageSha256": "3880055822d5b1ec8a6981ef2ffe65f6cf069762fa13cf87da67f894f1e950c3"
   },
   "activeTask": {
-    "id": "STORAGE-CSV",
-    "title": "Verify platform storage snapshots before CSV download",
+    "id": "CALENDAR-SEEK",
+    "title": "Bound calendar scan memory with a strict timestamp and ID boundary",
     "status": "awaiting_exact_ci"
   },
   "workspaceRecovery": {
@@ -10057,9 +10050,9 @@
     "evidence": "docs/qa/policy01b-evidence-source-evidence.json"
   },
   "pendingPublication": {
-    "taskId": "STORAGE-CSV",
+    "taskId": "CALENDAR-SEEK",
     "status": "awaiting_exact_ci",
-    "baseCommit": "85776942251844a42bbf0f17b04235a6c689a02f",
+    "baseCommit": "632a078dee323eb1214b719ae03d4372e0c3c8e4",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -10068,28 +10061,24 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
-      "apps/web/app/platform-activity.tsx",
-      "apps/web/app/platform-storage.tsx",
-      "apps/web/app/platform-verified-export.tsx",
+      "apps/api/src/content-calendar.ts",
       "docs/ACTIVE_HANDOFF.md",
       "docs/CHANGELOG.md",
+      "docs/CONTENT_CALENDAR.md",
       "docs/HANDOFF.md",
-      "docs/PLATFORM_ADMIN.md",
       "docs/PROJECT_STATUS.md",
       "docs/REQUIREMENTS_MATRIX.md",
       "docs/RESUME_CONTEXT.md",
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/storage-csv-evidence.json",
+      "docs/qa/calendar-seek-evidence.json",
       "docs/qa/verification-summary.json",
-      "packages/core/platform-storage.ts",
-      "tests/platform-storage.test.ts",
-      "tests/ui/platform-operations.spec.ts"
+      "tests/content-calendar-scale.test.ts"
     ],
-    "evidence": "docs/qa/storage-csv-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-storage-csv-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/storage-csv-final-ci-receipt.json"
+    "evidence": "docs/qa/calendar-seek-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-calendar-seek-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/calendar-seek-final-ci-receipt.json"
   },
   "previousNotificationPublication": {
     "taskId": "NOTIFY-01M",
@@ -10721,9 +10710,9 @@
   },
   "currentVerification": {
     "schemaVersion": 1,
-    "taskId": "STORAGE-CSV",
+    "taskId": "CALENDAR-SEEK",
     "status": "awaiting_exact_ci",
-    "baseCommit": "85776942251844a42bbf0f17b04235a6c689a02f",
+    "baseCommit": "632a078dee323eb1214b719ae03d4372e0c3c8e4",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -10732,71 +10721,74 @@
       "REQUIREMENTS_MATRIX.md",
       "RESUME_PROMPT.txt",
       "START_HERE.md",
-      "apps/web/app/platform-activity.tsx",
-      "apps/web/app/platform-storage.tsx",
-      "apps/web/app/platform-verified-export.tsx",
+      "apps/api/src/content-calendar.ts",
       "docs/ACTIVE_HANDOFF.md",
       "docs/CHANGELOG.md",
+      "docs/CONTENT_CALENDAR.md",
       "docs/HANDOFF.md",
-      "docs/PLATFORM_ADMIN.md",
       "docs/PROJECT_STATUS.md",
       "docs/REQUIREMENTS_MATRIX.md",
       "docs/RESUME_CONTEXT.md",
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/storage-csv-evidence.json",
+      "docs/qa/calendar-seek-evidence.json",
       "docs/qa/verification-summary.json",
-      "packages/core/platform-storage.ts",
-      "tests/platform-storage.test.ts",
-      "tests/ui/platform-operations.spec.ts"
+      "tests/content-calendar-scale.test.ts"
     ],
-    "evidence": "docs/qa/storage-csv-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-storage-csv-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/storage-csv-final-ci-receipt.json",
-    "title": "Verify platform storage snapshots before CSV download",
-    "scope": "Admin Storage exports aggregate references and exact known byte counts by type. Missing sizes are separate from measured zero. Storage and Activity share a download control that checks authorization and report equality immediately before saving.",
+    "evidence": "docs/qa/calendar-seek-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-calendar-seek-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/calendar-seek-final-ci-receipt.json",
+    "title": "Bound calendar scan memory with a strict timestamp and ID boundary",
+    "scope": "Filtered Calendar scans continue from the prior timestamp and ID under Repeatable Read. The API no longer retains every visited ID. The 100-row limit, full ordered result version and workspace and campaign boundaries remain in force.",
     "recordedLocalDate": "2026-12-27",
     "local": {
       "apiBuild": true,
       "webProductionBuild": true,
-      "unitPassed": 37,
-      "httpPassed": 1,
-      "browserPassed": 39,
+      "unitPassed": 29,
+      "httpPassed": 4,
+      "browserPassed": 20,
       "flows": [
         {
-          "spec": "platform-operations",
-          "http": 1,
-          "browser": 39
+          "spec": "content-calendar",
+          "http": 2,
+          "browser": 19
+        },
+        {
+          "spec": "claim-policy",
+          "http": 2,
+          "browser": 1
         }
       ],
       "httpSpecs": [
-        "platform-admin.test.ts"
+        "content-calendar.test.ts",
+        "claim-policy.test.ts"
       ],
       "unit": [
-        "platform-admin.test.ts",
-        "platform-activity-ui.test.ts",
-        "platform-storage.test.ts"
+        "claim-policy.test.ts",
+        "content-calendar.test.ts",
+        "content-calendar-scale.test.ts",
+        "content-calendar-ui.test.ts"
       ],
       "populatedUpgrade": true,
       "migrations": 29,
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "nextAction": "Check the storage-csv receipt for exact CI. Check large Calendar scans and review current task ownership. Large calendar scans still need work on query volume. Preserve Antigravity Video Studio ownership.",
+    "nextAction": "Check the calendar-seek receipt for exact CI. Review remaining master requirements and current ownership. Large Calendar scans still read all candidate rows. Preserve Antigravity Video Studio ownership.",
     "prior": [
       {
-        "taskId": "PROVIDER-OUTCOMES",
-        "commit": "85776942251844a42bbf0f17b04235a6c689a02f",
-        "tree": "1bb746603115988cf1e05996aeace47a47ed563d",
-        "runId": 52046023684,
-        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52046023684",
+        "taskId": "STORAGE-CSV",
+        "commit": "632a078dee323eb1214b719ae03d4372e0c3c8e4",
+        "tree": "eee7a0fdef574883b56f5c746b71775fbcd618c2",
+        "runId": 52048659865,
+        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52048659865",
         "status": "completed",
         "conclusion": "success",
         "attempt": 1,
         "allThreeJobsAndRequiredStepsPassed": true,
         "results": {
-          "unit": 855,
+          "unit": 856,
           "http": 145,
           "browser": 335,
           "recovery": 5,
@@ -10804,8 +10796,8 @@
           "productionAuditVulnerabilities": 0,
           "fullAuditVulnerabilities": 0
         },
-        "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/provider-outcomes-final-ci-receipt.json",
-        "sourcePackageSha256": "7d4f16cb36642bf2943908294cdbffa4aa94f6cb7251e99baf50828c36af632c"
+        "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/storage-csv-final-ci-receipt.json",
+        "sourcePackageSha256": "3880055822d5b1ec8a6981ef2ffe65f6cf069762fa13cf87da67f894f1e950c3"
       }
     ]
   },
@@ -24239,24 +24231,20 @@
     "REQUIREMENTS_MATRIX.md",
     "RESUME_PROMPT.txt",
     "START_HERE.md",
-    "apps/web/app/platform-activity.tsx",
-    "apps/web/app/platform-storage.tsx",
-    "apps/web/app/platform-verified-export.tsx",
+    "apps/api/src/content-calendar.ts",
     "docs/ACTIVE_HANDOFF.md",
     "docs/CHANGELOG.md",
+    "docs/CONTENT_CALENDAR.md",
     "docs/HANDOFF.md",
-    "docs/PLATFORM_ADMIN.md",
     "docs/PROJECT_STATUS.md",
     "docs/REQUIREMENTS_MATRIX.md",
     "docs/RESUME_CONTEXT.md",
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/storage-csv-evidence.json",
+    "docs/qa/calendar-seek-evidence.json",
     "docs/qa/verification-summary.json",
-    "packages/core/platform-storage.ts",
-    "tests/platform-storage.test.ts",
-    "tests/ui/platform-operations.spec.ts"
+    "tests/content-calendar-scale.test.ts"
   ],
   "secondUx01bPublication": {
     "taskId": "UX-01B",
@@ -29129,35 +29117,42 @@
     "artifactInspectionGap": "API digests recorded. Direct Compose ZIP API returned HTTP 401. Connector provided a file reference. Artifact bytes and reports uninspected."
   },
   "verification": {
-    "taskId": "STORAGE-CSV",
+    "taskId": "CALENDAR-SEEK",
     "status": "awaiting_exact_ci",
     "local": {
       "apiBuild": true,
       "webProductionBuild": true,
-      "unitPassed": 37,
-      "httpPassed": 1,
-      "browserPassed": 39,
+      "unitPassed": 29,
+      "httpPassed": 4,
+      "browserPassed": 20,
       "flows": [
         {
-          "spec": "platform-operations",
-          "http": 1,
-          "browser": 39
+          "spec": "content-calendar",
+          "http": 2,
+          "browser": 19
+        },
+        {
+          "spec": "claim-policy",
+          "http": 2,
+          "browser": 1
         }
       ],
       "httpSpecs": [
-        "platform-admin.test.ts"
+        "content-calendar.test.ts",
+        "claim-policy.test.ts"
       ],
       "unit": [
-        "platform-admin.test.ts",
-        "platform-activity-ui.test.ts",
-        "platform-storage.test.ts"
+        "claim-policy.test.ts",
+        "content-calendar.test.ts",
+        "content-calendar-scale.test.ts",
+        "content-calendar-ui.test.ts"
       ],
       "populatedUpgrade": true,
       "migrations": 29,
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "evidence": "docs/qa/storage-csv-evidence.json"
+    "evidence": "docs/qa/calendar-seek-evidence.json"
   },
   "lastVerifiedPublication": {
     "taskId": "ADMIN-01BE",

@@ -369,11 +369,38 @@ describe("CONTENT-01S..U Calendar benchmark guards, independent oracle, and quer
             renderGroupBy: 0,
             claimFindMany: 0,
           };
+          let originalScope: unknown;
+          let boundary: { id: string; updatedAt: Date } | undefined;
           const counted = prisma.$extends({
             query: {
               contentItem: {
                 async findMany({ args, query }) {
                   counts.contentFindMany++;
+                  if (args.take === 100) {
+                    assert.equal(args.cursor, undefined);
+                    assert.equal(args.skip, undefined);
+                    if (!boundary) {
+                      assert.equal(args.where?.organizationId, ds.meta.orgId);
+                      originalScope = args.where;
+                    }
+                    if (boundary) {
+                      assert.deepEqual(args.where?.AND, [
+                        originalScope,
+                        {
+                          OR: [
+                            { updatedAt: { lt: boundary.updatedAt } },
+                            {
+                              updatedAt: boundary.updatedAt,
+                              id: { lt: boundary.id },
+                            },
+                          ],
+                        },
+                      ]);
+                    }
+                    const rows = await query(args);
+                    boundary = rows.at(-1);
+                    return rows;
+                  }
                   return query(args);
                 },
               },
