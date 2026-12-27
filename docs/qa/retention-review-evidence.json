@@ -1,0 +1,95 @@
+{
+  "schemaVersion": 1,
+  "taskId": "DATA-01-retention-review-history",
+  "status": "local_verified_ready_for_draft_pr_ci",
+  "recordedAtUtc": "2026-12-27T21:45:00.000Z",
+  "branch": "data-retention-review-history",
+  "baseMainSha": "d93a530b2f5db572302124b68e1c5a6ddcb3dfa3",
+  "data01Closed": false,
+  "automatedSchedulingActive": false,
+  "approvedLegalRetentionPeriodConfigured": false,
+  "remoteObjectStorageDeletionImplemented": false,
+  "schemaOrMigrationsModified": false,
+  "existingCleanupRoutesModified": false,
+  "sharedContinuityFilesModified": false,
+  "milestones": {
+    "milestone1": "Read-only retention review status, allowlisted bounded HMAC-cursor history, verified NDJSON report download, and accessible Workspace health UI panel reusing exact cleanup predicates",
+    "milestone2": "Single-workspace one-shot read-only CLI (scripts/retention-review-report.mjs) with explicit optional --review-interval-days and scoped documentation (docs/RETENTION_REVIEW.md)"
+  },
+  "redBaselineOnUnmodifiedBase": {
+    "commit": "d93a530b2f5db572302124b68e1c5a6ddcb3dfa3",
+    "httpSuite": "tests/integration/retention-review.test.ts",
+    "passed": 0,
+    "failed": 4,
+    "failureSummary": "All 4 new read-only retention-review GET checks returned HTTP 404 before implementation (expected 401/200/403/200)."
+  },
+  "localVerification": {
+    "environment": "Windows host (Node v22.22.2, npm 10.9.7, PGlite WASM PostgreSQL, Redis 5, S3Proxy 4.1.1, Chrome)",
+    "prismaGenerate": "pass (v6.19.3)",
+    "buildApi": "pass",
+    "webTypecheck": "pass",
+    "nextBuild": "pass (Next.js 16.4.6)",
+    "unitTests": {
+      "command": "node --import tsx --test tests/retention-review.test.ts tests/data-governance.test.ts tests/operations-governance-ui.test.ts",
+      "passed": 34,
+      "failed": 0
+    },
+    "cliTests": {
+      "command": "node --import tsx --test tests/retention-review-cli.test.ts",
+      "passed": 2,
+      "failed": 0
+    },
+    "httpIntegrationTests": {
+      "suites": [
+        "tests/integration/retention-review.test.ts",
+        "tests/integration/data-governance-cleanup-regression.test.ts",
+        "tests/integration/data-export.test.ts"
+      ],
+      "passed": 29,
+      "failed": 0,
+      "durationMs": 22963
+    },
+    "playwrightUiTests": {
+      "specs": [
+        "tests/ui/retention-review.spec.ts",
+        "tests/ui/operations-governance.spec.ts",
+        "tests/ui/operations-export.spec.ts",
+        "tests/ui/operations.spec.ts"
+      ],
+      "passed": 7,
+      "failed": 0,
+      "durationSeconds": 50.9
+    },
+    "verifyUpgrade": {
+      "passed": true,
+      "migrations": 29,
+      "archiveBytes": 5069019,
+      "sha256": "1e821e38bd7204d6c0b5d492157dc8b9bae20b3273857d13de2c6f263d23f2e5"
+    },
+    "audits": {
+      "productionVulnerabilities": 0,
+      "allVulnerabilities": 0
+    },
+    "prettierAndDiffCheck": "pass"
+  },
+  "benchmark": {
+    "name": "retention-review-history",
+    "engine": "PGlite WASM PostgreSQL (local)",
+    "totalAuditRows": 5000,
+    "matchingRetentionRows": 250,
+    "tiedTimestampGroupSize": 5,
+    "pageSize": 50,
+    "page1Ms": 61.4,
+    "page2Ms": 39.5,
+    "sqlStatementsPerHistoryCall": 5,
+    "indexUsed": "AuditLog(organizationId, createdAt)",
+    "recommendedFutureIndexForCodex": "AuditLog(organizationId, action, createdAt DESC, id DESC)"
+  },
+  "remainingOpenGates": [
+    "Approved legal/business retention periods and policy sign-off",
+    "Production scheduling / recurring review automation (intentionally inactive)",
+    "Remote private object-store deletion and physical storage reclamation",
+    "Migration/telemetry check of unknown external callers on legacy POST retention-prune and reconcile-assets",
+    "Full DATA-01 closure, live/deployed/provider acceptance, and Codex integration"
+  ]
+}
