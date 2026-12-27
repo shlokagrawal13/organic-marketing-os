@@ -213,9 +213,11 @@ export async function renderVideo(ctx: RenderContext) {
             "-i",
             `color=c=${options.background}:s=${width}x${height}:r=30:d=${scene.duration}`,
           );
-        if (audio)
+        if (audio && !scene.audioMuted) {
+          if (scene.audioStartOffset && scene.audioStartOffset > 0)
+            args.push("-ss", String(scene.audioStartOffset));
           args.push("-protocol_whitelist", "file,pipe", "-i", audio.path);
-        else
+        } else
           args.push(
             "-f",
             "lavfi",
@@ -322,11 +324,18 @@ export async function renderVideo(ctx: RenderContext) {
             "-map",
             "0:v:0",
           );
+        const audioGain =
+          audio &&
+          !scene.audioMuted &&
+          scene.audioVolume !== undefined &&
+          scene.audioVolume !== 1
+            ? `volume=${scene.audioVolume},`
+            : "";
         args.push(
           "-map",
           "1:a:0",
           "-af",
-          "aresample=48000,apad,alimiter=limit=0.95",
+          `${audioGain}aresample=48000,apad,alimiter=limit=0.95`,
           "-t",
           String(scene.duration),
           "-c:v",
@@ -394,6 +403,20 @@ export async function renderVideo(ctx: RenderContext) {
       ? inputs.get(options.musicAssetId)
       : undefined;
     if (music) {
+      const musicChain = [`volume=${options.musicVolume}`];
+      const fadeIn =
+        options.musicFadeIn && options.musicFadeIn > 0
+          ? Math.min(options.musicFadeIn, duration)
+          : 0;
+      const fadeOut =
+        options.musicFadeOut && options.musicFadeOut > 0
+          ? Math.min(options.musicFadeOut, duration)
+          : 0;
+      if (fadeIn > 0) musicChain.push(`afade=t=in:st=0:d=${fadeIn}`);
+      if (fadeOut > 0)
+        musicChain.push(
+          `afade=t=out:st=${Math.max(0, duration - fadeOut)}:d=${fadeOut}`,
+        );
       await exec([
         "-protocol_whitelist",
         "file,pipe",
@@ -406,7 +429,7 @@ export async function renderVideo(ctx: RenderContext) {
         "-i",
         music.path,
         "-filter_complex",
-        `[1:a]volume=${options.musicVolume}[music];[0:a][music]amix=inputs=2:duration=first:dropout_transition=0:normalize=0,alimiter=limit=${FINAL_AUDIO_LIMIT}:level=false,aresample=48000:async=1:first_pts=0,volume=${0.9 / (1 + options.musicVolume)},asetpts=N/SR/TB[a]`,
+        `[1:a]${musicChain.join(",")}[music];[0:a][music]amix=inputs=2:duration=first:dropout_transition=0:normalize=0,alimiter=limit=${FINAL_AUDIO_LIMIT}:level=false,aresample=48000:async=1:first_pts=0,volume=${0.9 / (1 + options.musicVolume)},asetpts=N/SR/TB[a]`,
         "-map",
         "0:v",
         "-map",

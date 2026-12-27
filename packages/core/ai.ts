@@ -23,6 +23,18 @@ export const sceneSchema = z
     cta: z.string().max(500),
     visualAssetId: z.string().uuid().nullable().default(null),
     audioAssetId: z.string().uuid().nullable().default(null),
+    audioVolume: z.number().finite().min(0).max(1).optional(),
+    audioMuted: z.boolean().optional(),
+    audioStartOffset: z
+      .number()
+      .finite()
+      .min(0)
+      .max(180)
+      .refine(
+        (value) => Math.abs(value * 1000 - Math.round(value * 1000)) < 1e-8,
+        "Use audio start offsets with at most three decimal places.",
+      )
+      .optional(),
   })
   .strict()
   .superRefine((scene, ctx) => {
