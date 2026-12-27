@@ -1,3 +1,9 @@
+## STORAGE-CSV - 2026-12-27
+
+Admin Storage exports aggregate references and exact known byte counts by type. Missing sizes are separate from measured zero. Storage and Activity share a download control that checks authorization and report equality immediately before saving.
+
+Production builds, 37 focused tests, 1 HTTP tests, 39 browser flows and a 29-migration upgrade passed locally. Both audits found zero vulnerabilities. See docs/qa/storage-csv-evidence.json. PROVIDER-OUTCOMES at 8577694 passed all 41 steps of #749 with a paired receipt. Check the storage-csv receipt for exact CI. Check large Calendar scans and review current task ownership. Large calendar scans still need work on query volume. Preserve Antigravity Video Studio ownership. Live providers, devices, deployment and full acceptance remain open.
+
 ## PROVIDER-OUTCOMES - 2026-12-27
 
 Provider charts separate text attempts from media jobs. Failure and resolution rates use counts across providers. Unknown outcomes, cancellations and pending jobs remain outside the failure denominator. No live availability inference is made.
@@ -1547,7 +1553,8 @@ EDITOR-01K covers narration trim/padding, scene boundaries, silence, music loopi
 | EDITOR-01AS | completed_published_exact_ci_verified_package_receipt_paired | Timed Japanese captions and mapped/default glyphs | 64eb603 passed #363, all 41 steps and three jobs | ZIP and receipt paired | docs/qa/editor01as-evidence.json |
 | INTEGRATION-01F | completed_published_exact_ci_verified_package_receipt_paired | ADMIN-01B, CONTENT-01B and EDITOR-01AT | 8332a2b passed #367, 41 steps across three jobs | Final ZIP and receipt paired | docs/qa/integration01f-evidence.json |
 | ADMIN-01C | completed_published_exact_ci_verified_package_receipt_paired | Read-only Platform operations dashboard | beaa9f6 passed #368 across three jobs and 41 steps | Source ZIP and receipt paired | docs/qa/admin01c-evidence.json |
-| PROVIDER-OUTCOMES | awaiting_exact_ci | Admin | Chart provider outcomes | Check exact CI | docs/qa/provider-outcomes-evidence.json |
+| STORAGE-CSV | awaiting_exact_ci | Admin | Verified storage CSV | Check exact CI | docs/qa/storage-csv-evidence.json |
+| PROVIDER-OUTCOMES | completed_published_exact_ci_verified_package_receipt_paired | Admin | Chart provider outcomes | Closed by #749 | docs/qa/provider-outcomes-evidence.json |
 | WEBHOOK-OUTCOMES | completed_published_exact_ci_verified_package_receipt_paired | Admin | Filter webhook attempts by outcome | Closed by #748 | docs/qa/webhook-outcomes-evidence.json |
 | MONTHLY-TREND | completed_published_exact_ci_verified_package_receipt_paired | Admin | Completed month payment trend | Closed by #747 | docs/qa/monthly-trend-evidence.json |
 | CALENDAR-VALIDATION | completed_published_exact_ci_verified_package_receipt_paired | Calendar | Reuse validated drafts for claim checks | Closed by #744 | docs/qa/calendar-validation-evidence.json |

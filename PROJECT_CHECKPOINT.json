@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "project": "Organic Marketing OS",
   "applicationVersion": "0.9.2",
-  "checkpointRevision": "provider-outcomes-20261227",
-  "savedAtUtc": "2026-12-27T02:42:58.031Z",
+  "checkpointRevision": "storage-csv-20261227",
+  "savedAtUtc": "2026-12-27T03:08:41.174Z",
   "currentMilestone": "Admin Overview shows the Stripe mode, local override indicator and separate signed test webhook status. The existing validation rules are shared without exposing credentials or constructing a Stripe client for the report.",
-  "activeTaskId": "PROVIDER-OUTCOMES",
+  "activeTaskId": "STORAGE-CSV",
   "workInProgress": true,
   "policy01bRecovery": {
     "baseCommit": "d1fe69b6b0ac4af3c36f3045e4df8434bd7d7938",
@@ -74,8 +74,8 @@
     "publicCommit": "da352cb78355ca98a985288d82ca84995018b382",
     "publicTree": "71563c7c27216d0ffc3ef32233998821881b157f"
   },
-  "nextTaskId": "PROVIDER-OUTCOMES",
-  "nextAction": "Check the provider-outcomes receipt for exact CI. Review recorded storage usage and queue health against master section 55. Large calendar scans still need work on query volume. Preserve Antigravity Video Studio ownership.",
+  "nextTaskId": "STORAGE-CSV",
+  "nextAction": "Check the storage-csv receipt for exact CI. Check large Calendar scans and review current task ownership. Large calendar scans still need work on query volume. Preserve Antigravity Video Studio ownership.",
   "userIntent": [
     "Build the full supplied V3 specification while preserving the existing architecture.",
     "Do routine implementation and verification independently; do not assign routine testing to the user.",
@@ -92,7 +92,8 @@
     "RESUME_PROMPT.txt",
     "START_HERE.md",
     "apps/web/app/platform-activity.tsx",
-    "apps/web/app/platform-operations.module.css",
+    "apps/web/app/platform-storage.tsx",
+    "apps/web/app/platform-verified-export.tsx",
     "docs/ACTIVE_HANDOFF.md",
     "docs/CHANGELOG.md",
     "docs/HANDOFF.md",
@@ -103,10 +104,10 @@
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/provider-outcomes-evidence.json",
+    "docs/qa/storage-csv-evidence.json",
     "docs/qa/verification-summary.json",
-    "packages/core/platform-providers.ts",
-    "tests/platform-activity-ui.test.ts",
+    "packages/core/platform-storage.ts",
+    "tests/platform-storage.test.ts",
     "tests/ui/platform-operations.spec.ts"
   ],
   "sourceOfTruth": {
@@ -6832,8 +6833,8 @@
   "repository": {
     "remote": "https://github.com/shlokagrawal13/organic-marketing-os.git",
     "branch": "main",
-    "commit": "246d0ed1a724306aac979b52e0fd69dd8664d98d",
-    "status": "WEBHOOK_OUTCOMES_VERIFIED_PROVIDER_OUTCOMES_AWAITING_EXACT_CI",
+    "commit": "85776942251844a42bbf0f17b04235a6c689a02f",
+    "status": "PROVIDER_OUTCOMES_VERIFIED_STORAGE_CSV_AWAITING_EXACT_CI",
     "excludedTarget": "https://github.com/shlokagrawal13/OrganicMarketing.git",
     "abandonedPreparation": {
       "localCommit": "3eb01d9d1588a5460e212014760873cffcb04863",
@@ -6848,9 +6849,9 @@
     "id": 1389748509,
     "sourceTree": "847140932924d68b17d83c8c2ad45d750913db3c",
     "independentRootCommit": "40e552455688260db0c878b162535e41bb39bfb6",
-    "commitMeaning": "Verified base for PROVIDER-OUTCOMES. See external receipt for published SHA.",
+    "commitMeaning": "Verified base for STORAGE-CSV. See external receipt for published SHA.",
     "latestHeadCommand": "git rev-parse origin/main",
-    "lastLocalCheckpointCommit": "246d0ed1a724306aac979b52e0fd69dd8664d98d",
+    "lastLocalCheckpointCommit": "85776942251844a42bbf0f17b04235a6c689a02f",
     "beforeEditor01AS_uploadGate": {
       "taskId": "UX-01E",
       "status": "local_verified_own_exact_commit_ci_pending",
@@ -7157,7 +7158,7 @@
       "requiresAllThreeJobsOnOwnCommit": true,
       "finalReceipt": "External ux01e-final-ci-receipt.json paired with portable source ZIP"
     },
-    "lastLocalCheckpointCommitMeaning": "Verified base for PROVIDER-OUTCOMES. See external receipt for published SHA.",
+    "lastLocalCheckpointCommitMeaning": "Verified base for STORAGE-CSV. See external receipt for published SHA.",
     "editor01iUploadGate": {
       "slice": "EDITOR-01I CI portability follow-up",
       "initialRejected": false,
@@ -7875,20 +7876,20 @@
       },
       "receipt": "docs/qa/ux01j-final-ci-receipt.json"
     },
-    "latestApplicationSourceCommit": "246d0ed1a724306aac979b52e0fd69dd8664d98d",
+    "latestApplicationSourceCommit": "85776942251844a42bbf0f17b04235a6c689a02f",
     "localBranch": "main",
     "publication": {
-      "taskId": "WEBHOOK-OUTCOMES",
-      "commit": "246d0ed1a724306aac979b52e0fd69dd8664d98d",
-      "tree": "04e6970a10aa7514d54773de3043256226fc8671",
-      "runId": 52042116091,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52042116091",
+      "taskId": "PROVIDER-OUTCOMES",
+      "commit": "85776942251844a42bbf0f17b04235a6c689a02f",
+      "tree": "1bb746603115988cf1e05996aeace47a47ed563d",
+      "runId": 52046023684,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52046023684",
       "status": "completed",
       "conclusion": "success",
       "attempt": 1,
       "allThreeJobsAndRequiredStepsPassed": true,
       "results": {
-        "unit": 854,
+        "unit": 855,
         "http": 145,
         "browser": 335,
         "recovery": 5,
@@ -7896,21 +7897,21 @@
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/webhook-outcomes-final-ci-receipt.json",
-      "sourcePackageSha256": "660af65f0e28ea9fd02f8961d0bebcc89fcb5e86e640bf6e2ef4b3eddec93be5"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/provider-outcomes-final-ci-receipt.json",
+      "sourcePackageSha256": "7d4f16cb36642bf2943908294cdbffa4aa94f6cb7251e99baf50828c36af632c"
     },
     "latestPublication": {
-      "taskId": "WEBHOOK-OUTCOMES",
-      "commit": "246d0ed1a724306aac979b52e0fd69dd8664d98d",
-      "tree": "04e6970a10aa7514d54773de3043256226fc8671",
-      "runId": 52042116091,
-      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52042116091",
+      "taskId": "PROVIDER-OUTCOMES",
+      "commit": "85776942251844a42bbf0f17b04235a6c689a02f",
+      "tree": "1bb746603115988cf1e05996aeace47a47ed563d",
+      "runId": 52046023684,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52046023684",
       "status": "completed",
       "conclusion": "success",
       "attempt": 1,
       "allThreeJobsAndRequiredStepsPassed": true,
       "results": {
-        "unit": 854,
+        "unit": 855,
         "http": 145,
         "browser": 335,
         "recovery": 5,
@@ -7918,13 +7919,13 @@
         "productionAuditVulnerabilities": 0,
         "fullAuditVulnerabilities": 0
       },
-      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/webhook-outcomes-final-ci-receipt.json",
-      "sourcePackageSha256": "660af65f0e28ea9fd02f8961d0bebcc89fcb5e86e640bf6e2ef4b3eddec93be5"
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/provider-outcomes-final-ci-receipt.json",
+      "sourcePackageSha256": "7d4f16cb36642bf2943908294cdbffa4aa94f6cb7251e99baf50828c36af632c"
     },
     "currentUploadGate": {
-      "taskId": "PROVIDER-OUTCOMES",
+      "taskId": "STORAGE-CSV",
       "status": "awaiting_exact_ci",
-      "baseCommit": "246d0ed1a724306aac979b52e0fd69dd8664d98d",
+      "baseCommit": "85776942251844a42bbf0f17b04235a6c689a02f",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7934,7 +7935,8 @@
         "RESUME_PROMPT.txt",
         "START_HERE.md",
         "apps/web/app/platform-activity.tsx",
-        "apps/web/app/platform-operations.module.css",
+        "apps/web/app/platform-storage.tsx",
+        "apps/web/app/platform-verified-export.tsx",
         "docs/ACTIVE_HANDOFF.md",
         "docs/CHANGELOG.md",
         "docs/HANDOFF.md",
@@ -7945,20 +7947,20 @@
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/provider-outcomes-evidence.json",
+        "docs/qa/storage-csv-evidence.json",
         "docs/qa/verification-summary.json",
-        "packages/core/platform-providers.ts",
-        "tests/platform-activity-ui.test.ts",
+        "packages/core/platform-storage.ts",
+        "tests/platform-storage.test.ts",
         "tests/ui/platform-operations.spec.ts"
       ],
-      "evidence": "docs/qa/provider-outcomes-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-provider-outcomes-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/provider-outcomes-final-ci-receipt.json"
+      "evidence": "docs/qa/storage-csv-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-storage-csv-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/storage-csv-final-ci-receipt.json"
     },
     "nextPublication": {
-      "taskId": "PROVIDER-OUTCOMES",
+      "taskId": "STORAGE-CSV",
       "status": "awaiting_exact_ci",
-      "baseCommit": "246d0ed1a724306aac979b52e0fd69dd8664d98d",
+      "baseCommit": "85776942251844a42bbf0f17b04235a6c689a02f",
       "paths": [
         "AGENTS.md",
         "CHECKPOINT_MANIFEST.json",
@@ -7968,7 +7970,8 @@
         "RESUME_PROMPT.txt",
         "START_HERE.md",
         "apps/web/app/platform-activity.tsx",
-        "apps/web/app/platform-operations.module.css",
+        "apps/web/app/platform-storage.tsx",
+        "apps/web/app/platform-verified-export.tsx",
         "docs/ACTIVE_HANDOFF.md",
         "docs/CHANGELOG.md",
         "docs/HANDOFF.md",
@@ -7979,25 +7982,32 @@
         "docs/SESSION_LOG.md",
         "docs/TASK_BOARD.md",
         "docs/VERIFICATION_REPORT.md",
-        "docs/qa/provider-outcomes-evidence.json",
+        "docs/qa/storage-csv-evidence.json",
         "docs/qa/verification-summary.json",
-        "packages/core/platform-providers.ts",
-        "tests/platform-activity-ui.test.ts",
+        "packages/core/platform-storage.ts",
+        "tests/platform-storage.test.ts",
         "tests/ui/platform-operations.spec.ts"
       ],
-      "evidence": "docs/qa/provider-outcomes-evidence.json",
-      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-provider-outcomes-source.zip",
-      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/provider-outcomes-final-ci-receipt.json"
+      "evidence": "docs/qa/storage-csv-evidence.json",
+      "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-storage-csv-source.zip",
+      "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/storage-csv-final-ci-receipt.json"
     }
   },
   "credentialsIncluded": false,
   "runtimeDatabaseOrMediaIncluded": false,
   "remainingTasks": [
     {
-      "id": "PROVIDER-OUTCOMES",
+      "id": "STORAGE-CSV",
       "state": "awaiting_exact_ci",
+      "title": "Verify platform storage snapshots before CSV download",
+      "nextAction": "Check the storage-csv receipt for exact CI. Check large Calendar scans and review current task ownership. Large calendar scans still need work on query volume. Preserve Antigravity Video Studio ownership.",
+      "currentEvidence": "docs/qa/storage-csv-evidence.json"
+    },
+    {
+      "id": "PROVIDER-OUTCOMES",
+      "state": "completed_published_exact_ci_verified_package_receipt_paired",
       "title": "Chart provider failures and resolved outcomes by workload",
-      "nextAction": "Check the provider-outcomes receipt for exact CI. Review recorded storage usage and queue health against master section 55. Large calendar scans still need work on query volume. Preserve Antigravity Video Studio ownership.",
+      "nextAction": "Closed with paired receipt",
       "currentEvidence": "docs/qa/provider-outcomes-evidence.json"
     },
     {
@@ -9604,6 +9614,7 @@
     }
   ],
   "lastChanges": [
+    "2026-12-27 STORAGE-CSV. Admin Storage exports aggregate references and exact known byte counts by type. Missing sizes are separate from measured zero. Storage and Activity share a download control that checks authorization and report equality immediately before saving.",
     "2026-12-27 PROVIDER-OUTCOMES. Provider charts separate text attempts from media jobs. Failure and resolution rates use counts across providers. Unknown outcomes, cancellations and pending jobs remain outside the failure denominator. No live availability inference is made.",
     "2026-12-27 WEBHOOK-OUTCOMES. Admin Billing filters processing attempts by Failed, Applied or Ignored. Cursor and row queries use the same scope. The browser checks the selected outcome and clears pagination and open timelines on changes. Individual event timelines still include all outcomes.",
     "2026-12-27 MONTHLY-TREND. Admin monthly payment history charts recorded amounts for one applied currency and shows invoice count and amount changes between the last two complete UTC months. Partial months remain visible and are excluded from comparison. The report measures recorded invoices only.",
@@ -9948,10 +9959,42 @@
     "prisma/migrations/202610180002_research_insight/migration.sql": "d2a34db75ff259354558fb777a55801ca37ebfd8221c67ce65b5be59501c0b57",
     "prisma/migrations/202610310001_workspace_settings_revision/migration.sql": "138149c9a946a6580db74b53f0c04ee131fd2de6dade526cd2d31c0ae8ee36ae"
   },
-  "checkpointVerificationEvidence": "docs/qa/provider-outcomes-evidence.json",
+  "checkpointVerificationEvidence": "docs/qa/storage-csv-evidence.json",
   "latestStatus": {
-    "taskId": "PROVIDER-OUTCOMES",
+    "taskId": "STORAGE-CSV",
     "status": "awaiting_exact_ci",
+    "changedPaths": [
+      "AGENTS.md",
+      "CHECKPOINT_MANIFEST.json",
+      "PROJECT_CHECKPOINT.json",
+      "PROJECT_STATUS.md",
+      "REQUIREMENTS_MATRIX.md",
+      "RESUME_PROMPT.txt",
+      "START_HERE.md",
+      "apps/web/app/platform-activity.tsx",
+      "apps/web/app/platform-storage.tsx",
+      "apps/web/app/platform-verified-export.tsx",
+      "docs/ACTIVE_HANDOFF.md",
+      "docs/CHANGELOG.md",
+      "docs/HANDOFF.md",
+      "docs/PLATFORM_ADMIN.md",
+      "docs/PROJECT_STATUS.md",
+      "docs/REQUIREMENTS_MATRIX.md",
+      "docs/RESUME_CONTEXT.md",
+      "docs/SESSION_LOG.md",
+      "docs/TASK_BOARD.md",
+      "docs/VERIFICATION_REPORT.md",
+      "docs/qa/storage-csv-evidence.json",
+      "docs/qa/verification-summary.json",
+      "packages/core/platform-storage.ts",
+      "tests/platform-storage.test.ts",
+      "tests/ui/platform-operations.spec.ts"
+    ],
+    "nextAction": "Check the storage-csv receipt for exact CI. Check large Calendar scans and review current task ownership. Large calendar scans still need work on query volume. Preserve Antigravity Video Studio ownership."
+  },
+  "previousLatestStatus": {
+    "taskId": "PROVIDER-OUTCOMES",
+    "status": "completed_published_exact_ci_verified_package_receipt_paired",
     "changedPaths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -9978,48 +10021,16 @@
       "tests/platform-activity-ui.test.ts",
       "tests/ui/platform-operations.spec.ts"
     ],
-    "nextAction": "Check the provider-outcomes receipt for exact CI. Review recorded storage usage and queue health against master section 55. Large calendar scans still need work on query volume. Preserve Antigravity Video Studio ownership."
-  },
-  "previousLatestStatus": {
-    "taskId": "WEBHOOK-OUTCOMES",
-    "status": "completed_published_exact_ci_verified_package_receipt_paired",
-    "changedPaths": [
-      "AGENTS.md",
-      "CHECKPOINT_MANIFEST.json",
-      "PROJECT_CHECKPOINT.json",
-      "PROJECT_STATUS.md",
-      "REQUIREMENTS_MATRIX.md",
-      "RESUME_PROMPT.txt",
-      "START_HERE.md",
-      "apps/api/src/platform-billing.ts",
-      "apps/web/app/platform-billing.tsx",
-      "docs/ACTIVE_HANDOFF.md",
-      "docs/CHANGELOG.md",
-      "docs/HANDOFF.md",
-      "docs/PLATFORM_ADMIN.md",
-      "docs/PROJECT_STATUS.md",
-      "docs/REQUIREMENTS_MATRIX.md",
-      "docs/RESUME_CONTEXT.md",
-      "docs/SESSION_LOG.md",
-      "docs/TASK_BOARD.md",
-      "docs/VERIFICATION_REPORT.md",
-      "docs/qa/verification-summary.json",
-      "docs/qa/webhook-outcomes-evidence.json",
-      "packages/core/platform-billing.ts",
-      "tests/integration/platform-admin.test.ts",
-      "tests/platform-billing-ui.test.ts",
-      "tests/ui/platform-operations.spec.ts"
-    ],
-    "nextAction": "Closed by #748",
-    "commit": "246d0ed1a724306aac979b52e0fd69dd8664d98d",
-    "tree": "04e6970a10aa7514d54773de3043256226fc8671",
-    "runId": 52042116091,
-    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52042116091",
+    "nextAction": "Closed by #749",
+    "commit": "85776942251844a42bbf0f17b04235a6c689a02f",
+    "tree": "1bb746603115988cf1e05996aeace47a47ed563d",
+    "runId": 52046023684,
+    "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52046023684",
     "conclusion": "success",
     "attempt": 1,
     "allThreeJobsAndRequiredStepsPassed": true,
     "results": {
-      "unit": 854,
+      "unit": 855,
       "http": 145,
       "browser": 335,
       "recovery": 5,
@@ -10027,12 +10038,12 @@
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/webhook-outcomes-final-ci-receipt.json",
-    "sourcePackageSha256": "660af65f0e28ea9fd02f8961d0bebcc89fcb5e86e640bf6e2ef4b3eddec93be5"
+    "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/provider-outcomes-final-ci-receipt.json",
+    "sourcePackageSha256": "7d4f16cb36642bf2943908294cdbffa4aa94f6cb7251e99baf50828c36af632c"
   },
   "activeTask": {
-    "id": "PROVIDER-OUTCOMES",
-    "title": "Chart provider failures and resolved outcomes by workload",
+    "id": "STORAGE-CSV",
+    "title": "Verify platform storage snapshots before CSV download",
     "status": "awaiting_exact_ci"
   },
   "workspaceRecovery": {
@@ -10046,9 +10057,9 @@
     "evidence": "docs/qa/policy01b-evidence-source-evidence.json"
   },
   "pendingPublication": {
-    "taskId": "PROVIDER-OUTCOMES",
+    "taskId": "STORAGE-CSV",
     "status": "awaiting_exact_ci",
-    "baseCommit": "246d0ed1a724306aac979b52e0fd69dd8664d98d",
+    "baseCommit": "85776942251844a42bbf0f17b04235a6c689a02f",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -10058,7 +10069,8 @@
       "RESUME_PROMPT.txt",
       "START_HERE.md",
       "apps/web/app/platform-activity.tsx",
-      "apps/web/app/platform-operations.module.css",
+      "apps/web/app/platform-storage.tsx",
+      "apps/web/app/platform-verified-export.tsx",
       "docs/ACTIVE_HANDOFF.md",
       "docs/CHANGELOG.md",
       "docs/HANDOFF.md",
@@ -10069,15 +10081,15 @@
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/provider-outcomes-evidence.json",
+      "docs/qa/storage-csv-evidence.json",
       "docs/qa/verification-summary.json",
-      "packages/core/platform-providers.ts",
-      "tests/platform-activity-ui.test.ts",
+      "packages/core/platform-storage.ts",
+      "tests/platform-storage.test.ts",
       "tests/ui/platform-operations.spec.ts"
     ],
-    "evidence": "docs/qa/provider-outcomes-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-provider-outcomes-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/provider-outcomes-final-ci-receipt.json"
+    "evidence": "docs/qa/storage-csv-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-storage-csv-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/storage-csv-final-ci-receipt.json"
   },
   "previousNotificationPublication": {
     "taskId": "NOTIFY-01M",
@@ -10709,9 +10721,9 @@
   },
   "currentVerification": {
     "schemaVersion": 1,
-    "taskId": "PROVIDER-OUTCOMES",
+    "taskId": "STORAGE-CSV",
     "status": "awaiting_exact_ci",
-    "baseCommit": "246d0ed1a724306aac979b52e0fd69dd8664d98d",
+    "baseCommit": "85776942251844a42bbf0f17b04235a6c689a02f",
     "paths": [
       "AGENTS.md",
       "CHECKPOINT_MANIFEST.json",
@@ -10721,7 +10733,8 @@
       "RESUME_PROMPT.txt",
       "START_HERE.md",
       "apps/web/app/platform-activity.tsx",
-      "apps/web/app/platform-operations.module.css",
+      "apps/web/app/platform-storage.tsx",
+      "apps/web/app/platform-verified-export.tsx",
       "docs/ACTIVE_HANDOFF.md",
       "docs/CHANGELOG.md",
       "docs/HANDOFF.md",
@@ -10732,22 +10745,22 @@
       "docs/SESSION_LOG.md",
       "docs/TASK_BOARD.md",
       "docs/VERIFICATION_REPORT.md",
-      "docs/qa/provider-outcomes-evidence.json",
+      "docs/qa/storage-csv-evidence.json",
       "docs/qa/verification-summary.json",
-      "packages/core/platform-providers.ts",
-      "tests/platform-activity-ui.test.ts",
+      "packages/core/platform-storage.ts",
+      "tests/platform-storage.test.ts",
       "tests/ui/platform-operations.spec.ts"
     ],
-    "evidence": "docs/qa/provider-outcomes-evidence.json",
-    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-provider-outcomes-source.zip",
-    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/provider-outcomes-final-ci-receipt.json",
-    "title": "Chart provider failures and resolved outcomes by workload",
-    "scope": "Provider charts separate text attempts from media jobs. Failure and resolution rates use counts across providers. Unknown outcomes, cancellations and pending jobs remain outside the failure denominator. No live availability inference is made.",
+    "evidence": "docs/qa/storage-csv-evidence.json",
+    "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-storage-csv-source.zip",
+    "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/storage-csv-final-ci-receipt.json",
+    "title": "Verify platform storage snapshots before CSV download",
+    "scope": "Admin Storage exports aggregate references and exact known byte counts by type. Missing sizes are separate from measured zero. Storage and Activity share a download control that checks authorization and report equality immediately before saving.",
     "recordedLocalDate": "2026-12-27",
     "local": {
       "apiBuild": true,
       "webProductionBuild": true,
-      "unitPassed": 34,
+      "unitPassed": 37,
       "httpPassed": 1,
       "browserPassed": 39,
       "flows": [
@@ -10762,27 +10775,28 @@
       ],
       "unit": [
         "platform-admin.test.ts",
-        "platform-activity-ui.test.ts"
+        "platform-activity-ui.test.ts",
+        "platform-storage.test.ts"
       ],
       "populatedUpgrade": true,
       "migrations": 29,
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "nextAction": "Check the provider-outcomes receipt for exact CI. Review recorded storage usage and queue health against master section 55. Large calendar scans still need work on query volume. Preserve Antigravity Video Studio ownership.",
+    "nextAction": "Check the storage-csv receipt for exact CI. Check large Calendar scans and review current task ownership. Large calendar scans still need work on query volume. Preserve Antigravity Video Studio ownership.",
     "prior": [
       {
-        "taskId": "WEBHOOK-OUTCOMES",
-        "commit": "246d0ed1a724306aac979b52e0fd69dd8664d98d",
-        "tree": "04e6970a10aa7514d54773de3043256226fc8671",
-        "runId": 52042116091,
-        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52042116091",
+        "taskId": "PROVIDER-OUTCOMES",
+        "commit": "85776942251844a42bbf0f17b04235a6c689a02f",
+        "tree": "1bb746603115988cf1e05996aeace47a47ed563d",
+        "runId": 52046023684,
+        "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52046023684",
         "status": "completed",
         "conclusion": "success",
         "attempt": 1,
         "allThreeJobsAndRequiredStepsPassed": true,
         "results": {
-          "unit": 854,
+          "unit": 855,
           "http": 145,
           "browser": 335,
           "recovery": 5,
@@ -10790,8 +10804,8 @@
           "productionAuditVulnerabilities": 0,
           "fullAuditVulnerabilities": 0
         },
-        "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/webhook-outcomes-final-ci-receipt.json",
-        "sourcePackageSha256": "660af65f0e28ea9fd02f8961d0bebcc89fcb5e86e640bf6e2ef4b3eddec93be5"
+        "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/provider-outcomes-final-ci-receipt.json",
+        "sourcePackageSha256": "7d4f16cb36642bf2943908294cdbffa4aa94f6cb7251e99baf50828c36af632c"
       }
     ]
   },
@@ -24226,7 +24240,8 @@
     "RESUME_PROMPT.txt",
     "START_HERE.md",
     "apps/web/app/platform-activity.tsx",
-    "apps/web/app/platform-operations.module.css",
+    "apps/web/app/platform-storage.tsx",
+    "apps/web/app/platform-verified-export.tsx",
     "docs/ACTIVE_HANDOFF.md",
     "docs/CHANGELOG.md",
     "docs/HANDOFF.md",
@@ -24237,10 +24252,10 @@
     "docs/SESSION_LOG.md",
     "docs/TASK_BOARD.md",
     "docs/VERIFICATION_REPORT.md",
-    "docs/qa/provider-outcomes-evidence.json",
+    "docs/qa/storage-csv-evidence.json",
     "docs/qa/verification-summary.json",
-    "packages/core/platform-providers.ts",
-    "tests/platform-activity-ui.test.ts",
+    "packages/core/platform-storage.ts",
+    "tests/platform-storage.test.ts",
     "tests/ui/platform-operations.spec.ts"
   ],
   "secondUx01bPublication": {
@@ -29114,12 +29129,12 @@
     "artifactInspectionGap": "API digests recorded. Direct Compose ZIP API returned HTTP 401. Connector provided a file reference. Artifact bytes and reports uninspected."
   },
   "verification": {
-    "taskId": "PROVIDER-OUTCOMES",
+    "taskId": "STORAGE-CSV",
     "status": "awaiting_exact_ci",
     "local": {
       "apiBuild": true,
       "webProductionBuild": true,
-      "unitPassed": 34,
+      "unitPassed": 37,
       "httpPassed": 1,
       "browserPassed": 39,
       "flows": [
@@ -29134,14 +29149,15 @@
       ],
       "unit": [
         "platform-admin.test.ts",
-        "platform-activity-ui.test.ts"
+        "platform-activity-ui.test.ts",
+        "platform-storage.test.ts"
       ],
       "populatedUpgrade": true,
       "migrations": 29,
       "productionAuditVulnerabilities": 0,
       "fullAuditVulnerabilities": 0
     },
-    "evidence": "docs/qa/provider-outcomes-evidence.json"
+    "evidence": "docs/qa/storage-csv-evidence.json"
   },
   "lastVerifiedPublication": {
     "taskId": "ADMIN-01BE",

@@ -1978,6 +1978,44 @@ suite(
         .last(),
     ).toHaveText("Unknown");
     await expect(table).not.toContainText(key);
+    const csv = await activityCsv(
+      page,
+      "recorded-media-storage.csv",
+      "Export storage CSV",
+    );
+    expect(csv.split("\r\n")).toHaveLength(9);
+    expect(csv).toContain(
+      "cache," +
+        (initial[0] + BigInt(1)) +
+        "," +
+        (initial[0] + BigInt(1) - initial[1]) +
+        "," +
+        initial[1] +
+        "," +
+        (initial[2] + BigInt(123456789)) +
+        "\r\n",
+    );
+    expect(csv).not.toContain(key);
+    const unexpectedDownloads: string[] = [];
+    page.on("download", (file) =>
+      unexpectedDownloads.push(file.suggestedFilename()),
+    );
+    await page.route(
+      "**/api/platform/overview/storage",
+      async (route) => {
+        const response = await route.fetch();
+        const json = await response.json();
+        json.groups.staged.references++;
+        json.groups.staged.unknown++;
+        await route.fulfill({ response, json });
+      },
+      { times: 1 },
+    );
+    await button(page, "Export storage CSV").click();
+    await expect(
+      page.getByText("Report changed. Refresh before exporting."),
+    ).toBeVisible();
+    expect(unexpectedDownloads).toEqual([]);
     await page.getByText(/^Size coverage:/).click();
     await expect(
       page.getByRole("meter", { name: "Staged media size coverage" }),
@@ -1999,6 +2037,21 @@ suite(
     await expect(page.getByText(/Could not load platform data/)).toBeVisible();
     await expect(table).toHaveCount(0);
     await button(page, "Retry").click();
+    await expect(table).toBeVisible();
+    await page.route(
+      "**/api/platform/overview/storage",
+      (route) => route.fulfill({ status: 403, json: { message: key } }),
+      { times: 1 },
+    );
+    await button(page, "Export storage CSV").click();
+    await expect(table).toHaveCount(0);
+    await expect(
+      page.getByText(/Platform access is unavailable/),
+    ).toBeVisible();
+    expect(unexpectedDownloads).toEqual([]);
+    await page.reload();
+    await button(page, navName).click();
+    await button(page, "Storage").click();
     await expect(table).toBeVisible();
     await db.user.update({
       where: { id: platformId },

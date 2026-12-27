@@ -1,0 +1,90 @@
+{
+  "schemaVersion": 1,
+  "taskId": "STORAGE-CSV",
+  "status": "awaiting_exact_ci",
+  "baseCommit": "85776942251844a42bbf0f17b04235a6c689a02f",
+  "paths": [
+    "AGENTS.md",
+    "CHECKPOINT_MANIFEST.json",
+    "PROJECT_CHECKPOINT.json",
+    "PROJECT_STATUS.md",
+    "REQUIREMENTS_MATRIX.md",
+    "RESUME_PROMPT.txt",
+    "START_HERE.md",
+    "apps/web/app/platform-activity.tsx",
+    "apps/web/app/platform-storage.tsx",
+    "apps/web/app/platform-verified-export.tsx",
+    "docs/ACTIVE_HANDOFF.md",
+    "docs/CHANGELOG.md",
+    "docs/HANDOFF.md",
+    "docs/PLATFORM_ADMIN.md",
+    "docs/PROJECT_STATUS.md",
+    "docs/REQUIREMENTS_MATRIX.md",
+    "docs/RESUME_CONTEXT.md",
+    "docs/SESSION_LOG.md",
+    "docs/TASK_BOARD.md",
+    "docs/VERIFICATION_REPORT.md",
+    "docs/qa/storage-csv-evidence.json",
+    "docs/qa/verification-summary.json",
+    "packages/core/platform-storage.ts",
+    "tests/platform-storage.test.ts",
+    "tests/ui/platform-operations.spec.ts"
+  ],
+  "evidence": "docs/qa/storage-csv-evidence.json",
+  "sourcePackagePath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/organic-marketing-os-storage-csv-source.zip",
+  "finalReceiptPath": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/storage-csv-final-ci-receipt.json",
+  "title": "Verify platform storage snapshots before CSV download",
+  "scope": "Admin Storage exports aggregate references and exact known byte counts by type. Missing sizes are separate from measured zero. Storage and Activity share a download control that checks authorization and report equality immediately before saving.",
+  "recordedLocalDate": "2026-12-27",
+  "local": {
+    "apiBuild": true,
+    "webProductionBuild": true,
+    "unitPassed": 37,
+    "httpPassed": 1,
+    "browserPassed": 39,
+    "flows": [
+      {
+        "spec": "platform-operations",
+        "http": 1,
+        "browser": 39
+      }
+    ],
+    "httpSpecs": [
+      "platform-admin.test.ts"
+    ],
+    "unit": [
+      "platform-admin.test.ts",
+      "platform-activity-ui.test.ts",
+      "platform-storage.test.ts"
+    ],
+    "populatedUpgrade": true,
+    "migrations": 29,
+    "productionAuditVulnerabilities": 0,
+    "fullAuditVulnerabilities": 0
+  },
+  "nextAction": "Check the storage-csv receipt for exact CI. Check large Calendar scans and review current task ownership. Large calendar scans still need work on query volume. Preserve Antigravity Video Studio ownership.",
+  "prior": [
+    {
+      "taskId": "PROVIDER-OUTCOMES",
+      "commit": "85776942251844a42bbf0f17b04235a6c689a02f",
+      "tree": "1bb746603115988cf1e05996aeace47a47ed563d",
+      "runId": 52046023684,
+      "url": "https://github.com/shlokagrawal13/organic-marketing-os/actions/runs/52046023684",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "allThreeJobsAndRequiredStepsPassed": true,
+      "results": {
+        "unit": 855,
+        "http": 145,
+        "browser": 335,
+        "recovery": 5,
+        "migrations": 29,
+        "productionAuditVulnerabilities": 0,
+        "fullAuditVulnerabilities": 0
+      },
+      "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/provider-outcomes-final-ci-receipt.json",
+      "sourcePackageSha256": "7d4f16cb36642bf2943908294cdbffa4aa94f6cb7251e99baf50828c36af632c"
+    }
+  ]
+}

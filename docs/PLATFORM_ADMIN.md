@@ -551,3 +551,9 @@ The optional outcome filter on GET /api/platform/billing/webhook-attempts accept
 Open Activity and select Providers. Failure rate uses failed attempts or jobs divided by successful and failed records together. Resolution rate divides those successful and failed records by the entire workload. Both bars run from zero to 100 percent and include counts in text. No resolved records means the failure rate is unavailable.
 
 Text attempts include retries across routing slots. Media jobs use their current state. Each workload sums counts before computing rates so a small provider group cannot distort the result. Unknown outcomes, cancellations and jobs in progress stay visible outside the failure denominator. The chart uses the existing validated date range response without a live provider request.
+
+## Export a storage snapshot
+
+In Storage, choose Export storage CSV. A new read checks platform access and compares every category with the visible report. If counts or sizes changed, refresh the report and review it before exporting again.
+
+The CSV lists all seven categories, total references, measured references, missing sizes and known bytes. An empty category has zero bytes. A nonempty category with no measured references has a blank byte count. Sizes for partially measured categories sum only the known values. Import known_bytes as text for exact large integers. Shared objects can appear under multiple references. The file contains no object paths or individual workspace records.

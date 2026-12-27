@@ -83,11 +83,11 @@
     "freshFullHarnessExecution": true
   },
   "latestIncrement": {
-    "taskId": "PROVIDER-OUTCOMES",
+    "taskId": "STORAGE-CSV",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/provider-outcomes-evidence.json",
-    "scope": "Provider charts separate text attempts from media jobs. Failure and resolution rates use counts across providers. Unknown outcomes, cancellations and pending jobs remain outside the failure denominator. No live availability inference is made.",
-    "nextAction": "Check the provider-outcomes receipt for exact CI. Review recorded storage usage and queue health against master section 55. Large calendar scans still need work on query volume. Preserve Antigravity Video Studio ownership."
+    "evidence": "docs/qa/storage-csv-evidence.json",
+    "scope": "Admin Storage exports aggregate references and exact known byte counts by type. Missing sizes are separate from measured zero. Storage and Activity share a download control that checks authorization and report equality immediately before saving.",
+    "nextAction": "Check the storage-csv receipt for exact CI. Check large Calendar scans and review current task ownership. Large calendar scans still need work on query volume. Preserve Antigravity Video Studio ownership."
   },
   "policy01dPlatformPolicyProvenance": {
     "status": "source_public_native_ci_verified_closure_local",
@@ -841,10 +841,10 @@
     "receipt": "C:/Users/shlok/Desktop/organic-marketing-os-project-files/admin01be-final-ci-receipt.json"
   },
   "currentIncrementChecks": {
-    "taskId": "PROVIDER-OUTCOMES",
+    "taskId": "STORAGE-CSV",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 34,
+    "unitPassed": 37,
     "httpPassed": 1,
     "browserPassed": 39,
     "flows": [
@@ -859,13 +859,14 @@
     ],
     "unit": [
       "platform-admin.test.ts",
-      "platform-activity-ui.test.ts"
+      "platform-activity-ui.test.ts",
+      "platform-storage.test.ts"
     ],
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/provider-outcomes-evidence.json"
+    "evidence": "docs/qa/storage-csv-evidence.json"
   },
   "editor01pEvidence": {
     "scope": "UI-only immutable saved-render review navigation",
@@ -7614,13 +7615,13 @@
     ],
     "closureRecordPublicWriteAttempted": false
   },
-  "latestLocalUiEvidence": "docs/qa/provider-outcomes-evidence.json",
+  "latestLocalUiEvidence": "docs/qa/storage-csv-evidence.json",
   "latestLocalIncrement": {
-    "taskId": "PROVIDER-OUTCOMES",
+    "taskId": "STORAGE-CSV",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/provider-outcomes-evidence.json",
-    "scope": "Provider charts separate text attempts from media jobs. Failure and resolution rates use counts across providers. Unknown outcomes, cancellations and pending jobs remain outside the failure denominator. No live availability inference is made.",
-    "nextAction": "Check the provider-outcomes receipt for exact CI. Review recorded storage usage and queue health against master section 55. Large calendar scans still need work on query volume. Preserve Antigravity Video Studio ownership."
+    "evidence": "docs/qa/storage-csv-evidence.json",
+    "scope": "Admin Storage exports aggregate references and exact known byte counts by type. Missing sizes are separate from measured zero. Storage and Activity share a download control that checks authorization and report equality immediately before saving.",
+    "nextAction": "Check the storage-csv receipt for exact CI. Check large Calendar scans and review current task ownership. Large calendar scans still need work on query volume. Preserve Antigravity Video Studio ownership."
   },
   "social01PolicyMaintenance": {
     "localEvidence": "docs/qa/social01-policy-maintenance-evidence.json",
@@ -13319,13 +13320,13 @@
     "environment": "POLICY-01D exact public source and own successful native GitHub Actions run 39020625965"
   },
   "sourceCommit": "31540fa59097143ca6a55cd841a1ec59340654fb",
-  "taskId": "PROVIDER-OUTCOMES",
+  "taskId": "STORAGE-CSV",
   "currentWork": {
-    "taskId": "PROVIDER-OUTCOMES",
+    "taskId": "STORAGE-CSV",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/provider-outcomes-evidence.json",
-    "scope": "Provider charts separate text attempts from media jobs. Failure and resolution rates use counts across providers. Unknown outcomes, cancellations and pending jobs remain outside the failure denominator. No live availability inference is made.",
-    "nextAction": "Check the provider-outcomes receipt for exact CI. Review recorded storage usage and queue health against master section 55. Large calendar scans still need work on query volume. Preserve Antigravity Video Studio ownership."
+    "evidence": "docs/qa/storage-csv-evidence.json",
+    "scope": "Admin Storage exports aggregate references and exact known byte counts by type. Missing sizes are separate from measured zero. Storage and Activity share a download control that checks authorization and report equality immediately before saving.",
+    "nextAction": "Check the storage-csv receipt for exact CI. Check large Calendar scans and review current task ownership. Large calendar scans still need work on query volume. Preserve Antigravity Video Studio ownership."
   },
   "nativeCi": {
     "taskId": "ADMIN-01BE",
@@ -13980,7 +13981,7 @@
     },
     "dependencyAuditDate": "2026-10-16"
   },
-  "passedMeaning": "Focused platform and provider checks passed. See external receipt for exact three-job CI.",
+  "passedMeaning": "Focused platform and storage checks passed. See external receipt for exact three-job CI.",
   "reconciliationHistory01K": {
     "passed": {
       "unit": 307,
@@ -15278,10 +15279,10 @@
     }
   },
   "currentLocal": {
-    "taskId": "PROVIDER-OUTCOMES",
+    "taskId": "STORAGE-CSV",
     "apiBuild": true,
     "webProductionBuild": true,
-    "unitPassed": 34,
+    "unitPassed": 37,
     "httpPassed": 1,
     "browserPassed": 39,
     "flows": [
@@ -15296,20 +15297,21 @@
     ],
     "unit": [
       "platform-admin.test.ts",
-      "platform-activity-ui.test.ts"
+      "platform-activity-ui.test.ts",
+      "platform-storage.test.ts"
     ],
     "populatedUpgrade": true,
     "migrations": 29,
     "productionAuditVulnerabilities": 0,
     "fullAuditVulnerabilities": 0,
-    "evidence": "docs/qa/provider-outcomes-evidence.json"
+    "evidence": "docs/qa/storage-csv-evidence.json"
   },
   "currentLocalIncrement": {
-    "taskId": "PROVIDER-OUTCOMES",
+    "taskId": "STORAGE-CSV",
     "status": "awaiting_exact_ci",
-    "evidence": "docs/qa/provider-outcomes-evidence.json",
-    "scope": "Provider charts separate text attempts from media jobs. Failure and resolution rates use counts across providers. Unknown outcomes, cancellations and pending jobs remain outside the failure denominator. No live availability inference is made.",
-    "nextAction": "Check the provider-outcomes receipt for exact CI. Review recorded storage usage and queue health against master section 55. Large calendar scans still need work on query volume. Preserve Antigravity Video Studio ownership."
+    "evidence": "docs/qa/storage-csv-evidence.json",
+    "scope": "Admin Storage exports aggregate references and exact known byte counts by type. Missing sizes are separate from measured zero. Storage and Activity share a download control that checks authorization and report equality immediately before saving.",
+    "nextAction": "Check the storage-csv receipt for exact CI. Check large Calendar scans and review current task ownership. Large calendar scans still need work on query volume. Preserve Antigravity Video Studio ownership."
   },
   "historicalBeforeAdmin01D": {
     "verifiedDate": "2026-11-18",

@@ -1,10 +1,13 @@
 import {
   parseStorageReport,
+  storageCsv,
   type StorageKind,
 } from "../../../packages/core/platform-storage";
+import { VerifiedExport } from "./platform-verified-export";
 import { PlatformRead } from "./platform-read";
 import styles from "./platform-operations.module.css";
 
+const storagePath = "/platform/overview/storage";
 const labels: Record<StorageKind, string> = {
   assets: "Active assets",
   archived: "Archived assets",
@@ -25,16 +28,31 @@ export function PlatformStorage({ onDenied }: { onDenied: () => void }) {
         objects and older versions.
       </p>
       <PlatformRead
-        path="/platform/overview/storage"
-        parse={parseStorageReport}
+        path={storagePath}
+        parse={(raw) => ({
+          ...parseStorageReport(raw),
+          displayed: storageCsv(raw),
+        })}
         onDenied={onDenied}
       >
-        {({ rows, total }) => (
+        {({ rows, total, displayed }) => (
           <>
             <p role="status">
               <strong>{number.format(total.bytes)} known bytes</strong> across{" "}
               {number.format(total.references - total.unknown)} measured
               references. Missing sizes: {number.format(total.unknown)}.
+            </p>
+            <VerifiedExport
+              label="Export storage CSV"
+              filename="recorded-media-storage.csv"
+              path={storagePath}
+              displayed={displayed}
+              serialize={storageCsv}
+              onDenied={onDenied}
+            />
+            <p>
+              Blank byte counts mean all sizes are missing. Import known_bytes
+              as text to preserve large integers in spreadsheets.
             </p>
             <details>
               <summary>
